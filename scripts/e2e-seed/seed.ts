@@ -76,6 +76,7 @@ import {
   type E2eStaff,
   type Platform,
 } from './config';
+import { E2E_FOOTBALLERS } from './footballers';
 import {
   assertE2eLeague,
   assertE2eTeams,
@@ -640,6 +641,8 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
   // ---- 8. The e2e league (S10, competition.yaml) --------------------------------
   await seedLeague(admin, ids, now);
   await seedTournaments(admin, ids);
+  // ---- 10. Dream teams (S21, dream-team.yaml): footballers, empty teams ----------
+  await seedDreamTeams(admin, ids);
   // Its matches' triggers may notify the logins; other flows start clean.
   check(await admin.from('notifications').delete().in('profile_id', [...e2eUserIds]), 'clearing e2e notifications');
   log(`league: ${E2E_LEAGUE.name} (${E2E_LEAGUE.id}), ${E2E_TEAMS.length} teams, ${E2E_LEAGUE_RESULTS.length} results, 1 upcoming`);
@@ -832,6 +835,17 @@ export async function seedTournaments(admin: SupabaseClient, ids: ReadonlyMap<st
     ),
     'making the e2e admins (staging)',
   );
+}
+
+/** Step 10 (S21). The footballers the dream team journey picks from, through
+ *  the same import as the real data (import_footballers upserts by Wikidata
+ *  id and never deletes), then each e2e login's dream teams are cleared so
+ *  every run starts from an empty team. Only e2e logins' teams are touched. */
+export async function seedDreamTeams(admin: SupabaseClient, ids: ReadonlyMap<string, string>) {
+  const owners = [...ids.values()];
+  if (owners.length === 0) throw new Error('e2e seed: no e2e logins for the dream teams. Stopping.');
+  check(await admin.rpc('import_footballers', { p_rows: E2E_FOOTBALLERS }), 'importing the e2e footballers');
+  check(await admin.from('dream_teams').delete().in('owner_id', owners), 'clearing the e2e dream teams');
 }
 
 /** As the app does it (lib/booking-detail.ts confirmCancellation): the

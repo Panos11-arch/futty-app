@@ -5,8 +5,11 @@
 // Rules:
 //   - notable players only: humans whose occupation is association football
 //     player (Q937857) with at least MIN_SITELINKS Wikipedia language
-//     editions (30, about 6,200 players on 28 November 2026);
-//   - name: the English label, else the first label there is. Also-known-as
+//     editions (30, about 6,200 people on 28 November 2026), who are
+//     mainly footballers (isFootballer), so a physicist or a politician who
+//     once played isn't a "player";
+//   - name: the English label, else Spanish, Portuguese, Italian, French,
+//     German, Dutch, Turkish, Greek, else the first label there is. Also-known-as
 //     names: the English aliases and the labels in a few other languages,
 //     without repeats, so "Valdes" or a local spelling finds the player;
 //   - main position: the first preferred P413 statement that maps to GK,
@@ -232,9 +235,34 @@ export function searchKey(text: string): string {
     .trim();
 }
 
+/** Where the name comes from when there's no English label: Latin-script
+ *  languages first (Sergio Ramos came out "Σέρχιο Ράμος" otherwise). */
+const NAME_LANGUAGES = ['en', 'es', 'pt', 'it', 'fr', 'de', 'nl', 'tr', 'el'] as const;
+
+/** Football as a first occupation: association football player (Q937857),
+ *  association football manager (Q628099) or coach (Q41583). */
+const FOOTBALL_ROLES = new Set(['Q937857', 'Q628099', 'Q41583']);
+/** This many different teams (P54) is a real playing career. */
+const CAREER_TEAMS = 3;
+
+/** Whether someone is mainly a footballer: their first usable occupation
+ *  (preferred first) is a football one (managers who played, like Pep
+ *  Guardiola, count), or they played for at least three teams (real players
+ *  whose first occupation is a Wikidata error: Marco van Basten's is "Text
+ *  Encoding Initiative"). Leaves out famous people who once played (Niels
+ *  Bohr, Viktor Orbán, Sean Connery). Other sports' players (American
+ *  football, cycling) fail the position map after this. */
+export function isFootballer(claims: Entity['claims']): boolean {
+  const first = ranked(claims?.P106).find((s) => itemId(s.mainsnak) !== null);
+  if (FOOTBALL_ROLES.has(itemId(first?.mainsnak) ?? '')) return true;
+  const teams = new Set(ranked(claims?.P54).map((s) => itemId(s.mainsnak)).filter(Boolean));
+  return teams.size >= CAREER_TEAMS;
+}
+
 export function names(entity: Entity): { name: string | null; aliases: string[] } {
   const labels = entity.labels ?? {};
-  const name = (labels.en?.value ?? Object.values(labels)[0]?.value ?? '').trim() || null;
+  const preferred = NAME_LANGUAGES.map((lang) => labels[lang]?.value).find(Boolean);
+  const name = (preferred ?? Object.values(labels)[0]?.value ?? '').trim() || null;
   if (!name) return { name: null, aliases: [] };
   const seen = new Set([searchKey(name)]);
   const aliases: string[] = [];
@@ -326,6 +354,10 @@ export function buildFootballers(
     const { name, aliases } = names(entity);
     if (!name) {
       report.push(`${id}: no name`);
+      continue;
+    }
+    if (!isFootballer(entity.claims)) {
+      report.push(`${id} ${name}: not mainly a footballer`);
       continue;
     }
     const position = mainPosition(entity.claims);

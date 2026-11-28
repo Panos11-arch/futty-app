@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProfileCard } from '@/app/(tabs)/profile';
 import { AdBanner } from '@/components/ads/ad-banner';
+import { DreamTeamsRow } from '@/components/dream-team/dream-teams-row';
 import { PlayerMatchSections } from '@/components/match/player-match-sections';
 import { StreakBadges } from '@/components/stats/streak-badges';
 import { Banner } from '@/components/ui/banner';
@@ -12,6 +13,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
+import { useDreamTeamSummary } from '@/lib/use-dream-team';
 import { getPublicProfile, publicProfileAsProfile, type PublicProfile } from '@/lib/use-profile';
 
 type State = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; profile: PublicProfile };
@@ -30,6 +32,7 @@ export default function PlayerProfileScreen() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const dreamTeams = useDreamTeamSummary(profileId ?? null);
 
   useEffect(() => {
     let active = true;
@@ -68,6 +71,13 @@ export default function PlayerProfileScreen() {
             {/* A11: their streak badges, greyed unless they are Premium. Your own are on your Profile tab. */}
             {state.profile.id === user?.id ? null : <StreakBadges profileId={state.profile.id} />}
             <PlayerMatchSections profileId={state.profile.id} own={state.profile.id === user?.id} />
+            {/* S21: their dream teams; hidden when they have none. */}
+            <DreamTeamsRow
+              state={dreamTeams}
+              own={state.profile.id === user?.id}
+              profileId={state.profile.id}
+              onRetry={dreamTeams.reload}
+            />
             {/* G4a: a banner ad on another player's profile, never your own. */}
             {state.profile.id === user?.id ? null : <AdBanner testID="player-profile-ad" />}
           </>

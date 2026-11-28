@@ -1,0 +1,92 @@
+# Journey (S21): a dream team. Profile's Dream teams row → 5-a-side (the
+# seed clears the e2e logins' teams, so it opens the edit screen) → search
+# "valdes" for the goalkeeper (accents don't matter) → Auto-fill the rest →
+# change formation → Save → the read-only view → a player's details → Edit
+# and back. The seed (step 10) loads the footballers this picks from.
+appId: com.panosalepis.futtyapp
+name: dream-team
+tags:
+  - e2e
+  - dream-team
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: profile
+- scrollUntilVisible:
+    element:
+      id: profile-dream-teams
+    direction: DOWN
+- assertVisible:
+    id: profile-dream-team-11
+- tapOn:
+    id: profile-dream-team-5
+
+# ---- Edit: empty, Players 0/5 ---------------------------------------------------
+- assertVisible:
+    id: dream-team-edit
+- assertVisible:
+    id: dream-team-count
+    text: 0/5
+- assertVisible:
+    id: dream-team-board
+
+# ---- The goalkeeper by search, without accents -----------------------------------
+- tapOn:
+    id: dream-team-slot-S1
+- tapOn:
+    id: dream-team-search-input
+- inputText: valdes
+- tapOn:
+    id: dream-team-search-row
+    index: 0
+- assertVisible:
+    id: dream-team-count
+    text: 1/5
+
+# ---- Auto-fill the rest, then another formation ----------------------------------
+- tapOn:
+    id: dream-team-autofill
+- assertVisible:
+    id: dream-team-count
+    text: 5/5
+- tapOn:
+    id: dream-team-formation-2-2
+- assertVisible:
+    id: dream-team-count
+    text: 5/5
+
+# ---- Save: the read-only view ------------------------------------------------------
+- tapOn:
+    id: dream-team-save
+- assertVisible:
+    id: dream-team-view
+- assertVisible:
+    id: dream-team-share
+- tapOn:
+    id: dream-team-slot-S1
+- assertVisible:
+    id: dream-team-footballer-sheet
+- tapOn: Close
+- assertNotVisible:
+    id: dream-team-footballer-sheet
+
+# ---- Edit opens the saved team, and back -------------------------------------------
+- tapOn:
+    id: dream-team-edit
+- assertVisible:
+    id: dream-team-count
+    text: 5/5
+- back
+- assertVisible:
+    id: dream-team-view
+- takeScreenshot: dream-team-${PLATFORM}

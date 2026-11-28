@@ -1,0 +1,127 @@
+// S21: picking a footballer for a spot. Filtered to the spot's position,
+// with "Show all positions" to put anyone anywhere; the bench shows every
+// position. Accents and case don't matter ("Valdes" finds Víctor Valdés):
+// the server searches. Skeleton while loading, one line and Try again on an
+// error, one line when nothing matches.
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, View } from 'react-native';
+
+import { Banner } from '@/components/ui/banner';
+import { Chip } from '@/components/ui/chip';
+import { ListRow } from '@/components/ui/list-row';
+import { Sheet } from '@/components/ui/sheet';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { TextField } from '@/components/ui/text-field';
+import { space } from '@/constants/futty-theme';
+import { type Footballer, footballerLine, type Position, searchFootballers } from '@/lib/dream-teams';
+import { makeStyles } from '@/lib/theme';
+
+/** Wait this long after typing before searching. */
+export const SEARCH_DEBOUNCE_MS = 250;
+/** About six rows, so the sheet never covers the whole screen. */
+const LIST_HEIGHT = space.xxl * 10;
+
+type Results = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; items: Footballer[] };
+
+export type FootballerSearchSheetProps = {
+  visible: boolean;
+  /** The spot's position; null on the bench (every position). */
+  position: Position | null;
+  /** Footballers already in the team, marked in the list. */
+  inTeam: string[];
+  onPick: (footballer: Footballer) => void;
+  onClose: () => void;
+};
+
+export function FootballerSearchSheet({ visible, position, inTeam, onPick, onClose }: FootballerSearchSheetProps) {
+  const styles = useStyles();
+  const [query, setQuery] = useState('');
+  const [allPositions, setAllPositions] = useState(false);
+  const [results, setResults] = useState<Results>({ status: 'loading' });
+  const [attempt, setAttempt] = useState(0);
+  const request = useRef(0);
+  const filter = allPositions ? null : position;
+
+  // Each opening starts afresh, filtered to the spot.
+  useEffect(() => {
+    if (visible) {
+      setQuery('');
+      setAllPositions(false);
+    }
+  }, [visible, position]);
+
+  useEffect(() => {
+    if (!visible) return;
+    const id = ++request.current;
+    setResults({ status: 'loading' });
+    const timer = setTimeout(async () => {
+      const result = await searchFootballers(query, filter);
+      if (id !== request.current) return;
+      setResults(result.error !== null ? { status: 'error', message: result.error } : { status: 'ready', items: result.data ?? [] });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [visible, query, filter, attempt]);
+
+  return (
+    <Sheet visible={visible} onClose={onClose} title={position ? `Pick a ${position}` : 'Pick a sub'}>
+      <TextField
+        label="Search"
+        value={query}
+        onChangeText={setQuery}
+        autoCorrect={false}
+        autoCapitalize="none"
+        returnKeyType="search"
+        testID="dream-team-search-input"
+        accessibilityLabel="Search players"
+      />
+      {position ? (
+        <View style={styles.toggle}>
+          <Chip
+            label="Show all positions"
+            selected={allPositions}
+            onPress={() => setAllPositions((v) => !v)}
+            testID="dream-team-search-all-positions"
+          />
+        </View>
+      ) : null}
+      <View style={styles.list}>
+        {results.status === 'loading' ? (
+          <View testID="dream-team-search-skeleton">
+            <SkeletonText lines={5} />
+          </View>
+        ) : results.status === 'error' ? (
+          <Banner tone="danger" message={results.message} action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }} />
+        ) : results.items.length === 0 ? (
+          <Text variant="callout" tone="inkMuted" testID="dream-team-search-empty">
+            No players found
+          </Text>
+        ) : (
+          <FlatList
+            data={results.items}
+            keyExtractor={(f) => f.id}
+            keyboardShouldPersistTaps="handled"
+            initialNumToRender={8}
+            renderItem={({ item }) => {
+              const line = inTeam.includes(item.id) ? `${footballerLine(item)} · In team` : footballerLine(item);
+              return (
+                <ListRow
+                  testID="dream-team-search-row"
+                  title={item.name}
+                  subtitle={line}
+                  accessibilityLabel={`${item.name}, ${line}`}
+                  onPress={() => onPick(item)}
+                />
+              );
+            }}
+          />
+        )}
+      </View>
+    </Sheet>
+  );
+}
+
+const useStyles = makeStyles(() => ({
+  toggle: { flexDirection: 'row' },
+  list: { height: LIST_HEIGHT },
+}));
