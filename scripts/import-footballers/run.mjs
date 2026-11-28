@@ -1,0 +1,160 @@
+#!/usr/bin/env node
+// S21: the footballers import. Fetches notable footballers from Wikidata
+// (CC0), writes the SQL that loads them, and with SUPABASE_SERVICE_ROLE_KEY
+// loads them through public.import_footballers. See README.md. Needs Node
+// 22.18 or later (it runs footballer-import.ts directly).
+//
+//   node scripts/import-footballers/run.mjs [--min-sitelinks 30] [--cache <dir>]
+//        [--out <import.sql>] [--refresh] [--allow-remote]
+//
+// The cache and the SQL go outside the repo (the system temp folder by
+// default). SUPABASE_URL defaults to the local stack; any other URL is
+// refused unless --allow-remote is given. The key is never printed.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+
+import {
+  ALIAS_LANGUAGES,
+  batches,
+  buildCountries,
+  buildFootballers,
+  colourIds,
+  countryIds,
+  flagId,
+  listQuery,
+  MIN_SITELINKS,
+  parseList,
+  retryAfterMs,
+  toSql,
+  withRetry,
+} from './footballer-import.ts';
+import { isLocalUrl } from '../import-venues/venue-import.ts';
+
+const { values: args } = parseArgs({
+  options: {
+    'min-sitelinks': { type: 'string', default: String(MIN_SITELINKS) },
+    cache: { type: 'string' },
+    out: { type: 'string' },
+    refresh: { type: 'boolean', default: false },
+    'allow-remote': { type: 'boolean', default: false },
+  },
+});
+
+const minSitelinks = Number(args['min-sitelinks']);
+const cacheDir = path.resolve(args.cache ?? path.join(os.tmpdir(), 'futty-footballers'));
+const out = path.resolve(args.out ?? path.join(cacheDir, 'footballers-import.sql'));
+mkdirSync(cacheDir, { recursive: true });
+
+// Check where it would write before spending minutes on Wikidata.
+const url = process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (key && !isLocalUrl(url) && !args['allow-remote']) {
+  console.error(`Refusing to import into ${url}: not local. Pass --allow-remote to use it.`);
+  process.exit(2);
+}
+
+// A generic client name: no personal details go to Wikidata.
+const HEADERS = { 'User-Agent': 'futty-footballer-import/1.0 (CC0 Wikidata import)', Accept: 'application/json' };
+
+// One request at a time, at most one a second: Wikidata answers 429 otherwise.
+const PACE_MS = 1000;
+let lastRequest = 0;
+
+async function getJson(href) {
+  return withRetry(async () => {
+    const gap = lastRequest + PACE_MS - Date.now();
+    if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+    lastRequest = Date.now();
+    const res = await fetch(href, { headers: HEADERS, signal: AbortSignal.timeout(120_000) });
+    if (!res.ok) {
+      throw Object.assign(new Error(`${res.status} ${res.statusText} for ${new URL(href).pathname}`), {
+        retryAfterMs: retryAfterMs(res.headers.get('retry-after')),
+      });
+    }
+    return res.json();
+  });
+}
+
+async function cached(name, make) {
+  const file = path.join(cacheDir, name);
+  if (!args.refresh && existsSync(file)) return JSON.parse(readFileSync(file, 'utf8'));
+  const value = await make();
+  writeFileSync(file, JSON.stringify(value));
+  return value;
+}
+
+// Only the statements the import reads, so the cache stays small.
+const KEEP = ['P413', 'P569', 'P27', 'P1532', 'P54', 'P163', 'P462', 'P465'];
+function slim(entity) {
+  const claims = {};
+  for (const p of KEEP) if (entity.claims?.[p]) claims[p] = entity.claims[p];
+  return { id: entity.id, missing: entity.missing, labels: entity.labels, aliases: entity.aliases, claims };
+}
+
+async function entities(ids, name, languages) {
+  const all = {};
+  const groups = batches(ids);
+  for (const [i, group] of groups.entries()) {
+    const part = await cached(`${name}-${i}.json`, async () => {
+      const href =
+        'https://www.wikidata.org/w/api.php?action=wbgetentities&format=json&maxlag=5' +
+        `&props=labels|aliases|claims&languages=${languages.join('|')}&ids=${group.join('|')}`;
+      const json = await getJson(href);
+      if (json.error) throw new Error(`Wikidata: ${json.error.code}`);
+      return Object.fromEntries(Object.entries(json.entities ?? {}).map(([id, e]) => [id, slim(e)]));
+    });
+    Object.assign(all, part);
+    if ((i + 1) % 10 === 0 || i + 1 === groups.length) console.log(`  ${name}: ${i + 1}/${groups.length} batch(es)`);
+  }
+  return all;
+}
+
+console.log(`Listing footballers with at least ${minSitelinks} sitelinks...`);
+const list = parseList(
+  await cached(`list-${minSitelinks}.json`, () =>
+    getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(listQuery(minSitelinks))}`),
+  ),
+);
+console.log(`${list.length} footballer(s) listed.`);
+
+const players = await entities(list.map((p) => p.id), `players-${minSitelinks}`, [...ALIAS_LANGUAGES]);
+const countries = await entities(countryIds(players), 'countries', ['en']);
+const flags = await entities(
+  [...new Set(Object.values(countries).map(flagId).filter(Boolean))].sort(),
+  'flags',
+  ['en'],
+);
+const colours = await entities([...new Set(Object.values(flags).flatMap(colourIds))].sort(), 'colours', ['en']);
+
+const built = buildFootballers(list, players, buildCountries(countries, flags, colours), new Date().getFullYear());
+writeFileSync(out, toSql(built.rows, new Date().toISOString()));
+
+const byPosition = built.rows.reduce((n, r) => ({ ...n, [r.position]: (n[r.position] ?? 0) + 1 }), {});
+console.log(
+  `${built.rows.length} footballer(s): ${['GK', 'DEF', 'MID', 'FWD'].map((p) => `${byPosition[p] ?? 0} ${p}`).join(', ')}. ` +
+    `${built.rows.filter((r) => r.shirtColours.length === 0).length} without shirt colours. SQL written to ${out}.`,
+);
+
+if (key) {
+  const { createClient } = await import('@supabase/supabase-js');
+  const db = createClient(url, key, { auth: { persistSession: false } });
+  let done = 0;
+  for (const chunk of batches(built.rows, 500)) {
+    const { data, error } = await db.rpc('import_footballers', { p_rows: chunk });
+    if (error) {
+      console.error(`Import stopped after ${done} footballer(s): ${error.message}`);
+      process.exit(1);
+    }
+    done += data;
+  }
+  console.log(`Imported ${done} footballer(s) into ${isLocalUrl(url) ? 'the local database' : url}.`);
+} else {
+  console.log('Not imported (no SUPABASE_SERVICE_ROLE_KEY). Run the SQL file against the local database, or set the key.');
+}
+
+if (built.report.length > 0) {
+  console.log(`\nSkipped (${built.report.length}):`);
+  for (const line of built.report) console.log(`  - ${line}`);
+}
