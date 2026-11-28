@@ -2052,13 +2052,14 @@ begin
 end;
 $$;
 
--- The deadline passes and run-payment-jobs' deadline step runs.
+-- The deadline passes (a day ago, so games S10A's helpers date in the
+-- past still kick off after it) and run-payment-jobs' deadline step runs.
 create or replace function tests.s10b_deadline(p_tournament uuid)
 returns void
 language plpgsql
 as $$
 begin
-  update public.tournaments set registration_deadline = now() - interval '1 second' where id = p_tournament;
+  update public.tournaments set registration_deadline = now() - interval '1 day' where id = p_tournament;
   perform public.tournament_deadline_tick();
 end;
 $$;

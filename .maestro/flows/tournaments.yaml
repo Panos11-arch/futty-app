@@ -1,3 +1,5 @@
+# S10B: first the Events list (by its link: Home's Join an event is #253's)
+# → the sign-up tournament's page.
 # S10A journey: Leagues → Tournaments (image 12) → a tournament before sign-up
 # opens (Coming soon, image 17) → a tournament with sign-up open (its page,
 # image 13). Uses the seed's two e2e tournaments (scripts/e2e-seed, step 9:
@@ -22,6 +24,32 @@ env:
     env:
       EMAIL: ${EMAIL}
       PASSWORD: ${PASSWORD}
+
+# ---- S10B: Events → the sign-up tournament ----------------------------------------
+# Its card and page show the fee the server sets (€5 per player, collected in
+# the app). This login isn't in a squad, so there's nothing for it to pay.
+- openLink: futtyapp://events
+- extendedWaitUntil:
+    visible:
+      id: events-screen
+    timeout: 20000
+- tapOn:
+    id: events-search
+- inputText: 'E2E Cup'
+- hideKeyboard
+- extendedWaitUntil:
+    visible:
+      id: events-card-${OPEN_ID}
+    timeout: 20000
+- assertVisible: '€5 per player'
+- takeScreenshot: tournaments-events-${PLATFORM}
+- tapOn:
+    id: events-card-${OPEN_ID}
+- extendedWaitUntil:
+    visible:
+      id: tournament-page
+    timeout: 30000
+
 - openLink: futtyapp://leagues
 - extendedWaitUntil:
     visible:

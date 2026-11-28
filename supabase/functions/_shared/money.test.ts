@@ -100,3 +100,9 @@ Deno.test('B1c key: paying the other half names the amount and the payment it re
   strictEqual(idempotencyKeys.otherHalf('o1', 2275, null), 'other-half-o1-2275-after-none');
   strictEqual(idempotencyKeys.otherHalf('o1', 2275, 'pi_old'), 'other-half-o1-2275-after-pi_old');
 });
+
+Deno.test('S10B: a tournament entry payment and its refund are keyed by the payment row', () => {
+  strictEqual(idempotencyKeys.tournamentEntry('tp1', null), 'tournament-entry-tp1');
+  strictEqual(idempotencyKeys.tournamentEntry('tp1', 'pi_old'), 'tournament-entry-tp1-after-pi_old');
+  strictEqual(idempotencyKeys.tournamentEntryRefund('tp1'), 'tournament-entry-refund-tp1');
+});

@@ -164,7 +164,8 @@ export const E2E_TOURNAMENTS = {
   open: { id: 'e2e00000-0000-4000-8000-000000000082', name: 'E2E Cup', status: 'registration' },
 } as const;
 
-/** The tournaments' fields (shown only; the fee is never collected). */
+/** The tournaments' fields (S10B: the fee is collected in the app; the e2e
+ *  flows never register a team, so nobody pays it). */
 export const E2E_TOURNAMENT_FIELDS = {
   area: 'E2E',
   format: E2E_FORMAT,

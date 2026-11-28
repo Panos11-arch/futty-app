@@ -97,8 +97,14 @@ begin
             and n.profile_id = any (tests.s10a_members(v_waiting))) = 1 * 5, 'the waiting team is told';
 
   -- A match can't kick off on or before the deadline (the first match comes after it).
-  v_t3 := tests.s10b_tournament(v_admin);
-  v_teams := tests.s10a_groups(v_admin, v_t3);
+  -- (Groups are set once the deadline has been handled: a free tournament here, so nobody is released.)
+  v_t3 := tests.s10b_tournament(v_admin, 0, now() + interval '2 days');
+  v_teams := tests.s10a_fill(v_t3);
+  v_error := tests.s10a_set_groups(v_admin, v_t3, v_teams);
+  assert v_error = 'deadline_not_passed', 'no groups before the deadline, got ' || coalesce(v_error, 'no error');
+  perform tests.s10b_deadline(v_t3);
+  v_error := tests.s10a_set_groups(v_admin, v_t3, v_teams);
+  assert v_error is null, 'groups after the deadline, got ' || coalesce(v_error, '');
   v_error := tests.error_as(v_admin, format('select public.admin_set_fixture_time(%L, %L)',
     tests.s10a_fixture(v_t3, v_teams[1], v_teams[2]), (select registration_deadline from public.tournaments where id = v_t3)));
   assert v_error = 'kickoff_before_deadline', 'kick-off at the deadline refused, got ' || coalesce(v_error, 'no error');

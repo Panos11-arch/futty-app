@@ -92,6 +92,17 @@ begin
           where p.tournament_id = v_t and l.kind = 'refund') = -(6000 + 6000 + 2400), 'all from Futty';
   assert not exists (select 1 from public.tournament_entry_payments where tournament_id = v_t and status = 'refund_due'), 'none left';
 
+  -- T2 balances (Panos, 28 November): Stripe's fee on each payment stays
+  -- Stripe's, and with the full refund Futty's part ends at minus that fee:
+  -- its cost. 5 payments of €12.00, Stripe kept €0.43 of each.
+  assert (select bool_and(b.balanced) from public.tournament_entry_payments p cross join lateral public.tournament_entry_balance(p.id) b
+          where p.tournament_id = v_t and p.team_id = v_released), 'T2: each payment balances';
+  assert (select sum(l.futty_cents) from public.money_ledger l join public.tournament_entry_payments p on p.id = l.tournament_payment_id
+          where p.tournament_id = v_t and p.team_id = v_released) = -5 * 43, 'T2: Futty''s cost is Stripe''s fee, €2.15';
+  assert (select sum(l.stripe_fee_cents) from public.money_ledger l join public.tournament_entry_payments p on p.id = l.tournament_payment_id
+          where p.tournament_id = v_t and p.team_id = v_released) = 5 * 43, 'T2: Stripe kept its fee';
+  assert (public.reconcile_money() ->> 'tournament_entries_unbalanced')::integer = 0, 'T2: reconcile_money finds it balanced';
+
   -- Running again changes nothing.
   v_refunded_before := tests.s10b_refunded(v_t);
   perform public.tournament_deadline_tick();

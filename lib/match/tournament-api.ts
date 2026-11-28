@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 
 type RpcError = { message: string } | null;
 
-export type TournamentStatus = 'coming_soon' | 'registration' | 'groups' | 'knockout' | 'finished';
+export type TournamentStatus = 'coming_soon' | 'registration' | 'groups' | 'knockout' | 'finished' | 'cancelled';
 export type TournamentStage = 'group' | 'qf' | 'sf' | 'final';
 export type GroupLetter = 'A' | 'B' | 'C' | 'D';
 
@@ -30,8 +30,13 @@ export type TournamentHeader = {
   venueId: string | null;
   venueName: string | null;
   maxTeams: number;
+  /** S10B: the teams with a spot. */
   teamsCount: number;
+  /** S10B: teams waiting for a spot. */
+  waitingCount?: number;
   entryFeeCents: number;
+  /** S10B: the earliest kick-off, once set (the Events cards' time). */
+  firstKickoffAt?: string | null;
   championTeamId: string | null;
 };
 
@@ -65,14 +70,26 @@ export type TournamentTeam = {
   groupPos: number | null;
 };
 
+/** S10B: a squad member, with his role and whether his entry is paid. */
+export type SquadMember = CompetitionPlayer & { role?: 'starter' | 'sub'; paid?: boolean };
+
 export type MyTournamentTeam = {
   teamId: string;
   teamName: string;
   kitColour: string;
   isCaptain: boolean;
   canEditSquad: boolean;
-  squad: CompetitionPlayer[];
+  /** S10B: the captain can withdraw it (before the deadline). */
+  canWithdraw?: boolean;
+  /** S10B: a spot, or waiting (with its place in line). */
+  place?: 'spot' | 'waiting';
+  waitingPosition?: number | null;
+  confirmed?: boolean;
+  squad: SquadMember[];
 };
+
+/** S10B: what I pay (the server's amount), by when, and whether I can now. */
+export type MyEntry = { paid: boolean; canPay: boolean; amountCents: number; deadline: string | null };
 
 /** get_tournament: the header only while Coming soon, then everything. */
 export type Tournament = TournamentHeader & {
@@ -84,6 +101,7 @@ export type Tournament = TournamentHeader & {
   featured?: TournamentFixture | null;
   teams?: TournamentTeam[];
   myTeams?: MyTournamentTeam[];
+  myEntry?: MyEntry | null;
 };
 
 export type GroupRow = {
@@ -153,22 +171,25 @@ export async function isAppAdmin() {
 
 // ---- Captains ------------------------------------------------------------
 
-/** The captain registers one of his teams with its kit colour and squad. */
-export async function registerTeam(tournamentId: string, teamId: string, kitColour: string, squad: string[]) {
+/** The captain registers one of his teams with its kit colour and squad;
+ *  S10B: subs are the members he marked as subs, the rest are starters. */
+export async function registerTeam(tournamentId: string, teamId: string, kitColour: string, squad: string[], subs: string[]) {
   const { error } = await supabase.rpc('register_team_for_tournament', {
     p_tournament_id: tournamentId,
     p_team_id: teamId,
     p_kit_colour: kitColour,
     p_squad: squad,
+    p_subs: subs,
   });
   return { error: error as RpcError };
 }
 
-export async function setSquad(tournamentId: string, teamId: string, squad: string[]) {
+export async function setSquad(tournamentId: string, teamId: string, squad: string[], subs: string[]) {
   const { error } = await supabase.rpc('set_tournament_squad', {
     p_tournament_id: tournamentId,
     p_team_id: teamId,
     p_squad: squad,
+    p_subs: subs,
   });
   return { error: error as RpcError };
 }
@@ -332,10 +353,11 @@ export function entryFeeAmount(entryFeeCents: number): string {
   return `${entryFeeCents % 100 === 0 ? euros.replace(/\.00$/, '') : euros} per player`;
 }
 
-/** "€12 per player, paid to the organiser" (decision 1o): shown only,
- *  nothing is collected in the app. */
+/** "€12 per player" (S10B: collected in the app, spec 13 "Tournament
+ *  entry"); "Free" with no fee. */
 export function entryFeeLine(entryFeeCents: number): string {
-  return `${entryFeeAmount(entryFeeCents)}, paid to the organiser`;
+  if (entryFeeCents === 0) return 'Free';
+  return entryFeeAmount(entryFeeCents);
 }
 
 const STATUS_LABEL: Record<TournamentStatus, string> = {
@@ -344,6 +366,7 @@ const STATUS_LABEL: Record<TournamentStatus, string> = {
   groups: 'Group stage',
   knockout: 'Knockout',
   finished: 'Finished',
+  cancelled: 'Cancelled',
 };
 
 export function tournamentStatusLabel(status: TournamentStatus): string {

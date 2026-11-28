@@ -116,6 +116,11 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
     // money; the debt or cash part is still owed and the next "Pay" starts a
     // new payment.
     if (OWED_KINDS.has(canceled.metadata?.kind ?? '')) return true;
+    // S10B: a cancelled entry payment moved no money; the player can pay again.
+    if (canceled.metadata?.kind === 'tournament_entry') {
+      await rpc(deps.db, 'tournament_entry_failed', { p_intent_id: canceled.id });
+      return true;
+    }
     // Booking v2: a cancelled other-half payment moved no money; the choice
     // is still open and the next "Pay" starts a new payment.
     if (canceled.metadata?.kind === 'other_half') return true;
@@ -184,6 +189,20 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
   }
   if (intent.metadata?.kind === 'other_half') {
     if (event.type === 'payment_intent.succeeded') await otherHalfPaid(deps, intent);
+    return true;
+  }
+  // S10B: a tournament entry, charged at once (never held): recorded with
+  // Stripe's actual fee. A payment whose place went meanwhile is marked for
+  // a full refund by the database; run-payment-jobs sends it.
+  if (intent.metadata?.kind === 'tournament_entry') {
+    if (event.type === 'payment_intent.succeeded') {
+      const full = await deps.stripe.paymentIntents.retrieve(intent.id, { expand: ['latest_charge.balance_transaction'] });
+      await rpc(deps.db, 'tournament_entry_paid', {
+        p_intent_id: intent.id,
+        p_amount_cents: full.amount_received,
+        p_stripe_fee_cents: stripeFeeCents(full),
+      });
+    }
     return true;
   }
   const shareId = intent.metadata?.share_id;

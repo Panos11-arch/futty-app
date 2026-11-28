@@ -75,8 +75,21 @@ describe('seedTournaments', () => {
     await expect(seedTournaments(fakeAdmin([], 'tournaments.upsert').admin, ids)).rejects.toThrow(/writing the e2e tournaments failed/);
   });
 
-  it('the rows are 16-team, fee shown only, no dates', () => {
+  it('the rows are 16-team, with a €5.00 fee and no dates', () => {
     expect(e2eTournamentRows('x')[0]).toMatchObject({ max_teams: 16, entry_fee_cents: 500, match_minutes: 50, created_by: 'x' });
+  });
+
+  // S10B (spec 13 "Tournament entry"): a fee needs a deadline in the future,
+  // so the sign-up one gets one 30 days after each run and the deadline job
+  // never reaches it; the Coming soon one has none yet.
+  it('the sign-up tournament\'s deadline is 30 days after the run; Coming soon has none', () => {
+    const now = new Date('2026-11-28T10:00:00Z');
+    const rows = e2eTournamentRows('x', now);
+    const open = rows.find((r) => r.id === E2E_TOURNAMENTS.open.id)!;
+    const soon = rows.find((r) => r.id === E2E_TOURNAMENTS.comingSoon.id)!;
+    expect(open.registration_deadline).toBe('2026-12-28T10:00:00.000Z');
+    expect(open.deadline_done_at).toBeNull();
+    expect(soon.registration_deadline).toBeNull();
   });
 
   it('assertE2eTournaments accepts our own rows', () => {

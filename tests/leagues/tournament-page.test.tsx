@@ -714,7 +714,7 @@ describe('S10B: the squad and paying', () => {
     expect(screen.getByTestId('tournament-pay-deadline')).toHaveTextContent('By Sat 5 Dec, 18:00');
   });
 
-  it('Pay: the server starts the payment, Stripe's sheet takes it, then the page reloads', async () => {
+  it("Pay: the server starts the payment, Stripe's sheet takes it, then the page reloads", async () => {
     mockStartEntry.mockResolvedValue({ ok: true, clientSecret: 'pi_secret', customerId: 'cus_1', amountCents: 1200 });
     mockState.tournament = {
       status: 'ready',
@@ -782,7 +782,7 @@ describe('S10B: the squad and paying', () => {
     expect(mockReload).toHaveBeenCalled();
   });
 
-  it('no Withdraw when the server says it can't (after the deadline, or not the captain)', async () => {
+  it("no Withdraw when the server says it can't (after the deadline, or not the captain)", async () => {
     mockState.tournament = { status: 'ready', tournament: tournament({ myTeams: [mySquad({ canWithdraw: false })] as never }) };
     await openPage();
     expect(screen.queryByTestId('tournament-withdraw')).toBeNull();

@@ -38,6 +38,12 @@ begin
   assert not exists (select 1 from public.tournament_teams where tournament_id = v_t and team_id = v_out), 'gone';
   assert tests.s10b_refund_all() = 6, 'six refunds';
   assert tests.s10b_refunded(v_t) = 1200 + 7200, 'T6: €72.00 more, got ' || tests.s10b_refunded(v_t);
+  -- T6 balances: Futty absorbs Stripe's fee on each of the 6 (€0.43 each).
+  assert (select bool_and(b.balanced) from public.tournament_entry_payments p cross join lateral public.tournament_entry_balance(p.id) b
+          where p.tournament_id = v_t and p.team_id = v_out), 'T6: each payment balances';
+  assert (select sum(l.futty_cents) from public.money_ledger l join public.tournament_entry_payments p on p.id = l.tournament_payment_id
+          where p.tournament_id = v_t and p.team_id = v_out) = -6 * 43, 'T6: Futty''s cost is Stripe''s fee, €2.58';
+  assert (public.reconcile_money() ->> 'tournament_entries_unbalanced')::integer = 0, 'T6: reconcile_money finds it balanced';
 
   -- When a spot frees before the deadline, the first waiting team moves up at once and is told.
   perform tests.s10a_fill(v_t);
@@ -62,6 +68,8 @@ begin
   update public.tournaments set registration_deadline = now() - interval '1 second' where id = v_t;
   v_error := tests.error_as(tests.s10a_captain(v_waiting), format('select public.withdraw_tournament_team(%L, %L)', v_t, v_waiting));
   assert v_error = 'deadline_passed', 'too late, got ' || coalesce(v_error, 'no error');
+  -- The first team's withdrawal refunds, so the next block starts with none due.
+  perform tests.s10b_refund_all();
 end $$;
 
 -- After the deadline: an admin's replacement, then T3 (the organiser cancels).

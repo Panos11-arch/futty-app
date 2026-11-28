@@ -790,8 +790,14 @@ export async function seedLeague(admin: SupabaseClient, ids: ReadonlyMap<string,
   );
 }
 
-/** The e2e tournament rows (written as service_role, like the dashboard). */
-export function e2eTournamentRows(createdBy: string) {
+/** S10B: the sign-up tournament's deadline, this many days after each run. */
+const E2E_TOURNAMENT_DEADLINE_DAYS = 30;
+
+/** The e2e tournament rows (written as service_role, like the dashboard).
+ *  S10B: a fee needs a deadline in the future, so the sign-up one gets one
+ *  30 days after each run (the deadline job never reaches it). */
+export function e2eTournamentRows(createdBy: string, now: Date = new Date()) {
+  const deadline = new Date(now.getTime() + E2E_TOURNAMENT_DEADLINE_DAYS * 86_400_000).toISOString();
   return Object.values(E2E_TOURNAMENTS).map((t) => ({
     id: t.id,
     name: t.name,
@@ -803,7 +809,8 @@ export function e2eTournamentRows(createdBy: string) {
     match_minutes: E2E_TOURNAMENT_FIELDS.matchMinutes,
     start_date: null,
     end_date: null,
-    registration_deadline: null,
+    registration_deadline: t.status === 'registration' ? deadline : null,
+    deadline_done_at: null,
     status: t.status,
     champion_team_id: null,
     created_by: createdBy,
