@@ -1,5 +1,5 @@
 -- S7b: posts, likes, comments and their photos
--- (20261127230000_match_s7b_posts.sql). Every rule is checked on the server:
+-- (20261128200300_match_s7b_posts.sql). Every rule is checked on the server:
 -- the audience (everyone, followers, my city), the two communities (under-18s
 -- and adults never see or touch each other's posts, in either direction),
 -- blocking both ways, the under-18 safeguards, the daily limits, and the
@@ -457,6 +457,7 @@ begin
 end $$;
 
 -- ---- Daily limits (Cyprus day), checked before anything is written -----------------------
+-- Panos, 28 November: 5 posts and 50 comments a day.
 do $$
 declare
   ada uuid := tests.s7b('ada');
@@ -464,11 +465,12 @@ declare
   p uuid;
   i integer;
 begin
-  update public.app_rules set posts_per_day = 3, comments_per_day = 2;
-  for i in 1..3 loop
-    perform tests.s7b_post(ada, 'everyone');
+  assert (select posts_per_day from public.app_rules) = 5, 'posts_per_day is 5';
+  assert (select comments_per_day from public.app_rules) = 50, 'comments_per_day is 50';
+  for i in 1..5 loop
+    assert tests.s7b_post_error(ada, 'everyone') is null, format('post %s of 5: fine', i);
   end loop;
-  assert tests.s7b_post_error(ada, 'everyone') = 'daily_limit', 'over the post limit: refused';
+  assert tests.s7b_post_error(ada, 'everyone') = 'daily_limit', 'the 6th post: refused';
   -- A deleted post still counts.
   update public.posts set deleted_at = now() where author_id = ada;
   assert tests.s7b_post_error(ada, 'everyone') = 'daily_limit', 'deleting doesn''t free a post';
@@ -477,15 +479,16 @@ begin
   assert tests.s7b_post_error(ada, 'everyone') is null, 'a new Cyprus day: posting again';
 
   p := tests.s7b_post(ben, 'everyone');
-  assert tests.s7b_comment_error(ada, p) is null and tests.s7b_comment_error(ada, p) is null, 'at the comment limit: fine';
-  assert tests.s7b_comment_error(ada, p) = 'daily_limit', 'over the comment limit: refused';
+  for i in 1..50 loop
+    assert tests.s7b_comment_error(ada, p) is null, format('comment %s of 50: fine', i);
+  end loop;
+  assert tests.s7b_comment_error(ada, p) = 'daily_limit', 'the 51st comment: refused';
 
   -- The check community-post runs before the text and photo checks.
   perform tests.act_as_service_role();
   assert tests.error_of(format($q$select public.assert_daily_limit(%L, 'comment')$q$, ada)) = 'daily_limit', 'assert_daily_limit: comments';
   assert tests.error_of(format($q$select public.assert_daily_limit(%L, 'post')$q$, ben)) is null, 'assert_daily_limit: under the limit';
   perform tests.act_as_postgres();
-  update public.app_rules set posts_per_day = 10, comments_per_day = 100;
   delete from public.posts where author_id in (ada, ben);
 end $$;
 

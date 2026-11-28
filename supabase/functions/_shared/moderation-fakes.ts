@@ -6,7 +6,7 @@
 //   text.fail = new Error('down');                 // the service is down
 //   const vision = createVisionFake();             // every photo is safe
 //   vision.result = { ...SAFE, adult: 'LIKELY' };
-import type { ModelVerdict, TextModel } from './text-check.ts';
+import type { BlockCategory, ModelVerdict, TextModel } from './text-check.ts';
 import type { SafeSearch, Vision } from './vision.ts';
 
 export const SAFE: SafeSearch = { adult: 'VERY_UNLIKELY', violence: 'VERY_UNLIKELY', racy: 'UNLIKELY' };
@@ -15,17 +15,17 @@ export type TextModelFake = {
   calls: string[];
   verdict: ModelVerdict;
   fail: Error | null;
-  flag(category: string): void;
+  flag(category: BlockCategory): void;
   model: TextModel;
 };
 
 export function createTextModelFake(): TextModelFake {
   const fake: TextModelFake = {
     calls: [],
-    verdict: { allowed: true, category: null },
+    verdict: { verdict: 'allow' },
     fail: null,
     flag(category) {
-      fake.verdict = { allowed: false, category };
+      fake.verdict = { verdict: 'block', category };
     },
     model: async (text) => {
       fake.calls.push(text);

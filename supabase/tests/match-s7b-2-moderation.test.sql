@@ -1,4 +1,4 @@
--- S7b: moderation of posts and comments (20261127230100_match_s7b_moderation.sql).
+-- S7b: moderation of posts and comments (20261128200400_match_s7b_moderation.sql).
 -- Reports bound to the item's author, 3 different reporters hide it, urgent
 -- alerts for anything involving an under-18, the founders' queue (admins
 -- only, urgent then oldest first, age in hours), every action logged with a
@@ -114,6 +114,8 @@ begin
   perform tests.s7m_user('bob', '1991-05-05');
   perform tests.s7m_user('cat', '1992-05-05');
   perform tests.s7m_user('dov', '1993-05-05');
+  perform tests.s7m_user('eve', '1994-05-05');
+  perform tests.s7m_user('fay', '1995-05-05');
   perform tests.s7m_user('kim', v_minor);
   perform tests.s7m_user('kai', v_minor);
   perform tests.s7m_user('kit', v_minor);
@@ -170,19 +172,26 @@ begin
   assert tests.error_as(bob, format('select public.get_post(%L)', p)) = 'post_not_found', 'hidden from others';
   assert (tests.s7m_value(ann, format('select public.get_post(%L)', p))::jsonb ->> 'hidden')::boolean,
     'the author still sees it, marked hidden';
-  -- The notice to the author is off until Panos decides (one rule update).
-  assert tests.notified(ann, 'content_hidden') = 0, 'no hidden notice while the rule is off';
+  -- The author is told, with how to appeal (Panos, 28 November).
+  assert tests.notified(ann, 'content_hidden') = 1, 'the author gets the hidden notice';
+  assert (tests.last_notification(ann, 'content_hidden')).title = 'Post hidden', 'the notice title';
+  assert (tests.last_notification(ann, 'content_hidden')).body
+    = 'Your post is hidden while we review it. Appeal: safety@futty.app', 'the notice text, with the appeal address';
+  -- Once only: a 4th report doesn't tell them again.
+  perform tests.s7m_report(bob, 'post', p);
+  perform tests.s7m_report(cat, 'post', p);
+  assert tests.notified(ann, 'content_hidden') = 1, 'one notice per hidden item';
 
   -- Comments the same way.
   perform tests.s7m_report(ann, 'comment', c);
   perform tests.s7m_report(cat, 'comment', c);
-  update public.app_rules set posts_auto_hide_notice = true;
+  assert tests.notified(bob, 'content_hidden') = 0, '2 reports: no notice';
   perform tests.s7m_report(dov, 'comment', c);
   assert (select hidden_reason from public.post_comments where id = c) = 'reports', 'a comment hidden after 3';
-  assert tests.notified(bob, 'content_hidden') = 1, 'with the rule on, the author is told';
-  assert (tests.last_notification(bob, 'content_hidden')).body = 'Hidden while we review it.', 'the hidden notice text';
+  assert tests.notified(bob, 'content_hidden') = 1, 'the comment''s author is told';
+  assert (tests.last_notification(bob, 'content_hidden')).body
+    = 'Your comment is hidden while we review it. Appeal: safety@futty.app', 'the comment notice text';
   assert tests.s7m_value(cat, format('select count(*) from public.post_comments_page(%L)', q))::int = 0, 'hidden from others';
-  update public.app_rules set posts_auto_hide_notice = false;
   delete from public.reports where context_id in (p, c);
   delete from public.posts where id in (p, q);
 end $$;
@@ -474,6 +483,97 @@ begin
   assert not exists (select 1 from public.age_signal_reports where profile_id = ann), 'her age signals are gone';
   assert exists (select 1 from public.posts where id = bob_post), 'Bob''s post stays';
   assert exists (select 1 from public.moderation_actions where subject_id = ann), 'the founders'' log is kept';
+end $$;
+
+-- ---- After deletion: the founders' log and restrictions kept 12 months, then deleted --------
+-- Panos, 28 November: moderation_actions and account_restrictions outlive
+-- the account, with no post or comment content, for 12 months; then the
+-- daily job (futty-ai-cleanup) deletes them.
+do $$
+declare
+  eve uuid := tests.s7m('eve');
+  fay uuid := tests.s7m('fay');
+  boss uuid := tests.s7m('boss');
+  p uuid := tests.s7m_post(eve, 'Something nasty about Fay');
+  c uuid := tests.s7m_comment(eve, tests.s7m_post(fay, 'Fay''s post'));
+  removed uuid;
+  warned uuid;
+  fay_action uuid;
+  n integer;
+begin
+  removed := tests.s7m_value(boss, format($q$select public.admin_moderate('post', %L, 'remove', 'Harassment')$q$, p))::uuid;
+  perform tests.s7m_value(boss, format($q$select public.admin_moderate('comment', %L, 'remove', 'Harassment')$q$, c));
+  warned := tests.s7m_value(boss, format($q$select public.admin_moderate('profile', %L, 'warn', 'Second time')$q$, eve))::uuid;
+  perform tests.s7m_value(boss, format($q$select public.admin_moderate('profile', %L, 'suspend', 'Repeated', %L)$q$,
+    eve, now() + interval '7 days'));
+  fay_action := tests.s7m_value(boss, format($q$select public.admin_moderate('profile', %L, 'warn', 'Spam')$q$, fay))::uuid;
+
+  -- Only the deletion stamp can be set; nothing else in the log changes.
+  assert tests.error_of(format($q$update public.moderation_actions set subject_deleted_at = now(), reason = 'x' where id = %L$q$, removed))
+    = 'moderation_log_append_only', 'the stamp can''t carry another change';
+  assert tests.error_of(format('delete from public.moderation_actions where id = %L', removed)) = 'moderation_log_append_only',
+    'a live account''s log can''t be deleted';
+
+  perform tests.act_as_service_role();
+  perform public.delete_account_posts(eve);
+  perform tests.act_as_postgres();
+
+  -- Kept, stamped, with no post or comment content anywhere.
+  assert (select count(*) from public.moderation_actions where subject_id = eve) = 4, 'all four actions kept';
+  assert not exists (select 1 from public.moderation_actions where subject_id = eve and subject_deleted_at is null),
+    'every action on her is stamped with the deletion';
+  assert (select count(*) from public.account_restrictions where profile_id = eve and subject_deleted_at is not null) = 1,
+    'her suspension is kept and stamped';
+  assert not exists (select 1 from public.posts where id = p) and not exists (select 1 from public.post_comments where id = c),
+    'the removed post and comment themselves are gone';
+  assert not exists (select 1 from public.moderation_actions a where a.subject_id = eve
+                     and (to_jsonb(a)::text like '%nasty%' or to_jsonb(a)::text like '%Fay''s post%')),
+    'no content in the log';
+  assert (tests.s7m_value(boss, format($q$select public.admin_moderation_item('post', %L)$q$, p))::jsonb -> 'post') = 'null'::jsonb,
+    'the queue item has no content left';
+  assert jsonb_array_length(tests.s7m_value(boss, format($q$select public.admin_moderation_item('post', %L)$q$, p))::jsonb -> 'actions') = 1,
+    'but the founders still see what was done and why';
+  assert (select subject_deleted_at from public.moderation_actions where id = fay_action) is null, 'others'' log untouched';
+
+  -- The job: only service_role; nothing before 12 months.
+  assert tests.error_as(eve, 'select public.purge_deleted_moderation_records()') like 'permission denied%', 'the job only';
+  assert tests.error_as(boss, 'select public.purge_deleted_moderation_records()') like 'permission denied%', 'not even founders';
+  perform tests.act_as_service_role();
+  n := public.purge_deleted_moderation_records();
+  perform tests.act_as_postgres();
+  assert n = 0, 'nothing deleted the same day';
+
+  -- 11 months and 29 days on: still kept.
+  perform set_config('session_replication_role', 'replica', true);
+  update public.moderation_actions set subject_deleted_at = subject_deleted_at - interval '12 months' + interval '1 day'
+  where subject_id = eve;
+  update public.account_restrictions set subject_deleted_at = subject_deleted_at - interval '12 months' + interval '1 day'
+  where profile_id = eve;
+  perform set_config('session_replication_role', 'origin', true);
+  perform tests.act_as_service_role();
+  n := public.purge_deleted_moderation_records();
+  perform tests.act_as_postgres();
+  assert n = 0, 'a day short of 12 months: kept';
+  assert (select count(*) from public.moderation_actions where subject_id = eve) = 4, 'still four';
+
+  -- 12 months on: deleted, and only hers.
+  perform set_config('session_replication_role', 'replica', true);
+  update public.moderation_actions set subject_deleted_at = subject_deleted_at - interval '1 day' where subject_id = eve;
+  update public.account_restrictions set subject_deleted_at = subject_deleted_at - interval '1 day' where profile_id = eve;
+  perform set_config('session_replication_role', 'origin', true);
+  perform tests.act_as_service_role();
+  n := public.purge_deleted_moderation_records();
+  perform tests.act_as_postgres();
+  assert n = 5, format('four actions and one restriction deleted, got %s', n);
+  assert not exists (select 1 from public.moderation_actions where subject_id = eve), 'her log is gone';
+  assert not exists (select 1 from public.account_restrictions where profile_id = eve), 'her restrictions are gone';
+  assert exists (select 1 from public.moderation_actions where id = fay_action), 'Fay''s log stays';
+
+  -- A live account's log still can't be deleted, even by the job's role.
+  perform tests.act_as_service_role();
+  assert tests.error_of(format('delete from public.moderation_actions where id = %L', fay_action)) = 'moderation_log_append_only',
+    'the service role can''t delete a live account''s log';
+  perform tests.act_as_postgres();
 end $$;
 
 rollback;
