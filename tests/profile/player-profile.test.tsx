@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import PlayerProfileScreen from '@/app/player-profile';
 import { testIdsInOrder } from '../ads/test-ids';
@@ -26,6 +27,15 @@ jest.mock('@/app/(tabs)/profile', () => ({ ProfileCard: () => null }));
 jest.mock('@/lib/use-profile', () => ({
   getPublicProfile: (...a: unknown[]) => mockGetPublicProfile(...a),
   publicProfileAsProfile: (p: unknown) => p,
+}));
+// S21: their dream teams (the row's own states: components/dream-team/dream-teams-row.test.tsx).
+let mockDreamSummary: Record<string, unknown> = { status: 'ready', summary: [] };
+const mockDreamCalls: unknown[] = [];
+jest.mock('@/lib/use-dream-team', () => ({
+  useDreamTeamSummary: (id: unknown) => {
+    mockDreamCalls.push(id);
+    return { ...mockDreamSummary, reload: jest.fn() };
+  },
 }));
 jest.mock('@/lib/match/use-profile-matches', () => ({
   usePlayerForm: () => mockForm,
@@ -77,6 +87,8 @@ beforeEach(() => {
   mockRecent = { status: 'ready', rows: [], reload };
   mockTeammates = { status: 'ready', teammates: [], reload };
   mockStreakCalls.length = 0;
+  mockDreamCalls.length = 0;
+  mockDreamSummary = { status: 'ready', summary: [] };
   mockStreakBadges = {
     status: 'ready',
     badges: {
@@ -195,5 +207,29 @@ describe('Player profile', () => {
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Try again')).toBeTruthy());
     expect(screen.queryByTestId('player-profile-ad')).toBeNull();
+  });
+  it('S21: their saved dream teams open with their id; the row hides when they have none', async () => {
+    mockDreamSummary = {
+      status: 'ready',
+      summary: [
+        { format: 5, saved: false, formation: null, starters: 0 },
+        { format: 7, saved: true, formation: '2-3-1', starters: 7 },
+      ],
+    };
+    await render(<PlayerProfileScreen />);
+    await waitFor(() => expect(screen.getByText('Dream teams')).toBeTruthy());
+    expect(mockDreamCalls).toContain('p1');
+    await fireEvent.press(screen.getByTestId('profile-dream-team-7'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/dream-team/[format]', params: { format: '7', profileId: 'p1' } });
+    expect(screen.getByTestId('profile-dream-team-5').props.accessibilityState).toMatchObject({ disabled: true });
+    // The banner ad stays last.
+    const ids = testIdsInOrder();
+    expect(ids[ids.length - 1]).toBe('player-profile-ad');
+  });
+
+  it('S21: no Dream teams row for a player without any', async () => {
+    await render(<PlayerProfileScreen />);
+    await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
+    expect(screen.queryByText('Dream teams')).toBeNull();
   });
 });

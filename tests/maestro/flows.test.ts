@@ -98,6 +98,7 @@ describe('.maestro', () => {
       'flows/cancel.yaml',
       'flows/community.yaml',
       'flows/competition.yaml',
+      'flows/dream-team.yaml',
       'flows/edit-avatar.yaml',
       'flows/find-match.yaml',
       'flows/friends.yaml',
@@ -132,7 +133,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }

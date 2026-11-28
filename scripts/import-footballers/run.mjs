@@ -86,7 +86,7 @@ async function cached(name, make) {
 }
 
 // Only the statements the import reads, so the cache stays small.
-const KEEP = ['P413', 'P569', 'P27', 'P1532', 'P54', 'P163', 'P462', 'P465'];
+const KEEP = ['P106', 'P413', 'P569', 'P27', 'P1532', 'P54', 'P163', 'P462', 'P465'];
 function slim(entity) {
   const claims = {};
   for (const p of KEEP) if (entity.claims?.[p]) claims[p] = entity.claims[p];

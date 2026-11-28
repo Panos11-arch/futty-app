@@ -8,6 +8,7 @@ import {
   countryIds,
   type Entity,
   flagId,
+  isFootballer,
   listQuery,
   mainPosition,
   MIN_SITELINKS,
@@ -41,6 +42,7 @@ const valdes: Entity = {
   labels: { en: { value: 'Víctor Valdés' }, es: { value: 'Víctor Valdés' }, el: { value: 'Βίκτορ Βαλδές' } },
   aliases: { en: [{ value: 'Victor Valdes Arribas' }, { value: 'víctor valdés' }] },
   claims: {
+    P106: [item('Q937857')],
     P413: [item('Q201330')],
     P569: [time('+1982-01-14T00:00:00Z')],
     P27: [item('Q29')],
@@ -107,6 +109,24 @@ describe('reading a footballer', () => {
     expect(mainPosition({ P413: [{ rank: 'normal', mainsnak: { snaktype: 'somevalue' } }] })).toBeNull();
   });
 
+  it('a footballer: football first (player, manager or coach), or a real club career', () => {
+    expect(isFootballer({ P106: [item('Q937857'), item('Q628099')] })).toBe(true);
+    // Managers who played: Pep Guardiola, Xavi, Carlo Ancelotti.
+    expect(isFootballer({ P106: [item('Q628099'), item('Q937857')] })).toBe(true);
+    expect(isFootballer({ P106: [item('Q41583')] })).toBe(true);
+    expect(isFootballer({ P106: [item('Q82955'), item('Q937857', 'preferred')] })).toBe(true);
+    // Niels Bohr (physicist, one club), Viktor Orbán (politician), Sean Connery (actor): not players.
+    expect(isFootballer({ P106: [item('Q169470'), item('Q937857')], P54: [stint(1903, 1905)] })).toBe(false);
+    expect(isFootballer({ P106: [item('Q937857', 'deprecated'), item('Q33999')] })).toBe(false);
+    // A wrong first occupation on a real player (Marco van Basten is a "Text Encoding
+    // Initiative", Gignac a "plumber"): three or more teams is a career.
+    const teams = [item('Q1'), item('Q2'), item('Q3')];
+    expect(isFootballer({ P106: [item('Q780920'), item('Q937857')], P54: teams })).toBe(true);
+    expect(isFootballer({ P106: [item('Q780920')], P54: [item('Q1'), item('Q1'), item('Q2')] })).toBe(false);
+    expect(isFootballer({ P106: [item('Q780920')], P54: [...teams.slice(0, 2), item('Q3', 'deprecated')] })).toBe(false);
+    expect(isFootballer({})).toBe(false);
+  });
+
   it('takes country for sport before citizenship', () => {
     expect(nationalityId({ P27: [item('Q145')], P1532: [item('Q21')] })).toBe('Q21');
     expect(nationalityId({ P27: [item('Q145'), item('Q27', 'preferred')] })).toBe('Q27');
@@ -148,6 +168,9 @@ describe('reading a footballer', () => {
   it('keeps the English name and adds aliases without repeats', () => {
     expect(names(valdes)).toEqual({ name: 'Víctor Valdés', aliases: ['Victor Valdes Arribas', 'Βίκτορ Βαλδές'] });
     expect(names({ id: 'Q1', labels: { es: { value: 'Xavi' } } })).toEqual({ name: 'Xavi', aliases: [] });
+    // No English label: a Latin-script language before Greek (Sergio Ramos came out "Σέρχιο Ράμος").
+    expect(names({ id: 'Q1', labels: { el: { value: 'Σέρχιο Ράμος' }, es: { value: 'Sergio Ramos' } } }).name).toBe('Sergio Ramos');
+    expect(names({ id: 'Q1', labels: { el: { value: 'Σέρχιο Ράμος' } } }).name).toBe('Σέρχιο Ράμος');
     expect(names({ id: 'Q1' })).toEqual({ name: null, aliases: [] });
     const many = { id: 'Q1', labels: { en: { value: 'A' } }, aliases: { en: Array.from({ length: 20 }, (_, i) => ({ value: `Alias ${i}` })) } };
     expect(names(many).aliases).toHaveLength(10);
@@ -198,12 +221,13 @@ describe('building the rows', () => {
   it('builds a row per usable player and reports the rest', () => {
     const entities: Record<string, Entity> = {
       Q9001: valdes,
-      Q2: { id: 'Q2', labels: { en: { value: 'No Position' } }, claims: {} },
+      Q2: { id: 'Q2', labels: { en: { value: 'No Position' } }, claims: { P106: [item('Q937857')] } },
+      Q6: { id: 'Q6', labels: { en: { value: 'Niels Bohr' } }, claims: { P106: [item('Q169470'), item('Q937857')], P413: [item('Q201330')] } },
       Q3: { id: 'Q3', missing: '' },
       Q4: { id: 'Q4', claims: { P413: [item('Q201330')] } },
     };
     const built = buildFootballers(
-      [{ id: 'Q9001', fame: 60 }, { id: 'Q2', fame: 50 }, { id: 'Q3', fame: 40 }, { id: 'Q4', fame: 35 }, { id: 'Q5', fame: 31 }],
+      [{ id: 'Q9001', fame: 60 }, { id: 'Q2', fame: 50 }, { id: 'Q3', fame: 40 }, { id: 'Q4', fame: 35 }, { id: 'Q5', fame: 31 }, { id: 'Q6', fame: 30 }],
       entities,
       countries,
       2026,
@@ -228,6 +252,7 @@ describe('building the rows', () => {
       'Q3: not found on Wikidata',
       'Q4: no name',
       'Q5: not found on Wikidata',
+      "Q6 Niels Bohr: not mainly a footballer",
     ]);
   });
 
