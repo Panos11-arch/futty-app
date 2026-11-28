@@ -1,4 +1,4 @@
--- S7b: moderation of posts and comments (20261128200400_match_s7b_moderation.sql).
+-- S7b: moderation of posts and comments (20261128210100_match_s7b_moderation.sql).
 -- Reports bound to the item's author, 3 different reporters hide it, urgent
 -- alerts for anything involving an under-18, the founders' queue (admins
 -- only, urgent then oldest first, age in hours), every action logged with a
@@ -577,6 +577,23 @@ begin
   assert tests.error_of(format('delete from public.moderation_actions where id = %L', fay_action)) = 'moderation_log_append_only',
     'the service role can''t delete a live account''s log';
   perform tests.act_as_postgres();
+end $$;
+
+-- ---- The reason field: a short reason only (Panos, 28 November) -------------
+-- Typed reasons are kept 12 months after the subject deletes their account,
+-- so the field carries the hint the founders' screen shows under it.
+do $$
+declare
+  hint constant text := 'Short reason only. No post text or personal details.';
+begin
+  assert obj_description('public.admin_moderate(text, uuid, text, text, timestamptz)'::regprocedure, 'pg_proc') like '%' || hint || '%',
+    'admin_moderate carries the hint';
+  assert col_description('public.moderation_actions'::regclass,
+    (select attnum from pg_attribute where attrelid = 'public.moderation_actions'::regclass and attname = 'reason')) = hint,
+    'the log''s reason column carries the hint';
+  assert col_description('public.account_restrictions'::regclass,
+    (select attnum from pg_attribute where attrelid = 'public.account_restrictions'::regclass and attname = 'reason')) = hint,
+    'the restrictions'' reason column carries the hint';
 end $$;
 
 rollback;
