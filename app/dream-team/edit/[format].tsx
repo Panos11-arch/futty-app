@@ -1,0 +1,210 @@
+// S21: building your dream team in one format, after SofaScore's "Create
+// your team" in Futty's style (no budget, bank, deadline, logos or sponsor
+// strip). "Your 5-a-side", "Players 0/5" (red until full, then green), the
+// formation, the pitch with the goalkeeper at the top, the bench, a
+// full-width Auto-fill, and Save. Tap an empty spot to search players of its
+// position; tap a filled one to Replace or Remove it; drag one spot onto
+// another to swap. Saving works at any time (decided 28 November); the
+// server checks everything again.
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import { DreamBoard } from '@/components/dream-team/dream-board';
+import { FootballerSearchSheet } from '@/components/dream-team/footballer-search-sheet';
+import { FootballerSheet } from '@/components/dream-team/footballer-sheet';
+import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { SkeletonBlock } from '@/components/ui/skeleton';
+import { StickyActionBar } from '@/components/ui/sticky-action-bar';
+import { Text } from '@/components/ui/text';
+import { space } from '@/constants/futty-theme';
+import { useAuth } from '@/lib/auth';
+import {
+  autofillLineup,
+  dreamErrorMessage,
+  fetchAutofill,
+  type Footballer,
+  FORMATIONS,
+  formatTitle,
+  type Lineup,
+  lineupFromPlayers,
+  parseFormat,
+  place,
+  type Position,
+  removeSlot,
+  saveDreamTeam,
+  starterCount,
+  swapSlots,
+} from '@/lib/dream-teams';
+import { haptic } from '@/lib/haptics';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { useDreamTeam } from '@/lib/use-dream-team';
+
+type Target = { slot: string; position: Position | null };
+
+export default function DreamTeamEditScreen() {
+  const styles = useStyles();
+  const { colors, type } = useTheme();
+  const params = useLocalSearchParams<{ format?: string; from?: string }>();
+  const format = parseFormat(params.format);
+  const { user } = useAuth();
+  const team = useDreamTeam({ profileId: user?.id ?? null }, format);
+
+  const [formation, setFormation] = useState<string>(format ? FORMATIONS[format][0] : '');
+  const [lineup, setLineup] = useState<Lineup>({});
+  const [searchFor, setSearchFor] = useState<Target | null>(null);
+  const [selected, setSelected] = useState<Target | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const started = useRef(false);
+
+  // Start from the saved team, once.
+  useEffect(() => {
+    if (started.current || team.status !== 'ready' || !format) return;
+    started.current = true;
+    if (team.team.formation) setFormation(team.team.formation);
+    setLineup(lineupFromPlayers(team.team.players));
+  }, [team, format]);
+
+  const title = format ? formatTitle(format, null) : 'Dream team';
+  const count = starterCount(lineup);
+  const full = format !== null && count >= format;
+  const inTeam = Object.values(lineup)
+    .filter((f): f is Footballer => Boolean(f))
+    .map((f) => f.id);
+  const shown = selected ? (lineup[selected.slot] ?? null) : null;
+
+  const onPressSlot = (slot: string, position: Position | null) => {
+    if (lineup[slot]) setSelected({ slot, position });
+    else setSearchFor({ slot, position });
+  };
+
+  const onPick = (footballer: Footballer) => {
+    if (!searchFor) return;
+    setLineup((l) => place(l, searchFor.slot, footballer));
+    setSearchFor(null);
+  };
+
+  const autofill = async () => {
+    if (!format) return;
+    setFilling(true);
+    setError(null);
+    try {
+      setLineup(await autofillLineup(format, formation, lineup, fetchAutofill));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : dreamErrorMessage(''));
+    }
+    setFilling(false);
+  };
+
+  const save = async () => {
+    if (!format) return;
+    setSaving(true);
+    setError(null);
+    const result = await saveDreamTeam(format, formation, lineup);
+    setSaving(false);
+    if (result.error !== null) {
+      setError(result.error);
+      return;
+    }
+    haptic.success();
+    if (params.from === 'view' && router.canGoBack()) router.back();
+    else router.replace({ pathname: '/dream-team/[format]', params: { format: String(format) } });
+  };
+
+  let body;
+  if (!format || team.status === 'missing') {
+    body = <EmptyState icon="tshirt.fill" message="Team not found" action={{ label: 'Go back', onPress: () => router.back() }} />;
+  } else if (team.status === 'loading') {
+    body = (
+      <View testID="dream-team-edit-skeleton">
+        <SkeletonBlock width="100%" height={space.xxl * 12} />
+      </View>
+    );
+  } else if (team.status === 'error') {
+    body = <Banner tone="danger" message={team.message} action={{ label: 'Try again', onPress: team.reload }} />;
+  } else {
+    body = (
+      <>
+        <View style={styles.header}>
+          <Text variant="headline">Players</Text>
+          <Text variant="headline" tabular tone={full ? 'positive' : 'danger'} testID="dream-team-count">
+            {`${count}/${format}`}
+          </Text>
+        </View>
+        <SegmentedControl
+          accessibilityLabel="Formation"
+          value={formation}
+          onChange={setFormation}
+          options={FORMATIONS[format].map((f) => ({ value: f, label: f, testID: `dream-team-formation-${f}` }))}
+        />
+        <DreamBoard
+          format={format}
+          formation={formation}
+          lineup={lineup}
+          onPressSlot={onPressSlot}
+          onSwap={(from, to) => setLineup((l) => swapSlots(l, from, to))}
+        />
+        {error ? <Banner tone="danger" message={error} /> : null}
+        <Button
+          label="Auto-fill"
+          variant="secondary"
+          fullWidth
+          loading={filling}
+          disabled={full}
+          onPress={autofill}
+          testID="dream-team-autofill"
+        />
+      </>
+    );
+  }
+
+  return (
+    <View style={styles.screen} testID="dream-team-edit">
+      <Stack.Screen
+        options={{
+          title,
+          headerShown: true,
+          headerStyle: { backgroundColor: colors.canvas },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {body}
+      </ScrollView>
+      {team.status === 'ready' && format ? (
+        <StickyActionBar actionLabel="Save" onPress={save} loading={saving} actionTestID="dream-team-save" />
+      ) : null}
+      <FootballerSearchSheet
+        visible={searchFor !== null}
+        position={searchFor?.position ?? null}
+        inTeam={inTeam}
+        onPick={onPick}
+        onClose={() => setSearchFor(null)}
+      />
+      <FootballerSheet
+        footballer={shown}
+        onClose={() => setSelected(null)}
+        onReplace={() => {
+          setSearchFor(selected);
+          setSelected(null);
+        }}
+        onRemove={() => {
+          if (selected) setLineup((l) => removeSlot(l, selected.slot));
+        }}
+      />
+    </View>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  content: { padding: space.lg, gap: space.lg },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+}));

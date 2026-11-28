@@ -114,6 +114,22 @@ jest.mock('@/lib/use-my-teams', () => ({
   }),
 }));
 
+// S21: the Dream teams row (its own states: components/dream-team/dream-teams-row.test.tsx).
+const mockDreamReload = jest.fn();
+jest.mock('@/lib/use-dream-team', () => ({
+  useDreamTeamSummary: () => ({
+    status: 'ready',
+    summary: [
+      { format: 5, saved: true, formation: '1-2-1', starters: 5 },
+      { format: 6, saved: false, formation: null, starters: 0 },
+      { format: 7, saved: false, formation: null, starters: 0 },
+      { format: 9, saved: false, formation: null, starters: 0 },
+      { format: 11, saved: false, formation: null, starters: 0 },
+    ],
+    reload: mockDreamReload,
+  }),
+}));
+
 const profile = {
   id: 'me',
   full_name: 'Ann Lee',
@@ -144,18 +160,15 @@ describe('Profile tab', () => {
   it('hides the shared header and shows image 19’s sections in order', async () => {
     await render(<ProfileScreen />);
     expect(mockSetOptions).toHaveBeenCalledWith({ headerShown: false });
-    const order = ['profile-top', 'profile-season', 'profile-people', 'profile-recent', 'profile-teams'].map(
+    const order = ['profile-top', 'profile-season', 'profile-people', 'profile-recent', 'profile-teams', 'profile-dream-teams'].map(
       (id) => screen.getByTestId(id),
     );
-    expect(order).toHaveLength(5);
-    // In tree order: the new rows sit under This season, above Recent games.
-    expect(screen.getAllByTestId(/^profile-(top|season|people|recent|teams)$/).map((n) => n.props.testID)).toEqual([
-      'profile-top',
-      'profile-season',
-      'profile-people',
-      'profile-recent',
-      'profile-teams',
-    ]);
+    expect(order).toHaveLength(6);
+    // In tree order: the new rows sit under This season, above Recent games;
+    // Dream teams (S21) is last, as in image 19.
+    expect(
+      screen.getAllByTestId(/^profile-(top|season|people|recent|teams|dream-teams)$/).map((n) => n.props.testID),
+    ).toEqual(['profile-top', 'profile-season', 'profile-people', 'profile-recent', 'profile-teams', 'profile-dream-teams']);
     expect(screen.getByText('Ann Lee')).toBeTruthy();
     expect(screen.getByText('128 followers · 96 following')).toBeTruthy();
     expect(screen.getByText('This season')).toBeTruthy();
@@ -166,10 +179,28 @@ describe('Profile tab', () => {
       expect(screen.queryByText(gone)).toBeNull();
     }
     expect(screen.queryByText('ann@example.com')).toBeNull();
-    // No banner ad on your own profile (Panos, 26 November); Dream team is S21.
-    expect(screen.queryByText(/Dream team/)).toBeNull();
+    // No banner ad on your own profile (Panos, 26 November).
     expect(screen.queryByText(/Banner ad/)).toBeNull();
     expect(screen.queryByTestId(/banner-ad|ad-banner/)).toBeNull();
+  });
+
+  it('S21: Dream teams has one label per format, 5 · 6 · 7 · 9 · 11, and opens them', async () => {
+    await render(<ProfileScreen />);
+    expect(screen.getByText('Dream teams')).toBeTruthy();
+    for (const format of [5, 6, 7, 9, 11]) {
+      expect(screen.getByTestId(`profile-dream-team-${format}`)).toBeTruthy();
+      expect(screen.getByLabelText(`${format}-a-side dream team`)).toBeTruthy();
+    }
+    // Saved: opens the team. Not saved yet: opens the edit screen.
+    await fireEvent.press(screen.getByTestId('profile-dream-team-5'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/dream-team/[format]', params: { format: '5' } });
+    await fireEvent.press(screen.getByTestId('profile-dream-team-11'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/dream-team/edit/[format]', params: { format: '11' } });
+  });
+
+  it('S21: coming back reloads the dream teams too', async () => {
+    await render(<ProfileScreen />);
+    expect(mockDreamReload).toHaveBeenCalled();
   });
 
   it('People you play with most and Your venues sit under This season and open their lists', async () => {

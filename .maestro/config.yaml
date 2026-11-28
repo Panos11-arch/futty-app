@@ -26,6 +26,7 @@ executionOrder:
     - edit-avatar
     - block-clashes
     - profile
+    - dream-team
     - leagues
     - competition
     - tournaments

@@ -9,6 +9,7 @@ import { ProfileMyTeams } from '@/components/match/profile-my-teams';
 import { ProfileRecentGames } from '@/components/match/profile-recent-games';
 import { ProfileSeasonCard } from '@/components/match/profile-season-card';
 import { ProfileTop } from '@/components/match/profile-top';
+import { DreamTeamsRow } from '@/components/dream-team/dream-teams-row';
 import { MyCardSheet } from '@/components/navigation/my-card-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
@@ -25,6 +26,7 @@ import { useMyTeammates } from '@/lib/match/use-profile-matches';
 import { useMyProfileRecent, useMyProfileSeason, useMyProfileSummary, useMyVenues } from '@/lib/match/use-profile-summary';
 import { cardLink, fetchMyPlayerCard } from '@/lib/player-card';
 import { type Profile, useProfile } from '@/lib/use-profile';
+import { useDreamTeamSummary } from '@/lib/use-dream-team';
 import { useMyTeams } from '@/lib/use-my-teams';
 
 /** Recent games shown on Profile (image 19); "All games" opens the rest. */
@@ -122,9 +124,9 @@ function ProfileSkeleton({ topInset }: { topInset: number }) {
 /**
  * S8 (docs/specs/15-design.md, image 19): the dark top with level, My card
  * and Edit profile, then This season (with Showed up), People you play with
- * most and Your venues (Panos, 26 November), Recent games and My teams.
- * There is no banner ad on your own profile (Panos, 26 November); the Dream
- * team row is S21. What the old Profile held lives in the Account menu
+ * most and Your venues (Panos, 26 November), Recent games, My teams and
+ * (S21) Dream teams. There is no banner ad on your own profile (Panos, 26
+ * November). What the old Profile held lives in the Account menu
  * (bookings, payments, settings, help, Premium, venue dashboard, sign out,
  * streak, leaderboards).
  */
@@ -148,6 +150,7 @@ export default function ProfileScreen() {
   const teams = useMyTeams();
   const teammates = useMyTeammates(TOP_ONE);
   const venues = useMyVenues(userId, TOP_ONE);
+  const dreamTeams = useDreamTeamSummary(userId);
 
   // The dark top replaces the shared header on this tab only.
   useLayoutEffect(() => {
@@ -178,6 +181,7 @@ export default function ProfileScreen() {
       teams.reload(),
       teammates.reload(),
       venues.reload(),
+      dreamTeams.reload(),
       loadShare(),
     ]);
     // Each reload is stable; the objects around them are new every render.
@@ -239,6 +243,7 @@ export default function ProfileScreen() {
           <ProfilePeoplePlaces teammates={teammates} venues={venues} />
           <ProfileRecentGames state={recent} onRetry={recent.reload} />
           <ProfileMyTeams state={teams} onRetry={teams.reload} />
+          <DreamTeamsRow state={dreamTeams} own onRetry={dreamTeams.reload} />
         </View>
       </>
     );
