@@ -18,7 +18,7 @@ function plugin(name: string): Record<string, unknown> {
 }
 
 const PHOTOS = 'Futty uses your photos so you can attach them in chats and posts, and so venue staff can add pitch and menu pictures.';
-const CAMERA = 'Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats.';
+const CAMERA = 'Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats and posts.';
 const LOCATION = 'Futty uses your location only to show the weather and venues near you.';
 
 describe('S16 native modules', () => {

@@ -118,13 +118,13 @@
         {
           "photosPermission": "Futty uses your photos so you can attach them in chats and posts, and so venue staff can add pitch and menu pictures.",
           "microphonePermission": false,
-          "cameraPermission": "Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats."
+          "cameraPermission": "Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats and posts."
         }
       ],
       [
         "expo-camera",
         {
-          "cameraPermission": "Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats.",
+          "cameraPermission": "Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats and posts.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
