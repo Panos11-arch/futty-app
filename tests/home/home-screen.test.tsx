@@ -48,6 +48,9 @@ let mockOwedState: { status: 'loading' } | { status: 'error'; message: string } 
   data: nothingOwed,
 };
 const mockReloadOwed = jest.fn();
+// G1: Futty Games, Home's last section (lib/use-games.ts).
+let mockGamesHub: Record<string, unknown> = { status: 'ready', today: { games: [], streak: 0, livesPerDay: 3 }, yesterday: [] };
+jest.mock('@/lib/use-games', () => ({ useGamesHub: () => ({ ...mockGamesHub, reload: jest.fn() }) }));
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -191,6 +194,7 @@ describe('Home (S3, image 01)', () => {
     mockGames = [];
     mockFeatured = { status: 'ready', event: null };
     mockOwedState = { status: 'ready', data: nothingOwed };
+    mockGamesHub = { status: 'ready', today: { games: [], streak: 0, livesPerDay: 3 }, yesterday: [] };
     jest.mocked(router.push).mockClear();
     Object.values(mockReloads).forEach((fn) => fn.mockClear());
   });
@@ -234,11 +238,38 @@ describe('Home (S3, image 01)', () => {
     expect(screen.getByTestId('home-banner')).toBeTruthy();
   });
 
-  it('never shows a weather card, a venues row or Futty Games', async () => {
+  it('never shows a weather card or a venues row', async () => {
     await render(<HomeScreen />);
     expect(screen.queryByText('Venues')).toBeNull();
-    expect(screen.queryByText('Futty Games')).toBeNull();
     expect(screen.queryByTestId('next-game-weather')).toBeNull();
+  });
+
+  // G1: Futty Games is Home's last section, hidden with no game today.
+  it('hides Futty Games when there is no game today', async () => {
+    await render(<HomeScreen />);
+    expect(screen.queryByText('Futty Games')).toBeNull();
+  });
+
+  it('shows Futty Games last, after the banner', async () => {
+    mockGamesHub = {
+      status: 'ready',
+      today: {
+        streak: 2,
+        livesPerDay: 3,
+        games: [
+          { id: 'guess_player', title: 'Guess the player', subtitle: 'Six clues, one footballer', available: true, status: 'play', livesLeft: 3 },
+        ],
+      },
+      yesterday: [],
+    };
+    await render(<HomeScreen />);
+    expect(screen.getByTestId('home-futty-games')).toBeTruthy();
+    const source = fs.readFileSync(path.join(__dirname, '..', '..', 'app', '(tabs)', 'index.tsx'), 'utf8');
+    const body = source.slice(source.indexOf('<ScrollView'), source.indexOf('</ScrollView>'));
+    expect(body.trim().split('\n').slice(-1)[0].trim()).toBe('<FuttyGamesSection refreshSignal={refreshSignal} />');
+    expect(body.indexOf('<HomeBanner />')).toBeLessThan(body.indexOf('<FuttyGamesSection'));
+    await fireEvent.press(screen.getByTestId('games-play-guess_player'));
+    expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
   });
 
   it('shows skeletons while the upcoming matches load', async () => {
@@ -395,11 +426,13 @@ describe('Home owed banner (contract 6)', () => {
     // No venue rows, so a venue name on screen can only be the banner's.
     mockVenues = { status: 'ready', venues: [] };
     mockOwedState = { status: 'ready', data: nothingOwed };
+    mockGamesHub = { status: 'ready', today: { games: [], streak: 0, livesPerDay: 3 }, yesterday: [] };
     jest.mocked(router.push).mockClear();
   });
 
   afterAll(() => {
     mockOwedState = { status: 'ready', data: nothingOwed };
+    mockGamesHub = { status: 'ready', today: { games: [], streak: 0, livesPerDay: 3 }, yesterday: [] };
   });
 
   it('one debt: the server amount, to the cent, and its venue', async () => {

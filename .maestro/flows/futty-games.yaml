@@ -1,0 +1,68 @@
+# Journey (G1): Futty Games. Home's last section → Play opens Guess the
+# player, which starts today's game with its first clue → Next clue shows
+# the second → back to Home → Account → Futty Games opens the hub with the
+# game, the streak and the reset time. The seed (step 10) loads the
+# footballers the daily puzzle is chosen from. It never guesses, so a re-run
+# on the same day finds the game in progress (Continue, same testID).
+appId: com.panosalepis.futtyapp
+name: futty-games
+tags:
+  - e2e
+  - futty-games
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Home → Play ----------------------------------------------------------------
+- scrollUntilVisible:
+    element:
+      id: home-futty-games
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: games-play-guess_player
+    direction: DOWN
+- tapOn:
+    id: games-play-guess_player
+- extendedWaitUntil:
+    visible:
+      id: guess-clue-1
+    timeout: 10000
+- assertVisible:
+    id: guess-screen
+- assertVisible:
+    id: guess-lives
+- tapOn:
+    id: guess-next-clue
+- assertVisible:
+    id: guess-clue-2
+- assertVisible:
+    id: guess-open-search
+- takeScreenshot: futty-games-guess-${PLATFORM}
+- back
+- assertVisible:
+    id: home-screen
+
+# ---- Account → Futty Games --------------------------------------------------------
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-futty-games
+- assertVisible:
+    id: games-screen
+- assertVisible:
+    id: games-card-guess_player
+- assertVisible:
+    id: games-streak
+- assertVisible:
+    id: games-resets
+- takeScreenshot: futty-games-hub-${PLATFORM}

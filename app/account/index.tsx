@@ -122,6 +122,13 @@ export default function AccountMenuScreen() {
         <MenuSection title="More">
           {/* tab-play: this row now does the old Play tab's job (.maestro). */}
           <MenuRow testID="tab-play" icon="sportscourt.fill" label="Play" onPress={() => router.push('/play')} />
+          {/* G1: Futty Games, also Home's last section. */}
+          <MenuRow
+            testID="account-futty-games"
+            icon="soccerball"
+            label="Futty Games"
+            onPress={() => router.push('/games')}
+          />
           {/* S6: the posts list (publish your games, older opposition posts). */}
           <MenuRow
             testID="account-posts"

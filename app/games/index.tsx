@@ -1,0 +1,166 @@
+// G1: Futty Games (image 21), from Home's last section and Account. A dark
+// header with your streak and when the day resets, then today's games with
+// your lives and Play, Continue or Done, then yesterday's answers. Every
+// fact comes from the server (games_today, games_yesterday), on Cyprus days.
+// The Watch card is G4's (extra lives) and the leaderboard G5's.
+import { router, Stack, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AdBanner } from '@/components/ads/ad-banner';
+import { GameCard } from '@/components/games/game-card';
+import { Banner } from '@/components/ui/banner';
+import { EmptyState } from '@/components/ui/empty-state';
+import { MIN_TOUCH } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { ListRow } from '@/components/ui/list-row';
+import { SectionHeader } from '@/components/ui/section-header';
+import { SkeletonBlock } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { space } from '@/constants/futty-theme';
+import { GAME_ROUTES, resetsText, streakText, type YesterdayAnswer } from '@/lib/games';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { useGamesHub } from '@/lib/use-games';
+
+function back() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
+function yesterdayLine(row: YesterdayAnswer): string {
+  const how = row.yourStatus === 'won' ? 'Got it' : row.yourStatus === 'lost' ? 'Missed' : 'Not played';
+  return `${row.title} · ${how}`;
+}
+
+export default function FuttyGamesScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
+  const hub = useGamesHub();
+  const [refreshing, setRefreshing] = useState(false);
+  const { reload } = hub;
+
+  // Back from a game: show its new status. Not on the first focus (it loads on mount).
+  const seen = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (seen.current) reload();
+      seen.current = true;
+    }, [reload]),
+  );
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    await reload();
+    setRefreshing(false);
+  }, [reload]);
+
+  const today = hub.status === 'ready' ? hub.today : null;
+  const games = today ? today.games.filter((g) => g.available && GAME_ROUTES[g.id]) : [];
+  const yesterday = hub.status === 'ready' ? hub.yesterday.filter((y) => GAME_ROUTES[y.gameId]) : [];
+  const resets = today ? resetsText(today.resetsAt) : null;
+
+  return (
+    <View style={styles.screen} testID="games-screen">
+      <Stack.Screen options={{ headerShown: false, title: 'Futty Games' }} />
+      <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
+        <View style={styles.headerRow}>
+          <Pressable
+            onPress={back}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            testID="games-back"
+            style={styles.back}
+          >
+            <IconSymbol name="chevron.left" size={space.lg} color={colors.onNight} />
+            <Text variant="body" tone="onNight">
+              Back
+            </Text>
+          </Pressable>
+          {today ? (
+            <View style={styles.streak} accessible accessibilityLabel={streakText(today.streak)} testID="games-streak">
+              <IconSymbol name="flame.fill" size={space.lg} color={colors.green} />
+              <Text variant="callout" tone="onNightMuted" tabular>
+                {streakText(today.streak)}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <Text variant="display" tone="onNight" accessibilityRole="header">
+          Futty Games
+        </Text>
+        {resets ? (
+          <Text variant="callout" tone="onNightMuted" tabular testID="games-resets">
+            {resets}
+          </Text>
+        ) : null}
+      </View>
+
+      <ScrollView
+        style={styles.body}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.muted} />}
+        testID="games-scroll"
+      >
+        {hub.status === 'loading' ? (
+          <View style={styles.list} testID="games-skeleton">
+            <SkeletonBlock width="100%" height={space.xxl * 3} />
+            <SkeletonBlock width="100%" height={space.xxl * 3} />
+          </View>
+        ) : hub.status === 'error' ? (
+          <Banner tone="danger" message={hub.message} action={{ label: 'Try again', onPress: reload }} />
+        ) : games.length === 0 ? (
+          <EmptyState icon="soccerball" message="No games today" action={{ label: 'Try again', onPress: reload }} />
+        ) : (
+          <View style={styles.list}>
+            {games.map((game) => (
+              <GameCard
+                key={game.id}
+                game={game}
+                livesPerDay={today!.livesPerDay}
+                onOpen={() => router.push(GAME_ROUTES[game.id])}
+              />
+            ))}
+          </View>
+        )}
+
+        {yesterday.length > 0 ? (
+          <View style={styles.section} testID="games-yesterday">
+            <SectionHeader title="Yesterday's answers" />
+            {yesterday.map((row) => (
+              <ListRow
+                key={row.gameId}
+                testID="games-yesterday-row"
+                leading={{ icon: 'person.fill' }}
+                title={row.answer.name}
+                subtitle={yesterdayLine(row)}
+                accessibilityLabel={`${row.answer.name}, ${yesterdayLine(row)}`}
+              />
+            ))}
+          </View>
+        ) : null}
+
+        {/* G4a: the banner ad (none on Premium Plus). */}
+        <AdBanner testID="games-ad" />
+      </ScrollView>
+    </View>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  header: {
+    backgroundColor: colors.night,
+    paddingHorizontal: space.lg,
+    paddingBottom: space.xl,
+    gap: space.sm,
+  },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: MIN_TOUCH, minWidth: MIN_TOUCH },
+  streak: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  body: { flex: 1 },
+  content: { padding: space.lg, gap: space.xl },
+  list: { gap: space.md },
+  section: { gap: space.sm },
+}));

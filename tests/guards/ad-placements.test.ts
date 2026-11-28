@@ -26,6 +26,8 @@ const PLACEMENTS: Record<string, string> = {
   'app/match/[id].tsx': 'the match page after the game',
   'app/player-profile.tsx': "another player's profile",
   'app/team-profile.tsx': "another team's profile",
+  // G1: Futty Games (the G4a comment in components/ads/ad-banner.tsx).
+  'app/games/index.tsx': 'Futty Games, at the end of the hub',
 };
 
 /** Never a banner here (G4a): booking, the venue page, payment, after paying,

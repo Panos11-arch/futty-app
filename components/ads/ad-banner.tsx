@@ -6,8 +6,8 @@
 //
 // Only the screens G4a lists show it (tests/guards/ad-placements.test.ts):
 // Home, the competition page, Rankings, the Community feed, a played match,
-// other players' and teams' profiles. Futty Games screens get it when G1
-// builds them.
+// other players' and teams' profiles, and the Futty Games hub (G1, at the
+// end).
 import { useState } from 'react';
 import { Platform, View } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';

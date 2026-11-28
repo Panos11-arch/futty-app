@@ -1,0 +1,197 @@
+// G1: the Futty Games hub (image 21).
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import FuttyGamesScreen from '@/app/games/index';
+import type { GameSummary, GamesToday, YesterdayAnswer } from '@/lib/games';
+
+let mockState: Record<string, unknown>;
+const mockReload = jest.fn();
+
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return {
+    router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+    Stack: { Screen: () => null },
+    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+  };
+});
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
+jest.mock('@/components/ads/ad-banner', () => ({ AdBanner: ({ testID }: { testID: string }) => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return <View testID={testID} />;
+} }));
+jest.mock('@/lib/use-games', () => ({ useGamesHub: () => ({ ...mockState, reload: mockReload }) }));
+
+const guess = (over: Partial<GameSummary> = {}): GameSummary => ({
+  id: 'guess_player',
+  title: 'Guess the player',
+  subtitle: 'Six clues, one footballer',
+  available: true,
+  status: 'play',
+  livesLeft: 3,
+  ...over,
+});
+
+const today = (over: Partial<GamesToday> = {}): GamesToday => ({
+  day: '2026-12-10',
+  resetsAt: '2026-12-10T22:00:00+00:00',
+  livesPerDay: 3,
+  unlimitedLives: false,
+  streak: 6,
+  playedToday: false,
+  games: [guess()],
+  ...over,
+});
+
+const henry: YesterdayAnswer = {
+  gameId: 'guess_player',
+  title: 'Guess the player',
+  day: '2026-12-09',
+  answer: {
+    id: 'Q1',
+    name: 'Sample Striker',
+    nationality: 'France',
+    position: 'FWD',
+    birthYear: 1977,
+    activeFrom: 1994,
+    activeTo: 2014,
+    shirtColours: [],
+  },
+  yourStatus: 'won',
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockState = { status: 'ready', today: today(), yesterday: [] };
+});
+
+describe('Futty Games hub', () => {
+  it('shows skeletons while loading', async () => {
+    mockState = { status: 'loading' };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByTestId('games-skeleton')).toBeTruthy();
+    expect(screen.getByText('Futty Games')).toBeTruthy();
+    expect(screen.queryByTestId('games-streak')).toBeNull();
+  });
+
+  it('shows one line and Try again on an error', async () => {
+    mockState = { status: 'error', message: 'Something went wrong. Try again.' };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Something went wrong. Try again.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(mockReload).toHaveBeenCalled();
+  });
+
+  it('shows the streak, the reset time and each game with Play and its lives', async () => {
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Streak 6 days')).toBeTruthy();
+    expect(screen.getByTestId('icon-flame.fill')).toBeTruthy();
+    expect(screen.getByText('Resets 00:00')).toBeTruthy();
+    expect(screen.getByText('Guess the player')).toBeTruthy();
+    expect(screen.getByText('Six clues, one footballer')).toBeTruthy();
+    expect(screen.getByLabelText('3 of 3 lives')).toBeTruthy();
+    expect(screen.getAllByTestId('life-left')).toHaveLength(3);
+    expect(screen.getByTestId('games-ad')).toBeTruthy();
+  });
+
+  it('Play opens the game', async () => {
+    await render(<FuttyGamesScreen />);
+    await fireEvent.press(screen.getByTestId('games-play-guess_player'));
+    expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
+  });
+
+  it('a game in progress says Continue, with lives used', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess({ status: 'playing', livesLeft: 1 })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Continue')).toBeTruthy();
+    expect(screen.getAllByTestId('life-left')).toHaveLength(1);
+    expect(screen.getAllByTestId('life-used')).toHaveLength(2);
+  });
+
+  it('a finished game says Done and the card opens its result', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess({ status: 'won' })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByTestId('games-done-guess_player')).toBeTruthy();
+    expect(screen.queryByText('Play')).toBeNull();
+    await fireEvent.press(screen.getByTestId('games-card-guess_player'));
+    expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
+  });
+
+  it('Premium Plus: unlimited lives', async () => {
+    mockState = {
+      status: 'ready',
+      today: today({ unlimitedLives: true, games: [guess({ livesLeft: null })] }),
+      yesterday: [],
+    };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Unlimited lives')).toBeTruthy();
+    expect(screen.queryByTestId('life-left')).toBeNull();
+  });
+
+  it('one streak day is "day"', async () => {
+    mockState = { status: 'ready', today: today({ streak: 1 }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Streak 1 day')).toBeTruthy();
+  });
+
+  it('hides a game with no puzzle; with none, one line and Try again', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess({ available: false })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByText('Guess the player')).toBeNull();
+    expect(screen.getByText('No games today')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(mockReload).toHaveBeenCalled();
+  });
+
+  it("hides Yesterday's answers when there are none", async () => {
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByText("Yesterday's answers")).toBeNull();
+  });
+
+  it("shows yesterday's answers with how you did", async () => {
+    mockState = {
+      status: 'ready',
+      today: today(),
+      yesterday: [henry, { ...henry, gameId: 'unknown_game' }],
+    };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText("Yesterday's answers")).toBeTruthy();
+    expect(screen.getAllByTestId('games-yesterday-row')).toHaveLength(1);
+    expect(screen.getByText('Sample Striker')).toBeTruthy();
+    expect(screen.getByText('Guess the player · Got it')).toBeTruthy();
+  });
+
+  it.each([
+    ['lost', 'Guess the player · Missed'],
+    [null, 'Guess the player · Not played'],
+  ] as const)('yesterday %s', async (yourStatus, line) => {
+    mockState = { status: 'ready', today: today(), yesterday: [{ ...henry, yourStatus }] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText(line)).toBeTruthy();
+  });
+
+  it('Back goes back, or Home without history', async () => {
+    await render(<FuttyGamesScreen />);
+    await fireEvent.press(screen.getByTestId('games-back'));
+    expect(router.back).toHaveBeenCalled();
+    jest.mocked(router.canGoBack).mockReturnValueOnce(false);
+    await fireEvent.press(screen.getByTestId('games-back'));
+    expect(router.replace).toHaveBeenCalledWith('/');
+  });
+
+  it('pull to refresh reloads', async () => {
+    await render(<FuttyGamesScreen />);
+    const scroll = screen.getByTestId('games-scroll');
+    await act(async () => {
+      await scroll.props.refreshControl.props.onRefresh();
+    });
+    expect(mockReload).toHaveBeenCalled();
+  });
+});
