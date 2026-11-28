@@ -32,9 +32,20 @@ export type FootballerSearchSheetProps = {
   inTeam: string[];
   onPick: (footballer: Footballer) => void;
   onClose: () => void;
+  /** G1: "guess" is Guess the player's pick (title "Guess", guesses marked "Guessed"). */
+  variant?: 'dream-team' | 'guess';
 };
 
-export function FootballerSearchSheet({ visible, position, inTeam, onPick, onClose }: FootballerSearchSheetProps) {
+export function FootballerSearchSheet({
+  visible,
+  position,
+  inTeam,
+  onPick,
+  onClose,
+  variant = 'dream-team',
+}: FootballerSearchSheetProps) {
+  const guess = variant === 'guess';
+  const title = guess ? 'Guess' : position ? `Pick a ${position}` : 'Pick a sub';
   const styles = useStyles();
   const [query, setQuery] = useState('');
   const [allPositions, setAllPositions] = useState(false);
@@ -64,7 +75,7 @@ export function FootballerSearchSheet({ visible, position, inTeam, onPick, onClo
   }, [visible, query, filter, attempt]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={position ? `Pick a ${position}` : 'Pick a sub'}>
+    <Sheet visible={visible} onClose={onClose} title={title}>
       <TextField
         label="Search"
         value={query}
@@ -72,7 +83,7 @@ export function FootballerSearchSheet({ visible, position, inTeam, onPick, onClo
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"
-        testID="dream-team-search-input"
+        testID={guess ? 'guess-search-input' : 'dream-team-search-input'}
         accessibilityLabel="Search players"
       />
       {position ? (
@@ -87,13 +98,13 @@ export function FootballerSearchSheet({ visible, position, inTeam, onPick, onClo
       ) : null}
       <View style={styles.list}>
         {results.status === 'loading' ? (
-          <View testID="dream-team-search-skeleton">
+          <View testID={guess ? 'guess-search-skeleton' : 'dream-team-search-skeleton'}>
             <SkeletonText lines={5} />
           </View>
         ) : results.status === 'error' ? (
           <Banner tone="danger" message={results.message} action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }} />
         ) : results.items.length === 0 ? (
-          <Text variant="callout" tone="inkMuted" testID="dream-team-search-empty">
+          <Text variant="callout" tone="inkMuted" testID={guess ? 'guess-search-empty' : 'dream-team-search-empty'}>
             No players found
           </Text>
         ) : (
@@ -103,10 +114,10 @@ export function FootballerSearchSheet({ visible, position, inTeam, onPick, onClo
             keyboardShouldPersistTaps="handled"
             initialNumToRender={8}
             renderItem={({ item }) => {
-              const line = inTeam.includes(item.id) ? `${footballerLine(item)} · In team` : footballerLine(item);
+              const line = inTeam.includes(item.id) ? `${footballerLine(item)} · ${guess ? 'Guessed' : 'In team'}` : footballerLine(item);
               return (
                 <ListRow
-                  testID="dream-team-search-row"
+                  testID={guess ? 'guess-search-row' : 'dream-team-search-row'}
                   title={item.name}
                   subtitle={line}
                   accessibilityLabel={`${item.name}, ${line}`}

@@ -1,0 +1,84 @@
+// G1: one of today's games on the hub (image 21): a dark tile with the
+// game's mark, its name and one line, your lives, and Play, Continue or
+// Done. The card opens the game; a finished one shows its result.
+import { View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Text } from '@/components/ui/text';
+import { radius, space } from '@/constants/futty-theme';
+import { gameButton, type GameSummary } from '@/lib/games';
+import { makeStyles, useTheme } from '@/lib/theme';
+
+import { LivesDots } from './lives-dots';
+
+/** The mark on each game's tile. */
+const MARKS: Record<string, string> = { guess_player: '?' };
+const TILE = space.xxl + space.lg;
+
+export function GameCard({
+  game,
+  livesPerDay,
+  onOpen,
+}: {
+  game: GameSummary;
+  livesPerDay: number;
+  onOpen: () => void;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const button = gameButton(game.status);
+  const mark = MARKS[game.id] ?? game.title.charAt(0);
+  const state = button.done ? 'Done' : button.label;
+  return (
+    <Card
+      testID={`games-card-${game.id}`}
+      onPress={onOpen}
+      accessibilityLabel={`${game.title}, ${game.subtitle}, ${state}`}
+    >
+      <View style={styles.row}>
+        <View style={styles.tile}>
+          <Text variant="title" style={styles.mark} accessible={false}>
+            {mark}
+          </Text>
+        </View>
+        <View style={styles.middle}>
+          <Text variant="headline" numberOfLines={1}>
+            {game.title}
+          </Text>
+          <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+            {game.subtitle}
+          </Text>
+          {button.done ? null : <LivesDots livesLeft={game.livesLeft} livesPerDay={livesPerDay} testID={`games-lives-${game.id}`} />}
+        </View>
+        {button.done ? (
+          <View style={styles.done} testID={`games-done-${game.id}`}>
+            <Text variant="callout" tone="inkMuted">
+              Done
+            </Text>
+            <IconSymbol name="checkmark" size={space.lg} color={colors.muted} />
+          </View>
+        ) : (
+          <Button label={button.label} size="compact" onPress={onOpen} testID={`games-play-${game.id}`} />
+        )}
+      </View>
+    </Card>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  tile: {
+    width: TILE,
+    height: TILE,
+    borderRadius: radius.control,
+    backgroundColor: colors.night,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Green text only on night (spec 15).
+  mark: { color: colors.green },
+  middle: { flex: 1, gap: space.xs },
+  done: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+}));

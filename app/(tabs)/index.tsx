@@ -1,8 +1,8 @@
 // Home (S3; spec 15 section 0.6; images 01 and 26; Playtomic's home). Under
 // the fixed header (S2) everything scrolls as one page, in the agreed order:
 // greeting, quick actions, Log the score, Upcoming matches, Games needing
-// players, Featured event, the rotating banner. Futty Games joins with
-// G1–G5. Every section hides itself when it has nothing to show.
+// players, Featured event, the rotating banner, Futty Games (G1). Every
+// section hides itself when it has nothing to show.
 //
 // The owed banner and a half pitch's no-opponent choice (B3) aren't in the
 // agreed image; they sit right under the quick actions so money owed always
@@ -14,6 +14,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { AdBanner } from '@/components/ads/ad-banner';
 import { NoOpponentChoices } from '@/components/booking/no-opponent-choices';
 import { FeaturedEvent } from '@/components/home/featured-event';
+import { FuttyGamesSection } from '@/components/home/futty-games-section';
 import { GamesNeedingPlayers } from '@/components/home/games-needing-players';
 import { HomeBanner } from '@/components/home/home-banner';
 import { HomeGreeting } from '@/components/home/home-greeting';
@@ -60,6 +61,7 @@ export default function HomeScreen() {
         <AdBanner testID="home-ad" />
         <FeaturedEvent refreshSignal={refreshSignal} />
         <HomeBanner />
+        <FuttyGamesSection refreshSignal={refreshSignal} />
       </ScrollView>
     </View>
   );
