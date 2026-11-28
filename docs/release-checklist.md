@@ -136,6 +136,16 @@ Nothing shows a forecast until every step here is done, including the venue coor
   Both or neither (the database refuses one without the other). Check: `select name from public.venues where signed_at is not null and latitude is null;` returns no rows.
 - [ ] **First live call** (also review item 4 on PR #83, on a dev build): open a signed venue's page from Book for a time in the next few days. Expect the forecast strip with Apple's Weather mark and the Data sources link. Nothing shown: check the `venue-weather` logs; a 401 from Apple means the Key ID, Services ID, Team ID or private key is wrong.
 
+## 3b. Futty Games (G1)
+
+- [ ] Migration `20261128205607_match_g1_games.sql` (`games`, `daily_puzzles`, `game_plays`, `app_rules.games_lives_per_day` / `games_no_repeat_days` / `games_pool_size`). It needs the footballers import (S21) to have run, or there is nothing to choose from.
+- [ ] Cron, plain SQL with no Edge Function and no secret. It makes today's and tomorrow's puzzles, and running it again makes nothing new:
+  ```sql
+  select cron.schedule('games-pick-puzzles', '5 * * * *', $$ select public.games_pick_puzzles(now()) $$);
+  ```
+  If it's late, the first player to open Futty Games that day makes today's puzzle, and everyone still gets the same one.
+- [ ] Check: `select game_id, day from public.daily_puzzles order by day desc limit 2;` shows today and tomorrow (Cyprus dates).
+
 ## 4. Each venue: `signed_at` and `payouts_from`
 
 Both are set only as `service_role` or in the SQL editor; a signed-in session is refused.
