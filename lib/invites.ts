@@ -8,9 +8,10 @@ import { supabase } from '@/lib/supabase';
  *  data.inviteId points here; only the invited player can answer it. */
 export type InviteStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'lapsed';
 
-/** S20A (b): a game invite can say how the player pays: 'cash' keeps his
- *  spot (a whole pitch where each pays; waiting on Panos), 'card' gives him
- *  15 minutes to pay or hold. */
+/** S20A (b): a game invite can say how the player pays. Cash is only for a
+ *  whole pitch in Pay for myself (not Losers pay); card or cash, he then has
+ *  15 minutes, or until kickoff if that comes first, to pay or hold (cash:
+ *  the fee held by card, or Premium's card saved). No method: card. */
 export async function acceptInvite(inviteId: string, method?: 'card' | 'cash') {
   return supabase.rpc('accept_invite', method ? { p_invite_id: inviteId, p_method: method } : { p_invite_id: inviteId });
 }
@@ -80,8 +81,9 @@ export function describeInviteError(error: PostgrestError) {
       return 'This invite expired. The game has started.';
     case 'cash_whole_pitch_only':
       return 'Cash is for a whole pitch only. Pay by card.';
-    // Accepting: a debtor can't join at all (refuse_debtor_share, and the
-    // revive of a lapsed share), so card is no way out here.
+    // Accepting: a debtor is refused whichever way he pays (refuse_debtor_share
+    // on a new share, the revive of a lapsed share, and the cash step), so this
+    // line doesn't offer card.
     case 'player_in_debt':
       return 'Settle what you owe first.';
     default:

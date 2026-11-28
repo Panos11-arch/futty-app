@@ -237,8 +237,8 @@ describe('Notifications', () => {
     expect(mockMarkRead).toHaveBeenCalledWith('n3');
   });
 
-  // S20A (b), section 1 (waiting on Panos): where cash is allowed, accepting
-  // says how he pays: cash keeps the spot, card gives him 15 minutes.
+  // S20A (b), section 1 (Panos, 27 November): where cash is allowed, accepting
+  // says how he pays.
   it.each([
     ['Pay in cash', 'cash'],
     ['Pay by card', 'card'],
@@ -256,6 +256,36 @@ describe('Notifications', () => {
       expect(router.push).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b9' } })
     );
     expect(mockAccept).toHaveBeenCalledWith('inv1', method);
+    expect(await screen.findByText('Accepted')).toBeTruthy();
+  });
+
+  // Follow-up to #249: the tapped way to pay shows the spinner while it
+  // works, the other buttons can't be tapped, and a double tap sends one answer.
+  it.each([
+    ['Pay in cash', 'Pay by card', 'cash'],
+    ['Pay by card', 'Pay in cash', 'card'],
+  ])('cash allowed: %s spins while it works and answers once', async (label, other, method) => {
+    let finish: (value: { error: null }) => void = () => {};
+    mockAccept.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    mockInviteStatuses = new Map([['inv1', 'pending']]);
+    mockNotifications = {
+      status: 'ready',
+      notifications: [note('n3', '2026-11-17T09:00:00Z', { type: 'booking_invite', data: { inviteId: 'inv1', bookingId: 'b9', cashOk: true } })],
+    };
+    await render(<NotificationsScreen />);
+    const tapped = await screen.findByRole('button', { name: label });
+    await act(async () => {
+      fireEvent.press(tapped);
+      fireEvent.press(tapped);
+    });
+    expect(mockAccept).toHaveBeenCalledTimes(1);
+    expect(mockAccept).toHaveBeenCalledWith('inv1', method);
+    expect(screen.getByRole('button', { name: label })).toHaveProp('accessibilityState', { disabled: true, busy: true });
+    expect(screen.getByRole('button', { name: other })).toHaveProp('accessibilityState', { disabled: true, busy: false });
+    expect(screen.getByRole('button', { name: 'Decline' })).toHaveProp('accessibilityState', { disabled: true, busy: false });
+    await fireEvent.press(screen.getByRole('button', { name: label }));
+    expect(mockAccept).toHaveBeenCalledTimes(1);
+    await act(async () => finish({ error: null }));
     expect(await screen.findByText('Accepted')).toBeTruthy();
   });
 
