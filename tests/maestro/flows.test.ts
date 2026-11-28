@@ -87,7 +87,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the twenty-five journeys and their subflows', () => {
+  it('has the twenty-seven journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -103,6 +103,7 @@ describe('.maestro', () => {
       'flows/find-match.yaml',
       'flows/friends.yaml',
       'flows/futty-ai.yaml',
+      'flows/futty-games.yaml',
       'flows/home.yaml',
       'flows/leagues.yaml',
       'flows/log-score.yaml',

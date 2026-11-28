@@ -112,3 +112,26 @@ it('does not search while closed', async () => {
   await settle();
   expect(mockSearch).not.toHaveBeenCalled();
 });
+
+// G1: Guess the player picks from the same search, every position.
+it('the guess variant: every position, guesses marked, its own testIDs', async () => {
+  const onPick = jest.fn();
+  await open({ variant: 'guess', position: null, inTeam: ['Q9001'], onPick });
+  expect(screen.getByText('Guess')).toBeTruthy();
+  expect(screen.getByTestId('guess-search-skeleton')).toBeTruthy();
+  await settle();
+  expect(mockSearch).toHaveBeenCalledWith('', null);
+  expect(screen.queryByTestId('dream-team-search-all-positions')).toBeNull();
+  expect(screen.getByText('Spain · GK · 2002–2017 · Guessed')).toBeTruthy();
+  await fireEvent.changeText(screen.getByTestId('guess-search-input'), 'valdes');
+  await settle();
+  await fireEvent.press(screen.getByTestId('guess-search-row'));
+  expect(onPick).toHaveBeenCalledWith(valdes);
+});
+
+it('the guess variant: nothing found', async () => {
+  mockSearch.mockResolvedValue({ data: [], error: null });
+  await open({ variant: 'guess', position: null });
+  await settle();
+  expect(screen.getByTestId('guess-search-empty')).toBeTruthy();
+});

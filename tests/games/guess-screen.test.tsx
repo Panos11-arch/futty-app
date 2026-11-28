@@ -1,0 +1,228 @@
+// G1: Guess the player.
+import { fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
+
+import GuessThePlayerScreen from '@/app/games/guess-the-player';
+import type { Footballer } from '@/lib/dream-teams';
+import type { GamePlay } from '@/lib/games';
+
+let mockState: Record<string, unknown>;
+const mockStart = jest.fn();
+const mockNext = jest.fn();
+const mockGuess = jest.fn();
+const mockReload = jest.fn();
+let mockPicked: Footballer | null = null;
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
+  Stack: { Screen: () => null },
+}));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
+jest.mock('@/lib/use-games', () => ({
+  useGamePlay: (gameId: string) => ({
+    ...mockState,
+    gameId,
+    reload: mockReload,
+    start: mockStart,
+    showNextClue: mockNext,
+    guess: mockGuess,
+  }),
+}));
+// The search sheet is S21's (tested there); here it hands back one pick.
+jest.mock('@/components/dream-team/footballer-search-sheet', () => ({
+  FootballerSearchSheet: ({
+    visible,
+    variant,
+    inTeam,
+    onPick,
+  }: {
+    visible: boolean;
+    variant: string;
+    inTeam: string[];
+    onPick: (f: Footballer) => void;
+  }) => {
+    const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+    if (!visible) return null;
+    return (
+      <Pressable testID="mock-sheet" accessibilityLabel={`${variant} ${inTeam.join(',')}`} onPress={() => mockPicked && onPick(mockPicked)}>
+        <Text>pick</Text>
+      </Pressable>
+    );
+  },
+}));
+
+const footballer = (id: string, name: string): Footballer => ({
+  id,
+  name,
+  nationality: 'Spain',
+  position: 'MID',
+  birthYear: 1980,
+  activeFrom: 1998,
+  activeTo: 2019,
+  shirtColours: ['#AA151B'],
+});
+
+const play = (over: Partial<GamePlay> = {}): GamePlay => ({
+  gameId: 'guess_player',
+  day: '2026-12-10',
+  status: 'playing',
+  clues: [
+    { kind: 'position', value: 'MID' },
+    { kind: 'active', value: { from: 1998, to: 2019 } },
+  ],
+  cluesShown: 2,
+  cluesTotal: 6,
+  guesses: [],
+  unlimitedLives: false,
+  livesPerDay: 3,
+  livesLeft: 3,
+  answer: null,
+  ...over,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPicked = null;
+  mockState = { status: 'ready', play: play(), busy: false, actionError: null };
+});
+
+describe('Guess the player', () => {
+  it('shows a skeleton while loading', async () => {
+    mockState = { status: 'loading', busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByTestId('guess-skeleton')).toBeTruthy();
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it('starts the game on open when it has not started', async () => {
+    mockState = { status: 'ready', play: null, busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(mockStart).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('guess-skeleton')).toBeTruthy();
+  });
+
+  it('a failed start shows the line and Try again', async () => {
+    mockState = { status: 'ready', play: null, busy: false, actionError: 'No game today. Try again later.' };
+    await render(<GuessThePlayerScreen />);
+    expect(mockStart).not.toHaveBeenCalled();
+    expect(screen.getByText('No game today. Try again later.')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(mockStart).toHaveBeenCalled();
+  });
+
+  it('a load error shows one line and Try again', async () => {
+    mockState = { status: 'error', message: 'Something went wrong. Try again.', busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(mockReload).toHaveBeenCalled();
+  });
+
+  it('shows the clues so far, the lives and the clue count', async () => {
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Position')).toBeTruthy();
+    expect(screen.getByText('Midfielder')).toBeTruthy();
+    expect(screen.getByText('Years active')).toBeTruthy();
+    expect(screen.getByText('1998–2019')).toBeTruthy();
+    expect(screen.getByText('Clue 2 of 6')).toBeTruthy();
+    expect(screen.getByLabelText('3 of 3 lives')).toBeTruthy();
+    expect(screen.queryByTestId('guess-result')).toBeNull();
+  });
+
+  it('draws the flag colours clue', async () => {
+    mockState = { status: 'ready', play: play({ clues: [{ kind: 'shirt', value: ['#AA151B'] }], cluesShown: 1 }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByLabelText('Flag colours')).toBeTruthy();
+    expect(screen.getAllByTestId('shirt-stripe')).toHaveLength(1);
+  });
+
+  it('Next clue asks the server; off at the last clue', async () => {
+    await render(<GuessThePlayerScreen />);
+    await fireEvent.press(screen.getByTestId('guess-next-clue'));
+    expect(mockNext).toHaveBeenCalled();
+
+    mockState = { status: 'ready', play: play({ cluesShown: 6 }), busy: false, actionError: null };
+    mockNext.mockClear();
+    await render(<GuessThePlayerScreen />);
+    await fireEvent.press(screen.getByTestId('guess-next-clue'));
+    expect(mockNext).not.toHaveBeenCalled();
+  });
+
+  it('Guess opens the search and sends the pick to the server', async () => {
+    mockPicked = footballer('Q7', 'Sample Mid');
+    mockState = { status: 'ready', play: play({ guesses: [footballer('Q5', 'First Try')] }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.queryByTestId('mock-sheet')).toBeNull();
+    await fireEvent.press(screen.getByTestId('guess-open-search'));
+    expect(screen.getByLabelText('guess Q5')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('mock-sheet'));
+    expect(mockGuess).toHaveBeenCalledWith('Q7');
+    expect(screen.queryByTestId('mock-sheet')).toBeNull();
+  });
+
+  it('lists the wrong guesses', async () => {
+    mockState = {
+      status: 'ready',
+      play: play({ guesses: [footballer('Q5', 'First Try')], livesLeft: 2 }),
+      busy: false,
+      actionError: null,
+    };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Wrong guesses')).toBeTruthy();
+    expect(screen.getByText('First Try')).toBeTruthy();
+    expect(screen.getByLabelText('2 of 3 lives')).toBeTruthy();
+  });
+
+  it('shows an action error', async () => {
+    mockState = { status: 'ready', play: play(), busy: false, actionError: 'You guessed that player. Pick another.' };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('You guessed that player. Pick another.')).toBeTruthy();
+  });
+
+  it('won: the answer, and Go to games', async () => {
+    const answer = footballer('Q7', 'Sample Mid');
+    mockState = {
+      status: 'ready',
+      play: play({ status: 'won', guesses: [footballer('Q5', 'First Try'), answer], answer }),
+      busy: false,
+      actionError: null,
+    };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Got it')).toBeTruthy();
+    expect(screen.getByTestId('guess-answer').props.children).toBe('Sample Mid');
+    expect(screen.queryByTestId('guess-next-clue')).toBeNull();
+    expect(screen.queryByTestId('guess-open-search')).toBeNull();
+    // The right guess isn't listed as wrong.
+    expect(screen.getAllByTestId('guess-wrong-row')).toHaveLength(1);
+    await fireEvent.press(screen.getByTestId('guess-done'));
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('lost: Out of lives, with the answer', async () => {
+    const answer = footballer('Q7', 'Sample Mid');
+    mockState = { status: 'ready', play: play({ status: 'lost', livesLeft: 0, answer }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Out of lives')).toBeTruthy();
+    expect(screen.getByTestId('guess-answer').props.children).toBe('Sample Mid');
+  });
+
+  it('Go to games without history opens the hub', async () => {
+    jest.mocked(router.canGoBack).mockReturnValue(false);
+    const answer = footballer('Q7', 'Sample Mid');
+    mockState = { status: 'ready', play: play({ status: 'won', answer }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    await fireEvent.press(screen.getByTestId('guess-done'));
+    expect(router.replace).toHaveBeenCalledWith('/games');
+  });
+
+  it('Premium Plus: unlimited lives', async () => {
+    mockState = { status: 'ready', play: play({ unlimitedLives: true, livesLeft: null }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Unlimited lives')).toBeTruthy();
+  });
+});

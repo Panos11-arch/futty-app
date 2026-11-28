@@ -65,8 +65,10 @@ it('menu rows and section titles are in sentence case', () => {
   const labels = [...menu.matchAll(/(?:label|title)="([^"]+)"/g)].map((m) => m[1]);
   // A capital after the first word is only allowed for names.
   const names = /^(Futty|Premium|Team|I)$/;
+  // A product name keeps its capitals: "Futty Games" (G1).
+  const products = /Futty Games/g;
   for (const label of labels) {
-    const later = label.split(' ').slice(1);
+    const later = label.replace(products, 'Futty').split(' ').slice(1);
     expect(later.filter((w) => /^[A-Z]/.test(w) && !names.test(w))).toEqual([]);
   }
 });
