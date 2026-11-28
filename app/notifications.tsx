@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -196,7 +196,10 @@ function InviteActions({
 }) {
   const styles = useStyles();
   const inviteId = inviteIdOf(notification);
-  const [busy, setBusy] = useState<'accept' | 'decline' | null>(null);
+  // Which button is working ('card' and 'cash' are the two ways to accept).
+  // The ref stops a second tap landing before the re-render disables them.
+  const [busy, setBusy] = useState<'accept' | 'card' | 'cash' | 'decline' | null>(null);
+  const working = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!inviteId || !status) return null;
@@ -207,12 +210,13 @@ function InviteActions({
       </Text>
     );
   }
-  // S20A (b), section 1 (waiting on Panos): where cash is allowed, he says how he pays.
+  // S20A (b), section 1 (Panos, 27 November): where cash is allowed, he says how he pays.
   const cashOk = notification.type === 'booking_invite' && (notification.data as Record<string, unknown>).cashOk === true;
 
   async function answer(choice: 'accept' | 'decline', method?: 'card' | 'cash') {
-    if (!inviteId || busy) return;
-    setBusy(choice);
+    if (!inviteId || working.current) return;
+    working.current = true;
+    setBusy(method ?? choice);
     setError(null);
     const { error: answerError } =
       choice === 'accept'
@@ -220,6 +224,7 @@ function InviteActions({
           ? await acceptInvite(inviteId, method)
           : await acceptInvite(inviteId)
         : await declineInvite(inviteId);
+    working.current = false;
     setBusy(null);
     if (answerError) {
       setError(describeInviteError(answerError));
@@ -239,8 +244,8 @@ function InviteActions({
       <View style={styles.inviteButtons}>
         {cashOk ? (
           <>
-            <Button label="Pay by card" loading={busy === 'accept'} disabled={!!busy} onPress={() => answer('accept', 'card')} />
-            <Button label="Pay in cash" variant="secondary" disabled={!!busy} onPress={() => answer('accept', 'cash')} />
+            <Button label="Pay by card" loading={busy === 'card'} disabled={!!busy} onPress={() => answer('accept', 'card')} />
+            <Button label="Pay in cash" variant="secondary" loading={busy === 'cash'} disabled={!!busy} onPress={() => answer('accept', 'cash')} />
           </>
         ) : (
           <Button label="Accept" loading={busy === 'accept'} disabled={!!busy} onPress={() => answer('accept')} />

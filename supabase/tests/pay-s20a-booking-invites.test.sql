@@ -799,11 +799,12 @@ begin
 end $$;
 
 -- A player who left after paying can't rejoin (Panos, 27 November, for now):
--- a refunded, credited or forfeited share in this booking refuses the invite
+-- a refunded, credited, forfeited or refund_due (Panos and Dimitris, 28
+-- November) share in this booking refuses the invite
 -- (player_left_game), and Invite a team / Invite all friends skip him without
 -- counting him. A lapsed player (cancelled, never paid) can still be invited.
 create function tests.s20b_left_players(out booking uuid, out booker uuid, out refunded uuid, out credited uuid,
-                                        out forfeited uuid, out lapsed uuid)
+                                        out forfeited uuid, out refund_due_player uuid, out lapsed uuid)
 language plpgsql
 as $$
 declare
@@ -814,15 +815,18 @@ begin
   refunded := tests.s20b_user('left-refunded');
   credited := tests.s20b_user('left-credited');
   forfeited := tests.s20b_user('left-forfeited');
+  refund_due_player := tests.s20b_user('left-refund-due');
   lapsed := tests.s20b_user('lapsed');
   perform tests.join_booking(booking, refunded);
   perform tests.join_booking(booking, credited);
   perform tests.join_booking(booking, forfeited);
+  perform tests.join_booking(booking, refund_due_player);
   perform tests.join_booking(booking, lapsed);
   update public.booking_payment_shares s
   set status = case s.profile_id when refunded then 'refunded' when credited then 'credited'
-                                 when forfeited then 'forfeited' else 'cancelled' end
-  where s.booking_id = booking and s.profile_id in (refunded, credited, forfeited, lapsed);
+                                 when forfeited then 'forfeited' when refund_due_player then 'refund_due'
+                                 else 'cancelled' end
+  where s.booking_id = booking and s.profile_id in (refunded, credited, forfeited, refund_due_player, lapsed);
 end;
 $$;
 
@@ -831,7 +835,7 @@ declare
   r record := tests.s20b_left_players();
   v_who uuid;
 begin
-  foreach v_who in array array[r.refunded, r.credited, r.forfeited] loop
+  foreach v_who in array array[r.refunded, r.credited, r.forfeited, r.refund_due_player] loop
     assert tests.error_as(r.booker, format('select public.add_booking_player(%L, %L)', r.booking,
                                            (select username from public.profiles where id = v_who))) = 'player_left_game',
       format('a %s player can''t be invited', (tests.share_of(r.booking, v_who)).status);
@@ -852,6 +856,7 @@ begin
   perform tests.join_team(v_team, r.refunded);
   perform tests.join_team(v_team, r.credited);
   perform tests.join_team(v_team, r.forfeited);
+  perform tests.join_team(v_team, r.refund_due_player);
   perform tests.join_team(v_team, r.lapsed);
   perform tests.act_as(r.booker);
   v := public.invite_team_to_booking(r.booking, v_team);
@@ -868,7 +873,8 @@ declare
 begin
   insert into public.friendships (requester_id, addressee_id, status, accepted_at) values
     (r.booker, r.refunded, 'accepted', now()), (r.booker, r.credited, 'accepted', now()),
-    (r.forfeited, r.booker, 'accepted', now()), (r.booker, r.lapsed, 'accepted', now());
+    (r.forfeited, r.booker, 'accepted', now()), (r.refund_due_player, r.booker, 'accepted', now()),
+    (r.booker, r.lapsed, 'accepted', now());
   perform tests.act_as(r.booker);
   v := public.invite_all_friends_to_booking(r.booking);
   perform tests.act_as_postgres();
