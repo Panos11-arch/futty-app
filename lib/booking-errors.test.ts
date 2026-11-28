@@ -142,6 +142,18 @@ describe('B1d: Losers pay, in words', () => {
   });
 });
 
+// S20A, Play as (Panos, 28 November): side A's team.
+describe('Play as refusals', () => {
+  it.each([
+    ['not_team_captain', 'You can only play as a team you captain.'],
+    ['team_invited', "You can't play as a team you invited."],
+    ['side_a_team_locked', 'The opposition accepted, so your team is set.'],
+  ])('%s: one line, at most 10 words', (code, line) => {
+    expect(describeBookingErrorMessage(code)).toBe(line);
+    expect(line.split(' ').length).toBeLessThanOrEqual(10);
+  });
+});
+
 // S20A (b): inviting players (spec 13 "Player invites").
 describe('Player invite refusals', () => {
   it.each([

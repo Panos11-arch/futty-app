@@ -128,8 +128,69 @@ describe('AfterPayView (B3: the screen after paying)', () => {
     expect(p.onSearchTeams).toHaveBeenCalledWith('apo');
     await fireEvent.press(await screen.findByTestId('after-pay-team-t1'));
     await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
-    expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: ['nikos'], teamIds: ['t1'] });
+    expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: ['nikos'], teamIds: ['t1'], sideATeamId: null });
     await waitFor(() => expect(screen.getByText('Invites sent. The first captain to accept plays you.')).toBeTruthy());
+  });
+
+  // S20A, Play as (Panos, 28 November): the team he plays as, when he
+  // invites a team; from my_play_as_teams, with its default prefilled.
+  const playAs = [
+    { team_id: 'a1', name: 'Kamares FC', is_default: false },
+    { team_id: 'a2', name: 'Larnaca Lions', is_default: true },
+  ];
+
+  async function pickTeam(p: AfterPayViewProps, id = 't1') {
+    await render(<AfterPayView {...p} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'apo');
+    await fireEvent.press(await screen.findByTestId(`after-pay-team-${id}`));
+  }
+
+  it('Play as: shown once a team is picked, prefilled, and sent with the invite', async () => {
+    const p = props(bookerDetail({ v2: openHalf }), { playAsTeams: playAs });
+    await render(<AfterPayView {...p} />);
+    expect(screen.queryByTestId('after-pay-play-as')).toBeNull();
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'apo');
+    await fireEvent.press(await screen.findByTestId('after-pay-team-t1'));
+    const picker = within(screen.getByTestId('after-pay-play-as'));
+    expect(picker.getByText('Play as')).toBeTruthy();
+    expect(screen.getByTestId('after-pay-play-as-a2').props.accessibilityState?.selected).toBe(true);
+    expect(screen.getByTestId('after-pay-play-as-a1').props.accessibilityState?.selected).toBe(false);
+    await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
+    expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: [], teamIds: ['t1'], sideATeamId: 'a2' });
+  });
+
+  it('Play as: another team, or No team', async () => {
+    const p = props(bookerDetail({ v2: openHalf }), { playAsTeams: playAs });
+    await pickTeam(p);
+    await fireEvent.press(screen.getByTestId('after-pay-play-as-a1'));
+    await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
+    expect(p.onInviteOpposition).toHaveBeenLastCalledWith({ usernames: [], teamIds: ['t1'], sideATeamId: 'a1' });
+    await pickTeam(p);
+    await fireEvent.press(screen.getByTestId('after-pay-play-as-none'));
+    await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
+    expect(p.onInviteOpposition).toHaveBeenLastCalledWith({ usernames: [], teamIds: ['t1'], sideATeamId: null });
+  });
+
+  it('Play as: a team being invited isn\u2019t offered', async () => {
+    const p = props(bookerDetail({ v2: openHalf }), {
+      playAsTeams: [{ team_id: 't1', name: 'Apollon', is_default: true }, ...playAs.slice(0, 1)],
+    });
+    await pickTeam(p);
+    expect(screen.queryByTestId('after-pay-play-as-t1')).toBeNull();
+    expect(screen.getByTestId('after-pay-play-as-none').props.accessibilityState?.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
+    expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: [], teamIds: ['t1'], sideATeamId: null });
+  });
+
+  it('Play as: no picker when he captains no team, or invites only players', async () => {
+    const p = props(bookerDetail({ v2: openHalf }), { playAsTeams: [] });
+    await pickTeam(p);
+    expect(screen.queryByTestId('after-pay-play-as')).toBeNull();
+    const players = props(bookerDetail({ v2: openHalf }), { playAsTeams: playAs });
+    await render(<AfterPayView {...players} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText("Player's username"), 'nikos');
+    await fireEvent.press(screen.getByTestId('after-pay-add-player'));
+    expect(screen.queryByTestId('after-pay-play-as')).toBeNull();
   });
 
   it('nothing to send until a player or a team is picked', async () => {
@@ -257,7 +318,7 @@ describe('AfterPayView: preselected from a friend chat (S20)', () => {
     expect(screen.getByTestId('after-pay-team-chip-t-ben')).toBeTruthy();
     expect(screen.getByTestId('after-pay-send-opposition').props.accessibilityState?.disabled).toBe(false);
     await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
-    expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: [], teamIds: ['t-ben'] });
+    expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: [], teamIds: ['t-ben'], sideATeamId: null });
   });
 
   it('Team vs team: the player can remove the team', async () => {
