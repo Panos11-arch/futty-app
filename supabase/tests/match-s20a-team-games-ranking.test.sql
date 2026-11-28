@@ -9,8 +9,8 @@ begin;
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 
--- Team A's captain books a half pitch for team A and pays; he invites the
--- opposition (team B, or with p_player_b a lone player) and side B's
+-- Team A's captain books a half pitch and pays; he invites the opposition
+-- (team B, playing as team A, or with p_player_b a lone player) and side B's
 -- captain accepts and pays. Returns the booking's match.
 create function tests.s20t_game(p_player_b boolean default false,
                                 out booking uuid, out match uuid, out team_a uuid, out team_b uuid,
@@ -44,7 +44,8 @@ begin
   if p_player_b then
     perform public.invite_opposition(booking, array[cap_b], '{}');
   else
-    perform public.invite_opposition(booking, '{}', array[team_b]);
+    -- Panos, 28 November: he plays as team A ("Play as").
+    perform public.invite_opposition(booking, '{}', array[team_b], team_a);
   end if;
   perform tests.act_as_postgres();
   select id into v_invite from public.booking_opposition_invites where booking_id = booking;
