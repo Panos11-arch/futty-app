@@ -55,7 +55,7 @@ Deno.serve(async (req) => {
       return null;
     });
     const { data: moderationPurged, error: purgeError } = await admin.rpc('purge_deleted_moderation_records');
-    if (purgeError) console.error('futty-ai-cleanup: deleted accounts' moderation records not purged, tried again tomorrow:', purgeError.message);
+    if (purgeError) console.error('futty-ai-cleanup: moderation records of deleted accounts not purged, tried again tomorrow:', purgeError.message);
     return new Response(JSON.stringify({ ...result, pendingPostPhotos, moderationPurged: purgeError ? null : moderationPurged }), {
       headers: { 'Content-Type': 'application/json' },
     });
