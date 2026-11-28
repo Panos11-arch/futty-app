@@ -5,8 +5,10 @@
 // run-payment-jobs.
 //
 // Also (S7b): removes post photos uploaded but never posted, 24 hours on
-// (public.post_photos_pending_expired, _shared/post-photos.ts). A failure
-// there is logged and doesn't stop the chats' cleanup.
+// (public.post_photos_pending_expired, _shared/post-photos.ts), and deletes
+// the founders' moderation log and restrictions of accounts deleted 12
+// months ago (public.purge_deleted_moderation_records). A failure in either
+// is logged and doesn't stop the chats' cleanup.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { deleteExpiredAiChats } from '../_shared/ai-chats.ts';
@@ -52,7 +54,11 @@ Deno.serve(async (req) => {
       console.error('futty-ai-cleanup: unposted post photos not removed, tried again tomorrow:', err);
       return null;
     });
-    return new Response(JSON.stringify({ ...result, pendingPostPhotos }), { headers: { 'Content-Type': 'application/json' } });
+    const { data: moderationPurged, error: purgeError } = await admin.rpc('purge_deleted_moderation_records');
+    if (purgeError) console.error('futty-ai-cleanup: deleted accounts' moderation records not purged, tried again tomorrow:', purgeError.message);
+    return new Response(JSON.stringify({ ...result, pendingPostPhotos, moderationPurged: purgeError ? null : moderationPurged }), {
+      headers: { 'Content-Type': 'application/json' },
+    });
   } catch (err) {
     console.error('futty-ai-cleanup failed:', err);
     return new Response('failed', { status: 500 });

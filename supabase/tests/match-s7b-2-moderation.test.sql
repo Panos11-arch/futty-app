@@ -535,6 +535,8 @@ begin
     'but the founders still see what was done and why';
   assert (select subject_deleted_at from public.moderation_actions where id = fay_action) is null, 'others'' log untouched';
 
+  assert (select moderation_retention_months from public.app_rules) = 12, 'kept 12 months';
+
   -- The job: only service_role; nothing before 12 months.
   assert tests.error_as(eve, 'select public.purge_deleted_moderation_records()') like 'permission denied%', 'the job only';
   assert tests.error_as(boss, 'select public.purge_deleted_moderation_records()') like 'permission denied%', 'not even founders';
@@ -543,13 +545,14 @@ begin
   perform tests.act_as_postgres();
   assert n = 0, 'nothing deleted the same day';
 
-  -- 11 months and 29 days on: still kept.
-  perform set_config('session_replication_role', 'replica', true);
+  -- 11 months and 29 days on: still kept. (The test backdates the stamp with
+  -- the trigger off; nothing else can.)
+  alter table public.moderation_actions disable trigger moderation_actions_append_only;
   update public.moderation_actions set subject_deleted_at = subject_deleted_at - interval '12 months' + interval '1 day'
   where subject_id = eve;
   update public.account_restrictions set subject_deleted_at = subject_deleted_at - interval '12 months' + interval '1 day'
   where profile_id = eve;
-  perform set_config('session_replication_role', 'origin', true);
+  alter table public.moderation_actions enable trigger moderation_actions_append_only;
   perform tests.act_as_service_role();
   n := public.purge_deleted_moderation_records();
   perform tests.act_as_postgres();
@@ -557,10 +560,10 @@ begin
   assert (select count(*) from public.moderation_actions where subject_id = eve) = 4, 'still four';
 
   -- 12 months on: deleted, and only hers.
-  perform set_config('session_replication_role', 'replica', true);
+  alter table public.moderation_actions disable trigger moderation_actions_append_only;
   update public.moderation_actions set subject_deleted_at = subject_deleted_at - interval '1 day' where subject_id = eve;
   update public.account_restrictions set subject_deleted_at = subject_deleted_at - interval '1 day' where profile_id = eve;
-  perform set_config('session_replication_role', 'origin', true);
+  alter table public.moderation_actions enable trigger moderation_actions_append_only;
   perform tests.act_as_service_role();
   n := public.purge_deleted_moderation_records();
   perform tests.act_as_postgres();

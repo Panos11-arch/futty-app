@@ -53,6 +53,10 @@ function PrivacyPolicyEn() {
         AI&quot; below).
       </DocBullet>
       <DocBullet>
+        Posts and comments: what you write is checked by an automated service (Anthropic) before it
+        is published.
+      </DocBullet>
+      <DocBullet>
         Location (optional): only when you tap &quot;Around me&quot;, rounded to about 1 km, to sort
         venues by distance on your phone. It is never sent to us or kept.
       </DocBullet>
@@ -179,7 +183,8 @@ function PrivacyPolicyEn() {
         Service providers: the app is built on Supabase (database, authentication, hosting),
         Expo/EAS (app infrastructure, push delivery), Stripe (card payments), Apple (App Store
         purchases), Sentry (crash and error reports, which include technical device information),
-        Anthropic (processes Futty AI chat messages and photos to generate answers) and Meta (delivers WhatsApp
+        Anthropic (processes Futty AI chat messages and photos to generate answers, and checks posts and
+        comments before they are published) and Meta (delivers WhatsApp
         reminders, if you choose them). These providers process data on our behalf.
       </DocBullet>
       <DocBullet>
@@ -330,6 +335,10 @@ function PrivacyPolicyEl() {
         «Futty AI» παρακάτω).
       </DocBullet>
       <DocBullet>
+        Δημοσιεύσεις και σχόλια: ό,τι γράφετε ελέγχεται από αυτόματη υπηρεσία (Anthropic) πριν
+        δημοσιευτεί.
+      </DocBullet>
+      <DocBullet>
         Τοποθεσία (προαιρετικά): μόνο όταν πατάτε «Around me», στρογγυλεμένη σε περίπου 1 χλμ., για
         να ταξινομηθούν τα γήπεδα κατά απόσταση στο κινητό σας. Δεν αποστέλλεται ποτέ σε εμάς ούτε
         αποθηκεύεται.
@@ -473,7 +482,7 @@ function PrivacyPolicyEl() {
         Expo/EAS (υποδομή εφαρμογής, αποστολή ειδοποιήσεων), Stripe (πληρωμές με κάρτα), Apple
         (αγορές στο App Store), Sentry (αναφορές σφαλμάτων, που περιλαμβάνουν τεχνικές πληροφορίες
         της συσκευής), Anthropic (επεξεργάζεται τα μηνύματα και τις φωτογραφίες του Futty AI για να
-        δώσει απαντήσεις) και
+        δώσει απαντήσεις, και ελέγχει τις δημοσιεύσεις και τα σχόλια πριν δημοσιευτούν) και
         Meta (στέλνει τις υπενθυμίσεις WhatsApp, αν τις επιλέξετε). Αυτοί οι πάροχοι επεξεργάζονται
         δεδομένα για λογαριασμό μας.
       </DocBullet>

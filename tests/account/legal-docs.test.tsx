@@ -49,6 +49,15 @@ describe('Privacy policy screen', () => {
     expect(screen.getByText(/stay in league tables under "Deleted player" so other teams' records stay accurate/)).toBeTruthy();
   });
 
+  it('S7b: one line on the automatic check of posts and comments (Anthropic)', async () => {
+    await render(<PrivacyPolicyScreen />);
+    expect(screen.getByText('Posts and comments: what you write is checked by an automated service (Anthropic) before it is published.')).toBeTruthy();
+    expect(screen.getByText(/Anthropic \(processes Futty AI chat messages and photos to generate answers, and checks posts and comments before they are published\)/)).toBeTruthy();
+    mockLanguage = 'el';
+    await render(<PrivacyPolicyScreen />);
+    expect(screen.getByText('Δημοσιεύσεις και σχόλια: ό,τι γράφετε ελέγχεται από αυτόματη υπηρεσία (Anthropic) πριν δημοσιευτεί.')).toBeTruthy();
+  });
+
   it('S17: one line on location: only for Around me, rounded, never sent or kept', async () => {
     await render(<PrivacyPolicyScreen />);
     expect(

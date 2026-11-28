@@ -13,7 +13,7 @@
 -- no posts. Posts and comments are only ever written by the community-post
 -- Edge Function (service role), after the text and photo checks pass
 -- (create_post_internal, add_comment_internal). Moderation is in
--- 20261127230100_match_s7b_moderation.sql.
+-- 20261128200400_match_s7b_moderation.sql.
 
 -- ---- 1. Rules ------------------------------------------------------------------------
 
@@ -21,10 +21,10 @@ alter table public.app_rules
   add column posts_enabled boolean not null default false,
   add column community_guidelines_version integer not null default 1
     constraint app_rules_community_guidelines_version check (community_guidelines_version >= 1),
-  -- Decided by Anghelo, 27 November: per account, per Cyprus day.
-  add column posts_per_day integer not null default 10
+  -- Decided by Panos, 28 November: per account, per Cyprus day.
+  add column posts_per_day integer not null default 5
     constraint app_rules_posts_per_day check (posts_per_day >= 1),
-  add column comments_per_day integer not null default 100
+  add column comments_per_day integer not null default 50
     constraint app_rules_comments_per_day check (comments_per_day >= 1);
 
 -- ---- 2. Tables -----------------------------------------------------------------------

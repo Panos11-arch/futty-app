@@ -8,8 +8,11 @@
 //   4. the photos are moved to posts/<post id>/<n>.jpg and the post is
 //      written (create_post_internal), or the comment (add_comment_internal).
 // Flagged text or a flagged photo: nothing is posted, the founders get a
-// flag, and the app shows one line. A check that fails or times out: nothing
-// is posted ("Try again later"). Every rule is checked again in SQL.
+// flag, and the app shows one line (flagged text returns its category: "This
+// post can't be published: it looks like harassment"). A check that fails,
+// times out or answers anything but the fixed verdict: nothing is posted,
+// check_unavailable ("Couldn't post right now, try again."). Every rule is
+// checked again in SQL.
 
 import { type Db, DbError, rpc } from '../_shared/db.ts';
 import { CheckUnavailable, checkText, type TextModel } from '../_shared/text-check.ts';
@@ -95,7 +98,7 @@ async function textPasses(deps: Deps, userId: string, kind: 'post' | 'comment', 
     p_kind: 'auto_text',
     p_details: { text, kind, source: verdict.source, category: verdict.category },
   });
-  return fail(422, 'text_flagged');
+  return { status: 422, body: { error: 'text_flagged', category: verdict.category } };
 }
 
 export async function handle(deps: Deps, userId: string, request: unknown): Promise<Result> {

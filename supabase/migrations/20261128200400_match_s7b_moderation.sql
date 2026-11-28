@@ -15,15 +15,18 @@
 --     suspend (until a date), ban, lift, restore or dismiss, each logged
 --     with who, when, what and why, and the person gets a statement of
 --     reasons with how to appeal (EU Digital Services Act).
---   * The daily cleanup of unposted photos, and account deletion.
+--   * The daily cleanup of unposted photos, and account deletion. After a
+--     deletion the founders' log and the player's restrictions are kept for
+--     12 months, with no post or comment content, then deleted (Panos, 28
+--     November).
 
 -- ---- 1. Rules and notification types ----------------------------------------------------
 
--- Whether an item hidden by 3 reports sends its author a notice ("hidden
--- while we review it"). Waiting on Panos (DSA): turning it on is one update
--- of this rule, no code change.
+-- How long the founders' log and a player's restrictions are kept after
+-- they delete their account (Panos, 28 November).
 alter table public.app_rules
-  add column posts_auto_hide_notice boolean not null default false;
+  add column moderation_retention_months integer not null default 12
+    constraint app_rules_moderation_retention_months check (moderation_retention_months >= 1);
 
 -- Statements of reasons: always sent, whatever the player's settings.
 insert into public.notification_types (type, always_sent, default_enabled) values
@@ -61,7 +64,11 @@ create table public.moderation_flags (
 );
 create index moderation_flags_open_idx on public.moderation_flags (created_at) where resolved_at is null;
 
--- Every founder action: who, when, what and why. Never changed or removed.
+-- Every founder action: who, when, what and why. Never changed or removed,
+-- except: the subject's account deletion is stamped on it, and 12 months
+-- after that it is deleted (purge_deleted_moderation_records). It holds no
+-- post or comment content: target_id only points at the item, which goes
+-- with the account.
 create table public.moderation_actions (
   id uuid primary key default gen_random_uuid(),
   admin_id uuid references public.profiles (id) on delete set null,
@@ -71,8 +78,12 @@ create table public.moderation_actions (
   action text not null check (action in ('remove', 'restore', 'dismiss', 'warn', 'suspend', 'ban', 'lift')),
   reason text not null check (char_length(trim(reason)) > 0),
   until timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- When the subject deleted their account; deleted 12 months on.
+  subject_deleted_at timestamptz
 );
+create index moderation_actions_purge_idx on public.moderation_actions (subject_deleted_at)
+  where subject_deleted_at is not null;
 create index moderation_actions_target_idx on public.moderation_actions (target_kind, target_id, created_at);
 
 create function public.moderation_actions_append_only()
@@ -81,6 +92,16 @@ language plpgsql
 set search_path = ''
 as $$
 begin
+  -- The account deletion stamp, and nothing else with it.
+  if tg_op = 'UPDATE' and old.subject_deleted_at is null and new.subject_deleted_at is not null
+     and (to_jsonb(new) - 'subject_deleted_at') = (to_jsonb(old) - 'subject_deleted_at') then
+    return new;
+  end if;
+  -- app_rules.moderation_retention_months after the subject's account was deleted.
+  if tg_op = 'DELETE' and old.subject_deleted_at is not null
+     and old.subject_deleted_at <= now() - make_interval(months => (public.app_rules_now()).moderation_retention_months) then
+    return old;
+  end if;
   raise exception 'moderation_log_append_only';
 end;
 $$;
@@ -101,6 +122,11 @@ create table public.age_signal_reports (
   reported_at timestamptz not null default now()
 );
 create index age_signal_reports_profile_idx on public.age_signal_reports (profile_id, source, reported_at desc);
+
+-- Suspensions and bans outlive the account the same way (12 months).
+alter table public.account_restrictions add column subject_deleted_at timestamptz;
+create index account_restrictions_purge_idx on public.account_restrictions (subject_deleted_at)
+  where subject_deleted_at is not null;
 
 alter table public.moderation_flags enable row level security;
 alter table public.moderation_actions enable row level security;
@@ -161,7 +187,8 @@ create trigger reports_bind_target
   for each row execute function public.reports_bind_target();
 
 -- After a post or comment report: 3 open reports from different people hide
--- the item until a founder reviews it.
+-- the item until a founder reviews it, and its author is told, with how to
+-- appeal (Panos, 28 November).
 create function public.reports_auto_hide()
 returns trigger
 language plpgsql
@@ -194,10 +221,10 @@ begin
   end if;
   v_hidden := v_author is not null;
 
-  if v_hidden and (public.app_rules_now()).posts_auto_hide_notice then
+  if v_hidden then
     perform public.send_notification(v_author, 'content_hidden', jsonb_build_object(
       'title', case when new.context = 'post' then 'Post hidden' else 'Comment hidden' end,
-      'body', 'Hidden while we review it.',
+      'body', format('Your %s is hidden while we review it. Appeal: %s', new.context, public.moderation_appeal_email()),
       new.context || '_id', new.context_id));
   end if;
   return new;
@@ -600,10 +627,12 @@ $$;
 -- ---- 7. Account deletion -------------------------------------------------------------------
 
 -- delete-account: the player's posts (with everyone's likes and comments on
--- them), their own likes and comments elsewhere, agreements, flags and age
--- signals. Returns the storage paths to remove: the posts' photos and any
--- unposted uploads. Reports and the founders' action log are kept (the
--- moderation record).
+-- them), their own likes and comments elsewhere, agreements, flags (which
+-- hold refused text) and age signals. Returns the storage paths to remove:
+-- the posts' photos and any unposted uploads. The founders' log and the
+-- player's suspensions and bans are kept, stamped with the deletion, and
+-- purge_deleted_moderation_records deletes them 12 months on (Panos, 28
+-- November). Neither holds post or comment content.
 create function public.delete_account_posts(p_profile_id uuid)
 returns text[]
 language plpgsql
@@ -628,14 +657,42 @@ begin
   delete from public.guideline_agreements where profile_id = p_profile_id;
   delete from public.moderation_flags where profile_id = p_profile_id;
   delete from public.age_signal_reports where profile_id = p_profile_id;
+  update public.moderation_actions set subject_deleted_at = now()
+  where subject_id = p_profile_id and subject_deleted_at is null;
+  update public.account_restrictions set subject_deleted_at = now()
+  where profile_id = p_profile_id and subject_deleted_at is null;
   return v_paths;
+end;
+$$;
+
+-- The daily job (futty-ai-cleanup): deletes the founders' log and the
+-- restrictions of accounts deleted 12 months ago or more. Returns how many
+-- rows went.
+create function public.purge_deleted_moderation_records()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_cutoff timestamptz := now() - make_interval(months => (public.app_rules_now()).moderation_retention_months);
+  v_actions integer;
+  v_restrictions integer;
+begin
+  delete from public.moderation_actions
+  where subject_deleted_at is not null and subject_deleted_at <= v_cutoff;
+  get diagnostics v_actions = row_count;
+  delete from public.account_restrictions
+  where subject_deleted_at is not null and subject_deleted_at <= v_cutoff;
+  get diagnostics v_restrictions = row_count;
+  return v_actions + v_restrictions;
 end;
 $$;
 
 -- ---- 8. Founders can open every post photo (the queue) -----------------------------------
 
 -- post_photo_readable, re-created from its definition in
--- 20261127230000_match_s7b_posts.sql. Added: an admin reads any post photo,
+-- 20261128200300_match_s7b_posts.sql. Added: an admin reads any post photo,
 -- hidden or not, to review it.
 create or replace function public.post_photo_readable(p_name text)
 returns boolean
@@ -671,11 +728,13 @@ revoke all on function public.add_moderation_flag(text, uuid, jsonb, boolean) fr
 revoke all on function public.record_check_flag(uuid, text, jsonb) from public, anon, authenticated;
 revoke all on function public.post_photos_pending_expired(integer) from public, anon, authenticated;
 revoke all on function public.delete_account_posts(uuid) from public, anon, authenticated;
+revoke all on function public.purge_deleted_moderation_records() from public, anon, authenticated;
 grant execute on function public.moderation_appeal_email() to service_role;
 grant execute on function public.add_moderation_flag(text, uuid, jsonb, boolean) to service_role;
 grant execute on function public.record_check_flag(uuid, text, jsonb) to service_role;
 grant execute on function public.post_photos_pending_expired(integer) to service_role;
 grant execute on function public.delete_account_posts(uuid) to service_role;
+grant execute on function public.purge_deleted_moderation_records() to service_role;
 
 -- Signed in (the admin ones check app_admins themselves).
 revoke all on function public.report_declared_age_range(integer, integer, text) from public, anon;
