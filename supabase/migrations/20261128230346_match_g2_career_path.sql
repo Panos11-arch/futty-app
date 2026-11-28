@@ -1,11 +1,12 @@
 -- G2: Career path, the second Futty Game (decided by Dimitris, 28 November
 -- 2026). See a footballer's clubs in order and guess who it is.
 --
---   footballer_clubs  Each footballer's senior clubs in career order, from
---                     Wikidata (CC0) via scripts/import-footballers: member
---                     of sports team (P54) with its years, national and
---                     youth national teams left out, loans kept, back-to-back
---                     spells at the same club merged. Hidden from the app
+--   footballer_clubs  Each footballer's senior first teams in career order,
+--                     from Wikidata (CC0) via scripts/import-footballers:
+--                     member of sports team (P54) with its years; national,
+--                     youth national, reserve, B/C, youth and academy sides
+--                     left out; loans kept; back-to-back spells at the same
+--                     club merged. Hidden from the app
 --                     (it would give answers away): only the game functions
 --                     below read it.
 --

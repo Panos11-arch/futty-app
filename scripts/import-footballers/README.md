@@ -22,8 +22,22 @@ Humans whose occupation is association football player ([Q937857](https://www.wi
 `public.footballer_clubs` holds each footballer's clubs in career order. The app can't read it; only the Futty Games functions do (it would give the answer away).
 
 - Every **member of sports team** (P54) spell with a start year (P580) is used, ordered by start year and then end year (P582). A spell with no start year can't be placed, so it is dropped.
-- National and youth national teams are left out. That covers any team whose kind (P31) is a **national sports team** ([Q1194951](https://www.wikidata.org/wiki/Q1194951)) or one of its subclasses, read from Wikidata on every run.
-- Loans are kept. Reserve sides that Wikidata lists as clubs (FC Barcelona Atlètic, say) are kept too.
+- **Senior first teams only** (`isSeniorClub`). Two checks leave the other teams out:
+  - **By kind (P31).** A team is left out when its kind is one of these, or a subclass read from Wikidata on every run (`EXCLUDED_TEAM_ROOTS`):
+    - national sports team ([Q1194951](https://www.wikidata.org/wiki/Q1194951)), which also covers youth national teams;
+    - reserve team (Q2412834);
+    - farm team (Q31532);
+    - U-19 team (Q127433401, Q131453774);
+    - association football academy (Q134468886).
+  - **By name.** Many reserve and youth sides are filed only as "association football club", so the name is checked too. A team is left out when its name:
+    - contains Youth, Academy, Reserves, Primavera, Junior Team, Amateure or an age group (U-23, U21, Under-23s, Sub-20);
+    - ends in B, C, II, III or 2 (FC Barcelona C, SK Rapid Wien II, FC Zenit-2);
+    - starts with "Jong";
+    - ends in Castilla, or is "<club> Juvenil";
+    - is a selection side ending in XI.
+
+    "Juniors" and "Junior" don't count: Boca Juniors and Junior de Barranquilla are first teams. Senior clubs that only look like reserve sides go in `SENIOR_CLUB_EXCEPTIONS` (Willem II, SC Ostbahn XI).
+- Loans are kept.
 - Back-to-back spells at the same club are merged.
 - The club name is the English label, else the first label there is.
 - A footballer becomes a Career path answer only with at least 3 clubs.

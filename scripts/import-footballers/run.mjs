@@ -28,7 +28,7 @@ import {
   flagId,
   listQuery,
   MIN_SITELINKS,
-  nationalTeamClassesQuery,
+  excludedTeamClassesQuery,
   parseIds,
   parseList,
   retryAfterMs,
@@ -139,15 +139,15 @@ const thisYear = new Date().getFullYear();
 const built = buildFootballers(list, players, buildCountries(countries, flags, colours), thisYear);
 writeFileSync(out, toSql(built.rows, new Date().toISOString()));
 
-// G2: the clubs, without national or youth national teams.
-const nationalClasses = parseIds(
-  await cached('national-team-classes.json', () =>
-    getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(nationalTeamClassesQuery())}`),
+// G2: the clubs, senior first teams only (no national, reserve, youth or academy sides).
+const excludedClasses = parseIds(
+  await cached('excluded-team-classes.json', () =>
+    getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(excludedTeamClassesQuery())}`),
   ),
 );
 const imported = Object.fromEntries(built.rows.map((r) => [r.id, players[r.id]]));
 const teams = await entities(teamIds(imported), 'teams', [...ALIAS_LANGUAGES]);
-const clubs = buildClubs(built.rows.map((r) => r.id), players, teams, nationalClasses, thisYear);
+const clubs = buildClubs(built.rows.map((r) => r.id), players, teams, excludedClasses, thisYear);
 writeFileSync(clubsOut, clubsToSql(clubs.rows, new Date().toISOString()));
 const withThree = clubs.rows.filter((r) => r.clubs.length >= 3).length;
 console.log(

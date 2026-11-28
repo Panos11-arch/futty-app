@@ -400,21 +400,49 @@ export function countryIds(entities: Record<string, Entity>): string[] {
 
 // ---- Clubs (G2 Career path) ----------------------------------------------------
 // Decided by Dimitris, 28 November 2026: every P54 (member of sports team)
-// spell with a start year, in career order; national and youth national
-// teams left out (any kind of national sports team, Q1194951, read from
-// Wikidata at import time); loans kept (a loan is just another spell);
-// back-to-back spells at the same club merged. Club names: the English
-// label, else the first label there is.
+// spell with a start year, in career order, at senior first teams only
+// (isSeniorClub: no national, youth national, reserve, B/C, youth or
+// academy sides); loans kept (a loan is just another spell); back-to-back
+// spells at the same club merged. Club names: the English label, else the
+// first label there is.
 
 export type Stint = { clubId: string; from: number; to: number | null };
 export type Club = { clubId: string; name: string; from: number | null; to: number | null };
 export type ClubsRow = { footballerId: string; clubs: Club[] };
 
-/** Every kind of national sports team (national football teams, under-21s,
- *  Olympic teams...). */
-export function nationalTeamClassesQuery(): string {
-  return 'SELECT ?c WHERE { ?c wdt:P279* wd:Q1194951 . }';
+/** Kinds of team that are never a senior first team, with all their
+ *  subclasses, read from Wikidata on every run. Checked on 28 November 2026. */
+export const EXCLUDED_TEAM_ROOTS = [
+  'Q1194951', // national sports team (national football teams, under-21s, Olympic teams...)
+  'Q2412834', // reserve team (Jong Ajax, Real Madrid Castilla, FC Barcelona Atlètic)
+  'Q31532', // farm team
+  'Q127433401', // U-19 association football team
+  'Q131453774', // under-19 football team
+  'Q134468886', // association football academy (Manchester United Reserves and Academy)
+] as const;
+
+export function excludedTeamClassesQuery(): string {
+  const roots = EXCLUDED_TEAM_ROOTS.map((r) => `wd:${r}`).join(' ');
+  return `SELECT DISTINCT ?c WHERE { VALUES ?root { ${roots} } ?c wdt:P279* ?root . }`;
 }
+
+/** Many reserve and youth sides are only "association football club" on
+ *  Wikidata, so the name tells: "Youth", "Academy", "Reserves", "Primavera",
+ *  "Junior Team", an age group (U-23, U21, Under-23s, Sub-20), "Amateure",
+ *  a trailing B, C, II, III or 2 (FC Barcelona C, SK Rapid Wien II, FC
+ *  Zenit-2), "Jong ...", "... Castilla", "<club> Juvenil", and selection
+ *  sides ("Europe XI"), which aren't clubs at all. Not "Juniors" or
+ *  "Junior": Boca Juniors and Junior de Barranquilla are first teams. */
+const NON_SENIOR_WORDS =
+  /\b(youth|academy|reserves?|primavera|amateure|junior team|under[- ]?\d{2}s?|u[- ]?\d{2}s?|sub[- ]?\d{2})\b/i;
+const NON_SENIOR_SUFFIX = /(\s(B|C|II|III|XI)|[-\s]2)$/;
+const NON_SENIOR_FORMS = [/^Jong\s/, /\bCastilla$/, /\S+\s+\S+\s+Juvenil$/];
+
+/** Senior first teams whose name looks like a reserve side's. */
+export const SENIOR_CLUB_EXCEPTIONS = new Set([
+  'Q332664', // Willem II (Tilburg)
+  'Q871718', // SC Ostbahn XI (Vienna's 11th district)
+]);
 
 /** The item ids in a SPARQL result's ?c column. */
 export function parseIds(json: SparqlJson): Set<string> {
@@ -458,9 +486,12 @@ export function careerStints(claims: Entity['claims'], born: number | null, this
   return mergeRuns(stints);
 }
 
-/** Whether a team is a national (or youth national) team. */
-export function isNationalTeam(team: Entity | undefined, nationalClasses: Set<string>): boolean {
-  return ranked(team?.claims?.P31).some((s) => nationalClasses.has(itemId(s.mainsnak) ?? ''));
+/** Whether a team is a senior first team: not of an excluded kind, and
+ *  not named like a reserve, youth or academy side. */
+export function isSeniorClub(team: Entity | undefined, name: string, excludedClasses: Set<string>): boolean {
+  if (ranked(team?.claims?.P31).some((s) => excludedClasses.has(itemId(s.mainsnak) ?? ''))) return false;
+  if (team && SENIOR_CLUB_EXCEPTIONS.has(team.id)) return true;
+  return !(NON_SENIOR_WORDS.test(name) || NON_SENIOR_SUFFIX.test(name) || NON_SENIOR_FORMS.some((f) => f.test(name)));
 }
 
 /** Every team (P54) the players played for. */
@@ -481,7 +512,7 @@ export function buildClubs(
   footballerIds: string[],
   entities: Record<string, Entity>,
   teams: Record<string, Entity>,
-  nationalClasses: Set<string>,
+  excludedClasses: Set<string>,
   thisYear: number,
 ): { rows: ClubsRow[]; report: string[] } {
   const rows: ClubsRow[] = [];
@@ -495,15 +526,15 @@ export function buildClubs(
         report.push(`${footballerId}: team ${stint.clubId} not found on Wikidata`);
         continue;
       }
-      if (isNationalTeam(team, nationalClasses)) continue;
       const name = (team.labels?.en?.value ?? Object.values(team.labels ?? {})[0]?.value ?? '').trim();
+      if (!isSeniorClub(team, name, excludedClasses)) continue;
       if (!name) {
         report.push(`${footballerId}: team ${stint.clubId} has no name`);
         continue;
       }
       clubs.push({ clubId: stint.clubId, name, from: stint.from, to: stint.to });
     }
-    // Merged again: a national team spell may have sat between two at one club.
+    // Merged again: a left-out spell may have sat between two at one club.
     rows.push({ footballerId, clubs: mergeRuns(clubs) });
   }
   return { rows, report };

@@ -1,8 +1,8 @@
 -- G2: Career path. A footballer's clubs in order, one at a time from the
 -- first; Next club shows one more; a wrong guess costs a life and shows the
 -- next club. Same engine, lives and streak as G1 (match-g1-games.test.sql).
--- Clubs: senior clubs (no national teams) from Wikidata, loans kept,
--- back-to-back spells merged by the import; a puzzle needs at least 3 clubs.
+-- Clubs: senior first teams only (no national, reserve, youth or academy sides),
+-- loans kept, back-to-back spells merged by the import; a puzzle needs at least 3 clubs.
 -- No points until G5. Decisions: Dimitris, 28 November 2026.
 begin;
 

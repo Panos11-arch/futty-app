@@ -4,8 +4,9 @@ import {
   buildClubs,
   careerStints,
   clubsToSql,
-  isNationalTeam,
-  nationalTeamClassesQuery,
+  excludedTeamClassesQuery,
+  isSeniorClub,
+  SENIOR_CLUB_EXCEPTIONS,
   parseIds,
   teamIds,
   buildCountries,
@@ -335,10 +336,17 @@ describe('clubs for Career path (G2)', () => {
     labels: label ? { en: { value: label } } : { fr: { value: `${id} fr` } },
     claims: { P31: [item(kind)] },
   });
-  const NATIONAL = new Set(['Q6979593', 'Q1194951']);
+  // National team, reserve team, academy: kinds that are never a senior club.
+  const EXCLUDED = new Set(['Q6979593', 'Q1194951', 'Q2412834', 'Q134468886']);
 
-  it('asks for every kind of national sports team', () => {
-    expect(nationalTeamClassesQuery()).toContain('wdt:P279* wd:Q1194951');
+  it('asks for every kind of national, reserve, youth and academy team', () => {
+    const query = excludedTeamClassesQuery();
+    expect(query).toContain('wdt:P279* ?root');
+    // National sports team, reserve team, farm team, U-19 team, under-19
+    // football team, association football academy.
+    for (const root of ['Q1194951', 'Q2412834', 'Q31532', 'Q127433401', 'Q131453774', 'Q134468886']) {
+      expect(query).toContain(`wd:${root}`);
+    }
     expect(
       parseIds({
         results: {
@@ -381,10 +389,65 @@ describe('clubs for Career path (G2)', () => {
     expect(careerStints({ P54: [club('Q1', 2005, 2004)] }, 1980, 2026)).toEqual([{ clubId: 'Q1', from: 2005, to: 2005 }]);
   });
 
-  it('knows a national team by its kind', () => {
-    expect(isNationalTeam(team('Q42267', 'Spain', 'Q6979593'), NATIONAL)).toBe(true);
-    expect(isNationalTeam(team('Q7156', 'FC Barcelona'), NATIONAL)).toBe(false);
-    expect(isNationalTeam(undefined, NATIONAL)).toBe(false);
+  it('leaves out national, reserve and academy teams by their kind', () => {
+    expect(isSeniorClub(team('Q42267', 'Spain', 'Q6979593'), 'Spain', EXCLUDED)).toBe(false);
+    expect(isSeniorClub(team('Q1770361', 'Jong Ajax', 'Q2412834'), 'Jong Ajax', EXCLUDED)).toBe(false);
+    expect(isSeniorClub(team('Q2593147', 'Manchester United F.C. Reserves and Academy', 'Q134468886'), 'Man Utd', EXCLUDED)).toBe(false);
+    expect(isSeniorClub(team('Q7156', 'FC Barcelona'), 'FC Barcelona', EXCLUDED)).toBe(true);
+    expect(isSeniorClub(undefined, 'Anything', EXCLUDED)).toBe(true);
+  });
+
+  it.each([
+    'FC Barcelona C',
+    'FC Barcelona B',
+    'SK Rapid Wien II',
+    'Borussia Dortmund II',
+    'Sporting C.P. Youth and Academy',
+    'Juventus F.C. Youth Sector',
+    'Panathinaikos F.C. Academy',
+    'Pachuca Reserves',
+    'Gamba Osaka U-23',
+    'Galatasaray U21',
+    'Chicago Fire U-23',
+    'Brazil Sub-20',
+    'Jong PSV',
+    'Real Madrid Castilla',
+    'Inter Primavera',
+    'FC Bayern Munich Amateure',
+    'Watford F.C. Under-23s',
+    'FC Zenit-2',
+    'Portland Timbers 2',
+    'Atlético Madrid Juvenil',
+    'Bayern Munich Junior Team',
+    'Scottish Football League XI',
+    'Europe XI',
+  ])('leaves out the reserve, youth or academy side %s by its name', (name) => {
+    expect(isSeniorClub(team('Q5', name), name, EXCLUDED)).toBe(false);
+  });
+
+  it.each([
+    'Boca Juniors',
+    'Argentinos Juniors',
+    'Junior de Barranquilla',
+    'C.D. Olimpia',
+    'Atlético Madrid',
+    'BSC Young Boys',
+    'Club Brugge',
+    'Hannover 96',
+    'Sydney Olympic FC',
+    'SD Juvenil',
+  ])(
+    'keeps the senior club %s',
+    (name) => {
+      expect(isSeniorClub(team('Q5', name), name, EXCLUDED)).toBe(true);
+    },
+  );
+
+  it('keeps senior clubs whose name only looks like a reserve side (Willem II)', () => {
+    expect(SENIOR_CLUB_EXCEPTIONS.has('Q332664')).toBe(true);
+    expect(isSeniorClub(team('Q871718', 'SC Ostbahn XI'), 'SC Ostbahn XI', EXCLUDED)).toBe(true);
+    expect(isSeniorClub(team('Q332664', 'Willem II'), 'Willem II', EXCLUDED)).toBe(true);
+    expect(isSeniorClub(team('Q6', 'Willem II'), 'Willem II', EXCLUDED)).toBe(false);
   });
 
   it('lists every team the players played for', () => {
@@ -394,12 +457,14 @@ describe('clubs for Career path (G2)', () => {
     ]);
   });
 
-  it('builds the clubs: no national or youth national teams, loans kept, merged around a national spell', () => {
+  it('builds the clubs: senior first teams only, loans kept, merged around a left-out spell', () => {
     const player: Entity = {
       id: 'Q9001',
       claims: {
         P569: [time('+1982-01-14T00:00:00Z')],
         P54: [
+          club('Q20', 1998, 1999), // the club's C side
+          club('Q21', 1999, 2000), // its reserve team, by kind
           club('Q10', 2000, 2004),
           club('Q90', 2001, 2002), // Spain U21
           club('Q10', 2004, 2005),
@@ -416,9 +481,11 @@ describe('clubs for Career path (G2)', () => {
       Q11: team('Q11', 'Loan Club'),
       Q12: team('Q12', 'Club Twelve'),
       Q13: team('Q13', null),
+      Q20: team('Q20', 'Club Ten C'),
+      Q21: team('Q21', 'Club Ten Atlètic', 'Q2412834'),
       Q90: team('Q90', 'Spain U21', 'Q6979593'),
     };
-    const built = buildClubs(['Q9001', 'Q9002'], { Q9001: player }, teams, NATIONAL, 2026);
+    const built = buildClubs(['Q9001', 'Q9002'], { Q9001: player }, teams, EXCLUDED, 2026);
     expect(built.rows).toEqual([
       {
         footballerId: 'Q9001',
