@@ -45,6 +45,7 @@
   <li><strong>Messages</strong>: chat messages sent between team captains to arrange a fixture, visible only to the two captains involved.</li>
   <li><strong>Follows</strong>: which players or teams you choose to follow.</li>
   <li><strong>Futty AI chats</strong>: your questions, any photos you attach and the answers (see "Futty AI" below).</li>
+  <li><strong>Posts and comments</strong>: what you write is checked by an automated service (Anthropic), and photos by Google Cloud Vision, before they are published.</li>
   <li><strong>Location (optional)</strong>: only when you tap "Around me", rounded to about 1 km, to sort venues by distance on your phone. It is never sent to us or kept.</li>
 </ul>
 
@@ -105,13 +106,14 @@
 <ul>
   <li><strong>Other users</strong>: your username, and any profile fields you've chosen to make visible, are visible to other signed-in users (this is a community app; player and team browsing is a core feature). Your email and phone number (unless you opt in) are never shown to other users.</li>
   <li><strong>Venues</strong>: as described in "What venues see".</li>
-  <li><strong>Service providers</strong>: the app is built on <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> (database, authentication, hosting), <a href="https://expo.dev" target="_blank" rel="noopener">Expo/EAS</a> (app infrastructure, push delivery), <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a> (card payments), Apple (App Store purchases), <a href="https://sentry.io" target="_blank" rel="noopener">Sentry</a> (crash and error reports, which include technical device information), <a href="https://www.anthropic.com" target="_blank" rel="noopener">Anthropic</a> (processes Futty AI chat messages and photos to generate answers) and Meta (delivers WhatsApp reminders, if you choose them). These providers process data on our behalf.</li>
+  <li><strong>Service providers</strong>: the app is built on <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> (database, authentication, hosting), <a href="https://expo.dev" target="_blank" rel="noopener">Expo/EAS</a> (app infrastructure, push delivery), <a href="https://stripe.com" target="_blank" rel="noopener">Stripe</a> (card payments), Apple (App Store purchases), <a href="https://sentry.io" target="_blank" rel="noopener">Sentry</a> (crash and error reports, which include technical device information), <a href="https://www.anthropic.com" target="_blank" rel="noopener">Anthropic</a> (processes Futty AI chat messages and photos to generate answers, and checks posts and comments before they are published), Google (Cloud Vision checks photos in posts before they are published) and Meta (delivers WhatsApp reminders, if you choose them). These providers process data on our behalf.</li>
   <li><strong>Ads</strong>: Basic and Premium players see small banner ads from Google AdMob on some screens; Premium Plus players see none. Every ad is non-personalised. Google receives your IP address, device information and advertising identifier (where your phone allows it) to show, count and limit ads and to prevent fraud, under <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy</a>. In the EU, Google's consent form asks you first. For players under 18, every ad request is marked as coming from someone under the age of consent.</li>
   <li>We do not sell your data, and we do not track you across other companies' apps or websites.</li>
 </ul>
 
 <h2>Blocking and reporting</h2>
 <p>You can block another user from within the app, which hides their messages and posts from you. You can also report a user or piece of content; reports are reviewed by the app's developer.</p>
+<p>If you delete your account, we keep the record of moderation decisions about you, without the content of your posts, for 12 months, then delete it.</p>
 
 <h2>Age and young players</h2>
 <ul>

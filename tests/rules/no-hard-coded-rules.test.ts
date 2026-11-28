@@ -74,6 +74,11 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     text: 'deleted automatically 7 days after the last message',
     why: 'How long Futty AI chats are kept (S13A, decided 22 November; public.ai_chat_keep_days()), not a spec 13 rule.',
   },
+  {
+    file: 'app/account/privacy-policy.tsx',
+    text: 'content of your posts, for 12 months, then delete it.',
+    why: "How long the moderation log of a deleted account is kept (S7b, Panos's wording of 28 November; app_rules.moderation_retention_months), not a spec 13 rule. A change to that rule needs this line changed too.",
+  },
 ];
 
 function hits(pattern: RegExp): string[] {

@@ -49,6 +49,34 @@ describe('Privacy policy screen', () => {
     expect(screen.getByText(/stay in league tables under "Deleted player" so other teams' records stay accurate/)).toBeTruthy();
   });
 
+  it("S7b: Panos's wording of 28 November: the check of posts (Anthropic, Google Cloud Vision) and the 12-month log", async () => {
+    await render(<PrivacyPolicyScreen />);
+    expect(
+      screen.getByText(
+        'Posts and comments: what you write is checked by an automated service (Anthropic), and photos by Google Cloud Vision, before they are published.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Anthropic \(processes Futty AI chat messages and photos to generate answers, and checks posts and comments before they are published\), Google \(Cloud Vision checks photos in posts before they are published\) and Meta/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'If you delete your account, we keep the record of moderation decisions about you, without the content of your posts, for 12 months, then delete it.',
+      ),
+    ).toBeTruthy();
+    mockLanguage = 'el';
+    await render(<PrivacyPolicyScreen />);
+    expect(
+      screen.getByText(
+        'Δημοσιεύσεις και σχόλια: ό,τι γράφετε ελέγχεται από αυτόματη υπηρεσία (Anthropic) και οι φωτογραφίες από το Google Cloud Vision πριν δημοσιευτούν.',
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText(/Google \(το Cloud Vision ελέγχει τις φωτογραφίες στις δημοσιεύσεις πριν δημοσιευτούν\) και Meta/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Αν διαγράψετε τον λογαριασμό σας, κρατάμε το αρχείο των αποφάσεων εποπτείας που σας αφορούν, χωρίς το περιεχόμενο των δημοσιεύσεών σας, για 12 μήνες και μετά το διαγράφουμε.',
+      ),
+    ).toBeTruthy();
+  });
+
   it('S17: one line on location: only for Around me, rounded, never sent or kept', async () => {
     await render(<PrivacyPolicyScreen />);
     expect(
