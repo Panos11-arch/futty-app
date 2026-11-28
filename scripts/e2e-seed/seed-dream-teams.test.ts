@@ -1,8 +1,9 @@
 // Step 10 of the seed (seedDreamTeams, S21): the footballers through the real
-// import, then only the e2e logins' dream teams cleared.
+// import, their clubs (G2 Career path), then only the e2e logins' dream teams
+// cleared.
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { E2E_FOOTBALLERS } from './footballers';
+import { E2E_FOOTBALLER_CLUBS, E2E_FOOTBALLERS } from './footballers';
 import { seedDreamTeams } from './seed';
 
 type Call = { what: string; payload?: unknown };
@@ -34,11 +35,12 @@ const ids = new Map([
 ]);
 
 describe('seedDreamTeams', () => {
-  it('imports the footballers, then clears only the e2e logins’ dream teams', async () => {
+  it('imports the footballers and their clubs, then clears only the e2e logins’ dream teams', async () => {
     const { admin, calls } = fakeAdmin();
     await seedDreamTeams(admin, ids);
     expect(calls).toEqual([
       { what: 'rpc.import_footballers', payload: { p_rows: E2E_FOOTBALLERS } },
+      { what: 'rpc.import_footballer_clubs', payload: { p_rows: E2E_FOOTBALLER_CLUBS } },
       { what: 'dream_teams.delete', payload: { column: 'owner_id', values: ['ios-1', 'android-1'] } },
     ]);
   });
@@ -53,6 +55,12 @@ describe('seedDreamTeams', () => {
     const { admin, calls } = fakeAdmin('rpc.import_footballers');
     await expect(seedDreamTeams(admin, ids)).rejects.toThrow('importing the e2e footballers');
     expect(calls.map((c) => c.what)).toEqual(['rpc.import_footballers']);
+  });
+
+  it('stops when the clubs import fails, before clearing', async () => {
+    const { admin, calls } = fakeAdmin('rpc.import_footballer_clubs');
+    await expect(seedDreamTeams(admin, ids)).rejects.toThrow('importing the e2e footballer clubs');
+    expect(calls.map((c) => c.what)).toEqual(['rpc.import_footballers', 'rpc.import_footballer_clubs']);
   });
 });
 
@@ -74,6 +82,28 @@ describe('the e2e footballers', () => {
       expect(['GK', 'DEF', 'MID', 'FWD']).toContain(f.position);
       expect(f.shirtColours.length).toBeLessThanOrEqual(3);
       for (const c of f.shirtColours) expect(c).toMatch(/^#[0-9A-F]{6}$/);
+    }
+  });
+});
+
+describe('the e2e footballer clubs (G2 Career path)', () => {
+  it('belong to the e2e footballers, with enough careers for a daily puzzle', () => {
+    const ids = new Set(E2E_FOOTBALLERS.map((f) => f.id));
+    for (const row of E2E_FOOTBALLER_CLUBS) expect(ids.has(row.footballerId)).toBe(true);
+    expect(E2E_FOOTBALLER_CLUBS.filter((r) => r.clubs.length >= 3).length).toBeGreaterThanOrEqual(10);
+  });
+
+  it('are valid rows for import_footballer_clubs, in career order', () => {
+    for (const row of E2E_FOOTBALLER_CLUBS) {
+      let last = 0;
+      for (const club of row.clubs) {
+        expect(club.clubId).toMatch(/^Q[1-9][0-9]*$/);
+        expect(club.name.trim().length).toBeGreaterThan(0);
+        expect(club.from).not.toBeNull();
+        expect(club.from!).toBeGreaterThanOrEqual(last);
+        if (club.to !== null) expect(club.to).toBeGreaterThanOrEqual(club.from!);
+        last = club.from!;
+      }
     }
   });
 });

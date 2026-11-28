@@ -146,6 +146,12 @@ Nothing shows a forecast until every step here is done, including the venue coor
   If it's late, the first player to open Futty Games that day makes today's puzzle, and everyone still gets the same one.
 - [ ] Check: `select game_id, day from public.daily_puzzles order by day desc limit 2;` shows today and tomorrow (Cyprus dates).
 
+### Career path (G2)
+
+- [ ] Migration `20261128230346_match_g2_career_path.sql` (`footballer_clubs`, `import_footballer_clubs`, the `career_path` game). The cron above already picks its puzzles; nothing new to schedule.
+- [ ] Re-run the footballers import (`scripts/import-footballers/README.md`, `--allow-remote`) so it loads the clubs. Until it does, Career path has no puzzle and stays off the hub (Guess the player is unaffected).
+- [ ] Check: `select count(*) from (select footballer_id from public.footballer_clubs group by 1 having count(*) >= 3) x;` is in the thousands, and `select day from public.daily_puzzles where game_id = 'career_path' order by day desc limit 2;` shows today and tomorrow.
+
 ## 4. Each venue: `signed_at` and `payouts_from`
 
 Both are set only as `service_role` or in the SQL editor; a signed-in session is refused.

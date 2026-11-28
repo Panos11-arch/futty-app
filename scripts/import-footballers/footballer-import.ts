@@ -196,15 +196,19 @@ export function birthYear(claims: Entity['claims']): number | null {
   return null;
 }
 
+/** A year before 1850, before the player was 10, or after next year is a
+ *  data error (Wikidata has stints starting in year 1): null. */
+function plausibleYear(born: number | null, thisYear: number) {
+  const earliest = Math.max(1850, born === null ? 0 : born + 10);
+  return (year: number | null) => (year !== null && year >= earliest && year <= thisYear + 1 ? year : null);
+}
+
 export function yearsActive(
   claims: Entity['claims'],
   born: number | null,
   thisYear: number,
 ): { activeFrom: number | null; activeTo: number | null } {
-  // A year before 1850, before the player was 10, or after next year is a
-  // data error (Wikidata has stints starting in year 1): ignore it.
-  const earliest = Math.max(1850, born === null ? 0 : born + 10);
-  const plausible = (year: number | null) => (year !== null && year >= earliest && year <= thisYear + 1 ? year : null);
+  const plausible = plausibleYear(born, thisYear);
   const stints = ranked(claims?.P54).map((s) => ({
     start: plausible(timeYear(s.qualifiers?.P580?.[0])),
     end: plausible(timeYear(s.qualifiers?.P582?.[0])),
@@ -392,6 +396,130 @@ export function countryIds(entities: Record<string, Entity>): string[] {
     if (id) ids.add(id);
   }
   return [...ids].sort();
+}
+
+// ---- Clubs (G2 Career path) ----------------------------------------------------
+// Decided by Dimitris, 28 November 2026: every P54 (member of sports team)
+// spell with a start year, in career order; national and youth national
+// teams left out (any kind of national sports team, Q1194951, read from
+// Wikidata at import time); loans kept (a loan is just another spell);
+// back-to-back spells at the same club merged. Club names: the English
+// label, else the first label there is.
+
+export type Stint = { clubId: string; from: number; to: number | null };
+export type Club = { clubId: string; name: string; from: number | null; to: number | null };
+export type ClubsRow = { footballerId: string; clubs: Club[] };
+
+/** Every kind of national sports team (national football teams, under-21s,
+ *  Olympic teams...). */
+export function nationalTeamClassesQuery(): string {
+  return 'SELECT ?c WHERE { ?c wdt:P279* wd:Q1194951 . }';
+}
+
+/** The item ids in a SPARQL result's ?c column. */
+export function parseIds(json: SparqlJson): Set<string> {
+  const ids = new Set<string>();
+  for (const b of json.results.bindings) {
+    const id = b.c?.value.split('/').pop() ?? '';
+    if (QID.test(id)) ids.add(id);
+  }
+  return ids;
+}
+
+/** Back-to-back spells at the same club become one. */
+function mergeRuns<T extends { clubId: string; to: number | null }>(spells: T[]): T[] {
+  const out: T[] = [];
+  for (const spell of spells) {
+    const last = out[out.length - 1];
+    if (last && last.clubId === spell.clubId) {
+      last.to = spell.to === null ? null : Math.max(last.to ?? spell.to, spell.to);
+    } else {
+      out.push({ ...spell });
+    }
+  }
+  return out;
+}
+
+/** A player's spells in career order: by start year, then end year (an
+ *  open one last), back-to-back spells at the same club merged. A spell
+ *  with no (plausible) start year can't be placed and is dropped. */
+export function careerStints(claims: Entity['claims'], born: number | null, thisYear: number): Stint[] {
+  const plausible = plausibleYear(born, thisYear);
+  const stints: Stint[] = [];
+  for (const s of ranked(claims?.P54)) {
+    const clubId = itemId(s.mainsnak);
+    const from = plausible(timeYear(s.qualifiers?.P580?.[0]));
+    if (!clubId || from === null) continue;
+    const to = plausible(timeYear(s.qualifiers?.P582?.[0]));
+    // An end before the start is a Wikidata error: as yearsActive does.
+    stints.push({ clubId, from, to: to === null ? null : Math.max(to, from) });
+  }
+  stints.sort((a, b) => a.from - b.from || (a.to ?? Infinity) - (b.to ?? Infinity));
+  return mergeRuns(stints);
+}
+
+/** Whether a team is a national (or youth national) team. */
+export function isNationalTeam(team: Entity | undefined, nationalClasses: Set<string>): boolean {
+  return ranked(team?.claims?.P31).some((s) => nationalClasses.has(itemId(s.mainsnak) ?? ''));
+}
+
+/** Every team (P54) the players played for. */
+export function teamIds(entities: Record<string, Entity>): string[] {
+  const ids = new Set<string>();
+  for (const e of Object.values(entities)) {
+    for (const s of ranked(e.claims?.P54)) {
+      const id = itemId(s.mainsnak);
+      if (id) ids.add(id);
+    }
+  }
+  return [...ids].sort();
+}
+
+/** Each footballer's clubs, in order (an empty list clears old ones), and a
+ *  report line for each team that couldn't be read. */
+export function buildClubs(
+  footballerIds: string[],
+  entities: Record<string, Entity>,
+  teams: Record<string, Entity>,
+  nationalClasses: Set<string>,
+  thisYear: number,
+): { rows: ClubsRow[]; report: string[] } {
+  const rows: ClubsRow[] = [];
+  const report: string[] = [];
+  for (const footballerId of footballerIds) {
+    const claims = entities[footballerId]?.claims;
+    const clubs: Club[] = [];
+    for (const stint of careerStints(claims, birthYear(claims), thisYear)) {
+      const team = teams[stint.clubId];
+      if (!team || team.missing !== undefined) {
+        report.push(`${footballerId}: team ${stint.clubId} not found on Wikidata`);
+        continue;
+      }
+      if (isNationalTeam(team, nationalClasses)) continue;
+      const name = (team.labels?.en?.value ?? Object.values(team.labels ?? {})[0]?.value ?? '').trim();
+      if (!name) {
+        report.push(`${footballerId}: team ${stint.clubId} has no name`);
+        continue;
+      }
+      clubs.push({ clubId: stint.clubId, name, from: stint.from, to: stint.to });
+    }
+    // Merged again: a national team spell may have sat between two at one club.
+    rows.push({ footballerId, clubs: mergeRuns(clubs) });
+  }
+  return { rows, report };
+}
+
+/** The clubs SQL for the local database, run after the footballers. */
+export function clubsToSql(rows: ClubsRow[], generatedAt: string, chunk = 500): string {
+  const parts = [`-- Footballer clubs (G2), generated ${generatedAt} from Wikidata (CC0). ${rows.length} footballer(s).`, 'begin;'];
+  for (const part of batches(rows, chunk)) {
+    const json = JSON.stringify(part);
+    let tag = 'clubs';
+    while (json.includes(`$${tag}$`)) tag += '_';
+    parts.push(`select public.import_footballer_clubs($${tag}$${json}$${tag}$::jsonb);`);
+  }
+  parts.push('commit;', '');
+  return parts.join('\n');
 }
 
 // ---- Output --------------------------------------------------------------------
