@@ -1,5 +1,5 @@
 -- S7b: posts, likes, comments and their photos
--- (20261128200300_match_s7b_posts.sql). Every rule is checked on the server:
+-- (20261128210000_match_s7b_posts.sql). Every rule is checked on the server:
 -- the audience (everyone, followers, my city), the two communities (under-18s
 -- and adults never see or touch each other's posts, in either direction),
 -- blocking both ways, the under-18 safeguards, the daily limits, and the

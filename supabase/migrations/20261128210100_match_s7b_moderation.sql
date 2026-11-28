@@ -692,7 +692,7 @@ $$;
 -- ---- 8. Founders can open every post photo (the queue) -----------------------------------
 
 -- post_photo_readable, re-created from its definition in
--- 20261128200300_match_s7b_posts.sql. Added: an admin reads any post photo,
+-- 20261128210000_match_s7b_posts.sql. Added: an admin reads any post photo,
 -- hidden or not, to review it.
 create or replace function public.post_photo_readable(p_name text)
 returns boolean
@@ -745,6 +745,14 @@ grant execute on function public.report_declared_age_range(integer, integer, tex
 grant execute on function public.admin_moderation_queue() to authenticated, service_role;
 grant execute on function public.admin_moderation_item(text, uuid) to authenticated, service_role;
 grant execute on function public.admin_moderate(text, uuid, text, text, timestamptz) to authenticated, service_role;
+
+-- The reason field (Panos, 28 November): typed reasons are kept 12 months
+-- after the subject deletes their account, so the founders' screen shows this
+-- hint under the field.
+comment on function public.admin_moderate(text, uuid, text, text, timestamptz) is
+  'A founder acts on a reported item. p_reason: Short reason only. No post text or personal details.';
+comment on column public.moderation_actions.reason is 'Short reason only. No post text or personal details.';
+comment on column public.account_restrictions.reason is 'Short reason only. No post text or personal details.';
 
 revoke all on function public.post_photo_readable(text) from public, anon;
 grant execute on function public.post_photo_readable(text) to authenticated, service_role;

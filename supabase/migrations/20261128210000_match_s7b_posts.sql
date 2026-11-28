@@ -13,7 +13,7 @@
 -- no posts. Posts and comments are only ever written by the community-post
 -- Edge Function (service role), after the text and photo checks pass
 -- (create_post_internal, add_comment_internal). Moderation is in
--- 20261128200400_match_s7b_moderation.sql.
+-- 20261128210100_match_s7b_moderation.sql.
 
 -- ---- 1. Rules ------------------------------------------------------------------------
 

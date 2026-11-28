@@ -53,8 +53,8 @@ function PrivacyPolicyEn() {
         AI&quot; below).
       </DocBullet>
       <DocBullet>
-        Posts and comments: what you write is checked by an automated service (Anthropic) before it
-        is published.
+        Posts and comments: what you write is checked by an automated service (Anthropic), and
+        photos by Google Cloud Vision, before they are published.
       </DocBullet>
       <DocBullet>
         Location (optional): only when you tap &quot;Around me&quot;, rounded to about 1 km, to sort
@@ -184,8 +184,8 @@ function PrivacyPolicyEn() {
         Expo/EAS (app infrastructure, push delivery), Stripe (card payments), Apple (App Store
         purchases), Sentry (crash and error reports, which include technical device information),
         Anthropic (processes Futty AI chat messages and photos to generate answers, and checks posts and
-        comments before they are published) and Meta (delivers WhatsApp
-        reminders, if you choose them). These providers process data on our behalf.
+        comments before they are published), Google (Cloud Vision checks photos in posts before they
+        are published) and Meta (delivers WhatsApp reminders, if you choose them). These providers process data on our behalf.
       </DocBullet>
       <DocBullet>
         Ads: Basic and Premium players see small banner ads from Google AdMob on some screens;
@@ -205,6 +205,10 @@ function PrivacyPolicyEn() {
         You can block another user from within the app, which hides their messages and posts from
         you. You can also report a user or piece of content; reports are reviewed by the app&apos;s
         developer.
+      </DocParagraph>
+      <DocParagraph>
+        If you delete your account, we keep the record of moderation decisions about you, without the
+        content of your posts, for 12 months, then delete it.
       </DocParagraph>
 
       <DocHeading>Age and young players</DocHeading>
@@ -335,8 +339,8 @@ function PrivacyPolicyEl() {
         «Futty AI» παρακάτω).
       </DocBullet>
       <DocBullet>
-        Δημοσιεύσεις και σχόλια: ό,τι γράφετε ελέγχεται από αυτόματη υπηρεσία (Anthropic) πριν
-        δημοσιευτεί.
+        Δημοσιεύσεις και σχόλια: ό,τι γράφετε ελέγχεται από αυτόματη υπηρεσία (Anthropic) και οι
+        φωτογραφίες από το Google Cloud Vision πριν δημοσιευτούν.
       </DocBullet>
       <DocBullet>
         Τοποθεσία (προαιρετικά): μόνο όταν πατάτε «Around me», στρογγυλεμένη σε περίπου 1 χλμ., για
@@ -482,8 +486,8 @@ function PrivacyPolicyEl() {
         Expo/EAS (υποδομή εφαρμογής, αποστολή ειδοποιήσεων), Stripe (πληρωμές με κάρτα), Apple
         (αγορές στο App Store), Sentry (αναφορές σφαλμάτων, που περιλαμβάνουν τεχνικές πληροφορίες
         της συσκευής), Anthropic (επεξεργάζεται τα μηνύματα και τις φωτογραφίες του Futty AI για να
-        δώσει απαντήσεις, και ελέγχει τις δημοσιεύσεις και τα σχόλια πριν δημοσιευτούν) και
-        Meta (στέλνει τις υπενθυμίσεις WhatsApp, αν τις επιλέξετε). Αυτοί οι πάροχοι επεξεργάζονται
+        δώσει απαντήσεις, και ελέγχει τις δημοσιεύσεις και τα σχόλια πριν δημοσιευτούν), Google (το
+        Cloud Vision ελέγχει τις φωτογραφίες στις δημοσιεύσεις πριν δημοσιευτούν) και Meta (στέλνει τις υπενθυμίσεις WhatsApp, αν τις επιλέξετε). Αυτοί οι πάροχοι επεξεργάζονται
         δεδομένα για λογαριασμό μας.
       </DocBullet>
       <DocBullet>
@@ -506,6 +510,10 @@ function PrivacyPolicyEl() {
         Μπορείτε να αποκλείσετε έναν άλλο χρήστη μέσα από την εφαρμογή, ώστε να μη βλέπετε τα
         μηνύματα και τις αναρτήσεις του. Μπορείτε επίσης να αναφέρετε έναν χρήστη ή κάποιο
         περιεχόμενο· τις αναφορές τις εξετάζει ο προγραμματιστής της εφαρμογής.
+      </DocParagraph>
+      <DocParagraph>
+        Αν διαγράψετε τον λογαριασμό σας, κρατάμε το αρχείο των αποφάσεων εποπτείας που σας αφορούν,
+        χωρίς το περιεχόμενο των δημοσιεύσεών σας, για 12 μήνες και μετά το διαγράφουμε.
       </DocParagraph>
 
       <DocHeading>Ηλικία και νεαροί παίκτες</DocHeading>
