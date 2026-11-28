@@ -94,6 +94,8 @@ export const MAPPING = {
   'fork.knife': 'restaurant',
   'takeoutbag.and.cup.and.straw.fill': 'fastfood',
   'bag.fill': 'shopping-bag',
+  // G1: the Futty Games streak.
+  'flame.fill': 'local-fire-department',
 } as IconMapping;
 
 /** Every icon name the app may use (for tests). */

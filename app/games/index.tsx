@@ -80,7 +80,7 @@ export default function FuttyGamesScreen() {
           </Pressable>
           {today ? (
             <View style={styles.streak} accessible accessibilityLabel={streakText(today.streak)} testID="games-streak">
-              <IconSymbol name="sparkles" size={space.lg} color={colors.green} />
+              <IconSymbol name="flame.fill" size={space.lg} color={colors.green} />
               <Text variant="callout" tone="onNightMuted" tabular>
                 {streakText(today.streak)}
               </Text>

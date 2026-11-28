@@ -92,6 +92,7 @@ describe('Futty Games hub', () => {
   it('shows the streak, the reset time and each game with Play and its lives', async () => {
     await render(<FuttyGamesScreen />);
     expect(screen.getByText('Streak 6 days')).toBeTruthy();
+    expect(screen.getByTestId('icon-flame.fill')).toBeTruthy();
     expect(screen.getByText('Resets 00:00')).toBeTruthy();
     expect(screen.getByText('Guess the player')).toBeTruthy();
     expect(screen.getByText('Six clues, one footballer')).toBeTruthy();
