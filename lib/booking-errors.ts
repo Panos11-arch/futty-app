@@ -68,6 +68,13 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       return "You weren't invited to this game.";
     case 'not_half_pitch':
       return 'Only a half pitch has an opposition.';
+    // S20A, Play as (Panos, 28 November): side A's team.
+    case 'not_team_captain':
+      return 'You can only play as a team you captain.';
+    case 'team_invited':
+      return "You can't play as a team you invited.";
+    case 'side_a_team_locked':
+      return 'The opposition accepted, so your team is set.';
     case 'booking_not_confirmed':
       return 'Your booking is still being confirmed. Try again in a minute.';
     case 'side_not_paid':

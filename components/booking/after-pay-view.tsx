@@ -26,7 +26,7 @@ import { AmenityIcons, FoodCards } from '@/components/venue/venue-extras';
 import { space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { BookingDetailData } from '@/lib/booking-detail';
-import type { TeamResult } from '@/lib/booking-opposition';
+import type { PlayAsTeam, TeamResult } from '@/lib/booking-opposition';
 import type { PreselectFriend, PreselectTeam } from '@/lib/booking-preselect';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import type { VenueExtras } from '@/lib/venue-extras';
@@ -38,7 +38,7 @@ export type AfterPayViewProps = {
   onInviteFriend: (username: string) => Promise<string | null>;
   onShare: () => void;
   onSearchTeams: (query: string) => Promise<TeamResult[]>;
-  onInviteOpposition: (choice: { usernames: string[]; teamIds: string[] }) => Promise<string | null>;
+  onInviteOpposition: (choice: { usernames: string[]; teamIds: string[]; sideATeamId: string | null }) => Promise<string | null>;
   onPublishOpposition: (on: boolean) => Promise<string | null>;
   onPublishGame: (on: boolean) => Promise<string | null>;
   onDone: () => void;
@@ -56,6 +56,9 @@ export type AfterPayViewProps = {
   preselectTeam?: PreselectTeam | null;
   /** S20A (b): Invite all friends and Invite a team (left out: not shown). */
   inviteMany?: Omit<InviteManyProps, 'testIDPrefix'>;
+  /** S20A, Play as: the teams side A's captain can play as when he invites
+   *  a team (my_play_as_teams); empty or left out: no picker. */
+  playAsTeams?: PlayAsTeam[];
 };
 
 export function AfterPayView(props: AfterPayViewProps) {
@@ -162,6 +165,7 @@ function AfterPayReady({
   onInviteFriendById,
   preselectTeam = null,
   inviteMany,
+  playAsTeams = [],
 }: Omit<AfterPayViewProps, 'state' | 'onRetry'> & { detail: BookingDetailData }) {
   const styles = useStyles();
   const { booking, venue } = detail;
@@ -233,6 +237,14 @@ function AfterPayReady({
   const [sent, setSent] = useState(false);
   const searchRef = useRef(0);
 
+  // S20A, Play as (Panos, 28 November): the team he plays as when he invites
+  // a team. Never one he's inviting; the server's default until he picks.
+  const playAsOptions = playAsTeams.filter((t) => !teams.some((invited) => invited.id === t.team_id));
+  const [playAsPick, setPlayAsPick] = useState<{ teamId: string | null } | null>(null);
+  const playAsChosen = playAsPick ? playAsPick.teamId : (playAsTeams.find((t) => t.is_default)?.team_id ?? null);
+  const playAs = playAsOptions.some((t) => t.team_id === playAsChosen) ? playAsChosen : null;
+  const showPlayAs = teams.length > 0 && playAsOptions.length > 0;
+
   function addPlayer() {
     const name = player.trim();
     if (!name) return;
@@ -260,7 +272,7 @@ function AfterPayReady({
     setSending(true);
     setSendError(null);
     setSent(false);
-    const error = await onInviteOpposition({ usernames: players, teamIds: teams.map((t) => t.id) });
+    const error = await onInviteOpposition({ usernames: players, teamIds: teams.map((t) => t.id), sideATeamId: teams.length > 0 ? playAs : null });
     setSending(false);
     if (error) setSendError(error);
     else {
@@ -384,6 +396,30 @@ function AfterPayReady({
                     onPress={() => toggleTeam(team)}
                   />
                 ))}
+              </View>
+            ) : null}
+            {showPlayAs ? (
+              <View style={styles.group} testID="after-pay-play-as">
+                <Text variant="callout" tone="inkMuted">
+                  Play as
+                </Text>
+                <View style={styles.chips}>
+                  {playAsOptions.map((team) => (
+                    <Chip
+                      key={team.team_id}
+                      testID={`after-pay-play-as-${team.team_id}`}
+                      label={team.name}
+                      selected={playAs === team.team_id}
+                      onPress={() => setPlayAsPick({ teamId: team.team_id })}
+                    />
+                  ))}
+                  <Chip
+                    testID="after-pay-play-as-none"
+                    label="No team"
+                    selected={playAs === null}
+                    onPress={() => setPlayAsPick({ teamId: null })}
+                  />
+                </View>
               </View>
             ) : null}
             <Button
