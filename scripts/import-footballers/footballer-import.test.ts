@@ -1,6 +1,14 @@
 import {
   batches,
   birthYear,
+  buildClubs,
+  careerStints,
+  clubsToSql,
+  excludedTeamClassesQuery,
+  isSeniorClub,
+  SENIOR_CLUB_EXCEPTIONS,
+  parseIds,
+  teamIds,
   buildCountries,
   buildFootballers,
   colourHex,
@@ -314,5 +322,190 @@ describe('retrying flaky calls', () => {
     await expect(withRetry(call, { wait, tries: 3 })).rejects.toThrow('timeout');
     expect(call).toHaveBeenCalledTimes(3);
     expect(wait).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('clubs for Career path (G2)', () => {
+  const club = (id: string, start?: number, end?: number, rank: Statement['rank'] = 'normal') =>
+    item(id, rank, {
+      ...(start ? { P580: timeSnak(start) } : {}),
+      ...(end ? { P582: timeSnak(end) } : {}),
+    });
+  const team = (id: string, label: string | null, kind = 'Q476028'): Entity => ({
+    id,
+    labels: label ? { en: { value: label } } : { fr: { value: `${id} fr` } },
+    claims: { P31: [item(kind)] },
+  });
+  // National team, reserve team, academy: kinds that are never a senior club.
+  const EXCLUDED = new Set(['Q6979593', 'Q1194951', 'Q2412834', 'Q134468886']);
+
+  it('asks for every kind of national, reserve, youth and academy team', () => {
+    const query = excludedTeamClassesQuery();
+    expect(query).toContain('wdt:P279* ?root');
+    // National sports team, reserve team, farm team, U-19 team, under-19
+    // football team, association football academy.
+    for (const root of ['Q1194951', 'Q2412834', 'Q31532', 'Q127433401', 'Q131453774', 'Q134468886']) {
+      expect(query).toContain(`wd:${root}`);
+    }
+    expect(
+      parseIds({
+        results: {
+          bindings: [
+            { c: { value: 'http://www.wikidata.org/entity/Q6979593' } },
+            { c: { value: 'http://www.wikidata.org/entity/Q1194951' } },
+            { c: { value: 'http://www.wikidata.org/entity/L1' } },
+            {},
+          ],
+        },
+      }),
+    ).toEqual(new Set(['Q6979593', 'Q1194951']));
+  });
+
+  it('orders spells by start year, then end year', () => {
+    const claims = { P54: [club('Q3', 2010, 2012), club('Q1', 2000, 2005), club('Q2', 2005, 2010)] };
+    expect(careerStints(claims, 1980, 2026).map((s) => s.clubId)).toEqual(['Q1', 'Q2', 'Q3']);
+    const same = { P54: [club('Q2', 2005), club('Q1', 2005, 2006)] };
+    expect(careerStints(same, 1980, 2026).map((s) => s.clubId)).toEqual(['Q1', 'Q2']);
+  });
+
+  it('merges back-to-back spells at the same club', () => {
+    const claims = { P54: [club('Q1', 2000, 2003), club('Q1', 2003, 2006), club('Q2', 2006, 2008), club('Q1', 2008)] };
+    expect(careerStints(claims, 1980, 2026)).toEqual([
+      { clubId: 'Q1', from: 2000, to: 2006 },
+      { clubId: 'Q2', from: 2006, to: 2008 },
+      { clubId: 'Q1', from: 2008, to: null },
+    ]);
+  });
+
+  it('drops spells with no start year, deprecated ones and impossible years', () => {
+    const claims = {
+      P54: [club('Q1', 2000, 2002), club('Q2'), club('Q3', 2003, 2004, 'deprecated'), club('Q4', 1), club('Q5', 2004, 2006)],
+    };
+    expect(careerStints(claims, 1980, 2026).map((s) => s.clubId)).toEqual(['Q1', 'Q5']);
+    expect(careerStints(undefined, 1980, 2026)).toEqual([]);
+  });
+
+  it('never ends a spell before it starts (a Wikidata error: the end becomes the start)', () => {
+    expect(careerStints({ P54: [club('Q1', 2005, 2004)] }, 1980, 2026)).toEqual([{ clubId: 'Q1', from: 2005, to: 2005 }]);
+  });
+
+  it('leaves out national, reserve and academy teams by their kind', () => {
+    expect(isSeniorClub(team('Q42267', 'Spain', 'Q6979593'), 'Spain', EXCLUDED)).toBe(false);
+    expect(isSeniorClub(team('Q1770361', 'Jong Ajax', 'Q2412834'), 'Jong Ajax', EXCLUDED)).toBe(false);
+    expect(isSeniorClub(team('Q2593147', 'Manchester United F.C. Reserves and Academy', 'Q134468886'), 'Man Utd', EXCLUDED)).toBe(false);
+    expect(isSeniorClub(team('Q7156', 'FC Barcelona'), 'FC Barcelona', EXCLUDED)).toBe(true);
+    expect(isSeniorClub(undefined, 'Anything', EXCLUDED)).toBe(true);
+  });
+
+  it.each([
+    'FC Barcelona C',
+    'FC Barcelona B',
+    'SK Rapid Wien II',
+    'Borussia Dortmund II',
+    'Sporting C.P. Youth and Academy',
+    'Juventus F.C. Youth Sector',
+    'Panathinaikos F.C. Academy',
+    'Pachuca Reserves',
+    'Gamba Osaka U-23',
+    'Galatasaray U21',
+    'Chicago Fire U-23',
+    'Brazil Sub-20',
+    'Jong PSV',
+    'Real Madrid Castilla',
+    'Inter Primavera',
+    'FC Bayern Munich Amateure',
+    'Watford F.C. Under-23s',
+    'FC Zenit-2',
+    'Portland Timbers 2',
+    'Atlético Madrid Juvenil',
+    'Bayern Munich Junior Team',
+    'Scottish Football League XI',
+    'Europe XI',
+  ])('leaves out the reserve, youth or academy side %s by its name', (name) => {
+    expect(isSeniorClub(team('Q5', name), name, EXCLUDED)).toBe(false);
+  });
+
+  it.each([
+    'Boca Juniors',
+    'Argentinos Juniors',
+    'Junior de Barranquilla',
+    'C.D. Olimpia',
+    'Atlético Madrid',
+    'BSC Young Boys',
+    'Club Brugge',
+    'Hannover 96',
+    'Sydney Olympic FC',
+    'SD Juvenil',
+  ])(
+    'keeps the senior club %s',
+    (name) => {
+      expect(isSeniorClub(team('Q5', name), name, EXCLUDED)).toBe(true);
+    },
+  );
+
+  it('keeps senior clubs whose name only looks like a reserve side (Willem II)', () => {
+    expect(SENIOR_CLUB_EXCEPTIONS.has('Q332664')).toBe(true);
+    expect(isSeniorClub(team('Q871718', 'SC Ostbahn XI'), 'SC Ostbahn XI', EXCLUDED)).toBe(true);
+    expect(isSeniorClub(team('Q332664', 'Willem II'), 'Willem II', EXCLUDED)).toBe(true);
+    expect(isSeniorClub(team('Q6', 'Willem II'), 'Willem II', EXCLUDED)).toBe(false);
+  });
+
+  it('lists every team the players played for', () => {
+    expect(teamIds({ a: { id: 'Q1', claims: { P54: [club('Q7', 2000), club('Q8', 2001)] } }, b: { id: 'Q2', claims: { P54: [club('Q7', 2002)] } } })).toEqual([
+      'Q7',
+      'Q8',
+    ]);
+  });
+
+  it('builds the clubs: senior first teams only, loans kept, merged around a left-out spell', () => {
+    const player: Entity = {
+      id: 'Q9001',
+      claims: {
+        P569: [time('+1982-01-14T00:00:00Z')],
+        P54: [
+          club('Q20', 1998, 1999), // the club's C side
+          club('Q21', 1999, 2000), // its reserve team, by kind
+          club('Q10', 2000, 2004),
+          club('Q90', 2001, 2002), // Spain U21
+          club('Q10', 2004, 2005),
+          // A loan is just another spell (P1642 is never read).
+          item('Q11', 'normal', { P580: timeSnak(2005), P582: timeSnak(2006), P1642: [{ snaktype: 'value' }] }),
+          club('Q12', 2006, 2008),
+          club('Q13', 2008, 2009), // no English label: the first one there is
+          club('Q14', 2009, 2010), // not found on Wikidata: skipped
+        ],
+      },
+    };
+    const teams = {
+      Q10: team('Q10', 'Club Ten'),
+      Q11: team('Q11', 'Loan Club'),
+      Q12: team('Q12', 'Club Twelve'),
+      Q13: team('Q13', null),
+      Q20: team('Q20', 'Club Ten C'),
+      Q21: team('Q21', 'Club Ten Atlètic', 'Q2412834'),
+      Q90: team('Q90', 'Spain U21', 'Q6979593'),
+    };
+    const built = buildClubs(['Q9001', 'Q9002'], { Q9001: player }, teams, EXCLUDED, 2026);
+    expect(built.rows).toEqual([
+      {
+        footballerId: 'Q9001',
+        clubs: [
+          { clubId: 'Q10', name: 'Club Ten', from: 2000, to: 2005 },
+          { clubId: 'Q11', name: 'Loan Club', from: 2005, to: 2006 },
+          { clubId: 'Q12', name: 'Club Twelve', from: 2006, to: 2008 },
+          { clubId: 'Q13', name: 'Q13 fr', from: 2008, to: 2009 },
+        ],
+      },
+      { footballerId: 'Q9002', clubs: [] },
+    ]);
+    expect(built.report).toEqual(['Q9001: team Q14 not found on Wikidata']);
+  });
+
+  it('writes the clubs SQL in one transaction', () => {
+    const sql = clubsToSql([{ footballerId: 'Q1', clubs: [{ clubId: 'Q2', name: "O'Club $clubs$", from: 2000, to: null }] }], 'now');
+    expect(sql).toContain('begin;');
+    expect(sql).toContain('select public.import_footballer_clubs($clubs_$');
+    expect(sql).toContain("O'Club $clubs$");
+    expect(sql.trim().endsWith('commit;')).toBe(true);
   });
 });

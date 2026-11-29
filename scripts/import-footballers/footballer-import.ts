@@ -196,15 +196,19 @@ export function birthYear(claims: Entity['claims']): number | null {
   return null;
 }
 
+/** A year before 1850, before the player was 10, or after next year is a
+ *  data error (Wikidata has stints starting in year 1): null. */
+function plausibleYear(born: number | null, thisYear: number) {
+  const earliest = Math.max(1850, born === null ? 0 : born + 10);
+  return (year: number | null) => (year !== null && year >= earliest && year <= thisYear + 1 ? year : null);
+}
+
 export function yearsActive(
   claims: Entity['claims'],
   born: number | null,
   thisYear: number,
 ): { activeFrom: number | null; activeTo: number | null } {
-  // A year before 1850, before the player was 10, or after next year is a
-  // data error (Wikidata has stints starting in year 1): ignore it.
-  const earliest = Math.max(1850, born === null ? 0 : born + 10);
-  const plausible = (year: number | null) => (year !== null && year >= earliest && year <= thisYear + 1 ? year : null);
+  const plausible = plausibleYear(born, thisYear);
   const stints = ranked(claims?.P54).map((s) => ({
     start: plausible(timeYear(s.qualifiers?.P580?.[0])),
     end: plausible(timeYear(s.qualifiers?.P582?.[0])),
@@ -392,6 +396,161 @@ export function countryIds(entities: Record<string, Entity>): string[] {
     if (id) ids.add(id);
   }
   return [...ids].sort();
+}
+
+// ---- Clubs (G2 Career path) ----------------------------------------------------
+// Decided by Dimitris, 28 November 2026: every P54 (member of sports team)
+// spell with a start year, in career order, at senior first teams only
+// (isSeniorClub: no national, youth national, reserve, B/C, youth or
+// academy sides); loans kept (a loan is just another spell); back-to-back
+// spells at the same club merged. Club names: the English label, else the
+// first label there is.
+
+export type Stint = { clubId: string; from: number; to: number | null };
+export type Club = { clubId: string; name: string; from: number | null; to: number | null };
+export type ClubsRow = { footballerId: string; clubs: Club[] };
+
+/** Kinds of team that are never a senior first team, with all their
+ *  subclasses, read from Wikidata on every run. Checked on 28 November 2026. */
+export const EXCLUDED_TEAM_ROOTS = [
+  'Q1194951', // national sports team (national football teams, under-21s, Olympic teams...)
+  'Q2412834', // reserve team (Jong Ajax, Real Madrid Castilla, FC Barcelona Atlètic)
+  'Q31532', // farm team
+  'Q127433401', // U-19 association football team
+  'Q131453774', // under-19 football team
+  'Q134468886', // association football academy (Manchester United Reserves and Academy)
+] as const;
+
+export function excludedTeamClassesQuery(): string {
+  const roots = EXCLUDED_TEAM_ROOTS.map((r) => `wd:${r}`).join(' ');
+  return `SELECT DISTINCT ?c WHERE { VALUES ?root { ${roots} } ?c wdt:P279* ?root . }`;
+}
+
+/** Many reserve and youth sides are only "association football club" on
+ *  Wikidata, so the name tells: "Youth", "Academy", "Reserves", "Primavera",
+ *  "Junior Team", an age group (U-23, U21, Under-23s, Sub-20), "Amateure",
+ *  a trailing B, C, II, III or 2 (FC Barcelona C, SK Rapid Wien II, FC
+ *  Zenit-2), "Jong ...", "... Castilla", "<club> Juvenil", and selection
+ *  sides ("Europe XI"), which aren't clubs at all. Not "Juniors" or
+ *  "Junior": Boca Juniors and Junior de Barranquilla are first teams. */
+const NON_SENIOR_WORDS =
+  /\b(youth|academy|reserves?|primavera|amateure|junior team|under[- ]?\d{2}s?|u[- ]?\d{2}s?|sub[- ]?\d{2})\b/i;
+const NON_SENIOR_SUFFIX = /(\s(B|C|II|III|XI)|[-\s]2)$/;
+const NON_SENIOR_FORMS = [/^Jong\s/, /\bCastilla$/, /\S+\s+\S+\s+Juvenil$/];
+
+/** Senior first teams whose name looks like a reserve side's. */
+export const SENIOR_CLUB_EXCEPTIONS = new Set([
+  'Q332664', // Willem II (Tilburg)
+  'Q871718', // SC Ostbahn XI (Vienna's 11th district)
+]);
+
+/** The item ids in a SPARQL result's ?c column. */
+export function parseIds(json: SparqlJson): Set<string> {
+  const ids = new Set<string>();
+  for (const b of json.results.bindings) {
+    const id = b.c?.value.split('/').pop() ?? '';
+    if (QID.test(id)) ids.add(id);
+  }
+  return ids;
+}
+
+/** Back-to-back spells at the same club become one. */
+function mergeRuns<T extends { clubId: string; to: number | null }>(spells: T[]): T[] {
+  const out: T[] = [];
+  for (const spell of spells) {
+    const last = out[out.length - 1];
+    if (last && last.clubId === spell.clubId) {
+      last.to = spell.to === null ? null : Math.max(last.to ?? spell.to, spell.to);
+    } else {
+      out.push({ ...spell });
+    }
+  }
+  return out;
+}
+
+/** A player's spells in career order: by start year, then end year (an
+ *  open one last), back-to-back spells at the same club merged. A spell
+ *  with no (plausible) start year can't be placed and is dropped. */
+export function careerStints(claims: Entity['claims'], born: number | null, thisYear: number): Stint[] {
+  const plausible = plausibleYear(born, thisYear);
+  const stints: Stint[] = [];
+  for (const s of ranked(claims?.P54)) {
+    const clubId = itemId(s.mainsnak);
+    const from = plausible(timeYear(s.qualifiers?.P580?.[0]));
+    if (!clubId || from === null) continue;
+    const to = plausible(timeYear(s.qualifiers?.P582?.[0]));
+    // An end before the start is a Wikidata error: as yearsActive does.
+    stints.push({ clubId, from, to: to === null ? null : Math.max(to, from) });
+  }
+  stints.sort((a, b) => a.from - b.from || (a.to ?? Infinity) - (b.to ?? Infinity));
+  return mergeRuns(stints);
+}
+
+/** Whether a team is a senior first team: not of an excluded kind, and
+ *  not named like a reserve, youth or academy side. */
+export function isSeniorClub(team: Entity | undefined, name: string, excludedClasses: Set<string>): boolean {
+  if (ranked(team?.claims?.P31).some((s) => excludedClasses.has(itemId(s.mainsnak) ?? ''))) return false;
+  if (team && SENIOR_CLUB_EXCEPTIONS.has(team.id)) return true;
+  return !(NON_SENIOR_WORDS.test(name) || NON_SENIOR_SUFFIX.test(name) || NON_SENIOR_FORMS.some((f) => f.test(name)));
+}
+
+/** Every team (P54) the players played for. */
+export function teamIds(entities: Record<string, Entity>): string[] {
+  const ids = new Set<string>();
+  for (const e of Object.values(entities)) {
+    for (const s of ranked(e.claims?.P54)) {
+      const id = itemId(s.mainsnak);
+      if (id) ids.add(id);
+    }
+  }
+  return [...ids].sort();
+}
+
+/** Each footballer's clubs, in order (an empty list clears old ones), and a
+ *  report line for each team that couldn't be read. */
+export function buildClubs(
+  footballerIds: string[],
+  entities: Record<string, Entity>,
+  teams: Record<string, Entity>,
+  excludedClasses: Set<string>,
+  thisYear: number,
+): { rows: ClubsRow[]; report: string[] } {
+  const rows: ClubsRow[] = [];
+  const report: string[] = [];
+  for (const footballerId of footballerIds) {
+    const claims = entities[footballerId]?.claims;
+    const clubs: Club[] = [];
+    for (const stint of careerStints(claims, birthYear(claims), thisYear)) {
+      const team = teams[stint.clubId];
+      if (!team || team.missing !== undefined) {
+        report.push(`${footballerId}: team ${stint.clubId} not found on Wikidata`);
+        continue;
+      }
+      const name = (team.labels?.en?.value ?? Object.values(team.labels ?? {})[0]?.value ?? '').trim();
+      if (!isSeniorClub(team, name, excludedClasses)) continue;
+      if (!name) {
+        report.push(`${footballerId}: team ${stint.clubId} has no name`);
+        continue;
+      }
+      clubs.push({ clubId: stint.clubId, name, from: stint.from, to: stint.to });
+    }
+    // Merged again: a left-out spell may have sat between two at one club.
+    rows.push({ footballerId, clubs: mergeRuns(clubs) });
+  }
+  return { rows, report };
+}
+
+/** The clubs SQL for the local database, run after the footballers. */
+export function clubsToSql(rows: ClubsRow[], generatedAt: string, chunk = 500): string {
+  const parts = [`-- Footballer clubs (G2), generated ${generatedAt} from Wikidata (CC0). ${rows.length} footballer(s).`, 'begin;'];
+  for (const part of batches(rows, chunk)) {
+    const json = JSON.stringify(part);
+    let tag = 'clubs';
+    while (json.includes(`$${tag}$`)) tag += '_';
+    parts.push(`select public.import_footballer_clubs($${tag}$${json}$${tag}$::jsonb);`);
+  }
+  parts.push('commit;', '');
+  return parts.join('\n');
 }
 
 // ---- Output --------------------------------------------------------------------

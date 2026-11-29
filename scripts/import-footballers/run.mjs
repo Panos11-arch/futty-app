@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // S21: the footballers import. Fetches notable footballers from Wikidata
 // (CC0), writes the SQL that loads them, and with SUPABASE_SERVICE_ROLE_KEY
-// loads them through public.import_footballers. See README.md. Needs Node
+// loads them through public.import_footballers, then their clubs (G2 Career
+// path) through public.import_footballer_clubs. See README.md. Needs Node
 // 22.18 or later (it runs footballer-import.ts directly).
 //
 //   node scripts/import-footballers/run.mjs [--min-sitelinks 30] [--cache <dir>]
@@ -18,15 +19,20 @@ import { parseArgs } from 'node:util';
 import {
   ALIAS_LANGUAGES,
   batches,
+  buildClubs,
   buildCountries,
   buildFootballers,
+  clubsToSql,
   colourIds,
   countryIds,
   flagId,
   listQuery,
   MIN_SITELINKS,
+  excludedTeamClassesQuery,
+  parseIds,
   parseList,
   retryAfterMs,
+  teamIds,
   toSql,
   withRetry,
 } from './footballer-import.ts';
@@ -45,6 +51,7 @@ const { values: args } = parseArgs({
 const minSitelinks = Number(args['min-sitelinks']);
 const cacheDir = path.resolve(args.cache ?? path.join(os.tmpdir(), 'futty-footballers'));
 const out = path.resolve(args.out ?? path.join(cacheDir, 'footballers-import.sql'));
+const clubsOut = out.replace(/[.]sql$/, '') + '-clubs.sql';
 mkdirSync(cacheDir, { recursive: true });
 
 // Check where it would write before spending minutes on Wikidata.
@@ -86,7 +93,7 @@ async function cached(name, make) {
 }
 
 // Only the statements the import reads, so the cache stays small.
-const KEEP = ['P106', 'P413', 'P569', 'P27', 'P1532', 'P54', 'P163', 'P462', 'P465'];
+const KEEP = ['P31', 'P106', 'P413', 'P569', 'P27', 'P1532', 'P54', 'P163', 'P462', 'P465'];
 function slim(entity) {
   const claims = {};
   for (const p of KEEP) if (entity.claims?.[p]) claims[p] = entity.claims[p];
@@ -128,8 +135,25 @@ const flags = await entities(
 );
 const colours = await entities([...new Set(Object.values(flags).flatMap(colourIds))].sort(), 'colours', ['en']);
 
-const built = buildFootballers(list, players, buildCountries(countries, flags, colours), new Date().getFullYear());
+const thisYear = new Date().getFullYear();
+const built = buildFootballers(list, players, buildCountries(countries, flags, colours), thisYear);
 writeFileSync(out, toSql(built.rows, new Date().toISOString()));
+
+// G2: the clubs, senior first teams only (no national, reserve, youth or academy sides).
+const excludedClasses = parseIds(
+  await cached('excluded-team-classes.json', () =>
+    getJson(`https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(excludedTeamClassesQuery())}`),
+  ),
+);
+const imported = Object.fromEntries(built.rows.map((r) => [r.id, players[r.id]]));
+const teams = await entities(teamIds(imported), 'teams', [...ALIAS_LANGUAGES]);
+const clubs = buildClubs(built.rows.map((r) => r.id), players, teams, excludedClasses, thisYear);
+writeFileSync(clubsOut, clubsToSql(clubs.rows, new Date().toISOString()));
+const withThree = clubs.rows.filter((r) => r.clubs.length >= 3).length;
+console.log(
+  `Clubs: ${clubs.rows.reduce((n, r) => n + r.clubs.length, 0)} for ${clubs.rows.length} footballer(s); ` +
+    `${withThree} with 3 or more (Career path's pool). SQL written to ${clubsOut}.`,
+);
 
 const byPosition = built.rows.reduce((n, r) => ({ ...n, [r.position]: (n[r.position] ?? 0) + 1 }), {});
 console.log(
@@ -150,11 +174,25 @@ if (key) {
     done += data;
   }
   console.log(`Imported ${done} footballer(s) into ${isLocalUrl(url) ? 'the local database' : url}.`);
+  let clubCount = 0;
+  for (const chunk of batches(clubs.rows, 500)) {
+    const { data, error } = await db.rpc('import_footballer_clubs', { p_rows: chunk });
+    if (error) {
+      console.error(`Club import stopped after ${clubCount} club(s): ${error.message}`);
+      process.exit(1);
+    }
+    clubCount += data;
+  }
+  console.log(`Imported ${clubCount} club spell(s).`);
 } else {
-  console.log('Not imported (no SUPABASE_SERVICE_ROLE_KEY). Run the SQL file against the local database, or set the key.');
+  console.log('Not imported (no SUPABASE_SERVICE_ROLE_KEY). Run both SQL files (footballers first) against the local database, or set the key.');
 }
 
 if (built.report.length > 0) {
   console.log(`\nSkipped (${built.report.length}):`);
   for (const line of built.report) console.log(`  - ${line}`);
+}
+if (clubs.report.length > 0) {
+  console.log(`\nClubs skipped (${clubs.report.length}):`);
+  for (const line of clubs.report) console.log(`  - ${line}`);
 }
