@@ -1,0 +1,16 @@
+# Back to the previous screen. Maestro's back is Android only (29 November
+# run 2: on iOS it did nothing). On iOS it taps the navigation bar's back
+# button, which UIKit names BackButton.
+appId: com.panosalepis.futtyapp
+---
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          id: BackButton

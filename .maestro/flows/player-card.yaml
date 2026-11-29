@@ -53,16 +53,19 @@ env:
 # ---- Edit: Forward and a favourite player --------------------------------------
 - tapOn:
     id: my-card-edit
-# Below the fold on a small Android screen.
+# The position picker, then the favourite player under it: both below the
+# fold on a small screen, so scroll to each in that order.
+- scrollUntilVisible:
+    element:
+      text: 'Forward'
+    direction: DOWN
+    timeout: 10000
+- tapOn: 'Forward'
 - scrollUntilVisible:
     element:
       id: edit-profile-favourite-player
     direction: DOWN
     timeout: 10000
-- scrollUntilVisible:
-    element:
-      text: 'Forward'
-- tapOn: 'Forward'
 - tapOn:
     id: edit-profile-favourite-player
 - eraseText: 60

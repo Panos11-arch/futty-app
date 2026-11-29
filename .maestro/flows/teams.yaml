@@ -33,10 +33,18 @@ env:
     id: community-fab
 - tapOn:
     id: community-new-team
+# New team opens once the + sheet has gone, then slides in: wait for it, or
+# the name is typed into nothing (29 November run 2).
+- extendedWaitUntil:
+    visible:
+      id: new-team-name
+    timeout: 10000
+- waitForAnimationToEnd
 - tapOn:
     id: new-team-name
 - inputText: ${TEAM}
 - hideKeyboard
+- assertVisible: ${TEAM}
 - tapOn:
     id: new-team-kit-sky
 - extendedWaitUntil:

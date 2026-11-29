@@ -86,7 +86,7 @@ env:
 - assertVisible:
     id: dream-team-count
     text: 5/5
-- back
+- runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: dream-team-view
 - takeScreenshot: dream-team-${PLATFORM}

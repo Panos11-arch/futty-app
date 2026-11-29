@@ -130,6 +130,7 @@ describe('.maestro', () => {
       'local/posts-report.yaml',
       'local/posts.yaml',
       'subflows/accept-open-link.yaml',
+      'subflows/go-back.yaml',
       'subflows/open-my-booking.yaml',
       'subflows/open-tab.yaml',
       'subflows/sign-in.yaml',
@@ -224,6 +225,7 @@ describe('.maestro', () => {
     ['games-leaderboard', 'games-leaderboard-row'],
     ['player-card', 'edit-profile-favourite-player'],
     ['teams', 'team-delete'],
+    ['book-and-pay', 'venue-book-pitch-1'],
   ])('%s scrolls to %s before using it', (name, id) => {
     const flow = read(path.join(maestroDir, 'flows', `${name}.yaml`)).replace(/\r\n/g, '\n');
     const scroll = flow.indexOf(`scrollUntilVisible:\n    element:\n      id: ${id}\n`);
@@ -231,9 +233,10 @@ describe('.maestro', () => {
     expect(flow.indexOf(`id: ${id}`)).toBe(scroll + 'scrollUntilVisible:\n    element:\n      '.length);
   });
 
-  it('friends closes the player sheet by swiping its handle', () => {
+  it('friends closes the player sheet by tapping above it on iOS and Back on Android', () => {
     const flow = read(path.join(maestroDir, 'flows', 'friends.yaml')).replace(/\r\n/g, '\n');
-    expect(flow).toContain('- swipe:\n    from:\n      id: profile-sheet-handle\n    direction: DOWN');
+    expect(flow).toContain("platform: iOS\n    commands:\n      - tapOn:\n          point: '50%,10%'");
+    expect(flow).toContain('platform: Android\n    commands:\n      - back');
     expect(flow).not.toContain('id: profile-sheet-backdrop');
   });
 
@@ -296,8 +299,32 @@ describe('.maestro', () => {
   it('every id a flow uses is a testID the app has', () => {
     const ids = appTestIds();
     // The starting-level skip is Anghelo's (components/match), already there.
-    const missing = flowIds().filter(({ id }) => !ids.some((re) => re.test(sample(id))));
+    // BackButton is UIKit's own id for the navigation bar's back button (subflows/go-back.yaml).
+    const missing = flowIds().filter(({ id }) => id !== 'BackButton' && !ids.some((re) => re.test(sample(id))));
     expect(missing).toEqual([]);
+  });
+
+  // 29 November run 2: Maestro's back did nothing on iOS.
+  it('goes back through go-back (Back on Android, the back button on iOS)', () => {
+    for (const file of flowFiles.filter((f) => f.includes(`${path.sep}flows${path.sep}`))) {
+      expect([path.basename(file), /^- back$/m.test(read(file))]).toEqual([path.basename(file), false]);
+    }
+    const sub = read(path.join(maestroDir, 'subflows', 'go-back.yaml')).replace(/\r\n/g, '\n');
+    expect(sub).toContain('platform: Android\n    commands:\n      - back');
+    expect(sub).toContain('platform: iOS\n    commands:\n      - tapOn:\n          id: BackButton');
+  });
+
+  it('teams waits for the New team sheet and checks the name was typed', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'teams.yaml')).replace(/\r\n/g, '\n');
+    const wait = flow.indexOf('- waitForAnimationToEnd');
+    expect(wait).toBeGreaterThan(flow.indexOf('id: community-new-team'));
+    expect(wait).toBeLessThan(flow.indexOf('tapOn:\n    id: new-team-name'));
+    expect(flow).toContain('- inputText: ${TEAM}\n- hideKeyboard\n- assertVisible: ${TEAM}');
+  });
+
+  it('player-card picks Forward before scrolling on to the favourite player', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'player-card.yaml')).replace(/\r\n/g, '\n');
+    expect(flow.indexOf("- tapOn: 'Forward'")).toBeLessThan(flow.indexOf('scrollUntilVisible:\n    element:\n      id: edit-profile-favourite-player'));
   });
 });
 
