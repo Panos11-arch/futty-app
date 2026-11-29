@@ -23,17 +23,3 @@ export async function shareTeamInvite(params: { teamName: string; inviterUsernam
 
   return Share.share({ message: lines.join('\n\n') });
 }
-
-/** Same share sheet, for the Community > Contacts tab's per-contact "Invite"
- *  button — no team context, just "come play on Futty". */
-export async function shareContactInvite(contactName: string) {
-  const lines = [`Hey ${contactName}, join me on Futty.`];
-
-  lines.push(
-    DOWNLOAD_URL
-      ? `Download it here: ${DOWNLOAD_URL}`
-      : "It's not on the app store yet — I'll let you know when it's out."
-  );
-
-  return Share.share({ message: lines.join('\n\n') });
-}

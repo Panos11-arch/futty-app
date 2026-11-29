@@ -32,7 +32,7 @@ returns uuid
 language sql
 as $$
   select tests.create_user(p_email, jsonb_strip_nulls(jsonb_build_object(
-    'date_of_birth', p_dob, 'full_name', p_full_name, 'username', p_username)));
+    'full_name', p_full_name, 'username', p_username)) || jsonb_build_object('date_of_birth', p_dob));
 $$;
 
 -- Sets auth.uid() for functions called as postgres (service_role-only

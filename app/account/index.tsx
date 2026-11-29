@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { Alert, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MenuRow, MenuSection } from '@/components/menu-row';
 import { useAuth } from '@/lib/auth';
+import { resetInviteLinks } from '@/lib/invite-links';
 import { fetchMyPlayerCard } from '@/lib/player-card';
 import { useIsAppAdmin } from '@/lib/match/use-tournament';
 import { MODERATION_HREF } from '@/lib/posts/links';
@@ -54,6 +55,21 @@ export default function AccountMenuScreen() {
         ? `Play with me on Futty — find me as @${name}.`
         : 'Play with me on Futty — book pitches, join squads, and track your games.',
     });
+  }
+
+  // S20A (c): every futty.app/i link he shared stops working; the next share makes a new one.
+  function confirmResetInviteLink() {
+    Alert.alert('Reset your invite link? Old links stop working.', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Reset',
+        style: 'destructive',
+        onPress: async () => {
+          const result = await resetInviteLinks().catch(() => ({ error: 'network' }));
+          Alert.alert('error' in result ? 'Couldn’t reset your invite link. Try again.' : 'Invite link reset.');
+        },
+      },
+    ]);
   }
 
   return (
@@ -174,6 +190,12 @@ export default function AccountMenuScreen() {
           {canShare ? (
             <MenuRow testID="account-share-profile" icon="square.and.arrow.up" label="Share profile" onPress={shareProfile} />
           ) : null}
+          <MenuRow
+            testID="account-reset-invite-link"
+            icon="key.fill"
+            label="Reset invite link"
+            onPress={confirmResetInviteLink}
+          />
         </MenuSection>
 
         <View style={styles.logoutSection}>

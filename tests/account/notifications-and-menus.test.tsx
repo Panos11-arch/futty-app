@@ -2,7 +2,7 @@ import './mocks';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Modal, Share } from 'react-native';
+import { Alert, type AlertButton, Modal, Share } from 'react-native';
 
 import AccountMenuScreen from '@/app/account/index';
 import PrivacySettingsScreen from '@/app/account/settings/privacy';
@@ -459,6 +459,65 @@ describe('Account menu (S2: the header menu opens it)', () => {
     expect(screen.queryByTestId('account-share-profile')).toBeNull();
     expect(screen.getByTestId('account-edit-profile')).toBeTruthy();
     mockCard = { status: 'ready', card: { username: 'ann', show_qr: true } };
+  });
+});
+
+// S20A (c): Reset invite link (reset_invite_links): every old futty.app/i link stops working.
+describe('Account menu: Reset invite link', () => {
+  const mockedSupabase = jest.requireMock<{ supabase: { rpc?: unknown } }>('@/lib/supabase').supabase;
+  const rpc = jest.fn();
+  let alert: jest.SpyInstance;
+
+  beforeEach(() => {
+    rpc.mockReset().mockResolvedValue({ data: 2, error: null });
+    mockedSupabase.rpc = rpc;
+    mockProfile = { status: 'ready', profile: { username: 'ann', role: 'player' } };
+    alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    alert.mockRestore();
+    delete mockedSupabase.rpc;
+  });
+
+  function confirmButtons(): AlertButton[] {
+    const [title, message, buttons] = alert.mock.calls[0];
+    expect(title).toBe('Reset your invite link? Old links stop working.');
+    expect(message).toBeUndefined();
+    return buttons as AlertButton[];
+  }
+
+  it('asks one line, with Cancel and Reset', async () => {
+    await render(<AccountMenuScreen />);
+    await fireEvent.press(screen.getByTestId('account-reset-invite-link'));
+    expect(screen.getByRole('button', { name: 'Reset invite link' })).toBeTruthy();
+    expect(confirmButtons().map((b) => b.text)).toEqual(['Cancel', 'Reset']);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('Cancel changes nothing', async () => {
+    await render(<AccountMenuScreen />);
+    await fireEvent.press(screen.getByTestId('account-reset-invite-link'));
+    const cancel = confirmButtons().find((b) => b.text === 'Cancel')!;
+    expect(cancel.style).toBe('cancel');
+    cancel.onPress?.();
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it('Reset calls the server, then says Invite link reset.', async () => {
+    await render(<AccountMenuScreen />);
+    await fireEvent.press(screen.getByTestId('account-reset-invite-link'));
+    await act(async () => confirmButtons().find((b) => b.text === 'Reset')!.onPress?.());
+    expect(rpc).toHaveBeenCalledWith('reset_invite_links');
+    await waitFor(() => expect(alert).toHaveBeenLastCalledWith('Invite link reset.'));
+  });
+
+  it('a failed reset says so in one line', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'network' } });
+    await render(<AccountMenuScreen />);
+    await fireEvent.press(screen.getByTestId('account-reset-invite-link'));
+    await act(async () => confirmButtons().find((b) => b.text === 'Reset')!.onPress?.());
+    await waitFor(() => expect(alert).toHaveBeenLastCalledWith('Couldn’t reset your invite link. Try again.'));
   });
 });
 

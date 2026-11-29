@@ -440,9 +440,9 @@ begin
 
   -- A locked account (under 14, A2: an existing player whose date of birth
   -- says so) can't play.
-  perform tests.act_as(kid);
-  perform public.set_date_of_birth((current_date - interval '10 years')::date);
-  perform tests.act_as_postgres();
+  -- (Set directly: tests.create_user gives him an adult date of birth, which
+  -- set_date_of_birth can't change.)
+  update public.profiles set date_of_birth = (current_date - interval '10 years')::date where id = kid;
   v_error := tests.g1_as(kid, $q$select public.game_start('guess_player')$q$);
   assert v_error = 'too_young', format('too young: %s', v_error);
 end;

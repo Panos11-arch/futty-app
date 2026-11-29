@@ -17,6 +17,7 @@ import {
   E2E_ADMIN_EMAILS,
   E2E_LEAGUE,
   E2E_LEAGUE_RESULTS,
+  E2E_INVITE_LINK_CODES,
   E2E_PRICE_CENTS,
   E2E_STAFF,
   E2E_STAFF_BOOKING,
@@ -89,7 +90,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the thirty-one journeys, the two local posts journeys and their subflows', () => {
+  it('has the thirty-two journeys, the two local posts journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -110,6 +111,7 @@ describe('.maestro', () => {
       'flows/games-leaderboard.yaml',
       'flows/grid.yaml',
       'flows/home.yaml',
+      'flows/invite-link.yaml',
       'flows/leagues.yaml',
       'flows/log-score.yaml',
       'flows/messages.yaml',
@@ -161,7 +163,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }
@@ -219,6 +221,17 @@ describe('.maestro', () => {
     // The admin login is one the seed makes an admin (staging only).
     expect(admin).toContain("EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}");
     expect(E2E_ADMIN_EMAILS).toEqual(['e2e-ios-1@e2e.futty.app', 'e2e-android-1@e2e.futty.app']);
+  });
+
+  // S20A (c): invite-link.yaml opens the staff login's link the seed makes
+  // (step 6c), one fixed code per platform.
+  it('invite-link opens the seeded code for its platform', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'invite-link.yaml'));
+    expect(flow).toContain(
+      `CODE: "\${MAESTRO_E2E_PLATFORM == 'ios' ? '${E2E_INVITE_LINK_CODES.ios}' : '${E2E_INVITE_LINK_CODES.android}'}"`,
+    );
+    expect(flow).toContain('- openLink: futtyapp://i/${CODE}');
+    expect(flow).toContain("- assertVisible: 'Friend request sent.'");
   });
 
   it('every id a flow uses is a testID the app has', () => {

@@ -4,8 +4,8 @@
 // players, Featured event, the rotating banner, Futty Games (G1). Every
 // section hides itself when it has nothing to show.
 //
-// The owed banner and a half pitch's no-opponent choice (B3) aren't in the
-// agreed image; they sit right under the quick actions so money owed always
+// The owed banner, an invite link's result (S20A (c)) and a half pitch's
+// no-opponent choice (B3) aren't in the agreed image; they sit right under the quick actions so money owed always
 // shows. Nothing that loads sits above the quick actions: a button moving
 // under a finger drops the tap.
 import { useState } from 'react';
@@ -18,6 +18,7 @@ import { FuttyGamesSection } from '@/components/home/futty-games-section';
 import { GamesNeedingPlayers } from '@/components/home/games-needing-players';
 import { HomeBanner } from '@/components/home/home-banner';
 import { HomeGreeting } from '@/components/home/home-greeting';
+import { InviteLinkBanner } from '@/components/home/invite-link-banner';
 import { LogScoreSection } from '@/components/home/log-score-section';
 import { OwedBanner } from '@/components/home/owed-banner';
 import { QuickActions } from '@/components/home/quick-actions';
@@ -56,6 +57,8 @@ export default function HomeScreen() {
         <HomeGreeting />
         <QuickActions />
         <OwedBanner refreshSignal={refreshSignal} />
+        {/* S20A (c): an invite link opened while signed out, redeemed once he's in. */}
+        <InviteLinkBanner />
         <NoOpponentChoices />
         <LogScoreSection refreshSignal={refreshSignal} />
         <UpcomingMatches refreshSignal={refreshSignal} />

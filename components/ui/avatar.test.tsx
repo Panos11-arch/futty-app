@@ -5,7 +5,16 @@ import { Avatar, initials } from '@/components/ui/avatar';
 import { flatStyle, loadWithFile } from '@/components/ui/test-utils';
 import { colors, kitColours } from '@/constants/futty-theme';
 import { ILLUSTRATION_SVGS } from '@/assets/avatars/illustrations';
+import {
+  PLAYER_BODY_SVG,
+  PLAYER_FACE_SVG,
+  PLAYER_FACIAL_HAIR_SVGS,
+  PLAYER_HAIR_HEX,
+  PLAYER_HAIR_SVGS,
+  PLAYER_SKIN_HEX,
+} from '@/assets/avatars/player-parts';
 import { avatarKit, avatarLook } from '@/lib/avatar';
+import { KIT_PATTERNS, type PlayerAvatar } from '@/lib/avatar-player';
 
 // The shirt's <Svg> and <Path> as plain views that keep the props they were
 // drawn with, so the test reads the fill and outline as the avatar set them.
@@ -140,5 +149,126 @@ describe('avatarLook', () => {
     [undefined],
   ])('falls back to initials for %j', (row) => {
     expect(avatarLook(row)).toBeNull();
+  });
+});
+
+describe('Avatar as a footballer (S18b)', () => {
+  const player: PlayerAvatar = {
+    skin: 'tone4',
+    hair: 'shortCurly',
+    hairColour: 'auburn',
+    facialHair: 'beardLight',
+    primary: 'kitBlue',
+    secondary: 'kitYellow',
+    pattern: 'stripes',
+    number: 23,
+  };
+  const xmlOf = () => screen.getByTestId('avatar-player').props.xml as string;
+
+  it('draws the face and kit instead of initials, and says the number', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player }} size={88} />);
+    expect(screen.getByTestId('avatar-player')).toBeTruthy();
+    expect(screen.queryByText('EK')).toBeNull();
+    expect(screen.queryByTestId('avatar-kit')).toBeNull();
+    expect(screen.queryByTestId('avatar-illustration')).toBeNull();
+    expect(screen.getByLabelText('Eleni Kyriakou, shirt 23')).toBeTruthy();
+  });
+
+  it('fills the face in the chosen skin and hair colours, with the chosen hair and facial hair', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player }} size={56} />);
+    const xml = xmlOf();
+    const fill = (svg: string) => svg.split('__HAIR__').join(PLAYER_HAIR_HEX.auburn);
+    expect(xml).toContain(PLAYER_BODY_SVG.split('__SKIN__').join(PLAYER_SKIN_HEX.tone4));
+    expect(xml).toContain(PLAYER_FACE_SVG);
+    expect(xml).toContain(fill(PLAYER_HAIR_SVGS.shortCurly));
+    expect(xml).toContain(fill(PLAYER_FACIAL_HAIR_SVGS.beardLight));
+    expect(xml).not.toContain('__');
+    expect(screen.getByTestId('avatar-player').props.width).toBe(56);
+    expect(screen.getByTestId('avatar-player').props.height).toBe(56);
+  });
+
+  it('draws no hair or facial hair when none is chosen', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player: { ...player, hair: 'none', facialHair: 'none' } }} />);
+    const xml = xmlOf();
+    expect(xml).not.toContain(PLAYER_HAIR_HEX.auburn);
+    expect(xml).toContain(PLAYER_FACE_SVG);
+  });
+
+  it.each(KIT_PATTERNS)('draws the %s pattern in the second colour on the shirt colour', async (pattern) => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player: { ...player, pattern } }} />);
+    const xml = xmlOf();
+    expect(xml).toContain(`id="avatar-kit-${pattern}"`);
+    for (const other of KIT_PATTERNS.filter((p) => p !== pattern)) {
+      expect(xml).not.toContain(`id="avatar-kit-${other}"`);
+    }
+    expect(xml).toContain(`fill="${kitColours.kitBlue.shirt}"`);
+    // The collar is in the second colour; a pattern other than plain uses it too.
+    const uses = xml.split(kitColours.kitYellow.shirt).length - 1;
+    expect(uses).toBe(pattern === 'plain' ? 1 : 2);
+  });
+
+  it('never writes a name on the shirt', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player }} size={132} />);
+    expect(xmlOf()).not.toMatch(/<text/i);
+    expect(xmlOf()).not.toContain('Eleni');
+    expect(screen.queryByText('Eleni Kyriakou')).toBeNull();
+  });
+
+  it('shows the number on the chest in the shirt label colour when the avatar is big enough', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player }} size={88} />);
+    expect(flatStyle(screen.getByText('23')).color).toBe(kitColours.kitBlue.label);
+  });
+
+  it.each(KIT_PATTERNS.filter((p) => p !== 'plain'))(
+    'puts the number on a plain panel in the shirt colour over %s',
+    async (pattern) => {
+      await render(<Avatar name="Eleni Kyriakou" kit={{ player: { ...player, pattern } }} size={88} />);
+      expect(xmlOf()).toContain(`id="avatar-kit-number-panel" fill="${kitColours.kitBlue.shirt}"`);
+    },
+  );
+
+  it('needs no number panel on a plain shirt or where the number is left off', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player: { ...player, pattern: 'plain' } }} size={88} />);
+    expect(xmlOf()).not.toContain('avatar-kit-number-panel');
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player }} size={40} />);
+    expect(xmlOf()).not.toContain('avatar-kit-number-panel');
+  });
+
+  it('leaves the number off a small avatar, where it would not fit, but still says it', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player }} size={40} />);
+    expect(screen.queryByText('23')).toBeNull();
+    expect(screen.getByLabelText('Eleni Kyriakou, shirt 23')).toBeTruthy();
+  });
+
+  it('outlines a white shirt so it shows on a light background', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player: { ...player, primary: 'kitWhite' } }} />);
+    expect(xmlOf()).toContain(`stroke="${colors.border}"`);
+  });
+
+  it.each([
+    ['an unknown hair style', { hair: 'hat' }],
+    ['an unknown skin tone', { skin: 'tone9' }],
+    ['an unknown pattern', { pattern: 'checks' }],
+    ['an unknown shirt colour', { primary: 'kitPurple' }],
+    ['a shirt number out of range', { number: 100 }],
+    ['a missing hair colour', { hairColour: undefined }],
+  ])('falls back to initials for %s', async (_, change) => {
+    const bad = { ...player, ...change } as unknown as PlayerAvatar;
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player: bad }} />);
+    expect(screen.getByText('EK')).toBeTruthy();
+    expect(screen.queryByTestId('avatar-player')).toBeNull();
+    expect(screen.getByLabelText('Eleni Kyriakou')).toBeTruthy();
+  });
+
+  it('falls back to initials when the choices are missing', async () => {
+    await render(<Avatar name="Eleni Kyriakou" kit={{ player: null as unknown as PlayerAvatar }} />);
+    expect(screen.getByText('EK')).toBeTruthy();
+    expect(screen.getByLabelText('Eleni Kyriakou')).toBeTruthy();
+  });
+
+  it('prefers a photo when there is one', async () => {
+    await render(<Avatar name="Eleni Kyriakou" photoUrl="https://example.com/e.jpg" kit={{ player }} />);
+    expect(screen.getByTestId('avatar-photo')).toBeTruthy();
+    expect(screen.queryByTestId('avatar-player')).toBeNull();
   });
 });

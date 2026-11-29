@@ -99,6 +99,11 @@ export const E2E_STAFF: readonly E2eStaff[] = [
   },
 ];
 
+/** S20A (c) (invite-link.yaml): each staff login's plain invite link, which
+ *  the platform's first player opens. Fixed 10-character codes, so the flow
+ *  can open futtyapp://i/<code>. */
+export const E2E_INVITE_LINK_CODES: Record<Platform, string> = { ios: 'e2eIosLink', android: 'e2eAndLink' };
+
 /** The phone booking each staff venue holds tomorrow (Cyprus), so blocking
  *  the pitch clashes with it. Not paid: no money row is ever written. */
 export const E2E_STAFF_BOOKING = {

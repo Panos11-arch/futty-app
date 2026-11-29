@@ -5,7 +5,7 @@
 import { useStripe } from '@stripe/stripe-react-native';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Share } from 'react-native';
+import { Linking, Platform } from 'react-native';
 
 import { BookingDetailView } from '@/components/booking/booking-detail-view';
 import { CheckInSection } from '@/components/booking/check-in-panel';
@@ -43,6 +43,7 @@ import { appleMapsUrl, googleMapsUrl } from '@/lib/venue-page';
 import { useRules } from '@/lib/use-rules';
 import { useGameWeather } from '@/lib/use-weather';
 import { haptic } from '@/lib/haptics';
+import { shareBookingWithLink } from '@/lib/invite-links';
 
 export default function BookingDetailScreen() {
   // Spec 13's rules for the numbers in this screen's text (P10): loads them
@@ -192,7 +193,8 @@ export default function BookingDetailScreen() {
   }
 
   function share() {
-    if (detail) void Share.share({ message: shareText(detail) }).catch(() => {});
+    // S20A (c): the same text plus the sharer's game link.
+    if (detail) void shareBookingWithLink(id, shareText(detail));
   }
 
   function directions() {

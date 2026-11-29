@@ -192,6 +192,13 @@ if (built.report.length > 0) {
   console.log(`\nSkipped (${built.report.length}):`);
   for (const line of built.report) console.log(`  - ${line}`);
 }
+if (built.unmappedPositions.length > 0) {
+  // What to add to POSITION_ITEMS in footballer-import.ts next.
+  console.log(`\nUnmapped positions (${built.unmappedPositions.length}), players each would bring back:`);
+  for (const { id, players } of built.unmappedPositions) {
+    console.log(`  - ${id}: ${players} player(s), https://www.wikidata.org/wiki/${id}`);
+  }
+}
 if (clubs.report.length > 0) {
   console.log(`\nClubs skipped (${clubs.report.length}):`);
   for (const line of clubs.report) console.log(`  - ${line}`);

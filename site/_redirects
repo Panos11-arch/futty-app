@@ -1,0 +1,3 @@
+# Netlify rewrites. futty.app/i/<code> (an invite link, S20A (c)) opens the
+# app where it's installed (.well-known); everywhere else it shows /i/.
+/i/*  /i/index.html  200

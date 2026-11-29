@@ -12,3 +12,12 @@ commercial use and asks for no attribution, so the app shows none.
 The drawings are bundled in the app as SVG markup; nothing is loaded from the
 network. The ids are in `lib/avatar-illustrations.ts` and are what the server
 stores, so the drawings can be regenerated or replaced without changing an id.
+
+## Footballer avatars (S18b)
+
+`player-parts.ts` holds the face parts of the footballer avatar (head, one
+friendly face, hair styles and facial hair), taken from the same Avataaars set
+by the same script, under the same licence. Only the choices are stored; the
+lists are in `lib/avatar-player.ts`. The shirt is not Avataaars: it is drawn
+by `components/ui/avatar.tsx` in generic colours and patterns, with no names,
+crests, sponsors or badges.
