@@ -63,6 +63,7 @@ const ICON_BY_TYPE: Record<NotificationType, React.ComponentProps<typeof IconSym
   opponent_pay_now: 'creditcard.fill',
   opponent_none_left: 'magnifyingglass',
   opponent_search_resumed: 'magnifyingglass',
+  opponent_search_stopped: 'magnifyingglass',
   // G5: Futty Games reminders and a friend beating your score.
   futty_games: 'flame.fill',
 };
@@ -80,6 +81,7 @@ const BOOKING_V2_TYPES = new Set([
   'opponent_pay_now',
   'opponent_none_left',
   'opponent_search_resumed',
+  'opponent_search_stopped',
 ]);
 
 function inviteIdOf(notification: AppNotification) {

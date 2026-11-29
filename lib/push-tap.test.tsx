@@ -100,7 +100,7 @@ describe('routeForPushData', () => {
     },
   );
 
-  it.each(['opponent_matched', 'opponent_pay_now'])('S20C: %s opens the offer card', (type) => {
+  it.each(['opponent_matched', 'opponent_pay_now', 'opponent_search_stopped'])('S20C: %s opens the offer card', (type) => {
     expect(routeForPushData({ type, bookingId: 'b1', offerId: 'o1', shareId: 's1' })).toEqual({
       pathname: '/opponent-offer',
       params: { offerId: 'o1' },
@@ -111,8 +111,8 @@ describe('routeForPushData', () => {
     expect(routeForPushData({ type, bookingId: 'b1' })).toEqual({ pathname: '/find-opponent', params: { bookingId: 'b1' } });
   });
 
-  it('S20C: an offer push without its offer id falls back to the booking', () => {
-    expect(routeForPushData({ type: 'opponent_matched', bookingId: 'b1' })).toEqual({
+  it.each(['opponent_matched', 'opponent_search_stopped'])('S20C: a %s push without its offer id falls back to the booking', (type) => {
+    expect(routeForPushData({ type, bookingId: 'b1' })).toEqual({
       pathname: '/my-bookings',
       params: { bookingId: 'b1' },
     });

@@ -36,6 +36,8 @@ export type NotificationType =
   | 'opponent_pay_now'
   | 'opponent_none_left'
   | 'opponent_search_resumed'
+  // S20C follow-up 2: side A stopped looking while an offer was out.
+  | 'opponent_search_stopped'
   // G5: Futty Games reminders and "beat your score" (off by default).
   | 'futty_games';
 
@@ -126,6 +128,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
       'opponent_matched',
       'opponent_none_left',
       'opponent_search_resumed',
+      'opponent_search_stopped',
       ...VENUE_PLAYER_BOOKER_TYPES,
     ],
   },
@@ -185,6 +188,7 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   opponent_pay_now: 'Pay to play a matched game',
   opponent_none_left: 'No opponent at your level yet',
   opponent_search_resumed: 'Your opponent search restarts',
+  opponent_search_stopped: 'Search stopped',
   cancellation_fee_failed: 'A cancellation fee didn’t go through',
   short_game_warning: 'A game is short of players',
   top_up_charged: 'A top-up is charged',

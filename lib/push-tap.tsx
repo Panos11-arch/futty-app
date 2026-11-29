@@ -107,10 +107,11 @@ export function routeForPushData(raw: unknown): Href {
   if (data.type === 'opposition_invite' && inviteId) return { pathname: '/opposition-invite', params: { inviteId } };
 
   const bookingId = stringId(data, 'bookingId');
-  // S20C: a match and "pay to play" open the offer's card; no opponent left
-  // and a resumed search open Find me an opponent for that booking.
+  // S20C: a match, "pay to play" and a stopped search open the offer's card
+  // (a closed one says so); no opponent left and a resumed search open Find
+  // me an opponent for that booking.
   const offerId = stringId(data, 'offerId');
-  if (offerId && (data.type === 'opponent_matched' || data.type === 'opponent_pay_now')) {
+  if (offerId && (data.type === 'opponent_matched' || data.type === 'opponent_pay_now' || data.type === 'opponent_search_stopped')) {
     return { pathname: '/opponent-offer', params: { offerId } };
   }
   if (bookingId && (data.type === 'opponent_none_left' || data.type === 'opponent_search_resumed')) {
