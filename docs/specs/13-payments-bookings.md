@@ -108,7 +108,7 @@ Invites to join a side: "Invite friends", "Invite a team", "Invite all friends",
 - **futty.app/i links:** opening a link sends a friend request to its owner; nobody becomes a friend until the owner accepts. **A game invite carried in the link only appears after the owner accepts** (Anghelo). Blocks and the adult↔minor rules apply as for any friend request.
 
 ### Automatic opponent matching (S20C)
-- Automatic matching keeps youth and adult teams apart: a team is youth if anyone on its roster is under 18 on today's Cyprus date (decided by Panos, 29 November).
+- Automatic matching keeps youth and adult teams apart: a team is youth if anyone on its roster is under 18 on today's Cyprus date or has no date of birth (decided by Dimitris, 29 November; Panos to confirm).
 
 ### Publish game
 - On any booking, the booker (or side B's captain, for side B's spots) can tap **"Publish"** to make open spots joinable by anyone in the posts section (the existing squad posts). The slot stays booked.

@@ -401,8 +401,11 @@ $$;
 -- Cyprus date (is_minor, A3). The roster is team_members, as everywhere in
 -- S20A and S20C: accepted members only; pending team invites live in
 -- public.invites and don't count. A roster member with no date of birth
--- doesn't make a team youth (is_minor is false with no date). Automatic
--- matching keeps youth and adult teams apart (decided by Panos, 29 November).
+-- makes the team youth, as ads already treat no date of birth as under age
+-- (my_ad_settings' under_age). A deleted account on the roster doesn't count,
+-- so one deleted player can't make a team youth for ever. Automatic matching
+-- keeps youth and adult teams apart (decided by Panos, 29 November; no date
+-- of birth decided by Dimitris, 29 November, Panos to confirm).
 create function public.team_is_youth(p_team_id uuid)
 returns boolean
 language sql
@@ -411,7 +414,10 @@ security definer
 set search_path = ''
 as $$
   select exists (select 1 from public.team_members tm
-                 where tm.team_id = p_team_id and tm.profile_id is not null and public.is_minor(tm.profile_id));
+                 join public.profiles p on p.id = tm.profile_id
+                 where tm.team_id = p_team_id
+                   and not public.profile_is_deleted(tm.profile_id)
+                   and (p.date_of_birth is null or public.is_minor_dob(p.date_of_birth)));
 $$;
 
 -- Frees the team locks an offer holds.

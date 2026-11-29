@@ -256,6 +256,48 @@ begin
   assert not public.team_is_youth(z), 'a minor''s pending invite leaves Z adult';
 end $$;
 
+-- A roster member with no date of birth makes the team youth, as ads treat
+-- no date of birth as under age (decided by Dimitris, 29 November; Panos to
+-- confirm). A deleted account on the roster doesn't count.
+do $$
+declare
+  cap_a uuid := tests.create_user('s20c6n-a@futty.test');
+  cap_y uuid := tests.create_user('s20c6n-y@futty.test');
+  cap_n uuid := tests.create_user('s20c6n-n@futty.test');
+  cap_d uuid := tests.create_user('s20c6n-d@futty.test');
+  a uuid := tests.s20c_team('S20c6n Adults A', cap_a, array[6.0]);
+  y uuid := tests.s20c_team('S20c6n Youth Y', cap_y, array[6.0]);
+  n uuid := tests.s20c_team('S20c6n No DOB N', cap_n, array[6.0]);
+  d uuid := tests.s20c_team('S20c6n Deleted D', cap_d, array[6.0]);
+  no_dob uuid := tests.create_user('s20c6n-nodob@futty.test', '{"date_of_birth": null}');
+  gone uuid := tests.create_user('s20c6n-gone@futty.test', '{"date_of_birth": null}');
+  bk_a uuid;
+  bk_y uuid;
+begin
+  -- N: an adult captain and a member with no date of birth.
+  perform tests.join_team(n, no_dob, 'player');
+  -- D: an adult captain and a deleted member whose date of birth was cleared.
+  perform tests.join_team(d, gone, 'player');
+  update auth.users set deleted_at = now() where id = gone;
+  perform tests.s20c6_dob(cap_y, 16);
+  perform tests.s20c_looking(a);
+  perform tests.s20c_looking(y);
+  perform tests.s20c_looking(n);
+  perform tests.s20c_looking(d);
+
+  assert public.team_is_youth(n), 'an adult and a member with no date of birth: youth';
+  assert not public.team_is_youth(a), 'an all-adult team is still adult';
+  assert not public.team_is_youth(d), 'a deleted member doesn''t make the team youth';
+
+  bk_a := tests.s20c_booking(cap_a, a, tests.s20c_venue(), p_start => '10:00');
+  assert not tests.s20c6_candidate(bk_a, n), 'N is never offered to an adult team';
+  assert tests.s20c6_candidate(bk_a, d), 'D plays adults';
+
+  bk_y := tests.s20c_booking(cap_y, y, tests.s20c_venue(), p_start => '14:00');
+  assert tests.s20c6_candidate(bk_y, n), 'N plays youth';
+  assert not tests.s20c6_candidate(bk_y, d), 'D is not offered to a youth team';
+end $$;
+
 -- ---- Decision 2. No level counts as 4.0, provisional --------------------------------------
 
 do $$
