@@ -3,6 +3,7 @@
 // components/ui/avatar.tsx draws it.
 import { kitColours, type KitColourName } from '@/constants/futty-theme';
 import { isAvatarIllustrationId, type AvatarIllustrationId } from '@/lib/avatar-illustrations';
+import type { AvatarPlayer } from '@/lib/avatar-player';
 
 export type AvatarStyle = 'initials' | 'kit' | 'illustration';
 
@@ -19,8 +20,8 @@ export type AvatarKit = { colour: KitColourName; number: number };
 /** S18: one of the bundled illustrations (lib/avatar-illustrations.ts). */
 export type AvatarIllustration = { illustration: AvatarIllustrationId };
 
-/** What an avatar draws instead of initials: a kit or an illustration. */
-export type AvatarLook = AvatarKit | AvatarIllustration;
+/** What an avatar draws instead of initials: a kit, an illustration or (S18b) a footballer. */
+export type AvatarLook = AvatarKit | AvatarIllustration | AvatarPlayer;
 
 type AvatarRow =
   | {
@@ -45,6 +46,11 @@ export function isShirtNumber(value: unknown): value is number {
 
 export function isAvatarIllustration(look: AvatarLook | null | undefined): look is AvatarIllustration {
   return !!look && 'illustration' in look;
+}
+
+/** S18b: a footballer, drawn from the player's choices (lib/avatar-player.ts). */
+export function isAvatarPlayer(look: AvatarLook | null | undefined): look is AvatarPlayer {
+  return !!look && 'player' in look;
 }
 
 /** The kit to draw for a row, or null for initials (also when a field is missing or unknown). */
