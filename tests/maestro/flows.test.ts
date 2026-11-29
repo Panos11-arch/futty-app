@@ -18,6 +18,7 @@ import {
   E2E_LEAGUE,
   E2E_LEAGUE_RESULTS,
   E2E_INVITE_LINK_CODES,
+  E2E_S20A_TEAM_NAMES,
   E2E_PRICE_CENTS,
   E2E_STAFF,
   E2E_STAFF_BOOKING,
@@ -126,6 +127,7 @@ describe('.maestro', () => {
       'flows/tournament-admin.yaml',
       'flows/tournaments.yaml',
       'flows/venue-book-and-pay.yaml',
+      'subflows/accept-open-link.yaml',
       'subflows/open-my-booking.yaml',
       'subflows/open-tab.yaml',
       'subflows/sign-in.yaml',
@@ -155,7 +157,64 @@ describe('.maestro', () => {
     const text = read(path.join(maestroDir, 'flows', 'book-and-pay.yaml')).replace(/\r\n/g, '\n');
     expect(text).toContain('tapOn:\n    id: book-venue-${VENUE_ID}-time-${DAY}-${START}');
     expect(text).not.toMatch(/tapOn:\n {4}id: free-venue-\$\{VENUE_ID\}\n/);
-    expect(text.indexOf('id: book-day-${TODAY}')).toBeGreaterThan(text.indexOf('id: book-day-${DAY}'));
+    // Today (picked, at the top) comes off first; then the seeded day, which
+    // near the end of a month sits in the next month under the See results
+    // bar, is scrolled to the middle and picked (29 November run).
+    for (const name of ['book-and-pay', 'around-me']) {
+      const flow = read(path.join(maestroDir, 'flows', `${name}.yaml`)).replace(/\r\n/g, '\n');
+      const today = flow.indexOf('tapOn:\n    id: book-day-${TODAY}');
+      const scroll = flow.indexOf('scrollUntilVisible:\n    element:\n      id: book-day-${DAY}\n    direction: DOWN\n    centerElement: true');
+      const day = flow.indexOf('tapOn:\n    id: book-day-${DAY}');
+      expect(today).toBeGreaterThan(-1);
+      expect(scroll).toBeGreaterThan(today);
+      expect(day).toBeGreaterThan(scroll);
+      expect(flow.indexOf('id: book-days-see-results')).toBeGreaterThan(day);
+    }
+  });
+
+  // 29 November run: iOS asked "Open in “Futty”?" after an openLink, the link
+  // never arrived, and the prompt sat over the next flows.
+  it('every openLink is followed by accepting the iOS prompt', () => {
+    let links = 0;
+    for (const file of flowFiles.filter((f) => f.includes(`${path.sep}flows${path.sep}`))) {
+      const lines = read(file).replace(/\r\n/g, '\n').split('\n');
+      lines.forEach((line, i) => {
+        if (line.startsWith('- openLink:')) {
+          links += 1;
+          expect([path.basename(file), lines[i + 1]]).toEqual([path.basename(file), '- runFlow: ../subflows/accept-open-link.yaml']);
+        }
+      });
+    }
+    expect(links).toBeGreaterThanOrEqual(7);
+    const sub = read(path.join(maestroDir, 'subflows', 'accept-open-link.yaml'));
+    expect(sub).toContain("visible: 'Open in .*Futty.*'");
+    expect(sub).toContain("- tapOn: 'Open'");
+  });
+
+  // The seed hides a team a failed teams run left behind (step 6d), by these names.
+  it('teams makes the team the seed knows to clear', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'teams.yaml'));
+    expect(flow).toContain("TEAM: ${'E2E S20A ' + MAESTRO_E2E_PLATFORM}");
+    expect(E2E_S20A_TEAM_NAMES).toEqual({ ios: 'E2E S20A ios', android: 'E2E S20A android' });
+  });
+
+  // 29 November run (Android): these sat below a small screen.
+  it.each([
+    ['friends', 'profile-sheet-message'],
+    ['games-leaderboard', 'games-leaderboard-row'],
+    ['player-card', 'edit-profile-favourite-player'],
+    ['teams', 'team-delete'],
+  ])('%s scrolls to %s before using it', (name, id) => {
+    const flow = read(path.join(maestroDir, 'flows', `${name}.yaml`)).replace(/\r\n/g, '\n');
+    const scroll = flow.indexOf(`scrollUntilVisible:\n    element:\n      id: ${id}\n`);
+    expect(scroll).toBeGreaterThan(-1);
+    expect(flow.indexOf(`id: ${id}`)).toBe(scroll + 'scrollUntilVisible:\n    element:\n      '.length);
+  });
+
+  it('friends closes the player sheet by swiping its handle', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'friends.yaml')).replace(/\r\n/g, '\n');
+    expect(flow).toContain('- swipe:\n    from:\n      id: profile-sheet-handle\n    direction: DOWN');
+    expect(flow).not.toContain('id: profile-sheet-backdrop');
   });
 
   // S10: competition.yaml opens the league the seed makes (step 8) and
@@ -232,6 +291,16 @@ describe('the sign-in subflow gets past iOS', () => {
     const home = subflow.indexOf('id: home-screen');
     expect(dismiss).toBeGreaterThan(submit);
     expect(dismiss).toBeLessThan(home);
+  });
+
+  // An "Open in “Futty”?" prompt left by an earlier flow hid the sign-in
+  // screen (29 November run): it's cancelled before the email field.
+  it('cancels a leftover "Open in Futty?" prompt before the email field', () => {
+    const subflow = read(path.join(maestroDir, 'subflows', 'sign-in.yaml'));
+    const cancel = subflow.indexOf("- tapOn: 'Cancel'");
+    expect(subflow.indexOf('launchApp')).toBeLessThan(cancel);
+    expect(cancel).toBeGreaterThan(-1);
+    expect(cancel).toBeLessThan(subflow.indexOf('id: sign-in-email'));
   });
 });
 

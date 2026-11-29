@@ -32,10 +32,13 @@ env:
     element:
       id: games-leaderboard-card
     direction: DOWN
-- extendedWaitUntil:
-    visible:
+# The card's top can show while its rows are still below a small screen.
+- scrollUntilVisible:
+    element:
       id: games-leaderboard-row
-    timeout: 10000
+    direction: DOWN
+    centerElement: true
+    timeout: 15000
 - assertVisible:
     id: games-leaderboard-scope
 - scrollUntilVisible:

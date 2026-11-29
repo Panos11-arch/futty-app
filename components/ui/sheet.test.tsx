@@ -192,4 +192,37 @@ describe.each([false, true])('Sheet (Reduce Motion %s)', (reduceMotion) => {
     await settle();
     expect(screen.getByText('Your €6.80 is released.')).toBeTruthy();
   });
+
+  // iOS can't present a second Modal while the first is still up, so a sheet
+  // that opens another (Community + → New team) waits for onDismissed: once
+  // this sheet has slid away and its Modal is gone.
+  it('calls onDismissed once, after it has closed and left the screen', async () => {
+    const onDismissed = jest.fn();
+    function Closer() {
+      const [open, setOpen] = useState(true);
+      return (
+        <Sheet visible={open} onClose={() => setOpen(false)} onDismissed={onDismissed} title="Create">
+          <Text>New team</Text>
+        </Sheet>
+      );
+    }
+    await render(<Closer />);
+    await settle();
+    expect(onDismissed).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    if (!reduceMotion) {
+      // Still sliding away: the Modal is up, so nothing yet.
+      expect(onDismissed).not.toHaveBeenCalled();
+    }
+    await settle();
+    expect(screen.queryByText('New team')).toBeNull();
+    expect(onDismissed).toHaveBeenCalledTimes(1);
+  });
+
+  it('never calls onDismissed for a sheet that was never open', async () => {
+    const onDismissed = jest.fn();
+    await render(<Sheet visible={false} onClose={() => {}} onDismissed={onDismissed} title="Hidden" />);
+    await settle();
+    expect(onDismissed).not.toHaveBeenCalled();
+  });
 });

@@ -104,6 +104,11 @@ export const E2E_STAFF: readonly E2eStaff[] = [
  *  can open futtyapp://i/<code>. */
 export const E2E_INVITE_LINK_CODES: Record<Platform, string> = { ios: 'e2eIosLink', android: 'e2eAndLink' };
 
+/** S20A (teams.yaml): the team each platform's first login makes and then
+ *  deletes. A run that fails in between leaves it behind, so the seed hides
+ *  any left over before the next run (step 6d). */
+export const E2E_S20A_TEAM_NAMES: Record<Platform, string> = { ios: 'E2E S20A ios', android: 'E2E S20A android' };
+
 /** The phone booking each staff venue holds tomorrow (Cyprus), so blocking
  *  the pitch clashes with it. Not paid: no money row is ever written. */
 export const E2E_STAFF_BOOKING = {

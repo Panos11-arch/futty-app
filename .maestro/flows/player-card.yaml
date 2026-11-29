@@ -53,8 +53,12 @@ env:
 # ---- Edit: Forward and a favourite player --------------------------------------
 - tapOn:
     id: my-card-edit
-- assertVisible:
-    id: edit-profile-favourite-player
+# Below the fold on a small Android screen.
+- scrollUntilVisible:
+    element:
+      id: edit-profile-favourite-player
+    direction: DOWN
+    timeout: 10000
 - scrollUntilVisible:
     element:
       text: 'Forward'

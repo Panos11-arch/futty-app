@@ -29,6 +29,7 @@ env:
       EMAIL: ${EMAIL}
       PASSWORD: ${PASSWORD}
 - openLink: futtyapp://leagues
+- runFlow: ../subflows/accept-open-link.yaml
 - extendedWaitUntil:
     visible:
       id: leagues-list
