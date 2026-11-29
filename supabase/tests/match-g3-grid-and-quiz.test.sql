@@ -591,9 +591,9 @@ begin
   perform tests.act_as_postgres();
 
   -- A locked account (under 14) can't play.
-  perform tests.act_as(kid);
-  perform public.set_date_of_birth((current_date - interval '10 years')::date);
-  perform tests.act_as_postgres();
+  -- (Set directly: tests.create_user gives him an adult date of birth, which
+  -- set_date_of_birth can't change.)
+  update public.profiles set date_of_birth = (current_date - interval '10 years')::date where id = kid;
   v_error := tests.g3_as(kid, $q$select public.game_grid_guess(0, 'Q9511')$q$);
   assert v_error = 'too_young', format('too young, grid: %s', v_error);
   v_error := tests.g3_as(kid, 'select public.game_quiz_answer(0, 0)');
