@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 
-import { matchContacts, readDeviceContacts, type MatchedContact, type UnmatchedContact } from '@/lib/contacts';
+import { contactsPermissionGranted, matchContacts, readDeviceContacts, type MatchedContact, type UnmatchedContact } from '@/lib/contacts';
 
 type ContactsState =
   | { status: 'idle' }
   | { status: 'loading' }
-  | { status: 'denied' }
+  | { status: 'denied'; canAskAgain: boolean }
   | { status: 'error'; message: string }
   | { status: 'ready'; matched: MatchedContact[]; unmatched: UnmatchedContact[] };
 
@@ -17,13 +17,13 @@ export function useContacts() {
   const load = useCallback(async () => {
     setState({ status: 'loading' });
 
-    const contacts = await readDeviceContacts();
-    if (contacts === null) {
-      setState({ status: 'denied' });
+    const result = await readDeviceContacts();
+    if (result.status === 'denied') {
+      setState({ status: 'denied', canAskAgain: result.canAskAgain });
       return;
     }
 
-    const { matched, unmatched, error } = await matchContacts(contacts);
+    const { matched, unmatched, error } = await matchContacts(result.contacts);
     if (error) {
       setState({ status: 'error', message: error.message });
       return;
@@ -32,5 +32,11 @@ export function useContacts() {
     setState({ status: 'ready', matched, unmatched });
   }, []);
 
-  return { ...state, load };
+  /** Back from Settings: loads only if contacts are now allowed, so a person
+   *  who still hasn't allowed them sees no flash of loading. */
+  const recheck = useCallback(async () => {
+    if (await contactsPermissionGranted()) await load();
+  }, [load]);
+
+  return { ...state, load, recheck };
 }

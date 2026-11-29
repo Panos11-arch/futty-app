@@ -1,8 +1,8 @@
-import { deepStrictEqual, strictEqual } from 'node:assert/strict';
+import { deepStrictEqual, rejects, strictEqual } from 'node:assert/strict';
 import type Stripe from 'npm:stripe@^22';
 import { createDbFake } from '../_shared/db-fake.ts';
 import { intent } from '../_shared/intent-fixtures.ts';
-import { createStripeFake } from '../_shared/stripe-fake.ts';
+import { createStripeFake, stripeError } from '../_shared/stripe-fake.ts';
 import { releaseUnfinishedCreditReservations } from '../_shared/credit.ts';
 import { handlePaymentModeEvent } from './modes.ts';
 
@@ -420,4 +420,86 @@ Deno.test('other events for an other-half payment are acknowledged and move noth
   strictEqual(await handlePaymentModeEvent(event('payment_intent.amount_capturable_updated', open), deps), true);
   strictEqual(await handlePaymentModeEvent(event('payment_intent.canceled', { ...open, status: 'canceled' }), deps), true);
   strictEqual(db.calls.length, 0);
+});
+
+// ---- S10B: tournament entries (spec 13 "Tournament entry (S10B)") -------------------------
+
+Deno.test('a tournament entry paid: recorded with Stripe\'s actual fee, never as a share or a booking', async () => {
+  const { db, stripe, deps } = setup();
+  const paid = intent('pi_entry', 'succeeded', {
+    amount: 1200, stripeFee: 43, captureMethod: 'automatic',
+    metadata: { kind: 'tournament_entry', payment_id: 'tp1', tournament_id: 't1', profile_id: 'p1' },
+  });
+  stripe.respond('paymentIntents.retrieve', paid);
+  db.respond('tournament_entry_paid', { result: 'paid' });
+
+  strictEqual(await handlePaymentModeEvent(event('payment_intent.succeeded', paid), deps), true);
+
+  deepStrictEqual(db.callsTo('tournament_entry_paid')[0].args, {
+    p_intent_id: 'pi_entry', p_amount_cents: 1200, p_stripe_fee_cents: 43, p_payment_id: 'tp1',
+  });
+  strictEqual(db.callsTo('share_payment_captured').length, 0, 'never a share');
+  strictEqual(stripe.callsTo('refunds.create').length, 0, 'the database queues any late refund; nothing here');
+});
+
+Deno.test('a tournament entry no row owns: refunded in full at once, keyed by the intent, and noted on the alert', async () => {
+  const { db, stripe, deps } = setup();
+  const paid = intent('pi_orphan', 'succeeded', {
+    amount: 1200, stripeFee: 43, captureMethod: 'automatic',
+    metadata: { kind: 'tournament_entry', payment_id: 'tp_gone', tournament_id: 't1', profile_id: 'p1' },
+  });
+  stripe.respond('paymentIntents.retrieve', paid);
+  stripe.respond('refunds.create', { id: 're_orphan', status: 'succeeded' });
+  db.respond('tournament_entry_paid', { result: 'orphan' });
+  db.respond('tournament_entry_orphan_refunded', null);
+
+  strictEqual(await handlePaymentModeEvent(event('payment_intent.succeeded', paid), deps), true);
+
+  strictEqual(db.callsTo('tournament_entry_paid')[0].args.p_payment_id, 'tp_gone', 'looked up by its payment id too');
+  const [refund] = stripe.callsTo('refunds.create');
+  deepStrictEqual(refund.params, { payment_intent: 'pi_orphan', metadata: { kind: 'tournament_entry_orphan_refund' } }, 'the whole amount');
+  strictEqual(refund.idempotencyKey, 'tournament-entry-orphan-pi_orphan');
+  deepStrictEqual(db.callsTo('tournament_entry_orphan_refunded')[0].args, { p_intent_id: 'pi_orphan', p_refund_id: 're_orphan' });
+});
+
+Deno.test('a tournament entry without a payment id in its metadata is still looked up, by its intent', async () => {
+  const { db, stripe, deps } = setup();
+  const paid = intent('pi_bare', 'succeeded', {
+    amount: 1200, stripeFee: 43, captureMethod: 'automatic', metadata: { kind: 'tournament_entry' },
+  });
+  stripe.respond('paymentIntents.retrieve', paid);
+  db.respond('tournament_entry_paid', { result: 'paid' });
+
+  await handlePaymentModeEvent(event('payment_intent.succeeded', paid), deps);
+  strictEqual(db.callsTo('tournament_entry_paid')[0].args.p_payment_id, null);
+  strictEqual(stripe.callsTo('refunds.create').length, 0, 'found: no refund');
+});
+
+Deno.test('an orphan refund Stripe refuses fails the webhook, so Stripe sends it again (same key, one refund)', async () => {
+  const { db, stripe, deps } = setup();
+  const paid = intent('pi_orphan2', 'succeeded', {
+    amount: 1200, stripeFee: 43, captureMethod: 'automatic', metadata: { kind: 'tournament_entry', payment_id: 'tp_gone' },
+  });
+  stripe.respond('paymentIntents.retrieve', paid);
+  stripe.fail('refunds.create', stripeError({ type: 'StripeAPIError', message: 'Stripe is down', statusCode: 500 }));
+  db.respond('tournament_entry_paid', { result: 'orphan' });
+
+  await rejects(() => handlePaymentModeEvent(event('payment_intent.succeeded', paid), deps));
+  strictEqual(db.callsTo('tournament_entry_orphan_refunded').length, 0);
+});
+
+Deno.test('a tournament entry\'s other events need nothing; a cancelled one is marked failed', async () => {
+  const { db, deps } = setup();
+  const metadata = { kind: 'tournament_entry', payment_id: 'tp1', tournament_id: 't1', profile_id: 'p1' };
+  db.respond('tournament_entry_failed', null);
+
+  strictEqual(await handlePaymentModeEvent(event('payment_intent.canceled', intent('pi_entry', 'canceled', { metadata })), deps), true);
+  deepStrictEqual(db.callsTo('tournament_entry_failed')[0].args, { p_intent_id: 'pi_entry' });
+
+  // Charged at once, never held: an amount_capturable_updated event is ignored.
+  strictEqual(
+    await handlePaymentModeEvent(event('payment_intent.amount_capturable_updated', intent('pi_entry', 'requires_capture', { metadata })), deps),
+    true,
+  );
+  strictEqual(db.callsTo('tournament_entry_paid').length, 0);
 });

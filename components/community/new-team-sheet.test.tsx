@@ -66,10 +66,22 @@ describe('New team sheet', () => {
   it('no friends: one line and Find friends', async () => {
     mockFriends = { status: 'ready', rows: [] };
     await open();
-    expect(screen.getByText('No friends yet.')).toBeTruthy();
+    expect(screen.getByText('No friends yet. Add players later in Manage team.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Find friends' }));
     expect(onClose).toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith('/friends');
+  });
+
+  it('no friends: the team can still be created, with no one invited', async () => {
+    mockFriends = { status: 'ready', rows: [] };
+    mockCreate.mockResolvedValue({ data: { id: 'tm9' }, error: null });
+    await open();
+    await fireEvent.changeText(screen.getByLabelText('Team name'), 'Kato United');
+    expect(screen.getByRole('button', { name: 'Create team' })).not.toBeDisabled();
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Create team' }));
+    });
+    await waitFor(() => expect(mockCreate).toHaveBeenCalledWith(expect.objectContaining({ memberIds: [] })));
   });
 
   it('lists friends only, not pending requests', async () => {

@@ -66,7 +66,12 @@ begin
 
   -- Knockout sources before the teams are known.
   v_teams := tests.s10a_fill(v_t);
-  perform tests.s10a_set_groups(v_admin, v_t, v_teams);
+  -- S10B: groups are set once the deadline has been handled. Nobody paid
+  -- this test's fee, so the deadline would release every team: it runs as a
+  -- free tournament instead.
+  update public.tournaments set entry_fee_cents = 0 where id = v_t;
+  perform tests.s10b_deadline(v_t);
+  assert tests.s10a_set_groups(v_admin, v_t, v_teams) is null, 'groups set';
   v := tests.s10_json(v_user, format('select public.get_tournament_knockout(%L)', v_t));
   assert jsonb_array_length(v) = 7, '7 knockout slots';
   select r into v_row from jsonb_array_elements(v) r where r ->> 'slot' = 'QF1';

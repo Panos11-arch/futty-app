@@ -16,25 +16,44 @@ export type ContactMatch = {
 export type MatchedContact = DeviceContact & { match: ContactMatch };
 export type UnmatchedContact = DeviceContact & { match: null };
 
+export type ReadContactsResult =
+  | { status: 'granted'; contacts: DeviceContact[] }
+  | { status: 'denied'; canAskAgain: boolean };
+
 /** Reads the device's contact list (name + phone numbers only) — never
  *  emails, addresses, or photos, since matching against Futty accounts is
- *  all the Community screen needs. Returns null if permission was denied
- *  rather than throwing, so the screen can show its own explanation. */
-export async function readDeviceContacts(): Promise<DeviceContact[] | null> {
-  const { status } = await Contacts.requestPermissionsAsync();
-  if (status !== 'granted') return null;
+ *  all the Community screen needs. Asks the OS only while it still can: after
+ *  "Don't Allow" on iOS, canAskAgain is false and asking again does nothing,
+ *  so the screen sends the person to Settings instead. iOS 18 limited access
+ *  is reported as granted (accessPrivileges 'limited') and getContactsAsync
+ *  then returns only the contacts the person picked. */
+export async function readDeviceContacts(): Promise<ReadContactsResult> {
+  let permission = await Contacts.getPermissionsAsync();
+  if (!permission.granted && permission.canAskAgain) {
+    permission = await Contacts.requestPermissionsAsync();
+  }
+  if (!permission.granted) return { status: 'denied', canAskAgain: permission.canAskAgain };
 
   const { data } = await Contacts.getContactsAsync({
     fields: [Contacts.Fields.PhoneNumbers],
   });
 
-  return data
-    .filter((c) => c.name && c.phoneNumbers && c.phoneNumbers.length > 0)
-    .map((c) => ({
-      id: c.id ?? c.name!,
-      name: c.name!,
-      phoneNumbers: (c.phoneNumbers ?? []).map((p) => p.number).filter((n): n is string => !!n),
-    }));
+  return {
+    status: 'granted',
+    contacts: data
+      .filter((c) => c.name && c.phoneNumbers && c.phoneNumbers.length > 0)
+      .map((c) => ({
+        id: c.id ?? c.name!,
+        name: c.name!,
+        phoneNumbers: (c.phoneNumbers ?? []).map((p) => p.number).filter((n): n is string => !!n),
+      })),
+  };
+}
+
+/** Whether contacts are allowed now (all or limited). Never shows the OS prompt. */
+export async function contactsPermissionGranted(): Promise<boolean> {
+  const { granted } = await Contacts.getPermissionsAsync();
+  return granted;
 }
 
 /** Splits a device contact list into who's already on Futty and who isn't —

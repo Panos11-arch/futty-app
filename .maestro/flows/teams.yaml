@@ -1,8 +1,8 @@
 # Journey (S20A): your own teams. From Community's + sheet, New team takes a
 # name, a kit colour and the seeded friend (the seed makes each platform's
 # two logins friends: scripts/e2e-seed/seed.ts, 6b), and Create team opens
-# the new team's page. Then Account > Play (Teams) opens it (the friend hasn't
-# accepted, so this login is its only member) and Delete team hides it, so
+# the new team's page. Then Manage team opens it in Play (Teams) (the friend
+# hasn't accepted, so this login is its only member) and Delete team hides it, so
 # every run leaves nothing open behind (decided 27 November: a deleted team
 # is hidden and keeps its history).
 appId: com.panosalepis.futtyapp
@@ -59,20 +59,16 @@ env:
 - assertVisible: ${TEAM}
 - takeScreenshot: teams-page-${PLATFORM}
 
-# ---- Account > Play (Teams first): delete it (the only member) -------------------------
-- back
+# ---- Manage team opens Play (Teams) on it: delete it (the only member) ----------------
+# (Account > Play itself is covered by navigation.yaml.)
 - tapOn:
-    id: header-menu
-- tapOn:
-    id: tab-play
-- extendedWaitUntil:
-    visible: ${TEAM}
-    timeout: 30000
-- tapOn: ${TEAM}
+    id: team-profile-manage
 - extendedWaitUntil:
     visible:
       id: team-delete
     timeout: 30000
+- assertVisible: ${TEAM}
+- takeScreenshot: teams-manage-${PLATFORM}
 - tapOn:
     id: team-delete
 - tapOn:

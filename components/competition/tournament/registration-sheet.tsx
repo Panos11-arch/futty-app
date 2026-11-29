@@ -1,8 +1,11 @@
 // S10A: a captain registers one of his teams (S20A) for a tournament, or
 // changes its squad until the deadline: the team, its kit colour (the badge
 // is the colour with its initials), and the squad from the team's players
-// (starters plus up to the tournament's subs). The server checks every rule
-// again (captain, deadline, squad size, members, one squad per player).
+// (starters plus up to the tournament's subs). S10B: the captain marks each
+// picked player as a starter or a sub (Panos, 28 November): the first picked
+// are starters, then subs; a tap on the role swaps it. The server checks
+// every rule again (captain, deadline, squad size, starters, members, one
+// squad per player).
 import { useEffect, useMemo, useState } from 'react';
 import { Dimensions, ScrollView, View } from 'react-native';
 
@@ -61,6 +64,7 @@ export function RegistrationSheet({
   const [teamId, setTeamId] = useState<string | null>(null);
   const [kit, setKit] = useState<KitColourName>(KIT_COLOURS[0]);
   const [squad, setSquadIds] = useState<string[]>([]);
+  const [subs, setSubs] = useState<string[]>([]);
   const [roster, setRoster] = useState<RosterState>({ status: 'loading' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,7 +80,10 @@ export function RegistrationSheet({
     if (!visible) return;
     setError(null);
     if (editing) {
-      setSquadIds(editing.squad.map((p) => p.profileId));
+      const ids = editing.squad.map((p) => p.profileId);
+      setSquadIds(ids);
+      const marked = editing.squad.filter((p) => p.role === 'sub').map((p) => p.profileId);
+      setSubs(editing.squad.some((p) => p.role) ? marked : ids.slice(min));
       return;
     }
     const first = choices[0] ?? null;
@@ -97,7 +104,11 @@ export function RegistrationSheet({
       }
       const players = (data ?? []) as RosterMember[];
       setRoster({ status: 'ready', players });
-      if (!editing) setSquadIds(players.length <= max ? players.map((p) => p.profile_id) : []);
+      if (!editing) {
+        const ids = players.length <= max ? players.map((p) => p.profile_id) : [];
+        setSquadIds(ids);
+        setSubs(ids.slice(min));
+      }
     });
     return () => {
       live = false;
@@ -113,7 +124,19 @@ export function RegistrationSheet({
 
   function toggle(profileId: string) {
     haptic.tap();
-    setSquadIds((s) => (s.includes(profileId) ? s.filter((id) => id !== profileId) : [...s, profileId]));
+    if (squad.includes(profileId)) {
+      setSquadIds(squad.filter((id) => id !== profileId));
+      setSubs(subs.filter((id) => id !== profileId));
+      return;
+    }
+    setSquadIds([...squad, profileId]);
+    // A starter while starters are missing, else a sub.
+    if (squad.length - subs.length >= min) setSubs([...subs, profileId]);
+  }
+
+  function toggleRole(profileId: string) {
+    haptic.tap();
+    setSubs((s) => (s.includes(profileId) ? s.filter((id) => id !== profileId) : [...s, profileId]));
   }
 
   async function save() {
@@ -121,8 +144,8 @@ export function RegistrationSheet({
     setBusy(true);
     setError(null);
     const { error: saveError } = editing
-      ? await setSquad(tournament.id, activeTeamId, squad)
-      : await registerTeam(tournament.id, activeTeamId, kit, squad);
+      ? await setSquad(tournament.id, activeTeamId, squad, subs)
+      : await registerTeam(tournament.id, activeTeamId, kit, squad, subs);
     setBusy(false);
     if (saveError) {
       haptic.error();
@@ -134,7 +157,8 @@ export function RegistrationSheet({
     onClose();
   }
 
-  const sizeOk = squad.length >= min && squad.length <= max;
+  const starters = squad.length - subs.length;
+  const sizeOk = squad.length >= min && squad.length <= max && starters === min;
 
   if (!editing && choices.length === 0) {
     return (
@@ -192,6 +216,11 @@ export function RegistrationSheet({
         </View>
       ) : null}
       <SectionHeader title={`Squad ${squad.length} of ${min}–${max}`} />
+      {squad.length > 0 && starters !== min ? (
+        <Text variant="callout" tone="danger" testID="tournament-register-roles">
+          {`${starters} starters, ${subs.length} subs`}
+        </Text>
+      ) : null}
       {roster.status === 'loading' ? (
         <View testID="tournament-register-roster-skeleton">
           <SkeletonText lines={3} />
@@ -211,7 +240,19 @@ export function RegistrationSheet({
                 testID={`tournament-register-player-${p.profile_id}`}
                 title={name}
                 leading={{ avatar: { name, kit: avatarLook(p) } }}
-                trailing={checked ? <IconSymbol name="checkmark.circle.fill" size={space.xl} color={colors.ink} /> : null}
+                trailing={
+                  checked ? (
+                    <View style={styles.role}>
+                      <Chip
+                        label={subs.includes(p.profile_id) ? 'Sub' : 'Starter'}
+                        selected={!subs.includes(p.profile_id)}
+                        onPress={() => toggleRole(p.profile_id)}
+                        testID={`tournament-register-role-${p.profile_id}`}
+                      />
+                      <IconSymbol name="checkmark.circle.fill" size={space.xl} color={colors.ink} />
+                    </View>
+                  ) : null
+                }
                 onPress={() => toggle(p.profile_id)}
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked }}
@@ -235,4 +276,5 @@ const useStyles = makeStyles(() => ({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   empty: { alignItems: 'center', gap: space.lg, paddingVertical: space.lg },
   list: { maxHeight: Dimensions.get('window').height / 3 },
+  role: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 }));

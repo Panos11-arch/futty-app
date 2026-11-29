@@ -169,7 +169,7 @@ function FriendPicker({
     return (
       <View style={styles.inline}>
         <Text variant="callout" tone="inkMuted">
-          No friends yet.
+          No friends yet. Add players later in Manage team.
         </Text>
         <Button label="Find friends" variant="plain" onPress={onFindFriends} testID="new-team-find-friends" />
       </View>
