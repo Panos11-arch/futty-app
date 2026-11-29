@@ -1,3 +1,6 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import {
   PLAYER_BODY_SVG,
   PLAYER_FACE_SVG,
@@ -16,6 +19,21 @@ import {
   parsePlayerAvatar,
   type PlayerAvatar,
 } from '@/lib/avatar-player';
+
+/** The S18b migration, which checks the stored choices on the server. */
+function migrationSql(suffix: string): string {
+  const dir = join(__dirname, '..', 'supabase', 'migrations');
+  const file = readdirSync(dir).find((f) => f.endsWith(suffix));
+  if (!file) throw new Error(`${suffix} not found`);
+  return readFileSync(join(dir, file), 'utf8');
+}
+
+/** The quoted values in `(avatar_player ->> 'key') in (...)`, in order. */
+function serverList(sql: string, key: string): string[] {
+  const m = new RegExp(`\\(avatar_player ->> '${key}'\\) in \\(([^)]*)\\)`).exec(sql);
+  if (!m) throw new Error(`no server list for ${key}`);
+  return [...m[1].matchAll(/'([^']*)'/g)].map((v) => v[1]);
+}
 
 const valid: PlayerAvatar = {
   skin: 'tone3',
@@ -70,6 +88,46 @@ describe('the bundled parts match the allowed lists', () => {
     for (const svg of all) {
       expect(svg).not.toMatch(/https?:|href=|<image/i);
     }
+  });
+});
+
+describe('the server checks exactly the allowed lists', () => {
+  const sql = migrationSql('_match_s18b_avatar_player.sql');
+
+  // avatar_player holds every choice but the shirt colour and number, which reuse avatar_kit_colour and avatar_number.
+  const STORED_KEYS = ['skin', 'hair', 'hairColour', 'facialHair', 'secondary', 'pattern'];
+
+  it.each([
+    ['skin', PLAYER_SKIN_TONES],
+    ['hair', PLAYER_HAIR_STYLES],
+    ['hairColour', PLAYER_HAIR_COLOURS],
+    ['facialHair', PLAYER_FACIAL_HAIR],
+    ['secondary', KIT_COLOUR_NAMES],
+    ['pattern', KIT_PATTERNS],
+  ])('%s', (key, list) => {
+    expect(serverList(sql, key)).toEqual([...list]);
+  });
+
+  it('stores exactly the face, second colour and pattern, with no other keys', () => {
+    const keyLists = [...sql.matchAll(/avatar_player (?:\?&|-) array\[([^\]]*)\]/g)].map((m) =>
+      [...m[1].matchAll(/'([^']*)'/g)].map((v) => v[1])
+    );
+    expect(keyLists).toEqual([STORED_KEYS, STORED_KEYS]);
+    const choiceKeys: (keyof PlayerAvatar)[] = ['primary', 'number', ...(STORED_KEYS as (keyof PlayerAvatar)[])];
+    expect(choiceKeys.sort()).toEqual(Object.keys(valid).sort());
+  });
+
+  it('checks the shirt colour against the same kit colours', () => {
+    const kit = /profiles_avatar_kit_colour_check\s+check \(avatar_kit_colour in \(([^)]*)\)\)/.exec(
+      migrationSql('_pay_profile_avatar.sql')
+    );
+    expect([...kit![1].matchAll(/'([^']*)'/g)].map((v) => v[1])).toEqual([...KIT_COLOUR_NAMES]);
+  });
+
+  it('refuses facial hair other than none for under-18s', () => {
+    expect(PLAYER_FACIAL_HAIR[0]).toBe('none');
+    expect(sql).toMatch(/\(new\.avatar_player ->> 'facialHair'\) is not distinct from 'none'/);
+    expect(sql).toMatch(/not public\.is_minor_dob\(new\.date_of_birth\)/);
   });
 });
 

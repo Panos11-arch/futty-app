@@ -262,18 +262,19 @@ declare
 begin
   for v_fn in
     select * from (values
-      -- S10 (20261127090000_match_s10_captain_contacts) added can_message.
+      -- S10 (20261127090000_match_s10_captain_contacts) added can_message; S18b
+      -- (match_s18b_avatar_player) added avatar_player to all four.
       ('public.league_captain_contacts(uuid)',
-       'TABLE(my_team_id uuid, team_id uuid, team_name text, captain_id uuid, captain_name text, avatar_style text, avatar_kit_colour text, avatar_number smallint, avatar_illustration text, can_message boolean)',
+       'TABLE(my_team_id uuid, team_id uuid, team_name text, captain_id uuid, captain_name text, avatar_style text, avatar_kit_colour text, avatar_number smallint, avatar_illustration text, avatar_player jsonb, can_message boolean)',
        '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
       ('public.conversation_other_side(uuid, uuid)',
-       'TABLE(title text, subtitle text, other_profile_id uuid, other_team_id uuid, avatar_style text, avatar_kit_colour text, avatar_number smallint, avatar_illustration text)',
+       'TABLE(title text, subtitle text, other_profile_id uuid, other_team_id uuid, avatar_style text, avatar_kit_colour text, avatar_number smallint, avatar_illustration text, avatar_player jsonb)',
        '{postgres=X/postgres,service_role=X/postgres}'),
       ('public.list_my_conversations()',
-       'TABLE(id uuid, kind text, title text, subtitle text, other_profile_id uuid, other_team_id uuid, avatar_style text, avatar_kit_colour text, avatar_number smallint, last_body text, last_at timestamp with time zone, last_mine boolean, unread integer, avatar_illustration text)',
+       'TABLE(id uuid, kind text, title text, subtitle text, other_profile_id uuid, other_team_id uuid, avatar_style text, avatar_kit_colour text, avatar_number smallint, last_body text, last_at timestamp with time zone, last_mine boolean, unread integer, avatar_illustration text, avatar_player jsonb)',
        '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}'),
       ('public.conversation_header(uuid)',
-       'TABLE(id uuid, kind text, title text, subtitle text, other_profile_id uuid, other_team_id uuid, my_team_id uuid, avatar_style text, avatar_kit_colour text, avatar_number smallint, send_refusal text, blocked_by_me boolean, other_read_at timestamp with time zone, other_delivered_at timestamp with time zone, friend_team_id uuid, my_captain_team_id uuid, avatar_illustration text)',
+       'TABLE(id uuid, kind text, title text, subtitle text, other_profile_id uuid, other_team_id uuid, my_team_id uuid, avatar_style text, avatar_kit_colour text, avatar_number smallint, send_refusal text, blocked_by_me boolean, other_read_at timestamp with time zone, other_delivered_at timestamp with time zone, friend_team_id uuid, my_captain_team_id uuid, avatar_illustration text, avatar_player jsonb)',
        '{authenticated=X/postgres,postgres=X/postgres,service_role=X/postgres}')
     ) as t(sig, expected, acl)
   loop
