@@ -110,6 +110,12 @@ describe('reading a footballer', () => {
     expect(mainPosition({ P413: [item('Q1369558')] })).toBe('FWD');
     expect(mainPosition({ P413: [item('Q3446915')] })).toBe('FWD');
     expect(mainPosition({ P413: [item('Q3522468')] })).toBe('DEF');
+    // Added from the 29 November staging run's unmapped list (Panos read the labels).
+    expect(mainPosition({ P413: [item('Q1109563')] })).toBe('MID'); // centre half (Pedri)
+    expect(mainPosition({ P413: [item('Q65658786')] })).toBe('DEF'); // left-back (Zinchenko)
+    expect(mainPosition({ P413: [item('Q114044295')] })).toBe('FWD'); // forward (Ghiggia)
+    // Not a football position: still unmapped.
+    expect(mainPosition({ P413: [item('Q763388')] })).toBeNull();
     // Other sports' positions don't count: handball goalkeeper, ice hockey forward.
     expect(mainPosition({ P413: [item('Q179789')] })).toBeNull();
     expect(mainPosition({ P413: [item('Q543457')] })).toBeNull();

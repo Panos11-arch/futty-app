@@ -57,9 +57,11 @@ export const POSITION_ITEMS: Record<string, Position> = {
   Q1890607: 'DEF', // (defender subclass)
   Q90173132: 'DEF', // full-back
   Q107213256: 'DEF', // wing-back
+  Q65658786: 'DEF', // left-back (29 November run: Zinchenko)
   Q124355618: 'DEF', // right-back
   Q124650007: 'DEF', // left back
   Q193592: 'MID', // midfielder
+  Q1109563: 'MID', // centre half (29 November run: Pedri)
   Q340894: 'MID', // number 8
   Q1201458: 'MID', // playmaker
   Q6008848: 'MID', // central midfielder
@@ -70,6 +72,7 @@ export const POSITION_ITEMS: Record<string, Position> = {
   Q114358123: 'MID', // right midfielder
   Q114358125: 'MID', // left midfielder
   Q280658: 'FWD', // forward
+  Q114044295: 'FWD', // forward (29 November run: Ghiggia)
   Q1642283: 'FWD', // second striker
   Q6037916: 'FWD', // inside forward
   Q9731197: 'FWD', // centre-forward
