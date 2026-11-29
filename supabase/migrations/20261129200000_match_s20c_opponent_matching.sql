@@ -405,7 +405,7 @@ $$;
 -- (my_ad_settings' under_age). A deleted account on the roster doesn't count,
 -- so one deleted player can't make a team youth for ever. Automatic matching
 -- keeps youth and adult teams apart (decided by Panos, 29 November; no date
--- of birth decided by Dimitris, 29 November, Panos to confirm).
+-- of birth decided by Panos and Dimitris, 29 November).
 create function public.team_is_youth(p_team_id uuid)
 returns boolean
 language sql

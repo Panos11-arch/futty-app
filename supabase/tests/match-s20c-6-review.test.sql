@@ -257,8 +257,8 @@ begin
 end $$;
 
 -- A roster member with no date of birth makes the team youth, as ads treat
--- no date of birth as under age (decided by Dimitris, 29 November; Panos to
--- confirm). A deleted account on the roster doesn't count.
+-- no date of birth as under age (decided by Panos and Dimitris, 29
+-- November). A deleted account on the roster doesn't count.
 do $$
 declare
   cap_a uuid := tests.create_user('s20c6n-a@futty.test');
