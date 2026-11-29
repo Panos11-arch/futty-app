@@ -83,14 +83,23 @@ env:
 # The seeded day, which has free times (today may not, late in the day).
 - tapOn:
     id: book-chip-date
+# Today is picked when the calendar opens and sits at the top: take it off
+# first. Then scroll to the seeded day (near the end of a month it's in the
+# next month, under the See results bar) and pick it.
 - extendedWaitUntil:
     visible:
+      id: book-day-${TODAY}
+    timeout: 10000
+- tapOn:
+    id: book-day-${TODAY}
+- scrollUntilVisible:
+    element:
       id: book-day-${DAY}
+    direction: DOWN
+    centerElement: true
     timeout: 10000
 - tapOn:
     id: book-day-${DAY}
-- tapOn:
-    id: book-day-${TODAY}
 - tapOn:
     id: book-days-see-results
 - tapOn:

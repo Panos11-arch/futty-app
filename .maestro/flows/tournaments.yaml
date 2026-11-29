@@ -29,6 +29,7 @@ env:
 # Its card and page show the fee the server sets (€5 per player, collected in
 # the app). This login isn't in a squad, so there's nothing for it to pay.
 - openLink: futtyapp://events
+- runFlow: ../subflows/accept-open-link.yaml
 - extendedWaitUntil:
     visible:
       id: events-screen
@@ -51,6 +52,7 @@ env:
     timeout: 30000
 
 - openLink: futtyapp://leagues
+- runFlow: ../subflows/accept-open-link.yaml
 - extendedWaitUntil:
     visible:
       id: leagues-list

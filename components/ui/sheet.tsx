@@ -30,10 +30,14 @@ export type SheetProps = {
   primaryAction?: SheetAction & { onPress: () => void };
   /** Runs its onPress, if any, then closes the sheet. */
   secondaryAction?: SheetAction;
+  /** Once the sheet has closed and left the screen (its Modal is gone). iOS
+   *  can't show another Modal while this one is up, so a sheet that leads to
+   *  another sheet opens it here. */
+  onDismissed?: () => void;
 };
 
 /** Bottom sheet. Slides up in 250 ms, or appears at once with Reduce Motion on. */
-export function Sheet({ visible, onClose, title, children, primaryAction, secondaryAction }: SheetProps) {
+export function Sheet({ visible, onClose, title, children, primaryAction, secondaryAction, onDismissed }: SheetProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -42,8 +46,10 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
   const [mounted, setMounted] = useState(visible);
 
   // Latest values for the long-lived PanResponder callbacks.
-  const latest = useRef({ onClose, reduceMotion });
-  latest.current = { onClose, reduceMotion };
+  const latest = useRef({ onClose, reduceMotion, onDismissed });
+  latest.current = { onClose, reduceMotion, onDismissed };
+  // Whether it has been on screen, so a sheet that was never open isn't "dismissed".
+  const shown = useRef(visible);
 
   const slideTo = (toValue: number, done?: () => void) => {
     if (latest.current.reduceMotion) {
@@ -65,12 +71,21 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
 
   useEffect(() => {
     if (visible) {
+      shown.current = true;
       setMounted(true);
       slideRef.current(0);
     } else {
       slideRef.current(offscreen, () => setMounted(false));
     }
   }, [visible, offscreen]);
+
+  // Off screen: tell the owner once the Modal is gone.
+  useEffect(() => {
+    if (!mounted && shown.current) {
+      shown.current = false;
+      latest.current.onDismissed?.();
+    }
+  }, [mounted]);
 
   const pan = useMemo(
     () =>
