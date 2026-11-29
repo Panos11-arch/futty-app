@@ -17,6 +17,9 @@
 --      lands late. run-payment-jobs sends them (tournament_entry_refunds_due,
 --      then tournament_entry_refunded / tournament_entry_refund_failed).
 --   5. The deadline (tournament_deadline_tick, run by run-payment-jobs).
+--      Admin alerts: entry_refund_failing (a refund Stripe refused 3 times,
+--      one open alert per payment) and entry_payment_orphan (a payment no
+--      entry row owns: the webhook refunds it in full).
 --   6. Re-created from their latest definitions (diffs in the PR):
 --      tournament_set_squad, register_team_for_tournament,
 --      set_tournament_squad, admin_set_squad (20261127130200: subs, the
@@ -25,7 +28,8 @@
 --      admin_draw_groups (20261127130200: the deadline and fee rules, spots
 --      only); tournament_header_json, get_tournament (20261127130400: spots,
 --      the waiting list, the squad's roles and payments, myEntry);
---      reconcile_money (20261116151505: tournament entries checked apart).
+--      reconcile_money (20261116151505: tournament entries checked apart);
+--      admin_get_tournament_squads (20261128200200: each member's role).
 
 -- ---- 1. Tables ------------------------------------------------------------------------------
 
@@ -147,6 +151,24 @@ as $$
     where l.tournament_payment_id = p_payment_id
   ) t;
 $$;
+
+-- ---- Admin alerts ----------------------------------------------------------------------------
+
+-- entry_refund_failing: an entry's refund Stripe has refused 3 times (one
+-- open alert per payment). entry_payment_orphan: a tournament entry payment
+-- that succeeded with no entry row to own it; the webhook refunds it in
+-- full (it can't go in the ledger: every ledger row has an owner).
+alter table public.admin_alerts add column tournament_payment_id uuid
+  references public.tournament_entry_payments (id) on delete set null;
+alter table public.admin_alerts drop constraint admin_alerts_kind_check;
+alter table public.admin_alerts add constraint admin_alerts_kind_check
+  check (kind in ('capture_failing', 'cancellation_failing', 'hold_cancelled', 'collection_failing', 'match_sync_failed',
+                  'payout_failing', 'payout_reversed', 'payout_missing', 'books_unbalanced', 'connect_deauthorized',
+                  'minor_report', 'entry_refund_failing', 'entry_payment_orphan'));
+create unique index admin_alerts_one_open_entry_idx on public.admin_alerts (kind, tournament_payment_id)
+  where resolved_at is null and tournament_payment_id is not null;
+create unique index admin_alerts_one_open_orphan_idx on public.admin_alerts ((details ->> 'intent_id'))
+  where resolved_at is null and kind = 'entry_payment_orphan';
 
 -- ---- Helpers ------------------------------------------------------------------------------
 
@@ -630,7 +652,12 @@ $$;
 -- amount less Stripe's fee); if the player's place went meanwhile (his team
 -- released or withdrawn, he was removed or dropped, the tournament
 -- cancelled), it is refunded in full ('late').
-create function public.tournament_entry_paid(p_intent_id text, p_amount_cents integer, p_stripe_fee_cents integer)
+-- The row is found by its intent, or by p_payment_id (the intent's
+-- metadata.payment_id) when the intent was never attached to it. With no
+-- row at all: 'orphan', and an entry_payment_orphan alert (one per intent);
+-- the webhook then refunds the intent in full.
+create function public.tournament_entry_paid(p_intent_id text, p_amount_cents integer, p_stripe_fee_cents integer,
+                                             p_payment_id uuid default null)
 returns jsonb
 language plpgsql
 security definer
@@ -642,8 +669,21 @@ declare
   v_in_squad boolean;
 begin
   select * into v_payment from public.tournament_entry_payments where stripe_intent_id = p_intent_id for update;
-  if not found then
-    return jsonb_build_object('result', 'unknown');
+  if not found and p_payment_id is not null then
+    select * into v_payment from public.tournament_entry_payments
+    where id = p_payment_id and stripe_intent_id is null
+    for update;
+    if found then
+      update public.tournament_entry_payments set stripe_intent_id = p_intent_id where id = v_payment.id;
+      v_payment.stripe_intent_id := p_intent_id;
+    end if;
+  end if;
+  if v_payment.id is null then
+    insert into public.admin_alerts (kind, details)
+    values ('entry_payment_orphan', jsonb_build_object('intent_id', p_intent_id, 'payment_id', p_payment_id,
+                                                       'amount_cents', p_amount_cents))
+    on conflict ((details ->> 'intent_id')) where resolved_at is null and kind = 'entry_payment_orphan' do nothing;
+    return jsonb_build_object('result', 'orphan');
   end if;
   if v_payment.status not in ('pending', 'failed') then
     return jsonb_build_object('result', 'duplicate');
@@ -732,16 +772,39 @@ begin
 end;
 $$;
 
--- Stripe refused the refund: tried again next run.
+-- Stripe refused the refund: tried again next run. On the third refusal an
+-- admin is alerted (entry_refund_failing, one open alert per payment).
 create function public.tournament_entry_refund_failed(p_payment_id uuid, p_error text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_attempts integer;
+begin
+  update public.tournament_entry_payments
+  set refund_attempts = refund_attempts + 1, refund_error = left(p_error, 500)
+  where id = p_payment_id and status = 'refund_due'
+  returning refund_attempts into v_attempts;
+  if v_attempts >= 3 then
+    insert into public.admin_alerts (kind, tournament_payment_id, details)
+    values ('entry_refund_failing', p_payment_id, jsonb_build_object('attempts', v_attempts, 'error', left(p_error, 500)))
+    on conflict (kind, tournament_payment_id) where resolved_at is null and tournament_payment_id is not null do nothing;
+  end if;
+end;
+$$;
+
+-- The webhook refunded an orphan payment: its refund goes on the alert.
+create function public.tournament_entry_orphan_refunded(p_intent_id text, p_refund_id text)
 returns void
 language sql
 security definer
 set search_path = ''
 as $$
-  update public.tournament_entry_payments
-  set refund_attempts = refund_attempts + 1, refund_error = left(p_error, 500)
-  where id = p_payment_id and status = 'refund_due';
+  update public.admin_alerts
+  set details = details || jsonb_build_object('refund_id', p_refund_id)
+  where kind = 'entry_payment_orphan' and resolved_at is null and details ->> 'intent_id' = p_intent_id;
 $$;
 
 -- ---- 5. The deadline (run-payment-jobs) ------------------------------------------------------
@@ -827,6 +890,67 @@ begin
     update public.tournaments set deadline_done_at = now(), updated_at = now() where id = v_t.id;
   end loop;
   return jsonb_build_object('tournaments', v_count, 'dropped', v_dropped, 'released', v_released, 'moved_up', v_moved);
+end;
+$$;
+
+-- ---- Re-created: admin_get_tournament_squads -------------------------------------------------
+
+-- Change (20261128200200): each squad member carries his role ('starter' or
+-- 'sub'), so the admin's squad sheet shows and sets them (admin_set_squad's
+-- p_subs).
+create or replace function public.admin_get_tournament_squads(p_tournament_id uuid)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_admin uuid := public.require_app_admin();
+  v public.tournaments;
+begin
+  select * into v from public.tournaments where id = p_tournament_id;
+  if not found then
+    raise exception 'tournament_not_found';
+  end if;
+
+  return jsonb_build_object(
+    'squadMin', public.tournament_starters(v.format),
+    'squadMax', public.tournament_starters(v.format) + v.squad_subs,
+    'teams', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'teamId', tt.team_id,
+               'teamName', t.name,
+               'kitColour', tt.kit_colour,
+               'squad', coalesce((
+                 select jsonb_agg(public.competition_player_json(s.profile_id) || jsonb_build_object('role', s.role)
+                                 order by s.added_at, s.profile_id)
+                 from public.tournament_squads s
+                 where s.tournament_id = v.id and s.team_id = tt.team_id), '[]'::jsonb),
+               'candidates', coalesce((
+                 select jsonb_agg(c.player order by c.player ->> 'name', c.profile_id)
+                 from (select distinct tm.profile_id, public.competition_player_json(tm.profile_id) as player
+                       from public.team_members tm
+                       where tm.team_id = tt.team_id
+                         and tm.profile_id is not null
+                         and not exists (select 1 from public.tournament_squads s
+                                         where s.tournament_id = v.id and s.profile_id = tm.profile_id)) c
+                 where c.player is not null), '[]'::jsonb),
+               'changes', coalesce((
+                 select jsonb_agg(jsonb_build_object(
+                          'player', public.competition_player_json(l.profile_id),
+                          'change', l.change,
+                          'byAdmin', l.by_admin,
+                          'changedBy', case when l.changed_by is not null then public.competition_player_json(l.changed_by) end,
+                          'changedAt', l.changed_at)
+                        order by l.changed_at desc, l.id desc)
+                 from (select * from public.tournament_squad_changes c
+                       where c.tournament_id = v.id and c.team_id = tt.team_id
+                       order by c.changed_at desc, c.id desc
+                       limit 20) l), '[]'::jsonb))
+             order by tt.group_letter nulls last, tt.group_pos, t.name, tt.team_id)
+      from public.tournament_teams tt join public.teams t on t.id = tt.team_id
+      where tt.tournament_id = v.id), '[]'::jsonb));
 end;
 $$;
 
@@ -1304,7 +1428,8 @@ revoke all on function public.tournament_move_up(uuid) from public, anon, authen
 revoke all on function public.tournament_set_squad(uuid, uuid, uuid[], uuid[], uuid, boolean) from public, anon, authenticated;
 revoke all on function public.plan_tournament_entry(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.attach_tournament_entry_intent(uuid, uuid, text) from public, anon, authenticated;
-revoke all on function public.tournament_entry_paid(text, integer, integer) from public, anon, authenticated;
+revoke all on function public.tournament_entry_paid(text, integer, integer, uuid) from public, anon, authenticated;
+revoke all on function public.tournament_entry_orphan_refunded(text, text) from public, anon, authenticated;
 revoke all on function public.tournament_entry_failed(text) from public, anon, authenticated;
 revoke all on function public.tournament_entry_refunds_due() from public, anon, authenticated;
 revoke all on function public.tournament_entry_refunded(uuid, text) from public, anon, authenticated;
@@ -1322,7 +1447,8 @@ grant execute on function public.tournament_move_up(uuid) to service_role;
 grant execute on function public.tournament_set_squad(uuid, uuid, uuid[], uuid[], uuid, boolean) to service_role;
 grant execute on function public.plan_tournament_entry(uuid, uuid) to service_role;
 grant execute on function public.attach_tournament_entry_intent(uuid, uuid, text) to service_role;
-grant execute on function public.tournament_entry_paid(text, integer, integer) to service_role;
+grant execute on function public.tournament_entry_paid(text, integer, integer, uuid) to service_role;
+grant execute on function public.tournament_entry_orphan_refunded(text, text) to service_role;
 grant execute on function public.tournament_entry_failed(text) to service_role;
 grant execute on function public.tournament_entry_refunds_due() to service_role;
 grant execute on function public.tournament_entry_refunded(uuid, text) to service_role;

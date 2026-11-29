@@ -94,6 +94,8 @@ export const idempotencyKeys = {
     previousIntentId ? `tournament-entry-${paymentId}-after-${previousIntentId}` : `tournament-entry-${paymentId}`,
   /** S10B: the full refund of one entry payment (there is only ever one). */
   tournamentEntryRefund: (paymentId: string) => `tournament-entry-refund-${paymentId}`,
+  /** S10B: the full refund of an entry payment no row owns (one per intent). */
+  tournamentEntryOrphanRefund: (intentId: string) => `tournament-entry-orphan-${intentId}`,
   /** P4d: one transfer to a venue (one payout row, one amount): a retry
    *  after no answer is the same transfer, never a second one. */
   payout: (payoutId: string) => `payout-${payoutId}`,

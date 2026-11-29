@@ -42,6 +42,7 @@
 import type Stripe from 'npm:stripe@^22';
 import { type Db, rpc } from '../_shared/db.ts';
 import { type DueGuarantee, placeGuaranteeHold } from '../_shared/guarantee.ts';
+import { idempotencyKeys } from '../_shared/money.ts';
 import { metadataFeeCents, releaseBookingMoney, releaseOrQueue, stripeFeeCents } from '../_shared/release.ts';
 
 export type Deps = { stripe: Stripe; db: Db };
@@ -193,15 +194,26 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
   }
   // S10B: a tournament entry, charged at once (never held): recorded with
   // Stripe's actual fee. A payment whose place went meanwhile is marked for
-  // a full refund by the database; run-payment-jobs sends it.
+  // a full refund by the database; run-payment-jobs sends it. The row is
+  // found by the intent or by metadata.payment_id; with no row at all the
+  // database raises an admin alert (entry_payment_orphan) and the money goes
+  // straight back here, in full.
   if (intent.metadata?.kind === 'tournament_entry') {
     if (event.type === 'payment_intent.succeeded') {
       const full = await deps.stripe.paymentIntents.retrieve(intent.id, { expand: ['latest_charge.balance_transaction'] });
-      await rpc(deps.db, 'tournament_entry_paid', {
+      const paid = await rpc<{ result: string }>(deps.db, 'tournament_entry_paid', {
         p_intent_id: intent.id,
         p_amount_cents: full.amount_received,
         p_stripe_fee_cents: stripeFeeCents(full),
+        p_payment_id: intent.metadata.payment_id ?? null,
       });
+      if (paid?.result === 'orphan') {
+        const refund = await deps.stripe.refunds.create(
+          { payment_intent: intent.id, metadata: { kind: 'tournament_entry_orphan_refund' } },
+          { idempotencyKey: idempotencyKeys.tournamentEntryOrphanRefund(intent.id) },
+        );
+        await rpc(deps.db, 'tournament_entry_orphan_refunded', { p_intent_id: intent.id, p_refund_id: refund.id });
+      }
     }
     return true;
   }

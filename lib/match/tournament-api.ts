@@ -289,11 +289,14 @@ export type SquadChange = {
   changedAt: string;
 };
 
+/** S10B: a squad member, with the role the captain (or an admin) gave him. */
+export type AdminSquadPlayer = CompetitionPlayer & { role?: 'starter' | 'sub' };
+
 export type AdminSquadTeam = {
   teamId: string;
   teamName: string;
   kitColour: string;
-  squad: CompetitionPlayer[];
+  squad: AdminSquadPlayer[];
   /** The team's members in no squad of this tournament. */
   candidates: CompetitionPlayer[];
   /** The last 20, newest first. */
@@ -316,13 +319,15 @@ export async function adminGetTournamentSquads(tournamentId: string) {
   return { squads, error: null as RpcError };
 }
 
-/** An admin sets a team's squad at any stage before the tournament ends;
- *  the server checks the size, membership and one squad per player. */
-export async function adminSetSquad(tournamentId: string, teamId: string, squad: string[]) {
+/** An admin sets a team's squad at any stage before the tournament ends,
+ *  with its subs (S10B: the rest are starters); the server checks the size,
+ *  the starters, membership and one squad per player. */
+export async function adminSetSquad(tournamentId: string, teamId: string, squad: string[], subs: string[]) {
   const { error } = await supabase.rpc('admin_set_squad', {
     p_tournament_id: tournamentId,
     p_team_id: teamId,
     p_squad: squad,
+    p_subs: subs,
   });
   return { error: error as RpcError };
 }

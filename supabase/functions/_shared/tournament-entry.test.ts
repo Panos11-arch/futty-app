@@ -53,6 +53,39 @@ Deno.test('a refund Stripe refuses is recorded and tried again next run; the oth
   deepStrictEqual(summary, { tournamentsAtDeadline: 1, entryRefunds: 1, entryRefundsFailed: 1 });
 });
 
+Deno.test('a charge already refunded (another way): the existing refund is recorded, not a failure', async () => {
+  const { db, stripe, deps } = setup([due('tp1')]);
+  stripe.fail('refunds.create', stripeError({ code: 'charge_already_refunded', message: 'Charge has already been refunded.' }));
+  stripe.respond('refunds.list', { data: [{ id: 're_failed', status: 'failed' }, { id: 're_dashboard', status: 'succeeded' }] });
+  const summary = await runTournamentEntryJobs(deps);
+
+  deepStrictEqual(stripe.callsTo('refunds.list')[0].params, { payment_intent: 'pi_tp1', limit: 100 });
+  deepStrictEqual(db.callsTo('tournament_entry_refunded').map((c) => c.args), [{ p_payment_id: 'tp1', p_refund_id: 're_dashboard' }]);
+  strictEqual(db.callsTo('tournament_entry_refund_failed').length, 0, 'not a failure');
+  deepStrictEqual(summary, { tournamentsAtDeadline: 1, entryRefunds: 1, entryRefundsFailed: 0 });
+});
+
+Deno.test('already refunded but Stripe lists no refund that went through: a failure, tried again', async () => {
+  const { db, stripe, deps } = setup([due('tp1')]);
+  stripe.fail('refunds.create', stripeError({ code: 'charge_already_refunded', message: 'Charge has already been refunded.' }));
+  stripe.respond('refunds.list', { data: [{ id: 're_failed', status: 'failed' }] });
+  const summary = await runTournamentEntryJobs(deps);
+
+  deepStrictEqual(db.callsTo('tournament_entry_refund_failed')[0].args, { p_payment_id: 'tp1', p_error: 'charge_already_refunded: Charge has already been refunded.' });
+  strictEqual(db.callsTo('tournament_entry_refunded').length, 0);
+  deepStrictEqual(summary, { tournamentsAtDeadline: 1, entryRefunds: 0, entryRefundsFailed: 1 });
+});
+
+Deno.test('already refunded and listing the refunds fails: a failure, with the listing\'s error', async () => {
+  const { db, stripe, deps } = setup([due('tp1')]);
+  stripe.fail('refunds.create', stripeError({ code: 'charge_already_refunded', message: 'Charge has already been refunded.' }));
+  stripe.fail('refunds.list', stripeError({ type: 'StripeAPIError', message: 'Stripe is down', statusCode: 500 }));
+  const summary = await runTournamentEntryJobs(deps);
+
+  deepStrictEqual(db.callsTo('tournament_entry_refund_failed')[0].args, { p_payment_id: 'tp1', p_error: 'Stripe is down' });
+  deepStrictEqual(summary, { tournamentsAtDeadline: 1, entryRefunds: 0, entryRefundsFailed: 1 });
+});
+
 Deno.test('the deadline step failing doesn\'t stop the refunds already due', async () => {
   const { db, stripe, deps } = setup([due('tp1')]);
   db.fail('tournament_deadline_tick', 'boom');

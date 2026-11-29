@@ -5,11 +5,16 @@
 // and one squad per player again). Below, the change log, newest first. A
 // finished tournament can't change (invalid_status), so the sheet is then
 // read-only: the squad and the log.
+// S10B: each member is a Starter or a Sub (spec 13 "Tournament entry"); a
+// tap on the role swaps it, and Save needs exactly the format's starters
+// (min). An added player is a starter while starters are missing, else a
+// sub. Saved with admin_set_squad's p_subs.
 import { useEffect, useMemo, useState } from 'react';
 import { Dimensions, ScrollView, View } from 'react-native';
 
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { Chip } from '@/components/ui/chip';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Sheet } from '@/components/ui/sheet';
@@ -26,6 +31,14 @@ import {
 } from '@/lib/match/tournament-api';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { roleLabel } from '@/lib/tournament-entry';
+
+/** The subs of a squad as the server gave it; a squad from before roles
+ *  (none marked): the members after the starters (min), in order. */
+export function initialSubs(squad: AdminSquadTeam['squad'], min: number): string[] {
+  if (squad.some((p) => p.role)) return squad.filter((p) => p.role === 'sub').map((p) => p.profileId);
+  return squad.slice(min).map((p) => p.profileId);
+}
 
 /** Whether two squads hold the same players, in any order. */
 export function sameSquad(a: string[], b: string[]): boolean {
@@ -56,13 +69,15 @@ export function AdminSquadSheet({
   const styles = useStyles();
   const { colors } = useTheme();
   const [draft, setDraft] = useState<string[]>([]);
+  const [subs, setSubs] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setDraft(team ? team.squad.map((p) => p.profileId) : []);
+    setSubs(team ? initialSubs(team.squad, min) : []);
     setError(null);
-  }, [team]);
+  }, [team, min]);
 
   // Every player the sheet can show: the squad first, then the candidates.
   const players = useMemo(() => {
@@ -74,23 +89,33 @@ export function AdminSquadSheet({
   const toAdd = [...players.values()].filter((p) => !draft.includes(p.profileId));
 
   const original = team?.squad.map((p) => p.profileId) ?? [];
-  const sizeOk = draft.length >= min && draft.length <= max;
-  const canSave = !readOnly && sizeOk && !sameSquad(draft, original);
+  const originalSubs = team ? initialSubs(team.squad, min) : [];
+  const starters = draft.length - subs.length;
+  const sizeOk = draft.length >= min && draft.length <= max && starters === min;
+  const changed = !sameSquad(draft, original) || !sameSquad(subs, originalSubs);
+  const canSave = !readOnly && sizeOk && changed;
 
   const remove = (id: string) => {
     haptic.tap();
     setDraft((d) => d.filter((x) => x !== id));
+    setSubs((s) => s.filter((x) => x !== id));
   };
   const add = (id: string) => {
     haptic.tap();
+    // A starter while starters are missing, else a sub.
+    if (starters >= min) setSubs((s) => [...s, id]);
     setDraft((d) => [...d, id]);
+  };
+  const toggleRole = (id: string) => {
+    haptic.tap();
+    setSubs((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   };
 
   async function save() {
     if (!team || !canSave) return;
     setBusy(true);
     setError(null);
-    const { error: saveError } = await adminSetSquad(tournamentId, team.teamId, draft);
+    const { error: saveError } = await adminSetSquad(tournamentId, team.teamId, draft, subs);
     setBusy(false);
     if (saveError) {
       haptic.error();
@@ -114,6 +139,11 @@ export function AdminSquadSheet({
       }>
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent} testID="admin-squad-sheet">
         <SectionHeader title={`Squad ${squadCountLabel(draft.length, min, max)}`} />
+        {!readOnly && draft.length > 0 && starters !== min ? (
+          <Text variant="callout" tone="danger" testID="admin-squad-roles">
+            {`${starters} starters, ${subs.length} subs: pick ${min} starters`}
+          </Text>
+        ) : null}
         <View>
           {inSquad.map((p) =>
             readOnly ? (
@@ -121,6 +151,7 @@ export function AdminSquadSheet({
                 key={p.profileId}
                 testID={`admin-squad-readonly-${p.profileId}`}
                 title={p.name}
+                subtitle={roleLabel(subs.includes(p.profileId) ? 'sub' : 'starter')}
                 leading={{ avatar: { name: p.name, kit: competitionPlayerLook(p) } }}
               />
             ) : (
@@ -129,7 +160,17 @@ export function AdminSquadSheet({
                 testID={`admin-squad-player-${p.profileId}`}
                 title={p.name}
                 leading={{ avatar: { name: p.name, kit: competitionPlayerLook(p) } }}
-                trailing={<IconSymbol name="minus" size={ICON.regular} color={colors.ink} />}
+                trailing={
+                  <View style={styles.role}>
+                    <Chip
+                      label={roleLabel(subs.includes(p.profileId) ? 'sub' : 'starter')}
+                      selected={!subs.includes(p.profileId)}
+                      onPress={() => toggleRole(p.profileId)}
+                      testID={`admin-squad-role-${p.profileId}`}
+                    />
+                    <IconSymbol name="minus" size={ICON.regular} color={colors.ink} />
+                  </View>
+                }
                 onPress={() => remove(p.profileId)}
                 accessibilityLabel={`Remove ${p.name}`}
               />
@@ -186,4 +227,5 @@ export function AdminSquadSheet({
 const useStyles = makeStyles(() => ({
   body: { maxHeight: Dimensions.get('window').height * 0.6 },
   bodyContent: { gap: space.sm },
+  role: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 }));

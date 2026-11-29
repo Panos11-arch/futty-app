@@ -105,4 +105,5 @@ Deno.test('S10B: a tournament entry payment and its refund are keyed by the paym
   strictEqual(idempotencyKeys.tournamentEntry('tp1', null), 'tournament-entry-tp1');
   strictEqual(idempotencyKeys.tournamentEntry('tp1', 'pi_old'), 'tournament-entry-tp1-after-pi_old');
   strictEqual(idempotencyKeys.tournamentEntryRefund('tp1'), 'tournament-entry-refund-tp1');
+  strictEqual(idempotencyKeys.tournamentEntryOrphanRefund('pi_x'), 'tournament-entry-orphan-pi_x');
 });

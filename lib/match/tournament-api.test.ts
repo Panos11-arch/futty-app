@@ -381,11 +381,13 @@ describe('admin squads', () => {
     expect((await adminGetTournamentSquads('t1')).squads?.teams).toEqual([]);
   });
 
-  it('saves a squad with admin_set_squad', async () => {
-    await adminSetSquad('t1', 'team-a', ['p1', 'p2']);
-    expect(mockCalls).toEqual([['admin_set_squad', { p_tournament_id: 't1', p_team_id: 'team-a', p_squad: ['p1', 'p2'] }]]);
+  it('saves a squad and its subs with admin_set_squad (S10B: p_subs)', async () => {
+    await adminSetSquad('t1', 'team-a', ['p1', 'p2'], ['p2']);
+    expect(mockCalls).toEqual([
+      ['admin_set_squad', { p_tournament_id: 't1', p_team_id: 'team-a', p_squad: ['p1', 'p2'], p_subs: ['p2'] }],
+    ]);
     mockAnswer = { data: null, error: { message: 'squad_size' } };
-    expect((await adminSetSquad('t1', 'team-a', [])).error).toEqual({ message: 'squad_size' });
+    expect((await adminSetSquad('t1', 'team-a', [], [])).error).toEqual({ message: 'squad_size' });
   });
 
   it('the count against min and max', () => {
