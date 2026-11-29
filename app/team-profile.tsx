@@ -125,6 +125,15 @@ export default function TeamProfileScreen() {
               ) : null}
             </View>
 
+            {/* Captains and members both; the management screen decides what each can do. */}
+            {myTeams.status === 'ready' && isMember ? (
+              <Button
+                label="Manage team"
+                testID="team-profile-manage"
+                onPress={() => router.push({ pathname: '/(tabs)/team', params: { teamId: state.team.id } })}
+              />
+            ) : null}
+
             <TeamPowerRanking teamId={state.team.id} />
 
             {state.team.deleted_at ? null : <TeamLeagues teamId={state.team.id} />}
