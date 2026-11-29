@@ -4,11 +4,12 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/ad-banner';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { FollowButton } from '@/components/match/follow-button';
 import { FormChips } from '@/components/match/form-chips';
 import { TeamHeadToHead } from '@/components/match/head-to-head';
 import { RecentMatches } from '@/components/match/recent-matches';
-import { SeasonPicker, TeamSeasonStatsView, type SeasonPick } from '@/components/match/season-stats';
+import { SeasonPicker, TeamRecordView, TeamSeasonStatsView, type SeasonPick } from '@/components/match/season-stats';
 import { TeamBadge } from '@/components/match/team-badge';
 import { TeamPowerRanking } from '@/components/match/team-power-ranking';
 import { Banner } from '@/components/ui/banner';
@@ -19,13 +20,12 @@ import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { cyprusYear } from '@/lib/match/stats-api';
 import { useTeamForm } from '@/lib/match/use-profile-matches';
 import { useTeamRecentMatches, useTeamSeasonStats } from '@/lib/match/use-stats';
 import { supabase } from '@/lib/supabase';
-import { profileHref } from '@/lib/messages';
 import { fetchTeamCompetitions, getTeamRoster, type RosterMember, type Team, type TeamCompetition } from '@/lib/teams';
 import { useMyTeams } from '@/lib/use-my-teams';
 import { xpTier } from '@/lib/xp-tier';
@@ -38,6 +38,12 @@ type State =
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** S22: the captain first, then everyone else in the server's order. Display
+ *  only; the role is the server's. */
+export function captainFirst(roster: RosterMember[]): RosterMember[] {
+  return [...roster.filter((m) => m.role === 'captain'), ...roster.filter((m) => m.role !== 'captain')];
+}
+
 /** Read-only public stats for a team (item 5) — reachable by tapping a
  *  followed team in Community. teams and get_team_roster() are already
  *  public to any signed-in user (supabase/teams.sql). A3b-2b adds the team's
@@ -46,8 +52,21 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  *  counters (teams.played/won/goals) with the season stats from confirmed
  *  matches and adds the team's recent matches. */
 export default function TeamProfileScreen() {
+  return (
+    <ProfileSheetHost>
+      <TeamProfile />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: players (captain first), record (P W D L), form and leagues come
+ *  first; every player row opens the profile sheet. */
+function TeamProfile() {
   const styles = useStyles();
   const { teamId } = useLocalSearchParams<{ teamId: string }>();
+  const [pick, setPick] = useState<SeasonPick>('year');
+  const stats = useTeamSeasonStats(teamId, pick === 'year' ? { kind: 'year', year: cyprusYear() } : { kind: 'all' });
+  const statsState = stats.status === 'ready' ? { status: 'ready' as const, stats: stats.stats } : stats;
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
@@ -134,11 +153,13 @@ export default function TeamProfileScreen() {
               />
             ) : null}
 
-            <TeamPowerRanking teamId={state.team.id} />
+            <Roster roster={state.roster} />
 
-            {state.team.deleted_at ? null : <TeamLeagues teamId={state.team.id} />}
-
-            <TeamSeason teamId={state.team.id} />
+            <View style={styles.section} testID="team-profile-record">
+              <SectionHeader title="Record" />
+              <SeasonPicker value={pick} onChange={setPick} />
+              <TeamRecordView state={statsState} onRetry={stats.reload} />
+            </View>
 
             <View style={styles.section}>
               <SectionHeader title="Form" />
@@ -150,6 +171,18 @@ export default function TeamProfileScreen() {
               />
             </View>
 
+            {state.team.deleted_at ? null : <TeamLeagues teamId={state.team.id} />}
+
+            {/* A7: the rest of the season; its Played and W-D-L are in the Record above. */}
+            {statsState.status === 'ready' && !statsState.stats ? null : (
+              <View style={styles.section} testID="team-season">
+                <SectionHeader title="Season" />
+                <TeamSeasonStatsView state={statsState} onRetry={stats.reload} omitRecord />
+              </View>
+            )}
+
+            <TeamPowerRanking teamId={state.team.id} />
+
             <View style={styles.section}>
               <SectionHeader title="Recent matches" />
               <RecentMatches state={recent} onRetry={recent.reload} />
@@ -159,35 +192,6 @@ export default function TeamProfileScreen() {
               <HeadToHeadSection captainOf={captainOf} opponent={state.team} />
             ) : null}
 
-            <View style={styles.section}>
-              <SectionHeader title="Roster" />
-              {state.roster.length === 0 ? (
-                <Text variant="callout" tone="inkMuted">
-                  No players listed yet.
-                </Text>
-              ) : (
-                <Card padded={false}>
-                  {state.roster.map((member) => {
-                    const name = member.full_name || member.username || 'Player';
-                    return (
-                      <ListRow
-                        key={member.profile_id}
-                        title={name}
-                        leading={{ avatar: { name, kit: avatarLook(member) } }}
-                        onPress={() => router.push(profileHref(member.profile_id))}
-                        accessibilityLabel={`${name}, ${capitalise(member.role)}`}
-                        testID={`team-member-${member.profile_id}`}
-                        trailing={
-                          <Text variant="caption" tone="inkMuted">
-                            {capitalise(member.role)}
-                          </Text>
-                        }
-                      />
-                    );
-                  })}
-                </Card>
-              )}
-            </View>
             {/* G4a: a banner ad on another team's page, never one you play for. */}
             {myTeams.status === 'ready' && !isMember ? <AdBanner testID="team-profile-ad" /> : null}
           </>
@@ -246,19 +250,46 @@ function TeamLeagues({ teamId }: { teamId: string }) {
   );
 }
 
-/** A7: the team's season (this year in Cyprus time, or all time), from team_season_stats. */
-function TeamSeason({ teamId }: { teamId: string }) {
+/** S22: the captain first with a Captain badge, then players; each opens the profile sheet. */
+function Roster({ roster }: { roster: RosterMember[] }) {
   const styles = useStyles();
-  const [pick, setPick] = useState<SeasonPick>('year');
-  const stats = useTeamSeasonStats(teamId, pick === 'year' ? { kind: 'year', year: cyprusYear() } : { kind: 'all' });
+  const openPlayer = useOpenPlayer();
   return (
-    <View style={styles.section} testID="team-season">
-      <SectionHeader title="Season" />
-      <SeasonPicker value={pick} onChange={setPick} />
-      <TeamSeasonStatsView
-        state={stats.status === 'ready' ? { status: 'ready', stats: stats.stats } : stats}
-        onRetry={stats.reload}
-      />
+    <View style={styles.section}>
+      <SectionHeader title="Players" />
+      {roster.length === 0 ? (
+        <Text variant="callout" tone="inkMuted">
+          No players listed yet.
+        </Text>
+      ) : (
+        <Card padded={false}>
+          {captainFirst(roster).map((member) => {
+            const name = member.full_name || member.username || 'Player';
+            const captain = member.role === 'captain';
+            return (
+              <ListRow
+                key={member.profile_id}
+                title={name}
+                leading={{ avatar: { name, kit: avatarLook(member) } }}
+                onPress={() => openPlayer(member.profile_id)}
+                accessibilityLabel={`${name}, ${capitalise(member.role)}`}
+                testID={`team-member-${member.profile_id}`}
+                trailing={
+                  captain ? (
+                    <View testID="team-profile-captain-badge" style={styles.captainBadge}>
+                      <Text variant="caption">Captain</Text>
+                    </View>
+                  ) : (
+                    <Text variant="caption" tone="inkMuted">
+                      {capitalise(member.role)}
+                    </Text>
+                  )
+                }
+              />
+            );
+          })}
+        </Card>
+      )}
     </View>
   );
 }
@@ -297,4 +328,12 @@ const useStyles = makeStyles(({ colors }) => ({
   headerText: { flex: 1, gap: space.xs },
   section: { gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  captainBadge: {
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs / 2,
+    borderRadius: radius.pill,
+    borderWidth: hairline,
+    borderColor: colors.border,
+    backgroundColor: colors.canvas,
+  },
 }));

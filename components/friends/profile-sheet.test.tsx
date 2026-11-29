@@ -3,9 +3,9 @@
 // and Message <first name>. Loading, not found, error and data states; every
 // button; the words rules.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Modal } from 'react-native';
+import { Modal, Pressable, Text } from 'react-native';
 
-import { ProfileSheet } from '@/components/friends/profile-sheet';
+import { ProfileSheet, ProfileSheetHost, PLAYER_UNAVAILABLE, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { loadWithFile, withTheme } from '@/components/ui/test-utils';
 import type { FriendStatus, ProfileCard } from '@/lib/friends';
 
@@ -96,10 +96,17 @@ function cardWith(status: FriendStatus, over: Partial<ProfileCard> = {}) {
 async function open(props: Partial<Parameters<typeof ProfileSheet>[0]> = {}) {
   const onClose = jest.fn();
   const onChanged = jest.fn();
-  await render(
-    withTheme(<ProfileSheet visible who={{ username: 'ben' }} onClose={onClose} onChanged={onChanged} {...props} />),
-  );
-  return { onClose, onChanged };
+  const sheet = (visible: boolean) =>
+    withTheme(
+      <ProfileSheet visible={visible} who={{ username: 'ben' }} onClose={onClose} onChanged={onChanged} {...props} />,
+    );
+  const utils = await render(sheet(true));
+  /** The owner hides the sheet (as after onClose); it slides away and its Modal goes. */
+  const dismiss = async () => {
+    await utils.rerender(sheet(false));
+    await waitFor(() => expect(screen.queryByTestId('profile-sheet-sheet')).toBeNull());
+  };
+  return { onClose, onChanged, dismiss };
 }
 
 beforeEach(() => {
@@ -126,11 +133,16 @@ describe('states', () => {
     expect(screen.getByTestId('profile-sheet-skeleton')).toBeTruthy();
   });
 
-  it('not found: one line and Done', async () => {
+  // S22: from a list, the server refusing (blocked, the adult-minor rule, a
+  // deleted account) reads "This player isn't available." with Back.
+  it('not found from a list: "This player isn\u2019t available." and Back', async () => {
     mockApi.fetchProfileCard.mockResolvedValue({ card: null, error: { message: 'player_not_found' } });
-    const { onClose } = await open();
-    expect(await screen.findByText('Player not found.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    const { onClose } = await open({ who: { profileId: 'p-ben' } });
+    expect(await screen.findByText(PLAYER_UNAVAILABLE)).toBeTruthy();
+    expect(PLAYER_UNAVAILABLE).toBe('This player isn\u2019t available.');
+    expect(screen.queryByText('Player not found.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back' }).props.testID).toBe('profile-sheet-done');
+    await fireEvent.press(screen.getByTestId('profile-sheet-done'));
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -138,6 +150,7 @@ describe('states', () => {
     mockApi.fetchProfileCard.mockResolvedValue({ card: null, error: { message: 'player_not_found' } });
     const onScanAgain = jest.fn();
     await open({ onScanAgain });
+    expect(await screen.findByText('Player not found.')).toBeTruthy();
     await fireEvent.press(await screen.findByRole('button', { name: 'Scan again' }));
     expect(onScanAgain).toHaveBeenCalled();
   });
@@ -168,11 +181,40 @@ describe('states', () => {
     expect(mockStats).toHaveBeenCalledWith('p-ben', expect.objectContaining({ kind: 'year' }));
   });
 
-  it('the name opens their profile', async () => {
-    const { onClose } = await open();
-    await fireEvent.press(await screen.findByTestId('profile-card-open-profile'));
+  // S22 (note 5): navigation waits for the sheet to leave the screen.
+  it.each([
+    ['View full profile', 'profile-sheet-full-profile'],
+    ['the name', 'profile-card-open-profile'],
+  ])('%s closes the sheet, then opens their profile once it has gone', async (_, testID) => {
+    const { onClose, dismiss } = await open();
+    await fireEvent.press(await screen.findByTestId(testID));
     expect(onClose).toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    await dismiss();
+    expect(mockPush).toHaveBeenCalledTimes(1);
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p-ben' } });
+  });
+
+  it('a team on the card closes the sheet, then opens that team once it has gone', async () => {
+    const { onClose, dismiss } = await open();
+    await fireEvent.press(await screen.findByTestId('profile-card-team-t1'));
+    expect(onClose).toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    await dismiss();
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't1' } });
+  });
+
+  it('View full profile is a 3-word button below the season', async () => {
+    await open();
+    const button = await screen.findByRole('button', { name: 'View full profile' });
+    expect(button.props.testID).toBe('profile-sheet-full-profile');
+  });
+
+  it('closing without a tap opens nothing', async () => {
+    const { dismiss } = await open();
+    await screen.findByTestId('profile-card');
+    await dismiss();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('looks up by id too', async () => {
@@ -272,11 +314,13 @@ describe('the friendship', () => {
   it('Message <first name> opens the friend chat', async () => {
     mockApi.fetchProfileCard.mockResolvedValue(cardWith('friends'));
     mockApi.openFriendConversation.mockResolvedValue({ conversationId: 'c1', error: null });
-    const { onClose } = await open();
+    const { onClose, dismiss } = await open();
     await fireEvent.press(await screen.findByRole('button', { name: 'Message Ben' }));
     expect(mockApi.openFriendConversation).toHaveBeenCalledWith('p-ben');
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/messages/[id]', params: { id: 'c1' } }));
-    expect(onClose).toHaveBeenCalled();
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(mockPush).not.toHaveBeenCalled();
+    await dismiss();
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/messages/[id]', params: { id: 'c1' } });
   });
 
   it('Message refused: one line', async () => {
@@ -333,5 +377,58 @@ describe('reporting their favourite player', () => {
     await open();
     await screen.findByTestId('profile-card');
     expect(screen.queryByTestId('profile-sheet-report')).toBeNull();
+  });
+});
+
+// S22: one sheet per screen; every player tap in it goes through useOpenPlayer.
+describe('ProfileSheetHost and useOpenPlayer', () => {
+  function Opener({ id }: { id: string | null }) {
+    const openPlayer = useOpenPlayer();
+    return (
+      <Pressable testID="opener" accessibilityRole="button" onPress={() => openPlayer(id)}>
+        <Text>open</Text>
+      </Pressable>
+    );
+  }
+
+  it('inside a host: opens the profile sheet for that player, no navigation', async () => {
+    await render(withTheme(<ProfileSheetHost><Opener id="p-ben" /></ProfileSheetHost>));
+    expect(screen.queryByTestId('profile-sheet-sheet')).toBeNull();
+    await fireEvent.press(screen.getByTestId('opener'));
+    expect(await screen.findByTestId('profile-card')).toBeTruthy();
+    expect(mockApi.fetchProfileCard).toHaveBeenCalledWith({ profileId: 'p-ben' });
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('inside a host: Back on an unavailable player closes the sheet', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue({ card: null, error: { message: 'player_not_found' } });
+    await render(withTheme(<ProfileSheetHost><Opener id="p-gone" /></ProfileSheetHost>));
+    await fireEvent.press(screen.getByTestId('opener'));
+    expect(await screen.findByText(PLAYER_UNAVAILABLE)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('profile-sheet-done'));
+    await waitFor(() => expect(screen.queryByTestId('profile-sheet-sheet')).toBeNull());
+    expect(mockPush).not.toHaveBeenCalled();
+  });
+
+  it('inside a host: View full profile navigates after the sheet has gone', async () => {
+    await render(withTheme(<ProfileSheetHost><Opener id="p-ben" /></ProfileSheetHost>));
+    await fireEvent.press(screen.getByTestId('opener'));
+    await fireEvent.press(await screen.findByTestId('profile-sheet-full-profile'));
+    await waitFor(() => expect(screen.queryByTestId('profile-sheet-sheet')).toBeNull());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p-ben' } });
+  });
+
+  it('without a host: pushes the player page', async () => {
+    await render(withTheme(<Opener id="p-ben" />));
+    await fireEvent.press(screen.getByTestId('opener'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p-ben' } });
+  });
+
+  it('no id (a guest, a pickup side, a former player): does nothing', async () => {
+    await render(withTheme(<ProfileSheetHost><Opener id={null} /></ProfileSheetHost>));
+    await fireEvent.press(screen.getByTestId('opener'));
+    expect(screen.queryByTestId('profile-sheet-sheet')).toBeNull();
+    expect(mockApi.fetchProfileCard).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

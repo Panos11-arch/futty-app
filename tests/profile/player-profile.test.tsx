@@ -4,7 +4,8 @@ import { router } from 'expo-router';
 import PlayerProfileScreen from '@/app/player-profile';
 import { testIdsInOrder } from '../ads/test-ids';
 
-const mockGetPublicProfile = jest.fn();
+const mockFetchCard = jest.fn();
+const mockFetchTeams = jest.fn();
 let mockForm: Record<string, unknown>;
 let mockRecent: Record<string, unknown>;
 let mockTeammates: Record<string, unknown>;
@@ -12,7 +13,7 @@ const mockAuth = { user: { id: 'me' } };
 let mockProfileId = 'p1';
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: { push: jest.fn(), back: jest.fn() },
   useLocalSearchParams: () => ({ profileId: mockProfileId }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -23,10 +24,16 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 jest.mock('@/lib/auth', () => ({ useAuth: () => mockAuth }));
-jest.mock('@/app/(tabs)/profile', () => ({ ProfileCard: () => null }));
-jest.mock('@/lib/use-profile', () => ({
-  getPublicProfile: (...a: unknown[]) => mockGetPublicProfile(...a),
-  publicProfileAsProfile: (p: unknown) => p,
+jest.mock('@/lib/use-premium-player', () => ({ usePremiumPlayer: () => false }));
+// S22: the page asks the server for the card first (player_profile_card
+// applies blocks and the adult-minor rule), then the player's teams.
+jest.mock('@/lib/friends', () => ({
+  ...jest.requireActual('@/lib/friends'),
+  fetchProfileCard: (...a: unknown[]) => mockFetchCard(...a),
+}));
+jest.mock('@/lib/teams', () => ({
+  ...jest.requireActual('@/lib/teams'),
+  fetchPlayerTeams: (...a: unknown[]) => mockFetchTeams(...a),
 }));
 // S21: their dream teams (the row's own states: components/dream-team/dream-teams-row.test.tsx).
 let mockDreamSummary: Record<string, unknown> = { status: 'ready', summary: [] };
@@ -80,13 +87,47 @@ jest.mock('@/components/ui/icon-symbol', () =>
 
 const reload = jest.fn();
 
+function card(id: string, over: Record<string, unknown> = {}) {
+  return {
+    card: {
+      profile_id: id,
+      username: 'bob',
+      full_name: 'Bob Player',
+      first_name: 'Bob',
+      avatar_style: 'initials',
+      avatar_kit_colour: null,
+      avatar_number: null,
+      avatar_illustration: null,
+      avatar_player: null,
+      level: 6.4,
+      position: 'Winger',
+      preferred_foot: 'Left',
+      favourite_player: null,
+      member_since: '2026-03-01',
+      teams: [{ id: 't1', name: 'Kato United' }],
+      team_count: 1,
+      show_qr: false,
+      friend_status: id === 'me' ? 'self' : 'none',
+      request_id: null,
+      ...over,
+    },
+    error: null,
+  };
+}
+
 beforeEach(() => {
   mockProfileId = 'p1';
-  mockGetPublicProfile.mockReset().mockResolvedValue({ data: { id: 'p1', username: 'bob' }, error: null });
+  mockFetchCard.mockReset().mockImplementation(({ profileId }: { profileId: string }) => Promise.resolve(card(profileId)));
+  mockFetchTeams.mockReset().mockResolvedValue([
+    { id: 't1', name: 'Kato United', kit_colour: 'kitSky', role: 'captain' },
+    { id: 't2', name: 'Sunday Friends', kit_colour: null, role: 'player' },
+  ]);
+  (router.push as jest.Mock).mockClear();
   mockForm = { status: 'ready', form: ['L_forfeit', 'W', 'W', 'D', 'L'], reload };
   mockRecent = { status: 'ready', rows: [], reload };
   mockTeammates = { status: 'ready', teammates: [], reload };
   mockStreakCalls.length = 0;
+  mockSeasonCalls.length = 0;
   mockDreamCalls.length = 0;
   mockDreamSummary = { status: 'ready', summary: [] };
   mockStreakBadges = {
@@ -134,7 +175,6 @@ describe('Player profile', () => {
 
   it('the viewer’s own profile has it', async () => {
     mockProfileId = 'me';
-    mockGetPublicProfile.mockResolvedValue({ data: { id: 'me', username: 'me' }, error: null });
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Players you play with most')).toBeTruthy());
   });
@@ -146,12 +186,12 @@ describe('Player profile', () => {
   });
 
   it('a profile that fails to load: an inline error with retry', async () => {
-    mockGetPublicProfile.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+    mockFetchCard.mockResolvedValueOnce({ card: null, error: { message: 'boom' } });
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Couldn’t load this player.')).toBeTruthy());
     await fireEvent.press(screen.getByText('Try again'));
     await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
-    expect(mockGetPublicProfile).toHaveBeenCalledTimes(2);
+    expect(mockFetchCard).toHaveBeenCalledTimes(2);
   });
 
   it('A11: another player’s streak badges, greyed while they aren’t Premium', async () => {
@@ -176,7 +216,6 @@ describe('Player profile', () => {
 
   it('A11: no badge row on the viewer’s own profile (their Streak card is on the Profile tab)', async () => {
     mockProfileId = 'me';
-    mockGetPublicProfile.mockResolvedValue({ data: { id: 'me', username: 'me' }, error: null });
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
     expect(screen.queryByText('Streak badges')).toBeNull();
@@ -202,7 +241,6 @@ describe('Player profile', () => {
 
   it('S7b: no Report or Block on the viewer’s own profile', async () => {
     mockProfileId = 'me';
-    mockGetPublicProfile.mockResolvedValue({ data: { id: 'me', username: 'me' }, error: null });
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
     expect(screen.queryByTestId('player-profile-menu')).toBeNull();
@@ -210,17 +248,17 @@ describe('Player profile', () => {
 
   it('G4a: never on the viewer’s own profile', async () => {
     mockProfileId = 'me';
-    mockGetPublicProfile.mockResolvedValue({ data: { id: 'me', username: 'me' }, error: null });
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
     expect(screen.queryByTestId('player-profile-ad')).toBeNull();
   });
 
   it('G4a: no banner ad while loading or when the profile fails', async () => {
-    mockGetPublicProfile.mockReturnValueOnce(new Promise(() => {}));
+    mockFetchCard.mockReturnValueOnce(new Promise(() => {}));
     await render(<PlayerProfileScreen />);
+    expect(screen.getByTestId('player-profile-skeleton')).toBeTruthy();
     expect(screen.queryByTestId('player-profile-ad')).toBeNull();
-    mockGetPublicProfile.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+    mockFetchCard.mockResolvedValueOnce({ card: null, error: { message: 'boom' } });
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Try again')).toBeTruthy());
     expect(screen.queryByTestId('player-profile-ad')).toBeNull();
@@ -248,5 +286,90 @@ describe('Player profile', () => {
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
     expect(screen.queryByText('Dream teams')).toBeNull();
+  });
+
+  // S22: the server decides who can be seen (blocks, the adult-minor rule,
+  // deleted accounts); the app never works it out.
+  describe('S22', () => {
+    it('refused by the server: one line and Back, and nothing else loads', async () => {
+      mockFetchCard.mockResolvedValue({ card: null, error: { message: 'player_not_found' } });
+      await render(<PlayerProfileScreen />);
+      expect(await screen.findByText('This player isn’t available.')).toBeTruthy();
+      expect(screen.getByTestId('player-profile-unavailable')).toBeTruthy();
+      expect(mockFetchCard).toHaveBeenCalledWith({ profileId: 'p1' });
+      expect(mockFetchTeams).not.toHaveBeenCalled();
+      expect(mockSeasonCalls).toEqual([]);
+      expect(mockStreakCalls).toEqual([]);
+      expect(screen.queryByTestId('player-profile-menu')).toBeNull();
+      expect(screen.queryByTestId('player-profile-ad')).toBeNull();
+      expect(screen.queryByText('Try again')).toBeNull();
+      const back = screen.getByRole('button', { name: 'Back' });
+      expect(back.props.testID).toBe('player-profile-back');
+      await fireEvent.press(back);
+      expect(router.back).toHaveBeenCalled();
+    });
+
+    it('the card with no QR, then the friend button, season, teams, dream teams, form, recent matches', async () => {
+      mockDreamSummary = { status: 'ready', summary: [{ format: 7, saved: true, formation: '2-3-1', starters: 7 }] };
+      await render(<PlayerProfileScreen />);
+      await waitFor(() => expect(screen.getByTestId('player-profile-teams')).toBeTruthy());
+      expect(screen.getByTestId('player-profile-card')).toBeTruthy();
+      expect(screen.getByText('Bob Player')).toBeTruthy();
+      expect(screen.queryByTestId('player-profile-card-qr')).toBeNull();
+      // On this page the name isn't a button: it is this page.
+      expect(screen.queryByTestId('player-profile-card-open-profile')).toBeNull();
+      const ids = testIdsInOrder();
+      const order = [
+        'player-profile-card',
+        'player-profile-friend',
+        'player-season',
+        'player-profile-teams',
+        'profile-dream-team-7',
+        'form-chip',
+        'player-profile-ad',
+      ].map((id) => ids.indexOf(id));
+      expect(order.every((i) => i >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+      expect(screen.getByText('Recent matches')).toBeTruthy();
+      expect(mockFetchTeams).toHaveBeenCalledWith('p1');
+    });
+
+    it('each team opens its team page', async () => {
+      await render(<PlayerProfileScreen />);
+      await fireEvent.press(await screen.findByTestId('player-profile-team-t2'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
+      expect(screen.getByRole('button', { name: 'Kato United, Captain' })).toBeTruthy();
+    });
+
+    it('a team on the card opens its team page', async () => {
+      await render(<PlayerProfileScreen />);
+      await fireEvent.press(await screen.findByTestId('player-profile-card-team-t1'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't1' } });
+    });
+
+    it('no teams: the section is hidden; a failed load: one line and Try again', async () => {
+      mockFetchTeams.mockResolvedValueOnce([]);
+      const first = await render(<PlayerProfileScreen />);
+      await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
+      expect(screen.queryByTestId('player-profile-teams')).toBeNull();
+      await first.unmount();
+      mockFetchTeams.mockRejectedValueOnce(new Error("Couldn't load. Try again."));
+      await render(<PlayerProfileScreen />);
+      expect(await screen.findByText("Couldn't load. Try again.")).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('player-profile-teams-retry'));
+      expect(await screen.findByTestId('player-profile-team-t1')).toBeTruthy();
+    });
+
+    it('the friend button (Add friend) sends a request', async () => {
+      await render(<PlayerProfileScreen />);
+      expect(await screen.findByRole('button', { name: 'Add friend' })).toBeTruthy();
+    });
+
+    it('your own page: no friend button', async () => {
+      mockProfileId = 'me';
+      await render(<PlayerProfileScreen />);
+      await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
+      expect(screen.queryByTestId('player-profile-friend')).toBeNull();
+    });
   });
 });

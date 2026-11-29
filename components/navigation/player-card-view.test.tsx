@@ -107,3 +107,49 @@ describe("another player's card", () => {
     expect(screen.queryByTestId('qr')).toBeNull();
   });
 });
+
+// S22: on another player's card (sheet and player page) each team in the
+// Teams line opens its team page; on the player page itself the name isn't a
+// button (it's that page).
+describe('S22: tappable teams and name', () => {
+  const TEAMS = [
+    { id: 't1', name: 'Kato United' },
+    { id: 't2', name: 'Sunday Friends' },
+  ];
+
+  it('each team opens its own team page, with a label and a 44pt target', async () => {
+    const onOpenTeam = jest.fn();
+    await render(
+      withTheme(
+        <PlayerCardView
+          card={{ ...CARD, teams: TEAMS, team_count: 3 }}
+          testIDPrefix="profile-card"
+          onOpenProfile={jest.fn()}
+          onOpenTeam={onOpenTeam}
+        />,
+      ),
+    );
+    const { fireEvent } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
+    const kato = screen.getByTestId('profile-card-team-t1');
+    expect(kato.props.accessibilityLabel).toBe('Kato United, open team');
+    expect(flatStyle(kato).minHeight).toBeGreaterThanOrEqual(44);
+    await fireEvent.press(kato);
+    expect(onOpenTeam).toHaveBeenCalledWith('t1');
+    await fireEvent.press(screen.getByTestId('profile-card-team-t2'));
+    expect(onOpenTeam).toHaveBeenLastCalledWith('t2');
+    expect(screen.getByText('+1')).toBeTruthy();
+  });
+
+  it('without onOpenTeam the Teams line stays one plain line (your own card)', async () => {
+    await draw({ teams: TEAMS, team_count: 2 });
+    expect(screen.getByLabelText('Teams, Kato United · Sunday Friends')).toBeTruthy();
+    expect(screen.queryByTestId('my-card-team-t1')).toBeNull();
+  });
+
+  it('without onOpenProfile the name is not a button', async () => {
+    await render(withTheme(<PlayerCardView card={CARD} testIDPrefix="player-profile-card" />));
+    expect(screen.getByText('Dimi Card')).toBeTruthy();
+    expect(screen.queryByTestId('player-profile-card-open-profile')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Dimi Card, open profile' })).toBeNull();
+  });
+});

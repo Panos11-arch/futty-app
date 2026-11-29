@@ -4,7 +4,7 @@
 // season stats (this year in Cyprus time, or all time) with a link to the
 // leaderboards.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { FormChips } from '@/components/match/form-chips';
@@ -17,12 +17,22 @@ import { cyprusYear } from '@/lib/match/stats-api';
 import { useMyTeammates, usePlayerForm, usePlayerRecentMatches } from '@/lib/match/use-profile-matches';
 import { usePlayerSeasonStats } from '@/lib/match/use-stats';
 
-export function PlayerMatchSections({ profileId, own = false }: { profileId: string; own?: boolean }) {
+export function PlayerMatchSections({
+  profileId,
+  own = false,
+  afterSeason,
+}: {
+  profileId: string;
+  own?: boolean;
+  /** S22: the player page puts their teams and dream teams between the season and the form. */
+  afterSeason?: ReactNode;
+}) {
   const form = usePlayerForm(profileId);
   const recent = usePlayerRecentMatches(profileId);
   return (
     <View style={styles.wrap}>
       <PlayerSeason profileId={profileId} />
+      {afterSeason}
       <View style={styles.section}>
         <SectionHeader title="Form" />
         <FormChips

@@ -1,4 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Modal } from 'react-native';
+
+import { loadWithFile } from '@/components/ui/test-utils';
 
 import TeamProfileScreen from '@/app/team-profile';
 import { testIdsInOrder } from '../ads/test-ids';
@@ -23,6 +26,11 @@ const team = {
 const lions = { ...team, id: 'lions', name: 'Lions' };
 const pumas = { ...team, id: 'pumas', name: 'Pumas' };
 let mockTeamRow: Record<string, unknown> = team;
+const ANN = { profile_id: 'a', username: 'ann', full_name: null, role: 'captain', avatar_style: 'initials', avatar_kit_colour: null, avatar_number: null };
+const BEA = { profile_id: 'b', username: 'bea', full_name: 'Bea Kyprianou', role: 'player', avatar_style: 'kit', avatar_kit_colour: 'kitGreen', avatar_number: 7 };
+const CY = { profile_id: 'c', username: 'cy', full_name: 'Cy Player', role: 'player', avatar_style: 'initials', avatar_kit_colour: null, avatar_number: null };
+let mockRoster: Record<string, unknown>[] = [ANN, BEA];
+const mockFetchCard = jest.fn();
 const mockCompetitions = jest.fn();
 
 let mockMyTeams: Record<string, unknown>;
@@ -32,7 +40,7 @@ const mockToggle = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useLocalSearchParams: () => ({ teamId: 'tigers' }) }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { SafeAreaView: View };
+  return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
 });
 jest.mock('@/lib/supabase', () => {
   const query = {
@@ -45,15 +53,15 @@ jest.mock('@/lib/supabase', () => {
 jest.mock('@/lib/teams', () => ({
   ...jest.requireActual('@/lib/teams'),
   fetchTeamCompetitions: (...a: unknown[]) => mockCompetitions(...a),
-  getTeamRoster: () =>
-    Promise.resolve({
-      data: [
-        { profile_id: 'a', username: 'ann', full_name: null, role: 'captain', avatar_style: 'initials', avatar_kit_colour: null, avatar_number: null },
-        { profile_id: 'b', username: 'bea', full_name: 'Bea Kyprianou', role: 'player', avatar_style: 'kit', avatar_kit_colour: 'kitGreen', avatar_number: 7 },
-      ],
-      error: null,
-    }),
+  getTeamRoster: () => Promise.resolve({ data: mockRoster, error: null }),
 }));
+// S22: a player row opens the profile sheet (its own states: components/friends/profile-sheet.test.tsx).
+jest.mock('@/lib/friends', () => ({
+  ...jest.requireActual('@/lib/friends'),
+  fetchProfileCard: (...a: unknown[]) => mockFetchCard(...a),
+}));
+jest.mock('@/lib/use-premium-player', () => ({ usePremiumPlayer: () => false }));
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => mockMyTeams }));
 // G4a: the shared banner as a marker (its own rules: components/ads/ad-banner.test.tsx).
 jest.mock('@/components/ads/ad-banner', () => jest.requireActual('../ads/test-ids').adBannerMarker());
@@ -112,7 +120,12 @@ beforeEach(() => {
   mockToggle.mockReset().mockResolvedValue({ error: null });
   mockTeamRow = team;
   mockCompetitions.mockReset().mockResolvedValue([]);
+  mockRoster = [ANN, BEA];
+  mockFetchCard.mockReset().mockReturnValue(new Promise(() => {}));
+  mockSeasonCalls.length = 0;
 });
+
+loadWithFile(Modal);
 
 async function renderReady() {
   await render(<TeamProfileScreen />);
@@ -267,13 +280,15 @@ describe('Team profile', () => {
     expect(screen.getByTestId('team-badge')).toBeTruthy();
   });
 
-  it('S20A: a member opens their profile', async () => {
+  it('S20A/S22: a member opens the profile sheet, not a new page', async () => {
     const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
     router.push.mockClear();
     mockMyTeams = { status: 'ready', teams: [] };
     await renderReady();
     await fireEvent.press(screen.getByRole('button', { name: 'Bea Kyprianou, Player' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'b' } });
+    expect(await screen.findByTestId('profile-sheet-sheet')).toBeTruthy();
+    expect(mockFetchCard).toHaveBeenCalledWith({ profileId: 'b' });
+    expect(router.push).not.toHaveBeenCalled();
   });
 
   it('S20A: Leagues lists where it plays; a row opens the competition', async () => {
@@ -325,5 +340,53 @@ describe('Team profile', () => {
     mockMyTeams = { status: 'loading' };
     await renderReady();
     expect(screen.queryByTestId('team-profile-ad')).toBeNull();
+  });
+
+  describe('S22', () => {
+    it('the captain first with a Captain badge, then players in the server’s order', async () => {
+      mockMyTeams = { status: 'ready', teams: [] };
+      mockRoster = [BEA, ANN, CY];
+      await renderReady();
+      const rows = testIdsInOrder().filter((id) => id.startsWith('team-member-'));
+      expect(rows).toEqual(['team-member-a', 'team-member-b', 'team-member-c']);
+      expect(screen.getAllByTestId('team-profile-captain-badge')).toHaveLength(1);
+      expect(screen.getByText('Captain')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'ann, Captain' })).toBeTruthy();
+    });
+
+    it('no captain: just players, no badge', async () => {
+      mockMyTeams = { status: 'ready', teams: [] };
+      mockRoster = [BEA, CY];
+      await renderReady();
+      expect(screen.queryByTestId('team-profile-captain-badge')).toBeNull();
+      expect(testIdsInOrder().filter((id) => id.startsWith('team-member-'))).toEqual(['team-member-b', 'team-member-c']);
+    });
+
+    it('the record: P, W, D and L for the picked season, shown once', async () => {
+      mockMyTeams = { status: 'ready', teams: [] };
+      await renderReady();
+      expect(screen.getByTestId('team-profile-record')).toBeTruthy();
+      expect(screen.getByLabelText('Played 8')).toBeTruthy();
+      expect(screen.getByLabelText('Won 5')).toBeTruthy();
+      expect(screen.getByLabelText('Drawn 1')).toBeTruthy();
+      expect(screen.getByLabelText('Lost 2')).toBeTruthy();
+      for (const letter of ['P', 'W', 'D', 'L']) expect(screen.getAllByText(letter).length).toBeGreaterThan(0);
+      // Never the same fact twice: the season tiles drop Played and W-D-L here.
+      expect(screen.queryByLabelText('W-D-L 5-1-2')).toBeNull();
+      expect(screen.getAllByLabelText('Played 8')).toHaveLength(1);
+    });
+
+    it('players, record, form, then leagues, in that order', async () => {
+      mockMyTeams = { status: 'ready', teams: [] };
+      mockCompetitions.mockResolvedValue([{ league_id: 'l1', name: 'Nicosia 5s', format: '5-a-side', running: true }]);
+      await renderReady();
+      await waitFor(() => expect(screen.getByTestId('team-leagues')).toBeTruthy());
+      const ids = testIdsInOrder();
+      const order = ['team-member-a', 'team-profile-record', 'form-chip', 'team-leagues', 'team-season'].map((id) =>
+        ids.indexOf(id),
+      );
+      expect(order.every((i) => i >= 0)).toBe(true);
+      expect([...order].sort((a, b) => a - b)).toEqual(order);
+    });
   });
 });
