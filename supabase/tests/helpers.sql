@@ -24,6 +24,9 @@ grant usage on schema tests to anon, authenticated, service_role;
 
 -- A new auth user (the on_auth_user_created trigger also creates the
 -- profile). Security definer so it works whatever role is active.
+-- An adult born on 1 January 1990 unless p_metadata has a date_of_birth key:
+-- a player with none can't act (A1, assert_age_ok), so a test that needs one
+-- passes {"date_of_birth": null}.
 create or replace function tests.create_user(p_email text, p_metadata jsonb default '{}')
 returns uuid
 language plpgsql
@@ -32,10 +35,14 @@ set search_path = ''
 as $$
 declare
   v_id uuid := gen_random_uuid();
+  v_metadata jsonb := coalesce(p_metadata, '{}');
 begin
+  if not v_metadata ? 'date_of_birth' then
+    v_metadata := v_metadata || '{"date_of_birth": "1990-01-01"}';
+  end if;
   insert into auth.users (instance_id, id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', p_email,
-          '{"provider":"email","providers":["email"]}', p_metadata, now(), now());
+          '{"provider":"email","providers":["email"]}', v_metadata, now(), now());
   return v_id;
 end;
 $$;

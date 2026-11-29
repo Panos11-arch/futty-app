@@ -49,7 +49,7 @@ end $$;
 -- 3. No date of birth yet: treated as under age (never personalised by mistake).
 do $$
 declare
-  v_new uuid := tests.create_user('g4a-no-dob@futty.test');
+  v_new uuid := tests.create_user('g4a-no-dob@futty.test', '{"date_of_birth": null}');
 begin
   perform tests.act_as(v_new);
   assert public.my_ad_settings() = '{"ads_allowed": true, "under_age": true}'::jsonb, 'no date of birth: under age';
