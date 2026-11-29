@@ -116,6 +116,8 @@ begin
   delete from public.footballers;
   -- G1 and G2 have their own tests.
   update public.games set active = false where id in ('guess_player', 'career_path');
+  -- No reward videos here: a lost play shows its answer at once (G4b has its own tests).
+  update public.app_rules set games_reward_lives_per_day = 0;
   perform tests.act_as_service_role();
   perform public.import_footballers((
     select jsonb_agg(tests.g3_footballer('Q95' || k || j, 'Player ' || k || '-' || j,

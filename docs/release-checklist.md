@@ -157,6 +157,13 @@ Nothing shows a forecast until every step here is done, including the venue coor
 - [ ] Migration `20261129004920_match_g3_grid_and_quiz.sql` (the `grid` and `quiz` games, `daily_puzzles.board`, `game_plays.grid_cells` / `quiz_answers`, `app_rules.games_quiz_questions` / `games_grid_pool_size`, the `daily_puzzles_check_grid` trigger). The cron above already makes their puzzles; nothing new to schedule. They use the clubs from the G2 import.
 - [ ] Check: `select game_id, day from public.daily_puzzles where game_id in ('grid', 'quiz') order by day desc limit 4;` shows today and tomorrow for both. No grid row means the data couldn't make a board where every square has an answer: check the clubs import.
 
+### Reward video (G4b)
+
+- [ ] Migration `20261129014856_match_g4b_reward_video.sql` (`game_reward_grants`, `game_plays.extra_lives` / `answer_shown`, `app_rules.games_reward_lives_per_day` = 3). Ship it with the app release that has the Watch card: from this migration on, a lost game keeps its answer back until the player watches a video or taps Show answer.
+- [ ] AdMob: one **rewarded** ad unit per platform (reward 1, item `life`), each with Server-side verification set to `https://<project-ref>.supabase.co/functions/v1/admob-reward`. Send Dimitris both unit ids for the app (production builds only; development builds use Google's test unit, which never calls back).
+- [ ] `supabase secrets set ADMOB_REWARDED_AD_UNITS=<ios unit id>,<android unit id>`, then `supabase functions deploy admob-reward --no-verify-jwt` (AdMob calls it; Google's signature is the check). Without the secret it answers 503 and no life is credited.
+- [ ] Check after a real video: `select status, refused_reason, settled_at from public.game_reward_grants order by created_at desc limit 5;` shows `credited`.
+
 ## 4. Each venue: `signed_at` and `payouts_from`
 
 Both are set only as `service_role` or in the SQL editor; a signed-in session is refused.
