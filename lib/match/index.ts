@@ -13,5 +13,26 @@ export {
   getTeamForm,
   recentRowToListItem,
 } from './profile-api';
-export { canShareMotm, shareCardData, type ShareCardData, type ShareCardSide } from './share-card';
-export { shareCardPng, type CardSvg, type ShareCardResult } from './share-export';
+export {
+  BOOK_ON_FUTTY_URL,
+  bookQr,
+  canShareMotm,
+  hatTrickCardData,
+  instagramHandle,
+  shareCardData,
+  totwPlayerCardData,
+  totwTeamCardData,
+  type HatTrickCardData,
+  type ShareCardData,
+  type ShareCardSide,
+  type TotwPlayerCardData,
+  type TotwTeamCardData,
+} from './share-card';
+export {
+  shareCardFile,
+  shareCardPng,
+  writeCardPng,
+  type CardFileResult,
+  type CardSvg,
+  type ShareCardResult,
+} from './share-export';

@@ -3,7 +3,7 @@
 // League) and area pickers, the team on a pitch, then the Player of the week.
 // Opens on General · the viewer's city, else All Cyprus. A non-Premium viewer
 // sees "Get Premium to be eligible". Everything shown is as the server
-// picked and placed it.
+// picked and placed it. A6b: Share under the Player of the week.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -11,6 +11,7 @@ import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { AdBanner } from '@/components/ads/ad-banner';
 import { PlayerOfTheWeekCard } from '@/components/match/player-of-the-week-card';
 import { TotwPitch } from '@/components/match/totw-pitch';
+import { TotwShare } from '@/components/match/totw-share';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
@@ -98,6 +99,8 @@ function TeamBody({ team }: { team: TeamOfTheWeek }) {
     <>
       <TotwPitch players={players.players} shape={players.shape} />
       {potw ? <PlayerOfTheWeekCard player={potw} /> : null}
+      {/* A6b: the team card for anyone, and "I made Team of the Week" for a picked player. */}
+      <TotwShare team={team} players={players.players} />
     </>
   );
 }

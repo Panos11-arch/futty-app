@@ -50,6 +50,8 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) };
 });
 jest.mock('@/lib/use-fixtures', () => ({ useMyCaptainTeamIds: () => new Set<string>() }));
+// A6b: the share sheet's own data (hat-trick, @handle) has its own tests (components/match/match-share.test.tsx).
+jest.mock('@/lib/match/use-share-cards', () => ({ useHatTrickCard: () => null, useVenueInstagram: () => null }));
 jest.mock('@/lib/match/score-check-api', () => ({ respondToMatchScore: jest.fn() }));
 jest.mock('@/lib/match/page-api', () => ({ castMotmVote: jest.fn(), setMatchLineup: jest.fn() }));
 jest.mock('@/components/booking/check-in-panel', () => {

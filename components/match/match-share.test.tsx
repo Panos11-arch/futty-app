@@ -1,10 +1,22 @@
 // A6 "Share" on the match page: confirmed matches with a score only; each
 // card is exported as a PNG and its file path handed to the share sheet; a
 // failed export says so inline, with "Try again".
-import { fireEvent, render, screen } from '@testing-library/react-native';
+// A6b: the viewer's own hat-trick card at 3+ goals (the server's count); our
+// sheet closes before the phone's share sheet opens; haptics; @handle.
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { MatchShare } from '@/components/match/match-share';
+import { haptic } from '@/lib/haptics';
+import { mockMatchLog } from '@/lib/match/log-score-mock';
 import { mockMatchPage, mockPagePlayer } from '@/lib/match/mock';
+
+const mockUser: { current: { id: string } | null } = { current: { id: 'prof-a1' } };
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mockUser.current }) }));
+const mockGetMatchLog = jest.fn();
+jest.mock('@/lib/match/log-score-api', () => ({ getMatchLog: (...a: unknown[]) => mockGetMatchLog(...a) }));
+const mockRpc = jest.fn();
+jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
+jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), success: jest.fn(), error: jest.fn() } }));
 
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
@@ -12,13 +24,12 @@ jest.mock('@/components/ui/icon-symbol', () =>
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
-jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
 
 // The card's <Svg> as a view whose ref can export, like the native one.
 const mockToDataURL = jest.fn((cb: (base64: string) => void, _options?: object) => cb('iVBORw0KGgo='));
 jest.mock('react-native-svg', () => {
   const React = jest.requireActual<typeof import('react')>('react');
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
   const actual = jest.requireActual<typeof import('react-native-svg')>('react-native-svg');
   class MockSvg extends React.Component<object> {
     toDataURL(cb: (base64: string) => void, options?: object) {
@@ -28,7 +39,7 @@ jest.mock('react-native-svg', () => {
       return React.createElement(View, this.props);
     }
   }
-  return { ...actual, __esModule: true, default: MockSvg };
+  return { ...actual, __esModule: true, default: MockSvg, Text: (props: object) => React.createElement(Text, props) };
 });
 
 const mockWrites: { uri: string; options: unknown }[] = [];
@@ -51,10 +62,26 @@ jest.mock('expo-sharing', () => ({
   shareAsync: (...args: unknown[]) => mockShare(...args),
 }));
 
+/** Whether our sheet was still on screen when the phone's share sheet was asked for. */
+const sheetUpAtShare: boolean[] = [];
+
 beforeEach(() => {
-  mockToDataURL.mockClear();
-  mockShare.mockClear();
+  jest.clearAllMocks();
   mockWrites.length = 0;
+  sheetUpAtShare.length = 0;
+  mockUser.current = { id: 'prof-a1' };
+  mockShare.mockImplementation(() => {
+    sheetUpAtShare.push(screen.queryByText('Share the match') !== null);
+    return Promise.resolve();
+  });
+  mockGetMatchLog.mockResolvedValue({ log: null, error: null });
+  mockRpc.mockResolvedValue({ data: { venue: { instagram: null } }, error: null });
+});
+
+/** get_match_log with the viewer (a1, prof-a1) on `goals`. */
+const logWith = (goals: number) => ({
+  log: mockMatchLog({ status: 'confirmed', stats: { a: { players: [{ playerId: 'a1', goals, assists: 0 }], ownGoals: 0 } } }),
+  error: null,
 });
 
 const decided = () => mockMatchPage({ motm: [{ ...mockPagePlayer('p-booker'), votes: 2 }] });
@@ -88,7 +115,7 @@ describe('MatchShare', () => {
     await fireEvent.press(screen.getByTestId('share-result'));
     expect(mockToDataURL.mock.calls[0][1]).toEqual({ width: 1080, height: 1920 });
     expect(mockWrites).toEqual([{ uri: 'file:///cache/futty-result-m1.png', options: { encoding: 'base64' } }]);
-    expect(mockShare).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
     const [path, options] = mockShare.mock.calls[0] as [string, { mimeType: string }];
     expect(path).toMatch(/^file:\/\/.*\.png$/);
     expect(options.mimeType).toBe('image/png');
@@ -102,7 +129,7 @@ describe('MatchShare', () => {
   it('shares the man-of-the-match card when decided', async () => {
     await openSheet(decided());
     await fireEvent.press(screen.getByTestId('share-motm'));
-    expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-motm-m1.png');
+    await waitFor(() => expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-motm-m1.png'));
   });
 
   it('a failed export shows an inline error, and Try again shares', async () => {
@@ -115,7 +142,95 @@ describe('MatchShare', () => {
     expect(mockShare).not.toHaveBeenCalled();
 
     await fireEvent.press(screen.getByText('Try again'));
-    expect(mockShare).toHaveBeenCalledWith('file:///cache/futty-result-m1.png', expect.objectContaining({ mimeType: 'image/png' }));
+    await waitFor(() =>
+      expect(mockShare).toHaveBeenCalledWith('file:///cache/futty-result-m1.png', expect.objectContaining({ mimeType: 'image/png' })),
+    );
     expect(screen.queryByText("The card couldn't be shared. Try again.")).toBeNull();
+  });
+
+  it("closes our sheet first: the phone's share sheet opens only once ours has gone", async () => {
+    await openSheet();
+    await fireEvent.press(screen.getByTestId('share-result'));
+    await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
+    expect(sheetUpAtShare).toEqual([false]);
+    expect(screen.queryByText('Share the match')).toBeNull();
+  });
+
+  it('a light haptic on share; an error haptic when it fails', async () => {
+    await openSheet();
+    await fireEvent.press(screen.getByTestId('share-result'));
+    expect(haptic.tap).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockShare).toHaveBeenCalled());
+    expect(haptic.error).not.toHaveBeenCalled();
+  });
+
+  it("a failed share says so under Share, and Try again shares the same file", async () => {
+    mockShare.mockImplementationOnce(() => Promise.reject(new Error('share')));
+    await openSheet();
+    await fireEvent.press(screen.getByTestId('share-result'));
+    expect(await screen.findByText("The card couldn't be shared. Try again.")).toBeTruthy();
+    expect(haptic.error).toHaveBeenCalled();
+    await fireEvent.press(screen.getByText('Try again'));
+    await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(2));
+    expect(mockShare.mock.calls[1][0]).toBe('file:///cache/futty-result-m1.png');
+    expect(mockToDataURL).toHaveBeenCalledTimes(1);
+  });
+
+  it("puts the venue's @handle on the cards", async () => {
+    mockRpc.mockResolvedValue({ data: { venue: { instagram: 'https://instagram.com/nuevocampo' } }, error: null });
+    await openSheet();
+    expect(mockRpc).toHaveBeenCalledWith('venue_page', { p_venue_id: 'v1' });
+    await waitFor(() => expect(screen.getByTestId('card-instagram').props.children).toBe('@nuevocampo'));
+  });
+});
+
+describe('MatchShare: hat-trick', () => {
+  const fourNil = () =>
+    mockMatchPage({
+      sides: [
+        { side: 'a', label: 'Bibs', teamId: null, score: 4 },
+        { side: 'b', label: 'Non-bibs', teamId: null, score: 0 },
+      ],
+    });
+
+  it('offers the hat-trick card to the scorer at 3 goals, and shares it', async () => {
+    mockGetMatchLog.mockResolvedValue(logWith(3));
+    await openSheet(fourNil());
+    expect(await screen.findByTestId('share-hattrick')).toBeTruthy();
+    expect(screen.getByText('Share hat-trick')).toBeTruthy();
+    expect(screen.getByTestId('card-goals').props.children).toBe('3 goals');
+    expect(mockGetMatchLog).toHaveBeenCalledWith('m1');
+    await fireEvent.press(screen.getByTestId('share-hattrick'));
+    await waitFor(() => expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-hattrick-m1.png'));
+    expect(sheetUpAtShare).toEqual([false]);
+  });
+
+  it('hides it at 2 goals', async () => {
+    mockGetMatchLog.mockResolvedValue(logWith(2));
+    await openSheet(fourNil());
+    await waitFor(() => expect(mockGetMatchLog).toHaveBeenCalled());
+    expect(screen.queryByTestId('share-hattrick')).toBeNull();
+  });
+
+  it('hides it from another viewer of the same match', async () => {
+    mockUser.current = { id: 'prof-a2' };
+    mockGetMatchLog.mockResolvedValue(logWith(3));
+    await openSheet(fourNil());
+    await waitFor(() => expect(mockGetMatchLog).toHaveBeenCalled());
+    expect(screen.queryByTestId('share-hattrick')).toBeNull();
+  });
+
+  it('hides it when the goals fail to load, and still offers the result card', async () => {
+    mockGetMatchLog.mockResolvedValue({ log: null, error: { message: 'boom' } });
+    await openSheet(fourNil());
+    await waitFor(() => expect(mockGetMatchLog).toHaveBeenCalled());
+    expect(screen.queryByTestId('share-hattrick')).toBeNull();
+    expect(screen.getByTestId('share-result')).toBeTruthy();
+  });
+
+  it("loads nothing until the sheet opens", async () => {
+    await render(<MatchShare page={fourNil()} />);
+    expect(mockGetMatchLog).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });
