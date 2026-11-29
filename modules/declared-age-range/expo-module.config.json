@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["FuttyDeclaredAgeRangeModule"]
+  },
+  "android": {
+    "modules": ["app.futty.declaredagerange.FuttyDeclaredAgeRangeModule"]
+  }
+}

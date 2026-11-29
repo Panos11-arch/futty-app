@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'app.futty.declaredagerange'
+version = '1.0.0'
+
+android {
+  namespace "app.futty.declaredagerange"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  // Google Play Age Signals (beta). Answers for all users from 11 December 2026,
+  // per Google's overview page; before that it often returns nothing.
+  implementation 'com.google.android.play:age-signals:0.0.6'
+}

@@ -17,8 +17,8 @@ function plugin(name: string): Record<string, unknown> {
   return Array.isArray(entry) ? entry[1] : {};
 }
 
-const PHOTOS = 'Futty uses your photos so you can attach them in chats, and so venue staff can add pitch and menu pictures.';
-const CAMERA = 'Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats.';
+const PHOTOS = 'Futty uses your photos so you can attach them in chats and posts, and so venue staff can add pitch and menu pictures.';
+const CAMERA = 'Futty uses the camera to scan check-in and player codes, and to take photos you attach in chats and posts.';
 const LOCATION = 'Futty uses your location only to show the weather and venues near you.';
 
 describe('S16 native modules', () => {
@@ -94,6 +94,25 @@ describe('S16 native modules', () => {
         category: ['BROWSABLE', 'DEFAULT'],
       },
     ]);
+  });
+
+  it('age range (S7b): the Declared Age Range entitlement on iOS, and the local module for both platforms', () => {
+    expect(app.ios.entitlements).toEqual({ 'com.apple.developer.declared-age-range': true });
+    const dir = join(ROOT, 'modules', 'declared-age-range');
+    expect(JSON.parse(readFileSync(join(dir, 'expo-module.config.json'), 'utf8'))).toEqual({
+      platforms: ['apple', 'android'],
+      apple: { modules: ['FuttyDeclaredAgeRangeModule'] },
+      android: { modules: ['app.futty.declaredagerange.FuttyDeclaredAgeRangeModule'] },
+    });
+    // iOS 26 framework on an iOS 15 app: weak-linked, and only called behind an availability check.
+    const podspec = readFileSync(join(dir, 'ios', 'FuttyDeclaredAgeRange.podspec'), 'utf8');
+    expect(podspec).toContain("s.weak_frameworks = 'DeclaredAgeRange'");
+    const swift = readFileSync(join(dir, 'ios', 'FuttyDeclaredAgeRangeModule.swift'), 'utf8');
+    expect(swift).toContain('#available(iOS 26.0, *)');
+    expect(swift).toContain('#if canImport(DeclaredAgeRange)');
+    // Play Age Signals: the version Google documents today (beta).
+    const gradle = readFileSync(join(dir, 'android', 'build.gradle'), 'utf8');
+    expect(gradle).toContain("implementation 'com.google.android.play:age-signals:0.0.6'");
   });
 
   it('keeps every plugin that was there before', () => {
