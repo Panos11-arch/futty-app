@@ -38,6 +38,10 @@ export type FindOpponentViewProps = {
   onStart: () => void;
   onWiden: () => void;
   onPost: () => void;
+  /** Asks "Stop looking?" first (the screen), then stop_looking. */
+  onStop: () => void;
+  /** Closed search: open the Play as picker before searching again. */
+  onChangePlayAs: () => void;
   onOpenOffer: (offerId: string) => void;
   onOpenBooking: (bookingId: string) => void;
   onBook: () => void;
@@ -187,7 +191,19 @@ function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStar
   );
 }
 
-function SearchState({ status, busy, posted, onRetry, onStart, onWiden, onPost, onOpenOffer, onOpenBooking }: FindOpponentViewProps) {
+function SearchState({
+  status,
+  busy,
+  posted,
+  onRetry,
+  onStart,
+  onWiden,
+  onPost,
+  onStop,
+  onChangePlayAs,
+  onOpenOffer,
+  onOpenBooking,
+}: FindOpponentViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   if (!status || status.status === 'loading') {
@@ -204,26 +220,36 @@ function SearchState({ status, busy, posted, onRetry, onStart, onWiden, onPost, 
     );
   }
   const request = status.data;
+  // PR 290: an open search can be stopped, until side B agrees (and pays).
+  const stop = (
+    <Button label="Stop looking" variant="plain" onPress={onStop} disabled={busy} fullWidth testID="find-opponent-stop" />
+  );
   switch (request.status) {
     case 'searching':
       return (
-        <Card testID="find-opponent-searching">
-          <View style={styles.searching}>
-            <ActivityIndicator color={colors.muted} />
-            <Text variant="headline">Searching</Text>
-          </View>
-        </Card>
+        <View style={styles.group}>
+          <Card testID="find-opponent-searching">
+            <View style={styles.searching}>
+              <ActivityIndicator color={colors.muted} />
+              <Text variant="headline">Searching</Text>
+            </View>
+          </Card>
+          {stop}
+        </View>
       );
     case 'offered':
       return (
-        <Card padded={false}>
-          <ListRow
-            title="Offer out"
-            chevron
-            onPress={() => (request.offer_id ? onOpenOffer(request.offer_id) : undefined)}
-            testID="find-opponent-offer"
-          />
-        </Card>
+        <View style={styles.group}>
+          <Card padded={false}>
+            <ListRow
+              title="Offer out"
+              chevron
+              onPress={() => (request.offer_id ? onOpenOffer(request.offer_id) : undefined)}
+              testID="find-opponent-offer"
+            />
+          </Card>
+          {request.offer_status === 'agreed' ? null : stop}
+        </View>
       );
     case 'exhausted':
       return (
@@ -239,6 +265,7 @@ function SearchState({ status, busy, posted, onRetry, onStart, onWiden, onPost, 
           ) : (
             <Button label="Post it publicly" variant="secondary" onPress={onPost} disabled={busy} fullWidth testID="find-opponent-post" />
           )}
+          {stop}
         </View>
       );
     case 'matched':
@@ -248,8 +275,24 @@ function SearchState({ status, busy, posted, onRetry, onStart, onWiden, onPost, 
           <Button label="Open booking" variant="secondary" onPress={() => onOpenBooking(request.booking_id)} fullWidth testID="find-opponent-open-booking" />
         </View>
       );
+    case 'closed':
+      // Closed (stopped, or ended by the server): search again with the same
+      // team, or change Play as first.
+      return (
+        <View style={styles.group}>
+          <Button label="Find opponent" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />
+          <Button
+            label="Change Play as"
+            variant="plain"
+            onPress={onChangePlayAs}
+            disabled={busy}
+            fullWidth
+            testID="find-opponent-change-play-as"
+          />
+        </View>
+      );
     default:
-      // none, or closed (a new search can start while opposition is open).
+      // none: no search yet.
       return <Button label="Find opponent" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />;
   }
 }
