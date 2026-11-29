@@ -164,6 +164,15 @@ Nothing shows a forecast until every step here is done, including the venue coor
 - [ ] `supabase secrets set ADMOB_REWARDED_AD_UNITS=<ios unit id>,<android unit id>`, then `supabase functions deploy admob-reward --no-verify-jwt` (AdMob calls it; Google's signature is the check). Without the secret it answers 503 and no life is credited.
 - [ ] Check after a real video: `select status, refused_reason, settled_at from public.game_reward_grants order by created_at desc limit 5;` shows `credited`.
 
+### Points, leaderboards and reminders (G5)
+
+- [ ] Migration `20261129031657_match_g5_games_leaderboards.sql` (`game_plays.score`, `games_notifications_log`, the `futty_games` notification type, off by default, the leaderboard functions, and `games_today_for` re-created with `held`). Past plays get their points when it runs.
+- [ ] Cron, plain SQL with no Edge Function and no secret. It sends "Today's games are ready" (09:00 to 19:00) and "Don't lose your streak" (19:00 to 22:00), Cyprus time, once each a day, only to players who switched on "Futty Games reminders". The pushes go out through `notify-send-pushes`, already scheduled:
+  ```sql
+  select cron.schedule('games-reminders', '*/15 * * * *', $$ select public.games_reminders_tick(now()) $$);
+  ```
+- [ ] Check: `select kind, count(*) from public.games_notifications_log where day = (now() at time zone 'Asia/Nicosia')::date group by 1;` shows `ready` after 09:00 once someone has switched it on.
+
 ## 4. Each venue: `signed_at` and `payouts_from`
 
 Both are set only as `service_role` or in the SQL editor; a signed-in session is refused.

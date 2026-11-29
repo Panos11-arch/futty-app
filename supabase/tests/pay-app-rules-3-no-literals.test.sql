@@ -33,7 +33,8 @@ begin
       'init_venue_model_from_legacy',  -- euros to cents (x 100), a unit conversion
       'money_format_euros',            -- cents to euros (/ 100), formatting
       'money_backoff_at',              -- retry back-off (1, 5, 15, 60 minutes), not a spec 13 rule
-      'money_release_retry_at'         -- retry back-off capped at 6 hours, not a spec 13 rule
+      'money_release_retry_at',        -- retry back-off capped at 6 hours, not a spec 13 rule
+      'games_play_score'               -- G5 Futty Games points (100 a square or answer), not money
     );
 
   assert v_hits is null, E'spec 13 numbers written into database functions (read them from app_rules):\n' || v_hits;
