@@ -646,6 +646,8 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
   await seedGames(admin, now);
   // G4b (reward-video.yaml): a held Quiz for the second login of each platform.
   await seedHeldQuiz(admin, ids, now);
+  // G5 (games-leaderboard.yaml): a won Guess the player, so the leaderboard has a score.
+  await seedLeaderboardPlay(admin, ids, now);
   // Its matches' triggers may notify the logins; other flows start clean.
   check(await admin.from('notifications').delete().in('profile_id', [...e2eUserIds]), 'clearing e2e notifications');
   log(`league: ${E2E_LEAGUE.name} (${E2E_LEAGUE.id}), ${E2E_TEAMS.length} teams, ${E2E_LEAGUE_RESULTS.length} results, 1 upcoming`);
@@ -904,6 +906,40 @@ export async function seedHeldQuiz(admin: SupabaseClient, ids: ReadonlyMap<strin
         'losing the e2e quiz',
       );
     }
+  }
+}
+
+/** Step 10, G5 (games-leaderboard.yaml). Today's Guess the player won on
+ *  the first clue (1000 points) by the second login of each platform,
+ *  through the same server functions the app uses, so today's leaderboard
+ *  has their score. Their play from an earlier run today is removed first.
+ *  Only e2e logins' plays. */
+export async function seedLeaderboardPlay(admin: SupabaseClient, ids: ReadonlyMap<string, string>, now: Date) {
+  const today = cyprusToday(now);
+  const players = E2E_HELD_QUIZ_EMAILS.map((email) => ids.get(email)).filter((id): id is string => !!id);
+  if (players.length === 0) throw new Error('e2e seed: no e2e logins for the leaderboard. Stopping.');
+  check(
+    await admin.from('game_plays').delete().in('profile_id', players).eq('game_id', 'guess_player').eq('day', today),
+    'clearing the e2e guess plays',
+  );
+  const at = now.toISOString();
+  for (const player of players) {
+    check(await admin.rpc('game_start_for', { p_profile_id: player, p_game_id: 'guess_player', p_now: at }), 'starting the e2e guess');
+  }
+  const puzzle = check(
+    await admin.from('daily_puzzles').select('footballer_id').eq('game_id', 'guess_player').eq('day', today).single(),
+    'reading the e2e guess',
+  ) as { footballer_id: string };
+  for (const player of players) {
+    check(
+      await admin.rpc('game_guess_for', {
+        p_profile_id: player,
+        p_game_id: 'guess_player',
+        p_footballer_id: puzzle.footballer_id,
+        p_now: at,
+      }),
+      'winning the e2e guess',
+    );
   }
 }
 

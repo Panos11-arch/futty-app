@@ -11,6 +11,7 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { leaderboardHref } from '@/lib/games-leaderboard';
 import { isVenueNotificationType, isVenuePlayerBookerType, markNotificationRead } from '@/lib/notifications';
 import { playHref } from '@/lib/play-segments';
 
@@ -69,6 +70,15 @@ export function routeForPushData(raw: unknown): Href {
     const teamId = stringId(data, 'teamOfTheWeekId');
     return teamId ? { pathname: '/match/team-of-the-week', params: { teamId } } : '/match/team-of-the-week';
   }
+  // G5: a friend beat your score opens that game's leaderboard (today, Friends);
+  // the daily reminders open Futty Games.
+  if (data.type === 'futty_games') {
+    const gameId = stringId(data, 'gameId');
+    return data.kind === 'friend_beat' && gameId
+      ? leaderboardHref({ gameId, period: 'day', scope: { kind: 'friends' } })
+      : '/games';
+  }
+
   // S14: "You'd have made Team of the Week" (and any Premium and offers notice) opens Premium.
   if (data.type === 'premium_offers') return '/account/premium';
 

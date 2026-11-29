@@ -1,6 +1,8 @@
 // G1: one of today's games on the hub (image 21): a dark tile with the
 // game's mark, its name and one line, your lives, and Play, Continue or
-// Done. The card opens the game; a finished one shows its result.
+// Done. The card opens the game; a finished one shows its result. G5: a
+// held game (lost, a video still possible) shows Watch, which opens the
+// game, where the Watch card and Show answer are (G4b).
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -28,7 +30,8 @@ export function GameCard({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const button = gameButton(game.status);
+  const button = gameButton(game.status, game.held === true);
+  const held = game.held === true && game.status === 'lost';
   const mark = MARKS[game.id] ?? game.title.charAt(0);
   const state = button.done ? 'Done' : button.label;
   return (
@@ -59,6 +62,8 @@ export function GameCard({
             </Text>
             <IconSymbol name="checkmark" size={space.lg} color={colors.muted} />
           </View>
+        ) : held ? (
+          <Button label={button.label} size="compact" onPress={onOpen} testID={`games-watch-${game.id}`} />
         ) : (
           <Button label={button.label} size="compact" onPress={onOpen} testID={`games-play-${game.id}`} />
         )}

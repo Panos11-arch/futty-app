@@ -21,6 +21,8 @@ export type GameSummary = {
   status: GameStatus;
   /** Null with unlimited lives (Premium Plus). */
   livesLeft: number | null;
+  /** G5: lost, the answer held while a reward video could bring it back (G4b). */
+  held?: boolean;
 };
 
 export type GamesToday = {
@@ -243,7 +245,9 @@ export function rewardUsedText(used: number, perDay: number): string {
 export const VIDEO_FAILED = 'No video right now. Try again later.';
 export const LIFE_PENDING = 'Your life is on its way. Try again.';
 
-export function gameButton(status: GameStatus): { label: string; done: boolean } {
+/** G5: a held game (lost, a video still possible) shows Watch, not Done. */
+export function gameButton(status: GameStatus, held = false): { label: string; done: boolean } {
+  if (held && status === 'lost') return { label: 'Watch', done: false };
   if (status === 'play') return { label: 'Play', done: false };
   if (status === 'playing') return { label: 'Continue', done: false };
   return { label: 'Done', done: true };

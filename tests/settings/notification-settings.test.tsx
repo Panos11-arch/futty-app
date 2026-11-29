@@ -185,6 +185,26 @@ describe('Notification settings', () => {
     expect(screen.getByTestId('switch-premium_offers').props.value).toBe(true);
   });
 
+  it('G5: Futty Games reminders is its own group, off until the player switches it on (Apple 4.5.4)', async () => {
+    mockTypes = [...mockTypes, { type: 'futty_games', always_sent: false, default_enabled: false }];
+    await render(<NotificationSettingsScreen />);
+    await waitFor(() => expect(screen.getByText('Futty Games reminders')).toBeTruthy());
+    expect(screen.getByText('Futty Games')).toBeTruthy();
+    expect(screen.getByTestId('notification-futty_games')).toBeTruthy();
+    expect(screen.getByTestId('switch-futty_games').props.value).toBe(false);
+
+    await fireEvent(screen.getByTestId('switch-futty_games'), 'valueChange', true);
+    await waitFor(() =>
+      expect(mockWrites).toContainEqual([
+        'notification_settings',
+        'upsert',
+        { profile_id: 'me', type: 'futty_games', enabled: true },
+        { onConflict: 'profile_id,type' },
+      ]),
+    );
+    expect(screen.getByTestId('switch-futty_games').props.value).toBe(true);
+  });
+
   it('shows a type the player turned off as off', async () => {
     mockSettings = [{ type: 'squad_post', enabled: false }];
     await renderReady();

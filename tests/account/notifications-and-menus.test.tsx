@@ -177,6 +177,26 @@ describe('Notifications', () => {
     );
   });
 
+  it("G5: a friend beat your score opens that game's leaderboard; a reminder opens Futty Games", async () => {
+    mockNotifications = {
+      status: 'ready',
+      notifications: [
+        note('g1', '2026-11-17T09:00:00Z', { type: 'futty_games', data: { kind: 'friend_beat', gameId: 'quiz', profileId: 'p1' } }),
+        note('g2', '2026-11-17T08:00:00Z', { type: 'futty_games', data: { kind: 'ready' } }),
+      ],
+    };
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title g1. Body g1' }));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({
+        pathname: '/games/leaderboard',
+        params: { game: 'quiz', period: 'day', scope: 'friends' },
+      }),
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title g2. Body g2' }));
+    await waitFor(() => expect(router.push).toHaveBeenLastCalledWith('/games'));
+  });
+
   it('S20A: an invite the captain cancelled says so, with no buttons', async () => {
     mockInviteStatuses = new Map([['inv9', 'cancelled']]);
     mockNotifications = {
