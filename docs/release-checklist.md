@@ -152,6 +152,11 @@ Nothing shows a forecast until every step here is done, including the venue coor
 - [ ] Re-run the footballers import (`scripts/import-footballers/README.md`, `--allow-remote`) so it loads the clubs. Until it does, Career path has no puzzle and stays off the hub (Guess the player is unaffected).
 - [ ] Check: `select count(*) from (select footballer_id from public.footballer_clubs group by 1 having count(*) >= 3) x;` is in the thousands, and `select day from public.daily_puzzles where game_id = 'career_path' order by day desc limit 2;` shows today and tomorrow.
 
+### Grid and Quiz (G3)
+
+- [ ] Migration `20261129004920_match_g3_grid_and_quiz.sql` (the `grid` and `quiz` games, `daily_puzzles.board`, `game_plays.grid_cells` / `quiz_answers`, `app_rules.games_quiz_questions` / `games_grid_pool_size`, the `daily_puzzles_check_grid` trigger). The cron above already makes their puzzles; nothing new to schedule. They use the clubs from the G2 import.
+- [ ] Check: `select game_id, day from public.daily_puzzles where game_id in ('grid', 'quiz') order by day desc limit 4;` shows today and tomorrow for both. No grid row means the data couldn't make a board where every square has an answer: check the clubs import.
+
 ## 4. Each venue: `signed_at` and `payouts_from`
 
 Both are set only as `service_role` or in the SQL editor; a signed-in session is refused.

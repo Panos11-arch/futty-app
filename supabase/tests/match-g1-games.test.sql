@@ -85,6 +85,8 @@ do $$
 begin
   delete from public.daily_puzzles;
   delete from public.footballers;
+  -- G3's games have their own tests (match-g3-grid-and-quiz.test.sql).
+  update public.games set active = false where id in ('grid', 'quiz');
   perform tests.act_as_service_role();
   perform public.import_footballers((
     select jsonb_agg(jsonb_build_object(
