@@ -1,6 +1,14 @@
 import {
+  DEMO_DATE_OF_BIRTH,
   DEMO_EMAIL,
+  DEMO_FRIEND_EMAIL,
+  DEMO_FRIEND_USERNAME,
+  DEMO_POSTS,
+  DEMO_REPORT_REASON,
   DEMO_USERNAME,
+  demoFriendAttributes,
+  demoPostsToCreate,
+  describeDemoPostsError,
   demoUserAttributes,
   describeCheck,
   isLocalUrl,
@@ -10,8 +18,9 @@ import {
 import { USERNAME_PATTERN } from '@/lib/username';
 
 describe('release steps', () => {
-  it('knows its three commands and nothing else', () => {
+  it('knows its four commands and nothing else', () => {
     expect(parseCommand('demo-account')).toBe('demo-account');
+    expect(parseCommand('demo-posts')).toBe('demo-posts');
     expect(parseCommand('unlive-unsigned')).toBe('unlive-unsigned');
     expect(parseCommand('check')).toBe('check');
     expect(parseCommand('setup_app_review')).toBeNull();
@@ -70,5 +79,47 @@ describe('release steps', () => {
       'No demo account review@futty.app. Run demo-account.',
       'review@futty.app got no checkout quote at any signed venue in the next 7 days (no free slot or no price).',
     ]);
+  });
+});
+
+describe('demo-posts (S7b: App Review tests posting, reporting and blocking)', () => {
+  it('three posts: two by the demo account, one by the review friend for it to report', () => {
+    expect(DEMO_POSTS.map((p) => p.author)).toEqual(['demo', 'demo', 'friend']);
+    for (const p of DEMO_POSTS) {
+      expect(p.body.length).toBeGreaterThan(0);
+      expect(p.body.length).toBeLessThanOrEqual(1000);
+      expect(p.audience).toBe('everyone');
+    }
+    expect(DEMO_REPORT_REASON).toBe('Spam');
+  });
+
+  it('never deletes: only the posts not made yet are made', () => {
+    expect(demoPostsToCreate([])).toEqual(DEMO_POSTS);
+    expect(demoPostsToCreate([DEMO_POSTS[0].body])).toEqual(DEMO_POSTS.slice(1));
+    expect(demoPostsToCreate(DEMO_POSTS.map((p) => p.body))).toEqual([]);
+  });
+
+  it('the review friend: an e2e-free futty.app login with a valid username and no usable password from the repo', () => {
+    expect(DEMO_FRIEND_EMAIL).toBe('review-friend@futty.app');
+    expect(DEMO_FRIEND_USERNAME).toMatch(USERNAME_PATTERN);
+    const a = demoFriendAttributes('x'.repeat(40));
+    expect(a).toEqual({
+      email: DEMO_FRIEND_EMAIL,
+      password: 'x'.repeat(40),
+      email_confirm: true,
+      user_metadata: { username: DEMO_FRIEND_USERNAME, full_name: 'Futty Team' },
+    });
+  });
+
+  it('an adult date of birth, set only where none is set yet', () => {
+    expect(DEMO_DATE_OF_BIRTH).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(Number(DEMO_DATE_OF_BIRTH.slice(0, 4))).toBeLessThan(2000);
+  });
+
+  it('says what to do when the server refuses', () => {
+    expect(describeDemoPostsError('posts_disabled')).toBe('Posts are off. Turn them on first: update public.app_rules set posts_enabled = true;');
+    expect(describeDemoPostsError('daily_limit')).toBe('The daily post limit is reached for a demo account. Run it again tomorrow.');
+    expect(describeDemoPostsError('demo_account_missing')).toBe(`No demo account ${DEMO_EMAIL}. Run demo-account first.`);
+    expect(describeDemoPostsError('other')).toBe('demo-posts failed: other');
   });
 });

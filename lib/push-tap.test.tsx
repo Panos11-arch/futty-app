@@ -288,3 +288,19 @@ describe('routeForPushData: venue players', () => {
     },
   );
 });
+
+describe('routeForPushData: S7b posts', () => {
+  it.each(['post_liked', 'post_commented', 'content_hidden'])('%s opens the post', (type) => {
+    expect(routeForPushData({ type, post_id: 'p1' })).toEqual({ pathname: '/post/[id]', params: { id: 'p1' } });
+  });
+
+  it('a removed comment has no post to open', () => {
+    expect(routeForPushData({ type: 'content_removed', comment_id: 'c1' })).not.toEqual(
+      expect.objectContaining({ pathname: '/post/[id]' }),
+    );
+  });
+
+  it('a post notice with no post id does not open a post', () => {
+    expect(routeForPushData({ type: 'post_liked' })).not.toEqual(expect.objectContaining({ pathname: '/post/[id]' }));
+  });
+});

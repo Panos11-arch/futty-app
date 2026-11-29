@@ -18,10 +18,20 @@ export async function listMyBlocks(blockerId: string) {
   return supabase.from('blocked_users').select('blocked_id').eq('blocker_id', blockerId);
 }
 
-/** S13: 'conversation' reports a whole chat, 'message' one message (context_id
+/** S7b: 'post' and 'comment' (context_id is its id); the server sets the
+ *  reported player to its author and drops a repeat report.
+ *  S13: 'conversation' reports a whole chat, 'message' one message (context_id
  *  is its id); S19: 'favourite_player' a player card's favourite player. The
  *  reported player makes it urgent when they are a minor (A7). */
-export type ReportContext = 'player' | 'team' | 'fixture_chat' | 'conversation' | 'message' | 'favourite_player';
+export type ReportContext =
+  | 'player'
+  | 'team'
+  | 'fixture_chat'
+  | 'conversation'
+  | 'message'
+  | 'favourite_player'
+  | 'post'
+  | 'comment';
 
 /** Insert-only by design (see supabase/moderation.sql) — there's nothing to
  *  read back, just a confirmation that the write succeeded. */
@@ -45,4 +55,10 @@ export async function submitReport(params: {
  *  button is on S20's player sheet, components/friends/profile-sheet.tsx). */
 export async function reportFavouritePlayer(reporterId: string, reportedUserId: string, reason: string) {
   return submitReport({ reporterId, reportedUserId, context: 'favourite_player', reason });
+}
+
+/** S7b: reports a post or a comment. The server binds the reported player
+ *  (reports_bind_target), so only the item's id is sent. */
+export async function reportContent(reporterId: string, kind: 'post' | 'comment', id: string, reason: string) {
+  return submitReport({ reporterId, context: kind, contextId: id, reason });
 }

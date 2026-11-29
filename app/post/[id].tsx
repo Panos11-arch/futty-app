@@ -1,0 +1,231 @@
+// S7b: one post and its comments (one level, 1-500 characters). Opened from
+// the feed, a notification or a link. A post that's been deleted, hidden or
+// that the viewer may not see shows one line and Back, not an error.
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { ContentMenu } from '@/components/community/content-menu';
+import { PostCard, postAsFeedItem } from '@/components/community/post-card';
+import { Avatar } from '@/components/ui/avatar';
+import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { MIN_TOUCH } from '@/components/ui/foundation';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { TextField } from '@/components/ui/text-field';
+import { space } from '@/constants/futty-theme';
+import { avatarLook } from '@/lib/avatar';
+import { timeAgo } from '@/lib/community-feed';
+import { haptic } from '@/lib/haptics';
+import { profileHref } from '@/lib/messages';
+import { requestGuidelines } from '@/lib/posts/guidelines-gate';
+import { COMMENT_MAX, POST_UNAVAILABLE, commentProblem, type PostComment } from '@/lib/posts/posts';
+import { usePost } from '@/lib/posts/use-post';
+import { usePostDefaults } from '@/lib/posts/use-posts';
+import { makeStyles, useTheme } from '@/lib/theme';
+
+function CommentRow({
+  comment,
+  onDelete,
+  onBlocked,
+}: {
+  comment: PostComment;
+  onDelete: () => Promise<string | null>;
+  onBlocked: (profileId: string) => void;
+}) {
+  const styles = useStyles();
+  // The comment row carries the same avatar_* fields as a profile.
+  const look = avatarLook(comment as never);
+  return (
+    <View style={styles.comment} testID={`post-comment-row-${comment.id}`}>
+      <Pressable
+        testID={`post-comment-author-${comment.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={comment.author_name}
+        onPress={() => router.push(profileHref(comment.author_id))}
+        style={styles.commentAvatar}>
+        <Avatar name={comment.author_name} kit={look} size={MIN_TOUCH - space.xs} />
+      </Pressable>
+      <View style={styles.flex}>
+        <Text variant="headline" numberOfLines={1}>
+          {comment.author_name}
+        </Text>
+        <Text variant="body">{comment.body}</Text>
+        <Text variant="caption" tone="inkMuted">
+          {timeAgo(comment.created_at)}
+        </Text>
+      </View>
+      <ContentMenu
+        testID={`comment-menu-${comment.id}`}
+        target={{
+          kind: 'comment',
+          id: comment.id,
+          authorId: comment.author_id,
+          authorName: comment.author_name,
+          mine: comment.mine,
+        }}
+        onDelete={onDelete}
+        onBlocked={onBlocked}
+      />
+    </View>
+  );
+}
+
+function CommentBox({ postId, send }: { postId: string; send: (body: string) => Promise<string | null> }) {
+  const styles = useStyles();
+  const defaults = usePostDefaults(true);
+  const [body, setBody] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const problem = commentProblem(body);
+
+  async function submit() {
+    if (busy || problem) return;
+    setError(null);
+    if (defaults.state.status === 'ready' && !defaults.state.defaults.agreed) {
+      const agreed = await requestGuidelines();
+      if (!agreed) return;
+      defaults.markAgreed();
+    }
+    setBusy(true);
+    const refused = await send(body);
+    setBusy(false);
+    if (refused) {
+      setError(refused);
+      haptic.error();
+      return;
+    }
+    haptic.success();
+    setBody('');
+  }
+
+  return (
+    <View style={styles.box}>
+      {error ? (
+        <Text variant="callout" tone="danger" accessibilityLiveRegion="polite" testID="post-comment-error">
+          {error}
+        </Text>
+      ) : null}
+      <View style={styles.boxRow}>
+        <View style={styles.flex}>
+          <TextField
+            testID="post-comment-input"
+            label="Comment"
+            value={body}
+            onChangeText={setBody}
+            multiline
+            maxLength={COMMENT_MAX}
+            accessibilityHint={`Up to ${COMMENT_MAX} characters`}
+          />
+        </View>
+        <Button
+          testID="post-comment-send"
+          label="Send"
+          onPress={submit}
+          loading={busy}
+          disabled={!!problem || defaults.state.status !== 'ready'}
+          accessibilityHint={`Comments on post ${postId}`}
+        />
+      </View>
+    </View>
+  );
+}
+
+export default function PostScreen() {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const post = usePost(id ?? '');
+  const { state } = post;
+
+  let content;
+  if (!id || state.status === 'unavailable') {
+    content = (
+      <View style={styles.content} testID="post-unavailable">
+        <EmptyState icon="info.circle.fill" message={POST_UNAVAILABLE} action={{ label: 'Back', onPress: () => router.back() }} />
+      </View>
+    );
+  } else if (state.status === 'loading') {
+    content = (
+      <View style={styles.content} testID="post-skeleton">
+        <Card>
+          <SkeletonText lines={4} />
+        </Card>
+        <SkeletonText lines={3} />
+      </View>
+    );
+  } else if (state.status === 'error') {
+    content = (
+      <View style={styles.content}>
+        <Banner tone="danger" message="Couldn't load the post." action={{ label: 'Try again', onPress: post.reload }} />
+      </View>
+    );
+  } else {
+    const item = postAsFeedItem(state.post);
+    content = (
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <FlatList
+          testID="post-comments"
+          data={state.comments}
+          keyExtractor={(c) => c.id}
+          contentContainerStyle={styles.content}
+          ListHeaderComponent={
+            <View style={styles.header}>
+              {state.post.hidden && state.post.mine ? (
+                <Banner tone="warning" message="Hidden while we review it." />
+              ) : null}
+              <PostCard item={item} linked={false} onOpen={() => {}} onDeleted={() => router.back()} />
+              {state.commentsError ? (
+                <Banner tone="danger" message="Couldn't load comments." action={{ label: 'Try again', onPress: post.reload }} />
+              ) : null}
+            </View>
+          }
+          renderItem={({ item: c }) => (
+            <CommentRow comment={c} onDelete={() => post.removeComment(c.id)} onBlocked={post.hideAuthor} />
+          )}
+          ListEmptyComponent={
+            state.commentsError ? null : (
+              <Text variant="callout" tone="inkMuted" testID="post-comments-empty">
+                No comments yet.
+              </Text>
+            )
+          }
+          ListFooterComponent={
+            state.loadingMore ? <ActivityIndicator color={colors.inkMuted} accessibilityLabel="Loading more" /> : null
+          }
+          onEndReached={post.loadMore}
+          onEndReachedThreshold={0.5}
+        />
+        <CommentBox postId={state.post.id} send={post.comment} />
+      </KeyboardAvoidingView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={['bottom']} testID="post-screen">
+      <Stack.Screen options={{ title: 'Post' }} />
+      {content}
+    </SafeAreaView>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  flex: { flex: 1 },
+  content: { gap: space.md, padding: space.lg },
+  header: { gap: space.md },
+  comment: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  commentAvatar: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH },
+  box: {
+    gap: space.xs,
+    padding: space.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+  },
+  boxRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+}));

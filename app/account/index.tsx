@@ -7,6 +7,7 @@ import { MenuRow, MenuSection } from '@/components/menu-row';
 import { useAuth } from '@/lib/auth';
 import { fetchMyPlayerCard } from '@/lib/player-card';
 import { useIsAppAdmin } from '@/lib/match/use-tournament';
+import { MODERATION_HREF } from '@/lib/posts/links';
 import { isPremiumPlayer } from '@/lib/premium';
 import { useUnreadMessages } from '@/lib/use-messages';
 import { useProfile } from '@/lib/use-profile';
@@ -18,7 +19,8 @@ import { makeStyles } from '@/lib/theme';
  * Account, opened from the menu button in every tab's header (S2, spec 15
  * section 0.5): My bookings, Payments, Saved searches, Premium, Settings,
  * Help, and Venue dashboard for venue staff only. Messages (S13) shows the
- * unread count. Tournaments (S10A, the admin screen) for Futty admins only;
+ * unread count. Tournaments (S10A) and Moderation (S7b's founders' queue),
+ * admin screens, for Futty admins only;
  * the server checks every admin call.
  * "More" holds what has no other place yet (spec 15 section 0.9): Play
  * (Teams, Matches, Leagues) until S6–S9, Leaderboards until S15, and Your
@@ -115,6 +117,14 @@ export default function AccountMenuScreen() {
               icon="trophy.fill"
               label="Tournaments"
               onPress={() => router.push('/admin/tournaments')}
+            />
+          ) : null}
+          {admin ? (
+            <MenuRow
+              testID="account-moderation-admin"
+              icon="shield.fill"
+              label="Moderation"
+              onPress={() => router.push(MODERATION_HREF)}
             />
           ) : null}
         </MenuSection>

@@ -23,11 +23,14 @@ import { OwedBanner } from '@/components/home/owed-banner';
 import { QuickActions } from '@/components/home/quick-actions';
 import { UpcomingMatches } from '@/components/home/upcoming-matches';
 import { space } from '@/constants/futty-theme';
+import { useAgeRangeCheck } from '@/lib/declared-age-range';
 import { useStartingLevelOffer } from '@/lib/match/use-levels';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export default function HomeScreen() {
   const styles = useStyles();
+  // S7b: the age backup (Declared Age Range / Play Age Signals), once a day.
+  useAgeRangeCheck();
   const { colors } = useTheme();
   // A5b: the five starting-level questions, once per device, after sign-up.
   useStartingLevelOffer();

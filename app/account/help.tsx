@@ -5,6 +5,7 @@ import { DocEmailLink, DocFAQ, DocHeading, DocParagraph, DocScreen } from '@/com
 import { MenuRow, MenuSection } from '@/components/menu-row';
 import { space } from '@/constants/futty-theme';
 import { FUTTY_AI_HREF } from '@/lib/futty-ai';
+import { CHILD_SAFETY_HREF, GUIDELINES_READ_HREF } from '@/lib/posts/links';
 
 /** Help (S2, spec 15 section 0.9): Futty AI (its chats, S13A), How Futty
  *  works, Terms and Privacy policy live here, then the support email and the
@@ -22,6 +23,18 @@ export default function HelpScreen() {
           onPress={() => router.push('/account/how-it-works')}
         />
         <MenuRow testID="help-terms" icon="doc.text.fill" label="Terms of use" onPress={() => router.push('/account/terms')} />
+        <MenuRow
+          testID="help-guidelines"
+          icon="person.2.fill"
+          label="Community guidelines"
+          onPress={() => router.push(GUIDELINES_READ_HREF)}
+        />
+        <MenuRow
+          testID="help-child-safety"
+          icon="shield.fill"
+          label="Child safety"
+          onPress={() => router.push(CHILD_SAFETY_HREF)}
+        />
         <MenuRow
           testID="help-privacy"
           icon="lock.shield.fill"

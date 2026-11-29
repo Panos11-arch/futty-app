@@ -393,6 +393,20 @@ describe('Account menu (S2: the header menu opens it)', () => {
     mockAdmin = false;
   });
 
+  it('S7b: Moderation (the founders’ queue) for Futty admins only', async () => {
+    mockProfile = { status: 'ready', profile: { username: 'ann', role: 'player', is_premium: false } };
+    mockAdmin = false;
+    const view = await render(<AccountMenuScreen />);
+    expect(screen.queryByTestId('account-moderation-admin')).toBeNull();
+    expect(screen.queryByText('Moderation')).toBeNull();
+    await act(async () => view.unmount());
+    mockAdmin = true;
+    await render(<AccountMenuScreen />);
+    await fireEvent.press(screen.getByTestId('account-moderation-admin'));
+    expect(router.push).toHaveBeenLastCalledWith('/admin/moderation');
+    mockAdmin = false;
+  });
+
   it('hides Venue dashboard while the profile loads', async () => {
     mockProfile = { status: 'loading' };
     await render(<AccountMenuScreen />);

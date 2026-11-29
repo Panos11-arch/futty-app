@@ -1,10 +1,11 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProfileCard } from '@/app/(tabs)/profile';
 import { AdBanner } from '@/components/ads/ad-banner';
+import { ContentMenu } from '@/components/community/content-menu';
 import { DreamTeamsRow } from '@/components/dream-team/dream-teams-row';
 import { PlayerMatchSections } from '@/components/match/player-match-sections';
 import { StreakBadges } from '@/components/stats/streak-badges';
@@ -67,6 +68,22 @@ export default function PlayerProfileScreen() {
         ) : null}
         {state.status === 'ready' ? (
           <>
+            {/* S7b: Report and Block on every profile but your own. */}
+            {state.profile.id === user?.id ? null : (
+              <View style={styles.menu}>
+                <ContentMenu
+                  testID="player-profile-menu"
+                  target={{
+                    kind: 'player',
+                    id: state.profile.id,
+                    authorId: state.profile.id,
+                    authorName: state.profile.full_name || state.profile.username || 'Player',
+                    mine: false,
+                  }}
+                  onBlocked={() => router.back()}
+                />
+              </View>
+            )}
             <ProfileCard profile={publicProfileAsProfile(state.profile)} editable={false} />
             {/* A11: their streak badges, greyed unless they are Premium. Your own are on your Profile tab. */}
             {state.profile.id === user?.id ? null : <StreakBadges profileId={state.profile.id} />}
@@ -96,4 +113,5 @@ const useStyles = makeStyles(({ colors }) => ({
     padding: space.lg,
     gap: space.xl,
   },
+  menu: { alignItems: 'flex-end', marginBottom: -space.xl },
 }));

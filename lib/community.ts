@@ -55,7 +55,8 @@ export type CommunityPlayer = {
 
 export type FollowSuggestion = CommunityPlayer & { matches_in_common: number };
 
-export type FeedScope = 'for_you' | 'following' | 'mine';
+/** S7b adds 'city' (My city: the server's city scope). */
+export type FeedScope = 'for_you' | 'following' | 'mine' | 'city';
 
 type FeedRowBase = {
   item_id: string;
@@ -96,7 +97,21 @@ export type MatchResultItem = FeedRowBase & {
   forfeit_side: 'a' | 'b' | null;
 };
 
-export type FeedItem = SquadPostItem | MatchResultItem;
+/** S7b: a player's post, only while posts are on (community_feed's 'post' rows). */
+export type PostFeedItem = Omit<FeedRowBase, 'scheduled_at' | 'format' | 'venue_name'> & {
+  kind: 'post';
+  actor_kind: 'player';
+  mine: boolean;
+  post_body: string | null;
+  post_audience: 'everyone' | 'followers' | 'city';
+  photo_count: number;
+  shared_match_id: string | null;
+  like_count: number;
+  comment_count: number;
+  liked: boolean;
+};
+
+export type FeedItem = SquadPostItem | MatchResultItem | PostFeedItem;
 
 export type FeedCursor = { at: string; id: string };
 

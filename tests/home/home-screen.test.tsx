@@ -113,6 +113,9 @@ jest.mock('@/components/fixture-score-form', () => ({ FixtureScoreForm: () => nu
 const mockStartingLevelOffer = jest.fn();
 jest.mock('@/lib/match/use-levels', () => ({ useStartingLevelOffer: () => mockStartingLevelOffer() }));
 // Only the hook is faked: the banner's words come from the real helpers.
+// S7b: the age backup (its own rules: lib/declared-age-range.test.ts).
+const mockAgeRangeCheck = jest.fn();
+jest.mock('@/lib/declared-age-range', () => ({ useAgeRangeCheck: () => mockAgeRangeCheck() }));
 jest.mock('@/lib/use-owed', () => ({
   ...jest.requireActual('@/lib/use-owed'),
   useOwed: () => ({ state: mockOwedState, reload: mockReloadOwed }),
@@ -201,6 +204,11 @@ describe('Home (S3, image 01)', () => {
 
   // S2: the tab layout draws the header (components/navigation/app-header.tsx),
   // so Home has no title of its own; its Book a pitch button carries tab-book.
+  it('S7b: asks for the shared age range (at most once a day; the hook decides)', async () => {
+    await render(<HomeScreen />);
+    expect(mockAgeRangeCheck).toHaveBeenCalled();
+  });
+
   it('draws no header of its own, and Book a pitch carries tab-book', async () => {
     await render(<HomeScreen />);
     expect(screen.queryByRole('header', { name: 'Home' })).toBeNull();

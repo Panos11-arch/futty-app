@@ -79,6 +79,11 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     text: 'content of your posts, for 12 months, then delete it.',
     why: "How long the moderation log of a deleted account is kept (S7b, Panos's wording of 28 November; app_rules.moderation_retention_months), not a spec 13 rule. A change to that rule needs this line changed too.",
   },
+  {
+    file: 'lib/posts/guidelines.ts',
+    text: 'We act on every report within 24 hours',
+    why: "The founders' response time for reports (S7b step, decided by Panos and Anghelo: \"we act on every report within 24 hours; the terms will say 24 hours\"). A promise in the guidelines and the terms, not a spec 13 rule; the queue highlights items over 12 hours from the server's over_12h.",
+  },
 ];
 
 function hits(pattern: RegExp): string[] {

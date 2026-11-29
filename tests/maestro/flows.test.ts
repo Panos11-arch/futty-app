@@ -89,7 +89,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the thirty-one journeys and their subflows', () => {
+  it('has the thirty-one journeys, the two local posts journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -124,12 +124,32 @@ describe('.maestro', () => {
       'flows/tournament-admin.yaml',
       'flows/tournaments.yaml',
       'flows/venue-book-and-pay.yaml',
+      'local/posts-report.yaml',
+      'local/posts.yaml',
       'subflows/open-my-booking.yaml',
       'subflows/open-tab.yaml',
       'subflows/sign-in.yaml',
       'subflows/stripe-test-card.yaml',
       'subflows/weather-settled.yaml',
     ]);
+  });
+
+  // S7b: the posts journeys run on the local stack only. Turning posts on in
+  // staging for the e2e workflow waits for Panos, so they stay out of flows/
+  // and the workspace (config.yaml) runs flows/* only.
+  it('the posts journeys are local only: outside flows/ and never on staging', () => {
+    const config = loadAll(read(path.join(maestroDir, 'config.yaml')))[0] as { flows: string[] };
+    expect(config.flows).toEqual(['flows/*']);
+    for (const name of ['posts', 'posts-report']) {
+      const file = path.join(maestroDir, 'local', `${name}.yaml`);
+      const [head, steps] = loadAll(read(file)) as [{ tags: string[]; env: Record<string, string> }, unknown[]];
+      expect(head.tags).toContain('local');
+      expect(head.env.EMAIL).toMatch(/@futty\.test$/);
+      expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
+    }
+    const setup = read(path.join(maestroDir, 'local', 'setup.sql'));
+    expect(setup).toContain('LOCAL STACK ONLY');
+    expect(setup).toContain('update public.app_rules set posts_enabled = true;');
   });
 
   it.each(flowFiles.map((f) => [path.relative(root, f), f]))('%s is valid YAML for the app', (_name, file) => {

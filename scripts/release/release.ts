@@ -10,12 +10,15 @@
 //   check             public.release_check: no unsigned venue live, the demo
 //                     account exists and gets checkout's quote at a signed
 //                     venue. Exits 1 when anything is wrong.
+//   demo-posts        S7b: a few posts on the demo account and a test report,
+//                     so App Review can test posting, reporting and blocking.
+//                     Only while posts are on; never deletes anything.
 
 export const DEMO_EMAIL = 'review@futty.app';
 export const DEMO_USERNAME = 'futty_review';
 export const DEMO_FULL_NAME = 'App Review';
 
-export const COMMANDS = ['demo-account', 'unlive-unsigned', 'check'] as const;
+export const COMMANDS = ['demo-account', 'unlive-unsigned', 'check', 'demo-posts'] as const;
 export type Command = (typeof COMMANDS)[number];
 
 export function parseCommand(value: string | undefined): Command | null {
@@ -85,4 +88,53 @@ export function describeCheck(check: ReleaseCheck): string[] {
     return [`Ready: the demo account gets a quote at venue ${q.venue_id} on ${q.day} at ${q.start_time}.`];
   }
   return check.problems.map(describeProblem);
+}
+
+// ---- demo-posts (S7b) -----------------------------------------------------------------
+
+/** A second login whose post the demo account reports and can block. Its
+ *  password is random and never stored: nobody signs in as it. */
+export const DEMO_FRIEND_EMAIL = 'review-friend@futty.app';
+export const DEMO_FRIEND_USERNAME = 'futty_review_friend';
+
+/** Posting needs a known age; set only where none is set yet (an adult). */
+export const DEMO_DATE_OF_BIRTH = '1990-01-01';
+
+export type DemoPost = { author: 'demo' | 'friend'; body: string; audience: 'everyone' };
+
+export const DEMO_POSTS: DemoPost[] = [
+  { author: 'demo', body: 'Who is up for 5-a-side on Thursday evening?', audience: 'everyone' },
+  { author: 'demo', body: 'Great game last night. Same time next week?', audience: 'everyone' },
+  { author: 'friend', body: 'Looking for a keeper for Sunday morning.', audience: 'everyone' },
+];
+
+/** The test report the demo account files on the friend's post. */
+export const DEMO_REPORT_REASON = 'Spam';
+
+/** The demo posts not made yet (matched by their text). Nothing is ever deleted. */
+export function demoPostsToCreate(existingBodies: string[]): DemoPost[] {
+  const have = new Set(existingBodies);
+  return DEMO_POSTS.filter((p) => !have.has(p.body));
+}
+
+export function demoFriendAttributes(password: string) {
+  return {
+    email: DEMO_FRIEND_EMAIL,
+    password,
+    email_confirm: true,
+    user_metadata: { username: DEMO_FRIEND_USERNAME, full_name: 'Futty Team' },
+  };
+}
+
+export function describeDemoPostsError(code: string): string {
+  switch (code) {
+    case 'posts_disabled':
+      return 'Posts are off. Turn them on first: update public.app_rules set posts_enabled = true;';
+    case 'daily_limit':
+      return 'The daily post limit is reached for a demo account. Run it again tomorrow.';
+    case 'demo_account_missing':
+      return `No demo account ${DEMO_EMAIL}. Run demo-account first.`;
+    default:
+      return `demo-posts failed: ${code}`;
+  }
 }
