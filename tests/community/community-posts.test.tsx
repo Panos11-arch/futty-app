@@ -97,7 +97,8 @@ describe('posts switched off (the server says so)', () => {
     await fireEvent.press(screen.getByTestId('community-fab'));
     expect(screen.queryByTestId('community-new-squad-post')).toBeNull();
     await fireEvent.press(screen.getByTestId('community-new-post'));
-    expect(router.push).toHaveBeenCalledWith('/my-bookings');
+    // Once the + sheet has slid away.
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/my-bookings'));
     expect(router.push).not.toHaveBeenCalledWith('/post/new');
   });
 
@@ -132,10 +133,11 @@ describe('posts switched on', () => {
     await show(true);
     await fireEvent.press(screen.getByTestId('community-fab'));
     await fireEvent.press(screen.getByTestId('community-new-post'));
-    expect(router.push).toHaveBeenCalledWith('/post/new');
+    // Each once the + sheet has slid away.
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/post/new'));
     await fireEvent.press(screen.getByTestId('community-fab'));
-    await fireEvent.press(screen.getByTestId('community-new-squad-post'));
-    expect(router.push).toHaveBeenCalledWith('/my-bookings');
+    await fireEvent.press(await screen.findByTestId('community-new-squad-post'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/my-bookings'));
   });
 
   it('players\' posts sit among S7\'s squad posts and results', async () => {
