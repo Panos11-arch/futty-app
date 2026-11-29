@@ -70,7 +70,9 @@ function appTestIds(): RegExp[] {
     .filter((f) => !/\.test\.tsx$/.test(f))
     .map(read)
     .join('\n');
-  const literal = [...sources.matchAll(/(?:testID|actionTestID|tabBarButtonTestID)[=:]\s*\{?\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
+  // testID, or any prop or key named <something>TestID (actionTestID,
+  // tabBarButtonTestID, G2's game screen ids: nextTestID: 'guess-next-clue').
+  const literal = [...sources.matchAll(/(?:testID|[a-zA-Z]+TestID)[=:]\s*\{?\s*['"]([^'"]+)['"]/g)].map((m) => m[1]);
   const templates = [...sources.matchAll(/(?:testID|actionTestID)[=:]\s*\{?\s*`([^`]+)`/g)].map((m) => m[1]);
   // A choice of two: testID={mine ? 'standings-row-mine' : 'standings-row'}.
   const ternaries = [...sources.matchAll(/testID=\{[^{}?]+\?\s*'([^']+)'\s*:\s*'([^']+)'\s*\}/g)].flatMap((m) => [m[1], m[2]]);
@@ -87,7 +89,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the twenty-seven journeys and their subflows', () => {
+  it('has the twenty-eight journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -96,6 +98,7 @@ describe('.maestro', () => {
       'flows/book-and-pay.yaml',
       'flows/book-missing-venue.yaml',
       'flows/cancel.yaml',
+      'flows/career-path.yaml',
       'flows/community.yaml',
       'flows/competition.yaml',
       'flows/dream-team.yaml',
@@ -134,7 +137,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }

@@ -1,5 +1,6 @@
 // G1: Futty Games (decided 22 November 2026). Daily football mini games,
-// points only. The server (supabase/migrations/20261128205607_match_g1_games.sql)
+// points only. G1 Guess the player; G2 Career path (a footballer's clubs in
+// order, one at a time; decided by Dimitris, 28 November 2026). The server (supabase/migrations/20261128205607_match_g1_games.sql)
 // picks one puzzle per game per Cyprus day for everyone, checks every guess
 // and keeps the answer until the play is finished; the app only shows what
 // it returns and never sends a time, a result or a life count.
@@ -36,7 +37,9 @@ export type Clue =
   | { kind: 'born'; value: number }
   | { kind: 'shirt'; value: string[] }
   | { kind: 'nationality'; value: string }
-  | { kind: 'initial'; value: string };
+  | { kind: 'initial'; value: string }
+  /** Career path: one club of the career, in order, with its years. */
+  | { kind: 'club'; value: { name: string; from: number | null; to: number | null } };
 
 export type GamePlay = {
   gameId: string;
@@ -62,10 +65,12 @@ export type YesterdayAnswer = {
 };
 
 export const GUESS_PLAYER = 'guess_player';
+export const CAREER_PATH = 'career_path';
 
-/** The route of each game G1 can play. */
-export const GAME_ROUTES: Record<string, '/games/guess-the-player'> = {
+/** The route of each game the app can play; others stay off the hub. */
+export const GAME_ROUTES: Record<string, '/games/guess-the-player' | '/games/career-path'> = {
   [GUESS_PLAYER]: '/games/guess-the-player',
+  [CAREER_PATH]: '/games/career-path',
 };
 
 const POSITION_NAMES: Record<Position, string> = {
@@ -90,7 +95,14 @@ export function clueText(clue: Clue): { label: string; value: string } {
       return { label: 'Nationality', value: clue.value };
     case 'initial':
       return { label: 'First letter', value: clue.value };
+    case 'club':
+      return { label: clue.value.name, value: yearsActive(clue.value.from, clue.value.to) ?? '' };
   }
+}
+
+/** "Clue 2 of 6" (Guess the player), "Club 3 of 9" (Career path). */
+export function clueCountText(gameId: string, shown: number, total: number): string {
+  return `${gameId === CAREER_PATH ? 'Club' : 'Clue'} ${shown} of ${total}`;
 }
 
 export function streakText(days: number): string {
