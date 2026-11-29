@@ -6,6 +6,7 @@
 // and says which rows you may open; the app only shows what it returns.
 import type { Href } from 'expo-router';
 
+import { avatarLook, type AvatarLook } from '@/lib/avatar';
 import { gamesErrorMessage, type Result } from '@/lib/games';
 import { supabase } from '@/lib/supabase';
 
@@ -27,6 +28,8 @@ export type LeaderboardRow = {
   avatarKitColour: string | null;
   avatarNumber: number | null;
   avatarIllustration: string | null;
+  /** S18b: the footballer's choices; the shirt colour and number are avatarKitColour and avatarNumber. */
+  avatarPlayer?: unknown;
   streak: number;
   points: number;
   isMe: boolean;
@@ -85,6 +88,17 @@ export function periodLabel(period: LeaderboardPeriod): string {
 /** 2140 -> "2,140". */
 export function pointsText(points: number): string {
   return String(Math.round(points)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+
+/** The row's avatar: initials, a kit, an illustration or (S18b) a footballer. */
+export function leaderboardRowLook(row: LeaderboardRow): AvatarLook | null {
+  return avatarLook({
+    avatar_style: row.avatarStyle,
+    avatar_kit_colour: row.avatarKitColour,
+    avatar_number: row.avatarNumber,
+    avatar_illustration: row.avatarIllustration,
+    avatar_player: row.avatarPlayer ?? null,
+  });
 }
 
 export function rowName(row: LeaderboardRow): string {

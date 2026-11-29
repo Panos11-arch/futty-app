@@ -236,6 +236,13 @@ describe('player stats', () => {
     expect(competitionPlayerLook(p({ avatarStyle: 'kit', avatarKitColour: 'kitRed', avatarNumber: 7 }))).toEqual({ colour: 'kitRed', number: 7 });
     expect(competitionPlayerLook(p({}))).toBeNull();
   });
+
+  it('turns the player json into a footballer (S18b)', () => {
+    const choices = { skin: 'tone4', hair: 'fro', hairColour: 'black', facialHair: 'none', secondary: 'kitSky', pattern: 'halves' };
+    expect(
+      competitionPlayerLook(p({ avatarStyle: 'player', avatarKitColour: 'kitBlue', avatarNumber: 5, avatarPlayer: choices }))
+    ).toEqual({ player: { ...choices, primary: 'kitBlue', number: 5 } });
+  });
 });
 
 describe('Team of the season', () => {

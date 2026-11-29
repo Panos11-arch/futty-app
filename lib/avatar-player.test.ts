@@ -16,9 +16,18 @@ import {
   PLAYER_HAIR_COLOURS,
   PLAYER_HAIR_STYLES,
   PLAYER_SKIN_TONES,
+  INITIALS_FIELDS,
+  KIT_PATTERN_LABELS,
+  PLAYER_FACIAL_HAIR_LABELS,
+  PLAYER_HAIR_COLOUR_LABELS,
+  PLAYER_HAIR_LABELS,
+  PLAYER_SKIN_LABELS,
+  defaultPlayerAvatar,
   parsePlayerAvatar,
+  playerAvatarFields,
   type PlayerAvatar,
 } from '@/lib/avatar-player';
+import { avatarLook } from '@/lib/avatar';
 
 /** The S18b migration, which checks the stored choices on the server. */
 function migrationSql(suffix: string): string {
@@ -181,5 +190,99 @@ describe('parsePlayerAvatar', () => {
   it('accepts shirt numbers 1 and 99', () => {
     expect(parsePlayerAvatar({ ...valid, number: 1 })?.number).toBe(1);
     expect(parsePlayerAvatar({ ...valid, number: 99 })?.number).toBe(99);
+  });
+});
+
+describe('builder labels', () => {
+  it.each([
+    ['skin tones', PLAYER_SKIN_LABELS, PLAYER_SKIN_TONES],
+    ['hair styles', PLAYER_HAIR_LABELS, PLAYER_HAIR_STYLES],
+    ['hair colours', PLAYER_HAIR_COLOUR_LABELS, PLAYER_HAIR_COLOURS],
+    ['facial hair', PLAYER_FACIAL_HAIR_LABELS, PLAYER_FACIAL_HAIR],
+    ['patterns', KIT_PATTERN_LABELS, KIT_PATTERNS],
+  ])('%s: one short, different label for every value', (_, labels, list) => {
+    expect(Object.keys(labels).sort()).toEqual([...list].sort());
+    const values = Object.values(labels) as string[];
+    expect(new Set(values).size).toBe(values.length);
+    for (const label of values) {
+      expect(label.length).toBeGreaterThan(0);
+      expect(label.split(' ').length).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('names the patterns', () => {
+    expect(KIT_PATTERN_LABELS).toEqual({ plain: 'Plain', stripes: 'Stripes', hoops: 'Hoops', halves: 'Halves', sash: 'Sash' });
+  });
+});
+
+describe('defaultPlayerAvatar', () => {
+  const fresh = { skin: 'tone3', hair: 'shortFlat', hairColour: 'brownDark', facialHair: 'none', pattern: 'plain' };
+
+  it('starts a new footballer from the saved kit colour and number', () => {
+    expect(defaultPlayerAvatar({ avatar_style: 'kit', avatar_kit_colour: 'kitBlue', avatar_number: 9 })).toEqual({
+      ...fresh,
+      primary: 'kitBlue',
+      secondary: 'kitWhite',
+      number: 9,
+    });
+  });
+
+  it('falls back to the first kit colour and number 10', () => {
+    for (const row of [null, undefined, { avatar_style: 'initials', avatar_kit_colour: null, avatar_number: null }]) {
+      expect(defaultPlayerAvatar(row)).toEqual({ ...fresh, primary: KIT_COLOUR_NAMES[0], secondary: 'kitWhite', number: 10 });
+    }
+  });
+
+  it('ignores a saved colour or number off the lists', () => {
+    expect(defaultPlayerAvatar({ avatar_style: 'kit', avatar_kit_colour: 'kitPurple', avatar_number: 100 })).toEqual({
+      ...fresh,
+      primary: KIT_COLOUR_NAMES[0],
+      secondary: 'kitWhite',
+      number: 10,
+    });
+  });
+
+  it('never gives a white shirt a white second colour', () => {
+    expect(defaultPlayerAvatar({ avatar_style: 'kit', avatar_kit_colour: 'kitWhite', avatar_number: 1 }).secondary).toBe(
+      'kitBlack'
+    );
+  });
+
+  it('starts from a saved footballer as it is', () => {
+    const row = {
+      avatar_style: 'player',
+      avatar_kit_colour: 'kitRed',
+      avatar_number: 10,
+      avatar_player: { skin: 'tone3', hair: 'shortFlat', hairColour: 'black', facialHair: 'none', secondary: 'kitWhite', pattern: 'stripes' },
+    };
+    expect(defaultPlayerAvatar(row)).toEqual(valid);
+  });
+});
+
+describe('playerAvatarFields', () => {
+  it('stores the shirt colour and number in the kit columns and the six other choices in avatar_player', () => {
+    expect(playerAvatarFields(valid)).toEqual({
+      avatar_style: 'player',
+      avatar_kit_colour: 'kitRed',
+      avatar_number: 10,
+      avatar_illustration: null,
+      avatar_player: { skin: 'tone3', hair: 'shortFlat', hairColour: 'black', facialHair: 'none', secondary: 'kitWhite', pattern: 'stripes' },
+    });
+  });
+
+  it('round-trips through avatarLook', () => {
+    expect(avatarLook(playerAvatarFields(valid))).toEqual({ player: valid });
+  });
+});
+
+describe('INITIALS_FIELDS', () => {
+  it('clears every look column', () => {
+    expect(INITIALS_FIELDS).toEqual({
+      avatar_style: 'initials',
+      avatar_kit_colour: null,
+      avatar_number: null,
+      avatar_illustration: null,
+      avatar_player: null,
+    });
   });
 });

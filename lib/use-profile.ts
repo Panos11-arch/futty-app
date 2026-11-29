@@ -63,6 +63,7 @@ type EditableProfileFields = Pick<
   | 'avatar_kit_colour'
   | 'avatar_number'
   | 'avatar_illustration'
+  | 'avatar_player'
 >;
 
 type ProfileState =
@@ -86,7 +87,7 @@ export function useProfile() {
     const { data, error } = await supabase
       .from('profiles')
       .select(
-        'id, email, username, full_name, phone, gender, date_of_birth, bio, city, position, preferred_foot, favourite_player, preferred_days, preferred_times, show_phone_publicly, role, is_premium, premium_tier, xp, played, won, drawn, lost, goals, created_at, avatar_style, avatar_kit_colour, avatar_number, avatar_illustration'
+        'id, email, username, full_name, phone, gender, date_of_birth, bio, city, position, preferred_foot, favourite_player, preferred_days, preferred_times, show_phone_publicly, role, is_premium, premium_tier, xp, played, won, drawn, lost, goals, created_at, avatar_style, avatar_kit_colour, avatar_number, avatar_illustration, avatar_player'
       )
       .eq('id', user.id)
       .maybeSingle();
@@ -129,6 +130,7 @@ export type PublicProfile = Pick<
   | 'avatar_kit_colour'
   | 'avatar_number'
   | 'avatar_illustration'
+  | 'avatar_player'
 >;
 
 /** Another user's public stats only (item 5) — via a security-definer RPC
@@ -172,5 +174,6 @@ export function publicProfileAsProfile(p: PublicProfile): Profile {
     avatar_kit_colour: p.avatar_kit_colour ?? null,
     avatar_number: p.avatar_number ?? null,
     avatar_illustration: p.avatar_illustration ?? null,
+    avatar_player: p.avatar_player ?? null,
   };
 }
