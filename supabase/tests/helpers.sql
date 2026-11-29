@@ -2107,3 +2107,166 @@ begin
           where p.tournament_id = p_tournament and l.kind = 'capture' and l.reason = 'tournament_entry');
 end;
 $$;
+
+-- S20C: opponent matching. (plpgsql, so helpers.sql loads before the S20C
+-- tables exist.)
+
+-- A venue in p_city with one 5-a-side pitch at €40 an hour, open all day.
+create or replace function tests.s20c_venue(p_city text default 'Limassol')
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_venue uuid := tests.create_venue(p_pitches => 0, p_open => '00:00', p_close => '24:00');
+begin
+  update public.venues set city = p_city where id = v_venue;
+  perform tests.create_pitch(v_venue, 'Pitch 1', '5-a-side', null, 1);
+  perform tests.set_price(v_venue, '5-a-side', 4000);
+  return v_venue;
+end;
+$$;
+
+-- A team captained by p_captain, with players at p_levels (the first is the
+-- captain's level; the others are new players). Its home city is p_city.
+create or replace function tests.s20c_team(p_name text, p_captain uuid, p_levels numeric[], p_city text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_team uuid;
+  v_player uuid;
+  i integer;
+begin
+  insert into public.teams (name, city) values (p_name, p_city) returning id into v_team;
+  perform tests.join_team(v_team, p_captain, 'captain');
+  perform tests.set_level(p_captain, p_levels[1]);
+  for i in 2 .. coalesce(cardinality(p_levels), 1) loop
+    v_player := tests.create_user(format('s20c-%s-%s@futty.test', i, left(gen_random_uuid()::text, 8)));
+    perform tests.join_team(v_team, v_player, 'player');
+    perform tests.set_level(v_player, p_levels[i]);
+  end loop;
+  return v_team;
+end;
+$$;
+
+-- Switches "Looking for games" on for p_team (5-a-side, every day, all day,
+-- anywhere unless given).
+create or replace function tests.s20c_looking(
+  p_team uuid,
+  p_formats text[] default array['5-a-side'],
+  p_days smallint[] default array[1, 2, 3, 4, 5, 6, 7]::smallint[],
+  p_from time default '00:00',
+  p_to time default '24:00',
+  p_cities text[] default '{}',
+  p_venues uuid[] default '{}'
+)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.team_looking_for_games (team_id, enabled, formats, cities, venue_ids, days, time_from, time_to)
+  values (p_team, true, p_formats, p_cities, p_venues, p_days, p_from, p_to)
+  on conflict (team_id) do update
+    set enabled = true, formats = excluded.formats, cities = excluded.cities, venue_ids = excluded.venue_ids,
+        days = excluded.days, time_from = excluded.time_from, time_to = excluded.time_to;
+end;
+$$;
+
+-- A paid half-pitch 5-a-side booking by p_captain (pay for everyone, held),
+-- p_days_ahead days from today at p_start, playing as p_team. Ends as postgres.
+create or replace function tests.s20c_booking(
+  p_captain uuid,
+  p_team uuid,
+  p_venue uuid,
+  p_days_ahead integer default 3,
+  p_start time default '12:00',
+  p_losers_pay boolean default false
+)
+returns uuid
+language plpgsql
+as $$
+declare
+  v public.venue_bookings;
+begin
+  perform tests.act_as(p_captain);
+  v := public.book_slot(p_venue, tests.cyprus_today() + p_days_ahead, p_start, p_start + interval '1 hour', 1,
+                        '5-a-side', 5, 'pay_all', p_kind => 'half', p_losers_pay => p_losers_pay);
+  perform tests.act_as_postgres();
+  perform tests.hold_share((select id from public.booking_payment_shares where booking_id = v.id and profile_id = p_captain),
+                           'pi_s20c_' || gen_random_uuid());
+  perform public.set_booking_side_a_team(v.id, p_captain, p_team);
+  return v.id;
+end;
+$$;
+
+-- The booking's live offer, else its latest (postgres sees every row).
+create or replace function tests.s20c_offer(p_booking uuid)
+returns public.opponent_offers
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v public.opponent_offers;
+begin
+  -- One transaction has one now(): the live offer first, then the newest.
+  select * into v from public.opponent_offers where booking_id = p_booking
+  order by (status in ('open', 'agreed')) desc, created_at desc, clock_timestamp() limit 1;
+  return v;
+end;
+$$;
+
+-- The booking's search.
+create or replace function tests.s20c_request(p_booking uuid)
+returns public.opponent_requests
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v public.opponent_requests;
+begin
+  select * into v from public.opponent_requests where booking_id = p_booking;
+  return v;
+end;
+$$;
+
+-- Gives p_team p_points ranking points in 5-a-side (one history row).
+create or replace function tests.s20c_points(p_team uuid, p_opponent uuid, p_points numeric)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.power_ranking_history (format, source, game_id, kickoff_at, team_id, opponent_team_id, category,
+                                            goals_for, goals_against, result, w, expected, k, points_before,
+                                            points_after, change)
+  values ('5-a-side', 'match', gen_random_uuid(), now() - interval '1 day', p_team, p_opponent, 'non_league', 1, 0, 'W',
+          1, 0.5, 40, 1000, p_points, p_points - 1000);
+end;
+$$;
+
+-- As p_user: answers an offer; the error, or null.
+create or replace function tests.s20c_answer(p_user uuid, p_offer uuid, p_accept boolean,
+                                             p_mode text default 'each_pays_responsible', p_losers_pay boolean default false)
+returns text
+language plpgsql
+as $$
+declare
+  v_error text;
+begin
+  perform tests.act_as(p_user);
+  v_error := tests.error_of(format('select public.answer_opponent_offer(%L, %L, %L, %L)', p_offer, p_accept, p_mode, p_losers_pay));
+  perform tests.act_as_postgres();
+  return v_error;
+end;
+$$;
