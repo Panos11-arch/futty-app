@@ -1,6 +1,7 @@
 # S6 journey: Find a match (image 05). Open Matches, set the filters
 # (Which format? → Places → days → time → See results), see the games list
 # (open games or "No open games"), then Start a match opens Book a pitch.
+# S20C: Find me an opponent and Browse teams show under the filters.
 # Home's "Find a match" button is Anghelo's (S3); the flow opens the same
 # route, /squads, by its link.
 appId: com.panosalepis.futtyapp
@@ -24,6 +25,12 @@ env:
     visible:
       id: find-match-screen
     timeout: 30000
+
+# ---- S20C: Find me an opponent and Browse teams (image 05) -------------------
+- assertVisible:
+    id: find-match-find-opponent
+- assertVisible:
+    id: find-match-browse-teams
 
 # ---- Filters -----------------------------------------------------------------
 - tapOn:

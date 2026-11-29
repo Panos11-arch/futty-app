@@ -635,6 +635,30 @@ describe('BookingDetailView: Booking v2 (B3)', () => {
     expect(screen.queryByTestId('booking-detail-invite-opposition')).toBeNull();
   });
 
+  it('S20C: side A’s captain gets Find me an opponent and Browse teams while the opposition is open', async () => {
+    const onFindOpponent = jest.fn();
+    const onBrowseTeams = jest.fn();
+    const detail = bookerDetail({ v2: halfV2({ sides: [halfV2().sides[0]], opposition: { found: false, open: true, invited: 0 } }) });
+    await render(<BookingDetailView {...props(detail, { onFindOpponent, onBrowseTeams, onInviteOpposition: jest.fn() })} />);
+    await fireEvent.press(screen.getByTestId('booking-detail-find-opponent'));
+    await fireEvent.press(screen.getByTestId('booking-detail-browse-teams'));
+    expect(onFindOpponent).toHaveBeenCalled();
+    expect(onBrowseTeams).toHaveBeenCalled();
+    expect(screen.getByTestId('booking-detail-invite-opposition')).toBeTruthy();
+  });
+
+  it('S20C: no opponent buttons once the opposition is found, for side B, or when it has closed', async () => {
+    const handlers = { onFindOpponent: jest.fn(), onBrowseTeams: jest.fn() };
+    const sideB = { ...halfV2(), captain_of: 'b' as const, opposition: { found: false, open: true, invited: 0 } };
+    const closed = halfV2({ sides: [halfV2().sides[0]], opposition: { found: false, open: false, invited: 0 } });
+    for (const v2 of [halfV2(), sideB, closed]) {
+      await render(<BookingDetailView {...props(bookerDetail({ v2 }), handlers)} />);
+      expect(screen.queryByTestId('booking-detail-find-opponent')).toBeNull();
+      expect(screen.queryByTestId('booking-detail-browse-teams')).toBeNull();
+      await screen.unmount();
+    }
+  });
+
   it('the no-opponent choice, with the server’s amount, when it is due', async () => {
     const onPayWhole = jest.fn().mockResolvedValue(null);
     const detail = bookerDetail({

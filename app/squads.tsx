@@ -120,6 +120,8 @@ export default function FindMatchScreen() {
           haptic.tap();
           router.push({ pathname: '/book', params: { startMatch: '1' } });
         }}
+        onFindOpponent={() => router.push('/find-opponent')}
+        onBrowseTeams={() => router.push('/browse-teams')}
       />
     </>
   );

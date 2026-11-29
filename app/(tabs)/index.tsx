@@ -23,6 +23,7 @@ import { LogScoreSection } from '@/components/home/log-score-section';
 import { OwedBanner } from '@/components/home/owed-banner';
 import { QuickActions } from '@/components/home/quick-actions';
 import { UpcomingMatches } from '@/components/home/upcoming-matches';
+import { OpponentOfferPopup } from '@/components/match/opponent/opponent-offer-popup';
 import { space } from '@/constants/futty-theme';
 import { useAgeRangeCheck } from '@/lib/declared-age-range';
 import { useStartingLevelOffer } from '@/lib/match/use-levels';
@@ -69,6 +70,8 @@ export default function HomeScreen() {
         <HomeBanner />
         <FuttyGamesSection refreshSignal={refreshSignal} />
       </ScrollView>
+      {/* S20C: an open opponent offer's card, once per offer, over Home. */}
+      <OpponentOfferPopup />
     </View>
   );
 }

@@ -100,6 +100,24 @@ describe('routeForPushData', () => {
     },
   );
 
+  it.each(['opponent_matched', 'opponent_pay_now'])('S20C: %s opens the offer card', (type) => {
+    expect(routeForPushData({ type, bookingId: 'b1', offerId: 'o1', shareId: 's1' })).toEqual({
+      pathname: '/opponent-offer',
+      params: { offerId: 'o1' },
+    });
+  });
+
+  it.each(['opponent_none_left', 'opponent_search_resumed'])('S20C: %s opens Find me an opponent', (type) => {
+    expect(routeForPushData({ type, bookingId: 'b1' })).toEqual({ pathname: '/find-opponent', params: { bookingId: 'b1' } });
+  });
+
+  it('S20C: an offer push without its offer id falls back to the booking', () => {
+    expect(routeForPushData({ type: 'opponent_matched', bookingId: 'b1' })).toEqual({
+      pathname: '/my-bookings',
+      params: { bookingId: 'b1' },
+    });
+  });
+
   it('a post-match type without a match id falls through as before', () => {
     expect(routeForPushData({ type: 'match_after_game' })).toBe('/notifications');
     expect(routeForPushData({ type: 'motm_vote_open', bookingId: 'b1' })).toEqual({

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 
 import { AddPlayerRow } from '@/components/add-player-row';
+import { LookingForGamesSection } from '@/components/match/opponent/looking-for-games-section';
 import { TeamBadge } from '@/components/match/team-badge';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -313,6 +314,9 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
       </Card>
 
       {isCaptain && TEAM_PREMIUM_ENABLED ? <TeamPremiumSection team={team} /> : null}
+
+      {/* S20C: captain only; the server checks the captain too. */}
+      {isCaptain ? <LookingForGamesSection teamId={team.id} /> : null}
 
       <View style={styles.section}>
         <SectionHeader

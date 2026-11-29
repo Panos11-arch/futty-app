@@ -58,6 +58,11 @@ const ICON_BY_TYPE: Record<NotificationType, React.ComponentProps<typeof IconSym
   team_member_removed: 'person.2.fill',
   // S20A (b): an invited card player's spot lapsed.
   booking_spot_lapsed: 'exclamationmark.triangle.fill',
+  // S20C: automatic opponent matching.
+  opponent_matched: 'sportscourt.fill',
+  opponent_pay_now: 'creditcard.fill',
+  opponent_none_left: 'magnifyingglass',
+  opponent_search_resumed: 'magnifyingglass',
   // G5: Futty Games reminders and a friend beating your score.
   futty_games: 'flame.fill',
 };
@@ -70,6 +75,11 @@ const BOOKING_V2_TYPES = new Set([
   'opposition_found',
   'opposition_left',
   'opposition_lapsed',
+  // S20C: the offer's card, or Find me an opponent for the booking.
+  'opponent_matched',
+  'opponent_pay_now',
+  'opponent_none_left',
+  'opponent_search_resumed',
 ]);
 
 function inviteIdOf(notification: AppNotification) {
@@ -179,7 +189,8 @@ async function openNotification(notification: AppNotification) {
     router.push(routeForPushData({ ...data, type: notification.type }));
   } else if (BOOKING_V2_TYPES.has(notification.type)) {
     // B3 (Booking v2): an opposition invite opens side B's accept screen;
-    // the rest open the booking, where the sides and the choice are.
+    // the rest open the booking, where the sides and the choice are. S20C:
+    // an opponent offer opens its card, a search Find me an opponent.
     router.push(routeForPushData({ ...data, type: notification.type }));
   } else if (notification.type === 'booking_cancelled') {
     router.push('/my-bookings');

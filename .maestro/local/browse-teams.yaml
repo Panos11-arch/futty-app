@@ -1,0 +1,64 @@
+# Journey (S20C), LOCAL STACK ONLY: Browse teams, filter, and challenge a
+# team for a half pitch (the existing opposition invite).
+# Run .maestro/local/opponent-setup.sql on the local database first, then,
+# with a dev build pointed at the local stack:
+#   maestro test .maestro/local/browse-teams.yaml -e MAESTRO_LOCAL_PASSWORD=... -e MAESTRO_E2E_PLATFORM=ios
+# Signs in as the seed's player1@futty.test (supabase/seed.sql).
+appId: com.panosalepis.futtyapp
+name: browse-teams
+tags:
+  - local
+  - opponent
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: player1@futty.test
+  PASSWORD: ${MAESTRO_LOCAL_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- openLink: futtyapp://squads
+- runFlow: ../subflows/accept-open-link.yaml
+- extendedWaitUntil:
+    visible:
+      id: find-match-screen
+    timeout: 30000
+
+# ---- The list, then a filter -------------------------------------------------
+- tapOn:
+    id: find-match-browse-teams
+- extendedWaitUntil:
+    visible:
+      id: browse-teams-row
+    timeout: 30000
+- assertVisible: 'Larnaca Lions'
+- tapOn:
+    id: browse-teams-filters
+- tapOn:
+    id: browse-teams-format-5-a-side
+- tapOn:
+    id: browse-teams-see-results
+- extendedWaitUntil:
+    visible:
+      id: browse-teams-row
+    timeout: 30000
+- assertVisible: '5-a-side'
+- takeScreenshot: browse-teams-${PLATFORM}
+
+# ---- Challenge: his one half pitch, his one team -----------------------------
+- tapOn:
+    id: browse-teams-row
+- extendedWaitUntil:
+    visible:
+      id: browse-teams-challenge
+      enabled: true
+    timeout: 30000
+- takeScreenshot: browse-teams-challenge-${PLATFORM}
+- tapOn:
+    id: browse-teams-challenge
+- extendedWaitUntil:
+    visible:
+      id: browse-teams-challenged
+    timeout: 30000

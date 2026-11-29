@@ -118,6 +118,11 @@ jest.mock('@/lib/match/use-match-result', () => ({
 jest.mock('@/components/fixture-score-form', () => ({ FixtureScoreForm: () => null }));
 const mockStartingLevelOffer = jest.fn();
 jest.mock('@/lib/match/use-levels', () => ({ useStartingLevelOffer: () => mockStartingLevelOffer() }));
+// S20C: the opponent pop-up (its own test: tests/opponent/offer-popup.test.tsx).
+jest.mock('@/components/match/opponent/opponent-offer-popup', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { OpponentOfferPopup: () => <View testID="opponent-offer-popup-slot" /> };
+});
 // Only the hook is faked: the banner's words come from the real helpers.
 // S7b: the age backup (its own rules: lib/declared-age-range.test.ts).
 const mockAgeRangeCheck = jest.fn();
@@ -284,6 +289,13 @@ describe('Home (S3, image 01)', () => {
     expect(body.indexOf('<HomeBanner />')).toBeLessThan(body.indexOf('<FuttyGamesSection'));
     await fireEvent.press(screen.getByTestId('games-play-guess_player'));
     expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
+  });
+
+  it('S20C: mounts the opponent pop-up over Home, outside the scrolling page', async () => {
+    await render(<HomeScreen />);
+    expect(screen.getByTestId('opponent-offer-popup-slot')).toBeTruthy();
+    const source = fs.readFileSync(path.join(__dirname, '..', '..', 'app', '(tabs)', 'index.tsx'), 'utf8');
+    expect(source.indexOf('<OpponentOfferPopup />')).toBeGreaterThan(source.indexOf('</ScrollView>'));
   });
 
   it('shows skeletons while the upcoming matches load', async () => {

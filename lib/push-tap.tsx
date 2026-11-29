@@ -107,6 +107,15 @@ export function routeForPushData(raw: unknown): Href {
   if (data.type === 'opposition_invite' && inviteId) return { pathname: '/opposition-invite', params: { inviteId } };
 
   const bookingId = stringId(data, 'bookingId');
+  // S20C: a match and "pay to play" open the offer's card; no opponent left
+  // and a resumed search open Find me an opponent for that booking.
+  const offerId = stringId(data, 'offerId');
+  if (offerId && (data.type === 'opponent_matched' || data.type === 'opponent_pay_now')) {
+    return { pathname: '/opponent-offer', params: { offerId } };
+  }
+  if (bookingId && (data.type === 'opponent_none_left' || data.type === 'opponent_search_resumed')) {
+    return { pathname: '/find-opponent', params: { bookingId } };
+  }
   // B3: a half pitch's opposition and no-opponent choice are on the booking.
   if (bookingId && typeof data.type === 'string' && BOOKING_V2_TYPES.has(data.type)) {
     return { pathname: '/booking/[id]', params: { id: bookingId } };

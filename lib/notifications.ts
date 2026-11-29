@@ -31,6 +31,11 @@ export type NotificationType =
   | 'team_captain'
   // S20A (b): an invited card player didn't pay in time (always sent).
   | 'booking_spot_lapsed'
+  // S20C: automatic opponent matching (opponent_pay_now is always sent).
+  | 'opponent_matched'
+  | 'opponent_pay_now'
+  | 'opponent_none_left'
+  | 'opponent_search_resumed'
   // G5: Futty Games reminders and "beat your score" (off by default).
   | 'futty_games';
 
@@ -117,6 +122,10 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
       'fixture_agreed',
       'fixture_message',
       'booking_invite',
+      // S20C: opponent_pay_now is always sent, so it has no switch.
+      'opponent_matched',
+      'opponent_none_left',
+      'opponent_search_resumed',
       ...VENUE_PLAYER_BOOKER_TYPES,
     ],
   },
@@ -172,6 +181,10 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   guarantee_hold_failed: 'A card hold didn’t work',
   booking_spot_released: 'Your spot is released',
   booking_spot_lapsed: 'Your game spot lapses',
+  opponent_matched: 'You’re matched with a team',
+  opponent_pay_now: 'Pay to play a matched game',
+  opponent_none_left: 'No opponent at your level yet',
+  opponent_search_resumed: 'Your opponent search restarts',
   cancellation_fee_failed: 'A cancellation fee didn’t go through',
   short_game_warning: 'A game is short of players',
   top_up_charged: 'A top-up is charged',
