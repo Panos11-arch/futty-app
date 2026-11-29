@@ -10,7 +10,7 @@ Humans whose occupation is association football player ([Q937857](https://www.wi
 | :-- | :-- |
 | `name` | English label, else the first label there is |
 | `aliases` | English aliases, plus the labels in es, pt, it, fr, de, el, tr and nl that differ (10 at most) |
-| `position` | The first preferred **position played** (P413) that maps to GK, DEF, MID or FWD, else the first normal one. The map is `POSITION_ITEMS` in `footballer-import.ts`. A player with no mappable position is skipped and reported. |
+| `position` | The first preferred **position played** (P413) that maps to GK, DEF, MID or FWD, else the first normal one. The map is `POSITION_ITEMS` in `footballer-import.ts`. A player with no mappable position is skipped and reported with the position items he has (or "no position on Wikidata"). |
 | `nationality_*` | **Country for sport** (P1532), else **citizenship** (P27) |
 | `birth_year` | **Date of birth** (P569) |
 | `active_from`, `active_to` | Earliest start and latest end of **member of sports team** (P54). `active_to` is empty (still playing) only for an open stint after the last end, by a player born at most 42 years ago. |
@@ -60,7 +60,8 @@ SUPABASE_SERVICE_ROLE_KEY=<local service_role key> node scripts/import-footballe
 - writes `footballers-import.sql` next to the cache (`--out` to change it), and `footballers-import-clubs.sql` beside it (load it after the footballers);
 - with `SUPABASE_SERVICE_ROLE_KEY`, imports at `SUPABASE_URL`, which defaults to the local stack. It refuses any URL that isn't local unless you pass `--allow-remote` (only Panos imports into production). The key is never printed;
 - without the key, only writes the SQL. Load it with `docker cp` and `psql`, as in `scripts/import-venues/README.md`;
-- prints the count per position, the clubs and how many players have 3 or more, and every player or team it skipped.
+- prints the count per position, the clubs and how many players have 3 or more, and every player or team it skipped;
+- ends with **Unmapped positions**: each position item no skipped player could be mapped by, with how many players it would bring back and its Wikidata link. Add the ones that are football positions to `POSITION_ITEMS` (with a test), then run again. To get only this list, run it without the key: it reads the cache and writes nothing.
 
 Running it again gives the same data: rows are keyed on the Wikidata id. It never deletes a footballer, so no dream team loses a player.
 

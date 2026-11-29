@@ -14,7 +14,9 @@
 //     without repeats, so "Valdes" or a local spelling finds the player;
 //   - main position: the first preferred P413 statement that maps to GK,
 //     DEF, MID or FWD, else the first normal one. Deprecated statements are
-//     ignored. A player with no position that maps is skipped and reported;
+//     ignored. A player with no position that maps is skipped and reported,
+//     with the position items he has; the run ends with every unmapped item
+//     and how many players it would bring back;
 //   - nationality: P1532 (country for sport), else P27 (citizenship),
 //     preferred first;
 //   - years active: the earliest P580 start and the latest P582 end of the
@@ -168,6 +170,12 @@ export function yearOf(time: string | undefined): number | null {
 function timeYear(snak: Snak | undefined): number | null {
   const v = snak?.datavalue;
   return v?.type === 'time' ? yearOf(v.value.time) : null;
+}
+
+/** The usable position items a skipped player has, without repeats, in
+ *  Wikidata's order (preferred first): the ones POSITION_ITEMS doesn't know. */
+export function positionItems(claims: Entity['claims']): string[] {
+  return [...new Set(ranked(claims?.P413).map((s) => itemId(s.mainsnak)).filter((id): id is string => !!id))];
 }
 
 export function mainPosition(claims: Entity['claims']): Position | null {
@@ -338,7 +346,11 @@ export function buildCountries(
 
 // ---- Footballers ---------------------------------------------------------------
 
-export type Built = { rows: FootballerRow[]; report: string[] };
+/** A position item no player could be mapped by, and how many skipped
+ *  players have it: what to add to POSITION_ITEMS next. */
+export type UnmappedPosition = { id: string; players: number };
+
+export type Built = { rows: FootballerRow[]; report: string[]; unmappedPositions: UnmappedPosition[] };
 
 /** One row per usable player; a report line for each one skipped. */
 export function buildFootballers(
@@ -349,6 +361,7 @@ export function buildFootballers(
 ): Built {
   const rows: FootballerRow[] = [];
   const report: string[] = [];
+  const unmapped = new Map<string, number>();
   for (const { id, fame } of list) {
     const entity = entities[id];
     if (!entity || entity.missing !== undefined) {
@@ -366,7 +379,13 @@ export function buildFootballers(
     }
     const position = mainPosition(entity.claims);
     if (!position) {
-      report.push(`${id} ${name}: no position that maps to GK, DEF, MID or FWD`);
+      const items = positionItems(entity.claims);
+      if (items.length === 0) {
+        report.push(`${id} ${name}: no position on Wikidata`);
+      } else {
+        report.push(`${id} ${name}: no position that maps to GK, DEF, MID or FWD (has ${items.join(', ')})`);
+        for (const item of items) unmapped.set(item, (unmapped.get(item) ?? 0) + 1);
+      }
       continue;
     }
     const born = birthYear(entity.claims);
@@ -385,7 +404,10 @@ export function buildFootballers(
       shirtColours: country?.colours ?? [],
     });
   }
-  return { rows, report };
+  const unmappedPositions = [...unmapped]
+    .map(([item, players]) => ({ id: item, players }))
+    .sort((a, b) => b.players - a.players || a.id.localeCompare(b.id, 'en', { numeric: true }));
+  return { rows, report, unmappedPositions };
 }
 
 /** Every country id the rows need. */
