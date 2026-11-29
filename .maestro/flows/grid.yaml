@@ -1,0 +1,58 @@
+# Journey (G3): Grid. Account → Futty Games opens the hub → Play Grid shows
+# today's board (3 clubs × 3 nations or a position) with the lives and how
+# many are filled → tapping a square opens the footballer search named for
+# it. The seed (step 10) stores today's e2e board. It never guesses, so a
+# re-run on the same day finds the game in progress (Continue, same testID)
+# with the first square still empty.
+appId: com.panosalepis.futtyapp
+name: grid
+tags:
+  - e2e
+  - futty-games
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Account → Futty Games → Play Grid ---------------------------------------------
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-futty-games
+- assertVisible:
+    id: games-screen
+- scrollUntilVisible:
+    element:
+      id: games-play-grid
+    direction: DOWN
+- tapOn:
+    id: games-play-grid
+- extendedWaitUntil:
+    visible:
+      id: grid-board
+    timeout: 10000
+- assertVisible:
+    id: grid-screen
+- assertVisible:
+    id: grid-lives
+- assertVisible:
+    id: grid-count
+- assertVisible:
+    id: grid-row-0
+- assertVisible:
+    id: grid-col-0
+
+# ---- A square opens the search --------------------------------------------------------
+- tapOn:
+    id: grid-square-0
+- assertVisible:
+    id: guess-search-input
+- takeScreenshot: grid-${PLATFORM}

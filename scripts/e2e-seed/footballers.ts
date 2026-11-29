@@ -110,3 +110,24 @@ export const E2E_FOOTBALLER_CLUBS: readonly E2eClubsRow[] = [
   {footballerId: "Q151260", clubs: [{clubId: "Q102720", name: "Hertha BSC", from: 2007, to: 2007}, {clubId: "Q51974", name: "Hamburger SV", from: 2007, to: 2010}, {clubId: "Q50602", name: "Manchester City F.C.", from: 2010, to: 2011}, {clubId: "Q15789", name: "FC Bayern Munich", from: 2011, to: 2021}, {clubId: "Q704", name: "Olympique Lyonnais", from: 2021, to: 2023}, {clubId: "Q847587", name: "U.S. Salernitana 1919", from: 2024, to: 2024}, {clubId: "Q392310", name: "LASK Linz", from: 2024, to: 2025}]},
   {footballerId: "Q47548", clubs: [{clubId: "Q7156", name: "FC Barcelona", from: 2002, to: 2014}, {clubId: "Q18656", name: "Manchester United F.C.", from: 2015, to: 2016}, {clubId: "Q190561", name: "Standard Liège", from: 2016, to: 2016}, {clubId: "Q18661", name: "Middlesbrough F.C.", from: 2016, to: 2017}]},
 ];
+
+// G3: the e2e Grid (.maestro/flows/grid.yaml), stored by seed step 10 for
+// today and tomorrow (Cyprus days). With only these footballers the random
+// generator rarely finds a board, so the seed sets one: Real Madrid,
+// Barcelona and PSG × Brazil, Spain and Forward. The database refuses it if
+// any square has no answer or 9 different footballers can't fill it
+// (daily_puzzles_check_grid); seed-games.test.ts checks the same here.
+export type E2eGridCategory = { kind: 'club' | 'nation' | 'position'; id: string; name: string };
+
+export const E2E_GRID: { rows: E2eGridCategory[]; cols: E2eGridCategory[] } = {
+  rows: [
+    { kind: 'club', id: 'Q8682', name: 'Real Madrid Club de Fútbol' },
+    { kind: 'club', id: 'Q7156', name: 'FC Barcelona' },
+    { kind: 'club', id: 'Q483020', name: 'Paris Saint-Germain FC' },
+  ],
+  cols: [
+    { kind: 'nation', id: 'Q155', name: 'Brazil' },
+    { kind: 'nation', id: 'Q29', name: 'Spain' },
+    { kind: 'position', id: 'FWD', name: 'Forward' },
+  ],
+};

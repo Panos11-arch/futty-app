@@ -89,7 +89,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the twenty-eight journeys and their subflows', () => {
+  it('has the thirty journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -107,6 +107,7 @@ describe('.maestro', () => {
       'flows/friends.yaml',
       'flows/futty-ai.yaml',
       'flows/futty-games.yaml',
+      'flows/grid.yaml',
       'flows/home.yaml',
       'flows/leagues.yaml',
       'flows/log-score.yaml',
@@ -114,6 +115,7 @@ describe('.maestro', () => {
       'flows/navigation.yaml',
       'flows/player-card.yaml',
       'flows/profile.yaml',
+      'flows/quiz.yaml',
       'flows/rankings.yaml',
       'flows/sign-in.yaml',
       'flows/teams.yaml',
@@ -137,7 +139,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }

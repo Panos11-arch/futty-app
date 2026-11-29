@@ -14,6 +14,8 @@ jest.mock('@/lib/games', () => ({
   startGame: jest.fn(),
   nextClue: jest.fn(),
   guessGame: jest.fn(),
+  guessGrid: jest.fn(),
+  answerQuiz: jest.fn(),
 }));
 
 const m = games as jest.Mocked<typeof games>;
@@ -137,5 +139,68 @@ describe('useGamePlay', () => {
     m.fetchGameState.mockResolvedValue({ data: null, error: 'Something went wrong. Try again.' });
     const { result } = await renderHook(() => useGamePlay('guess_player'));
     await waitFor(() => expect(result.current.status).toBe('error'));
+  });
+});
+
+// G3: Grid squares and Quiz answers. The server decides; the phone buzzes on
+// a miss and celebrates a placed footballer or a right answer.
+describe('useGamePlay: Grid and Quiz', () => {
+  const grid = (filled: number): games.GridState => ({
+    rows: [],
+    cols: [],
+    cells: Array.from({ length: 9 }, () => null),
+    filled,
+    solutions: null,
+  });
+  const quiz = (score: number, answered: number): games.QuizState => ({ total: 10, answered, score, questions: [] });
+
+  it('a placed footballer celebrates; a miss buzzes', async () => {
+    m.fetchGameState.mockResolvedValue({ data: play({ gameId: 'grid', grid: grid(0) }), error: null });
+    m.guessGrid.mockResolvedValueOnce({ data: play({ gameId: 'grid', grid: grid(1) }), error: null });
+    m.guessGrid.mockResolvedValueOnce({ data: play({ gameId: 'grid', grid: grid(1), livesLeft: 2 }), error: null });
+    const { result } = await renderHook(() => useGamePlay('grid'));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.guessSquare(4, 'Q1');
+    });
+    expect(m.guessGrid).toHaveBeenLastCalledWith(4, 'Q1');
+    expect(haptic.success).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ play: { grid: { filled: 1 } } });
+    await act(async () => {
+      await result.current.guessSquare(5, 'Q2');
+    });
+    expect(haptic.error).toHaveBeenCalledTimes(1);
+  });
+
+  it('a right answer celebrates; a wrong one buzzes', async () => {
+    m.fetchGameState.mockResolvedValue({ data: play({ gameId: 'quiz', quiz: quiz(0, 0) }), error: null });
+    m.answerQuiz.mockResolvedValueOnce({ data: play({ gameId: 'quiz', quiz: quiz(1, 1) }), error: null });
+    m.answerQuiz.mockResolvedValueOnce({ data: play({ gameId: 'quiz', quiz: quiz(1, 2), livesLeft: 2 }), error: null });
+    const { result } = await renderHook(() => useGamePlay('quiz'));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.answer(0, 2);
+    });
+    expect(m.answerQuiz).toHaveBeenLastCalledWith(0, 2);
+    expect(haptic.success).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      await result.current.answer(1, 0);
+    });
+    expect(haptic.error).toHaveBeenCalledTimes(1);
+    expect(result.current).toMatchObject({ play: { quiz: { answered: 2, score: 1 } } });
+  });
+
+  it('a refused answer keeps the play and shows the line', async () => {
+    m.fetchGameState.mockResolvedValue({ data: play({ gameId: 'quiz', quiz: quiz(0, 0) }), error: null });
+    m.answerQuiz.mockResolvedValue({ data: null, error: 'Already answered. Carry on.' });
+    const { result } = await renderHook(() => useGamePlay('quiz'));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.answer(0, 1);
+    });
+    expect(result.current.actionError).toBe('Already answered. Carry on.');
+    expect(result.current).toMatchObject({ play: { quiz: { answered: 0 } } });
+    expect(haptic.error).not.toHaveBeenCalled();
+    expect(haptic.success).not.toHaveBeenCalled();
   });
 });

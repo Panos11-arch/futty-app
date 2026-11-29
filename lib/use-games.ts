@@ -2,12 +2,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
+  answerQuiz,
   fetchGamesToday,
   fetchGamesYesterday,
   fetchGameState,
   type GamePlay,
   type GamesToday,
   guessGame,
+  guessGrid,
   nextClue,
   startGame,
   type YesterdayAnswer,
@@ -100,5 +102,29 @@ export function useGamePlay(gameId: string) {
     [act, gameId, current],
   );
 
-  return { ...state, busy, actionError, reload, start, showNextClue, guess };
+  // G3 Grid: placed (one more square filled) celebrates; a miss buzzes.
+  const guessSquare = useCallback(
+    async (square: number, footballerId: string) => {
+      const outcome = await act(() => guessGrid(square, footballerId), current);
+      if (!outcome) return null;
+      if ((outcome.after.grid?.filled ?? 0) > (outcome.before?.grid?.filled ?? 0)) haptic.success();
+      else haptic.error();
+      return outcome.after;
+    },
+    [act, current],
+  );
+
+  // G3 Quiz: a right answer (the score went up) celebrates; a wrong one buzzes.
+  const answer = useCallback(
+    async (question: number, option: number) => {
+      const outcome = await act(() => answerQuiz(question, option), current);
+      if (!outcome) return null;
+      if ((outcome.after.quiz?.score ?? 0) > (outcome.before?.quiz?.score ?? 0)) haptic.success();
+      else haptic.error();
+      return outcome.after;
+    },
+    [act, current],
+  );
+
+  return { ...state, busy, actionError, reload, start, showNextClue, guess, guessSquare, answer };
 }
