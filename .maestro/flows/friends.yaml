@@ -52,8 +52,16 @@ env:
 - assertVisible:
     id: profile-sheet-message
 - takeScreenshot: friends-sheet-${PLATFORM}
-- tapOn:
-    id: profile-sheet-backdrop
+# Swipe the handle down, as a player does. (The 29 November run couldn't
+# find profile-sheet-backdrop on iOS.)
+- swipe:
+    from:
+      id: profile-sheet-handle
+    direction: DOWN
+- extendedWaitUntil:
+    notVisible:
+      id: profile-sheet-sheet
+    timeout: 10000
 
 # ---- Message → the friend chat → Book together ----------------------------------------
 - tapOn:

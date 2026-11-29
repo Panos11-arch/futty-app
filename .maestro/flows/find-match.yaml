@@ -19,6 +19,7 @@ env:
       EMAIL: ${EMAIL}
       PASSWORD: ${PASSWORD}
 - openLink: futtyapp://squads
+- runFlow: ../subflows/accept-open-link.yaml
 - extendedWaitUntil:
     visible:
       id: find-match-screen
