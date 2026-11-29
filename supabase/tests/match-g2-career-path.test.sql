@@ -92,6 +92,8 @@ begin
   delete from public.footballers;
   -- G3's games have their own tests (match-g3-grid-and-quiz.test.sql).
   update public.games set active = false where id in ('grid', 'quiz');
+  -- No reward videos here: a lost play shows its answer at once (G4b has its own tests).
+  update public.app_rules set games_reward_lives_per_day = 0;
   perform tests.act_as_service_role();
   perform public.import_footballers((
     select jsonb_agg(jsonb_build_object(
