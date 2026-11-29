@@ -63,8 +63,8 @@ begin
   assert v_error = 'needs_dob', format('no date of birth: friend request refused, got %s', v_error);
   v_error := tests.dob_as(nodob, 'select public.my_invite_link()');
   assert v_error = 'needs_dob', format('no date of birth: invite link refused, got %s', v_error);
-  v_error := tests.dob_as(nodob, 'select public.games_today()');
-  assert v_error = 'needs_dob', format('no date of birth: Futty Games refused, got %s', v_error);
+  v_error := tests.dob_as(nodob, format('select public.open_friend_conversation(%L)', adult));
+  assert v_error = 'needs_dob', format('no date of birth: chat refused, got %s', v_error);
   assert not exists (select 1 from public.friendships where requester_id = nodob), 'no request made';
 
   update public.profiles set date_of_birth = (v_today - interval '13 years')::date where id = locked;
