@@ -26,15 +26,25 @@ export default function QuizScreen() {
       title="Quiz"
       game={game}
       // .maestro/flows/quiz.yaml uses these: never rename them.
-      ids={{ screenTestID: 'quiz-screen', skeletonTestID: 'quiz-skeleton', doneTestID: 'quiz-done' }}
+      ids={{
+        screenTestID: 'quiz-screen',
+        skeletonTestID: 'quiz-skeleton',
+        doneTestID: 'quiz-done',
+        watchCardTestID: 'quiz-watch-card',
+        watchTestID: 'quiz-watch',
+        showAnswerTestID: 'quiz-show-answer',
+      }}
     >
       {(current) => {
         const quiz = current.quiz;
         if (!quiz) return <Banner tone="danger" message="Something went wrong. Try again." action={{ label: 'Try again', onPress: game.reload }} />;
         const playing = current.status === 'playing';
         const question = playing ? quiz.questions[quiz.answered] : undefined;
-        // Newest first while playing; in order once it's over.
-        const answered = playing ? quiz.questions.slice(0, quiz.answered).reverse() : quiz.questions;
+        // Newest first while playing; in order once it's over. Held for a
+        // video (G4b): only those answered (the rest come with the answer).
+        const answered = playing
+          ? quiz.questions.slice(0, quiz.answered).reverse()
+          : quiz.questions.filter((q) => q.chosen !== null || q.answer !== null);
         return (
           <>
             {playing ? (

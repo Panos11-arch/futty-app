@@ -18,6 +18,9 @@ const IDS: GameTestIDs = {
   wrongRowTestID: 'career-wrong-row',
   searchTestID: 'career-open-search',
   doneTestID: 'career-done',
+  watchCardTestID: 'career-watch-card',
+  watchTestID: 'career-watch',
+  showAnswerTestID: 'career-show-answer',
 };
 
 export default function CareerPathScreen() {

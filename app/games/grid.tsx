@@ -35,7 +35,14 @@ export default function GridScreen() {
       title="Grid"
       game={game}
       // .maestro/flows/grid.yaml uses these: never rename them.
-      ids={{ screenTestID: 'grid-screen', skeletonTestID: 'grid-skeleton', doneTestID: 'grid-done' }}
+      ids={{
+        screenTestID: 'grid-screen',
+        skeletonTestID: 'grid-skeleton',
+        doneTestID: 'grid-done',
+        watchCardTestID: 'grid-watch-card',
+        watchTestID: 'grid-watch',
+        showAnswerTestID: 'grid-show-answer',
+      }}
       overlay={
         <FootballerSearchSheet
           variant="guess"

@@ -1,0 +1,65 @@
+# Journey (G4b): out of lives. The seed (step 10, seedHeldQuiz) loses today's
+# Quiz for the second login of each platform, so the server holds the answer
+# while a video could bring it back. The e2e build shows no ads (lib/ads.ts),
+# so there's no Watch card here, only Show answer: Account → Futty Games →
+# the Quiz card → Show answer → the score and every answer, then Go to games.
+# The seed starts the play again on every run, so a re-run finds it held.
+appId: com.panosalepis.futtyapp
+name: reward-video
+tags:
+  - e2e
+  - futty-games
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-2@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Account → Futty Games → the lost Quiz ---------------------------------------------
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-futty-games
+- assertVisible:
+    id: games-screen
+- scrollUntilVisible:
+    element:
+      id: games-card-quiz
+    direction: DOWN
+- tapOn:
+    id: games-card-quiz
+- extendedWaitUntil:
+    visible:
+      id: quiz-show-answer
+    timeout: 10000
+- assertVisible:
+    id: quiz-result
+- assertNotVisible:
+    id: quiz-watch-card
+- assertNotVisible:
+    id: quiz-done
+- takeScreenshot: reward-video-held-${PLATFORM}
+
+# ---- Show answer: over, every answer shown ----------------------------------------------
+- tapOn:
+    id: quiz-show-answer
+- extendedWaitUntil:
+    visible:
+      id: quiz-done
+    timeout: 10000
+- assertNotVisible:
+    id: quiz-show-answer
+- assertVisible:
+    id: quiz-review
+- takeScreenshot: reward-video-shown-${PLATFORM}
+- tapOn:
+    id: quiz-done
+- assertVisible:
+    id: games-screen

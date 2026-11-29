@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 
 import FuttyGamesScreen from '@/app/games/index';
 import type { GameSummary, GamesToday, YesterdayAnswer } from '@/lib/games';
+import { testIdsInOrder } from '@/tests/ads/test-ids';
 
 let mockState: Record<string, unknown>;
 const mockReload = jest.fn();
@@ -225,5 +226,35 @@ describe('Futty Games hub', () => {
       await scroll.props.refreshControl.props.onRefresh();
     });
     expect(mockReload).toHaveBeenCalled();
+  });
+
+  // G4b (image 21): the last line, for Basic and Premium players.
+  it('Basic or Premium: "Premium Plus: unlimited lives, no ads", which opens the plans', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess()] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    const line = screen.getByTestId('games-premium-plus');
+    expect(screen.getByText('Premium Plus: unlimited lives, no ads')).toBeTruthy();
+    expect(line.props.accessibilityRole).toBe('link');
+    await fireEvent.press(line);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/premium-plan', params: { plan: 'personal' } });
+  });
+
+  it('the Premium Plus line sits before the banner, at the end', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess()] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    const ids = testIdsInOrder();
+    expect(ids.indexOf('games-premium-plus')).toBeLessThan(ids.indexOf('games-ad'));
+  });
+
+  it('Premium Plus players: no line (they have it)', async () => {
+    mockState = { status: 'ready', today: today({ unlimitedLives: true, games: [guess({ livesLeft: null })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByTestId('games-premium-plus')).toBeNull();
+  });
+
+  it('no line while loading or on an error', async () => {
+    mockState = { status: 'loading' };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByTestId('games-premium-plus')).toBeNull();
   });
 });

@@ -19,7 +19,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { GAME_ROUTES, resetsText, streakText, type YesterdayAnswer } from '@/lib/games';
+import { GAME_ROUTES, PREMIUM_PLUS_LINE, resetsText, streakText, type YesterdayAnswer } from '@/lib/games';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
 
@@ -141,6 +141,21 @@ export default function FuttyGamesScreen() {
           </View>
         ) : null}
 
+        {/* G4b (image 21): Premium Plus, for everyone who isn't on it. */}
+        {today && !today.unlimitedLives ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
+            accessibilityRole="link"
+            accessibilityLabel={PREMIUM_PLUS_LINE}
+            testID="games-premium-plus"
+            style={styles.premium}
+          >
+            <Text variant="callout" tone="inkMuted">
+              {PREMIUM_PLUS_LINE}
+            </Text>
+          </Pressable>
+        ) : null}
+
         {/* G4a: the banner ad (none on Premium Plus). */}
         <AdBanner testID="games-ad" />
       </ScrollView>
@@ -163,4 +178,5 @@ const useStyles = makeStyles(({ colors }) => ({
   content: { padding: space.lg, gap: space.xl },
   list: { gap: space.md },
   section: { gap: space.sm },
+  premium: { minHeight: MIN_TOUCH, justifyContent: 'center', alignItems: 'center' },
 }));

@@ -88,13 +88,20 @@ export type GamePlay = {
   unlimitedLives: boolean;
   livesPerDay: number;
   livesLeft: number | null;
-  /** Only once the play is finished. */
+  /** Only once the play is finished (held while a video could still bring it back, G4b). */
   answer: Footballer | null;
+  /** G4b: the player tapped Show answer. */
+  answerShown?: boolean;
+  /** G4b: reward videos; null with unlimited lives (Premium Plus). */
+  reward?: RewardState | null;
   /** G3: Grid only. */
   grid?: GridState | null;
   /** G3: Quiz only. */
   quiz?: QuizState | null;
 };
+
+/** G4b: canWatch only while the play is lost and a video could bring it back. */
+export type RewardState = { canWatch: boolean; usedToday: number; perDay: number };
 
 export type YesterdayAnswer = {
   gameId: string;
@@ -222,6 +229,20 @@ export function resetsText(resetsAt: string): string | null {
   return `Resets ${time}`;
 }
 
+/** G4b: out of lives, the answer held, a video possible: Watch or Show answer. */
+export function isHeld(play: GamePlay | null): boolean {
+  return play?.status === 'lost' && play.reward?.canWatch === true;
+}
+
+/** "1 of 3 used today" (image 21). */
+export function rewardUsedText(used: number, perDay: number): string {
+  return `${used} of ${perDay} used today`;
+}
+
+/** G4b errors from the app itself (one line: what happened, what to do). */
+export const VIDEO_FAILED = 'No video right now. Try again later.';
+export const LIFE_PENDING = 'Your life is on its way. Try again.';
+
 export function gameButton(status: GameStatus): { label: string; done: boolean } {
   if (status === 'play') return { label: 'Play', done: false };
   if (status === 'playing') return { label: 'Continue', done: false };
@@ -237,6 +258,10 @@ export function gamesErrorMessage(message: string): string {
   if (message.includes('not_started')) return 'Game not started. Tap Play.';
   if (message.includes('square_filled') || message.includes('invalid_square')) return 'That square is filled. Pick another.';
   if (message.includes('already_answered')) return 'Already answered. Carry on.';
+  if (message.includes('daily_limit')) return 'No more videos today. Tap Show answer.';
+  if (message.includes('answer_shown') || message.includes('game_over')) return 'This game is over. Come back tomorrow.';
+  if (message.includes('not_out_of_lives')) return 'You still have lives. Carry on.';
+  if (message.includes('no_ads')) return 'Premium Plus has unlimited lives. Carry on.';
   if (message.includes('too_young')) return 'Your account is locked. Contact support.';
   return 'Something went wrong. Try again.';
 }
@@ -290,3 +315,38 @@ export function guessGrid(square: number, footballerId: string) {
 export function answerQuiz(question: number, option: number) {
   return call<GamePlay>('game_quiz_answer', { p_question: question, p_option: option });
 }
+
+/** G4b: a grant for one reward video in today's held play. */
+export function startReward(gameId: string) {
+  return call<{ grantId: string }>('game_reward_start', { p_game_id: gameId });
+}
+
+/** G4b: Show answer instead of a video; the play is over. */
+export function showGameAnswer(gameId: string) {
+  return call<GamePlay>('game_show_answer', { p_game_id: gameId });
+}
+
+const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/**
+ * G4b: after a video, reads the play until the server has credited the life
+ * (AdMob's callback reaches the server on its own, usually within seconds).
+ * credited false: not yet, with the play as it stands.
+ */
+export async function waitForLife(
+  gameId: string,
+  { tries = 8, everyMs = 1500, wait = sleep }: { tries?: number; everyMs?: number; wait?: (ms: number) => Promise<void> } = {},
+): Promise<Result<{ play: GamePlay | null; credited: boolean }>> {
+  let last: GamePlay | null = null;
+  for (let i = 0; i < tries; i++) {
+    await wait(everyMs);
+    const result = await fetchGameState(gameId);
+    if (result.error !== null) return result;
+    last = result.data;
+    if (last?.status === 'playing') return { data: { play: last, credited: true }, error: null };
+  }
+  return { data: { play: last, credited: false }, error: null };
+}
+
+/** G4b: the hub's last line (image 21), for players not on Premium Plus. */
+export const PREMIUM_PLUS_LINE = 'Premium Plus: unlimited lives, no ads';

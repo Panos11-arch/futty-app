@@ -47,6 +47,24 @@ export function bannerUnitId(os: string, live: boolean): string {
   return os === 'android' ? BANNER_IDS.android : BANNER_IDS.ios;
 }
 
+/**
+ * G4b: Futty's real rewarded units. None yet: Panos creates them in AdMob
+ * with server-side verification (docs/release-checklist.md, "Reward video
+ * (G4b)"). Until then production builds offer no video.
+ */
+export const REWARDED_IDS: { ios: string; android: string } | null = null;
+
+/** Google's TEST rewarded unit outside production; Futty's own (if any) in production. */
+export function rewardedUnitId(
+  os: string,
+  live: boolean,
+  ids: { ios: string; android: string } | null = REWARDED_IDS,
+): string | null {
+  if (!live) return TestIds.REWARDED;
+  if (!ids) return null;
+  return os === 'android' ? ids.android : ids.ios;
+}
+
 /** Phones only, and never in the e2e build. */
 export function adsSupported(
   env: { os: string; e2e: string | undefined } = { os: Platform.OS, e2e: process.env.EXPO_PUBLIC_E2E },
@@ -123,7 +141,8 @@ function prepareOnce(underAge: boolean) {
   return prepared.result;
 }
 
-async function adsReady(): Promise<boolean> {
+/** True once an ad may be requested for the signed-in player (banners, and G4b's video). */
+export async function adsReady(): Promise<boolean> {
   const settings = await getAdSettings();
   if (!settings?.adsAllowed) return false;
   return (await prepareOnce(settings.underAge)).canRequestAds;
