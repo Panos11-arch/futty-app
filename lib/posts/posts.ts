@@ -252,6 +252,25 @@ export async function fetchComments(
   return { data: (data as PostComment[] | null) ?? [], error: null };
 }
 
+/** S22: a liker, as post_likers returns them (newest first, up to 200). */
+export type PostLiker = {
+  profile_id: string;
+  name: string;
+  avatar_style?: string | null;
+  avatar_kit_colour?: string | null;
+  avatar_number?: number | null;
+  avatar_illustration?: string | null;
+  avatar_player?: unknown;
+};
+
+/** Who liked a post. The server leaves out anyone blocked either way, the
+ *  other age community and deleted accounts; the app shows the rows as they are. */
+export async function fetchPostLikers(postId: string): Promise<{ data: PostLiker[] | null; error: string | null }> {
+  const { data, error } = await supabase.rpc('post_likers', { p_post_id: postId });
+  if (error) return { data: null, error: code(error) };
+  return { data: (data as PostLiker[] | null) ?? [], error: null };
+}
+
 export async function fetchShareableMatches(): Promise<{ data: ShareableMatch[] | null; error: string | null }> {
   const { data, error } = await supabase.rpc('my_shareable_matches');
   if (error) return { data: null, error: code(error) };

@@ -5,6 +5,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Line, Rect } from 'react-native-svg';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -21,6 +22,9 @@ export type PitchProps = {
   /** A player is picked and waiting to be placed: empty positions are highlighted. */
   placing?: boolean;
   onPressPosition?: (key: string) => void;
+  /** S22: on a saved lineup, each placed player's profile id (null for a
+   *  guest); a player with one opens their profile. */
+  profileIds?: Record<string, string | null>;
   testID?: string;
 };
 
@@ -29,8 +33,9 @@ const MARKER_WIDTH = 88;
 const MARKER_HEIGHT = 44;
 const LINE = 0.6;
 
-export function Pitch({ formation, names, editable = false, placing = false, onPressPosition, testID }: PitchProps) {
+export function Pitch({ formation, names, editable = false, placing = false, onPressPosition, profileIds, testID }: PitchProps) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   const { colors } = useTheme();
   const spots = pitchLayout(formation);
   return (
@@ -47,14 +52,15 @@ export function Pitch({ formation, names, editable = false, placing = false, onP
         const name = names[key] ?? null;
         const label = `${positionLabel(key)}: ${name ?? NEED_PLAYERS}`;
         const highlight = editable && placing && name === null;
+        const profileId = editable || !name ? null : (profileIds?.[key] ?? null);
         return (
           <Pressable
             key={key}
             testID={`position-${key}`}
-            accessibilityLabel={label}
-            accessibilityRole={editable ? 'button' : undefined}
-            disabled={!editable}
-            onPress={() => onPressPosition?.(key)}
+            accessibilityLabel={profileId ? `${label}, open profile` : label}
+            accessibilityRole={editable || profileId ? 'button' : undefined}
+            disabled={!editable && !profileId}
+            onPress={() => (editable ? onPressPosition?.(key) : openPlayer(profileId))}
             style={[
               styles.marker,
               { left: `${x * 100}%`, top: `${y * 100}%` },

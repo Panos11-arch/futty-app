@@ -2,9 +2,9 @@
 // match-record.md decision 1k item 4.5): avatar, name, games, goals and
 // assists, and the rating. No team: a player may play for none. Tapping opens
 // the player's profile.
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -14,12 +14,13 @@ import { makeStyles } from '@/lib/theme';
 
 export function PlayerOfTheWeekCard({ player }: { player: TeamOfTheWeekPlayer }) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   const line = playerOfTheWeekLine(player);
   const rating = formatRating(player.average_rating);
   return (
     <Card
       testID="potw-card"
-      onPress={() => router.push({ pathname: '/player-profile', params: { profileId: player.profile_id } })}
+      onPress={() => openPlayer(player.profile_id)}
       accessibilityLabel={`Player of the week: ${player.name}, ${line}, rating ${rating}`}>
       <View style={styles.row}>
         <View style={styles.ring}>

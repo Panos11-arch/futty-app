@@ -20,8 +20,10 @@ const mockMarkBlocked = jest.fn();
 const mockMarkGone = jest.fn();
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+const mockLikers = jest.fn();
 jest.mock('@/lib/posts/posts', () => ({
   ...jest.requireActual('@/lib/posts/posts'),
+  fetchPostLikers: (...a: unknown[]) => mockLikers(...a),
   toggleLike: (...a: unknown[]) => mockToggleLike(...a),
   deletePost: (...a: unknown[]) => mockDeletePost(...a),
 }));
@@ -80,7 +82,8 @@ describe('PostCard', () => {
     expect(screen.getByText('Anna')).toBeTruthy();
     expect(screen.getByText('Everyone · 2 h')).toBeTruthy();
     expect(screen.getByText('Great game tonight')).toBeTruthy();
-    expect(screen.getByText('Like 4')).toBeTruthy();
+    expect(screen.getByText('Like')).toBeTruthy();
+    expect(screen.getByTestId('post-like-count-p1')).toHaveTextContent('4');
     expect(screen.getByText('Comment 2')).toBeTruthy();
   });
 
@@ -88,6 +91,46 @@ describe('PostCard', () => {
     await render(<PostCard item={post()} />);
     await fireEvent.press(screen.getByTestId('feed-actor-p1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u-anna' } });
+  });
+
+  // S22: Like toggles only; the count is its own button and opens who liked it.
+  describe('S22: likers', () => {
+    beforeEach(() => {
+      mockLikers.mockReset().mockResolvedValue({ data: [{ profile_id: 'u-bea', name: 'Bea' }], error: null });
+      mockToggleLike.mockReset().mockResolvedValue({ data: { liked: true, likeCount: 5 }, error: null });
+    });
+
+    it('tapping Like toggles the like and never opens the likers', async () => {
+      await render(<PostCard item={post()} />);
+      await fireEvent.press(screen.getByTestId('post-like-p1'));
+      expect(mockToggleLike).toHaveBeenCalledWith('p1');
+      expect(mockLikers).not.toHaveBeenCalled();
+      expect(screen.queryByText('Likes')).toBeNull();
+    });
+
+    it('the count is a 44pt button labelled for VoiceOver and opens the likers sheet', async () => {
+      await render(<PostCard item={post({ like_count: 24 })} />);
+      const count = screen.getByRole('button', { name: '24 likes. Show who liked' });
+      expect(count.props.testID).toBe('post-like-count-p1');
+      const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+      expect(flatStyle(count).minHeight).toBeGreaterThanOrEqual(44);
+      expect(flatStyle(count).minWidth).toBeGreaterThanOrEqual(44);
+      await fireEvent.press(count);
+      expect(mockToggleLike).not.toHaveBeenCalled();
+      expect(mockLikers).toHaveBeenCalledWith('p1');
+      expect(await screen.findByTestId('likers-row-u-bea')).toBeTruthy();
+    });
+
+    it('one like reads "1 like"', async () => {
+      await render(<PostCard item={post({ like_count: 1 })} />);
+      expect(screen.getByRole('button', { name: '1 like. Show who liked' })).toBeTruthy();
+    });
+
+    it('no likes: no count', async () => {
+      await render(<PostCard item={post({ like_count: 0 })} />);
+      expect(screen.queryByTestId('post-like-count-p1')).toBeNull();
+      expect(screen.getByText('Like')).toBeTruthy();
+    });
   });
 
   it('the text and Comment open the post', async () => {
@@ -102,19 +145,20 @@ describe('PostCard', () => {
     mockToggleLike.mockResolvedValueOnce({ data: { liked: true, likeCount: 5 }, error: null });
     await render(<PostCard item={post()} />);
     await fireEvent.press(screen.getByTestId('post-like-p1'));
-    expect(screen.getByText('Liked 5')).toBeTruthy();
+    expect(screen.getByText('Liked')).toBeTruthy();
+    expect(screen.getByTestId('post-like-count-p1')).toHaveTextContent('5');
     expect(screen.getByTestId('post-like-p1').props.accessibilityState).toMatchObject({ selected: true });
     expect(haptic.tap).toHaveBeenCalled();
     mockToggleLike.mockResolvedValueOnce({ data: { liked: false, likeCount: 4 }, error: null });
     await fireEvent.press(screen.getByTestId('post-like-p1'));
-    expect(screen.getByText('Like 4')).toBeTruthy();
+    expect(screen.getByTestId('post-like-count-p1')).toHaveTextContent('4');
   });
 
   it('a refused like rolls back and says why', async () => {
     mockToggleLike.mockResolvedValue({ data: null, error: 'Your account is suspended. See your notifications.' });
     await render(<PostCard item={post()} />);
     await fireEvent.press(screen.getByTestId('post-like-p1'));
-    expect(screen.getByText('Like 4')).toBeTruthy();
+    expect(screen.getByTestId('post-like-count-p1')).toHaveTextContent('4');
     expect(screen.getByText('Your account is suspended. See your notifications.')).toBeTruthy();
   });
 

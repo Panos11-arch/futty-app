@@ -46,6 +46,8 @@ jest.mock('@/lib/use-friends', () => ({
   useFriendRequestCount: () => mockRequests,
   // S20A: New team picks friends.
   useFriends: () => ({ state: { status: 'ready', rows: [] }, reload: jest.fn() }),
+  // S22: the profile sheet, still loading (its states: components/friends/profile-sheet.test.tsx).
+  useProfileCard: () => ({ state: { status: 'loading' }, reload: jest.fn(), setCard: jest.fn() }),
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('@/lib/use-follows', () => ({
@@ -220,6 +222,18 @@ describe('Community screen (image 18)', () => {
       expect(mockFollowToggle).toHaveBeenCalledWith('player', 'u1');
       await fireEvent.press(screen.getByRole('button', { name: 'Anna Zorba, @anna_z' }));
       expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u1' } });
+    });
+
+    // S22: on the Community tab a player opens as the profile sheet, not a new page.
+    it('S22: on the tab, a player found opens the profile sheet', async () => {
+      mockSearchPlayers.mockResolvedValue({ data: [{ id: 'u1', username: 'anna_z', full_name: 'Anna Zorba' }], error: null });
+      await render(<CommunityScreen />);
+      await openFindPlayers();
+      await fireEvent.changeText(screen.getByLabelText('Search'), 'an');
+      (router.push as jest.Mock).mockClear();
+      await fireEvent.press(await screen.findByRole('button', { name: 'Anna Zorba, @anna_z' }));
+      expect(await screen.findByTestId('profile-sheet-sheet')).toBeTruthy();
+      expect(router.push).not.toHaveBeenCalled();
     });
 
     it('no players found, and a search error with Try again', async () => {

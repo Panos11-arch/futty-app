@@ -83,10 +83,20 @@ it('the post and its comments', async () => {
   expect(mockGetPost).toHaveBeenCalledWith('p1');
 });
 
-it('a commenter opens their profile', async () => {
+// S22: from a list, a player opens as the profile sheet; the name works as well as the avatar.
+it.each(['post-comment-author-c1', 'post-comment-name-c1'])('a commenter (%s) opens the profile sheet', async (testID) => {
   await render(<PostScreen />);
-  await fireEvent.press(await screen.findByTestId('post-comment-author-c1'));
-  expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u-bo' } });
+  (router.push as jest.Mock).mockClear();
+  await fireEvent.press(await screen.findByTestId(testID));
+  expect(await screen.findByTestId('profile-sheet-sheet')).toBeTruthy();
+  expect(router.push).not.toHaveBeenCalled();
+});
+
+it('the commenter name is a 1-line button with a label', async () => {
+  await render(<PostScreen />);
+  const name = await screen.findByTestId('post-comment-name-c1');
+  expect(name.props.accessibilityRole).toBe('button');
+  expect(name.props.accessibilityLabel).toMatch(/, open profile$/);
 });
 
 it('no comments yet: one line', async () => {

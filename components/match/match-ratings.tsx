@@ -2,9 +2,9 @@
 // a rating from the match's stats, the same for every player (no positions),
 // shown as a coloured badge, best first. The 1–10 rating votes are gone.
 // A name opens the player's profile.
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { RatingBadge } from '@/components/match/rating-badge';
 import { Text } from '@/components/ui/text';
 import { MIN_TOUCH } from '@/components/ui/foundation';
@@ -12,6 +12,7 @@ import { space } from '@/constants/futty-theme';
 import { playerName, sideOf, type MatchPage } from '@/lib/match/page';
 
 export function MatchRatingsList({ page }: { page: Pick<MatchPage, 'ratings' | 'sides'> }) {
+  const openPlayer = useOpenPlayer();
   if (page.ratings.length === 0) {
     return (
       <Text variant="callout" tone="inkMuted" testID="ratings-result">
@@ -32,7 +33,7 @@ export function MatchRatingsList({ page }: { page: Pick<MatchPage, 'ratings' | '
             accessibilityRole="link"
             accessibilityLabel={`${name}, ${side}, rating ${Number(r.rating).toFixed(1)}`}
             disabled={!r.profileId}
-            onPress={() => r.profileId && router.push({ pathname: '/player-profile', params: { profileId: r.profileId } })}>
+            onPress={() => openPlayer(r.profileId)}>
             <View style={styles.who}>
               <Text variant="body" numberOfLines={1}>
                 {name}

@@ -46,4 +46,44 @@ describe('MatchScorers (read-only, S13B)', () => {
     await fireEvent.press(screen.getByTestId('scorer-p-nikos'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'nikos' } });
   });
+
+  // S22: a named side opens its team page; Bibs / Non-bibs (a pickup) never do.
+  it('a named side opens its team page', async () => {
+    await render(
+      <MatchScorers
+        page={mockMatchPage({
+          kind: 'named',
+          sides: [
+            { side: 'a', label: 'Kato United', teamId: 't-kato', score: 2 },
+            { side: 'b', label: 'Paphos 5', teamId: 't-paphos', score: 1 },
+          ],
+          goals: [{ side: 'a', scorer: mockPagePlayer('p-booker'), assist: null }],
+        })}
+      />
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Kato United, open team' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't-kato' } });
+    expect(screen.getByTestId('scorers-team-a')).toBeTruthy();
+  });
+
+  it('pickup sides (Bibs / Non-bibs) are plain text', async () => {
+    await render(
+      <MatchScorers page={mockMatchPage({ goals: [{ side: 'a', scorer: mockPagePlayer('p-booker'), assist: null }] })} />
+    );
+    expect(screen.getByText('Bibs')).toBeTruthy();
+    expect(screen.queryByTestId('scorers-team-a')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bibs, open team' })).toBeNull();
+  });
+
+  it('a guest scorer is not a button', async () => {
+    await render(
+      <MatchScorers
+        page={mockMatchPage({
+          goals: [{ side: 'a', scorer: { ...mockPagePlayer('p-guest'), profileId: null, guestName: 'Guest Gus' }, assist: null }],
+        })}
+      />
+    );
+    await fireEvent.press(screen.getByTestId('scorer-p-guest'));
+    expect(mockPush).not.toHaveBeenCalled();
+  });
 });

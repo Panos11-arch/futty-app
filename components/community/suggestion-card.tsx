@@ -1,7 +1,7 @@
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { FollowToggle } from '@/components/community/follow-toggle';
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { MIN_TOUCH } from '@/components/ui/foundation';
@@ -10,7 +10,6 @@ import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import type { FollowSuggestion } from '@/lib/community';
-import { profileHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
 
@@ -30,6 +29,7 @@ export function SuggestionCard({
   follows: ReturnType<typeof useFollows>;
   onDismiss: (id: string) => void;
 }) {
+  const openPlayer = useOpenPlayer();
   const styles = useStyles();
   const inCommon = inCommonLabel(suggestion.matches_in_common);
 
@@ -49,7 +49,7 @@ export function SuggestionCard({
         testID={`suggestion-open-${suggestion.id}`}
         accessibilityRole="button"
         accessibilityLabel={`${suggestion.full_name}, ${inCommon}`}
-        onPress={() => router.push(profileHref(suggestion.id))}
+        onPress={() => openPlayer(suggestion.id)}
         style={({ pressed }) => [styles.person, pressed && styles.pressed]}>
         <Avatar name={suggestion.full_name} kit={avatarLook(suggestion)} size={MIN_TOUCH + space.md} />
         <Text variant="headline" numberOfLines={1} style={styles.center}>

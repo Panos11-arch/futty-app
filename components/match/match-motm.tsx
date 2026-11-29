@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { SectionError } from '@/components/match/page-section';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -35,6 +36,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
   const [picked, setPicked] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const openPlayer = useOpenPlayer();
 
   // Members wait for the squad to know whether they can vote; strangers never can.
   if (roster && roster.status === 'loading' && page.motmOpen && !page.myVote) {
@@ -71,6 +73,14 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
               key={w.playerId}
               title={playerName(w)}
               leading={{ avatar: { name: playerName(w), kit: kitOf(w.profileId) } }}
+              // S22: a winner opens their profile; a guest has none.
+              {...(w.profileId
+                ? {
+                    onPress: () => openPlayer(w.profileId),
+                    accessibilityLabel: `${playerName(w)}, ${votesText(w.votes)}`,
+                    testID: `match-motm-winner-${w.profileId}`,
+                  }
+                : { testID: `match-motm-winner-guest-${w.playerId}` })}
               trailing={
                 <Text variant="callout" tone="inkMuted" tabular>
                   {votesText(w.votes)}

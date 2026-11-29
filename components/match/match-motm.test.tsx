@@ -9,10 +9,15 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock()
 );
 jest.mock('@/lib/match/page-api', () => ({ castMotmVote: jest.fn() }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 
 const vote = castMotmVote as jest.Mock;
 
-beforeEach(() => vote.mockReset().mockResolvedValue({ error: null }));
+beforeEach(() => {
+  vote.mockReset().mockResolvedValue({ error: null });
+  mockPush.mockReset();
+});
 
 async function show({
   page = mockMatchPage(),
@@ -102,5 +107,21 @@ describe('MatchMotm', () => {
   it('nothing for a forfeit', async () => {
     const { view } = await show({ page: mockMatchPage({ forfeit: { side: 'b', reason: 'no_show' } }) });
     expect(view.toJSON()).toBeNull();
+  });
+
+  // S22: the man of the match opens their profile; a guest winner doesn't.
+  it('a winner opens their profile; a guest winner is not a button', async () => {
+    const motm = [
+      { ...mockPagePlayer('p-nikos'), votes: 3 },
+      { ...mockPagePlayer('p-guest'), votes: 3 },
+    ];
+    await show({ page: mockMatchPage({ motm }), now: PAGE_CLOSED });
+    const nikos = mockPagePlayer('p-nikos').profileId as string;
+    await fireEvent.press(screen.getByTestId(`match-motm-winner-${nikos}`));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: nikos } });
+    expect(mockPagePlayer('p-guest').profileId).toBeNull();
+    const guest = screen.getByTestId('match-motm-winner-guest-p-guest');
+    await fireEvent.press(guest);
+    expect(mockPush).toHaveBeenCalledTimes(1);
   });
 });

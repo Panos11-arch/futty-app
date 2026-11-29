@@ -207,7 +207,11 @@ export function MatchLineup({
   }
 
   const savedNames: Record<string, string> = {};
-  for (const p of page.lineups.find((l) => l.side === side)?.positions ?? []) savedNames[p.key] = playerName(p);
+  const savedIds: Record<string, string | null> = {};
+  for (const p of page.lineups.find((l) => l.side === side)?.positions ?? []) {
+    savedNames[p.key] = playerName(p);
+    savedIds[p.key] = p.profileId ?? null;
+  }
 
   return (
     <View style={styles.stack} testID="lineup">
@@ -215,7 +219,7 @@ export function MatchLineup({
       {saved ? (
         <>
           <Text variant="callout" tone="inkMuted" tabular>{`Formation ${saved.formation}`}</Text>
-          <Pitch formation={saved.formation} names={savedNames} testID="lineup-pitch" />
+          <Pitch formation={saved.formation} names={savedNames} profileIds={savedIds} testID="lineup-pitch" />
         </>
       ) : (
         <EmptyState icon="person.2.fill" message="No lineup set yet." />
