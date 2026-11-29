@@ -149,6 +149,14 @@ describe('Find a match screen', () => {
     await waitFor(() => expect(mockFetchMatches).toHaveBeenCalledWith(chosen));
   });
 
+  it('S20C: Find me an opponent and Browse teams open their screens', async () => {
+    await render(<FindMatchScreen />);
+    await fireEvent.press(screen.getByTestId('find-match-find-opponent'));
+    expect(mockPush).toHaveBeenCalledWith('/find-opponent');
+    await fireEvent.press(screen.getByTestId('find-match-browse-teams'));
+    expect(mockPush).toHaveBeenCalledWith('/browse-teams');
+  });
+
   it('"Start a match" opens Book a pitch from Start a match', async () => {
     await render(<FindMatchScreen />);
     await fireEvent.press(screen.getByTestId('find-match-start'));

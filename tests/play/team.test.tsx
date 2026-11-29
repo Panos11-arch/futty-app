@@ -56,6 +56,11 @@ jest.mock('@/lib/teams', () => ({
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'a' } }) }));
 jest.mock('@/lib/invite', () => ({ shareTeamInvite: jest.fn() }));
+// S20C: tested on its own (tests/opponent/looking-for-games.test.tsx).
+jest.mock('@/components/match/opponent/looking-for-games-section', () => {
+  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { LookingForGamesSection: ({ teamId }: { teamId: string }) => <Text testID="looking-for-games-section">{teamId}</Text> };
+});
 
 const originalOS = Platform.OS;
 afterEach(() => {
@@ -110,6 +115,16 @@ describe('S20A: members, captain tools, leave and delete', () => {
     });
     expect(mockLeave).toHaveBeenCalledWith('t1');
     expect(mockReload).toHaveBeenCalled();
+  });
+
+  it('S20C: Looking for games is for the captain only', async () => {
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await render(<TeamContent />);
+    await screen.findByText('Tigers');
+    expect(screen.queryByTestId('looking-for-games-section')).toBeNull();
+    mockTeams = { status: 'ready', teams: [{ team, role: 'captain' }] };
+    await screen.rerender(<TeamContent />);
+    expect((await screen.findByTestId('looking-for-games-section')).props.children).toBe('t1');
   });
 
   it('captain: Make captain and Remove from a member row', async () => {

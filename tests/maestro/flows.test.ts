@@ -91,7 +91,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the thirty-two journeys, the two local posts journeys and their subflows', () => {
+  it('has the thirty-two journeys, the local posts and opponent journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -127,6 +127,8 @@ describe('.maestro', () => {
       'flows/tournament-admin.yaml',
       'flows/tournaments.yaml',
       'flows/venue-book-and-pay.yaml',
+      'local/browse-teams.yaml',
+      'local/find-opponent.yaml',
       'local/posts-report.yaml',
       'local/posts.yaml',
       'subflows/accept-open-link.yaml',
@@ -154,6 +156,22 @@ describe('.maestro', () => {
     const setup = read(path.join(maestroDir, 'local', 'setup.sql'));
     expect(setup).toContain('LOCAL STACK ONLY');
     expect(setup).toContain('update public.app_rules set posts_enabled = true;');
+  });
+
+  // S20C: opponent matching needs two captains, a half pitch with Play as set
+  // and a team Looking for games; the staging seed has none yet (listed for
+  // Panos), so these run on the local stack only.
+  it('the opponent journeys are local only, after their own setup', () => {
+    for (const name of ['find-opponent', 'browse-teams']) {
+      const file = path.join(maestroDir, 'local', `${name}.yaml`);
+      const [head, steps] = loadAll(read(file)) as [{ tags: string[]; env: Record<string, string> }, unknown[]];
+      expect(head.tags).toEqual(expect.arrayContaining(['local', 'opponent']));
+      expect(head.env.EMAIL).toBe('player1@futty.test');
+      expect(steps.length).toBeGreaterThan(5);
+    }
+    const setup = read(path.join(maestroDir, 'local', 'opponent-setup.sql'));
+    expect(setup).toContain('LOCAL STACK ONLY');
+    expect(setup).toContain("raise exception 'local stack only");
   });
 
   it.each(flowFiles.map((f) => [path.relative(root, f), f]))('%s is valid YAML for the app', (_name, file) => {

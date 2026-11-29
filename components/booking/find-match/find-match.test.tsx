@@ -180,9 +180,25 @@ describe('FindMatchView', () => {
       onOpenPlayer: jest.fn(),
       onOpenTeam: jest.fn(),
       onStartMatch: jest.fn(),
+      onFindOpponent: jest.fn(),
+      onBrowseTeams: jest.fn(),
       ...over,
     };
   }
+
+  it('S20C: Find me an opponent and Browse teams sit under the filters (image 05), with or without filters', async () => {
+    for (const over of [{}, { filters: null, results: null }]) {
+      const p = props(over);
+      await render(<FindMatchView {...p} />);
+      await fireEvent.press(screen.getByTestId('find-match-find-opponent'));
+      await fireEvent.press(screen.getByTestId('find-match-browse-teams'));
+      expect(p.onFindOpponent).toHaveBeenCalledTimes(1);
+      expect(p.onBrowseTeams).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Find me an opponent')).toBeTruthy();
+      expect(screen.getByText('Browse teams')).toBeTruthy();
+      await screen.unmount();
+    }
+  });
 
   it('with no filters: "No filters yet", one line, "Set filters" opens "Which format?"', async () => {
     await render(<FindMatchView {...props({ filters: null, results: null })} />);

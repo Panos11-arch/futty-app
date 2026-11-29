@@ -96,6 +96,9 @@ export type BookingDetailViewProps = {
   onRemoveVenuePlayer?: (offerId: string) => Promise<string | null>;
   /** B3 (Booking v2, a half pitch): side A's captain opens Invite opposition. */
   onInviteOpposition?: () => void;
+  /** S20C: Find me an opponent and Browse teams for this booking (side A's captain). */
+  onFindOpponent?: () => void;
+  onBrowseTeams?: () => void;
   /** B3: the no-opponent choice. Each resolves to an error message, or null. */
   onPayWhole?: () => Promise<string | null>;
   onCancelFree?: () => Promise<string | null>;
@@ -164,6 +167,8 @@ function BookingDetailReady({
   onAnswerVenuePlayer,
   onRemoveVenuePlayer,
   onInviteOpposition,
+  onFindOpponent,
+  onBrowseTeams,
   onPayWhole,
   onCancelFree,
   onLosersPay,
@@ -405,6 +410,17 @@ function BookingDetailReady({
                 );
               })}
             </View>
+            {live && v2.captain_of === 'a' && v2.opposition?.open && onFindOpponent && onBrowseTeams ? (
+              // S20C: side A's captain only, while the opposition is open.
+              <View style={styles.opponentRow}>
+                <View style={styles.opponentButton}>
+                  <Button testID="booking-detail-find-opponent" label="Find me an opponent" onPress={onFindOpponent} fullWidth />
+                </View>
+                <View style={styles.opponentButton}>
+                  <Button testID="booking-detail-browse-teams" label="Browse teams" variant="dark" onPress={onBrowseTeams} fullWidth />
+                </View>
+              </View>
+            ) : null}
             {live && v2.captain_of === 'a' && v2.opposition?.open && onInviteOpposition ? (
               <Button
                 testID="booking-detail-invite-opposition"
@@ -654,6 +670,8 @@ const useStyles = makeStyles(({ colors }) => ({
   content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl },
   section: { gap: space.md },
   list: { gap: space.xs },
+  opponentRow: { flexDirection: 'row', gap: space.sm },
+  opponentButton: { flex: 1 },
   trailing: { alignItems: 'flex-end', gap: space.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   // The quote's lines share one View (for its testID), spaced as the sheet

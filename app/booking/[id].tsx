@@ -228,6 +228,8 @@ export default function BookingDetailScreen() {
         onAnswerVenuePlayer={(offerId, accept) => venuePlayerAction(() => answerVenuePlayer(offerId, accept))}
         onRemoveVenuePlayer={(offerId) => venuePlayerAction(() => removeVenuePlayer(offerId))}
         onInviteOpposition={() => router.push({ pathname: '/booking-after-pay', params: { bookingId: id } })}
+        onFindOpponent={() => router.push({ pathname: '/find-opponent', params: { bookingId: id } })}
+        onBrowseTeams={() => router.push({ pathname: '/browse-teams', params: { bookingId: id } })}
         onPayWhole={payWhole}
         onCancelFree={() => gipedoAction(() => cancelFree(id))}
         onLosersPay={(action) => router.push({ pathname: '/losers-pay-leave', params: { bookingId: id, action } })}

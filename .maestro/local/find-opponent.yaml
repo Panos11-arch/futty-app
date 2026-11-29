@@ -1,0 +1,60 @@
+# Journey (S20C), LOCAL STACK ONLY: Find me an opponent. Side A's captain
+# starts the search for his half pitch and opens the offer's card.
+# Run .maestro/local/opponent-setup.sql on the local database first, then,
+# with a dev build pointed at the local stack:
+#   maestro test .maestro/local/find-opponent.yaml -e MAESTRO_LOCAL_PASSWORD=... -e MAESTRO_E2E_PLATFORM=ios
+# Signs in as the seed's player1@futty.test (supabase/seed.sql).
+appId: com.panosalepis.futtyapp
+name: find-opponent
+tags:
+  - local
+  - opponent
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: player1@futty.test
+  PASSWORD: ${MAESTRO_LOCAL_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- openLink: futtyapp://squads
+- runFlow: ../subflows/accept-open-link.yaml
+- extendedWaitUntil:
+    visible:
+      id: find-match-screen
+    timeout: 30000
+
+# ---- Find me an opponent: his one half pitch is picked for him ---------------
+- tapOn:
+    id: find-match-find-opponent
+- extendedWaitUntil:
+    visible:
+      id: find-opponent-start
+    timeout: 30000
+- takeScreenshot: find-opponent-start-${PLATFORM}
+- tapOn:
+    id: find-opponent-start
+- extendedWaitUntil:
+    visible:
+      id: find-opponent-offer
+    timeout: 30000
+- assertVisible: 'Offer out'
+- takeScreenshot: find-opponent-offer-out-${PLATFORM}
+
+# ---- The offer's card (image 06) ------------------------------------------------
+- tapOn:
+    id: find-opponent-offer
+- extendedWaitUntil:
+    visible:
+      id: opponent-offer-card
+    timeout: 30000
+- assertVisible: "YOU'VE BEEN MATCHED"
+- assertVisible: 'Larnaca Lions'
+- assertVisible: 'Both captains must accept'
+- assertVisible:
+    id: opponent-offer-accept
+- assertVisible:
+    id: opponent-offer-decline
+- takeScreenshot: opponent-offer-${PLATFORM}

@@ -1,0 +1,130 @@
+// S20C: Find me an opponent, from Find a match, the booking detail, and the
+// opponent_none_left / opponent_search_resumed notifications (bookingId).
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+
+import { FindOpponentView } from '@/components/match/opponent/find-opponent-view';
+import { publishBooking } from '@/lib/booking-opposition';
+import { useLoad } from '@/lib/booking-search';
+import { haptic } from '@/lib/haptics';
+import {
+  fetchEligibleOpponentBookings,
+  fetchOpponentRequestStatus,
+  requestOpponent,
+  widenOpponentSearch,
+  type OpponentRequest,
+} from '@/lib/match/opponent';
+
+export default function FindOpponentScreen() {
+  const { bookingId: param = '' } = useLocalSearchParams<{ bookingId: string }>();
+  const [picked, setPicked] = useState<string | null>(param || null);
+  const bookings = useLoad('bookings', fetchEligibleOpponentBookings);
+  const list = bookings.state.status === 'ready' ? bookings.state.data : [];
+  const only = list.length === 1 ? list[0].booking_id : null;
+  const selectedId = picked ?? only;
+  // A booking from a notification may have left the list (matched): its search still shows.
+  const selected = list.find((b) => b.booking_id === selectedId) ?? null;
+
+  const loadStatus = useCallback(() => fetchOpponentRequestStatus(selectedId ?? ''), [selectedId]);
+  const status = useLoad(selectedId, loadStatus);
+  const [override, setOverride] = useState<OpponentRequest | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
+  const [postedNow, setPostedNow] = useState(false);
+
+  const reloadAll = useCallback(async () => {
+    setOverride(null);
+    await Promise.all([bookings.reload(), status.reload()]);
+  }, [bookings, status]);
+
+  // Back from the offer card: the search may have moved on (the first focus
+  // is the first load).
+  const focused = useRef(false);
+  const reloadStatus = useRef(status.reload);
+  reloadStatus.current = status.reload;
+  useFocusEffect(
+    useCallback(() => {
+      if (!focused.current) {
+        focused.current = true;
+        return;
+      }
+      setOverride(null);
+      reloadStatus.current();
+    }, []),
+  );
+
+  async function run(call: (id: string) => Promise<{ request: OpponentRequest } | { error: string }>) {
+    if (!selectedId) return;
+    setBusy(true);
+    setError(null);
+    const result = await call(selectedId);
+    setBusy(false);
+    if ('error' in result) {
+      haptic.error();
+      setError(result.error);
+      return;
+    }
+    haptic.success();
+    setOverride(result.request);
+  }
+
+  async function post() {
+    if (!selectedId) return;
+    setBusy(true);
+    setError(null);
+    const failed = await publishBooking(selectedId, 'opposition');
+    setBusy(false);
+    if (failed) {
+      haptic.error();
+      setError(failed);
+      return;
+    }
+    haptic.success();
+    setPostedNow(true);
+  }
+
+  const shownStatus = override ? ({ status: 'ready', data: override } as const) : selectedId ? status.state : null;
+  const posted = postedNow || Boolean(list.find((b) => b.booking_id === selectedId)?.opposition_post_id);
+
+  return (
+    <>
+      <Stack.Screen options={{ title: 'Find opponent' }} />
+      <FindOpponentView
+        bookings={bookings.state}
+        selectedId={selectedId}
+        selected={selected}
+        status={shownStatus}
+        busy={busy}
+        error={error}
+        posted={posted}
+        canChange={list.length > 1}
+        refreshing={refreshing}
+        onRefresh={async () => {
+          setRefreshing(true);
+          await reloadAll();
+          setRefreshing(false);
+        }}
+        onRetry={reloadAll}
+        onSelect={(id) => {
+          setError(null);
+          setOverride(null);
+          setPostedNow(false);
+          setPicked(id);
+        }}
+        onChange={() => {
+          setError(null);
+          setOverride(null);
+          setPostedNow(false);
+          setPicked(null);
+        }}
+        onStart={() => run(requestOpponent)}
+        onWiden={() => run(widenOpponentSearch)}
+        onPost={post}
+        onOpenOffer={(offerId) => router.push({ pathname: '/opponent-offer', params: { offerId } })}
+        onOpenBooking={(id) => router.push({ pathname: '/booking/[id]', params: { id } })}
+        onBook={() => router.push('/book')}
+      />
+    </>
+  );
+}

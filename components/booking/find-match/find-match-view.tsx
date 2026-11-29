@@ -38,6 +38,9 @@ export type FindMatchViewProps = {
   onOpenPlayer: (profileId: string) => void;
   onOpenTeam: (teamId: string) => void;
   onStartMatch: () => void;
+  /** S20C: Find me an opponent and Browse teams (image 05). */
+  onFindOpponent: () => void;
+  onBrowseTeams: () => void;
 };
 
 type Open = 'filters' | 'where' | 'missing' | null;
@@ -85,6 +88,8 @@ export function FindMatchView({
   onOpenPlayer,
   onOpenTeam,
   onStartMatch,
+  onFindOpponent,
+  onBrowseTeams,
 }: FindMatchViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -121,6 +126,15 @@ export function FindMatchView({
           </Text>
           <IconSymbol name="chevron.down" size={ICON.small} color={colors.ink} />
         </Pressable>
+      </View>
+      {/* S20C (image 05): automatic matching and Browse teams. */}
+      <View style={styles.opponentRow}>
+        <View style={styles.grow}>
+          <Button testID="find-match-find-opponent" label="Find me an opponent" onPress={onFindOpponent} fullWidth />
+        </View>
+        <View style={styles.grow}>
+          <Button testID="find-match-browse-teams" label="Browse teams" variant="dark" onPress={onBrowseTeams} fullWidth />
+        </View>
       </View>
       {sent ? <Banner tone="info" message="Venue sent" /> : null}
     </View>
@@ -268,6 +282,7 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
     paddingHorizontal: space.lg,
   },
   chipRow: { flexDirection: 'row' },
+  opponentRow: { flexDirection: 'row', gap: space.sm },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

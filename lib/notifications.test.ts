@@ -3,6 +3,7 @@ import {
   clearQuietHours,
   getMyQuietHours,
   groupSwitchableTypes,
+  NOTIFICATION_GROUPS,
   notificationLabel,
   quietHoursCrossMidnight,
   quietHoursError,
@@ -350,5 +351,36 @@ describe('S7b post notification types', () => {
       expect(switchable).not.toContain(t);
       expect(notificationLabel(t)).not.toBe(t);
     }
+  });
+});
+
+describe('S20C opponent notification types', () => {
+  // As #281 seeds them: opponent_pay_now is always sent.
+  const rows = [
+    { type: 'opponent_matched', always_sent: false },
+    { type: 'opponent_pay_now', always_sent: true },
+    { type: 'opponent_none_left', always_sent: false },
+    { type: 'opponent_search_resumed', always_sent: false },
+  ];
+
+  it.each([
+    ['opponent_matched', 'You’re matched with a team'],
+    ['opponent_pay_now', 'Pay to play a matched game'],
+    ['opponent_none_left', 'No opponent at your level yet'],
+    ['opponent_search_resumed', 'Your opponent search restarts'],
+  ])('%s has a plain-word label', (type, label) => {
+    expect(notificationLabel(type)).toBe(label);
+  });
+
+  it('the three switchable ones sit under Your games', () => {
+    const games = groupSwitchableTypes(rows).find((s) => s.key === 'games');
+    expect(games?.types).toEqual(['opponent_matched', 'opponent_none_left', 'opponent_search_resumed']);
+  });
+
+  it('opponent_pay_now has no switch anywhere, but is listed as always sent', () => {
+    const switchable = groupSwitchableTypes(rows).flatMap((s) => s.types);
+    expect(switchable).not.toContain('opponent_pay_now');
+    expect(NOTIFICATION_GROUPS.flatMap((g) => g.types)).not.toContain('opponent_pay_now');
+    expect(alwaysSentForViewer(['opponent_pay_now'], false)).toEqual(['opponent_pay_now']);
   });
 });
