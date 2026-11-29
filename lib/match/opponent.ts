@@ -137,6 +137,8 @@ export type Refusal = { error: string; code: string };
 const WORDS: Record<string, string> = {
   no_side_a_team: 'Choose the team you play as first.',
   no_search: 'No search running. Start a new one.',
+  // PR 287: Play as can't change while an offer names side A's team.
+  opponent_search_open: 'An offer is out. Wait for its answer first.',
   offer_not_found: 'This offer has closed.',
   offer_closed: 'This offer has closed.',
   offer_expired: 'This offer ran out of time.',
@@ -236,6 +238,14 @@ export async function widenOpponentSearch(bookingId: string): Promise<{ request:
   const { data, error } = await supabase.rpc('widen_opponent_search', { p_booking_id: bookingId });
   if (error) return refusal(error.message);
   return { request: data as OpponentRequest };
+}
+
+/** PR 287: side A's captain sets the team he plays as (Play as) without
+ *  inviting a team, so Find me an opponent can start. */
+export async function setMySideATeam(bookingId: string, teamId: string): Promise<{ ok: true } | Refusal> {
+  const { error } = await supabase.rpc('set_my_side_a_team', { p_booking_id: bookingId, p_team_id: teamId });
+  if (error) return refusal(error.message);
+  return { ok: true };
 }
 
 export async function fetchOpponentOffer(offerId: string): Promise<OpponentOffer> {

@@ -20,6 +20,7 @@ import {
   OPPONENT_ERROR_CODES,
   requestOpponent,
   setLookingForGames,
+  setMySideATeam,
   shareText,
   sideBAcceptLabel,
   sideBWays,
@@ -408,5 +409,26 @@ describe('looking for games summary', () => {
     expect(lookingComplete({ formats: [], days: [1] })).toBe(false);
     expect(lookingComplete({ formats: ['5-a-side'], days: [] })).toBe(false);
     expect(lookingComplete(null)).toBe(false);
+  });
+});
+
+describe('Play as (set_my_side_a_team, #287)', () => {
+  it('sends the booking and the team', async () => {
+    mockAnswers.set_my_side_a_team = { data: 't1', error: null };
+    await expect(setMySideATeam('b1', 't1')).resolves.toEqual({ ok: true });
+    expect(mockCalls).toContainEqual(['rpc', 'set_my_side_a_team', { p_booking_id: 'b1', p_team_id: 't1' }]);
+  });
+
+  it.each([
+    ['opponent_search_open', 'An offer is out. Wait for its answer first.'],
+    ['team_invited', null],
+    ['side_a_team_locked', null],
+    ['not_team_captain', 'You can only play as a team you captain.'],
+  ])('%s comes back as one line', async (code, line) => {
+    mockAnswers.set_my_side_a_team = { data: null, error: { message: code } };
+    const result = await setMySideATeam('b1', 't1');
+    expect(result).toEqual({ error: expect.any(String), code });
+    if (line) expect((result as { error: string }).error).toBe(line);
+    expect((result as { error: string }).error).not.toBe('Something went wrong. Try again.');
   });
 });

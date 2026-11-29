@@ -4,13 +4,14 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useRef, useState } from 'react';
 
 import { FindOpponentView } from '@/components/match/opponent/find-opponent-view';
-import { publishBooking } from '@/lib/booking-opposition';
-import { useLoad } from '@/lib/booking-search';
+import { fetchPlayAsTeams, publishBooking, type PlayAsTeam } from '@/lib/booking-opposition';
+import { useLoad, type LoadState } from '@/lib/booking-search';
 import { haptic } from '@/lib/haptics';
 import {
   fetchEligibleOpponentBookings,
   fetchOpponentRequestStatus,
   requestOpponent,
+  setMySideATeam,
   widenOpponentSearch,
   type OpponentRequest,
 } from '@/lib/match/opponent';
@@ -32,6 +33,9 @@ export default function FindOpponentScreen() {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [postedNow, setPostedNow] = useState(false);
+  // PR 287 Play as: only after the server says side A has no team.
+  const [playAs, setPlayAs] = useState<LoadState<PlayAsTeam[]> | null>(null);
+  const [playAsTeamId, setPlayAsTeamId] = useState<string | null>(null);
 
   const reloadAll = useCallback(async () => {
     setOverride(null);
@@ -54,19 +58,51 @@ export default function FindOpponentScreen() {
     }, []),
   );
 
-  async function run(call: (id: string) => Promise<{ request: OpponentRequest } | { error: string }>) {
+  async function run(call: (id: string) => Promise<{ request: OpponentRequest } | { error: string; code: string }>) {
     if (!selectedId) return;
     setBusy(true);
     setError(null);
     const result = await call(selectedId);
     setBusy(false);
     if ('error' in result) {
+      if (result.code === 'no_side_a_team') {
+        openPlayAs(selectedId);
+        return;
+      }
       haptic.error();
       setError(result.error);
       return;
     }
     haptic.success();
+    setPlayAs(null);
     setOverride(result.request);
+  }
+
+  function openPlayAs(bookingId: string) {
+    setPlayAs({ status: 'loading' });
+    setPlayAsTeamId(null);
+    fetchPlayAsTeams(bookingId).then(
+      (teams) => {
+        setPlayAs({ status: 'ready', data: teams });
+        setPlayAsTeamId((teams.find((t) => t.is_default) ?? (teams.length === 1 ? teams[0] : null))?.team_id ?? null);
+      },
+      (e: Error) => setPlayAs({ status: 'error', message: e.message }),
+    );
+  }
+
+  // Set the team he plays as, then start the search.
+  async function playAsStart() {
+    if (!selectedId || !playAsTeamId) return;
+    setBusy(true);
+    setError(null);
+    const set = await setMySideATeam(selectedId, playAsTeamId);
+    setBusy(false);
+    if ('error' in set) {
+      haptic.error();
+      setError(set.error);
+      return;
+    }
+    await run(requestOpponent);
   }
 
   async function post() {
@@ -108,12 +144,14 @@ export default function FindOpponentScreen() {
         onRetry={reloadAll}
         onSelect={(id) => {
           setError(null);
+          setPlayAs(null);
           setOverride(null);
           setPostedNow(false);
           setPicked(id);
         }}
         onChange={() => {
           setError(null);
+          setPlayAs(null);
           setOverride(null);
           setPostedNow(false);
           setPicked(null);
@@ -124,6 +162,10 @@ export default function FindOpponentScreen() {
         onOpenOffer={(offerId) => router.push({ pathname: '/opponent-offer', params: { offerId } })}
         onOpenBooking={(id) => router.push({ pathname: '/booking/[id]', params: { id } })}
         onBook={() => router.push('/book')}
+        playAs={playAs}
+        playAsTeamId={playAsTeamId}
+        onSelectPlayAs={setPlayAsTeamId}
+        onPlayAsStart={playAsStart}
       />
     </>
   );

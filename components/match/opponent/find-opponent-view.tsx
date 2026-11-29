@@ -7,6 +7,8 @@ import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'r
 
 import { Button, Card, EmptyState, ListRow, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { ChoiceRow } from '@/components/booking/book-search/choice-row';
+import type { PlayAsTeam } from '@/lib/booking-opposition';
 import type { PublishableBooking } from '@/lib/booking-posts';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import type { OpponentRequest } from '@/lib/match/opponent';
@@ -39,6 +41,13 @@ export type FindOpponentViewProps = {
   onOpenOffer: (offerId: string) => void;
   onOpenBooking: (bookingId: string) => void;
   onBook: () => void;
+  /** PR 287 Play as: shown only once the server says side A has no team
+   *  (request_opponent: no_side_a_team); the teams from my_play_as_teams. */
+  playAs: LoadState<PlayAsTeam[]> | null;
+  playAsTeamId: string | null;
+  onSelectPlayAs: (teamId: string) => void;
+  /** Set the team, then start the search. */
+  onPlayAsStart: () => void;
 };
 
 const bookingTitle = (b: PublishableBooking) => slotLabel(b.booking_day, b.start_time, b.end_time);
@@ -121,13 +130,59 @@ export function FindOpponentView(props: FindOpponentViewProps) {
             />
           </Card>
         ) : null}
-        <SearchState {...props} />
+        {props.playAs ? <PlayAsPicker {...props} /> : <SearchState {...props} />}
         {props.error ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite" testID="find-opponent-error-line">
             {props.error}
           </Text>
         ) : null}
       </ScrollView>
+    </View>
+  );
+}
+
+function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStart }: FindOpponentViewProps) {
+  const styles = useStyles();
+  if (!playAs || playAs.status === 'loading') return <SkeletonBlock width="100%" height={96} />;
+  if (playAs.status === 'error') {
+    return (
+      <Text variant="callout" tone="danger" testID="find-opponent-play-as-error">
+        {playAs.message}
+      </Text>
+    );
+  }
+  if (playAs.data.length === 0) {
+    return (
+      <Text variant="callout" tone="danger" testID="find-opponent-play-as-none">
+        Captain a team first to find an opponent.
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.group} testID="find-opponent-play-as">
+      <Text variant="title" accessibilityRole="header">
+        Play as
+      </Text>
+      <Card padded={false}>
+        {playAs.data.map((t) => (
+          <ChoiceRow
+            key={t.team_id}
+            kind="radio"
+            title={t.name}
+            checked={playAsTeamId === t.team_id}
+            onPress={() => onSelectPlayAs(t.team_id)}
+            testID={`find-opponent-play-as-${t.team_id}`}
+          />
+        ))}
+      </Card>
+      <Button
+        label="Find opponent"
+        onPress={onPlayAsStart}
+        loading={busy}
+        disabled={busy || playAsTeamId === null}
+        fullWidth
+        testID="find-opponent-play-as-start"
+      />
     </View>
   );
 }
