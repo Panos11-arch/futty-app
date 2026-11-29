@@ -1,0 +1,40 @@
+# Journey (S7b), LOCAL STACK ONLY: report someone else's post. Run after
+# posts.yaml (same setup). Signs in as the seed's player2@futty.test, finds
+# player 1's post (Everyone) in For you and reports it as spam.
+appId: com.panosalepis.futtyapp
+name: posts-report
+tags:
+  - local
+  - posts
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: player2@futty.test
+  PASSWORD: ${MAESTRO_LOCAL_PASSWORD}
+  BODY: E2E local post
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: community
+- extendedWaitUntil:
+    visible:
+      text: ${BODY}
+    timeout: 60000
+- tapOn:
+    id: 'post-menu-.*'
+- tapOn:
+    id: 'post-menu-.*-report'
+- tapOn:
+    id: report-reason-spam
+- tapOn:
+    id: report-sheet-submit
+- assertNotVisible:
+    id: report-sheet-submit
+- takeScreenshot: posts-report-${PLATFORM}

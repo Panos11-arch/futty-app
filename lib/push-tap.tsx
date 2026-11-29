@@ -52,6 +52,9 @@ function stringId(data: Record<string, unknown>, key: string): string | null {
  *  open the post-match flow; otherwise its match,
  *  booking, squad post or team, in that order; anything else opens the
  *  notifications list. */
+/** S7b's post notifications (data.post_id). */
+export const POST_TYPES = new Set(['post_liked', 'post_commented', 'content_hidden']);
+
 export function routeForPushData(raw: unknown): Href {
   const data = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
 
@@ -64,6 +67,13 @@ export function routeForPushData(raw: unknown): Href {
   // S20: an accepted request opens the friend chat; a new one opens Friends.
   if (data.type === 'friend_accepted' && conversationId) return { pathname: '/messages/[id]', params: { id: conversationId } };
   if (data.type === 'friend_request' || data.type === 'friend_accepted') return '/friends';
+
+  // S7b: a like, a comment or a post hidden for review opens the post. (A
+  // removed post or comment has nothing to open; its notice is the message.)
+  if (typeof data.type === 'string' && POST_TYPES.has(data.type)) {
+    const postId = stringId(data, 'post_id');
+    if (postId) return { pathname: '/post/[id]', params: { id: postId } };
+  }
 
   // S14: a pick names one team and opens it; an older one opens the latest team.
   if (data.type === 'team_of_the_week') {

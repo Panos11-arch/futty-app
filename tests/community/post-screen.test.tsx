@@ -1,0 +1,207 @@
+import './mocks';
+
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
+import { Alert } from 'react-native';
+
+import PostScreen from '@/app/post/[id]';
+import type { Post, PostComment } from '@/lib/posts/posts';
+
+const mockGetPost = jest.fn();
+const mockComments = jest.fn();
+const mockAddComment = jest.fn();
+const mockDeleteComment = jest.fn();
+const mockDefaults = jest.fn();
+const mockRequestGuidelines = jest.fn();
+
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+jest.mock('@/lib/posts/posts', () => ({
+  ...jest.requireActual('@/lib/posts/posts'),
+  getPost: (...a: unknown[]) => mockGetPost(...a),
+  fetchComments: (...a: unknown[]) => mockComments(...a),
+  addComment: (...a: unknown[]) => mockAddComment(...a),
+  deleteComment: (...a: unknown[]) => mockDeleteComment(...a),
+  fetchPostDefaults: () => mockDefaults(),
+}));
+jest.mock('@/lib/posts/guidelines-gate', () => ({ requestGuidelines: () => mockRequestGuidelines() }));
+jest.mock('@/lib/posts/photos', () => ({ signedPhotoUrls: async () => [] }));
+jest.mock('@/lib/moderation', () => ({ reportContent: jest.fn(), submitReport: jest.fn(), blockUser: jest.fn() }));
+
+const POST: Post = {
+  id: 'p1',
+  authorId: 'u-anna',
+  authorName: 'Anna',
+  body: 'Great game tonight',
+  audience: 'followers',
+  matchId: null,
+  photoPaths: [],
+  likeCount: 1,
+  commentCount: 1,
+  liked: false,
+  mine: false,
+  hidden: false,
+  createdAt: new Date(Date.now() - 3_600_000).toISOString(),
+};
+
+function comment(over: Partial<PostComment> = {}): PostComment {
+  return {
+    id: 'c1',
+    author_id: 'u-bo',
+    author_name: 'Bo',
+    body: 'Well played',
+    mine: false,
+    hidden: false,
+    created_at: new Date(Date.now() - 600_000).toISOString(),
+    ...over,
+  };
+}
+
+const DEFAULTS = { audiences: ['everyone'], defaultAudience: 'everyone', photos: true, agreed: true, guidelinesVersion: 1 };
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams = { id: 'p1' };
+  jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  mockGetPost.mockResolvedValue({ status: 'ready', post: POST });
+  mockComments.mockResolvedValue({ data: [comment()], error: null });
+  mockDefaults.mockResolvedValue({ data: DEFAULTS, error: null });
+  mockAddComment.mockResolvedValue({ commentId: 'c2', error: null });
+  mockDeleteComment.mockResolvedValue({ error: null });
+});
+
+it('skeleton while loading', async () => {
+  mockGetPost.mockReturnValue(new Promise(() => {}));
+  await render(<PostScreen />);
+  expect(screen.getByTestId('post-skeleton')).toBeTruthy();
+});
+
+it('the post and its comments', async () => {
+  await render(<PostScreen />);
+  expect(await screen.findByText('Great game tonight')).toBeTruthy();
+  expect(screen.getByText('Followers · 1 h')).toBeTruthy();
+  expect(screen.getByText('Well played')).toBeTruthy();
+  expect(mockGetPost).toHaveBeenCalledWith('p1');
+});
+
+it('a commenter opens their profile', async () => {
+  await render(<PostScreen />);
+  await fireEvent.press(await screen.findByTestId('post-comment-author-c1'));
+  expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u-bo' } });
+});
+
+it('no comments yet: one line', async () => {
+  mockComments.mockResolvedValue({ data: [], error: null });
+  await render(<PostScreen />);
+  expect(await screen.findByText('No comments yet.')).toBeTruthy();
+});
+
+describe('a post that is deleted, hidden or not visible', () => {
+  it('one line and Back, not an error', async () => {
+    mockGetPost.mockResolvedValue({ status: 'unavailable' });
+    await render(<PostScreen />);
+    expect(await screen.findByText("This post isn't available.")).toBeTruthy();
+    expect(screen.queryByText("Couldn't load the post.")).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('gone while its comments load: the same line', async () => {
+    mockComments.mockResolvedValue({ data: null, error: 'post_not_found' });
+    await render(<PostScreen />);
+    expect(await screen.findByTestId('post-unavailable')).toBeTruthy();
+  });
+
+  it('a link with no post id: the same line', async () => {
+    (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams = {};
+    mockGetPost.mockResolvedValue({ status: 'unavailable' });
+    await render(<PostScreen />);
+    expect(await screen.findByText("This post isn't available.")).toBeTruthy();
+  });
+});
+
+it('a real error: one line and Try again', async () => {
+  mockGetPost.mockResolvedValueOnce({ status: 'error' });
+  await render(<PostScreen />);
+  expect(await screen.findByText("Couldn't load the post.")).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+  expect(await screen.findByText('Great game tonight')).toBeTruthy();
+});
+
+it('comments that fail: the post stays, with Try again', async () => {
+  mockComments.mockResolvedValue({ data: null, error: 'offline' });
+  await render(<PostScreen />);
+  expect(await screen.findByText("Couldn't load comments.")).toBeTruthy();
+  expect(screen.getByText('Great game tonight')).toBeTruthy();
+});
+
+it('my post hidden for review says so', async () => {
+  mockGetPost.mockResolvedValue({ status: 'ready', post: { ...POST, mine: true, hidden: true } });
+  await render(<PostScreen />);
+  expect(await screen.findByText('Hidden while we review it.')).toBeTruthy();
+});
+
+describe('commenting', () => {
+  it('1 to 500 characters: Send is off when empty; the field stops at 500', async () => {
+    await render(<PostScreen />);
+    const input = await screen.findByTestId('post-comment-input');
+    expect(input.props.maxLength).toBe(500);
+    await waitFor(() => expect(mockDefaults).toHaveBeenCalled());
+    expect(screen.getByTestId('post-comment-send')).toBeDisabled();
+    await fireEvent.changeText(input, 'Nice');
+    expect(screen.getByTestId('post-comment-send')).toBeEnabled();
+  });
+
+  it('sends, clears the box and shows the new thread', async () => {
+    mockComments
+      .mockResolvedValueOnce({ data: [comment()], error: null })
+      .mockResolvedValueOnce({ data: [comment(), comment({ id: 'c2', body: 'Nice', mine: true, author_id: 'me', author_name: 'Me' })], error: null });
+    await render(<PostScreen />);
+    await fireEvent.changeText(await screen.findByTestId('post-comment-input'), 'Nice');
+    await fireEvent.press(screen.getByTestId('post-comment-send'));
+    expect(mockAddComment).toHaveBeenCalledWith('p1', 'Nice');
+    expect(await screen.findByTestId('post-comment-row-c2')).toBeTruthy();
+    expect(screen.getByTestId('post-comment-input').props.value).toBe('');
+  });
+
+  it.each([
+    ["This comment can't be published: it looks like spam"],
+    ["Couldn't post right now, try again."],
+    ["You've posted a lot today. Try again tomorrow."],
+    ['Only their followers can comment here.'],
+  ])('a refusal is its line: %s', async (line) => {
+    mockAddComment.mockResolvedValue({ commentId: null, error: line });
+    await render(<PostScreen />);
+    await fireEvent.changeText(await screen.findByTestId('post-comment-input'), 'x');
+    await fireEvent.press(screen.getByTestId('post-comment-send'));
+    expect(screen.getByTestId('post-comment-error')).toHaveTextContent(line);
+    expect(screen.getByTestId('post-comment-input').props.value).toBe('x');
+  });
+
+  it('guidelines first: nothing is sent until they agree', async () => {
+    mockDefaults.mockResolvedValue({ data: { ...DEFAULTS, agreed: false }, error: null });
+    mockRequestGuidelines.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await render(<PostScreen />);
+    await fireEvent.changeText(await screen.findByTestId('post-comment-input'), 'Nice');
+    await waitFor(() => expect(screen.getByTestId('post-comment-send')).toBeEnabled());
+    await fireEvent.press(screen.getByTestId('post-comment-send'));
+    expect(mockAddComment).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('post-comment-send'));
+    expect(mockAddComment).toHaveBeenCalledWith('p1', 'Nice');
+  });
+});
+
+describe('deleting my comment', () => {
+  it('asks "Delete this comment?" first, then removes it', async () => {
+    mockComments.mockResolvedValue({ data: [comment({ mine: true, author_id: 'me', author_name: 'Me' })], error: null });
+    await render(<PostScreen />);
+    await fireEvent.press(await screen.findByTestId('comment-menu-c1'));
+    await fireEvent.press(screen.getByTestId('comment-menu-c1-delete'));
+    const [title, , buttons] = jest.mocked(Alert.alert).mock.calls[0];
+    expect(title).toBe('Delete this comment?');
+    expect(mockDeleteComment).not.toHaveBeenCalled();
+    const del = (buttons as { text: string; onPress?: () => void }[]).find((b) => b.text === 'Delete');
+    await act(async () => del?.onPress?.());
+    expect(mockDeleteComment).toHaveBeenCalledWith('c1');
+    expect(screen.queryByTestId('post-comment-row-c1')).toBeNull();
+  });
+});
