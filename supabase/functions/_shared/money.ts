@@ -88,6 +88,14 @@ export const idempotencyKeys = {
    *  payment: one amount, replacing previousIntentId (cancelled first). */
   otherHalf: (paymentId: string, amountCents: number, previousIntentId: string | null) =>
     `other-half-${paymentId}-${amountCents}-after-${previousIntentId ?? 'none'}`,
+  /** S10B: a player's tournament entry fee, keyed by its payment row; a
+   *  payment Stripe cancelled is replaced by a new one (after it). */
+  tournamentEntry: (paymentId: string, previousIntentId: string | null) =>
+    previousIntentId ? `tournament-entry-${paymentId}-after-${previousIntentId}` : `tournament-entry-${paymentId}`,
+  /** S10B: the full refund of one entry payment (there is only ever one). */
+  tournamentEntryRefund: (paymentId: string) => `tournament-entry-refund-${paymentId}`,
+  /** S10B: the full refund of an entry payment no row owns (one per intent). */
+  tournamentEntryOrphanRefund: (intentId: string) => `tournament-entry-orphan-${intentId}`,
   /** P4d: one transfer to a venue (one payout row, one amount): a retry
    *  after no answer is the same transfer, never a second one. */
   payout: (payoutId: string) => `payout-${payoutId}`,

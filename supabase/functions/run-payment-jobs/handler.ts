@@ -49,6 +49,11 @@
 //      guarantee is counted 24 hours before kickoff, for the side's spots
 //      still without a hold (losers_pay_count_guarantees), before step 4
 //      places any guarantee hold.
+//  11. S10B tournament entries (_shared/tournament-entry.ts): each
+//      tournament whose registration deadline has passed is handled
+//      (unpaid subs dropped, teams whose starters haven't all paid
+//      released, the waiting list), then every entry refund due is sent
+//      to Stripe in full and recorded.
 // Which ones are due is decided in the database, in Cyprus time. One item
 // failing never stops the others.
 import type Stripe from 'npm:stripe@^22';
@@ -56,6 +61,7 @@ import { type Db, rpc } from '../_shared/db.ts';
 import { type DueGuarantee, placeGuaranteeHold } from '../_shared/guarantee.ts';
 import { runCancellationFees, runCancellationWork } from '../_shared/cancellation.ts';
 import { releaseUnfinishedCreditReservations } from '../_shared/credit.ts';
+import { runTournamentEntryJobs } from '../_shared/tournament-entry.ts';
 import { runGipedoJobs } from '../_shared/gipedo.ts';
 import { idempotencyKeys } from '../_shared/money.ts';
 import { errorText, releaseBookingMoney, releaseOrQueue, runReleaseQueue, stripeFeeCents } from '../_shared/release.ts';
@@ -89,6 +95,7 @@ export async function runPaymentJobs(deps: Deps) {
     matchSynced: 0, matchSyncFailed: 0,
     gipedoSettled: 0, gipedoFailed: 0,
     sideBLapsed: 0, playerLapsed: 0, invitesExpired: 0, noOpponent: 0, noOpponentReminded: 0, noOpponentCancelled: 0, oddCent: 0, losersPayGuarantees: 0,
+    tournamentsAtDeadline: 0, entryRefunds: 0, entryRefundsFailed: 0,
   };
 
   for (const share of await rpc<DueShare[]>(deps.db, 'shares_due_for_capture')) {
@@ -219,6 +226,11 @@ export async function runPaymentJobs(deps: Deps) {
     summary.matchSyncFailed = sync.failed;
   } catch (err) {
     console.error('run-payment-jobs: match sync retries failed:', err);
+  }
+  try {
+    Object.assign(summary, await runTournamentEntryJobs(deps));
+  } catch (err) {
+    console.error('run-payment-jobs: tournament entries failed:', err);
   }
 
   return summary;

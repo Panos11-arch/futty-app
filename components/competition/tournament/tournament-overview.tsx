@@ -2,19 +2,23 @@
 // state and progress), while sign-up is open the registration card (dates or
 // "Coming soon", the entry fee line, teams in, Register team or Edit squad,
 // and my team's squad), Player of the tournament, Power rankings top 4, the
-// banner ad, and Team of the tournament. Empty sections are hidden.
+// banner ad, and Team of the tournament. Empty sections are hidden. S10B:
+// each squad member shows Starter or Sub and a paid tick, then Pay (with the
+// deadline), the waiting place and Withdraw team (entry-pay.tsx).
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { openPlayer } from '@/components/competition/team-link';
 import { PlayerOfTheSeason, PowerTop, TeamOfTheSeason } from '@/components/competition/overview-tab';
+import { EntryPay } from '@/components/competition/tournament/entry-pay';
 import { TeamBadge } from '@/components/match/team-badge';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { MIN_TOUCH } from '@/components/ui/foundation';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { competitionPlayerLook } from '@/lib/match/competition-api';
@@ -25,7 +29,8 @@ import {
   type Tournament,
 } from '@/lib/match/tournament-api';
 import { useCompetitionAwards } from '@/lib/match/use-competition';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { roleLabel } from '@/lib/tournament-entry';
 
 /** The stage card's right-hand state. */
 export function stageState(t: Pick<Tournament, 'status' | 'startDate' | 'endDate'>): string {
@@ -68,12 +73,16 @@ function RegistrationCard({
   tournament,
   action,
   onAction,
+  onChanged,
 }: {
   tournament: Tournament;
   action: 'register' | 'edit' | null;
   onAction: () => void;
+  /** S10B: paid or withdrawn. */
+  onChanged: () => Promise<void>;
 }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const mine = (tournament.myTeams ?? [])[0] ?? null;
   return (
     <Card testID="tournament-registration">
@@ -111,10 +120,26 @@ function RegistrationCard({
               <Text variant="body" numberOfLines={1} style={styles.flex}>
                 {p.name}
               </Text>
+              {/* S10B: Starter or Sub, and a paid tick while there's a fee. */}
+              {p.role ? (
+                <Text variant="caption" tone="inkMuted" testID={`tournament-squad-${p.profileId}-role`}>
+                  {roleLabel(p.role)}
+                </Text>
+              ) : null}
+              {p.paid !== undefined && tournament.entryFeeCents > 0 ? (
+                <View testID={`tournament-squad-${p.profileId}-paid`} accessible accessibilityLabel={p.paid ? 'Paid' : 'Unpaid'}>
+                  <IconSymbol
+                    name={p.paid ? 'checkmark.circle.fill' : 'circle'}
+                    size={ICON.small}
+                    color={p.paid ? colors.ink : colors.inkMuted}
+                  />
+                </View>
+              ) : null}
             </Pressable>
           ))}
         </View>
       ) : null}
+      <EntryPay tournamentId={tournament.id} team={mine} entry={tournament.myEntry} onChanged={onChanged} />
       {action ? (
         <Button
           label={action === 'edit' ? 'Edit squad' : 'Register team'}
@@ -161,7 +186,7 @@ export function TournamentOverview({
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <StageCard tournament={tournament} />
       {tournament.status === 'registration' ? (
-        <RegistrationCard tournament={tournament} action={action} onAction={onAction} />
+        <RegistrationCard tournament={tournament} action={action} onAction={onAction} onChanged={onRefresh} />
       ) : null}
       {started ? <PlayerOfTheSeason awards={awards} onSeeMore={() => onGoTab('stats')} noun="tournament" /> : null}
       {started ? <PowerTop seasonId={tournament.id} onGo={() => onGoTab('power')} /> : null}

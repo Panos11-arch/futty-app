@@ -1,7 +1,6 @@
 // Home's four quick actions (image 01; Playtomic's home): big round buttons
 // with a label under each. Nothing that loads sits above them, so they never
-// move under a finger. "Join an event" opens Leagues until S10B builds the
-// events list.
+// move under a finger. "Join an event" opens the events list (S10B).
 import { type Href, router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
@@ -20,8 +19,7 @@ export const QUICK_ACTIONS: QuickAction[] = [
   { label: 'Book a pitch', icon: 'calendar', href: '/book', testID: 'tab-book' },
   { label: 'Find a match', icon: 'soccerball', href: { pathname: '/squads', params: { view: 'players' } }, testID: 'home-action-find-match' },
   { label: 'Leagues', icon: 'trophy.fill', href: '/leagues', testID: 'home-action-leagues' },
-  // S10B: the events list replaces Leagues here.
-  { label: 'Join an event', icon: 'flag.fill', href: '/leagues', testID: 'home-action-event' },
+  { label: 'Join an event', icon: 'flag.fill', href: '/events', testID: 'home-action-event' },
 ];
 
 export function QuickActions() {

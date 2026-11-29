@@ -491,10 +491,63 @@ describe('Squads', () => {
     await press('admin-squad-player-p5');
     await press('admin-squad-candidate-p6');
     await pressAsync('admin-squad-save');
-    expect(mockApi.adminSetSquad).toHaveBeenCalledWith('T1', 'ta', ['p1', 'p2', 'p3', 'p4', 'p6']);
+    // p6 takes p5's place as a starter: no subs.
+    expect(mockApi.adminSetSquad).toHaveBeenCalledWith('T1', 'ta', ['p1', 'p2', 'p3', 'p4', 'p6'], []);
     expect(mockReload).toHaveBeenCalled();
     // Closed: the sheet slides away with no team in it.
     expect(screen.queryByTestId('admin-squad-player-p1')).toBeNull();
+  });
+
+  it("S10B: each member's Starter or Sub from the server; a tap swaps it; Save needs the format's starters", async () => {
+    running();
+    const marked = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id, i) => ({
+      ...player(id, `Player ${i + 1}`),
+      role: id === 'p6' ? ('sub' as const) : ('starter' as const),
+    }));
+    mockState.squads = {
+      status: 'ready',
+      squads: squads([lions({ squad: marked, candidates: [player('p7', 'Player 7')] })]),
+    };
+    await render(<AdminTournamentScreen />);
+    await press('admin-squad-team-ta');
+    const role = (id: string) => screen.getByTestId(`admin-squad-role-${id}`);
+    expect(role('p1')).toHaveTextContent('Starter');
+    expect(role('p6')).toHaveTextContent('Sub');
+    expect(screen.queryByTestId('admin-squad-roles')).toBeNull();
+
+    // p1 to Sub: 4 starters, not the 5 the format needs.
+    await press('admin-squad-role-p1');
+    expect(role('p1')).toHaveTextContent('Sub');
+    expect(screen.getByTestId('admin-squad-roles')).toHaveTextContent('4 starters, 2 subs: pick 5 starters');
+    expect(screen.getByTestId('admin-squad-save')).toBeDisabled();
+    // p6 to Starter: 5 again, a change worth saving.
+    await press('admin-squad-role-p6');
+    expect(screen.queryByTestId('admin-squad-roles')).toBeNull();
+    expect(screen.getByTestId('admin-squad-save')).not.toBeDisabled();
+    // An added player with the starters complete is a sub.
+    await press('admin-squad-candidate-p7');
+    expect(role('p7')).toHaveTextContent('Sub');
+
+    await pressAsync('admin-squad-save');
+    expect(mockApi.adminSetSquad).toHaveBeenCalledWith('T1', 'ta', ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'], ['p1', 'p7']);
+  });
+
+  it('S10B: a squad from before roles has its members after the starters as subs; swapping roles back is no change', async () => {
+    running();
+    const seven = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'].map((id, i) => player(id, `Player ${i + 1}`));
+    mockState.squads = { status: 'ready', squads: squads([lions({ squad: seven, candidates: [] })]) };
+    await render(<AdminTournamentScreen />);
+    await press('admin-squad-team-ta');
+    expect(screen.getByTestId('admin-squad-role-p5')).toHaveTextContent('Starter');
+    expect(screen.getByTestId('admin-squad-role-p6')).toHaveTextContent('Sub');
+    expect(screen.getByTestId('admin-squad-role-p7')).toHaveTextContent('Sub');
+    expect(screen.getByTestId('admin-squad-save')).toBeDisabled();
+    await press('admin-squad-role-p5');
+    await press('admin-squad-role-p6');
+    expect(screen.getByTestId('admin-squad-save')).not.toBeDisabled();
+    await press('admin-squad-role-p6');
+    await press('admin-squad-role-p5');
+    expect(screen.getByTestId('admin-squad-save')).toBeDisabled();
   });
 
   it.each([
@@ -548,6 +601,9 @@ describe('Squads', () => {
     const sheet = screen.getByTestId('admin-squad-sheet');
     expect(within(sheet).getByText('Squad 5 of 5–7')).toBeTruthy();
     expect(within(sheet).getByText('Player 1')).toBeTruthy();
+    // S10B: each member's role, as text only.
+    expect(within(screen.getByTestId('admin-squad-readonly-p1')).getByText('Starter')).toBeTruthy();
+    expect(ids(sheet, 'admin-squad-role-')).toEqual([]);
     expect(screen.getByTestId('admin-squad-log')).toBeTruthy();
     expect(screen.queryByTestId('admin-squad-save')).toBeNull();
     expect(ids(sheet, 'admin-squad-candidate-')).toEqual([]);
