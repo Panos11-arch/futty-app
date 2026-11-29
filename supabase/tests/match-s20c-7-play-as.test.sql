@@ -4,9 +4,10 @@
 --   * It goes through set_booking_side_a_team (#264): a team he captains, not
 --     deleted, never a team invited to the booking, locked once side B exists.
 --   * Half pitch only, before the opposition deadline (opposition_open_error).
---   * Refused while the booking's opponent search is open: searching, an
---     offer out, or none left but still retried (decided by Anghelo,
---     29 November; for Panos to confirm). Allowed again once it's closed.
+--   * Refused only while an offer is out (the search is 'offered' or an offer
+--     is open): opponent_search_open. Searching or none left it's allowed, and
+--     the next offer uses the team set then (decided by Anghelo, 29 November;
+--     for Panos to confirm).
 --   * Age checks first (A1/A2). Signed in only; the helper stays service_role.
 begin;
 
@@ -16,24 +17,34 @@ create temporary table s20c7 (k text primary key, v uuid) on commit drop;
 grant all on s20c7 to authenticated, anon, service_role;
 create function tests.s20c7(p_key text) returns uuid language sql stable as $$ select v from s20c7 where k = p_key $$;
 
--- cap_a captains A1 (6.0) and A2 and only plays for A3; cap_b captains B
--- (6.2, looking for games). loner is in nothing.
+-- cap_a captains A1 (6.0) and A2 (himself and three 9.0 players: about 8.3)
+-- and only plays for A3; cap_b captains B (6.2) and cap_d captains D (8.2),
+-- both looking for games. loner is in nothing.
 do $$
 declare
   cap_a uuid := tests.create_user('s20c7-a@futty.test');
   cap_b uuid := tests.create_user('s20c7-b@futty.test');
+  cap_d uuid := tests.create_user('s20c7-d@futty.test');
   loner uuid := tests.create_user('s20c7-loner@futty.test');
   a1 uuid := tests.s20c_team('S20c7 A1', cap_a, array[6.0], 'Limassol');
   a2 uuid := tests.create_team('S20c7 A2');
   a3 uuid := tests.create_team('S20c7 A3');
   b uuid := tests.s20c_team('S20c7 B', cap_b, array[6.2], 'Limassol');
+  d uuid := tests.s20c_team('S20c7 D', cap_d, array[8.2], 'Limassol');
+  p uuid;
 begin
   perform tests.join_team(a2, cap_a, 'captain');
+  for i in 1 .. 3 loop
+    p := tests.create_user(format('s20c7-a2-%s@futty.test', i));
+    perform tests.join_team(a2, p, 'player');
+    perform tests.set_level(p, 9.0);
+  end loop;
   perform tests.join_team(a3, loner, 'captain');
   perform tests.join_team(a3, cap_a, 'player');
   perform tests.s20c_looking(b);
-  insert into s20c7 values ('cap_a', cap_a), ('cap_b', cap_b), ('loner', loner),
-    ('a1', a1), ('a2', a2), ('a3', a3), ('b', b);
+  perform tests.s20c_looking(d);
+  insert into s20c7 values ('cap_a', cap_a), ('cap_b', cap_b), ('cap_d', cap_d), ('loner', loner),
+    ('a1', a1), ('a2', a2), ('a3', a3), ('b', b), ('d', d);
 end $$;
 
 -- A half-pitch booking by cap_a with no side A team yet. Ends as postgres.
@@ -151,33 +162,48 @@ begin
   assert tests.s20c7_side_a(bk) = tests.s20c7('a1'), 'still A1';
 end $$;
 
--- 4. Refused while the search is open (an offer out, searching, none left);
--- allowed once it's closed (decided by Anghelo, 29 November). At 18:00: B
--- already plays at 12:00 that day (block 3).
+-- 4. Refused only while an offer is out; searching or none left it's allowed,
+-- and the next offer uses the team set then (decided by Anghelo, 29
+-- November). At 18:00: B already plays at 12:00 that day (block 3).
 do $$
 declare
   bk uuid := tests.s20c7_booking('18:00');
-  st text;
+  o public.opponent_offers;
+  v_level numeric;
 begin
   perform tests.s20c7_reset();
   assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a1')) is null, 'set before the search';
   perform tests.act_as(tests.s20c7('cap_a'));
   perform public.request_opponent(bk);
   perform tests.act_as_postgres();
-  assert (tests.s20c_request(bk)).status = 'offered' and (tests.s20c_offer(bk)).status = 'open', 'an offer is out';
+  o := tests.s20c_offer(bk);
+  assert (tests.s20c_request(bk)).status = 'offered' and o.status = 'open' and o.team_b_id = tests.s20c7('b'),
+    'A1 (6.0): an offer to B is out';
   assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a2')) = 'opponent_search_open', 'offer out: refused';
+  -- An open offer alone is enough, whatever the search says.
+  update public.opponent_requests set status = 'searching' where booking_id = bk;
+  assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a2')) = 'opponent_search_open', 'open offer: refused';
+  update public.opponent_requests set status = 'offered' where booking_id = bk;
   assert tests.s20c7_side_a(bk) = tests.s20c7('a1'), 'still A1';
 
-  foreach st in array array['searching', 'exhausted'] loop
-    update public.opponent_requests set status = st where booking_id = bk;
-    assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a2')) = 'opponent_search_open',
-      format('%s: refused', st);
-  end loop;
-
-  update public.opponent_requests set status = 'closed', closed_reason = 'test' where booking_id = bk;
-  perform tests.s20c7_reset();
-  assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a2')) is null, 'closed: allowed';
+  -- B declines; nobody else is within 1 of A1: none left.
+  assert tests.s20c_answer(tests.s20c7('cap_b'), o.id, false) is null, 'B declines';
+  assert (tests.s20c_request(bk)).status = 'exhausted', format('none left, got %s', (tests.s20c_request(bk)).status);
+  assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a2')) is null, 'exhausted: allowed';
   assert tests.s20c7_side_a(bk) = tests.s20c7('a2'), 'side a is A2';
+
+  update public.opponent_requests set status = 'searching' where booking_id = bk;
+  assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a1')) is null, 'searching: allowed';
+  assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a2')) is null, 'searching: allowed again';
+
+  -- The job's next offer is for A2, at A2's level: D (8.2) is within 1 of it.
+  perform public.opponent_matching_tick();
+  o := tests.s20c_offer(bk);
+  select l.level into v_level from public.team_level(tests.s20c7('a2'), '5-a-side') l;
+  assert o.status = 'open' and o.team_a_id = tests.s20c7('a2') and o.team_b_id = tests.s20c7('d'),
+    format('next offer: A2 v D, got %s v %s', o.team_a_id, o.team_b_id);
+  assert o.level_a = v_level and v_level > 7, format('A2''s level on the offer, got %s (A2 %s)', o.level_a, v_level);
+  assert tests.s20c7_set(tests.s20c7('cap_a'), bk, tests.s20c7('a1')) = 'opponent_search_open', 'offer out again: refused';
 end $$;
 
 -- 5. Age checks come first.

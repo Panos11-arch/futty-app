@@ -7,10 +7,10 @@
 -- exists. set_booking_side_a_team stays service_role only.
 --
 --   * Half pitch only, before the opposition deadline (opposition_open_error).
---   * Refused while the booking's opponent search is open (searching, an
---     offer out, or none left but still retried): opponent_search_open. He
---     can change it before starting Find me an opponent, or once the search
---     is closed (decided by Anghelo, 29 November; for Panos to confirm).
+--   * Refused while an offer is out for the booking (the search is 'offered'
+--     or an offer is open): opponent_search_open. Searching or none left, it
+--     is allowed: the next offer is computed from whatever side A team is set
+--     then (decided by Anghelo, 29 November; for Panos to confirm).
 --   * Age checks first (assert_age_ok, A1/A2), as every S20C captain call.
 --   * Locks: the booking first, as every S20C function.
 
@@ -43,8 +43,10 @@ begin
   if v_error is not null then
     raise exception '%', v_error;
   end if;
-  if exists (select 1 from public.opponent_requests r
-             where r.booking_id = p_booking_id and r.status in ('searching', 'offered', 'exhausted')) then
+  -- Only while an offer is out: the offer names side A's team. Searching or
+  -- none left, the next offer is computed from the team set then.
+  if exists (select 1 from public.opponent_requests r where r.booking_id = p_booking_id and r.status = 'offered')
+     or exists (select 1 from public.opponent_offers o where o.booking_id = p_booking_id and o.status = 'open') then
     raise exception 'opponent_search_open';
   end if;
   if p_team_id is null then
