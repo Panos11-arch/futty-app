@@ -190,7 +190,7 @@ declare
   v_minor uuid := tests.s18b_user('s18b-minor@futty.test', 15, 'Mia Minor');
   v_seventeen uuid := tests.s18b_user('s18b-seventeen@futty.test', 17, 'Sam Seventeen');
   v_adult uuid := tests.s18b_user('s18b-adult@futty.test', 18, 'Ada Adult');
-  v_no_dob uuid := tests.create_user('s18b-nodob@futty.test');
+  v_no_dob uuid := tests.create_user('s18b-nodob@futty.test', '{"date_of_birth": null}');
   v_player jsonb;
   v_error text;
 begin
@@ -241,7 +241,7 @@ end $$;
 -- An adult date of birth keeps the beard.
 do $$
 declare
-  v_user uuid := tests.create_user('s18b-nodob-adult@futty.test');
+  v_user uuid := tests.create_user('s18b-nodob-adult@futty.test', '{"date_of_birth": null}');
   v_player jsonb;
 begin
   perform tests.act_as(v_user);
