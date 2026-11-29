@@ -22,17 +22,22 @@ export function NewSheet({
   /** The server's posts switch. */
   postsOn?: boolean;
 }) {
-  // New team opens once this sheet has left the screen: iOS can't show its
-  // Modal while this one is still up (29 November).
-  const newTeamNext = useRef(false);
+  // Each row closes this sheet and acts once it has left the screen: iOS
+  // can't show New team's Modal while this one is still up (29 November),
+  // and nothing else runs mid-slide either.
+  const next = useRef<(() => void) | null>(null);
+  const closeThen = (action: () => void) => {
+    next.current = action;
+    onClose();
+  };
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
       onDismissed={() => {
-        if (!newTeamNext.current) return;
-        newTeamNext.current = false;
-        onNewTeam();
+        const action = next.current;
+        next.current = null;
+        action?.();
       }}
       title="Create">
       <Card padded={false}>
@@ -41,10 +46,7 @@ export function NewSheet({
           title="New post"
           leading={{ icon: 'bubble.left.fill' }}
           chevron
-          onPress={() => {
-            onClose();
-            router.push(postsOn ? NEW_POST_HREF : '/my-bookings');
-          }}
+          onPress={() => closeThen(() => router.push(postsOn ? NEW_POST_HREF : '/my-bookings'))}
         />
         {postsOn ? (
           <ListRow
@@ -52,10 +54,7 @@ export function NewSheet({
             title="Squad post"
             leading={{ icon: 'sportscourt.fill' }}
             chevron
-            onPress={() => {
-              onClose();
-              router.push('/my-bookings');
-            }}
+            onPress={() => closeThen(() => router.push('/my-bookings'))}
           />
         ) : null}
         <ListRow
@@ -63,10 +62,7 @@ export function NewSheet({
           title="New team"
           leading={{ icon: 'person.2.fill' }}
           chevron
-          onPress={() => {
-            newTeamNext.current = true;
-            onClose();
-          }}
+          onPress={() => closeThen(onNewTeam)}
         />
       </Card>
     </Sheet>

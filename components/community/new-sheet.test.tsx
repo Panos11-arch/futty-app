@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Modal } from 'react-native';
+import { router } from 'expo-router';
 
 import { NewSheet } from '@/components/community/new-sheet';
 import { Sheet } from '@/components/ui/sheet';
@@ -18,13 +19,14 @@ jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve())
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 
 /** Community owns the + sheet's visibility, as app/(tabs)/community.tsx does. */
-function Harness({ onNewTeam }: { onNewTeam: () => void }) {
+function Harness({ onNewTeam, postsOn = false }: { onNewTeam: () => void; postsOn?: boolean }) {
   const [open, setOpen] = useState(true);
-  return <NewSheet visible={open} onClose={() => setOpen(false)} onNewTeam={onNewTeam} />;
+  return <NewSheet visible={open} onClose={() => setOpen(false)} onNewTeam={onNewTeam} postsOn={postsOn} />;
 }
 
 describe.each([false, true])('NewSheet (Reduce Motion %s)', (reduceMotion) => {
   beforeEach(() => {
+    jest.mocked(router.push).mockClear();
     jest.useFakeTimers();
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduceMotion);
   });
@@ -52,6 +54,24 @@ describe.each([false, true])('NewSheet (Reduce Motion %s)', (reduceMotion) => {
     expect(onNewTeam).toHaveBeenCalledTimes(1);
   });
 
+  // The same for every row (S7b's New post and Squad post): nothing opens
+  // while the + sheet is still on screen.
+  it.each([
+    [false, 'community-new-post', '/my-bookings'],
+    [true, 'community-new-post', '/post/new'],
+    [true, 'community-new-squad-post', '/my-bookings'],
+  ])('posts on %s: %s opens %s once the + sheet has gone', async (postsOn, testID, href) => {
+    const onNewTeam = jest.fn();
+    await render(<Harness onNewTeam={onNewTeam} postsOn={postsOn} />);
+    await settle();
+    await fireEvent.press(screen.getByTestId(testID));
+    if (!reduceMotion) expect(router.push).not.toHaveBeenCalled();
+    await settle();
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenCalledWith(href);
+    expect(onNewTeam).not.toHaveBeenCalled();
+  });
+
   it('closing it any other way opens nothing', async () => {
     const onNewTeam = jest.fn();
     await render(<Harness onNewTeam={onNewTeam} />);
@@ -59,5 +79,6 @@ describe.each([false, true])('NewSheet (Reduce Motion %s)', (reduceMotion) => {
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     await settle();
     expect(onNewTeam).not.toHaveBeenCalled();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

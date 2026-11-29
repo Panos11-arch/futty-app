@@ -416,7 +416,8 @@ describe('Community screen (image 18)', () => {
       await render(<CommunityContent />);
       await fireEvent.press(screen.getByRole('button', { name: 'Create a post or team' }));
       await fireEvent.press(screen.getByRole('button', { name: 'New post' }));
-      expect(router.push).toHaveBeenCalledWith('/my-bookings');
+      // Once the + sheet has slid away.
+      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/my-bookings'));
     });
 
     it('New team creates the team on the server and opens it', async () => {
