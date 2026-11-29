@@ -3,7 +3,8 @@
 --   * Team level: the average personal level of the team's regulars (the
 --     players who played most of its last 10 confirmed matches, as many as
 --     the format), one decimal; fewer than 5 matches: the whole roster,
---     provisional.
+--     provisional. A player with no level counts as 4.0 and makes the
+--     level provisional.
 --   * Only a captain sets Looking for games; bad settings are refused; team
 --     members read them, nobody else.
 --   * Browse teams: teams looking for games at any level, with filters; never
@@ -19,14 +20,15 @@ declare
 begin
   select * into r from public.team_level(t, '5-a-side');
   assert r.level = 6.1 and r.provisional, format('roster 6.0, 6.1, 6.1 -> 6.1 provisional, got %s %s', r.level, r.provisional);
-  -- A player with no level yet doesn't count.
+  -- A player with no level yet counts as 4.0 (spec 05; decided by Panos, 29
+  -- November): 6.0, 6.1, 6.1, 4.0 -> 5.55 -> 5.6.
   perform tests.join_team(t, tests.create_user('s20c1-nolevel@futty.test'), 'player');
   select * into r from public.team_level(t, '5-a-side');
-  assert r.level = 6.1, 'a player with no level is left out';
+  assert r.level = 5.6 and r.provisional, format('a player with no level counts as 4.0, got %s', r.level);
   assert tests.error_of(format('select public.team_level(%L, %L)', t, 'futsal')) = 'invalid_format', 'a bad format';
-  -- Nobody with a level: none.
+  -- Nobody on the roster: none.
   select * into r from public.team_level(tests.create_team('S20c1 Empty'), '5-a-side');
-  assert r.level is null, 'no level at all';
+  assert r.level is null, 'an empty team has no level';
 end $$;
 
 -- 2. 5+ matches: the 5 players (5-a-side) who played most of the last 10.

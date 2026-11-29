@@ -176,14 +176,16 @@ begin
   assert tests.s20c2_names(bk, 1) = '{}', 'its captain is in the booking';
 end $$;
 
--- 5. Side A with no team, or no level: nobody.
+-- 5. Side A with no level counts as 4.0 (decided by Panos, 29 November);
+-- side A with no team: nobody.
 do $$
 declare
   bk uuid := tests.s20c2('bk');
 begin
   perform tests.s20c_looking(tests.s20c_team('S20c2 Any', tests.create_user('s20c2-any@futty.test'), array[6.0]));
   delete from public.player_levels where profile_id = tests.s20c2('cap_a');
-  assert tests.s20c2_names(bk, 2) = '{}', 'side A has no level';
+  assert not ('S20c2 Any' = any (tests.s20c2_names(bk, 1))) and 'S20c2 Any' = any (tests.s20c2_names(bk, 2)),
+    format('side A with no level is 4.0: 6.0 only at ±2, got %s', tests.s20c2_names(bk, 2));
   perform tests.set_level(tests.s20c2('cap_a'), 6.0);
   update public.booking_sides set team_id = null where booking_id = bk and side = 'a';
   assert tests.s20c2_names(bk, 2) = '{}', 'side A has no team';

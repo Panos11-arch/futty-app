@@ -8,13 +8,16 @@
 --   1. Team level: the average personal level of the team's regulars (the
 --      players who played most of its last 10 confirmed matches, as many as
 --      the format has per side); fewer than 5 matches: the whole roster,
---      provisional. One decimal.
+--      provisional. One decimal. A player with no level counts as 4.0 and
+--      makes the level provisional (decided by Panos, 29 November).
 --   2. "Looking for games": a captain switches it on with formats, cities or
 --      venues, days and a time window (Cyprus time).
 --   3. Find me an opponent (request_opponent): candidates within ±1 of side
 --      A's level (±2 once widened), playing that format, free then and there,
 --      not already playing, not in an open offer, never offered before for
---      this booking, no block between the rosters. Best first: closest level,
+--      this booking, no block between the rosters, youth only with youth
+--      (anyone on the roster under 18 on today's Cyprus date) and adults
+--      only with adults (decided by Panos, 29 November). Best first: closest level,
 --      then closest power ranking points for the format, then the nearest
 --      home city to the venue (a team with no city last). ONE offer at a time,
 --      to both captains.
@@ -32,7 +35,13 @@
 --      existing opposition invite (invite_opposition), nothing new.
 --   7. opponent_matching_tick (in match_jobs_tick): expiries, completions, the
 --      deadline lapse, and retrying searches (new teams that switched on
---      Looking for games are picked up). Idempotent.
+--      Looking for games are picked up). Idempotent. An error in it only
+--      raises a warning; the other match jobs still run.
+--   8. Locks, in every function and trigger here: the booking, then the
+--      search, then the offer, then the team locks (as accept_opposition and
+--      the lapses already take the booking before the booking_sides
+--      triggers). The job skips a booking someone else holds.
+--   9. The captain calls check the caller's age first (assert_age_ok, A1/A2).
 --
 -- Re-created from their latest definitions (diffs in the PR):
 --   accept_opposition_internal  20261124110000_pay_b1d_losers_pay.sql
@@ -342,7 +351,9 @@ $$;
 -- one decimal. Regulars: the players who played most of its last 10
 -- confirmed matches (the players form counts), as many as the format has
 -- per side; fewer than 5 matches: everyone on the roster, provisional.
--- Players with no level yet don't count; null when nobody has one.
+-- A player with no level yet counts as 4.0 (app_rules.level_default; spec
+-- 05, "A player with no answers starts at 4.0") and makes the team level
+-- provisional (decided by Panos, 29 November). Null for an empty roster.
 create function public.team_level(p_team_id uuid, p_format text)
 returns table (level numeric, provisional boolean)
 language plpgsql
@@ -353,6 +364,7 @@ as $$
 declare
   v_n integer := public.opponent_format_players(p_format);
   v_matches integer;
+  v_default numeric := (public.app_rules_now()).level_default;
 begin
   if v_n is null then
     raise exception 'invalid_format';
@@ -360,10 +372,10 @@ begin
   select count(*) into v_matches from public.match_form_sides s where s.team_id = p_team_id;
   if v_matches < 5 then
     return query
-      select round(avg(pl.level), 1), true
+      select round(avg(coalesce(pl.level, v_default)), 1), true
       from public.team_members tm
-      join public.player_levels pl on pl.profile_id = tm.profile_id
-      where tm.team_id = p_team_id;
+      left join public.player_levels pl on pl.profile_id = tm.profile_id
+      where tm.team_id = p_team_id and tm.profile_id is not null;
   else
     return query
       with last10 as (
@@ -378,11 +390,28 @@ begin
         order by count(*) desc, max(fp.kickoff_at) desc, fp.profile_id
         limit v_n
       )
-      select round(avg(pl.level), 1), false
+      select round(avg(coalesce(pl.level, v_default)), 1), coalesce(bool_or(pl.profile_id is null), false)
       from regulars r
-      join public.player_levels pl on pl.profile_id = r.profile_id;
+      left join public.player_levels pl on pl.profile_id = r.profile_id;
   end if;
 end;
+$$;
+
+-- Whether a team is youth: anyone on its roster is under 18 on today's
+-- Cyprus date (is_minor, A3). The roster is team_members, as everywhere in
+-- S20A and S20C: accepted members only; pending team invites live in
+-- public.invites and don't count. A roster member with no date of birth
+-- doesn't make a team youth (is_minor is false with no date). Automatic
+-- matching keeps youth and adult teams apart (decided by Panos, 29 November).
+create function public.team_is_youth(p_team_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (select 1 from public.team_members tm
+                 where tm.team_id = p_team_id and tm.profile_id is not null and public.is_minor(tm.profile_id));
 $$;
 
 -- Frees the team locks an offer holds.
@@ -415,6 +444,7 @@ declare
   v_lat double precision;
   v_lng double precision;
   v_dow integer;
+  v_youth boolean;
 begin
   select * into v_booking from public.venue_bookings where id = p_booking_id;
   select * into v_side_a from public.booking_sides where booking_id = p_booking_id and side = 'a';
@@ -425,6 +455,7 @@ begin
   if v_level is null then
     return;
   end if;
+  v_youth := public.team_is_youth(v_side_a.team_id);
   v_points := public.power_ranking_points(v_side_a.team_id, v_booking.format);
   v_kickoff := public.booking_kickoff_at(v_booking.booking_day, v_booking.start_time);
   v_end := (v_booking.booking_day + v_booking.end_time) at time zone 'Asia/Nicosia';
@@ -445,6 +476,8 @@ begin
         and v_booking.start_time >= g.time_from and v_booking.end_time <= g.time_to
         and ((cardinality(g.cities) = 0 and cardinality(g.venue_ids) = 0)
              or v_booking.venue_id = any (g.venue_ids) or v_city = any (g.cities))
+        -- Youth plays youth, adults play adults.
+        and public.team_is_youth(t.id) = v_youth
         -- In no other open offer, never offered before for this booking.
         and not exists (select 1 from public.opponent_offer_locks k where k.team_id = t.id)
         and not exists (select 1 from public.opponent_offers o where o.booking_id = p_booking_id and o.team_b_id = t.id)
@@ -509,12 +542,20 @@ declare
   v_name_a text;
   v_name_b text;
   v_captain uuid;
+  v_booking_id uuid;
 begin
+  -- Lock order (every S20C function): the booking, the search, the offer,
+  -- the team locks, as accept_opposition and the lapses take the booking
+  -- before the booking_sides triggers touch the search.
+  select booking_id into v_booking_id from public.opponent_requests where id = p_request_id;
+  if v_booking_id is null then
+    return null;
+  end if;
+  select * into v_booking from public.venue_bookings where id = v_booking_id for update;
   select * into v_req from public.opponent_requests where id = p_request_id for update;
   if v_req.id is null or v_req.status not in ('searching', 'exhausted') then
     return null;
   end if;
-  select * into v_booking from public.venue_bookings where id = v_req.booking_id for update;
   select * into v_side_a from public.booking_sides where booking_id = v_req.booking_id and side = 'a';
   v_error := public.opposition_open_error(v_booking);
   if v_error is null and exists (select 1 from public.booking_sides s where s.booking_id = v_booking.id and s.side = 'b') then
@@ -694,6 +735,8 @@ declare
   v_req public.opponent_requests;
 begin
   begin
+    -- The caller holds the booking; the search before the offers.
+    perform 1 from public.opponent_requests where booking_id = old.booking_id for update;
     if old.side = 'b' then
       for v_offer in
         update public.opponent_offers set status = 'lapsed', closed_reason = 'side_b_removed', answered_at = now()
@@ -778,6 +821,7 @@ begin
   if auth.uid() is null then
     raise exception 'not_authenticated';
   end if;
+  perform public.assert_age_ok();
   if not exists (select 1 from public.teams t where t.id = p_team_id and t.deleted_at is null) then
     raise exception 'team_not_found';
   end if;
@@ -869,6 +913,7 @@ begin
   if auth.uid() is null then
     raise exception 'not_authenticated';
   end if;
+  perform public.assert_age_ok();
   select * into v_booking from public.venue_bookings where id = p_booking_id for update;
   if v_booking.id is null then
     raise exception 'not_found';
@@ -917,11 +962,16 @@ as $$
 declare
   v_req public.opponent_requests;
 begin
-  if auth.uid() is null
-     or not exists (select 1 from public.booking_sides s
-                    where s.booking_id = p_booking_id and s.side = 'a' and s.captain_id = auth.uid()) then
+  if auth.uid() is null then
+    raise exception 'not_authenticated';
+  end if;
+  perform public.assert_age_ok();
+  if not exists (select 1 from public.booking_sides s
+                 where s.booking_id = p_booking_id and s.side = 'a' and s.captain_id = auth.uid()) then
     raise exception 'not_your_booking';
   end if;
+  -- The booking, then the search.
+  perform 1 from public.venue_bookings where id = p_booking_id for update;
   update public.opponent_requests set level_band = 2, updated_at = now()
   where booking_id = p_booking_id and status in ('searching', 'offered', 'exhausted')
   returning * into v_req;
@@ -956,13 +1006,14 @@ begin
   if auth.uid() is null then
     raise exception 'not_authenticated';
   end if;
+  perform public.assert_age_ok();
   select * into v_offer from public.opponent_offers where id = p_offer_id;
   if v_offer.id is null then
     raise exception 'offer_not_found';
   end if;
-  -- The same lock order as opponent_offer_next: the search, the booking, the offer.
-  perform 1 from public.opponent_requests where id = v_offer.request_id for update;
+  -- The lock order of every S20C function: the booking, the search, the offer.
   select * into v_booking from public.venue_bookings where id = v_offer.booking_id for update;
+  perform 1 from public.opponent_requests where id = v_offer.request_id for update;
   select * into v_offer from public.opponent_offers where id = p_offer_id for update;
 
   v_is_a := v_offer.captain_a_id = auth.uid() and public.is_team_captain(v_offer.team_a_id, auth.uid());
@@ -1214,7 +1265,9 @@ $$;
 -- ---- 6. The job ------------------------------------------------------------------------------
 
 -- Expiries, completions, the deadline lapse and retries. Idempotent: run
--- twice, the second run changes nothing.
+-- twice, the second run changes nothing. Each step locks the booking first
+-- (the lock order of every S20C function) and skips a booking someone else
+-- holds: the next run picks it up, so the job never waits on a booking.
 create function public.opponent_matching_tick()
 returns jsonb
 language plpgsql
@@ -1238,6 +1291,11 @@ begin
     where o.status = 'open' and (o.expires_at <= now() or now() >= public.opponent_deadline(b))
     order by o.expires_at
   loop
+    perform 1 from public.venue_bookings where id = v_offer.booking_id for update skip locked;
+    if not found then
+      continue;
+    end if;
+    perform 1 from public.opponent_requests where id = v_offer.request_id for update;
     update public.opponent_offers set status = 'expired', closed_reason = 'expired', answered_at = now()
     where id = v_offer.id and status = 'open';
     if found then
@@ -1254,7 +1312,11 @@ begin
     join public.booking_sides s on s.booking_id = o.booking_id and s.side = 'b' and s.team_id = o.team_b_id
     where o.status = 'agreed' and s.paid_at is not null
   loop
-    update public.opponent_offers set status = 'completed' where id = v_offer.id;
+    perform 1 from public.venue_bookings where id = v_offer.booking_id for update skip locked;
+    if not found then
+      continue;
+    end if;
+    update public.opponent_offers set status = 'completed' where id = v_offer.id and status = 'agreed';
     perform public.opponent_free_locks(v_offer.id);
     v_completed := v_completed + 1;
   end loop;
@@ -1266,6 +1328,10 @@ begin
     join public.venue_bookings b on b.id = o.booking_id
     where o.status = 'agreed' and now() >= public.opponent_deadline(b)
   loop
+    perform 1 from public.venue_bookings where id = v_offer.booking_id for update skip locked;
+    if not found then
+      continue;
+    end if;
     if public.opponent_lapse_side_b(v_offer.booking_id) then
       v_lapsed := v_lapsed + 1;
     end if;
@@ -1276,6 +1342,10 @@ begin
   for v_req in
     select * from public.opponent_requests where status in ('searching', 'exhausted') order by created_at
   loop
+    perform 1 from public.venue_bookings where id = v_req.booking_id for update skip locked;
+    if not found then
+      continue;
+    end if;
     if public.opponent_offer_next(v_req.id) is not null then
       v_offered := v_offered + 1;
     end if;
@@ -1286,7 +1356,8 @@ end;
 $$;
 
 -- As in 20261127130200_match_s10a_tournament_play.sql, plus S20C: the
--- opponent matching job.
+-- opponent matching job. An error in it only raises a warning; the other
+-- match jobs still run (Panos's review of #281).
 create or replace function public.match_jobs_tick()
 returns jsonb
 language plpgsql
@@ -1300,6 +1371,7 @@ declare
   v_disputed integer := 0;
   v_no_result integer;
   v_row record;
+  v_opponent jsonb;
 begin
   update public.matches m
   set status = 'void'
@@ -1343,6 +1415,13 @@ begin
     and not exists (select 1 from public.match_score_entries e where e.match_id = m.id);
   get diagnostics v_no_result = row_count;
 
+  begin
+    v_opponent := public.opponent_matching_tick();
+  exception when others then
+    raise warning 'opponent_matching_tick: %', sqlerrm;
+    v_opponent := jsonb_build_object('error', sqlerrm);
+  end;
+
   return jsonb_build_object('played', v_played, 'confirmed', v_confirmed, 'disputed', v_disputed,
                             'no_result', v_no_result, 'voided', v_voided)
          || public.match_reminders_tick(now())
@@ -1351,7 +1430,7 @@ begin
          || jsonb_build_object('power_ranking', public.power_ranking_tick(now()))
          || jsonb_build_object('team_of_the_week', public.team_of_the_week_tick(now()))
          || jsonb_build_object('streak_badges', public.streak_badges_tick(now()))
-         || jsonb_build_object('opponent_matching', public.opponent_matching_tick());
+         || jsonb_build_object('opponent_matching', v_opponent);
 end;
 $$;
 
@@ -1366,6 +1445,7 @@ revoke all on function public.opponent_distance_km(double precision, double prec
   from public, anon, authenticated;
 revoke all on function public.opponent_format_players(text) from public, anon, authenticated;
 revoke all on function public.opponent_team_captains(uuid) from public, anon, authenticated;
+revoke all on function public.team_is_youth(uuid) from public, anon, authenticated;
 revoke all on function public.opponent_free_locks(uuid) from public, anon, authenticated;
 revoke all on function public.opponent_candidates(uuid, integer) from public, anon, authenticated;
 revoke all on function public.opponent_offer_next(uuid) from public, anon, authenticated;
@@ -1379,6 +1459,7 @@ grant execute on function public.opponent_distance_km(double precision, double p
   to service_role;
 grant execute on function public.opponent_format_players(text) to service_role;
 grant execute on function public.opponent_team_captains(uuid) to service_role;
+grant execute on function public.team_is_youth(uuid) to service_role;
 grant execute on function public.opponent_free_locks(uuid) to service_role;
 grant execute on function public.opponent_candidates(uuid, integer) to service_role;
 grant execute on function public.opponent_offer_next(uuid) to service_role;

@@ -58,6 +58,7 @@ begin
     'public.opponent_matching_tick()',
     'public.opponent_free_locks(uuid)',
     'public.opponent_team_captains(uuid)',
+    'public.team_is_youth(uuid)',
     'public.opponent_deadline(public.venue_bookings)',
     'public.match_jobs_tick()'
   ] loop
@@ -102,7 +103,7 @@ begin
   where p.pronamespace = 'public'::regnamespace and p.prosecdef
     and (p.proname like 'opponent%' or p.proname in ('team_level', 'set_looking_for_games', 'request_opponent',
          'widen_opponent_search', 'answer_opponent_offer', 'my_open_opponent_offers', 'browse_looking_teams',
-         'accept_opposition_internal'))
+         'accept_opposition_internal', 'team_is_youth'))
     and not coalesce('search_path=""' = any (p.proconfig), false);
   assert v_missing is null, format('security definer without search_path = '''': %s', v_missing);
 end $$;
