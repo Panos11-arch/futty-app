@@ -59,6 +59,7 @@ Futty's figures are before Stripe Connect payout costs. UK and non-European card
 - **Half pitch:** the booker's team is **side A** and pays half the pitch; an opposing team, **side B**, pays the other half.
 - **Odd cents (decided by Panos, 23 November):** when money is split 50/50 (a half pitch, or a Losers pay draw or dispute) and there's an odd cent, **each side pays its half rounded down and Futty absorbs the cent**: the venue still gets the full pitch price, and the cent comes off Futty's fee. A €45.55 pitch: each side €22.77, the venue €45.55, Futty €0.01 less. This holds for every Booking v2 booking, including automatic matches, where neither team made the booking first.
 - The booker is side A's captain (the captain and the booker are the same person). Side B's captain is the first captain to accept (see Invites).
+- The booker's team (side A) is the team he captains that he picks when inviting the opposition; it can't change after the opposition accepts.
 
 ### How each side pays
 Chosen by the booker for side A (or the whole pitch), and by side B's captain for side B when he accepts.

@@ -51,6 +51,12 @@ describe('OppositionInviteView (B3: side B accepts)', () => {
     expect(screen.getByText('Thu 26 Nov · 20:00–21:00')).toBeTruthy();
     expect(screen.getByText('Pitch 2 · 5-a-side · 5 v 5')).toBeTruthy();
     expect(screen.getByText("Your team's half: €20.00")).toBeTruthy();
+    expect(screen.queryByTestId('opposition-side-a-team')).toBeNull();
+  });
+
+  it('S20A: side A\u2019s team as the server has it now', async () => {
+    await render(<OppositionInviteView {...props(invite({ side_a_team_id: 'a1', side_a_team_name: 'Kamares FC' }))} />);
+    expect(screen.getByTestId('opposition-side-a-team')).toHaveTextContent('Against Kamares FC');
   });
 
   it('"Accept as captain", then the way to pay with the server’s prices (examples 4 and 5)', async () => {

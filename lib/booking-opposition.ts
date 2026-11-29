@@ -87,6 +87,9 @@ export type OppositionInvite = {
   guarantee_cents: number;
   /** Another captain accepted first: "Opposition found". */
   found: boolean;
+  /** S20A: side A's team as it is now (null: no team). */
+  side_a_team_id?: string | null;
+  side_a_team_name?: string | null;
   /** B1d: a Losers pay game, and side B's holds: paying for everyone (his
    *  hold), paying for myself (his own hold) and each spot's hold. */
   losers_pay?: boolean;
@@ -175,10 +178,23 @@ function words(message: string | undefined): string {
   return describeBookingErrorMessage(message ?? 'Something went wrong.');
 }
 
-/** Side A's captain invites players (by username) and teams (their captains). */
+/** One row of my_play_as_teams(): a team side A's captain can play as. */
+export type PlayAsTeam = { team_id: string; name: string; is_default: boolean };
+
+/** S20A, Play as: the teams he captains that he can play as on this
+ *  booking, with the one to prefill, from the server. */
+export async function fetchPlayAsTeams(bookingId: string): Promise<PlayAsTeam[]> {
+  const { data, error } = await supabase.rpc('my_play_as_teams', { p_booking_id: bookingId });
+  if (error) throw new Error(words(error.message));
+  return (data ?? []) as PlayAsTeam[];
+}
+
+/** Side A's captain invites players (by username) and teams (their
+ *  captains). S20A: with teams, sideATeamId is the team he plays as (null:
+ *  no team). */
 export async function inviteOpposition(
   bookingId: string,
-  { usernames, teamIds }: { usernames: string[]; teamIds: string[] },
+  { usernames, teamIds, sideATeamId = null }: { usernames: string[]; teamIds: string[]; sideATeamId?: string | null },
 ): Promise<{ sent: number } | { error: string }> {
   const profileIds: string[] = [];
   for (const name of usernames) {
@@ -192,6 +208,7 @@ export async function inviteOpposition(
     p_booking_id: bookingId,
     p_profile_ids: profileIds,
     p_team_ids: teamIds,
+    ...(teamIds.length > 0 ? { p_side_a_team_id: sideATeamId } : {}),
   });
   if (error) return { error: words(error.message) };
   return { sent: (data as number) ?? 0 };

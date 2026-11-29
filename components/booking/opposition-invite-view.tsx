@@ -82,6 +82,11 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
           <Text variant="body" tone="inkMuted">
             {[invite.pitch_label, invite.format, `${invite.side_players} v ${invite.side_players}`].filter(Boolean).join(' · ')}
           </Text>
+          {invite.side_a_team_name ? (
+            <Text variant="body" testID="opposition-side-a-team">
+              {`Against ${invite.side_a_team_name}`}
+            </Text>
+          ) : null}
           <Text variant="body" tabular>
             {`Your team's half: ${formatEuros(invite.side_pitch_cents)}`}
           </Text>

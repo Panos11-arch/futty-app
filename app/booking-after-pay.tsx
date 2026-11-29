@@ -14,6 +14,7 @@ import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { bookingDetailHref } from '@/lib/booking-navigation';
 import {
   fetchFollowedTeamIds,
+  fetchPlayAsTeams,
   inviteOpposition,
   publishBooking,
   searchTeams,
@@ -49,6 +50,12 @@ export default function BookingAfterPayScreen() {
   const venueId = detail?.venue.id ?? null;
   const loadExtras = useCallback(() => fetchVenueExtras(venueId!), [venueId]);
   const extras = useLoad(venueId ? `extras:${venueId}` : null, loadExtras);
+  // S20A, Play as: the teams side A's captain can play as, while the
+  // opposition is open (none if they can't be loaded).
+  const v2 = detail?.v2 ?? null;
+  const askPlayAs = v2?.kind === 'half' && v2.captain_of === 'a' && v2.opposition?.open === true;
+  const loadPlayAs = useCallback(() => fetchPlayAsTeams(bookingId), [bookingId]);
+  const playAs = useLoad(askPlayAs ? `play-as:${bookingId}` : null, loadPlayAs);
 
   // S6: paid for a game started from Find a match ("Start a match"): the
   // right Publish switch starts on. Taken once, right after paying; worked
@@ -160,13 +167,16 @@ export default function BookingAfterPayScreen() {
         }}
         onInviteOpposition={async (choice) => {
           const result = await inviteOpposition(bookingId, choice);
-          return 'error' in result ? result.error : null;
+          if ('error' in result) return result.error;
+          void playAs.reload();
+          return null;
         }}
         onPublishOpposition={(on) => publish('opposition', on)}
         onPublishGame={(on) => publish('players', on)}
         preselect={preselect.current ?? null}
         onDone={() => router.replace(bookingDetailHref(bookingId))}
         atVenue={extras.state.status === 'ready' ? extras.state.data : null}
+        playAsTeams={playAs.state.status === 'ready' ? playAs.state.data : []}
       />
     </>
   );

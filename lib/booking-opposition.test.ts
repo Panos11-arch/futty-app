@@ -3,6 +3,7 @@ import {
   cancelFree,
   fetchNoOpponentChoices,
   fetchOppositionInvite,
+  fetchPlayAsTeams,
   inviteOpposition,
   noOpponentLines,
   payOtherHalf,
@@ -84,8 +85,41 @@ describe('server calls', () => {
     mockRpc.mockImplementation(async (fn: string) =>
       fn === 'find_profile_by_username' ? { data: [{ id: 'p9', username: 'nikos' }], error: null } : { data: 2, error: null },
     );
-    expect(await inviteOpposition('b1', { usernames: ['nikos'], teamIds: ['t1'] })).toEqual({ sent: 2 });
-    expect(mockRpc).toHaveBeenCalledWith('invite_opposition', { p_booking_id: 'b1', p_profile_ids: ['p9'], p_team_ids: ['t1'] });
+    expect(await inviteOpposition('b1', { usernames: ['nikos'], teamIds: ['t1'], sideATeamId: 'a1' })).toEqual({ sent: 2 });
+    expect(mockRpc).toHaveBeenCalledWith('invite_opposition', {
+      p_booking_id: 'b1',
+      p_profile_ids: ['p9'],
+      p_team_ids: ['t1'],
+      p_side_a_team_id: 'a1',
+    });
+  });
+
+  it('S20A: "Play as" goes only with invited teams; No team is null', async () => {
+    mockRpc.mockResolvedValue({ data: 1, error: null });
+    await inviteOpposition('b1', { usernames: [], teamIds: ['t1'], sideATeamId: null });
+    expect(mockRpc).toHaveBeenLastCalledWith('invite_opposition', {
+      p_booking_id: 'b1',
+      p_profile_ids: [],
+      p_team_ids: ['t1'],
+      p_side_a_team_id: null,
+    });
+    mockRpc.mockImplementation(async (fn: string) =>
+      fn === 'find_profile_by_username' ? { data: [{ id: 'p9' }], error: null } : { data: 1, error: null },
+    );
+    await inviteOpposition('b1', { usernames: ['nikos'], teamIds: [], sideATeamId: 'a1' });
+    expect(mockRpc.mock.calls.at(-1)).toEqual(['invite_opposition', { p_booking_id: 'b1', p_profile_ids: ['p9'], p_team_ids: [] }]);
+  });
+
+  it('S20A: the teams he can play as, with the one to prefill, from the server', async () => {
+    const rows = [
+      { team_id: 'a1', name: 'Apollon', is_default: true },
+      { team_id: 'a2', name: 'Omonia', is_default: false },
+    ];
+    mockRpc.mockResolvedValue({ data: rows, error: null });
+    expect(await fetchPlayAsTeams('b1')).toEqual(rows);
+    expect(mockRpc).toHaveBeenCalledWith('my_play_as_teams', { p_booking_id: 'b1' });
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'not_your_booking' } });
+    await expect(fetchPlayAsTeams('b1')).rejects.toThrow(describeBookingErrorMessage('not_your_booking'));
   });
 
   it('an unknown username is named, and nothing is sent', async () => {
