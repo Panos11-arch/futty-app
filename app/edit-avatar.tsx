@@ -1,52 +1,54 @@
-// A12 and S18: Edit avatar, opened from the Profile header. A player shows
-// initials (the default), an illustration (S18: tap the initials to pick one
-// from a sheet), or a Futty kit: one of the 8 kit colours and a shirt number
-// from 1 to 99. Saves to the player's own profiles row; the database checks
-// every value again (pay_profile_avatar, pay_avatar_illustration) and only
-// lets the owner change it.
+// A12, S18 and S18b: Edit avatar, opened from the Profile header. A player
+// builds a footballer (S18b): skin tone, hair, hair colour and facial hair from
+// the bundled Avataaars parts, and a shirt we draw in a primary and a second
+// colour with a pattern and a number from 1 to 99. Or they use their
+// initials. The preview at the top follows every pick; Save writes the
+// player's own profiles row, Cancel leaves the old avatar as it was. The
+// database checks every value again (match_s18b_avatar_player) and only lets
+// the owner change it. Facial hair only for adults, as the server says.
+// Old kits and illustrations keep showing until the player saves.
 import { router, Stack } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { IllustrationSheet } from '@/components/avatar/illustration-sheet';
+import { PLAYER_HAIR_HEX, PLAYER_SKIN_HEX } from '@/assets/avatars/player-parts';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { KIT_COLOUR_NAMES, kitColours, radius, space, type KitColourName } from '@/constants/futty-theme';
-import { haptic } from '@/lib/haptics';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { clampShirtNumber, isShirtNumber, SHIRT_NUMBER_MAX, SHIRT_NUMBER_MIN } from '@/lib/avatar';
+import { canPickFacialHair, describeAvatarSaveError } from '@/lib/avatar-builder';
 import {
-  avatarKit,
-  avatarLook,
-  clampShirtNumber,
-  isAvatarIllustration,
-  isShirtNumber,
-  SHIRT_NUMBER_MAX,
-  SHIRT_NUMBER_MIN,
-  type AvatarFields,
-} from '@/lib/avatar';
-import type { AvatarIllustrationId } from '@/lib/avatar-illustrations';
+  DEFAULT_PLAYER_NUMBER,
+  defaultPlayerAvatar,
+  INITIALS_FIELDS,
+  KIT_PATTERN_LABELS,
+  KIT_PATTERNS,
+  PLAYER_FACIAL_HAIR,
+  PLAYER_FACIAL_HAIR_LABELS,
+  PLAYER_HAIR_COLOUR_LABELS,
+  PLAYER_HAIR_COLOURS,
+  PLAYER_HAIR_LABELS,
+  PLAYER_HAIR_STYLES,
+  PLAYER_SKIN_LABELS,
+  PLAYER_SKIN_TONES,
+  playerAvatarFields,
+  type PlayerAvatar,
+} from '@/lib/avatar-player';
+import { haptic } from '@/lib/haptics';
+import { makeStyles } from '@/lib/theme';
 import { type Profile, updateProfile, useProfile } from '@/lib/use-profile';
 
 const PREVIEW_SIZE = space.xxl * 3;
-/** The pencil badge on the tappable initials. */
-const BADGE_SIZE = space.xl + space.xs;
-const BADGE_ICON = space.lg;
-
-/** The two tabs; an illustration lives on Initials. */
-type Tab = 'initials' | 'kit';
 const SWATCH_SIZE = MIN_TOUCH;
-/** A new kit starts here until the player picks. */
-const DEFAULT_NUMBER = 10;
 const NUMBER_ERROR = `Pick a number from ${SHIRT_NUMBER_MIN} to ${SHIRT_NUMBER_MAX}.`;
 
 const COLOUR_LABELS: Record<KitColourName, string> = {
@@ -60,129 +62,265 @@ const COLOUR_LABELS: Record<KitColourName, string> = {
   kitWhite: 'White',
 };
 
+/** The choices the builder edits; the number is typed, so it is kept apart. */
+type Draft = Omit<PlayerAvatar, 'number'>;
+
+/** A titled row of choices that scrolls sideways on small phones. */
+function ChoiceRow({ title, children }: { title: string; children: ReactNode }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.row}>
+      <Text variant="headline" accessibilityRole="header">
+        {title}
+      </Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.choices}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
+
+function Swatch({
+  testID,
+  label,
+  colour,
+  selected,
+  onPress,
+}: {
+  testID: string;
+  label: string;
+  colour: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={[styles.swatchRing, selected && styles.swatchRingSelected]}>
+      <View style={[styles.swatch, { backgroundColor: colour }]} />
+    </Pressable>
+  );
+}
+
 function Editor({ profile }: { profile: Profile }) {
   const styles = useStyles();
-  const { colors } = useTheme();
-  const saved = avatarKit(profile);
-  const savedLook = avatarLook(profile);
   const name = profile.full_name || profile.username || 'Player';
-  const [style, setStyle] = useState<Tab>(saved ? 'kit' : 'initials');
-  const [illustration, setIllustration] = useState<AvatarIllustrationId | null>(
-    isAvatarIllustration(savedLook) ? savedLook.illustration : null
-  );
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [colour, setColour] = useState<KitColourName>(saved?.colour ?? KIT_COLOUR_NAMES[0]);
-  const [numberText, setNumberText] = useState(String(saved?.number ?? DEFAULT_NUMBER));
+  const [start] = useState(() => defaultPlayerAvatar(profile));
+  const [mode, setMode] = useState<'player' | 'initials'>('player');
+  const [draft, setDraft] = useState<Draft>(() => {
+    const { number: _number, ...rest } = start;
+    return rest;
+  });
+  const [numberText, setNumberText] = useState(String(start.number));
+  // Null until the server says the player is an adult: facial hair stays hidden.
+  const [adult, setAdult] = useState<boolean | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    canPickFacialHair().then((can) => {
+      if (active) setAdult(can);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const number = numberText === '' ? NaN : Number(numberText);
   const numberValid = isShirtNumber(number);
-  const kit = style === 'kit' && numberValid ? { colour, number } : null;
-  const look = style === 'kit' ? kit : illustration ? { illustration } : null;
-  const canSave = style === 'initials' || numberValid;
+  const player: PlayerAvatar | null = numberValid ? { ...draft, number } : null;
+  const look = mode === 'player' && player ? { player } : null;
+  const canSave = mode === 'initials' || numberValid;
 
-  const pick = (id: AvatarIllustrationId | null) => {
-    if (id) haptic.tap();
-    setIllustration(id);
-    setSheetOpen(false);
+  /** Any choice builds the footballer again, after Use my initials. */
+  const pick = <K extends keyof Draft>(key: K, value: Draft[K]) => {
+    setDraft((d) => ({ ...d, [key]: value }));
+    setMode('player');
   };
 
   const step = (by: number) => {
-    const from = numberValid ? number : DEFAULT_NUMBER;
+    const from = numberValid ? number : DEFAULT_PLAYER_NUMBER;
     setNumberText(String(clampShirtNumber(from + by)));
+    setMode('player');
   };
 
   const save = async () => {
     if (!canSave || saving) return;
-    const fields: AvatarFields =
-      style === 'kit'
-        ? { avatar_style: 'kit', avatar_kit_colour: colour, avatar_number: number, avatar_illustration: null }
-        : illustration
-          ? { avatar_style: 'illustration', avatar_kit_colour: null, avatar_number: null, avatar_illustration: illustration }
-          : { avatar_style: 'initials', avatar_kit_colour: null, avatar_number: null, avatar_illustration: null };
+    let fields = INITIALS_FIELDS;
+    if (mode === 'player' && player) {
+      // An under-18 never sends facial hair; unknown leaves the saved choice to the server's check.
+      fields = playerAvatarFields(adult === false ? { ...player, facialHair: 'none' } : player);
+    }
     setSaving(true);
     setError(null);
     const { error: saveError } = await updateProfile(profile.id, fields);
     setSaving(false);
     if (saveError) {
-      setError(`Couldn’t save your avatar: ${saveError.message}`);
+      setError(describeAvatarSaveError(saveError.message));
       return;
     }
+    haptic.tap();
     router.back();
   };
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Stack.Screen
+        options={{
+          headerLeft: () => (
+            <Pressable
+              testID="edit-avatar-cancel"
+              accessibilityRole="button"
+              accessibilityLabel="Cancel"
+              onPress={() => router.back()}
+              style={styles.headerButton}>
+              <Text variant="body">Cancel</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <View style={styles.preview} testID="avatar-preview">
-        {style === 'initials' ? (
-          <Pressable
-            testID="edit-avatar-initials"
-            accessibilityRole="button"
-            accessibilityLabel="Change avatar"
-            onPress={() => setSheetOpen(true)}>
-            <Avatar name={name} kit={look} size={PREVIEW_SIZE} />
-            <View style={styles.badge}>
-              <IconSymbol name="pencil" size={BADGE_ICON} color={colors.ink} />
-            </View>
-          </Pressable>
-        ) : (
-          <Avatar name={name} kit={look} size={PREVIEW_SIZE} />
-        )}
+        <Avatar name={name} kit={look} size={PREVIEW_SIZE} />
       </View>
 
-      <SegmentedControl<Tab>
-        accessibilityLabel="Avatar style"
-        options={[
-          { value: 'initials', label: 'Initials', testID: 'edit-avatar-style-initials' },
-          { value: 'kit', label: 'Kit', testID: 'edit-avatar-style-kit' },
-        ]}
-        value={style}
-        onChange={setStyle}
-      />
+      <Card style={styles.card}>
+        <View testID="edit-avatar-style-kit" style={styles.builder}>
+          <ChoiceRow title="Skin">
+            {PLAYER_SKIN_TONES.map((v) => (
+              <Swatch
+                key={v}
+                testID={`edit-avatar-skin-${v}`}
+                label={`Skin, ${PLAYER_SKIN_LABELS[v]}`}
+                colour={PLAYER_SKIN_HEX[v]}
+                selected={draft.skin === v}
+                onPress={() => pick('skin', v)}
+              />
+            ))}
+          </ChoiceRow>
 
-      {style === 'kit' ? (
-        <Card style={styles.card}>
-          <Text variant="headline">Kit colour</Text>
-          <View style={styles.swatches}>
-            {KIT_COLOUR_NAMES.map((c) => {
-              const selected = c === colour;
-              return (
-                <Pressable
-                  key={c}
-                  accessibilityRole="button"
-                  accessibilityLabel={`${COLOUR_LABELS[c]} kit`}
-                  accessibilityState={{ selected }}
-                  onPress={() => setColour(c)}
-                  style={[styles.swatchRing, selected && styles.swatchRingSelected]}>
-                  <View style={[styles.swatch, { backgroundColor: kitColours[c].shirt }]} />
-                </Pressable>
-              );
-            })}
-          </View>
+          <ChoiceRow title="Hair">
+            {PLAYER_HAIR_STYLES.map((v) => (
+              <Chip
+                key={v}
+                testID={`edit-avatar-hair-${v}`}
+                label={PLAYER_HAIR_LABELS[v]}
+                selected={draft.hair === v}
+                onPress={() => pick('hair', v)}
+              />
+            ))}
+          </ChoiceRow>
+
+          <ChoiceRow title="Hair colour">
+            {PLAYER_HAIR_COLOURS.map((v) => (
+              <Swatch
+                key={v}
+                testID={`edit-avatar-hair-colour-${v}`}
+                label={`Hair colour, ${PLAYER_HAIR_COLOUR_LABELS[v]}`}
+                colour={PLAYER_HAIR_HEX[v]}
+                selected={draft.hairColour === v}
+                onPress={() => pick('hairColour', v)}
+              />
+            ))}
+          </ChoiceRow>
+
+          {adult === true ? (
+            <ChoiceRow title="Facial hair">
+              {PLAYER_FACIAL_HAIR.map((v) => (
+                <Chip
+                  key={v}
+                  testID={`edit-avatar-facial-hair-${v}`}
+                  label={PLAYER_FACIAL_HAIR_LABELS[v]}
+                  selected={draft.facialHair === v}
+                  onPress={() => pick('facialHair', v)}
+                />
+              ))}
+            </ChoiceRow>
+          ) : null}
+
+          <ChoiceRow title="Shirt">
+            {KIT_COLOUR_NAMES.map((c) => (
+              <Swatch
+                key={c}
+                testID={`edit-avatar-primary-${c}`}
+                label={`Shirt, ${COLOUR_LABELS[c]}`}
+                colour={kitColours[c].shirt}
+                selected={draft.primary === c}
+                onPress={() => pick('primary', c)}
+              />
+            ))}
+          </ChoiceRow>
+
+          <ChoiceRow title="Second colour">
+            {KIT_COLOUR_NAMES.map((c) => (
+              <Swatch
+                key={c}
+                testID={`edit-avatar-secondary-${c}`}
+                label={`Second colour, ${COLOUR_LABELS[c]}`}
+                colour={kitColours[c].shirt}
+                selected={draft.secondary === c}
+                onPress={() => pick('secondary', c)}
+              />
+            ))}
+          </ChoiceRow>
+
+          <ChoiceRow title="Pattern">
+            {KIT_PATTERNS.map((v) => (
+              <Chip
+                key={v}
+                testID={`edit-avatar-pattern-${v}`}
+                label={KIT_PATTERN_LABELS[v]}
+                selected={draft.pattern === v}
+                onPress={() => pick('pattern', v)}
+              />
+            ))}
+          </ChoiceRow>
 
           <View style={styles.numberRow}>
-            <IconButton icon="minus" accessibilityLabel="Lower number" onPress={() => step(-1)} />
+            <IconButton
+              testID="edit-avatar-number-down"
+              icon="minus"
+              accessibilityLabel="Lower number"
+              onPress={() => step(-1)}
+            />
             <View style={styles.numberField}>
               <TextField
+                testID="edit-avatar-number"
                 label="Shirt number"
                 value={numberText}
-                onChangeText={(t) => setNumberText(t.replace(/\D/g, '').slice(0, 3))}
+                onChangeText={(t) => {
+                  setNumberText(t.replace(/\D/g, '').slice(0, 3));
+                  setMode('player');
+                }}
                 keyboardType="number-pad"
                 maxLength={3}
                 error={numberValid ? undefined : NUMBER_ERROR}
               />
             </View>
-            <IconButton icon="plus" accessibilityLabel="Higher number" onPress={() => step(1)} />
+            <IconButton testID="edit-avatar-number-up" icon="plus" accessibilityLabel="Higher number" onPress={() => step(1)} />
           </View>
-        </Card>
-      ) : null}
+        </View>
+      </Card>
 
       {error ? <Banner tone="danger" message={error} action={{ label: 'Try again', onPress: save }} /> : null}
 
       <Button testID="edit-avatar-save" label="Save avatar" onPress={save} loading={saving} disabled={!canSave} fullWidth />
-
-      <IllustrationSheet visible={sheetOpen} selected={illustration} onPick={pick} onClose={() => setSheetOpen(false)} />
+      {mode === 'player' ? (
+        <View testID="edit-avatar-initials">
+          <Button
+            testID="avatar-sheet-use-initials"
+            label="Use my initials"
+            variant="secondary"
+            onPress={() => setMode('initials')}
+            fullWidth
+          />
+        </View>
+      ) : null}
     </ScrollView>
   );
 }
@@ -236,23 +374,13 @@ export default function EditAvatarScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { gap: space.xl, padding: space.lg, paddingBottom: space.xxl },
-  preview: { alignItems: 'center', gap: space.md },
-  badge: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: BADGE_SIZE,
-    height: BADGE_SIZE,
-    borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+  preview: { alignItems: 'center' },
+  headerButton: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center' },
   card: { gap: space.lg },
-  swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  builder: { gap: space.lg },
+  row: { gap: space.sm },
+  choices: { gap: space.sm, alignItems: 'center' },
   swatchRing: {
     width: SWATCH_SIZE + space.sm,
     height: SWATCH_SIZE + space.sm,

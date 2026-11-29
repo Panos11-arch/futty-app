@@ -18,6 +18,8 @@ export type CompetitionPlayer = {
   avatarKitColour: string | null;
   avatarNumber: number | null;
   avatarIllustration: string | null;
+  /** S18b: the footballer's choices; the shirt colour and number are avatarKitColour and avatarNumber. */
+  avatarPlayer?: unknown;
 };
 
 export type CompetitionSeasonRef = { id: string; name: string; number: number | null; startDate: string | null; finished: boolean };
@@ -386,6 +388,7 @@ export function competitionPlayerLook(p: Partial<CompetitionPlayer>): AvatarLook
     avatar_kit_colour: p.avatarKitColour ?? null,
     avatar_number: p.avatarNumber ?? null,
     avatar_illustration: p.avatarIllustration ?? null,
+    avatar_player: p.avatarPlayer ?? null,
   });
 }
 

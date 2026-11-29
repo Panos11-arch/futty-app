@@ -9,8 +9,7 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { avatarLook } from '@/lib/avatar';
-import { type LeaderboardRow, pointsText, rowAccessibilityLabel, rowName } from '@/lib/games-leaderboard';
+import { type LeaderboardRow, leaderboardRowLook, pointsText, rowAccessibilityLabel, rowName } from '@/lib/games-leaderboard';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const AVATAR = space.xl + space.sm;
@@ -28,12 +27,7 @@ export function LeaderboardRowView({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const look = avatarLook({
-    avatar_style: row.avatarStyle,
-    avatar_kit_colour: row.avatarKitColour,
-    avatar_number: row.avatarNumber,
-    avatar_illustration: row.avatarIllustration,
-  });
+  const look = leaderboardRowLook(row);
   return (
     <Pressable
       testID={testID}
