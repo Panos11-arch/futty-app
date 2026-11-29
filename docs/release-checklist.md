@@ -209,6 +209,11 @@ Both are set only as `service_role` or in the SQL editor; a signed-in session is
   SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=… node scripts/release/run.mjs check --allow-remote
   ```
   It must print `Ready: …`. Otherwise it lists each problem: an unsigned venue that is live, no signed venue, no demo account, or no checkout quote for the demo account at a signed venue in the next 7 days.
+- [ ] **Only if posts are on at submission (S7b; guideline 2.5.19):** after `demo-account`, with `posts_enabled` already on:
+  ```
+  SUPABASE_URL=https://<ref>.supabase.co SUPABASE_SERVICE_ROLE_KEY=… node scripts/release/run.mjs demo-posts --allow-remote
+  ```
+  It gives the demo account an adult date of birth if it has none, agrees to the current guidelines for it, makes a second login `review-friend@futty.app` (random password nobody keeps) and adds three posts (two by the demo account, one by the friend) and one test report by the demo account on the friend's post. It only adds what's missing and never deletes anything. It refuses while posts are off. If we launch without posts, skip this step and the posts part of the notes below.
 
 ## 7. App Store Connect: the Premium product
 
@@ -264,7 +269,8 @@ Both are set only as `service_role` or in the SQL editor; a signed-in session is
 - **Sign in with Apple (4.8):** required because Google sign-in is offered; it must be as prominent as Google's button.
 - **Location wording:** the app asks for no location permission, so the App Store description and screenshots mustn't promise "pitches near you" or anything that sounds like location tracking. Directions opens Maps.
 - **Permissions (5.1.1):** contacts, calendar and Face ID each have a purpose string and are asked only when used; the app works when they are refused.
-- **User content (1.2):** squad posts and chat have reporting and blocking (Community tab; report in fixture chat).
+- **User content (1.2):** squad posts and chat have reporting and blocking (Community tab; report in fixture chat). With posts on (S7b): community guidelines before a first post or comment, automatic text and photo checks before anything goes live, Report and Block on every post, comment and profile, a founders' queue (Account → Moderation, admins only) and a 24-hour response.
+- **Posts going live (2.5.19):** posts are never switched on by the server flag after approval. Either `posts_enabled` is on at submission, with `demo-posts` run and the posts part of the notes pasted, or we launch without posts and turn them on in a new app version.
 - **A demo account that can't book (2.1):** `release_check` (section 6) before every submission.
 - **Unfinished features (2.1, 2.3):** Team Premium is hidden; check no other "coming soon" sells something.
 
@@ -279,6 +285,16 @@ Paste into App Store Connect → App Review Information → Notes, with the demo
 > You can go as far as the payment screen: Book → choose a day and a venue → choose a slot → choose how to pay. Completing payment books a real pitch at a real venue, so please stop at the payment screen. The attached screen recording shows the rest: paying, the booking, inviting players, cancelling, and deleting the account.
 >
 > If you do pay, we refund the payment in full straight away; just email us at the contact address.
+
+**Only if posts are on at submission (S7b).** Add this to the notes (wording for Panos to check):
+
+> **Posts and moderation:** Community (second tab) → the + button → **New post**. The first time, the community guidelines open; tap **I agree**. Write something, pick who can see it (Everyone, Followers or My city) and tap **Post**. Text and photos are checked automatically before anything is published.
+>
+> **Like and comment:** on any post, tap **Like**; tap again to undo. **Comment** opens the post and its comments.
+>
+> **Report and block:** the post by "Futty Team" is in For you. Its **⋯** menu has **Report post** (pick a reason, **Send report**) and **Block Futty Team** (both disappear from each other at once). Every profile has the same menu. The demo account has already reported that post once, so a report is waiting in our queue.
+>
+> **Our response:** reports go to our moderation queue and we act on every report within 24 hours. A post 3 people report is hidden until we review it. Removals and restrictions send the player the reason and how to appeal (safety@futty.app). Child safety: Account → Help → Child safety.
 
 - [ ] Record the screen recording on the TestFlight build (booking through payment, the booking detail, cancelling, account deletion, Premium in the sandbox) and attach it under App Review Information.
 - [ ] `node scripts/release/run.mjs check --allow-remote` prints `Ready` on the day of submission.

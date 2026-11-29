@@ -20,7 +20,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/components/ads/ad-banner', () => jest.requireActual('../ads/test-ids').adBannerMarker());
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { SafeAreaView: View };
+  return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 jest.mock('@/lib/auth', () => ({ useAuth: () => mockAuth }));
 jest.mock('@/app/(tabs)/profile', () => ({ ProfileCard: () => null }));
@@ -189,6 +189,23 @@ describe('Player profile', () => {
     const ids = testIdsInOrder();
     expect(ids).toContain('player-profile-ad');
     expect(ids[ids.length - 1]).toBe('player-profile-ad');
+  });
+
+  it('S7b: Report and Block on another player’s profile', async () => {
+    await render(<PlayerProfileScreen />);
+    await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
+    await fireEvent.press(screen.getByTestId('player-profile-menu'));
+    expect(screen.getByTestId('player-profile-menu-report')).toBeTruthy();
+    expect(screen.getByTestId('player-profile-menu-block')).toBeTruthy();
+    expect(screen.queryByTestId('player-profile-menu-delete')).toBeNull();
+  });
+
+  it('S7b: no Report or Block on the viewer’s own profile', async () => {
+    mockProfileId = 'me';
+    mockGetPublicProfile.mockResolvedValue({ data: { id: 'me', username: 'me' }, error: null });
+    await render(<PlayerProfileScreen />);
+    await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
+    expect(screen.queryByTestId('player-profile-menu')).toBeNull();
   });
 
   it('G4a: never on the viewer’s own profile', async () => {

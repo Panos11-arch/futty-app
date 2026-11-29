@@ -24,6 +24,8 @@ export type PlayerCard = {
   avatar_kit_colour: string | null;
   avatar_number: number | null;
   avatar_illustration: string | null;
+  /** S18b: the footballer's choices (lib/avatar.ts avatarLook reads them). */
+  avatar_player?: unknown;
   /** Skill level (A5, on 1.0-10.0 since S13B), or null before the first one. */
   level: number | null;
   position: string | null;

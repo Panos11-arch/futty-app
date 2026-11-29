@@ -6,6 +6,7 @@
 // The founders read this wording before release; the decisions doc (#16)
 // still asks for legal advice on venue credit. The Greek text the screen
 // shows on a phone set to Greek is lib/terms-el.ts: change both together.
+import { TERMS_CHILD_SAFETY, TERMS_POSTS } from '@/lib/posts/guidelines';
 import { type AppRules, daysText, eurosText, hoursText, minutesText, monthsText } from '@/lib/rules';
 
 export type TermsSection = { heading: string; paragraphs?: string[]; bullets?: string[] };
@@ -157,6 +158,9 @@ export function termsSections(r: AppRules, { teamPremium }: { teamPremium: boole
         'You’re responsible for squad posts, chat messages and profile content you submit. Don’t post anything illegal, abusive, or that infringes someone else’s rights.',
       ],
     },
+    // S7b: players' posts and child safety (lib/posts/guidelines.ts).
+    TERMS_POSTS,
+    TERMS_CHILD_SAFETY,
     {
       heading: 'Disclaimer',
       paragraphs: [

@@ -4,6 +4,7 @@ import {
   fetchLeaderboardScopes,
   leaderboardErrorMessage,
   leaderboardHref,
+  leaderboardRowLook,
   type LeaderboardRow,
   periodLabel,
   pointsText,
@@ -178,5 +179,27 @@ describe('server', () => {
     rpc.mockResolvedValue({ data: { teams: [], city: 'Larnaca' }, error: null });
     expect(await fetchLeaderboardScopes()).toEqual({ data: { teams: [], city: 'Larnaca' }, error: null });
     expect(rpc).toHaveBeenCalledWith('games_leaderboard_scopes', {});
+  });
+});
+
+describe('leaderboardRowLook (S18b)', () => {
+  const choices = { skin: 'tone1', hair: 'bun', hairColour: 'red', facialHair: 'none', secondary: 'kitBlack', pattern: 'sash' };
+
+  it('draws a footballer from the row', () => {
+    expect(
+      leaderboardRowLook(row({ avatarStyle: 'player', avatarKitColour: 'kitYellow', avatarNumber: 11, avatarPlayer: choices }))
+    ).toEqual({ player: { ...choices, primary: 'kitYellow', number: 11 } });
+  });
+
+  it('keeps kits and illustrations, and initials otherwise', () => {
+    expect(leaderboardRowLook(row({ avatarStyle: 'kit', avatarKitColour: 'kitRed', avatarNumber: 3 }))).toEqual({
+      colour: 'kitRed',
+      number: 3,
+    });
+    expect(leaderboardRowLook(row({ avatarStyle: 'illustration', avatarIllustration: 'avatar-09' }))).toEqual({
+      illustration: 'avatar-09',
+    });
+    expect(leaderboardRowLook(row())).toBeNull();
+    expect(leaderboardRowLook(row({ avatarStyle: 'player', avatarKitColour: 'kitRed', avatarNumber: 3 }))).toBeNull();
   });
 });

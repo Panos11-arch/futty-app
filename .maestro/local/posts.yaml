@@ -1,0 +1,88 @@
+# Journey (S7b), LOCAL STACK ONLY: a post, a like and a comment.
+# Not part of the staging e2e run (config.yaml runs flows/* only) until Panos
+# agrees to turn posts on in staging. First run .maestro/local/setup.sql on the
+# local database, then, with a dev build pointed at the local stack:
+#   maestro test .maestro/local/posts.yaml -e MAESTRO_LOCAL_PASSWORD=... -e MAESTRO_E2E_PLATFORM=ios
+# Signs in as the seed's player1@futty.test (supabase/seed.sql). Then run
+# posts-report.yaml, which reports this post as another player.
+appId: com.panosalepis.futtyapp
+name: posts
+tags:
+  - local
+  - posts
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: player1@futty.test
+  PASSWORD: ${MAESTRO_LOCAL_PASSWORD}
+  BODY: E2E local post
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: community
+- extendedWaitUntil:
+    visible:
+      id: community-feed-for-you
+    timeout: 30000
+
+# ---- New post: guidelines first, then the post -------------------------------
+- tapOn:
+    id: community-fab
+- tapOn:
+    id: community-new-post
+- extendedWaitUntil:
+    visible:
+      id: post-composer-input
+    timeout: 30000
+- tapOn:
+    id: post-composer-input
+- inputText: ${BODY}
+- hideKeyboard
+- assertVisible:
+    id: post-audience-everyone
+- tapOn:
+    id: post-audience-everyone
+- tapOn:
+    id: post-submit
+# A first post asks for the guidelines; a later run has agreed already.
+- runFlow:
+    when:
+      visible:
+        id: community-guidelines-agree
+    commands:
+      - tapOn:
+          id: community-guidelines-agree
+- extendedWaitUntil:
+    visible:
+      text: ${BODY}
+    timeout: 60000
+
+# ---- Like, then comment -------------------------------------------------------
+- tapOn:
+    id: 'post-like-.*'
+- assertVisible:
+    text: 'Liked 1'
+- tapOn:
+    id: 'post-comment-.*'
+- extendedWaitUntil:
+    visible:
+      id: post-comment-input
+    timeout: 30000
+- tapOn:
+    id: post-comment-input
+- inputText: Nice one
+- hideKeyboard
+- tapOn:
+    id: post-comment-send
+- extendedWaitUntil:
+    visible:
+      text: Nice one
+    timeout: 60000
+- takeScreenshot: posts-${PLATFORM}

@@ -1,0 +1,190 @@
+// S7b (image 18): a player's post. Who posted (opens their profile), who can
+// see it and when, the text, photos and a shared result, then Like and
+// Comment, and the "..." for Report, Block or Delete. Shown only while posts
+// are on (the feed has no post rows otherwise).
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
+
+import { ActorRow } from '@/components/community/actor-row';
+import { ContentMenu } from '@/components/community/content-menu';
+import { PostPhotos, postPhotoPaths } from '@/components/community/post-photos';
+import { SharedResult } from '@/components/community/shared-result';
+import { Card } from '@/components/ui/card';
+import { MIN_TOUCH } from '@/components/ui/foundation';
+import { Text } from '@/components/ui/text';
+import { space } from '@/constants/futty-theme';
+import type { PostFeedItem } from '@/lib/community';
+import { timeAgo } from '@/lib/community-feed';
+import { haptic } from '@/lib/haptics';
+import { postHref } from '@/lib/posts/links';
+import { AUDIENCE_LABEL, type Post } from '@/lib/posts/posts';
+import { useLike } from '@/lib/posts/use-post';
+import { markPostGone } from '@/lib/posts/use-posts';
+import { deletePost } from '@/lib/posts/posts';
+import { makeStyles } from '@/lib/theme';
+
+/** The post screen's post (get_post) as a feed row, so both use one card. */
+export function postAsFeedItem(post: Post): PostFeedItem {
+  return {
+    kind: 'post',
+    item_id: post.id,
+    sort_at: post.createdAt,
+    actor_kind: 'player',
+    actor_id: post.authorId,
+    actor_name: post.authorName,
+    avatar_style: post.avatarStyle ?? undefined,
+    avatar_kit_colour: post.avatarKitColour ?? undefined,
+    avatar_number: post.avatarNumber ?? undefined,
+    avatar_illustration: post.avatarIllustration ?? undefined,
+    mine: post.mine,
+    post_body: post.body,
+    post_audience: post.audience,
+    photo_count: post.photoPaths.length,
+    shared_match_id: post.matchId,
+    like_count: post.likeCount,
+    comment_count: post.commentCount,
+    liked: post.liked,
+  } as PostFeedItem;
+}
+
+export function postSubtitle(item: Pick<PostFeedItem, 'post_audience' | 'sort_at'>, now?: Date): string {
+  return `${AUDIENCE_LABEL[item.post_audience] ?? 'Post'} · ${timeAgo(item.sort_at, now)}`;
+}
+
+function Action({
+  label,
+  onPress,
+  testID,
+  accessibilityLabel,
+  selected,
+}: {
+  label: string;
+  onPress: () => void;
+  testID: string;
+  accessibilityLabel: string;
+  selected?: boolean;
+}) {
+  const styles = useStyles();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      onPress={onPress}
+      hitSlop={space.xs}
+      style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
+      <Text variant="callout" tone={selected ? 'ink' : 'inkMuted'}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+export function PostCard({
+  item,
+  now,
+  onOpen,
+  onDeleted,
+  /** On the post screen the card isn't a link to itself. */
+  linked = true,
+}: {
+  item: PostFeedItem;
+  now?: Date;
+  onOpen?: () => void;
+  onDeleted?: () => void;
+  linked?: boolean;
+}) {
+  const styles = useStyles();
+  const like = useLike(item.item_id, { liked: item.liked, count: item.like_count });
+  const open = onOpen ?? (() => router.push(postHref(item.item_id)));
+
+  async function remove(): Promise<string | null> {
+    const { error } = await deletePost(item.item_id);
+    if (error) return error;
+    markPostGone(item.item_id);
+    onDeleted?.();
+    return null;
+  }
+
+  const body = item.post_body ? (
+    <Text variant="body" testID={`post-body-${item.item_id}`}>
+      {item.post_body}
+    </Text>
+  ) : null;
+
+  return (
+    <Card testID={`feed-user-post-${item.item_id}`} style={styles.card}>
+      <ActorRow
+        item={item}
+        subtitle={postSubtitle(item, now)}
+        pill={
+          <ContentMenu
+            testID={`post-menu-${item.item_id}`}
+            target={{
+              kind: 'post',
+              id: item.item_id,
+              authorId: item.actor_id,
+              authorName: item.actor_name,
+              mine: item.mine,
+            }}
+            onDelete={remove}
+          />
+        }
+      />
+      {body && linked ? (
+        <Pressable
+          testID={`post-open-${item.item_id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`Open post: ${item.post_body}`}
+          onPress={open}>
+          {body}
+        </Pressable>
+      ) : (
+        body
+      )}
+      {item.photo_count > 0 ? (
+        <PostPhotos paths={postPhotoPaths(item.item_id, item.photo_count)} testID={`post-photos-${item.item_id}`} />
+      ) : null}
+      {item.shared_match_id ? (
+        <SharedResult matchId={item.shared_match_id} testID={`post-result-${item.item_id}`} />
+      ) : null}
+      <View style={styles.actions}>
+        <Action
+          testID={`post-like-${item.item_id}`}
+          label={`${like.liked ? 'Liked' : 'Like'} ${like.count}`}
+          accessibilityLabel={like.liked ? `Unlike, ${like.count} likes` : `Like, ${like.count} likes`}
+          selected={like.liked}
+          onPress={() => {
+            haptic.tap();
+            like.toggle();
+          }}
+        />
+        <Action
+          testID={`post-comment-${item.item_id}`}
+          label={`Comment ${item.comment_count}`}
+          accessibilityLabel={`Comments, ${item.comment_count}`}
+          onPress={open}
+        />
+      </View>
+      {like.error ? (
+        <Text variant="caption" tone="danger" accessibilityLiveRegion="polite" testID={`post-like-error-${item.item_id}`}>
+          {like.error}
+        </Text>
+      ) : null}
+    </Card>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  card: { gap: space.md },
+  actions: {
+    flexDirection: 'row',
+    gap: space.xl,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: space.sm,
+  },
+  action: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
+}));

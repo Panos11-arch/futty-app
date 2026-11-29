@@ -1,11 +1,17 @@
-// A12 and S18: the Edit avatar screen. Initials, an illustration picked from
-// a sheet (tap the initials), or a Futty kit: 8 kit colours and a shirt
-// number from 1 to 99, with a live preview, saved to the player's own row.
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+// A12, S18 and S18b: the Edit avatar screen. A player builds a footballer
+// (face from the bundled Avataaars parts, a shirt in two colours with a
+// pattern and a number) with a live preview, or uses their initials. Saved to
+// the player's own row; the server checks every choice again. Facial hair only
+// for adults, as the server says (my_ad_settings.under_age). Cancel keeps the
+// old avatar. Old kits and illustrations keep showing until the player saves.
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import type { ReactNode } from 'react';
 
 import EditAvatarScreen from '@/app/edit-avatar';
 import { ILLUSTRATION_SVGS } from '@/assets/avatars/illustrations';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { KIT_COLOUR_NAMES } from '@/constants/futty-theme';
+import { KIT_PATTERNS, PLAYER_FACIAL_HAIR, PLAYER_HAIR_COLOURS, PLAYER_HAIR_STYLES, PLAYER_SKIN_TONES } from '@/lib/avatar-player';
 
 loadWithFile(EditAvatarScreen);
 
@@ -13,6 +19,7 @@ const mockUpdate = jest.fn();
 const mockBack = jest.fn();
 const mockReload = jest.fn();
 const mockTap = jest.fn();
+const mockCanPick = jest.fn();
 const baseProfile = {
   id: 'me',
   email: 'me@futty.test',
@@ -41,14 +48,22 @@ const baseProfile = {
   avatar_kit_colour: null,
   avatar_number: null,
   avatar_illustration: null,
+  avatar_player: null,
 };
 let mockProfile: Record<string, unknown> = { status: 'ready', reload: mockReload, profile: baseProfile };
 
 jest.mock('expo-router', () => ({
   router: { back: () => mockBack() },
-  Stack: { Screen: () => null },
+  // Draws the header buttons so Cancel can be pressed.
+  Stack: {
+    Screen: ({ options }: { options?: { headerLeft?: () => ReactNode } }) => (options?.headerLeft ? options.headerLeft() : null),
+  },
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/avatar-builder', () => ({
+  ...jest.requireActual<typeof import('@/lib/avatar-builder')>('@/lib/avatar-builder'),
+  canPickFacialHair: () => mockCanPick(),
+}));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: () => mockTap(), success: jest.fn(), error: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -74,121 +89,262 @@ jest.mock('react-native-svg', () => {
 });
 
 const preview = () => screen.getByTestId('avatar-preview');
+/** The footballer's SVG in the preview: it changes with every choice. */
+const previewXml = (): string => within(preview()).getByTestId('avatar-player').props.xml;
+const selected = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.selected;
+const withSaved = (fields: Record<string, unknown>) => {
+  mockProfile = { status: 'ready', reload: mockReload, profile: { ...baseProfile, ...fields } };
+};
+/** Renders, then lets the server's age answer arrive. */
+async function open() {
+  await render(<EditAvatarScreen />);
+  await act(async () => {});
+}
+
+const savedChoices = { skin: 'tone2', hair: 'dreads', hairColour: 'auburn', facialHair: 'beardLight', secondary: 'kitBlack', pattern: 'hoops' };
+const savedPlayer = { avatar_style: 'player', avatar_kit_colour: 'kitGreen', avatar_number: 7, avatar_player: savedChoices };
 
 beforeEach(() => {
   mockUpdate.mockReset().mockResolvedValue({ error: null });
   mockBack.mockReset();
   mockReload.mockReset();
+  mockTap.mockReset();
+  mockCanPick.mockReset().mockResolvedValue(true);
   mockProfile = { status: 'ready', reload: mockReload, profile: baseProfile };
 });
 
-describe('Edit avatar', () => {
-  it('previews the current avatar: initials by default', async () => {
-    await render(<EditAvatarScreen />);
-    expect(screen.getByLabelText('Andreas Georgiou')).toBeTruthy();
-    expect(screen.getByText('AG')).toBeTruthy();
-    expect(screen.queryByLabelText('Shirt number')).toBeNull();
-  });
-
-  it('previews a saved kit', async () => {
-    mockProfile = {
-      status: 'ready',
-      reload: mockReload,
-      profile: { ...baseProfile, avatar_style: 'kit', avatar_kit_colour: 'kitBlue', avatar_number: 9 },
-    };
-    await render(<EditAvatarScreen />);
-    expect(screen.getByLabelText('Andreas Georgiou, shirt 9')).toBeTruthy();
-    expect(screen.getByLabelText('Blue kit')).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
-  });
-
-  it('switching to a kit shows the colours and number, and the preview follows each pick', async () => {
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByText('Kit'));
-    // A kit starts on the first colour and number 10.
+describe('Edit avatar: the footballer builder (S18b)', () => {
+  it('opens on a footballer with the live preview at the top', async () => {
+    await open();
+    expect(within(preview()).getByTestId('avatar-player')).toBeTruthy();
     expect(screen.getByLabelText('Andreas Georgiou, shirt 10')).toBeTruthy();
-
-    await fireEvent.press(screen.getByLabelText('Green kit'));
-    expect(screen.getByLabelText('Green kit')).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
-    expect(screen.getByLabelText('Red kit')).toHaveProp('accessibilityState', expect.objectContaining({ selected: false }));
-
-    await fireEvent.changeText(screen.getByLabelText('Shirt number'), '23');
-    expect(screen.getByLabelText('Andreas Georgiou, shirt 23')).toBeTruthy();
-    expect(preview()).toBeTruthy();
+    expect(screen.getByTestId('edit-avatar-style-kit')).toBeTruthy();
+    for (const heading of ['Skin', 'Hair', 'Hair colour', 'Facial hair', 'Shirt', 'Second colour', 'Pattern']) {
+      expect(screen.getByText(heading)).toBeTruthy();
+    }
+    expect(screen.getByLabelText('Shirt number')).toHaveProp('value', '10');
   });
 
-  it('keeps the number between 1 and 99 with the steppers', async () => {
-    mockProfile = {
-      status: 'ready',
-      reload: mockReload,
-      profile: { ...baseProfile, avatar_style: 'kit', avatar_kit_colour: 'kitRed', avatar_number: 99 },
-    };
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByLabelText('Higher number'));
-    expect(screen.getByLabelText('Andreas Georgiou, shirt 99')).toBeTruthy();
-
-    await fireEvent.changeText(screen.getByLabelText('Shirt number'), '1');
-    await fireEvent.press(screen.getByLabelText('Lower number'));
-    expect(screen.getByLabelText('Andreas Georgiou, shirt 1')).toBeTruthy();
-    await fireEvent.press(screen.getByLabelText('Higher number'));
-    expect(screen.getByLabelText('Andreas Georgiou, shirt 2')).toBeTruthy();
+  it('offers every bundled choice and nothing else: no Kit tab, no 48 faces', async () => {
+    await open();
+    for (const v of PLAYER_SKIN_TONES) expect(screen.getByTestId(`edit-avatar-skin-${v}`)).toBeTruthy();
+    for (const v of PLAYER_HAIR_STYLES) expect(screen.getByTestId(`edit-avatar-hair-${v}`)).toBeTruthy();
+    for (const v of PLAYER_HAIR_COLOURS) expect(screen.getByTestId(`edit-avatar-hair-colour-${v}`)).toBeTruthy();
+    for (const v of PLAYER_FACIAL_HAIR) expect(screen.getByTestId(`edit-avatar-facial-hair-${v}`)).toBeTruthy();
+    for (const c of KIT_COLOUR_NAMES) {
+      expect(screen.getByTestId(`edit-avatar-primary-${c}`)).toBeTruthy();
+      expect(screen.getByTestId(`edit-avatar-secondary-${c}`)).toBeTruthy();
+    }
+    for (const v of KIT_PATTERNS) expect(screen.getByTestId(`edit-avatar-pattern-${v}`)).toBeTruthy();
+    expect(screen.queryByText('Kit')).toBeNull();
+    expect(screen.queryByTestId('edit-avatar-style-initials')).toBeNull();
+    expect(screen.queryByTestId('avatar-sheet-item-avatar-01')).toBeNull();
+    expect(screen.queryByText('Choose avatar')).toBeNull();
   });
 
-  it.each(['0', '100', ''])('refuses to save the number "%s"', async (typed) => {
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByText('Kit'));
-    await fireEvent.changeText(screen.getByLabelText('Shirt number'), typed);
-    expect(screen.getByText('Pick a number from 1 to 99.')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Save avatar'));
+  it('starts a new footballer from the saved kit colour and number', async () => {
+    withSaved({ avatar_style: 'kit', avatar_kit_colour: 'kitBlue', avatar_number: 9 });
+    await open();
+    expect(screen.getByLabelText('Andreas Georgiou, shirt 9')).toBeTruthy();
+    expect(selected('edit-avatar-primary-kitBlue')).toBe(true);
+    expect(selected('edit-avatar-secondary-kitWhite')).toBe(true);
+    expect(selected('edit-avatar-skin-tone3')).toBe(true);
+    expect(selected('edit-avatar-hair-shortFlat')).toBe(true);
+    expect(selected('edit-avatar-hair-colour-brownDark')).toBe(true);
+    expect(selected('edit-avatar-facial-hair-none')).toBe(true);
+    expect(selected('edit-avatar-pattern-plain')).toBe(true);
+  });
+
+  it('starts from a saved footballer with every choice marked', async () => {
+    withSaved(savedPlayer);
+    await open();
+    expect(screen.getByLabelText('Andreas Georgiou, shirt 7')).toBeTruthy();
+    for (const id of [
+      'edit-avatar-skin-tone2',
+      'edit-avatar-hair-dreads',
+      'edit-avatar-hair-colour-auburn',
+      'edit-avatar-facial-hair-beardLight',
+      'edit-avatar-primary-kitGreen',
+      'edit-avatar-secondary-kitBlack',
+      'edit-avatar-pattern-hoops',
+    ]) {
+      expect(selected(id)).toBe(true);
+    }
+    expect(selected('edit-avatar-skin-tone1')).toBe(false);
+  });
+
+  it.each([
+    ['skin', 'edit-avatar-skin-tone5'],
+    ['hair', 'edit-avatar-hair-fro'],
+    ['hair colour', 'edit-avatar-hair-colour-platinum'],
+    ['facial hair', 'edit-avatar-facial-hair-moustacheFancy'],
+    ['shirt', 'edit-avatar-primary-kitYellow'],
+    ['second colour', 'edit-avatar-secondary-kitRed'],
+    ['pattern', 'edit-avatar-pattern-stripes'],
+  ])('picking a %s updates the preview', async (_, id) => {
+    await open();
+    const before = previewXml();
+    await fireEvent.press(screen.getByTestId(id));
+    expect(selected(id)).toBe(true);
+    expect(previewXml()).not.toBe(before);
     expect(mockUpdate).not.toHaveBeenCalled();
   });
 
+  it('the number updates the preview and stays between 1 and 99', async () => {
+    withSaved({ ...savedPlayer, avatar_number: 99 });
+    await open();
+    await fireEvent.press(screen.getByTestId('edit-avatar-number-up'));
+    expect(screen.getByLabelText('Andreas Georgiou, shirt 99')).toBeTruthy();
+    await fireEvent.changeText(screen.getByTestId('edit-avatar-number'), '1');
+    await fireEvent.press(screen.getByTestId('edit-avatar-number-down'));
+    expect(screen.getByLabelText('Andreas Georgiou, shirt 1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('edit-avatar-number-up'));
+    expect(screen.getByLabelText('Andreas Georgiou, shirt 2')).toBeTruthy();
+  });
+
   it('keeps only digits when typing', async () => {
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByText('Kit'));
+    await open();
     await fireEvent.changeText(screen.getByLabelText('Shirt number'), '7a.');
     expect(screen.getByLabelText('Shirt number')).toHaveProp('value', '7');
     expect(screen.getByLabelText('Andreas Georgiou, shirt 7')).toBeTruthy();
   });
 
-  it('saves the kit to the player own profile, then goes back', async () => {
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByText('Kit'));
-    await fireEvent.press(screen.getByLabelText('Yellow kit'));
-    await fireEvent.changeText(screen.getByLabelText('Shirt number'), '8');
-    await fireEvent.press(screen.getByText('Save avatar'));
-
-    expect(mockUpdate).toHaveBeenCalledWith('me', {
-      avatar_style: 'kit',
-      avatar_kit_colour: 'kitYellow',
-      avatar_number: 8,
-      avatar_illustration: null,
-    });
-    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+  it.each(['0', '100', ''])('refuses to save the number "%s"', async (typed) => {
+    await open();
+    await fireEvent.changeText(screen.getByLabelText('Shirt number'), typed);
+    expect(screen.getByText('Pick a number from 1 to 99.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
+    expect(mockUpdate).not.toHaveBeenCalled();
   });
 
-  it('saves initials with the kit cleared', async () => {
-    mockProfile = {
-      status: 'ready',
-      reload: mockReload,
-      profile: { ...baseProfile, avatar_style: 'kit', avatar_kit_colour: 'kitRed', avatar_number: 4 },
-    };
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByText('Initials'));
-    expect(screen.getByText('AG')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Save avatar'));
+  it('Save sends the choices to the player own row, with a light haptic, then goes back', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('edit-avatar-skin-tone4'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-hair-bun'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-hair-colour-red'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-facial-hair-beardMedium'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-primary-kitSky'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-secondary-kitBlack'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-pattern-sash'));
+    await fireEvent.changeText(screen.getByTestId('edit-avatar-number'), '23');
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
+
+    expect(mockUpdate).toHaveBeenCalledWith('me', {
+      avatar_style: 'player',
+      avatar_kit_colour: 'kitSky',
+      avatar_number: 23,
+      avatar_illustration: null,
+      avatar_player: { skin: 'tone4', hair: 'bun', hairColour: 'red', facialHair: 'beardMedium', secondary: 'kitBlack', pattern: 'sash' },
+    });
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
+    expect(mockTap).toHaveBeenCalled();
+  });
+
+  it('a footballer replaces a saved illustration and clears it', async () => {
+    withSaved({ avatar_style: 'illustration', avatar_illustration: 'avatar-02' });
+    await open();
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
+    expect(mockUpdate).toHaveBeenCalledWith('me', expect.objectContaining({ avatar_style: 'player', avatar_illustration: null }));
+  });
+
+  it('Cancel goes back without saving, so the old avatar stays', async () => {
+    withSaved(savedPlayer);
+    await open();
+    await fireEvent.press(screen.getByTestId('edit-avatar-pattern-plain'));
+    expect(screen.getByTestId('edit-avatar-cancel')).toHaveProp('accessibilityLabel', 'Cancel');
+    await fireEvent.press(screen.getByTestId('edit-avatar-cancel'));
+    expect(mockBack).toHaveBeenCalled();
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+});
+
+describe('Edit avatar: Use my initials', () => {
+  it('previews initials and saves them with every look column cleared', async () => {
+    withSaved(savedPlayer);
+    await open();
+    expect(screen.getByTestId('edit-avatar-initials')).toBeTruthy();
+    expect(screen.getByTestId('avatar-sheet-use-initials')).toHaveProp('accessibilityLabel', 'Use my initials');
+    await fireEvent.press(screen.getByTestId('avatar-sheet-use-initials'));
+
+    expect(within(preview()).queryByTestId('avatar-player')).toBeNull();
+    expect(within(preview()).getByText('AG')).toBeTruthy();
+    // Already initials: the button goes.
+    expect(screen.queryByTestId('avatar-sheet-use-initials')).toBeNull();
+
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
     expect(mockUpdate).toHaveBeenCalledWith('me', {
       avatar_style: 'initials',
       avatar_kit_colour: null,
       avatar_number: null,
       avatar_illustration: null,
+      avatar_player: null,
     });
+    await waitFor(() => expect(mockBack).toHaveBeenCalled());
   });
 
-  it('shows the error inline and lets the player try again', async () => {
+  it('saves initials even with a number that is not valid', async () => {
+    await open();
+    await fireEvent.changeText(screen.getByTestId('edit-avatar-number'), '');
+    await fireEvent.press(screen.getByTestId('avatar-sheet-use-initials'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
+    expect(mockUpdate).toHaveBeenCalledWith('me', expect.objectContaining({ avatar_style: 'initials' }));
+  });
+
+  it('any choice brings the footballer back, keeping what was picked', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('edit-avatar-hair-curly'));
+    await fireEvent.press(screen.getByTestId('avatar-sheet-use-initials'));
+    await fireEvent.press(screen.getByTestId('edit-avatar-pattern-halves'));
+    expect(within(preview()).getByTestId('avatar-player')).toBeTruthy();
+    expect(selected('edit-avatar-hair-curly')).toBe(true);
+    expect(screen.getByTestId('avatar-sheet-use-initials')).toBeTruthy();
+  });
+});
+
+describe('Edit avatar: facial hair is for adults (from the server)', () => {
+  it('shows facial hair to an adult', async () => {
+    await open();
+    expect(screen.getByText('Facial hair')).toBeTruthy();
+  });
+
+  it('hides facial hair from an under-18 and always saves none', async () => {
+    mockCanPick.mockResolvedValue(false);
+    // A beard picked before the date of birth was set: the builder still sends none.
+    withSaved(savedPlayer);
+    await open();
+    expect(screen.queryByText('Facial hair')).toBeNull();
+    expect(screen.queryByTestId('edit-avatar-facial-hair-none')).toBeNull();
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'me',
+      expect.objectContaining({ avatar_player: expect.objectContaining({ facialHair: 'none' }) })
+    );
+  });
+
+  it('hides facial hair until the server answers', async () => {
+    mockCanPick.mockReturnValue(new Promise(() => {}));
+    await open();
+    expect(screen.queryByText('Facial hair')).toBeNull();
+  });
+
+  it('hides facial hair when the server could not say, and leaves the saved choice to the server', async () => {
+    mockCanPick.mockResolvedValue(null);
+    withSaved(savedPlayer);
+    await open();
+    expect(screen.queryByText('Facial hair')).toBeNull();
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
+    expect(mockUpdate).toHaveBeenCalledWith(
+      'me',
+      expect.objectContaining({ avatar_player: expect.objectContaining({ facialHair: 'beardLight' }) })
+    );
+  });
+});
+
+describe('Edit avatar: errors and states', () => {
+  it('shows the server refusal on one line and lets the player try again', async () => {
     mockUpdate.mockResolvedValueOnce({ error: { message: 'network down' } });
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByText('Kit'));
-    await fireEvent.press(screen.getByText('Save avatar'));
+    await open();
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
 
     expect(await screen.findByText('Couldn’t save your avatar: network down')).toBeTruthy();
     expect(mockBack).not.toHaveBeenCalled();
@@ -198,147 +354,60 @@ describe('Edit avatar', () => {
     expect(mockUpdate).toHaveBeenCalledTimes(2);
   });
 
+  it('turns the under-18 facial hair refusal into a line that says what to do', async () => {
+    mockUpdate.mockResolvedValueOnce({ error: { message: 'avatar_facial_hair_adults_only' } });
+    await open();
+    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
+    expect(await screen.findByText('Facial hair is 18+. Pick None and save.')).toBeTruthy();
+  });
+
   it('shows a skeleton while the profile loads', async () => {
     mockProfile = { status: 'loading', reload: mockReload };
-    await render(<EditAvatarScreen />);
+    await open();
     expect(screen.getByTestId('edit-avatar-skeleton')).toBeTruthy();
   });
 
   it('shows a load error with a retry', async () => {
     mockProfile = { status: 'error', message: 'offline', reload: mockReload };
-    await render(<EditAvatarScreen />);
+    await open();
     await fireEvent.press(screen.getByText('Try again'));
     expect(mockReload).toHaveBeenCalled();
   });
+
+  it('shows a missing profile', async () => {
+    mockProfile = { status: 'missing', reload: mockReload };
+    await open();
+    expect(screen.getByText('We couldn’t find your profile — try signing up again.')).toBeTruthy();
+  });
 });
 
-describe('Edit avatar: illustrations (S18)', () => {
-  const withSaved = (fields: Record<string, unknown>) => {
-    mockProfile = { status: 'ready', reload: mockReload, profile: { ...baseProfile, ...fields } };
-  };
-  const previewArt = () => within(preview()).queryByTestId('avatar-illustration');
-  const openSheet = () => fireEvent.press(screen.getByTestId('edit-avatar-initials'));
-
-  beforeEach(() => mockTap.mockReset());
-
-  it('tapping the initials opens the sheet: Use my initials and the avatars', async () => {
-    await render(<EditAvatarScreen />);
-    expect(screen.queryByText('Choose avatar')).toBeNull();
-    expect(screen.getByTestId('edit-avatar-initials')).toHaveProp('accessibilityLabel', 'Change avatar');
-
-    await openSheet();
-    expect(screen.getByText('Choose avatar')).toBeTruthy();
-    expect(screen.getByTestId('avatar-sheet-use-initials')).toBeTruthy();
-    expect(screen.getByText('Use my initials')).toBeTruthy();
-    const first = screen.getByTestId('avatar-sheet-item-avatar-01');
-    expect(first).toHaveProp('accessibilityLabel', 'Avatar 1');
-    expect(first).toHaveProp('accessibilityState', expect.objectContaining({ selected: false }));
-    expect(screen.getByTestId('avatar-sheet-list')).toHaveProp('data', expect.arrayContaining(['avatar-01', 'avatar-48']));
-    expect(screen.getByTestId('avatar-sheet-list').props.data).toHaveLength(48);
-  });
-
-  it('picking an avatar previews it, with a light haptic', async () => {
-    await render(<EditAvatarScreen />);
-    await openSheet();
-    await fireEvent.press(screen.getByTestId('avatar-sheet-item-avatar-03'));
-
-    expect(mockTap).toHaveBeenCalledTimes(1);
-    expect(previewArt()).toHaveProp('xml', ILLUSTRATION_SVGS['avatar-03']);
-    expect(within(preview()).queryByText('AG')).toBeNull();
+describe('Edit avatar: old avatars keep showing until changed', () => {
+  it('a saved illustration stays saved on Cancel', async () => {
+    withSaved({ avatar_style: 'illustration', avatar_illustration: 'avatar-02' });
+    await open();
+    // The builder offers a footballer; the illustration is never in the picker.
+    expect(within(preview()).queryByTestId('avatar-illustration')).toBeNull();
+    expect(ILLUSTRATION_SVGS['avatar-02']).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('edit-avatar-cancel'));
     expect(mockUpdate).not.toHaveBeenCalled();
   });
+});
 
-  it('saves the illustration with the kit cleared, then goes back', async () => {
-    await render(<EditAvatarScreen />);
-    await openSheet();
-    await fireEvent.press(screen.getByTestId('avatar-sheet-item-avatar-05'));
-    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
-
-    expect(mockUpdate).toHaveBeenCalledWith('me', {
-      avatar_style: 'illustration',
-      avatar_kit_colour: null,
-      avatar_number: null,
-      avatar_illustration: 'avatar-05',
-    });
-    await waitFor(() => expect(mockBack).toHaveBeenCalled());
-  });
-
-  it('previews a saved illustration and marks it in the sheet', async () => {
-    withSaved({ avatar_style: 'illustration', avatar_illustration: 'avatar-02' });
-    await render(<EditAvatarScreen />);
-    expect(previewArt()).toHaveProp('xml', ILLUSTRATION_SVGS['avatar-02']);
-    // An illustration sits on the Initials tab.
-    expect(screen.getByLabelText('Initials')).toHaveProp('accessibilityState', expect.objectContaining({ selected: true }));
-
-    await openSheet();
-    expect(screen.getByTestId('avatar-sheet-item-avatar-02')).toHaveProp(
-      'accessibilityState',
-      expect.objectContaining({ selected: true })
-    );
-    expect(screen.getByTestId('avatar-sheet-item-avatar-01')).toHaveProp(
-      'accessibilityState',
-      expect.objectContaining({ selected: false })
-    );
-  });
-
-  it('Use my initials goes back to initials and saves them', async () => {
-    withSaved({ avatar_style: 'illustration', avatar_illustration: 'avatar-02' });
-    await render(<EditAvatarScreen />);
-    await openSheet();
-    await fireEvent.press(screen.getByTestId('avatar-sheet-use-initials'));
-
-    expect(previewArt()).toBeNull();
-    expect(within(preview()).getByText('AG')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
-    expect(mockUpdate).toHaveBeenCalledWith('me', {
-      avatar_style: 'initials',
-      avatar_kit_colour: null,
-      avatar_number: null,
-      avatar_illustration: null,
-    });
-  });
-
-  it('a kit replaces a saved illustration and clears it', async () => {
-    withSaved({ avatar_style: 'illustration', avatar_illustration: 'avatar-02' });
-    await render(<EditAvatarScreen />);
-    await fireEvent.press(screen.getByTestId('edit-avatar-style-kit'));
-    // Kit stays as it was: no sheet from its preview.
-    expect(screen.queryByTestId('edit-avatar-initials')).toBeNull();
-    expect(screen.getByLabelText('Andreas Georgiou, shirt 10')).toBeTruthy();
-
-    await fireEvent.press(screen.getByTestId('edit-avatar-save'));
-    expect(mockUpdate).toHaveBeenCalledWith('me', {
-      avatar_style: 'kit',
-      avatar_kit_colour: 'kitRed',
-      avatar_number: 10,
-      avatar_illustration: null,
-    });
-  });
-
-  it('going back to Initials keeps the picked illustration', async () => {
-    await render(<EditAvatarScreen />);
-    await openSheet();
-    await fireEvent.press(screen.getByTestId('avatar-sheet-item-avatar-04'));
-    await fireEvent.press(screen.getByTestId('edit-avatar-style-kit'));
-    await fireEvent.press(screen.getByTestId('edit-avatar-style-initials'));
-    expect(previewArt()).toHaveProp('xml', ILLUSTRATION_SVGS['avatar-04']);
-  });
-
-  it('shows initials for an illustration id the app does not have', async () => {
-    withSaved({ avatar_style: 'illustration', avatar_illustration: 'avatar-99' });
-    await render(<EditAvatarScreen />);
-    expect(previewArt()).toBeNull();
-    expect(within(preview()).getByText('AG')).toBeTruthy();
-  });
-
-  it('labels only: no explanation under the preview', async () => {
-    await render(<EditAvatarScreen />);
-    expect(screen.queryByText(/Other players see this/)).toBeNull();
-    await openSheet();
-    // Sheet title and button: 1 to 3 words.
-    for (const label of ['Choose avatar', 'Use my initials', 'Save avatar']) {
+describe('Edit avatar: words', () => {
+  it('labels only: headings and buttons of 1 to 3 words, no explanations', async () => {
+    await open();
+    for (const label of ['Save avatar', 'Use my initials', 'Cancel', 'Skin', 'Hair colour', 'Second colour']) {
       expect(label.split(' ').length).toBeLessThanOrEqual(3);
       expect(screen.getByText(label)).toBeTruthy();
     }
+    expect(screen.queryByText(/Other players see this/)).toBeNull();
+  });
+
+  it('gives every swatch an accessibility label', async () => {
+    await open();
+    expect(screen.getByTestId('edit-avatar-skin-tone1')).toHaveProp('accessibilityLabel', 'Skin, Tone 1');
+    expect(screen.getByTestId('edit-avatar-hair-colour-black')).toHaveProp('accessibilityLabel', 'Hair colour, Black');
+    expect(screen.getByTestId('edit-avatar-primary-kitRed')).toHaveProp('accessibilityLabel', 'Shirt, Red');
+    expect(screen.getByTestId('edit-avatar-secondary-kitWhite')).toHaveProp('accessibilityLabel', 'Second colour, White');
   });
 });

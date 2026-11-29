@@ -125,7 +125,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
     title: 'Teams you follow',
     types: ['followed_team_match', 'followed_team_result', 'followed_team_opponent_wanted'],
   },
-  { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed'] },
+  { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented'] },
   // G5: off until the player switches it on (Apple guideline 4.5.4).
   { key: 'futty_games', title: 'Futty Games', types: ['futty_games'] },
   // S14: off until the player switches it on (Apple guideline 4.5.4).
@@ -192,6 +192,14 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   venue_player_accepted: 'A booker accepts your player',
   venue_player_declined: 'A booker declines your player',
   venue_player_removed: 'A booker removes your player',
+  // S7b: likes and comments can be switched off; the moderation notices
+  // (the DSA statement of reasons) are always sent.
+  post_liked: 'Likes on your posts',
+  post_commented: 'Comments on your posts',
+  content_removed: 'Removed posts and comments',
+  content_hidden: 'Posts hidden for review',
+  account_warned: 'Warnings',
+  account_restricted: 'Suspensions and bans',
 };
 
 /** A type's words on screen; an unknown type shows its name in words rather than nothing. */

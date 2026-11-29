@@ -1,6 +1,7 @@
-# Journey (S18): Profile → Edit avatar → tap the initials → pick an
-# illustrated avatar → Save, and the Profile shows it. Ends back on initials
-# so the next run starts from the default.
+# Journey (S18b): Profile → Edit avatar → build a footballer (hair, pattern,
+# number) → Save, and the Profile shows it. Reopen → change a choice → Cancel
+# keeps it. Then Use my initials → Save, so the next run starts from the
+# default.
 appId: com.panosalepis.futtyapp
 name: edit-avatar
 tags:
@@ -23,40 +24,68 @@ env:
 - assertVisible:
     id: profile-screen
 
-# ---- Pick an illustration ------------------------------------------------------
+# ---- Build a footballer ----------------------------------------------------------
 - tapOn:
     id: profile-edit-avatar
 - assertVisible:
     id: avatar-preview
-- tapOn:
-    id: edit-avatar-initials
-- assertVisible: 'Choose avatar'
 - assertVisible:
-    id: avatar-sheet-use-initials
-- tapOn:
-    id: avatar-sheet-item-avatar-07
+    id: edit-avatar-style-kit
+# The 48 faces have left the picker.
 - assertNotVisible: 'Choose avatar'
-- takeScreenshot: edit-avatar-illustration-${PLATFORM}
+- tapOn:
+    id: edit-avatar-hair-shortRound
+- scrollUntilVisible:
+    element:
+      id: edit-avatar-pattern-stripes
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: edit-avatar-pattern-stripes
+- scrollUntilVisible:
+    element:
+      id: edit-avatar-number-up
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: edit-avatar-number-up
+- takeScreenshot: edit-avatar-footballer-${PLATFORM}
+- scrollUntilVisible:
+    element:
+      id: edit-avatar-save
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: edit-avatar-save
 - assertVisible:
     id: profile-screen
-- takeScreenshot: profile-illustration-${PLATFORM}
+- takeScreenshot: profile-footballer-${PLATFORM}
 
-# ---- Kit is unchanged: no sheet from its preview --------------------------------
+# ---- Cancel keeps the saved footballer -------------------------------------------
 - tapOn:
     id: profile-edit-avatar
+- assertVisible:
+    id: edit-avatar-hair-shortRound
 - tapOn:
-    id: edit-avatar-style-kit
-- assertNotVisible:
-    id: edit-avatar-initials
+    id: edit-avatar-hair-shortFlat
+- tapOn:
+    id: edit-avatar-cancel
+- assertVisible:
+    id: profile-screen
 
 # ---- Back to initials ------------------------------------------------------------
 - tapOn:
-    id: edit-avatar-style-initials
-- tapOn:
+    id: profile-edit-avatar
+- scrollUntilVisible:
+    element:
+      id: avatar-sheet-use-initials
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
     id: edit-avatar-initials
 - tapOn:
+    id: avatar-sheet-use-initials
+- assertNotVisible:
     id: avatar-sheet-use-initials
 - tapOn:
     id: edit-avatar-save

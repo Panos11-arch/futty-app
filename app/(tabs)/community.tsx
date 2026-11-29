@@ -1,8 +1,11 @@
 // S7 (image 18): the Community tab. S2's header (title, bell, menu) stays on
 // top; under it the dark band with Search, Messages (S13's inbox), Friends
 // (S20) and the tabs For you | Following | Find players, then the + button.
+// S7b: while posts are on (the server's switch), For you's chips are All |
+// My city | Your posts (the Following tab is the Following filter) and New
+// post opens the composer. While they're off, all of this is as before.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { CommunityBand, type CommunityTab } from '@/components/community/community-band';
@@ -15,18 +18,27 @@ import { Chip } from '@/components/ui/chip';
 import { space } from '@/constants/futty-theme';
 import { FRIENDS_HREF } from '@/lib/friends';
 import { makeStyles } from '@/lib/theme';
+import { NEW_POST_HREF } from '@/lib/posts/links';
+import { usePostsEnabled } from '@/lib/posts/use-posts';
 import { useFollows } from '@/lib/use-follows';
 import { useFriendRequestCount } from '@/lib/use-friends';
 import { useUnreadMessages } from '@/lib/use-messages';
 
-type ForYouView = 'all' | 'mine';
+type ForYouView = 'all' | 'city' | 'mine';
 
-function ForYou({ onCreatePost }: { onCreatePost: () => void }) {
+function ForYou({ onCreatePost, postsOn }: { onCreatePost: () => void; postsOn: boolean }) {
   const styles = useStyles();
   const [view, setView] = useState<ForYouView>('all');
+  // Posts switched off while on My city: back to All.
+  useEffect(() => {
+    if (!postsOn && view === 'city') setView('all');
+  }, [postsOn, view]);
   const chips = (
     <View style={styles.chips}>
       <Chip testID="community-chip-all" label="All" selected={view === 'all'} onPress={() => setView('all')} />
+      {postsOn ? (
+        <Chip testID="community-chip-my-city" label="My city" selected={view === 'city'} onPress={() => setView('city')} />
+      ) : null}
       <Chip
         testID="community-chip-your-posts"
         label="Your posts"
@@ -36,6 +48,9 @@ function ForYou({ onCreatePost }: { onCreatePost: () => void }) {
     </View>
   );
   const empty = { message: 'No posts yet.', action: { label: 'Create post', onPress: onCreatePost } };
+  if (view === 'city') {
+    return <FeedList key="city" scope="city" testID="community-feed-city" header={chips} empty={empty} />;
+  }
   return view === 'all' ? (
     <FeedList key="all" scope="for_you" testID="community-feed-for-you" header={chips} empty={empty} />
   ) : (
@@ -60,6 +75,7 @@ export function CommunityContent() {
   const unread = useUnreadMessages();
   const requests = useFriendRequestCount();
   const follows = useFollows();
+  const postsOn = usePostsEnabled();
 
   function select(next: CommunityTab) {
     setOpened((o) => ({ ...o, [next]: true }));
@@ -71,7 +87,8 @@ export function CommunityContent() {
     setFocusKey((k) => k + 1);
   }
 
-  const createPost = () => router.push('/my-bookings');
+  // Posts on: the composer. Off: a squad post, made from a booking (S7).
+  const createPost = () => router.push(postsOn ? NEW_POST_HREF : '/my-bookings');
 
   return (
     <View style={styles.flex}>
@@ -86,7 +103,7 @@ export function CommunityContent() {
       />
       <View style={styles.flex}>
         <View style={tab === 'for_you' ? styles.flex : styles.hidden}>
-          <ForYou onCreatePost={createPost} />
+          <ForYou onCreatePost={createPost} postsOn={postsOn} />
         </View>
         {opened.following ? (
           <View style={tab === 'following' ? styles.flex : styles.hidden}>
@@ -104,7 +121,12 @@ export function CommunityContent() {
         ) : null}
         <Fab accessibilityLabel="Create a post or team" onPress={() => setNewOpen(true)} />
       </View>
-      <NewSheet visible={newOpen} onClose={() => setNewOpen(false)} onNewTeam={() => setTeamOpen(true)} />
+      <NewSheet
+        visible={newOpen}
+        onClose={() => setNewOpen(false)}
+        onNewTeam={() => setTeamOpen(true)}
+        postsOn={postsOn}
+      />
       <NewTeamSheet visible={teamOpen} onClose={() => setTeamOpen(false)} />
     </View>
   );

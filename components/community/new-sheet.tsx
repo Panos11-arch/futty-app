@@ -1,6 +1,10 @@
 // S7: what the + button opens: New post (squad posts are made from a
-// booking, so this opens My bookings) and New team.
+// booking, so this opens My bookings) and New team. S7b: while posts are on,
+// New post opens the composer and Squad post keeps the My bookings path.
 import { router } from 'expo-router';
+import { useRef } from 'react';
+
+import { NEW_POST_HREF } from '@/lib/posts/links';
 
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
@@ -10,33 +14,55 @@ export function NewSheet({
   visible,
   onClose,
   onNewTeam,
+  postsOn = false,
 }: {
   visible: boolean;
   onClose: () => void;
   onNewTeam: () => void;
+  /** The server's posts switch. */
+  postsOn?: boolean;
 }) {
+  // Each row closes this sheet and acts once it has left the screen: iOS
+  // can't show New team's Modal while this one is still up (29 November),
+  // and nothing else runs mid-slide either.
+  const next = useRef<(() => void) | null>(null);
+  const closeThen = (action: () => void) => {
+    next.current = action;
+    onClose();
+  };
   return (
-    <Sheet visible={visible} onClose={onClose} title="Create">
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      onDismissed={() => {
+        const action = next.current;
+        next.current = null;
+        action?.();
+      }}
+      title="Create">
       <Card padded={false}>
         <ListRow
           testID="community-new-post"
           title="New post"
           leading={{ icon: 'bubble.left.fill' }}
           chevron
-          onPress={() => {
-            onClose();
-            router.push('/my-bookings');
-          }}
+          onPress={() => closeThen(() => router.push(postsOn ? NEW_POST_HREF : '/my-bookings'))}
         />
+        {postsOn ? (
+          <ListRow
+            testID="community-new-squad-post"
+            title="Squad post"
+            leading={{ icon: 'sportscourt.fill' }}
+            chevron
+            onPress={() => closeThen(() => router.push('/my-bookings'))}
+          />
+        ) : null}
         <ListRow
           testID="community-new-team"
           title="New team"
           leading={{ icon: 'person.2.fill' }}
           chevron
-          onPress={() => {
-            onClose();
-            onNewTeam();
-          }}
+          onPress={() => closeThen(onNewTeam)}
         />
       </Card>
     </Sheet>
