@@ -252,6 +252,10 @@ declare
   v_board jsonb;
   v_day date;
 begin
+  -- A fixed seed: games_make_grid picks clubs with random(), and only Alpha, Beta,
+  -- Gamma and Delta can make a board, so a run could now and then get none.
+  -- With this seed every run gets the same boards.
+  perform setseed(0.5);
   perform tests.act_as_service_role();
   for i in 1..25 loop
     v_board := public.games_make_grid();
@@ -388,6 +392,8 @@ declare
 begin
   -- Fixture names are unique, so a name is one footballer.
   assert (select count(distinct name) from public.footballers) = (select count(*) from public.footballers), 'unique names';
+  -- A fixed seed: games_make_quiz picks with random(), so every run gets the same quizzes.
+  perform setseed(0.5);
   perform tests.act_as_service_role();
   for i in 1..30 loop
     v_board := public.games_make_quiz();
