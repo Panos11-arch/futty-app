@@ -163,6 +163,37 @@ describe('Team profile', () => {
     expect(screen.queryByTestId('follow-button')).toBeNull();
   });
 
+  it('Manage team: a member opens team management for this team', async () => {
+    const { router } = jest.requireMock<{ router: { push: jest.Mock } }>('expo-router');
+    router.push.mockClear();
+    mockMyTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await renderReady();
+    await fireEvent.press(screen.getByRole('button', { name: 'Manage team' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/(tabs)/team', params: { teamId: 'tigers' } });
+  });
+
+  it('Manage team: a captain sees it too', async () => {
+    mockMyTeams = { status: 'ready', teams: [{ team, role: 'captain' }] };
+    await renderReady();
+    expect(screen.getByTestId('team-profile-manage')).toBeTruthy();
+  });
+
+  it('Manage team: never for a viewer outside the team, a member of another team, or before my teams load', async () => {
+    mockMyTeams = { status: 'ready', teams: [] };
+    await renderReady();
+    expect(screen.queryByTestId('team-profile-manage')).toBeNull();
+    await screen.unmount();
+
+    mockMyTeams = { status: 'ready', teams: [{ team: lions, role: 'captain' }] };
+    await renderReady();
+    expect(screen.queryByTestId('team-profile-manage')).toBeNull();
+    await screen.unmount();
+
+    mockMyTeams = { status: 'loading' };
+    await renderReady();
+    expect(screen.queryByTestId('team-profile-manage')).toBeNull();
+  });
+
   it('no head-to-head unless the viewer captains another team', async () => {
     mockMyTeams = { status: 'ready', teams: [{ team: lions, role: 'player' }] };
     await renderReady();

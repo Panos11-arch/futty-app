@@ -55,7 +55,7 @@ jest.mock('@/lib/use-follows', () => ({
     reload: jest.fn(),
   }),
 }));
-jest.mock('@/lib/use-contacts', () => ({ useContacts: () => ({ ...mockContacts, load: mockLoadContacts }) }));
+jest.mock('@/lib/use-contacts', () => ({ useContacts: () => ({ ...mockContacts, load: mockLoadContacts, recheck: jest.fn() }) }));
 jest.mock('@/lib/use-blocks', () => ({
   useBlocks: () => ({ status: 'ready', isBlocked: () => false, toggle: mockBlockToggle, reload: jest.fn() }),
 }));
@@ -284,7 +284,7 @@ describe('Community screen (image 18)', () => {
     });
 
     it('denied: one line and Try again', async () => {
-      mockContacts = { status: 'denied' };
+      mockContacts = { status: 'denied', canAskAgain: true };
       await render(<CommunityContent />);
       await openFindPlayers();
       await fireEvent.press(screen.getByRole('button', { name: 'From your contacts' }));

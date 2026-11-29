@@ -4,7 +4,7 @@
 // The server leaves out the other age group (A4, A5).
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { AppState, Linking, View } from 'react-native';
 
 import { FollowToggle } from '@/components/community/follow-toggle';
 import { PersonRow, RowsSkeleton } from '@/components/community/person-row';
@@ -12,7 +12,9 @@ import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ICON } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
@@ -22,7 +24,7 @@ import { useAuth } from '@/lib/auth';
 import type { MatchedContact, UnmatchedContact } from '@/lib/contacts';
 import { shareContactInvite } from '@/lib/invite';
 import { submitReport } from '@/lib/moderation';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { useBlocks } from '@/lib/use-blocks';
 import { useContacts } from '@/lib/use-contacts';
 import type { useFollows } from '@/lib/use-follows';
@@ -178,6 +180,7 @@ function UnmatchedContactRow({ contact }: { contact: UnmatchedContact }) {
 /** The contacts list itself. Reads contacts once, when it first mounts. */
 export function ContactsList({ follows }: { follows: ReturnType<typeof useFollows> }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const contacts = useContacts();
   const blocks = useBlocks();
 
@@ -189,17 +192,41 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // After "Don't Allow" iOS won't ask again: the person turns contacts on in
+  // Settings, so check again each time they come back to the app.
+  const waitingForSettings = contacts.status === 'denied' && !contacts.canAskAgain;
+  const { recheck } = contacts;
+  useEffect(() => {
+    if (!waitingForSettings) return;
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') recheck();
+    });
+    return () => subscription.remove();
+  }, [waitingForSettings, recheck]);
+
   if (contacts.status === 'idle' || contacts.status === 'loading') {
     return <RowsSkeleton testID="contacts-skeleton" />;
   }
 
   if (contacts.status === 'denied') {
     return (
-      <EmptyState
-        icon="person.2.fill"
-        message="Allow contacts to find friends on Futty."
-        action={{ label: 'Try again', onPress: contacts.load }}
-      />
+      // EmptyState's layout, with a testID on the button (Try again or Open Settings).
+      <View style={styles.denied}>
+        <IconSymbol name="person.2.fill" size={ICON.regular} color={colors.inkMuted} />
+        <Text variant="body" tone="inkMuted" style={styles.deniedMessage}>
+          Allow contacts to find friends on Futty.
+        </Text>
+        {contacts.canAskAgain ? (
+          <Button testID="contacts-try-again" label="Try again" variant="secondary" onPress={contacts.load} />
+        ) : (
+          <Button
+            testID="contacts-open-settings"
+            label="Open Settings"
+            variant="secondary"
+            onPress={() => Linking.openSettings()}
+          />
+        )}
+      </View>
     );
   }
 
@@ -264,6 +291,8 @@ export function ContactsSection({ follows }: { follows: ReturnType<typeof useFol
 
 const useStyles = makeStyles(({ colors }) => ({
   sections: { gap: space.xl },
+  denied: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl, paddingHorizontal: space.lg },
+  deniedMessage: { textAlign: 'center' },
   list: { gap: space.md },
   moderationPanel: {
     gap: space.sm,
