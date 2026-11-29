@@ -29,6 +29,18 @@ jest.mock('@/components/ads/ad-banner', () => ({ AdBanner: ({ testID }: { testID
   return <View testID={testID} />;
 } }));
 jest.mock('@/lib/use-games', () => ({ useGamesHub: () => ({ ...mockState, reload: mockReload }) }));
+// G5: the card has its own tests (leaderboard-card.test.tsx); here, where it sits and that it reloads.
+const mockCardReload = jest.fn();
+jest.mock('@/components/games/leaderboard-card', () => {
+  const { useImperativeHandle } = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    LeaderboardCard: ({ ref }: { ref?: import('react').Ref<{ reload: () => void }> }) => {
+      useImperativeHandle(ref, () => ({ reload: mockCardReload }));
+      return <View testID="games-leaderboard-card" />;
+    },
+  };
+});
 
 const guess = (over: Partial<GameSummary> = {}): GameSummary => ({
   id: 'guess_player',
@@ -155,6 +167,48 @@ describe('Futty Games hub', () => {
     expect(screen.queryByText('Play')).toBeNull();
     await fireEvent.press(screen.getByTestId('games-card-guess_player'));
     expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
+  });
+
+  it('G5: a held game (lost, a video possible) shows Watch, not Done, and Watch opens the game', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess({ status: 'lost', livesLeft: 0, held: true })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByTestId('games-done-guess_player')).toBeNull();
+    expect(screen.getByText('Watch')).toBeTruthy();
+    expect(screen.getByLabelText('Guess the player, Six clues, one footballer, Watch')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('games-watch-guess_player'));
+    expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
+  });
+
+  it('G5: a lost game that is not held says Done', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess({ status: 'lost', livesLeft: 0, held: false })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByTestId('games-done-guess_player')).toBeTruthy();
+    expect(screen.queryByTestId('games-watch-guess_player')).toBeNull();
+  });
+
+  it("G5: today's leaderboard after the games, before yesterday's answers and Premium Plus", async () => {
+    mockState = { status: 'ready', today: today(), yesterday: [henry] };
+    await render(<FuttyGamesScreen />);
+    const ids = testIdsInOrder().filter((id) =>
+      ['games-card-guess_player', 'games-leaderboard-card', 'games-yesterday', 'games-premium-plus'].includes(id),
+    );
+    expect(ids).toEqual(['games-card-guess_player', 'games-leaderboard-card', 'games-yesterday', 'games-premium-plus']);
+  });
+
+  it('G5: no leaderboard without games', async () => {
+    mockState = { status: 'ready', today: today({ games: [] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByTestId('games-leaderboard-card')).toBeNull();
+  });
+
+  it('G5: pull to refresh reloads the leaderboard too', async () => {
+    await render(<FuttyGamesScreen />);
+    const scroll = screen.getByTestId('games-scroll');
+    await act(async () => {
+      await scroll.props.refreshControl.props.onRefresh();
+    });
+    expect(mockReload).toHaveBeenCalled();
+    expect(mockCardReload).toHaveBeenCalled();
   });
 
   it('Premium Plus: unlimited lives', async () => {

@@ -153,6 +153,22 @@ describe('routeForPushData', () => {
     expect(routeForPushData({ type: 'friend_request', profileId: 'p1', requestId: 'r1' })).toBe('/friends');
   });
 
+  it("G5: a friend beat your score opens that game's leaderboard; the reminders open Futty Games", () => {
+    expect(routeForPushData({ type: 'futty_games', kind: 'friend_beat', gameId: 'quiz', profileId: 'p1' })).toEqual({
+      pathname: '/games/leaderboard',
+      params: { game: 'quiz', period: 'day', scope: 'friends' },
+    });
+    expect(routeForPushData({ type: 'futty_games', kind: 'ready' })).toBe('/games');
+    expect(routeForPushData({ type: 'futty_games', kind: 'streak' })).toBe('/games');
+    // A friend beat without a game still opens Futty Games, not the list.
+    expect(routeForPushData({ type: 'futty_games', kind: 'friend_beat' })).toBe('/games');
+    // Its profileId never turns it into something else.
+    expect(routeForPushData({ type: 'futty_games', kind: 'friend_beat', gameId: 'grid', teamId: 't1' })).toEqual({
+      pathname: '/games/leaderboard',
+      params: { game: 'grid', period: 'day', scope: 'friends' },
+    });
+  });
+
   it('the venue type wins over a match id too', () => {
     expect(routeForPushData({ type: 'venue_new_booking', matchId: 'm1', bookingId: 'b1' })).toBe('/venue-dashboard');
     expect(routeForPushData({ type: 'team_of_the_week', teamOfTheWeekId: 't1', weekStart: '2026-11-09', matchId: 'm1' })).toEqual({

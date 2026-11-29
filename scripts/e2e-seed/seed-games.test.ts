@@ -4,7 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { E2E_FOOTBALLER_CLUBS, E2E_FOOTBALLERS, E2E_GRID, type E2eGridCategory } from './footballers';
-import { E2E_HELD_QUIZ_EMAILS, seedGames, seedHeldQuiz } from './seed';
+import { E2E_HELD_QUIZ_EMAILS, seedGames, seedHeldQuiz, seedLeaderboardPlay } from './seed';
 
 function fits(id: string, category: E2eGridCategory): boolean {
   const footballer = E2E_FOOTBALLERS.find((f) => f.id === id);
@@ -165,5 +165,75 @@ describe('seedHeldQuiz (G4b, reward-video.yaml)', () => {
 
   it('stops without the logins', async () => {
     await expect(seedHeldQuiz(fakeAdmin().admin, new Map(), new Date())).rejects.toThrow('no e2e logins');
+  });
+});
+
+describe('seedLeaderboardPlay (G5, games-leaderboard.yaml)', () => {
+  const ids = new Map([
+    ['e2e-ios-1@e2e.futty.app', 'ios-1'],
+    ['e2e-ios-2@e2e.futty.app', 'ios-2'],
+    ['e2e-android-2@e2e.futty.app', 'android-2'],
+  ]);
+
+  function fakeAdmin(failOn: string | null = null) {
+    const calls: unknown[] = [];
+    const result = (what: string, data: unknown = null) =>
+      Promise.resolve(failOn === what ? { data: null, error: { message: 'nope' } } : { data, error: null });
+    const chain = (table: string, op: string) => {
+      const filters: unknown[] = [];
+      const q = {
+        in: (col: string, v: unknown) => (filters.push([col, v]), q),
+        eq: (col: string, v: unknown) => (filters.push([col, v]), q),
+        single: () => {
+          calls.push({ table, op, filters });
+          return result(table, { footballer_id: 'Q100' });
+        },
+        then: (resolve: (v: unknown) => void) => {
+          calls.push({ table, op, filters });
+          return result(table).then(resolve);
+        },
+      };
+      return q;
+    };
+    const admin = {
+      from: (table: string) => ({ delete: () => chain(table, 'delete'), select: () => chain(table, 'select') }),
+      rpc: (fn: string, args: unknown) => {
+        calls.push({ rpc: fn, args });
+        return result(fn);
+      },
+    };
+    return { admin: admin as unknown as SupabaseClient, calls };
+  }
+
+  it("clears today's (Cyprus) guess plays of the second logins only, then wins on the first clue", async () => {
+    const { admin, calls } = fakeAdmin();
+    const now = new Date('2026-11-29T23:30:00Z');
+    await seedLeaderboardPlay(admin, ids, now);
+    const at = now.toISOString();
+    expect(calls[0]).toEqual({
+      table: 'game_plays',
+      op: 'delete',
+      filters: [['profile_id', ['ios-2', 'android-2']], ['game_id', 'guess_player'], ['day', '2026-11-30']],
+    });
+    expect(calls).toContainEqual({
+      table: 'daily_puzzles',
+      op: 'select',
+      filters: [['game_id', 'guess_player'], ['day', '2026-11-30']],
+    });
+    expect(calls.filter((c) => (c as { rpc?: string }).rpc)).toEqual([
+      { rpc: 'game_start_for', args: { p_profile_id: 'ios-2', p_game_id: 'guess_player', p_now: at } },
+      { rpc: 'game_start_for', args: { p_profile_id: 'android-2', p_game_id: 'guess_player', p_now: at } },
+      { rpc: 'game_guess_for', args: { p_profile_id: 'ios-2', p_game_id: 'guess_player', p_footballer_id: 'Q100', p_now: at } },
+      { rpc: 'game_guess_for', args: { p_profile_id: 'android-2', p_game_id: 'guess_player', p_footballer_id: 'Q100', p_now: at } },
+    ]);
+  });
+
+  it('stops on a refusal', async () => {
+    await expect(seedLeaderboardPlay(fakeAdmin('game_guess_for').admin, ids, new Date())).rejects.toThrow('winning the e2e guess');
+    await expect(seedLeaderboardPlay(fakeAdmin('game_plays').admin, ids, new Date())).rejects.toThrow('clearing the e2e guess plays');
+  });
+
+  it('stops without the logins', async () => {
+    await expect(seedLeaderboardPlay(fakeAdmin().admin, new Map(), new Date())).rejects.toThrow('no e2e logins');
   });
 });

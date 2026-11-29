@@ -297,3 +297,32 @@ describe('team notifications', () => {
 it('names the lapsed-spot notification', () => {
   expect(notificationLabel('booking_spot_lapsed')).toBe('Your game spot lapses');
 });
+
+// G5: Futty Games reminders and "beat your score", one switch, off by
+// default (Apple guideline 4.5.4).
+describe('Futty Games notification type', () => {
+  it('has its own Futty Games group, before Premium, with its words', () => {
+    const sections = groupSwitchableTypes([
+      { type: 'premium_offers', always_sent: false, default_enabled: false },
+      { type: 'futty_games', always_sent: false, default_enabled: false },
+      { type: 'squad_post', always_sent: false },
+    ]);
+    expect(sections).toEqual([
+      { key: 'community', title: 'Community', types: ['squad_post'] },
+      { key: 'futty_games', title: 'Futty Games', types: ['futty_games'] },
+      { key: 'premium', title: 'Premium', types: ['premium_offers'] },
+    ]);
+    expect(notificationLabel('futty_games')).toBe('Futty Games reminders');
+  });
+
+  it('is off until the player switches it on', () => {
+    const types = [{ type: 'futty_games', always_sent: false, default_enabled: false }];
+    expect(withDefaults(types, {})).toEqual({ futty_games: false });
+    expect(withDefaults(types, { futty_games: true })).toEqual({ futty_games: true });
+  });
+
+  it('is shown to players who are not venue staff', () => {
+    const sections = groupSwitchableTypes([{ type: 'futty_games', always_sent: false, default_enabled: false }]);
+    expect(sectionsForViewer(sections, false).map((s) => s.key)).toEqual(['futty_games']);
+  });
+});

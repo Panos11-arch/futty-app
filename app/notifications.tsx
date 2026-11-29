@@ -58,6 +58,8 @@ const ICON_BY_TYPE: Record<NotificationType, React.ComponentProps<typeof IconSym
   team_member_removed: 'person.2.fill',
   // S20A (b): an invited card player's spot lapsed.
   booking_spot_lapsed: 'exclamationmark.triangle.fill',
+  // G5: Futty Games reminders and a friend beating your score.
+  futty_games: 'flame.fill',
 };
 
 /** B3 (Booking v2): opened where routeForPushData says. */
@@ -122,7 +124,13 @@ async function openNotification(notification: AppNotification) {
 
   // S20: a friend request opens Friends; an accepted one, the friend chat.
   // S20A: becoming captain opens the team.
-  if (notification.type === 'friend_request' || notification.type === 'friend_accepted' || notification.type === 'team_captain') {
+  // G5: Futty Games opens the hub, or that game's leaderboard.
+  if (
+    notification.type === 'friend_request' ||
+    notification.type === 'friend_accepted' ||
+    notification.type === 'team_captain' ||
+    notification.type === 'futty_games'
+  ) {
     router.push(routeForPushData({ ...data, type: notification.type }));
     return;
   }

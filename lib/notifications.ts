@@ -30,7 +30,9 @@ export type NotificationType =
   | 'team_member_removed'
   | 'team_captain'
   // S20A (b): an invited card player didn't pay in time (always sent).
-  | 'booking_spot_lapsed';
+  | 'booking_spot_lapsed'
+  // G5: Futty Games reminders and "beat your score" (off by default).
+  | 'futty_games';
 
 /** Sent to venue staff only (venue_notifications_tick, PR #99). They open the
  *  venue dashboard, never My Bookings, and only staff see them in settings. */
@@ -92,7 +94,7 @@ export async function markAllNotificationsRead(ids: string[]) {
 // straight to notification_settings and notification_quiet_hours, whose RLS
 // allows a player their own rows only and refuses an always-sent type.
 
-export type NotificationGroupKey = 'games' | 'follows' | 'community' | 'premium' | 'venue';
+export type NotificationGroupKey = 'games' | 'follows' | 'community' | 'futty_games' | 'premium' | 'venue';
 
 /** Decision 1d.1: the switchable types, grouped. A type the server adds later lands in "Other". */
 export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; types: string[] }[] = [
@@ -124,6 +126,8 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
     types: ['followed_team_match', 'followed_team_result', 'followed_team_opponent_wanted'],
   },
   { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed'] },
+  // G5: off until the player switches it on (Apple guideline 4.5.4).
+  { key: 'futty_games', title: 'Futty Games', types: ['futty_games'] },
   // S14: off until the player switches it on (Apple guideline 4.5.4).
   { key: 'premium', title: 'Premium', types: ['premium_offers'] },
   { key: 'venue', title: 'Venue', types: [...VENUE_NOTIFICATION_TYPES] },
@@ -133,6 +137,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
 export const ALWAYS_SENT_REASON = 'About money or a cancelled game, so we always send these.';
 
 export const NOTIFICATION_LABELS: Record<string, string> = {
+  futty_games: 'Futty Games reminders',
   match_reminder_24h: 'A day before a game',
   match_reminder_2h: '2 hours before a game',
   match_after_game: 'After a game: score and vote',

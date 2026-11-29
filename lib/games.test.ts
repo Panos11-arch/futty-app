@@ -70,6 +70,11 @@ describe('words', () => {
     expect(gameButton('playing')).toEqual({ label: 'Continue', done: false });
     expect(gameButton('won')).toEqual({ label: 'Done', done: true });
     expect(gameButton('lost')).toEqual({ label: 'Done', done: true });
+    // G5: a held game (lost, a video still possible) shows Watch.
+    expect(gameButton('lost', true)).toEqual({ label: 'Watch', done: false });
+    expect(gameButton('won', true)).toEqual({ label: 'Done', done: true });
+    expect(gameButton('playing', true)).toEqual({ label: 'Continue', done: false });
+    expect(gameButton('lost', false)).toEqual({ label: 'Done', done: true });
   });
 
   it.each([

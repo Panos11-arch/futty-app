@@ -1,0 +1,74 @@
+# Journey (G5): Futty Games leaderboards. The seed (step 10,
+# seedLeaderboardPlay) wins today's Guess the player for the second login of
+# each platform, so they're on today's leaderboard: Account → Futty Games →
+# Today's leaderboard (Friends, with you) → See all → This week → the scope
+# picker → Futty. The seed plays again on every run, so a re-run finds it.
+appId: com.panosalepis.futtyapp
+name: games-leaderboard
+tags:
+  - e2e
+  - futty-games
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-2@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Account → Futty Games → Today's leaderboard ------------------------------------
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-futty-games
+- assertVisible:
+    id: games-screen
+- scrollUntilVisible:
+    element:
+      id: games-leaderboard-card
+    direction: DOWN
+- extendedWaitUntil:
+    visible:
+      id: games-leaderboard-row
+    timeout: 10000
+- assertVisible:
+    id: games-leaderboard-scope
+- scrollUntilVisible:
+    element:
+      id: games-leaderboard-all
+    direction: DOWN
+- tapOn:
+    id: games-leaderboard-all
+
+# ---- The full leaderboard: this week, then all of Futty ----------------------------
+- extendedWaitUntil:
+    visible:
+      id: leaderboard-row
+    timeout: 10000
+- assertVisible:
+    id: leaderboard-game-all
+- tapOn:
+    id: leaderboard-period-week
+- extendedWaitUntil:
+    visible:
+      id: leaderboard-row
+    timeout: 10000
+- tapOn:
+    id: leaderboard-scope
+- tapOn: Futty
+- extendedWaitUntil:
+    visible:
+      id: leaderboard-row
+    timeout: 10000
+- tapOn:
+    id: leaderboard-game-guess_player
+- extendedWaitUntil:
+    visible:
+      id: leaderboard-row
+    timeout: 10000
+- takeScreenshot: games-leaderboard-${PLATFORM}

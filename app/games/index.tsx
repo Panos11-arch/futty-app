@@ -2,7 +2,8 @@
 // header with your streak and when the day resets, then today's games with
 // your lives and Play, Continue or Done, then yesterday's answers. Every
 // fact comes from the server (games_today, games_yesterday), on Cyprus days.
-// The Watch card is G4's (extra lives) and the leaderboard G5's.
+// The Watch card is G4's (extra lives). G5: "Today's leaderboard" after the
+// games (image 21), and Watch instead of Done on a held game.
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -10,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { GameCard } from '@/components/games/game-card';
+import { LeaderboardCard, type LeaderboardCardHandle } from '@/components/games/leaderboard-card';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { MIN_TOUCH } from '@/components/ui/foundation';
@@ -40,18 +42,23 @@ export default function FuttyGamesScreen() {
   const hub = useGamesHub();
   const [refreshing, setRefreshing] = useState(false);
   const { reload } = hub;
+  const leaderboard = useRef<LeaderboardCardHandle>(null);
 
   // Back from a game: show its new status. Not on the first focus (it loads on mount).
   const seen = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (seen.current) reload();
+      if (seen.current) {
+        reload();
+        leaderboard.current?.reload();
+      }
       seen.current = true;
     }, [reload]),
   );
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    leaderboard.current?.reload();
     await reload();
     setRefreshing(false);
   }, [reload]);
@@ -124,6 +131,9 @@ export default function FuttyGamesScreen() {
             ))}
           </View>
         )}
+
+        {/* G5 (image 21): today's leaderboard, once there are games. */}
+        {games.length > 0 ? <LeaderboardCard ref={leaderboard} /> : null}
 
         {yesterday.length > 0 ? (
           <View style={styles.section} testID="games-yesterday">
