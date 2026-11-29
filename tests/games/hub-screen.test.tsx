@@ -107,6 +107,20 @@ describe('Futty Games hub', () => {
     expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
   });
 
+  it('Career path (G2) sits second, with its mark, and Play opens it', async () => {
+    const career = guess({ id: 'career_path', title: 'Career path', subtitle: 'Clubs in order' });
+    mockState = { status: 'ready', today: today({ games: [guess(), career] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Career path')).toBeTruthy();
+    expect(screen.getByText('Clubs in order')).toBeTruthy();
+    expect(screen.getByText('CP')).toBeTruthy();
+    expect(screen.getByText('?')).toBeTruthy();
+    const cards = screen.getAllByTestId(/^games-card-/).map((c) => c.props.testID);
+    expect(cards).toEqual(['games-card-guess_player', 'games-card-career_path']);
+    await fireEvent.press(screen.getByTestId('games-play-career_path'));
+    expect(router.push).toHaveBeenCalledWith('/games/career-path');
+  });
+
   it('a game in progress says Continue, with lives used', async () => {
     mockState = { status: 'ready', today: today({ games: [guess({ status: 'playing', livesLeft: 1 })] }), yesterday: [] };
     await render(<FuttyGamesScreen />);

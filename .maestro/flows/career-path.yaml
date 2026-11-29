@@ -1,0 +1,56 @@
+# Journey (G2): Career path. Account → Futty Games opens the hub → Play
+# Career path starts today's game with the footballer's first club → Next
+# club shows the second → Guess opens the footballer search. The seed (step
+# 10) loads the footballers and their clubs the daily puzzle is chosen
+# from. It never guesses, so a re-run on the same day finds the game in
+# progress (Continue, same testID).
+appId: com.panosalepis.futtyapp
+name: career-path
+tags:
+  - e2e
+  - futty-games
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Account → Futty Games → Play Career path ---------------------------------------
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-futty-games
+- assertVisible:
+    id: games-screen
+- scrollUntilVisible:
+    element:
+      id: games-play-career_path
+    direction: DOWN
+- tapOn:
+    id: games-play-career_path
+- extendedWaitUntil:
+    visible:
+      id: career-club-1
+    timeout: 10000
+- assertVisible:
+    id: career-screen
+- assertVisible:
+    id: career-lives
+- assertVisible:
+    id: career-clue-count
+
+# ---- Next club, then the search -------------------------------------------------------
+- tapOn:
+    id: career-next-club
+- assertVisible:
+    id: career-club-2
+- assertVisible:
+    id: career-open-search
+- takeScreenshot: career-path-${PLATFORM}

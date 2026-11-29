@@ -1,5 +1,9 @@
 import {
+  CAREER_PATH,
+  clueCountText,
   clueText,
+  GAME_ROUTES,
+  GUESS_PLAYER,
   gameButton,
   gamesErrorMessage,
   guessGame,
@@ -32,6 +36,10 @@ describe('clueText', () => {
     [{ kind: 'shirt', value: ['#002395'] }, { label: 'Flag colours', value: '' }],
     [{ kind: 'nationality', value: 'France' }, { label: 'Nationality', value: 'France' }],
     [{ kind: 'initial', value: 'T' }, { label: 'First letter', value: 'T' }],
+    // G2 Career path: the club, then its years.
+    [{ kind: 'club', value: { name: 'Sample FC', from: 2004, to: 2009 } }, { label: 'Sample FC', value: '2004–2009' }],
+    [{ kind: 'club', value: { name: 'Sample FC', from: 2023, to: null } }, { label: 'Sample FC', value: '2023–now' }],
+    [{ kind: 'club', value: { name: 'Sample FC', from: null, to: null } }, { label: 'Sample FC', value: '' }],
   ];
   it.each(cases)('%j', (clue, expected) => {
     expect(clueText(clue)).toEqual(expected);
@@ -119,5 +127,19 @@ describe('server calls', () => {
   it('yesterday defaults to an empty list', async () => {
     rpc.mockResolvedValue({ data: null, error: null });
     await expect(fetchGamesYesterday()).resolves.toEqual({ data: [], error: null });
+  });
+});
+
+describe('the games (G1, G2)', () => {
+  it('routes each game to its screen', () => {
+    expect(GAME_ROUTES[GUESS_PLAYER]).toBe('/games/guess-the-player');
+    expect(GAME_ROUTES[CAREER_PATH]).toBe('/games/career-path');
+    expect(CAREER_PATH).toBe('career_path');
+    expect(GAME_ROUTES.nope).toBeUndefined();
+  });
+
+  it('counts clues for Guess the player and clubs for Career path', () => {
+    expect(clueCountText(GUESS_PLAYER, 2, 6)).toBe('Clue 2 of 6');
+    expect(clueCountText(CAREER_PATH, 3, 9)).toBe('Club 3 of 9');
   });
 });

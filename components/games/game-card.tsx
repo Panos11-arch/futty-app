@@ -14,7 +14,7 @@ import { makeStyles, useTheme } from '@/lib/theme';
 import { LivesDots } from './lives-dots';
 
 /** The mark on each game's tile. */
-const MARKS: Record<string, string> = { guess_player: '?' };
+const MARKS: Record<string, string> = { guess_player: '?', career_path: 'CP' };
 const TILE = space.xxl + space.lg;
 
 export function GameCard({
