@@ -47,14 +47,14 @@ declare
   -- An explicit null: no date of birth yet.
   nodob uuid := tests.create_user('dob-none@futty.test', '{"date_of_birth":null,"username":"dobnone"}');
   locked uuid := tests.create_user('dob-locked@futty.test', '{"date_of_birth":"1992-03-03","username":"doblocked"}');
+  plain uuid := tests.create_user('dob-default@futty.test');
   v_error text;
   v_code text;
   v_result jsonb;
 begin
   -- The test helper: a player with no date_of_birth in his metadata is an
   -- adult born on 1 January 1990, so the other tests act as a usable player.
-  assert (select date_of_birth from public.profiles
-          where id = tests.create_user('dob-default@futty.test')) = date '1990-01-01',
+  assert (select date_of_birth from public.profiles where id = plain) = date '1990-01-01',
     'tests.create_user gives a default adult date of birth';
   assert public.age_status(nodob) = 'needs_dob', 'an explicit null stays needs_dob';
 

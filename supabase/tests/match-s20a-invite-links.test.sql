@@ -282,7 +282,7 @@ do $$
 declare
   b record := tests.il_book();
   p uuid := tests.create_user(format('il-nodob-%s@futty.test', left(gen_random_uuid()::text, 8)),
-    jsonb_build_object('full_name', 'Il nodob',
+    jsonb_build_object('full_name', 'Il nodob', 'date_of_birth', null,
                        'username', 'il' || replace(left(gen_random_uuid()::text, 12), '-', '')));
   v_plain text := tests.il_link(b.booker);
   v_game text := tests.il_link(b.booker, b.booking);
