@@ -110,6 +110,12 @@ describe('reading a footballer', () => {
     expect(mainPosition({ P413: [item('Q1369558')] })).toBe('FWD');
     expect(mainPosition({ P413: [item('Q3446915')] })).toBe('FWD');
     expect(mainPosition({ P413: [item('Q3522468')] })).toBe('DEF');
+    // Added from the 29 November staging run's unmapped list (Panos read the labels).
+    expect(mainPosition({ P413: [item('Q1109563')] })).toBe('MID'); // centre half (Pedri)
+    expect(mainPosition({ P413: [item('Q65658786')] })).toBe('DEF'); // left-back (Zinchenko)
+    expect(mainPosition({ P413: [item('Q114044295')] })).toBe('FWD'); // forward (Ghiggia)
+    // Not a football position: still unmapped.
+    expect(mainPosition({ P413: [item('Q763388')] })).toBeNull();
     // Other sports' positions don't count: handball goalkeeper, ice hockey forward.
     expect(mainPosition({ P413: [item('Q179789')] })).toBeNull();
     expect(mainPosition({ P413: [item('Q543457')] })).toBeNull();
@@ -230,12 +236,17 @@ describe('building the rows', () => {
     const entities: Record<string, Entity> = {
       Q9001: valdes,
       Q2: { id: 'Q2', labels: { en: { value: 'No Position' } }, claims: { P106: [item('Q937857')] } },
+      Q7: {
+        id: 'Q7',
+        labels: { en: { value: 'Unmapped Position' } },
+        claims: { P106: [item('Q937857')], P413: [item('Q715772'), item('Q201330', 'deprecated'), item('Q99999'), item('Q715772')] },
+      },
       Q6: { id: 'Q6', labels: { en: { value: 'Niels Bohr' } }, claims: { P106: [item('Q169470'), item('Q937857')], P413: [item('Q201330')] } },
       Q3: { id: 'Q3', missing: '' },
       Q4: { id: 'Q4', claims: { P413: [item('Q201330')] } },
     };
     const built = buildFootballers(
-      [{ id: 'Q9001', fame: 60 }, { id: 'Q2', fame: 50 }, { id: 'Q3', fame: 40 }, { id: 'Q4', fame: 35 }, { id: 'Q5', fame: 31 }, { id: 'Q6', fame: 30 }],
+      [{ id: 'Q9001', fame: 60 }, { id: 'Q2', fame: 50 }, { id: 'Q3', fame: 40 }, { id: 'Q4', fame: 35 }, { id: 'Q5', fame: 31 }, { id: 'Q6', fame: 30 }, { id: 'Q7', fame: 30 }],
       entities,
       countries,
       2026,
@@ -256,12 +267,42 @@ describe('building the rows', () => {
       },
     ]);
     expect(built.report).toEqual([
-      'Q2 No Position: no position that maps to GK, DEF, MID or FWD',
+      'Q2 No Position: no position on Wikidata',
       'Q3: not found on Wikidata',
       'Q4: no name',
       'Q5: not found on Wikidata',
       "Q6 Niels Bohr: not mainly a footballer",
+      'Q7 Unmapped Position: no position that maps to GK, DEF, MID or FWD (has Q715772, Q99999)',
     ]);
+    // Every unmapped position item, with how many skipped players have it:
+    // most first, then by number.
+    expect(built.unmappedPositions).toEqual([
+      { id: 'Q99999', players: 1 },
+      { id: 'Q715772', players: 1 },
+    ]);
+  });
+
+  it('counts each unmapped position item once per player, most used first', () => {
+    const player = (id: string, positions: string[]): Entity => ({
+      id,
+      labels: { en: { value: id } },
+      claims: { P106: [item('Q937857')], P413: positions.map((q) => item(q)) },
+    });
+    const built = buildFootballers(
+      [{ id: 'Q11', fame: 40 }, { id: 'Q12', fame: 35 }, { id: 'Q13', fame: 30 }, { id: 'Q14', fame: 30 }],
+      { Q11: player('Q11', ['Q500']), Q12: player('Q12', ['Q600', 'Q500']), Q13: player('Q13', ['Q500', 'Q500']), Q14: player('Q14', ['Q600', 'Q193592']) },
+      countries,
+      2026,
+    );
+    expect(built.rows.map((r) => r.id)).toEqual(['Q14']);
+    expect(built.unmappedPositions).toEqual([
+      { id: 'Q500', players: 3 },
+      { id: 'Q600', players: 1 },
+    ]);
+  });
+
+  it('lists no unmapped positions when every player maps', () => {
+    expect(buildFootballers([{ id: 'Q9001', fame: 60 }], { Q9001: valdes }, countries, 2026).unmappedPositions).toEqual([]);
   });
 
   it('leaves the nationality empty when the country is unknown', () => {
