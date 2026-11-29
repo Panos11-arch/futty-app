@@ -424,7 +424,8 @@ describe('Community screen (image 18)', () => {
       await render(<CommunityContent />);
       await fireEvent.press(screen.getByRole('button', { name: 'Create a post or team' }));
       await fireEvent.press(screen.getByRole('button', { name: 'New team' }));
-      await fireEvent.changeText(screen.getByLabelText('Team name'), ' Kato United ');
+      // It opens once the + sheet has slid away (iOS can't show both).
+      await fireEvent.changeText(await screen.findByLabelText('Team name'), ' Kato United ');
       await fireEvent.press(screen.getByRole('button', { name: 'Limassol' }));
       await act(async () => {
         await fireEvent.press(screen.getByRole('button', { name: 'Create team' }));
@@ -447,7 +448,8 @@ describe('Community screen (image 18)', () => {
       await render(<CommunityContent />);
       await fireEvent.press(screen.getByRole('button', { name: 'Create a post or team' }));
       await fireEvent.press(screen.getByRole('button', { name: 'New team' }));
-      await fireEvent.changeText(screen.getByLabelText('Team name'), 'X');
+      // It opens once the + sheet has slid away (iOS can't show both).
+      await fireEvent.changeText(await screen.findByLabelText('Team name'), 'X');
       await fireEvent.press(screen.getByRole('button', { name: 'Create team' }));
       expect(await screen.findByText('Give the team a name.')).toBeTruthy();
     });
