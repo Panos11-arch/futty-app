@@ -1,7 +1,8 @@
 // S20C: Find me an opponent. Pick a half-pitch booking, start the search,
 // follow it (Searching, Offer out, none left with Widen and Post publicly).
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Alert, type AlertButton } from 'react-native';
 
 import FindOpponentScreen from '@/app/find-opponent';
 import { NONE_LEFT_LINE } from '@/components/match/opponent/find-opponent-view';
@@ -14,6 +15,7 @@ const mockRequest = jest.fn();
 const mockWiden = jest.fn();
 const mockPublish = jest.fn();
 const mockSetTeam = jest.fn();
+const mockStop = jest.fn();
 const mockPlayAs = jest.fn();
 const mockHaptic = { success: jest.fn(), error: jest.fn(), tap: jest.fn() };
 
@@ -42,6 +44,7 @@ jest.mock('@/lib/match/opponent', () => ({
   requestOpponent: (...a: unknown[]) => mockRequest(...a),
   widenOpponentSearch: (...a: unknown[]) => mockWiden(...a),
   setMySideATeam: (...a: unknown[]) => mockSetTeam(...a),
+  stopLooking: (...a: unknown[]) => mockStop(...a),
 }));
 jest.mock('@/lib/booking-opposition', () => ({
   ...jest.requireActual('@/lib/booking-opposition'),
@@ -292,15 +295,139 @@ describe('Play as (#287): only when side A has no team', () => {
   });
 });
 
+describe('Stop looking (#290 stop_looking)', () => {
+  let alertSpy: jest.SpyInstance;
+  beforeEach(() => {
+    alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  });
+  afterEach(() => alertSpy.mockRestore());
+
+  /** The button the confirm prompt offers, by its text. */
+  function alertButton(text: string): AlertButton {
+    const buttons = alertSpy.mock.calls[alertSpy.mock.calls.length - 1][2] as AlertButton[];
+    const button = buttons.find((b) => b.text === text);
+    if (!button) throw new Error(`no ${text} button`);
+    return button;
+  }
+
+  it.each([
+    ['searching', req('searching')],
+    ['offered (offer open)', req('offered', { offer_id: 'o1', offer_status: 'open' })],
+    ['offered (no offer status yet)', req('offered', { offer_id: 'o1' })],
+    ['exhausted', req('exhausted')],
+  ])('shown while the search is open: %s', async (_name, status) => {
+    mockStatus.mockResolvedValue(status);
+    await render(<FindOpponentScreen />);
+    expect(await screen.findByTestId('find-opponent-stop')).toBeTruthy();
+  });
+
+  it.each([
+    ['offered, offer agreed', req('offered', { offer_id: 'o1', offer_status: 'agreed' }), 'find-opponent-offer'],
+    ['matched', req('matched'), 'find-opponent-matched'],
+    ['closed', req('closed', { closed_reason: 'stopped' }), 'find-opponent-start'],
+    ['none', req('none'), 'find-opponent-start'],
+  ])('hidden when %s', async (_name, status, shownId) => {
+    mockStatus.mockResolvedValue(status);
+    await render(<FindOpponentScreen />);
+    expect(await screen.findByTestId(shownId)).toBeTruthy();
+    expect(screen.queryByTestId('find-opponent-stop')).toBeNull();
+  });
+
+  it('asks first; Cancel does nothing', async () => {
+    mockStatus.mockResolvedValue(req('searching'));
+    await render(<FindOpponentScreen />);
+    await fireEvent.press(await screen.findByTestId('find-opponent-stop'));
+    expect(alertSpy).toHaveBeenCalledWith('Stop looking?', undefined, expect.any(Array));
+    const cancel = alertButton('Cancel');
+    expect(cancel.style).toBe('cancel');
+    expect(alertButton('Stop').style).toBe('destructive');
+    cancel.onPress?.();
+    expect(mockStop).not.toHaveBeenCalled();
+    expect(screen.getByTestId('find-opponent-searching')).toBeTruthy();
+  });
+
+  it('Stop: stop_looking(booking), then the closed state with Find opponent and Change Play as', async () => {
+    mockStatus.mockResolvedValue(req('offered', { offer_id: 'o1', offer_status: 'open' }));
+    mockStop.mockResolvedValue({ request: req('closed', { closed_reason: 'stopped' }) });
+    await render(<FindOpponentScreen />);
+    await fireEvent.press(await screen.findByTestId('find-opponent-stop'));
+    await act(async () => {
+      alertButton('Stop').onPress?.();
+    });
+    expect(mockStop).toHaveBeenCalledWith('b1');
+    expect(await screen.findByTestId('find-opponent-start')).toBeTruthy();
+    expect(screen.getByTestId('find-opponent-change-play-as')).toBeTruthy();
+    expect(screen.queryByTestId('find-opponent-stop')).toBeNull();
+    expect(screen.queryByTestId('find-opponent-offer')).toBeNull();
+    expect(mockHaptic.success).toHaveBeenCalled();
+  });
+
+  it.each([
+    ['no_search', 'No search running. Start a new one.'],
+    ['offer_agreed', 'Too late: the other team is paying.'],
+  ])('a %s refusal shows its line and reloads the search', async (code, line) => {
+    expect(opponentErrorLine(code)).toBe(line);
+    mockStatus.mockResolvedValueOnce(req('searching')).mockResolvedValue(req('matched'));
+    mockStop.mockResolvedValue({ error: line, code });
+    await render(<FindOpponentScreen />);
+    await fireEvent.press(await screen.findByTestId('find-opponent-stop'));
+    await act(async () => {
+      alertButton('Stop').onPress?.();
+    });
+    expect(await screen.findByText(line)).toBeTruthy();
+    expect(mockHaptic.error).toHaveBeenCalled();
+    expect(await screen.findByTestId('find-opponent-matched')).toBeTruthy();
+    expect(mockStatus).toHaveBeenCalledTimes(2);
+  });
+
+  describe('after stopping', () => {
+    const closed = req('closed', { closed_reason: 'stopped' });
+    const teams = [
+      { team_id: 't1', name: 'Lions', is_default: true },
+      { team_id: 't2', name: 'Tigers', is_default: false },
+    ];
+
+    it('Change Play as, pick a team, Find opponent: sets the new team, then searches', async () => {
+      mockStatus.mockResolvedValue(closed);
+      mockPlayAs.mockResolvedValue(teams);
+      mockSetTeam.mockResolvedValue({ ok: true });
+      mockRequest.mockResolvedValue({ request: req('searching') });
+      await render(<FindOpponentScreen />);
+      await fireEvent.press(await screen.findByTestId('find-opponent-change-play-as'));
+      expect(await screen.findByTestId('find-opponent-play-as')).toBeTruthy();
+      expect(mockPlayAs).toHaveBeenCalledWith('b1');
+      // The current team (the server's default) is picked for him.
+      expect(screen.getByTestId('find-opponent-play-as-start')).toBeEnabled();
+      await fireEvent.press(screen.getByTestId('find-opponent-play-as-t2'));
+      await fireEvent.press(screen.getByTestId('find-opponent-play-as-start'));
+      expect(mockSetTeam).toHaveBeenCalledWith('b1', 't2');
+      expect(mockRequest).toHaveBeenCalledWith('b1');
+      expect(mockSetTeam.mock.invocationCallOrder[0]).toBeLessThan(mockRequest.mock.invocationCallOrder[0]);
+      expect(await screen.findByTestId('find-opponent-searching')).toBeTruthy();
+    });
+
+    it('Find opponent alone keeps the current team', async () => {
+      mockStatus.mockResolvedValue(closed);
+      mockRequest.mockResolvedValue({ request: req('searching') });
+      await render(<FindOpponentScreen />);
+      await fireEvent.press(await screen.findByTestId('find-opponent-start'));
+      expect(mockRequest).toHaveBeenCalledWith('b1');
+      expect(mockSetTeam).not.toHaveBeenCalled();
+      expect(mockPlayAs).not.toHaveBeenCalled();
+      expect(await screen.findByTestId('find-opponent-searching')).toBeTruthy();
+    });
+  });
+});
+
 describe('Words rules', () => {
   it('buttons are 1-3 words starting with a verb', async () => {
     mockStatus.mockResolvedValue(req('exhausted'));
     await render(<FindOpponentScreen />);
     await screen.findByTestId('find-opponent-none-left');
-    for (const id of ['find-opponent-widen', 'find-opponent-post']) {
+    for (const id of ['find-opponent-widen', 'find-opponent-post', 'find-opponent-stop']) {
       const label = screen.getByTestId(id).props.accessibilityLabel as string;
       expect(label.split(' ').length).toBeLessThanOrEqual(4);
-      expect(['Widen', 'Post']).toContain(label.split(' ')[0]);
+      expect(['Widen', 'Post', 'Stop']).toContain(label.split(' ')[0]);
     }
   });
 });

@@ -192,6 +192,36 @@ describe("side B's ways to pay", () => {
   });
 });
 
+describe("Pay for everyone from the server's your_share_all (#290)", () => {
+  // The four amounts #290's SQL test checks on a €40 5-a-side (spec 13 examples 4, 7a, 7c/11).
+  it.each([
+    ['side B captain', false, { kind: 'captain_total', amount_cents: 2275 }, '€22.75'],
+    ['Premium side B captain', false, { kind: 'captain_total', amount_cents: 2220 }, '€22.20'],
+    ['Losers pay', true, { kind: 'losers_pay_hold', amount_cents: 4550 }, '€45.50 hold'],
+    ['Losers pay, Premium', true, { kind: 'losers_pay_hold', amount_cents: 4495 }, '€44.95 hold'],
+  ] as const)('%s: Pay for everyone next to Pay for myself; picking it shows the server amount', async (_name, losersPay, all, text) => {
+    mockFetch.mockResolvedValue(
+      offer({
+        losers_pay: losersPay,
+        your_share: losersPay ? { kind: 'losers_pay_hold', amount_cents: 960 } : { kind: 'per_player', amount_cents: 480 },
+        your_share_all: all,
+      }),
+    );
+    await shown();
+    expect(screen.getByTestId('opponent-offer-way-pay-all')).toBeTruthy();
+    expect(screen.getByTestId('opponent-offer-way-each-pays')).toBeTruthy();
+    expect(screen.queryByText(text)).toBeNull();
+    await fireEvent.press(screen.getByTestId('opponent-offer-way-pay-all'));
+    expect(screen.getByText(text)).toBeTruthy();
+  });
+
+  it('side A never sees the ways', async () => {
+    mockFetch.mockResolvedValue(offer({ my_side: 'a', your_share_all: null }));
+    await shown();
+    expect(screen.queryByTestId('opponent-offer-way-pay-all')).toBeNull();
+  });
+});
+
 describe('answering', () => {
   it('decline: answers no, haptic, closes', async () => {
     mockAnswer.mockResolvedValue({ answer: { status: 'declined', offer_id: 'o1' } });
