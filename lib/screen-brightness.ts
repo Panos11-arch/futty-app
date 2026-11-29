@@ -1,13 +1,31 @@
 // S19: the full-screen QR on the player card raises the screen's brightness
 // so a scanner reads it easily, and puts it back on close.
 //
-// expo-brightness isn't installed yet: adding it changes package.json (a
-// shared file) and needs a new development build, so it comes in its own
-// small PR (decided 25 November). Until then this does nothing. That PR
-// changes only this function: save the brightness, set it to 1, and return
-// a restore that puts the saved value back once.
+// expo-brightness is loaded lazily: a development build made before it was
+// added has no native module, so raising does nothing there instead of
+// crashing. Any error leaves the brightness as it was. Only the app's own
+// brightness changes (no system setting, no Android WRITE_SETTINGS).
 
-/** Raises the brightness; resolves to a function that restores it. */
+type BrightnessModule = {
+  getBrightnessAsync: () => Promise<number>;
+  setBrightnessAsync: (value: number) => Promise<void>;
+};
+
+const noop = () => {};
+
+/** Raises the brightness; resolves to a function that restores it once. */
 export async function raiseBrightness(): Promise<() => void> {
-  return () => {};
+  try {
+    const brightness: BrightnessModule = require('expo-brightness');
+    const saved = await brightness.getBrightnessAsync();
+    await brightness.setBrightnessAsync(1);
+    let restored = false;
+    return () => {
+      if (restored) return;
+      restored = true;
+      brightness.setBrightnessAsync(saved).catch(noop);
+    };
+  } catch {
+    return noop;
+  }
 }
