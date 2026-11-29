@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share } from 'react-native';
 
 import {
+  clearPendingInviteCode,
   CODE_PATTERN,
   describeRedeem,
   futtyInviteMessage,
@@ -91,6 +92,11 @@ describe('the server calls', () => {
     expect(await redeemInviteLink(CODE)).toEqual({ result: 'blocked', ownerId: null, ownerUsername: null });
   });
 
+  it('redeemInviteLink: no date of birth yet is needs_dob, naming nobody', async () => {
+    mockRpc.mockResolvedValue({ data: { error: 'needs_dob' }, error: null });
+    expect(await redeemInviteLink(CODE)).toEqual({ result: 'needs_dob', ownerId: null, ownerUsername: null });
+  });
+
   it('redeemInviteLink: a malformed code is link_not_found without calling the server', async () => {
     expect(await redeemInviteLink('nope')).toEqual({ result: 'link_not_found', ownerId: null, ownerUsername: null });
     expect(mockRpc).not.toHaveBeenCalled();
@@ -141,11 +147,19 @@ describe('a code opened while signed out', () => {
     expect(await AsyncStorage.getItem('futty.pendingInviteCode')).toBeNull();
   });
 
+  it('cleared (under 14): nothing left to take', async () => {
+    await savePendingInviteCode(CODE);
+    await clearPendingInviteCode();
+    expect(await takePendingInviteCode()).toBeNull();
+  });
+
   it('storage throwing never throws', async () => {
     jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('full'));
     await expect(savePendingInviteCode(CODE)).resolves.toBeUndefined();
     jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('locked'));
     await expect(takePendingInviteCode()).resolves.toBeNull();
+    jest.spyOn(AsyncStorage, 'removeItem').mockRejectedValueOnce(new Error('locked'));
+    await expect(clearPendingInviteCode()).resolves.toBeUndefined();
   });
 });
 

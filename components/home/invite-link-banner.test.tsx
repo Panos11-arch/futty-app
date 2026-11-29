@@ -69,6 +69,24 @@ describe('Home: the invite link banner', () => {
     await waitFor(() => expect(screen.getByText('This link no longer works. Ask for a new one.')).toBeTruthy());
   });
 
+  it('no date of birth yet (needs_dob): the code is kept and nothing shows; once it is saved, the next focus redeems it once', async () => {
+    await AsyncStorage.setItem('futty.pendingInviteCode', CODE);
+    mockRedeem.mockResolvedValueOnce({ result: 'needs_dob', ownerId: null, ownerUsername: null });
+    await render(<InviteLinkBanner />);
+    await waitFor(() => expect(mockRedeem).toHaveBeenCalledTimes(1));
+    await waitFor(async () => expect(await AsyncStorage.getItem('futty.pendingInviteCode')).toBe(CODE));
+    expect(screen.queryByTestId('home-invite-link-banner')).toBeNull();
+
+    // The date of birth is saved; back on Home.
+    await act(async () => mockFocus?.());
+    await waitFor(() => expect(screen.getByText('Friend request sent.')).toBeTruthy());
+    expect(mockRedeem).toHaveBeenCalledTimes(2);
+    expect(mockRedeem).toHaveBeenLastCalledWith(CODE);
+
+    await act(async () => mockFocus?.());
+    expect(mockRedeem).toHaveBeenCalledTimes(2);
+  });
+
   it('a failed call: one line and Try again, which redeems the same code again', async () => {
     await AsyncStorage.setItem('futty.pendingInviteCode', CODE);
     mockRedeem.mockResolvedValueOnce({ error: 'network' });

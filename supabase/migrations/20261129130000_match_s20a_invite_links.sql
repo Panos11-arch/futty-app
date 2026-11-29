@@ -171,6 +171,11 @@ begin
   if v_me is null then
     raise exception 'not_authenticated';
   end if;
+  -- No date of birth yet (A1): nothing happens and nobody is named; the app
+  -- keeps the code and asks for it first. Without this he'd count as an adult.
+  if public.age_status(v_me) = 'needs_dob' then
+    return jsonb_build_object('error', 'needs_dob');
+  end if;
 
   select * into v_link from public.invite_links where code = p_code and revoked_at is null;
   if v_link.id is null or public.profile_is_deleted(v_link.owner_id) then

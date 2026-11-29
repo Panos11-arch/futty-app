@@ -129,6 +129,26 @@ describe('Invite link screen', () => {
     expect(screen.getByTestId('invite-link-done')).toBeTruthy();
   });
 
+  it('no date of birth yet (needs_dob): keeps the code and opens the date of birth, no error', async () => {
+    mockRedeem.mockResolvedValue({ result: 'needs_dob', ownerId: null, ownerUsername: null });
+    await open();
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith('/date-of-birth'));
+    expect(mockSave).toHaveBeenCalledWith(CODE);
+    expect(mockSave.mock.invocationCallOrder[0]).toBeLessThan((router.replace as jest.Mock).mock.invocationCallOrder[0]);
+    expect(mockRedeem).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Couldn’t open this link. Try again.')).toBeNull();
+    expect(screen.queryByTestId('invite-link-retry')).toBeNull();
+    expect(screen.queryByTestId('invite-link-done')).toBeNull();
+  });
+
+  it('other results never keep the code', async () => {
+    mockRedeem.mockResolvedValue({ result: 'blocked', ownerId: null, ownerUsername: null });
+    await open();
+    await waitFor(() => expect(screen.getByText('You can’t add this player.')).toBeTruthy());
+    expect(mockSave).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
+  });
+
   it('a malformed code: This link no longer works, from the lib without the server', async () => {
     mockParams = { code: 'nope' };
     mockRedeem.mockImplementation(jest.requireActual('@/lib/invite-links').redeemInviteLink);

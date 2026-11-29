@@ -82,7 +82,8 @@ export function describeRedeem(key: string): string {
   return LINES[key] ?? 'Couldn’t open this link. Try again.';
 }
 
-/** Keeps a code opened while signed out, for Home to redeem once he's in. */
+/** Keeps a code opened while signed out, or before the date of birth is
+ *  given (needs_dob), for Home to redeem once he's in. */
 export async function savePendingInviteCode(code: string): Promise<void> {
   try {
     await AsyncStorage.setItem(PENDING_KEY, code);
@@ -100,6 +101,15 @@ export async function takePendingInviteCode(): Promise<string | null> {
     return CODE_PATTERN.test(code) ? code : null;
   } catch {
     return null;
+  }
+}
+
+/** Drops a kept code: the date of birth locked the account (under 14). */
+export async function clearPendingInviteCode(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(PENDING_KEY);
+  } catch {
+    // Storage unavailable: nothing to drop.
   }
 }
 

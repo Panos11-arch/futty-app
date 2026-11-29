@@ -32,6 +32,11 @@ jest.mock('@/lib/age', () => ({
   markAgeStatus: (...a: unknown[]) => mockMark(...a),
 }));
 
+const mockClearPending = jest.fn();
+jest.mock('@/lib/invite-links', () => ({
+  clearPendingInviteCode: (...a: unknown[]) => mockClearPending(...a),
+}));
+
 const button = (name: string) => screen.getByRole('button', { name });
 
 async function pickDate() {
@@ -42,6 +47,7 @@ async function pickDate() {
 beforeEach(() => {
   jest.clearAllMocks();
   mockAuth.signOut.mockResolvedValue(undefined);
+  mockClearPending.mockResolvedValue(undefined);
 });
 
 describe('Date of birth screen', () => {
@@ -62,14 +68,18 @@ describe('Date of birth screen', () => {
     await fireEvent.press(button('Save'));
     expect(mockSave).toHaveBeenCalledWith('2000-05-05');
     expect(mockMark).toHaveBeenCalledWith('ok');
+    // A kept invite link stays for Home to redeem.
+    expect(mockClearPending).not.toHaveBeenCalled();
   });
 
-  it('under 14: the gate is told to lock', async () => {
+  it('under 14: a kept invite link is cleared, then the gate is told to lock', async () => {
     mockSave.mockResolvedValue({ status: 'too_young' });
     await render(<DateOfBirthScreen />);
     await pickDate();
     await fireEvent.press(button('Save'));
+    expect(mockClearPending).toHaveBeenCalledTimes(1);
     expect(mockMark).toHaveBeenCalledWith('too_young');
+    expect(mockClearPending.mock.invocationCallOrder[0]).toBeLessThan(mockMark.mock.invocationCallOrder[0]);
   });
 
   it('an error: one line, and the gate is not told', async () => {
@@ -80,6 +90,7 @@ describe('Date of birth screen', () => {
     expect(screen.getByTestId('dob-error')).toBeTruthy();
     expect(screen.getByText('Check your date of birth and try again.')).toBeTruthy();
     expect(mockMark).not.toHaveBeenCalled();
+    expect(mockClearPending).not.toHaveBeenCalled();
   });
 
   it('Sign out signs out', async () => {

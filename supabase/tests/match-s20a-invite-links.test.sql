@@ -276,6 +276,43 @@ begin
   assert not exists (select 1 from public.friendships where minor in (requester_id, addressee_id)), 'and no request';
 end $$;
 
+-- ---- 4b. No date of birth yet: needs_dob, nothing written ------------------------------------
+-- A player without one would otherwise count as an adult (is_minor(null) = false).
+do $$
+declare
+  b record := tests.il_book();
+  p uuid := tests.create_user(format('il-nodob-%s@futty.test', left(gen_random_uuid()::text, 8)),
+    jsonb_build_object('full_name', 'Il nodob',
+                       'username', 'il' || replace(left(gen_random_uuid()::text, 12), '-', '')));
+  v_plain text := tests.il_link(b.booker);
+  v_game text := tests.il_link(b.booker, b.booking);
+  v jsonb;
+begin
+  assert (select date_of_birth from public.profiles where id = p) is null, 'no date of birth';
+  assert public.age_status(p) = 'needs_dob', 'needs_dob';
+
+  v := tests.il_redeem(p, v_plain);
+  assert v = '{"error": "needs_dob"}'::jsonb, 'a plain link: needs_dob alone, got ' || v::text;
+  v := tests.il_redeem(p, v_game);
+  assert v = '{"error": "needs_dob"}'::jsonb, 'a game link: needs_dob alone, got ' || v::text;
+  v := tests.il_redeem(p, 'ZZZZZZZZZZ');
+  assert v = '{"error": "needs_dob"}'::jsonb, 'before the link is looked at, got ' || v::text;
+  assert not exists (select 1 from public.friendships where p in (requester_id, addressee_id)), 'no friend request';
+  assert not exists (select 1 from public.friend_request_games where booking_id = b.booking), 'no waiting game';
+  assert not exists (select 1 from public.invites where invited_profile_id = p), 'no game invite';
+  assert tests.il_notified(b.booker, 'friend_request') = 0, 'no push to the owner';
+
+  -- An adult date of birth, then the same link: as for anyone.
+  perform tests.act_as(p);
+  assert public.set_date_of_birth((tests.cyprus_today() - interval '30 years')::date) = 'ok', 'adult now';
+  perform tests.act_as_postgres();
+  v := tests.il_redeem(p, v_game);
+  assert v ->> 'result' = 'request_sent' and (v ->> 'ownerId')::uuid = b.booker, 'redeems normally, got ' || v::text;
+  assert tests.il_request(p, b.booker) is not null, 'the friend request';
+  assert (select booking_id from public.friend_request_games where friendship_id = tests.il_request(p, b.booker)) = b.booking,
+    'the game waits with it';
+end $$;
+
 -- ---- 5. A game link -------------------------------------------------------------------------
 -- Not friends yet: the game waits until the owner accepts, then is sent.
 do $$

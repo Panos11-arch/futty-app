@@ -1,6 +1,7 @@
 // S20A (c): futty.app/i/<code> (an invite link; PR 252 opens it in the app).
 // Signed out, the code is kept and sign-in opens: Home redeems it once he's
-// in. Signed in, the link is redeemed: a friend request to its owner (and,
+// in. Signed in without a date of birth (needs_dob), the same, via the date
+// of birth screen. Signed in, the link is redeemed: a friend request to its owner (and,
 // once the owner accepts, the game it carries). One line says what happened.
 //
 // Not listed in app/_layout.tsx: like p/[username].tsx, the route works on
@@ -54,6 +55,12 @@ export default function InviteLinkScreen() {
         if (!live) return;
         if ('error' in r) {
           setState({ status: 'error' });
+          return;
+        }
+        if (r.result === 'needs_dob') {
+          // No date of birth yet: kept for Home, which redeems it once it's
+          // saved (or drops it if the account locks). No error line.
+          void savePendingInviteCode(code).then(() => router.replace('/date-of-birth'));
           return;
         }
         if (r.result === 'request_sent' || r.result === 'game_invite_sent') haptic.success();

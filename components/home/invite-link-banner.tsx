@@ -7,7 +7,7 @@ import { View } from 'react-native';
 
 import { Banner } from '@/components/ui/banner';
 import { haptic } from '@/lib/haptics';
-import { describeRedeem, redeemInviteLink, takePendingInviteCode } from '@/lib/invite-links';
+import { describeRedeem, redeemInviteLink, savePendingInviteCode, takePendingInviteCode } from '@/lib/invite-links';
 
 type Shown = { line: string; ok: boolean; retryCode: string | null };
 
@@ -25,6 +25,11 @@ export function InviteLinkBanner() {
 
   const redeem = useCallback(async (code: string) => {
     const r = await redeemInviteLink(code).catch(() => ({ error: 'network' }) as const);
+    if (!('error' in r) && r.result === 'needs_dob') {
+      // No date of birth yet: kept for the next focus, after it's saved.
+      await savePendingInviteCode(code);
+      return;
+    }
     if (!mounted.current) return;
     if ('error' in r) {
       setShown({ line: describeRedeem('error'), ok: false, retryCode: code });
