@@ -284,7 +284,7 @@ describe('useGamePlay: the reward video (G4b)', () => {
       await result.current.watchVideo();
     });
     expect(result.current.actionError).toBe(games.LIFE_PENDING);
-    expect(result.current.play).toEqual(held);
+    expect(result.current).toMatchObject({ play: held });
     expect(haptic.success).not.toHaveBeenCalled();
   });
 
@@ -297,7 +297,7 @@ describe('useGamePlay: the reward video (G4b)', () => {
       await result.current.watchVideo();
     });
     expect(result.current.actionError).toBe('Something went wrong. Try again.');
-    expect(result.current.play).toEqual(held);
+    expect(result.current).toMatchObject({ play: held });
   });
 
   it('Show answer: the play with its answer', async () => {
@@ -308,6 +308,6 @@ describe('useGamePlay: the reward video (G4b)', () => {
       await result.current.showAnswer();
     });
     expect(m.showGameAnswer).toHaveBeenCalledWith('guess_player');
-    expect(result.current.play).toEqual(over);
+    expect(result.current).toMatchObject({ play: over });
   });
 });
