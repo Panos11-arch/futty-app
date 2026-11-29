@@ -18,6 +18,7 @@ import {
   E2E_LEAGUE,
   E2E_LEAGUE_RESULTS,
   E2E_INVITE_LINK_CODES,
+  E2E_S20A_TEAM_NAMES,
   E2E_PRICE_CENTS,
   E2E_STAFF,
   E2E_STAFF_BOOKING,
@@ -188,6 +189,26 @@ describe('.maestro', () => {
     const sub = read(path.join(maestroDir, 'subflows', 'accept-open-link.yaml'));
     expect(sub).toContain("visible: 'Open in .*Futty.*'");
     expect(sub).toContain("- tapOn: 'Open'");
+  });
+
+  // The seed hides a team a failed teams run left behind (step 6d), by these names.
+  it('teams makes the team the seed knows to clear', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'teams.yaml'));
+    expect(flow).toContain("TEAM: ${'E2E S20A ' + MAESTRO_E2E_PLATFORM}");
+    expect(E2E_S20A_TEAM_NAMES).toEqual({ ios: 'E2E S20A ios', android: 'E2E S20A android' });
+  });
+
+  // 29 November run (Android): these sat below a small screen.
+  it.each([
+    ['friends', 'profile-sheet-message'],
+    ['games-leaderboard', 'games-leaderboard-row'],
+    ['player-card', 'edit-profile-favourite-player'],
+    ['teams', 'team-delete'],
+  ])('%s scrolls to %s before using it', (name, id) => {
+    const flow = read(path.join(maestroDir, 'flows', `${name}.yaml`)).replace(/\r\n/g, '\n');
+    const scroll = flow.indexOf(`scrollUntilVisible:\n    element:\n      id: ${id}\n`);
+    expect(scroll).toBeGreaterThan(-1);
+    expect(flow.indexOf(`id: ${id}`)).toBe(scroll + 'scrollUntilVisible:\n    element:\n      '.length);
   });
 
   it('friends closes the player sheet by swiping its handle', () => {

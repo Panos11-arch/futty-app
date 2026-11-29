@@ -62,6 +62,7 @@ import {
   E2E_EMAIL_DOMAIN,
   E2E_FORMAT,
   E2E_INVITE_LINK_CODES,
+  E2E_S20A_TEAM_NAMES,
   E2E_LEAGUE,
   E2E_LEAGUE_KICKOFF,
   E2E_LEAGUE_RESULTS,
@@ -626,6 +627,18 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
     );
   }
   log('invite links: one per staff login, not yet opened');
+
+  // ---- 6d. No team left over from a teams.yaml run that failed before Delete team (S20A) ----
+  // Hidden the way Delete team hides it (deleted_at); its history stays.
+  check(
+    await admin
+      .from('teams')
+      .update({ deleted_at: new Date().toISOString() })
+      .in('name', Object.values(E2E_S20A_TEAM_NAMES))
+      .is('deleted_at', null),
+    'hiding teams left by an earlier teams run',
+  );
+  log('teams: none left over from teams.yaml');
 
   // ---- 7. Each staff login's venue, with a phone booking to clash with ----------
   for (const staff of E2E_STAFF) {

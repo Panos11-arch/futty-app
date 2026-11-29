@@ -64,11 +64,15 @@ env:
 - tapOn:
     id: team-profile-manage
 - extendedWaitUntil:
-    visible:
-      id: team-delete
+    visible: ${TEAM}
     timeout: 30000
-- assertVisible: ${TEAM}
 - takeScreenshot: teams-manage-${PLATFORM}
+# Delete team sits under the roster.
+- scrollUntilVisible:
+    element:
+      id: team-delete
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: team-delete
 - tapOn:

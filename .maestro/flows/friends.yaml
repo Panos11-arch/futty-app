@@ -47,10 +47,14 @@ env:
     visible:
       id: profile-sheet-season
     timeout: 30000
+# The season card can push the buttons below a small Android screen.
+- scrollUntilVisible:
+    element:
+      id: profile-sheet-message
+    direction: DOWN
+    timeout: 10000
 - assertVisible:
     id: profile-sheet-friend
-- assertVisible:
-    id: profile-sheet-message
 - takeScreenshot: friends-sheet-${PLATFORM}
 # Swipe the handle down, as a player does. (The 29 November run couldn't
 # find profile-sheet-backdrop on iOS.)
