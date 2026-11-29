@@ -121,6 +121,24 @@ describe('Futty Games hub', () => {
     expect(router.push).toHaveBeenCalledWith('/games/career-path');
   });
 
+  it('Grid and Quiz (G3) come third and fourth, with their marks and words, and Play opens each', async () => {
+    const career = guess({ id: 'career_path', title: 'Career path', subtitle: 'Clubs in order' });
+    const grid = guess({ id: 'grid', title: 'Grid', subtitle: 'Club × nation 3×3' });
+    const quiz = guess({ id: 'quiz', title: 'Quiz', subtitle: 'Ten questions, four options' });
+    mockState = { status: 'ready', today: today({ games: [guess(), career, grid, quiz] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Club × nation 3×3')).toBeTruthy();
+    expect(screen.getByText('Ten questions, four options')).toBeTruthy();
+    expect(screen.getByText('#')).toBeTruthy();
+    expect(screen.getByText('Q')).toBeTruthy();
+    const cards = screen.getAllByTestId(/^games-card-/).map((c) => c.props.testID);
+    expect(cards).toEqual(['games-card-guess_player', 'games-card-career_path', 'games-card-grid', 'games-card-quiz']);
+    await fireEvent.press(screen.getByTestId('games-play-grid'));
+    expect(router.push).toHaveBeenLastCalledWith('/games/grid');
+    await fireEvent.press(screen.getByTestId('games-play-quiz'));
+    expect(router.push).toHaveBeenLastCalledWith('/games/quiz');
+  });
+
   it('a game in progress says Continue, with lives used', async () => {
     mockState = { status: 'ready', today: today({ games: [guess({ status: 'playing', livesLeft: 1 })] }), yesterday: [] };
     await render(<FuttyGamesScreen />);

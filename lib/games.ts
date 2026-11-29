@@ -1,6 +1,8 @@
 // G1: Futty Games (decided 22 November 2026). Daily football mini games,
 // points only. G1 Guess the player; G2 Career path (a footballer's clubs in
-// order, one at a time; decided by Dimitris, 28 November 2026). The server (supabase/migrations/20261128205607_match_g1_games.sql)
+// order, one at a time; decided by Dimitris, 28 November 2026); G3 Grid (3
+// clubs × 3 nations, one footballer a square) and Quiz (10 questions, 4
+// options; decided by Dimitris, 29 November 2026). The server (supabase/migrations/20261128205607_match_g1_games.sql)
 // picks one puzzle per game per Cyprus day for everyone, checks every guess
 // and keeps the answer until the play is finished; the app only shows what
 // it returns and never sends a time, a result or a life count.
@@ -41,6 +43,40 @@ export type Clue =
   /** Career path: one club of the career, in order, with its years. */
   | { kind: 'club'; value: { name: string; from: number | null; to: number | null } };
 
+/** G3 Grid: a row (always a club) or a column (a nation, or a position). */
+export type GridCategory = { kind: 'club' | 'nation' | 'position'; id: string; name: string };
+
+export type GridState = {
+  rows: GridCategory[];
+  cols: GridCategory[];
+  /** Squares 0..8, left to right, top to bottom. */
+  cells: (Footballer | null)[];
+  filled: number;
+  /** Once finished: an answer for each empty square (null for a filled one). */
+  solutions: (Footballer | null)[] | null;
+};
+
+export type QuizKind = 'nationality' | 'position' | 'born' | 'club' | 'first_club' | 'nation_player' | 'club_player';
+
+export type QuizQuestion = {
+  kind: QuizKind;
+  /** A footballer, a nation or a club, by name. */
+  subject: { name: string };
+  options: string[];
+  /** Your option, once answered. */
+  chosen: number | null;
+  /** The right option, once answered (all of them once finished). */
+  answer: number | null;
+};
+
+export type QuizState = {
+  total: number;
+  answered: number;
+  score: number;
+  /** Answered ones, then the current one; all of them once finished. */
+  questions: QuizQuestion[];
+};
+
 export type GamePlay = {
   gameId: string;
   day: string;
@@ -54,6 +90,10 @@ export type GamePlay = {
   livesLeft: number | null;
   /** Only once the play is finished. */
   answer: Footballer | null;
+  /** G3: Grid only. */
+  grid?: GridState | null;
+  /** G3: Quiz only. */
+  quiz?: QuizState | null;
 };
 
 export type YesterdayAnswer = {
@@ -66,11 +106,17 @@ export type YesterdayAnswer = {
 
 export const GUESS_PLAYER = 'guess_player';
 export const CAREER_PATH = 'career_path';
+export const GRID = 'grid';
+export const QUIZ = 'quiz';
+
+export type GameRoute = '/games/guess-the-player' | '/games/career-path' | '/games/grid' | '/games/quiz';
 
 /** The route of each game the app can play; others stay off the hub. */
-export const GAME_ROUTES: Record<string, '/games/guess-the-player' | '/games/career-path'> = {
+export const GAME_ROUTES: Record<string, GameRoute> = {
   [GUESS_PLAYER]: '/games/guess-the-player',
   [CAREER_PATH]: '/games/career-path',
+  [GRID]: '/games/grid',
+  [QUIZ]: '/games/quiz',
 };
 
 const POSITION_NAMES: Record<Position, string> = {
@@ -103,6 +149,56 @@ export function clueText(clue: Clue): { label: string; value: string } {
 /** "Clue 2 of 6" (Guess the player), "Club 3 of 9" (Career path). */
 export function clueCountText(gameId: string, shown: number, total: number): string {
   return `${gameId === CAREER_PATH ? 'Club' : 'Clue'} ${shown} of ${total}`;
+}
+
+/** A Grid row or column: a club or nation by name, a position in full. */
+export function categoryText(category: GridCategory): string {
+  if (category.kind === 'position') return POSITION_NAMES[category.id as Position] ?? category.name;
+  return category.name;
+}
+
+export function gridFilledText(filled: number): string {
+  return `${filled} of 9`;
+}
+
+/** VoiceOver: row, column, then who is in the square. */
+export function gridSquareLabel(row: GridCategory, col: GridCategory, name: string | null): string {
+  return `${categoryText(row)}, ${categoryText(col)}, ${name ?? 'empty'}`;
+}
+
+export function quizQuestionText(question: QuizQuestion): string {
+  const name = question.subject.name;
+  switch (question.kind) {
+    case 'nationality':
+      return `${name}’s nationality?`;
+    case 'position':
+      return `${name}’s position?`;
+    case 'born':
+      return `${name} was born in?`;
+    case 'club':
+      return `${name} played for?`;
+    case 'first_club':
+      return `${name}’s first club?`;
+    case 'nation_player':
+      return `Who is from ${name}?`;
+    case 'club_player':
+      return `Who played for ${name}?`;
+  }
+}
+
+/** An option's words: positions in full, the rest as the server sends them. */
+export function quizOptionText(question: QuizQuestion, option: number): string {
+  const value = question.options[option] ?? '';
+  return question.kind === 'position' ? (POSITION_NAMES[value as Position] ?? value) : value;
+}
+
+/** "Question 3 of 10": question is the 0-based index of the current one. */
+export function quizCountText(question: number, total: number): string {
+  return `Question ${question + 1} of ${total}`;
+}
+
+export function quizScoreText(score: number, total: number): string {
+  return `${score} of ${total} right`;
 }
 
 export function streakText(days: number): string {
@@ -139,6 +235,8 @@ export function gamesErrorMessage(message: string): string {
   if (message.includes('unknown_footballer')) return 'Player not found. Pick another.';
   if (message.includes('no_puzzle')) return 'No game today. Try again later.';
   if (message.includes('not_started')) return 'Game not started. Tap Play.';
+  if (message.includes('square_filled') || message.includes('invalid_square')) return 'That square is filled. Pick another.';
+  if (message.includes('already_answered')) return 'Already answered. Carry on.';
   if (message.includes('too_young')) return 'Your account is locked. Contact support.';
   return 'Something went wrong. Try again.';
 }
@@ -181,4 +279,14 @@ export function nextClue(gameId: string) {
 
 export function guessGame(gameId: string, footballerId: string) {
   return call<GamePlay>('game_guess', { p_game_id: gameId, p_footballer_id: footballerId });
+}
+
+/** G3: a footballer for a Grid square (0..8). */
+export function guessGrid(square: number, footballerId: string) {
+  return call<GamePlay>('game_grid_guess', { p_square: square, p_footballer_id: footballerId });
+}
+
+/** G3: your option (0..3) for the current Quiz question (0-based). */
+export function answerQuiz(question: number, option: number) {
+  return call<GamePlay>('game_quiz_answer', { p_question: question, p_option: option });
 }

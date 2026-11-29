@@ -34,6 +34,8 @@ export type FootballerSearchSheetProps = {
   onClose: () => void;
   /** G1: "guess" is Guess the player's pick (title "Guess", guesses marked "Guessed"). */
   variant?: 'dream-team' | 'guess';
+  /** G3: the sheet's title instead of the variant's (Grid: "<club> × <nation>"). */
+  title?: string;
 };
 
 export function FootballerSearchSheet({
@@ -43,9 +45,10 @@ export function FootballerSearchSheet({
   onPick,
   onClose,
   variant = 'dream-team',
+  title: customTitle,
 }: FootballerSearchSheetProps) {
   const guess = variant === 'guess';
-  const title = guess ? 'Guess' : position ? `Pick a ${position}` : 'Pick a sub';
+  const title = customTitle ?? (guess ? 'Guess' : position ? `Pick a ${position}` : 'Pick a sub');
   const styles = useStyles();
   const [query, setQuery] = useState('');
   const [allPositions, setAllPositions] = useState(false);

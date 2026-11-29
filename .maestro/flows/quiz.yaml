@@ -1,0 +1,51 @@
+# Journey (G3): Quiz. Account → Futty Games opens the hub → Play Quiz shows
+# today's first question with its four options, the lives and "Question 1
+# of 10". The server makes the quiz from the footballers the seed loads
+# (step 10). It never answers, so a re-run on the same day finds the same
+# question (Continue, same testID).
+appId: com.panosalepis.futtyapp
+name: quiz
+tags:
+  - e2e
+  - futty-games
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Account → Futty Games → Play Quiz ---------------------------------------------
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-futty-games
+- assertVisible:
+    id: games-screen
+- scrollUntilVisible:
+    element:
+      id: games-play-quiz
+    direction: DOWN
+- tapOn:
+    id: games-play-quiz
+- extendedWaitUntil:
+    visible:
+      id: quiz-question
+    timeout: 10000
+- assertVisible:
+    id: quiz-screen
+- assertVisible:
+    id: quiz-lives
+- assertVisible:
+    id: quiz-count
+- assertVisible:
+    id: quiz-option-0
+- assertVisible:
+    id: quiz-option-3
+- takeScreenshot: quiz-${PLATFORM}

@@ -135,3 +135,10 @@ it('the guess variant: nothing found', async () => {
   await settle();
   expect(screen.getByTestId('guess-search-empty')).toBeTruthy();
 });
+
+// G3: Grid's square names itself in the title ("Sample FC × Spain").
+it('the guess variant can name what it is for', async () => {
+  await open({ variant: 'guess', position: null, title: 'Sample FC × Spain' });
+  expect(screen.getByText('Sample FC × Spain')).toBeTruthy();
+  expect(screen.queryByText('Guess')).toBeNull();
+});

@@ -76,7 +76,7 @@ import {
   type E2eStaff,
   type Platform,
 } from './config';
-import { E2E_FOOTBALLER_CLUBS, E2E_FOOTBALLERS } from './footballers';
+import { E2E_FOOTBALLER_CLUBS, E2E_FOOTBALLERS, E2E_GRID } from './footballers';
 import {
   assertE2eLeague,
   assertE2eTeams,
@@ -641,8 +641,9 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
   // ---- 8. The e2e league (S10, competition.yaml) --------------------------------
   await seedLeague(admin, ids, now);
   await seedTournaments(admin, ids);
-  // ---- 10. Dream teams (S21, dream-team.yaml): footballers, clubs (G2), empty teams
+  // ---- 10. Dream teams (S21, dream-team.yaml): footballers, clubs (G2), empty teams; the Grid (G3)
   await seedDreamTeams(admin, ids);
+  await seedGames(admin, now);
   // Its matches' triggers may notify the logins; other flows start clean.
   check(await admin.from('notifications').delete().in('profile_id', [...e2eUserIds]), 'clearing e2e notifications');
   log(`league: ${E2E_LEAGUE.name} (${E2E_LEAGUE.id}), ${E2E_TEAMS.length} teams, ${E2E_LEAGUE_RESULTS.length} results, 1 upcoming`);
@@ -849,6 +850,22 @@ export async function seedDreamTeams(admin: SupabaseClient, ids: ReadonlyMap<str
   check(await admin.rpc('import_footballers', { p_rows: E2E_FOOTBALLERS }), 'importing the e2e footballers');
   check(await admin.rpc('import_footballer_clubs', { p_rows: E2E_FOOTBALLER_CLUBS }), 'importing the e2e footballer clubs');
   check(await admin.from('dream_teams').delete().in('owner_id', owners), 'clearing the e2e dream teams');
+}
+
+/** Step 10, G3. The e2e Grid (grid.yaml) for today and tomorrow (Cyprus
+ *  days): the random generator rarely finds a board among so few
+ *  footballers. A day that already has a grid keeps it (a re-run finds the
+ *  game as it was). The database refuses an impossible board. Quiz needs
+ *  nothing: it's made from the footballers above. */
+export async function seedGames(admin: SupabaseClient, now: Date) {
+  const today = cyprusToday(now);
+  check(
+    await admin.from('daily_puzzles').upsert(
+      [today, addDays(today, 1)].map((day) => ({ game_id: 'grid', day, board: E2E_GRID })),
+      { onConflict: 'game_id,day', ignoreDuplicates: true },
+    ),
+    'storing the e2e grid',
+  );
 }
 
 /** As the app does it (lib/booking-detail.ts confirmCancellation): the

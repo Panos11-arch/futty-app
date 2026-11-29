@@ -1,0 +1,101 @@
+// G1–G3: the frame every daily game shares (Guess the player, Career path,
+// Grid, Quiz). The header with the game's name; it starts the game on open
+// (a finished one just shows its result); a skeleton while loading; one line
+// and Try again on an error; then the game itself; "Go to games" once it's
+// finished. The game passes its own testIDs in full (guess-*, career-*,
+// grid-*, quiz-*), so .maestro's check finds each one in the source.
+import { router, Stack } from 'expo-router';
+import { type ReactNode, useEffect } from 'react';
+import { ScrollView, View } from 'react-native';
+
+import { Banner } from '@/components/ui/banner';
+import { SkeletonBlock } from '@/components/ui/skeleton';
+import { StickyActionBar } from '@/components/ui/sticky-action-bar';
+import { space } from '@/constants/futty-theme';
+import type { GamePlay } from '@/lib/games';
+import { makeStyles, useTheme } from '@/lib/theme';
+import type { useGamePlay } from '@/lib/use-games';
+
+export function toGames() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/games');
+}
+
+export type GameFrameTestIDs = {
+  screenTestID: string;
+  skeletonTestID: string;
+  doneTestID: string;
+};
+
+export function GameFrame({
+  title,
+  game,
+  ids,
+  children,
+  playingAction,
+  overlay,
+}: {
+  title: string;
+  game: ReturnType<typeof useGamePlay>;
+  ids: GameFrameTestIDs;
+  /** The game, once there's a play. */
+  children: (play: GamePlay) => ReactNode;
+  /** The sticky action while playing (Guess); none when the game is tapped in place. */
+  playingAction?: ReactNode;
+  /** Sheets, outside the scroll. */
+  overlay?: ReactNode;
+}) {
+  const styles = useStyles();
+  const { colors, type } = useTheme();
+  const { start, status, busy, actionError } = game;
+  const play = game.status === 'ready' ? game.play : null;
+
+  // Play from the hub: start on open (a finished game just shows its result).
+  const notStarted = status === 'ready' && play === null;
+  useEffect(() => {
+    if (notStarted && !busy && !actionError) start();
+  }, [notStarted, busy, actionError, start]);
+
+  const playing = play?.status === 'playing';
+
+  return (
+    <View style={styles.screen} testID={ids.screenTestID}>
+      <Stack.Screen
+        options={{
+          title,
+          headerShown: true,
+          headerStyle: { backgroundColor: colors.canvas },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {game.status === 'loading' || (notStarted && !actionError) ? (
+          <View style={styles.content} testID={ids.skeletonTestID}>
+            <SkeletonBlock width="100%" height={space.xxl * 5} />
+          </View>
+        ) : game.status === 'error' ? (
+          <Banner tone="danger" message={game.message} action={{ label: 'Try again', onPress: game.reload }} />
+        ) : play === null ? (
+          <Banner tone="danger" message={actionError ?? ''} action={{ label: 'Try again', onPress: start }} />
+        ) : (
+          children(play)
+        )}
+      </ScrollView>
+
+      {playing ? (
+        (playingAction ?? null)
+      ) : play ? (
+        <StickyActionBar actionLabel="Go to games" onPress={toGames} actionTestID={ids.doneTestID} />
+      ) : null}
+
+      {overlay}
+    </View>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  content: { padding: space.lg, gap: space.lg },
+}));
