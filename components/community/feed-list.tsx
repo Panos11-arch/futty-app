@@ -1,11 +1,15 @@
 // S7: one feed (For you, Your posts or Following) as a virtualised list:
 // skeletons while loading, pull to refresh, one-line error with "Try again",
-// and the next page when the end comes into view.
-import type { ReactElement } from 'react';
+// and the next page when the end comes into view. S7b: players' posts (only
+// while posts are on), My city, and after a block or a delete the item goes
+// at once and the feed reloads. G4: never an ad next to a post for an
+// under-18 viewer (my_ad_settings' under_age).
+import { useEffect, useMemo, useRef, type ReactElement } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { MatchResultCard } from '@/components/community/match-result-card';
+import { PostCard } from '@/components/community/post-card';
 import { SquadPostCard } from '@/components/community/squad-post-card';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
@@ -15,6 +19,7 @@ import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import type { FeedItem, FeedScope } from '@/lib/community';
 import { feedKey } from '@/lib/community-feed';
+import { useHiddenContent, useUnderAgeViewer } from '@/lib/posts/use-posts';
 import { useCommunityFeed } from '@/lib/use-community-feed';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -55,11 +60,40 @@ export function FeedList({
   const styles = useStyles();
   const { colors } = useTheme();
   const feed = useCommunityFeed(scope);
+  const hidden = useHiddenContent();
+  const underAge = useUnderAgeViewer();
+
+  // A block or a delete elsewhere: reload, so the server's view wins.
+  const seenVersion = useRef(hidden.version);
+  const { refresh } = feed;
+  useEffect(() => {
+    if (hidden.version === seenVersion.current) return;
+    seenVersion.current = hidden.version;
+    refresh();
+  }, [hidden.version, refresh]);
+
+  const items = useMemo(
+    () =>
+      feed.items.filter(
+        (i) =>
+          !(i.actor_kind === 'player' && i.actor_id && hidden.blockedIds.has(i.actor_id)) &&
+          !(i.kind === 'post' && hidden.goneIds.has(i.item_id)),
+      ),
+    [feed.items, hidden],
+  );
+
+  function renderCard(item: FeedItem) {
+    if (item.kind === 'squad_post') return <SquadPostCard item={item} />;
+    if (item.kind === 'post') return <PostCard item={item} />;
+    return <MatchResultCard item={item} />;
+  }
 
   function renderItem({ item, index }: { item: FeedItem; index: number }) {
-    const card = item.kind === 'squad_post' ? <SquadPostCard item={item} /> : <MatchResultCard item={item} />;
+    const card = renderCard(item);
     const count = index + 1;
     if (count % POSTS_PER_AD !== 0) return card;
+    // Never between under-18s' posts: an under-18 sees only under-18s' posts.
+    if (underAge && (item.kind === 'post' || items[index + 1]?.kind === 'post')) return card;
     // G4a (image 18): a banner ad after every 8 posts (none on Premium Plus).
     return (
       <View style={styles.withAd}>
@@ -80,7 +114,7 @@ export function FeedList({
   return (
     <FlatList
       testID={testID}
-      data={feed.items}
+      data={items}
       keyExtractor={feedKey}
       renderItem={renderItem}
       ListHeaderComponent={header ?? null}

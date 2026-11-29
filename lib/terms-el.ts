@@ -4,6 +4,7 @@
 // as in the English. Change both files together; lib/terms-el.test.ts checks
 // they have the same shape. The debt and credit sections are a translation of
 // the English and wait for the same legal advice.
+import { TERMS_CHILD_SAFETY_EL, TERMS_POSTS_EL } from '@/lib/posts/guidelines';
 import { type AppRules, eurosText } from '@/lib/rules';
 import type { TermsSection } from '@/lib/terms';
 
@@ -176,6 +177,9 @@ export function termsSectionsEl(r: AppRules, { teamPremium }: { teamPremium: boo
         'Είστε υπεύθυνοι για τις αναρτήσεις, τα μηνύματα και το περιεχόμενο του προφίλ που υποβάλλετε. Μη δημοσιεύετε τίποτα παράνομο, προσβλητικό ή που παραβιάζει δικαιώματα άλλων.',
       ],
     },
+    // S7b: players' posts and child safety (lib/posts/guidelines.ts).
+    TERMS_POSTS_EL,
+    TERMS_CHILD_SAFETY_EL,
     {
       heading: 'Αποποίηση ευθύνης',
       paragraphs: [

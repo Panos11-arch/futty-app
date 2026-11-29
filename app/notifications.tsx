@@ -23,7 +23,7 @@ import {
   type AppNotification,
   type NotificationType,
 } from '@/lib/notifications';
-import { routeForPushData } from '@/lib/push-tap';
+import { POST_TYPES, routeForPushData } from '@/lib/push-tap';
 import { supabase } from '@/lib/supabase';
 import { useNotifications } from '@/lib/use-notifications';
 
@@ -131,6 +131,12 @@ async function openNotification(notification: AppNotification) {
     notification.type === 'team_captain' ||
     notification.type === 'futty_games'
   ) {
+    router.push(routeForPushData({ ...data, type: notification.type }));
+    return;
+  }
+
+  // S7b: a like, comment or hidden-for-review notice opens the post.
+  if (POST_TYPES.has(notification.type) && typeof data.post_id === 'string') {
     router.push(routeForPushData({ ...data, type: notification.type }));
     return;
   }
