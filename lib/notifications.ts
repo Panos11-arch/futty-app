@@ -188,7 +188,7 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   opponent_pay_now: 'Pay to play a matched game',
   opponent_none_left: 'No opponent at your level yet',
   opponent_search_resumed: 'Your opponent search restarts',
-  opponent_search_stopped: 'Search stopped',
+  opponent_search_stopped: 'Your opponent search was stopped',
   cancellation_fee_failed: 'A cancellation fee didn’t go through',
   short_game_warning: 'A game is short of players',
   top_up_charged: 'A top-up is charged',

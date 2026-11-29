@@ -40,8 +40,8 @@ export type OfferTeam = {
 };
 
 /** opponent_offer_detail(). your_share_all is side B's Pay-for-everyone
- *  amount (its hold on Losers pay); #281 doesn't send it yet, so until a
- *  server change adds it side B sees Pay for myself only. */
+ *  amount (its hold on Losers pay), sent to side B's captain since #290;
+ *  null for everyone else, and then side B sees Pay for myself only. */
 export type OpponentOffer = {
   id: string;
   status: 'open' | 'agreed' | 'completed' | 'declined' | 'expired' | 'lapsed' | 'closed';
@@ -137,6 +137,8 @@ export type Refusal = { error: string; code: string };
 const WORDS: Record<string, string> = {
   no_side_a_team: 'Choose the team you play as first.',
   no_search: 'No search running. Start a new one.',
+  // #290 stop_looking: side B already agreed and is paying.
+  offer_agreed: 'Too late: the other team is paying.',
   // PR 287: Play as can't change while an offer names side A's team.
   opponent_search_open: 'An offer is out. Wait for its answer first.',
   offer_not_found: 'This offer has closed.',
@@ -236,6 +238,14 @@ export async function requestOpponent(bookingId: string): Promise<{ request: Opp
 
 export async function widenOpponentSearch(bookingId: string): Promise<{ request: OpponentRequest } | Refusal> {
   const { data, error } = await supabase.rpc('widen_opponent_search', { p_booking_id: bookingId });
+  if (error) return refusal(error.message);
+  return { request: data as OpponentRequest };
+}
+
+/** #290: side A's captain stops the open search (searching, offered or
+ *  exhausted); an open offer closes too. Refused once an offer is agreed. */
+export async function stopLooking(bookingId: string): Promise<{ request: OpponentRequest } | Refusal> {
+  const { data, error } = await supabase.rpc('stop_looking', { p_booking_id: bookingId });
   if (error) return refusal(error.message);
   return { request: data as OpponentRequest };
 }

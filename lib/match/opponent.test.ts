@@ -24,6 +24,7 @@ import {
   shareText,
   sideBAcceptLabel,
   sideBWays,
+  stopLooking,
   widenOpponentSearch,
   type OpponentOffer,
 } from '@/lib/match/opponent';
@@ -430,5 +431,32 @@ describe('Play as (set_my_side_a_team, #287)', () => {
     expect(result).toEqual({ error: expect.any(String), code });
     if (line) expect((result as { error: string }).error).toBe(line);
     expect((result as { error: string }).error).not.toBe('Something went wrong. Try again.');
+  });
+});
+
+describe('Stop looking (stop_looking, #290)', () => {
+  it('sends the booking; the closed search comes back', async () => {
+    const closed = { status: 'closed', booking_id: 'b1', request_id: 'r1', closed_reason: 'stopped' };
+    mockAnswers.stop_looking = { data: closed, error: null };
+    await expect(stopLooking('b1')).resolves.toEqual({ request: closed });
+    expect(mockCalls).toContainEqual(['rpc', 'stop_looking', { p_booking_id: 'b1' }]);
+  });
+
+  it.each([
+    ['no_search', 'No search running. Start a new one.'],
+    ['offer_agreed', 'Too late: the other team is paying.'],
+    ['not_your_booking', null],
+    ['not_found', null],
+  ])('%s comes back as one line', async (code, line) => {
+    mockAnswers.stop_looking = { data: null, error: { message: code } };
+    const result = await stopLooking('b1');
+    expect(result).toEqual({ error: expect.any(String), code });
+    if (line) expect((result as { error: string }).error).toBe(line);
+    expect((result as { error: string }).error).not.toBe('Something went wrong. Try again.');
+  });
+
+  it('offer_agreed has its own line', () => {
+    expect(OPPONENT_ERROR_CODES).toContain('offer_agreed');
+    expect(opponentErrorLine('offer_agreed')).toBe('Too late: the other team is paying.');
   });
 });

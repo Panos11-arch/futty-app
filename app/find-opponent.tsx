@@ -2,6 +2,7 @@
 // opponent_none_left / opponent_search_resumed notifications (bookingId).
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
+import { Alert } from 'react-native';
 
 import { FindOpponentView } from '@/components/match/opponent/find-opponent-view';
 import { fetchPlayAsTeams, publishBooking, type PlayAsTeam } from '@/lib/booking-opposition';
@@ -12,6 +13,7 @@ import {
   fetchOpponentRequestStatus,
   requestOpponent,
   setMySideATeam,
+  stopLooking,
   widenOpponentSearch,
   type OpponentRequest,
 } from '@/lib/match/opponent';
@@ -71,6 +73,12 @@ export default function FindOpponentScreen() {
       }
       haptic.error();
       setError(result.error);
+      // Stop looking refused: the search moved on (agreed, or ended), so show
+      // where it is now.
+      if (result.code === 'no_search' || result.code === 'offer_agreed') {
+        setOverride(null);
+        status.reload();
+      }
       return;
     }
     haptic.success();
@@ -88,6 +96,13 @@ export default function FindOpponentScreen() {
       },
       (e: Error) => setPlayAs({ status: 'error', message: e.message }),
     );
+  }
+
+  function confirmStop() {
+    Alert.alert('Stop looking?', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Stop', style: 'destructive', onPress: () => run(stopLooking) },
+    ]);
   }
 
   // Set the team he plays as, then start the search.
@@ -159,6 +174,12 @@ export default function FindOpponentScreen() {
         onStart={() => run(requestOpponent)}
         onWiden={() => run(widenOpponentSearch)}
         onPost={post}
+        onStop={confirmStop}
+        onChangePlayAs={() => {
+          if (!selectedId) return;
+          setError(null);
+          openPlayAs(selectedId);
+        }}
         onOpenOffer={(offerId) => router.push({ pathname: '/opponent-offer', params: { offerId } })}
         onOpenBooking={(id) => router.push({ pathname: '/booking/[id]', params: { id } })}
         onBook={() => router.push('/book')}

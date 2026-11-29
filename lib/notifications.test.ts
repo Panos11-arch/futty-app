@@ -370,7 +370,7 @@ describe('S20C opponent notification types', () => {
     ['opponent_pay_now', 'Pay to play a matched game'],
     ['opponent_none_left', 'No opponent at your level yet'],
     ['opponent_search_resumed', 'Your opponent search restarts'],
-    ['opponent_search_stopped', 'Search stopped'],
+    ['opponent_search_stopped', 'Your opponent search was stopped'],
   ])('%s has a plain-word label', (type, label) => {
     expect(notificationLabel(type)).toBe(label);
   });
