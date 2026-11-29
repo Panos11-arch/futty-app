@@ -26,6 +26,8 @@ const MARKETING = join(ROOT, 'site-marketing');
 const home = readFileSync(join(MARKETING, 'index.html'), 'utf8');
 /** What https://futty.app/ serves today. */
 const comingSoon = read('');
+/** S20A (c): what futty.app/i/<code> shows where the app isn't installed. */
+const invitePage = read('i');
 const PAGES = ['privacy', 'terms', 'el/privacy', 'el/terms', 'support', 'cookies'];
 const GREEK = new Set(['el/privacy', 'el/terms']);
 
@@ -79,13 +81,13 @@ describe('every page', () => {
     expect(source).toContain('<a class="foot-link" href="mailto:support@futty.app">support@futty.app</a>');
   });
 
-  it.each(['', ...PAGES])('%s links the site by path, never to .html files', (page) => {
+  it.each(['', 'i', ...PAGES])('%s links the site by path, never to .html files', (page) => {
     for (const href of hrefs(read(page))) {
       expect(href).not.toMatch(/\.html($|[?#])/);
     }
   });
 
-  it.each(['', ...PAGES])('%s loads no external script, stylesheet or font', (page) => {
+  it.each(['', 'i', ...PAGES])('%s loads no external script, stylesheet or font', (page) => {
     const source = read(page);
     expect(source).not.toMatch(/<script[^>]+src=/);
     expect(source).not.toMatch(/<link[^>]+rel="stylesheet"[^>]+href="https?:/);
@@ -96,7 +98,7 @@ describe('every page', () => {
     // Hidden on the homepage until the image exists (noted in the PR).
     const missingOnPurpose = new Set(['img/venue-dashboard.webp']);
     const css = readFileSync(join(SITE, 'style.css'), 'utf8');
-    const refs = [home, comingSoon, css, ...PAGES.map(read)].flatMap((s) => [
+    const refs = [home, comingSoon, invitePage, css, ...PAGES.map(read)].flatMap((s) => [
       ...[...s.matchAll(/(?:src|href|data-src)="\/?((?:img|fonts)\/[^"]+)"/g)].map((m) => m[1]),
       ...[...s.matchAll(/url\(\/?((?:img|fonts)\/[^)]+)\)/g)].map((m) => m[1]),
     ]);
@@ -146,6 +148,71 @@ describe('the private website (coming soon)', () => {
     for (const shot of ['s1-home.webp', '01-book.webp', 'player-card.webp', 'og-image.png']) {
       expect(existsSync(join(MARKETING, 'img', shot))).toBe(true);
     }
+  });
+});
+
+// S20A (c): futty.app/i/<code> opens the app where it's installed (#252's link
+// files); elsewhere Netlify serves this page for every /i/ path.
+describe('the invite link page (/i/)', () => {
+  const STORES = [
+    'https://apps.apple.com/app/id6797282773',
+    'https://play.google.com/store/apps/details?id=com.panosalepis.futtyapp',
+  ];
+
+  it('has the Coming soon page’s layout and style, and asks search engines not to list it', () => {
+    expect(invitePage).toContain('<meta name="robots" content="noindex">');
+    expect(invitePage).toContain('<link rel="stylesheet" href="/style.css">');
+    expect(invitePage).toContain('<a class="brandmark" href="/"><img src="/img/logo.png" alt="">Futty</a>');
+    expect(invitePage).toContain('<main class="soon">');
+    expect(invitePage).toContain('<img src="/img/logo.png" alt="Futty">');
+  });
+
+  // The code is kept only when the app opens from the link: someone who
+  // installs from this page has to open the link again to send the request.
+  it('says to open the link again, under the store buttons', () => {
+    const line = '<p>Already installed? Open your link again.</p>';
+    expect(invitePage).toContain(line);
+    expect(invitePage.indexOf(line)).toBeGreaterThan(invitePage.indexOf('play.google.com'));
+    expect(invitePage.indexOf(line)).toBeGreaterThan(invitePage.indexOf('apps.apple.com'));
+    expect(invitePage.indexOf(line)).toBeLessThan(invitePage.indexOf('</main>'));
+  });
+
+  it('has no script at all', () => {
+    expect(invitePage).not.toMatch(/<script/);
+    expect(invitePage).not.toMatch(/<form|<iframe/);
+  });
+
+  it('links the App Store and Google Play as text buttons, with no badge images', () => {
+    const links = hrefs(invitePage);
+    for (const store of STORES) {
+      expect(invitePage).toContain(`<a class="button" href="${store}">`);
+      expect(links).toContain(store);
+    }
+    const images = [...invitePage.matchAll(/(?:src|href)="\/?(img\/[^"]+)"/g)].map((m) => m[1]);
+    for (const img of images) expect(img).toMatch(/^img\/(logo\.png|favicon[^/]*|apple-touch-icon[^/]*)$/);
+  });
+
+  it('links nothing else outside the site, and the site by path', () => {
+    for (const href of hrefs(invitePage)) {
+      if (STORES.includes(href) || href.startsWith('mailto:')) continue;
+      expect(href).toMatch(/^\//);
+    }
+    for (const link of ['/privacy/', '/terms/', '/cookies/', '/support/', 'mailto:support@futty.app']) {
+      expect(hrefs(invitePage)).toContain(link);
+    }
+  });
+});
+
+describe('_redirects', () => {
+  const redirects = readFileSync(join(SITE, '_redirects'), 'utf8');
+
+  it('serves /i/* from the invite page (a rewrite, 200)', () => {
+    const rules = redirects
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'))
+      .map((l) => l.split(/\s+/));
+    expect(rules).toContainEqual(['/i/*', '/i/index.html', '200']);
   });
 });
 

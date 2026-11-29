@@ -2,6 +2,7 @@ import './mocks';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
+import { Share } from 'react-native';
 
 import CommunityScreen, { CommunityContent } from '@/app/(tabs)/community';
 
@@ -21,7 +22,7 @@ const mockCreateTeam = jest.fn();
 const mockFollowToggle = jest.fn();
 const mockBlockToggle = jest.fn();
 const mockSubmitReport = jest.fn();
-const mockShareInvite = jest.fn();
+const mockMyInviteLink = jest.fn();
 const mockLoadContacts = jest.fn();
 let mockContacts: Record<string, unknown> = { status: 'loading' };
 let mockUnread = 0;
@@ -60,7 +61,9 @@ jest.mock('@/lib/use-blocks', () => ({
   useBlocks: () => ({ status: 'ready', isBlocked: () => false, toggle: mockBlockToggle, reload: jest.fn() }),
 }));
 jest.mock('@/lib/moderation', () => ({ submitReport: (...a: unknown[]) => mockSubmitReport(...a) }));
-jest.mock('@/lib/invite', () => ({ shareContactInvite: (...a: unknown[]) => mockShareInvite(...a) }));
+// S20A (c): Invite shares the caller's futty.app/i link (lib/invite-links,
+// my_invite_link on the server).
+const mockedSupabase = jest.requireMock<{ supabase: { rpc?: unknown } }>('@/lib/supabase').supabase;
 
 const ann = { id: 'c1', name: 'Ann Lee', phones: [], match: { profileId: 'p-ann', username: 'ann' } };
 const bob = { id: 'c2', name: 'Bob Day', phones: [], match: { profileId: 'p-followed', username: null } };
@@ -80,7 +83,8 @@ beforeEach(() => {
   mockFollowToggle.mockResolvedValue({ error: null });
   mockBlockToggle.mockResolvedValue({ error: null });
   mockSubmitReport.mockResolvedValue({ error: null });
-  mockShareInvite.mockResolvedValue(undefined);
+  mockMyInviteLink.mockReset().mockResolvedValue({ data: 'Ab3dE6gH9k', error: null });
+  mockedSupabase.rpc = (...a: unknown[]) => mockMyInviteLink(...a);
 });
 
 async function openFindPlayers() {
@@ -323,9 +327,30 @@ describe('Community screen (image 18)', () => {
       expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p-ann' } });
       await fireEvent.press(screen.getByRole('button', { name: 'Follow' }));
       expect(mockFollowToggle).toHaveBeenCalledWith('player', 'p-ann');
-      await fireEvent.press(screen.getByRole('button', { name: 'Invite' }));
-      expect(mockShareInvite).toHaveBeenCalledWith('Cy Tan');
+      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+      await fireEvent.press(screen.getByTestId(`contact-invite-${cy.id}`));
       await screen.findByRole('button', { name: 'Sent' });
+      expect(mockMyInviteLink).toHaveBeenCalledWith('my_invite_link', {});
+      expect(share).toHaveBeenCalledWith({ message: 'Join me on Futty to book pitches and play: https://futty.app/i/Ab3dE6gH9k' });
+      share.mockRestore();
+    });
+
+    it('S20A (c): no invite link: one line and Try again, which shares once it works', async () => {
+      mockContacts = { status: 'ready', matched: [], unmatched: [cy] };
+      const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+      mockMyInviteLink.mockResolvedValueOnce({ data: null, error: { message: 'network' } });
+      await render(<CommunityContent />);
+      await openFindPlayers();
+      await fireEvent.press(screen.getByRole('button', { name: 'From your contacts' }));
+      await fireEvent.press(screen.getByTestId(`contact-invite-${cy.id}`));
+      expect(await screen.findByText('Couldn’t make your invite link. Try again.')).toBeTruthy();
+      expect(share).not.toHaveBeenCalled();
+      expect(screen.getByTestId(`contact-invite-${cy.id}`)).toHaveTextContent('Try again');
+      await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      await screen.findByRole('button', { name: 'Sent' });
+      expect(share).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Couldn’t make your invite link. Try again.')).toBeNull();
+      share.mockRestore();
     });
 
     it('block and report a contact, unchanged', async () => {
