@@ -27,6 +27,7 @@ env:
 
 # ---- The venue page, Book tab ----------------------------------------------
 - openLink: futtyapp://venue/${VENUE_ID}?tab=book
+- runFlow: ../subflows/accept-open-link.yaml
 - extendedWaitUntil:
     visible:
       id: venue-tab-book

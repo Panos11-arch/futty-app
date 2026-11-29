@@ -25,6 +25,7 @@ env:
 
 # ---- futty.app/i/<code> opens the invite link screen ------------------------------------
 - openLink: futtyapp://i/${CODE}
+- runFlow: ../subflows/accept-open-link.yaml
 - extendedWaitUntil:
     visible:
       id: invite-link-done

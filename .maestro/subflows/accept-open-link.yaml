@@ -1,0 +1,14 @@
+# After an openLink: iOS (simctl) can ask "Open in “Futty”?" before the app
+# gets the link. Left there, the prompt also sits over the next flows (29
+# November run). Taps Open when it shows; nothing on Android.
+appId: com.panosalepis.futtyapp
+---
+- extendedWaitUntil:
+    visible: 'Open in .*Futty.*'
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: 'Open in .*Futty.*'
+    commands:
+      - tapOn: 'Open'

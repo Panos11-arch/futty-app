@@ -9,6 +9,13 @@ appId: com.panosalepis.futtyapp
     clearKeychain: true
     permissions:
       all: deny
+# An "Open in “Futty”?" prompt left by an earlier flow's link: its link is
+# stale, so Cancel.
+- runFlow:
+    when:
+      visible: 'Open in .*Futty.*'
+    commands:
+      - tapOn: 'Cancel'
 - extendedWaitUntil:
     visible:
       id: sign-in-email
