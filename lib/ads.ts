@@ -48,11 +48,14 @@ export function bannerUnitId(os: string, live: boolean): string {
 }
 
 /**
- * G4b: Futty's real rewarded units. None yet: Panos creates them in AdMob
- * with server-side verification (docs/release-checklist.md, "Reward video
- * (G4b)"). Until then production builds offer no video.
+ * G4b: Futty's real rewarded units (production builds only), created by Panos
+ * in AdMob with server-side verification (docs/release-checklist.md,
+ * "Reward video (G4b)").
  */
-export const REWARDED_IDS: { ios: string; android: string } | null = null;
+export const REWARDED_IDS: { ios: string; android: string } | null = {
+  ios: 'ca-app-pub-2436288039660225/9666462714',
+  android: 'ca-app-pub-2436288039660225/4246935875',
+};
 
 /** Google's TEST rewarded unit outside production; Futty's own (if any) in production. */
 export function rewardedUnitId(

@@ -259,16 +259,35 @@ describe('reward video IDs (G4b)', () => {
     expect(rewardedUnitId('android', false)).toBe('google-test-rewarded');
   });
 
-  it('production: no rewarded unit until Panos creates one, so no video is offered', () => {
-    expect(REWARDED_IDS).toBeNull();
-    expect(rewardedUnitId('ios', true)).toBeNull();
-    expect(rewardedUnitId('android', true)).toBeNull();
+  it("production builds: Futty's real rewarded unit for each platform", () => {
+    expect(REWARDED_IDS).toEqual({
+      ios: 'ca-app-pub-2436288039660225/9666462714',
+      android: 'ca-app-pub-2436288039660225/4246935875',
+    });
+    expect(rewardedUnitId('ios', true)).toBe('ca-app-pub-2436288039660225/9666462714');
+    expect(rewardedUnitId('android', true)).toBe('ca-app-pub-2436288039660225/4246935875');
   });
 
-  it("production with Futty's units: the right one per platform", () => {
-    const ids = { ios: 'ca-app-pub-1/1', android: 'ca-app-pub-1/2' };
-    expect(rewardedUnitId('ios', true, ids)).toBe('ca-app-pub-1/1');
-    expect(rewardedUnitId('android', true, ids)).toBe('ca-app-pub-1/2');
+  it('the real rewarded unit only in a release build on the production channel', () => {
+    const unit = (os: string, build: { dev: boolean; channel: string | null }) => rewardedUnitId(os, isLiveAdsBuild(build));
+    for (const os of ['ios', 'android']) {
+      expect(unit(os, { dev: true, channel: 'production' })).toBe('google-test-rewarded');
+      expect(unit(os, { dev: false, channel: 'preview' })).toBe('google-test-rewarded');
+      expect(unit(os, { dev: false, channel: 'development' })).toBe('google-test-rewarded');
+      expect(unit(os, { dev: false, channel: null })).toBe('google-test-rewarded');
+    }
+    expect(unit('ios', { dev: false, channel: 'production' })).toBe('ca-app-pub-2436288039660225/9666462714');
+    expect(unit('android', { dev: false, channel: 'production' })).toBe('ca-app-pub-2436288039660225/4246935875');
+  });
+
+  it('the e2e build: no ads at all, so no reward video either', () => {
+    expect(adsSupported({ os: 'ios', e2e: '1' })).toBe(false);
+    expect(adsSupported({ os: 'android', e2e: '1' })).toBe(false);
+  });
+
+  it('production with no units: no video is offered', () => {
+    expect(rewardedUnitId('ios', true, null)).toBeNull();
+    expect(rewardedUnitId('android', true, null)).toBeNull();
   });
 });
 
