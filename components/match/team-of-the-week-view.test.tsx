@@ -11,6 +11,7 @@ import type { TeamOfTheWeek, TeamOfTheWeekPlayer, TeamShape } from '@/lib/match/
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'viewer' } }) }));
 // G4a: the shared banner as a marker (its own rules: components/ads/ad-banner.test.tsx).
 jest.mock('@/components/ads/ad-banner', () => jest.requireActual('../../tests/ads/test-ids').adBannerMarker());
 jest.mock('@/components/ui/icon-symbol', () =>
@@ -222,5 +223,25 @@ describe('TeamOfTheWeekView', () => {
     mockWeeks = { status: 'ready', weeks: [], reload: jest.fn() };
     await view();
     expect(screen.queryByTestId('rankings-totw-ad')).toBeNull();
+  });
+
+  it('A6b: Share under the Player of the week once the team has loaded', async () => {
+    ready();
+    await view();
+    expect(screen.getByTestId('totw-share')).toBeTruthy();
+    const ids = testIdsInOrder();
+    expect(ids.indexOf('totw-share')).toBeGreaterThan(ids.indexOf('potw-card'));
+    expect(ids.indexOf('potw-card')).toBeGreaterThan(-1);
+  });
+
+  it.each([
+    ['loading', { status: 'loading', reload: jest.fn() }],
+    ['error', { status: 'error', message: 'boom', reload: jest.fn() }],
+    ['empty', { status: 'ready', players: [], shape, reload: jest.fn() }],
+  ])('A6b: no Share while the players are %s', async (_name, players) => {
+    ready();
+    mockPlayers = players;
+    await view();
+    expect(screen.queryByTestId('totw-share')).toBeNull();
   });
 });

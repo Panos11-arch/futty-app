@@ -21,7 +21,16 @@ export { CheckScoreCard, type CheckScoreCardProps } from './check-score-card';
 export { MatchCompetitive, type MatchCompetitiveProps } from './match-competitive';
 export { BalanceTeams, type BalanceTeamsProps } from './balance-teams';
 export { MatchShare, type MatchShareProps } from './match-share';
-export { MotmCard, ResultCard, type ShareCardProps } from './share-card';
+export {
+  HatTrickCard,
+  MotmCard,
+  ResultCard,
+  TotwPlayerCard,
+  TotwTeamCard,
+  type CardProps,
+  type ShareCardProps,
+} from './share-card';
+export { TotwShare, type TotwShareProps } from './totw-share';
 export {
   levelLine,
   PlayerSeasonStatsView,

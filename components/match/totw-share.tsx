@@ -1,0 +1,92 @@
+// A6b: Share on Rankings → Team of the Week, under the Player of the week
+// (image 15 has no share control; placed there by Anghelo, 29 November).
+// Anyone can share the whole team; a player the server picked can also share
+// "I made Team of the Week". The team_of_the_week notification opens this
+// team, so that is where the picked player finds his card. Every name is as
+// the server sent it (A5: first name only for under-18s). Shared as a
+// 1080 x 1920 PNG once our sheet has closed (components/match/use-card-share.ts).
+import { useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
+import type Svg from 'react-native-svg';
+
+import { PREVIEW, shareSheetStyles as styles } from '@/components/match/match-share';
+import { TotwPlayerCard, TotwTeamCard } from '@/components/match/share-card';
+import { useCardShare } from '@/components/match/use-card-share';
+import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
+import { Sheet } from '@/components/ui/sheet';
+import { useAuth } from '@/lib/auth';
+import { totwPlayerCardData, totwTeamCardData } from '@/lib/match/share-card';
+import type { TeamOfTheWeek, TeamOfTheWeekPlayer } from '@/lib/match/stats-api';
+import { useVenueInstagram } from '@/lib/match/use-share-cards';
+
+type CardKind = 'player' | 'team';
+
+const CARDS: Record<CardKind, { button: string; title: string; testID: string }> = {
+  player: { button: 'Share my pick', title: 'I made Team of the Week', testID: 'share-totw-player' },
+  team: { button: 'Share team', title: 'Team of the Week', testID: 'share-totw-team' },
+};
+
+export type TotwShareProps = { team: TeamOfTheWeek; players: TeamOfTheWeekPlayer[] };
+
+export function TotwShare({ team, players }: TotwShareProps) {
+  const { user } = useAuth();
+  const viewerId = user?.id ?? null;
+  const teamCard = useMemo(() => totwTeamCardData(team, players), [team, players]);
+  const playerCard = useMemo(() => totwPlayerCardData(team, players, viewerId), [team, players, viewerId]);
+  const [open, setOpen] = useState(false);
+  const instagram = useVenueInstagram(teamCard?.venueId, open);
+  const refs = { player: useRef<Svg>(null), team: useRef<Svg>(null) };
+  const cards = useCardShare<CardKind>(() => setOpen(false));
+
+  if (!teamCard) return null;
+
+  const share = (kind: CardKind) =>
+    cards.share(kind, refs[kind].current, `futty-totw-${kind}-${team.id}.png`, CARDS[kind].title);
+
+  const close = () => {
+    cards.clearWriteError();
+    setOpen(false);
+  };
+
+  const kinds: CardKind[] = playerCard ? ['player', 'team'] : ['team'];
+
+  return (
+    <>
+      <Button label="Share" variant="secondary" onPress={() => setOpen(true)} testID="totw-share" />
+      {cards.shareError ? (
+        <Banner tone="danger" message={cards.shareError.message} action={{ label: 'Try again', onPress: cards.shareError.retry }} />
+      ) : null}
+      <Sheet visible={open} onClose={close} onDismissed={cards.onDismissed} title="Share Team of the Week">
+        <View style={styles.cards}>
+          {kinds.map((kind) => (
+            <View key={kind} style={styles.card} accessible={false}>
+              <View accessible accessibilityRole="image" accessibilityLabel={CARDS[kind].title}>
+                {kind === 'player' && playerCard ? (
+                  <TotwPlayerCard data={playerCard} width={PREVIEW} instagram={instagram} ref={refs.player} />
+                ) : (
+                  <TotwTeamCard data={teamCard} width={PREVIEW} instagram={instagram} ref={refs.team} />
+                )}
+              </View>
+              <Button
+                label={CARDS[kind].button}
+                variant="secondary"
+                onPress={() => share(kind)}
+                loading={cards.busy === kind}
+                disabled={cards.busy !== null && cards.busy !== kind}
+                testID={CARDS[kind].testID}
+              />
+            </View>
+          ))}
+        </View>
+        {cards.writeError ? (
+          <Banner
+            tone="danger"
+            message={cards.writeError.message}
+            action={{ label: 'Try again', onPress: () => share(cards.writeError!.kind) }}
+          />
+        ) : null}
+      </Sheet>
+    </>
+  );
+}

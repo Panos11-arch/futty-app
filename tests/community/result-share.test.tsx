@@ -13,6 +13,9 @@ import { result } from './fixtures';
 
 const mockGetMatchPage = jest.fn();
 jest.mock('@/lib/match/page-api', () => ({ getMatchPage: (...a: unknown[]) => mockGetMatchPage(...a) }));
+// A6b: the sheet also asks for the viewer's hat-trick (none here).
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'viewer' } }) }));
+jest.mock('@/lib/match/log-score-api', () => ({ getMatchLog: () => Promise.resolve({ log: null, error: null }) }));
 
 // The card's <Svg> as a view whose ref can export, like the native one.
 const mockToDataURL = jest.fn((cb: (base64: string) => void, _options?: object) => cb('iVBORw0KGgo='));
