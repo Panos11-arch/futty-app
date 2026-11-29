@@ -644,6 +644,8 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
   // ---- 10. Dream teams (S21, dream-team.yaml): footballers, clubs (G2), empty teams; the Grid (G3)
   await seedDreamTeams(admin, ids);
   await seedGames(admin, now);
+  // G4b (reward-video.yaml): a held Quiz for the second login of each platform.
+  await seedHeldQuiz(admin, ids, now);
   // Its matches' triggers may notify the logins; other flows start clean.
   check(await admin.from('notifications').delete().in('profile_id', [...e2eUserIds]), 'clearing e2e notifications');
   log(`league: ${E2E_LEAGUE.name} (${E2E_LEAGUE.id}), ${E2E_TEAMS.length} teams, ${E2E_LEAGUE_RESULTS.length} results, 1 upcoming`);
@@ -866,6 +868,43 @@ export async function seedGames(admin: SupabaseClient, now: Date) {
     ),
     'storing the e2e grid',
   );
+}
+
+/** The logins that play reward-video.yaml: the second of each platform. */
+export const E2E_HELD_QUIZ_EMAILS = E2E_USERS.filter((u) => u.email.includes('-2@')).map((u) => u.email);
+
+type QuizBoard = { questions: { answer: number }[] };
+
+/** Step 10, G4b (reward-video.yaml). Today's Quiz for the second login of
+ *  each platform, lost with three wrong answers through the same server
+ *  functions the app uses, so it's held: the answer kept back while a video
+ *  could bring it back. Any play of theirs from an earlier run today
+ *  (perhaps already shown) is removed first. Only e2e logins' plays. */
+export async function seedHeldQuiz(admin: SupabaseClient, ids: ReadonlyMap<string, string>, now: Date) {
+  const today = cyprusToday(now);
+  const players = E2E_HELD_QUIZ_EMAILS.map((email) => ids.get(email)).filter((id): id is string => !!id);
+  if (players.length === 0) throw new Error('e2e seed: no e2e logins for the held quiz. Stopping.');
+  check(
+    await admin.from('game_plays').delete().in('profile_id', players).eq('game_id', 'quiz').eq('day', today),
+    'clearing the e2e quiz plays',
+  );
+  const at = now.toISOString();
+  for (const player of players) {
+    check(await admin.rpc('game_start_for', { p_profile_id: player, p_game_id: 'quiz', p_now: at }), 'starting the e2e quiz');
+  }
+  const board = check(
+    await admin.from('daily_puzzles').select('board').eq('game_id', 'quiz').eq('day', today).single(),
+    'reading the e2e quiz',
+  ) as { board: QuizBoard };
+  for (const player of players) {
+    for (let q = 0; q < 3; q++) {
+      const wrong = (board.board.questions[q].answer + 1) % 4;
+      check(
+        await admin.rpc('game_quiz_answer_for', { p_profile_id: player, p_question: q, p_option: wrong, p_now: at }),
+        'losing the e2e quiz',
+      );
+    }
+  }
 }
 
 /** As the app does it (lib/booking-detail.ts confirmCancellation): the

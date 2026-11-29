@@ -37,6 +37,10 @@ export type GameTestIDs = {
   wrongRowTestID: string;
   searchTestID: string;
   doneTestID: string;
+  // G4b: out of lives, answer held.
+  watchCardTestID: string;
+  watchTestID: string;
+  showAnswerTestID: string;
 };
 
 export function GameScreen({

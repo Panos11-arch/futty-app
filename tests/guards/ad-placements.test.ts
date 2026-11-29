@@ -127,3 +127,57 @@ describe('banner ads (G4a)', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+// G4b: the reward video is the ONLY full-screen ad. It lives in one file,
+// lib/rewarded-ad.ts, reached only from the Futty Games game screens (the
+// shared GameFrame, through useGamePlay), never from a screen G4a forbids.
+const REWARDED = 'lib/rewarded-ad.ts';
+const FULL_SCREEN = /\b(InterstitialAd|AppOpenAd|RewardedInterstitialAd|useInterstitialAd|useAppOpenAd|useRewardedInterstitialAd)\b/;
+
+function libSources(dir = 'lib', out: string[] = []): string[] {
+  for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
+    const rel = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) libSources(rel, out);
+    else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name)) out.push(rel);
+  }
+  return out;
+}
+
+const EVERY_FILE = [...ALL_SOURCES.map(([f]) => f), ...libSources()];
+
+function pathTo(start: string, target: string): string[] | null {
+  const seen = new Set<string>([start]);
+  const queue: string[][] = [[start]];
+  while (queue.length) {
+    const chain = queue.shift()!;
+    for (const next of imports(chain[chain.length - 1])) {
+      if (next === target) return [...chain, next];
+      if (!seen.has(next)) {
+        seen.add(next);
+        queue.push([...chain, next]);
+      }
+    }
+  }
+  return null;
+}
+
+describe('the reward video (G4b)', () => {
+  it('no interstitial, app-open or other full-screen ad anywhere', () => {
+    const found = EVERY_FILE.filter((f) => FULL_SCREEN.test(source(f)));
+    expect(found).toEqual([]);
+  });
+
+  it('only lib/rewarded-ad.ts creates a rewarded ad', () => {
+    const found = EVERY_FILE.filter((f) => /\bRewardedAd\b/.test(source(f)));
+    expect(found).toEqual([REWARDED]);
+  });
+
+  it('only the games hook loads it, for the shared game frame', () => {
+    const users = EVERY_FILE.filter((f) => f !== REWARDED && imports(f).includes(REWARDED)).sort();
+    expect(users).toEqual(['components/games/game-frame.tsx', 'lib/use-games.ts']);
+  });
+
+  it.each(FORBIDDEN)('never reachable from %s', (screen) => {
+    expect(pathTo(screen, REWARDED)).toBeNull();
+  });
+});

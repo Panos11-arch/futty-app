@@ -17,6 +17,9 @@ const IDS: GameTestIDs = {
   wrongRowTestID: 'guess-wrong-row',
   searchTestID: 'guess-open-search',
   doneTestID: 'guess-done',
+  watchCardTestID: 'guess-watch-card',
+  watchTestID: 'guess-watch',
+  showAnswerTestID: 'guess-show-answer',
 };
 
 export default function GuessThePlayerScreen() {

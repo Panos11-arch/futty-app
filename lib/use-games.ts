@@ -10,11 +10,17 @@ import {
   type GamesToday,
   guessGame,
   guessGrid,
+  LIFE_PENDING,
   nextClue,
+  showGameAnswer,
   startGame,
+  startReward,
+  VIDEO_FAILED,
+  waitForLife,
   type YesterdayAnswer,
 } from '@/lib/games';
 import { haptic } from '@/lib/haptics';
+import { showRewardedVideo, type VideoResult } from '@/lib/rewarded-ad';
 
 export type GamesHubState =
   | { status: 'loading' }
@@ -126,5 +132,37 @@ export function useGamePlay(gameId: string) {
     [act, current],
   );
 
-  return { ...state, busy, actionError, reload, start, showNextClue, guess, guessSquare, answer };
+  // G4b: Show answer instead of a video. The play is over.
+  const showAnswer = useCallback(() => act(() => showGameAnswer(gameId), current), [act, gameId, current]);
+
+  // G4b: a grant, the video, then the server's life (only after AdMob's
+  // verified callback). Leaving the video early gives nothing and says nothing.
+  const watchVideo = useCallback(async (): Promise<VideoResult | null> => {
+    setBusy(true);
+    setActionError(null);
+    const grant = await startReward(gameId);
+    if (grant.error !== null) {
+      setBusy(false);
+      setActionError(grant.error);
+      return null;
+    }
+    const watched = await showRewardedVideo(grant.data.grantId);
+    if (watched !== 'earned') {
+      setBusy(false);
+      if (watched === 'failed') setActionError(VIDEO_FAILED);
+      return watched;
+    }
+    const life = await waitForLife(gameId);
+    setBusy(false);
+    if (life.error !== null) {
+      setActionError(life.error);
+      return watched;
+    }
+    if (life.data.play) setState({ status: 'ready', play: life.data.play });
+    if (life.data.credited) haptic.success();
+    else setActionError(LIFE_PENDING);
+    return watched;
+  }, [gameId]);
+
+  return { ...state, busy, actionError, reload, start, showNextClue, guess, guessSquare, answer, watchVideo, showAnswer };
 }

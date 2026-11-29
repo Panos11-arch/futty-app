@@ -2,17 +2,21 @@
 // Grid, Quiz). The header with the game's name; it starts the game on open
 // (a finished one just shows its result); a skeleton while loading; one line
 // and Try again on an error; then the game itself; "Go to games" once it's
-// finished. The game passes its own testIDs in full (guess-*, career-*,
+// finished. Out of lives with the answer held (G4b): the Watch card and Show
+// answer above the game. The game passes its own testIDs in full (guess-*, career-*,
 // grid-*, quiz-*), so .maestro's check finds each one in the source.
 import { router, Stack } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { WatchCard } from '@/components/games/watch-card';
 import { Banner } from '@/components/ui/banner';
+import { Button } from '@/components/ui/button';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { StickyActionBar } from '@/components/ui/sticky-action-bar';
 import { space } from '@/constants/futty-theme';
-import type { GamePlay } from '@/lib/games';
+import { type GamePlay, isHeld } from '@/lib/games';
+import { rewardedVideoAvailable } from '@/lib/rewarded-ad';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { useGamePlay } from '@/lib/use-games';
 
@@ -25,6 +29,10 @@ export type GameFrameTestIDs = {
   screenTestID: string;
   skeletonTestID: string;
   doneTestID: string;
+  /** G4b: out of lives, answer held. */
+  watchCardTestID: string;
+  watchTestID: string;
+  showAnswerTestID: string;
 };
 
 export function GameFrame({
@@ -57,6 +65,10 @@ export function GameFrame({
   }, [notStarted, busy, actionError, start]);
 
   const playing = play?.status === 'playing';
+  // G4b: out of lives with the answer held: Watch (when this build can show a
+  // video) or Show answer. Go to games waits until it's over.
+  const held = isHeld(play);
+  const canVideo = held && rewardedVideoAvailable();
 
   return (
     <View style={styles.screen} testID={ids.screenTestID}>
@@ -80,13 +92,36 @@ export function GameFrame({
         ) : play === null ? (
           <Banner tone="danger" message={actionError ?? ''} action={{ label: 'Try again', onPress: start }} />
         ) : (
-          children(play)
+          <>
+            {held ? (
+              <View style={styles.held}>
+                {canVideo && play.reward ? (
+                  <WatchCard
+                    reward={play.reward}
+                    busy={busy}
+                    onWatch={game.watchVideo}
+                    testID={ids.watchCardTestID}
+                    watchTestID={ids.watchTestID}
+                  />
+                ) : null}
+                <Button
+                  label="Show answer"
+                  variant="secondary"
+                  fullWidth
+                  disabled={busy}
+                  onPress={game.showAnswer}
+                  testID={ids.showAnswerTestID}
+                />
+              </View>
+            ) : null}
+            {children(play)}
+          </>
         )}
       </ScrollView>
 
       {playing ? (
         (playingAction ?? null)
-      ) : play ? (
+      ) : held ? null : play ? (
         <StickyActionBar actionLabel="Go to games" onPress={toGames} actionTestID={ids.doneTestID} />
       ) : null}
 
@@ -98,4 +133,5 @@ export function GameFrame({
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: space.lg, gap: space.lg },
+  held: { gap: space.md },
 }));

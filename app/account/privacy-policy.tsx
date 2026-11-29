@@ -189,7 +189,9 @@ function PrivacyPolicyEn() {
       </DocBullet>
       <DocBullet>
         Ads: Basic and Premium players see small banner ads from Google AdMob on some screens;
-        Premium Plus players see none. Every ad is non-personalised. Google receives your IP
+        Premium Plus players see none. In Futty Games they can also choose to watch a short video ad
+        for an extra life; Google then confirms to Futty, with your Futty account ID, that the video
+        was watched. Every ad is non-personalised. Google receives your IP
         address, device information and advertising identifier (where your phone allows it) to
         show, count and limit ads and to prevent fraud, under Google&apos;s privacy policy. In the
         EU, Google&apos;s consent form asks you first. For players under 18, every ad request is
@@ -492,7 +494,10 @@ function PrivacyPolicyEl() {
       </DocBullet>
       <DocBullet>
         Διαφημίσεις: οι παίκτες Basic και Premium βλέπουν μικρές διαφημίσεις banner από το Google
-        AdMob σε ορισμένες οθόνες· οι παίκτες Premium Plus δεν βλέπουν καμία. Όλες οι διαφημίσεις
+        AdMob σε ορισμένες οθόνες· οι παίκτες Premium Plus δεν βλέπουν καμία. Στα Futty Games
+        μπορούν επίσης να επιλέξουν να δουν ένα σύντομο διαφημιστικό βίντεο για μία επιπλέον ζωή·
+        τότε η Google επιβεβαιώνει στο Futty, με το αναγνωριστικό του λογαριασμού σας στο Futty, ότι
+        το βίντεο προβλήθηκε. Όλες οι διαφημίσεις
         είναι μη εξατομικευμένες. Η Google λαμβάνει τη διεύθυνση IP σας, πληροφορίες της συσκευής
         και το αναγνωριστικό διαφήμισης (όπου το επιτρέπει το τηλέφωνό σας) για να εμφανίζει, να
         μετρά και να περιορίζει τις διαφημίσεις και για να αποτρέπει την απάτη, σύμφωνα με την

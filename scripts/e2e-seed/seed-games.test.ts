@@ -4,7 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { E2E_FOOTBALLER_CLUBS, E2E_FOOTBALLERS, E2E_GRID, type E2eGridCategory } from './footballers';
-import { seedGames } from './seed';
+import { E2E_HELD_QUIZ_EMAILS, seedGames, seedHeldQuiz } from './seed';
 
 function fits(id: string, category: E2eGridCategory): boolean {
   const footballer = E2E_FOOTBALLERS.find((f) => f.id === id);
@@ -93,5 +93,77 @@ describe('seedGames', () => {
   it('stops on a refusal', async () => {
     const { admin } = fakeAdmin(true);
     await expect(seedGames(admin, new Date('2026-11-29T10:00:00Z'))).rejects.toThrow('storing the e2e grid');
+  });
+});
+
+describe('seedHeldQuiz (G4b, reward-video.yaml)', () => {
+  const ids = new Map([
+    ['e2e-ios-1@e2e.futty.app', 'ios-1'],
+    ['e2e-ios-2@e2e.futty.app', 'ios-2'],
+    ['e2e-android-2@e2e.futty.app', 'android-2'],
+  ]);
+
+  function fakeAdmin(failOn: string | null = null) {
+    const calls: unknown[] = [];
+    const result = (what: string, data: unknown = null) =>
+      Promise.resolve(failOn === what ? { data: null, error: { message: 'nope' } } : { data, error: null });
+    const chain = (table: string, op: string) => {
+      const filters: unknown[] = [];
+      const q = {
+        in: (col: string, v: unknown) => (filters.push([col, v]), q),
+        eq: (col: string, v: unknown) => (filters.push([col, v]), q),
+        single: () => {
+          calls.push({ table, op, filters });
+          return result(table, { board: { questions: [{ answer: 0 }, { answer: 3 }, { answer: 2 }, { answer: 1 }] } });
+        },
+        then: (resolve: (v: unknown) => void) => {
+          calls.push({ table, op, filters });
+          return result(table).then(resolve);
+        },
+      };
+      return q;
+    };
+    const admin = {
+      from: (table: string) => ({ delete: () => chain(table, 'delete'), select: () => chain(table, 'select') }),
+      rpc: (fn: string, args: unknown) => {
+        calls.push({ rpc: fn, args });
+        return result(fn);
+      },
+    };
+    return { admin: admin as unknown as SupabaseClient, calls };
+  }
+
+  it('the second login of each platform', () => {
+    expect(E2E_HELD_QUIZ_EMAILS).toEqual(['e2e-ios-2@e2e.futty.app', 'e2e-android-2@e2e.futty.app']);
+  });
+
+  it("clears today's (Cyprus) quiz plays of those logins only, then loses the quiz with three wrong answers", async () => {
+    const { admin, calls } = fakeAdmin();
+    const now = new Date('2026-11-29T23:30:00Z');
+    await seedHeldQuiz(admin, ids, now);
+    const at = now.toISOString();
+    expect(calls[0]).toEqual({
+      table: 'game_plays',
+      op: 'delete',
+      filters: [['profile_id', ['ios-2', 'android-2']], ['game_id', 'quiz'], ['day', '2026-11-30']],
+    });
+    expect(calls).toContainEqual({ rpc: 'game_start_for', args: { p_profile_id: 'ios-2', p_game_id: 'quiz', p_now: at } });
+    const answers = calls.filter((c) => (c as { rpc?: string }).rpc === 'game_quiz_answer_for');
+    expect(answers).toEqual(
+      ['ios-2', 'android-2'].flatMap((p) => [
+        { rpc: 'game_quiz_answer_for', args: { p_profile_id: p, p_question: 0, p_option: 1, p_now: at } },
+        { rpc: 'game_quiz_answer_for', args: { p_profile_id: p, p_question: 1, p_option: 0, p_now: at } },
+        { rpc: 'game_quiz_answer_for', args: { p_profile_id: p, p_question: 2, p_option: 3, p_now: at } },
+      ]),
+    );
+  });
+
+  it('stops on a refusal', async () => {
+    await expect(seedHeldQuiz(fakeAdmin('game_quiz_answer_for').admin, ids, new Date())).rejects.toThrow('losing the e2e quiz');
+    await expect(seedHeldQuiz(fakeAdmin('game_plays').admin, ids, new Date())).rejects.toThrow('clearing the e2e quiz plays');
+  });
+
+  it('stops without the logins', async () => {
+    await expect(seedHeldQuiz(fakeAdmin().admin, new Map(), new Date())).rejects.toThrow('no e2e logins');
   });
 });

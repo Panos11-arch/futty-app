@@ -4,6 +4,9 @@ import {
   AD_REQUEST_OPTIONS,
   AD_SETTINGS_TTL_MS,
   BANNER_IDS,
+  REWARDED_IDS,
+  adsReady,
+  rewardedUnitId,
   adsSupported,
   bannerUnitId,
   getAdSettings,
@@ -30,7 +33,7 @@ jest.mock('react-native-google-mobile-ads', () => ({
     gatherConsent: (o: unknown) => mockGather(o),
     getConsentInfo: () => mockInfo(),
   },
-  TestIds: { ADAPTIVE_BANNER: 'google-test-adaptive-banner' },
+  TestIds: { ADAPTIVE_BANNER: 'google-test-adaptive-banner', REWARDED: 'google-test-rewarded' },
 }));
 
 jest.mock('@/lib/supabase', () => ({
@@ -247,5 +250,46 @@ describe('useAdsReady', () => {
     const signedOut = await renderHook(() => useAdsReady());
     await waitFor(() => expect(mockSession).toHaveBeenCalled());
     expect(signedOut.result.current).toBe(false);
+  });
+});
+
+describe('reward video IDs (G4b)', () => {
+  it("development, preview and test builds: Google's test rewarded unit", () => {
+    expect(rewardedUnitId('ios', false)).toBe('google-test-rewarded');
+    expect(rewardedUnitId('android', false)).toBe('google-test-rewarded');
+  });
+
+  it('production: no rewarded unit until Panos creates one, so no video is offered', () => {
+    expect(REWARDED_IDS).toBeNull();
+    expect(rewardedUnitId('ios', true)).toBeNull();
+    expect(rewardedUnitId('android', true)).toBeNull();
+  });
+
+  it("production with Futty's units: the right one per platform", () => {
+    const ids = { ios: 'ca-app-pub-1/1', android: 'ca-app-pub-1/2' };
+    expect(rewardedUnitId('ios', true, ids)).toBe('ca-app-pub-1/1');
+    expect(rewardedUnitId('android', true, ids)).toBe('ca-app-pub-1/2');
+  });
+});
+
+describe('adsReady (banners and the reward video)', () => {
+  it('Basic with consent: ready', async () => {
+    signedIn('u1');
+    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: false }, error: null });
+    await expect(adsReady()).resolves.toBe(true);
+  });
+
+  it('Premium Plus: never, and the SDK is never started', async () => {
+    signedIn('u1');
+    mockRpc.mockResolvedValue({ data: { ads_allowed: false, under_age: false }, error: null });
+    await expect(adsReady()).resolves.toBe(false);
+    expect(mockInitialize).not.toHaveBeenCalled();
+  });
+
+  it('a minor: only with the under-age setting on', async () => {
+    signedIn('u2');
+    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: true }, error: null });
+    await expect(adsReady()).resolves.toBe(true);
+    expect(mockSetConfig).toHaveBeenCalledWith({ tagForUnderAgeOfConsent: true });
   });
 });
