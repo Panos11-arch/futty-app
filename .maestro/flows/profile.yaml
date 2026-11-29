@@ -88,7 +88,7 @@ env:
     id: profile-edit
 - assertVisible:
     id: edit-profile-username-field
-- back
+- runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: profile-top
 
@@ -106,8 +106,8 @@ env:
     id: account-streak
 - assertVisible:
     id: streak-screen
-- back
-- back
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: profile-screen
 

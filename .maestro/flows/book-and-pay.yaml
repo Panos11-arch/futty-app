@@ -98,9 +98,12 @@ env:
 
 # ---- The venue page's Book tab (S5): the slot is picked, the first free
 # pitch preselected; Continue opens the payment sheet ----------------------
-- extendedWaitUntil:
-    visible:
+# The pitch row sits under the day and time rows, below the fold.
+- scrollUntilVisible:
+    element:
       id: venue-book-pitch-1
+    direction: DOWN
+    centerElement: true
     timeout: 30000
 - runFlow: ../subflows/weather-settled.yaml
 - tapOn:

@@ -29,7 +29,7 @@ env:
     id: tab-book
 - assertVisible:
     id: book-search-field
-- back
+- runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: home-screen
 
@@ -39,7 +39,7 @@ env:
     visible:
       id: find-match-screen
     timeout: 20000
-- back
+- runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: home-screen
 
@@ -59,7 +59,7 @@ env:
     visible:
       id: events-screen
     timeout: 20000
-- back
+- runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: home-screen
 

@@ -38,7 +38,7 @@ env:
 - assertVisible:
     id: appearance-system
     checked: true
-- back
+- runFlow: ../subflows/go-back.yaml
 - tapOn:
     id: settings-accessibility
 - assertVisible:

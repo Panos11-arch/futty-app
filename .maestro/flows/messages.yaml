@@ -31,7 +31,7 @@ env:
     id: messages-screen
 - assertVisible: 'No messages yet.'
 - takeScreenshot: messages-empty-${PLATFORM}
-- back
+- runFlow: ../subflows/go-back.yaml
 
 # ---- Account → Messages -----------------------------------------------------
 - tapOn:

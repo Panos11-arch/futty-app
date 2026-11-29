@@ -56,12 +56,20 @@ env:
 - assertVisible:
     id: profile-sheet-friend
 - takeScreenshot: friends-sheet-${PLATFORM}
-# Swipe the handle down, as a player does. (The 29 November run couldn't
-# find profile-sheet-backdrop on iOS.)
-- swipe:
-    from:
-      id: profile-sheet-handle
-    direction: DOWN
+# Close it as a player does: tap the dimmed screen above it on iOS (the
+# backdrop isn't in the iOS hierarchy, and a swipe on the handle didn't close
+# it in the 29 November runs), Back on Android.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: '50%,10%'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
 - extendedWaitUntil:
     notVisible:
       id: profile-sheet-sheet
@@ -81,8 +89,8 @@ env:
     visible:
       id: book-search-field
     timeout: 30000
-- back
-- back
+- runFlow: ../subflows/go-back.yaml
+- runFlow: ../subflows/go-back.yaml
 
 # ---- The card's Scan opens the scanner -------------------------------------------------
 - runFlow:

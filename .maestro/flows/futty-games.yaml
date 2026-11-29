@@ -48,7 +48,7 @@ env:
 - assertVisible:
     id: guess-open-search
 - takeScreenshot: futty-games-guess-${PLATFORM}
-- back
+- runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: home-screen
 
