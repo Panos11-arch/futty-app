@@ -167,6 +167,16 @@ describe('the invite link page (/i/)', () => {
     expect(invitePage).toContain('<img src="/img/logo.png" alt="Futty">');
   });
 
+  // The code is kept only when the app opens from the link: someone who
+  // installs from this page has to open the link again to send the request.
+  it('says to open the link again, under the store buttons', () => {
+    const line = '<p>Already installed? Open your link again.</p>';
+    expect(invitePage).toContain(line);
+    expect(invitePage.indexOf(line)).toBeGreaterThan(invitePage.indexOf('play.google.com'));
+    expect(invitePage.indexOf(line)).toBeGreaterThan(invitePage.indexOf('apps.apple.com'));
+    expect(invitePage.indexOf(line)).toBeLessThan(invitePage.indexOf('</main>'));
+  });
+
   it('has no script at all', () => {
     expect(invitePage).not.toMatch(/<script/);
     expect(invitePage).not.toMatch(/<form|<iframe/);
