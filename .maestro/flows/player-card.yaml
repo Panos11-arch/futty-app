@@ -30,8 +30,13 @@ env:
     id: my-card-sheet
 - assertVisible:
     id: my-card
-- assertVisible:
-    id: my-card-share
+# The buttons sit under the card and its QR: below the fold on a small
+# Android screen since the card got the avatar (29 November run 3).
+- scrollUntilVisible:
+    element:
+      id: my-card-share
+    direction: DOWN
+    timeout: 10000
 - assertVisible:
     id: my-card-edit
 # S20: Scan opens the scanner (friends.yaml taps it).
