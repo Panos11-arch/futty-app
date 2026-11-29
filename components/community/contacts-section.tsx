@@ -20,7 +20,7 @@ import { TextField } from '@/components/ui/text-field';
 import { hairline, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import type { MatchedContact, UnmatchedContact } from '@/lib/contacts';
-import { shareContactInvite } from '@/lib/invite';
+import { shareFuttyInvite } from '@/lib/invite-links';
 import { submitReport } from '@/lib/moderation';
 import { makeStyles } from '@/lib/theme';
 import { useBlocks } from '@/lib/use-blocks';
@@ -155,6 +155,18 @@ function MatchedContactRow({
 
 function UnmatchedContactRow({ contact }: { contact: UnmatchedContact }) {
   const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // S20A (c): Invite shares the caller's futty.app/i link; opening it sends
+  // him a friend request.
+  async function invite() {
+    setBusy(true);
+    const { error: failed } = await shareFuttyInvite();
+    setBusy(false);
+    setError(failed);
+    if (!failed) setSent(true);
+  }
 
   return (
     <PersonRow
@@ -163,15 +175,18 @@ function UnmatchedContactRow({ contact }: { contact: UnmatchedContact }) {
       actions={
         <Button
           testID={`contact-invite-${contact.id}`}
-          label={sent ? 'Sent' : 'Invite'}
+          label={sent ? 'Sent' : error ? 'Try again' : 'Invite'}
           variant="secondary"
-          onPress={async () => {
-            await shareContactInvite(contact.name);
-            setSent(true);
-          }}
+          loading={busy}
+          onPress={invite}
         />
-      }
-    />
+      }>
+      {error ? (
+        <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </PersonRow>
   );
 }
 

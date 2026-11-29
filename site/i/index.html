@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Futty — Get the app</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#05100B">
+<link rel="icon" href="/img/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+<link rel="apple-touch-icon" href="/img/apple-touch-icon-180.png">
+<link rel="stylesheet" href="/style.css">
+<!-- S20A (c): futty.app/i/<code> opens the Futty app where it's installed
+     (.well-known); everywhere else _redirects serves this page. -->
+<style>
+.soon { min-height: 70vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; padding: 64px 24px; }
+.soon img { height: 72px; width: auto; }
+.soon h1 { margin: 0; font-size: clamp(36px, 8vw, 56px); font-weight: 900; letter-spacing: -.02em; }
+.stores { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.stores .button { min-height: 44px; display: inline-flex; align-items: center; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brandmark" href="/"><img src="/img/logo.png" alt="">Futty</a>
+  </div>
+</header>
+<main class="soon">
+  <img src="/img/logo.png" alt="Futty">
+  <h1>Get Futty</h1>
+  <div class="stores">
+    <a class="button" href="https://apps.apple.com/app/id6797282773">App Store</a>
+    <a class="button" href="https://play.google.com/store/apps/details?id=com.panosalepis.futtyapp">Google Play</a>
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap foot-grid">
+    <nav class="foot-col" aria-labelledby="fcol2">
+      <h3 id="fcol2">Legal</h3>
+      <a class="foot-link" href="/terms/">Terms of use</a>
+      <a class="foot-link" href="/privacy/">Privacy policy</a>
+      <a class="foot-link" href="/cookies/">Cookies policy</a>
+      <a class="foot-link" href="/support/">Support</a>
+    </nav>
+    <div class="foot-follow">
+      <h3>Contact</h3>
+      <a class="foot-link" href="mailto:support@futty.app">support@futty.app</a>
+    </div>
+    <p class="foot-copy">© 2026 Futty. <span>All rights reserved.</span></p>
+  </div>
+</footer>
+</body>
+</html>

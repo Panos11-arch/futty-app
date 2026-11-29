@@ -139,3 +139,8 @@ begin
     (v_match, v_booker, 'a'), (v_match, v_mate, 'a'), (v_match, v_late, 'a');
 end;
 $$;
+
+-- S20A (c): player3's invite link, to try futty.app/i locally: sign in as
+-- player1 and open futtyapp://i/LocalInv01 ("Friend request sent.").
+insert into public.invite_links (code, owner_id)
+values ('LocalInv01', 'a0000000-0000-4000-8000-000000000004');

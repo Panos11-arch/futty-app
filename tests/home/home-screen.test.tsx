@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import '../navigation/mocks';
 
 import fs from 'node:fs';
@@ -60,6 +61,11 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/lib/use-notifications', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
+const mockRedeemInvite = jest.fn();
+jest.mock('@/lib/invite-links', () => ({
+  ...jest.requireActual('@/lib/invite-links'),
+  redeemInviteLink: (...a: unknown[]) => mockRedeemInvite(...a),
+}));
 jest.mock('@/lib/use-my-bookings', () => ({
   useMyBookings: () => ({ ...mockBookings, reload: mockReloads.bookings }),
   useMyUnscoredBookings: () =>
@@ -377,6 +383,26 @@ describe('Home (S3, image 01)', () => {
     expect(quick).toBeGreaterThan(-1);
     expect(quick).toBeLessThan(tree.indexOf('"owed-banner"'));
     expect(tree.indexOf('"owed-banner"')).toBeLessThan(tree.indexOf('"next-game-skeleton"'));
+  });
+
+  // S20A (c): an invite link opened while signed out is redeemed here, once.
+  it('a stored invite code is redeemed once and its banner sits under the quick actions', async () => {
+    await AsyncStorage.setItem('futty.pendingInviteCode', 'Ab3dE6gH9k');
+    mockRedeemInvite.mockResolvedValue({ result: 'request_sent', ownerId: 'p1', ownerUsername: 'ann' });
+    await render(<HomeScreen />);
+    await screen.findByTestId('home-invite-link-banner');
+    expect(mockRedeemInvite).toHaveBeenCalledTimes(1);
+    expect(mockRedeemInvite).toHaveBeenCalledWith('Ab3dE6gH9k');
+    const tree = treeText();
+    expect(tree.indexOf('"Book a pitch"')).toBeLessThan(tree.indexOf('"home-invite-link-banner"'));
+  });
+
+  it('no stored invite code: no call, no banner', async () => {
+    mockRedeemInvite.mockClear();
+    await render(<HomeScreen />);
+    await act(async () => undefined);
+    expect(mockRedeemInvite).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('home-invite-link-banner')).toBeNull();
   });
 
   it('pull to refresh reloads the sections', async () => {

@@ -1,0 +1,44 @@
+# Journey (S20A (c)): an invite link. The seed gives each staff login a plain
+# futty.app/i link with a fixed code (scripts/e2e-seed/seed.ts, 6c;
+# E2E_INVITE_LINK_CODES) and clears the platform's first player's request to
+# that login, so every run starts fresh. Signed in as that player, opening the
+# link sends the staff login a friend request and the screen says so; Done
+# goes back to Home.
+appId: com.panosalepis.futtyapp
+name: invite-link
+tags:
+  - e2e
+  - invite-link
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+  CODE: "${MAESTRO_E2E_PLATFORM == 'ios' ? 'e2eIosLink' : 'e2eAndLink'}"
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- futty.app/i/<code> opens the invite link screen ------------------------------------
+- openLink: futtyapp://i/${CODE}
+- extendedWaitUntil:
+    visible:
+      id: invite-link-done
+    timeout: 30000
+- assertVisible:
+    id: invite-link-screen
+- assertVisible: 'Friend request sent.'
+- assertVisible:
+    id: invite-link-owner
+- takeScreenshot: invite-link-sent-${PLATFORM}
+- tapOn:
+    id: invite-link-done
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 30000
+- takeScreenshot: invite-link-${PLATFORM}

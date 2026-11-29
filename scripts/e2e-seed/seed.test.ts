@@ -22,6 +22,7 @@ import {
   connectAccountParams,
   E2E_UNTOUCHED_LEVEL,
   e2eFriendship,
+  e2eInviteLink,
   e2eLeagueHub,
   e2eMatchResult,
   e2eResultPlan,
@@ -419,6 +420,18 @@ describe('the e2e league (S10, competition.yaml)', () => {
       { match_id: 'm1', player_id: 'pb', profile_id: 'ub', rating: 6 },
     ]);
     expect(e2eMatchResult({ id: 'm2', kickoff_at: kickoff }, players, 0, 0).ratings.map((r) => r.rating)).toEqual([7, 7]);
+  });
+});
+
+// S20A (c) (invite-link.yaml): each staff login owns a plain invite link,
+// with a fixed code per platform, that the platform's first player opens.
+describe('the e2e invite link', () => {
+  it('a fixed 10-character code per platform, owned by the platform’s staff login, no game', () => {
+    expect(e2eInviteLink('ios', 'staff-ios')).toEqual({ code: 'e2eIosLink', owner_id: 'staff-ios' });
+    expect(e2eInviteLink('android', 'staff-and')).toEqual({ code: 'e2eAndLink', owner_id: 'staff-and' });
+    for (const code of [e2eInviteLink('ios', 'x').code, e2eInviteLink('android', 'x').code]) {
+      expect(code).toMatch(/^[0-9A-Za-z]{10}$/);
+    }
   });
 });
 

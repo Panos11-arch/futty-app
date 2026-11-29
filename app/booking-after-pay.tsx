@@ -5,11 +5,11 @@
 // preselected, if the server still allows it.
 import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Share } from 'react-native';
 
 import { AfterPayView } from '@/components/booking/after-pay-view';
 import { useAuth } from '@/lib/auth';
 import { fetchBookingDetail, shareText } from '@/lib/booking-detail';
+import { shareBookingWithLink } from '@/lib/invite-links';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { bookingDetailHref } from '@/lib/booking-navigation';
 import {
@@ -159,7 +159,8 @@ export default function BookingAfterPayScreen() {
         preselectTeam={picked.team}
         inviteMany={inviteMany}
         onShare={() => {
-          if (detail) void Share.share({ message: shareText(detail) }).catch(() => {});
+          // S20A (c): the same text plus the sharer's game link.
+          if (detail) void shareBookingWithLink(bookingId, shareText(detail));
         }}
         onSearchTeams={async (query) => {
           if (!followed.current) followed.current = user ? await fetchFollowedTeamIds(user.id).catch(() => new Set<string>()) : new Set();

@@ -21,6 +21,9 @@
 //      makes it (same parameters and idempotency key), kept once it exists;
 //   6. per platform, a pickup played 2 hours ago at the E2E venue, waiting
 //      for its score (S13B, log-score.yaml), made again from scratch;
+//   6c. per platform, the staff login's plain invite link with a fixed code
+//      (S20A (c), invite-link.yaml), and the first player's request to that
+//      login cleared, so opening the link sends a new one;
 //   7. per platform, a venue-staff login's own test venue (not live) with a
 //      phone booking tomorrow, not paid, for block-clashes.yaml (doc 28):
 //      its blocks cleared and open walk-ins cancelled first;
@@ -58,6 +61,7 @@ import {
   E2E_DATE_OF_BIRTH,
   E2E_EMAIL_DOMAIN,
   E2E_FORMAT,
+  E2E_INVITE_LINK_CODES,
   E2E_LEAGUE,
   E2E_LEAGUE_KICKOFF,
   E2E_LEAGUE_RESULTS,
@@ -238,6 +242,12 @@ export function e2eVenue() {
  *  asked; the second accepted. */
 export function e2eFriendship(firstId: string, secondId: string) {
   return { requester_id: firstId, addressee_id: secondId, status: 'accepted' as const, accepted_at: new Date(0).toISOString() };
+}
+
+/** S20A (c) (invite-link.yaml): the platform's staff login's plain invite
+ *  link (no game), with its fixed code. */
+export function e2eInviteLink(platform: Platform, ownerId: string) {
+  return { code: E2E_INVITE_LINK_CODES[platform], owner_id: ownerId };
 }
 
 /** Doc 28 (block-clashes.yaml): a staff login's own test venue. Not live, so
@@ -593,6 +603,29 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
     check(await admin.from('friendships').insert(e2eFriendship(a, b)), `writing the ${platform} friendship`);
   }
   log("friends: each platform's two logins");
+
+  // ---- 6c. Each staff login's invite link, and its platform's first player not yet asked (S20A (c)) ----
+  // invite-link.yaml opens the link as the first player and sees "Friend
+  // request sent.", so the request the last run made is cleared first.
+  for (const staff of E2E_STAFF) {
+    const staffId = ids.get(staff.email)!;
+    const [first] = E2E_USERS.filter((u) => u.platform === staff.platform);
+    const playerId = ids.get(first.email)!;
+    const link = e2eInviteLink(staff.platform, staffId);
+    check(
+      await admin.from('invite_links').delete().or(`code.eq.${link.code},owner_id.eq.${staffId}`),
+      `clearing ${staff.email}'s invite links`,
+    );
+    check(await admin.from('invite_links').insert(link), `writing ${staff.email}'s invite link`);
+    check(
+      await admin
+        .from('friendships')
+        .delete()
+        .or(`and(requester_id.eq.${playerId},addressee_id.eq.${staffId}),and(requester_id.eq.${staffId},addressee_id.eq.${playerId})`),
+      `clearing the ${staff.platform} invite-link request`,
+    );
+  }
+  log('invite links: one per staff login, not yet opened');
 
   // ---- 7. Each staff login's venue, with a phone booking to clash with ----------
   for (const staff of E2E_STAFF) {
