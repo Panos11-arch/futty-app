@@ -233,6 +233,7 @@ describe('Notifications', () => {
     ['opponent_pay_now', { bookingId: 'b1', offerId: 'o1', shareId: 's1' }, { pathname: '/opponent-offer', params: { offerId: 'o1' } }],
     ['opponent_none_left', { bookingId: 'b1' }, { pathname: '/find-opponent', params: { bookingId: 'b1' } }],
     ['opponent_search_resumed', { bookingId: 'b1' }, { pathname: '/find-opponent', params: { bookingId: 'b1' } }],
+    ['opponent_search_stopped', { bookingId: 'b1', offerId: 'o1' }, { pathname: '/opponent-offer', params: { offerId: 'o1' } }],
   ])('S20C: a %s row opens its screen', async (type, data, href) => {
     mockNotifications = { status: 'ready', notifications: [note('s1', '2026-11-29T09:00:00Z', { type, data })] };
     await render(<NotificationsScreen />);

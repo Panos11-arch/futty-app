@@ -361,6 +361,8 @@ describe('S20C opponent notification types', () => {
     { type: 'opponent_pay_now', always_sent: true },
     { type: 'opponent_none_left', always_sent: false },
     { type: 'opponent_search_resumed', always_sent: false },
+    // Follow-up 2: side A stopped looking while an offer was out.
+    { type: 'opponent_search_stopped', always_sent: false },
   ];
 
   it.each([
@@ -368,13 +370,14 @@ describe('S20C opponent notification types', () => {
     ['opponent_pay_now', 'Pay to play a matched game'],
     ['opponent_none_left', 'No opponent at your level yet'],
     ['opponent_search_resumed', 'Your opponent search restarts'],
+    ['opponent_search_stopped', 'Your opponent search was stopped'],
   ])('%s has a plain-word label', (type, label) => {
     expect(notificationLabel(type)).toBe(label);
   });
 
-  it('the three switchable ones sit under Your games', () => {
+  it('the four switchable ones sit under Your games', () => {
     const games = groupSwitchableTypes(rows).find((s) => s.key === 'games');
-    expect(games?.types).toEqual(['opponent_matched', 'opponent_none_left', 'opponent_search_resumed']);
+    expect(games?.types).toEqual(['opponent_matched', 'opponent_none_left', 'opponent_search_resumed', 'opponent_search_stopped']);
   });
 
   it('opponent_pay_now has no switch anywhere, but is listed as always sent', () => {

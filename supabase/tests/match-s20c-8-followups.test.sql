@@ -2,8 +2,9 @@
 --   1. stop_looking: side A's captain (or the booker, as set_my_side_a_team)
 --      closes the open search ('stopped'); an open offer closes too and both
 --      teams' locks are freed. Refused once an offer is agreed (offer_agreed)
---      and with no open search (no_search). No notification. Afterwards he
---      can change Play as and search again.
+--      and with no open search (no_search). Afterwards he can change Play as
+--      and search again. Follow-up 2 (match-s20c-9): side B's captain is told
+--      (opponent_search_stopped).
 --   2. invite_opposition: changing Play as is refused (opponent_search_open)
 --      only while an offer is out, the same rule as set_my_side_a_team.
 --      Inviting without changing Play as always works. Age checks first
@@ -118,7 +119,8 @@ $$;
 -- ---- 1. stop_looking -----------------------------------------------------------------------
 
 -- 1a. Offered: the open offer and the search close ('stopped'), both locks are
--- freed, nobody is notified. Side B's card shows the offer closed.
+-- freed. Only side B's captain is told (follow-up 2). Side B's card shows the
+-- offer closed.
 do $$
 declare
   bk uuid := tests.s20c8_booking('10:00');
@@ -149,8 +151,9 @@ begin
   assert not exists (select 1 from public.opponent_offer_locks k
                      where k.team_id in (tests.s20c8('a1'), tests.s20c8('b'))), 'both teams'' locks freed';
   assert tests.s20c8_notifications(tests.s20c8('cap_a')) = n_a
-     and tests.s20c8_notifications(tests.s20c8('cap_b')) = n_b
-     and tests.s20c8_notifications(tests.s20c8('player_b')) = n_pb, 'nobody is notified';
+     and tests.s20c8_notifications(tests.s20c8('player_b')) = n_pb, 'side A''s captain and B''s player aren''t told';
+  assert tests.s20c8_notifications(tests.s20c8('cap_b')) = n_b + 1
+     and tests.notified(tests.s20c8('cap_b'), 'opponent_search_stopped') = 1, 'side B''s captain is told once';
 
   perform tests.act_as(tests.s20c8('cap_b'));
   r := public.opponent_offer_detail(o.id);
