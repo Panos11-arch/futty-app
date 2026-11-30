@@ -1,9 +1,10 @@
 import '../account/mocks';
 
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import HelpScreen from '@/app/account/help';
 import PrivacyPolicyScreen from '@/app/account/privacy-policy';
 import TermsOfUseScreen from '@/app/account/terms';
 
@@ -14,7 +15,9 @@ import TermsOfUseScreen from '@/app/account/terms';
 // needs site/terms/index.html updated too. The Greek pages (site/el/privacy,
 // site/el/terms) are checked the same way against the screens on a phone set
 // to Greek: the Greek policy in app/account/privacy-policy.tsx and
-// lib/terms-el.ts.
+// lib/terms-el.ts. The support page's FAQ (site/support) is checked against
+// the FAQ in Help (app/account/help.tsx): same questions, same answers, same
+// order.
 let mockLanguage: 'en' | 'el' = 'en';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -30,6 +33,16 @@ function clean(text: string): string {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+/** HTML to plain text: tags dropped, entities decoded, spaces collapsed. */
+function plain(html: string): string {
+  return clean(
+    html
+      .replace(/<[^>]+>/g, '')
+      .replace(/&(\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole)
+      .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code))),
+  );
+}
+
 /** The page's text blocks (h2, p, li, div) inside <main>, in order. The h1 is
  *  the page title, which the app shows in its navigation bar instead. The
  *  privacy pages' "On this website" section (<section class="website-only">)
@@ -43,18 +56,49 @@ function siteBlocks(page: string): string[] {
   const main = source
     .slice(source.indexOf('<main>'), source.indexOf('</main>'))
     .replace(/<section class="website-only"[\s\S]*?<\/section>/, '');
-  return [...main.matchAll(/<(h2|p|li|div)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) =>
-    clean(
-      m[2]
-        .replace(/<[^>]+>/g, '')
-        .replace(/&(\w+);/g, (whole, name: string) => ENTITIES[name] ?? whole)
-        .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code))),
-    ),
+  return [...main.matchAll(/<(h2|p|li|div)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => plain(m[2]));
+}
+
+/** The support page's FAQ: each <details> as [question, answer]. */
+function siteFaq(): [string, string][] {
+  return [...sitePage('support').matchAll(/<details>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g)].map(
+    (m) => [plain(m[1]), plain(m[2])],
   );
 }
 
 /** The part of a rendered node (screen.toJSON()) the walk below reads. */
-type RenderedNode = { type: string; children: (RenderedNode | string)[] | null };
+type RenderedNode = {
+  type: string;
+  props?: { accessibilityState?: { expanded?: boolean } };
+  children: (RenderedNode | string)[] | null;
+};
+
+/** Help's FAQ, every item opened: each DocFAQ as [question, answer]. */
+async function appFaq(): Promise<[string, string][]> {
+  await render(<HelpScreen />);
+  for (const item of screen.getAllByRole('button', { expanded: false })) await fireEvent.press(item);
+  const faq: [string, string][] = [];
+  const textOf = (node: RenderedNode | string): string =>
+    typeof node === 'string' ? node : (node.children ?? []).map(textOf).join('');
+  const textsIn = (node: RenderedNode | string, out: string[]) => {
+    if (typeof node === 'string') return;
+    if (node.type === 'Text') out.push(clean(textOf(node)));
+    else (node.children ?? []).forEach((child) => textsIn(child, out));
+  };
+  const walk = (node: RenderedNode | RenderedNode[] | string | null) => {
+    if (node === null || typeof node === 'string') return;
+    if (Array.isArray(node)) return node.forEach(walk);
+    if (node.props?.accessibilityState?.expanded !== undefined) {
+      const texts: string[] = [];
+      textsIn(node, texts);
+      faq.push([texts[0], texts[1]]);
+      return;
+    }
+    (node.children ?? []).forEach(walk);
+  };
+  walk(screen.toJSON() as RenderedNode | RenderedNode[] | null);
+  return faq;
+}
 
 /** Each piece of text the screen renders, in order. */
 function appBlocks(): string[] {
@@ -89,6 +133,15 @@ describe('futty.app says what the app says', () => {
     const blocks = appBlocks();
     expect(blocks).toContain('Futty adds a service fee for each player: €0.80 when each player pays their own share, €0.55 when the booker pays for everyone in one payment. It is the same whatever the payment method.');
     expect(siteBlocks('terms')).toEqual(blocks);
+  });
+});
+
+describe('futty.app/support says what Help says', () => {
+  it('the same FAQ: questions, answers and order', async () => {
+    const faq = await appFaq();
+    expect(faq.length).toBeGreaterThan(0);
+    for (const [question, answer] of faq) expect(question && answer).toBeTruthy();
+    expect(siteFaq()).toEqual(faq);
   });
 });
 
