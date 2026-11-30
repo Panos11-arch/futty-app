@@ -2,9 +2,12 @@ import { mockAuth, pending } from './mocks';
 
 import { AuthApiError } from '@supabase/supabase-js';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import ForgotPasswordScreen from '@/app/forgot-password';
 import { flatStyle } from '@/components/ui/test-utils';
+
+import { expectWordsRules } from '../words';
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
@@ -47,8 +50,21 @@ describe('Forgot password', () => {
     await fireEvent.press(button('Send reset link'));
     await act(async () => request.resolve());
     expect(mockAuth.requestPasswordReset).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('If that address has an account, a reset link is on its way.')).toBeTruthy();
-    expect(screen.getByText(/You can request another link in \d+s\./)).toBeTruthy();
+    expect(screen.getByText('Check your inbox')).toBeTruthy();
+    // Never says whether the address has an account.
+    expect(screen.getByText("If it's registered, open the link on this phone.")).toBeTruthy();
+    expect(screen.getByText(/^Resend in \d+s$/)).toBeTruthy();
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expectWordsRules();
+  });
+
+  it('Words: a title and the form, no intro line; Sign in goes back', async () => {
+    await render(<ForgotPasswordScreen />);
+    expect(screen.getByText('Reset password')).toBeTruthy();
+    expect(screen.queryByText('Enter your email and we will send you a reset link.')).toBeNull();
+    expectWordsRules();
+    await fireEvent.press(button('Sign in'));
+    expect(router.replace).toHaveBeenCalledWith('/sign-in');
   });
 
   it('the email rate limit counts as sent, with the cooldown and no error message', async () => {
@@ -63,8 +79,8 @@ describe('Forgot password', () => {
       await render(<ForgotPasswordScreen />);
       await fireEvent.changeText(screen.getByLabelText('Email'), 'player@futty.cy');
       await fireEvent.press(button('Send reset link'));
-      expect(await screen.findByText('If that address has an account, a reset link is on its way.')).toBeTruthy();
-      expect(screen.getByText(/You can request another link in \d+s\./)).toBeTruthy();
+      expect(await screen.findByText('Check your inbox')).toBeTruthy();
+      expect(screen.getByText(/^Resend in \d+s$/)).toBeTruthy();
       expect(screen.queryByText(/couldn't send the email/)).toBeNull();
     } finally {
       now.mockRestore();

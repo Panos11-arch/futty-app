@@ -5,6 +5,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import ConfirmEmailScreen from '@/app/confirm-email';
 
+import { expectWordsRules } from '../words';
+
 const button = (name: string) => screen.getByRole('button', { name });
 
 beforeEach(() => {
@@ -35,21 +37,21 @@ describe('Confirm email', () => {
     await act(async () => request.resolve());
     expect(mockAuth.resendConfirmation).toHaveBeenCalledTimes(1);
     expect(mockAuth.resendConfirmation).toHaveBeenCalledWith('new@futty.cy');
-    expect(screen.getByText('Sent. Check your inbox, and your spam folder.')).toBeTruthy();
+    expect(screen.getByText('Sent. Check your spam folder too.')).toBeTruthy();
   });
 
-  it('"Use a different email" goes back to sign up with the email kept', async () => {
+  it('"Change email" goes back to sign up with the email kept', async () => {
     await render(<ConfirmEmailScreen />);
-    await fireEvent.press(button('Use a different email'));
+    await fireEvent.press(button('Change email'));
     expect(router.replace).toHaveBeenCalledWith({
       pathname: '/sign-in',
       params: { mode: 'sign-up', email: 'new@futty.cy' },
     });
   });
 
-  it('"Opened it on another device? Sign in" goes to sign in with the email', async () => {
+  it('"Sign in" goes to sign in with the email', async () => {
     await render(<ConfirmEmailScreen />);
-    await fireEvent.press(button('Opened it on another device? Sign in'));
+    await fireEvent.press(button('Sign in'));
     expect(router.replace).toHaveBeenCalledWith({
       pathname: '/sign-in',
       params: { mode: 'sign-in', email: 'new@futty.cy' },
@@ -61,5 +63,17 @@ describe('Confirm email', () => {
     await render(<ConfirmEmailScreen />);
     expect(screen.getByLabelText('Signing you in')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Resend email' })).toBeNull();
+  });
+
+  it('Words: one line, short buttons, and the resend count', async () => {
+    mockAuth.resendConfirmation.mockResolvedValue(undefined);
+    await render(<ConfirmEmailScreen />);
+    expectWordsRules();
+    await fireEvent.press(button('Resend email'));
+    await act(async () => {});
+    await fireEvent.press(button('Resend email'));
+    await act(async () => {});
+    expect(screen.getByText('Sent 2 times. Check your spam folder too.')).toBeTruthy();
+    expectWordsRules();
   });
 });

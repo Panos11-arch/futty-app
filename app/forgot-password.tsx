@@ -7,7 +7,6 @@ import {
   AuthLink,
   AuthNotice,
   AuthScreen,
-  AuthSubtitle,
   AuthTitle,
   AuthWordmark,
 } from '@/components/auth-form';
@@ -78,18 +77,14 @@ export default function ForgotPasswordScreen() {
   return (
     <AuthScreen>
       <AuthWordmark />
-      <AuthTitle>Reset password</AuthTitle>
-      <AuthSubtitle>
-        {sent
-          ? 'If that address has an account, a reset link is on its way.'
-          : 'Enter your email and we will send you a reset link.'}
-      </AuthSubtitle>
+      {/* Sent: never says whether the address has an account. */}
+      <AuthTitle>{sent ? 'Check your inbox' : 'Reset password'}</AuthTitle>
 
       {sent ? (
         <>
-          <AuthNotice>Open the link on this device so the app can pick it up.</AuthNotice>
+          <AuthNotice>If it&apos;s registered, open the link on this phone.</AuthNotice>
           {cooldown > 0 ? (
-            <AuthNotice>You can request another link in {cooldown}s.</AuthNotice>
+            <AuthNotice>Resend in {cooldown}s</AuthNotice>
           ) : (
             <AuthLink label="Resend link" onPress={submit} />
           )}
@@ -116,7 +111,7 @@ export default function ForgotPasswordScreen() {
           {error ? <AuthErrorText>{error}</AuthErrorText> : null}
 
           <Button
-            label={cooldown > 0 ? `Try again in ${cooldown}s` : 'Send reset link'}
+            label={cooldown > 0 ? `Resend in ${cooldown}s` : 'Send reset link'}
             onPress={submit}
             disabled={email.trim().length === 0 || cooldown > 0}
             loading={busy}
@@ -125,7 +120,7 @@ export default function ForgotPasswordScreen() {
         </>
       )}
 
-      <AuthLink label="Back to sign in" onPress={() => router.replace('/sign-in')} />
+      <AuthLink label="Sign in" onPress={() => router.replace('/sign-in')} />
     </AuthScreen>
   );
 }

@@ -52,7 +52,7 @@ export default function ConfirmEmailScreen() {
     try {
       await resendConfirmation(email);
       setSendCount((count) => count + 1);
-      setNotice('Sent. Check your inbox, and your spam folder.');
+      setNotice('Check your spam folder too.');
     } catch (cause) {
       setError(describeAuthError(cause));
     } finally {
@@ -65,16 +65,12 @@ export default function ConfirmEmailScreen() {
       <AuthWordmark />
       <AuthTitle>Check your inbox</AuthTitle>
       <AuthSubtitle>
-        We sent a link to <Text variant="headline">{email ?? 'your email'}</Text>. Open it on this
-        phone.
+        Link sent to <Text variant="headline">{email ?? 'your email'}</Text>. Open it on this phone.
       </AuthSubtitle>
 
       {error ? <AuthError>{error}</AuthError> : null}
       {notice ? (
-        <AuthNotice>
-          {notice}
-          {sendCount > 1 ? ` (sent ${sendCount} times)` : ''}
-        </AuthNotice>
+        <AuthNotice>{`${sendCount > 1 ? `Sent ${sendCount} times.` : 'Sent.'} ${notice}`}</AuthNotice>
       ) : null}
 
       <Button
@@ -86,13 +82,13 @@ export default function ConfirmEmailScreen() {
       />
 
       <AuthLink
-        label="Use a different email"
+        label="Change email"
         onPress={() => router.replace(signInHref('sign-up', email))}
         disabled={busy}
       />
 
       <AuthLink
-        label="Opened it on another device? Sign in"
+        label="Sign in"
         onPress={() => router.replace(signInHref('sign-in', email))}
         disabled={busy}
       />

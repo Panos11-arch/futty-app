@@ -1,6 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import NotificationSettingsScreen from '@/app/account/settings/notifications';
+import { registerForPushNotifications } from '@/lib/push-notifications';
+
+import { expectWordsRules } from '../words';
 
 // The server's state, as the mocked tables hold it.
 let mockTypes: { type: string; always_sent: boolean; default_enabled?: boolean }[];
@@ -149,10 +152,10 @@ describe('Notification settings', () => {
     expect(screen.queryByText('Other')).toBeNull();
   });
 
-  it('always-sent types are listed with the reason and have no switch', async () => {
+  it('always-sent types are listed under their heading, with no switch and no explanation (Help has it)', async () => {
     await renderReady();
     expect(screen.getByText('Always sent')).toBeTruthy();
-    expect(screen.getByText('About money or a cancelled game, so we always send these.')).toBeTruthy();
+    expect(screen.queryByText(/we always send these/)).toBeNull();
     expect(screen.getByTestId('notification-debt_created')).toBeTruthy();
     expect(screen.queryByTestId('switch-debt_created')).toBeNull();
     expect(screen.queryByTestId('switch-booking_cancelled')).toBeNull();
@@ -279,5 +282,27 @@ describe('Notification settings', () => {
     mockFailTypes = false;
     await fireEvent.press(screen.getByText('Try again'));
     await waitFor(() => expect(screen.getByText('Your games')).toBeTruthy());
+  });
+
+  it('Words: short labels, one Quiet hours label, no explanation lines', async () => {
+    await renderReady();
+    expect(screen.getByLabelText('Push notifications')).toBeTruthy();
+    expect(screen.getAllByText('Quiet hours')).toHaveLength(1);
+    expect(screen.queryByText('Pushes wait until the quiet hours end')).toBeNull();
+    expectWordsRules();
+  });
+
+  it.each([
+    ['permission_denied', 'Notifications are off for Futty. Allow them in Settings.'],
+    ['not_a_physical_device', 'Push needs a real phone, not a simulator.'],
+    ['not_supported_on_web', 'Push needs iOS or Android.'],
+    ['no_project_id', "Push isn't set up in this build."],
+  ])('turning push on when it fails (%s) shows one line', async (reason, line) => {
+    (registerForPushNotifications as jest.Mock).mockResolvedValue({ ok: false, reason });
+    await renderReady();
+    await fireEvent(screen.getByLabelText('Push notifications'), 'valueChange', false);
+    await fireEvent(screen.getByLabelText('Push notifications'), 'valueChange', true);
+    expect(await screen.findByText(line)).toBeTruthy();
+    expectWordsRules();
   });
 });

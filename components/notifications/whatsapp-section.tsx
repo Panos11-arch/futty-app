@@ -73,10 +73,8 @@ export function WhatsAppSection() {
 
   return (
     <View style={styles.section} testID="whatsapp-section">
+      {/* How it works, and Reply STOP, is in Help ("How do WhatsApp reminders work?"). */}
       <SectionHeader title="WhatsApp reminders" />
-      <Text variant="callout" tone="inkMuted">
-        Get game reminders on WhatsApp as well as, or instead of, push. Reply STOP on WhatsApp at any time to stop them.
-      </Text>
       {error ? <Banner tone="danger" message={error} /> : null}
       {state.phone ? (
         <>
@@ -105,7 +103,7 @@ export function WhatsAppSection() {
           <View style={styles.form}>
             <TextField
               label="WhatsApp number"
-              helper="With the country code, like +357 99 123456."
+              placeholder="+357 99 123456"
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
@@ -113,7 +111,7 @@ export function WhatsAppSection() {
               textContentType="telephoneNumber"
             />
             <Button
-              label="Turn on WhatsApp reminders"
+              label="Turn on WhatsApp"
               onPress={() => run(() => setWhatsAppNumber(phone))}
               disabled={busy || phone.trim() === ''}
             />

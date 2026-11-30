@@ -9,7 +9,10 @@ import PrivacySettingsScreen from '@/app/account/settings/privacy';
 import SecuritySettingsScreen from '@/app/account/settings/security';
 import { DocFAQ } from '@/components/doc-screen';
 import HelpScreen from '@/app/account/help';
+import HowFuttyWorksScreen from '@/app/account/how-it-works';
 import { loadWithFile } from '@/components/ui/test-utils';
+
+import { expectWordsRules } from '../words';
 
 loadWithFile(Modal);
 
@@ -31,8 +34,9 @@ jest.mock('@/lib/use-profile', () => ({
   useProfile: () => ({ ...mockProfile, reload: jest.fn() }),
   updateProfile: (...args: unknown[]) => mockUpdateProfile(...args),
 }));
+let mockLockSupported = true;
 jest.mock('@/lib/app-lock', () => ({
-  useAppLock: () => ({ supported: true, enabled: false, label: 'Face ID', setEnabled: mockSetAppLock }),
+  useAppLock: () => ({ supported: mockLockSupported, enabled: false, label: 'Face ID', setEnabled: mockSetAppLock }),
 }));
 jest.mock('@/lib/futty-ai', () => ({ FUTTY_AI_HREF: '/futty-ai' }));
 let mockCard: unknown = { status: 'ready', card: { username: 'ann', show_qr: true } };
@@ -213,7 +217,7 @@ describe('Account menu: Reset invite link', () => {
     return buttons as AlertButton[];
   }
 
-  it('asks one line, with Cancel and Reset', async () => {
+  it('asks with a short heading and one line, with Cancel and Reset', async () => {
     await render(<AccountMenuScreen />);
     await fireEvent.press(screen.getByTestId('account-reset-invite-link'));
     expect(screen.getByRole('button', { name: 'Reset invite link' })).toBeTruthy();
@@ -265,6 +269,43 @@ describe('Help (S2: Futty AI, How Futty works, Terms and Privacy live here)', ()
     expect(screen.getByText(/Tap Book a pitch on Home/)).toBeTruthy();
     expect(screen.queryByText(/Book tab/)).toBeNull();
   });
+
+  // S23c: the explanations taken off Settings live here.
+  it('a short Contact us heading, then the email', async () => {
+    await render(<HelpScreen />);
+    expect(screen.getByText('Contact us')).toBeTruthy();
+    expect(screen.queryByText('Need help, found a bug, or have feedback?')).toBeNull();
+  });
+
+  it.each([
+    ['How do I delete my account?', /stay in league tables as "Deleted player"/],
+    ['Why can’t I turn some notifications off?', /money or a cancelled game/],
+    ['How do WhatsApp reminders work?', /Reply STOP on WhatsApp/],
+    ['Who sees my phone number?', /Settings > Privacy/],
+  ])('%s', async (question, answer) => {
+    await render(<HelpScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: question }));
+    expect(screen.getByText(answer)).toBeTruthy();
+  });
+});
+
+describe('How Futty works (S23c: tidied, true to spec 13)', () => {
+  it('names the screens the app has today and no old tabs', async () => {
+    await render(<HowFuttyWorksScreen />);
+    expect(screen.getByText(/Tap Book a pitch on Home/)).toBeTruthy();
+    expect(screen.queryByText(/Book tab|League tab|Matchmaking|split evenly|XP tier/)).toBeNull();
+  });
+
+  it('Premium is the two spec 13 perks, with no amounts written in', async () => {
+    await render(<HowFuttyWorksScreen />);
+    expect(screen.getByText(/Premium players book further ahead and pay no service fee on their own spot\./)).toBeTruthy();
+    expect(screen.queryByText(/€|\d+ days/)).toBeNull();
+  });
+
+  it('a score is confirmed when both captains log the same one', async () => {
+    await render(<HowFuttyWorksScreen />);
+    expect(screen.getByText(/Each captain logs the score/)).toBeTruthy();
+  });
 });
 
 describe('Privacy settings', () => {
@@ -272,8 +313,19 @@ describe('Privacy settings', () => {
     mockUpdateProfile.mockResolvedValue({ error: null });
     mockProfile = { status: 'ready', profile: { id: 'me', show_phone_publicly: false } };
     await render(<PrivacySettingsScreen />);
-    await fireEvent(screen.getByLabelText('Show my phone number'), 'valueChange', true);
+    expect(screen.queryByText(/Off by default/)).toBeNull();
+    expectWordsRules();
+    await fireEvent(screen.getByLabelText('Show phone on profile'), 'valueChange', true);
     await waitFor(() => expect(mockUpdateProfile).toHaveBeenCalledWith('me', { show_phone_publicly: true }));
+  });
+
+  it('a failed save is one line, not the server message', async () => {
+    mockUpdateProfile.mockResolvedValue({ error: { message: 'permission denied for table profiles' } });
+    mockProfile = { status: 'ready', profile: { id: 'me', show_phone_publicly: false } };
+    await render(<PrivacySettingsScreen />);
+    await fireEvent(screen.getByLabelText('Show phone on profile'), 'valueChange', true);
+    expect(await screen.findByText('Couldn’t save. Try again.')).toBeTruthy();
+    expect(screen.queryByText(/permission denied/)).toBeNull();
   });
 });
 
@@ -300,6 +352,18 @@ describe('Futty AI (S13A: opened from Help, on its own screens)', () => {
 });
 
 describe('Security', () => {
+  afterEach(() => {
+    mockLockSupported = true;
+  });
+
+  it('no biometrics: one line saying what to do', async () => {
+    mockLockSupported = false;
+    await render(<SecuritySettingsScreen />);
+    expect(screen.getByText(/^(Set up biometrics on this phone to use app lock\.|App lock works on iOS and Android only\.)$/)).toBeTruthy();
+    expect(screen.queryByLabelText('Lock with Face ID')).toBeNull();
+    expectWordsRules();
+  });
+
   it('the app lock switch calls the same setter', async () => {
     mockSetAppLock.mockResolvedValue(undefined);
     await render(<SecuritySettingsScreen />);

@@ -35,7 +35,7 @@ export default function PrivacySettingsScreen() {
     setError(null);
     const { error: updateError } = await updateProfile(profileId, { show_phone_publicly: next });
     setBusy(false);
-    if (updateError) setError(updateError.message);
+    if (updateError) setError('Couldn’t save. Try again.');
     else profile.reload();
   }
 
@@ -43,12 +43,12 @@ export default function PrivacySettingsScreen() {
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <Card padded={false}>
+          {/* Who sees it is in Help ("Who sees my phone number?"). */}
           <ListRow
-            title="Show my phone number"
-            subtitle="Other players can see it on your Community profile. Off by default."
+            title="Show phone on profile"
             trailing={
               <Switch
-                accessibilityLabel="Show my phone number"
+                accessibilityLabel="Show phone on profile"
                 value={profile.profile.show_phone_publicly}
                 onValueChange={toggle}
                 disabled={busy}

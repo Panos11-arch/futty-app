@@ -43,8 +43,8 @@ export default function SecuritySettingsScreen() {
             <ListRow
               title={
                 Platform.OS === 'web'
-                  ? 'App lock needs iOS or Android — biometrics are unavailable on web.'
-                  : 'No biometrics enrolled on this device, so app lock is unavailable.'
+                  ? 'App lock works on iOS and Android only.'
+                  : 'Set up biometrics on this phone to use app lock.'
               }
               leading={{ icon: 'lock.fill' }}
             />

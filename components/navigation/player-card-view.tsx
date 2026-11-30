@@ -180,9 +180,6 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
           onPress={onOpenQr}
           style={styles.bottom}>
           <QRCode value={cardLink(card.username)} size={CARD_QR} color={colors.night} backgroundColor={colors.onNight} />
-          <Text variant="caption" style={{ color: colors.night }}>
-            Tap to view full screen
-          </Text>
         </Pressable>
       ) : null}
     </View>

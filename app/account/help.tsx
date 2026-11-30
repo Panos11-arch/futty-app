@@ -9,8 +9,9 @@ import { CHILD_SAFETY_HREF, GUIDELINES_READ_HREF } from '@/lib/posts/links';
 
 /** Help (S2, spec 15 section 0.9): Futty AI (its chats, S13A), How Futty
  *  works, Terms and Privacy policy live here, then the support email and the
- *  FAQ. The FAQ is also on the website, site/support/index.html: keep the
- *  two in sync. */
+ *  FAQ. Explanations taken off other screens by the Words rules (S23c) live
+ *  in the FAQ. The FAQ is also on the website, site/support/index.html: keep
+ *  the two in sync (S23c leaves the site alone; it follows in its own PR). */
 export default function HelpScreen() {
   return (
     <DocScreen>
@@ -43,35 +44,53 @@ export default function HelpScreen() {
         />
       </MenuSection>
 
-      <DocParagraph>
-        Pitch booking, squads, and leagues for 5/7/9/11-a-side football in Cyprus.
-      </DocParagraph>
+      <DocParagraph>Book pitches, fill games and play leagues in Cyprus.</DocParagraph>
 
-      <DocHeading>Need help, found a bug, or have feedback?</DocHeading>
-      <DocParagraph>Email us and we&apos;ll get back to you as soon as we can.</DocParagraph>
+      <DocHeading>Contact us</DocHeading>
+      <DocParagraph>Help, a bug or feedback: email us and we&apos;ll reply soon.</DocParagraph>
       <DocEmailLink email="support@futty.app" subject="Futty Support" />
 
       <DocHeading>Common questions</DocHeading>
       <View style={styles.faqs}>
         <DocFAQ question="How do I book a pitch?">
-          Tap Book a pitch on Home, pick a day, city, format, and duration, then tap an open slot on
-          any venue to reserve it.
+          Tap Book a pitch on Home, tap a time, pick a pitch, then Continue and Pay.
         </DocFAQ>
         <DocFAQ question="How do I find players or opposition for a game?">
-          From your booking, or from the Players/Match quick actions on Home, you can post that you
-          need more players or need an opposing team, and other users can respond.
+          Post from your booking that you need players or an opposing team. Other players can
+          answer it.
         </DocFAQ>
         <DocFAQ question="How do league fixtures and scores work?">
-          Once your team is registered in a league, fixtures are scheduled by agreement between team
-          captains, and either captain logs the result after the match. If both sides&apos; submitted
-          scores match, the result is confirmed automatically.
+          Once your team is in a league, the two captains agree a date. After the game each captain
+          logs the score; when both match, it&apos;s confirmed.
         </DocFAQ>
         <DocFAQ question="How do I report a problem with another user?">
-          You can block a user or report content directly from the app. If you need to escalate
-          something urgently, email us above.
+          Block the user or report the content in the app. For anything urgent, email us.
         </DocFAQ>
         <DocFAQ question="How do I delete my account?">
-          Go to Account &gt; Settings &gt; Delete account. You&apos;ll need to cancel any upcoming bookings first. If you can&apos;t sign in, email us at the address above and we&apos;ll do it for you.
+          Go to Account &gt; Settings &gt; Delete account. Cancel your upcoming games and pay
+          anything you owe first. It deletes your login, profile details and saved cards, and
+          can&apos;t be undone. Your past results stay in league tables as &quot;Deleted
+          player&quot;. Can&apos;t sign in? Email us and we&apos;ll do it for you.
+        </DocFAQ>
+        <DocFAQ question="Why can’t I turn some notifications off?">
+          They&apos;re about money or a cancelled game, so we always send them.
+        </DocFAQ>
+        <DocFAQ question="What are quiet hours?">
+          Pushes that arrive during your quiet hours wait until they end. Set them in Settings &gt;
+          Notifications.
+        </DocFAQ>
+        <DocFAQ question="How do WhatsApp reminders work?">
+          Add your number, with the country code, in Settings &gt; Notifications to get game
+          reminders on WhatsApp as well as, or instead of, push. Reply STOP on WhatsApp at any
+          time to stop them.
+        </DocFAQ>
+        <DocFAQ question="Who sees my phone number?">
+          Nobody, unless you turn on Show phone on profile in Settings &gt; Privacy. Then other
+          players see it on your Community profile. It&apos;s off by default.
+        </DocFAQ>
+        <DocFAQ question="Why doesn’t my reset link open the app?">
+          Open the link on the phone that has Futty installed. Links expire, so request a new one
+          if it&apos;s old.
         </DocFAQ>
       </View>
     </DocScreen>

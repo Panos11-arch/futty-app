@@ -223,11 +223,12 @@ describe('the card', () => {
     expect(screen.queryByTestId('my-card-level')).toBeNull();
   });
 
-  it('draws the QR for futty.app/p/<username> with "Tap to view full screen"', async () => {
+  it('draws the QR for futty.app/p/<username>, with no hint line under it (image 20)', async () => {
     await open();
-    await screen.findByTestId('my-card-qr');
+    const qr = await screen.findByTestId('my-card-qr');
     expect(mockQr).toHaveBeenCalledWith(expect.objectContaining({ value: 'https://futty.app/p/dimi' }));
-    expect(screen.getByText('Tap to view full screen')).toBeTruthy();
+    expect(screen.queryByText('Tap to view full screen')).toBeNull();
+    expect(qr.props.accessibilityLabel).toBe("Your card's QR code. View full screen");
   });
 
   it('tapping the avatar or name closes the sheet and opens Profile', async () => {
