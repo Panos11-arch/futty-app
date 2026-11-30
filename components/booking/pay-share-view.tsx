@@ -22,6 +22,7 @@ import {
   StickyActionBar,
   Text,
 } from '@/components/ui';
+import { PayErrorLine } from '@/components/booking/pay-error-line';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { PayOptions } from '@/lib/booking-checkout';
@@ -156,26 +157,31 @@ function PayShareReady({
         {nonRefundable ? <NonRefundableNotice terms={cancellation} accepted={accepted} onToggle={() => setAccepted((a) => !a)} /> : null}
 
         <CancellationRules terms={cancellation} />
-
-        {error ? <Banner tone="danger" message={error} /> : null}
       </ScrollView>
-      {me && pending ? (
-        <StickyActionBar
-          totalCents={cardNow}
-          totalLabel={alreadyCash || cashOn ? 'By card now' : 'Total'}
-          actionLabel={payLabel(cardNow, 'Save my card')}
-          loading={paying}
-          disabled={!canPay}
-          onPress={() => {
-            if (!canPay) return;
-            onPay({
-              method: alreadyCash || cashOn ? 'cash' : 'card',
-              acceptNonRefundable: nonRefundable && accepted,
-              useCredit: false,
-            });
-          }}
-        />
-      ) : null}
+      <View testID="pay-share-footer">
+        {error ? (
+          <View style={styles.errorLine}>
+            <PayErrorLine testID="pay-share-error" message={error} />
+          </View>
+        ) : null}
+        {me && pending ? (
+          <StickyActionBar
+            totalCents={cardNow}
+            totalLabel={alreadyCash || cashOn ? 'By card now' : 'Total'}
+            actionLabel={payLabel(cardNow, 'Save my card')}
+            loading={paying}
+            disabled={!canPay}
+            onPress={() => {
+              if (!canPay) return;
+              onPay({
+                method: alreadyCash || cashOn ? 'cash' : 'card',
+                acceptNonRefundable: nonRefundable && accepted,
+                useCredit: false,
+              });
+            }}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -184,4 +190,5 @@ const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl },
   section: { gap: space.md },
+  errorLine: { paddingHorizontal: space.lg, paddingTop: space.sm },
 }));

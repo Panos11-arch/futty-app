@@ -28,6 +28,8 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
   const [heldChoice, setHeldChoice] = useState<HeldChoice | null>(null);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Where the error line goes when tapped ("See My bookings"), if anywhere.
+  const [errorLink, setErrorLink] = useState<'my-bookings' | null>(null);
 
   // Another slot (the time changed on the venue page): a booking held for
   // the old one isn't this checkout's; the next Pay books the new slot.
@@ -35,6 +37,7 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
     setBookingId(null);
     setHeldChoice(null);
     setError(null);
+    setErrorLink(null);
   }, [key]);
 
   async function pay(choice: CheckoutPayChoice) {
@@ -42,6 +45,7 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
     const { mode, kind, pitchIds, losersPay, pay: options } = choice;
     setPaying(true);
     setError(null);
+    setErrorLink(null);
     const outcome = await payForSlot({ slot, mode, kind, pitchIds, losersPay, pay: options, bookingId }, sheet);
     setPaying(false);
     setBookingId(outcome.bookingId);
@@ -58,8 +62,11 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
     } else if (outcome.status === 'error') {
       haptic.error();
       setError(outcome.message);
+      setErrorLink(outcome.link ?? null);
       // "Pitch 2 is no longer free. Pick another.": the list without it.
-      if (outcome.pitchTaken) pitches.reload();
+      // "Your hold ran out. Choose again.": the choices are unlocked (no
+      // booking held, so no held choice) and its pitch may be free again.
+      if (outcome.pitchTaken || outcome.holdRanOut) pitches.reload();
     }
   }
 
@@ -75,6 +82,7 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
     pay,
     paying,
     error,
+    errorLink,
     bookingHeld: bookingId !== null,
     heldChoice: bookingId !== null ? heldChoice : null,
   };

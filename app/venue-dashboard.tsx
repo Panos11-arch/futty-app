@@ -54,7 +54,6 @@ import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { useAuth } from '@/lib/auth';
-import { loadCheckInQr } from '@/lib/check-in';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/use-profile';
 import { isVenueStaff } from '@/lib/venue-staff';
@@ -255,7 +254,6 @@ export default function VenueDashboardScreen() {
     runCollection: (bookingId) => bookingWrite(requestCollection(bookingId)),
     markCounterPaid: (bookingId, method) => bookingWrite(markCounterPaid(bookingId, method)),
     cancelCounter: (bookingId) => bookingWrite(cancelCounterBooking(bookingId)),
-    checkInCode: loadCheckInQr,
     venueQuote: async (bookingId) => {
       const { data, error } = await fetchVenueQuote(bookingId);
       return error || !data ? { error: describeVenueError(error?.message ?? '') } : { quote: data as CancellationQuote };

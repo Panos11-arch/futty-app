@@ -178,10 +178,6 @@ export function fetchSlotPrice(slot: Slot) {
   });
 }
 
-export function fetchCheckInCode(matchId: string) {
-  return supabase.rpc('get_match_check_in_code', { p_match_id: matchId });
-}
-
 /** What happens to every player's money if the venue cancels. Nothing changes. */
 export function fetchVenueQuote(bookingId: string) {
   return getCancellationQuote(bookingId, 'venue');

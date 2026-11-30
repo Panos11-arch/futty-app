@@ -3,6 +3,8 @@
 // booking held, it must come back on the choice that created it.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
+import { router } from 'expo-router';
+
 import BookingPaymentScreen from '@/app/booking-payment';
 import { checkoutDataFixture, pitchesFixture } from '@/lib/booking-v2.fixtures';
 import { primeRules } from '@/lib/rules.fixtures';
@@ -89,4 +91,30 @@ it('the checkout remounted with a booking held: the same choice, locked, and Pay
     pitchIds: ['p3'],
     pay: { ...card, method: 'cash' },
   });
+});
+
+// Pay fails without a word (30 November).
+function failed(error: string, errorLink: 'my-bookings' | null) {
+  return { ...held('ready'), bookingHeld: false, heldChoice: null, error, errorLink };
+}
+
+it('already booked: the line sits right above Pay; tapping it opens My bookings', async () => {
+  mockState = failed('You already have an 18:00 booking here. See My bookings.', 'my-bookings');
+  await render(<BookingPaymentScreen />);
+  const footer = within(screen.getByTestId('checkout-footer'));
+  await fireEvent.press(footer.getByRole('link', { name: 'You already have an 18:00 booking here. See My bookings.' }));
+  expect(router.push).toHaveBeenCalledWith('/my-bookings');
+  expect(footer.getByTestId('checkout-pay')).toBeTruthy();
+});
+
+it('the hold ran out: the line, the choices unlocked, and Pay sends the new choice', async () => {
+  mockState = failed('Your hold ran out. Choose again.', null);
+  await render(<BookingPaymentScreen />);
+  expect(within(screen.getByTestId('checkout-footer')).getByText('Your hold ran out. Choose again.')).toBeTruthy();
+  await fireEvent.press(screen.getByTestId('checkout-pitch-2'));
+  expect(selected('checkout-pitch-2')).toBe(true);
+  await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+  expect(selected('checkout-who-pay-all')).toBe(true);
+  await fireEvent.press(within(screen.getByTestId('sticky-action-bar')).getByRole('button'));
+  expect(mockPay).toHaveBeenCalledWith(expect.objectContaining({ mode: 'pay_all', pitchIds: pitchesFixture()[1].pitch_ids }));
 });

@@ -17,6 +17,7 @@ const mockScreenOptions = jest.fn();
 let mockView: VenuePageViewProps | null = null;
 let mockCheckout: CheckoutViewProps | null = null;
 const mockSlotCheckout = jest.fn();
+let mockCheckoutState: Record<string, unknown> = {};
 const mockSlots = jest.fn();
 const mockWeather = jest.fn();
 
@@ -79,7 +80,9 @@ jest.mock('@/lib/use-slot-checkout', () => ({
       pay: jest.fn(),
       paying: false,
       error: null,
+      errorLink: null,
       bookingHeld: false,
+      ...mockCheckoutState,
     }
   ),
 }));
@@ -98,6 +101,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockView = null;
   mockCheckout = null;
+  mockCheckoutState = {};
   mockParams = { id: 'v1' };
 });
 
@@ -155,6 +159,27 @@ describe('the venue page screen', () => {
     await act(async () => view().book.onContinue('p2'));
     expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
     expect(mockCheckout).toMatchObject({ variant: 'sheet', pitchKey: 'p2', venueName: 'Nuevo Campo' });
+  });
+
+  // Pay fails without a word (30 November).
+  it('a Pay error reaches the sheet; "See My bookings" closes the sheet, then opens My bookings', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '18:00', end: '19:00' };
+    mockCheckoutState = { error: 'You already have an 18:00 booking here. See My bookings.', errorLink: 'my-bookings' };
+    await render(<VenueScreen />);
+    await act(async () => view().book.onContinue('p2'));
+    expect(mockCheckout?.error).toBe('You already have an 18:00 booking here. See My bookings.');
+    await act(async () => mockCheckout!.onErrorPress!());
+    expect(screen.queryByText('Thu 26 Nov · 20:00')).toBeNull();
+    expect(mockPush).toHaveBeenCalledWith('/my-bookings');
+  });
+
+  it('an error with nowhere to go is not a link', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '18:00', end: '19:00' };
+    mockCheckoutState = { error: 'Your hold ran out. Choose again.', errorLink: null };
+    await render(<VenueScreen />);
+    await act(async () => view().book.onContinue('p2'));
+    expect(mockCheckout?.error).toBe('Your hold ran out. Choose again.');
+    expect(mockCheckout?.onErrorPress).toBeUndefined();
   });
 
   // S20, Team vs team (a friend chat → Book a pitch): the payment sheet starts on half pitch.

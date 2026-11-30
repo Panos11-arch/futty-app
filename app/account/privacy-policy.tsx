@@ -64,9 +64,9 @@ function PrivacyPolicyEn() {
       <DocHeading>Match records</DocHeading>
       <DocParagraph>When you play a match booked or arranged in Futty, we keep:</DocParagraph>
       <DocBullet>
-        Check-ins: whether you checked in, when, and how (you scanned the venue&apos;s code, your
-        captain ticked you, or the venue marked you as arrived). Only players who checked in count
-        in stats, man of the match, ratings and levels.
+        Check-ins: whether you checked in, when, and how (your captain ticked you, or the venue
+        marked you as arrived; for older games, you scanned the venue&apos;s code). Only players who
+        checked in count in stats, man of the match, ratings and levels.
       </DocBullet>
       <DocBullet>Goals, assists and lineups entered for the match.</DocBullet>
       <DocBullet>Man of the match votes and the ratings (1 to 10) you give other players.</DocBullet>
@@ -120,9 +120,9 @@ function PrivacyPolicyEn() {
 
       <DocHeading>Camera</DocHeading>
       <DocParagraph>
-        If you allow it, Futty uses the camera only to scan the venue&apos;s check-in QR code at a
-        match. The picture is read on your phone to find the code and is never saved or sent; only
-        the code is sent to check you in. You can type the code instead.
+        If you allow it, Futty uses the camera only to scan another player&apos;s Futty card QR
+        code. The picture is read on your phone to find the code and is never saved or sent; only
+        the username in it is used, to open their card.
       </DocParagraph>
 
       <DocHeading>Photos</DocHeading>
@@ -353,8 +353,8 @@ function PrivacyPolicyEl() {
       <DocHeading>Στοιχεία αγώνων</DocHeading>
       <DocParagraph>Όταν παίζετε σε αγώνα που κλείστηκε ή οργανώθηκε στο Futty, κρατάμε:</DocParagraph>
       <DocBullet>
-        Check-in: αν κάνατε check-in, πότε και πώς (σκανάρατε τον κωδικό του γηπέδου, σας σημείωσε
-        ο αρχηγός σας ή σας σημείωσε το γήπεδο ως παρόντα). Μόνο οι παίκτες που έκαναν check-in
+        Check-in: αν κάνατε check-in, πότε και πώς (σας σημείωσε ο αρχηγός σας ή σας σημείωσε το
+        γήπεδο ως παρόντα· σε παλαιότερους αγώνες, σκανάρατε τον κωδικό του γηπέδου). Μόνο οι παίκτες που έκαναν check-in
         μετράνε στα στατιστικά, στον καλύτερο παίκτη του αγώνα, στις βαθμολογίες και στα επίπεδα.
       </DocBullet>
       <DocBullet>Γκολ, ασίστ και συνθέσεις που καταχωρούνται για τον αγώνα.</DocBullet>
@@ -417,10 +417,10 @@ function PrivacyPolicyEl() {
 
       <DocHeading>Κάμερα</DocHeading>
       <DocParagraph>
-        Αν το επιτρέψετε, το Futty χρησιμοποιεί την κάμερα μόνο για να σκανάρει τον κωδικό QR του
-        γηπέδου για check-in σε αγώνα. Η εικόνα διαβάζεται στο τηλέφωνό σας για να βρεθεί ο κωδικός
-        και δεν αποθηκεύεται ούτε αποστέλλεται· αποστέλλεται μόνο ο κωδικός για να γίνει το
-        check-in. Μπορείτε επίσης να πληκτρολογήσετε τον κωδικό.
+        Αν το επιτρέψετε, το Futty χρησιμοποιεί την κάμερα μόνο για να σκανάρει τον κωδικό QR της
+        κάρτας Futty άλλου παίκτη. Η εικόνα διαβάζεται στο τηλέφωνό σας για να βρεθεί ο κωδικός και
+        δεν αποθηκεύεται ούτε αποστέλλεται· χρησιμοποιείται μόνο το όνομα χρήστη που περιέχει, για
+        να ανοίξει η κάρτα του.
       </DocParagraph>
 
       <DocHeading>Φωτογραφίες</DocHeading>

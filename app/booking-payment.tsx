@@ -86,6 +86,7 @@ function Checkout({ slot, venueName, sheet }: { slot: Slot; venueName: string; s
         onPay={checkout.pay}
         paying={checkout.paying}
         error={checkout.error}
+        onErrorPress={checkout.errorLink === 'my-bookings' ? () => router.push('/my-bookings') : undefined}
         bookingHeld={checkout.bookingHeld}
         heldChoice={checkout.heldChoice}
         onPayOwed={openPayOwed}

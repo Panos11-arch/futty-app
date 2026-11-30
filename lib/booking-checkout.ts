@@ -25,6 +25,48 @@ export type PayOptions = Required<SharePaymentOptions>;
 
 export type PayOutcome = { status: 'paid' } | { status: 'cancelled' } | { status: 'error'; message: string };
 
+/** Pay fails without a word (30 November): the held booking was released
+ *  (its payment window passed, spec 13 "When money is held and taken" rule 5). */
+export const HOLD_RAN_OUT_LINE = 'Your hold ran out. Choose again.';
+
+/** Pay's own short lines where the shared wording runs past 10 words
+ *  (Words rule: an error says what happened and what to do, in at most 10). */
+const PAY_LINES: Record<string, string> = {
+  slot_in_past: 'That time has passed. Pick a later one.',
+  beyond_booking_window: 'Too far ahead for your account. Pick an earlier day.',
+  invalid_time_range: 'Games start on the hour or half hour. Pick another.',
+  slot_not_on_grid: 'Games start on the hour or half hour. Pick another.',
+  invalid_players_per_side: "6 v 6 isn't offered here. Book 5 v 5.",
+  six_a_side_not_allowed: "6 v 6 isn't offered here. Book 5 v 5.",
+  mode_required: 'Choose Pay for everyone or Pay for myself.',
+  invalid_payment_mode: 'Choose Pay for everyone or Pay for myself.',
+  gipedo_too_far_ahead: 'Too far ahead for Gipedo Pano. Pick an earlier day.',
+  gipedo_too_soon: 'Too close to kickoff for Gipedo Pano. Pick another time.',
+  losers_pay_too_soon: 'Too close to kickoff for Losers pay. Pick another time.',
+  credit_not_allowed: "Credit can't pay a Gipedo Pano hold. Pay by card.",
+  non_refundable_not_accepted: 'This game is non-refundable. Accept that to pay.',
+  saved_card_required: 'This way needs a saved card. Pay by card instead.',
+  share_changed: 'Your payment changed elsewhere. Check your booking, then retry.',
+};
+
+/** One line for a Pay refusal: Pay's own short wording, or the shared one. */
+export function payErrorLine(code: string, detail?: string | null): string {
+  return PAY_LINES[code] ?? describeBookingErrorMessage(code, detail);
+}
+
+/** "an 18:00", "a 19:00": the article as the hour is said (eight, eleven, eighteen). */
+function timeWithArticle(start: string): string {
+  const time = start.slice(0, 5);
+  const hour = Number(time.slice(0, 2));
+  return `${[8, 11, 18].includes(hour) ? 'an' : 'a'} ${time}`;
+}
+
+/** duplicate_booking (spec 13: one booking per player per venue, day and
+ *  start time): the slot's own start, since that is the booking's. */
+export function alreadyBookedLine(start: string): string {
+  return `You already have ${timeWithArticle(start)} booking here. See My bookings.`;
+}
+
 /** Errors after which the booking is gone: the next Pay books again. */
 const BOOKING_GONE = new Set(['payment_window_closed', 'booking_cancelled']);
 
@@ -41,7 +83,7 @@ export async function payShare(shareId: string, pay: PayOptions, sheet: PaymentS
     if (code === 'player_in_debt' && pay.method === 'cash') {
       return { status: 'error', message: 'Settle what you owe first, or pay by card.', code };
     }
-    return { status: 'error', message: describeBookingErrorMessage(code), code };
+    return { status: 'error', message: payErrorLine(code), code };
   }
   if (!data.clientSecret && !data.setupIntentClientSecret) return { status: 'paid' };
 
@@ -83,7 +125,7 @@ type SlotChoice = {
 export async function payForSlot(
   { slot, mode, teamId, pitchIds, kind, losersPay, pay, bookingId }: SlotChoice,
   sheet: PaymentSheet,
-): Promise<PayOutcome & { bookingId: string | null; pitchTaken?: true }> {
+): Promise<PayOutcome & { bookingId: string | null; pitchTaken?: true; link?: 'my-bookings'; holdRanOut?: true }> {
   let id = bookingId;
   if (!id) {
     const { data, error } = await bookSlot({
@@ -97,9 +139,12 @@ export async function payForSlot(
     if (error || !data) {
       const code = error?.message ?? 'Could not create the booking.';
       const detail = (error as { details?: string | null } | null)?.details;
+      if (code === 'duplicate_booking') {
+        return { status: 'error', message: alreadyBookedLine(slot.start), bookingId: null, link: 'my-bookings' };
+      }
       return {
         status: 'error',
-        message: describeBookingErrorMessage(code, detail),
+        message: payErrorLine(code, detail),
         bookingId: null,
         ...(PITCH_GONE.has(code) ? { pitchTaken: true as const } : {}),
       };
@@ -111,18 +156,21 @@ export async function payForSlot(
   }
 
   const { data: shares, error: sharesError } = await listBookingShares(id);
-  if (sharesError) return { status: 'error', message: describeBookingErrorMessage(sharesError.message), bookingId: id };
+  if (sharesError) return { status: 'error', message: payErrorLine(sharesError.message), bookingId: id };
   const mine = ((shares ?? []) as { id: string; is_booker: boolean; status: string }[]).find((s) => s.is_booker);
   if (!mine) return { status: 'error', message: 'Could not find your spot in this booking.', bookingId: id };
   // Held or taken: already paid. Any other state (cancelled, refunded) can't
   // be paid, so the next tap books again.
   if (PAID_SHARE.has(mine.status)) return { status: 'paid', bookingId: id };
+  // The held booking was released: its share went with it.
+  if (mine.status === 'cancelled') return { status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true };
   if (mine.status !== 'pending') {
-    return { status: 'error', message: 'This booking can no longer be paid. Tap Pay to book this time again.', bookingId: null };
+    return { status: 'error', message: "This booking can't be paid now. Tap Pay to rebook.", bookingId: null };
   }
 
   const outcome = await payShare(mine.id, pay, sheet);
   const gone = outcome.status === 'error' && outcome.code !== undefined && BOOKING_GONE.has(outcome.code);
+  if (gone && bookingId) return { status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true };
   const { code: _code, ...rest } = outcome as PayOutcome & { code?: string };
   return { ...rest, bookingId: gone ? null : id };
 }

@@ -1,11 +1,11 @@
 // One booking on the venue dashboard (spec 13 "Cash at the venue", "Venue
 // dashboard"; spec 05 section 12 items 1, 5, 6, 7 and 11a):
 // - an app game: every player still in it with their payment choice and
-//   state, a tick for cash paid (second tap), run collection early, the
-//   check-in QR, and the venue's cancel (the server's quote first, then a
-//   second tap); each player's attendance and no-shows here, and staff's
-//   one-tap "Mark arrived" for a player who came but didn't scan (P6e, spec
-//   13 "No-shows"), undone only for staff's own tick;
+//   state, a tick for cash paid (second tap), run collection early, and the
+//   venue's cancel (the server's quote first, then a second tap); each
+//   player's attendance and no-shows here, and staff's one-tap "Mark
+//   arrived" for a player who came (P6e, spec 13 "No-shows"), undone only for
+//   staff's own tick. No check-in QR (decided by Panos, 30 November);
 // - a walk-in or phone booking: its customer, the venue's price and what was
 //   charged, marking it paid by cash or card (second tap: it writes the
 //   ledger), and its cancel (second tap).
@@ -15,10 +15,8 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 
 import { Banner, Button, Sheet, SkeletonText, Text, TextField } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
-import { CheckInCode } from '@/components/venue/check-in-code';
 import { space } from '@/constants/futty-theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
-import type { CheckInQr } from '@/lib/check-in';
 import { formatEuros } from '@/lib/money/format';
 import {
   attendanceLabel,
@@ -41,8 +39,6 @@ import {
 export type BookingSheetActions = {
   tickCash: (shareId: string) => Promise<string | null>;
   runCollection: (bookingId: string) => Promise<string | null>;
-  /** The match's check-in code and its times, for the QR and its window. */
-  checkInCode: (matchId: string) => Promise<CheckInQr | { error: string }>;
   markCounterPaid: (bookingId: string, method: 'cash' | 'card') => Promise<string | null>;
   cancelCounter: (bookingId: string) => Promise<string | null>;
   venueQuote: (bookingId: string) => Promise<{ quote: CancellationQuote } | { error: string }>;
@@ -155,7 +151,6 @@ function AppGame({ roster, actions, openCustomer }: { roster: AppRoster; actions
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [qr, setQr] = useState<CheckInQr | null>(null);
   const [quote, setQuote] = useState<QuoteState>({ status: 'none' });
 
   async function run(key: string, work: () => Promise<string | null>) {
@@ -170,15 +165,6 @@ function AppGame({ roster, actions, openCustomer }: { roster: AppRoster; actions
   async function tick(shareId: string) {
     const refusal = await run(`tick-${shareId}`, () => actions.tickCash(shareId));
     if (!refusal) setConfirming(null);
-  }
-
-  async function showCode(matchId: string) {
-    await run('code', async () => {
-      const result = await actions.checkInCode(matchId);
-      if ('error' in result) return result.error;
-      setQr(result);
-      return null;
-    });
   }
 
   async function askQuote() {
@@ -239,18 +225,6 @@ function AppGame({ roster, actions, openCustomer }: { roster: AppRoster; actions
           loading={busy === 'collection'}
           onPress={() => run('collection', () => actions.runCollection(roster.booking_id))}
         />
-      ) : null}
-      {roster.match_id ? (
-        qr ? (
-          <CheckInCode matchId={roster.match_id} code={qr.code} kickoffAt={qr.kickoffAt} endsAt={qr.endsAt} />
-        ) : (
-          <Button
-            label="Check-in QR"
-            variant="secondary"
-            loading={busy === 'code'}
-            onPress={() => showCode(roster.match_id!)}
-          />
-        )
       ) : null}
       {roster.status === 'confirmed' && quote.status !== 'shown' ? (
         <Button label="Cancel booking" variant="destructive" loading={quote.status === 'loading'} onPress={askQuote} />

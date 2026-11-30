@@ -1,7 +1,7 @@
 -- A2 (docs/specs/match-record.md section 5.4, decisions 1a.1, 1a.4, 1a.5):
--- the venue's staff get the per-match QR code; a player checks in with it
--- from 60 minutes before kickoff until 1 hour after the end; a captain ticks
--- their side's players until the result deadline. Pickup players pick
+-- QR check-in is removed (decided by Panos, 30 November): its two functions
+-- are refused to every app caller; a captain ticks their side's players
+-- until the result deadline. Pickup players pick
 -- their side, the booker moves anyone, and sides lock once a result is in.
 begin;
 
@@ -59,76 +59,54 @@ begin
 end;
 $$;
 
-create function tests.mr_code(p_user uuid, p_match uuid)
-returns text
-language plpgsql
-as $$
-declare
-  v_code text;
-begin
-  perform tests.act_as(p_user);
-  v_code := public.get_match_check_in_code(p_match);
-  perform tests.act_as_postgres();
-  return v_code;
-end;
-$$;
-
--- 1. The code: venue staff only.
+-- 1 and 2. No QR check-in anywhere (decided by Panos, 30 November): venues
+-- have no QR codes, so get_match_check_in_code and check_in_to_match are
+-- service_role only (migration match_no_qr_check_in). A signed-in player or
+-- venue owner, and a signed-out caller, are refused; nothing is written.
+-- Who played is the captain's tick (3, below) and the venue's Mark arrived.
 do $$
 declare
   v_owner uuid := tests.create_user('mr6-owner@futty.test');
-  v_other_owner uuid := tests.create_user('mr6-other-owner@futty.test');
-  v_other_venue uuid := tests.create_venue(p_owner => v_other_owner);
   v_booking public.venue_bookings := tests.mr_booking(2, v_owner, 'mr6a');
   v_match uuid := tests.mr_create(v_booking.id);
-  v_code text;
-begin
-  v_code := tests.mr_code(v_owner, v_match);
-  assert v_code is not null and length(v_code) >= 16, 'staff get the code';
-  assert v_code = (select code from public.match_check_in_codes where match_id = v_match), 'the stored code';
-  assert tests.mr_code(v_owner, v_match) = v_code, 'the same code every time';
-  assert tests.mr_as(v_booking.created_by, format('select public.get_match_check_in_code(%L)', v_match)) = 'not_venue_staff',
-    'the booker isn''t staff';
-  assert tests.mr_as(v_other_owner, format('select public.get_match_check_in_code(%L)', v_match)) = 'not_venue_staff',
-    'another venue''s staff aren''t either';
-  -- Another match gets another code.
-  assert tests.mr_code(v_owner, tests.mr_create((tests.mr_booking(0, v_owner, 'mr6b')).id)) <> v_code, 'one code per match';
-end $$;
-
--- 2. Checking in with the code, inside the window.
-do $$
-declare
-  v_owner uuid := tests.create_user('mr6-qr-owner@futty.test');
-  v_booking public.venue_bookings := tests.mr_booking(2, v_owner, 'mr6c');
-  v_match uuid := tests.mr_create(v_booking.id);
   v_player uuid := (tests.player(v_booking.id, 1)).profile_id;
-  v_outsider uuid := tests.create_user('mr6-outsider@futty.test');
-  v_code text := tests.mr_code(v_owner, v_match);
-  v_sql text := format('select public.check_in_to_match(%L, %L)', v_match, v_code);
+  v_code_sql text := format('select public.get_match_check_in_code(%L)', v_match);
+  v_check_in_sql text := format('select public.check_in_to_match(%L, %L)', v_match, 'abcd1234abcd1234');
+  v_error text;
 begin
-  -- Kickoff in 60 minutes and one second: too early.
-  perform tests.mr_times(v_match, now() + interval '60 minutes 1 second', now() + interval '2 hours');
-  assert tests.mr_as(v_player, v_sql) = 'check_in_closed', 'not more than 60 minutes before kickoff';
-  -- Kickoff in exactly 60 minutes: open.
-  perform tests.mr_times(v_match, now() + interval '60 minutes', now() + interval '90 minutes');
-  assert tests.mr_as(v_player, format('select public.check_in_to_match(%L, %L)', v_match, 'wrong')) = 'invalid_code',
-    'the wrong code is refused';
-  assert tests.mr_as(v_outsider, v_sql) = 'not_in_match', 'a player who isn''t in the match can''t check in';
-  assert tests.mr_as(v_player, v_sql) is null, 'checked in 60 minutes before kickoff';
-  assert tests.mr_as(v_player, v_sql) is null, 'checking in again is fine';
-  assert (select count(*) from public.match_attendance where match_id = v_match and profile_id = v_player) = 1, 'one row';
-  assert (select method || ':' || (checked_in_by = v_player) from public.match_attendance
-          where match_id = v_match and profile_id = v_player) = 'qr:true', 'by QR, by themselves';
+  -- Inside the old check-in window, so only the grant can refuse.
+  perform tests.mr_times(v_match, now() + interval '30 minutes', now() + interval '90 minutes');
 
-  -- The end was 1 hour ago less one second: still open. Exactly 1 hour: closed.
-  perform tests.mr_times(v_match, now() - interval '2 hours', now() - interval '1 hour' + interval '1 second');
-  assert tests.mr_as(v_booking.created_by, v_sql) is null, 'open until 1 hour after the end';
-  perform tests.mr_times(v_match, now() - interval '2 hours', now() - interval '1 hour');
-  assert tests.mr_as((tests.player(v_booking.id, 2)).profile_id, v_sql) = 'check_in_closed', 'closed 1 hour after the end';
+  assert tests.mr_as(v_owner, v_code_sql) like 'permission denied for function get_match_check_in_code%',
+    'venue staff can no longer get a check-in code';
+  assert tests.mr_as(v_booking.created_by, v_code_sql) like 'permission denied%', 'nor can the booker';
+  assert tests.mr_as(v_player, v_check_in_sql) like 'permission denied for function check_in_to_match%',
+    'a player in the match can no longer check in by code';
+  assert tests.mr_as(v_booking.created_by, v_check_in_sql) like 'permission denied%', 'nor can the booker';
 
-  perform tests.mr_times(v_match, now() - interval '10 minutes', now() + interval '20 minutes');
-  update public.matches set status = 'void' where id = v_match;
-  assert tests.mr_as((tests.player(v_booking.id, 2)).profile_id, v_sql) = 'check_in_closed', 'not for a void match';
+  perform tests.act_as_anon();
+  v_error := tests.error_of(v_code_sql);
+  perform tests.act_as_postgres();
+  assert v_error like 'permission denied%', 'signed out: no code';
+  perform tests.act_as_anon();
+  v_error := tests.error_of(v_check_in_sql);
+  perform tests.act_as_postgres();
+  assert v_error like 'permission denied%', 'signed out: no check-in';
+
+  assert (select count(*) from public.match_attendance where match_id = v_match) = 0, 'nobody was checked in';
+
+  -- The grants themselves: service_role only.
+  foreach v_error in array array['public', 'anon', 'authenticated'] loop
+    assert not has_function_privilege(v_error, 'public.get_match_check_in_code(uuid)', 'execute'),
+      format('%s can''t run get_match_check_in_code', v_error);
+    assert not has_function_privilege(v_error, 'public.check_in_to_match(uuid, text)', 'execute'),
+      format('%s can''t run check_in_to_match', v_error);
+  end loop;
+  assert has_function_privilege('service_role', 'public.get_match_check_in_code(uuid)', 'execute'), 'service_role keeps it';
+  assert has_function_privilege('service_role', 'public.check_in_to_match(uuid, text)', 'execute'), 'service_role keeps it';
+  -- The captain's tick stays open to signed-in captains (its rules: 3, below).
+  assert has_function_privilege('authenticated', 'public.captain_mark_attendance(uuid, uuid[])', 'execute'),
+    'captain_mark_attendance stays';
 end $$;
 
 -- 3. Captains tick their side's players, until the result deadline.
