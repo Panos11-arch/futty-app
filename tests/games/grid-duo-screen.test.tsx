@@ -44,6 +44,9 @@ jest.mock('@/components/dream-team/footballer-search-sheet', () => ({
   },
 }));
 
+// The first render loads the whole screen (the board, the sheet): slow on a cold run.
+jest.setTimeout(30_000);
+
 const rpc = supabase.rpc as jest.Mock;
 
 const footballer = (id: string, name: string): Footballer => ({
