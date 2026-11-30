@@ -160,9 +160,6 @@ export function MenuItemSheet({
         />
         {offer ? (
           <View style={setupStyles.sheet}>
-            <Text variant="callout" tone="inkMuted">
-              Players in a game here see it after the score is in, with a code to show at the counter.
-            </Text>
             <TextField
               label="Offer price"
               helper="Optional. Less than the price, like 2.50."
@@ -198,9 +195,6 @@ export function MenuItemSheet({
             />
           ))}
         </ChipRow>
-        <Text variant="caption" tone="inkMuted">
-          With no day picked, it’s on every day.
-        </Text>
         <SegmentedControl
           accessibilityLabel="All day or set times"
           options={[
@@ -254,7 +248,7 @@ export function MenuItemSheet({
               />
             ) : (
               <Text variant="callout" tone="inkMuted">
-                To add photos, confirm they’re yours on the Photos screen first.
+                Confirm photos are yours on the Photos screen first.
               </Text>
             )}
             {item.photo_path ? (
@@ -299,8 +293,8 @@ export function MenuItemSheet({
 
             {confirmDelete ? (
               <ConfirmStep
-                message="Players won’t see this item any more. Codes already given out for it are kept."
-                confirmLabel="Yes, delete"
+                message="Players won’t see it. Codes already given out are kept."
+                confirmLabel="Confirm delete"
                 busy={busy === 'delete'}
                 onConfirm={() => run('delete', onDelete, true)}
                 onBack={() => setConfirmDelete(false)}

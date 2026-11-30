@@ -98,7 +98,7 @@ function Ready({ action, initial, onConfirm, onKeep, onDone }: LosersPayLeaveVie
 
         {changed && !done ? (
           <View testID="losers-pay-leave-changed">
-            <Banner tone="warning" message="What happens to the money has changed. Check it again before you confirm." />
+            <Banner tone="warning" message="The money changed. Check it again, then confirm." />
           </View>
         ) : null}
 
@@ -121,7 +121,7 @@ function Ready({ action, initial, onConfirm, onKeep, onDone }: LosersPayLeaveVie
             <View testID="losers-pay-leave-done">
               <Banner tone="info" message={doneMessage(action, quote)} />
             </View>
-            <Button testID="losers-pay-leave-back" label="Back to the booking" onPress={onDone} fullWidth />
+            <Button testID="losers-pay-leave-back" label="Back to booking" onPress={onDone} fullWidth />
           </View>
         ) : (
           <View style={styles.section}>

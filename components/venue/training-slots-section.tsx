@@ -212,7 +212,7 @@ export function TrainingSlotsSection({ venue, userId, today, onChanged }: Traini
           ))
         : null}
 
-      <SectionHeader title="Create recurring training slot" />
+      <SectionHeader title="New training slot" />
 
       <Text variant="callout">Day of week</Text>
       <View style={styles.wrapRow}>
@@ -252,8 +252,7 @@ export function TrainingSlotsSection({ venue, userId, today, onChanged }: Traini
       <TextField label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. U14 academy training" />
 
       <Text variant="callout" tone="inkMuted">
-        {WEEKDAYS[weekdayIndex]}s, {startTime} for {durationLabel(duration)}, at {venue.name} — {weeksAhead} weeks (
-        {pitches || '0'} pitch{Number(pitches) === 1 ? '' : 'es'} each time).
+        {`${WEEKDAYS[weekdayIndex]}s · ${startTime} · ${durationLabel(duration)} · ${weeksAhead} weeks · ${pitches || '0'} pitch${Number(pitches) === 1 ? '' : 'es'}`}
       </Text>
 
       {error ? <Text tone="danger">{error}</Text> : null}

@@ -102,7 +102,7 @@ describe('Pay what I owe', () => {
     await render(<OwedView {...props()} />);
     expect(screen.queryByText(/Service fee/)).toBeNull();
     expect(screen.queryByText('€7.60')).toBeNull();
-    expect(screen.getByText(/Paying adds no service fee/)).toBeTruthy();
+    expect(screen.getByText('Pay it to book, join games or pay cash.')).toBeTruthy();
   });
 
   it('pays the debt that was tapped', async () => {

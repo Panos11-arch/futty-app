@@ -99,7 +99,7 @@ export function DayHoursSheet({
         {confirming ? (
           <ConfirmStep
             message={NOTIFY_WARNING}
-            confirmLabel="Yes, save hours"
+            confirmLabel="Save hours"
             busy={busy}
             onConfirm={() => save(true)}
             onBack={() => setConfirming(false)}

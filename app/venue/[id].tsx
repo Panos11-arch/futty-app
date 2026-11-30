@@ -225,13 +225,13 @@ function VenuePage() {
         onClose={() => setChoosingMaps(false)}
         title="Directions"
         primaryAction={{
-          label: 'Open in Apple Maps',
+          label: 'Open Apple Maps',
           onPress: () => {
             setChoosingMaps(false);
             if (venue) Linking.openURL(appleMapsUrl(venue));
           },
         }}
-        secondaryAction={{ label: 'Open in Google Maps', onPress: () => venue && Linking.openURL(googleMapsUrl(venue)) }}
+        secondaryAction={{ label: 'Open Google Maps', onPress: () => venue && Linking.openURL(googleMapsUrl(venue)) }}
       />
     </>
   );

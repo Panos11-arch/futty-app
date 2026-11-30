@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
-import { OppositionInviteView, type OppositionInviteViewProps } from '@/components/booking/opposition-invite-view';
+import { losersPayHoldLine, OppositionInviteView, type OppositionInviteViewProps } from '@/components/booking/opposition-invite-view';
 import type { OppositionInvite } from '@/lib/booking-opposition';
+import { setCachedRules } from '@/lib/rules';
 import { primeRules } from '@/lib/rules.fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -131,7 +132,7 @@ describe('OppositionInviteView: Losers pay', () => {
   it('says Losers pay before accepting, and the only button is "Accept Losers pay"', async () => {
     await render(<OppositionInviteView {...props(losers())} />);
     expect(screen.getByTestId('opposition-losers-pay')).toBeTruthy();
-    expect(screen.getByText(/The losing team pays the whole pitch/)).toBeTruthy();
+    expect(screen.getByText('Losing side’s holds taken. A draw or dispute takes half.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Accept Losers pay' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Accept as captain' })).toBeNull();
   });
@@ -142,10 +143,19 @@ describe('OppositionInviteView: Losers pay', () => {
     await fireEvent.press(screen.getByTestId('opposition-accept'));
     expect(screen.getAllByText('€45.50').length).toBeGreaterThan(0);
     expect(screen.getAllByText('€9.60').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('opposition-way-pay-all'));
+    expect(screen.getByText('We hold €45.50 on your card until the result.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('opposition-way-each-pays'));
-    expect(screen.getByText(/Each player's card is held for €9\.60\. 24 hours before kickoff, we hold €9\.60/)).toBeTruthy();
+    expect(screen.getByText('24 hours before kickoff, we hold €9.60 per unheld spot.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('opposition-pay'));
     expect(onPay).toHaveBeenCalledWith('each_pays_responsible');
+  });
+
+  // Before the result nothing is taken (spec 13 "Losers pay"): the line says hold, never a charge.
+  it('the per-player hold line says hold, with the rules and with no rules loaded', () => {
+    expect(losersPayHoldLine(losers(), 'each_pays_responsible')).toBe('24 hours before kickoff, we hold €9.60 per unheld spot.');
+    setCachedRules(null);
+    expect(losersPayHoldLine(losers(), 'each_pays_responsible')).toBe('Before kickoff, we hold €9.60 per unheld spot.');
   });
 
   it('not Losers pay: as before', async () => {

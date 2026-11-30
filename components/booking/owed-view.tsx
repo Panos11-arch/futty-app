@@ -80,7 +80,7 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
               {`You owe ${formatEuros(debt_cents)}`}
             </Text>
             <Text variant="callout" tone="inkMuted">
-              You can’t book, join a game or pay cash until it’s paid. Paying adds no service fee.
+              Pay it to book, join games or pay cash.
             </Text>
             {debts.map((debt) => {
               const item: OwedItem = { type: 'debt', debt };
@@ -172,9 +172,6 @@ function CreditSection({ credit, onRetry }: { credit: LoadState<VenueCredit[]>; 
       ) : null}
       {credit.status === 'ready' && credit.data.length > 0 ? (
         <>
-          <Text variant="callout" tone="inkMuted">
-            Credit can only be spent at the venue that gave it, and can’t be cashed out.
-          </Text>
           {credit.data.map((venue) => (
             <Card key={venue.venue_id} testID={`credit-${venue.venue_id}`} style={styles.card}>
               <View style={styles.titleRow}>

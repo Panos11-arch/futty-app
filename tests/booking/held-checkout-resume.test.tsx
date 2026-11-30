@@ -148,7 +148,7 @@ describe('the payment sheet reopened while its booking is held', () => {
     expect(screen.getByTestId('checkout-cash').props.disabled).toBe(true);
     await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', false);
     expect(screen.getByTestId('checkout-cash').props.value).toBe(true);
-    expect(screen.getByText('You pay the €0.80 service fee by card now and €4.00 in cash at the venue.')).toBeTruthy();
+    expect(screen.getByText('€0.80 fee by card now, €4.00 cash at the venue.')).toBeTruthy();
     expect(within(payButton()).getByText('Pay €0.80')).toBeTruthy();
     await act(async () => fireEvent.press(payButton()));
     expect(mockPayForSlot).toHaveBeenLastCalledWith(
@@ -168,12 +168,12 @@ describe('the payment sheet reopened while its booking is held', () => {
     mockFetchCheckoutData.mockResolvedValue(checkoutDataFixture(quoteV2Fixture({ non_refundable: true })));
     await payThenReopen(async () => {
       await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
-      await fireEvent.press(screen.getByRole('button', { name: 'I accept that this booking is non-refundable' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Accept non-refundable' }));
     });
     expect(mockPayForSlot.mock.calls[0][0].pay.acceptNonRefundable).toBe(true);
     expect(selected('checkout-who-pay-all')).toBe(true);
     expect(payButton().props.accessibilityState?.disabled).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'I accept that this booking is non-refundable' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept non-refundable' }));
     expect(payButton().props.accessibilityState?.disabled).toBe(false);
     await act(async () => fireEvent.press(payButton()));
     expect(mockPayForSlot).toHaveBeenLastCalledWith(

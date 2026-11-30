@@ -544,7 +544,7 @@ describe('cancel checks the words on screen', () => {
     const hidden = steps()
       .filter((s) => 'assertNotVisible' in s)
       .map((s) => (s.assertNotVisible as { text?: string }).text);
-    expect(shown).toContain('This booking was cancelled\\.');
+    expect(shown).toContain('Booking cancelled\\.?');
     expect(shown).not.toContain('The booking is cancelled\\.');
     expect(hidden).toContain('The booking is cancelled\\.');
   });
@@ -606,14 +606,14 @@ describe('what the flows expect is what the app shows', () => {
     expect(read(path.join(maestroDir, 'flows/cancel.yaml'))).toContain(`id: cancel-quote-line-${lines.length}`);
 
     // No charge in the free hour: under the title nothing is left, so the
-    // screen shows "This booking was cancelled." alone (QA 27 November), and
+    // screen shows "Booking cancelled." alone (QA 27 November; S23a words), and
     // the flow checks the server's notice is not shown as well.
     const notice = cancelledMessage('whole_team', { cancelled: true, fee: null });
     expect(notice).toBe('The booking is cancelled.');
     expect(noticeUnderCancelledTitle(notice)).toBeNull();
     const flow = read(path.join(maestroDir, 'flows/cancel.yaml'));
     expect(flow).toMatch(/assertNotVisible:\r?\n\s+text: 'The booking is cancelled\\\.'/);
-    expect(flow).toMatch(/assertVisible:\r?\n\s+text: 'This booking was cancelled\\\.'/);
+    expect(flow).toMatch(/assertVisible:\r?\n\s+text: 'Booking cancelled\\\.\?'/);
   });
 });
 

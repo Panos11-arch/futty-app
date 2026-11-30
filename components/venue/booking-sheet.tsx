@@ -238,7 +238,7 @@ function AppGame({ roster, actions, openCustomer }: { roster: AppRoster; actions
             </Text>
           ))}
           <Button
-            label={quoteMovesMoney(quote.quote) ? 'Cancel booking and refund players' : 'Cancel booking'}
+            label={quoteMovesMoney(quote.quote) ? 'Cancel and refund' : 'Cancel booking'}
             variant="destructive"
             loading={busy === 'cancel'}
             onPress={() => confirmCancel(quote.quote)}
@@ -328,12 +328,12 @@ function PlayerRow({
         </Text>
       ) : null}
       {player.state === 'cash' && !confirming ? (
-        <Button label={`Mark ${cash}cash paid`} variant="secondary" onPress={onTick} />
+        <Button label={`Mark ${cash || 'cash '}paid`} variant="secondary" onPress={onTick} />
       ) : null}
       {player.state === 'cash' && confirming ? (
         <View style={styles.row}>
-          <Button label={`Confirm ${cash}cash received`} loading={busy} onPress={onConfirm} />
-          <Button label="Not yet" variant="plain" disabled={busy} onPress={onBack} />
+          <Button label={`Confirm ${cash || 'cash '}received`} loading={busy} onPress={onConfirm} />
+          <Button label="Go back" variant="plain" disabled={busy} onPress={onBack} />
         </View>
       ) : null}
     </View>
@@ -420,7 +420,7 @@ function VenuePlayers({ roster, actions }: { roster: AppRoster; actions: Booking
               loading={busy === 'offer'}
               onPress={offer}
             />
-            <Button label="Not now" variant="plain" disabled={busy === 'offer'} onPress={() => setOffering(false)} />
+            <Button label="Go back" variant="plain" disabled={busy === 'offer'} onPress={() => setOffering(false)} />
           </View>
         </>
       ) : null}
@@ -492,18 +492,18 @@ function CounterBooking({
       )}
       {!paid && roster.charged_cents > 0 && roster.status === 'confirmed' && !paying ? (
         <View style={styles.row}>
-          <Button label="Paid cash" onPress={() => setPaying('cash')} />
-          <Button label="Paid card" variant="secondary" onPress={() => setPaying('card')} />
+          <Button label="Mark cash paid" onPress={() => setPaying('cash')} />
+          <Button label="Mark card paid" variant="secondary" onPress={() => setPaying('card')} />
         </View>
       ) : null}
       {!paid && roster.charged_cents > 0 && roster.status === 'confirmed' && paying ? (
         <View style={styles.row}>
           <Button
-            label={`Confirm ${charged} paid ${paying === 'cash' ? 'in cash' : 'by card'}`}
+            label={`Confirm ${charged} ${paying === 'cash' ? 'cash' : 'card'}`}
             loading={busy === paying}
             onPress={() => markPaid(paying)}
           />
-          <Button label="Not yet" variant="plain" disabled={busy !== null} onPress={() => setPaying(null)} />
+          <Button label="Go back" variant="plain" disabled={busy !== null} onPress={() => setPaying(null)} />
         </View>
       ) : null}
       {error ? (
@@ -522,11 +522,11 @@ function CounterBooking({
         <View style={styles.quote}>
           <Text tabular>
             {paid && roster.charged_cents > 0
-              ? `${formatEuros(roster.charged_cents)} comes off your revenue. Hand it back at the counter.`
+              ? `${formatEuros(roster.charged_cents)} off your revenue. Hand it back at the counter.`
               : 'The pitch is released for new bookings.'}
           </Text>
           <Button
-            label="Yes, cancel it"
+            label="Cancel it"
             variant="destructive"
             loading={busy === 'cancel'}
             onPress={() => run('cancel', () => actions.cancelCounter(roster.booking_id))}

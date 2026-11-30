@@ -5,12 +5,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ICON } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { makeStyles } from '@/lib/theme';
 import { createSetupIntent } from '@/lib/payments';
 
 /** Stripe's own CustomerSheet renders the actual list/add/remove-card UI —
@@ -20,7 +18,6 @@ import { createSetupIntent } from '@/lib/payments';
  *  API (there's no useCustomerSheet hook in the installed SDK version). */
 export default function PaymentMethodsScreen() {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [ready, setReady] = useState(false);
   const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +27,7 @@ export default function PaymentMethodsScreen() {
     (async () => {
       const { data, error: fetchError } = await createSetupIntent();
       if (fetchError || !data) {
-        setError('Could not load payment methods — try again in a moment.');
+        setError('Couldn’t load payment methods. Try again.');
         return;
       }
 
@@ -71,13 +68,6 @@ export default function PaymentMethodsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <View style={styles.content}>
-        <View style={styles.noteRow}>
-          <IconSymbol name="creditcard.fill" size={ICON.small} color={colors.inkMuted} />
-          <Text variant="callout" tone="inkMuted" style={styles.flex}>
-            Saved cards are used to pay your own share of a booking — managed entirely by Stripe.
-          </Text>
-        </View>
-
         {!ready && !error ? (
           <Card testID="methods-skeleton">
             <SkeletonText lines={2} />
@@ -103,8 +93,6 @@ export default function PaymentMethodsScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  flex: { flex: 1 },
   content: { gap: space.lg, padding: space.lg },
-  noteRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   card: { gap: space.md },
 }));

@@ -62,11 +62,11 @@ describe('SquadNeedPanel', () => {
   it('Need players: asks how many (the open spots by default) and posts', async () => {
     const p = props();
     await render(<SquadNeedPanel {...p} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Need players' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Find players' }));
     expect(screen.getByLabelText('How many more players?').props.value).toBe('6');
     await fireEvent.changeText(screen.getByLabelText('How many more players?'), '2');
     await fireEvent.press(screen.getByRole('button', { name: 'Goalkeeper' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Post: need 2 players' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Post request' }));
     expect(p.onPost).toHaveBeenCalledWith({
       type: 'players',
       playersNeeded: 2,
@@ -79,10 +79,10 @@ describe('SquadNeedPanel', () => {
   it('Need opposition: pick the team, then post; no payment choice is offered', async () => {
     const p = props();
     await render(<SquadNeedPanel {...p} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Need opposition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Find opposition' }));
     expect(screen.queryByText(/Gipedo Pano/)).toBeNull();
     expect(screen.queryByText(/Split/)).toBeNull();
-    const post = () => screen.getByRole('button', { name: 'Post: need opposition' });
+    const post = () => screen.getByRole('button', { name: 'Post request' });
     expect(post().props.accessibilityState.disabled).toBe(true);
     await fireEvent.press(screen.getByRole('button', { name: 'Latsia Lions' }));
     await fireEvent.press(post());
@@ -91,24 +91,24 @@ describe('SquadNeedPanel', () => {
 
   it('only a captain can post for opposition', async () => {
     await render(<SquadNeedPanel {...props({ captainTeams: [] })} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Need opposition' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Find opposition' }));
     expect(screen.getByText('Only a team captain can post for opposition.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Post: need opposition' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Post request' })).toBeNull();
   });
 
   // QA 24 November, S2: opposition is a half-pitch idea; on a whole pitch
   // the server refuses it (not_half_pitch), so it isn't offered.
   it('a whole pitch offers Need players but never Need opposition', async () => {
     await render(<SquadNeedPanel {...props({ halfPitch: false })} />);
-    expect(screen.getByRole('button', { name: 'Need players' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Need opposition' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Find players' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Find opposition' })).toBeNull();
     expect(screen.queryByText(/an opponent/)).toBeNull();
   });
 
   it('an open post can be cancelled from the same place', async () => {
     const p = props({ posted: { players: 'post1' } });
     await render(<SquadNeedPanel {...p} />);
-    expect(screen.queryByRole('button', { name: 'Need players' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Find players' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel players post' }));
     expect(p.onCancelPost).toHaveBeenCalledWith('players');
   });

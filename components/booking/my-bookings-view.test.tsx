@@ -59,7 +59,7 @@ describe('MyBookingsView', () => {
 
   it('no bookings: says so', async () => {
     await render(<MyBookingsView {...props({ bookings: { status: 'ready', bookings: [], reload: jest.fn() } })} />);
-    expect(screen.getByText('No upcoming bookings. Book a pitch to see it here.')).toBeTruthy();
+    expect(screen.getByText('No upcoming bookings.')).toBeTruthy();
   });
 });
 

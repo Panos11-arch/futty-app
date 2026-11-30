@@ -306,7 +306,7 @@ function BookSearchReady({
               </Text>
               <Button
                 testID="book-missing-venue"
-                label="Missing a venue?"
+                label="Suggest a venue"
                 variant="secondary"
                 onPress={() => setOpen('missing')}
               />

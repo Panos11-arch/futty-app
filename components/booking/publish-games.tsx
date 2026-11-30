@@ -18,11 +18,6 @@ export type PublishGamesProps = {
   onUnpublish: (postId: string) => void;
 };
 
-const EXPLAIN = {
-  players: 'Anyone can join your open spots and pays as your side pays. The slot stays booked.',
-  opposition: 'Any team can take your game on. The slot stays booked.',
-};
-
 export function PublishGames({ kind, games, busyId, error, onPublish, onUnpublish }: PublishGamesProps) {
   const rows = games
     .map((game) => ({ game, row: publishGameRow(game, kind) }))
@@ -32,9 +27,6 @@ export function PublishGames({ kind, games, busyId, error, onPublish, onUnpublis
   return (
     <View style={styles.group}>
       <SectionHeader title="Your games" />
-      <Text variant="callout" tone="inkMuted">
-        {EXPLAIN[kind]}
-      </Text>
       {error ? (
         <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
           {error}

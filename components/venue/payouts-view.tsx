@@ -134,7 +134,7 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
           <SectionHeader title="Payouts" />
           {overview.payouts.length === 0 ? (
             <Text variant="body" tone="inkMuted">
-              No payouts yet. Each booking&apos;s money is sent once it&apos;s final, after the match.
+              No payouts yet.
             </Text>
           ) : (
             <View style={styles.list}>
@@ -170,8 +170,8 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
             <SectionHeader title="Before Futty payouts" />
             <Text variant="callout" tone="inkMuted">
               {overview.payouts_from
-                ? 'These bookings were made before Futty payouts started at your venue, so their money is not sent through Futty.'
-                : "Futty payouts haven't started at your venue yet, so these bookings' money is not sent through Futty."}
+                ? 'Booked before Futty payouts started: not paid out through Futty.'
+                : "Futty payouts haven't started: not paid out through Futty."}
             </Text>
             <View style={styles.list}>
               {overview.before_payouts.map((row) => {

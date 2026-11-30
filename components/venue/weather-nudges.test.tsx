@@ -32,7 +32,7 @@ describe('WeatherNudgesList', () => {
   it('a bad slot 12h+ ahead: shown with what is forecast, and one tap flags it', async () => {
     const onFlag = jest.fn();
     await render(<WeatherNudgesList nudges={{ attribution: ATTRIBUTION, slots: [BAD] }} today="2026-11-20" busy={null} onFlag={onFlag} />);
-    expect(screen.getByText('Bad forecast for a booked game')).toBeTruthy();
+    expect(screen.getByText('Bad forecast')).toBeTruthy();
     expect(screen.getByText('Tomorrow 18:00–19:00')).toBeTruthy();
     expect(screen.getByText('Heavy rain, wind 45 km/h')).toBeTruthy();
     fireEvent.press(screen.getByText('Flag conditions'));

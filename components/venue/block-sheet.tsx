@@ -34,11 +34,11 @@ export function BlockSheet({ visible, block, label, onClose, onRemove }: BlockSh
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Closed to new bookings">
+    <Sheet visible={visible} onClose={onClose} title="Closed slots">
       <View style={styles.content}>
         <Text tabular>{[label, block.reason].filter(Boolean).join(' · ')}</Text>
         <Text tone="inkMuted">
-          Removing it reopens these slots to new bookings. Games already booked and their money are not changed.
+          Removing reopens these slots. Booked games stay.
         </Text>
         {error ? (
           <Text tone="danger" accessibilityRole="alert">

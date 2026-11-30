@@ -37,7 +37,7 @@ export function SetupChecklistView({
   if (state.data.complete) return null;
   return (
     <View testID="venue-setup-checklist">
-      <SectionHeader title="Set up your venue" />
+      <SectionHeader title="Venue setup" />
       <Card padded={false}>
         {setupSteps(state.data).map((step) => (
           <ListRow

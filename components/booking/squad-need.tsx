@@ -137,12 +137,12 @@ export function SquadNeedPanel({
         <Choices title="Level (optional)" values={XP_TIERS} value={levelNeeded} onChange={setLevelNeeded} any />
         {errorBanner}
         <Button
-          label={`Post: need ${n} ${n === 1 ? 'player' : 'players'}`}
+          label="Post request"
           onPress={() => onPost({ type: 'players', playersNeeded: n, level, positionNeeded: position, levelNeeded })}
           loading={busy === 'players'}
           disabled={!n}
         />
-        <Button label="Not now" variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
+        <Button label="Close" variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
       </View>
     );
   }
@@ -168,30 +168,25 @@ export function SquadNeedPanel({
             <Choices title="Opponent level (optional)" values={XP_TIERS} value={levelNeeded} onChange={setLevelNeeded} any />
             {errorBanner}
             <Button
-              label="Post: need opposition"
+              label="Post request"
               onPress={() => teamId && onPost({ type: 'opposition', teamId, level, levelNeeded })}
               loading={busy === 'opposition'}
               disabled={!teamId}
             />
           </>
         )}
-        <Button label="Not now" variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
+        <Button label="Close" variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
       </View>
     );
   }
 
   return (
     <View style={styles.group}>
-      <Text variant="callout" tone="inkMuted">
-        {halfPitch
-          ? 'Short of players or an opponent? Post it for any Futty player to join.'
-          : 'Short of players? Post it for any Futty player to join.'}
-      </Text>
       <View style={styles.wrap}>
         {posted.players ? (
           <Button label="Cancel players post" variant="secondary" onPress={() => onCancelPost('players')} loading={busy === 'players'} />
         ) : (
-          <Button label="Need players" variant="secondary" onPress={() => setMode('players')} disabled={busy !== null} />
+          <Button label="Find players" variant="secondary" onPress={() => setMode('players')} disabled={busy !== null} />
         )}
         {posted.opposition ? (
           <Button
@@ -201,7 +196,7 @@ export function SquadNeedPanel({
             loading={busy === 'opposition'}
           />
         ) : halfPitch ? (
-          <Button label="Need opposition" variant="secondary" onPress={() => setMode('opposition')} disabled={busy !== null} />
+          <Button label="Find opposition" variant="secondary" onPress={() => setMode('opposition')} disabled={busy !== null} />
         ) : null}
       </View>
       {errorBanner}

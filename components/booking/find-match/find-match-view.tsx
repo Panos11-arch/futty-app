@@ -148,9 +148,6 @@ export function FindMatchView({
         <Text variant="title" accessibilityRole="header" style={styles.centre}>
           No filters yet
         </Text>
-        <Text variant="body" tone="inkMuted" style={styles.centre}>
-          Pick a format, place and time.
-        </Text>
         <Button testID="find-match-set-filters" label="Set filters" onPress={() => setOpen('filters')} disabled={!today} />
       </View>
     );

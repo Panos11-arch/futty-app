@@ -34,22 +34,22 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       );
     case 'losers_pay_too_soon':
       return ruleText(
-        (r) => `Losers pay must be booked at least ${hoursText(r.gipedo_opponent_hours)} before kickoff.`,
+        (r) => `Book Losers pay at least ${hoursText(r.gipedo_opponent_hours)} before kickoff.`,
         'Losers pay must be booked further ahead.',
       );
     case 'accept_losers_pay':
-      return 'This game is Losers pay. Accept Losers pay to play it.';
+      return 'This is Losers pay. Accept Losers pay to play.';
     case 'captain_pulls_out_side':
       return 'As captain, you pull your whole team out instead.';
     case 'losers_pay_play_whole_not_available':
       // Decided 24 November: on Losers pay the holds pay for the whole pitch.
-      return 'On Losers pay your holds pay for the whole pitch: tap Play the whole pitch.';
+      return 'Holds pay the whole pitch. Tap Play the whole pitch.';
     case 'not_losers_pay':
       return "This game isn't Losers pay.";
     case 'use_losers_pay_leave':
-      return 'This is a Losers pay game: use Leave this game on the booking.';
+      return 'Losers pay game. Tap Leave this game on the booking.';
     case 'use_losers_pay_pull_out':
-      return 'This is a Losers pay game: use Pull your team out on the booking.';
+      return 'Losers pay game. Tap Pull team out on the booking.';
     case 'already_settled':
       return "You've already left this game.";
     case 'cash_whole_pitch_only':
@@ -76,7 +76,7 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
     case 'side_a_team_locked':
       return 'The opposition accepted, so your team is set.';
     case 'booking_not_confirmed':
-      return 'Your booking is still being confirmed. Try again in a minute.';
+      return 'Your booking is still confirming. Try again in a minute.';
     case 'side_not_paid':
       return 'Pay for your side first, then publish.';
     case 'booking_full':
@@ -86,11 +86,11 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
     case 'post_not_found':
       return 'That post is already gone.';
     case 'slot_full':
-      return 'That slot just filled up — pick another one.';
+      return 'That slot just filled up. Pick another one.';
     case 'slot_in_past':
-      return "That time has already passed — pick a slot later than now.";
+      return 'That time has passed. Pick a later slot.';
     case 'duplicate_booking':
-      return 'You already have a booking at this venue, day and time.';
+      return 'You already have a booking here at that time.';
     case 'venue_not_found':
       return 'This venue no longer exists.';
     case 'venue_not_live':
@@ -98,20 +98,20 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
     case 'beyond_booking_window':
       return ruleText(
         (r) =>
-          `That day is too far ahead — standard accounts book up to ${daysText(r.window_standard_days)} ahead, Premium up to ${r.window_premium_days}.`,
+          `Too far ahead: up to ${daysText(r.window_standard_days)}, Premium ${r.window_premium_days}.`,
         'That day is too far ahead for your account.',
       );
     case 'invalid_pitches':
       return "This venue doesn't have that many pitches.";
     case 'invalid_time_range':
     case 'slot_not_on_grid':
-      return 'Pick a slot that starts and ends on the hour or half hour.';
+      return 'Start and end on the hour or half hour.';
     case 'outside_opening_hours':
       return "That's outside the venue's opening hours.";
     case 'venue_closed':
-      return 'The venue is closed that day — pick another day.';
+      return 'The venue is closed that day. Pick another day.';
     case 'slot_blocked':
-      return "The venue isn't taking bookings then — pick another time.";
+      return "The venue isn't taking bookings then. Pick another time.";
     case 'price_not_set':
       return "This venue hasn't set a price for that format yet.";
     case 'invalid_format':
@@ -125,10 +125,10 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       return 'Pick indoor or outdoor.';
     case 'invalid_players_per_side':
     case 'six_a_side_not_allowed':
-      return "6 v 6 isn't available at this venue — book it as 5 v 5.";
+      return "6 v 6 isn't offered here. Book 5 v 5.";
     case 'mode_required':
     case 'invalid_payment_mode':
-      return 'Choose who pays: you for everyone, each player with you responsible, each player for their own spot, or Gipedo Pano.';
+      return 'Choose who pays.';
     // Gipedo Pano (P8; spec 13, "Gipedo Pano").
     case 'team_required':
       return 'Choose the team this game is for.';
@@ -142,13 +142,13 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
     case 'gipedo_too_soon':
       return ruleText(
         (r) =>
-          `Gipedo Pano needs at least ${hoursText(r.gipedo_opponent_hours)} before kickoff, so there is time to find an opponent.`,
-        'Gipedo Pano needs more time before kickoff, so there is time to find an opponent.',
+          `Gipedo Pano needs ${hoursText(r.gipedo_opponent_hours)} notice. Pick a later time.`,
+        'Gipedo Pano needs more notice. Pick a later time.',
       );
     case 'credit_not_allowed':
-      return "Venue credit can't be used for a Gipedo Pano hold. Pay by card.";
+      return "Credit can't pay a Gipedo Pano hold. Pay by card.";
     case 'use_gipedo_pull_out':
-      return 'In Gipedo Pano a team leaves by pulling out. Use Pull out to see what it costs.';
+      return 'Gipedo Pano teams leave by pulling out. Tap Pull out.';
     case 'cannot_pull_out':
       return "You can't pull out of this game.";
     case 'match_not_ready':
@@ -156,24 +156,24 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
     case 'not_gipedo':
       return "This isn't a Gipedo Pano game any more.";
     case 'choice_not_due':
-      return 'There is still time for an opponent to take this game on.';
+      return 'An opponent can still take this on. Check back later.';
     case 'already_chosen':
       return "You've already chosen what happens to this game.";
     case 'choice_closed':
       return ruleText(
-        (r) => `Kickoff is less than ${hoursText(r.refund_cutoff_hours)} away, so the game has been cancelled free.`,
-        'Kickoff is too close now, so the game has been cancelled free.',
+        (r) => `Under ${hoursText(r.refund_cutoff_hours)} to kickoff, so it was cancelled free.`,
+        'Kickoff is too close, so it was cancelled free.',
       );
     case 'invalid_choice':
-      return 'Choose to play it as a normal booking or cancel it free.';
+      return 'Play it as a normal booking or cancel it free.';
     case 'post_closed':
       return 'This game is no longer looking for an opponent.';
     case 'cannot_rejoin':
-      return "Your team pulled out of this game, so it can't take it on again.";
+      return "Your team pulled out, so it can't take this on.";
     case 'non_refundable_not_accepted':
       return ruleText(
-        (r) => `This game starts in less than ${hoursText(r.refund_cutoff_hours)}, so it is non-refundable. Accept that to pay.`,
-        'This game starts soon, so it is non-refundable. Accept that to pay.',
+        (r) => `Under ${hoursText(r.refund_cutoff_hours)} to kickoff: non-refundable. Accept that to pay.`,
+        'Kickoff is soon, so non-refundable. Accept that to pay.',
       );
     case 'cash_not_allowed':
       return "Cash isn't available when the booker pays for everyone.";
@@ -184,21 +184,21 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
     case 'already_paid':
       return 'Your payment has already gone through.';
     case 'share_changed':
-      return 'Your payment changed on another device. Check your booking and try again.';
+      return 'Your payment changed on another device. Check your booking.';
     case 'payment_window_closed':
       return ruleText(
         (r) =>
-          `Payment had to be completed within ${minutesText(r.payment_window_minutes)} of booking, so this booking was cancelled.`,
+          `Not paid within ${minutesText(r.payment_window_minutes)}, so this booking was cancelled.`,
         "Payment wasn't completed in time, so this booking was cancelled.",
       );
     case 'saved_card_required':
-      return "Paying this way needs a saved card, which isn't available yet. Pay by card instead.";
+      return "Saved cards aren't available yet. Pay by card instead.";
     case 'guarantee_closed':
-      return 'The game has started, so the card for this booking can no longer be changed.';
+      return "The game has started, so the card can't change.";
     case 'no_guarantee_to_update':
       return "This booking doesn't have a guarantee card to update.";
     case 'no_saved_card':
-      return 'Pay your share first. Your card is saved when you pay, and then you can change it here.';
+      return 'Pay your share first, then change your card here.';
     case 'booking_mismatch':
       return "That post doesn't match your booking's venue or format.";
     case 'already_invited':
@@ -234,26 +234,26 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       return 'That booking is already cancelled.';
     case 'too_late_to_cancel':
       return ruleText(
-        (r) => `Less than ${hoursText(r.refund_cutoff_hours)} to kickoff, so this booking can no longer be refunded.`,
-        'Kickoff is too close, so this booking can no longer be refunded.',
+        (r) => `Under ${hoursText(r.refund_cutoff_hours)} to kickoff, so no refund now.`,
+        'Kickoff is too close, so no refund now.',
       );
     case 'booking_cancelled':
       return 'This booking has been cancelled.';
     case 'booking_not_found':
       return 'This booking could not be found.';
     case 'quote_changed':
-      return 'What happens to the money has changed. Check it again before you confirm.';
+      return 'The money changed. Check it again, then confirm.';
     case 'payment_in_progress':
-      return 'A payment on this booking is going through right now. Try again in a minute.';
+      return 'A payment is going through. Try again in a minute.';
     case 'quote_required':
     case 'invalid_request':
       return 'Check what happens to the money first, then confirm.';
     case 'booking_started':
-      return 'The game has started, so it can no longer be cancelled.';
+      return "The game has started, so it can't be cancelled.";
     case 'not_in_booking':
       return "You don't have a spot in this booking.";
     case 'use_whole_team':
-      return 'You paid for everyone, so you can only cancel the whole booking.';
+      return 'You paid for everyone. Cancel the whole booking instead.';
     case 'legacy_booking':
       return 'This booking can only be cancelled as a whole.';
     case 'already_logged':

@@ -95,7 +95,7 @@ describe('PayoutsView: payouts and what each booking paid', () => {
     expect(screen.getByText('Before Futty payouts')).toBeTruthy();
     expect(screen.getByTestId('before-payouts-b0')).toBeTruthy();
     expect(screen.getByText('Before Futty payouts: not sent through Futty')).toBeTruthy();
-    expect(screen.getByText(/made before Futty payouts started at your venue/)).toBeTruthy();
+    expect(screen.getByText(/Booked before Futty payouts started/)).toBeTruthy();
   });
 
   it("payouts not started at the venue: its bookings are all before Futty payouts", async () => {
@@ -105,7 +105,7 @@ describe('PayoutsView: payouts and what each booking paid', () => {
     });
     await render(<PayoutsView {...props({ state: { status: 'ready', data } })} />);
     expect(screen.getByText('Payouts start when your venue is live')).toBeTruthy();
-    expect(screen.getByText(/haven't started at your venue yet/)).toBeTruthy();
+    expect(screen.getByText(/Futty payouts haven't started/)).toBeTruthy();
   });
 
   it('waiting for card payments to clear: said so, not "within minutes"', async () => {

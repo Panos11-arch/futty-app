@@ -1,5 +1,47 @@
-import { describeBookingErrorMessage } from './booking-errors';
+import { readFileSync } from 'fs';
+import { join } from 'path';
+
+import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from './booking-errors';
 import { primeRules } from '@/lib/rules.fixtures';
+
+/** Words in a line, as the Words rules count them (spec 15, 0.7). */
+function wordCount(line: string) {
+  return line.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+}
+
+/** Lines spec 13 gives word for word: 13 wins over 15 (CLAUDE.md, rule 1). */
+const SPEC_13_WORDS: Record<string, number> = {
+  // Spec 13, "Gipedo Pano": "Gipedo Pano can only be booked up to 5 days ahead."
+  gipedo_too_far_ahead: 11,
+};
+
+/** Every error code the switch knows, read from the source so a new code is
+ *  checked without anyone adding it here. */
+const ALL_CODES = [...readFileSync(join(__dirname, 'booking-errors.ts'), 'utf8').matchAll(/case '([a-z0-9_]+)':/g)].map(
+  (m) => m[1],
+);
+
+// S23a, Words (spec 15, 0.7): an error is one line of at most 10 words,
+// saying what happened and what to do. With the rules loaded and without.
+describe('Words: every error is one line of at most 10 words', () => {
+  it('reads every code', () => {
+    expect(ALL_CODES.length).toBeGreaterThan(100);
+  });
+
+  it.each(ALL_CODES)('%s, with the rules', (code) => {
+    const line = describeBookingErrorMessage(code, 'Pitch 2');
+    expect(line).not.toBe(SERVER_ERROR_FALLBACK);
+    expect(line).not.toMatch(/\n/);
+    expect(wordCount(line)).toBeLessThanOrEqual(SPEC_13_WORDS[code] ?? 10);
+  });
+
+  it.each(ALL_CODES)('%s, before the rules load', (code) => {
+    primeRules(null);
+    const line = describeBookingErrorMessage(code);
+    expect(line).not.toMatch(/\n/);
+    expect(wordCount(line)).toBeLessThanOrEqual(10);
+  });
+});
 
 // Spec 13's rules as the migration's defaults (P10): the text below reads them.
 beforeEach(() => {
@@ -108,14 +150,13 @@ describe('Gipedo Pano (P8)', () => {
     expect(describeBookingErrorMessage('gipedo_too_far_ahead')).toBe('Gipedo Pano can only be booked up to 5 days ahead.');
   });
 
-  it('who pays now names all four ways', () => {
-    expect(describeBookingErrorMessage('mode_required')).toContain('Gipedo Pano');
+  // S23a: one short line; the ways to pay are on the payment sheet.
+  it('who pays asks to choose', () => {
+    expect(describeBookingErrorMessage('mode_required')).toBe('Choose who pays.');
   });
 
   it('cancelling while a hold is being taken asks to try again in a minute', () => {
-    expect(describeBookingErrorMessage('payment_in_progress')).toBe(
-      'A payment on this booking is going through right now. Try again in a minute.',
-    );
+    expect(describeBookingErrorMessage('payment_in_progress')).toBe('A payment is going through. Try again in a minute.');
   });
 });
 
@@ -123,18 +164,18 @@ describe('B1d: Losers pay, in words', () => {
   it.each([
     ['losers_pay_half_pitch_only', 'Losers pay is for a half pitch.'],
     ['losers_pay_needs_way_to_pay', 'Choose Pay for everyone or Pay for myself.'],
-    ['accept_losers_pay', 'This game is Losers pay. Accept Losers pay to play it.'],
+    ['accept_losers_pay', 'This is Losers pay. Accept Losers pay to play.'],
     ['captain_pulls_out_side', 'As captain, you pull your whole team out instead.'],
-    ['losers_pay_play_whole_not_available', 'On Losers pay your holds pay for the whole pitch: tap Play the whole pitch.'],
-    ['use_losers_pay_leave', 'This is a Losers pay game: use Leave this game on the booking.'],
-    ['use_losers_pay_pull_out', 'This is a Losers pay game: use Pull your team out on the booking.'],
+    ['losers_pay_play_whole_not_available', 'Holds pay the whole pitch. Tap Play the whole pitch.'],
+    ['use_losers_pay_leave', 'Losers pay game. Tap Leave this game on the booking.'],
+    ['use_losers_pay_pull_out', 'Losers pay game. Tap Pull team out on the booking.'],
     ['already_settled', "You've already left this game."],
   ])('%s', (code, words) => {
     expect(describeBookingErrorMessage(code)).toBe(words);
   });
 
   it('the 24 hours come from the rules (decided 24 November)', () => {
-    expect(describeBookingErrorMessage('losers_pay_too_soon')).toBe('Losers pay must be booked at least 24 hours before kickoff.');
+    expect(describeBookingErrorMessage('losers_pay_too_soon')).toBe('Book Losers pay at least 24 hours before kickoff.');
   });
 
   it('the 5 days come from the rules', () => {

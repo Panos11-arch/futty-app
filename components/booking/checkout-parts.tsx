@@ -1,9 +1,11 @@
 // Pieces shared by checkout and Pay my share. Every number comes from the
 // server; these only put it into words.
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Banner, Chip, SectionHeader, Text } from '@/components/ui';
+import { Banner, Chip, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { checkoutCancellationLine } from '@/lib/booking-v2';
 import { formatEuros } from '@/lib/money/format';
 import type { CancellationTerms } from '@/lib/venue-page';
 
@@ -40,16 +42,32 @@ export function checkoutCancellationLines(terms: CancellationTerms): [string, st
   ];
 }
 
-/** The cancellation rules in three lines (spec 15, checkout). */
-export function CancellationRules({ terms }: { terms: CancellationTerms }) {
+/** The cancellation line with its "Rules" link (spec 15 0.7, place 2), as on
+ *  the payment sheet: one line, and "Rules" opens all three. */
+export function CancellationRules({ terms, testID = 'cancellation' }: { terms: CancellationTerms; testID?: string }) {
+  const [open, setOpen] = useState(false);
   return (
-    <View style={styles.section}>
-      <SectionHeader title="Cancelling" />
-      {checkoutCancellationLines(terms).map((line) => (
-        <Text key={line} variant="callout" tone="inkMuted">
-          {line}
+    <View style={styles.row} testID={testID}>
+      <Text variant="callout" tone="inkMuted" style={styles.line}>
+        {checkoutCancellationLine(terms)}
+      </Text>
+      <Pressable
+        testID={`${testID}-rules`}
+        accessibilityRole="link"
+        accessibilityLabel="Rules"
+        hitSlop={space.md}
+        onPress={() => setOpen(true)}>
+        <Text variant="callout" tone="brand">
+          Rules
         </Text>
-      ))}
+      </Pressable>
+      <Sheet visible={open} onClose={() => setOpen(false)} title="Cancelling">
+        {checkoutCancellationLines(terms).map((line) => (
+          <Text key={line} variant="body">
+            {line}
+          </Text>
+        ))}
+      </Sheet>
     </View>
   );
 }
@@ -70,26 +88,29 @@ export function NonRefundableNotice({
     <View style={styles.section}>
       <Banner
         tone="warning"
-        title="This booking is non-refundable"
-        message={`Kickoff is less than ${hours} away, so you're charged straight away and can't get the money back if you cancel.`}
+        title="Non-refundable"
+        message={`Under ${hours} to kickoff: charged now, no refund if cancelled.`}
       />
-      <Chip label="I accept that this booking is non-refundable" selected={accepted} onPress={onToggle} />
+      <Chip label="Accept non-refundable" selected={accepted} onPress={onToggle} />
     </View>
   );
 }
 
-/** Who pays what and when, for a cash player (spec 13, "Cash at the venue"). */
+/** Who pays what and when, for a cash player (spec 13, "Cash at the venue"):
+ *  the line under that way to pay, at most 10 words. */
 export function cashSentence(cardCents: number, cashCents: number): string {
   return cardCents > 0
-    ? `You pay the ${formatEuros(cardCents)} service fee by card now and ${formatEuros(cashCents)} in cash at the venue.`
+    ? `${formatEuros(cardCents)} fee by card now, ${formatEuros(cashCents)} cash at the venue.`
     : `You pay ${formatEuros(cashCents)} in cash at the venue.`;
 }
 
 /** "Pay €6.80"; with nothing to charge, the card is only saved. */
-export function payLabel(totalCents: number, nothingToCharge = 'Book and save my card'): string {
+export function payLabel(totalCents: number, nothingToCharge = 'Book, save card'): string {
   return totalCents > 0 ? `Pay ${formatEuros(totalCents)}` : nothingToCharge;
 }
 
 const styles = StyleSheet.create({
   section: { gap: space.sm },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  line: { flex: 1 },
 });

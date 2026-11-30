@@ -126,8 +126,8 @@ export function PitchSheet({
 
         {confirm === 'close' && pitch ? (
           <ConfirmStep
-            message={`${pitch.name} has games still to come. They stay on, and their players will be told you’ve closed new bookings.`}
-            confirmLabel="Yes, close pitch"
+            message={`${pitch.name} has games ahead. They stay; players are told.`}
+            confirmLabel="Confirm close"
             busy={busy === 'open'}
             onConfirm={close}
             onBack={() => setConfirm(null)}
@@ -135,8 +135,8 @@ export function PitchSheet({
         ) : null}
         {confirm === 'delete' && pitch ? (
           <ConfirmStep
-            message={`Delete ${pitch.name}? Any combination it is part of is removed too.`}
-            confirmLabel="Yes, delete"
+            message={`Delete ${pitch.name}? Its combinations are removed too.`}
+            confirmLabel="Confirm delete"
             busy={busy === 'delete'}
             onConfirm={() => run('delete', onDelete)}
             onBack={() => setConfirm(null)}
@@ -161,7 +161,7 @@ export function PitchSheet({
                 )}
                 <Text variant="caption" tone="inkMuted">
                   {pitch.is_open
-                    ? 'A closed pitch takes no new bookings, alone or combined. Games already on it stay on.'
+                    ? 'Closing stops new bookings. Booked games stay on.'
                     : 'This pitch is closed: it takes no new bookings.'}
                 </Text>
                 <Button

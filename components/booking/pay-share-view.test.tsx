@@ -57,7 +57,7 @@ describe('PayShareView', () => {
     await render(
       <PayShareView {...props({ detail: detailFixture({ me: { payment_method: 'cash', amount_cents: 80, cash_cents: 600 } }) })} />,
     );
-    expect(screen.getByText('You pay the €0.80 service fee by card now and €6.00 in cash at the venue.')).toBeTruthy();
+    expect(screen.getByText('€0.80 fee by card now, €6.00 cash at the venue.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pay €0.80' })).toBeTruthy();
   });
 
@@ -78,7 +78,7 @@ describe('PayShareView', () => {
       await render(<PayShareView {...p} />);
       expect(screen.getByRole('button', { name: 'Pay €6.80' })).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: CASH_CHIP }));
-      expect(screen.getByText('You pay the €0.79 service fee by card now and €5.67 in cash at the venue.')).toBeTruthy();
+      expect(screen.getByText('€0.79 fee by card now, €5.67 cash at the venue.')).toBeTruthy();
       expect(screen.getAllByText('By card now').length).toBeGreaterThan(0);
       await fireEvent.press(screen.getByRole('button', { name: 'Pay €0.79' }));
       expect(p.onPay).toHaveBeenCalledWith({ method: 'cash', acceptNonRefundable: false, useCredit: false });
@@ -150,16 +150,16 @@ describe('PayShareView', () => {
   it('the notice appears at 5h59m before kickoff (past the server’s refunds_stop_at) and must be accepted', async () => {
     const p = props({ detail: detailFixture({ booking: { kickoff_at: at(359), refunds_stop_at: at(-1) } }) });
     await render(<PayShareView {...p} />);
-    expect(screen.getByText('This booking is non-refundable')).toBeTruthy();
+    expect(screen.getByText('Non-refundable')).toBeTruthy();
     expect(isDisabled('Pay €6.80')).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'I accept that this booking is non-refundable' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept non-refundable' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Pay €6.80' }));
     expect(p.onPay).toHaveBeenCalledWith({ method: 'card', acceptNonRefundable: true, useCredit: false });
   });
 
   it('no notice at 6h01m before kickoff (before the server’s refunds_stop_at)', async () => {
     await render(<PayShareView {...props({ detail: detailFixture({ booking: { kickoff_at: at(361), refunds_stop_at: at(1) } }) })} />);
-    expect(screen.queryByText('This booking is non-refundable')).toBeNull();
+    expect(screen.queryByText('Non-refundable')).toBeNull();
     expect(isDisabled('Pay €6.80')).toBe(false);
   });
 
@@ -178,8 +178,11 @@ describe('PayShareView', () => {
     expect(screen.getByText('You don’t have a spot in this booking.')).toBeTruthy();
   });
 
-  it('shows the checkout cancellation rules in three lines', async () => {
+  it('shows the cancellation line, and Rules opens the three lines (S23a)', async () => {
     await render(<PayShareView {...props()} />);
+    expect(screen.getByText(/^Free to cancel for /)).toBeTruthy();
+    expect(screen.queryByText(/whichever comes first\.$/)).toBeNull();
+    await fireEvent.press(screen.getByRole('link', { name: 'Rules' }));
     expect(screen.getByText(/whichever comes first\.$/)).toBeTruthy();
     expect(screen.getByText(/is kept for each player paid for/)).toBeTruthy();
     expect(screen.getByText('Less than 6 hours before kickoff, there are no refunds.')).toBeTruthy();

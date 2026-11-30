@@ -140,7 +140,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
               </View>
             );
           })}
-          <Button label="Done" testID="clash-sheet-done" onPress={onClose} />
+          <Button label="Close" testID="clash-sheet-done" onPress={onClose} />
         </ScrollView>
       </Sheet>
     );

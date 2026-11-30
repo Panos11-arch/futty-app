@@ -337,7 +337,7 @@ function AfterPayReady({
               autoCorrect={false}
               {...searchInputProps}
               error={inviteError ?? undefined}
-              helper={invited ? `Invite sent to ${invited}. They'll show up in the booking once they accept.` : undefined}
+              helper={invited ? `Invite sent to ${invited}.` : undefined}
               editable={!inviting}
             />
             <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={invite} loading={inviting} disabled={!username.trim()} />

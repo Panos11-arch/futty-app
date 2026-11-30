@@ -66,12 +66,12 @@ describe('SwitchFormat: two taps', () => {
     expect(screen.getByText('Every player is told.')).toBeTruthy();
     expect(p.onSwitch).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: switch to 6 v 6' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm switch' }));
     expect(p.onSwitch).toHaveBeenCalledTimes(1);
     expect(p.onSwitch).toHaveBeenCalledWith(6);
   });
 
-  it('6 v 6 -> 5 v 5: what each player pays more, and "Keep 6 v 6" switches nothing', async () => {
+  it('6 v 6 -> 5 v 5: what each player pays more, and "Keep as is" switches nothing', async () => {
     const p = props({ info: switchInfo(), playersPerSide: 6 });
     await render(<SwitchFormat {...p} />);
 
@@ -81,7 +81,7 @@ describe('SwitchFormat: two taps', () => {
         'Each player who has paid, in the app or in cash at the venue, pays €1.00 more after the match, charged to their card with the top-ups.',
       ),
     ).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Keep 6 v 6' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Keep as is' }));
     expect(p.onSwitch).not.toHaveBeenCalled();
   });
 
@@ -108,7 +108,7 @@ describe("SwitchFormat: the server's refusals", () => {
     const p = props({ onSwitch: jest.fn(async () => switchErrorMessage(code)) });
     await render(<SwitchFormat {...p} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to 6 v 6' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: switch to 6 v 6' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm switch' }));
     expect(await screen.findByText(message)).toBeTruthy();
     // The sheet stays open, with the money still shown.
     expect(screen.getByText('Every player is told.')).toBeTruthy();

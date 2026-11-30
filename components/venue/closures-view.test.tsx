@@ -80,7 +80,7 @@ describe('ClosuresView', () => {
     expect(await screen.findByText(WARNING)).toBeTruthy();
     expect(writes()).toEqual([]);
 
-    await fireEvent.press(screen.getByText('Yes, add closure'));
+    await fireEvent.press(screen.getByText('Confirm closure'));
     await waitFor(() => expect(callsTo('add_venue_closure')).toHaveLength(1));
     expect(callsTo('add_venue_closure')[0]).toEqual({
       p_venue_id: 'v1',
@@ -103,7 +103,7 @@ describe('ClosuresView', () => {
     await render(<ClosuresView venueId="v1" />);
     await fireEvent.press(await screen.findByText('Add closure'));
     await fireEvent.press(screen.getByTestId('closure-add'));
-    await fireEvent.press(await screen.findByText('Yes, add closure'));
+    await fireEvent.press(await screen.findByText('Confirm closure'));
     expect(await screen.findByText('That closure has already ended.')).toBeTruthy();
   });
 
