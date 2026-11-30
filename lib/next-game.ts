@@ -7,6 +7,7 @@
 // Activity 8 hours after it starts), or from when the player joined, if
 // later, until the end of the booking. "8/10 paid" is paid spots of the
 // spots held, as the venue roster counts them. Every time is Cyprus time.
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Href } from 'expo-router';
 
 import { CYPRUS_TIME_ZONE, cyprusWallTime } from '@/lib/calendar/cyprus-time';
@@ -162,10 +163,29 @@ export async function fetchNextGameProps(bookingId: string, now: Date): Promise<
   return propsFromDetail(data as BookingDetail, now);
 }
 
-/** The iPhone's push-to-start token; the error, or null. */
+/** Where this phone remembers the push-to-start token it last sent, so
+ *  sign-out can take it off the player who leaves (decided by Panos, 30
+ *  November). Kept across launches: iOS may not hand the token over again. */
+export const START_TOKEN_KEY = 'futty.live_activity_start_token';
+
+/** The iPhone's push-to-start token; the error, or null. Remembered even
+ *  when sending fails: the server may still hold it from an earlier launch. */
 export async function registerStartToken(token: string): Promise<string | null> {
+  await AsyncStorage.setItem(START_TOKEN_KEY, token).catch(() => undefined);
   const { error } = await supabase.rpc('register_live_activity_start_token', { p_token: token });
   return error?.message ?? null;
+}
+
+/** Sign-out: takes the push-to-start token this phone last sent off the
+ *  signed-in player (the server leaves anyone else's alone). Nothing is sent
+ *  when none was remembered. Forgotten once removed; the error, or null. */
+export async function unregisterStartToken(): Promise<string | null> {
+  const token = await AsyncStorage.getItem(START_TOKEN_KEY).catch(() => null);
+  if (!token) return null;
+  const { error } = await supabase.rpc('unregister_live_activity_start_token', { p_token: token });
+  if (error) return error.message;
+  await AsyncStorage.removeItem(START_TOKEN_KEY).catch(() => undefined);
+  return null;
 }
 
 /** A running activity's update token, for its booking; the error, or null. */

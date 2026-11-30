@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, render, screen } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 
-import { AuthProvider, isOAuthCallbackUrl, parseAuthLink, useAuth } from '@/lib/auth';
+import { AuthProvider, isOAuthCallbackUrl, parseAuthLink, SIGN_OUT_RELEASE_MS, useAuth } from '@/lib/auth';
 import { EmailTakenError } from '@/lib/auth-errors';
 
 let mockInitialUrl: string | null = null;
@@ -33,6 +33,21 @@ jest.mock('@/lib/supabase', () => ({
   },
 }));
 
+// What sign-out lets go of on this phone (decided by Panos, 30 November).
+const mockCalls: string[] = [];
+const mockUnregisterPush = jest.fn<Promise<void>, [string]>();
+const mockUnregisterStart = jest.fn<Promise<string | null>, []>();
+const mockClearNextGame = jest.fn<Promise<void>, []>();
+jest.mock('@/lib/push-notifications', () => ({
+  unregisterPushNotifications: (id: string) => mockUnregisterPush(id),
+}));
+jest.mock('@/lib/next-game', () => ({
+  unregisterStartToken: () => mockUnregisterStart(),
+}));
+jest.mock('@/lib/next-game-sync', () => ({
+  clearNextGame: () => mockClearNextGame(),
+}));
+
 let auth: ReturnType<typeof useAuth>;
 function Probe() {
   auth = useAuth();
@@ -60,7 +75,21 @@ const tokens = (type: string) => `#access_token=a&refresh_token=r&expires_in=360
 beforeEach(async () => {
   jest.clearAllMocks();
   mockSetSession.mockResolvedValue({ error: null });
-  mockSignOut.mockResolvedValue({ error: null });
+  mockCalls.length = 0;
+  mockSignOut.mockImplementation(async () => {
+    mockCalls.push('signOut');
+    return { error: null };
+  });
+  mockUnregisterPush.mockImplementation(async () => {
+    mockCalls.push('push');
+  });
+  mockUnregisterStart.mockImplementation(async () => {
+    mockCalls.push('start');
+    return null;
+  });
+  mockClearNextGame.mockImplementation(async () => {
+    mockCalls.push('clear');
+  });
   mockSession = null;
   mockInitialUrl = null;
   mockUrlListener = null;
@@ -80,6 +109,134 @@ describe('signOut', () => {
     expect(mockSignOut).toHaveBeenCalledTimes(1);
     expect(await AsyncStorage.getItem('futty.has_username.u1')).toBeNull();
     expect(await AsyncStorage.getItem('futty.has_username.u2')).toBe('true');
+  });
+});
+
+describe('signOut lets go of this phone first', () => {
+  const realOS = Platform.OS;
+  const setOS = (os: string) => Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+  afterEach(() => {
+    setOS(realOS);
+    jest.useRealTimers();
+  });
+
+  async function signOutAs(id: string) {
+    mockSession = { user: { id } };
+    await renderWithUrl(null);
+    await act(async () => auth.signOut());
+  }
+
+  it("unregisters the player's push token and this iPhone's start token, and clears the next game, before signing out", async () => {
+    setOS('ios');
+    await signOutAs('u1');
+    expect(mockUnregisterPush).toHaveBeenCalledWith('u1');
+    expect(mockUnregisterStart).toHaveBeenCalledTimes(1);
+    expect(mockClearNextGame).toHaveBeenCalledTimes(1);
+    expect(mockCalls).toHaveLength(4);
+    expect(mockCalls[3]).toBe('signOut');
+    expect(mockCalls.slice(0, 3).sort()).toEqual(['clear', 'push', 'start']);
+  });
+
+  it('does the same on Android', async () => {
+    setOS('android');
+    await signOutAs('u1');
+    expect(mockUnregisterPush).toHaveBeenCalledWith('u1');
+    expect(mockClearNextGame).toHaveBeenCalledTimes(1);
+    expect(mockCalls[mockCalls.length - 1]).toBe('signOut');
+  });
+
+  it.each([
+    ['the push token', () => mockUnregisterPush.mockRejectedValue(new Error('boom'))],
+    ['the start token', () => mockUnregisterStart.mockRejectedValue(new Error('boom'))],
+    ['the next game', () => mockClearNextGame.mockRejectedValue(new Error('boom'))],
+  ])('still signs out when %s fails', async (_what, fail) => {
+    setOS('ios');
+    fail();
+    await signOutAs('u1');
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the push token', () => mockUnregisterPush.mockImplementation(() => { throw new Error('sync'); })],
+    ['the start token', () => mockUnregisterStart.mockImplementation(() => { throw new Error('sync'); })],
+    ['the next game', () => mockClearNextGame.mockImplementation(() => { throw new Error('sync'); })],
+  ])('still signs out when %s throws at once', async (_what, fail) => {
+    setOS('ios');
+    fail();
+    await signOutAs('u1');
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('still signs out when offline (every call fails), and the other calls still run', async () => {
+    setOS('ios');
+    const offline = new TypeError('Network request failed');
+    mockUnregisterPush.mockRejectedValue(offline);
+    mockUnregisterStart.mockResolvedValue('Network request failed');
+    mockClearNextGame.mockImplementation(async () => {
+      mockCalls.push('clear');
+    });
+    await signOutAs('u1');
+    expect(mockUnregisterStart).toHaveBeenCalled();
+    expect(mockClearNextGame).toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['the push token', () => mockUnregisterPush.mockReturnValue(new Promise(() => {}))],
+    ['the start token', () => mockUnregisterStart.mockReturnValue(new Promise(() => {}))],
+    ['the next game', () => mockClearNextGame.mockReturnValue(new Promise(() => {}))],
+  ])('waits at most about 3 seconds when %s never answers', async (_what, hang) => {
+    setOS('ios');
+    hang();
+    mockSession = { user: { id: 'u1' } };
+    await renderWithUrl(null);
+    jest.useFakeTimers();
+    let done = false;
+    const signingOut = auth.signOut().then(() => {
+      done = true;
+    });
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(SIGN_OUT_RELEASE_MS - 1);
+    });
+    expect(done).toBe(false);
+    expect(mockSignOut).not.toHaveBeenCalled();
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(1);
+    });
+    await signingOut;
+    expect(done).toBe(true);
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('about 3 seconds in all', () => {
+    expect(SIGN_OUT_RELEASE_MS).toBe(3000);
+  });
+
+  it('does nothing of this on web', async () => {
+    setOS('web');
+    await signOutAs('u1');
+    expect(mockUnregisterPush).not.toHaveBeenCalled();
+    expect(mockUnregisterStart).not.toHaveBeenCalled();
+    expect(mockClearNextGame).not.toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('nobody signed in: nothing to let go of', async () => {
+    setOS('ios');
+    mockSession = null;
+    await renderWithUrl(null);
+    await act(async () => auth.signOut());
+    expect(mockUnregisterPush).not.toHaveBeenCalled();
+    expect(mockUnregisterStart).not.toHaveBeenCalled();
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("a sign-out error from Supabase is still the caller's to show", async () => {
+    setOS('ios');
+    mockSignOut.mockResolvedValue({ error: new Error('auth down') });
+    mockSession = { user: { id: 'u1' } };
+    await renderWithUrl(null);
+    await expect(act(async () => auth.signOut())).rejects.toThrow('auth down');
   });
 });
 

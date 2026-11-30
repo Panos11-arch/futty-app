@@ -179,6 +179,39 @@ async function ensureProfile(user: User, params: SignUpParams) {
   if (error) throw error;
 }
 
+/** The most sign-out waits for releaseThisPhone, in all. */
+export const SIGN_OUT_RELEASE_MS = 3000;
+
+/** Sign-out on a phone (decided by Panos, 30 November): this phone's Expo
+ *  push token and iPhone push-to-start token come off the player who
+ *  leaves, and the lock screen's next game (and Android's notification) is
+ *  cleared at once. Best effort, together, for at most SIGN_OUT_RELEASE_MS:
+ *  offline, an error or a hang never stops sign-out. Nothing on web. The
+ *  player who signs in next registers the tokens again, as before. */
+async function releaseThisPhone(profileId: string) {
+  if (Platform.OS === 'web') return;
+  const attempt = (run: () => Promise<unknown>) => Promise.resolve().then(run).catch(() => undefined);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeUp = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, SIGN_OUT_RELEASE_MS);
+  });
+  // Required here, not imported at the top: only sign-out needs these
+  // native modules, and every screen loads this file.
+  /* eslint-disable @typescript-eslint/no-require-imports */
+  const all = Promise.all([
+    attempt(() =>
+      (require('@/lib/push-notifications') as typeof import('@/lib/push-notifications')).unregisterPushNotifications(
+        profileId,
+      ),
+    ),
+    attempt(() => (require('@/lib/next-game') as typeof import('@/lib/next-game')).unregisterStartToken()),
+    attempt(() => (require('@/lib/next-game-sync') as typeof import('@/lib/next-game-sync')).clearNextGame()),
+  ]);
+  /* eslint-enable @typescript-eslint/no-require-imports */
+  await Promise.race([all, timeUp]);
+  clearTimeout(timer);
+}
+
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
   const [initializing, setInitializing] = useState(true);
@@ -333,6 +366,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       async signOut() {
         // The next person on this device must not inherit "has a username" (P13).
         if (session) await clearHasUsername(session.user.id);
+        // Nor the last player's pushes. Before signing out: these calls need the session.
+        if (session) await releaseThisPhone(session.user.id);
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
       },
