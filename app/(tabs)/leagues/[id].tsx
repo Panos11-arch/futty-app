@@ -12,6 +12,7 @@ import {
   CompetitionHeader,
   type CompetitionTab,
 } from '@/components/competition/competition-header';
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import type { SeasonTeam } from '@/components/competition/matches-tab';
 import { MatchesTab } from '@/components/competition/matches-tab';
 import { OptionSheet } from '@/components/competition/option-sheet';
@@ -153,6 +154,15 @@ function Body({
 }
 
 export default function CompetitionPage() {
+  return (
+    <ProfileSheetHost>
+      <CompetitionPageContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function CompetitionPageContent() {
   const styles = useStyles();
   const params = useLocalSearchParams<{ id: string; season?: string; tab?: string }>();
   const competition = useCompetition(params.id, params.season ?? null);

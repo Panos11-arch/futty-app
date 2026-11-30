@@ -27,6 +27,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { CheckInSection } from '@/components/booking/check-in-panel';
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { BalanceTeams } from '@/components/match/balance-teams';
 import { CheckScoreCard } from '@/components/match/check-score-card';
 import { MatchCompetitive } from '@/components/match/match-competitive';
@@ -34,6 +35,7 @@ import { MatchLineup } from '@/components/match/match-lineup';
 import { MatchMotm } from '@/components/match/match-motm';
 import { MatchRatingsList } from '@/components/match/match-ratings';
 import { MatchScorers } from '@/components/match/match-scorers';
+import { TeamNameLink } from '@/components/match/name-links';
 import { MatchShare } from '@/components/match/match-share';
 import { MatchPageSection } from '@/components/match/page-section';
 import { PostMatchOffers } from '@/components/offers/post-match-offers';
@@ -70,7 +72,37 @@ function pageScore(page: MatchPage): string | null {
   return `${a.label} ${a.score}–${b.score} ${b.label}`;
 }
 
+/** S22: a named game's score card: each team's name opens its page. A pickup
+ *  (Bibs / Non-bibs, no team) and a forfeit keep the one line. */
+function ScoreCardLine({ page, score }: { page: MatchPage; score: string }) {
+  const styles = useStyles();
+  const a = sideOf(page, 'a');
+  const b = sideOf(page, 'b');
+  if (page.forfeit || a.score === null || b.score === null || (!a.teamId && !b.teamId)) {
+    return (
+      <Text variant="title" tabular>
+        {score}
+      </Text>
+    );
+  }
+  return (
+    <View style={styles.scoreRow} accessibilityLabel={score}>
+      <TeamNameLink teamId={a.teamId} name={a.label} variant="title" testID="match-score-team-a" />
+      <Text variant="title" tabular>{`${a.score}–${b.score}`}</Text>
+      <TeamNameLink teamId={b.teamId} name={b.label} variant="title" testID="match-score-team-b" />
+    </View>
+  );
+}
+
 export default function MatchScreen() {
+  return (
+    <ProfileSheetHost>
+      <MatchPageScreen />
+    </ProfileSheetHost>
+  );
+}
+
+function MatchPageScreen() {
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const matchId = Array.isArray(id) ? id[0] : id;
@@ -156,9 +188,13 @@ export default function MatchScreen() {
         {match ? <CheckInSection matchId={match.match.id} /> : null}
         {score ? (
           <Card {...(match ? SCORE_IDS.member : SCORE_IDS.stranger)}>
-            <Text variant="title" tabular>
-              {score}
-            </Text>
+            {pageData ? (
+              <ScoreCardLine page={pageData} score={score} />
+            ) : (
+              <Text variant="title" tabular>
+                {score}
+              </Text>
+            )}
           </Card>
         ) : null}
         {/* Levels like Playtomic: the other side's players accept or reject a pickup's score. */}
@@ -271,4 +307,5 @@ const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: space.lg },
   stack: { gap: space.md },
+  scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
 }));

@@ -8,6 +8,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ContentMenu } from '@/components/community/content-menu';
 import { PostCard, postAsFeedItem } from '@/components/community/post-card';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
+import { PlayerNameLink } from '@/components/match/name-links';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -21,7 +23,6 @@ import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { timeAgo } from '@/lib/community-feed';
 import { haptic } from '@/lib/haptics';
-import { profileHref } from '@/lib/messages';
 import { requestGuidelines } from '@/lib/posts/guidelines-gate';
 import { COMMENT_MAX, POST_UNAVAILABLE, commentProblem, type PostComment } from '@/lib/posts/posts';
 import { usePost } from '@/lib/posts/use-post';
@@ -38,6 +39,7 @@ function CommentRow({
   onBlocked: (profileId: string) => void;
 }) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   // The comment row carries the same avatar_* fields as a profile.
   const look = avatarLook(comment as never);
   return (
@@ -46,14 +48,18 @@ function CommentRow({
         testID={`post-comment-author-${comment.id}`}
         accessibilityRole="button"
         accessibilityLabel={comment.author_name}
-        onPress={() => router.push(profileHref(comment.author_id))}
+        onPress={() => openPlayer(comment.author_id)}
         style={styles.commentAvatar}>
         <Avatar name={comment.author_name} kit={look} size={MIN_TOUCH - space.xs} />
       </Pressable>
       <View style={styles.flex}>
-        <Text variant="headline" numberOfLines={1}>
-          {comment.author_name}
-        </Text>
+        {/* S22: the name opens the profile too, not only the avatar. */}
+        <PlayerNameLink
+          profileId={comment.author_id}
+          name={comment.author_name}
+          variant="headline"
+          testID={`post-comment-name-${comment.id}`}
+        />
         <Text variant="body">{comment.body}</Text>
         <Text variant="caption" tone="inkMuted">
           {timeAgo(comment.created_at)}
@@ -136,6 +142,14 @@ function CommentBox({ postId, send }: { postId: string; send: (body: string) => 
 }
 
 export default function PostScreen() {
+  return (
+    <ProfileSheetHost>
+      <PostScreenBody />
+    </ProfileSheetHost>
+  );
+}
+
+function PostScreenBody() {
   const styles = useStyles();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();

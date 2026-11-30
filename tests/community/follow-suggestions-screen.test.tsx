@@ -41,7 +41,9 @@ describe('See all suggestions', () => {
     await render(<FollowSuggestionsScreen />);
     expect(await screen.findByText('1 match in common')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Nikos, 3 matches in common' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u-nikos' } });
+    // S22: from a list, the player opens as the profile sheet.
+    expect(await screen.findByTestId('profile-sheet-sheet')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u-nikos' } });
     await fireEvent.press(screen.getAllByRole('button', { name: 'Follow' })[0]);
     expect(mockToggle).toHaveBeenCalledWith('player', 'u-nikos');
     await fireEvent.press(screen.getByRole('button', { name: 'Dismiss Petros' }));

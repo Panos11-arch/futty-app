@@ -5,6 +5,9 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { TeamContent } from '@/app/(tabs)/team';
+import { openedProfiles } from '../profile-sheet-mock';
+// S22: who the profile sheet was opened for.
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
 const team = {
   id: 't1',
@@ -99,7 +102,19 @@ describe('S20A: members, captain tools, leave and delete', () => {
     await render(<TeamContent />);
     await openRoster();
     await fireEvent.press(screen.getByRole('button', { name: 'Ben Player' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'b' } });
+    // S22: from a list, the player opens as the profile sheet.
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'b' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'b' } });
+  });
+
+  it('S22: the team header opens its public team page', async () => {
+    mockGetRoster.mockResolvedValue(twoMembers);
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await render(<TeamContent />);
+    await openRoster();
+    (router.push as jest.Mock).mockClear();
+    await fireEvent.press(screen.getByTestId('team-header-open'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: team.id } });
   });
 
   it('a player sees no captain tools and can leave', async () => {

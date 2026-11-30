@@ -1,9 +1,9 @@
 // One leaderboard (A7, match-record.md decision 1g.1): the rows and ranks as
 // stats_leaderboards gives them; tied players share a rank. A row opens the
 // player's profile.
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -38,6 +38,7 @@ export function LeaderboardList({
   minAppearances: number | null;
   onRetry: () => void;
 }) {
+  const openPlayer = useOpenPlayer();
   if (state.status === 'loading') {
     return (
       <Card>
@@ -84,7 +85,7 @@ export function LeaderboardList({
               </View>
             }
             chevron
-            onPress={() => router.push({ pathname: '/player-profile', params: { profileId: row.profile_id } })}
+            onPress={() => openPlayer(row.profile_id)}
           />
         ))}
       </View>

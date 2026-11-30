@@ -2,11 +2,11 @@
 // The same logic as before: read the phone's contacts only when the section
 // is opened, show who's on Futty (Follow, Block, Report) and invite the rest.
 // The server leaves out the other age group (A4, A5).
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking, View } from 'react-native';
 
 import { FollowToggle } from '@/components/community/follow-toggle';
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { PersonRow, RowsSkeleton } from '@/components/community/person-row';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -124,6 +124,7 @@ function MatchedContactRow({
   blocks: ReturnType<typeof useBlocks>;
 }) {
   const [open, setOpen] = useState(false);
+  const openPlayer = useOpenPlayer();
   const blocked = blocks.isBlocked(contact.match.profileId);
 
   return (
@@ -131,7 +132,7 @@ function MatchedContactRow({
       testID={`contact-${contact.id}`}
       name={contact.name}
       subtitle={contact.match.username ? `@${contact.match.username}` : null}
-      onPress={() => router.push({ pathname: '/player-profile', params: { profileId: contact.match.profileId } })}
+      onPress={() => openPlayer(contact.match.profileId)}
       actions={
         <>
           <FollowToggle

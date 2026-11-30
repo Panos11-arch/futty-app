@@ -8,6 +8,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { CommunityBand, type CommunityTab } from '@/components/community/community-band';
 import { Fab } from '@/components/community/fab';
 import { FeedList } from '@/components/community/feed-list';
@@ -137,7 +138,10 @@ export default function CommunityScreen() {
   const styles = useStyles();
   return (
     <View testID="community-screen" style={styles.screen}>
-      <CommunityContent />
+      {/* S22: every player in the feed and the lists opens one profile sheet. */}
+      <ProfileSheetHost>
+        <CommunityContent />
+      </ProfileSheetHost>
     </View>
   );
 }

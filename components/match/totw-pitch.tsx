@@ -6,9 +6,9 @@
 // gives them (a minor's first name only). Shared: Rankings uses it now; the
 // S10 competition page uses it for the league Team of the Week and Team of
 // the tournament on Overview.
-import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
@@ -38,9 +38,6 @@ export type TotwPitchProps = {
   onPressPlayer?: (player: TeamOfTheWeekPlayer) => void;
   testID?: string;
 };
-
-const openProfile = (p: TeamOfTheWeekPlayer) =>
-  router.push({ pathname: '/player-profile', params: { profileId: p.profile_id } });
 
 /** "Panos, Striker, rating 8.9, 4 G · 1 A, Player of the week". */
 export function pitchPlayerLabel(p: TeamOfTheWeekPlayer): string {
@@ -94,8 +91,11 @@ function Spot({ slot, onPress }: { slot: LineupSlot & { index: number }; onPress
   );
 }
 
-export function TotwPitch({ players, shape, onPressPlayer = openProfile, testID = 'totw-pitch' }: TotwPitchProps) {
+export function TotwPitch({ players, shape, onPressPlayer, testID = 'totw-pitch' }: TotwPitchProps) {
   const styles = useStyles();
+  // S22: a player opens the screen's profile sheet unless the caller says otherwise.
+  const openPlayer = useOpenPlayer();
+  const press = onPressPlayer ?? ((p: TeamOfTheWeekPlayer) => openPlayer(p.profile_id));
   const slots = lineup(players, shape);
   const rows = ROWS.map((row) =>
     slots
@@ -111,7 +111,7 @@ export function TotwPitch({ players, shape, onPressPlayer = openProfile, testID 
       {rows.map((row) => (
         <View key={row[0].slot} testID={`totw-pitch-row-${row[0].slot}`} style={styles.row}>
           {row.map((s) => (
-            <Spot key={`${s.slot}-${s.index}`} slot={s} onPress={onPressPlayer} />
+            <Spot key={`${s.slot}-${s.index}`} slot={s} onPress={press} />
           ))}
         </View>
       ))}

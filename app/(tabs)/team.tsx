@@ -1,8 +1,9 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, ScrollView, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { AddPlayerRow } from '@/components/add-player-row';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { LookingForGamesSection } from '@/components/match/opponent/looking-for-games-section';
 import { TeamBadge } from '@/components/match/team-badge';
 import { Banner } from '@/components/ui/banner';
@@ -10,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
+import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -19,7 +21,7 @@ import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
-import { profileHref } from '@/lib/messages';
+import { teamHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 import { TEAM_PREMIUM_ENABLED } from '@/lib/premium';
 import {
@@ -154,6 +156,7 @@ function PendingInvites({ state, onRetry, onCancel }: {
   onCancel: (invite: PendingTeamInvite) => void;
 }) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   if (state.status === 'loading' || (state.status === 'ready' && state.invites.length === 0)) return null;
   return (
     <View style={styles.section}>
@@ -173,7 +176,8 @@ function PendingInvites({ state, onRetry, onCancel }: {
               <ListRow
                 title={invite.name}
                 leading={{ avatar: { name: invite.name } }}
-                onPress={() => router.push(profileHref(invite.profile_id))}
+                onPress={() => openPlayer(invite.profile_id)}
+                testID={`team-invite-row-${invite.profile_id}`}
                 trailing={
                   <IconButton
                     icon="xmark"
@@ -194,6 +198,7 @@ function PendingInvites({ state, onRetry, onCancel }: {
 
 function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain: boolean; onTeamChanged: () => void }) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   const myProfile = useProfile();
   const { user } = useAuth();
   const [roster, setRoster] = useState<RosterMember[] | null>(null);
@@ -292,7 +297,13 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
   return (
     <View style={styles.sections}>
       <Card style={styles.teamCard}>
-        <View style={styles.teamHeader}>
+        {/* S22: the badge and name open the team's public page. */}
+        <Pressable
+          testID="team-header-open"
+          accessibilityRole="link"
+          accessibilityLabel={`Open ${team.name}`}
+          onPress={() => router.push(teamHref(team.id))}
+          style={({ pressed }) => [styles.teamHeader, pressed && styles.pressed]}>
           <TeamBadge name={team.name} kitColour={team.kit_colour} size={space.xxl + space.lg} />
           <View style={styles.flex}>
             <Text variant="headline">{team.name}</Text>
@@ -300,7 +311,7 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
               {team.city ?? 'No city set'}
             </Text>
           </View>
-        </View>
+        </Pressable>
 
         <View style={styles.statsGrid}>
           <StatTile label="Played" value={team.played} />
@@ -376,8 +387,9 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
                   <ListRow
                     title={name}
                     leading={{ avatar: { name, kit: avatarLook(member) } }}
-                    onPress={() => router.push(profileHref(member.profile_id))}
+                    onPress={() => openPlayer(member.profile_id)}
                     accessibilityLabel={name}
+                    testID={`team-roster-row-${member.profile_id}`}
                     trailing={
                       <View style={styles.inline}>
                         <Text variant="caption" tone="inkMuted">
@@ -466,6 +478,15 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
  *  itself. `teamId` opens one team (app/account/activity/teams.tsx links to
  *  it) instead of whichever comes first. */
 export function TeamContent({ teamId }: { teamId?: string }) {
+  return (
+    <ProfileSheetHost>
+      <TeamContentInner teamId={teamId} />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the team screen inside its profile sheet host. */
+function TeamContentInner({ teamId }: { teamId?: string }) {
   const styles = useStyles();
   const myTeams = useMyTeams();
   const [selectedId, setSelectedId] = useState<string | null>(teamId ?? null);
@@ -545,7 +566,8 @@ const useStyles = makeStyles(({ colors }) => ({
   sections: { gap: space.xl },
   section: { gap: space.sm },
   teamCard: { gap: space.lg },
-  teamHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  teamHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
+  pressed: { opacity: 0.7 },
   statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   statTile: {
     minWidth: space.xxl * 2,

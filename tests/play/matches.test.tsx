@@ -124,6 +124,16 @@ describe('Upcoming fixtures', () => {
     expect(mockFixturesReload).toHaveBeenCalledTimes(1);
   });
 
+  // S22: each team in a fixture opens its team page; a missing team stays text.
+  it('S22: each team opens its team page', async () => {
+    mockFixtures = { status: 'ready', fixtures: [fixture({ away_team: null })] };
+    await render(<UpcomingFixturesList />);
+    await fireEvent.press(screen.getByTestId('fixture-card-home'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'home' } });
+    expect(screen.getByText('Unknown team')).toBeTruthy();
+    expect(screen.queryByTestId('fixture-card-away')).toBeNull();
+  });
+
   it('populated for a captain: same actions and targets', async () => {
     mockCaptainOf = new Set(['home']);
     mockResolve.mockResolvedValue({ error: null });
@@ -146,7 +156,11 @@ describe('Upcoming fixtures', () => {
   it('not a captain: no actions', async () => {
     mockFixtures = { status: 'ready', fixtures: [fixture()] };
     await render(<UpcomingFixturesList />);
-    expect(screen.queryByRole('button')).toBeNull();
+    // Only the two team names (S22) are buttons: no captain actions.
+    expect(screen.getAllByRole('button').map((b) => b.props.accessibilityLabel)).toEqual([
+      'Tigers, open team',
+      'Lions, open team',
+    ]);
   });
 });
 

@@ -12,6 +12,7 @@ import {
   deleteComment,
   deletePost,
   fetchComments,
+  fetchPostLikers,
   fetchPostDefaults,
   fetchPostsEnabled,
   fetchShareableMatches,
@@ -253,5 +254,29 @@ describe('server calls', () => {
     mockRpc.mockResolvedValue({ data: [{ match_id: 'm1' }], error: null });
     await expect(fetchShareableMatches()).resolves.toEqual({ data: [{ match_id: 'm1' }], error: null });
     expect(mockRpc).toHaveBeenCalledWith('my_shareable_matches');
+  });
+});
+
+// S22: who liked a post, exactly as post_likers returns them (it already
+// leaves out blocked players, the other age community and deleted accounts).
+describe('fetchPostLikers', () => {
+  it('returns the server’s rows as they are', async () => {
+    const rows = [
+      { profile_id: 'a', name: 'Ann', avatar_style: 'initials', avatar_kit_colour: null, avatar_number: null, avatar_illustration: null, avatar_player: null },
+      { profile_id: 'b', name: 'Bea', avatar_style: 'kit', avatar_kit_colour: 'kitRed', avatar_number: 9, avatar_illustration: null, avatar_player: null },
+    ];
+    mockRpc.mockResolvedValue({ data: rows, error: null });
+    await expect(fetchPostLikers('p1')).resolves.toEqual({ data: rows, error: null });
+    expect(mockRpc).toHaveBeenLastCalledWith('post_likers', { p_post_id: 'p1' });
+  });
+
+  it('none: an empty list', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await expect(fetchPostLikers('p1')).resolves.toEqual({ data: [], error: null });
+  });
+
+  it('an error returns its code', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'post_not_found' } });
+    await expect(fetchPostLikers('p1')).resolves.toEqual({ data: null, error: 'post_not_found' });
   });
 });

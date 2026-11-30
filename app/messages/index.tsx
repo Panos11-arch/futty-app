@@ -1,12 +1,13 @@
 import { router, Stack } from 'expo-router';
 import { FlatList, RefreshControl, View } from 'react-native';
 
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { InboxRow } from '@/components/messages/inbox-row';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { hairline, space } from '@/constants/futty-theme';
-import { chatHref, FORMER_PLAYER, profileHref, teamHref } from '@/lib/messages';
+import { chatHref, FORMER_PLAYER, teamHref } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useInbox } from '@/lib/use-messages';
 
@@ -15,6 +16,16 @@ import { useInbox } from '@/lib/use-messages';
  * newest first, with unread counts. Opened from Account and Community.
  */
 export default function InboxScreen() {
+  return (
+    <ProfileSheetHost>
+      <InboxScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function InboxScreenContent() {
+  const openPlayer = useOpenPlayer();
   const styles = useStyles();
   const { colors, type } = useTheme();
   const inbox = useInbox();
@@ -60,7 +71,7 @@ export default function InboxScreen() {
               onOpen={() => router.push(chatHref(item.id))}
               onOpenProfile={
                 item.other_profile_id && item.title !== FORMER_PLAYER
-                  ? () => router.push(profileHref(item.other_profile_id as string))
+                  ? () => openPlayer(item.other_profile_id)
                   : item.other_team_id
                     ? () => router.push(teamHref(item.other_team_id as string))
                     : undefined

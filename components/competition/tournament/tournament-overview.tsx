@@ -9,7 +9,8 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
-import { openPlayer } from '@/components/competition/team-link';
+import { openTeam } from '@/components/competition/team-link';
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { PlayerOfTheSeason, PowerTop, TeamOfTheSeason } from '@/components/competition/overview-tab';
 import { EntryPay } from '@/components/competition/tournament/entry-pay';
 import { TeamBadge } from '@/components/match/team-badge';
@@ -83,6 +84,7 @@ function RegistrationCard({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const openPlayer = useOpenPlayer();
   const mine = (tournament.myTeams ?? [])[0] ?? null;
   return (
     <Card testID="tournament-registration">
@@ -102,12 +104,18 @@ function RegistrationCard({
       </Text>
       {mine ? (
         <View style={styles.squad} testID="tournament-my-squad">
-          <View style={styles.teamRow}>
+          {/* S22: your team opens its team page. */}
+          <Pressable
+            testID="tournament-my-team"
+            accessibilityRole="link"
+            accessibilityLabel={`Open ${mine.teamName}`}
+            onPress={() => openTeam(mine.teamId)}
+            style={({ pressed }) => [styles.teamRow, styles.teamLink, pressed && styles.pressed]}>
             <TeamBadge name={mine.teamName} kitColour={mine.kitColour} size={32} />
             <Text variant="headline" style={styles.flex} numberOfLines={1}>
               {mine.teamName}
             </Text>
-          </View>
+          </Pressable>
           {mine.squad.map((p) => (
             <Pressable
               key={p.profileId}
@@ -207,6 +215,7 @@ const useStyles = makeStyles(({ colors }) => ({
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green },
   squad: { gap: space.xs },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  teamLink: { minHeight: MIN_TOUCH },
   player: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.7 },
 }));

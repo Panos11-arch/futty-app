@@ -3,10 +3,12 @@
 // Comment, and the "..." for Report, Block or Delete. Shown only while posts
 // are on (the feed has no post rows otherwise).
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ActorRow } from '@/components/community/actor-row';
 import { ContentMenu } from '@/components/community/content-menu';
+import { LikersSheet } from '@/components/community/likers-sheet';
 import { PostPhotos, postPhotoPaths } from '@/components/community/post-photos';
 import { SharedResult } from '@/components/community/shared-result';
 import { Card } from '@/components/ui/card';
@@ -97,6 +99,9 @@ export function PostCard({
 }) {
   const styles = useStyles();
   const like = useLike(item.item_id, { liked: item.liked, count: item.like_count });
+  const [likers, setLikers] = useState(false);
+  // Mounted from the first tap on, and kept so it can slide away before a profile opens.
+  const [likersMounted, setLikersMounted] = useState(false);
   const open = onOpen ?? (() => router.push(postHref(item.item_id)));
 
   async function remove(): Promise<string | null> {
@@ -150,16 +155,34 @@ export function PostCard({
         <SharedResult matchId={item.shared_match_id} testID={`post-result-${item.item_id}`} />
       ) : null}
       <View style={styles.actions}>
-        <Action
-          testID={`post-like-${item.item_id}`}
-          label={`${like.liked ? 'Liked' : 'Like'} ${like.count}`}
-          accessibilityLabel={like.liked ? `Unlike, ${like.count} likes` : `Like, ${like.count} likes`}
-          selected={like.liked}
-          onPress={() => {
-            haptic.tap();
-            like.toggle();
-          }}
-        />
+        {/* S22: "Like" toggles; the count is its own button and opens who liked it. */}
+        <View style={styles.like}>
+          <Action
+            testID={`post-like-${item.item_id}`}
+            label={like.liked ? 'Liked' : 'Like'}
+            accessibilityLabel={like.liked ? `Unlike, ${like.count} likes` : `Like, ${like.count} likes`}
+            selected={like.liked}
+            onPress={() => {
+              haptic.tap();
+              like.toggle();
+            }}
+          />
+          {like.count > 0 ? (
+            <Pressable
+              testID={`post-like-count-${item.item_id}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${like.count} ${like.count === 1 ? 'like' : 'likes'}. Show who liked`}
+              onPress={() => {
+                setLikersMounted(true);
+                setLikers(true);
+              }}
+              style={({ pressed }) => [styles.count, pressed && styles.pressed]}>
+              <Text variant="callout" tone={like.liked ? 'ink' : 'inkMuted'} tabular>
+                {String(like.count)}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
         <Action
           testID={`post-comment-${item.item_id}`}
           label={`Comment ${item.comment_count}`}
@@ -167,6 +190,7 @@ export function PostCard({
           onPress={open}
         />
       </View>
+      {likersMounted ? <LikersSheet postId={item.item_id} visible={likers} onClose={() => setLikers(false)} /> : null}
       {like.error ? (
         <Text variant="caption" tone="danger" accessibilityLiveRegion="polite" testID={`post-like-error-${item.item_id}`}>
           {like.error}
@@ -186,5 +210,7 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingTop: space.sm,
   },
   action: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  like: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  count: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'center' },
   pressed: { opacity: 0.7 },
 }));

@@ -5,6 +5,7 @@ import { FlatList, RefreshControl, View } from 'react-native';
 import { useState } from 'react';
 
 import { FollowToggle } from '@/components/community/follow-toggle';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { PersonRow, RowsSkeleton } from '@/components/community/person-row';
 import { inCommonLabel } from '@/components/community/suggestion-card';
 import { Banner } from '@/components/ui/banner';
@@ -13,7 +14,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import type { FollowSuggestion } from '@/lib/community';
-import { profileHref } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFollowSuggestions } from '@/lib/use-follow-suggestions';
 import { useFollows } from '@/lib/use-follows';
@@ -22,7 +22,16 @@ import { useFollows } from '@/lib/use-follows';
 const ALL_SUGGESTIONS = 50;
 
 export default function FollowSuggestionsScreen() {
+  return (
+    <ProfileSheetHost>
+      <FollowSuggestionsList />
+    </ProfileSheetHost>
+  );
+}
+
+function FollowSuggestionsList() {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   const { colors } = useTheme();
   const suggestions = useFollowSuggestions(ALL_SUGGESTIONS);
   const follows = useFollows();
@@ -41,7 +50,7 @@ export default function FollowSuggestionsScreen() {
         name={item.full_name}
         subtitle={inCommonLabel(item.matches_in_common)}
         kit={avatarLook(item)}
-        onPress={() => router.push(profileHref(item.id))}
+        onPress={() => openPlayer(item.id)}
         actions={
           <>
             <FollowToggle

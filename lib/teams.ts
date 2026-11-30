@@ -164,6 +164,24 @@ export async function fetchTeamCompetitions(teamId: string): Promise<TeamCompeti
   return (data ?? []) as TeamCompetition[];
 }
 
+export type PlayerTeam = { id: string; name: string; kit_colour: string | null; role: string };
+
+/** S22: another player's teams for their page, oldest first, without deleted
+ *  teams. team_members and teams are readable by any signed-in user; the page
+ *  only asks after player_profile_card has let the viewer see the player. */
+export async function fetchPlayerTeams(profileId: string): Promise<PlayerTeam[]> {
+  const { data, error } = await supabase
+    .from('team_members')
+    .select('role, teams(id, name, kit_colour, deleted_at)')
+    .eq('profile_id', profileId)
+    .order('joined_at');
+  if (error) throw new Error(LOAD_FAILED);
+  type Row = { role: string; teams: { id: string; name: string; kit_colour: string | null; deleted_at: string | null } | null };
+  return ((data ?? []) as unknown as Row[])
+    .filter((row) => row.teams && !row.teams.deleted_at)
+    .map(({ role, teams }) => ({ id: teams!.id, name: teams!.name, kit_colour: teams!.kit_colour, role }));
+}
+
 const LOAD_FAILED = "Couldn't load. Try again.";
 const CANT_ADD = "You can't add this player.";
 

@@ -6,6 +6,9 @@ import GamesLeaderboardScreen from '@/app/games/leaderboard';
 import type { GameSummary } from '@/lib/games';
 import * as lb from '@/lib/games-leaderboard';
 import { haptic } from '@/lib/haptics';
+import { openedProfiles } from '../profile-sheet-mock';
+// S22: who the profile sheet was opened for.
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), replace: jest.fn(), canGoBack: jest.fn(() => true) },
@@ -167,7 +170,9 @@ describe('Leaderboard screen', () => {
     await fireEvent.press(rows[0]);
     expect(router.push).not.toHaveBeenCalled();
     await fireEvent.press(rows[1]);
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p2' } });
+    // S22: from a list, the player opens as the profile sheet.
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p2' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p2' } });
   });
 
   it('empty: one line and one button to play', async () => {

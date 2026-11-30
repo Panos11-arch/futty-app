@@ -8,6 +8,7 @@ import { View } from 'react-native';
 
 import { AddPlayerRow } from '@/components/add-player-row';
 import { Chip } from '@/components/chip';
+import { TeamNameLink } from '@/components/match/name-links';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -432,9 +433,7 @@ export function WaitingPool({ hubId }: { hubId: string }) {
     <Card testID="standings-waiting-pool">
       <Text variant="headline">Waiting pool</Text>
       {pool.rows.map((r) => (
-        <Text key={r.team_id} variant="body">
-          {r.team_name}
-        </Text>
+        <TeamNameLink key={r.team_id} teamId={r.team_id} name={r.team_name} testID={`waiting-pool-team-${r.team_id}`} />
       ))}
     </Card>
   );

@@ -1,13 +1,13 @@
 // S7: the Find players tab: search players and teams, Players | Teams.
 // Players with no query: "Start following some accounts", then "From your
 // contacts". Teams with no query: every team. Friends (S20) come here later.
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { ContactsSection } from '@/components/community/contacts-section';
 import { FollowSuggestions } from '@/components/community/follow-suggestions';
 import { FollowToggle } from '@/components/community/follow-toggle';
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { PersonRow, RowsSkeleton } from '@/components/community/person-row';
 import { TeamsList } from '@/components/community/teams-list';
 import { Banner } from '@/components/ui/banner';
@@ -17,7 +17,6 @@ import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { SEARCH_MIN_LENGTH, searchPlayers, type CommunityPlayer } from '@/lib/community';
-import { profileHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
 
@@ -30,6 +29,7 @@ type SearchState =
 
 function PlayerResults({ query, follows }: { query: string; follows: ReturnType<typeof useFollows> }) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   const [state, setState] = useState<SearchState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -66,7 +66,7 @@ function PlayerResults({ query, follows }: { query: string; follows: ReturnType<
           name={p.full_name}
           subtitle={p.username ? `@${p.username}` : null}
           kit={avatarLook(p)}
-          onPress={() => router.push(profileHref(p.id))}
+          onPress={() => openPlayer(p.id)}
           actions={
             <FollowToggle
               testID={`player-follow-${p.id}`}

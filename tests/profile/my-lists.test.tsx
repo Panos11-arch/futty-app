@@ -7,6 +7,9 @@ import { router } from 'expo-router';
 
 import MyTeammatesScreen from '@/app/my-teammates';
 import MyVenuesScreen from '@/app/my-venues';
+import { openedProfiles } from '../profile-sheet-mock';
+// S22: who the profile sheet was opened for.
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
 let mockTeammates: Record<string, unknown>;
 let mockVenues: Record<string, unknown>;
@@ -79,7 +82,9 @@ describe('People you play with most', () => {
   it('a player opens their profile', async () => {
     await render(<MyTeammatesScreen />);
     await fireEvent.press(screen.getAllByTestId('teammate-row')[0]);
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p1' } });
+    // S22: from a list, the player opens as the profile sheet.
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p1' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p1' } });
   });
 
   it('loading, error with Try again, and empty', async () => {

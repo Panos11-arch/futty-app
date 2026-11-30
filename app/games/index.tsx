@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { AdBanner } from '@/components/ads/ad-banner';
 import { GameCard } from '@/components/games/game-card';
 import { LeaderboardCard, type LeaderboardCardHandle } from '@/components/games/leaderboard-card';
@@ -36,6 +37,15 @@ function yesterdayLine(row: YesterdayAnswer): string {
 }
 
 export default function FuttyGamesScreen() {
+  return (
+    <ProfileSheetHost>
+      <FuttyGamesScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function FuttyGamesScreenContent() {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

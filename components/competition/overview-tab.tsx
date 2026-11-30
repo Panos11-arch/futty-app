@@ -13,7 +13,8 @@ import { AdBanner } from '@/components/ads/ad-banner';
 import { DropdownButton } from '@/components/competition/dropdown-button';
 import { InfoLine } from '@/components/competition/info-line';
 import { OptionSheet } from '@/components/competition/option-sheet';
-import { openPlayer, TeamLink } from '@/components/competition/team-link';
+import { TeamLink } from '@/components/competition/team-link';
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { CompetitionJoin } from '@/components/match/league-sections';
 import { RatingBadge } from '@/components/match/rating-badge';
 import { TotwPitch } from '@/components/match/totw-pitch';
@@ -119,6 +120,7 @@ export function PlayerOfTheSeason({
   noun?: AwardsNoun;
 }) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   if (awards.status === 'loading') return <SkeletonBlock width="100%" height={120} />;
   if (awards.status === 'error') return null;
   const player = awards.awards?.player ?? null;

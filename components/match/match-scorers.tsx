@@ -2,9 +2,10 @@
 // Everyone who can see the page sees each side's scorers with their goals
 // and assisters with their assists. Captains log and correct them on the
 // after-game screens, not here. A name opens the player's profile.
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
+import { TeamNameLink } from '@/components/match/name-links';
 import { Text } from '@/components/ui/text';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
@@ -28,7 +29,13 @@ export function MatchScorers({ page }: { page: MatchPage }) {
       {sides.map(({ side, goals, assists }) =>
         goals.length === 0 ? null : (
           <View key={side} style={styles.side} testID={`scorers-${side}`}>
-            <Text variant="headline">{sideOf(page, side).label}</Text>
+            {/* S22: a team's name opens its page; Bibs / Non-bibs have no team. */}
+            <TeamNameLink
+              teamId={sideOf(page, side).teamId}
+              name={sideOf(page, side).label}
+              variant="headline"
+              testID={`scorers-team-${side}`}
+            />
             {goals.map((row) => (
               <Row key={`g-${row.key}`} row={row} testID={`scorer-${row.key}`} />
             ))}
@@ -48,6 +55,7 @@ export function MatchScorers({ page }: { page: MatchPage }) {
 }
 
 function Row({ row, testID }: { row: Tallied; testID: string }) {
+  const openPlayer = useOpenPlayer();
   const name = playerName(row.player);
   const profileId = row.player?.profileId ?? null;
   const content = (
@@ -73,7 +81,7 @@ function Row({ row, testID }: { row: Tallied; testID: string }) {
       testID={testID}
       accessibilityRole="link"
       accessibilityLabel={`${name}, ${row.count}`}
-      onPress={() => router.push({ pathname: '/player-profile', params: { profileId } })}>
+      onPress={() => openPlayer(profileId)}>
       {content}
     </Pressable>
   );

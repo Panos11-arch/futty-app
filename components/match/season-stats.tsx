@@ -17,14 +17,15 @@ export type SeasonPick = 'year' | 'all';
 
 export type SeasonStatsState<T> = { status: 'loading' } | { status: 'error'; message?: string } | { status: 'ready'; stats: T | null };
 
-type Tile = { label: string; value: string };
+/** spoken: what a screen reader says instead of a one-letter label (S22's P W D L). */
+type Tile = { label: string; value: string; spoken?: string };
 
-function Tiles({ tiles, testID }: { tiles: Tile[]; testID: string }) {
+function Tiles({ tiles, testID, narrow = false }: { tiles: Tile[]; testID: string; narrow?: boolean }) {
   return (
     <View style={styles.grid} testID={testID}>
       {tiles.map((t) => (
-        <Card key={t.label} style={styles.tile}>
-          <View style={styles.tileInner} accessible accessibilityLabel={`${t.label} ${t.value}`}>
+        <Card key={t.label} style={[styles.tile, narrow && styles.tileNarrow]}>
+          <View style={styles.tileInner} accessible accessibilityLabel={`${t.spoken ?? t.label} ${t.value}`}>
             <Text variant="headline" tabular>
               {t.value}
             </Text>
@@ -65,6 +66,18 @@ export function teamTiles(s: TeamSeasonStats): Tile[] {
     { label: 'Avg rating', value: formatRating(s.average_rating) },
   ];
 }
+
+/** S22: the team page's record, P W D L. */
+export function teamRecordTiles(s: TeamSeasonStats): Tile[] {
+  return [
+    { label: 'P', spoken: 'Played', value: String(s.played) },
+    { label: 'W', spoken: 'Won', value: String(s.won) },
+    { label: 'D', spoken: 'Drawn', value: String(s.drawn) },
+    { label: 'L', spoken: 'Lost', value: String(s.lost) },
+  ];
+}
+
+const RECORD_LABELS = new Set(['Played', 'W-D-L']);
 
 /** "Level 3.0 to 3.4 this season"; nothing when the level didn't move. */
 export function levelLine(s: PlayerSeasonStats, pick: SeasonPick): string | null {
@@ -145,13 +158,30 @@ export function PlayerSeasonStatsView({
 export function TeamSeasonStatsView({
   state,
   onRetry,
+  omitRecord = false,
 }: {
   state: SeasonStatsState<TeamSeasonStats>;
   onRetry: () => void;
+  /** S22: the team page shows Played and W-D-L once, in its Record. */
+  omitRecord?: boolean;
 }) {
   return (
     <Shell state={state} onRetry={onRetry} empty="No confirmed matches this season yet">
-      {(s) => <Tiles tiles={teamTiles(s)} testID="team-season-tiles" />}
+      {(s) => (
+        <Tiles
+          tiles={omitRecord ? teamTiles(s).filter((t) => !RECORD_LABELS.has(t.label)) : teamTiles(s)}
+          testID="team-season-tiles"
+        />
+      )}
+    </Shell>
+  );
+}
+
+/** S22: P W D L in one row, for the team page. */
+export function TeamRecordView({ state, onRetry }: { state: SeasonStatsState<TeamSeasonStats>; onRetry: () => void }) {
+  return (
+    <Shell state={state} onRetry={onRetry} empty="No confirmed matches this season yet">
+      {(s) => <Tiles tiles={teamRecordTiles(s)} testID="team-record-tiles" narrow />}
     </Shell>
   );
 }
@@ -160,5 +190,6 @@ const styles = StyleSheet.create({
   stack: { gap: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   tile: { flexGrow: 1, flexBasis: '30%' },
+  tileNarrow: { flexBasis: '20%' },
   tileInner: { alignItems: 'center', gap: space.xs },
 });

@@ -13,7 +13,7 @@ import {
   type FixtureMessage,
 } from '@/lib/fixtures';
 import { describeLeagueError } from '@/lib/league-errors';
-import type { ChatMessage } from '@/lib/messages';
+import { teamHref, type ChatMessage } from '@/lib/messages';
 import { submitReport } from '@/lib/moderation';
 import { useRealtimeChannelName } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
@@ -109,6 +109,8 @@ export default function FixtureChatScreen() {
       : fixture.away_team_id
     : null;
   const title = fixture ? `${fixture.home_team?.name ?? 'Unknown team'} vs ${fixture.away_team?.name ?? 'Unknown team'}` : '';
+  // S22: the title opens the other captain's team (the one you're talking to).
+  const otherTeamId = fixture ? (myTeamId === fixture.home_team_id ? fixture.away_team?.id : fixture.home_team?.id) : null;
 
   return (
     <>
@@ -117,6 +119,7 @@ export default function FixtureChatScreen() {
         header={
           <ChatHeader
             title={title}
+            onOpenTitle={otherTeamId ? () => router.push(teamHref(otherTeamId)) : undefined}
             onBack={() => (router.canGoBack() ? router.back() : router.replace('/upcoming-fixtures'))}
             onMore={fixture ? () => setReportOpen(true) : undefined}
           />

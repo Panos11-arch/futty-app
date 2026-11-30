@@ -27,8 +27,12 @@ export const CARD_QR = space.xxl * 5;
 
 export type PlayerCardViewProps = {
   card: PlayerCard;
-  /** The avatar and name open the player's profile. */
-  onOpenProfile: () => void;
+  /** The avatar and name open the player's profile. Left out on the player
+   *  page itself (S22), where they aren't a button. */
+  onOpenProfile?: () => void;
+  /** S22: each team in the Teams line opens its team page (another player's
+   *  card). Without it the line is one plain line. */
+  onOpenTeam?: (teamId: string) => void;
   /** The QR opens it full screen (your own card only). */
   onOpenQr?: () => void;
   /** S20: another player's card uses its own testIDs; "my-card" by default. */
@@ -49,8 +53,51 @@ function Detail({ label, value, wide = false }: { label: string; value: string; 
   );
 }
 
+/** S22: the Teams line with each team its own link to the team page. */
+function TeamsDetail({
+  teams,
+  count,
+  onOpenTeam,
+  id,
+}: {
+  teams: PlayerCard['teams'];
+  count: number;
+  onOpenTeam: (teamId: string) => void;
+  id: string;
+}) {
+  const styles = useStyles();
+  const more = count - teams.length;
+  return (
+    <View style={[styles.detail, styles.detailWide]}>
+      <Text variant="caption" tone="onNightMuted">
+        Teams
+      </Text>
+      <View style={styles.teamLinks}>
+        {teams.map((team) => (
+          <Pressable
+            key={team.id}
+            testID={`${id}-team-${team.id}`}
+            accessibilityRole="button"
+            accessibilityLabel={`${team.name}, open team`}
+            onPress={() => onOpenTeam(team.id)}
+            style={({ pressed }) => [styles.teamLink, pressed && styles.pressed]}>
+            <Text variant="callout" tone="onNight" style={styles.underline} numberOfLines={1}>
+              {team.name}
+            </Text>
+          </Pressable>
+        ))}
+        {more > 0 ? (
+          <Text variant="callout" tone="onNightMuted">
+            {`+${more}`}
+          </Text>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function PlayerCardView(
-  { card, onOpenProfile, onOpenQr, testIDPrefix: id = 'my-card' },
+  { card, onOpenProfile, onOpenQr, onOpenTeam, testIDPrefix: id = 'my-card' },
   ref,
 ) {
   // The player's own card keeps its ids written out (.maestro checks them).
@@ -71,10 +118,14 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
           <FuttyLogo size={space.xxl} />
         </View>
         <Pressable
-          {...(mine ? { testID: 'my-card-open-profile' } : { testID: `${id}-open-profile` })}
-          accessibilityRole="button"
-          accessibilityLabel={`${name}, open profile`}
-          onPress={onOpenProfile}
+          {...(onOpenProfile
+            ? {
+                ...(mine ? { testID: 'my-card-open-profile' } : { testID: `${id}-open-profile` }),
+                accessibilityRole: 'button' as const,
+                accessibilityLabel: `${name}, open profile`,
+                onPress: onOpenProfile,
+              }
+            : { disabled: true, accessible: false })}
           style={styles.who}>
           {look ? (
             <View {...(mine ? { testID: 'my-card-avatar' } : { testID: `${id}-avatar` })} style={[styles.avatar, styles.avatarLook]}>
@@ -112,7 +163,11 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
           {card.position ? <Detail label="Position" value={card.position} /> : null}
           {card.preferred_foot ? <Detail label="Strong foot" value={card.preferred_foot} /> : null}
           {card.favourite_player ? <Detail label="Favourite player" value={card.favourite_player} /> : null}
-          {teams ? <Detail label="Teams" value={teams} /> : null}
+          {teams && onOpenTeam ? (
+            <TeamsDetail teams={card.teams} count={card.team_count} onOpenTeam={onOpenTeam} id={id} />
+          ) : teams ? (
+            <Detail label="Teams" value={teams} />
+          ) : null}
           {since ? <Detail label="Member since" value={since} wide /> : null}
         </View>
       ) : null}
@@ -176,6 +231,10 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   detail: { width: '50%', paddingRight: space.sm, gap: space.xs / 2 },
   detailWide: { width: '100%' },
+  teamLinks: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.md },
+  teamLink: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  underline: { textDecorationLine: 'underline' },
+  pressed: { opacity: 0.7 },
   bottom: {
     alignItems: 'center',
     gap: space.sm,

@@ -1,4 +1,5 @@
-// A team's badge and name; tapping opens the team page.
+// A team's badge and name; tapping opens the team page. (S22: players open
+// through useOpenPlayer, components/friends/profile-sheet.tsx.)
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
@@ -6,10 +7,10 @@ import { Avatar } from '@/components/ui/avatar';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text, type TextTone } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { teamHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 
-export const openTeam = (teamId: string) => router.push({ pathname: '/team-profile', params: { teamId } });
-export const openPlayer = (profileId: string) => router.push({ pathname: '/player-profile', params: { profileId } });
+export const openTeam = (teamId: string) => router.push(teamHref(teamId));
 
 export function TeamLink({
   teamId,
@@ -29,7 +30,7 @@ export function TeamLink({
   const styles = useStyles();
   return (
     <Pressable
-      testID={testID}
+      testID={testID ?? `team-link-${teamId}`}
       accessibilityRole="link"
       accessibilityLabel={`Open ${name}`}
       onPress={() => openTeam(teamId)}

@@ -91,6 +91,19 @@ jest.mock('@/components/community/new-team-sheet', () => {
       ) : null,
   };
 });
+// S22: the profile sheet records who it was opened for (its states: components/friends/profile-sheet.test.tsx).
+const mockProfileCard = jest.fn();
+jest.mock('@/lib/use-friends', () => ({
+  ...jest.requireActual('@/lib/use-friends'),
+  useProfileCard: (who: unknown) => {
+    if (who) mockProfileCard(who);
+    return { state: { status: 'loading' }, reload: jest.fn(), setCard: jest.fn() };
+  },
+}));
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+});
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 // ---- Data -------------------------------------------------------------------
@@ -322,7 +335,12 @@ describe('Overview', () => {
     await openPage();
     expect(within(screen.getByTestId('tournament-my-squad')).getByText('Kato United')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tournament-squad-p1'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p1' } });
+    // S22: from a list, the player opens as the profile sheet.
+    expect(mockProfileCard).toHaveBeenLastCalledWith({ profileId: 'p1' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p1' } });
+    // S22: your team opens its team page.
+    await fireEvent.press(screen.getByTestId('tournament-my-team'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'c1' } });
     expect(screen.getByTestId('tournament-edit-squad')).toBeTruthy();
     expect(screen.queryByTestId('tournament-register')).toBeNull();
   });

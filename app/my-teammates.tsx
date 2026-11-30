@@ -8,6 +8,7 @@ import { useCallback } from 'react';
 import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { TeammatesList } from '@/components/match/teammates-list';
 import { space } from '@/constants/futty-theme';
 import { useMyTeammates } from '@/lib/match/use-profile-matches';
@@ -17,6 +18,15 @@ import { makeStyles } from '@/lib/theme';
 const TEAMMATES = 20;
 
 export default function MyTeammatesScreen() {
+  return (
+    <ProfileSheetHost>
+      <MyTeammatesScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function MyTeammatesScreenContent() {
   const styles = useStyles();
   const teammates = useMyTeammates(TEAMMATES);
   const { reload } = teammates;

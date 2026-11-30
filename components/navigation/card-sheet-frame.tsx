@@ -32,6 +32,7 @@ export function CardSheetFrame({
   closeLabel,
   children,
   overlay,
+  onDismissed,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -43,6 +44,10 @@ export function CardSheetFrame({
   children: ReactNode;
   /** Drawn over the sheet, inside the same modal (the full-screen QR). */
   overlay?: ReactNode;
+  /** Once the sheet has slid away and its Modal is gone (S22). A tap that
+   *  navigates or opens another sheet waits for this (iOS shows one Modal
+   *  at a time), as components/ui/sheet.tsx does. */
+  onDismissed?: () => void;
 }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -53,8 +58,10 @@ export function CardSheetFrame({
   const [scrollable, setScrollable] = useState(false);
   const box = useRef({ view: 0, content: 0 });
 
-  const latest = useRef({ onClose, reduceMotion });
-  latest.current = { onClose, reduceMotion };
+  const latest = useRef({ onClose, reduceMotion, onDismissed });
+  latest.current = { onClose, reduceMotion, onDismissed };
+  // Whether it has been on screen, so a sheet that was never open isn't "dismissed".
+  const shown = useRef(visible);
 
   const slideRef = useRef((toValue: number, done?: () => void) => {
     if (latest.current.reduceMotion) {
@@ -71,12 +78,21 @@ export function CardSheetFrame({
 
   useEffect(() => {
     if (visible) {
+      shown.current = true;
       setMounted(true);
       slideRef.current(0);
     } else {
       slideRef.current(offscreen, () => setMounted(false));
     }
   }, [visible, offscreen]);
+
+  // Off screen: tell the owner once the Modal is gone.
+  useEffect(() => {
+    if (!mounted && shown.current) {
+      shown.current = false;
+      latest.current.onDismissed?.();
+    }
+  }, [mounted]);
 
   const pan = useMemo(
     () =>

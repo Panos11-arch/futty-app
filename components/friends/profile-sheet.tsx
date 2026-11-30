@@ -6,38 +6,35 @@
 // reported. The server decides everything shown
 // (player_profile_card): nothing for a blocked player or, for an adult, a
 // minor; no Add friend between an adult and a minor (A5).
-import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
+//
+// S22 (tappable everywhere): every player name or avatar in a list opens
+// this sheet through useOpenPlayer() and the screen's one ProfileSheetHost.
+// The sheet adds "View full profile"; anything that leaves the sheet waits
+// for it to slide away (onDismissed, note 5). From a list, the server
+// refusing the card reads "This player isn't available." with Back.
+import { router, type Href } from 'expo-router';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { FriendActions } from '@/components/friends/friend-actions';
 import { ReportSheet } from '@/components/messages/report-sheet';
 import { CardSheetFrame } from '@/components/navigation/card-sheet-frame';
 import { CARD_AVATAR, PlayerCardView } from '@/components/navigation/player-card-view';
 import { PlayerSeasonStatsView } from '@/components/match/season-stats';
 import { Button, SectionHeader, SkeletonBlock, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
-import {
-  acceptFriendRequest,
-  cancelFriendRequest,
-  declineFriendRequest,
-  describeFriendError,
-  friendAction,
-  messageLabel,
-  sendFriendRequest,
-  unfriend,
-  type CardLookup,
-  type ProfileCard,
-} from '@/lib/friends';
+import { type CardLookup, type ProfileCard } from '@/lib/friends';
 import { useAuth } from '@/lib/auth';
-import { haptic } from '@/lib/haptics';
 import { cyprusYear } from '@/lib/match/stats-api';
 import { usePlayerSeasonStats } from '@/lib/match/use-stats';
-import { chatHref, describeMessageError, openFriendConversation, profileHref } from '@/lib/messages';
+import { profileHref, teamHref } from '@/lib/messages';
 import { reportFavouritePlayer } from '@/lib/moderation';
 import { makeStyles } from '@/lib/theme';
 import { useProfileCard } from '@/lib/use-friends';
 
 export const PLAYER_NOT_FOUND = 'Player not found.';
+/** S22: the server refused the card (blocked, the adult-minor rule, a deleted account). */
+export const PLAYER_UNAVAILABLE = 'This player isn\u2019t available.';
 
 const SHEET_IDS = {
   sheet: { testID: 'profile-sheet-sheet' },
@@ -59,9 +56,28 @@ export type ProfileSheetProps = {
 export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: ProfileSheetProps) {
   const styles = useStyles();
   const { state, reload, setCard } = useProfileCard(visible ? who : null);
+  // Where to go once the sheet has gone (iOS shows one Modal at a time, PR 283).
+  const pending = useRef<Href | null>(null);
+  const leave = useCallback(
+    (href: Href) => {
+      pending.current = href;
+      onClose();
+    },
+    [onClose],
+  );
+  const onDismissed = useCallback(() => {
+    const href = pending.current;
+    pending.current = null;
+    if (href) router.push(href);
+  }, []);
 
   return (
-    <CardSheetFrame visible={visible} onClose={onClose} ids={SHEET_IDS} closeLabel="Close player card">
+    <CardSheetFrame
+      visible={visible}
+      onClose={onClose}
+      onDismissed={onDismissed}
+      ids={SHEET_IDS}
+      closeLabel="Close player card">
       {state.status === 'loading' ? (
         <View testID="profile-sheet-skeleton" style={styles.stack}>
           <SkeletonBlock width="100%" height={CARD_AVATAR + space.xxl * 2} />
@@ -70,11 +86,11 @@ export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: 
       ) : null}
       {state.status === 'not_found' ? (
         <View testID="profile-sheet-not-found" style={styles.stack}>
-          <Text accessibilityRole="alert">{PLAYER_NOT_FOUND}</Text>
+          <Text accessibilityRole="alert">{onScanAgain ? PLAYER_NOT_FOUND : PLAYER_UNAVAILABLE}</Text>
           {onScanAgain ? (
             <Button testID="profile-sheet-scan-again" label="Scan again" onPress={onScanAgain} />
           ) : (
-            <Button testID="profile-sheet-done" label="Done" variant="secondary" onPress={onClose} />
+            <Button testID="profile-sheet-done" label="Back" variant="secondary" onPress={onClose} />
           )}
         </View>
       ) : null}
@@ -85,7 +101,7 @@ export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: 
         </View>
       ) : null}
       {state.status === 'ready' ? (
-        <Ready card={state.card} onClose={onClose} onCard={setCard} onChanged={onChanged} />
+        <Ready card={state.card} onLeave={leave} onCard={setCard} onChanged={onChanged} />
       ) : null}
     </CardSheetFrame>
   );
@@ -93,26 +109,23 @@ export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: 
 
 function Ready({
   card,
-  onClose,
+  onLeave,
   onCard,
   onChanged,
 }: {
   card: ProfileCard;
-  onClose: () => void;
+  onLeave: (href: Href) => void;
   onCard: (card: ProfileCard) => void;
   onChanged?: () => void;
 }) {
   const styles = useStyles();
   const season = useMemo(() => ({ kind: 'year' as const, year: cyprusYear() }), []);
   const stats = usePlayerSeasonStats(card.profile_id, season);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const [reporting, setReporting] = useState(false);
   const userId = useAuth().user?.id ?? null;
-  const action = friendAction(card.friend_status);
   // S19: the favourite player is free text, so another player's can be reported.
   const canReport = !!card.favourite_player && card.friend_status !== 'self' && !!userId;
+  const openProfile = () => onLeave(profileHref(card.profile_id));
 
   async function sendReport(reason: string): Promise<string | null> {
     if (!userId) return null;
@@ -120,85 +133,13 @@ function Ready({
     return error ? 'Could not send. Try again.' : null;
   }
 
-  type Outcome = { error: { message: string } | null; next?: Partial<ProfileCard>; success?: boolean };
-
-  async function run(key: string, work: () => Promise<Outcome>, done?: () => void) {
-    if (busy) return;
-    setBusy(key);
-    setProblem(null);
-    const { error, next, success } = await work();
-    setBusy(null);
-    if (error) {
-      haptic.error();
-      setProblem(describeFriendError(error));
-      return;
-    }
-    if (success) haptic.success();
-    onCard({ ...card, ...next });
-    onChanged?.();
-    done?.();
-  }
-
-  const none = { friend_status: 'none' as const, request_id: null };
-  const noRequest = { error: { message: 'request_not_found' } };
-
-  const add = () =>
-    run('add', async () => {
-      const { requestId, error } = await sendFriendRequest(card.profile_id);
-      return { error, next: { friend_status: 'requested', request_id: requestId }, success: true };
-    });
-  const cancel = () =>
-    run('main', async () =>
-      card.request_id ? { error: (await cancelFriendRequest(card.request_id)).error, next: none } : noRequest,
-    );
-  const accept = () =>
-    run('main', async () =>
-      card.request_id
-        ? {
-            error: (await acceptFriendRequest(card.request_id)).error,
-            next: { friend_status: 'friends', request_id: null },
-            success: true,
-          }
-        : noRequest,
-    );
-  const decline = () =>
-    run('decline', async () =>
-      card.request_id ? { error: (await declineFriendRequest(card.request_id)).error, next: none } : noRequest,
-    );
-  const remove = () =>
-    run('unfriend', async () => ({ error: (await unfriend(card.profile_id)).error, next: none }), () => setConfirming(false));
-
-  async function message() {
-    if (busy) return;
-    setBusy('message');
-    setProblem(null);
-    const { conversationId, error } = await openFriendConversation(card.profile_id);
-    setBusy(null);
-    if (error || !conversationId) {
-      setProblem(describeMessageError(error));
-      return;
-    }
-    onClose();
-    router.push(chatHref(conversationId));
-  }
-
-  function main() {
-    if (!action) return;
-    if (action.kind === 'add') void add();
-    else if (action.kind === 'cancel') void cancel();
-    else if (action.kind === 'accept') void accept();
-    else setConfirming(true);
-  }
-
   return (
     <>
       <PlayerCardView
         card={card}
         testIDPrefix="profile-card"
-        onOpenProfile={() => {
-          onClose();
-          router.push(profileHref(card.profile_id));
-        }}
+        onOpenProfile={openProfile}
+        onOpenTeam={(teamId) => onLeave(teamHref(teamId))}
       />
 
       <View style={styles.stack} testID="profile-sheet-season">
@@ -210,70 +151,15 @@ function Ready({
         />
       </View>
 
-      {problem ? (
-        <Text testID="profile-sheet-problem" tone="danger" accessibilityRole="alert">
-          {problem}
-        </Text>
-      ) : null}
+      <Button
+        testID="profile-sheet-full-profile"
+        label="View full profile"
+        variant="secondary"
+        onPress={openProfile}
+        fullWidth
+      />
 
-      {action && !confirming ? (
-        <View style={styles.actions}>
-          <View style={styles.grow}>
-            <Button
-              testID="profile-sheet-friend"
-              label={action.label}
-              variant={action.kind === 'add' || action.kind === 'accept' ? 'primary' : 'secondary'}
-              onPress={main}
-              loading={busy === 'add' || busy === 'main'}
-              accessibilityHint={
-                action.kind === 'cancel' ? 'Cancels your request' : action.kind === 'unfriend' ? 'Shows Unfriend' : undefined
-              }
-              fullWidth
-            />
-          </View>
-          {action.kind === 'accept' ? (
-            <View style={styles.grow}>
-              <Button
-                testID="profile-sheet-decline"
-                label="Decline"
-                variant="secondary"
-                onPress={() => void decline()}
-                loading={busy === 'decline'}
-                fullWidth
-              />
-            </View>
-          ) : null}
-          {card.friend_status === 'friends' ? (
-            <View style={styles.grow}>
-              <Button
-                testID="profile-sheet-message"
-                label={messageLabel(card.first_name)}
-                onPress={() => void message()}
-                loading={busy === 'message'}
-                fullWidth
-              />
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      {confirming ? (
-        <View style={styles.actions}>
-          <View style={styles.grow}>
-            <Button
-              testID="profile-sheet-unfriend"
-              label="Unfriend"
-              variant="destructive"
-              onPress={() => void remove()}
-              loading={busy === 'unfriend'}
-              fullWidth
-            />
-          </View>
-          <View style={styles.grow}>
-            <Button testID="profile-sheet-keep" label="Keep friend" variant="secondary" onPress={() => setConfirming(false)} fullWidth />
-          </View>
-        </View>
-      ) : null}
+      <FriendActions card={card} onCard={onCard} onChanged={onChanged} onLeave={onLeave} />
 
       {canReport ? (
         <>
@@ -291,8 +177,45 @@ function Ready({
   );
 }
 
+/** S22: opens a player from any list. Inside a ProfileSheetHost it shows
+ *  this sheet; elsewhere it opens the player page. No id (a guest, a pickup
+ *  side, a former player) does nothing. */
+export type OpenPlayer = (profileId: string | null | undefined) => void;
+
+const OpenPlayerContext = createContext<OpenPlayer | null>(null);
+
+export function useOpenPlayer(): OpenPlayer {
+  const host = useContext(OpenPlayerContext);
+  return useCallback(
+    (profileId) => {
+      if (!profileId) return;
+      if (host) host(profileId);
+      else router.push(profileHref(profileId));
+    },
+    [host],
+  );
+}
+
+/** One profile sheet for a whole screen: wrap the screen's content in it. */
+export function ProfileSheetHost({ children }: { children: ReactNode }) {
+  const [who, setWho] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
+  const open = useCallback<OpenPlayer>((profileId) => {
+    if (!profileId) return;
+    setWho(profileId);
+    setVisible(true);
+  }, []);
+  const lookup = useMemo(() => (who ? { profileId: who } : null), [who]);
+
+  return (
+    <OpenPlayerContext.Provider value={open}>
+      {children}
+      {/* Mounted from the first tap on, so a screen pays nothing until then. */}
+      {lookup ? <ProfileSheet visible={visible} who={lookup} onClose={() => setVisible(false)} /> : null}
+    </OpenPlayerContext.Provider>
+  );
+}
+
 const useStyles = makeStyles(() => ({
   stack: { gap: space.md },
-  actions: { flexDirection: 'row', gap: space.sm },
-  grow: { flex: 1 },
 }));

@@ -247,6 +247,14 @@ describe('Fixture chat (S13: the messages components)', () => {
     expect(screen.getByText('Tigers vs Lions')).toBeTruthy();
   });
 
+  // S22: the header opens the other captain's team (you captain the home side here).
+  it('the header opens the other team', async () => {
+    mockListMessages.mockResolvedValue({ data: [], error: null });
+    await render(<FixtureChatScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tigers vs Lions' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'away' } });
+  });
+
   it('error: one line with Try again, which loads again', async () => {
     mockListMessages.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
     mockListMessages.mockResolvedValueOnce({ data: [], error: null });

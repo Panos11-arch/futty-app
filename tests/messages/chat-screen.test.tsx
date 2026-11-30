@@ -8,6 +8,9 @@ import ChatScreen from '@/app/messages/[id]';
 import { loadWithFile } from '@/components/ui/test-utils';
 import type { ChatMessage, ConversationHeader } from '@/lib/messages';
 import type { ChatState } from '@/lib/use-messages';
+import { openedProfiles } from '../profile-sheet-mock';
+// S22: who the profile sheet was opened for.
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
 loadWithFile(Modal);
 
@@ -100,11 +103,12 @@ describe('Chat', () => {
     expect(screen.getByText('No messages yet. Say hello.')).toBeTruthy();
   });
 
-  it('header: the captain with the team under; each opens its page', async () => {
+  it('header: the captain with the team under; the captain opens the profile sheet, the team its page', async () => {
     ready();
     await render(<ChatScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Ben, Lions' }));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/player-profile', params: { profileId: 'p2' } });
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p2' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p2' } });
     await fireEvent.press(screen.getByText('Lions'));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));

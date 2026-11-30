@@ -6,6 +6,7 @@ import {
   deleteTeam,
   describeTeamError,
   fetchPendingTeamInvites,
+  fetchPlayerTeams,
   fetchTeamCompetitions,
   getTeamRoster,
   hasTeamPremium,
@@ -20,7 +21,22 @@ import {
 } from '@/lib/teams';
 
 const mockRpc = jest.fn();
-jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
+const mockFrom = jest.fn();
+jest.mock('@/lib/supabase', () => ({
+  supabase: { rpc: (...args: unknown[]) => mockRpc(...args), from: (...args: unknown[]) => mockFrom(...args) },
+}));
+
+/** A team_members query: select → eq → order, resolving to result. */
+function membersQuery(result: { data: unknown; error: unknown }) {
+  const calls: unknown[][] = [];
+  const query = {
+    select: (...a: unknown[]) => (calls.push(['select', ...a]), query),
+    eq: (...a: unknown[]) => (calls.push(['eq', ...a]), query),
+    order: (...a: unknown[]) => (calls.push(['order', ...a]), Promise.resolve(result)),
+  };
+  mockFrom.mockReturnValueOnce(query);
+  return calls;
+}
 
 beforeEach(() => {
   mockRpc.mockReset();
@@ -156,5 +172,50 @@ describe('kits and premium', () => {
     expect(hasTeamPremium(team, '9-a-side')).toBe(true);
     expect(hasTeamPremium(team, '11-a-side')).toBe(false);
     expect(hasTeamPremium(team, '5-a-side')).toBe(true);
+  });
+});
+
+// S22: the teams on another player's page, each opening its team page.
+describe('fetchPlayerTeams', () => {
+  it('reads the player’s teams, oldest first, as id, name, kit and role', async () => {
+    const calls = membersQuery({
+      data: [
+        { role: 'captain', teams: { id: 't1', name: 'Kato United', kit_colour: 'kitSky', deleted_at: null } },
+        { role: 'player', teams: { id: 't2', name: 'Sunday Friends', kit_colour: null, deleted_at: null } },
+      ],
+      error: null,
+    });
+    await expect(fetchPlayerTeams('p1')).resolves.toEqual([
+      { id: 't1', name: 'Kato United', kit_colour: 'kitSky', role: 'captain' },
+      { id: 't2', name: 'Sunday Friends', kit_colour: null, role: 'player' },
+    ]);
+    expect(mockFrom).toHaveBeenCalledWith('team_members');
+    expect(calls).toEqual([
+      ['select', 'role, teams(id, name, kit_colour, deleted_at)'],
+      ['eq', 'profile_id', 'p1'],
+      ['order', 'joined_at'],
+    ]);
+  });
+
+  it('leaves out deleted teams and rows without a team', async () => {
+    membersQuery({
+      data: [
+        { role: 'player', teams: { id: 't1', name: 'Gone FC', kit_colour: null, deleted_at: '2026-11-01T00:00:00Z' } },
+        { role: 'player', teams: null },
+        { role: 'player', teams: { id: 't3', name: 'Paphos 5', kit_colour: null, deleted_at: null } },
+      ],
+      error: null,
+    });
+    await expect(fetchPlayerTeams('p1')).resolves.toEqual([{ id: 't3', name: 'Paphos 5', kit_colour: null, role: 'player' }]);
+  });
+
+  it('none: an empty list', async () => {
+    membersQuery({ data: null, error: null });
+    await expect(fetchPlayerTeams('p1')).resolves.toEqual([]);
+  });
+
+  it('a failure throws one line', async () => {
+    membersQuery({ data: null, error: { message: 'boom' } });
+    await expect(fetchPlayerTeams('p1')).rejects.toThrow("Couldn't load. Try again.");
   });
 });

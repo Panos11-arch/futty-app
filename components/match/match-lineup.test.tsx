@@ -10,12 +10,17 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock()
 );
 jest.mock('@/lib/match/page-api', () => ({ setMatchLineup: jest.fn() }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (to: unknown) => mockPush(to) } }));
 
 const save = setMatchLineup as jest.Mock;
 const presets = { status: 'ready' as const, formations: ['1-2-1', '2-2'] };
 const scheduled = mockMatchPage({ status: 'scheduled' });
 
-beforeEach(() => save.mockReset().mockResolvedValue({ error: null }));
+beforeEach(() => {
+  save.mockReset().mockResolvedValue({ error: null });
+  mockPush.mockReset();
+});
 
 async function show({
   page = scheduled,
@@ -98,7 +103,7 @@ describe('MatchLineup', () => {
       lineups: [{ side: 'a', formation: '2-2', positions: [{ ...mockPagePlayer('p-booker'), key: 'gk' }] }],
     });
     await show({ page, writable: [] });
-    expect(screen.getByLabelText('Goalkeeper: Andreas Booker')).toBeTruthy();
+    expect(screen.getByLabelText('Goalkeeper: Andreas Booker, open profile')).toBeTruthy();
     expect(screen.getByLabelText('Defender 1: Need players')).toBeTruthy();
     expect(screen.queryByText('Edit lineup')).toBeNull();
     expect(screen.queryByText('Set lineup')).toBeNull();
@@ -110,9 +115,27 @@ describe('MatchLineup', () => {
       lineups: [{ side: 'a', formation: '2-2', positions: [{ ...mockPagePlayer('p-me'), key: 'f2' }] }],
     });
     await show({ page, now: RESULT_AFTER_END });
-    expect(screen.getByLabelText('Forward 2: Me Player')).toBeTruthy();
+    expect(screen.getByLabelText('Forward 2: Me Player, open profile')).toBeTruthy();
     expect(screen.queryByText('Edit lineup')).toBeNull();
-    expect(screen.getByTestId('position-f2').props.accessibilityState?.disabled).toBe(true);
+    // S22: a saved lineup's player opens their profile; nothing is edited.
+    await fireEvent.press(screen.getByTestId('position-f2'));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/player-profile',
+      params: { profileId: mockPagePlayer('p-me').profileId },
+    });
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it('S22: a saved guest and an empty position are not buttons', async () => {
+    const page = mockMatchPage({
+      status: 'scheduled',
+      lineups: [{ side: 'a', formation: '2-2', positions: [{ ...mockPagePlayer('p-guest'), key: 'gk' }] }],
+    });
+    await show({ page, writable: [] });
+    expect(screen.getByTestId('position-gk').props.accessibilityState?.disabled).toBe(true);
+    expect(screen.getByTestId('position-d1').props.accessibilityState?.disabled).toBe(true);
+    await fireEvent.press(screen.getByTestId('position-gk'));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 
   it('no lineup yet: an empty state', async () => {

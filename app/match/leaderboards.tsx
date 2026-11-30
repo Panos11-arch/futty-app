@@ -7,6 +7,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { LeaderboardList } from '@/components/match/leaderboard-list';
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
@@ -29,6 +30,15 @@ const BOARDS: { value: LeaderboardBoard; label: string }[] = [
 const scopeId = (s: LeaderboardScope) => `${s.scope}|${s.scope_key}`;
 
 export default function LeaderboardsScreen() {
+  return (
+    <ProfileSheetHost>
+      <LeaderboardsScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function LeaderboardsScreenContent() {
   const styles = useStyles();
   const year = cyprusYear();
   const profile = useProfile();

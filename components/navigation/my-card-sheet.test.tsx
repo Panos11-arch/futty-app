@@ -155,6 +155,24 @@ describe('the sheet', () => {
     await rerender(withTheme(<MyCardSheet visible onClose={onClose} onOpenProfile={onOpenProfile} />));
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
   });
+
+  // S22 gave the shared frame an onDismissed; this sheet doesn't use it and
+  // must open and close exactly as before.
+  it('S22: still opens, closes and opens again exactly as before', async () => {
+    const { rerender, onClose, onOpenProfile } = await open();
+    expect(await screen.findByTestId('my-card')).toBeTruthy();
+    expect(screen.getByTestId('my-card-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('my-card-backdrop', { includeHiddenElements: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await rerender(withTheme(<MyCardSheet visible={false} onClose={onClose} onOpenProfile={onOpenProfile} />));
+    await waitFor(() => expect(screen.queryByTestId('my-card-sheet')).toBeNull());
+    expect(onOpenProfile).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    await rerender(withTheme(<MyCardSheet visible onClose={onClose} onOpenProfile={onOpenProfile} />));
+    expect(await screen.findByTestId('my-card-sheet')).toBeTruthy();
+    expect(await screen.findByTestId('my-card')).toBeTruthy();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('the card', () => {

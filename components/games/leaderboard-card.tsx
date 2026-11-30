@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useCallback, useImperativeHandle, useState, type Ref } from 'react';
 import { View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -18,7 +19,6 @@ import { useGamesLeaderboard, useLeaderboardScopes } from '@/lib/use-games-leade
 import { LeaderboardRowView } from './leaderboard-row';
 import { ScopePicker } from './scope-sheet';
 
-export const openPlayer = (profileId: string) => router.push({ pathname: '/player-profile', params: { profileId } });
 
 export type LeaderboardCardHandle = { reload: () => void };
 
@@ -27,6 +27,8 @@ export function LeaderboardCard({ ref }: { ref?: Ref<LeaderboardCardHandle> }) {
   const options = useLeaderboardScopes();
   const [scope, setScope] = useState<LeaderboardScope>({ kind: 'friends' });
   const board = useGamesLeaderboard(null, 'day', scope);
+  // S22: a player opens the screen's profile sheet.
+  const openPlayer = useOpenPlayer();
   const { reload } = board;
 
   // The hub reloads it on pull to refresh and when you come back from a game.

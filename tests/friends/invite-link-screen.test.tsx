@@ -6,6 +6,9 @@ import { router } from 'expo-router';
 
 import InviteLinkScreen from '@/app/i/[code]';
 import { withTheme } from '@/components/ui/test-utils';
+import { openedProfiles } from '../profile-sheet-mock';
+// S22: who the profile sheet was opened for.
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
 const CODE = 'Ab3dE6gH9k';
 let mockUser: { id: string } | null = { id: 'me' };
@@ -18,6 +21,11 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), success: jest.fn(), error: jest.fn() } }));
+// The profile sheet's frame (S22) reads the safe area.
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+});
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: jest.fn(() => false) },
   useLocalSearchParams: () => mockParams,
@@ -85,11 +93,12 @@ describe('Invite link screen', () => {
     expect(router.back).toHaveBeenCalled();
   });
 
-  it('the owner’s name opens their profile', async () => {
+  it('the owner’s name opens the profile sheet (S22)', async () => {
     await open();
     await waitFor(() => expect(screen.getByText('@ann')).toBeTruthy());
     await fireEvent.press(screen.getByTestId('invite-link-owner'));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p-ann' } });
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p-ann' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p-ann' } });
   });
 
   it.each([

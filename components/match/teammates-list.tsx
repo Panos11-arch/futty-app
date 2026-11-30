@@ -1,8 +1,8 @@
 // "Players you play with most" (match-record.md decision 1c.6): the
 // signed-in player's own list, from player_teammates, in the server's order.
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -19,6 +19,7 @@ export type TeammatesState =
 const together = (n: number) => (n === 1 ? '1 game together' : `${n} games together`);
 
 export function TeammatesList({ state, onRetry }: { state: TeammatesState; onRetry: () => void }) {
+  const openPlayer = useOpenPlayer();
   if (state.status === 'loading') {
     return (
       <Card>
@@ -45,7 +46,7 @@ export function TeammatesList({ state, onRetry }: { state: TeammatesState; onRet
             subtitle={together(t.matches_together)}
             leading={{ avatar: { name: t.name, kit: t.kit } }}
             chevron
-            onPress={() => router.push({ pathname: '/player-profile', params: { profileId: t.teammate_profile_id } })}
+            onPress={() => openPlayer(t.teammate_profile_id)}
           />
         ))}
       </View>

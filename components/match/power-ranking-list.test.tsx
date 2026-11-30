@@ -157,6 +157,10 @@ describe('PowerRankingList', () => {
     expect(screen.getByText('−12')).toBeTruthy();
     await fireEvent.press(screen.getByText('Lost to Nicosia Foxes 0–1 · Non-league'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'nf' } });
+    // S22: the opponent link has its own testID for the e2e flows.
+    mockPush.mockClear();
+    await fireEvent.press(screen.getByTestId('power-ranking-game-open-g1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'nf' } });
   });
 
   it('G4a: a banner ad under the ranking (image 14)', async () => {
