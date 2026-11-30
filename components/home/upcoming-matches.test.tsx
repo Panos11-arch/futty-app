@@ -27,6 +27,19 @@ const mockReloadBookings = jest.fn();
 const mockReloadVenues = jest.fn();
 jest.mock('@/lib/use-my-bookings', () => ({ useMyBookings: () => ({ ...mockBookings, reload: mockReloadBookings }) }));
 jest.mock('@/lib/use-venues', () => ({ useVenues: () => ({ ...mockVenues, cities: [], reload: mockReloadVenues }) }));
+let mockProfile: HookState = { status: 'loading' };
+jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ ...mockProfile, reload: jest.fn() }) }));
+const mockCard = jest.fn();
+jest.mock('@/components/booking/next-game-card', () => {
+  const actual = jest.requireActual<typeof import('@/components/booking/next-game-card')>('@/components/booking/next-game-card');
+  return {
+    ...actual,
+    NextBookingCard: (props: Parameters<typeof actual.NextBookingCard>[0]) => {
+      mockCard(props);
+      return actual.NextBookingCard(props);
+    },
+  };
+});
 
 const booking = (id: string, day = '2026-11-14') => ({
   id,
@@ -122,5 +135,38 @@ describe('Home "Upcoming matches" (image 01)', () => {
     await screen.rerender(<UpcomingMatches refreshSignal={1} />);
     expect(mockReloadBookings).toHaveBeenCalledTimes(2);
     expect(mockReloadVenues).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Home "Upcoming matches": my own avatar (community polish)', () => {
+  beforeEach(() => {
+    mockVenues = { status: 'ready', venues: [venue] };
+    mockBookings = { status: 'ready', bookings: [booking('b1')] };
+    mockCard.mockClear();
+  });
+
+  it('passes my name and avatar look to the card, not a "Y"', async () => {
+    mockProfile = {
+      status: 'ready',
+      profile: {
+        full_name: 'Panos P',
+        avatar_style: 'kit',
+        avatar_kit_colour: 'kitGreen',
+        avatar_number: 9,
+        avatar_illustration: null,
+        avatar_player: null,
+      },
+    };
+    await render(<UpcomingMatches refreshSignal={0} />);
+    const me = mockCard.mock.calls.at(-1)?.[0].me;
+    expect(me.name).toBe('Panos P');
+    expect(me.kit).toEqual({ colour: 'kitGreen', number: 9 });
+  });
+
+  it('while the profile loads, the card still shows (no look yet)', async () => {
+    mockProfile = { status: 'loading' };
+    await render(<UpcomingMatches refreshSignal={0} />);
+    expect(screen.getByTestId('home-upcoming-b1')).toBeTruthy();
+    expect(mockCard.mock.calls.at(-1)?.[0].me).toBeNull();
   });
 });

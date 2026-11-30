@@ -190,6 +190,22 @@ env:
 # Cancel sits below the first screen (under the players and the invite), and
 # assertVisible doesn't scroll.
 - runFlow: ../subflows/weather-settled.yaml
+# Community polish: the Invite a player box (search icon, "Type a username",
+# suggestions while typing). Nothing is sent: the flow types, looks, clears.
+- scrollUntilVisible:
+    element:
+      id: booking-detail-invite-username
+    direction: DOWN
+    timeout: 20000
+- assertVisible: 'Type a username'
+- tapOn:
+    id: booking-detail-invite-username
+- inputText: e2e
+- assertVisible:
+    id: booking-detail-invite-send
+- takeScreenshot: booking-invite-box-${PLATFORM}
+- eraseText: 3
+- hideKeyboard
 - scrollUntilVisible:
     element:
       id: booking-detail-cancel-whole-team

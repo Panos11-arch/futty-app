@@ -11,6 +11,7 @@ export function post(over: Partial<SquadPostItem> = {}): SquadPostItem {
     scheduled_at: new Date(Date.now() + 2 * 86_400_000).toISOString(),
     format: '5-a-side',
     venue_name: 'Nuevo Campo',
+    venue_city: 'Nicosia',
     post_type: 'players',
     post_status: 'open',
     spots: 2,

@@ -1,7 +1,8 @@
 // S20: Community → Friends. Friend requests to me first (Accept / Decline),
 // then my friends (Message), rows styled like image 18's cards. A row opens
-// the player's sheet (components/friends/profile-sheet.tsx). Empty: one line
-// and Scan. Everything comes from the server (my_friends).
+// the player's sheet (components/friends/profile-sheet.tsx). Empty: one line,
+// Scan a card and Invite friends (my invite link). Everything comes from the
+// server (my_friends).
 //
 // Not listed in app/_layout.tsx: like check-in.tsx, the route works on its
 // own (shared files change only in S1, S2 and S16).
@@ -15,6 +16,7 @@ import { Banner, Button, EmptyState, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { friendSubtitle, SCAN_HREF, messageLabel, type FriendRow } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
+import { shareFuttyInvite } from '@/lib/invite-links';
 import { chatHref, describeMessageError, kitOf, openFriendConversation } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFriends } from '@/lib/use-friends';
@@ -37,6 +39,20 @@ export default function FriendsScreen() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<{ id: string; text: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+
+  // Community polish: shares my futty.app/i link (my_invite_link, S20A), as
+  // Invite does for a contact; opening it sends me a friend request.
+  async function inviteFriends() {
+    if (inviting) return;
+    haptic.tap();
+    setInviting(true);
+    setInviteError(null);
+    const { error } = await shareFuttyInvite();
+    setInviting(false);
+    setInviteError(error);
+  }
 
   async function accept(row: FriendRow) {
     if (busy) return;
@@ -155,7 +171,28 @@ export default function FriendsScreen() {
           contentContainerStyle={state.rows.length === 0 ? styles.emptyContent : styles.listContent}
           ListEmptyComponent={
             <View testID="friends-empty">
-              <EmptyState icon="person.2.fill" message="No friends yet." action={{ label: 'Scan a card', onPress: () => router.push(SCAN_HREF) }} />
+              <EmptyState icon="person.2.fill" message="No friends yet." />
+              {/* Community polish: Invite friends beside Scan a card (S20A's link). */}
+              <View style={styles.emptyActions}>
+                <View style={styles.flex}>
+                  <Button testID="friends-scan" label="Scan a card" variant="secondary" fullWidth onPress={() => router.push(SCAN_HREF)} />
+                </View>
+                <View style={styles.flex}>
+                  <Button
+                    testID="friends-invite"
+                    label="Invite friends"
+                    variant="secondary"
+                    fullWidth
+                    loading={inviting}
+                    onPress={() => void inviteFriends()}
+                  />
+                </View>
+              </View>
+              {inviteError ? (
+                <Text variant="callout" tone="danger" style={styles.center} accessibilityLiveRegion="polite">
+                  {inviteError}
+                </Text>
+              ) : null}
             </View>
           }
         />
@@ -175,6 +212,9 @@ const useStyles = makeStyles(({ colors }) => ({
   padded: { padding: space.lg },
   listContent: { padding: space.lg, paddingBottom: space.xxl },
   emptyContent: { flexGrow: 1, justifyContent: 'center', padding: space.lg },
+  emptyActions: { flexDirection: 'row', gap: space.md },
+  flex: { flex: 1 },
+  center: { textAlign: 'center', paddingTop: space.sm },
   header: { paddingTop: space.md, paddingBottom: space.sm },
   gap: { height: space.md },
 }));

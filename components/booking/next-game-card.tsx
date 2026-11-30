@@ -15,7 +15,7 @@ import { useCallback, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { initials } from '@/components/ui/avatar';
-import { AvatarStack } from '@/components/ui/avatar-stack';
+import { AvatarStack, type AvatarStackPerson } from '@/components/ui/avatar-stack';
 import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
@@ -23,7 +23,8 @@ import { AmenityIcons } from '@/components/venue/venue-extras';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { openBookingDetail } from '@/lib/booking-navigation';
-import { fetchBookingRoster, rosterName, useLoad, whoHasntPaid } from '@/lib/booking-search';
+import type { AvatarLook } from '@/lib/avatar';
+import { fetchBookingRoster, useLoad, whoHasntPaid, type RosterEntry } from '@/lib/booking-search';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { formatKickoff, formatMatchDate } from '@/lib/match/format';
 import { fetchVenueExtras } from '@/lib/venue-extras';
@@ -41,7 +42,23 @@ export type NextBookingCardProps = {
    *  asked by Dimitris, 26 November); every other screen keeps it. */
   showPhoto?: boolean;
   testID?: string;
+  /** The player's own name and avatar look, for their avatar in who's in
+   *  (Home passes it from the profile). Without it: their name's initial. */
+  me?: { name: string | null; kit: AvatarLook | null } | null;
 };
+
+/** Who's in, for the avatar stack. My row shows my name and my avatar look,
+ *  never "You" (community polish: Home drew a "Y"). */
+export function rosterPeople(
+  players: Pick<RosterEntry, 'share_id' | 'is_me' | 'name' | 'username'>[],
+  me?: NextBookingCardProps['me'],
+): AvatarStackPerson[] {
+  return players.map((p) => ({
+    id: p.share_id,
+    name: p.name ?? p.username ?? (p.is_me ? me?.name : null) ?? 'Player',
+    kit: p.is_me ? (me?.kit ?? null) : null,
+  }));
+}
 
 /** "Sat 14 Nov · 19:00–20:00" in Cyprus time, whatever the phone's zone. */
 export function bookingWhen(booking: Pick<MyBooking, 'booking_day' | 'start_time' | 'end_time'>): string {
@@ -50,7 +67,7 @@ export function bookingWhen(booking: Pick<MyBooking, 'booking_day' | 'start_time
   return `${formatMatchDate(start)} · ${formatKickoff(start)}–${formatKickoff(end)}`;
 }
 
-export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = true, testID }: NextBookingCardProps) {
+export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = true, testID, me }: NextBookingCardProps) {
   const styles = useStyles();
   const name = venue?.name ?? 'Booked venue';
   const when = bookingWhen(booking);
@@ -110,7 +127,7 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
         ) : null}
         {players.length > 0 ? (
           <View testID="next-game-roster" style={styles.rosterRow}>
-            <AvatarStack people={players.map((p) => ({ id: p.share_id, name: rosterName(p) }))} />
+            <AvatarStack people={rosterPeople(players, me)} />
             <Text variant="callout" tone="inkMuted" tabular>
               {`${players.length} in`}
             </Text>

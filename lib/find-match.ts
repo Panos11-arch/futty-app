@@ -107,11 +107,30 @@ export function parseFilters(value: unknown): MatchFilters | null {
 
 const FILTERS_KEY = 'futty.find_match.filters';
 
-/** The last filters, or null (none yet, or storage failed). */
-export async function loadMatchFilters(): Promise<MatchFilters | null> {
+/** Today in Cyprus (YYYY-MM-DD) by the phone's clock. */
+export function cyprusToday(now: Date = new Date()): string {
+  return cyprusDayTime(now.toISOString()).day;
+}
+
+/** The day Find a match drops gone days against: the later of the server's
+ *  today and the clock's Cyprus day, so a screen left open past midnight
+ *  never keeps yesterday (community polish, 30 November). */
+export function filtersToday(serverToday: string | null, now: Date = new Date()): string {
+  const clock = cyprusToday(now);
+  return serverToday && serverToday > clock ? serverToday : clock;
+}
+
+/** The last filters, or null (none yet, or storage failed). A kept day that
+ *  has passed drops off (no chip ever shows a past date); if it was the only
+ *  one, the filter is back to any day. The phone keeps the cleaned filter. */
+export async function loadMatchFilters(now: Date = new Date()): Promise<MatchFilters | null> {
   try {
     const raw = await AsyncStorage.getItem(FILTERS_KEY);
-    return raw ? parseFilters(JSON.parse(raw)) : null;
+    const saved = raw ? parseFilters(JSON.parse(raw)) : null;
+    if (!saved) return null;
+    const current = withoutPastDays(saved, cyprusToday(now));
+    if (current !== saved) void saveMatchFilters(current);
+    return current;
   } catch {
     return null;
   }

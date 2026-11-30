@@ -12,6 +12,7 @@ const mockPush = jest.fn();
 const mockFetchMatches = jest.fn();
 const mockSaveFilters = jest.fn();
 let mockSaved: MatchFilters | null = null;
+let mockNow = new Date('2026-11-24T10:00:00Z');
 
 jest.mock('expo-router', () => ({
   router: { push: (...a: unknown[]) => mockPush(...a) },
@@ -33,6 +34,8 @@ jest.mock('@/lib/saved-searches', () => ({ fetchSearchPlaces: () => Promise.reso
 jest.mock('@/lib/booking-search', () => ({
   ...jest.requireActual('@/lib/booking-search'),
   fetchSearchOptions: () => Promise.resolve({ today: '2026-11-24', window_days: 7, is_premium: false, six_on_five_available: false }),
+  // The clock: 24 Nov in Cyprus, unless a test moves it on.
+  useNow: () => mockNow,
   loadRecentPlaces: () => Promise.resolve([]),
   saveRecentPlace: () => Promise.resolve([]),
   requestVenue: jest.fn(),
@@ -82,7 +85,29 @@ function card(over: Partial<MatchCard> = {}): MatchCard {
 beforeEach(() => {
   jest.clearAllMocks();
   mockSaved = null;
+  mockNow = new Date('2026-11-24T10:00:00Z');
   takeStartMatch();
+});
+
+describe('Find a match: a kept day that has passed (community polish)', () => {
+  it('the only kept day has gone: the chip falls back to the default, games for any day', async () => {
+    mockSaved = { ...filters, days: ['2026-11-20'] };
+    mockFetchMatches.mockResolvedValue([]);
+    await render(<FindMatchScreen />);
+    await waitFor(() => expect(mockFetchMatches).toHaveBeenCalledWith({ ...filters, days: [] }));
+    expect(screen.getByTestId('find-match-filters')).toHaveTextContent('5-a-side | Limassol | Dates and times');
+    expect(screen.queryByText(/20 Nov/)).toBeNull();
+  });
+
+  it('left open past midnight: "Fri 27 Nov" drops on the 28th though the server said the 24th', async () => {
+    mockSaved = { ...filters, days: ['2026-11-27'] };
+    mockNow = new Date('2026-11-28T08:00:00Z');
+    mockFetchMatches.mockResolvedValue([]);
+    await render(<FindMatchScreen />);
+    await waitFor(() => expect(mockFetchMatches).toHaveBeenCalledWith({ ...filters, days: [] }));
+    expect(screen.getByTestId('find-match-filters')).toHaveTextContent('5-a-side | Limassol | Dates and times');
+    expect(screen.queryByText(/27 Nov/)).toBeNull();
+  });
 });
 
 describe('Find a match screen', () => {

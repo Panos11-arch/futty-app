@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 
-import { NextBookingCard, type NextBookingCardProps } from '@/components/booking/next-game-card';
+import { NextBookingCard, rosterPeople, type NextBookingCardProps } from '@/components/booking/next-game-card';
 import type { RosterEntry } from '@/lib/booking-search';
 
 jest.mock('@/components/ui/icon-symbol', () =>
@@ -213,5 +213,39 @@ describe('NextBookingCard', () => {
     await fireEvent.press(screen.getByRole('button', { name: /Next game, Nuevo Campo/ }));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(router.push).not.toHaveBeenCalled();
+  });
+});
+
+describe('rosterPeople (community polish: my own avatar, not a "Y")', () => {
+  const me = { name: 'Dimitris Georgiou', kit: { colour: 'kitGreen' as const, number: 7 } };
+
+  it('my row shows my name and my avatar look, never "You"', () => {
+    const people = rosterPeople(roster, me);
+    expect(people[0]).toEqual({ id: 's1', name: 'Dimitris', kit: me.kit });
+    expect(people.map((p) => p.name)).not.toContain('You');
+  });
+
+  it('everyone else keeps their name and no look', () => {
+    expect(rosterPeople(roster, me)[1]).toEqual({ id: 's2', name: 'Andreas', kit: null });
+  });
+
+  it('a row with no name: username, then my profile name, then Player', () => {
+    const rows = [
+      entry({ share_id: 'a', username: 'nik', state: 'unpaid' }),
+      entry({ share_id: 'b', is_me: true, state: 'in_app' }),
+      entry({ share_id: 'c', state: 'unpaid' }),
+    ];
+    expect(rosterPeople(rows, me).map((p) => p.name)).toEqual(['nik', 'Dimitris Georgiou', 'Player']);
+    expect(rosterPeople(rows).map((p) => p.name)).toEqual(['nik', 'Player', 'Player']);
+  });
+
+  it('the card draws my initial, not "Y"; Not paid yet still says the others', async () => {
+    mockRpc.mockImplementation((fn: string) =>
+      Promise.resolve(fn === 'booking_detail' ? { data: { roster }, error: null } : { data: { roster: [] }, error: null }),
+    );
+    await render(<NextBookingCard booking={booking} venue={venue} onPress={jest.fn()} showPhoto={false} />);
+    const stack = await screen.findByTestId('next-game-roster');
+    expect(within(stack).queryByText('Y')).toBeNull();
+    expect(within(stack).getByText('D')).toBeTruthy();
   });
 });

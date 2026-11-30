@@ -77,6 +77,8 @@ export type SquadPostItem = FeedRowBase & {
   spots: number | null;
   level_min: number | null;
   level_max: number | null;
+  /** The venue's town, for the place chip ("E2E Arena · Nicosia"). */
+  venue_city: string | null;
   v2: boolean;
   mine: boolean;
   can_message: boolean;

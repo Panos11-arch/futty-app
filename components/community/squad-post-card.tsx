@@ -1,4 +1,5 @@
-// S7 (image 18): a squad post in the feed: who posted, what they need, Join
+// S7 (image 18): a squad post in the feed: who posted, its facts as chips
+// (community polish, 30 November: spots, level, place, day and time), Join
 // squad, and Message only when the server says a chat is allowed (friends,
 // same age group, not blocked: S20).
 import { router } from 'expo-router';
@@ -6,13 +7,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ActorRow } from '@/components/community/actor-row';
-import { Pill } from '@/components/community/pill';
+import { PostChips } from '@/components/community/post-chips';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import type { SquadPostItem } from '@/lib/community';
-import { ownPostHref, postLine, postSubtitle, spotsLabel } from '@/lib/community-feed';
+import { ownPostHref, postChips, postSubtitle } from '@/lib/community-feed';
 import { cardHref } from '@/lib/find-match';
 import { haptic } from '@/lib/haptics';
 import { chatHref, describeMessageError, openFriendConversation } from '@/lib/messages';
@@ -22,7 +23,6 @@ export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }
   const styles = useStyles();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const spots = spotsLabel(item.spots);
   const open = item.post_status === 'open';
   // My own post opens its game; someone else's opens Join or Accept.
   const href = item.mine
@@ -52,12 +52,9 @@ export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }
 
   return (
     <Card testID={`feed-post-${item.item_id}`} style={styles.card}>
-      <ActorRow
-        item={item}
-        subtitle={postSubtitle(item, now)}
-        pill={spots ? <Pill label={spots} testID={`feed-post-spots-${item.item_id}`} /> : null}
-      />
-      <Text variant="body">{postLine(item, now)}</Text>
+      <ActorRow item={item} subtitle={postSubtitle(item, now)} />
+      {/* Community polish: the facts as chips, not a sentence. */}
+      <PostChips chips={postChips(item, now)} itemId={item.item_id} />
       {href ? (
         <View style={styles.actions}>
           <View style={styles.flex}>

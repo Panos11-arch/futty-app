@@ -29,7 +29,6 @@ jest.mock('@/lib/match/use-match-page', () => ({
   useFormationPresets: () => ({ status: 'loading', reload: jest.fn() }),
 }));
 jest.mock('@/lib/use-fixtures', () => ({ useMyCaptainTeamIds: () => new Set<string>() }));
-jest.mock('@/components/booking/check-in-panel', () => ({ CheckInSection: () => null }));
 
 beforeEach(() => mockReload.mockReset());
 
