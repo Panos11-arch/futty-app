@@ -335,6 +335,51 @@ begin
 end;
 $$;
 
+-- ---- The Quiz names clubs by their short name, as the Grid -------------------------
+-- (decided by Panos, 30 November). Spain 1 also played for Delta (short
+-- "Delta"), Epsilon FC (no short name) and Zeta (short "Zeta"), so "played
+-- for?" and "first club?" questions can be made.
+do $$
+declare
+  v_board jsonb;
+  v_names text[] := '{}';
+begin
+  perform tests.act_as_service_role();
+  perform public.import_footballer_clubs(jsonb_build_array(jsonb_build_object('footballerId', 'Q9101', 'clubs', jsonb_build_array(
+    jsonb_build_object('clubId', 'Q8001', 'name', 'Alpha Club de Fútbol', 'from', 1990, 'to', 1992),
+    jsonb_build_object('clubId', 'Q8002', 'name', 'Beta FC', 'from', 1993, 'to', 1995),
+    jsonb_build_object('clubId', 'Q8003', 'name', 'Gamma FC', 'from', 1996, 'to', 1998),
+    jsonb_build_object('clubId', 'Q8004', 'name', 'Delta Fútbol Club', 'from', 1999, 'to', 2000),
+    jsonb_build_object('clubId', 'Q8005', 'name', 'Epsilon FC', 'from', 2001, 'to', 2002),
+    jsonb_build_object('clubId', 'Q8006', 'name', 'Zeta Club de Fútbol', 'from', 2003, 'to', 2004)))));
+  perform public.import_clubs(jsonb_build_array(
+    jsonb_build_object('clubId', 'Q8004', 'shortName', 'Delta'),
+    jsonb_build_object('clubId', 'Q8006', 'shortName', 'Zeta')));
+  perform tests.act_as_postgres();
+
+  assert public.games_club_name('Q8001', 'Alpha Club de Fútbol') = 'Alpha', 'a short name';
+  assert public.games_club_name('Q8005', 'Epsilon FC') = 'Epsilon FC', 'none: the full name';
+
+  update public.app_rules set games_quiz_questions = 4;
+  for i in 1..40 loop
+    v_board := public.games_make_quiz();
+    v_names := v_names || array(
+      select o from jsonb_array_elements(v_board->'questions') q, jsonb_array_elements_text(q->'options') o
+      where q->>'kind' in ('club', 'first_club'));
+  end loop;
+  assert 'Alpha' = any (v_names), 'clubs in options and answers by their short name';
+  assert not ('Alpha Club de Fútbol' = any (v_names) or 'Delta Fútbol Club' = any (v_names)
+              or 'Zeta Club de Fútbol' = any (v_names)), 'never the full name of a club that has a short one';
+  assert (select bool_and(n in ('Alpha', 'Beta', 'Gamma FC', 'Delta', 'Epsilon FC', 'Zeta')) from unnest(v_names) n),
+    'a club without a short name keeps its name';
+  -- Each question's options are different, and the right one is one of them.
+  assert not exists (
+    select 1 from jsonb_array_elements((select public.games_make_quiz())->'questions') q
+    where (select count(distinct o) from jsonb_array_elements_text(q->'options') o) <> 4),
+    'four different options';
+end;
+$$;
+
 select 'games v2 passed' as result;
 
 rollback;

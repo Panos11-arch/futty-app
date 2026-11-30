@@ -32,6 +32,8 @@
 --    columns (game_play_json, the Grid for two) add shortName and colours
 --    for a club, code for a nation. Career path's clubs add clubId,
 --    shortName and colours.
+--    The Quiz's options and answers that name a club use its short name too,
+--    else the full name (games_club_name).
 --
 -- 3. The Grid for two: "Play a friend" (one phone, passed) and "Play the
 --    bot" (Beginner, Medium, Advanced). A new random board each game, every
@@ -195,6 +197,18 @@ as $$
         limit 1), '{}'::jsonb))
     else p_clue
   end;
+$$;
+
+-- A club as the games name it: its short name (clubs), else the name it
+-- has (decided by Panos, 30 November: the Quiz as the Grid).
+create function public.games_club_name(p_club_id text, p_name text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select c.short_name from public.clubs c where c.id = p_club_id), p_name);
 $$;
 
 -- The fewest right answers any square of a board has, among the footballers
@@ -468,8 +482,9 @@ set search_path = ''
 as $$ select public.games_make_grid_board(1); $$;
 
 -- Re-created from 20261129004920_match_g3_grid_and_quiz.sql. Changed: the
--- pool is the modern footballers, and footballers are shown by their
--- display name ("Ronaldo (Brazil)").
+-- pool is the modern footballers, footballers are shown by their display
+-- name ("Ronaldo (Brazil)"), and clubs in options and answers by their short
+-- name, else the full name (games_club_name).
 create or replace function public.games_make_quiz()
 returns jsonb
 language plpgsql
@@ -562,11 +577,12 @@ begin
       when 'club' then
         continue when v_club.club_id is null;
         v_subject := coalesce(v_f.display_name, v_f.name);
-        v_correct := v_club.club_name;
+        v_correct := public.games_club_name(v_club.club_id, v_club.club_name);
         v_wrong := array(
           select d.n from (
-            select distinct c.club_name as n from public.footballer_clubs c
+            select distinct public.games_club_name(c.club_id, c.club_name) as n from public.footballer_clubs c
             where c.footballer_id = any (v_pool)
+              and public.games_club_name(c.club_id, c.club_name) <> v_correct
               and not exists (
                 select 1 from public.footballer_clubs m
                 where m.footballer_id = v_f.id and (m.club_id = c.club_id or m.club_name = c.club_name))) d
@@ -577,15 +593,16 @@ begin
         continue when (select count(*) from public.footballer_clubs c where c.footballer_id = v_f.id) < 2;
         select c.* into v_club from public.footballer_clubs c where c.footballer_id = v_f.id order by c.ord limit 1;
         v_subject := coalesce(v_f.display_name, v_f.name);
-        v_correct := v_club.club_name;
+        v_correct := public.games_club_name(v_club.club_id, v_club.club_name);
         v_wrong := array(
           select d.n from (
-            select c.club_name as n, bool_or(c.footballer_id = v_f.id) as mine
+            select public.games_club_name(c.club_id, c.club_name) as n, bool_or(c.footballer_id = v_f.id) as mine
             from public.footballer_clubs c
             where (c.footballer_id = any (v_pool) or c.footballer_id = v_f.id)
               and c.club_id <> v_club.club_id
-              and c.club_name <> v_correct
-            group by c.club_name) d
+              and c.club_name <> v_club.club_name
+              and public.games_club_name(c.club_id, c.club_name) <> v_correct
+            group by 1) d
           order by d.mine desc, random() limit 3);
 
       -- "Who is from <nation>?" Three famous footballers of other nations.
@@ -1100,6 +1117,8 @@ revoke all on function public.games_grid_categories_json(jsonb) from public, ano
 grant execute on function public.games_grid_categories_json(jsonb) to service_role;
 revoke all on function public.games_clue_json(text, text, jsonb) from public, anon, authenticated;
 grant execute on function public.games_clue_json(text, text, jsonb) to service_role;
+revoke all on function public.games_club_name(text, text) from public, anon, authenticated;
+grant execute on function public.games_club_name(text, text) to service_role;
 revoke all on function public.games_grid_min_answers(jsonb) from public, anon, authenticated;
 grant execute on function public.games_grid_min_answers(jsonb) to service_role;
 revoke all on function public.games_make_grid_board(integer) from public, anon, authenticated;
