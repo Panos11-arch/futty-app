@@ -6,6 +6,8 @@ import { Share } from 'react-native';
 
 import BookingDetailScreen from '@/app/booking/[id]';
 
+import { openedProfiles } from '../profile-sheet-mock';
+
 let mockViewProps: Record<string, unknown> | null = null;
 const mockRpc = jest.fn();
 const detail = {
@@ -30,7 +32,12 @@ jest.mock('@/components/booking/booking-detail-view', () => ({
 jest.mock('@/components/booking/check-in-panel', () => ({ CheckInSection: () => null }));
 jest.mock('@/components/booking/squad-need', () => ({ SquadNeed: () => null }));
 jest.mock('@/components/venue/weather-strip', () => ({ WeatherStrip: () => null }));
-jest.mock('@/components/ui', () => ({ Sheet: () => null }));
+jest.mock('@/components/ui', () => ({ ...jest.requireActual('@/components/ui'), Sheet: () => null }));
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 jest.mock('@/lib/booking-search', () => ({
   useLoad: () => ({ state: { status: 'ready', data: detail }, reload: jest.fn() }),
 }));
@@ -76,5 +83,14 @@ describe('Booking: Share', () => {
     await share();
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ message: 'Football at Arena, Sat 12:00.' }));
     spy.mockRestore();
+  });
+});
+
+describe('Booking: tap through (S22 b)', () => {
+  it('a player in the booking opens the profile sheet', async () => {
+    await render(<BookingDetailScreen />);
+    await waitFor(() => expect(mockViewProps).not.toBeNull());
+    await act(async () => (mockViewProps!.onOpenPlayer as (id: string) => void)('p3'));
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p3' });
   });
 });

@@ -23,6 +23,7 @@ import {
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
 import { NoOpponentPanel } from '@/components/booking/no-opponent-panel';
+import { TeamNameLink } from '@/components/match/name-links';
 import { SwitchFormat } from '@/components/booking/switch-format';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
@@ -99,6 +100,8 @@ export type BookingDetailViewProps = {
   /** S20C: Find me an opponent and Browse teams for this booking (side A's captain). */
   onFindOpponent?: () => void;
   onBrowseTeams?: () => void;
+  /** S22 (b): a roster player or a side's captain opens their profile. */
+  onOpenPlayer?: (profileId: string) => void;
   /** B3: the no-opponent choice. Each resolves to an error message, or null. */
   onPayWhole?: () => Promise<string | null>;
   onCancelFree?: () => Promise<string | null>;
@@ -169,6 +172,7 @@ function BookingDetailReady({
   onInviteOpposition,
   onFindOpponent,
   onBrowseTeams,
+  onOpenPlayer,
   onPayWhole,
   onCancelFree,
   onLosersPay,
@@ -294,6 +298,7 @@ function BookingDetailReady({
           title={row.title}
           subtitle={row.subtitle}
           leading={{ avatar: { name: entry.name ?? entry.username ?? row.title } }}
+          onPress={onOpenPlayer ? () => onOpenPlayer(entry.profile_id) : undefined}
           trailing={
             <View style={styles.trailing}>
               {row.amount ? (
@@ -398,15 +403,29 @@ function BookingDetailReady({
             <SectionHeader title="Sides" />
             <View style={styles.list}>
               {v2.sides.map((side) => {
-                const row = sideRow(side);
+                // S22 (b): the captain opens their profile; the team (if
+                // any) is its own link below, so neither hides in the other.
+                const row = sideRow(side, { withTeam: false });
                 return (
-                  <ListRow
-                    key={side.side}
-                    testID={`booking-detail-side-${side.side}`}
-                    title={row.title}
-                    subtitle={row.subtitle}
-                    trailing={row.pill ? <StatusPill status={row.pill} /> : undefined}
-                  />
+                  <View key={side.side} testID={`booking-detail-side-${side.side}`}>
+                    <ListRow
+                      testID={`booking-detail-side-${side.side}-captain`}
+                      title={row.title}
+                      subtitle={row.subtitle}
+                      trailing={row.pill ? <StatusPill status={row.pill} /> : undefined}
+                      onPress={onOpenPlayer ? () => onOpenPlayer(side.captain.id) : undefined}
+                    />
+                    {side.team ? (
+                      <View style={styles.sideTeam}>
+                        <TeamNameLink
+                          teamId={side.team.id}
+                          name={side.team.name}
+                          variant="callout"
+                          testID={`booking-detail-side-${side.side}-team`}
+                        />
+                      </View>
+                    ) : null}
+                  </View>
                 );
               })}
             </View>
@@ -671,6 +690,7 @@ const useStyles = makeStyles(({ colors }) => ({
   section: { gap: space.md },
   list: { gap: space.xs },
   opponentRow: { flexDirection: 'row', gap: space.sm },
+  sideTeam: { paddingHorizontal: space.lg, alignItems: 'flex-start' },
   opponentButton: { flex: 1 },
   trailing: { alignItems: 'flex-end', gap: space.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

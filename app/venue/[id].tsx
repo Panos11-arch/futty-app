@@ -15,6 +15,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Linking, Platform, Share } from 'react-native';
 
 import { CheckoutView, dayTimeLabel } from '@/components/booking/checkout-view';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Sheet } from '@/components/ui';
 import { VenuePageView } from '@/components/venue/venue-page-view';
 import { WeatherStrip } from '@/components/venue/weather-strip';
@@ -23,6 +24,7 @@ import type { PaymentSheet } from '@/lib/booking-checkout';
 import { initialKindFor, peekBookingPreselect } from '@/lib/booking-preselect';
 import { fetchSearchOptions, useLoad } from '@/lib/booking-search';
 import { futtyAiHref, NEW_CHAT } from '@/lib/futty-ai';
+import { teamHref } from '@/lib/messages';
 import { useDebtBlock } from '@/lib/use-owed';
 import { useRules } from '@/lib/use-rules';
 import { useSlotCheckout } from '@/lib/use-slot-checkout';
@@ -54,7 +56,17 @@ function lengthOf(start?: string, end?: string): number | undefined {
   return minutes > 0 ? minutes : undefined;
 }
 
+// S22 (b): a top player opens in one profile sheet for the page.
 export default function VenueScreen() {
+  return (
+    <ProfileSheetHost>
+      <VenuePage />
+    </ProfileSheetHost>
+  );
+}
+
+function VenuePage() {
+  const openPlayer = useOpenPlayer();
   // Spec 13's rules for the numbers in the payment sheet's text (P10).
   useRules();
   const params = useLocalSearchParams<Params>();
@@ -140,8 +152,8 @@ export default function VenueScreen() {
         home={{
           highlights: highlights.state,
           onRetry: highlights.reload,
-          onPlayer: (profileId) => router.push({ pathname: '/player-profile', params: { profileId } }),
-          onTeam: (teamId) => router.push({ pathname: '/team-profile', params: { teamId } }),
+          onPlayer: openPlayer,
+          onTeam: (teamId) => router.push(teamHref(teamId)),
           coordinates,
           weather: todayWeather,
           onMap: openDirections,

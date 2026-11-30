@@ -62,6 +62,9 @@ function StatValue({ category, value }: { category: string; value: number }) {
   );
 }
 
+/** A row's avatar; the score line under a performance lines up past it. */
+const AVATAR = 40;
+
 function StatLine({
   tab,
   category,
@@ -80,27 +83,42 @@ function StatLine({
   const name = isTeam ? row.teamName ?? '' : row.name ?? '';
   const open = () =>
     via(isTeam ? () => row.teamId && openTeam(row.teamId) : () => openPlayer(row.profileId));
-  const sub =
-    tab === 'performances'
-      ? `${row.homeTeamName} ${row.homeScore ?? ''}-${row.awayScore ?? ''} ${row.awayTeamName}`
-      : tab === 'players'
-        ? row.teamName ?? null
-        : null;
+  const performance = tab === 'performances';
+  const score = ` ${row.homeScore ?? ''}-${row.awayScore ?? ''} `;
+  const sub = performance
+    ? `${row.homeTeamName}${score}${row.awayTeamName}`
+    : tab === 'players'
+      ? row.teamName ?? null
+      : null;
+  const id = `competition-stat-${category}-${isTeam ? row.teamId : row.profileId}`;
   return (
-    <View style={styles.line} testID={`competition-stat-${category}-${isTeam ? row.teamId : row.profileId}`}>
-      <Pressable accessibilityRole="link" accessibilityLabel={`Open ${name}`} onPress={open} style={styles.who}>
-        <Avatar name={name} kit={isTeam ? null : competitionPlayerLook(row)} size={40} />
-        <View style={styles.flex}>
-          <Text variant="body" numberOfLines={1}>
-            {name}
-          </Text>
-          {sub ? (
-            <Text variant="caption" tone="inkMuted" numberOfLines={1}>
-              {sub}
+    <View style={styles.line} testID={id}>
+      <View style={styles.flex}>
+        <Pressable accessibilityRole="link" accessibilityLabel={`Open ${name}`} onPress={open} style={styles.who}>
+          <Avatar name={name} kit={isTeam ? null : competitionPlayerLook(row)} size={AVATAR} />
+          <View style={styles.flex}>
+            <Text variant="body" numberOfLines={1}>
+              {name}
             </Text>
-          ) : null}
-        </View>
-      </Pressable>
+            {sub && !performance ? (
+              <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+                {sub}
+              </Text>
+            ) : null}
+          </View>
+        </Pressable>
+        {/* S22 (b): "Home x-y Away" sits outside the player's link, so each
+            team is its own link (PR 299 sends their ids); no id, plain text. */}
+        {performance ? (
+          <View style={styles.score}>
+            <ScoreTeam teamId={row.homeTeamId} name={row.homeTeamName ?? ''} via={via} testID={`${id}-home`} />
+            <Text variant="caption" tone="inkMuted" tabular>
+              {score}
+            </Text>
+            <ScoreTeam teamId={row.awayTeamId} name={row.awayTeamName ?? ''} via={via} testID={`${id}-away`} />
+          </View>
+        ) : null}
+      </View>
       {tab === 'performances' && row.matchId ? (
         <Pressable
           accessibilityRole="link"
@@ -115,6 +133,37 @@ function StatLine({
         </View>
       )}
     </View>
+  );
+}
+
+/** One side of a performance's score line: its team page, through `via`. */
+function ScoreTeam({
+  teamId,
+  name,
+  via,
+  testID,
+}: {
+  teamId: string | null | undefined;
+  name: string;
+  via: (go: () => void) => void;
+  testID: string;
+}) {
+  const styles = useStyles();
+  const label = (
+    <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+      {name}
+    </Text>
+  );
+  if (!teamId) return label;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="link"
+      accessibilityLabel={`Open ${name}`}
+      onPress={() => via(() => openTeam(teamId))}
+      style={styles.scoreTeam}>
+      {label}
+    </Pressable>
   );
 }
 
@@ -230,5 +279,8 @@ const useStyles = makeStyles(() => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   value: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  // Under the name, lined up with it (avatar 40 + gap).
+  score: { flexDirection: 'row', alignItems: 'center', paddingLeft: AVATAR + space.md, flexWrap: 'wrap' },
+  scoreTeam: { minHeight: MIN_TOUCH, justifyContent: 'center', flexShrink: 1 },
   sheetList: { maxHeight: space.xxl * 12 },
 }));

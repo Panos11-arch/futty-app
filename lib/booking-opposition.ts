@@ -118,10 +118,14 @@ export type TeamResult = { id: string; name: string; city: string | null };
 
 /** "Side B · Bambos (Lions)", "Pays for myself", held: the side's captain's
  *  own payment as a status pill (none once the side left). */
-export function sideRow(side: V2Side): { title: string; subtitle: string; pill: 'paid' | 'held' | 'unpaid' | null } {
+export function sideRow(
+  side: V2Side,
+  { withTeam = true }: { withTeam?: boolean } = {},
+): { title: string; subtitle: string; pill: 'paid' | 'held' | 'unpaid' | null } {
   const captain = side.captain.name ?? 'Captain';
+  // S22 (b): withTeam false leaves the team out, for a screen that shows it as its own link.
   return {
-    title: `Side ${side.side.toUpperCase()} · ${captain}${side.team ? ` (${side.team.name})` : ''}`,
+    title: `Side ${side.side.toUpperCase()} · ${captain}${withTeam && side.team ? ` (${side.team.name})` : ''}`,
     subtitle:
       side.state === 'left' ? 'Left the game' : side.payment_mode === 'pay_all' ? 'Pays for everyone' : 'Pays for myself',
     pill: side.state === 'left' ? null : side.state,

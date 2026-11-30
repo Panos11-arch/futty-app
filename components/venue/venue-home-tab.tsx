@@ -134,7 +134,7 @@ export function VenueHomeTab({
 function ResultRow({ result, onTeam }: { result: VenueResult; onTeam: (teamId: string) => void }) {
   const styles = useStyles();
   const [a, b] = result.sides;
-  const side = (s: VenueResult['sides'][number], align: 'left' | 'right') => {
+  const side = (s: VenueResult['sides'][number], align: 'left' | 'right', key: 'a' | 'b') => {
     const label = (
       <Text variant="body" numberOfLines={1} style={{ textAlign: align }}>
         {s.label}
@@ -142,6 +142,7 @@ function ResultRow({ result, onTeam }: { result: VenueResult; onTeam: (teamId: s
     );
     return s.teamId ? (
       <Pressable
+        testID={`venue-result-team-${result.matchId}-${key}`}
         accessibilityRole="button"
         accessibilityLabel={s.label}
         onPress={() => onTeam(s.teamId!)}
@@ -158,11 +159,11 @@ function ResultRow({ result, onTeam }: { result: VenueResult; onTeam: (teamId: s
         {result.day}
       </Text>
       <View style={styles.resultLine}>
-        {side(a, 'right')}
+        {side(a, 'right', 'a')}
         <Text variant="headline" tabular>
           {`${a.score} – ${b.score}`}
         </Text>
-        {side(b, 'left')}
+        {side(b, 'left', 'b')}
       </View>
     </View>
   );

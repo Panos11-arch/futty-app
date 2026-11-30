@@ -10,10 +10,11 @@
 //   charged, marking it paid by cash or card (second tap: it writes the
 //   ledger), and its cancel (second tap).
 // Every amount is the server's, only formatted. Every action sends ids.
-import { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { Banner, Button, Sheet, SkeletonText, Text, TextField } from '@/components/ui';
+import { MIN_TOUCH } from '@/components/ui/foundation';
 import { CheckInCode } from '@/components/venue/check-in-code';
 import { space } from '@/constants/futty-theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
@@ -59,30 +60,49 @@ export type RosterLoad =
   | { status: 'error'; message: string }
   | { status: 'ready'; roster: Roster };
 
+/** S22 (b): who staff tapped, for the venue's customer screen. */
+export type CustomerRef = { kind: 'player' | 'contact'; id: string };
+
 export type BookingSheetProps = {
   visible: boolean;
   onClose: () => void;
+  /** S22 (b): a player or a walk-in's contact opens the venue's customer
+   *  screen. Called once the sheet has left the screen. */
+  onOpenCustomer?: (who: CustomerRef) => void;
   booking: BoardBooking | null;
   state: RosterLoad;
   onRetry: () => void;
   actions: BookingSheetActions;
 };
 
-export function BookingSheet({ visible, onClose, booking, state, onRetry, actions }: BookingSheetProps) {
+export function BookingSheet({ visible, onClose, onOpenCustomer, booking, state, onRetry, actions }: BookingSheetProps) {
   const { height } = useWindowDimensions();
   const title = booking ? `${kindLabel(booking)} · ${hhmm(booking.start_time)}–${hhmm(booking.end_time)}` : '';
+  // Close first; open the customer only once the sheet has gone (PR 283).
+  const pending = useRef<CustomerRef | null>(null);
+  const openCustomer = onOpenCustomer
+    ? (who: CustomerRef) => {
+        pending.current = who;
+        onClose();
+      }
+    : undefined;
+  const dismissed = () => {
+    const who = pending.current;
+    pending.current = null;
+    if (who) onOpenCustomer?.(who);
+  };
   return (
-    <Sheet visible={visible} onClose={onClose} title={title}>
+    <Sheet visible={visible} onClose={onClose} title={title} onDismissed={dismissed}>
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
         {state.status === 'loading' ? <SkeletonText lines={4} /> : null}
         {state.status === 'error' ? (
           <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: onRetry }} />
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'app' ? (
-          <AppGame roster={state.roster} actions={actions} />
+          <AppGame roster={state.roster} actions={actions} openCustomer={openCustomer} />
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'counter' ? (
-          <CounterBooking roster={state.roster} actions={actions} />
+          <CounterBooking roster={state.roster} actions={actions} openCustomer={openCustomer} />
         ) : null}
         {state.status === 'ready' && state.roster.kind !== 'app' && state.roster.kind !== 'counter' ? (
           <Text tone="inkMuted">
@@ -102,7 +122,36 @@ type QuoteState =
   | { status: 'shown'; quote: CancellationQuote; changed: boolean }
   | { status: 'cancelled' };
 
-function AppGame({ roster, actions }: { roster: AppRoster; actions: BookingSheetActions }) {
+type OpenCustomer = ((who: CustomerRef) => void) | undefined;
+
+/** A name staff can tap through to the customer screen; text without one. */
+function CustomerName({
+  name,
+  openCustomer,
+  who,
+  testID,
+  children,
+}: {
+  name: string;
+  openCustomer: OpenCustomer;
+  who: CustomerRef | null;
+  testID: string;
+  children: ReactNode;
+}) {
+  if (!openCustomer || !who) return <>{children}</>;
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, open customer`}
+      onPress={() => openCustomer(who)}
+      style={({ pressed }) => [styles.nameLink, pressed && styles.pressed]}>
+      {children}
+    </Pressable>
+  );
+}
+
+function AppGame({ roster, actions, openCustomer }: { roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer }) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -173,6 +222,7 @@ function AppGame({ roster, actions }: { roster: AppRoster; actions: BookingSheet
           onTick={() => setConfirming(player.share_id)}
           onConfirm={() => tick(player.share_id)}
           onBack={() => setConfirming(null)}
+          openCustomer={openCustomer}
         />
       ))}
       {error ? (
@@ -235,6 +285,7 @@ function PlayerRow({
   onTick,
   onConfirm,
   onBack,
+  openCustomer,
 }: {
   player: RosterPlayer;
   matchId: string | null;
@@ -244,6 +295,7 @@ function PlayerRow({
   onTick: () => void;
   onConfirm: () => void;
   onBack: () => void;
+  openCustomer: OpenCustomer;
 }) {
   const [arriving, setArriving] = useState(false);
   const [arrivalError, setArrivalError] = useState<string | null>(null);
@@ -264,10 +316,18 @@ function PlayerRow({
   return (
     <View testID={`player-${player.share_id}`} style={styles.player}>
       <View style={styles.playerLine}>
-        <Text style={styles.flex}>
-          {player.name ?? 'A player'}
-          {player.is_booker ? ' · Booker' : ''}
-        </Text>
+        <View style={styles.flex}>
+          <CustomerName
+            name={player.name ?? 'A player'}
+            openCustomer={openCustomer}
+            who={player.profile_id ? { kind: 'player', id: player.profile_id } : null}
+            testID={`player-${player.share_id}-open`}>
+            <Text>
+              {player.name ?? 'A player'}
+              {player.is_booker ? ' · Booker' : ''}
+            </Text>
+          </CustomerName>
+        </View>
         <Text variant="callout" tone={tone}>
           {label}
         </Text>
@@ -401,7 +461,15 @@ function VenuePlayers({ roster, actions }: { roster: AppRoster; actions: Booking
 
 // ---- A walk-in or phone booking -------------------------------------------
 
-function CounterBooking({ roster, actions }: { roster: CounterRoster; actions: BookingSheetActions }) {
+function CounterBooking({
+  roster,
+  actions,
+  openCustomer,
+}: {
+  roster: CounterRoster;
+  actions: BookingSheetActions;
+  openCustomer: OpenCustomer;
+}) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -434,7 +502,13 @@ function CounterBooking({ roster, actions }: { roster: CounterRoster; actions: B
       <Text variant="callout" tone="inkMuted">
         {label}
       </Text>
-      <Text variant="headline">{roster.contact.name}</Text>
+      <CustomerName
+        name={roster.contact.name}
+        openCustomer={openCustomer}
+        who={roster.contact.id ? { kind: 'contact', id: roster.contact.id } : null}
+        testID="counter-contact-open">
+        <Text variant="headline">{roster.contact.name}</Text>
+      </CustomerName>
       {roster.contact.phone ? <Text tone="inkMuted">{roster.contact.phone}</Text> : null}
       <Text tabular>{price}</Text>
       {roster.charged_cents === 0 ? (
@@ -497,4 +571,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   quote: { gap: space.sm },
+  nameLink: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
+  pressed: { opacity: 0.7 },
 });

@@ -11,7 +11,8 @@ import { useLoad } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import { cyprusDateOf, describeMoneyError, fetchCredits, formatDay, type CreditListItem } from '@/lib/venue-money';
 
-export function CreditsView({ venueId }: { venueId: string }) {
+// S22 (b): onOpen opens a player in the venue's customer screen.
+export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind: 'player', id: string) => void }) {
   const load = useCallback(async () => {
     const { data, error } = await fetchCredits(venueId);
     if (error || !data) throw new Error(describeMoneyError(error?.message ?? ''));
@@ -33,7 +34,11 @@ export function CreditsView({ venueId }: { venueId: string }) {
       ) : null}
       {state.status === 'ready'
         ? state.data.map((p) => (
-            <Card key={p.profile_id} testID={`credit-${p.profile_id}`}>
+            <Card
+              key={p.profile_id}
+              testID={`credit-${p.profile_id}`}
+              onPress={onOpen ? () => onOpen('player', p.profile_id) : undefined}
+              accessibilityLabel={onOpen ? `${p.name}, open customer` : undefined}>
               <View style={styles.head}>
                 <Text variant="headline" style={styles.name}>
                   {p.name}

@@ -42,6 +42,8 @@ describe('the sides, in words', () => {
     const [a, b] = v2Fixture().sides;
     expect(sideRow(a)).toEqual({ title: 'Side A · Andreas', subtitle: 'Pays for everyone', pill: 'held' });
     expect(sideRow(b)).toEqual({ title: 'Side B · Bambos (Lions)', subtitle: 'Pays for myself', pill: 'unpaid' });
+    // S22 (b): without the team, for a screen that links it separately.
+    expect(sideRow(b, { withTeam: false }).title).toBe('Side B · Bambos');
     expect(sideRow({ ...a, state: 'paid' }).pill).toBe('paid');
     expect(sideRow({ ...a, state: 'left' })).toEqual({ title: 'Side A · Andreas', subtitle: 'Left the game', pill: null });
   });

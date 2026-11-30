@@ -799,25 +799,71 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               }
             }
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
+              accessibilityLabel="Lions, open team"
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
+              }
+              accessibilityValue={
+                {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              focusable={true}
+              onBlur={[Function]}
+              onClick={[Function]}
+              onFocus={[Function]}
+              onResponderGrant={[Function]}
+              onResponderMove={[Function]}
+              onResponderRelease={[Function]}
+              onResponderTerminate={[Function]}
+              onResponderTerminationRequest={[Function]}
+              onStartShouldSetResponder={[Function]}
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
-                  },
-                  {
-                    "color": "#0B1215",
+                    "flexShrink": 1,
+                    "justifyContent": "center",
+                    "minHeight": 44,
                   },
                   false,
-                  undefined,
                 ]
               }
+              testID="squad-post-team-op1"
             >
-              Lions
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                numberOfLines={1}
+                style={
+                  [
+                    {
+                      "fontFamily": "Inter_600SemiBold",
+                      "fontSize": 17,
+                      "lineHeight": 22,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    false,
+                    undefined,
+                  ]
+                }
+              >
+                Lions
+              </Text>
+            </View>
             <View
               style={
                 {
@@ -1592,27 +1638,79 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               }
             }
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
-                [
-                  {
-                    "fontFamily": "Inter_500Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
-                  },
-                  {
-                    "color": "#0B1215",
-                  },
-                  false,
-                  {
-                    "flex": 1,
-                  },
-                ]
+                {
+                  "flex": 1,
+                }
               }
             >
-              Ann
-            </Text>
+              <View
+                accessibilityLabel="Ann, open profile"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    {
+                      "flexShrink": 1,
+                      "justifyContent": "center",
+                      "minHeight": 44,
+                    },
+                    false,
+                  ]
+                }
+                testID="squad-post-player-p1"
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      false,
+                      undefined,
+                    ]
+                  }
+                >
+                  Ann
+                </Text>
+              </View>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={

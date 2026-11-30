@@ -14,3 +14,9 @@ const TIER_THRESHOLDS: { name: XpTier; min: number }[] = [
 export function xpTier(xp: number): XpTier {
   return [...TIER_THRESHOLDS].reverse().find((t) => xp >= t.min)?.name ?? 'Bronze';
 }
+
+/** S22 (b): a player's tier, or none when the server sent no xp (it holds xp
+ *  back across a block, PR 301) or no row. Never shown as Bronze. */
+export function xpTierOrNull(xp: number | null | undefined): XpTier | null {
+  return xp == null ? null : xpTier(xp);
+}

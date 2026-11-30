@@ -65,6 +65,22 @@ async function draw() {
   await screen.findByText('Andreas');
 }
 
+describe('DebtsView: open a customer (S22 b)', () => {
+  it('a debtor opens the venue customer screen by their id; Mark settled is separate', async () => {
+    const onOpen = jest.fn();
+    await render(<DebtsView venueId="v1" onOpen={onOpen} />);
+    await screen.findByText('Andreas');
+    await fireEvent.press(screen.getByTestId('debt-d1-open'));
+    expect(onOpen).toHaveBeenCalledWith('player', 'u1');
+    expect(calls('settle_debt')).toEqual([]);
+  });
+
+  it('without onOpen, the row is not a button', async () => {
+    await draw();
+    expect(screen.queryByTestId('debt-d1-open')).toBeNull();
+  });
+});
+
 describe('DebtsView: the list', () => {
   it('open debts by default, with the amount the server sent', async () => {
     await draw();

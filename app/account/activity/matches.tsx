@@ -2,6 +2,7 @@ import { Fragment } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ResultScoreLine } from '@/components/match/result-score-line';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -52,11 +53,7 @@ export default function MatchesScreen() {
               <Fragment key={result.key}>
                 {i > 0 ? <View style={styles.divider} /> : null}
                 <View style={styles.row}>
-                  <Text variant="body" tabular>
-                    {result.kind === 'booking'
-                      ? `You ${result.homeScore}–${result.awayScore}`
-                      : `${result.homeTeamName} ${result.homeScore}–${result.awayScore} ${result.awayTeamName}`}
-                  </Text>
+                  <ResultScoreLine result={result} />
                   <Text variant="callout" tone="inkMuted">
                     {result.kind === 'league' ? 'League' : result.kind === 'friendly' ? 'Friendly' : 'Pickup game'} ·{' '}
                     {formatResultDate(result.playedAt)}
