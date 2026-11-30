@@ -87,8 +87,19 @@ describe('Home "Recent results" (decided by Panos, 30 November)', () => {
     mockResults = { status: 'ready', results: [pickup] };
     await render(<RecentResults refreshSignal={0} />);
     expect(screen.getByText('Recent results')).toBeTruthy();
-    expect(screen.getByText('Bibs 3–1 Non-bibs')).toBeTruthy();
+    const row = screen.getByTestId('home-recent-result-match:x1');
+    expect(row).toHaveTextContent(/Bibs\s*3–1\s*Non-bibs/);
+    expect(row.props.accessibilityLabel).toBe('Bibs 3–1 Non-bibs, Pickup game · Sun 29 Nov');
     expect(screen.getByText('Pickup game · Sun 29 Nov')).toBeTruthy();
+  });
+
+  it("a named game's teams open their team pages (S22 b); the row still opens the match", async () => {
+    mockResults = { status: 'ready', results: [{ ...pickup, homeTeamId: 't-home', awayTeamId: 't-away' }] };
+    await render(<RecentResults refreshSignal={0} />);
+    await fireEvent.press(screen.getByTestId('home-recent-result-match:x1-home'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 't-home' } });
+    await fireEvent.press(screen.getByTestId('home-recent-result-match:x1'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/match/[id]', params: { id: 'x1' } });
   });
 
   it('a tap opens its match page', async () => {

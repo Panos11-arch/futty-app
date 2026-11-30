@@ -101,8 +101,9 @@ env:
     element:
       id: home-recent-results
     timeout: 30000
+# The score (its sides are separate words since S22 b).
 - tapOn:
-    text: 'Bibs 1–0 Non-bibs'
+    text: '1–0'
 - extendedWaitUntil:
     visible:
       id: match-result-panel
