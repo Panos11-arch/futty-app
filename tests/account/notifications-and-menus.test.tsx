@@ -278,7 +278,7 @@ describe('Help (S2: Futty AI, How Futty works, Terms and Privacy live here)', ()
   });
 
   it.each([
-    ['How do I delete my account?', /stay in league tables as "Deleted player"/],
+    ['How do I delete my account?', /stay in league tables as "Former player"/],
     ['Why can’t I turn some notifications off?', /money or a cancelled game/],
     ['How do WhatsApp reminders work?', /Reply STOP on WhatsApp/],
     ['Who sees my phone number?', /Settings > Privacy/],
