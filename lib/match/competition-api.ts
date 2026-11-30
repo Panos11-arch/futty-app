@@ -127,6 +127,9 @@ export type StatRow = Partial<CompetitionPlayer> & {
   teamName?: string | null;
   value: number;
   matchId?: string | null;
+  /** Performances: the match's two teams (S22), with their names below. */
+  homeTeamId?: string | null;
+  awayTeamId?: string | null;
   homeTeamName?: string;
   homeScore?: number | null;
   awayTeamName?: string;

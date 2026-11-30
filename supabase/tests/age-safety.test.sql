@@ -286,16 +286,13 @@ begin
   perform tests.join_team(v_team, minor);
   perform tests.join_team(v_team, adult);
 
-  -- An adult sees the minor's first name only, and no username.
+  -- An adult doesn't look up a minor's profile at all (S22, as player_profile_card).
   perform tests.act_as(adult);
-  select * into v_row from public.get_public_profile(minor);
-  assert v_row.full_name = 'Maria' and v_row.username is null, format('adult reads a minor: %s', row_to_json(v_row));
+  assert not exists (select 1 from public.get_public_profile(minor)), 'adult reads a minor';
   select * into v_row from public.get_public_profile(eighteen);
   assert v_row.full_name = 'Eleni Eighteen' and v_row.username = 'eleni_18', '18 today: full name';
-  select * into v_row from public.get_public_profile(almost);
-  assert v_row.full_name = 'Petros' and v_row.username is null, '18 tomorrow: first name';
-  select * into v_row from public.get_public_profile(no_name);
-  assert v_row.full_name = 'Player' and v_row.username is null, 'a minor with no name';
+  assert not exists (select 1 from public.get_public_profile(almost)), '18 tomorrow: still a minor';
+  assert not exists (select 1 from public.get_public_profile(no_name)), 'a minor with no name';
   assert (select full_name from public.get_public_profiles(array[minor, adult]) where id = minor) = 'Maria',
     'get_public_profiles: minor';
   assert (select full_name from public.get_public_profiles(array[minor, adult]) where id = adult) = 'Andreas Adult',

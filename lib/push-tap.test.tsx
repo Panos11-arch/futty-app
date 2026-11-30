@@ -11,6 +11,10 @@ jest.mock('@/lib/notifications', () => ({
   ...jest.requireActual('@/lib/notifications'),
   markNotificationRead: jest.fn(() => Promise.resolve({ error: null })),
 }));
+const mockNextGameSync = jest.fn((_props: { profileId: string | null }) => null);
+jest.mock('@/lib/next-game-sync', () => ({ NextGameSync: (props: { profileId: string | null }) => mockNextGameSync(props) }));
+let mockUser: { id: string } | null = { id: 'me' };
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('expo-notifications', () => ({
   DEFAULT_ACTION_IDENTIFIER: 'expo.modules.notifications.actions.DEFAULT',
   setNotificationHandler: jest.fn(),
@@ -217,6 +221,22 @@ describe('routeForPushData', () => {
     ['ids that are not strings', { matchId: 42, bookingId: null, postId: '' }],
   ])('%s falls back to the notifications list', (_, data) => {
     expect(routeForPushData(data)).toBe('/notifications');
+  });
+});
+
+describe('S20B: the next game', () => {
+  it("Android's ongoing notification opens its booking", () => {
+    expect(routeForPushData({ type: 'next_game', bookingId: 'b1' })).toEqual({ pathname: '/booking/[id]', params: { id: 'b1' } });
+  });
+
+  it("keeps the lock screen's next game in step for the signed-in player", async () => {
+    mockUser = { id: 'me' };
+    await render(<PushTapHandler />);
+    expect(mockNextGameSync).toHaveBeenCalledWith({ profileId: 'me' });
+    mockUser = null;
+    await render(<PushTapHandler />);
+    expect(mockNextGameSync).toHaveBeenLastCalledWith({ profileId: null });
+    mockUser = { id: 'me' };
   });
 });
 

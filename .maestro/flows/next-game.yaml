@@ -1,0 +1,31 @@
+# Journey (S20B): tapping the lock screen's next game opens futtyapp://next-game
+# (the iPhone Live Activity's link; Android's ongoing notification opens the
+# booking through its push data). The screen opens the player's next booking,
+# else My Bookings, and replaces itself. The Live Activity and the ongoing
+# notification themselves can't be driven by Maestro: checked on a device.
+appId: com.panosalepis.futtyapp
+name: next-game
+tags:
+  - e2e
+  - next-game
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- futtyapp://next-game opens the next booking, or My Bookings ------------------------
+- openLink: futtyapp://next-game
+- runFlow: ../subflows/accept-open-link.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: next-game-screen
+    timeout: 30000
+- takeScreenshot: next-game-${PLATFORM}
