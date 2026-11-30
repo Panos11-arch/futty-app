@@ -5,7 +5,7 @@
 export const SCRUBBED_PROFILE = {
   email: null,
   username: null,
-  full_name: 'Deleted player',
+  full_name: 'Former player',
   phone: null,
   gender: null,
   date_of_birth: null,
