@@ -125,14 +125,14 @@ describe('DebtsView: Mark settled', () => {
   it('cancel sends nothing', async () => {
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Mark €6.80 settled' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Not yet' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Go back' }));
     expect(calls('settle_debt')).toEqual([]);
   });
 
   it('the confirm calls settle_debt once, then reloads', async () => {
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Mark €6.80 settled' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Yes, settled' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mark settled' }));
     await screen.findByText('Andreas');
     expect(calls('settle_debt')).toEqual([{ p_debt_id: 'd1' }]);
     expect(calls('venue_debt_list')).toHaveLength(2);
@@ -142,7 +142,7 @@ describe('DebtsView: Mark settled', () => {
     mockSettle = { data: null, error: { message: 'debt_settled' } };
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Mark €6.80 settled' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Yes, settled' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mark settled' }));
     expect(await screen.findByText('This debt is already settled.')).toBeTruthy();
   });
 
@@ -150,9 +150,9 @@ describe('DebtsView: Mark settled', () => {
     mockHoldSettle = true;
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Mark €6.80 settled' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Yes, settled' }));
-    expect(screen.getByRole('button', { name: 'Yes, settled' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Not yet' })).toBeDisabled();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mark settled' }));
+    expect(screen.getByRole('button', { name: 'Mark settled' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Go back' })).toBeDisabled();
     // The close button does nothing while it runs.
     await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
     expect(screen.getByText('Andreas paid you €6.80 in person? This clears their debt.')).toBeTruthy();
@@ -166,7 +166,7 @@ describe('DebtsView: Mark settled', () => {
     mockHoldSettle = true;
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Mark €6.80 settled' }));
-    await screen.findByRole('button', { name: 'Yes, settled' });
+    await screen.findByRole('button', { name: 'Mark settled' });
     // Both taps land in one act, before React re-renders the disabled button.
     await act(async () => {
       const confirm = mockSheetProps.primaryAction?.onPress;
@@ -185,7 +185,7 @@ describe('DebtsView: Mark settled', () => {
     await draw();
     expect(calls('venue_debt_list')).toHaveLength(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Mark €6.80 settled' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Yes, settled' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mark settled' }));
     expect(await screen.findByText(words)).toBeTruthy();
     expect(calls('venue_debt_list')).toHaveLength(2);
   });
@@ -194,7 +194,7 @@ describe('DebtsView: Mark settled', () => {
     mockSettle = { data: null, error: { message: 'not_venue_staff' } };
     await draw();
     await fireEvent.press(screen.getByRole('button', { name: 'Mark €6.80 settled' }));
-    await fireEvent.press(await screen.findByRole('button', { name: 'Yes, settled' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Mark settled' }));
     await screen.findByText('Andreas');
     expect(calls('venue_debt_list')).toHaveLength(1);
   });

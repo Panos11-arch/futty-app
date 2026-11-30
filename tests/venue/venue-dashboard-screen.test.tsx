@@ -119,7 +119,7 @@ describe('Venue dashboard: Set up your venue (S5A)', () => {
     await open();
     const card = await screen.findByTestId('venue-setup-checklist');
     expect(rpcCalls('venue_setup_status')).toEqual([{ p_venue_id: 'v1' }]);
-    expect(within(card).getByText('Set up your venue')).toBeTruthy();
+    expect(within(card).getByText('Venue setup')).toBeTruthy();
     expect(screen.getByTestId('venue-setup-step-menu').props.accessibilityState).toMatchObject({ checked: false });
     const push = jest.requireMock<typeof import('expo-router')>('expo-router').router.push as jest.Mock;
     push.mockClear();
@@ -190,10 +190,10 @@ describe('Venue dashboard: Today', () => {
     await open();
     await act(() => fireEvent.press(screen.getByTestId('booking-b-app')));
     expect(rpcCalls('venue_booking_roster')).toEqual([{ p_booking_id: 'b-app' }]);
-    const tick = await screen.findByText('Mark €6.00 cash paid');
+    const tick = await screen.findByText('Mark €6.00 paid');
     await act(() => fireEvent.press(tick));
     expect(rpcCalls('mark_cash_received')).toEqual([]);
-    await act(() => fireEvent.press(screen.getByText('Confirm €6.00 cash received')));
+    await act(() => fireEvent.press(screen.getByText('Confirm €6.00 received')));
     expect(rpcCalls('mark_cash_received')).toEqual([{ p_share_id: 's2' }]);
   });
 
@@ -244,7 +244,7 @@ describe('Venue dashboard: Today', () => {
     expect(rpcCalls('cancellation_quote')).toEqual([{ p_booking_id: 'b-app', p_scope: 'venue' }]);
     expect(invoke().mock.calls.filter((c) => c[0] === 'cancel-booking')).toEqual([]);
     expect(screen.getByText('Petros: nothing was taken.')).toBeTruthy();
-    await act(() => fireEvent.press(screen.getByText('Cancel booking and refund players')));
+    await act(() => fireEvent.press(screen.getByText('Cancel and refund')));
     expect(invoke()).toHaveBeenCalledWith('cancel-booking', { body: { bookingId: 'b-app', scope: 'venue', quote: 'q-1' } });
   });
 
@@ -255,7 +255,7 @@ describe('Venue dashboard: Today', () => {
     const cancel = await screen.findByText('Cancel booking');
     await act(() => fireEvent.press(cancel));
     expect(screen.getByText("You're not staff at this venue.")).toBeTruthy();
-    expect(screen.queryByText('Cancel booking and refund players')).toBeNull();
+    expect(screen.queryByText('Cancel and refund')).toBeNull();
     expect(invoke().mock.calls.filter((c) => c[0] === 'cancel-booking')).toEqual([]);
   });
 
@@ -384,7 +384,7 @@ describe('Venue dashboard: Today', () => {
   it('tapping a flagged slot opens Flag with that pitch and half hour filled in', async () => {
     await open();
     await act(() => fireEvent.press(screen.getByTestId('cell-p2-18:00')));
-    await act(() => fireEvent.press(screen.getByText('Flag and tell players')));
+    await act(() => fireEvent.press(screen.getByText('Flag and notify')));
     expect(rpcCalls('flag_conditions')).toEqual([
       { p_venue_id: 'v1', p_day: cyprusToday(), p_start: '18:00', p_end: '18:30', p_pitch_id: 'p2', p_note: null },
     ]);
@@ -394,7 +394,7 @@ describe('Venue dashboard: Today', () => {
   it('flags conditions for the day in two taps', async () => {
     await open();
     await act(() => fireEvent.press(screen.getByText('Flag conditions')));
-    await act(() => fireEvent.press(screen.getByText('Flag and tell players')));
+    await act(() => fireEvent.press(screen.getByText('Flag and notify')));
     expect(rpcCalls('flag_conditions')).toEqual([
       { p_venue_id: 'v1', p_day: cyprusToday(), p_start: null, p_end: null, p_pitch_id: null, p_note: null },
     ]);
@@ -445,6 +445,23 @@ describe('Venue dashboard: Today', () => {
     await open();
     await fireEvent.press(within(screen.getByTestId('venue-setup')).getByText(label));
     expect(push.mock.calls).toEqual([[{ pathname, params: { venueId: 'v1' } }]]);
+  });
+
+  it('setup rows are labels only, as on the agreed screen; Prices keeps its line (S23a)', async () => {
+    mockRpcData.venue_setup_status = { ...setupDone, complete: true };
+    await open();
+    const setup = within(screen.getByTestId('venue-setup'));
+    expect(setup.getByText('One price an hour per format')).toBeTruthy();
+    for (const gone of [
+      'Your hours each day of the week',
+      'Days closed to new bookings',
+      'Add, edit, close and combine pitches',
+      'The first one is the cover',
+      'Parking, showers and more',
+      'Your menu and post-match offers',
+    ]) {
+      expect(setup.queryByText(gone)).toBeNull();
+    }
   });
 
   it('keeps the Payouts row with what it is for (P4d), opening the same screen', async () => {
@@ -515,7 +532,7 @@ describe('Venue dashboard: weather nudge (P11)', () => {
     const row = await screen.findByTestId('weather-nudge-b-rain');
     await act(() => fireEvent.press(within(row).getByText('Flag conditions')));
     expect(rpcCalls('flag_conditions')).toEqual([]);
-    expect(screen.getByText(/no pitch assigned/)).toBeTruthy();
+    expect(screen.getByText(/No pitch assigned/)).toBeTruthy();
   });
 
   it('no bad forecast (good slots are never returned): no nudge', async () => {

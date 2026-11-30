@@ -131,7 +131,7 @@ describe('OppositionInviteView: Losers pay', () => {
   it('says Losers pay before accepting, and the only button is "Accept Losers pay"', async () => {
     await render(<OppositionInviteView {...props(losers())} />);
     expect(screen.getByTestId('opposition-losers-pay')).toBeTruthy();
-    expect(screen.getByText(/The losing team pays the whole pitch/)).toBeTruthy();
+    expect(screen.getByText('Losing side’s holds taken. A draw or dispute takes half.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Accept Losers pay' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Accept as captain' })).toBeNull();
   });
@@ -142,8 +142,10 @@ describe('OppositionInviteView: Losers pay', () => {
     await fireEvent.press(screen.getByTestId('opposition-accept'));
     expect(screen.getAllByText('€45.50').length).toBeGreaterThan(0);
     expect(screen.getAllByText('€9.60').length).toBeGreaterThan(0);
+    await fireEvent.press(screen.getByTestId('opposition-way-pay-all'));
+    expect(screen.getByText('We hold €45.50 on your card until the result.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('opposition-way-each-pays'));
-    expect(screen.getByText(/Each player's card is held for €9\.60\. 24 hours before kickoff, we hold €9\.60/)).toBeTruthy();
+    expect(screen.getByText('24 hours before kickoff, you cover unheld spots: €9.60 each.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('opposition-pay'));
     expect(onPay).toHaveBeenCalledWith('each_pays_responsible');
   });

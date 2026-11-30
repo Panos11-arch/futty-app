@@ -102,7 +102,7 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
 
         {losers ? (
           <View testID="opposition-losers-pay">
-            <Banner tone="info" title="Losers pay" message={losersPayInviteLine(invite, mode)} />
+            <Banner tone="info" title="Losers pay" message={LOSERS_PAY_SETTLE} />
           </View>
         ) : null}
 
@@ -136,6 +136,11 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
                 {guaranteeLine(invite.guarantee_cents)}
               </Text>
             ) : null}
+            {losers && mode ? (
+              <Text testID="opposition-losers-hold" variant="callout" tone="inkMuted">
+                {losersPayHoldLine(invite, mode)}
+              </Text>
+            ) : null}
           </View>
         )}
 
@@ -161,19 +166,20 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
   );
 }
 
-/** B1d (spec 13 "Losers pay"): side B sees Losers pay and its hold before
- *  accepting, from the server's amounts. */
-function losersPayInviteLine(invite: OppositionInvite, mode: Mode | null): string {
-  const settle = "The losing team pays the whole pitch: if you lose, your hold is taken; if you win, it's released; a draw or a dispute takes half.";
-  if (mode === 'pay_all') return `${settle} We hold ${formatEuros(invite.losers_pay_all_cents ?? 0)} on your card until the result.`;
-  if (mode === 'each_pays_responsible') {
-    const spot = formatEuros(invite.losers_spot_cents ?? 0);
-    return `${settle} Each player's card is held for ${spot}. ` + ruleText(
-      (r) => `${hoursText(r.gipedo_opponent_hours)} before kickoff, we hold ${spot} on your card for each of your team's spots still without a hold.`,
-      `Before kickoff, we hold ${spot} on your card for each of your team's spots still without a hold.`,
-    );
-  }
-  return settle;
+/** B1d (spec 13 "Losers pay", "Settlement as today"): the losing side's
+ *  holds are taken, the winner's released, a draw or dispute takes half of
+ *  every hold. S23a: one line of at most 10 words. */
+export const LOSERS_PAY_SETTLE = 'Losing side’s holds taken. A draw or dispute takes half.';
+
+/** B1d: side B sees its hold before accepting, from the server's amounts
+ *  (the way's price shows each player's hold). One line, under the ways. */
+export function losersPayHoldLine(invite: OppositionInvite, mode: Mode): string {
+  if (mode === 'pay_all') return `We hold ${formatEuros(invite.losers_pay_all_cents ?? 0)} on your card until the result.`;
+  const spot = formatEuros(invite.losers_spot_cents ?? 0);
+  return ruleText(
+    (r) => `${hoursText(r.gipedo_opponent_hours)} before kickoff, you cover unheld spots: ${spot} each.`,
+    `Before kickoff, you cover unheld spots: ${spot} each.`,
+  );
 }
 
 const useStyles = makeStyles(({ colors }) => ({

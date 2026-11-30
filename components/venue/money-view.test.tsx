@@ -199,13 +199,11 @@ describe('MoneyView: Export payouts CSV', () => {
     });
   }
 
-  it('says one bank deposit can hold several transfers', async () => {
+  // S23a, Words: one line says the fees aren't revenue; no other explanations.
+  it('says the fees are not revenue, in one line', async () => {
     await draw();
-    expect(
-      screen.getByText(
-        'Stripe pays your bank on its own schedule, so one bank deposit can hold several transfers. Your Stripe dashboard shows which.',
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText('Futty and Stripe fees are not part of your revenue.')).toBeTruthy();
+    expect(screen.queryByText(/Stripe pays your bank on its own schedule/)).toBeNull();
   });
 
   it("calls venue_payouts_export once for the screen's period and shares the file", async () => {

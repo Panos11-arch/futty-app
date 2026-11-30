@@ -91,7 +91,7 @@ export function PriceSheet({
               onPress={remove}
             />
             <Text variant="caption" tone="inkMuted">
-              Without a price, nobody can book {format} here. Games already booked keep theirs.
+              Without a price, nobody can book {format} here.
             </Text>
           </>
         ) : null}

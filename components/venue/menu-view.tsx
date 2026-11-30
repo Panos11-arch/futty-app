@@ -6,7 +6,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { EmptyState, ListRow, SectionHeader, Text } from '@/components/ui';
+import { EmptyState, ListRow, SectionHeader } from '@/components/ui';
 import { MenuItemSheet } from '@/components/venue/menu-item-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
 import { formatEuros } from '@/lib/money/format';
@@ -67,9 +67,6 @@ export function MenuView({ venueId }: { venueId: string }) {
               title="Food and drink"
               action={{ label: 'Add item', onPress: () => setEditing('new') }}
             />
-            <Text variant="callout" tone="inkMuted">
-              Players see the items that are on under Food and drink on your venue page.
-            </Text>
             {media.items.length === 0 ? (
               <EmptyState icon="cup.and.saucer.fill" message="No items yet. Add your first item." />
             ) : null}

@@ -81,7 +81,7 @@ describe('HoursView', () => {
     expect(await screen.findByText(WARNING)).toBeTruthy();
     expect(writes()).toEqual([]);
 
-    await fireEvent.press(screen.getByText('Yes, save hours'));
+    await fireEvent.press(screen.getByText('Save hours'));
     await waitFor(() => expect(callsTo('set_venue_hours')).toHaveLength(1));
     expect(callsTo('set_venue_hours')[0]).toEqual({
       p_venue_id: 'v1',

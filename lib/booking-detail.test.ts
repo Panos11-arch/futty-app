@@ -392,7 +392,7 @@ describe('confirmCancellation', () => {
     const d = deps({ cancel: jest.fn(async () => ({ data: null, error: new Error('403') })), errorCode: jest.fn(async () => 'use_whole_team') });
     await expect(confirmCancellation('b1', { scope: 'my_spot', quote: 'q1' }, d)).resolves.toEqual({
       status: 'error',
-      message: 'You paid for everyone, so you can only cancel the whole booking.',
+      message: 'You paid for everyone. Cancel the whole booking instead.',
     });
     expect(d.quote).not.toHaveBeenCalled();
   });

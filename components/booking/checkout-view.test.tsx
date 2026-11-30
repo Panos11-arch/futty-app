@@ -226,7 +226,7 @@ describe('CheckoutView (Booking v2)', () => {
       await render(<CheckoutView {...p} />);
       await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
       await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', true);
-      expect(screen.getByText('You pay the €0.80 service fee by card now and €4.00 in cash at the venue.')).toBeTruthy();
+      expect(screen.getByText('€0.80 fee by card now, €4.00 cash at the venue.')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Pay €0.80' }));
       expect(p.onPay).toHaveBeenCalledWith({
         mode: 'each_pays_responsible',
@@ -328,7 +328,7 @@ describe('CheckoutView (Booking v2)', () => {
     await render(<CheckoutView {...p} />);
     await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
     expect(isDisabled()).toBe(true);
-    await fireEvent.press(screen.getByRole('button', { name: 'I accept that this booking is non-refundable' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Accept non-refundable' }));
     await fireEvent.press(payButton());
     expect(p.onPay).toHaveBeenCalledWith(expect.objectContaining({ pay: { ...card, acceptNonRefundable: true } }));
   });
@@ -420,7 +420,7 @@ describe('CheckoutView (Booking v2)', () => {
       });
       await render(<CheckoutView {...p} />);
       expect(isDisabled()).toBe(true);
-      await fireEvent.press(screen.getByRole('button', { name: 'I accept that this booking is non-refundable' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Accept non-refundable' }));
       await fireEvent.press(payButton());
       expect(p.onPay).toHaveBeenCalledWith(expect.objectContaining({ pay: { ...card, acceptNonRefundable: true } }));
     });

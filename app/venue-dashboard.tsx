@@ -121,14 +121,15 @@ const SECTIONS = [
 
 // Venue setup (P6e): one tap to each setup screen, one more to open what to change.
 const SETUP = [
-  { label: 'Opening hours', subtitle: 'Your hours each day of the week', icon: 'clock.fill', pathname: '/venue-hours' },
-  { label: 'Closures', subtitle: 'Days closed to new bookings', icon: 'calendar', pathname: '/venue-closures' },
+  // S23a: labels only, as on 23-venue-dashboard-today.jpg; only Prices keeps its line.
+  { label: 'Opening hours', icon: 'clock.fill', pathname: '/venue-hours' },
+  { label: 'Closures', icon: 'calendar', pathname: '/venue-closures' },
   { label: 'Prices', subtitle: 'One price an hour per format', icon: 'creditcard.fill', pathname: '/venue-prices' },
-  { label: 'Pitches', subtitle: 'Add, edit, close and combine pitches', icon: 'sportscourt.fill', pathname: '/venue-pitches' },
-  { label: 'Photos', subtitle: 'The first one is the cover', icon: 'photo', pathname: '/venue-photos' },
-  { label: 'Amenities', subtitle: 'Parking, showers and more', icon: 'checkmark.circle.fill', pathname: '/venue-amenities' },
-  { label: 'Contact', subtitle: 'Phone and website', icon: 'phone.fill', pathname: '/venue-contact' },
-  { label: 'Food and drink', subtitle: 'Your menu and post-match offers', icon: 'cup.and.saucer.fill', pathname: '/venue-menu' },
+  { label: 'Pitches', icon: 'sportscourt.fill', pathname: '/venue-pitches' },
+  { label: 'Photos', icon: 'photo', pathname: '/venue-photos' },
+  { label: 'Amenities', icon: 'checkmark.circle.fill', pathname: '/venue-amenities' },
+  { label: 'Contact', icon: 'phone.fill', pathname: '/venue-contact' },
+  { label: 'Food and drink', icon: 'cup.and.saucer.fill', pathname: '/venue-menu' },
 ] as const;
 
 type DashboardVenue ={ id: string; name: string; base_pitches: number | null; allows_6v6_on_5s: boolean };
@@ -309,7 +310,7 @@ export default function VenueDashboardScreen() {
     if (!venue) return;
     // Never venue-wide from here: that would warn players in other games.
     if (slot.pitch_ids.length === 0) {
-      setNotice('This game has no pitch assigned. Use Flag conditions above to choose the pitches.');
+      setNotice('No pitch assigned. Use Flag conditions to choose pitches.');
       return;
     }
     setBusy(slot.booking_id);
@@ -387,7 +388,7 @@ export default function VenueDashboardScreen() {
         {venues && venues.length === 0 ? (
           <EmptyState
             icon="building.columns.fill"
-            message="No venues are linked to your account yet. Ask Futty to link your venue."
+            message="No venues linked yet. Ask Futty to link yours."
           />
         ) : null}
 
@@ -519,7 +520,7 @@ export default function VenueDashboardScreen() {
                 <ListRow
                   key={s.pathname}
                   title={s.label}
-                  subtitle={s.subtitle}
+                  subtitle={'subtitle' in s ? s.subtitle : undefined}
                   leading={{ icon: s.icon }}
                   chevron
                   onPress={() => router.push({ pathname: s.pathname, params: { venueId: venue.id } })}

@@ -166,8 +166,7 @@ export function MoneyView({ venueId }: { venueId: string }) {
       </View>
 
       <Text variant="callout" tone="inkMuted">
-        Venue is what your venue takes, dated by when the money moved (Cyprus time). Futty and Stripe fee are shown
-        beside it and are not part of it.
+        Futty and Stripe fees are not part of your revenue.
       </Text>
 
       {notice ? <Banner tone={notice.tone} message={notice.message} /> : null}
@@ -193,10 +192,6 @@ export function MoneyView({ venueId }: { venueId: string }) {
             fullWidth
           />
 
-          <Text variant="callout" tone="inkMuted">
-            Stripe pays your bank on its own schedule, so one bank deposit can hold several transfers. Your Stripe
-            dashboard shows which.
-          </Text>
           <Button
             label="Export payouts CSV"
             variant="secondary"

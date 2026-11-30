@@ -45,7 +45,7 @@ export function SavedSearchesList({ searches, deletingId, error, onDelete, onRet
       <View style={styles.screen}>
         <EmptyState icon="magnifyingglass" message="No saved searches yet." />
         <View style={styles.newEmpty}>
-          <Button testID="saved-searches-new" label="New search" onPress={onNewSearch} />
+          <Button testID="saved-searches-new" label="Add search" onPress={onNewSearch} />
         </View>
       </View>
     );
@@ -73,7 +73,7 @@ export function SavedSearchesList({ searches, deletingId, error, onDelete, onRet
           </View>
         </Card>
       ))}
-      <Button testID="saved-searches-new" label="New search" variant="secondary" onPress={onNewSearch} fullWidth />
+      <Button testID="saved-searches-new" label="Add search" variant="secondary" onPress={onNewSearch} fullWidth />
     </ScrollView>
   );
 }

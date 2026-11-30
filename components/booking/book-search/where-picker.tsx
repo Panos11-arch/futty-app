@@ -117,7 +117,7 @@ export function WherePicker({
               <Text variant="headline">No venues found</Text>
               <Button
                 testID="book-where-missing-venue"
-                label="Missing a venue?"
+                label="Suggest a venue"
                 variant="secondary"
                 onPress={onMissingVenue}
               />

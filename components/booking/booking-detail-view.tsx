@@ -54,7 +54,7 @@ export type { ConfirmResult, DetailCancelScope, QuoteResult };
 
 /** Bookings made before P4a have no quote: the old rules apply. Panos to
  *  confirm this wording. */
-export const OLD_RULES_WORDS = 'This booking was made under the old rules. Cancelling follows those rules.';
+export const OLD_RULES_WORDS = 'Booked under the old rules, so those cancelling rules apply.';
 
 export type BookingDetailViewProps = {
   state: LoadState<BookingDetailData>;
@@ -277,7 +277,7 @@ function BookingDetailReady({
   }
 
   const sheetTitle = asking?.scope === 'whole_team' ? 'Cancel the whole team?' : 'Cancel my spot?';
-  const confirmLabel = asking?.scope === 'whole_team' ? 'Confirm: cancel the whole team' : 'Confirm: cancel my spot';
+  const confirmLabel = asking?.scope === 'whole_team' ? 'Cancel whole team' : 'Cancel my spot';
   const keepLabel = asking?.scope === 'whole_team' ? 'Keep the booking' : 'Keep my spot';
   const bookingPill = PILL_FOR_BOOKING[booking.status];
   const pending = meActive && me.status === 'pending';
@@ -310,7 +310,7 @@ function BookingDetailReady({
         />
       );
     });
-  const payLabel = gipedo?.my_side ? `Hold my card: ${formatEuros(me?.amount_cents ?? 0)}` : `Pay my share: ${formatEuros(me?.amount_cents ?? 0)}`;
+  const payLabel = gipedo?.my_side ? `Hold ${formatEuros(me?.amount_cents ?? 0)}` : `Pay ${formatEuros(me?.amount_cents ?? 0)}`;
 
   return (
     <View style={styles.screen}>
@@ -354,13 +354,13 @@ function BookingDetailReady({
             {notice ? (
               <View testID="booking-detail-notice">
                 {underTitle ? (
-                  <Banner tone="info" title="This booking was cancelled." message={underTitle} />
+                  <Banner tone="info" title="Booking cancelled" message={underTitle} />
                 ) : (
-                  <Banner tone="info" message="This booking was cancelled." />
+                  <Banner tone="info" message="Booking cancelled." />
                 )}
               </View>
             ) : (
-              <Banner tone="info" message="This booking was cancelled." />
+              <Banner tone="info" message="Booking cancelled." />
             )}
             {cancelledMoney && cancelledMoney.length > 0 ? (
               <View testID="booking-detail-cancelled-money" style={styles.list}>
@@ -462,7 +462,7 @@ function BookingDetailReady({
           <View key={offer.id} testID={`venue-offer-${offer.id}`} style={styles.section}>
             <Banner
               tone="info"
-              title={`The venue offered a player: ${offer.name}`}
+              title="Player offered"
               message={`${offer.name} plays free; the team's amounts don't change.`}
             />
             <View style={styles.row}>
@@ -560,7 +560,7 @@ function BookingDetailReady({
               onInvite={invite}
               inviting={inviting}
               error={inviteError ?? undefined}
-              helper={invited ? `Invite sent to ${invited}. They'll show up here once they accept.` : undefined}
+              helper={invited ? `Invite sent to ${invited}.` : undefined}
             />
             {squadNeed}
           </View>
@@ -582,7 +582,7 @@ function BookingDetailReady({
           <Button label="Share" variant="secondary" onPress={onShare} fullWidth />
           {!cancelled ? (
             <Button
-              label={inCalendar ? 'Update calendar event' : 'Add to calendar'}
+              label={inCalendar ? 'Update calendar' : 'Add to calendar'}
               variant="secondary"
               onPress={onAddToCalendar}
               fullWidth
@@ -597,7 +597,7 @@ function BookingDetailReady({
             {v2?.captain_of ? (
               <Button
                 testID="booking-detail-losers-pull-out"
-                label="Pull your team out"
+                label="Pull team out"
                 variant="destructive"
                 onPress={() => onLosersPay('pull_out')}
                 fullWidth
@@ -611,9 +611,6 @@ function BookingDetailReady({
                 fullWidth
               />
             ) : null}
-            <Text variant="caption" tone="inkMuted">
-              You see exactly what happens to the money before anything changes.
-            </Text>
           </View>
         ) : null}
 
@@ -637,11 +634,6 @@ function BookingDetailReady({
                 fullWidth
               />
             ) : null}
-            {legacy ? null : (
-              <Text variant="caption" tone="inkMuted">
-                You see exactly what happens to the money before anything is cancelled.
-              </Text>
-            )}
           </View>
         ) : null}
       </ScrollView>
@@ -659,7 +651,7 @@ function BookingDetailReady({
         {asking?.step === 'loading' ? <SkeletonText lines={3} variant="body" /> : null}
         {asking?.step === 'error' ? <Banner tone="danger" message={asking.message} /> : null}
         {asking?.step === 'quote' && asking.changed ? (
-          <Banner tone="warning" message="What happens to the money has changed. Check it again before you confirm." />
+          <Banner tone="warning" message="The money changed. Check it again, then confirm." />
         ) : null}
         {asking?.step === 'quote' && asking.quote ? (
           <View testID="cancel-quote" style={styles.quoteLines}>

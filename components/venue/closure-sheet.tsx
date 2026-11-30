@@ -114,9 +114,6 @@ export function ClosureSheet({
         style={{ maxHeight: height * 0.75 }}
         contentContainerStyle={setupStyles.sheet}
         keyboardShouldPersistTaps="handled">
-        <Text variant="callout" tone="inkMuted">
-          Nobody can book these days. Both days are included.
-        </Text>
         <DayField label="First day" value={startsOn} min={today} testID="closure-from" onChange={changeStart} />
         <DayField label="Last day" value={endsOn} min={startsOn} testID="closure-to" onChange={setEndsOn} />
         <TextField label="Reason" helper="Optional, for your staff." value={reason} onChangeText={setReason} />
@@ -128,7 +125,7 @@ export function ClosureSheet({
         {confirming ? (
           <ConfirmStep
             message={NOTIFY_WARNING}
-            confirmLabel="Yes, add closure"
+            confirmLabel="Confirm closure"
             busy={busy}
             onConfirm={add}
             onBack={() => setConfirming(false)}

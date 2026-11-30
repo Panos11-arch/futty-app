@@ -22,9 +22,6 @@ export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (ki
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <Text variant="callout" tone="inkMuted">
-        Credit can only be spent at your venue and can&apos;t be cashed out. It expires on the date shown.
-      </Text>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
         <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />

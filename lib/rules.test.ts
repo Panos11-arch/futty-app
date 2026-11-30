@@ -138,13 +138,13 @@ describe('every sentence with a rule follows app_rules', () => {
   it('spec 13 as it is today', () => {
     primeRules(SPEC_RULES);
     const s = sentences();
-    expect(s.window).toBe('That day is too far ahead — standard accounts book up to 7 days ahead, Premium up to 14.');
+    expect(s.window).toBe('Too far ahead: up to 7 days, Premium 14.');
     expect(s.gipedoFar).toBe('Gipedo Pano can only be booked up to 5 days ahead.');
-    expect(s.gipedoSoon).toBe('Gipedo Pano needs at least 24 hours before kickoff, so there is time to find an opponent.');
-    expect(s.choiceClosed).toBe('Kickoff is less than 6 hours away, so the game has been cancelled free.');
-    expect(s.nonRefundable).toBe('This game starts in less than 6 hours, so it is non-refundable. Accept that to pay.');
-    expect(s.paymentWindow).toBe('Payment had to be completed within 15 minutes of booking, so this booking was cancelled.');
-    expect(s.tooLate).toBe('Less than 6 hours to kickoff, so this booking can no longer be refunded.');
+    expect(s.gipedoSoon).toBe('Gipedo Pano needs 24 hours notice. Pick a later time.');
+    expect(s.choiceClosed).toBe('Under 6 hours to kickoff, so it was cancelled free.');
+    expect(s.nonRefundable).toBe('Under 6 hours to kickoff: non-refundable. Accept that to pay.');
+    expect(s.paymentWindow).toBe('Not paid within 15 minutes, so this booking was cancelled.');
+    expect(s.tooLate).toBe('Under 6 hours to kickoff, so no refund now.');
     expect(s.switchClosed).toBe("Switching closes 6 hours before kickoff, so this booking can't be switched now.");
     expect(s.gipedoMode).toContain('Another team can take it on until 24 hours before kickoff.');
     expect(s.gipedoStatus).toBe('Waiting for an opponent. Teams can take it on until 24 hours before kickoff.');
@@ -156,13 +156,13 @@ describe('every sentence with a rule follows app_rules', () => {
   it('changed rules change the text, with no code change', () => {
     primeRules(CHANGED_RULES);
     const s = sentences();
-    expect(s.window).toBe('That day is too far ahead — standard accounts book up to 3 days ahead, Premium up to 5.');
+    expect(s.window).toBe('Too far ahead: up to 3 days, Premium 5.');
     expect(s.gipedoFar).toBe('Gipedo Pano can only be booked up to 3 days ahead.');
-    expect(s.gipedoSoon).toContain('at least 12 hours before kickoff');
-    expect(s.choiceClosed).toContain('less than 4 hours away');
-    expect(s.nonRefundable).toContain('less than 4 hours');
-    expect(s.paymentWindow).toContain('within 30 minutes of booking');
-    expect(s.tooLate).toContain('Less than 4 hours to kickoff');
+    expect(s.gipedoSoon).toContain('needs 12 hours notice');
+    expect(s.choiceClosed).toContain('Under 4 hours to kickoff');
+    expect(s.nonRefundable).toContain('Under 4 hours to kickoff');
+    expect(s.paymentWindow).toContain('within 30 minutes,');
+    expect(s.tooLate).toContain('Under 4 hours to kickoff');
     expect(s.switchClosed).toContain('closes 4 hours before kickoff');
     expect(s.gipedoMode).toContain('until 12 hours before kickoff');
     expect(s.gipedoStatus).toContain('until 12 hours before kickoff');

@@ -34,7 +34,7 @@ describe('BlockSheet', () => {
     await open();
     expect(screen.getByText('Pitch 2 · 09:00–10:00 · Resurfacing')).toBeTruthy();
     expect(
-      screen.getByText('Removing it reopens these slots to new bookings. Games already booked and their money are not changed.'),
+      screen.getByText('Removing reopens these slots. Booked games stay.'),
     ).toBeTruthy();
     expect(screen.queryByText('Close to new bookings')).toBeNull();
   });

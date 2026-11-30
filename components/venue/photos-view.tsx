@@ -75,9 +75,6 @@ export function PhotosView({ venueId }: { venueId: string }) {
         return (
           <>
             <SectionHeader title="Photos" />
-            <Text variant="callout" tone="inkMuted">
-              The first photo is the cover on Book, Home, bookings and your venue page.
-            </Text>
 
             {media.photo_permission === null ? (
               <Card testID="photo-permission">
@@ -95,7 +92,7 @@ export function PhotosView({ venueId }: { venueId: string }) {
               <>
                 <Text variant="callout" tabular>{`${count} of ${media.max_photos} photos`}</Text>
                 {full ? (
-                  <Banner tone="info" message="You have the most photos a venue can have. Remove one to add another." />
+                  <Banner tone="info" message="Photo limit reached. Remove one to add another." />
                 ) : (
                   <Button label="Add photo" loading={busy === 'add'} disabled={busy !== null} onPress={add} />
                 )}

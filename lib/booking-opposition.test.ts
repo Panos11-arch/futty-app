@@ -241,7 +241,7 @@ describe('the Booking v2 refusals in words', () => {
     ['opposition_closed', 'Invites close 24 hours before kickoff.'],
     ['not_invited', "You weren't invited to this game."],
     ['not_half_pitch', 'Only a half pitch has an opposition.'],
-    ['booking_not_confirmed', 'Your booking is still being confirmed. Try again in a minute.'],
+    ['booking_not_confirmed', 'Your booking is still confirming. Try again in a minute.'],
     ['side_not_paid', 'Pay for your side first, then publish.'],
     ['booking_full', 'Every spot is taken.'],
     ['not_your_post', "That's not your post."],

@@ -62,7 +62,7 @@ describe('MarkSheet: opened from a slot on the calendar', () => {
         onFlag={jest.fn()}
       />,
     );
-    await act(() => fireEvent.press(screen.getByText('Add a walk-in or phone booking here')));
+    await act(() => fireEvent.press(screen.getByText('Add walk-in')));
     expect(onAddWalkIn).toHaveBeenCalled();
   });
 });
@@ -97,7 +97,7 @@ describe('MarkSheet', () => {
       screen.getByText('Every player booked then is told. Normal cancellation rules apply.'),
     ).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Note (optional)'), 'Waterlogged');
-    await act(() => fireEvent.press(screen.getByText('Flag and tell players')));
+    await act(() => fireEvent.press(screen.getByText('Flag and notify')));
     expect(onFlag).toHaveBeenCalledWith({ pitchId: null, start: null, end: null, note: 'Waterlogged' });
     expect(onBlock).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe('MarkSheet', () => {
   it('switches between blocking and flagging', async () => {
     const { onFlag } = await open('block');
     await fireEvent.press(screen.getByText('Flag conditions'));
-    await act(() => fireEvent.press(screen.getByText('Flag and tell players')));
+    await act(() => fireEvent.press(screen.getByText('Flag and notify')));
     expect(onFlag).toHaveBeenCalled();
   });
 

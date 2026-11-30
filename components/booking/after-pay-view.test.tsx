@@ -108,7 +108,7 @@ describe('AfterPayView (B3: the screen after paying)', () => {
     await fireEvent.changeText(friends.getByLabelText('Username'), 'nikos');
     await fireEvent.press(screen.getByTestId('after-pay-invite'));
     expect(p.onInviteFriend).toHaveBeenCalledWith('nikos');
-    await waitFor(() => expect(screen.getByText("Invite sent to nikos. They'll show up in the booking once they accept.")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Invite sent to nikos.")).toBeTruthy());
     await fireEvent.press(screen.getByTestId('after-pay-share'));
     expect(p.onShare).toHaveBeenCalled();
   });
@@ -304,7 +304,7 @@ describe('AfterPayView: preselected from a friend chat (S20)', () => {
     await fireEvent.press(screen.getByTestId('after-pay-invite-friend'));
     expect(onInviteFriendById).toHaveBeenCalledWith('p-ben');
     await waitFor(() =>
-      expect(screen.getByText("Invite sent to Ben Friend. They'll show up in the booking once they accept.")).toBeTruthy(),
+      expect(screen.getByText("Invite sent to Ben Friend.")).toBeTruthy(),
     );
     expect(screen.queryByTestId('after-pay-friend-p-ben')).toBeNull();
     expect(p.onInviteFriend).not.toHaveBeenCalled();
