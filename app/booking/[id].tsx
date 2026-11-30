@@ -9,6 +9,7 @@ import { Linking, Platform } from 'react-native';
 
 import { BookingDetailView } from '@/components/booking/booking-detail-view';
 import { CheckInSection } from '@/components/booking/check-in-panel';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { SquadNeed } from '@/components/booking/squad-need';
 import { Sheet } from '@/components/ui';
 import { WeatherStrip } from '@/components/venue/weather-strip';
@@ -45,7 +46,17 @@ import { useGameWeather } from '@/lib/use-weather';
 import { haptic } from '@/lib/haptics';
 import { shareBookingWithLink } from '@/lib/invite-links';
 
+// S22 (b): players in the booking open in one profile sheet.
 export default function BookingDetailScreen() {
+  return (
+    <ProfileSheetHost>
+      <BookingDetail />
+    </ProfileSheetHost>
+  );
+}
+
+function BookingDetail() {
+  const openPlayer = useOpenPlayer();
   // Spec 13's rules for the numbers in this screen's text (P10): loads them
   // and re-renders when they arrive.
   useRules();
@@ -229,6 +240,7 @@ export default function BookingDetailScreen() {
         onRemoveVenuePlayer={(offerId) => venuePlayerAction(() => removeVenuePlayer(offerId))}
         onInviteOpposition={() => router.push({ pathname: '/booking-after-pay', params: { bookingId: id } })}
         onFindOpponent={() => router.push({ pathname: '/find-opponent', params: { bookingId: id } })}
+        onOpenPlayer={openPlayer}
         onBrowseTeams={() => router.push({ pathname: '/browse-teams', params: { bookingId: id } })}
         onPayWhole={payWhole}
         onCancelFree={() => gipedoAction(() => cancelFree(id))}

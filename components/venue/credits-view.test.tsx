@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { CreditsView } from '@/components/venue/credits-view';
 import { creditsList, LEAKED_EMAIL, LEAKED_PHONE } from '@/lib/venue-money.fixtures';
@@ -35,6 +35,14 @@ describe('CreditsView', () => {
     await screen.findByText('Andreas');
     expect(screen.queryByText(new RegExp(LEAKED_EMAIL))).toBeNull();
     expect(screen.queryByText(new RegExp(LEAKED_PHONE.replace('+', '\\+')))).toBeNull();
+  });
+
+  it('S22 (b): a player opens the venue customer screen by their id', async () => {
+    const onOpen = jest.fn();
+    await render(<CreditsView venueId="v1" onOpen={onOpen} />);
+    await fireEvent.press(await screen.findByTestId('credit-u1'));
+    expect(onOpen).toHaveBeenCalledWith('player', 'u1');
+    expect(screen.getByRole('button', { name: /Andreas/ })).toBeTruthy();
   });
 
   it('no credit', async () => {

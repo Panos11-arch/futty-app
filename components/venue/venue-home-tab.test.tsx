@@ -117,3 +117,47 @@ describe('Venue Home tab: map and today\'s weather (S17)', () => {
     expect(onBookTab).toHaveBeenCalled();
   });
 });
+
+describe('S22 (b): players and teams on the Home tab', () => {
+  it('a top player opens through onPlayer with their id', async () => {
+    const onPlayer = jest.fn();
+    await renderHome(
+      home({
+        onPlayer,
+        highlights: {
+          status: 'ready',
+          data: { topPlayers: [{ profileId: 'pl1', name: 'Ann Player', kit: null, rating: '8.1', matches: 3 }], results: [] },
+        },
+      }),
+    );
+    await fireEvent.press(screen.getByTestId('venue-top-player-pl1'));
+    expect(onPlayer).toHaveBeenCalledWith('pl1');
+  });
+
+  it('a result side with a team opens it; Bibs / Non-bibs are text', async () => {
+    const onTeam = jest.fn();
+    await renderHome(
+      home({
+        onTeam,
+        highlights: {
+          status: 'ready',
+          data: {
+            topPlayers: [],
+            results: [
+              { matchId: 'm1', day: 'Fri', sides: [{ label: 'Lions', teamId: 't1', score: 3 }, { label: 'Tigers', teamId: 't2', score: 1 }] },
+              { matchId: 'm2', day: 'Thu', sides: [{ label: 'Bibs', teamId: null, score: 2 }, { label: 'Non-bibs', teamId: null, score: 2 }] },
+            ],
+          },
+        },
+      }),
+    );
+    await fireEvent.press(screen.getByTestId('venue-result-team-m1-a'));
+    expect(onTeam).toHaveBeenLastCalledWith('t1');
+    await fireEvent.press(screen.getByTestId('venue-result-team-m1-b'));
+    expect(onTeam).toHaveBeenLastCalledWith('t2');
+    expect(screen.queryByTestId('venue-result-team-m2-a')).toBeNull();
+    expect(screen.queryByTestId('venue-result-team-m2-b')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bibs' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Non-bibs' })).toBeNull();
+  });
+});

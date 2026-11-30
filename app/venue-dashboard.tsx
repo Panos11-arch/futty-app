@@ -188,6 +188,9 @@ export default function VenueDashboardScreen() {
   const { state: board, reload: reloadBoard } = useDayBoard(venueId, day);
 
   const [opened, setOpened] = useState<BoardBooking | null>(null);
+  // S22 (b): the booking the sheet shows, kept while it slides away so its
+  // onDismissed can fire; a new key on each open starts the sheet afresh.
+  const [sheet, setSheet] = useState<{ booking: BoardBooking; key: number } | null>(null);
   const [roster, setRoster] = useState<RosterLoad>({ status: 'loading' });
   const [walkIn, setWalkIn] = useState<{ pitch: BoardPitch; start: string } | null>(null);
   const [blockOpened, setBlockOpened] = useState<BoardBlock | null>(null);
@@ -233,6 +236,7 @@ export default function VenueDashboardScreen() {
 
   function openBooking(booking: BoardBooking) {
     setOpened(booking);
+    setSheet((was) => ({ booking, key: (was?.key ?? 0) + 1 }));
     loadRoster(booking.id);
   }
 
@@ -541,13 +545,16 @@ export default function VenueDashboardScreen() {
       </ScrollView>
 
       <BookingSheet
-        key={opened?.id ?? 'none'}
+        key={sheet?.key ?? 'none'}
         visible={opened !== null}
         onClose={() => {
           rosterRequest.current += 1;
           setOpened(null);
         }}
-        booking={opened}
+        onOpenCustomer={(who) =>
+          venue && router.push({ pathname: '/venue-customer', params: { venueId: venue.id, kind: who.kind, id: who.id } })
+        }
+        booking={opened ?? sheet?.booking ?? null}
         state={roster}
         onRetry={() => opened && loadRoster(opened.id)}
         actions={actions}

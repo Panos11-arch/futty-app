@@ -5,6 +5,8 @@ import type { OppositionInvite } from '@/lib/booking-opposition';
 import { primeRules } from '@/lib/rules.fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
@@ -57,6 +59,18 @@ describe('OppositionInviteView (B3: side B accepts)', () => {
   it('S20A: side A\u2019s team as the server has it now', async () => {
     await render(<OppositionInviteView {...props(invite({ side_a_team_id: 'a1', side_a_team_name: 'Kamares FC' }))} />);
     expect(screen.getByTestId('opposition-side-a-team')).toHaveTextContent('Against Kamares FC');
+  });
+
+  it('S22 (b): side A’s team opens its page; with no id it is text', async () => {
+    const view = await render(<OppositionInviteView {...props(invite({ side_a_team_id: 'a1', side_a_team_name: 'Kamares FC' }))} />);
+    await fireEvent.press(screen.getByTestId('opposition-side-a-team'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'a1' } });
+    await view.unmount();
+
+    mockPush.mockClear();
+    await render(<OppositionInviteView {...props(invite({ side_a_team_id: null, side_a_team_name: 'Kamares FC' }))} />);
+    expect(screen.getByTestId('opposition-side-a-team')).toHaveTextContent('Against Kamares FC');
+    expect(screen.queryByRole('button', { name: /open team/ })).toBeNull();
   });
 
   it('"Accept as captain", then the way to pay with the server’s prices (examples 4 and 5)', async () => {

@@ -12,6 +12,8 @@ import { DocFAQ } from '@/components/doc-screen';
 import HelpScreen from '@/app/account/help';
 import { loadWithFile } from '@/components/ui/test-utils';
 
+import { openedProfiles } from '../profile-sheet-mock';
+
 loadWithFile(Modal);
 
 let mockNotifications: Record<string, unknown>;
@@ -26,6 +28,7 @@ const mockUpdateProfile = jest.fn();
 const mockSignOut = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 jest.mock('@/lib/use-notifications', () => ({
   useNotifications: () => ({ ...mockNotifications, reload: mockNotificationsReload }),
 }));
@@ -152,6 +155,43 @@ describe('Notifications', () => {
       expect(router.push).not.toHaveBeenCalledWith('/my-bookings');
     }
   );
+
+  // S22 (b): a like or a comment opens who did it (data.profileId, PR 299) in
+  // the profile sheet. Without it (the server left it out) the row opens the
+  // post as before; an id is never guessed.
+  it.each(['post_liked', 'post_commented'])('a %s row with profileId opens that player in the sheet', async (type) => {
+    mockNotifications = {
+      status: 'ready',
+      notifications: [note('l1', '2026-11-17T09:00:00Z', { type, data: { post_id: 'post1', profileId: 'p9' } })],
+    };
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title l1. Body l1' }));
+    await waitFor(() => expect(openedProfiles.at(-1)).toEqual({ profileId: 'p9' }));
+    expect(mockMarkRead).toHaveBeenCalledWith('l1');
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it.each(['post_liked', 'post_commented'])('a %s row without profileId opens the post, as before', async (type) => {
+    const before = openedProfiles.length;
+    mockNotifications = {
+      status: 'ready',
+      notifications: [note('l2', '2026-11-17T09:00:00Z', { type, data: { post_id: 'post1' } })],
+    };
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title l2. Body l2' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/post/[id]', params: { id: 'post1' } }));
+    expect(openedProfiles.length).toBe(before);
+  });
+
+  it('content_hidden still opens the post even with a profileId', async () => {
+    mockNotifications = {
+      status: 'ready',
+      notifications: [note('h1', '2026-11-17T09:00:00Z', { type: 'content_hidden', data: { post_id: 'post1', profileId: 'p9' } })],
+    };
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title h1. Body h1' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/post/[id]', params: { id: 'post1' } }));
+  });
 
   // S20: a friend request opens Friends; an accepted one opens the friend chat.
   it('a friend_request row opens Friends', async () => {

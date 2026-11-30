@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { Modal } from 'react-native';
 
 import VenueDashboardScreen from '@/app/venue-dashboard';
@@ -194,6 +195,28 @@ describe('Venue dashboard: Today', () => {
     expect(rpcCalls('mark_cash_received')).toEqual([]);
     await act(() => fireEvent.press(screen.getByText('Confirm €6.00 cash received')));
     expect(rpcCalls('mark_cash_received')).toEqual([{ p_share_id: 's2' }]);
+  });
+
+  // S22 (b): staff tap a player through to the venue's customer screen, not
+  // the social profile, once the booking sheet has gone.
+  it('a player in a booking opens the venue customer screen for this venue', async () => {
+    await open();
+    await act(() => fireEvent.press(screen.getByTestId('booking-b-app')));
+    await act(async () => fireEvent.press(await screen.findByTestId('player-s2-open')));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/venue-customer', params: { venueId: 'v1', kind: 'player', id: 'u2' } }),
+    );
+    expect(router.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/player-profile' }));
+  });
+
+  it('a walk-in contact opens as a contact', async () => {
+    mockRpcData.venue_booking_roster = counterRoster();
+    await open();
+    await act(() => fireEvent.press(screen.getByTestId('booking-b-walk')));
+    await act(async () => fireEvent.press(await screen.findByTestId('counter-contact-open')));
+    await waitFor(() =>
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/venue-customer', params: { venueId: 'v1', kind: 'contact', id: 'c1' } }),
+    );
   });
 
   it('a slow roster for one booking never shows under another', async () => {

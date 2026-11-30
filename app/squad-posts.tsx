@@ -5,6 +5,8 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PostActions } from '@/components/booking/post-actions';
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
+import { PlayerNameLink, TeamNameLink } from '@/components/match/name-links';
 import { PublishGames } from '@/components/booking/publish-games';
 import { TeamHeadToHead } from '@/components/match/head-to-head';
 import { Banner } from '@/components/ui/banner';
@@ -85,6 +87,12 @@ function Tag({ label }: { label: string }) {
   );
 }
 
+/** S22 (b): the posting team's page, or none for a team that is gone
+ *  ("Unknown team", from useSquadPosts), which stays text. */
+function postTeamId(post: SquadPostWithDetails): string | null {
+  return post.team_name && post.team_name !== 'Unknown team' ? post.team_id : null;
+}
+
 function Quote({ text }: { text: string }) {
   const styles = useStyles();
   return (
@@ -163,12 +171,21 @@ function PlayersPostCard({
         <View style={styles.roster}>
           {post.roster.map((player, index) => (
             <View key={player.profileId ?? `house-${index}`} style={styles.rosterRow}>
-              <Text variant="callout" style={styles.flex}>
-                {player.name}
-              </Text>
-              <Text variant="caption" tone="inkMuted">
-                {player.isHousePlayer ? 'Venue staff' : player.tier}
-              </Text>
+              {/* S22 (b): a player opens their profile; venue staff are text. */}
+              <View style={styles.flex}>
+                <PlayerNameLink
+                  profileId={player.isHousePlayer ? null : player.profileId}
+                  name={player.name}
+                  variant="callout"
+                  testID={player.profileId ? `squad-post-player-${player.profileId}` : undefined}
+                />
+              </View>
+              {/* No tier when the server held back xp (across a block). */}
+              {player.isHousePlayer || player.tier ? (
+                <Text variant="caption" tone="inkMuted">
+                  {player.isHousePlayer ? 'Venue staff' : player.tier}
+                </Text>
+              ) : null}
             </View>
           ))}
         </View>
@@ -241,7 +258,11 @@ function V2OppositionPostCard({
   return (
     <Card testID="opposition-post" style={styles.card}>
       <View style={styles.cardHead}>
-        <Text variant="headline">{post.team_name ?? post.venue_name}</Text>
+        {post.team_name ? (
+          <TeamNameLink teamId={postTeamId(post)} name={post.team_name} variant="headline" testID={`squad-post-team-${post.id}`} />
+        ) : (
+          <Text variant="headline">{post.venue_name}</Text>
+        )}
         <Text variant="callout" tone="inkMuted">
           {post.venue_name} · {post.venue_city ?? 'Unknown city'} · {post.format}
         </Text>
@@ -397,7 +418,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
     <Card testID="opposition-post" style={styles.card}>
       <View style={styles.cardHead}>
         <View style={styles.teamNameRow}>
-          <Text variant="headline">{post.team_name}</Text>
+          <TeamNameLink teamId={postTeamId(post)} name={post.team_name ?? ''} variant="headline" testID={`squad-post-team-${post.id}`} />
           {post.team_level ? <Tag label={post.team_level} /> : null}
           {post.payment_mode === 'gipedo_pano' ? <Tag label="Gipedo Pano" /> : null}
         </View>
@@ -562,7 +583,16 @@ function YourGames({ kind, onChanged }: { kind: View_; onChanged: () => void }) 
   );
 }
 
+// S22 (b): one profile sheet for the screen's players.
 export default function SquadPostsScreen() {
+  return (
+    <ProfileSheetHost>
+      <SquadPosts />
+    </ProfileSheetHost>
+  );
+}
+
+function SquadPosts() {
   // Spec 13's rules for the numbers in this screen's text (P10): loads them
   // and re-renders when they arrive.
   const styles = useStyles();

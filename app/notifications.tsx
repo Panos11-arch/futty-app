@@ -3,7 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ProfileSheetHost } from '@/components/friends/profile-sheet';
+import { ProfileSheetHost, useOpenPlayer, type OpenPlayer } from '@/components/friends/profile-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -116,10 +116,13 @@ export function groupByDay<T extends { created_at: string }>(items: T[], now: Da
   return groups.filter((g) => g.items.length > 0);
 }
 
+/** S22 (b): post notifications that name who liked or commented. */
+const ACTOR_POST_TYPES = new Set<string>(['post_liked', 'post_commented']);
+
 /** Where tapping a notification goes, per the `data` payload each trigger in
  *  supabase/notifications.sql (and supabase/fixture-confirmed-notifications.sql)
  *  writes. */
-async function openNotification(notification: AppNotification) {
+async function openNotification(notification: AppNotification, openPlayer: OpenPlayer) {
   const data = notification.data as Record<string, unknown>;
 
   // A venue staff notice opens the venue dashboard, as its push does. Checked
@@ -145,6 +148,14 @@ async function openNotification(notification: AppNotification) {
     notification.type === 'futty_games'
   ) {
     router.push(routeForPushData({ ...data, type: notification.type }));
+    return;
+  }
+
+  // S22 (b): a like or a comment opens who did it in the profile sheet. The
+  // server sends data.profileId only when the author may see them (PR 299);
+  // without it the row opens the post below, never guessing an id.
+  if (ACTOR_POST_TYPES.has(notification.type) && typeof data.profileId === 'string' && data.profileId) {
+    openPlayer(data.profileId);
     return;
   }
 
@@ -309,11 +320,12 @@ function NotificationRow({
   const styles = useStyles();
   const { colors } = useTheme();
   const unread = !notification.read_at;
+  const openPlayer = useOpenPlayer();
 
   async function press() {
     if (unread) await markNotificationRead(notification.id);
     onOpened();
-    await openNotification(notification);
+    await openNotification(notification, openPlayer);
   }
 
   return (

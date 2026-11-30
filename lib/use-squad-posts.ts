@@ -4,7 +4,7 @@ import { useAuth } from '@/lib/auth';
 import { useRealtimeChannelName } from '@/lib/realtime';
 import type { SquadPost } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
-import { xpTier, type XpTier } from '@/lib/xp-tier';
+import { xpTier, xpTierOrNull, type XpTier } from '@/lib/xp-tier';
 
 export type SquadPostRosterEntry = {
   profileId: string | null;
@@ -125,7 +125,7 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
     const { data: joinerProfiles } =
       joinerProfileIds.length > 0
         ? ((await supabase.rpc('get_public_profiles', { p_profile_ids: joinerProfileIds })) as unknown as {
-            data: { id: string; username: string | null; full_name: string | null; xp: number }[] | null;
+            data: { id: string; username: string | null; full_name: string | null; xp: number | null }[] | null;
           })
         : { data: [] as { id: string; username: string | null; full_name: string | null; xp: number }[] };
 
@@ -162,7 +162,7 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
           return {
             profileId: j.profile_id,
             name: profile?.full_name || profile?.username || 'Player',
-            tier: xpTier(profile?.xp ?? 0),
+            tier: xpTierOrNull(profile?.xp),
             isHousePlayer: false,
           };
         }),

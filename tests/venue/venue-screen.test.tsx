@@ -8,6 +8,8 @@ import VenueScreen from '@/app/venue/[id]';
 import type { CheckoutViewProps } from '@/components/booking/checkout-view';
 import type { VenuePageViewProps } from '@/components/venue/venue-page-view';
 
+import { openedProfiles } from '../profile-sheet-mock';
+
 let mockParams: Record<string, string> = {};
 const mockPush = jest.fn();
 const mockBack = jest.fn();
@@ -32,6 +34,7 @@ jest.mock('@/components/booking/checkout-view', () => ({
   dayTimeLabel: () => 'Thu 26 Nov · 20:00',
 }));
 jest.mock('@/components/ui', () => ({
+  ...jest.requireActual('@/components/ui'),
   Sheet: ({ visible, children, title }: { visible: boolean; children: unknown; title: string }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     return visible ? (
@@ -42,6 +45,11 @@ jest.mock('@/components/ui', () => ({
     ) : null;
   },
 }));
+jest.mock('react-native-safe-area-context', () => ({
+  ...jest.requireActual('react-native-safe-area-context'),
+  useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
+}));
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 jest.mock('@/components/venue/weather-strip', () => ({ WeatherStrip: () => null }));
 const venueData = {
   venue: { id: 'v1', name: 'Nuevo Campo', address: 'Kamares', city: 'Limassol', google_maps_link: null, allows_6v6_on_5s: false },
@@ -176,8 +184,10 @@ describe('the venue page screen', () => {
     expect(share).toHaveBeenCalledWith({ message: expect.stringContaining('Nuevo Campo\nKamares, Limassol') });
     view().onOpenUrl('tel:+35722123456');
     expect(open).toHaveBeenCalledWith('tel:+35722123456');
-    view().home.onPlayer('pl1');
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'pl1' } });
+    // S22 (b): a top player opens the profile sheet, not the page.
+    await act(async () => view().home.onPlayer('pl1'));
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'pl1' });
+    expect(mockPush).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'pl1' } });
     view().home.onTeam('t1');
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't1' } });
   });

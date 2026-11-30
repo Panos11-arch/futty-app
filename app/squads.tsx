@@ -8,6 +8,7 @@ import { router, Stack } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { FindMatchView } from '@/components/booking/find-match/find-match-view';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import {
   fetchSearchOptions,
   loadRecentPlaces,
@@ -29,11 +30,22 @@ import {
   type MatchSection,
 } from '@/lib/find-match';
 import { haptic } from '@/lib/haptics';
+import { teamHref } from '@/lib/messages';
 import { fetchSearchPlaces } from '@/lib/saved-searches';
 import { useRules } from '@/lib/use-rules';
 import { useVenues } from '@/lib/use-venues';
 
+// S22 (b): players on the cards open in one profile sheet.
 export default function FindMatchScreen() {
+  return (
+    <ProfileSheetHost>
+      <FindMatch />
+    </ProfileSheetHost>
+  );
+}
+
+function FindMatch() {
+  const openPlayer = useOpenPlayer();
   // Spec 13's rules for any numbers in the text (P10).
   useRules();
   const options = useLoad('options', fetchSearchOptions);
@@ -114,8 +126,8 @@ export default function FindMatchScreen() {
         }}
         onRequestVenue={requestVenue}
         onOpenCard={(card) => router.push(cardHref(card))}
-        onOpenPlayer={(profileId) => router.push({ pathname: '/player-profile', params: { profileId } })}
-        onOpenTeam={(teamId) => router.push({ pathname: '/team-profile', params: { teamId } })}
+        onOpenPlayer={openPlayer}
+        onOpenTeam={(teamId) => router.push(teamHref(teamId))}
         onStartMatch={() => {
           haptic.tap();
           router.push({ pathname: '/book', params: { startMatch: '1' } });

@@ -448,3 +448,68 @@ describe('BookingSheet: attendance and no-shows', () => {
     expect(screen.getByTestId('player-a4')).not.toHaveTextContent(/voted/);
   });
 });
+
+// S22 (b): staff tap a player through to the venue's customer screen, never
+// the social profile. The sheet closes first; the customer opens only once it
+// has left the screen (onDismissed, PR 283).
+describe('BookingSheet: open a customer (S22 b)', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  async function settle() {
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+  }
+
+  function Harness({ roster, onOpenCustomer }: { roster: Roster; onOpenCustomer: jest.Mock }) {
+    const { useState } = jest.requireActual<typeof import('react')>('react');
+    const [visible, setVisible] = useState(true);
+    return (
+      <BookingSheet
+        visible={visible}
+        onClose={() => setVisible(false)}
+        booking={appBooking()}
+        state={{ status: 'ready', roster }}
+        onRetry={jest.fn()}
+        actions={actions()}
+        onOpenCustomer={onOpenCustomer}
+      />
+    );
+  }
+
+  it('a player opens their customer screen after the sheet has gone', async () => {
+    const onOpenCustomer = jest.fn();
+    await render(<Harness roster={appRoster()} onOpenCustomer={onOpenCustomer} />);
+    await settle();
+    await fireEvent.press(screen.getByTestId('player-s2-open'));
+    expect(onOpenCustomer).not.toHaveBeenCalled();
+    await settle();
+    expect(onOpenCustomer).toHaveBeenCalledTimes(1);
+    expect(onOpenCustomer).toHaveBeenCalledWith({ kind: 'player', id: 'u2' });
+  });
+
+  it('a walk-in or phone contact opens as a contact', async () => {
+    const onOpenCustomer = jest.fn();
+    await render(<Harness roster={counterRoster()} onOpenCustomer={onOpenCustomer} />);
+    await settle();
+    await fireEvent.press(screen.getByTestId('counter-contact-open'));
+    await settle();
+    expect(onOpenCustomer).toHaveBeenCalledWith({ kind: 'contact', id: 'c1' });
+  });
+
+  it('closing the sheet any other way opens nobody', async () => {
+    const onOpenCustomer = jest.fn();
+    await render(<Harness roster={appRoster()} onOpenCustomer={onOpenCustomer} />);
+    await settle();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    await settle();
+    expect(onOpenCustomer).not.toHaveBeenCalled();
+  });
+
+  it('without onOpenCustomer, names are text', async () => {
+    await open(appRoster());
+    expect(screen.queryByTestId('player-s2-open')).toBeNull();
+    expect(within(screen.getByTestId('player-s2')).getByText('Eleni')).toBeTruthy();
+  });
+});

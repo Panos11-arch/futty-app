@@ -6,6 +6,8 @@ import FindMatchScreen from '@/app/squads';
 import type { MatchCard, MatchFilters } from '@/lib/find-match';
 import { takeStartMatch } from '@/lib/start-match';
 
+import { openedProfiles } from '../profile-sheet-mock';
+
 const mockPush = jest.fn();
 const mockFetchMatches = jest.fn();
 const mockSaveFilters = jest.fn();
@@ -24,6 +26,7 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
 jest.mock('@/lib/use-venues', () => ({ useVenues: () => ({ status: 'ready', venues: [] }) }));
 jest.mock('@/lib/saved-searches', () => ({ fetchSearchPlaces: () => Promise.resolve([{ city: 'Limassol' }]) }));
@@ -98,7 +101,7 @@ describe('Find a match screen', () => {
     expect(screen.getByText('€6.80 per player')).toBeTruthy();
   });
 
-  it('a card opens the B4 join screen; the organiser opens their profile', async () => {
+  it('a card opens the B4 join screen; the organiser opens the profile sheet (S22 b)', async () => {
     mockSaved = filters;
     mockFetchMatches.mockResolvedValue([card(), card({ post_id: 'p2', kind: 'opposition', team_id: 't1', team_name: 'Lions' })]);
     await render(<FindMatchScreen />);
@@ -107,8 +110,10 @@ describe('Find a match screen', () => {
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/join-squad-post', params: { postId: 'p1' } });
     await fireEvent.press(screen.getByTestId('find-match-card-p2'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/opposition-invite', params: { postId: 'p2' } });
+    mockPush.mockClear();
     await fireEvent.press(screen.getByTestId('find-match-organiser-p1'));
-    expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/player-profile', params: { profileId: 'u1' } });
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'u1' });
+    expect(mockPush).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('find-match-organiser-p2'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 't1' } });
   });

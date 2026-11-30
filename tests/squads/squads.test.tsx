@@ -5,6 +5,8 @@ import { router } from 'expo-router';
 
 import SquadsScreen from '@/app/squad-posts';
 
+import { openedProfiles } from '../profile-sheet-mock';
+
 import { CYPRUS_LATE_KICKOFF, onPhoneIn, restorePhoneZone, ZONES_AND_SEASONS } from '../phone-time-zone';
 
 const params = globalThis as { mockSearchParams?: Record<string, string> };
@@ -32,6 +34,7 @@ jest.mock('@/lib/supabase', () => {
 jest.mock('@/lib/booking-shares', () => ({
   createSharePayment: (...args: unknown[]) => mockCreateSharePayment(...args),
 }));
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('@/lib/use-squad-posts', () => ({
   useSquadPosts: (type: string) => {
@@ -224,6 +227,56 @@ describe('Squads', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/fixture-confirmed', params: { kind: 'squad', id: 'op1' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(mockCancelOffer).toHaveBeenCalledWith('op1'));
+  });
+});
+
+describe('Squads: tap through (S22 b)', () => {
+  it('a joined player opens the profile sheet, with their tier', async () => {
+    mockPosts = { status: 'ready', posts: [playersPost] };
+    await render(<SquadsScreen />);
+    expect(screen.getByText('Gold')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('squad-post-player-p1'));
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p1' });
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('no tier when the server held back xp; the player still opens', async () => {
+    mockPosts = {
+      status: 'ready',
+      posts: [{ ...playersPost, roster: [{ profileId: 'p2', name: 'Bea', tier: null, isHousePlayer: false }] }],
+    };
+    await render(<SquadsScreen />);
+    expect(screen.getByText('Bea')).toBeTruthy();
+    for (const tier of ['Bronze', 'Silver', 'Gold', 'Platinum']) expect(screen.queryByText(tier)).toBeNull();
+    await fireEvent.press(screen.getByTestId('squad-post-player-p2'));
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p2' });
+  });
+
+  it('venue staff are text: no button, Venue staff shown', async () => {
+    mockPosts = {
+      status: 'ready',
+      posts: [{ ...playersPost, roster: [{ profileId: null, name: 'Staff Sam', tier: null, isHousePlayer: true }] }],
+    };
+    await render(<SquadsScreen />);
+    expect(screen.getByText('Venue staff')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Staff Sam, open profile' })).toBeNull();
+    expect(screen.queryByTestId(/squad-post-player-/)).toBeNull();
+  });
+
+  it('the posting team opens its page', async () => {
+    params.mockSearchParams = { view: 'opposition' };
+    mockPosts = { status: 'ready', posts: [oppositionPost] };
+    await render(<SquadsScreen />);
+    await fireEvent.press(screen.getByTestId('squad-post-team-op1'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'their-team' } });
+  });
+
+  it('a team that is gone stays text', async () => {
+    params.mockSearchParams = { view: 'opposition' };
+    mockPosts = { status: 'ready', posts: [{ ...oppositionPost, team_name: 'Unknown team' }] };
+    await render(<SquadsScreen />);
+    expect(screen.getByText('Unknown team')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Unknown team, open team' })).toBeNull();
   });
 });
 

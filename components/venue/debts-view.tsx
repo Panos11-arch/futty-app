@@ -39,7 +39,8 @@ function about(d: DebtListItem): string {
   return `${debtReasonLabel(d.reason)}${game}${settled}`;
 }
 
-export function DebtsView({ venueId }: { venueId: string }) {
+// S22 (b): onOpen opens a debtor in the venue's customer screen.
+export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind: 'player', id: string) => void }) {
   const [show, setShow] = useState<Show>('open');
   const [asking, setAsking] = useState<DebtListItem | null>(null);
   const [settling, setSettling] = useState(false);
@@ -111,8 +112,10 @@ export function DebtsView({ venueId }: { venueId: string }) {
         ? state.data.map((d) => (
             <View key={d.debt_id} testID={`debt-${d.debt_id}`} style={styles.debt}>
               <ListRow
+                testID={onOpen ? `debt-${d.debt_id}-open` : undefined}
                 title={d.name}
                 subtitle={about(d)}
+                onPress={onOpen ? () => onOpen('player', d.profile_id) : undefined}
                 trailing={
                   <Text variant="headline" tone={d.settled_at ? 'inkMuted' : 'danger'} tabular>
                     {formatEuros(d.amount_cents)}

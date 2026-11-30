@@ -54,6 +54,16 @@ describe('CustomersView', () => {
     ]);
   });
 
+  it('S22 (b): each row has a testID by kind and id', async () => {
+    const onOpen = await draw();
+    await fireEvent.press(screen.getByTestId('customer-row-player-u1'));
+    await fireEvent.press(screen.getByTestId('customer-row-contact-c1'));
+    expect(onOpen.mock.calls).toEqual([
+      ['player', 'u1'],
+      ['contact', 'c1'],
+    ]);
+  });
+
   it('no customers yet', async () => {
     mockRpc.mockImplementationOnce(() => Promise.resolve({ data: [], error: null }));
     await render(<CustomersView venueId="v1" onOpen={jest.fn()} />);

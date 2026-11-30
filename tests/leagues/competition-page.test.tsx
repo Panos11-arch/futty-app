@@ -858,6 +858,69 @@ describe('Stats', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/[id]', params: { id: 'm1' } });
   });
 
+  // S22 (b): each team in "Home x-y Away" opens its page (PR 299 sends the ids).
+  const performance = (over: Record<string, unknown> = {}) => ({
+    status: 'ready',
+    categories: [
+      {
+        category: 'goals',
+        rows: [
+          {
+            ...player('p1', 'Ana'),
+            teamId: 'tigers',
+            value: 4,
+            matchId: 'm1',
+            homeTeamId: 'tigers',
+            homeTeamName: 'Tigers',
+            homeScore: 5,
+            awayTeamId: 'lions',
+            awayTeamName: 'Lions',
+            awayScore: 1,
+            ...over,
+          },
+        ],
+      },
+    ],
+  });
+
+  it('Performances: each team in the score line opens its page; the player still opens the sheet', async () => {
+    await render(<CompetitionPage />);
+    await openTab('stats');
+    mockState.stats = performance();
+    await fireEvent.press(screen.getByTestId('competition-stats-performances'));
+    await fireEvent.press(screen.getByTestId('competition-stat-goals-p1-home'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 'tigers' } });
+    await fireEvent.press(screen.getByTestId('competition-stat-goals-p1-away'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 'lions' } });
+    mockProfileCard.mockClear();
+    await fireEvent.press(screen.getByLabelText('Open Ana'));
+    await waitFor(() => expect(mockProfileCard).toHaveBeenLastCalledWith({ profileId: 'p1' }));
+  });
+
+  it('Performances: a team with no id stays text', async () => {
+    await render(<CompetitionPage />);
+    await openTab('stats');
+    mockState.stats = performance({ homeTeamId: undefined, awayTeamId: null });
+    await fireEvent.press(screen.getByTestId('competition-stats-performances'));
+    expect(screen.getByTestId('competition-stats-card-goals')).toHaveTextContent(/Tigers 5-1 Lions/);
+    expect(screen.queryByTestId('competition-stat-goals-p1-home')).toBeNull();
+    expect(screen.queryByTestId('competition-stat-goals-p1-away')).toBeNull();
+  });
+
+  it('Performances in See all: a team opens only after See all has gone', async () => {
+    await render(<CompetitionPage />);
+    await openTab('stats');
+    mockState.stats = performance();
+    mockState.statsAll = performance();
+    await fireEvent.press(screen.getByTestId('competition-stats-performances'));
+    await fireEvent.press(screen.getByTestId('competition-stats-see-all-goals'));
+    (router.push as jest.Mock).mockClear();
+    await fireEvent.press(within(screen.getByTestId('competition-stats-all')).getByTestId('competition-stat-goals-p1-away'));
+    expect(router.push).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId('competition-stats-all')).toBeNull());
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'lions' } }));
+  });
+
   it('empty and error', async () => {
     mockState.stats = { status: 'ready', categories: [] };
     await render(<CompetitionPage />);

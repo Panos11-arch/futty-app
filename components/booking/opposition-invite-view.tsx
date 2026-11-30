@@ -7,6 +7,7 @@ import { ScrollView, View } from 'react-native';
 
 import { ChoiceCard } from '@/components/booking/checkout-choice';
 import { payLabel } from '@/components/booking/checkout-parts';
+import { TeamNameLink } from '@/components/match/name-links';
 import { Banner, Button, EmptyState, SkeletonBlock, SkeletonText, StickyActionBar, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
@@ -82,7 +83,14 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
           <Text variant="body" tone="inkMuted">
             {[invite.pitch_label, invite.format, `${invite.side_players} v ${invite.side_players}`].filter(Boolean).join(' · ')}
           </Text>
-          {invite.side_a_team_name ? (
+          {/* S22 (b): side A's team opens its page; with no id it stays text. */}
+          {invite.side_a_team_name && invite.side_a_team_id ? (
+            <TeamNameLink
+              teamId={invite.side_a_team_id}
+              name={`Against ${invite.side_a_team_name}`}
+              testID="opposition-side-a-team"
+            />
+          ) : invite.side_a_team_name ? (
             <Text variant="body" testID="opposition-side-a-team">
               {`Against ${invite.side_a_team_name}`}
             </Text>

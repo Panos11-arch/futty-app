@@ -11,6 +11,8 @@ import { v2Fixture } from '@/lib/booking-opposition.fixtures';
 loadWithFile(Modal, BookingDetailView);
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 jest.mock('@/lib/calendar', () => ({ addBookingToCalendar: jest.fn(), syncBookingInCalendar: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
@@ -603,7 +605,8 @@ describe('BookingDetailView: Booking v2 (B3)', () => {
     expect(a.getByText('Pays for everyone')).toBeTruthy();
     expect(a.getByLabelText('Held')).toBeTruthy();
     const b = within(screen.getByTestId('booking-detail-side-b'));
-    expect(b.getByText('Side B · Bambos (Lions)')).toBeTruthy();
+    expect(b.getByText('Side B · Bambos')).toBeTruthy();
+    expect(b.getByText('Lions')).toBeTruthy();
     expect(b.getByText('Pays for myself')).toBeTruthy();
     expect(b.getByLabelText('Unpaid')).toBeTruthy();
   });
@@ -721,5 +724,40 @@ describe('BookingDetailView: Losers pay ways out (B1d, decided 23 and 24 Novembe
   it('not Losers pay: the usual cancel buttons', async () => {
     await render(<BookingDetailView {...props(bookerDetail({ v2: v2Fixture({ losers_pay: false }) }), { onLosersPay: jest.fn() })} />);
     expect(screen.queryByTestId('booking-detail-losers-pull-out')).toBeNull();
+  });
+});
+describe('BookingDetailView: tap through (S22 b)', () => {
+  const halfV2 = () => v2Fixture({ roster_sides: { s1: 'a', s2: 'b', s3: 'b', s4: 'b' } });
+
+  it('a roster player opens with their profile id', async () => {
+    const onOpenPlayer = jest.fn();
+    await render(<BookingDetailView {...props(bookerDetail(), { onOpenPlayer })} />);
+    await fireEvent.press(rowFor('s3'));
+    expect(onOpenPlayer).toHaveBeenCalledWith('p3');
+  });
+
+  it("a side's captain opens their profile; its team opens the team page", async () => {
+    const onOpenPlayer = jest.fn();
+    await render(<BookingDetailView {...props(bookerDetail({ v2: halfV2() }), { onOpenPlayer })} />);
+    await fireEvent.press(screen.getByTestId('booking-detail-side-b-captain'));
+    expect(onOpenPlayer).toHaveBeenLastCalledWith('u2');
+    await fireEvent.press(screen.getByTestId('booking-detail-side-b-team'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
+  });
+
+  it('a side with no team has no team link', async () => {
+    await render(<BookingDetailView {...props(bookerDetail({ v2: halfV2() }), { onOpenPlayer: jest.fn() })} />);
+    expect(screen.getByTestId('booking-detail-side-a-captain')).toBeTruthy();
+    expect(screen.queryByTestId('booking-detail-side-a-team')).toBeNull();
+  });
+
+  it('a venue player (no account) is never a profile link', async () => {
+    const onOpenPlayer = jest.fn();
+    await render(
+      <BookingDetailView {...props(bookerDetail({ venue_players: [{ id: 'o2', name: 'Loizos', state: 'accepted' }] }), { onOpenPlayer })} />,
+    );
+    expect(within(screen.getByTestId('venue-player-o2')).queryByRole('button', { name: /Loizos, open/ })).toBeNull();
+    await fireEvent.press(screen.getByTestId('venue-player-o2'));
+    expect(onOpenPlayer).not.toHaveBeenCalled();
   });
 });

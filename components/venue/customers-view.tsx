@@ -52,6 +52,7 @@ export function CustomersView({ venueId, onOpen }: { venueId: string; onOpen: (k
             return (
               <ListRow
                 key={`${c.kind}-${id}`}
+                testID={`customer-row-${c.kind}-${id}`}
                 title={c.name}
                 subtitle={lines(c)}
                 leading={{ icon: c.kind === 'player' ? 'person.fill' : 'phone.fill' }}
