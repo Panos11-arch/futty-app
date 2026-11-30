@@ -13,6 +13,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 let mockResults: RecentResult[] = [];
 jest.mock('@/lib/use-recent-results', () => ({
+  ...jest.requireActual('@/lib/use-recent-results'),
   useRecentResults: () => ({ status: 'ready', results: mockResults, reload: jest.fn() }),
 }));
 
@@ -50,7 +51,8 @@ describe.each(ZONES_AND_SEASONS)('Activity dates, phone on %s in %s', (zone, sea
 });
 
 // S22 (b): each team in "A x–y B" opens its team page (RecentResult's team
-// ids, PR 299). A booking ("You") and a team that is gone stay text.
+// ids, PR 299). A team that is gone stays text. Since 30 November every
+// result comes from the match system, and a match row opens its page.
 describe.each([
   ['Your activity', ActivityScreen],
   ['Matches', MatchesScreen],
@@ -75,10 +77,13 @@ describe.each([
     expect(screen.getByTestId('activity-result-league:f1-away')).toBeTruthy();
   });
 
-  it('a booking is "You x–y": no team links', async () => {
-    mockResults = [{ ...result('2026-11-20T18:00:00Z'), key: 'booking:b1', kind: 'booking', homeTeamName: 'You', awayTeamName: '' }];
+  it('a match: the row opens its match page, and its teams still open theirs', async () => {
+    mockResults = [
+      { ...result('2026-11-20T18:00:00Z'), key: 'match:m1', kind: 'match', matchId: 'm1', matchKind: 'pickup' },
+    ];
     await render(<Screen />);
-    expect(screen.getByText('You 3–1')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /open team/ })).toBeNull();
+    await fireEvent.press(screen.getByTestId('activity-result-match:m1'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/match/[id]', params: { id: 'm1' } });
+    expect(screen.getByText('Pickup game', { exact: false })).toBeTruthy();
   });
 });

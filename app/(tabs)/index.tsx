@@ -1,8 +1,9 @@
 // Home (S3; spec 15 section 0.6; images 01 and 26; Playtomic's home). Under
 // the fixed header (S2) everything scrolls as one page, in the agreed order:
-// greeting, quick actions, Log the score, Upcoming matches, Games needing
-// players, Featured event, the rotating banner, Futty Games (G1). Every
-// section hides itself when it has nothing to show.
+// greeting, quick actions, Log the score (with Vote for man of the match),
+// Upcoming matches, Recent results (30 November), Games needing players,
+// Featured event, the rotating banner, Futty Games (G1). Every section
+// hides itself when it has nothing to show.
 //
 // The owed banner, an invite link's result (S20A (c)) and a half pitch's
 // no-opponent choice (B3) aren't in the agreed image; they sit right under the quick actions so money owed always
@@ -22,6 +23,7 @@ import { InviteLinkBanner } from '@/components/home/invite-link-banner';
 import { LogScoreSection } from '@/components/home/log-score-section';
 import { OwedBanner } from '@/components/home/owed-banner';
 import { QuickActions } from '@/components/home/quick-actions';
+import { RecentResults } from '@/components/home/recent-results';
 import { UpcomingMatches } from '@/components/home/upcoming-matches';
 import { OpponentOfferPopup } from '@/components/match/opponent/opponent-offer-popup';
 import { space } from '@/constants/futty-theme';
@@ -63,6 +65,7 @@ export default function HomeScreen() {
         <NoOpponentChoices />
         <LogScoreSection refreshSignal={refreshSignal} />
         <UpcomingMatches refreshSignal={refreshSignal} />
+        <RecentResults refreshSignal={refreshSignal} />
         <GamesNeedingPlayers refreshSignal={refreshSignal} />
         {/* G4a: the banner ad (none on Premium Plus). */}
         <AdBanner testID="home-ad" />

@@ -103,6 +103,14 @@ jest.mock('@/lib/match/use-match-log', () => ({
     mockCheckStatus === 'ready'
       ? { status: 'ready', scores: mockScoresToCheck, reload: mockReloadCheck }
       : { status: 'error', message: 'boom', reload: mockReloadCheck },
+  // 30 November: Vote for man of the match (its own test: components/home/log-score-section.test.tsx).
+  useMyMotmVotes: () => ({ status: 'ready', votes: [], reload: jest.fn() }),
+}));
+// 30 November: Recent results under Upcoming matches (its own test: components/home/recent-results.test.tsx).
+let mockRecent: Record<string, unknown> = { status: 'ready', results: [] };
+jest.mock('@/lib/use-recent-results', () => ({
+  ...jest.requireActual('@/lib/use-recent-results'),
+  useRecentResults: () => ({ ...mockRecent, reload: jest.fn() }),
 }));
 jest.mock('@/lib/match/score-check-api', () => ({ respondToMatchScore: jest.fn() }));
 jest.mock('@/lib/match/use-match-result', () => ({
@@ -373,6 +381,22 @@ describe('Home (S3, image 01)', () => {
       event: { id: 'l1', kind: 'league', name: 'Limassol League', format: '5-a-side', startDate: '2026-12-05' },
     };
     mockOwedState = { status: 'ready', data: { ...nothingOwed, payments: [owedPayment] } };
+    mockRecent = {
+      status: 'ready',
+      results: [
+        {
+          key: 'match:m9',
+          kind: 'match',
+          matchId: 'm9',
+          matchKind: 'pickup',
+          homeTeamName: 'Bibs',
+          awayTeamName: 'Non-bibs',
+          homeScore: 3,
+          awayScore: 1,
+          playedAt: '2026-11-29T17:00:00.000Z',
+        },
+      ],
+    };
     await render(<HomeScreen />);
     await screen.findByTestId('home-game-p1');
     const tree = treeText();
@@ -382,6 +406,7 @@ describe('Home (S3, image 01)', () => {
       '"owed-banner"',
       '"home-log-score-section"',
       '"home-upcoming"',
+      '"home-recent-results"',
       '"home-games-row"',
       '"home-ad"',
       '"home-featured-event"',
@@ -390,6 +415,7 @@ describe('Home (S3, image 01)', () => {
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     mockOpenMatches = [];
+    mockRecent = { status: 'ready', results: [] };
   });
 
   // A tap is lost when the button moves under the finger (Pressable cancels

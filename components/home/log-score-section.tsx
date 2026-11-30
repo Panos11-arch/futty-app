@@ -4,7 +4,11 @@
 // - "Check the score" (levels like Playtomic, Panos 25 November): a pickup's
 //   score the player can accept or reject (get_my_scores_to_check);
 // - "Log the score" (S13B): a game with a match whose captain hasn't logged
-//   it (get_my_matches_to_log); Log opens the after-game screens;
+//   it (get_my_matches_to_log, from the end of the game since 30 November);
+//   Log opens the after-game screens;
+// - "Vote for man of the match" (decided by Panos, 30 November): a game whose
+//   vote is open to the player who played (get_my_motm_votes); Vote opens
+//   the vote;
 // - games recorded before A2 keep their old forms (a friendly, a league
 //   fixture you captain, a plain booking you made), so none becomes
 //   unscorable.
@@ -19,6 +23,7 @@ import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn } from '@/components/home/refresh';
 import { CheckScoreCard } from '@/components/match/check-score-card';
 import { LogScoreCard } from '@/components/match/log-score-card';
+import { VoteMotmCard, voteLine } from '@/components/match/vote-motm-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -28,7 +33,7 @@ import { dateKeyAndTimeToDate } from '@/lib/days';
 import { canLogFixtureScore } from '@/lib/fixtures';
 import { type FriendlyMatch, submitFriendlyScore } from '@/lib/friendly-matches';
 import { describeLeagueError } from '@/lib/league-errors';
-import { useMyMatchesToLog, useMyScoresToCheck } from '@/lib/match/use-match-log';
+import { useMyMatchesToLog, useMyMotmVotes, useMyScoresToCheck } from '@/lib/match/use-match-log';
 import { useMatchLinks } from '@/lib/match/use-match-result';
 import { makeStyles } from '@/lib/theme';
 import { useMyUnscoredBookings } from '@/lib/use-my-bookings';
@@ -118,6 +123,7 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
   const myCaptainTeamIds = useMyCaptainTeamIds();
   const unscoredBookings = useMyUnscoredBookings();
   const toLog = useMyMatchesToLog();
+  const votes = useMyMotmVotes();
 
   const reloadAll = () => {
     toCheck.reload();
@@ -125,6 +131,7 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
     fixtures.reload();
     unscoredBookings.reload();
     toLog.reload();
+    votes.reload();
   };
   useFocusEffect(
     useCallback(() => {
@@ -160,6 +167,7 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
     ? oldFixtures.filter((f) => !matchLinks.links.byLeagueFixtureId.has(f.id))
     : [];
   const resultMatches = toLog.status === 'ready' ? toLog.matches : [];
+  const openVotes = votes.status === 'ready' ? votes.votes : [];
 
   // A booking later turned into a "Need opposition" post that got matched
   // already has a friendly_matches row for the same game — show only that
@@ -210,13 +218,24 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
     toLog.status === 'error'
       ? { key: 'results', message: 'Could not load your games waiting for a score.', retry: toLog.reload }
       : null,
+    votes.status === 'error'
+      ? { key: 'votes', message: 'Could not load your man of the match votes.', retry: votes.reload }
+      : null,
     matchLinks.status === 'error'
       ? { key: 'links', message: 'Could not check which games have a match record.', retry: matchLinks.reload }
       : null,
   ].filter((e) => e !== null);
 
   const hasOldForms = readyToScore.length > 0 || readyToScoreFixtures.length > 0 || unscored.length > 0;
-  if (errors.length === 0 && toCheckScores.length === 0 && resultMatches.length === 0 && !hasOldForms) return null;
+  if (
+    errors.length === 0 &&
+    toCheckScores.length === 0 &&
+    resultMatches.length === 0 &&
+    openVotes.length === 0 &&
+    !hasOldForms
+  ) {
+    return null;
+  }
 
   return (
     <View testID="home-log-score-section" style={styles.section}>
@@ -228,6 +247,14 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
       ))}
       {resultMatches.map((match) => (
         <LogScoreCard key={match.matchId} match={match} />
+      ))}
+      {openVotes.map((vote) => (
+        <VoteMotmCard
+          key={vote.matchId}
+          matchId={vote.matchId}
+          line={voteLine(vote)}
+          testID={`home-vote-motm-${vote.matchId}`}
+        />
       ))}
       {hasOldForms ? (
         <Card style={styles.cardStack}>

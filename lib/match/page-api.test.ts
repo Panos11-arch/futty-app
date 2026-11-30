@@ -3,6 +3,7 @@ import {
   getFormationPresets,
   getMatchPage,
   getMatchRoster,
+  getMyMotmVotes,
   setMatchLineup,
 } from '@/lib/match/page-api';
 import { mockMatchPage } from '@/lib/match/mock';
@@ -102,6 +103,22 @@ it('getFormationPresets reads the presets for that many players, in order', asyn
   await expect(getFormationPresets(6)).resolves.toEqual({ formations: ['2-2-1', '3-1-1'], error: null });
   expect(mockCalls).toContainEqual(['eq', 'players_per_side', 6]);
   expect(mockCalls).toContainEqual(['order', 'sort']);
+});
+
+describe('getMyMotmVotes: Home vote card', () => {
+  it('asks get_my_motm_votes and returns its games', async () => {
+    const vote = { matchId: 'm1', kickoffAt: '2026-11-30T15:00:00Z', labelA: 'Bibs', labelB: 'Non-bibs', closesAt: '2026-12-01T16:00:00Z' };
+    mockAnswers.get_my_motm_votes = { data: [vote], error: null };
+    await expect(getMyMotmVotes()).resolves.toEqual({ votes: [vote], error: null });
+    expect(mockCalls).toContainEqual(['rpc', 'get_my_motm_votes', undefined]);
+  });
+
+  it('nothing is an empty list; an error is returned', async () => {
+    mockAnswers.get_my_motm_votes = { data: null, error: null };
+    await expect(getMyMotmVotes()).resolves.toEqual({ votes: [], error: null });
+    mockAnswers.get_my_motm_votes = { data: null, error: { message: 'boom' } };
+    await expect(getMyMotmVotes()).resolves.toEqual({ votes: [], error: { message: 'boom' } });
+  });
 });
 
 describe('writes send ids only', () => {

@@ -4,6 +4,8 @@ describe('describeMatchResultError', () => {
   it.each([
     ['not_captain', 'Only a captain can log the score.'],
     ['result_window_closed', 'The time to log this score has passed.'],
+    // Decided by Panos, 30 November: logging opens at the end of the match.
+    ['too_early', 'You can log the score once the game ends.'],
     ['not_your_player', "You can only log your own side's players."],
     ['score_mismatch', 'Goals must add up to the score. Check them.'],
     ['too_many_assists', 'More assists than goals. Remove one.'],
@@ -12,7 +14,8 @@ describe('describeMatchResultError', () => {
     ['match_not_found', "We couldn't find this match."],
     // Decided 25 November: who played, and the lone captain's score correction.
     ['player_did_not_play', "A player who didn't play can't score or assist."],
-    ['cannot_remove_check_in', 'They checked in at the venue, so they played.'],
+    // QR check-in is gone (30 November): no "checked in" words.
+    ['cannot_remove_check_in', 'The venue marked them as arrived, so they played.'],
     ['check_in_used', 'They voted for man of the match, so they played.'],
     ['check_in_closed', "Who played can't change after the result deadline."],
     ['score_locked', 'This score is final.'],
@@ -37,6 +40,8 @@ describe('describeMatchResultError', () => {
 
   it('stale codes reload the screen', () => {
     expect(STALE_RESULT_ERRORS.has('result_window_closed')).toBe(true);
+    // Too early: reload, so the screen shows when logging opens.
+    expect(STALE_RESULT_ERRORS.has('too_early')).toBe(true);
     expect(STALE_RESULT_ERRORS.has('score_mismatch')).toBe(false);
     for (const code of ['cannot_remove_check_in', 'check_in_used', 'check_in_closed', 'score_locked']) {
       expect(STALE_RESULT_ERRORS.has(code)).toBe(true);

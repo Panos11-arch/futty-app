@@ -1,6 +1,7 @@
 // Man of the match on the match page (match-record.md 4.7, 5.3, decisions
-// 1b.2, 1e.2, 1e.3). While voting is open a checked-in player picks one
-// other checked-in player and votes once; the page then says who they voted
+// 1b.2, 1e.2, 1e.3). While voting is open a player who played picks one
+// other player who played and votes once (QR check-in is gone, 30 November:
+// the words say "played"); the page then says who they voted
 // for. The result appears only once voting closes: every tied leader, with
 // their vote count. Nobody ever sees who voted for whom.
 import { useState } from 'react';
@@ -104,7 +105,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
     case 'open':
       return (
         <Text variant="callout" tone="inkMuted" tabular>
-          {`Voting is open until ${formatMatchWhen(view.closesAt)}. Players who checked in vote.`}
+          {`Voting is open until ${formatMatchWhen(view.closesAt)}. Players who played vote.`}
         </Text>
       );
 
@@ -124,7 +125,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
         onVoted();
       };
       if (view.nominees.length === 0) {
-        return <EmptyState icon="star.fill" message="Nobody else has checked in yet." />;
+        return <EmptyState icon="star.fill" message="No other player to vote for." />;
       }
       return (
         <View style={styles.stack} testID="motm-vote">

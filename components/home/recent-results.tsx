@@ -1,0 +1,128 @@
+// Home's "Recent results" (decided by Panos, 30 November), under Upcoming
+// matches: the player's last 3 results (score, sides, day), each opening its
+// match page. Hidden when there are none; a skeleton while loading; one line
+// with Try again when it fails (spec 15 section 0.7).
+import { router } from 'expo-router';
+import { Fragment } from 'react';
+import { Pressable, View } from 'react-native';
+
+import { InlineError } from '@/components/home/inline-error';
+import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { ResultScoreLine } from '@/components/match/result-score-line';
+import { Card } from '@/components/ui/card';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { SectionHeader } from '@/components/ui/section-header';
+import { SkeletonText } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { hairline, space } from '@/constants/futty-theme';
+import { formatMatchDate } from '@/lib/match/format';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { resultKindLabel, resultLine, useRecentResults, type RecentResult } from '@/lib/use-recent-results';
+
+/** How many results Home shows; the rest are in Your activity → Matches. */
+export const RECENT_RESULTS_SHOWN = 3;
+
+export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
+  const styles = useStyles();
+  const results = useRecentResults(RECENT_RESULTS_SHOWN);
+
+  // A score logged on the after-game screens shows on the way back.
+  useReloadOnRefocus(results.reload);
+  useReloadOn(refreshSignal, results.reload);
+
+  if (results.status === 'loading') {
+    return (
+      <View testID="home-recent-results-skeleton" style={styles.section}>
+        <SkeletonText lines={1} variant="headline" />
+        <SkeletonText lines={3} />
+      </View>
+    );
+  }
+  if (results.status === 'error') {
+    return (
+      <View style={styles.section}>
+        <SectionHeader title="Recent results" />
+        <InlineError message="Could not load your results." onRetry={results.reload} />
+      </View>
+    );
+  }
+  if (results.results.length === 0) return null;
+
+  return (
+    <View testID="home-recent-results" style={styles.section}>
+      <SectionHeader title="Recent results" />
+      <RecentResultRows results={results.results} testIDPrefix="home-recent-result" />
+    </View>
+  );
+}
+
+/** The rows of a results list: "Bibs 3–1 Non-bibs", "Pickup game · Sun 29
+ *  Nov"; a match opens its page, and each team name its team page (S22 b).
+ *  Home and Your activity (Recent results and Matches) share them. Games
+ *  recorded before the match system have no page. */
+export function RecentResultRows({
+  results,
+  testIDPrefix,
+  formatDay = formatMatchDate,
+}: {
+  results: RecentResult[];
+  testIDPrefix: string;
+  formatDay?: (iso: string) => string;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Card padded={false}>
+      {results.map((result, i) => {
+        const line = resultLine(result);
+        const sub = `${resultKindLabel(result)} · ${formatDay(result.playedAt)}`;
+        const matchId = result.matchId;
+        const text = (
+          <View style={styles.text}>
+            <ResultScoreLine result={result} idPrefix={testIDPrefix} />
+            <Text variant="callout" tone="inkMuted">
+              {sub}
+            </Text>
+          </View>
+        );
+        return (
+          <Fragment key={result.key}>
+            {i > 0 ? <View style={styles.divider} /> : null}
+            {matchId ? (
+              <Pressable
+                testID={`${testIDPrefix}-${result.key}`}
+                accessibilityRole="button"
+                accessibilityLabel={`${line}, ${sub}`}
+                onPress={() => router.push({ pathname: '/match/[id]', params: { id: matchId } })}
+                style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+              >
+                {text}
+                <IconSymbol name="chevron.right" size={ICON.small} color={colors.inkMuted} />
+              </Pressable>
+            ) : (
+              <View testID={`${testIDPrefix}-${result.key}`} style={styles.row}>
+                {text}
+              </View>
+            )}
+          </Fragment>
+        );
+      })}
+    </Card>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  section: { gap: space.md },
+  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: MIN_TOUCH,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+  pressed: { backgroundColor: colors.canvas },
+  text: { flex: 1, gap: 2 },
+}));

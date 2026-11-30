@@ -7,7 +7,9 @@
 // (with ?correct=1, a correction of the goals and assists for 24 hours after
 // the result). Everyone else, and the captain once it is confirmed, gets the
 // Man of the Match vote while it is open; with nothing left, one line and a
-// button to the match. The server decides who may do what (get_match_log).
+// button to the match. Logging opens at the end of the game (30 November):
+// before then a captain reads "Log the score from 17:00" (the server's
+// time). The server decides who may do what (get_match_log).
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -121,7 +123,12 @@ export default function AfterGameScreen() {
         <View style={styles.padded}>
           <Card>
             <View style={styles.stack} testID="post-match-nothing">
-              <EmptyState icon="sportscourt.fill" message="Nothing to add for this match." />
+              <EmptyState
+                icon="sportscourt.fill"
+                message={
+                  logData.logOpensLocal ? `Log the score from ${logData.logOpensLocal}` : 'Nothing to add for this match.'
+                }
+              />
               <Button label="Open match" onPress={openMatch} fullWidth testID="post-match-open-match" />
             </View>
           </Card>

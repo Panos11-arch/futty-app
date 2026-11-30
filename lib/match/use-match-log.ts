@@ -3,6 +3,7 @@
 import { useAuth } from '@/lib/auth';
 import type { MatchLog } from '@/lib/match/log-score';
 import { getMatchLog, getMyMatchesToLog, type MatchToLog } from '@/lib/match/log-score-api';
+import { getMyMotmVotes, type MotmVoteToCast } from '@/lib/match/page-api';
 import type { ScoreToCheck } from '@/lib/match/score-check';
 import { getMyScoresToCheck } from '@/lib/match/score-check-api';
 import { useLoad } from '@/lib/match/use-match-result';
@@ -30,6 +31,22 @@ export function useMyMatchesToLog() {
       ? async () => {
           const { matches, error } = await getMyMatchesToLog();
           return error ? { error: error.message } : { value: { matches } };
+        }
+      : null,
+    viewerId ?? ''
+  );
+  return { ...state, reload };
+}
+
+/** Home's "Vote for man of the match" (decided by Panos, 30 November). */
+export function useMyMotmVotes() {
+  const { user } = useAuth();
+  const viewerId = user?.id ?? null;
+  const { state, reload } = useLoad<{ votes: MotmVoteToCast[] }>(
+    viewerId
+      ? async () => {
+          const { votes, error } = await getMyMotmVotes();
+          return error ? { error: error.message } : { value: { votes } };
         }
       : null,
     viewerId ?? ''

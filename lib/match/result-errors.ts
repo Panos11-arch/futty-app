@@ -5,6 +5,8 @@
 const WORDS: Record<string, string> = {
   not_captain: 'Only a captain can log the score.',
   result_window_closed: 'The time to log this score has passed.',
+  // Decided by Panos, 30 November: logging opens at the end of the match.
+  too_early: 'You can log the score once the game ends.',
   sides_locked: 'Sides are locked once a score is logged.',
   not_in_match: "You weren't in this match.",
   invalid_score: 'Enter a score of 0 or more for each side.',
@@ -18,7 +20,7 @@ const WORDS: Record<string, string> = {
   scorers_window_closed: 'The time to correct this has passed.',
   // Decided 25 November: who played, and the lone captain's score correction.
   player_did_not_play: "A player who didn't play can't score or assist.",
-  cannot_remove_check_in: 'They checked in at the venue, so they played.',
+  cannot_remove_check_in: 'The venue marked them as arrived, so they played.',
   check_in_used: 'They voted for man of the match, so they played.',
   check_in_closed: "Who played can't change after the result deadline.",
   score_locked: 'This score is final.',
@@ -36,6 +38,7 @@ export const MATCH_RESULT_ERROR_CODES = Object.keys(WORDS);
 /** Codes after which the match has moved on, so the screen should reload. */
 export const STALE_RESULT_ERRORS = new Set([
   'result_window_closed',
+  'too_early',
   'stats_required',
   'match_not_confirmed',
   'scorers_window_closed',

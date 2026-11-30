@@ -4,24 +4,30 @@ import { useAuth } from '@/lib/auth';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { listFixturesForTeams } from '@/lib/fixtures';
 import { listFriendlyMatchesForTeams } from '@/lib/friendly-matches';
+import { findMatchLinks } from '@/lib/match/results-api';
+import type { MatchKind, PlayerRecentMatchRow } from '@/lib/match/types';
 import { supabase } from '@/lib/supabase';
 import { useMyTeams } from '@/lib/use-my-teams';
 
 export type RecentResult = {
   key: string;
-  kind: 'friendly' | 'league' | 'booking';
+  /** 'match': a game in the match system, which has a match page. 'friendly'
+   *  and 'league': games recorded before it (no match), kept so none is lost. */
+  kind: 'match' | 'friendly' | 'league';
+  /** For a match, the player's own side first. */
   homeTeamName: string;
   awayTeamName: string;
   /** S22: the teams behind the names, so each can open its team page. None
-   *  for a booking ("You"), or when the team is gone ("Unknown team"). */
+   *  for a pickup side, or when the team is gone ("Unknown team"). */
   homeTeamId?: string;
   awayTeamId?: string;
   homeScore: number;
   awayScore: number;
   /** When the match kicked off, as an ISO instant. Show it in Cyprus time. */
   playedAt: string;
-  /** The row it came from, so Home can find its match (A10: the post-match flow). */
-  bookingId?: string;
+  /** A match: its page (/match/[id]) and whether it was a pickup. */
+  matchId?: string;
+  matchKind?: MatchKind;
   friendlyMatchId?: string;
   leagueFixtureId?: string;
 };
@@ -33,13 +39,34 @@ type RecentResultsState =
 
 const DEFAULT_MAX_RESULTS = 5;
 
-/** Most recent confirmed/completed results across every team the signed-in
- *  user belongs to — friendly matches (submit_friendly_score) and league
- *  fixtures (submit_fixture_score) both persist their final score once both
- *  sides agree (supabase/match-results.sql).
+type MatchRow = Pick<
+  PlayerRecentMatchRow,
+  'match_id' | 'kickoff_at' | 'kind' | 'label' | 'opponent_label' | 'team_id' | 'opponent_team_id' | 'goals_for' | 'goals_against'
+>;
+
+/** "Pickup game", "Team game", "Friendly" or "League", under a result. */
+export function resultKindLabel(result: Pick<RecentResult, 'kind' | 'matchKind'>): string {
+  if (result.kind === 'league') return 'League';
+  if (result.kind === 'friendly') return 'Friendly';
+  return result.matchKind === 'pickup' ? 'Pickup game' : 'Team game';
+}
+
+/** "Bibs 2–1 Non-bibs". */
+export function resultLine(result: Pick<RecentResult, 'homeTeamName' | 'homeScore' | 'awayScore' | 'awayTeamName'>): string {
+  return `${result.homeTeamName} ${result.homeScore}–${result.awayScore} ${result.awayTeamName}`;
+}
+
+/** The signed-in player's results, newest first (decided by Panos, 30
+ *  November): every match in the match system he played in whose score he
+ *  may see (player_recent_matches: confirmed, so a pickup booker's score
+ *  shows at once and a named game's once both sides agree; a forfeit has no
+ *  score), plus his teams' friendlies and league fixtures recorded before
+ *  the match system. A friendly or fixture that has a match shows once, as
+ *  the match. venue_bookings.result is no longer read: the after-game flow
+ *  never writes it.
  *
- *  `limit` defaults to 5 for the Home card; app/account/activity/matches.tsx
- *  passes a much higher number for the full history page. */
+ *  `limit` defaults to 5; Home passes 3 and app/account/activity/matches.tsx
+ *  a much higher number for the full history page. */
 export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
   const { user } = useAuth();
   const myTeams = useMyTeams();
@@ -58,40 +85,64 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
     const [
       { data: friendlies, error: friendliesError },
       { data: fixtures, error: fixturesError },
-      { data: bookings, error: bookingsError },
+      { data: matches, error: matchesError },
     ] = await Promise.all([
       listFriendlyMatchesForTeams(teamIds),
       listFixturesForTeams(teamIds),
       supabase
-        .from('venue_bookings')
-        .select('id, booking_day, start_time, format, result_goals_for, result_goals_against')
-        .eq('created_by', user.id)
-        .not('result', 'is', null)
-        .order('booking_day', { ascending: false })
-        .order('start_time', { ascending: false })
+        .from('player_recent_matches')
+        .select('match_id, kickoff_at, kind, label, opponent_label, team_id, opponent_team_id, goals_for, goals_against')
+        .eq('profile_id', user.id)
+        .is('forfeit_side', null)
+        .order('kickoff_at', { ascending: false })
+        .order('match_id', { ascending: true })
         .limit(limit),
     ]);
 
     if (requestIdRef.current !== requestId) return;
 
-    if (friendliesError) {
-      setState({ status: 'error', message: friendliesError.message });
-      return;
-    }
-    if (fixturesError) {
-      setState({ status: 'error', message: fixturesError.message });
-      return;
-    }
-    if (bookingsError) {
-      setState({ status: 'error', message: bookingsError.message });
+    const firstError = matchesError ?? friendliesError ?? fixturesError;
+    if (firstError) {
+      setState({ status: 'error', message: firstError.message });
       return;
     }
 
-    const friendlyResults: RecentResult[] = friendlies
-      .filter(
-        (m) =>
-          m.status === 'confirmed' && m.home_score !== null && m.away_score !== null && m.post?.scheduled_at
-      )
+    const doneFriendlies = friendlies.filter(
+      (m) => m.status === 'confirmed' && m.home_score !== null && m.away_score !== null && m.post?.scheduled_at
+    );
+    const doneFixtures = fixtures.filter(
+      (f) => f.status === 'completed' && f.home_score !== null && f.away_score !== null && f.scheduled_day
+    );
+
+    // A friendly or fixture with a match is shown as the match, once.
+    const { links, error: linksError } = await findMatchLinks({
+      friendlyMatchIds: doneFriendlies.map((m) => m.id),
+      leagueFixtureIds: doneFixtures.map((f) => f.id),
+    });
+    if (requestIdRef.current !== requestId) return;
+    if (linksError) {
+      setState({ status: 'error', message: linksError.message });
+      return;
+    }
+
+    const matchResults: RecentResult[] = ((matches ?? []) as MatchRow[])
+      .filter((m) => m.goals_for !== null && m.goals_against !== null)
+      .map((m) => ({
+        key: `match:${m.match_id}`,
+        kind: 'match' as const,
+        matchId: m.match_id,
+        matchKind: m.kind,
+        homeTeamName: m.label,
+        awayTeamName: m.opponent_label,
+        homeTeamId: m.team_id ?? undefined,
+        awayTeamId: m.opponent_team_id ?? undefined,
+        homeScore: m.goals_for as number,
+        awayScore: m.goals_against as number,
+        playedAt: m.kickoff_at,
+      }));
+
+    const friendlyResults: RecentResult[] = doneFriendlies
+      .filter((m) => !links.byFriendlyMatchId.has(m.id))
       .map((m) => ({
         key: `friendly:${m.id}`,
         kind: 'friendly' as const,
@@ -105,10 +156,8 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
         playedAt: m.post!.scheduled_at,
       }));
 
-    const fixtureResults: RecentResult[] = fixtures
-      .filter(
-        (f) => f.status === 'completed' && f.home_score !== null && f.away_score !== null && f.scheduled_day
-      )
+    const fixtureResults: RecentResult[] = doneFixtures
+      .filter((f) => !links.byLeagueFixtureId.has(f.id))
       .map((f) => ({
         key: `league:${f.id}`,
         kind: 'league' as const,
@@ -119,23 +168,12 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
         awayTeamId: f.away_team?.id,
         homeScore: f.home_score as number,
         awayScore: f.away_score as number,
-        // Fixture and booking days and times are Cyprus wall-clock time, so turn
-        // them into the instant here rather than let the phone's zone read them.
+        // Fixture days and times are Cyprus wall-clock time, so turn them
+        // into the instant here rather than let the phone's zone read them.
         playedAt: cyprusWallTime(f.scheduled_day as string, f.scheduled_time ?? '00:00:00').toISOString(),
       }));
 
-    const bookingResults: RecentResult[] = (bookings ?? []).map((b) => ({
-      key: `booking:${b.id}`,
-      kind: 'booking' as const,
-      bookingId: b.id,
-      homeTeamName: 'You',
-      awayTeamName: '',
-      homeScore: b.result_goals_for as number,
-      awayScore: b.result_goals_against as number,
-      playedAt: cyprusWallTime(b.booking_day, b.start_time).toISOString(),
-    }));
-
-    const results = [...friendlyResults, ...fixtureResults, ...bookingResults]
+    const results = [...matchResults, ...friendlyResults, ...fixtureResults]
       .sort((a, b) => new Date(b.playedAt).getTime() - new Date(a.playedAt).getTime())
       .slice(0, limit);
 

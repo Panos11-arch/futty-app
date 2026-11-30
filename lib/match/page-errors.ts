@@ -12,10 +12,11 @@ const WORDS: Record<string, string> = {
   scorers_window_closed: 'The time to add scorers has passed.',
   invalid_goals: "Check the scorers: an assist needs a scorer and can't be the scorer.",
   score_mismatch: 'The number of goals must match the score.',
-  not_checked_in: 'Only players who checked in can vote.',
+  // QR check-in is gone (decided by Panos, 30 November): "played".
+  not_checked_in: 'Only players who played can vote.',
   voting_closed: 'Voting has closed.',
   cannot_vote_for_self: "You can't vote for yourself.",
-  nominee_not_eligible: 'You can only vote for a player who checked in.',
+  nominee_not_eligible: 'You can only vote for a player who played.',
   already_voted: "You've already voted.",
   lineup_locked: 'Lineups lock at kickoff.',
   unknown_formation: "That formation isn't available for this game.",
