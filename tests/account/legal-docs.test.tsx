@@ -46,7 +46,7 @@ describe('Privacy policy screen', () => {
     expect(screen.getByText(/sent only to Futty and to Anthropic, the AI provider that writes the answers/)).toBeTruthy();
     expect(screen.getByText(/deleted automatically 7 days after the last message, and straight away if you delete your account/)).toBeTruthy();
     expect(screen.getByText(/We keep a record of what you paid for, how much, and its status \(held, charged, refunded\)\./)).toBeTruthy();
-    expect(screen.getByText(/stay in league tables under "Deleted player" so other teams' records stay accurate/)).toBeTruthy();
+    expect(screen.getByText(/stay in league tables under "Former player" so other teams' records stay accurate/)).toBeTruthy();
   });
 
   it("S7b: Panos's wording of 28 November: the check of posts (Anthropic, Google Cloud Vision) and the 12-month log", async () => {

@@ -69,7 +69,7 @@ export default function HelpScreen() {
         <DocFAQ question="How do I delete my account?">
           Go to Account &gt; Settings &gt; Delete account. Cancel your upcoming games and pay
           anything you owe first. It deletes your login, profile details and saved cards, and
-          can&apos;t be undone. Your past results stay in league tables as &quot;Deleted
+          can&apos;t be undone. Your past results stay in league tables as &quot;Former
           player&quot;. Can&apos;t sign in? Email us and we&apos;ll do it for you.
         </DocFAQ>
         <DocFAQ question="Why can’t I turn some notifications off?">

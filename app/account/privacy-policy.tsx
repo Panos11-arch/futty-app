@@ -274,7 +274,7 @@ function PrivacyPolicyEn() {
       <DocBullet>
         You can delete your account at any time from Account &gt; Settings &gt; Delete account. This
         removes your login, profile details and saved cards. Match results you took part in stay in
-        league tables under &quot;Deleted player&quot; so other teams&apos; records stay accurate.
+        league tables under &quot;Former player&quot; so other teams&apos; records stay accurate.
         You can also ask us to do this by email.
       </DocBullet>
 
@@ -593,7 +593,7 @@ function PrivacyPolicyEl() {
         Μπορείτε να διαγράψετε τον λογαριασμό σας οποιαδήποτε στιγμή από Account &gt; Settings &gt;
         Delete account. Έτσι διαγράφονται η σύνδεσή σας, τα στοιχεία του προφίλ σας και οι
         αποθηκευμένες κάρτες σας. Τα αποτελέσματα αγώνων στους οποίους πήρατε μέρος μένουν στις
-        βαθμολογίες ως «Deleted player», ώστε να μένουν σωστά τα στοιχεία των άλλων ομάδων.
+        βαθμολογίες ως «Former player», ώστε να μένουν σωστά τα στοιχεία των άλλων ομάδων.
         Μπορείτε επίσης να μας το ζητήσετε με email.
       </DocBullet>
 
