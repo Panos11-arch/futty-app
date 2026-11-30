@@ -1,4 +1,4 @@
-// Player ratings on the match page (S13B): every player who checked in gets
+// Player ratings on the match page (S13B): every player who played gets
 // a rating from the match's stats, the same for every player (no positions),
 // shown as a coloured badge, best first. The 1–10 rating votes are gone.
 // A name opens the player's profile.

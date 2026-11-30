@@ -20,13 +20,18 @@
 // screens ("Log the score", shown while he can), and corrected there for 24
 // hours ("Edit stats"). Scorers, assists and the S13B ratings are read-only
 // here; the 1–10 rating votes are gone.
+//
+// Decided by Panos, 30 November: logging opens at the end of the match, so
+// before then a captain reads "Log the score from 17:00" (the server's time,
+// Cyprus). While the man of the match vote is open to a player who played,
+// a "Vote for man of the match" card sits at the top. QR check-in is gone:
+// the check-in panel is replaced by a small "You played" line.
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/ad-banner';
-import { CheckInSection } from '@/components/booking/check-in-panel';
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { BalanceTeams } from '@/components/match/balance-teams';
 import { CheckScoreCard } from '@/components/match/check-score-card';
@@ -36,6 +41,7 @@ import { MatchMotm } from '@/components/match/match-motm';
 import { MatchRatingsList } from '@/components/match/match-ratings';
 import { MatchScorers } from '@/components/match/match-scorers';
 import { TeamNameLink } from '@/components/match/name-links';
+import { VoteMotmCard } from '@/components/match/vote-motm-card';
 import { MatchShare } from '@/components/match/match-share';
 import { MatchPageSection } from '@/components/match/page-section';
 import { PostMatchOffers } from '@/components/offers/post-match-offers';
@@ -49,7 +55,7 @@ import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { formatMatchWhen } from '@/lib/match/format';
 import { canBalanceTeams } from '@/lib/match/levels';
-import { lineupEditable, playedMatch, sideOf, writerSides, type MatchPage } from '@/lib/match/page';
+import { lineupEditable, motmView, playedMatch, sideOf, writerSides, type MatchPage } from '@/lib/match/page';
 import { useFormationPresets, useMatchPage, useMatchRoster } from '@/lib/match/use-match-page';
 import { captainSideOf } from '@/lib/match/result';
 import { useMatchLog } from '@/lib/match/use-match-log';
@@ -176,6 +182,10 @@ function MatchPageScreen() {
     const showPlayed = sectionStatus !== 'ready' || (pageData !== null && playedMatch(pageData));
     const score = pageData ? pageScore(pageData) : null;
     const rated = pageData !== null && playedMatch(pageData);
+    const rosterReady = member && roster.status === 'ready' ? roster.roster : null;
+    const iPlayed =
+      rosterReady?.some((p) => p.profileId === result.viewerId && p.leftAt === null && p.checkedIn) ?? false;
+    const vote = pageData && rosterReady ? motmView(pageData, rosterReady, result.viewerId, now) : null;
     const openAfterGame = (correct: boolean) =>
       router.push({ pathname: '/match/after-game', params: correct ? { id: match!.match.id, correct: '1' } : { id: match!.match.id } });
 
@@ -184,8 +194,19 @@ function MatchPageScreen() {
         <Text variant="callout" tone="inkMuted" tabular>
           {[formatMatchWhen(when), venueName].filter(Boolean).join(' · ')}
         </Text>
-        {/* P6 check-in QR: members only; it hides itself outside the window. */}
-        {match ? <CheckInSection matchId={match.match.id} /> : null}
+        {iPlayed ? (
+          <Text variant="caption" tone="inkMuted" testID="match-you-played">
+            You played
+          </Text>
+        ) : null}
+        {/* Only to a player who played, while the vote is open and he hasn't voted. */}
+        {vote?.kind === 'vote' && vote.nominees.length > 0 ? (
+          <VoteMotmCard
+            matchId={pageData!.matchId}
+            line={`Voting is open until ${formatMatchWhen(vote.closesAt)}`}
+            testID="match-vote-motm"
+          />
+        ) : null}
         {score ? (
           <Card {...(match ? SCORE_IDS.member : SCORE_IDS.stranger)}>
             {pageData ? (
@@ -213,6 +234,11 @@ function MatchPageScreen() {
             onAnswered={reloadPage}
             now={now}
           />
+        ) : null}
+        {match && logData?.logOpensLocal ? (
+          <Text variant="callout" tone="inkMuted" tabular testID="match-log-from">
+            {`Log the score from ${logData.logOpensLocal}`}
+          </Text>
         ) : null}
         {match && logData?.canLog ? (
           <Button label="Log the score" onPress={() => openAfterGame(false)} fullWidth testID="match-add-stats" />

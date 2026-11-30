@@ -6,7 +6,8 @@
 -- its goals.
 begin;
 
--- Only the captain logs, only between kickoff and the deadline.
+-- Only the captain logs, only between the end of the match and the deadline
+-- (from the end since 30 November; match-results-motm has the window).
 do $$
 declare
   s record := tests.s13b_match(5, 5);
@@ -18,7 +19,7 @@ begin
   assert tests.s13b_log_error(v_stranger, s.match, 0, 0, v_none) = 'not_in_match', 'a stranger';
   update public.matches set kickoff_at = now() + interval '1 hour', ends_at = now() + interval '2 hours',
                             status = 'scheduled' where id = s.match;
-  assert tests.s13b_log_error(s.cap_a, s.match, 0, 0, v_none) = 'result_window_closed', 'not before kickoff';
+  assert tests.s13b_log_error(s.cap_a, s.match, 0, 0, v_none) = 'too_early', 'not before kickoff';
   update public.matches set kickoff_at = now() - interval '2 hours', ends_at = now() - interval '1 hour',
                             status = 'played', result_deadline_at = now() where id = s.match;
   assert tests.s13b_log_error(s.cap_a, s.match, 0, 0, v_none) = 'result_window_closed', 'not at the deadline';

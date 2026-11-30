@@ -1,14 +1,12 @@
-import { Fragment } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ResultScoreLine } from '@/components/match/result-score-line';
+import { RecentResultRows } from '@/components/home/recent-results';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonText } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { formatMatchDate } from '@/lib/match/format';
@@ -48,20 +46,7 @@ export default function MatchesScreen() {
           <EmptyState icon="sportscourt.fill" message="No matches logged yet." />
         ) : null}
         {results.status === 'ready' && results.results.length > 0 ? (
-          <Card padded={false}>
-            {results.results.map((result, i) => (
-              <Fragment key={result.key}>
-                {i > 0 ? <View style={styles.divider} /> : null}
-                <View style={styles.row}>
-                  <ResultScoreLine result={result} />
-                  <Text variant="callout" tone="inkMuted">
-                    {result.kind === 'league' ? 'League' : result.kind === 'friendly' ? 'Friendly' : 'Pickup game'} ·{' '}
-                    {formatResultDate(result.playedAt)}
-                  </Text>
-                </View>
-              </Fragment>
-            ))}
-          </Card>
+          <RecentResultRows results={results.results} testIDPrefix="activity-result" formatDay={formatResultDate} />
         ) : null}
       </ScrollView>
     </SafeAreaView>
@@ -71,6 +56,4 @@ export default function MatchesScreen() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl },
-  row: { gap: 2, paddingHorizontal: space.lg, paddingVertical: space.md },
-  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
 }));

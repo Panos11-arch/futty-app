@@ -21,6 +21,7 @@ jest.mock('@/components/booking-result-form', () => {
 type Status = 'loading' | 'ready' | 'error';
 let mockToLog: { status: Status; matches: unknown[] } = { status: 'ready', matches: [] };
 let mockToCheck: { status: Status; scores: unknown[] } = { status: 'ready', scores: [] };
+let mockVotes: { status: Status; votes: unknown[] } = { status: 'ready', votes: [] };
 let mockUnscored: { status: Status; bookings: unknown[] } = { status: 'ready', bookings: [] };
 let mockLinksStatus: Status = 'ready';
 const mockReload = {
@@ -30,11 +31,13 @@ const mockReload = {
   friendly: jest.fn(),
   fixtures: jest.fn(),
   links: jest.fn(),
+  votes: jest.fn(),
 };
 
 jest.mock('@/lib/match/use-match-log', () => ({
   useMyMatchesToLog: () => ({ ...mockToLog, message: 'boom', reload: mockReload.toLog }),
   useMyScoresToCheck: () => ({ ...mockToCheck, message: 'boom', reload: mockReload.toCheck }),
+  useMyMotmVotes: () => ({ ...mockVotes, message: 'boom', reload: mockReload.votes }),
 }));
 jest.mock('@/lib/use-my-bookings', () => ({
   useMyUnscoredBookings: () => ({ ...mockUnscored, message: 'boom', reload: mockReload.unscored }),
@@ -67,12 +70,21 @@ const toCheck = {
   sideBScore: 1,
   checkUntil: '2999-01-01T00:00:00.000Z',
 };
+// get_my_motm_votes: the server lists only open votes of games the player played.
+const vote = {
+  matchId: 'm5',
+  kickoffAt: '2026-11-29T17:00:00.000Z',
+  labelA: 'Bibs',
+  labelB: 'Non-bibs',
+  closesAt: '2026-11-30T19:00:00.000Z',
+};
 const pastBooking = (id: string, day = '2026-11-01') => ({ id, venue_id: 'v1', booking_day: day, start_time: '19:00:00' });
 
 describe('Home "Log the score" section', () => {
   beforeEach(() => {
     mockToLog = { status: 'ready', matches: [] };
     mockToCheck = { status: 'ready', scores: [] };
+    mockVotes = { status: 'ready', votes: [] };
     mockUnscored = { status: 'ready', bookings: [] };
     mockLinksStatus = 'ready';
     Object.values(mockReload).forEach((fn) => fn.mockClear());
@@ -82,6 +94,7 @@ describe('Home "Log the score" section', () => {
   it('loading: nothing yet (no card flashes in and out)', async () => {
     mockToLog = { status: 'loading', matches: [] };
     mockToCheck = { status: 'loading', scores: [] };
+    mockVotes = { status: 'loading', votes: [] };
     mockUnscored = { status: 'loading', bookings: [] };
     mockLinksStatus = 'loading';
     await render(<LogScoreSection refreshSignal={0} />);
@@ -106,6 +119,31 @@ describe('Home "Log the score" section', () => {
     await render(<LogScoreSection refreshSignal={0} />);
     await fireEvent.press(screen.getByTestId('home-log-score-m1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/after-game', params: { id: 'm1' } });
+  });
+
+  // Decided by Panos, 30 November.
+  it('an open vote: "Vote for man of the match", the sides and when; Vote opens the vote', async () => {
+    mockVotes = { status: 'ready', votes: [vote] };
+    await render(<LogScoreSection refreshSignal={0} />);
+    expect(screen.getByTestId('home-vote-motm-m5')).toHaveTextContent(/Vote for man of the match/);
+    expect(screen.getByText('Bibs v Non-bibs · Sun 29 Nov · 19:00')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('home-vote-motm-m5-vote'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/match/after-game', params: { id: 'm5' } });
+  });
+
+  it("no open vote (closed, voted, or they didn't play): no vote card", async () => {
+    await render(<LogScoreSection refreshSignal={0} />);
+    expect(screen.queryByText('Vote for man of the match')).toBeNull();
+  });
+
+  it('a vote error: one line with Try again, which reloads only that', async () => {
+    mockVotes = { status: 'error', votes: [] };
+    await render(<LogScoreSection refreshSignal={0} />);
+    expect(screen.getByText('Could not load your man of the match votes.')).toBeTruthy();
+    Object.values(mockReload).forEach((fn) => fn.mockClear());
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockReload.votes).toHaveBeenCalledTimes(1);
+    expect(mockReload.toLog).not.toHaveBeenCalled();
   });
 
   it('a score to check: its card with Accept and Reject', async () => {
@@ -161,7 +199,7 @@ describe('Home "Log the score" section', () => {
     await render(<LogScoreSection refreshSignal={0} />);
     Object.values(mockReload).forEach((fn) => fn.mockClear());
     await screen.rerender(<LogScoreSection refreshSignal={1} />);
-    for (const key of ['toLog', 'toCheck', 'unscored', 'friendly', 'fixtures'] as const) {
+    for (const key of ['toLog', 'toCheck', 'votes', 'unscored', 'friendly', 'fixtures'] as const) {
       expect(mockReload[key]).toHaveBeenCalledTimes(1);
     }
   });

@@ -63,6 +63,22 @@ export async function getFormationPresets(playersPerSide: number): Promise<{ for
   return { formations: ((data ?? []) as { formation: string }[]).map((f) => f.formation), error: null };
 }
 
+/** A game on Home's "Vote for man of the match" (get_my_motm_votes): the
+ *  vote is open, the viewer played and hasn't voted, and someone else played. */
+export type MotmVoteToCast = {
+  matchId: string;
+  kickoffAt: string;
+  labelA: string;
+  labelB: string;
+  closesAt: string;
+};
+
+export async function getMyMotmVotes(): Promise<{ votes: MotmVoteToCast[]; error: ApiError | null }> {
+  const { data, error } = await supabase.rpc('get_my_motm_votes');
+  if (error) return { votes: [], error };
+  return { votes: (data as MotmVoteToCast[] | null) ?? [], error: null };
+}
+
 export function castMotmVote(matchId: string, nomineePlayerId: string) {
   return supabase.rpc('cast_motm_vote', { p_match_id: matchId, p_nominee_player_id: nomineePlayerId });
 }

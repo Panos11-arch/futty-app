@@ -169,7 +169,7 @@ begin
   assert tests.mr_as(v_outsider, format('select public.log_match_result(%L, 1, 0, %L)', v_match, '{}')) = 'not_in_match',
     'a player who wasn''t in the match can''t log';
   assert tests.mr_as(v_future.created_by, format('select public.log_match_result(%L, 1, 0, %L)', v_future_match, '{}'))
-         = 'result_window_closed', 'not before kickoff';
+         = 'too_early', 'not before kickoff (logging opens at the end, 30 November)';
   assert tests.mr_as(v_booking.created_by, format('select public.log_match_result(%L, 1, 0, %L)', gen_random_uuid(), '{}'))
          = 'match_not_found', 'unknown match';
   update public.match_players set left_at = now() - interval '2 hours' where match_id = v_match and profile_id = v_left.profile_id;

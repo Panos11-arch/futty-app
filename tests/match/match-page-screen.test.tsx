@@ -54,10 +54,6 @@ jest.mock('@/lib/use-fixtures', () => ({ useMyCaptainTeamIds: () => new Set<stri
 jest.mock('@/lib/match/use-share-cards', () => ({ useHatTrickCard: () => null, useVenueInstagram: () => null }));
 jest.mock('@/lib/match/score-check-api', () => ({ respondToMatchScore: jest.fn() }));
 jest.mock('@/lib/match/page-api', () => ({ castMotmVote: jest.fn(), setMatchLineup: jest.fn() }));
-jest.mock('@/components/booking/check-in-panel', () => {
-  const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { CheckInSection: ({ matchId }: { matchId: string }) => <Text>{`check-in for ${matchId}`}</Text> };
-});
 // G4a: the shared banner as a marker (its own rules: components/ads/ad-banner.test.tsx).
 jest.mock('@/components/ads/ad-banner', () => jest.requireActual('../ads/test-ids').adBannerMarker());
 jest.mock('@/components/offers/post-match-offers', () => {
@@ -102,7 +98,8 @@ describe('Match page: strangers', () => {
     expect(screen.getByTestId('section-lineups')).toBeTruthy();
     expect(screen.queryByTestId('match-result-panel')).toBeNull();
     expect(screen.queryByText(/^offers for/)).toBeNull();
-    expect(screen.queryByText(/^check-in for/)).toBeNull();
+    expect(screen.queryByTestId('match-you-played')).toBeNull();
+    expect(screen.queryByTestId('match-vote-motm')).toBeNull();
     expect(screen.queryByText(/Add .* scorers/)).toBeNull();
     expect(screen.queryByTestId('cast-vote')).toBeNull();
   });
@@ -135,7 +132,6 @@ describe('Match page: members', () => {
     mockResult = { status: 'ready', match: confirmedResult() };
     mockPage = { status: 'ready', page: mockMatchPage() };
     await render(<MatchScreen />);
-    expect(screen.getByText('check-in for m1')).toBeTruthy();
     expect(screen.getByTestId('match-result-panel')).toBeTruthy();
     expect(screen.getByText('offers for m1')).toBeTruthy();
     expect(screen.getByTestId('section-scorers')).toBeTruthy();
@@ -295,6 +291,79 @@ describe('Match page: Log the score and Edit stats (S13B)', () => {
     mockPage = { status: 'ready', page: mockMatchPage() };
     await render(<MatchScreen />);
     expect(screen.queryByTestId('match-add-stats')).toBeNull();
+  });
+});
+
+// Decided by Panos, 30 November: QR check-in is gone, so the page says who
+// played; man of the match is easy to find; logging opens at the end.
+describe('Match page: played, the vote card and when logging opens (30 November)', () => {
+  const OPEN_UNTIL = '2999-01-01T19:00:00.000Z';
+
+  beforeEach(() => {
+    mockResult = { status: 'ready', match: confirmedResult() };
+    jest.mocked(router.push).mockClear();
+  });
+
+  it('a player who played: a small "You played" line, and no check-in words', async () => {
+    mockPage = { status: 'ready', page: mockMatchPage() };
+    await render(<MatchScreen />);
+    expect(screen.getByTestId('match-you-played')).toHaveTextContent('You played');
+    expect(screen.queryByText(/check(ed)?[- ]?in/i)).toBeNull();
+  });
+
+  it("a player who didn't play: no \"You played\" line", async () => {
+    mockViewer = 'maria';
+    mockPage = { status: 'ready', page: mockMatchPage() };
+    await render(<MatchScreen />);
+    expect(screen.queryByTestId('match-you-played')).toBeNull();
+  });
+
+  it('while the vote is open to a player who played: "Vote for man of the match" at the top; Vote opens it', async () => {
+    mockPage = { status: 'ready', page: mockMatchPage({ motmVotingClosesAt: OPEN_UNTIL }) };
+    await render(<MatchScreen />);
+    expect(screen.getByTestId('match-vote-motm')).toHaveTextContent(/Vote for man of the match/);
+    await fireEvent.press(screen.getByTestId('match-vote-motm-vote'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/match/after-game', params: { id: 'm1' } });
+  });
+
+  it('no vote card once the vote has closed', async () => {
+    mockPage = { status: 'ready', page: mockMatchPage() }; // closed on 15 November
+    await render(<MatchScreen />);
+    expect(screen.queryByTestId('match-vote-motm')).toBeNull();
+  });
+
+  it('no vote card once the player has voted', async () => {
+    mockPage = { status: 'ready', page: mockMatchPage({ motmVotingClosesAt: OPEN_UNTIL, myVote: 'p-nikos' }) };
+    await render(<MatchScreen />);
+    expect(screen.queryByTestId('match-vote-motm')).toBeNull();
+  });
+
+  it("no vote card for a player who didn't play", async () => {
+    mockViewer = 'maria';
+    mockPage = { status: 'ready', page: mockMatchPage({ motmVotingClosesAt: OPEN_UNTIL }) };
+    await render(<MatchScreen />);
+    expect(screen.queryByTestId('match-vote-motm')).toBeNull();
+  });
+
+  it("before the end, a captain reads \"Log the score from 17:00\" (the server's Cyprus time), with no Log button", async () => {
+    mockResult = { status: 'ready', match: mockResultMatch() };
+    mockPage = { status: 'ready', page: mockMatchPage({ status: 'scheduled' }) };
+    mockLog = {
+      status: 'ready',
+      log: mockMatchLog({ status: 'scheduled', canLog: false, logOpensAt: '2026-11-30T15:00:00.000Z', logOpensLocal: '17:00' }),
+    };
+    await render(<MatchScreen />);
+    expect(screen.getByTestId('match-log-from')).toHaveTextContent('Log the score from 17:00');
+    expect(screen.queryByTestId('match-add-stats')).toBeNull();
+  });
+
+  it('once it opens, the line goes and Log the score shows', async () => {
+    mockResult = { status: 'ready', match: mockResultMatch() };
+    mockPage = { status: 'ready', page: mockMatchPage({ status: 'played' }) };
+    mockLog = { status: 'ready', log: mockMatchLog() };
+    await render(<MatchScreen />);
+    expect(screen.queryByTestId('match-log-from')).toBeNull();
+    expect(screen.getByTestId('match-add-stats')).toBeTruthy();
   });
 });
 

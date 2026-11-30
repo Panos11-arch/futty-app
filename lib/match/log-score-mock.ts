@@ -42,6 +42,8 @@ export function mockMatchLog(overrides: Partial<MatchLog> = {}): MatchLog {
     ],
     writableSides: ['a', 'b'],
     canLog: true,
+    logOpensAt: null,
+    logOpensLocal: null,
     canCorrect: false,
     correctionsUntil: null,
     ticksOpen: true,

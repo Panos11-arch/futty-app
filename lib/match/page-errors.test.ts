@@ -33,6 +33,20 @@ describe('describeMatchPageError', () => {
     expect(words).toMatch(/\.$/);
   });
 
+  // QR check-in is gone (decided by Panos, 30 November): "played", never "checked in".
+  it.each([
+    ['not_checked_in', 'Only players who played can vote.'],
+    ['nominee_not_eligible', 'You can only vote for a player who played.'],
+  ])('%s says played', (code, words) => {
+    expect(describeMatchPageError({ message: code })).toBe(words);
+  });
+
+  it('no words say checked in', () => {
+    for (const code of MATCH_PAGE_ERROR_CODES) {
+      expect(describeMatchPageError({ message: code })).not.toMatch(/check(ed)?[- ]in/i);
+    }
+  });
+
   it('anything else: try again', () => {
     expect(describeMatchPageError({ message: 'network down' })).toBe("That didn't go through. Try again.");
   });

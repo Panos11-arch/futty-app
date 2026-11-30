@@ -63,6 +63,11 @@ export type MatchLog = {
   /** The sides the caller writes: both in a pickup he booked, his own in a named game, none for a player. */
   writableSides: Side[];
   canLog: boolean;
+  /** Logging opens at the end of the match (decided by Panos, 30 November):
+   *  while a captain must still wait, when it opens, as an instant and as
+   *  Cyprus "HH:MM" ("Log the score from 17:00"); null otherwise. */
+  logOpensAt: string | null;
+  logOpensLocal: string | null;
   canCorrect: boolean;
   correctionsUntil: string | null;
   /** Captains may still tick players in or out (until the result deadline). */

@@ -1,6 +1,7 @@
 # Journey: the captain logs the score after the game (S13B, images 07-11).
 # The seed made a pickup at E2E Arena that this login booked (Bibs, its
-# captain) against the second login (Non-bibs), played 2 hours ago and
+# captain) against the second login (Non-bibs), kicked off 2 hours ago,
+# ended 1 hour ago (logging opens at the end, decided 30 November) and
 # waiting for its score. One captain, so his Confirm makes it final.
 # 1-0: his own goal on the pitch, no assist (assists are optional).
 appId: com.panosalepis.futtyapp
@@ -81,4 +82,30 @@ env:
     timeout: 20000
 - assertVisible:
     text: 'Bibs 1–0 Non-bibs'
+# Both logins played (QR check-in is gone, 30 November): "You played", and
+# the man of the match vote is at the top of the page.
+- assertVisible:
+    id: match-you-played
+- assertVisible:
+    id: match-vote-motm
+
+# Back to Home (the match page replaced the after-game screens): the vote
+# card, and the result under Recent results opens the match.
+- runFlow:
+    file: ../subflows/go-back.yaml
+- scrollUntilVisible:
+    element:
+      id: home-vote-motm-${MATCH_ID}
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: home-recent-results
+    timeout: 30000
+# The score (its sides are separate words since S22 b).
+- tapOn:
+    text: '1–0'
+- extendedWaitUntil:
+    visible:
+      id: match-result-panel
+    timeout: 20000
 - takeScreenshot: log-score-${PLATFORM}

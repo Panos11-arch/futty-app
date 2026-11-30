@@ -24,12 +24,19 @@ async function show({
   viewerId = 'me',
   now = PAGE_OPEN,
   member = true,
-}: { page?: ReturnType<typeof mockMatchPage>; viewerId?: string; now?: number; member?: boolean } = {}) {
+  roster = mockRoster(),
+}: {
+  page?: ReturnType<typeof mockMatchPage>;
+  viewerId?: string;
+  now?: number;
+  member?: boolean;
+  roster?: ReturnType<typeof mockRoster>;
+} = {}) {
   const onVoted = jest.fn();
   const view = await render(
     <MatchMotm
       page={page}
-      roster={member ? { status: 'ready', roster: mockRoster() } : null}
+      roster={member ? { status: 'ready', roster } : null}
       onRetryRoster={jest.fn()}
       viewerId={viewerId}
       onVoted={onVoted}
@@ -40,11 +47,11 @@ async function show({
 }
 
 describe('MatchMotm', () => {
-  it('a checked-in player votes once for someone else', async () => {
+  it('a player who played votes once for someone else', async () => {
     const { onVoted } = await show();
     expect(screen.queryByTestId('nominee-p-me')).toBeNull();
     expect(screen.queryByTestId('nominee-p-guest')).toBeNull();
-    expect(screen.queryByTestId('nominee-p-maria')).toBeNull(); // not checked in
+    expect(screen.queryByTestId('nominee-p-maria')).toBeNull(); // didn't play
     await fireEvent.press(screen.getByTestId('nominee-p-nikos'));
     await fireEvent.press(screen.getByText('Vote for Nikos Away'));
     expect(vote).toHaveBeenCalledWith('m1', 'p-nikos');
@@ -75,9 +82,19 @@ describe('MatchMotm', () => {
     expect(await screen.findByText("You can't vote for yourself.")).toBeTruthy();
   });
 
-  it('not checked in, or a stranger: voting is open, no buttons', async () => {
+  it("didn't play, or a stranger: voting is open, no buttons", async () => {
     await show({ viewerId: 'maria' });
     expect(screen.getByText(/^Voting is open until/)).toBeTruthy();
+    // QR check-in is gone (decided by Panos, 30 November): "played".
+    expect(screen.getByText(/Players who played vote\.$/)).toBeTruthy();
+    expect(screen.queryByText(/checked in/)).toBeNull();
+    expect(screen.queryByTestId('cast-vote')).toBeNull();
+  });
+
+  it('nobody else played: "No other player to vote for."', async () => {
+    const onlyMe = mockRoster().map((p) => (p.profileId === 'me' ? p : { ...p, checkedIn: false }));
+    await show({ roster: onlyMe });
+    expect(screen.getByText('No other player to vote for.')).toBeTruthy();
     expect(screen.queryByTestId('cast-vote')).toBeNull();
   });
 
