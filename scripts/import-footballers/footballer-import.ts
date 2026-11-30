@@ -26,6 +26,13 @@
 //     before 1850, before the player was 10 or after next year are ignored;
 //   - shirt colours: the colours of the country's flag (P163 flag, P462
 //     colour, P465 hex), up to three, in Wikidata's order;
+//   - the flag's code (Futty Games v2, decided by Panos, 30 November 2026):
+//     the country's ISO 3166-1 alpha-2 code (P297), or for England,
+//     Scotland, Wales, Northern Ireland and the countries that no longer
+//     exist, the code lib/flags reads (HOME_NATION_CODES);
+//   - clubs' badges (the same decision): a short name (P1813, else a short
+//     form of the name: "Real Madrid", never "Real Madrid Club de Fútbol")
+//     and up to two colours (P6364, else none);
 //   - no photos, no club crests: neither is ever read.
 
 export const MIN_SITELINKS = 30;
@@ -34,6 +41,8 @@ export const MAX_ACTIVE_AGE = 42;
 export const ALIAS_LANGUAGES = ['en', 'es', 'pt', 'it', 'fr', 'de', 'el', 'tr', 'nl'] as const;
 export const MAX_ALIASES = 10;
 export const MAX_COLOURS = 3;
+/** A club badge's colours. */
+export const MAX_CLUB_COLOURS = 2;
 
 export type Position = 'GK' | 'DEF' | 'MID' | 'FWD';
 
@@ -89,7 +98,8 @@ type Rank = 'preferred' | 'normal' | 'deprecated';
 type DataValue =
   | { type: 'wikibase-entityid'; value: { id: string } }
   | { type: 'time'; value: { time: string } }
-  | { type: 'string'; value: string };
+  | { type: 'string'; value: string }
+  | { type: 'monolingualtext'; value: { text: string; language: string } };
 type Snak = { snaktype: string; datavalue?: DataValue };
 export type Statement = { rank: Rank; mainsnak: Snak; qualifiers?: Record<string, Snak[]> };
 export type Entity = {
@@ -108,6 +118,8 @@ export type FootballerRow = {
   aliases: string[];
   nationalityId: string | null;
   nationalityName: string | null;
+  /** The flag's code for lib/flags: "ES", "GB-ENG", "FRG". */
+  countryCode: string | null;
   position: Position;
   birthYear: number | null;
   activeFrom: number | null;
@@ -325,9 +337,38 @@ export function colourHex(colour: Entity | undefined): string | null {
   return null;
 }
 
-export type Countries = Record<string, { name: string | null; colours: string[] }>;
+/** Countries P297 doesn't cover, as lib/flags reads them: the home nations
+ *  and the countries footballers played for since 1970 that no longer
+ *  exist. Checked against Wikidata on 30 November 2026. */
+export const HOME_NATION_CODES: Record<string, string> = {
+  Q21: 'GB-ENG', // England
+  Q22: 'GB-SCT', // Scotland
+  Q25: 'GB-WLS', // Wales
+  Q26: 'GB-NIR', // Northern Ireland
+  Q713750: 'FRG', // West Germany
+  Q16957: 'DD', // East Germany
+  Q15180: 'SU', // Soviet Union
+  Q83286: 'YU', // Socialist Federal Republic of Yugoslavia
+  Q191077: 'YU', // Kingdom of Yugoslavia
+  Q33946: 'TCH', // Czechoslovakia
+};
 
-/** Country id → its English name and up to three flag colours. */
+/** A country's flag code: the small table first, else its ISO alpha-2 code
+ *  (P297, preferred first), upper case. Null when there's neither. */
+export function countryCode(country: Entity | undefined): string | null {
+  if (!country) return null;
+  const known = HOME_NATION_CODES[country.id];
+  if (known) return known;
+  for (const s of ranked(country.claims?.P297)) {
+    const v = s.mainsnak.datavalue;
+    if (v?.type === 'string' && /^[A-Za-z]{2}$/.test(v.value)) return v.value.toUpperCase();
+  }
+  return null;
+}
+
+export type Countries = Record<string, { name: string | null; code: string | null; colours: string[] }>;
+
+/** Country id → its English name, its flag's code and up to three flag colours. */
 export function buildCountries(
   countries: Record<string, Entity>,
   flags: Record<string, Entity>,
@@ -341,6 +382,7 @@ export function buildCountries(
       .filter((h): h is string => h !== null);
     out[id] = {
       name: country.labels?.en?.value ?? Object.values(country.labels ?? {})[0]?.value ?? null,
+      code: countryCode({ ...country, id }),
       colours: [...new Set(hex)].slice(0, MAX_COLOURS),
     };
   }
@@ -400,6 +442,7 @@ export function buildFootballers(
       aliases,
       nationalityId: nation,
       nationalityName: country?.name ?? null,
+      countryCode: country?.code ?? null,
       position,
       birthYear: born,
       ...yearsActive(entity.claims, born, thisYear),
@@ -563,6 +606,109 @@ export function buildClubs(
     rows.push({ footballerId, clubs: mergeRuns(clubs) });
   }
   return { rows, report };
+}
+
+// ---- Club badges (Futty Games v2) ----------------------------------------------
+
+export type ClubInfoRow = { clubId: string; shortName: string; colours: string[] };
+
+/** Words that say "football club" in a name, taken off its start or end. */
+const CLUB_PHRASES = ['Club de Fútbol', 'Club de Futbol', 'Fútbol Club', 'Futbol Club', 'Football Club', 'Futebol Clube'];
+const CLUB_ABBREVIATIONS = ['F.C.', 'FC', 'C.F.', 'CF', 'A.F.C.', 'AFC', 'S.F.C.', 'SFC', 'S.S.C.', 'SSC', 'S.C.', 'SC', 'A.C.', 'AC', 'A.S.', 'AS', 'C.D.', 'CD', 'E.C.', 'EC'];
+const escapeRegex = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const CLUB_WORDS = [...CLUB_PHRASES, ...CLUB_ABBREVIATIONS].map(escapeRegex).join('|');
+const CLUB_START = new RegExp(`^(?:${CLUB_WORDS})(?:\\s+(?:do|de|da|del))?\\s+`, 'u');
+const CLUB_END = new RegExp(`\\s+(?:${CLUB_WORDS})$`, 'u');
+
+/** A club's name without "FC", "Club de Fútbol" and the like at its start
+ *  or end: "Real Madrid", "Barcelona", "Porto". As it is when nothing (or
+ *  too little) would be left. */
+export function shortClubName(name: string): string {
+  const full = name.trim();
+  let short = full;
+  for (;;) {
+    const next = short.replace(CLUB_START, '').replace(CLUB_END, '').trim();
+    if (next === short) break;
+    short = next;
+  }
+  return short.length >= 3 ? short : full;
+}
+
+/** A club's short name on Wikidata (P1813): English first, then any
+ *  language, never an all-capitals code ("RMA", "PSG"). */
+export function wikidataShortName(team: Entity | undefined): string | null {
+  const values = ranked(team?.claims?.P1813)
+    .map((s) => s.mainsnak.datavalue)
+    .filter((v): v is Extract<DataValue, { type: 'monolingualtext' }> => v?.type === 'monolingualtext')
+    .map((v) => ({ text: v.value.text.trim(), language: v.value.language }));
+  const ordered = [...values.filter((v) => v.language === 'en'), ...values.filter((v) => v.language !== 'en')];
+  const found = ordered.find((v) => v.text.length > 0 && v.text.length <= 60 && /\p{Ll}/u.test(v.text));
+  return found?.text ?? null;
+}
+
+/** Every colour item (P6364) the clubs have, without repeats. */
+export function clubColourIds(teams: Record<string, Entity>): string[] {
+  const ids = new Set<string>();
+  for (const team of Object.values(teams)) {
+    for (const s of ranked(team.claims?.P6364)) {
+      const id = itemId(s.mainsnak);
+      if (id) ids.add(id);
+    }
+  }
+  return [...ids].sort();
+}
+
+/** Each club's badge: its short name and up to two colours. The counts are
+ *  the run's report: short names from Wikidata, short forms of the name,
+ *  clubs with colours. */
+export function buildClubInfo(
+  clubIds: string[],
+  teams: Record<string, Entity>,
+  colours: Record<string, Entity>,
+): { rows: ClubInfoRow[]; report: string[]; fromWikidata: number; shortened: number; withColours: number } {
+  const rows: ClubInfoRow[] = [];
+  const report: string[] = [];
+  let fromWikidata = 0;
+  let shortened = 0;
+  let withColours = 0;
+  for (const clubId of clubIds) {
+    const team = teams[clubId];
+    if (!team || team.missing !== undefined) {
+      report.push(`${clubId}: club not found on Wikidata`);
+      continue;
+    }
+    const name = (team.labels?.en?.value ?? Object.values(team.labels ?? {})[0]?.value ?? '').trim();
+    const wiki = wikidataShortName(team);
+    const shortName = wiki ?? (name ? shortClubName(name) : '');
+    if (!shortName) {
+      report.push(`${clubId}: club has no name`);
+      continue;
+    }
+    if (wiki) fromWikidata += 1;
+    else shortened += 1;
+    const ids: string[] = [];
+    for (const s of ranked(team.claims?.P6364)) {
+      const id = itemId(s.mainsnak);
+      if (id && !ids.includes(id)) ids.push(id);
+    }
+    const hex = [...new Set(ids.map((c) => colourHex(colours[c])).filter((h): h is string => h !== null))].slice(0, MAX_CLUB_COLOURS);
+    if (hex.length > 0) withColours += 1;
+    rows.push({ clubId, shortName, colours: hex });
+  }
+  return { rows, report, fromWikidata, shortened, withColours };
+}
+
+/** The club badges SQL for the local database, run after the clubs. */
+export function clubInfoToSql(rows: ClubInfoRow[], generatedAt: string, chunk = 500): string {
+  const parts = [`-- Club badges (Futty Games v2), generated ${generatedAt} from Wikidata (CC0). ${rows.length} club(s).`, 'begin;'];
+  for (const part of batches(rows, chunk)) {
+    const json = JSON.stringify(part);
+    let tag = 'badges';
+    while (json.includes(`$${tag}$`)) tag += '_';
+    parts.push(`select public.import_clubs($${tag}$${json}$${tag}$::jsonb);`);
+  }
+  parts.push('commit;', '');
+  return parts.join('\n');
 }
 
 /** The clubs SQL for the local database, run after the footballers. */

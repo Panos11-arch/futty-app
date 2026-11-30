@@ -3,7 +3,9 @@
 // your lives and Play, Continue or Done, then yesterday's answers. Every
 // fact comes from the server (games_today, games_yesterday), on Cyprus days.
 // The Watch card is G4's (extra lives). G5: "Today's leaderboard" after the
-// games (image 21), and Watch instead of Done on a held game.
+// games (image 21), and Watch instead of Done on a held game. Futty Games
+// v2 (decided by Panos, 30 November 2026): the Grid for two after the daily
+// games ("Play a friend", "Play the bot"); not a daily game.
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
@@ -11,6 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { AdBanner } from '@/components/ads/ad-banner';
+import { DuoCard } from '@/components/games/duo-card';
 import { GameCard } from '@/components/games/game-card';
 import { LeaderboardCard, type LeaderboardCardHandle } from '@/components/games/leaderboard-card';
 import { Banner } from '@/components/ui/banner';
@@ -141,6 +144,9 @@ function FuttyGamesScreenContent() {
             ))}
           </View>
         )}
+
+        {/* Futty Games v2: the Grid for two, once there are footballers to play with. */}
+        {games.length > 0 ? <DuoCard /> : null}
 
         {/* G5 (image 21): today's leaderboard, once there are games. */}
         {games.length > 0 ? <LeaderboardCard ref={leaderboard} /> : null}

@@ -2,6 +2,10 @@
 // server checks every guess and answer; the app only shows what it returns.
 import {
   answerQuiz,
+  badgeColours,
+  categoryShortText,
+  clueText,
+  footballerName,
   categoryText,
   GAME_ROUTES,
   gamesErrorMessage,
@@ -124,5 +128,37 @@ describe('server calls', () => {
     await expect(guessGrid(0, 'Q11')).resolves.toEqual({ data: null, error: 'That square is filled. Pick another.' });
     rpc.mockRejectedValue(new Error('offline'));
     await expect(answerQuiz(0, 0)).resolves.toEqual({ data: null, error: 'Something went wrong. Try again.' });
+  });
+});
+
+// Futty Games v2 (decided by Panos, 30 November 2026): badges, flags, names.
+describe('badges, flags and names', () => {
+  it('a club by its short name; a position short on the header (SofaScore)', () => {
+    const real = { kind: 'club' as const, id: 'Q8682', name: 'Real Madrid Club de Fútbol', shortName: 'Real Madrid' };
+    expect(categoryText(real)).toBe('Real Madrid');
+    expect(categoryShortText(real)).toBe('Real Madrid');
+    expect(categoryShortText({ kind: 'position', id: 'GK', name: 'Goalkeeper' })).toBe('GK');
+    expect(categoryShortText({ kind: 'position', id: 'DEF', name: 'Defender' })).toBe('DEF');
+    expect(categoryShortText({ kind: 'nation', id: 'Q29', name: 'Spain', code: 'ES' })).toBe('Spain');
+    // Before the import has short names: the name.
+    expect(categoryText({ kind: 'club', id: 'Q1', name: 'Sample FC' })).toBe('Sample FC');
+  });
+
+  it('a footballer by display name ("Ronaldo (Brazil)"), else the name', () => {
+    expect(footballerName({ name: 'Ronaldo', displayName: 'Ronaldo (Brazil)' })).toBe('Ronaldo (Brazil)');
+    expect(footballerName({ name: 'Zidane' })).toBe('Zidane');
+  });
+
+  it("a badge's two colours from the server's", () => {
+    expect(badgeColours(['#FFFFFF', '#00529F'])).toEqual(['#FFFFFF', '#00529F']);
+    expect(badgeColours(['#A50044'])).toEqual(['#A50044', '#A50044']);
+    expect(badgeColours([])).toBeNull();
+    expect(badgeColours(undefined)).toBeNull();
+  });
+
+  it("Career path: a club's short name, with its years", () => {
+    expect(
+      clueText({ kind: 'club', value: { name: 'Juventus FC', shortName: 'Juventus', from: 1996, to: 2001 } }),
+    ).toEqual({ label: 'Juventus', value: '1996–2001' });
   });
 });

@@ -4,7 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { E2E_FOOTBALLER_CLUBS, E2E_FOOTBALLERS, E2E_GRID, type E2eGridCategory } from './footballers';
-import { E2E_HELD_QUIZ_EMAILS, seedGames, seedHeldQuiz, seedLeaderboardPlay } from './seed';
+import { E2E_DUO_EMAILS, E2E_DUO_WIN, E2E_HELD_QUIZ_EMAILS, seedGames, seedGridDuo, seedHeldQuiz, seedLeaderboardPlay } from './seed';
 
 function fits(id: string, category: E2eGridCategory): boolean {
   const footballer = E2E_FOOTBALLERS.find((f) => f.id === id);
@@ -235,5 +235,66 @@ describe('seedLeaderboardPlay (G5, games-leaderboard.yaml)', () => {
 
   it('stops without the logins', async () => {
     await expect(seedLeaderboardPlay(fakeAdmin().admin, new Map(), new Date())).rejects.toThrow('no e2e logins');
+  });
+});
+
+// Futty Games v2: the Grid for two (grid-duo.yaml) plays a friend game to a
+// win on a board it knows: the e2e Grid, queued for each platform's first
+// login (grid_duo_next_boards; grid_duo_start uses it once).
+describe('seedGridDuo (grid-duo.yaml)', () => {
+  const ids = new Map([
+    ['e2e-ios-1@e2e.futty.app', 'ios-1'],
+    ['e2e-android-1@e2e.futty.app', 'android-1'],
+    ['e2e-ios-2@e2e.futty.app', 'ios-2'],
+  ]);
+
+  function fakeAdmin(fail = false) {
+    const calls: { table: string; rows: unknown; options: unknown }[] = [];
+    const admin = {
+      from: (table: string) => ({
+        upsert: (rows: unknown, options: unknown) => {
+          calls.push({ table, rows, options });
+          return Promise.resolve(fail ? { data: null, error: { message: 'nope' } } : { data: null, error: null });
+        },
+      }),
+    };
+    return { admin: admin as unknown as SupabaseClient, calls };
+  }
+
+  it("queues the e2e Grid for each platform's first login, replacing an unused one", async () => {
+    expect(E2E_DUO_EMAILS).toEqual(['e2e-ios-1@e2e.futty.app', 'e2e-android-1@e2e.futty.app']);
+    const { admin, calls } = fakeAdmin();
+    await seedGridDuo(admin, ids);
+    expect(calls).toEqual([
+      {
+        table: 'grid_duo_next_boards',
+        rows: [
+          { profile_id: 'ios-1', board: E2E_GRID },
+          { profile_id: 'android-1', board: E2E_GRID },
+        ],
+        options: { onConflict: 'profile_id' },
+      },
+    ]);
+  });
+
+  it('stops on a refusal, or with no logins', async () => {
+    await expect(seedGridDuo(fakeAdmin(true).admin, ids)).rejects.toThrow('queueing the e2e Grid for two');
+    await expect(seedGridDuo(fakeAdmin().admin, new Map())).rejects.toThrow('no e2e logins');
+  });
+
+  it("the flow's answers: X's three fit the top row, O's miss doesn't fit", () => {
+    const square = (s: number) => [E2E_GRID.rows[Math.floor(s / 3)], E2E_GRID.cols[s % 3]] as const;
+    for (const { square: s, id } of E2E_DUO_WIN.x) {
+      const [row, col] = square(s);
+      expect(fits(id, row) && fits(id, col)).toBe(true);
+    }
+    expect(E2E_DUO_WIN.x.map((m) => m.square)).toEqual([0, 1, 2]);
+    const [row, col] = square(E2E_DUO_WIN.oMiss.square);
+    expect(fits(E2E_DUO_WIN.oMiss.id, row) && fits(E2E_DUO_WIN.oMiss.id, col)).toBe(false);
+    // The search finds each by what the flow types, first.
+    for (const m of [...E2E_DUO_WIN.x, E2E_DUO_WIN.oMiss]) {
+      const f = E2E_FOOTBALLERS.find((x) => x.id === m.id)!;
+      expect(f.name.toLowerCase()).toContain(m.type.toLowerCase());
+    }
   });
 });

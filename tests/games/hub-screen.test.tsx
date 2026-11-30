@@ -155,7 +155,8 @@ describe('Futty Games hub', () => {
   it('a game in progress says Continue, with lives used', async () => {
     mockState = { status: 'ready', today: today({ games: [guess({ status: 'playing', livesLeft: 1 })] }), yesterday: [] };
     await render(<FuttyGamesScreen />);
-    expect(screen.getByText('Continue')).toBeTruthy();
+    // Futty Games v2: a round line-icon button, named for VoiceOver.
+    expect(screen.getByLabelText('Continue Guess the player')).toBeTruthy();
     expect(screen.getAllByTestId('life-left')).toHaveLength(1);
     expect(screen.getAllByTestId('life-used')).toHaveLength(2);
   });
@@ -310,5 +311,47 @@ describe('Futty Games hub', () => {
     mockState = { status: 'loading' };
     await render(<FuttyGamesScreen />);
     expect(screen.queryByTestId('games-premium-plus')).toBeNull();
+  });
+});
+
+// Futty Games v2 (decided by Panos, 30 November 2026).
+describe('Futty Games hub: v2', () => {
+  it('Play is a round line-icon button, named for VoiceOver', async () => {
+    await render(<FuttyGamesScreen />);
+    const play = screen.getByTestId('games-play-guess_player');
+    expect(play.props.accessibilityLabel).toBe('Play Guess the player');
+    expect(screen.getByTestId('icon-play')).toBeTruthy();
+    expect(screen.queryByText('Play')).toBeNull();
+  });
+
+  it('Done comes with a green tick', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess({ status: 'won' })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByTestId('games-done-tick-guess_player')).toBeTruthy();
+    expect(screen.getByTestId('icon-checkmark.circle.fill')).toBeTruthy();
+  });
+
+  it('Grid for two: Play a friend and Play the bot open it', async () => {
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByText('Grid for two')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('games-duo-friend'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/games/grid-duo', params: { mode: 'friend' } });
+    await fireEvent.press(screen.getByTestId('games-duo-bot'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/games/grid-duo', params: { mode: 'bot' } });
+  });
+
+  it('Grid for two sits after the daily games, before the leaderboard', async () => {
+    await render(<FuttyGamesScreen />);
+    const ids = testIdsInOrder();
+    const order = ['games-card-guess_player', 'games-duo-card', 'games-leaderboard-card'].map((id) => ids.indexOf(id));
+    expect(order.every((i) => i >= 0)).toBe(true);
+    expect(order[0]).toBeLessThan(order[1]);
+    expect(order[1]).toBeLessThan(order[2]);
+  });
+
+  it('no games today: no Grid for two', async () => {
+    mockState = { status: 'ready', today: today({ games: [] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByTestId('games-duo-card')).toBeNull();
   });
 });

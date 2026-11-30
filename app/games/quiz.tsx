@@ -2,12 +2,15 @@
 // from the footballers data, four options each, no timer. A tap answers the
 // current question; the server checks it and shows the right answer. A wrong
 // answer costs a life; the score is the right answers. The frame is
-// GameFrame's, shared with the other daily games.
+// GameFrame's, shared with the other daily games. Futty Games v2 (decided by
+// Panos, 30 November 2026): once answered, the question stays with your
+// option green (right) or red (wrong) and the right one green, until Next.
+import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GameFrame } from '@/components/games/game-frame';
 import { LivesDots } from '@/components/games/lives-dots';
-import { QuizReview } from '@/components/games/quiz-review';
+import { QuizOptions, QuizReview } from '@/components/games/quiz-review';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -20,6 +23,8 @@ import { useGamePlay } from '@/lib/use-games';
 export default function QuizScreen() {
   const styles = useStyles();
   const game = useGamePlay(QUIZ);
+  // The question just answered (its index), shown until Next.
+  const [revealAt, setRevealAt] = useState<number | null>(null);
 
   return (
     <GameFrame
@@ -40,6 +45,7 @@ export default function QuizScreen() {
         if (!quiz) return <Banner tone="danger" message="Something went wrong. Try again." action={{ label: 'Try again', onPress: game.reload }} />;
         const playing = current.status === 'playing';
         const question = playing ? quiz.questions[quiz.answered] : undefined;
+        const revealed = playing && revealAt !== null && quiz.answered > revealAt ? quiz.questions[revealAt] : undefined;
         // Newest first while playing; in order once it's over. Held for a
         // video (G4b): only those answered (the rest come with the answer).
         const answered = playing
@@ -69,7 +75,17 @@ export default function QuizScreen() {
 
             {game.actionError ? <Banner tone="danger" message={game.actionError} /> : null}
 
-            {question ? (
+            {revealed ? (
+              <Card>
+                <View style={styles.question} testID="quiz-revealed">
+                  <Text variant="title" accessibilityRole="header">
+                    {quizQuestionText(revealed)}
+                  </Text>
+                  <QuizOptions question={revealed} />
+                  <Button label="Next" fullWidth onPress={() => setRevealAt(null)} testID="quiz-next" />
+                </View>
+              </Card>
+            ) : question ? (
               <Card>
                 <View style={styles.question}>
                   <Text variant="title" accessibilityRole="header" testID="quiz-question">
@@ -82,7 +98,10 @@ export default function QuizScreen() {
                       variant="secondary"
                       fullWidth
                       disabled={game.busy}
-                      onPress={() => game.answer(quiz.answered, i)}
+                      onPress={() => {
+                        setRevealAt(quiz.answered);
+                        game.answer(quiz.answered, i);
+                      }}
                       testID={`quiz-option-${i}`}
                     />
                   ))}

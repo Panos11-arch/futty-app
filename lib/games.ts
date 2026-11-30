@@ -42,11 +42,23 @@ export type Clue =
   | { kind: 'shirt'; value: string[] }
   | { kind: 'nationality'; value: string }
   | { kind: 'initial'; value: string }
-  /** Career path: one club of the career, in order, with its years. */
-  | { kind: 'club'; value: { name: string; from: number | null; to: number | null } };
+  /** Career path: one club of the career, in order, with its years (and,
+   *  Futty Games v2, its badge: id, short name, colours). */
+  | {
+      kind: 'club';
+      value: { name: string; from: number | null; to: number | null; clubId?: string; shortName?: string; colours?: string[] };
+    };
 
-/** G3 Grid: a row (always a club) or a column (a nation, or a position). */
-export type GridCategory = { kind: 'club' | 'nation' | 'position'; id: string; name: string };
+/** G3 Grid: a row (always a club) or a column (a nation, or a position).
+ *  Futty Games v2: a club's short name and colours, a nation's flag code. */
+export type GridCategory = {
+  kind: 'club' | 'nation' | 'position';
+  id: string;
+  name: string;
+  shortName?: string;
+  colours?: string[];
+  code?: string | null;
+};
 
 export type GridState = {
   rows: GridCategory[];
@@ -117,6 +129,8 @@ export const GUESS_PLAYER = 'guess_player';
 export const CAREER_PATH = 'career_path';
 export const GRID = 'grid';
 export const QUIZ = 'quiz';
+/** Futty Games v2: the Grid for two (not a daily game; never on the leaderboard). */
+export const GRID_DUO_ROUTE = '/games/grid-duo';
 
 export type GameRoute = '/games/guess-the-player' | '/games/career-path' | '/games/grid' | '/games/quiz';
 
@@ -151,7 +165,7 @@ export function clueText(clue: Clue): { label: string; value: string } {
     case 'initial':
       return { label: 'First letter', value: clue.value };
     case 'club':
-      return { label: clue.value.name, value: yearsActive(clue.value.from, clue.value.to) ?? '' };
+      return { label: clue.value.shortName ?? clue.value.name, value: yearsActive(clue.value.from, clue.value.to) ?? '' };
   }
 }
 
@@ -160,10 +174,30 @@ export function clueCountText(gameId: string, shown: number, total: number): str
   return `${gameId === CAREER_PATH ? 'Club' : 'Clue'} ${shown} of ${total}`;
 }
 
-/** A Grid row or column: a club or nation by name, a position in full. */
+/** A Grid row or column in words: a club by its short name ("Real Madrid",
+ *  never "Real Madrid Club de Fútbol"), a nation by name, a position in full. */
 export function categoryText(category: GridCategory): string {
   if (category.kind === 'position') return POSITION_NAMES[category.id as Position] ?? category.name;
+  if (category.kind === 'club') return category.shortName ?? category.name;
   return category.name;
+}
+
+/** A Grid header's label (SofaScore-style): a position short (GK, DEF, MID,
+ *  FWD), anything else as categoryText. */
+export function categoryShortText(category: GridCategory): string {
+  return category.kind === 'position' && category.id in POSITION_NAMES ? category.id : categoryText(category);
+}
+
+/** The name the games show: "Ronaldo (Brazil)" when two share a name. */
+export function footballerName(footballer: Pick<Footballer, 'name' | 'displayName'>): string {
+  return footballer.displayName ?? footballer.name;
+}
+
+/** A club badge's two colours from the server's (one: twice; none: null,
+ *  and ClubBadge picks its own). */
+export function badgeColours(colours: string[] | undefined): readonly [string, string] | null {
+  if (!colours || colours.length === 0) return null;
+  return [colours[0], colours[1] ?? colours[0]];
 }
 
 export function gridFilledText(filled: number): string {

@@ -2,7 +2,9 @@
 // S21: the footballers import. Fetches notable footballers from Wikidata
 // (CC0), writes the SQL that loads them, and with SUPABASE_SERVICE_ROLE_KEY
 // loads them through public.import_footballers, then their clubs (G2 Career
-// path) through public.import_footballer_clubs. See README.md. Needs Node
+// path) through public.import_footballer_clubs, and the clubs' badges (short
+// name and colours, Futty Games v2) through public.import_clubs. See
+// README.md. Needs Node
 // 22.18 or later (it runs footballer-import.ts directly).
 //
 //   node scripts/import-footballers/run.mjs [--min-sitelinks 30] [--cache <dir>]
@@ -19,8 +21,11 @@ import { parseArgs } from 'node:util';
 import {
   ALIAS_LANGUAGES,
   batches,
+  buildClubInfo,
   buildClubs,
   buildCountries,
+  clubColourIds,
+  clubInfoToSql,
   buildFootballers,
   clubsToSql,
   colourIds,
@@ -52,6 +57,7 @@ const minSitelinks = Number(args['min-sitelinks']);
 const cacheDir = path.resolve(args.cache ?? path.join(os.tmpdir(), 'futty-footballers'));
 const out = path.resolve(args.out ?? path.join(cacheDir, 'footballers-import.sql'));
 const clubsOut = out.replace(/[.]sql$/, '') + '-clubs.sql';
+const badgesOut = out.replace(/[.]sql$/, '') + '-badges.sql';
 mkdirSync(cacheDir, { recursive: true });
 
 // Check where it would write before spending minutes on Wikidata.
@@ -93,7 +99,9 @@ async function cached(name, make) {
 }
 
 // Only the statements the import reads, so the cache stays small.
-const KEEP = ['P31', 'P106', 'P413', 'P569', 'P27', 'P1532', 'P54', 'P163', 'P462', 'P465'];
+// Futty Games v2: P297 (a country's ISO code), P1813 (a club's short name),
+// P6364 (a club's colours). A cache from before them needs --refresh.
+const KEEP = ['P31', 'P106', 'P413', 'P569', 'P27', 'P1532', 'P54', 'P163', 'P462', 'P465', 'P297', 'P1813', 'P6364'];
 function slim(entity) {
   const claims = {};
   for (const p of KEEP) if (entity.claims?.[p]) claims[p] = entity.claims[p];
@@ -150,6 +158,13 @@ const teams = await entities(teamIds(imported), 'teams', [...ALIAS_LANGUAGES]);
 const clubs = buildClubs(built.rows.map((r) => r.id), players, teams, excludedClasses, thisYear);
 writeFileSync(clubsOut, clubsToSql(clubs.rows, new Date().toISOString()));
 const withThree = clubs.rows.filter((r) => r.clubs.length >= 3).length;
+
+// Futty Games v2: each club's badge (short name, up to two colours).
+const usedClubIds = [...new Set(clubs.rows.flatMap((r) => r.clubs.map((c) => c.clubId)))].sort();
+const usedTeams = Object.fromEntries(usedClubIds.filter((id) => teams[id]).map((id) => [id, teams[id]]));
+const clubColours = await entities(clubColourIds(usedTeams), 'club-colours', ['en']);
+const badges = buildClubInfo(usedClubIds, teams, clubColours);
+writeFileSync(badgesOut, clubInfoToSql(badges.rows, new Date().toISOString()));
 console.log(
   `Clubs: ${clubs.rows.reduce((n, r) => n + r.clubs.length, 0)} for ${clubs.rows.length} footballer(s); ` +
     `${withThree} with 3 or more (Career path's pool). SQL written to ${clubsOut}.`,
@@ -159,6 +174,17 @@ const byPosition = built.rows.reduce((n, r) => ({ ...n, [r.position]: (n[r.posit
 console.log(
   `${built.rows.length} footballer(s): ${['GK', 'DEF', 'MID', 'FWD'].map((p) => `${byPosition[p] ?? 0} ${p}`).join(', ')}. ` +
     `${built.rows.filter((r) => r.shirtColours.length === 0).length} without shirt colours. SQL written to ${out}.`,
+);
+// Futty Games v2: flags and badges.
+const noCode = built.rows.filter((r) => r.countryCode === null);
+const noCodeCountries = [...new Set(noCode.map((r) => r.nationalityName ?? 'no nationality'))].sort();
+console.log(
+  `Flags: ${built.rows.length - noCode.length} footballer(s) with a country code, ${noCode.length} without` +
+    (noCodeCountries.length ? ` (${noCodeCountries.join(', ')})` : '') + '.',
+);
+console.log(
+  `Badges: ${badges.rows.length} club(s): ${badges.fromWikidata} short name(s) from Wikidata, ` +
+    `${badges.shortened} from the name; ${badges.withColours} with colours. SQL written to ${badgesOut}.`,
 );
 
 if (key) {
@@ -184,8 +210,18 @@ if (key) {
     clubCount += data;
   }
   console.log(`Imported ${clubCount} club spell(s).`);
+  let badgeCount = 0;
+  for (const chunk of batches(badges.rows, 500)) {
+    const { data, error } = await db.rpc('import_clubs', { p_rows: chunk });
+    if (error) {
+      console.error(`Badge import stopped after ${badgeCount} club(s): ${error.message}`);
+      process.exit(1);
+    }
+    badgeCount += data;
+  }
+  console.log(`Imported ${badgeCount} club badge(s).`);
 } else {
-  console.log('Not imported (no SUPABASE_SERVICE_ROLE_KEY). Run both SQL files (footballers first) against the local database, or set the key.');
+  console.log('Not imported (no SUPABASE_SERVICE_ROLE_KEY). Run the three SQL files (footballers, clubs, badges, in that order) against the local database, or set the key.');
 }
 
 if (built.report.length > 0) {
@@ -202,4 +238,8 @@ if (built.unmappedPositions.length > 0) {
 if (clubs.report.length > 0) {
   console.log(`\nClubs skipped (${clubs.report.length}):`);
   for (const line of clubs.report) console.log(`  - ${line}`);
+}
+if (badges.report.length > 0) {
+  console.log(`\nBadges skipped (${badges.report.length}):`);
+  for (const line of badges.report) console.log(`  - ${line}`);
 }

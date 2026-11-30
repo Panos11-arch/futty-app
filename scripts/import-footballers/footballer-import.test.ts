@@ -10,7 +10,14 @@ import {
   parseIds,
   teamIds,
   buildCountries,
+  buildClubInfo,
   buildFootballers,
+  clubColourIds,
+  clubInfoToSql,
+  countryCode,
+  HOME_NATION_CODES,
+  shortClubName,
+  wikidataShortName,
   colourHex,
   colourIds,
   countryIds,
@@ -31,11 +38,20 @@ import {
   yearOf,
   yearsActive,
 } from './footballer-import';
+import { flagSvg } from '@/lib/flags';
 
 const item = (id: string, rank: Statement['rank'] = 'normal', qualifiers?: Statement['qualifiers']): Statement => ({
   rank,
   mainsnak: { snaktype: 'value', datavalue: { type: 'wikibase-entityid', value: { id } } },
   ...(qualifiers ? { qualifiers } : {}),
+});
+const str = (v: string, rank: Statement['rank'] = 'normal'): Statement => ({
+  rank,
+  mainsnak: { snaktype: 'value', datavalue: { type: 'string', value: v } },
+});
+const text = (v: string, language: string, rank: Statement['rank'] = 'normal'): Statement => ({
+  rank,
+  mainsnak: { snaktype: 'value', datavalue: { type: 'monolingualtext', value: { text: v, language } } },
 });
 const time = (t: string): Statement => ({ rank: 'normal', mainsnak: { snaktype: 'value', datavalue: { type: 'time', value: { time: t } } } });
 const timeSnak = (year: number) => [{ snaktype: 'value', datavalue: { type: 'time' as const, value: { time: `+${year}-01-01T00:00:00Z` } } }];
@@ -193,7 +209,7 @@ describe('reading a footballer', () => {
 
 describe('countries and shirt colours', () => {
   const countries: Record<string, Entity> = {
-    Q29: { id: 'Q29', labels: { en: { value: 'Spain' } }, claims: { P163: [item('Q48')] } },
+    Q29: { id: 'Q29', labels: { en: { value: 'Spain' } }, claims: { P163: [item('Q48')], P297: [str('ES')] } },
     Q229: { id: 'Q229', labels: { el: { value: 'Κύπρος' } }, claims: { P163: [item('Q4')] } },
     Q99: { id: 'Q99', labels: { en: { value: 'Nowhere' } } },
   };
@@ -222,15 +238,15 @@ describe('countries and shirt colours', () => {
 
   it('builds each country with up to three colours', () => {
     expect(buildCountries(countries, flags, colours)).toEqual({
-      Q29: { name: 'Spain', colours: ['#AA151B', '#F1BF00'] },
-      Q229: { name: 'Κύπρος', colours: ['#FFFFFF', '#D57800', '#4E5B31'] },
-      Q99: { name: 'Nowhere', colours: [] },
+      Q29: { name: 'Spain', code: 'ES', colours: ['#AA151B', '#F1BF00'] },
+      Q229: { name: 'Κύπρος', code: null, colours: ['#FFFFFF', '#D57800', '#4E5B31'] },
+      Q99: { name: 'Nowhere', code: null, colours: [] },
     });
   });
 });
 
 describe('building the rows', () => {
-  const countries = { Q29: { name: 'Spain', colours: ['#AA151B', '#F1BF00'] } };
+  const countries = { Q29: { name: 'Spain', code: 'ES', colours: ['#AA151B', '#F1BF00'] } };
 
   it('builds a row per usable player and reports the rest', () => {
     const entities: Record<string, Entity> = {
@@ -258,6 +274,7 @@ describe('building the rows', () => {
         aliases: ['Victor Valdes Arribas', 'Βίκτορ Βαλδές'],
         nationalityId: 'Q29',
         nationalityName: 'Spain',
+        countryCode: 'ES',
         position: 'GK',
         birthYear: 1982,
         activeFrom: 2002,
@@ -308,7 +325,7 @@ describe('building the rows', () => {
   it('leaves the nationality empty when the country is unknown', () => {
     const noCountry = { ...valdes, claims: { ...valdes.claims, P27: [] } };
     const built = buildFootballers([{ id: 'Q9001', fame: 60 }], { Q9001: noCountry }, countries, 2026);
-    expect(built.rows[0]).toMatchObject({ nationalityId: null, nationalityName: null, shirtColours: [] });
+    expect(built.rows[0]).toMatchObject({ nationalityId: null, nationalityName: null, countryCode: null, shirtColours: [] });
   });
 
   it('lists the countries the players need', () => {
@@ -547,6 +564,107 @@ describe('clubs for Career path (G2)', () => {
     expect(sql).toContain('begin;');
     expect(sql).toContain('select public.import_footballer_clubs($clubs_$');
     expect(sql).toContain("O'Club $clubs$");
+    expect(sql.trim().endsWith('commit;')).toBe(true);
+  });
+});
+
+// Futty Games v2 (decided by Panos, 30 November 2026): flags and badges.
+describe('flags: a country code lib/flags understands', () => {
+  it('reads ISO alpha-2 (P297), upper case, preferred first', () => {
+    expect(countryCode({ id: 'Q29', claims: { P297: [str('es')] } })).toBe('ES');
+    expect(countryCode({ id: 'Q1', claims: { P297: [str('XX', 'deprecated'), str('FR'), str('DE', 'preferred')] } })).toBe('DE');
+    expect(countryCode({ id: 'Q1', claims: { P297: [str('ESP')] } })).toBeNull();
+    expect(countryCode({ id: 'Q1' })).toBeNull();
+    expect(countryCode(undefined)).toBeNull();
+  });
+
+  it('the home nations and the old countries come from the small table, before P297', () => {
+    expect(countryCode({ id: 'Q21', claims: { P297: [str('GB')] } })).toBe('GB-ENG');
+    expect(countryCode({ id: 'Q22' })).toBe('GB-SCT');
+    expect(countryCode({ id: 'Q25' })).toBe('GB-WLS');
+    expect(countryCode({ id: 'Q26' })).toBe('GB-NIR');
+    expect(countryCode({ id: 'Q713750' })).toBe('FRG'); // West Germany
+    expect(countryCode({ id: 'Q16957' })).toBe('DD'); // East Germany
+    expect(countryCode({ id: 'Q15180' })).toBe('SU'); // Soviet Union
+    expect(countryCode({ id: 'Q83286' })).toBe('YU'); // SFR Yugoslavia
+    expect(countryCode({ id: 'Q33946' })).toBe('TCH'); // Czechoslovakia
+  });
+
+  it('every code in the table has a flag in lib/flags', () => {
+    for (const code of Object.values(HOME_NATION_CODES)) {
+      expect(flagSvg(code, 'round')).not.toBeNull();
+    }
+  });
+
+  it("a footballer gets their country's code", () => {
+    const countries = { Q21: { name: 'England', code: 'GB-ENG', colours: [] } };
+    const england = { ...valdes, claims: { ...valdes.claims, P27: [item('Q21')] } };
+    expect(buildFootballers([{ id: 'Q9001', fame: 60 }], { Q9001: england }, countries, 2026).rows[0]).toMatchObject({
+      nationalityName: 'England',
+      countryCode: 'GB-ENG',
+    });
+  });
+});
+
+describe('club badges: short names and colours', () => {
+  it('a short form of the name: never "Real Madrid Club de Fútbol"', () => {
+    expect(shortClubName('Real Madrid Club de Fútbol')).toBe('Real Madrid');
+    expect(shortClubName('Manchester United F.C.')).toBe('Manchester United');
+    expect(shortClubName('FC Barcelona')).toBe('Barcelona');
+    expect(shortClubName('Juventus FC')).toBe('Juventus');
+    expect(shortClubName('Paris Saint-Germain FC')).toBe('Paris Saint-Germain');
+    expect(shortClubName('AFC Ajax')).toBe('Ajax');
+    expect(shortClubName('SSC Napoli')).toBe('Napoli');
+    expect(shortClubName('S.C. Corinthians Paulista')).toBe('Corinthians Paulista');
+    expect(shortClubName('Inter Miami CF')).toBe('Inter Miami');
+    expect(shortClubName('Al Hilal SFC')).toBe('Al Hilal');
+    expect(shortClubName('Futebol Clube do Porto')).toBe('Porto');
+    // Nothing to take off, or nothing would be left: as it is.
+    expect(shortClubName('Boca Juniors')).toBe('Boca Juniors');
+    expect(shortClubName('Inter Milan')).toBe('Inter Milan');
+    expect(shortClubName('FC')).toBe('FC');
+  });
+
+  it("Wikidata's short name (P1813): English first, never an all-capitals code", () => {
+    expect(
+      wikidataShortName({ id: 'Q8682', claims: { P1813: [text('RMA', 'en'), text('Real Madrid', 'es'), text('Real Madrid CF', 'en')] } }),
+    ).toBe('Real Madrid CF');
+    expect(wikidataShortName({ id: 'Q1', claims: { P1813: [text('Barça', 'ca')] } })).toBe('Barça');
+    expect(wikidataShortName({ id: 'Q1', claims: { P1813: [text('PSG', 'en')] } })).toBeNull();
+    expect(wikidataShortName({ id: 'Q1', claims: { P1813: [text('Old', 'en', 'deprecated')] } })).toBeNull();
+    expect(wikidataShortName({ id: 'Q1' })).toBeNull();
+  });
+
+  it("a club's colours (P6364), two at most; the report's counts", () => {
+    const club: Entity = { id: 'Q8682', claims: { P6364: [item('Q23444'), item('Q1088'), item('Q23444'), item('Q3142')] } };
+    expect(clubColourIds({ Q8682: club, Q2: { id: 'Q2' } })).toEqual(['Q1088', 'Q23444', 'Q3142']);
+    const hex = (v: string): Entity => ({ id: 'Qc', claims: { P465: [str(v)] } });
+    const info = buildClubInfo(
+      ['Q8682', 'Q99', 'Q3'],
+      {
+        Q8682: {
+          ...club,
+          labels: { en: { value: 'Real Madrid Club de Fútbol' } },
+          claims: { ...club.claims, P1813: [text('Real Madrid', 'en')] },
+        },
+        Q3: { id: 'Q3', labels: { en: { value: 'Sevilla FC' } } },
+      },
+      { Q23444: hex('FFFFFF'), Q1088: hex('00529f'), Q3142: hex('FF0000') },
+    );
+    expect(info.rows).toEqual([
+      { clubId: 'Q8682', shortName: 'Real Madrid', colours: ['#FFFFFF', '#00529F'] },
+      { clubId: 'Q3', shortName: 'Sevilla', colours: [] },
+    ]);
+    expect(info.fromWikidata).toBe(1);
+    expect(info.shortened).toBe(1);
+    expect(info.withColours).toBe(1);
+  });
+
+  it('writes the club badges SQL in one transaction', () => {
+    const sql = clubInfoToSql([{ clubId: 'Q1', shortName: "O'Club $badges$", colours: [] }], 'now');
+    expect(sql).toContain('begin;');
+    expect(sql).toContain('select public.import_clubs($badges_$');
+    expect(sql).toContain("O'Club $badges$");
     expect(sql.trim().endsWith('commit;')).toBe(true);
   });
 });

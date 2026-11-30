@@ -118,6 +118,7 @@ describe('.maestro', () => {
       'flows/futty-ai.yaml',
       'flows/futty-games.yaml',
       'flows/games-leaderboard.yaml',
+      'flows/grid-duo.yaml',
       'flows/grid.yaml',
       'flows/home.yaml',
       'flows/invite-link.yaml',

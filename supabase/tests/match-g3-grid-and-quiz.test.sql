@@ -308,7 +308,11 @@ begin
 
   v := tests.g3_json(format($q$select public.game_start_for(%L, 'grid', %L)$q$, p, t));
   assert v->>'status' = 'playing', 'started';
-  assert v->'grid'->'rows' = tests.g3_board()->'rows' and v->'grid'->'cols' = tests.g3_board()->'cols', 'the board';
+  -- Futty Games v2 adds each club's short name and colours and each nation's flag.
+  assert (select jsonb_agg(r - array['shortName', 'colours'] order by o)
+          from jsonb_array_elements(v->'grid'->'rows') with ordinality x(r, o)) = tests.g3_board()->'rows'
+     and (select jsonb_agg(c - 'code' order by o)
+          from jsonb_array_elements(v->'grid'->'cols') with ordinality x(c, o)) = tests.g3_board()->'cols', 'the board';
   assert jsonb_array_length(v->'grid'->'cells') = 9
     and not exists (select 1 from jsonb_array_elements(v->'grid'->'cells') c where c <> 'null'::jsonb), 'nine empty squares';
   assert (v->'grid'->>'filled')::integer = 0, 'none filled';

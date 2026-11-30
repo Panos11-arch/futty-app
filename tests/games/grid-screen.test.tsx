@@ -2,7 +2,7 @@
 // square, pick a footballer who fits both; each footballer once. The server
 // checks every guess; a miss costs a life. Finished: the result, and an
 // answer for each empty square.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import GridScreen from '@/app/games/grid';
@@ -138,12 +138,14 @@ describe('Grid', () => {
     expect(mockReload).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the rows, the columns (a position in full), your lives and how many are filled', async () => {
+  it('shows the rows, the columns (a flag, a position short), your lives and how many are filled', async () => {
     await render(<GridScreen />);
-    expect(screen.getByTestId('grid-row-0')).toHaveTextContent('Alpha FC');
-    expect(screen.getByTestId('grid-row-2')).toHaveTextContent('Gamma FC');
-    expect(screen.getByTestId('grid-col-1')).toHaveTextContent('France');
-    expect(screen.getByTestId('grid-col-2')).toHaveTextContent('Goalkeeper');
+    expect(screen.getByTestId('grid-row-0')).toHaveTextContent(/Alpha FC/);
+    expect(screen.getByTestId('grid-row-2')).toHaveTextContent(/Gamma FC/);
+    // Futty Games v2: a nation is its flag (named for VoiceOver), a position a short label.
+    expect(within(screen.getByTestId('grid-col-1')).getByLabelText('France')).toBeTruthy();
+    expect(screen.getByTestId('grid-col-2')).toHaveTextContent('GK');
+    expect(screen.getByTestId('grid-col-2').props.accessibilityLabel).toBe('Goalkeeper');
     expect(screen.getByTestId('grid-lives')).toBeTruthy();
     expect(screen.getByTestId('grid-count')).toHaveTextContent('0 of 9');
     for (let i = 0; i < 9; i += 1) expect(screen.getByTestId(`grid-square-${i}`)).toBeTruthy();
@@ -238,5 +240,62 @@ describe('Grid', () => {
     mockState = { status: 'ready', play: play({ unlimitedLives: true, livesLeft: null }), busy: false, actionError: null };
     await render(<GridScreen />);
     expect(screen.getByTestId('grid-lives')).toHaveTextContent('Unlimited lives');
+  });
+});
+
+// Futty Games v2 (decided by Panos, 30 November 2026), SofaScore-style.
+describe('Grid: badges and flags', () => {
+  const v2 = (over: Partial<GridState> = {}) =>
+    board({
+      rows: [
+        { kind: 'club', id: 'Q8682', name: 'Real Madrid Club de Fútbol', shortName: 'Real Madrid', colours: ['#FFFFFF', '#00529F'] },
+        { kind: 'club', id: 'Q7156', name: 'FC Barcelona', shortName: 'Barcelona', colours: [] },
+        { kind: 'club', id: 'Q3', name: 'Gamma FC' },
+      ],
+      cols: [
+        { kind: 'nation', id: 'Q155', name: 'Brazil', code: 'BR' },
+        { kind: 'nation', id: 'Q21', name: 'England', code: 'GB-ENG' },
+        { kind: 'position', id: 'MID', name: 'Midfielder' },
+      ],
+      ...over,
+    });
+
+  it('a club: its badge with the short name under it, never the full name', async () => {
+    mockState = { status: 'ready', play: play({ grid: v2() }), busy: false, actionError: null };
+    await render(<GridScreen />);
+    expect(screen.getByTestId('grid-row-0-badge')).toBeTruthy();
+    expect(screen.getByTestId('grid-row-0')).toHaveTextContent(/Real Madrid/);
+    expect(screen.queryByText('Real Madrid Club de Fútbol')).toBeNull();
+    expect(screen.getByTestId('grid-row-0').props.accessibilityLabel).toBe('Real Madrid');
+  });
+
+  it('a nation: its flag filling the space; a position: short', async () => {
+    mockState = { status: 'ready', play: play({ grid: v2() }), busy: false, actionError: null };
+    await render(<GridScreen />);
+    expect(screen.getByTestId('grid-col-0-flag')).toBeTruthy();
+    expect(screen.getByTestId('grid-col-1-flag')).toBeTruthy();
+    expect(screen.getByTestId('grid-col-2')).toHaveTextContent('MID');
+    expect(screen.getByTestId('grid-square-1').props.accessibilityLabel).toBe('Real Madrid, England, empty');
+  });
+
+  it('a filled square: the flag and the display name; the search is titled with short names', async () => {
+    const cells = v2().cells.slice();
+    cells[0] = { ...footballer('Q1', 'Ronaldo'), displayName: 'Ronaldo (Brazil)', countryCode: 'BR', nationality: 'Brazil' };
+    mockState = { status: 'ready', play: play({ grid: v2({ cells, filled: 1 }) }), busy: false, actionError: null };
+    await render(<GridScreen />);
+    expect(screen.getByTestId('grid-square-0')).toHaveTextContent(/Ronaldo \(Brazil\)/);
+    expect(within(screen.getByTestId('grid-square-0')).getByLabelText('Brazil')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('grid-square-4'));
+    expect(screen.getByTestId('mock-sheet').props.accessibilityLabel).toMatch(/^Barcelona × England/);
+  });
+
+  it('wrong guesses: a card each with a red cross, the flag and the name', async () => {
+    const miss = { ...footballer('Q9', 'Wrong One'), countryCode: 'FR', nationality: 'France' };
+    mockState = { status: 'ready', play: play({ guesses: [miss] }), busy: false, actionError: null };
+    await render(<GridScreen />);
+    const card = within(screen.getByTestId('grid-wrong-row'));
+    expect(card.getByLabelText('Wrong')).toBeTruthy();
+    expect(card.getByLabelText('France')).toBeTruthy();
+    expect(card.getByText('Wrong One')).toBeTruthy();
   });
 });

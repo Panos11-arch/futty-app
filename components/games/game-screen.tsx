@@ -13,15 +13,15 @@ import { View } from 'react-native';
 import { FootballerSearchSheet } from '@/components/dream-team/footballer-search-sheet';
 import { GameFrame } from '@/components/games/game-frame';
 import { LivesDots } from '@/components/games/lives-dots';
+import { WrongGuesses } from '@/components/games/wrong-guesses';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ListRow } from '@/components/ui/list-row';
 import { StickyActionBar } from '@/components/ui/sticky-action-bar';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { footballerLine } from '@/lib/dream-teams';
-import { type Clue, clueCountText } from '@/lib/games';
+import { type Clue, clueCountText, footballerName } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
 import { useGamePlay } from '@/lib/use-games';
 
@@ -98,7 +98,7 @@ export function GameScreen({
                     {current.status === 'won' ? 'Got it' : 'Out of lives'}
                   </Text>
                   <Text variant="title" tone="onNight" testID={ids.answerTestID}>
-                    {current.answer.name}
+                    {footballerName(current.answer)}
                   </Text>
                   <Text variant="callout" tone="onNightMuted">
                     {footballerLine(current.answer)}
@@ -129,16 +129,7 @@ export function GameScreen({
               />
             ) : null}
 
-            {wrong.length > 0 ? (
-              <View style={styles.guesses} testID={ids.wrongTestID}>
-                <Text variant="headline" accessibilityRole="header">
-                  Wrong guesses
-                </Text>
-                {wrong.map((g) => (
-                  <ListRow key={g.id} testID={ids.wrongRowTestID} leading={{ icon: 'xmark' }} title={g.name} subtitle={footballerLine(g)} />
-                ))}
-              </View>
-            ) : null}
+            <WrongGuesses guesses={wrong} testID={ids.wrongTestID} rowTestID={ids.wrongRowTestID} />
           </>
         );
       }}
@@ -149,5 +140,4 @@ export function GameScreen({
 const useStyles = makeStyles(() => ({
   livesRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   result: { gap: space.xs },
-  guesses: { gap: space.sm },
 }));

@@ -35,6 +35,10 @@ export type Footballer = {
   activeTo: number | null;
   /** The country's flag colours, hex, from the server's data (never theme colours). */
   shirtColours: string[];
+  /** Futty Games v2: "Ronaldo (Brazil)" when two share a name; the name otherwise. */
+  displayName?: string;
+  /** Futty Games v2: the flag's code for lib/flags ("ES", "GB-ENG"). */
+  countryCode?: string | null;
 };
 
 export type DreamPlayer = Footballer & { slot: string };
