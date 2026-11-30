@@ -177,8 +177,8 @@ export function losersPayHoldLine(invite: OppositionInvite, mode: Mode): string 
   if (mode === 'pay_all') return `We hold ${formatEuros(invite.losers_pay_all_cents ?? 0)} on your card until the result.`;
   const spot = formatEuros(invite.losers_spot_cents ?? 0);
   return ruleText(
-    (r) => `${hoursText(r.gipedo_opponent_hours)} before kickoff, you cover unheld spots: ${spot} each.`,
-    `Before kickoff, you cover unheld spots: ${spot} each.`,
+    (r) => `${hoursText(r.gipedo_opponent_hours)} before kickoff, we hold ${spot} per unheld spot.`,
+    `Before kickoff, we hold ${spot} per unheld spot.`,
   );
 }
 
