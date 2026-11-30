@@ -336,6 +336,20 @@ export const shadow = { boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.06)' } as const;
 
 export const hairline = StyleSheet.hairlineWidth;
 
+/** The pitch player's circle (components/ui/player-disc.tsx) by players per
+ *  side: smaller as the line-up grows, SofaScore style, so 11 fit across an
+ *  iPhone SE. The badges in its corners are a share of it. */
+export const pitchDisc = {
+  size: { 5: 64, 6: 60, 7: 56, 8: 52, 9: 48, 10: 46, 11: 44 },
+  /** The club or team badge, bottom right. */
+  badgeShare: 0.42,
+  /** The name under the circle may be this much wider than the circle. */
+  nameShare: 1.7,
+} as const;
+
+/** Players per side a pitch line-up is drawn for. */
+export type PitchPlayers = keyof typeof pitchDisc.size;
+
 /** IBM Plex Mono, loaded in app/_layout.tsx, for codes only (the check-in
  *  code). Everything else uses the families in `type`. */
 export const mono = {
