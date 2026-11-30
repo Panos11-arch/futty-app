@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Dimensions, Modal, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Modal, PanResponder, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import { MOTION, useReduceMotion } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { useKeyboardHeight } from '@/lib/keyboard';
 import { makeStyles } from '@/lib/theme';
 
 /** Drag further than this, in points, to close. */
@@ -36,12 +37,18 @@ export type SheetProps = {
   onDismissed?: () => void;
 };
 
-/** Bottom sheet. Slides up in 250 ms, or appears at once with Reduce Motion on. */
+/** Bottom sheet. Slides up in 250 ms, or appears at once with Reduce Motion on.
+ *  When the keyboard opens it rises above it, and its height is limited to
+ *  what's left above the keyboard: the content shrinks, so a search field
+ *  and the first results stay in sight and the list under them scrolls (the
+ *  content's own ScrollView or FlatList). */
 export function Sheet({ visible, onClose, title, children, primaryAction, secondaryAction, onDismissed }: SheetProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const offscreen = Dimensions.get('window').height;
+  const windowHeight = useWindowDimensions().height;
+  const keyboard = useKeyboardHeight();
   const translateY = useRef(new Animated.Value(offscreen)).current;
   const [mounted, setMounted] = useState(visible);
 
@@ -112,7 +119,7 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
 
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
-      <View style={styles.root}>
+      <View testID="sheet-keyboard" style={[styles.root, { paddingBottom: keyboard }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close"
@@ -126,7 +133,12 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
           accessibilityViewIsModal
           style={[
             styles.sheet,
-            { paddingBottom: Math.max(insets.bottom, space.lg), transform: [{ translateY }] },
+            {
+              // Above the keyboard the home indicator is out of the way.
+              paddingBottom: keyboard > 0 ? space.md : Math.max(insets.bottom, space.lg),
+              maxHeight: windowHeight - keyboard - insets.top - space.lg,
+              transform: [{ translateY }],
+            },
           ]}
           {...pan.panHandlers}>
           <View style={styles.grabber} />
@@ -136,7 +148,11 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
             </Text>
             <IconButton icon="xmark" accessibilityLabel="Close" tone="inkMuted" onPress={onClose} />
           </View>
-          {children ? <View style={styles.content}>{children}</View> : null}
+          {children ? (
+            <View testID="sheet-content" style={styles.content}>
+              {children}
+            </View>
+          ) : null}
           {primaryAction || secondaryAction ? (
             <View style={styles.actions}>
               {primaryAction ? (
@@ -189,6 +205,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   title: { flex: 1 },
-  content: { gap: space.md },
+  // Shrinks to what's left above the keyboard; a list in it scrolls.
+  content: { gap: space.md, flexShrink: 1 },
   actions: { gap: space.sm },
 }));

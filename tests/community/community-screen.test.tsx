@@ -2,7 +2,7 @@ import './mocks';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Share } from 'react-native';
+import { Keyboard, Share } from 'react-native';
 
 import CommunityScreen, { CommunityContent } from '@/app/(tabs)/community';
 
@@ -246,6 +246,30 @@ describe('Community screen (image 18)', () => {
       expect(await screen.findByText("Couldn't search.")).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
       expect(await screen.findByText('No players found.')).toBeTruthy();
+    });
+
+    it('keyboard: Search closes it; dragging the results closes it; a player tapped with it up opens', async () => {
+      const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+      try {
+        mockSearchPlayers.mockResolvedValue({ data: [{ id: 'u1', username: 'anna_z', full_name: 'Anna Zorba' }], error: null });
+        await render(<CommunityContent />);
+        await openFindPlayers();
+        const search = screen.getByTestId('community-search-input');
+        await fireEvent.changeText(search, 'an');
+        expect(await screen.findByText('Anna Zorba')).toBeTruthy();
+        expect(search.props.returnKeyType).toBe('search');
+        expect(search.props.submitBehavior).toBe('blurAndSubmit');
+        await fireEvent(search, 'submitEditing');
+        expect(dismiss).toHaveBeenCalled();
+        const list = screen.getByTestId('community-find-players');
+        expect(list.props.keyboardDismissMode).toBe('on-drag');
+        expect(list.props.keyboardShouldPersistTaps).toBe('handled');
+        expect(list.props.automaticallyAdjustKeyboardInsets).toBe(true);
+        await fireEvent.press(screen.getByRole('button', { name: 'Anna Zorba, @anna_z' }));
+        expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u1' } });
+      } finally {
+        dismiss.mockRestore();
+      }
     });
 
     it('searches teams on the Teams switch', async () => {

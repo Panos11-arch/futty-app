@@ -47,6 +47,7 @@ import {
 import { rosterBySide, sideRow } from '@/lib/booking-opposition';
 import { slotLabel, useNow, type LoadState, type RosterEntry } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
+import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
 
 export type { ConfirmResult, DetailCancelScope, QuoteResult };
 
@@ -175,6 +176,7 @@ function BookingDetailReady({
   inviteMany,
   now: nowOverride,
 }: Omit<BookingDetailViewProps, 'state' | 'onRetry'> & { detail: BookingDetailData }) {
+  const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const clock = useNow(15_000);
   const now = nowOverride ?? clock;
@@ -311,7 +313,12 @@ function BookingDetailReady({
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        testID="booking-detail-page"
+        contentContainerStyle={styles.content}
+        style={{ marginBottom: keyboardInset }}
+        {...keyboardListProps}
+        {...keyboardScrollProps}>
         <View style={styles.section}>
           <Text variant="title" accessibilityRole="header">
             {venue.name}
@@ -539,6 +546,7 @@ function BookingDetailReady({
               }}
               autoCapitalize="none"
               autoCorrect={false}
+              {...searchInputProps}
               error={inviteError ?? undefined}
               helper={invited ? `Invite sent to ${invited}. They'll show up here once they accept.` : undefined}
               editable={!inviting}

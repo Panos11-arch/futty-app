@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Modal, Pressable, Text } from 'react-native';
+import { AccessibilityInfo, Dimensions, Keyboard, Modal, Pressable, StyleSheet, Text, TextInput } from 'react-native';
 
 import { Sheet, shouldCloseOnSwipe } from '@/components/ui/sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { space } from '@/constants/futty-theme';
 
 // On a cold cache (CI) the first render here used to take longer than the
 // 5 s timeout: Modal (~10 s to load) and React Native's renderer, pulled in
@@ -224,5 +225,58 @@ describe.each([false, true])('Sheet (Reduce Motion %s)', (reduceMotion) => {
     await render(<Sheet visible={false} onClose={() => {}} onDismissed={onDismissed} title="Hidden" />);
     await settle();
     expect(onDismissed).not.toHaveBeenCalled();
+  });
+});
+
+// The keyboard sweep: a sheet with a search box rises above the keyboard,
+// fits in what's left above it, and lets its content scroll.
+describe('Sheet and the keyboard', () => {
+  type Listener = (e: { endCoordinates: { height: number } }) => void;
+  const listeners: Record<string, Listener[]> = {};
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    for (const k of Object.keys(listeners)) delete listeners[k];
+    jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, listener: Listener) => {
+      (listeners[event] ??= []).push(listener);
+      return { remove: () => undefined };
+    }) as never);
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
+  const emit = async (event: string, height = 0) => {
+    await act(async () => listeners[event]?.forEach((l) => l({ endCoordinates: { height } })));
+  };
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+  it('keyboard shown: the sheet sits on top of it, its height limited to what is left, its content able to shrink and scroll', async () => {
+    const window = Dimensions.get('window').height;
+    await render(
+      <Sheet visible onClose={() => {}} title="Team">
+        <TextInput testID="search" />
+        <Text>Omonia</Text>
+      </Sheet>,
+    );
+    // Closed keyboard: on the bottom edge, above the home indicator.
+    expect(flat('sheet-keyboard').paddingBottom).toBe(0);
+    expect(flat('sheet').paddingBottom).toBe(34);
+    expect(flat('sheet').maxHeight).toBe(window - space.lg);
+
+    await emit('keyboardWillShow', 336);
+    expect(flat('sheet-keyboard').paddingBottom).toBe(336);
+    expect(flat('sheet').maxHeight).toBe(window - 336 - space.lg);
+    expect(flat('sheet').paddingBottom).toBe(space.md);
+    expect(flat('sheet-content').flexShrink).toBe(1);
+    // The search box and the first result are still there to see and use.
+    expect(screen.getByTestId('search')).toBeTruthy();
+    expect(screen.getByText('Omonia')).toBeTruthy();
+
+    await emit('keyboardWillHide');
+    expect(flat('sheet-keyboard').paddingBottom).toBe(0);
+    expect(flat('sheet').maxHeight).toBe(window - space.lg);
   });
 });

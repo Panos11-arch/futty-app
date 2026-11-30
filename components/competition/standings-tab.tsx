@@ -24,6 +24,7 @@ import { standingsColumns, type StandingRow, type StandingsView, type StandingZo
 import { spokenResult } from '@/lib/match/power-ranking-api';
 import type { useCompetitionStandings } from '@/lib/match/use-competition';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 export const ZONE_LOOK: Record<Exclude<StandingZone, null>, { label: string; colour: ColorName }> = {
   promotion: { label: 'Promotion', colour: 'positive' },
@@ -170,6 +171,7 @@ export function StandingsTab({
   waitingPoolHubId: string | null;
   onSeeMatches: () => void;
 }) {
+  const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const [view, setView] = useState<StandingsView>('short');
   const [refreshing, setRefreshing] = useState(false);
@@ -184,6 +186,9 @@ export function StandingsTab({
     <ScrollView
       testID="competition-standings"
       contentContainerStyle={styles.content}
+      style={{ marginBottom: keyboardInset }}
+      {...keyboardListProps}
+      {...keyboardScrollProps}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <SegmentedControl options={VIEWS} value={view} onChange={setView} accessibilityLabel="Standings appearance" />
       {standings.status === 'loading' ? (

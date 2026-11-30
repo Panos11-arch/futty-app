@@ -16,6 +16,7 @@ import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
 import { type Footballer, footballerLine, type Position, searchFootballers } from '@/lib/dream-teams';
 import { makeStyles } from '@/lib/theme';
+import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 
 /** Wait this long after typing before searching. */
 export const SEARCH_DEBOUNCE_MS = 250;
@@ -85,7 +86,7 @@ export function FootballerSearchSheet({
         onChangeText={setQuery}
         autoCorrect={false}
         autoCapitalize="none"
-        returnKeyType="search"
+        {...searchInputProps}
         testID={guess ? 'guess-search-input' : 'dream-team-search-input'}
         accessibilityLabel="Search players"
       />
@@ -112,9 +113,10 @@ export function FootballerSearchSheet({
           </Text>
         ) : (
           <FlatList
+            testID={guess ? 'guess-search-list' : 'dream-team-search-list'}
             data={results.items}
             keyExtractor={(f) => f.id}
-            keyboardShouldPersistTaps="handled"
+            {...keyboardListProps}
             initialNumToRender={8}
             renderItem={({ item }) => {
               const line = inTeam.includes(item.id) ? `${footballerLine(item)} · ${guess ? 'Guessed' : 'In team'}` : footballerLine(item);
@@ -137,5 +139,6 @@ export function FootballerSearchSheet({
 
 const useStyles = makeStyles(() => ({
   toggle: { flexDirection: 'row' },
-  list: { height: LIST_HEIGHT },
+  // Shrinks when the keyboard leaves less room in the sheet; the list scrolls.
+  list: { height: LIST_HEIGHT, flexShrink: 1 },
 }));

@@ -8,6 +8,7 @@ import { space } from '@/constants/futty-theme';
 import { shareTeamInvite } from '@/lib/invite';
 import { describeInviteError } from '@/lib/invites';
 import { findProfileByUsername, inviteTeamMember } from '@/lib/teams';
+import { searchInputProps } from '@/lib/keyboard';
 
 /** One "add a player" or "add a substitute" row — looks a username up and
  *  sends them a team invite if found (they join once they accept), or offers
@@ -86,8 +87,11 @@ export function AddPlayerRow({
         placeholder="Their username"
         autoCapitalize="none"
         editable={!busy}
-        onSubmitEditing={submit}
-        returnKeyType="done"
+        {...searchInputProps}
+        onSubmitEditing={() => {
+          searchInputProps.onSubmitEditing();
+          void submit();
+        }}
       />
       {error ? (
         <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">

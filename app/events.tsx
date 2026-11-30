@@ -13,6 +13,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { eventCard, eventRoute, type EventFilters, filterEvents, upcomingEvents } from '@/lib/events';
 import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
 
 type Open = 'format' | 'day' | 'type' | null;
 
@@ -22,6 +23,7 @@ const dayLabel = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 
 export default function EventsScreen() {
+  const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const { colors, maxFontSizeMultiplier } = useTheme();
   const list = useTournaments();
@@ -70,6 +72,9 @@ export default function EventsScreen() {
         data={shown}
         keyExtractor={(t) => t.id}
         contentContainerStyle={styles.list}
+        {...keyboardListProps}
+        {...keyboardScrollProps}
+        style={{ marginBottom: keyboardInset }}
         onRefresh={refresh}
         refreshing={refreshing}
         ListEmptyComponent={
@@ -129,7 +134,7 @@ export default function EventsScreen() {
             value={filters.query}
             onChangeText={(query) => setFilters((f) => ({ ...f, query }))}
             autoCorrect={false}
-            returnKeyType="search"
+            {...searchInputProps}
             style={styles.search}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
