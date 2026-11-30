@@ -79,6 +79,19 @@ jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockMyTeams, re
 jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ status: 'loading', reload: jest.fn() }) }));
 jest.mock('@/lib/use-league-teams', () => ({ useLeagueTeams: () => ({ status: 'ready', rows: [], reload: jest.fn() }) }));
 jest.mock('@/lib/leagues', () => ({ registerTeamForLeague: jest.fn(), startLeagueSeason: jest.fn() }));
+// S22: the profile sheet records who it was opened for (its states: components/friends/profile-sheet.test.tsx).
+const mockProfileCard = jest.fn();
+jest.mock('@/lib/use-friends', () => ({
+  ...jest.requireActual('@/lib/use-friends'),
+  useProfileCard: (who: unknown) => {
+    if (who) mockProfileCard(who);
+    return { state: { status: 'loading' }, reload: jest.fn(), setCard: jest.fn() };
+  },
+}));
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+});
 jest.mock('@/lib/supabase', () => {
   const chain = { select: () => chain, in: () => Promise.resolve({ data: [] }) };
   return { supabase: { from: () => chain } };
@@ -401,7 +414,9 @@ describe('Overview', () => {
     expect(card).toHaveTextContent(/Zoe/);
     expect(within(card).getByLabelText('Rating 8.8')).toBeTruthy();
     await fireEvent.press(within(card).getByRole('link', { name: 'Open Zoe' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p9' } });
+    // S22: from a list, the player opens as the profile sheet.
+    expect(mockProfileCard).toHaveBeenLastCalledWith({ profileId: 'p9' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p9' } });
     await fireEvent.press(within(card).getByRole('link', { name: 'Open Lions' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'lions' } });
     await fireEvent.press(screen.getByTestId('competition-player-see-more'));
@@ -700,7 +715,9 @@ describe('Player stats', () => {
     await fireEvent.press(screen.getByTestId('competition-player-stats-teams-lions'));
     expect(mockArgs.playerStats.at(-1)).toEqual(['S1', 'lions']);
     await fireEvent.press(within(screen.getByTestId('competition-player-stats-row-p1')).getByRole('link', { name: 'Open Ana' }));
-    expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p1' } });
+    // S22: from a list, the player opens as the profile sheet.
+    expect(mockProfileCard).toHaveBeenLastCalledWith({ profileId: 'p1' });
+    expect(router.push).not.toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p1' } });
   });
 });
 
@@ -787,6 +804,18 @@ describe('Stats', () => {
     await fireEvent.press(screen.getByTestId('competition-stats-see-all-rating'));
     expect(mockArgs.stats.at(-1)).toEqual(['S1', 'players', 'rating', 100]);
     expect(within(screen.getByTestId('competition-stats-all')).getByText('Dan')).toBeTruthy();
+  });
+
+  // S22 (note 5): a row in See all closes that sheet, then opens the player.
+  it('a player in See all opens the profile sheet only after See all has gone', async () => {
+    await render(<CompetitionPage />);
+    await openTab('stats');
+    await fireEvent.press(screen.getByTestId('competition-stats-see-all-rating'));
+    mockProfileCard.mockClear();
+    await fireEvent.press(within(screen.getByTestId('competition-stats-all')).getByLabelText('Open Dan'));
+    expect(mockProfileCard).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.queryByTestId('competition-stats-all')).toBeNull());
+    await waitFor(() => expect(mockProfileCard).toHaveBeenLastCalledWith({ profileId: 'p4' }));
   });
 
   it('each card’s info line closes', async () => {

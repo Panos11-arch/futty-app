@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { ChatHeader } from '@/components/messages/chat-header';
 import { ChatView } from '@/components/messages/chat-view';
 import { ReportSheet } from '@/components/messages/report-sheet';
@@ -17,7 +18,6 @@ import {
   bookTogetherHref,
   FORMER_PLAYER,
   kitOf,
-  profileHref,
   refusalLine,
   teamHref,
   teamVsTeamHref,
@@ -32,6 +32,16 @@ type Reporting = { kind: 'conversation' } | { kind: 'message'; message: ChatMess
 
 /** S13: one chat, captain to captain or friend to friend. */
 export default function ChatScreen() {
+  return (
+    <ProfileSheetHost>
+      <ChatScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function ChatScreenContent() {
+  const openPlayer = useOpenPlayer();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
@@ -50,7 +60,7 @@ export default function ChatScreen() {
 
   function openTitle() {
     if (!header) return;
-    if (canOpenProfile) router.push(profileHref(otherId as string));
+    if (canOpenProfile) openPlayer(otherId);
     else if (header.other_team_id) router.push(teamHref(header.other_team_id));
   }
 

@@ -8,7 +8,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-nat
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LeaderboardRowView } from '@/components/games/leaderboard-row';
-import { openPlayer } from '@/components/games/leaderboard-card';
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { ScopePicker } from '@/components/games/scope-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
@@ -46,6 +46,15 @@ const PERIODS: { value: LeaderboardPeriod; label: string; testID: string }[] = [
 ];
 
 export default function GamesLeaderboardScreen() {
+  return (
+    <ProfileSheetHost>
+      <GamesLeaderboardScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function GamesLeaderboardScreenContent() {
   const styles = useStyles();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -81,9 +90,10 @@ export default function GamesLeaderboardScreen() {
     setGameId(id);
   };
 
+  const openPlayer = useOpenPlayer();
   const renderRow = useCallback(
     ({ item }: { item: LeaderboardRow }) => <LeaderboardRowView row={item} onOpen={openPlayer} testID="leaderboard-row" />,
-    [],
+    [openPlayer],
   );
 
   return (

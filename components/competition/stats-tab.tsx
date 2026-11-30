@@ -3,12 +3,13 @@
 // dismissable one-line info. No position chips: positions are not recorded.
 // Players blocked either way are left out by the server.
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { InfoLine } from '@/components/competition/info-line';
-import { openPlayer, openTeam } from '@/components/competition/team-link';
+import { openTeam } from '@/components/competition/team-link';
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { RatingBadge } from '@/components/match/rating-badge';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
@@ -61,11 +62,24 @@ function StatValue({ category, value }: { category: string; value: number }) {
   );
 }
 
-function StatLine({ tab, category, row }: { tab: Tab; category: string; row: StatRow }) {
+function StatLine({
+  tab,
+  category,
+  row,
+  via = (go) => go(),
+}: {
+  tab: Tab;
+  category: string;
+  row: StatRow;
+  /** S22: inside the See-all sheet, leave only once the sheet has gone. */
+  via?: (go: () => void) => void;
+}) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   const isTeam = tab === 'teams';
   const name = isTeam ? row.teamName ?? '' : row.name ?? '';
-  const open = isTeam ? () => row.teamId && openTeam(row.teamId) : () => row.profileId && openPlayer(row.profileId);
+  const open = () =>
+    via(isTeam ? () => row.teamId && openTeam(row.teamId) : () => openPlayer(row.profileId));
   const sub =
     tab === 'performances'
       ? `${row.homeTeamName} ${row.homeScore ?? ''}-${row.awayScore ?? ''} ${row.awayTeamName}`
@@ -91,7 +105,7 @@ function StatLine({ tab, category, row }: { tab: Tab; category: string; row: Sta
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Open the match, ${sub}`}
-          onPress={() => router.push({ pathname: '/match/[id]', params: { id: row.matchId! } })}
+          onPress={() => via(() => router.push({ pathname: '/match/[id]', params: { id: row.matchId! } }))}
           style={styles.value}>
           <StatValue category={category} value={row.value} />
         </Pressable>
@@ -108,13 +122,30 @@ function SeeAllSheet({ seasonId, tab, category, onClose }: { seasonId: string; t
   const styles = useStyles();
   const all = useCompetitionStats(seasonId, tab, category, 100);
   const rows = all.status === 'ready' ? all.categories.find((c) => c.category === category)?.rows ?? [] : [];
+  // S22 (note 5): a row closes this sheet and acts once it has left the screen.
+  const [visible, setVisible] = useState(true);
+  const pending = useRef<(() => void) | null>(null);
+  const via = (go: () => void) => {
+    pending.current = go;
+    setVisible(false);
+  };
+  const dismissed = () => {
+    const go = pending.current;
+    pending.current = null;
+    onClose();
+    go?.();
+  };
   return (
-    <Sheet visible onClose={onClose} title={STAT_CARDS[tab][category]?.title ?? ''}>
+    <Sheet
+      visible={visible}
+      onClose={() => setVisible(false)}
+      onDismissed={dismissed}
+      title={STAT_CARDS[tab][category]?.title ?? ''}>
       {all.status === 'loading' ? <SkeletonText lines={4} /> : null}
       {all.status === 'error' ? <Banner tone="danger" message="Couldn’t load the list." action={{ label: 'Try again', onPress: all.reload }} /> : null}
       <ScrollView style={styles.sheetList} testID="competition-stats-all">
         {rows.map((r, i) => (
-          <StatLine key={`${r.profileId ?? r.teamId}-${r.matchId ?? i}`} tab={tab} category={category} row={r} />
+          <StatLine key={`${r.profileId ?? r.teamId}-${r.matchId ?? i}`} tab={tab} category={category} row={r} via={via} />
         ))}
       </ScrollView>
     </Sheet>

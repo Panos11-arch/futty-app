@@ -3,6 +3,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } fro
 import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { PlayerLevelSummary } from '@/components/match/player-level';
 import { ProfilePeoplePlaces } from '@/components/match/profile-people-places';
 import { ProfileMyTeams } from '@/components/match/profile-my-teams';
@@ -131,6 +132,15 @@ function ProfileSkeleton({ topInset }: { topInset: number }) {
  * streak, leaderboards).
  */
 export default function ProfileScreen() {
+  return (
+    <ProfileSheetHost>
+      <ProfileScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function ProfileScreenContent() {
   const styles = useStyles();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();

@@ -1,0 +1,104 @@
+# Journey (S22): tappable everywhere. A player in a list opens as the
+# profile sheet; View full profile opens their page once the sheet has gone;
+# their team opens the team page (captain first, the record); a player there
+# opens the sheet again. The seed makes each platform's two logins friends
+# (scripts/e2e-seed/seed.ts, 6b), and the friend (login 2) captains
+# "E2E <platform> 2 FC" (E2E_TEAMS).
+appId: com.panosalepis.futtyapp
+name: tap-through
+tags:
+  - e2e
+  - tap-through
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Community → Friends → the friend's sheet ---------------------------------------
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: community
+- tapOn:
+    id: community-friends
+- extendedWaitUntil:
+    visible:
+      id: friends-list
+    timeout: 30000
+- tapOn:
+    id: 'friends-row-[0-9a-f-]{36}'
+- extendedWaitUntil:
+    visible:
+      id: profile-sheet-season
+    timeout: 30000
+
+# ---- View full profile: the player page opens once the sheet has gone -----------------
+- scrollUntilVisible:
+    element:
+      id: profile-sheet-full-profile
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: profile-sheet-full-profile
+- extendedWaitUntil:
+    notVisible:
+      id: profile-sheet-sheet
+    timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: player-profile-card
+    timeout: 30000
+- assertVisible:
+    id: player-profile-friend
+- takeScreenshot: tap-through-player-${PLATFORM}
+
+# ---- Their team → the team page ---------------------------------------------------------
+- scrollUntilVisible:
+    element:
+      id: 'player-profile-team-[0-9a-f-]{36}'
+    direction: DOWN
+    timeout: 15000
+- tapOn:
+    id: 'player-profile-team-[0-9a-f-]{36}'
+- extendedWaitUntil:
+    visible:
+      id: team-profile-record
+    timeout: 30000
+- assertVisible:
+    id: team-profile-captain-badge
+- takeScreenshot: tap-through-team-${PLATFORM}
+
+# ---- A player on the team page opens the sheet --------------------------------------------
+- tapOn:
+    id: 'team-member-[0-9a-f-]{36}'
+- extendedWaitUntil:
+    visible:
+      id: profile-sheet-season
+    timeout: 30000
+- assertVisible:
+    id: profile-sheet-full-profile
+# Close it as a player does: tap the dimmed screen above it on iOS, Back on
+# Android (friends.yaml).
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: '50%,10%'
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- extendedWaitUntil:
+    notVisible:
+      id: profile-sheet-sheet
+    timeout: 10000

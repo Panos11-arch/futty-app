@@ -1,6 +1,6 @@
 // S22: the player-card sheet frame tells its owner once it has slid away
 // (onDismissed), so a tap inside it can navigate or open another sheet only
-// after its Modal is gone (#283). A frame that never opened is never
+// after its Modal is gone (PR 283). A frame that never opened is never
 // "dismissed".
 import { render, screen, waitFor } from '@testing-library/react-native';
 import { Modal, Text } from 'react-native';

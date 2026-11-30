@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { PowerRankingList } from '@/components/match/power-ranking-list';
 import { RankingsHeader, type RankingsView } from '@/components/match/rankings-header';
 import { HowItsPickedSheet, HowItWorksSheet } from '@/components/match/rankings-sheets';
@@ -22,6 +23,15 @@ const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) 
  * the format and week). The header stays fixed; each view scrolls itself.
  */
 export default function RankingsScreen() {
+  return (
+    <ProfileSheetHost>
+      <RankingsScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function RankingsScreenContent() {
   const styles = useStyles();
   const params = useLocalSearchParams<{ view?: string; format?: string; teamId?: string }>();
   const viewParam = one(params.view);

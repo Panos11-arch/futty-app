@@ -34,8 +34,26 @@ export type FriendActionsProps = {
   /** Leave for the chat. The sheet closes first and goes once it has gone;
    *  a screen just pushes. */
   onLeave: (href: Href) => void;
-  /** testIDs start with this: profile-sheet (kept from S20) or player-profile. */
-  testIDPrefix?: string;
+  /** Whose testIDs: the sheet's (kept from S20) or the player page's (S22). */
+  testIDPrefix?: 'profile-sheet' | 'player-profile';
+};
+
+const SHEET_IDS = {
+  problemTestID: 'profile-sheet-problem',
+  friendTestID: 'profile-sheet-friend',
+  declineTestID: 'profile-sheet-decline',
+  messageTestID: 'profile-sheet-message',
+  unfriendTestID: 'profile-sheet-unfriend',
+  keepTestID: 'profile-sheet-keep',
+};
+
+const PLAYER_PAGE_IDS = {
+  problemTestID: 'player-profile-problem',
+  friendTestID: 'player-profile-friend',
+  declineTestID: 'player-profile-decline',
+  messageTestID: 'player-profile-message',
+  unfriendTestID: 'player-profile-unfriend',
+  keepTestID: 'player-profile-keep',
 };
 
 export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: id = 'profile-sheet' }: FriendActionsProps) {
@@ -44,6 +62,8 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const action = friendAction(card.friend_status);
+  // The ids are written out: .maestro's checks read them as written.
+  const ids = id === 'player-profile' ? PLAYER_PAGE_IDS : SHEET_IDS;
 
   type Outcome = { error: { message: string } | null; next?: Partial<ProfileCard>; success?: boolean };
 
@@ -117,7 +137,7 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
   return (
     <>
       {problem ? (
-        <Text testID={`${id}-problem`} tone="danger" accessibilityRole="alert">
+        <Text testID={ids.problemTestID} tone="danger" accessibilityRole="alert">
           {problem}
         </Text>
       ) : null}
@@ -126,7 +146,7 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
         <View style={styles.actions}>
           <View style={styles.grow}>
             <Button
-              testID={`${id}-friend`}
+              testID={ids.friendTestID}
               label={action.label}
               variant={action.kind === 'add' || action.kind === 'accept' ? 'primary' : 'secondary'}
               onPress={main}
@@ -140,7 +160,7 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
           {action.kind === 'accept' ? (
             <View style={styles.grow}>
               <Button
-                testID={`${id}-decline`}
+                testID={ids.declineTestID}
                 label="Decline"
                 variant="secondary"
                 onPress={() => void decline()}
@@ -152,7 +172,7 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
           {card.friend_status === 'friends' ? (
             <View style={styles.grow}>
               <Button
-                testID={`${id}-message`}
+                testID={ids.messageTestID}
                 label={messageLabel(card.first_name)}
                 onPress={() => void message()}
                 loading={busy === 'message'}
@@ -167,7 +187,7 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
         <View style={styles.actions}>
           <View style={styles.grow}>
             <Button
-              testID={`${id}-unfriend`}
+              testID={ids.unfriendTestID}
               label="Unfriend"
               variant="destructive"
               onPress={() => void remove()}
@@ -176,7 +196,7 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
             />
           </View>
           <View style={styles.grow}>
-            <Button testID={`${id}-keep`} label="Keep friend" variant="secondary" onPress={() => setConfirming(false)} fullWidth />
+            <Button testID={ids.keepTestID} label="Keep friend" variant="secondary" onPress={() => setConfirming(false)} fullWidth />
           </View>
         </View>
       ) : null}

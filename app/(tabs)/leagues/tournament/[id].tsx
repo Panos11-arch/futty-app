@@ -8,6 +8,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { CompetitionHeader, TOURNAMENT_TABS, type CompetitionTab } from '@/components/competition/competition-header';
 import { OverviewSkeleton } from '@/components/competition/overview-tab';
 import { PlayerStatsTab } from '@/components/competition/player-stats-tab';
@@ -151,6 +152,15 @@ function Body({
 }
 
 export default function TournamentPage() {
+  return (
+    <ProfileSheetHost>
+      <TournamentPageContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function TournamentPageContent() {
   const styles = useStyles();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const tournament = useTournament(params.id);

@@ -4,6 +4,7 @@ import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { FixtureScoreEntry } from '@/components/match/fixture-score-entry';
+import { TeamNameLink } from '@/components/match/name-links';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -94,9 +95,22 @@ function FixtureRow({
 
   return (
     <Card testID="fixture-card" style={styles.stack}>
-      <Text variant="headline">
-        {fixture.home_team?.name ?? 'Unknown team'} vs {fixture.away_team?.name ?? 'Unknown team'}
-      </Text>
+      {/* S22: each team opens its page; with no team row ("Unknown team") it stays text. */}
+      <View style={styles.teams}>
+        <TeamNameLink
+          teamId={fixture.home_team?.id}
+          name={fixture.home_team?.name ?? 'Unknown team'}
+          variant="headline"
+          testID="fixture-card-home"
+        />
+        <Text variant="headline">vs</Text>
+        <TeamNameLink
+          teamId={fixture.away_team?.id}
+          name={fixture.away_team?.name ?? 'Unknown team'}
+          variant="headline"
+          testID="fixture-card-away"
+        />
+      </View>
       <Text variant="callout" tone="inkMuted" tabular>
         {statusLabel}
       </Text>
@@ -195,4 +209,5 @@ const useStyles = makeStyles(({ colors }) => ({
   list: { gap: space.md },
   stack: { gap: space.sm },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  teams: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
 }));

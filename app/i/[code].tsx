@@ -10,6 +10,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
+import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Button, Card, SkeletonText, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
@@ -22,7 +23,6 @@ import {
   savePendingInviteCode,
   type Redeemed,
 } from '@/lib/invite-links';
-import { profileHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'done'; redeemed: Redeemed };
@@ -33,6 +33,16 @@ function done() {
 }
 
 export default function InviteLinkScreen() {
+  return (
+    <ProfileSheetHost>
+      <InviteLinkScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function InviteLinkScreenContent() {
+  const openPlayer = useOpenPlayer();
   const styles = useStyles();
   const { code = '' } = useLocalSearchParams<{ code?: string }>();
   const { user } = useAuth();
@@ -98,7 +108,7 @@ export default function InviteLinkScreen() {
                 testID="invite-link-owner"
                 variant="plain"
                 label={`@${state.redeemed.ownerUsername}`}
-                onPress={() => router.push(profileHref(state.redeemed.ownerId!))}
+                onPress={() => openPlayer(state.redeemed.ownerId)}
               />
             ) : null}
             <Text accessibilityLiveRegion="polite">{describeRedeem(state.redeemed.result)}</Text>

@@ -52,6 +52,7 @@ function Game({ game }: { game: PowerRankingGame }) {
     <View testID={`power-ranking-game-${game.game_id}`} style={styles.game}>
       <View style={styles.gameText}>
         <Pressable
+          testID={`power-ranking-game-open-${game.game_id}`}
           accessibilityRole="link"
           accessibilityLabel={`${breakdownLine(game)}. Opens ${game.opponent_name}`}
           onPress={() => openTeam(game.opponent_team_id)}>

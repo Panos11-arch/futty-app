@@ -1059,27 +1059,166 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
     }
     testID="fixture-card"
   >
-    <Text
-      maxFontSizeMultiplier={2}
+    <View
       style={
-        [
-          {
-            "fontFamily": "Inter_600SemiBold",
-            "fontSize": 17,
-            "lineHeight": 22,
-          },
-          {
-            "color": "#0B1215",
-          },
-          false,
-          undefined,
-        ]
+        {
+          "alignItems": "center",
+          "columnGap": 8,
+          "flexDirection": "row",
+          "flexWrap": "wrap",
+        }
       }
     >
-      Tigers
-       vs 
-      Lions
-    </Text>
+      <View
+        accessibilityLabel="Tigers, open team"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        style={
+          [
+            {
+              "flexShrink": 1,
+              "justifyContent": "center",
+              "minHeight": 44,
+            },
+            false,
+          ]
+        }
+        testID="fixture-card-home"
+      >
+        <Text
+          maxFontSizeMultiplier={2}
+          numberOfLines={1}
+          style={
+            [
+              {
+                "fontFamily": "Inter_600SemiBold",
+                "fontSize": 17,
+                "lineHeight": 22,
+              },
+              {
+                "color": "#0B1215",
+              },
+              false,
+              undefined,
+            ]
+          }
+        >
+          Tigers
+        </Text>
+      </View>
+      <Text
+        maxFontSizeMultiplier={2}
+        style={
+          [
+            {
+              "fontFamily": "Inter_600SemiBold",
+              "fontSize": 17,
+              "lineHeight": 22,
+            },
+            {
+              "color": "#0B1215",
+            },
+            false,
+            undefined,
+          ]
+        }
+      >
+        vs
+      </Text>
+      <View
+        accessibilityLabel="Lions, open team"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": undefined,
+            "checked": undefined,
+            "disabled": undefined,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        style={
+          [
+            {
+              "flexShrink": 1,
+              "justifyContent": "center",
+              "minHeight": 44,
+            },
+            false,
+          ]
+        }
+        testID="fixture-card-away"
+      >
+        <Text
+          maxFontSizeMultiplier={2}
+          numberOfLines={1}
+          style={
+            [
+              {
+                "fontFamily": "Inter_600SemiBold",
+                "fontSize": 17,
+                "lineHeight": 22,
+              },
+              {
+                "color": "#0B1215",
+              },
+              false,
+              undefined,
+            ]
+          }
+        >
+          Lions
+        </Text>
+      </View>
+    </View>
     <Text
       maxFontSizeMultiplier={2}
       style={

@@ -3,6 +3,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -342,6 +343,15 @@ function NotificationRow({
 }
 
 export default function NotificationsScreen() {
+  return (
+    <ProfileSheetHost>
+      <NotificationsScreenContent />
+    </ProfileSheetHost>
+  );
+}
+
+/** S22: the screen inside its profile sheet host. */
+function NotificationsScreenContent() {
   const styles = useStyles();
   const notifications = useNotifications();
   const [invites, setInvites] = useState<Map<string, InviteStatus>>(new Map());

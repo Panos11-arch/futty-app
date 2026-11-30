@@ -56,7 +56,7 @@ export type ProfileSheetProps = {
 export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: ProfileSheetProps) {
   const styles = useStyles();
   const { state, reload, setCard } = useProfileCard(visible ? who : null);
-  // Where to go once the sheet has gone (iOS shows one Modal at a time, #283).
+  // Where to go once the sheet has gone (iOS shows one Modal at a time, PR 283).
   const pending = useRef<Href | null>(null);
   const leave = useCallback(
     (href: Href) => {

@@ -6,6 +6,9 @@ import { router } from 'expo-router';
 import InboxScreen from '@/app/messages';
 import type { InboxRow } from '@/lib/messages';
 import type { InboxState } from '@/lib/use-messages';
+import { openedProfiles } from '../profile-sheet-mock';
+// S22: who the profile sheet was opened for.
+jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
 let mockInbox: { state: InboxState; refreshing: boolean; refresh: jest.Mock; retry: jest.Mock };
 jest.mock('@/lib/use-messages', () => ({ useInbox: () => mockInbox }));
@@ -58,14 +61,15 @@ describe('Messages (inbox)', () => {
     expect(router.push).toHaveBeenCalledWith('/leagues');
   });
 
-  it('data: a row opens its chat; the avatar opens the profile', async () => {
+  it('data: a row opens its chat; the avatar opens the profile sheet', async () => {
     inbox({ status: 'ready', rows: [row()] });
     await render(<InboxScreen />);
     expect(screen.getByText('See you Friday')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('inbox-row-c1'));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/messages/[id]', params: { id: 'c1' } });
     await fireEvent.press(screen.getByTestId('inbox-avatar-c1'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/player-profile', params: { profileId: 'p2' } });
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p2' });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/messages/[id]', params: { id: 'c1' } });
   });
 
   it('a team with no captain: the avatar opens the team', async () => {

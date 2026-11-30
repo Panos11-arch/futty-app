@@ -123,6 +123,7 @@ describe('.maestro', () => {
       'flows/rankings.yaml',
       'flows/reward-video.yaml',
       'flows/sign-in.yaml',
+      'flows/tap-through.yaml',
       'flows/teams.yaml',
       'flows/tournament-admin.yaml',
       'flows/tournaments.yaml',
@@ -244,6 +245,7 @@ describe('.maestro', () => {
     ['player-card', 'edit-profile-favourite-player'],
     ['teams', 'team-delete'],
     ['book-and-pay', 'venue-book-pitch-1'],
+    ['tap-through', 'profile-sheet-full-profile'],
   ])('%s scrolls to %s before using it', (name, id) => {
     const flow = read(path.join(maestroDir, 'flows', `${name}.yaml`)).replace(/\r\n/g, '\n');
     const scroll = flow.indexOf(`scrollUntilVisible:\n    element:\n      id: ${id}\n`);

@@ -10,7 +10,7 @@ import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
 import { DropdownButton } from '@/components/competition/dropdown-button';
 import { OptionSheet } from '@/components/competition/option-sheet';
-import { openPlayer } from '@/components/competition/team-link';
+import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import type { SeasonTeam } from '@/components/competition/matches-tab';
 import { RatingBadge } from '@/components/match/rating-badge';
 import { Avatar } from '@/components/ui/avatar';
@@ -90,6 +90,7 @@ export function PremiumCard() {
 
 export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: SeasonTeam[] }) {
   const styles = useStyles();
+  const openPlayer = useOpenPlayer();
   const [group, setGroup] = useState<Group>('summary');
   const [sortKey, setSortKey] = useState<PlayerStatKey>('rating');
   const [teamId, setTeamId] = useState<string | null>(null);
