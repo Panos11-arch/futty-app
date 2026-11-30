@@ -28,8 +28,9 @@
 //     colour, P465 hex), up to three, in Wikidata's order;
 //   - the flag's code (Futty Games v2, decided by Panos, 30 November 2026):
 //     the country's ISO 3166-1 alpha-2 code (P297), or for England,
-//     Scotland, Wales, Northern Ireland and the countries that no longer
-//     exist, the code lib/flags reads (HOME_NATION_CODES);
+//     Scotland, Wales, Northern Ireland, the countries that no longer
+//     exist, the Netherlands (Q55) and the Kingdom of Denmark, the code
+//     lib/flags reads (HOME_NATION_CODES);
 //   - clubs' badges (the same decision): a short name (P1813, else a short
 //     form of the name: "Real Madrid", never "Real Madrid Club de Fútbol")
 //     and up to two colours (P6364, else none);
@@ -337,9 +338,11 @@ export function colourHex(colour: Entity | undefined): string | null {
   return null;
 }
 
-/** Countries P297 doesn't cover, as lib/flags reads them: the home nations
- *  and the countries footballers played for since 1970 that no longer
- *  exist. Checked against Wikidata on 30 November 2026. */
+/** Countries P297 doesn't cover, as lib/flags reads them: the home nations,
+ *  the countries footballers played for since 1970 that no longer exist,
+ *  and the Netherlands (Q55, the country within the Kingdom) and the Kingdom
+ *  of Denmark, which get the code the Kingdom of the Netherlands (Q29999)
+ *  and Denmark (Q35) have. Checked against Wikidata on 30 November 2026. */
 export const HOME_NATION_CODES: Record<string, string> = {
   Q21: 'GB-ENG', // England
   Q22: 'GB-SCT', // Scotland
@@ -351,6 +354,8 @@ export const HOME_NATION_CODES: Record<string, string> = {
   Q83286: 'YU', // Socialist Federal Republic of Yugoslavia
   Q191077: 'YU', // Kingdom of Yugoslavia
   Q33946: 'TCH', // Czechoslovakia
+  Q55: 'NL', // Netherlands (the country within the Kingdom, no P297)
+  Q756617: 'DK', // Kingdom of Denmark (no P297)
 };
 
 /** A country's flag code: the small table first, else its ISO alpha-2 code

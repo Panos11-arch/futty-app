@@ -16,7 +16,7 @@ Humans whose occupation is association football player ([Q937857](https://www.wi
 | `active_from`, `active_to` | Earliest start and latest end of **member of sports team** (P54). `active_to` is empty (still playing) only for an open stint after the last end, by a player born at most 42 years ago. |
 | `fame` | Sitelinks; sorts search and picks auto-fill players |
 | `shirt_colours` | The country flag's colours (P163 → P462 → P465), 3 at most |
-| `country_code` | The flag's code for `lib/flags`: the country's **ISO 3166-1 alpha-2 code** (P297). England, Scotland, Wales, Northern Ireland and the countries that no longer exist come from `HOME_NATION_CODES` in `footballer-import.ts` instead: `GB-ENG`, `GB-SCT`, `GB-WLS`, `GB-NIR`, West Germany `FRG`, East Germany `DD`, the Soviet Union `SU`, Yugoslavia `YU`, Czechoslovakia `TCH`. A test checks that `lib/flags` draws every one. |
+| `country_code` | The flag's code for `lib/flags`: the country's **ISO 3166-1 alpha-2 code** (P297). England, Scotland, Wales, Northern Ireland, the countries that no longer exist and two countries Wikidata gives no P297 come from `HOME_NATION_CODES` in `footballer-import.ts` instead: `GB-ENG`, `GB-SCT`, `GB-WLS`, `GB-NIR`, West Germany `FRG`, East Germany `DD`, the Soviet Union `SU`, Yugoslavia `YU`, Czechoslovakia `TCH`, the Netherlands (Q55, the country within the Kingdom) `NL` and the Kingdom of Denmark (Q756617) `DK`. A test checks that `lib/flags` draws every one. |
 
 `display_name` isn't imported: the database sets it after every import. It is the name, or "Ronaldo (Brazil)" when another footballer has the same name (accents and case ignored), so the games' questions and answers tell them apart.
 
