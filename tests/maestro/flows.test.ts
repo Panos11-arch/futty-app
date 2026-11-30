@@ -245,6 +245,7 @@ describe('.maestro', () => {
     ['player-card', 'edit-profile-favourite-player'],
     ['teams', 'team-delete'],
     ['book-and-pay', 'venue-book-pitch-1'],
+    ['player-card', 'my-card-share'],
     ['tap-through', 'profile-sheet-full-profile'],
   ])('%s scrolls to %s before using it', (name, id) => {
     const flow = read(path.join(maestroDir, 'flows', `${name}.yaml`)).replace(/\r\n/g, '\n');
@@ -332,6 +333,12 @@ describe('.maestro', () => {
     const sub = read(path.join(maestroDir, 'subflows', 'go-back.yaml')).replace(/\r\n/g, '\n');
     expect(sub).toContain('platform: Android\n    commands:\n      - back');
     expect(sub).toContain('platform: iOS\n    commands:\n      - tapOn:\n          id: BackButton');
+  });
+
+  // S9 gave Leagues its own screen (29 November run 3 still expected Play).
+  it('home: Leagues opens the Leagues screen', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'home.yaml')).replace(/\r\n/g, '\n');
+    expect(flow).toContain('tapOn:\n    id: home-action-leagues\n- extendedWaitUntil:\n    visible:\n      id: leagues-screen');
   });
 
   it('teams waits for the New team sheet and checks the name was typed', () => {
