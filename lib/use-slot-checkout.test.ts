@@ -100,4 +100,39 @@ describe('useSlotCheckout', () => {
     });
     expect(mockPayForSlot).toHaveBeenLastCalledWith({ slot: later, ...choice, bookingId: null }, sheet);
   });
+
+  it('remembers the choice that created the held booking, with its pitch, until the slot changes', async () => {
+    const pitch = { pitch_ids: ['p2'], label: 'Pitch 2', kind: 'pitch', surface: null, indoor: false, price_cents: 4000 };
+    mockFetchFreePitches.mockResolvedValue([pitch]);
+    mockPayForSlot.mockResolvedValue({ status: 'cancelled', bookingId: 'b1' });
+    const { result, rerender } = await renderHook(({ s }: { s: Slot }) => useSlotCheckout(s, sheet), {
+      initialProps: { s: slot as Slot },
+    });
+    await waitFor(() => expect(result.current.pitches.status).toBe('ready'));
+    expect(result.current.heldChoice).toBeNull();
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(result.current.heldChoice).toEqual({ ...choice, pitch });
+
+    // Paying again resumes it: the remembered choice stays the first one.
+    await act(async () => {
+      await result.current.pay({ ...choice, pay: { ...choice.pay, acceptNonRefundable: true } });
+    });
+    expect(result.current.heldChoice).toEqual({ ...choice, pitch });
+
+    await rerender({ s: { ...slot, start: '21:00', end: '22:00' } });
+    await waitFor(() => expect(result.current.heldChoice).toBeNull());
+    expect(result.current.bookingHeld).toBe(false);
+  });
+
+  it('no booking held after a Pay (it couldn\u2019t be made, or can\u2019t be paid): nothing remembered', async () => {
+    mockPayForSlot.mockResolvedValue({ status: 'error', message: 'Could not create the booking.', bookingId: null });
+    const { result } = await renderHook(() => useSlotCheckout(slot, sheet));
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(result.current.heldChoice).toBeNull();
+    expect(result.current.bookingHeld).toBe(false);
+  });
 });
