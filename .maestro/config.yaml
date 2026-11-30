@@ -31,3 +31,4 @@ executionOrder:
     - competition
     - tournaments
     - tournament-admin
+    - keyboard-sheet-search

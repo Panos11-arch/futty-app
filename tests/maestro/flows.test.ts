@@ -80,7 +80,15 @@ function appTestIds(): RegExp[] {
   const ternaries = [...sources.matchAll(/testID=\{[^{}?]+\?\s*'([^']+)'\s*:\s*'([^']+)'\s*\}/g)].flatMap((m) => [m[1], m[2]]);
   literal.push(...ternaries);
   const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // A component's `${testID}-search` gets its prefix from a caller's
+  // testID="competition-teams" (OptionSheet): the prefix must be one of the
+  // app's literal testIDs.
+  const callers = `(?:${literal.map(escape).join('|')})`;
+  const fromCaller = templates
+    .filter((t) => t.startsWith('${testID}') && t !== '${testID}')
+    .map((t) => new RegExp(`^${callers}${t.slice('${testID}'.length).split(/\$\{[^}]+\}/).map(escape).join('.+')}$`));
   return [
+    ...fromCaller,
     ...literal.map((s) => new RegExp(`^${escape(s)}$`)),
     // A template that starts with a variable (`${testPrefix}-${t}`) gets its
     // prefix from its caller, so on its own it would match almost anything.
@@ -113,6 +121,7 @@ describe('.maestro', () => {
       'flows/grid.yaml',
       'flows/home.yaml',
       'flows/invite-link.yaml',
+      'flows/keyboard-sheet-search.yaml',
       'flows/leagues.yaml',
       'flows/log-score.yaml',
       'flows/messages.yaml',

@@ -11,6 +11,7 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import { filterPlaces, placeLabel, type BookPlace, type PlaceVenue } from '@/lib/booking-search';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { keyboardListProps, searchInputProps, useKeyboardHeight } from '@/lib/keyboard';
 
 export type WherePickerProps = {
   visible: boolean;
@@ -39,6 +40,7 @@ export function WherePicker({
   onDismissed,
   onAroundMe,
 }: WherePickerProps) {
+  const keyboard = useKeyboardHeight();
   const styles = useStyles();
   const { colors, maxFontSizeMultiplier } = useTheme();
   const insets = useSafeAreaInsets();
@@ -74,7 +76,7 @@ export function WherePicker({
       presentationStyle="fullScreen"
       onRequestClose={onClose}
       onDismiss={onDismissed}>
-      <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: insets.bottom }]}>
+      <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: Math.max(insets.bottom, keyboard) }]}>
         <View style={styles.header}>
           <Text variant="title" accessibilityRole="header" style={styles.title}>
             Where do you want to play?
@@ -91,15 +93,16 @@ export function WherePicker({
           onChangeText={setText}
           autoFocus
           autoCorrect={false}
-          returnKeyType="search"
+          {...searchInputProps}
           style={styles.input}
         />
         {typing ? (
           rows.length > 0 ? (
             <FlatList
+              testID="book-where-results"
               data={rows}
               keyExtractor={(r) => r.key}
-              keyboardShouldPersistTaps="handled"
+              {...keyboardListProps}
               renderItem={({ item }) => (
                 <ListRow
                   testID={item.testID}

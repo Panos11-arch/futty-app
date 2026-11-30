@@ -19,6 +19,7 @@ import { avatarLook } from '@/lib/avatar';
 import { SEARCH_MIN_LENGTH, searchPlayers, type CommunityPlayer } from '@/lib/community';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
+import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
 
 export type FindView = 'players' | 'teams';
 
@@ -92,6 +93,7 @@ export function FindPlayers({
   focusKey: number;
   onCreateTeam: () => void;
 }) {
+  const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const [query, setQuery] = useState('');
   const [view, setView] = useState<FindView>('players');
@@ -100,9 +102,10 @@ export function FindPlayers({
   return (
     <ScrollView
       testID="community-find-players"
-      style={styles.flex}
+      style={[styles.flex, { marginBottom: keyboardInset }]}
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled">
+      {...keyboardListProps}
+      {...keyboardScrollProps}>
       <TextField
         key={focusKey}
         testID="community-search-input"
@@ -113,7 +116,7 @@ export function FindPlayers({
         autoFocus={focusKey > 0}
         autoCapitalize="none"
         autoCorrect={false}
-        returnKeyType="search"
+        {...searchInputProps}
         clearButtonMode="while-editing"
       />
       <SegmentedControl

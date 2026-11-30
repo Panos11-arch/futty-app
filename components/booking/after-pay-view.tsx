@@ -30,6 +30,7 @@ import type { PlayAsTeam, TeamResult } from '@/lib/booking-opposition';
 import type { PreselectFriend, PreselectTeam } from '@/lib/booking-preselect';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import type { VenueExtras } from '@/lib/venue-extras';
+import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
 
 export type AfterPayViewProps = {
   state: LoadState<BookingDetailData>;
@@ -167,6 +168,7 @@ function AfterPayReady({
   inviteMany,
   playAsTeams = [],
 }: Omit<AfterPayViewProps, 'state' | 'onRetry'> & { detail: BookingDetailData }) {
+  const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const { booking, venue } = detail;
   const v2 = detail.v2 ?? null;
@@ -284,7 +286,12 @@ function AfterPayReady({
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        testID="after-pay-page"
+        contentContainerStyle={styles.content}
+        style={{ marginBottom: keyboardInset }}
+        {...keyboardListProps}
+        {...keyboardScrollProps}>
         <View style={styles.group}>
           <Text variant="title" accessibilityRole="header">
             {v2?.pitch_label ?? venue.name}
@@ -328,6 +335,7 @@ function AfterPayReady({
               }}
               autoCapitalize="none"
               autoCorrect={false}
+              {...searchInputProps}
               error={inviteError ?? undefined}
               helper={invited ? `Invite sent to ${invited}. They'll show up in the booking once they accept.` : undefined}
               editable={!inviting}
@@ -352,11 +360,20 @@ function AfterPayReady({
                   onChangeText={setPlayer}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  testID="after-pay-opposition-username"
+                  {...searchInputProps}
                 />
               </View>
               <Button testID="after-pay-add-player" label="Add" variant="secondary" onPress={addPlayer} disabled={!player.trim()} />
             </View>
-            <TextField label="Search teams" value={query} onChangeText={search} autoCorrect={false} />
+            <TextField
+              testID="after-pay-team-search"
+              label="Search teams"
+              value={query}
+              onChangeText={search}
+              autoCorrect={false}
+              {...searchInputProps}
+            />
             {results.map((team) => {
               const picked = teams.some((t) => t.id === team.id);
               return (

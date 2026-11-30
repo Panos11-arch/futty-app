@@ -2,6 +2,7 @@
 
 exports[`Teams segment empty: says so and links to leagues as before 1`] = `
 <RCTScrollView
+  automaticallyAdjustKeyboardInsets={true}
   contentContainerStyle={
     {
       "gap": 12,
@@ -9,10 +10,17 @@ exports[`Teams segment empty: says so and links to leagues as before 1`] = `
       "paddingBottom": 32,
     }
   }
+  keyboardDismissMode="on-drag"
+  keyboardShouldPersistTaps="handled"
   style={
-    {
-      "flex": 1,
-    }
+    [
+      {
+        "flex": 1,
+      },
+      {
+        "marginBottom": 0,
+      },
+    ]
   }
 >
   <View>
@@ -138,6 +146,7 @@ exports[`Teams segment empty: says so and links to leagues as before 1`] = `
 
 exports[`Teams segment populated: team card, stats in tabular figures, roster on demand 1`] = `
 <RCTScrollView
+  automaticallyAdjustKeyboardInsets={true}
   contentContainerStyle={
     {
       "gap": 12,
@@ -145,10 +154,17 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
       "paddingBottom": 32,
     }
   }
+  keyboardDismissMode="on-drag"
+  keyboardShouldPersistTaps="handled"
   style={
-    {
-      "flex": 1,
-    }
+    [
+      {
+        "flex": 1,
+      },
+      {
+        "marginBottom": 0,
+      },
+    ]
   }
 >
   <View>
@@ -925,6 +941,7 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
 
 exports[`Teams segment shows a skeleton while loading 1`] = `
 <RCTScrollView
+  automaticallyAdjustKeyboardInsets={true}
   contentContainerStyle={
     {
       "gap": 12,
@@ -932,10 +949,17 @@ exports[`Teams segment shows a skeleton while loading 1`] = `
       "paddingBottom": 32,
     }
   }
+  keyboardDismissMode="on-drag"
+  keyboardShouldPersistTaps="handled"
   style={
-    {
-      "flex": 1,
-    }
+    [
+      {
+        "flex": 1,
+      },
+      {
+        "marginBottom": 0,
+      },
+    ]
   }
 >
   <View>

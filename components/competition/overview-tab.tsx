@@ -42,6 +42,7 @@ import {
 import { formatPoints, rankMove } from '@/lib/match/power-ranking-api';
 import { useCompetitionAwards, useCompetitionPowerRanking } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
+import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 /** Player of the season needs this many matches (match-record.md 1n item 5,
  *  app_rules.competition_player_min_matches; the server applies it). */
@@ -317,6 +318,7 @@ export function OverviewTab({
   onRefresh: () => Promise<void>;
   onGoTab: (tab: 'stats' | 'power') => void;
 }) {
+  const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const seasonId = competition.season.id;
   const [matchday, setMatchday] = useState<number | null>(null);
@@ -333,6 +335,9 @@ export function OverviewTab({
     <ScrollView
       testID="competition-overview"
       contentContainerStyle={styles.content}
+      style={{ marginBottom: keyboardInset }}
+      {...keyboardListProps}
+      {...keyboardScrollProps}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
       <SeasonCard competition={competition} hub={hub} leagues={leagues} onChanged={onChanged} />
       <PlayerOfTheSeason awards={awards} onSeeMore={() => onGoTab('stats')} />

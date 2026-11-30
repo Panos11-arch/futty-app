@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import { Modal, Text } from 'react-native';
 
 import { BookingDetailView, OLD_RULES_WORDS, type BookingDetailViewProps } from '@/components/booking/booking-detail-view';
@@ -268,6 +269,27 @@ describe('BookingDetailView: actions', () => {
     });
     expect(p.onInvite).toHaveBeenCalledWith('maria');
     expect(await screen.findByText("Invite sent to maria. They'll show up here once they accept.")).toBeTruthy();
+  });
+
+  it('keyboard: the Username box\'s Search key closes it; the page scrolls it and the Invite button into view', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    const p = props(bookerDetail());
+    await render(<BookingDetailView {...p} />);
+    const field = screen.getByLabelText('Username');
+    expect(field.props.returnKeyType).toBe('search');
+    await fireEvent(field, 'submitEditing');
+    expect(dismiss).toHaveBeenCalled();
+    const page = screen.getByTestId('booking-detail-page');
+    expect(page.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(page.props.keyboardDismissMode).toBe('on-drag');
+    expect(page.props.automaticallyAdjustKeyboardInsets).toBe(true);
+    // Invite works on the first tap with the keyboard up.
+    await fireEvent.changeText(field, 'maria');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Invite' }));
+    });
+    expect(p.onInvite).toHaveBeenCalledWith('maria');
+    dismiss.mockRestore();
   });
 
   it('an invite error shows on the field', async () => {

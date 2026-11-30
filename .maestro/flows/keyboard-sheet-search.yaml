@@ -1,0 +1,143 @@
+# The keyboard sweep: a search inside a sheet stays above the keyboard, and a
+# result tapped with the keyboard up is picked on the first tap.
+# 1. The repro: E2E Cup → Matches → By team → Select team. Tapping the search
+#    box opens the keyboard; the Team sheet, its search box and its list stay
+#    on screen (E2E Cup has no registered teams, so the list reads Nothing
+#    found). No hideKeyboard anywhere in this flow: everything is checked and
+#    tapped with the keyboard up.
+# 2. The same sheet with teams in it: E2E City 5s → Matches → By team → Select
+#    team. Type, see the team above the keyboard, tap it once: it's picked.
+# Looks, never changes anything.
+appId: com.panosalepis.futtyapp
+name: keyboard-sheet-search
+tags:
+  - e2e
+  - keyboard
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+  # scripts/e2e-seed/config.ts E2E_TOURNAMENTS.open and E2E_TEAMS.
+  CUP_ID: e2e00000-0000-4000-8000-000000000082
+  ANDROID_1_TEAM_ID: e2e00000-0000-4000-8000-000000000062
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+
+# ---- 1. E2E Cup: the sheet rises above the keyboard ---------------------------------
+- openLink: futtyapp://leagues
+- runFlow: ../subflows/accept-open-link.yaml
+- extendedWaitUntil:
+    visible:
+      id: leagues-list
+    timeout: 30000
+- scrollUntilVisible:
+    element:
+      id: leagues-group-tournaments
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: leagues-group-tournaments
+- scrollUntilVisible:
+    element:
+      id: leagues-row-child-tournament-${CUP_ID}
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: leagues-row-child-tournament-${CUP_ID}
+- extendedWaitUntil:
+    visible:
+      id: tournament-page
+    timeout: 30000
+- tapOn:
+    id: competition-tab-matches
+- extendedWaitUntil:
+    visible:
+      id: tournament-matches-team
+    timeout: 20000
+- tapOn:
+    id: tournament-matches-team
+- tapOn:
+    id: tournament-matches-team-picker
+- extendedWaitUntil:
+    visible:
+      id: tournament-teams-search
+    timeout: 10000
+- tapOn:
+    id: tournament-teams-search
+- inputText: 'E2E'
+# Keyboard up: the sheet, its search box and its list are all still there.
+- assertVisible:
+    id: sheet
+- assertVisible:
+    id: tournament-teams-search
+- assertVisible: 'Nothing found.'
+- takeScreenshot: keyboard-cup-team-sheet-${PLATFORM}
+# The Search key closes the keyboard; the sheet stays.
+- pressKey: Enter
+- assertVisible:
+    id: tournament-teams-search
+- tapOn: Close
+- tapOn:
+    id: league-page-back
+- extendedWaitUntil:
+    visible:
+      id: leagues-list
+    timeout: 20000
+
+# ---- 2. E2E City 5s: pick a team with the keyboard up -------------------------------
+- scrollUntilVisible:
+    element:
+      id: leagues-group-e2e
+    direction: DOWN
+    timeout: 20000
+- tapOn:
+    id: leagues-group-e2e
+- scrollUntilVisible:
+    element:
+      id: leagues-row-child-e2e-5-a-side
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: leagues-row-child-e2e-5-a-side
+- extendedWaitUntil:
+    visible:
+      id: league-page
+    timeout: 30000
+- tapOn:
+    id: competition-tab-matches
+- tapOn:
+    id: competition-matches-team
+- tapOn:
+    id: competition-matches-team-picker
+- extendedWaitUntil:
+    visible:
+      id: competition-teams-search
+    timeout: 10000
+- tapOn:
+    id: competition-teams-search
+- inputText: 'Android 1'
+# Keyboard still up: the result is above it, and one tap picks it.
+- extendedWaitUntil:
+    visible:
+      id: competition-teams-${ANDROID_1_TEAM_ID}
+    timeout: 10000
+- takeScreenshot: keyboard-league-team-sheet-${PLATFORM}
+- tapOn:
+    id: competition-teams-${ANDROID_1_TEAM_ID}
+- extendedWaitUntil:
+    notVisible:
+      id: competition-teams-search
+    timeout: 10000
+- assertVisible: '.*E2E Android 1 FC.*'
+- takeScreenshot: keyboard-league-team-picked-${PLATFORM}
+- tapOn:
+    id: league-page-back
+- extendedWaitUntil:
+    visible:
+      id: leagues-list
+    timeout: 20000
+- takeScreenshot: keyboard-sheet-search-${PLATFORM}

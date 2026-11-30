@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 
 export type SheetOption = { key: string; label: string };
 
@@ -52,9 +53,10 @@ export function OptionSheet({
           autoCorrect={false}
           testID={`${testID}-search`}
           accessibilityLabel={`Search ${title.toLowerCase()}`}
+          {...searchInputProps}
         />
       ) : null}
-      <ScrollView style={styles.list} keyboardShouldPersistTaps="handled" testID={testID}>
+      <ScrollView style={styles.list} {...keyboardListProps} testID={testID}>
         {shown.length === 0 ? (
           <Text variant="callout" tone="inkMuted" style={styles.empty}>
             Nothing found.

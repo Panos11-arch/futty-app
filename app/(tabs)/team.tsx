@@ -43,6 +43,7 @@ import { playHref } from '@/lib/play-segments';
 import { useMyTeams } from '@/lib/use-my-teams';
 import { useProfile } from '@/lib/use-profile';
 import { avatarLook } from '@/lib/avatar';
+import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 type PremiumFormat = '9-a-side' | '11-a-side';
 
@@ -487,6 +488,7 @@ export function TeamContent({ teamId }: { teamId?: string }) {
 
 /** S22: the team screen inside its profile sheet host. */
 function TeamContentInner({ teamId }: { teamId?: string }) {
+  const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const myTeams = useMyTeams();
   const [selectedId, setSelectedId] = useState<string | null>(teamId ?? null);
@@ -500,7 +502,11 @@ function TeamContentInner({ teamId }: { teamId?: string }) {
   const selected = teams.find((t) => t.team.id === selectedId) ?? teams[0] ?? null;
 
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={[styles.flex, { marginBottom: keyboardInset }]}
+      contentContainerStyle={styles.content}
+      {...keyboardListProps}
+      {...keyboardScrollProps}>
       {myTeams.status === 'loading' ? (
         <Card testID="teams-skeleton" style={styles.teamCard}>
           <View style={styles.teamHeader}>

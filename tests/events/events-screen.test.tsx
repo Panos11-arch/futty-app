@@ -3,6 +3,7 @@
 // teams "9/16", venue and "€12 per player", all from the server. A card opens
 // the tournament page. Loading, empty, error and pull to refresh.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
 
 import EventsScreen from '@/app/events';
@@ -80,6 +81,25 @@ describe('Events', () => {
     await openScreen();
     await fireEvent.press(await screen.findByTestId('events-card-t2'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't2' } });
+  });
+
+  it('keyboard: Search closes it; dragging the list closes it; a card tapped with it up opens at once', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    await openScreen();
+    await screen.findByTestId('events-card-t1');
+    const search = screen.getByTestId('events-search');
+    expect(search.props.returnKeyType).toBe('search');
+    expect(search.props.submitBehavior).toBe('blurAndSubmit');
+    await fireEvent(search, 'submitEditing');
+    expect(dismiss).toHaveBeenCalled();
+    const list = screen.getByTestId('events-list');
+    expect(list.props.keyboardDismissMode).toBe('on-drag');
+    expect(list.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(list.props.automaticallyAdjustKeyboardInsets).toBe(true);
+    await fireEvent.changeText(search, 'paphos');
+    await fireEvent.press(screen.getByTestId('events-card-t2'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't2' } });
+    dismiss.mockRestore();
   });
 
   it('search narrows the list', async () => {

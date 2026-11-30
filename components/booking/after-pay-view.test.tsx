@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 
 import { AfterPayView, type AfterPayViewProps } from '@/components/booking/after-pay-view';
 import type { BookingDetailData } from '@/lib/booking-detail';
@@ -130,6 +131,34 @@ describe('AfterPayView (B3: the screen after paying)', () => {
     await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
     expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: ['nikos'], teamIds: ['t1'], sideATeamId: null });
     await waitFor(() => expect(screen.getByText('Invites sent. The first captain to accept plays you.')).toBeTruthy());
+  });
+
+  it("keyboard: Username, Player's username and Search teams: Search closes it; a team tapped with it up is added", async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    try {
+      const p = props(bookerDetail({ v2: openHalf }));
+      await render(<AfterPayView {...p} />);
+      const page = screen.getByTestId('after-pay-page');
+      expect(page.props.keyboardShouldPersistTaps).toBe('handled');
+      expect(page.props.keyboardDismissMode).toBe('on-drag');
+      expect(page.props.automaticallyAdjustKeyboardInsets).toBe(true);
+      const opposition = within(screen.getByTestId('after-pay-opposition'));
+      for (const field of [
+        within(screen.getByTestId('after-pay-invite-friends')).getByLabelText('Username'),
+        opposition.getByLabelText("Player's username"),
+        opposition.getByLabelText('Search teams'),
+      ]) {
+        expect(field.props.returnKeyType).toBe('search');
+        dismiss.mockClear();
+        await fireEvent(field, 'submitEditing');
+        expect(dismiss).toHaveBeenCalled();
+      }
+      await fireEvent.changeText(opposition.getByLabelText('Search teams'), 'apo');
+      await fireEvent.press(await screen.findByTestId('after-pay-team-t1'));
+      expect(screen.getByText('Added')).toBeTruthy();
+    } finally {
+      dismiss.mockRestore();
+    }
   });
 
   // S20A, Play as (Panos, 28 November): the team he plays as, when he
