@@ -636,7 +636,17 @@ export function shortClubName(name: string): string {
     if (next === short) break;
     short = next;
   }
-  return short.length >= 3 ? short : full;
+  return fitShortName(short.length >= 3 ? short : full);
+}
+
+/** clubs_short_name allows at most 60 characters: a longer name is cut after
+ *  its last whole word within 60 (or at 60 when one word is longer). */
+export const MAX_SHORT_NAME = 60;
+function fitShortName(name: string): string {
+  if (name.length <= MAX_SHORT_NAME) return name;
+  const cut = name.slice(0, MAX_SHORT_NAME + 1);
+  const space = cut.lastIndexOf(' ');
+  return (space > 0 ? cut.slice(0, space) : name.slice(0, MAX_SHORT_NAME)).trim();
 }
 
 /** A club's short name on Wikidata (P1813): English first, then any

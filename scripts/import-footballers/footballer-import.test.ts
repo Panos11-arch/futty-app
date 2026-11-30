@@ -649,6 +649,18 @@ describe('club badges: short names and colours', () => {
     expect(shortClubName('FC')).toBe('FC');
   });
 
+  it('never longer than 60 characters (clubs_short_name): cut after the last whole word', () => {
+    const long = 'Associação Atlética Internacional de Bebedouro e Região Metropolitana';
+    const short = shortClubName(long);
+    expect(short.length).toBeLessThanOrEqual(60);
+    expect(long.startsWith(short)).toBe(true);
+    expect(short).toBe('Associação Atlética Internacional de Bebedouro e Região');
+    // One word longer than 60: cut at 60.
+    expect(shortClubName('X'.repeat(70))).toBe('X'.repeat(60));
+    // 60 exactly stays as it is.
+    expect(shortClubName('Y'.repeat(60))).toBe('Y'.repeat(60));
+  });
+
   it("Wikidata's short name (P1813): English first, never an all-capitals code", () => {
     expect(
       wikidataShortName({ id: 'Q8682', claims: { P1813: [text('RMA', 'en'), text('Real Madrid', 'es'), text('Real Madrid CF', 'en')] } }),
