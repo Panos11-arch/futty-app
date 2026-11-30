@@ -7,7 +7,6 @@ import {
   AuthError,
   AuthLink,
   AuthScreen,
-  AuthSubtitle,
   AuthTitle,
   AuthWordmark,
   PasswordStrengthMeter,
@@ -187,11 +186,6 @@ export default function SignInScreen() {
     <AuthScreen>
       <AuthWordmark />
       <AuthTitle>{isSignUp ? 'Create account' : 'Welcome back'}</AuthTitle>
-      <AuthSubtitle>
-        {isSignUp
-          ? 'Pick a username and sign up with your email.'
-          : 'Sign in to pick up where you left off.'}
-      </AuthSubtitle>
 
       <TextField
         testID="sign-in-email"
@@ -280,7 +274,7 @@ export default function SignInScreen() {
       ) : null}
 
       {linkError ? (
-        <AuthLink label="Resend confirmation email" onPress={resendLink} disabled={busy} />
+        <AuthLink label="Resend email" onPress={resendLink} disabled={busy} />
       ) : null}
 
       <Button
@@ -313,14 +307,14 @@ export default function SignInScreen() {
       />
 
       <AuthLink
-        label={isSignUp ? 'Already have an account? Sign in' : 'No account yet? Sign up'}
+        label={isSignUp ? 'Sign in instead' : 'Create account'}
         onPress={switchMode}
         disabled={busy}
       />
 
       {isSignUp ? null : (
         <AuthLink
-          label="Forgot your password?"
+          label="Reset password"
           onPress={() => router.push('/forgot-password')}
           disabled={busy}
         />

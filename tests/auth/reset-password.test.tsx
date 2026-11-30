@@ -2,7 +2,11 @@ import { mockAuth, pending } from './mocks';
 
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
+import { router } from 'expo-router';
+
 import ResetPasswordScreen from '@/app/reset-password';
+
+import { expectWordsRules } from '../words';
 
 const button = (name: string) => screen.getByRole('button', { name });
 
@@ -27,12 +31,12 @@ describe('Reset password', () => {
     expect(screen.getByText('Enter the password again.')).toBeTruthy();
   });
 
-  it('passwords that do not match: the same error as before, on submit', async () => {
+  it('passwords that do not match: one line, on submit', async () => {
     await render(<ResetPasswordScreen />);
     await fireEvent.changeText(screen.getByLabelText('New password'), 'long enough');
     await fireEvent.changeText(screen.getByLabelText('Confirm new password'), 'different one');
     await fireEvent.press(button('Update password'));
-    expect(screen.getByText('The two passwords do not match.')).toBeTruthy();
+    expect(screen.getByText("Passwords don't match. Try again.")).toBeTruthy();
     expect(mockAuth.updatePassword).not.toHaveBeenCalled();
   });
 
@@ -54,6 +58,32 @@ describe('Reset password', () => {
     mockAuth.recoveryError = 'That link has expired.';
     await render(<ResetPasswordScreen />);
     expect(screen.getByText('Link expired')).toBeTruthy();
-    expect(button('Request a new link')).toBeTruthy();
+    expect(button('Request new link')).toBeTruthy();
+  });
+
+  it('Words: the form names the account with no intro sentence', async () => {
+    await render(<ResetPasswordScreen />);
+    expect(screen.getAllByText('New password').length).toBeGreaterThan(0);
+    expect(screen.getByText('player@futty.cy')).toBeTruthy();
+    expect(screen.queryByText(/Choose a new password for/)).toBeNull();
+    expectWordsRules();
+  });
+
+  it('Words: the expired link state', async () => {
+    mockAuth.recoveryError = 'This link has expired. Request a new one.';
+    await render(<ResetPasswordScreen />);
+    expectWordsRules();
+    await fireEvent.press(button('Request new link'));
+    expect(router.replace).toHaveBeenCalledWith('/forgot-password');
+  });
+
+  it('opened without the link: one line, and Sign in', async () => {
+    mockAuth.session = null;
+    await render(<ResetPasswordScreen />);
+    expect(screen.getByText('Open reset link')).toBeTruthy();
+    expect(screen.getByText('Open the link from your reset email on this phone.')).toBeTruthy();
+    expectWordsRules();
+    await fireEvent.press(button('Sign in'));
+    expect(router.replace).toHaveBeenCalledWith('/sign-in');
   });
 });

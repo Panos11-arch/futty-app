@@ -4,6 +4,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import ChooseUsernameScreen from '@/app/choose-username';
 
+import { expectWordsRules } from '../words';
+
 const mockSaveProfileSetup = jest.fn();
 jest.mock('@/lib/auth-providers', () => ({
   saveProfileSetup: (...args: unknown[]) => mockSaveProfileSetup(...args),
@@ -62,5 +64,12 @@ describe('Choose a username (new Apple or Google user)', () => {
     await fireEvent.changeText(screen.getByLabelText('Username'), 'new_player');
     await fireEvent.press(button('Continue'));
     expect(screen.getByText('"new_player" is already taken.')).toBeTruthy();
+  });
+
+  it('Words: a title and the fields, no intro line', async () => {
+    await render(<ChooseUsernameScreen />);
+    expect(screen.getByText('Pick a username')).toBeTruthy();
+    expect(screen.queryByText('This is how other players find you.')).toBeNull();
+    expectWordsRules();
   });
 });

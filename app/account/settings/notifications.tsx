@@ -13,7 +13,6 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import {
-  ALWAYS_SENT_REASON,
   alwaysSentForViewer,
   notificationLabel,
   quietHoursCrossMidnight,
@@ -33,13 +32,13 @@ import { isVenueStaff } from '@/lib/venue-staff';
 function describePushFailure(reason: string) {
   switch (reason) {
     case 'not_supported_on_web':
-      return 'Push notifications need iOS or Android.';
+      return 'Push needs iOS or Android.';
     case 'not_a_physical_device':
-      return 'Push notifications need a real device, not a simulator.';
+      return 'Push needs a real phone, not a simulator.';
     case 'permission_denied':
-      return 'Notification permission was denied. Turn it on in your phone’s settings.';
+      return 'Notifications are off for Futty. Allow them in Settings.';
     case 'no_project_id':
-      return 'Not set up yet: this app has no EAS project configured.';
+      return "Push isn't set up in this build.";
     default:
       return reason;
   }
@@ -76,11 +75,11 @@ function DevicePushRow() {
     <View style={styles.section}>
       <Card padded={false}>
         <ListRow
-          title="Push notifications on this phone"
+          title="Push notifications"
           leading={{ icon: 'bell.fill' }}
           trailing={
             <Switch
-              accessibilityLabel="Push notifications on this phone"
+              accessibilityLabel="Push notifications"
               value={enabled}
               onValueChange={toggle}
               disabled={busy || profile.status !== 'ready'}
@@ -201,11 +200,9 @@ function QuietHoursSection({
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="Quiet hours" />
       <Card padded={false}>
         <ListRow
           title="Quiet hours"
-          subtitle="Pushes wait until the quiet hours end"
           trailing={
             <Switch accessibilityLabel="Quiet hours" value={on} onValueChange={toggle} disabled={busy} />
           }
@@ -311,10 +308,8 @@ export default function NotificationSettingsScreen() {
 
             {alwaysSent.length > 0 ? (
               <View style={styles.section}>
+                {/* Why these can't be turned off is in Help. */}
                 <SectionHeader title="Always sent" />
-                <Text variant="callout" tone="inkMuted">
-                  {ALWAYS_SENT_REASON}
-                </Text>
                 <Card padded={false}>
                   {alwaysSent.map((type) => (
                     <ListRow key={type} testID={`notification-${type}`} title={notificationLabel(type)} />

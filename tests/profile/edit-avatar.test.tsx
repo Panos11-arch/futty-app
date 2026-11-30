@@ -368,8 +368,11 @@ describe('Edit avatar: errors and states', () => {
   });
 
   it('shows a load error with a retry', async () => {
-    mockProfile = { status: 'error', message: 'offline', reload: mockReload };
+    mockProfile = { status: 'error', message: 'TypeError: Network request failed at fetch (node:internal)', reload: mockReload };
     await open();
+    // One line: never the raw server message.
+    expect(screen.getByText('Couldn’t load your profile.')).toBeTruthy();
+    expect(screen.queryByText(/Network request failed/)).toBeNull();
     await fireEvent.press(screen.getByText('Try again'));
     expect(mockReload).toHaveBeenCalled();
   });
@@ -377,7 +380,7 @@ describe('Edit avatar: errors and states', () => {
   it('shows a missing profile', async () => {
     mockProfile = { status: 'missing', reload: mockReload };
     await open();
-    expect(screen.getByText('We couldn’t find your profile — try signing up again.')).toBeTruthy();
+    expect(screen.getByText('Profile not found. Try signing up again.')).toBeTruthy();
   });
 });
 

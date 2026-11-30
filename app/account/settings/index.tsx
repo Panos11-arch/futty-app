@@ -31,9 +31,10 @@ export default function SettingsScreen() {
   }
 
   function confirmDelete() {
+    // What is deleted and what stays is in Help ("How do I delete my account?").
     Alert.alert(
       'Delete your account?',
-      'This permanently deletes your login, profile details and saved cards. Your past match results stay in league tables as "Deleted player". This cannot be undone.',
+      'This can’t be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Delete account', style: 'destructive', onPress: runDelete },
@@ -83,7 +84,7 @@ export default function SettingsScreen() {
           <Button
             variant="secondary"
             testID="settings-delete-fix"
-            label={error.fix === 'payments' ? 'Go to Payments' : 'Go to My bookings'}
+            label={error.fix === 'payments' ? 'Open Payments' : 'Open My bookings'}
             onPress={() => router.push(error.fix === 'payments' ? '/account/payments/owed' : '/my-bookings')}
           />
         ) : null}

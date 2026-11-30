@@ -55,7 +55,7 @@ export function DateOfBirthField({ value, onChange, testID = 'dob-field', disabl
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={value ? `Date of birth ${value}` : 'Pick date of birth'}
+        accessibilityLabel={value ? `Date of birth ${value}` : 'Date of birth'}
         accessibilityState={{ disabled }}
         onPress={open}>
         <View style={styles.input} pointerEvents="none">

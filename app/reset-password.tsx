@@ -36,7 +36,7 @@ export default function ResetPasswordScreen() {
       return;
     }
     if (password !== confirmation) {
-      setError('The two passwords do not match.');
+      setError("Passwords don't match. Try again.");
       return;
     }
 
@@ -61,7 +61,7 @@ export default function ResetPasswordScreen() {
         <AuthWordmark />
         <AuthTitle>Link expired</AuthTitle>
         <AuthSubtitle>{linkError}</AuthSubtitle>
-        <Button label="Request a new link" onPress={() => router.replace('/forgot-password')} fullWidth />
+        <Button label="Request new link" onPress={() => router.replace('/forgot-password')} fullWidth />
       </AuthScreen>
     );
   }
@@ -71,12 +71,9 @@ export default function ResetPasswordScreen() {
     return (
       <AuthScreen>
         <AuthWordmark />
-        <AuthTitle>Open your reset link</AuthTitle>
-        <AuthSubtitle>
-          This screen needs the link from your reset email. Open that link on this device to
-          continue.
-        </AuthSubtitle>
-        <AuthLink label="Back to sign in" onPress={() => router.replace('/sign-in')} />
+        <AuthTitle>Open reset link</AuthTitle>
+        <AuthSubtitle>Open the link from your reset email on this phone.</AuthSubtitle>
+        <AuthLink label="Sign in" onPress={() => router.replace('/sign-in')} />
       </AuthScreen>
     );
   }
@@ -85,7 +82,8 @@ export default function ResetPasswordScreen() {
     <AuthScreen>
       <AuthWordmark />
       <AuthTitle>New password</AuthTitle>
-      <AuthSubtitle>Choose a new password for {session.user.email}.</AuthSubtitle>
+      {/* Which account, with no sentence around it. */}
+      <AuthSubtitle>{session.user.email}</AuthSubtitle>
 
       <TextField
         label="New password"

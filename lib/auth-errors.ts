@@ -1,9 +1,9 @@
 import { AuthError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 
-export const EMAIL_TAKEN_MESSAGE = 'An account with this email already exists. Sign in instead.';
+export const EMAIL_TAKEN_MESSAGE = 'This email already has an account. Sign in instead.';
 export const LINK_EXPIRED_MESSAGE = 'This link has expired. Request a new one.';
 export const LINK_FAILED_MESSAGE = "This link didn't work. Request a new one.";
-export const RESEND_NEEDS_EMAIL_MESSAGE = 'Enter your email, then tap resend.';
+export const RESEND_NEEDS_EMAIL_MESSAGE = 'Enter your email, then tap Resend email.';
 
 /**
  * Supabase's signUp for an email that already has a confirmed account returns
@@ -22,7 +22,8 @@ export class EmailTakenError extends Error {
 /**
  * Supabase's raw messages are terse and sometimes misleading — "email rate limit
  * exceeded" reads like a broken app rather than something that clears on its
- * own. Map the codes we actually hit onto messages that say what to do next.
+ * own. Map the codes we actually hit onto messages that say what to do next:
+ * one line of at most 10 words (the Words rules, S23c).
  */
 export function describeAuthError(cause: unknown) {
   if (cause instanceof EmailTakenError) return EMAIL_TAKEN_MESSAGE;
@@ -44,24 +45,25 @@ export function describeAuthError(cause: unknown) {
       case 'over_email_send_rate_limit':
         // Forgot password treats this code as sent-with-a-cooldown, so this
         // shows on sign-up and resend only.
-        return "We couldn't send the email right now. Try again in a few minutes.";
+        return "Couldn't send the email. Try again in a few minutes.";
       case 'over_request_rate_limit':
         return 'Too many attempts. Wait a moment and try again.';
       case 'email_not_confirmed':
-        return 'Confirm your email first — check your inbox for the link.';
+        return 'Confirm your email first. Open the link we sent.';
       case 'invalid_credentials':
-        return 'That email and password combination does not match an account.';
+        return 'Wrong email or password. Try again.';
       case 'user_already_exists':
       case 'email_exists':
         return EMAIL_TAKEN_MESSAGE;
       case 'otp_expired':
         return LINK_EXPIRED_MESSAGE;
       case 'weak_password':
-        return 'That password is too weak. Use at least 6 characters.';
+        // No number: the app asks for more than the server's minimum (lib/password.ts).
+        return 'Password too weak. Choose a stronger one.';
       case 'email_address_invalid':
-        return 'Supabase rejected that address as undeliverable. Reserved domains like example.com will not work.';
+        return "That email can't get mail. Use another one.";
       case 'same_password':
-        return 'That is already your current password. Choose a different one.';
+        return "That's your current password. Choose a new one.";
       default:
         break;
     }

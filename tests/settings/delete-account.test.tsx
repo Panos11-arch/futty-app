@@ -40,7 +40,7 @@ it('money owed: shows the amount and a button to Payments', async () => {
   expect(await screen.findByText('You owe €6.80. Pay it from Payments, then try again.')).toBeTruthy();
   await fireEvent.press(screen.getByTestId('settings-delete-fix'));
   expect(mockPush).toHaveBeenCalledWith('/account/payments/owed');
-  expect(screen.getByText('Go to Payments')).toBeTruthy();
+  expect(screen.getByText('Open Payments')).toBeTruthy();
   expect(mockSignOut).not.toHaveBeenCalled();
 });
 
@@ -49,7 +49,7 @@ it('upcoming games: shows the message and a button to My bookings', async () => 
   await render(<SettingsScreen />);
   await deleteAndConfirm();
   expect(await screen.findByText('You still have upcoming games.')).toBeTruthy();
-  await fireEvent.press(screen.getByText('Go to My bookings'));
+  await fireEvent.press(screen.getByText('Open My bookings'));
   expect(mockPush).toHaveBeenCalledWith('/my-bookings');
 });
 
@@ -67,4 +67,12 @@ it('deleted: signs out and goes to sign-in', async () => {
   await deleteAndConfirm();
   await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/sign-in'));
   expect(mockSignOut).toHaveBeenCalled();
+});
+
+it('the confirmation is one line; the details are in Help', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  await render(<SettingsScreen />);
+  await fireEvent.press(screen.getByText('Delete account'));
+  expect(alert).toHaveBeenCalledWith('Delete your account?', 'This can’t be undone.', expect.any(Array));
+  expect(mockDelete).not.toHaveBeenCalled();
 });

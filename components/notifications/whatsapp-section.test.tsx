@@ -3,6 +3,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { WhatsAppSection } from '@/components/notifications/whatsapp-section';
 import type { WhatsAppState } from '@/lib/whatsapp';
 
+import { expectWordsRules } from '../../tests/words';
+
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
@@ -40,9 +42,12 @@ describe('WhatsAppSection', () => {
     mockState = { enabled: true, phone: null, types, channels: {} };
     await render(<WhatsAppSection />);
     await waitFor(() => expect(screen.getByTestId('whatsapp-section')).toBeTruthy());
-    expect(screen.getByText('Reply STOP on WhatsApp at any time to stop them.', { exact: false })).toBeTruthy();
+    // S23c: the explanation is in Help; the number shows its format as a placeholder.
+    expect(screen.queryByText(/Reply STOP/)).toBeNull();
+    expect(screen.getByPlaceholderText('+357 99 123456')).toBeTruthy();
+    expectWordsRules();
     await fireEvent.changeText(screen.getByLabelText('WhatsApp number'), '99 123 456');
-    await fireEvent.press(screen.getByText('Turn on WhatsApp reminders'));
+    await fireEvent.press(screen.getByText('Turn on WhatsApp'));
     expect(mockSetNumber).toHaveBeenCalledWith('99 123 456');
   });
 
@@ -52,7 +57,7 @@ describe('WhatsAppSection', () => {
     await render(<WhatsAppSection />);
     await waitFor(() => expect(screen.getByTestId('whatsapp-section')).toBeTruthy());
     await fireEvent.changeText(screen.getByLabelText('WhatsApp number'), '+35799123456');
-    await fireEvent.press(screen.getByText('Turn on WhatsApp reminders'));
+    await fireEvent.press(screen.getByText('Turn on WhatsApp'));
     await waitFor(() => expect(screen.getByText('That number is already used for WhatsApp by another Futty account.')).toBeTruthy());
   });
 

@@ -9,6 +9,8 @@ import { flatStyle } from '@/components/ui/test-utils';
 import { clearHandedOffEmail, signInHref } from '@/lib/auth';
 import { EmailTakenError } from '@/lib/auth-errors';
 
+import { expectWordsRules } from '../words';
+
 // The picker: a tap picks 5 May 2000, as the native spinner would.
 jest.mock('@react-native-community/datetimepicker', () => {
   const { Pressable } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -126,7 +128,7 @@ describe('Sign in', () => {
 describe('Sign up', () => {
   async function openSignUp() {
     await render(<SignInScreen />);
-    await fireEvent.press(button('No account yet? Sign up'));
+    await fireEvent.press(button('Create account'));
   }
 
   it('a username that breaks the rules and a short password: inline errors on blur', async () => {
@@ -203,14 +205,14 @@ describe('Sign up with an email that already has an account', () => {
   it('shows the message, switches to Sign in with the email kept, and stays here', async () => {
     mockAuth.signUp.mockRejectedValue(new EmailTakenError());
     await render(<SignInScreen />);
-    await fireEvent.press(button('No account yet? Sign up'));
+    await fireEvent.press(button('Create account'));
     await fireEvent.changeText(screen.getByLabelText('Email'), 'taken@futty.cy');
     await fireEvent.changeText(screen.getByLabelText('Username'), 'new_player');
     await fireEvent.changeText(screen.getByLabelText('Password'), 'long enough');
     await pickDateOfBirth();
     await fireEvent.press(button('Sign up'));
 
-    expect(await screen.findByText('An account with this email already exists. Sign in instead.')).toBeTruthy();
+    expect(await screen.findByText('This email already has an account. Sign in instead.')).toBeTruthy();
     expect(screen.getByTestId('sign-in-error')).toBeTruthy();
     expect(button('Sign in')).toBeTruthy();
     expect(screen.queryByLabelText('Username')).toBeNull();
@@ -228,7 +230,7 @@ describe('An expired or used email link', () => {
     expect(screen.getByText('This link has expired. Request a new one.')).toBeTruthy();
 
     await fireEvent.changeText(screen.getByLabelText('Email'), 'new@futty.cy');
-    await fireEvent.press(button('Resend confirmation email'));
+    await fireEvent.press(button('Resend email'));
     await act(async () => {});
     expect(mockAuth.resendConfirmation).toHaveBeenCalledWith('new@futty.cy');
     expect(mockAuth.clearLinkError).toHaveBeenCalled();
@@ -238,8 +240,8 @@ describe('An expired or used email link', () => {
   it('resend without a valid email asks for one', async () => {
     mockAuth.linkError = 'This link has expired. Request a new one.';
     await render(<SignInScreen />);
-    await fireEvent.press(button('Resend confirmation email'));
-    expect(screen.getByText('Enter your email, then tap resend.')).toBeTruthy();
+    await fireEvent.press(button('Resend email'));
+    expect(screen.getByText('Enter your email, then tap Resend email.')).toBeTruthy();
     expect(mockAuth.resendConfirmation).not.toHaveBeenCalled();
   });
 });
@@ -373,5 +375,36 @@ describe('Continue with Apple and Google (P13)', () => {
     await fireEvent.press(button('Continue with Google'));
     await act(async () => {});
     expect(screen.getByText('Access denied')).toBeTruthy();
+  });
+});
+
+// S23c: labels only. No intro under the title; links are short verbs.
+describe('Words', () => {
+  it('sign in: no intro line, Create account and Reset password links', async () => {
+    await render(<SignInScreen />);
+    expect(screen.getByText('Welcome back')).toBeTruthy();
+    expect(screen.queryByText('Sign in to pick up where you left off.')).toBeNull();
+    expect(button('Create account')).toBeTruthy();
+    await fireEvent.press(button('Reset password'));
+    expect(router.push).toHaveBeenCalledWith('/forgot-password');
+    expectWordsRules();
+  });
+
+  it('sign up: no intro line, and Sign in instead goes back', async () => {
+    await render(<SignInScreen />);
+    await fireEvent.press(button('Create account'));
+    expect(screen.getByText('Create account')).toBeTruthy();
+    expect(screen.queryByText('Pick a username and sign up with your email.')).toBeNull();
+    expectWordsRules();
+    await fireEvent.press(button('Sign in instead'));
+    expect(button('Sign in')).toBeTruthy();
+    expect(screen.queryByLabelText('Username')).toBeNull();
+  });
+
+  it('a link error and its Resend email follow the rules', async () => {
+    mockAuth.linkError = 'This link has expired. Request a new one.';
+    await render(<SignInScreen />);
+    expect(button('Resend email')).toBeTruthy();
+    expectWordsRules();
   });
 });

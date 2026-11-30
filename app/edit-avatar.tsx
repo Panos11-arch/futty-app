@@ -347,7 +347,7 @@ export default function EditAvatarScreen() {
     case 'missing':
       body = (
         <View style={styles.content}>
-          <Banner tone="warning" message="We couldn’t find your profile — try signing up again." />
+          <Banner tone="warning" message="Profile not found. Try signing up again." />
         </View>
       );
       break;
@@ -356,7 +356,7 @@ export default function EditAvatarScreen() {
         <View style={styles.content}>
           <Banner
             tone="danger"
-            message={`Couldn’t load your profile: ${profile.message}`}
+            message="Couldn’t load your profile."
             action={{ label: 'Try again', onPress: profile.reload }}
           />
         </View>

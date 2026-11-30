@@ -3,7 +3,7 @@
 // while the signed-in profile has no username.
 import { useState } from 'react';
 
-import { AuthError, AuthLink, AuthScreen, AuthSubtitle, AuthTitle, AuthWordmark } from '@/components/auth-form';
+import { AuthError, AuthLink, AuthScreen, AuthTitle, AuthWordmark } from '@/components/auth-form';
 import { Button } from '@/components/ui/button';
 import { TextField } from '@/components/ui/text-field';
 import { useAuth } from '@/lib/auth';
@@ -54,7 +54,6 @@ export default function ChooseUsernameScreen() {
     <AuthScreen>
       <AuthWordmark />
       <AuthTitle>Pick a username</AuthTitle>
-      <AuthSubtitle>This is how other players find you.</AuthSubtitle>
 
       <TextField
         label="Username"
