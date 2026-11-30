@@ -1,6 +1,6 @@
 // Step 2 of delete-account: the rows that link other people or the app to
 // the account, deleted outright. The profile itself is scrubbed, not
-// deleted (stats stay under "Deleted player"), so its on-delete cascades
+// deleted (stats stay under "Former player"), so its on-delete cascades
 // never fire: everything that must go is listed here.
 
 /** Each row to delete: the table and the column that holds the account's id. */
