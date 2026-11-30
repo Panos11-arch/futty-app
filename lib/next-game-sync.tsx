@@ -17,7 +17,7 @@
 // the end of the game while the app is closed: Android has no expiry here,
 // so it goes the next time Futty runs.
 import * as Notifications from 'expo-notifications';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 
 import {
@@ -179,6 +179,27 @@ async function syncAndroid(profileId: string, deps: SyncDeps): Promise<SyncResul
   return 'started';
 }
 
+/** Takes the lock screen's next game off this phone: every NextGame
+ *  activity ends at once and its token listener goes (iPhone); the
+ *  notification is cancelled and dismissed (Android). For a player signing
+ *  out or another signing in, so nobody sees the last player's game. Never
+ *  throws. */
+export async function clearNextGame(deps: SyncDeps = defaultSyncDeps): Promise<void> {
+  tokenSubscription?.remove();
+  tokenSubscription = null;
+  try {
+    if (deps.platform === 'ios') {
+      const factory = deps.activity();
+      if (factory) await endAll(factory.getInstances());
+    } else if (deps.platform === 'android') {
+      await deps.notifications.cancelScheduled().catch(() => undefined);
+      await deps.notifications.dismiss().catch(() => undefined);
+    }
+  } catch {
+    // An old build without the module: nothing to clear.
+  }
+}
+
 /** Brings the lock screen's next game up to date; what it did. Never throws. */
 export async function syncNextGame(profileId: string, deps: SyncDeps = defaultSyncDeps): Promise<SyncResult> {
   try {
@@ -191,21 +212,33 @@ export async function syncNextGame(profileId: string, deps: SyncDeps = defaultSy
 }
 
 /** Renders nothing: syncs on mount and whenever the app comes back to the
- *  front, and sends the iPhone's push-to-start token. */
+ *  front, and sends the iPhone's push-to-start token. When the player signs
+ *  out or another signs in, it clears the last player's game first; the
+ *  first player it sees keeps what's there (a push-started activity). */
 export function NextGameSync({
   profileId,
   sync = syncNextGame,
+  clear = clearNextGame,
   registerStartToken: register = registerStartToken,
   addPushToStartTokenListener = addStartListener,
 }: {
   profileId: string | null;
   sync?: (profileId: string) => Promise<SyncResult>;
+  clear?: () => Promise<void>;
   registerStartToken?: (token: string) => Promise<string | null>;
   addPushToStartTokenListener?: (listener: (token: string) => void) => Subscription | null;
 }) {
+  // The player last synced on this phone (undefined: none yet).
+  const lastProfileId = useRef<string | null | undefined>(undefined);
+
   useEffect(() => {
+    const previous = lastProfileId.current;
+    lastProfileId.current = profileId;
+    const changed = previous !== undefined && previous !== null && previous !== profileId;
+    // The clear always finishes before the new player's first sync.
+    const ready = changed ? clear().catch(() => undefined) : Promise.resolve();
     if (!profileId) return;
-    void sync(profileId);
+    void ready.then(() => sync(profileId));
     const startTokens = addPushToStartTokenListener((token) => void register(token));
     const appState = AppState.addEventListener('change', (state) => {
       if (state === 'active') void sync(profileId);
@@ -214,7 +247,7 @@ export function NextGameSync({
       startTokens?.remove();
       appState.remove();
     };
-  }, [profileId, sync, register, addPushToStartTokenListener]);
+  }, [profileId, sync, clear, register, addPushToStartTokenListener]);
 
   return null;
 }

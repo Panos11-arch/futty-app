@@ -8,7 +8,7 @@ import { act, render } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 
 import type { NextGameBooking, NextGameProps } from '@/lib/next-game';
-import { NextGameSync, syncNextGame, type SyncDeps } from '@/lib/next-game-sync';
+import { clearNextGame, NextGameSync, syncNextGame, type SyncDeps } from '@/lib/next-game-sync';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
@@ -34,7 +34,7 @@ function instance(token: string | null = 'act-token') {
     getPushToken: jest.fn().mockResolvedValue(token),
     addPushTokenListener: jest.fn((l: (e: { activityId: string; pushToken: string }) => void) => {
       listeners.push(l);
-      return { remove: jest.fn() };
+      return { remove: jest.fn(() => listeners.splice(listeners.indexOf(l), 1)) };
     }),
     emit: (t: string) => listeners.forEach((l) => l({ activityId: 'a1', pushToken: t })),
   };
@@ -279,5 +279,121 @@ describe('<NextGameSync />', () => {
     const sync = jest.fn();
     await render(<NextGameSync profileId={null} sync={sync} registerStartToken={jest.fn()} addPushToStartTokenListener={jest.fn()} />);
     expect(sync).not.toHaveBeenCalled();
+  });
+});
+
+// Anghelo's review: the last player's game never stays on this phone.
+describe('a new player on this phone', () => {
+  const noListeners = { registerStartToken: jest.fn().mockResolvedValue(null), addPushToStartTokenListener: () => null };
+
+  it('first mount with a player: nothing is cleared (a push-started activity stays)', async () => {
+    const clear = jest.fn().mockResolvedValue(undefined);
+    const sync = jest.fn().mockResolvedValue('running');
+    await render(<NextGameSync profileId="a" sync={sync} clear={clear} {...noListeners} />);
+    expect(clear).not.toHaveBeenCalled();
+    expect(sync).toHaveBeenCalledWith('a');
+  });
+
+  it('signed out: cleared, and nothing syncs', async () => {
+    const clear = jest.fn().mockResolvedValue(undefined);
+    const sync = jest.fn().mockResolvedValue('running');
+    const view = await render(<NextGameSync profileId="a" sync={sync} clear={clear} {...noListeners} />);
+    sync.mockClear();
+    await act(async () => view.rerender(<NextGameSync profileId={null} sync={sync} clear={clear} {...noListeners} />));
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it("player A, then player B: cleared before B syncs; A's activity is never registered under B's booking", async () => {
+    const order: string[] = [];
+    const running: ReturnType<typeof instance>[] = [];
+    const aActivity = instance('a-token');
+    const factory = {
+      start: jest.fn(() => {
+        running.push(aActivity);
+        return aActivity;
+      }),
+      getInstances: jest.fn(() => [...running]),
+    };
+    aActivity.end.mockImplementation(async () => {
+      running.splice(running.indexOf(aActivity), 1);
+    });
+    const register = jest.fn().mockResolvedValue(null);
+    const { d } = deps({
+      registerActivityToken: register,
+      fetchGames: jest.fn(async (id: string) => (id === 'a' ? [game({ bookingId: 'ba' })] : [game({ bookingId: 'bb' })])),
+      fetchProps: jest.fn(async (bookingId: string) => ({ ...props, bookingId })),
+    });
+    d.activity = () => factory as never;
+    const sync = (id: string) => {
+      order.push('sync ' + id);
+      return syncNextGame(id, d);
+    };
+    const clear = () => {
+      order.push('clear');
+      return clearNextGame(d);
+    };
+
+    const view = await render(<NextGameSync profileId="a" sync={sync} clear={clear} {...noListeners} />);
+    await act(async () => undefined);
+    expect(register).toHaveBeenCalledWith('ba', 'a-token');
+
+    const bActivity = instance('b-token');
+    factory.start.mockImplementation(() => {
+      running.push(bActivity);
+      return bActivity;
+    });
+    await act(async () => view.rerender(<NextGameSync profileId="b" sync={sync} clear={clear} {...noListeners} />));
+    await act(async () => undefined);
+
+    expect(order).toEqual(['sync a', 'clear', 'sync b']);
+    expect(aActivity.end).toHaveBeenCalledWith('immediate');
+    expect(register).toHaveBeenCalledWith('bb', 'b-token');
+    expect(register).not.toHaveBeenCalledWith('bb', 'a-token');
+    // A late token from A's activity goes nowhere.
+    register.mockClear();
+    aActivity.emit('a-late');
+    expect(register).not.toHaveBeenCalled();
+  });
+});
+
+describe('clearNextGame', () => {
+  it('iPhone: ends every NextGame and removes the token listener', async () => {
+    const running = [instance('one'), instance('two')];
+    const { d } = deps();
+    d.activity = () => ({ start: jest.fn(() => running[0]), getInstances: () => running }) as never;
+    const register = d.registerActivityToken as jest.Mock;
+    await syncNextGame('me', d);
+    await clearNextGame(d);
+    expect(running[0].end).toHaveBeenCalledWith('immediate');
+    expect(running[1].end).toHaveBeenCalledWith('immediate');
+    register.mockClear();
+    running[0].emit('late');
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it('Android: cancels the scheduled notification and dismisses the shown one', async () => {
+    const { d } = deps({ platform: 'android' });
+    await clearNextGame(d);
+    expect(d.notifications.cancelScheduled).toHaveBeenCalled();
+    expect(d.notifications.dismiss).toHaveBeenCalled();
+  });
+
+  it('never throws: an old build without the module, or everything failing', async () => {
+    const { d } = deps();
+    d.activity = () => null;
+    await expect(clearNextGame(d)).resolves.toBeUndefined();
+    d.activity = () => {
+      throw new Error('Cannot find native module ExpoWidgets');
+    };
+    await expect(clearNextGame(d)).resolves.toBeUndefined();
+    const broken = instance();
+    broken.end.mockRejectedValue(new Error('gone'));
+    d.activity = () => ({ start: jest.fn(), getInstances: () => [broken] }) as never;
+    await expect(clearNextGame(d)).resolves.toBeUndefined();
+    const android = deps({ platform: 'android' }).d;
+    (android.notifications.cancelScheduled as jest.Mock).mockRejectedValue(new Error('x'));
+    (android.notifications.dismiss as jest.Mock).mockRejectedValue(new Error('x'));
+    await expect(clearNextGame(android)).resolves.toBeUndefined();
   });
 });
