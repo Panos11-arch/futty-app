@@ -4,7 +4,8 @@
 // tokens: lib/match/rating.ts), an optional club or team badge bottom
 // right, and the short name underneath. The circle's size follows the
 // players per side (pitchDisc in constants/futty-theme.ts), so 5- to
-// 11-a-side line-ups fit.
+// 11-a-side line-ups fit. A long name shrinks to fit, never cut with "…".
+// An empty spot is an outlined circle with its short line.
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -13,9 +14,8 @@ import { Avatar } from '@/components/ui/avatar';
 import { ClubBadge, type ClubBadgeProps } from '@/components/ui/club-badge';
 import { Flag } from '@/components/ui/flag';
 import { Text } from '@/components/ui/text';
-import { pitchDisc, radius, space, type PitchPlayers } from '@/constants/futty-theme';
+import { hairline, pitchDisc, radius, space, type PitchPlayers } from '@/constants/futty-theme';
 import type { AvatarLook } from '@/lib/avatar';
-import { flagName } from '@/lib/flags';
 import { formatMatchRating, RATING_BAND_COLOURS, ratingBand } from '@/lib/match/rating';
 import { useTheme } from '@/lib/theme';
 
@@ -23,9 +23,13 @@ import { useTheme } from '@/lib/theme';
 const SILHOUETTE = 'M50 22a15 15 0 1 1 0 30a15 15 0 1 1 0-30zM22 92c0-18 12.5-30 28-30s28 12 28 30z';
 /** How strongly the silhouette shows over the flag. */
 const SILHOUETTE_OPACITY = 0.55;
+/** A long name may shrink to this share of its size before it is clipped. */
+const NAME_MIN_SCALE = 0.6;
+/** The empty spot's ring: thin, like the pitch lines. */
+const EMPTY_RING = hairline * 2;
 
 export type PlayerDiscProps = {
-  /** The short name under the circle ("Pierides"). */
+  /** The short name under the circle ("P. Alepis"); an empty spot's short line. */
   name: string;
   /** Players per side: the circle's size. */
   players: PitchPlayers;
@@ -34,12 +38,21 @@ export type PlayerDiscProps = {
   photoUrl?: string | null;
   /** Without an avatar: his country's flag with a silhouette. */
   flag?: string | null;
+  /** A footballer: always the flag and silhouette, a plain circle without a
+   *  country (never initials, never a wrong flag). */
+  silhouette?: boolean;
   /** The match rating (one decimal); the box shows only when given. */
   rating?: number | null;
   /** A club's badge, bottom right. */
   club?: Omit<ClubBadgeProps, 'size' | 'testID'> | null;
   /** Or a team badge of its own, bottom right. */
   teamBadge?: ReactNode;
+  /** An empty spot: an outlined circle and the name as its short line. */
+  empty?: boolean;
+  /** On a night pitch: the name in the on-night colour. */
+  onNight?: boolean;
+  /** What a screen reader says, when it should say more than the name. */
+  accessibilityLabel?: string;
   /** Opens the player's profile. */
   onPress?: () => void;
   testID?: string;
@@ -49,11 +62,11 @@ export function playerDiscSize(players: PitchPlayers): number {
   return pitchDisc.size[players];
 }
 
-function FlagSilhouette({ code, size }: { code: string; size: number }) {
+function FlagSilhouette({ code, size }: { code: string | null; size: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ width: size, height: size }}>
-      <Flag code={code} size={size} accessibilityLabel={`Flag of ${flagName(code)}`} />
+      <Flag code={code} size={size} />
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <Svg width={size} height={size} viewBox="0 0 100 100">
           <Path d={SILHOUETTE} fill={colors.night} fillOpacity={SILHOUETTE_OPACITY} />
@@ -69,49 +82,67 @@ export function PlayerDisc({
   avatar,
   photoUrl,
   flag,
+  silhouette = false,
   rating,
   club,
   teamBadge,
+  empty = false,
+  onNight = false,
+  accessibilityLabel,
   onPress,
   testID,
 }: PlayerDiscProps) {
   const { colors } = useTheme();
   const size = playerDiscSize(players);
   const badgeSize = Math.round(size * pitchDisc.badgeShare);
-  const hasRating = rating !== null && rating !== undefined && Number.isFinite(rating);
+  const hasRating = !empty && rating !== null && rating !== undefined && Number.isFinite(rating);
   const shown = hasRating ? formatMatchRating(rating) : null;
   const band = hasRating ? RATING_BAND_COLOURS[ratingBand(rating)] : null;
-  const useFlag = !avatar && !photoUrl && !!flag;
+  const useFlag = silhouette || (!avatar && !photoUrl && !!flag);
+  const hasBadge = !empty && (!!club || !!teamBadge);
+  const id = (part: string) => (testID ? `${testID}-${part}` : `player-disc-${part}`);
 
-  const label = [name, shown ? `rating ${shown}` : null, club?.name ?? null].filter(Boolean).join(', ');
+  const label =
+    accessibilityLabel ?? [name, shown ? `rating ${shown}` : null, empty ? null : (club?.name ?? null)].filter(Boolean).join(', ');
+  const nameColour = empty ? (onNight ? colors.onNightMuted : colors.inkMuted) : onNight ? colors.onNight : colors.ink;
 
   const content = (
     <View style={styles.column}>
-      <View style={{ width: size, height: size }}>
-        {useFlag ? (
-          <FlagSilhouette code={flag!} size={size} />
-        ) : (
-          <Avatar name={name} kit={avatar} photoUrl={photoUrl} size={size} />
-        )}
-        {shown && band ? (
-          <View
-            testID={testID ? `${testID}-rating` : 'player-disc-rating'}
-            style={[styles.rating, { backgroundColor: colors[band.fill], borderColor: colors.surface }]}>
-            <Text variant="caption" tabular style={{ color: colors[band.ink] }}>
-              {shown}
-            </Text>
-          </View>
-        ) : null}
-        {club || teamBadge ? (
-          <View testID={testID ? `${testID}-badge` : 'player-disc-badge'} style={styles.badge}>
-            {club ? <ClubBadge {...club} size={badgeSize} /> : teamBadge}
-          </View>
-        ) : null}
-      </View>
+      {empty ? (
+        <View
+          testID={id('empty')}
+          style={[styles.empty, { width: size, height: size, borderColor: colors.pitchLine }]}
+        />
+      ) : (
+        <View testID={id('circle')} style={{ width: size, height: size }}>
+          {useFlag ? (
+            <FlagSilhouette code={flag ?? null} size={size} />
+          ) : (
+            <Avatar name={name} kit={avatar} photoUrl={photoUrl} size={size} />
+          )}
+          {shown && band ? (
+            <View
+              testID={id('rating')}
+              style={[styles.rating, { backgroundColor: colors[band.fill], borderColor: colors.surface }]}>
+              <Text variant="caption" tabular style={{ color: colors[band.ink] }}>
+                {shown}
+              </Text>
+            </View>
+          ) : null}
+          {hasBadge ? (
+            <View testID={id('badge')} style={styles.badge}>
+              {club ? <ClubBadge {...club} size={badgeSize} /> : teamBadge}
+            </View>
+          ) : null}
+        </View>
+      )}
       <Text
         variant="caption"
         numberOfLines={1}
-        style={[styles.name, { maxWidth: size * pitchDisc.nameShare, color: colors.ink }]}>
+        adjustsFontSizeToFit
+        minimumFontScale={NAME_MIN_SCALE}
+        ellipsizeMode="clip"
+        style={[styles.name, { maxWidth: size * pitchDisc.nameShare, color: nameColour }]}>
         {name}
       </Text>
     </View>
@@ -125,7 +156,12 @@ export function PlayerDisc({
     );
   }
   return (
-    <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => pressed && styles.pressed}>
       {content}
     </Pressable>
   );
@@ -133,6 +169,7 @@ export function PlayerDisc({
 
 const styles = StyleSheet.create({
   column: { alignItems: 'center', gap: space.xs },
+  empty: { borderRadius: radius.pill, borderWidth: EMPTY_RING, backgroundColor: 'transparent' },
   rating: {
     position: 'absolute',
     left: -space.xs,
@@ -143,4 +180,5 @@ const styles = StyleSheet.create({
   },
   badge: { position: 'absolute', right: -space.xs, bottom: -space.xs },
   name: { textAlign: 'center' },
+  pressed: { opacity: 0.7 },
 });

@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import type { Footballer } from '@/lib/dream-teams';
 
@@ -6,6 +7,14 @@ import { FootballerSearchSheet, SEARCH_DEBOUNCE_MS } from './footballer-search-s
 
 const mockSearch = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The SVG drawings (flags, the silhouette) as plain views: parsing each
+// flag's SVG under Jest is slow and not what these tests check.
+jest.mock('react-native-svg', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const plain = (props: object) => React.createElement(View, props);
+  return { __esModule: true, default: plain, Path: plain, Circle: plain, Line: plain, Rect: plain, G: plain, SvgXml: plain };
+});
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -141,4 +150,46 @@ it('the guess variant can name what it is for', async () => {
   await open({ variant: 'guess', position: null, title: 'Sample FC × Spain' });
   expect(screen.getByText('Sample FC × Spain')).toBeTruthy();
   expect(screen.queryByText('Guess')).toBeNull();
+});
+
+// Step "Pitches like SofaScore": each row shows the footballer's flag beside the name.
+describe('the flag beside each name', () => {
+  it('a known country: its flag, in the row, beside the name', async () => {
+    mockSearch.mockResolvedValue({ data: [{ ...valdes, countryCode: 'ES' }], error: null });
+    await open();
+    await settle();
+    const row = screen.getByTestId('dream-team-search-row');
+    expect(within(row).getByLabelText('Flag of Spain')).toBeTruthy();
+    expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
+    expect(row.props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017');
+    expect(row.props.accessibilityRole).toBe('button');
+  });
+
+  it('no country code: a plain circle, never a wrong flag', async () => {
+    mockSearch.mockResolvedValue({ data: [{ ...valdes, countryCode: null }], error: null });
+    await open();
+    await settle();
+    const row = screen.getByTestId('dream-team-search-row');
+    expect(within(row).queryByLabelText(/^Flag of/)).toBeNull();
+    expect(within(row).getByLabelText('Unknown country')).toBeTruthy();
+  });
+
+  it('every row has its flag, in the guess variant too', async () => {
+    const xavi = { ...valdes, id: 'Q9003', name: 'Xavi', countryCode: 'ES' };
+    const kane = { ...valdes, id: 'Q9005', name: 'Harry Kane', nationality: 'England', countryCode: 'GB-ENG' };
+    mockSearch.mockResolvedValue({ data: [xavi, kane], error: null });
+    await open({ variant: 'guess', position: null });
+    await settle();
+    const rows = screen.getAllByTestId('guess-search-row');
+    expect(rows).toHaveLength(2);
+    expect(within(rows[0]).getByLabelText('Flag of Spain')).toBeTruthy();
+    expect(within(rows[1]).getByLabelText('Flag of England')).toBeTruthy();
+  });
+
+  it('a row is at least 44 points tall', async () => {
+    await open();
+    await settle();
+    const style = StyleSheet.flatten(screen.getByTestId('dream-team-search-row').props.style);
+    expect(style.minHeight).toBeGreaterThanOrEqual(44);
+  });
 });

@@ -3,6 +3,10 @@
 # "valdes" for the goalkeeper (accents don't matter) → Auto-fill the rest →
 # change formation → Save → the read-only view → a player's details → Edit
 # and back. The seed (step 10) loads the footballers this picks from.
+# Step "Pitches like SofaScore": each spot is a PlayerDisc on the night
+# pitch. The disc sits inside the slot's button, which iOS shows as one
+# element, so the flow checks the slot and what it says (empty, then the
+# footballer); Jest checks the flag, the short name and the sizes.
 appId: com.panosalepis.futtyapp
 name: dream-team
 tags:
@@ -39,6 +43,9 @@ env:
     text: 0/5
 - assertVisible:
     id: dream-team-board
+- assertVisible:
+    id: dream-team-slot-S1
+    text: 'GK: empty'
 
 # ---- The goalkeeper by search, without accents -----------------------------------
 - tapOn:
@@ -52,6 +59,9 @@ env:
 - assertVisible:
     id: dream-team-count
     text: 1/5
+- assertVisible:
+    id: dream-team-slot-S1
+    text: 'GK: Víctor Valdés'
 
 # ---- Auto-fill the rest, then another formation ----------------------------------
 - tapOn:
@@ -72,6 +82,9 @@ env:
     id: dream-team-view
 - assertVisible:
     id: dream-team-share
+- assertVisible:
+    id: dream-team-slot-S1
+    text: 'GK: .+'
 - tapOn:
     id: dream-team-slot-S1
 - assertVisible:

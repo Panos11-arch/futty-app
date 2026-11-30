@@ -413,6 +413,7 @@ export function toTotwPlayers(team: NonNullable<CompetitionAwards['team']>): { s
       clean_sheets: 0,
       average_rating: p.rating,
       player_of_the_week: p.best,
+      team: p.teamId && p.teamName ? { id: p.teamId, name: p.teamName } : null,
     })),
   };
 }

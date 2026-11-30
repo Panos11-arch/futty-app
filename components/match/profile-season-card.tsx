@@ -1,6 +1,8 @@
 // S8 Profile tab, "This season" (image 19): the format picker ("All
 // formats") and the tiles from my_profile_season, in image 19's order.
-// Friendly games count here: these are the player's own stats.
+// Friendly games count here: these are the player's own stats. Every label
+// is the same readable size: a long one ("Avg rating") wraps, never shrinks,
+// and the tiles in a row stay the same height.
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -35,7 +37,7 @@ function Tile({ label, value, testID }: { label: string; value: string; testID: 
       <Text variant="number" tabular>
         {value}
       </Text>
-      <Text variant="caption" tone="inkMuted" numberOfLines={1} adjustsFontSizeToFit>
+      <Text variant="caption" tone="inkMuted" numberOfLines={2} style={styles.label}>
         {label}
       </Text>
     </View>
@@ -118,6 +120,7 @@ const useStyles = makeStyles(({ colors }) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.xs },
   cell: { width: '25%', padding: space.xs },
   tile: {
+    flex: 1,
     alignItems: 'center',
     gap: space.xs,
     paddingVertical: space.md,
@@ -125,5 +128,6 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radius.control,
     backgroundColor: colors.fill,
   },
+  label: { textAlign: 'center' },
   pressed: { opacity: 0.8 },
 }));

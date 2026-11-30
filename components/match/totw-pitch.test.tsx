@@ -1,11 +1,18 @@
-// S15: the Team of the Week pitch (images 13, 15): the format's shape with
-// the keeper at the bottom, each player's name, rating and goals, empty
-// slots marked, and a tap opens the player. A minor shows by first name only.
+// S15, restyled like SofaScore's Team of the Round (step "Pitches like
+// SofaScore"): a night pitch with thin lines; each player a PlayerDisc (their
+// Futty avatar, rating box bottom left, their Futty team's badge bottom right
+// where the server names it, the short name underneath); rows spaced for each
+// format, 5- to 11-a-side; an empty spot an outlined circle. Strikers at the
+// top, the keeper at the bottom. A tap opens the player. A minor shows by
+// first name only.
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { PlayerOfTheWeekCard } from '@/components/match/player-of-the-week-card';
 import { NO_ELIGIBLE_PLAYER, pitchPlayerLabel, TotwPitch } from '@/components/match/totw-pitch';
+import { lightPalette, pitchDisc } from '@/constants/futty-theme';
 import type { TeamOfTheWeekPlayer, TeamShape } from '@/lib/match/stats-api';
+import { pitchRowGap } from '@/lib/pitch';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
@@ -16,8 +23,17 @@ jest.mock('@/components/ui/icon-symbol', () =>
 
 const SHAPES: Record<string, TeamShape> = {
   '5-a-side': { format: '5-a-side', keepers: 1, defenders: 1, midfielders: 2, strikers: 1 },
+  '6-a-side': { format: '6-a-side', keepers: 1, defenders: 2, midfielders: 2, strikers: 1 },
   '7-a-side': { format: '7-a-side', keepers: 1, defenders: 2, midfielders: 3, strikers: 1 },
+  '9-a-side': { format: '9-a-side', keepers: 1, defenders: 3, midfielders: 3, strikers: 2 },
   '11-a-side': { format: '11-a-side', keepers: 1, defenders: 4, midfielders: 3, strikers: 3 },
+};
+const PER_SIDE: Record<string, 5 | 6 | 7 | 9 | 11> = {
+  '5-a-side': 5,
+  '6-a-side': 6,
+  '7-a-side': 7,
+  '9-a-side': 9,
+  '11-a-side': 11,
 };
 
 let n = 0;
@@ -46,6 +62,8 @@ function full(shape: TeamShape): TeamOfTheWeekPlayer[] {
   return slots.map((slot) => player({ slot }));
 }
 
+const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
 beforeEach(() => {
   mockPush.mockClear();
   n = 0;
@@ -59,29 +77,66 @@ describe('TotwPitch', () => {
     const rows = screen.getAllByTestId(/^totw-pitch-row-/).map((r) => r.props.testID);
     expect(rows).toEqual(['totw-pitch-row-fwd', 'totw-pitch-row-mid', 'totw-pitch-row-def', 'totw-pitch-row-gk']);
     expect(within(screen.getByTestId('totw-pitch-row-fwd')).getAllByRole('button')).toHaveLength(shape.strikers);
+    expect(within(screen.getByTestId('totw-pitch-row-def')).getAllByRole('button')).toHaveLength(shape.defenders);
     expect(within(screen.getByTestId('totw-pitch-row-gk')).getAllByRole('button')).toHaveLength(1);
   });
 
-  it('each player: name, rating and goals and assists; the keeper’s clean sheet', async () => {
-    const players = [
-      player({ profile_id: 'st', name: 'Panos', slot: 'fwd', goals: 4, assists: 1, average_rating: 8.94, player_of_the_week: true }),
-      player({ profile_id: 'gk', name: 'Kostas', slot: 'gk', goals: 0, clean_sheets: 1, average_rating: 7.4 }),
-    ];
-    await render(<TotwPitch players={players} shape={SHAPES['5-a-side']} />);
-    expect(screen.getByText('Panos')).toBeTruthy();
-    expect(screen.getByText('8.9')).toBeTruthy();
-    expect(screen.getByText('4 G · 1 A')).toBeTruthy();
-    expect(screen.getByText('1 clean sheet')).toBeTruthy();
-    expect(screen.getByLabelText('Panos, Striker, rating 8.9, 4 G · 1 A, Player of the week')).toBeTruthy();
-    expect(screen.getByLabelText('Kostas, Goalkeeper, rating 7.4, 1 clean sheet')).toBeTruthy();
+  it.each(Object.entries(SHAPES))('%s: discs sized and rows spaced for the format', async (format, shape) => {
+    const players = full(shape);
+    await render(<TotwPitch players={players} shape={shape} />);
+    const size = pitchDisc.size[PER_SIDE[format]];
+    for (const p of players) expect(flat(`totw-pitch-player-${p.profile_id}-circle`)).toMatchObject({ width: size, height: size });
+    expect(flat('totw-pitch-rows').gap).toBe(pitchRowGap(PER_SIDE[format]));
   });
 
-  it('too few eligible players: the rest say "No eligible player" (decision 1k item 4.4)', async () => {
+  it('a night pitch with thin lines', async () => {
+    await render(<TotwPitch players={full(SHAPES['7-a-side'])} shape={SHAPES['7-a-side']} />);
+    expect(flat('totw-pitch').backgroundColor).toBe(lightPalette.night);
+    const lines = screen.getAllByTestId(/^pitch-line-/);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      const style = StyleSheet.flatten(line.props.style);
+      expect(style.borderColor ?? style.backgroundColor).toBe(lightPalette.pitchLine);
+      expect(style.borderWidth ?? style.height).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('each player: the short name underneath, the rating box; the full name, slot and stats to a screen reader', async () => {
+    const players = [
+      player({ profile_id: 'st', name: 'Panos Alepis', slot: 'fwd', goals: 4, assists: 1, average_rating: 8.94, player_of_the_week: true }),
+      player({ profile_id: 'gk', name: 'Kostas Pierides', slot: 'gk', goals: 0, clean_sheets: 1, average_rating: 7.4 }),
+    ];
+    await render(<TotwPitch players={players} shape={SHAPES['5-a-side']} />);
+    expect(within(screen.getByTestId('totw-pitch-player-st')).getByText('P. Alepis')).toBeTruthy();
+    expect(within(screen.getByTestId('totw-pitch-player-gk')).getByText('K. Pierides')).toBeTruthy();
+    expect(within(screen.getByTestId('totw-pitch-player-st-rating')).getByText('8.9')).toBeTruthy();
+    expect(within(screen.getByTestId('totw-pitch-player-gk-rating')).getByText('7.4')).toBeTruthy();
+    expect(screen.queryByText('Panos Alepis')).toBeNull();
+    expect(screen.queryByText('4 G · 1 A')).toBeNull();
+    expect(screen.getByLabelText('Panos Alepis, Striker, rating 8.9, 4 G · 1 A, Player of the week')).toBeTruthy();
+    expect(screen.getByLabelText('Kostas Pierides, Goalkeeper, rating 7.4, 1 clean sheet')).toBeTruthy();
+  });
+
+  it('the Futty team badge bottom right only where the server names the team', async () => {
+    const players = [
+      player({ profile_id: 'a', name: 'Panos Alepis', slot: 'fwd', team: { id: 't1', name: 'Kato United' } }),
+      player({ profile_id: 'b', name: 'Nikos Ioannou', slot: 'gk' }),
+    ];
+    await render(<TotwPitch players={players} shape={SHAPES['5-a-side']} />);
+    const badge = screen.getByTestId('totw-pitch-player-a-badge');
+    expect(within(badge).getByText('KU')).toBeTruthy();
+    expect(screen.queryByTestId('totw-pitch-player-b-badge')).toBeNull();
+    expect(screen.getByTestId('totw-pitch-player-a').props.accessibilityLabel).toBe('Panos Alepis, Striker, rating 7.5, 1 G, Kato United');
+  });
+
+  it('too few eligible players: the rest are outlined circles saying "No eligible player" (decision 1k item 4.4)', async () => {
     await render(<TotwPitch players={[player({ slot: 'fwd' })]} shape={SHAPES['5-a-side']} />);
     expect(screen.getAllByText(NO_ELIGIBLE_PLAYER)).toHaveLength(4);
     expect(screen.getByTestId('totw-pitch-empty-gk-0')).toBeTruthy();
     expect(screen.getByTestId('totw-pitch-empty-mid-1')).toBeTruthy();
+    expect(flat('totw-pitch-empty-gk-0-empty').borderColor).toBe(lightPalette.pitchLine);
     expect(screen.getByLabelText('Goalkeeper: No eligible player')).toBeTruthy();
+    expect(NO_ELIGIBLE_PLAYER.split(' ').length).toBeLessThanOrEqual(3);
   });
 
   it('a tap opens the player’s profile; a caller can take the tap instead', async () => {
