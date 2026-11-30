@@ -133,10 +133,11 @@ describe('Career path', () => {
     expect(mockReload).toHaveBeenCalled();
   });
 
-  it('lists the clubs so far in order, numbered, with their years', async () => {
+  it('lists the clubs so far in order, each with its badge and years', async () => {
     await render(<CareerPathScreen />);
     const first = within(screen.getByTestId('career-club-1'));
-    expect(first.getByText('1')).toBeTruthy();
+    // Futty Games v2: a ClubBadge beside each club (its number is in the label).
+    expect(first.getByTestId('career-badge-1')).toBeTruthy();
     expect(first.getByText('First Club')).toBeTruthy();
     expect(first.getByText('1998–2003')).toBeTruthy();
     const second = within(screen.getByTestId('career-club-2'));

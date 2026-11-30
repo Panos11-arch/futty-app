@@ -1,0 +1,147 @@
+# Journey (Futty Games v2): the Grid for two, played with a friend on one
+# phone to a win. Account → Futty Games → Play a friend → Player 1 takes X →
+# Start game. The seed (step 10, seedGridDuo) queues the e2e Grid for this
+# login (Real Madrid, Barcelona, Paris Saint-Germain × Brazil, Spain,
+# Forward), so the board is known: X fills the top row (Ronaldo, Casillas,
+# Mbappé) while O misses twice (Messi, from Argentina, for Barcelona ×
+# Brazil). The queued board is used once: a re-run needs the seed again.
+# Every answer is checked on the server; none counts for the daily games.
+appId: com.panosalepis.futtyapp
+name: grid-duo
+tags:
+  - e2e
+  - futty-games
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- Account → Futty Games → Play a friend ------------------------------------------
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-futty-games
+- assertVisible:
+    id: games-screen
+- scrollUntilVisible:
+    element:
+      id: games-duo-friend
+    direction: DOWN
+- tapOn:
+    id: games-duo-friend
+- assertVisible:
+    id: duo-screen
+- tapOn:
+    id: duo-mark-x
+- tapOn:
+    id: duo-start
+- extendedWaitUntil:
+    visible:
+      id: grid-board
+    timeout: 10000
+- assertVisible:
+    id: duo-turn
+    text: 'Player 1 · X'
+- assertVisible:
+    id: duo-timer
+
+# ---- X: Real Madrid × Brazil, Ronaldo -----------------------------------------------
+- tapOn:
+    id: grid-square-0
+- tapOn:
+    id: guess-search-input
+- inputText: Ronaldo
+- extendedWaitUntil:
+    visible:
+      text: 'Ronaldo'
+    timeout: 10000
+- tapOn:
+    text: 'Ronaldo'
+- extendedWaitUntil:
+    visible:
+      id: duo-turn
+      text: 'Player 2 · O'
+    timeout: 10000
+
+# ---- O: Barcelona × Brazil, Messi (from Argentina): wrong, the turn passes ----------
+- tapOn:
+    id: grid-square-3
+- tapOn:
+    id: guess-search-input
+- inputText: Messi
+- extendedWaitUntil:
+    visible:
+      text: 'Lionel Messi'
+    timeout: 10000
+- tapOn:
+    text: 'Lionel Messi'
+- extendedWaitUntil:
+    visible:
+      id: duo-last
+      text: 'Wrong: Lionel Messi'
+    timeout: 10000
+
+# ---- X: Real Madrid × Spain, Casillas -----------------------------------------------
+- tapOn:
+    id: grid-square-1
+- tapOn:
+    id: guess-search-input
+- inputText: Casillas
+- extendedWaitUntil:
+    visible:
+      text: 'Iker Casillas'
+    timeout: 10000
+- tapOn:
+    text: 'Iker Casillas'
+- extendedWaitUntil:
+    visible:
+      id: duo-turn
+      text: 'Player 2 · O'
+    timeout: 10000
+
+# ---- O misses again -----------------------------------------------------------------------
+- tapOn:
+    id: grid-square-3
+- tapOn:
+    id: guess-search-input
+- inputText: Messi
+- extendedWaitUntil:
+    visible:
+      text: 'Lionel Messi'
+    timeout: 10000
+- tapOn:
+    text: 'Lionel Messi'
+- extendedWaitUntil:
+    visible:
+      id: duo-turn
+      text: 'Player 1 · X'
+    timeout: 10000
+
+# ---- X: Real Madrid × Forward, Mbappé: three in a row ---------------------------------
+- tapOn:
+    id: grid-square-2
+- tapOn:
+    id: guess-search-input
+- inputText: Mbapp
+- extendedWaitUntil:
+    visible:
+      text: 'Kylian Mbappé'
+    timeout: 10000
+- tapOn:
+    text: 'Kylian Mbappé'
+- extendedWaitUntil:
+    visible:
+      id: duo-outcome
+      text: 'Player 1 wins'
+    timeout: 10000
+- assertVisible:
+    id: duo-again
+- takeScreenshot: grid-duo-${PLATFORM}

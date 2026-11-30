@@ -99,7 +99,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the thirty-three journeys, the local posts and opponent journeys and their subflows', () => {
+  it('has the thirty-four journeys, the local posts and opponent journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -118,6 +118,7 @@ describe('.maestro', () => {
       'flows/futty-ai.yaml',
       'flows/futty-games.yaml',
       'flows/games-leaderboard.yaml',
+      'flows/grid-duo.yaml',
       'flows/grid.yaml',
       'flows/home.yaml',
       'flows/invite-link.yaml',

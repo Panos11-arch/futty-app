@@ -1,5 +1,5 @@
 // G1: Guess the player.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import GuessThePlayerScreen from '@/app/games/guess-the-player';
@@ -224,5 +224,25 @@ describe('Guess the player', () => {
     mockState = { status: 'ready', play: play({ unlimitedLives: true, livesLeft: null }), busy: false, actionError: null };
     await render(<GuessThePlayerScreen />);
     expect(screen.getByText('Unlimited lives')).toBeTruthy();
+  });
+});
+
+// Futty Games v2 (decided by Panos, 30 November 2026).
+describe('Guess the player: wrong guesses', () => {
+  it('a card per guess: a red cross, the flag and the name ("Ronaldo (Brazil)")', async () => {
+    const ronaldo = { ...footballer('Q5', 'Ronaldo'), displayName: 'Ronaldo (Brazil)', countryCode: 'BR', nationality: 'Brazil' };
+    mockState = { status: 'ready', play: play({ guesses: [ronaldo], livesLeft: 2 }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    const card = within(screen.getByTestId('guess-wrong-row'));
+    expect(card.getByText('Ronaldo (Brazil)')).toBeTruthy();
+    expect(card.getByLabelText('Wrong')).toBeTruthy();
+    expect(card.getByLabelText('Brazil')).toBeTruthy();
+  });
+
+  it('the answer by its display name', async () => {
+    const answer = { ...footballer('Q7', 'Ronaldo'), displayName: 'Ronaldo (Portugal)' };
+    mockState = { status: 'ready', play: play({ status: 'won', guesses: [answer], answer }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Ronaldo (Portugal)')).toBeTruthy();
   });
 });

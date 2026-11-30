@@ -1,0 +1,57 @@
+// The Grid for two on the hub (Futty Games v2, decided by Panos, 30 November
+// 2026): "Play a friend" (one phone, passed) and "Play the bot". Not a daily
+// game: no lives, no streak, no leaderboard.
+import { router } from 'expo-router';
+import { View } from 'react-native';
+
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { radius, space } from '@/constants/futty-theme';
+import { GRID_DUO_ROUTE } from '@/lib/games';
+import type { DuoMode } from '@/lib/games-duo';
+import { makeStyles } from '@/lib/theme';
+
+const TILE = space.xxl + space.lg;
+
+export function DuoCard() {
+  const styles = useStyles();
+  const open = (mode: DuoMode) => router.push({ pathname: GRID_DUO_ROUTE, params: { mode } });
+  return (
+    <Card testID="games-duo-card">
+      <View style={styles.stack}>
+        <View style={styles.row}>
+          <View style={styles.tile}>
+            <Text variant="title" style={styles.mark} accessible={false}>
+              XO
+            </Text>
+          </View>
+          <Text variant="headline" accessibilityRole="header" style={styles.title}>
+            Grid for two
+          </Text>
+        </View>
+        <View style={styles.buttons}>
+          <Button label="Play a friend" variant="secondary" size="compact" onPress={() => open('friend')} testID="games-duo-friend" />
+          <Button label="Play the bot" variant="secondary" size="compact" onPress={() => open('bot')} testID="games-duo-bot" />
+        </View>
+      </View>
+    </Card>
+  );
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  stack: { gap: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  tile: {
+    width: TILE,
+    height: TILE,
+    borderRadius: radius.control,
+    backgroundColor: colors.night,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Green text only on night (spec 15).
+  mark: { color: colors.green },
+  title: { flex: 1 },
+  buttons: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
+}));

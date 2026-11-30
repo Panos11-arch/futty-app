@@ -2,16 +2,19 @@
 // game's mark, its name and one line, your lives, and Play, Continue or
 // Done. The card opens the game; a finished one shows its result. G5: a
 // held game (lost, a video still possible) shows Watch, which opens the
-// game, where the Watch card and Show answer are (G4b).
+// game, where the Watch card and Show answer are (G4b). Futty Games v2
+// (decided by Panos, 30 November 2026), as in SofaScore: Play and Continue
+// are a round line-icon button, Done a green tick.
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { LineIconButton } from '@/components/ui/line-icon-button';
+import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { gameButton, type GameSummary } from '@/lib/games';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { makeStyles } from '@/lib/theme';
 
 import { LivesDots } from './lives-dots';
 
@@ -29,7 +32,6 @@ export function GameCard({
   onOpen: () => void;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const button = gameButton(game.status, game.held === true);
   const held = game.held === true && game.status === 'lost';
   const mark = MARKS[game.id] ?? game.title.charAt(0);
@@ -60,12 +62,17 @@ export function GameCard({
             <Text variant="callout" tone="inkMuted">
               Done
             </Text>
-            <IconSymbol name="checkmark" size={space.lg} color={colors.muted} />
+            <ResultIcon correct accessibilityLabel="Done" testID={`games-done-tick-${game.id}`} />
           </View>
         ) : held ? (
           <Button label={button.label} size="compact" onPress={onOpen} testID={`games-watch-${game.id}`} />
         ) : (
-          <Button label={button.label} size="compact" onPress={onOpen} testID={`games-play-${game.id}`} />
+          <LineIconButton
+            icon="play"
+            onPress={onOpen}
+            accessibilityLabel={`${button.label} ${game.title}`}
+            testID={`games-play-${game.id}`}
+          />
         )}
       </View>
     </Card>

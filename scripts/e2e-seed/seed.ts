@@ -690,6 +690,8 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
   // ---- 10. Dream teams (S21, dream-team.yaml): footballers, clubs (G2), empty teams; the Grid (G3)
   await seedDreamTeams(admin, ids);
   await seedGames(admin, now);
+  // Futty Games v2 (grid-duo.yaml): a known board for the Grid for two.
+  await seedGridDuo(admin, ids);
   // G4b (reward-video.yaml): a held Quiz for the second login of each platform.
   await seedHeldQuiz(admin, ids, now);
   // G5 (games-leaderboard.yaml): a won Guess the player, so the leaderboard has a score.
@@ -922,6 +924,39 @@ export async function seedGames(admin: SupabaseClient, now: Date) {
       { onConflict: 'game_id,day', ignoreDuplicates: true },
     ),
     'storing the e2e grid',
+  );
+}
+
+/** Futty Games v2 (grid-duo.yaml): the logins that play the Grid for two,
+ *  the first of each platform. */
+export const E2E_DUO_EMAILS = E2E_USERS.filter((u) => u.email.includes('-1@')).map((u) => u.email);
+
+/** grid-duo.yaml's friend game on the e2e Grid: X (Player 1) fills the top
+ *  row (Real Madrid × Brazil, Spain, Forward); O misses once in between
+ *  (Messi, from Argentina, for Barcelona × Brazil). `type` is what the flow
+ *  types in the search, which then lists that footballer first. */
+export const E2E_DUO_WIN = {
+  x: [
+    { square: 0, id: 'Q529207', type: 'Ronaldo' },
+    { square: 1, id: 'Q11584', type: 'Casillas' },
+    { square: 2, id: 'Q21621995', type: 'Mbapp' },
+  ],
+  oMiss: { square: 3, id: 'Q615', type: 'Messi' },
+} as const;
+
+/** Step 10, Futty Games v2. The Grid for two makes a random board with at
+ *  least 3 right answers a square, which the few e2e footballers can't give:
+ *  each platform's first login gets the e2e Grid queued instead
+ *  (grid_duo_next_boards, service_role only), used by its next game. Each
+ *  run queues it again. */
+export async function seedGridDuo(admin: SupabaseClient, ids: ReadonlyMap<string, string>) {
+  const players = E2E_DUO_EMAILS.map((email) => ids.get(email)).filter((id): id is string => !!id);
+  if (players.length === 0) throw new Error('e2e seed: no e2e logins for the Grid for two. Stopping.');
+  check(
+    await admin
+      .from('grid_duo_next_boards')
+      .upsert(players.map((profile_id) => ({ profile_id, board: E2E_GRID })), { onConflict: 'profile_id' }),
+    'queueing the e2e Grid for two',
   );
 }
 

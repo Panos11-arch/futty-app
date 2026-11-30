@@ -220,7 +220,8 @@ declare
 begin
   v := tests.g2_json(format($q$select public.game_start_for(%L, 'career_path', '2026-12-10 10:00+02')$q$, p));
   assert v->>'gameId' = 'career_path' and v->>'status' = 'playing', 'started';
-  assert jsonb_array_length(v->'clues') = 1 and v->'clues'->0 = v_first, 'only the first club at the start';
+  -- Futty Games v2 adds the club's badge (clubId, shortName, colours) to each club.
+  assert jsonb_array_length(v->'clues') = 1 and v->'clues'->0 @> v_first, 'only the first club at the start';
   assert (v->>'livesLeft')::integer = 3, '3 lives';
   assert v->'answer' = 'null'::jsonb, 'no answer while playing';
   assert v::text not like '%' || v_answer || '%', 'the answer id is nowhere in the play';

@@ -11,12 +11,11 @@ import { FootballerSearchSheet } from '@/components/dream-team/footballer-search
 import { GameFrame } from '@/components/games/game-frame';
 import { GridBoard } from '@/components/games/grid-board';
 import { LivesDots } from '@/components/games/lives-dots';
+import { WrongGuesses } from '@/components/games/wrong-guesses';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
-import { ListRow } from '@/components/ui/list-row';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { footballerLine } from '@/lib/dream-teams';
 import { categoryText, GRID, gridFilledText } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
 import { useGamePlay } from '@/lib/use-games';
@@ -91,16 +90,7 @@ export default function GridScreen() {
 
             <GridBoard grid={board} playing={playing} busy={game.busy} onSquare={setSquare} />
 
-            {wrong.length > 0 ? (
-              <View style={styles.guesses} testID="grid-wrong">
-                <Text variant="headline" accessibilityRole="header">
-                  Wrong guesses
-                </Text>
-                {wrong.map((g) => (
-                  <ListRow key={g.id} testID="grid-wrong-row" leading={{ icon: 'xmark' }} title={g.name} subtitle={footballerLine(g)} />
-                ))}
-              </View>
-            ) : null}
+            <WrongGuesses guesses={wrong} testID="grid-wrong" rowTestID="grid-wrong-row" />
           </>
         );
       }}
@@ -111,5 +101,4 @@ export default function GridScreen() {
 const useStyles = makeStyles(() => ({
   livesRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   result: { gap: space.xs },
-  guesses: { gap: space.sm },
 }));

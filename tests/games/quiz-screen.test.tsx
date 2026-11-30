@@ -220,3 +220,69 @@ describe('Quiz', () => {
     expect(rows[3]).toHaveTextContent(/Right answer: Brazil/);
   });
 });
+
+// Futty Games v2 (decided by Panos, 30 November 2026).
+describe('Quiz: after an answer', () => {
+  const answered = (chosen: number) =>
+    play({
+      quiz: quiz({
+        answered: 1,
+        score: chosen === 2 ? 1 : 0,
+        questions: [q({ subject: { name: 'First Player' }, chosen, answer: 2 }), q({ subject: { name: 'Next Player' } })],
+      }),
+    });
+
+  it('wrong: your option red, the right one green, until Next', async () => {
+    const view = await render(<QuizScreen />);
+    await fireEvent.press(screen.getByTestId('quiz-option-1'));
+    expect(mockAnswer).toHaveBeenCalledWith(0, 1);
+    mockState = { status: 'ready', play: answered(1), busy: false, actionError: null };
+    await view.rerender(<QuizScreen />);
+    expect(screen.getByTestId('quiz-revealed')).toHaveTextContent(/First Player’s nationality\?/);
+    expect(screen.getByTestId('quiz-option-1-wrong')).toHaveTextContent('France');
+    expect(screen.getByTestId('quiz-option-2-right')).toHaveTextContent('Brazil');
+    expect(screen.getByTestId('quiz-option-0-none')).toBeTruthy();
+    expect(screen.getByLabelText('France, your answer, wrong')).toBeTruthy();
+    expect(screen.getByLabelText('Brazil, right answer')).toBeTruthy();
+    expect(screen.queryByTestId('quiz-question')).toBeNull();
+    await fireEvent.press(screen.getByTestId('quiz-next'));
+    expect(screen.queryByTestId('quiz-revealed')).toBeNull();
+    expect(screen.getByTestId('quiz-question')).toHaveTextContent('Next Player’s nationality?');
+  });
+
+  it('right: your option green', async () => {
+    const view = await render(<QuizScreen />);
+    await fireEvent.press(screen.getByTestId('quiz-option-2'));
+    mockState = { status: 'ready', play: answered(2), busy: false, actionError: null };
+    await view.rerender(<QuizScreen />);
+    expect(screen.getByTestId('quiz-option-2-right')).toBeTruthy();
+    expect(screen.getByLabelText('Brazil, right answer, your answer')).toBeTruthy();
+    expect(screen.queryByTestId('quiz-option-1-wrong')).toBeNull();
+  });
+
+  it('a refused answer: the question stays, with the line', async () => {
+    const view = await render(<QuizScreen />);
+    await fireEvent.press(screen.getByTestId('quiz-option-1'));
+    mockState = { status: 'ready', play: play(), busy: false, actionError: 'Already answered. Carry on.' };
+    await view.rerender(<QuizScreen />);
+    expect(screen.queryByTestId('quiz-revealed')).toBeNull();
+    expect(screen.getByTestId('quiz-question')).toBeTruthy();
+  });
+
+  it('the Answers list: a green tick or a red cross (ResultIcon)', async () => {
+    mockState = {
+      status: 'ready',
+      play: play({
+        quiz: quiz({
+          answered: 2,
+          questions: [q({ chosen: 0, answer: 0 }), q({ chosen: 1, answer: 2 }), q()],
+        }),
+      }),
+      busy: false,
+      actionError: null,
+    };
+    await render(<QuizScreen />);
+    const icons = screen.getAllByTestId('quiz-review-icon');
+    expect(icons.map((i) => i.props.accessibilityLabel)).toEqual(['Wrong', 'Right']);
+  });
+});
