@@ -30,6 +30,7 @@ import {
   StickyActionBar,
   Text,
 } from '@/components/ui';
+import { PayErrorLine } from '@/components/booking/pay-error-line';
 import { space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { timeToMin } from '@/lib/booking';
@@ -80,7 +81,10 @@ export type CheckoutViewProps = {
   onRetry: () => void;
   onPay: (choice: CheckoutPayChoice) => void;
   paying: boolean;
+  /** A Pay error: one line right above Pay (PayErrorLine). */
   error: string | null;
+  /** Where the error line goes when tapped ("See My bookings"); none: not a link. */
+  onErrorPress?: () => void;
   /** Opens "Pay what I owe" from the debt line. */
   onPayOwed?: () => void;
   /** A booking is already held for this checkout, so the choices are fixed. */
@@ -168,6 +172,7 @@ function CheckoutReady({
   onPay,
   paying,
   error,
+  onErrorPress,
   onPayOwed,
   bookingHeld,
   heldChoice = null,
@@ -465,26 +470,27 @@ function CheckoutReady({
             </Text>
           </Pressable>
         </View>
-
+      </ScrollView>
+      <View testID="checkout-footer" style={inSheet ? styles.sheetFooter : undefined}>
         {error ? (
-          <View testID="checkout-error">
-            <Banner tone="danger" message={error} />
+          <View style={inSheet ? undefined : styles.errorLine}>
+            <PayErrorLine testID="checkout-error" message={error} onPress={onErrorPress} />
           </View>
         ) : null}
-      </ScrollView>
-      {inSheet ? (
-        <Button testID="checkout-pay" label={actionLabel} onPress={submit} loading={paying} disabled={!canPay} fullWidth />
-      ) : (
-        <StickyActionBar
-          actionTestID="checkout-pay"
-          totalCents={amounts?.totalCents}
-          totalLabel={totalLabel}
-          actionLabel={actionLabel}
-          loading={paying}
-          disabled={!canPay}
-          onPress={submit}
-        />
-      )}
+        {inSheet ? (
+          <Button testID="checkout-pay" label={actionLabel} onPress={submit} loading={paying} disabled={!canPay} fullWidth />
+        ) : (
+          <StickyActionBar
+            actionTestID="checkout-pay"
+            totalCents={amounts?.totalCents}
+            totalLabel={totalLabel}
+            actionLabel={actionLabel}
+            loading={paying}
+            disabled={!canPay}
+            onPress={submit}
+          />
+        )}
+      </View>
       <Sheet visible={rulesOpen} onClose={() => setRulesOpen(false)} title="Cancelling">
         {checkoutCancellationLines(quote.cancellation).map((line) => (
           <Text key={line} variant="body">
@@ -511,4 +517,6 @@ const useStyles = makeStyles(({ colors }) => ({
   switchLabel: { flex: 1 },
   cancelRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   cancelLine: { flex: 1 },
+  sheetFooter: { gap: space.sm },
+  errorLine: { paddingHorizontal: space.lg, paddingTop: space.sm },
 }));

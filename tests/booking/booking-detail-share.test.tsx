@@ -29,7 +29,6 @@ jest.mock('expo-router', () => ({
 jest.mock('@/components/booking/booking-detail-view', () => ({
   BookingDetailView: (p: Record<string, unknown>) => ((mockViewProps = p), null),
 }));
-jest.mock('@/components/booking/check-in-panel', () => ({ CheckInSection: () => null }));
 jest.mock('@/components/booking/squad-need', () => ({ SquadNeed: () => null }));
 jest.mock('@/components/venue/weather-strip', () => ({ WeatherStrip: () => null }));
 jest.mock('@/components/ui', () => ({ ...jest.requireActual('@/components/ui'), Sheet: () => null }));
@@ -93,4 +92,12 @@ describe('Booking: tap through (S22 b)', () => {
     await act(async () => (mockViewProps!.onOpenPlayer as (id: string) => void)('p3'));
     expect(openedProfiles.at(-1)).toEqual({ profileId: 'p3' });
   });
+});
+
+// No QR check-in anywhere (decided by Panos, 30 November).
+it('the booking page passes no check-in panel to the view', async () => {
+  mockRpc.mockResolvedValue({ data: null, error: null });
+  await render(<BookingDetailScreen />);
+  await waitFor(() => expect(mockViewProps).not.toBeNull());
+  expect(mockViewProps).not.toHaveProperty('checkIn');
 });

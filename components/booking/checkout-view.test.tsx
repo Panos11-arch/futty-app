@@ -566,3 +566,61 @@ describe('CheckoutView: Losers pay', () => {
     expect(onPay.mock.calls[0][0].losersPay).toBeUndefined();
   });
 });
+
+// Pay fails without a word (30 November): a Pay error is one line right
+// above Pay, outside the scrolling choices, so it's seen without scrolling.
+describe('CheckoutView: the Pay error line', () => {
+  type Node = { type: unknown; parent: Node | null };
+  const inScrollView = (node: Node) => {
+    for (let n: Node | null = node.parent; n; n = n.parent) if (n.type === 'RCTScrollView') return true;
+    return false;
+  };
+
+  it.each(['screen', 'sheet'] as const)('%s: the line sits right above Pay, not in the scrolling choices', async (variant) => {
+    await render(
+      <CheckoutView {...props(undefined, { variant, pitchKey: variant === 'sheet' ? 'p3' : undefined, error: 'Card declined.' })} />,
+    );
+    const footer = screen.getByTestId('checkout-footer');
+    expect(within(footer).getByTestId('checkout-error')).toBeTruthy();
+    expect(within(footer).getByText('Card declined.')).toBeTruthy();
+    expect(within(footer).getByTestId('checkout-pay')).toBeTruthy();
+    expect(inScrollView(footer as unknown as Node)).toBe(false);
+    // One line, not a banner: the words only.
+    expect(screen.getAllByText('Card declined.')).toHaveLength(1);
+  });
+
+  it('no error: no line', async () => {
+    await render(<CheckoutView {...props()} />);
+    expect(screen.queryByTestId('checkout-error')).toBeNull();
+  });
+
+  it('a line with somewhere to go opens it on a tap', async () => {
+    const onErrorPress = jest.fn();
+    await render(
+      <CheckoutView
+        {...props(undefined, {
+          variant: 'sheet',
+          pitchKey: 'p3',
+          error: 'You already have an 18:00 booking here. See My bookings.',
+          onErrorPress,
+        })}
+      />,
+    );
+    const line = screen.getByRole('link', { name: 'You already have an 18:00 booking here. See My bookings.' });
+    await fireEvent.press(line);
+    expect(onErrorPress).toHaveBeenCalled();
+  });
+
+  it('a line with nowhere to go is not a link', async () => {
+    await render(<CheckoutView {...props(undefined, { error: 'Your hold ran out. Choose again.' })} />);
+    expect(screen.queryByRole('link', { name: 'Your hold ran out. Choose again.' })).toBeNull();
+    expect(screen.getByText('Your hold ran out. Choose again.')).toBeTruthy();
+  });
+
+  it('the hold ran out: the choices are unlocked again', async () => {
+    const onPay = jest.fn();
+    await render(<CheckoutView {...props(undefined, { onPay, bookingHeld: false, heldChoice: null, error: 'Your hold ran out. Choose again.' })} />);
+    await fireEvent.press(screen.getByTestId('checkout-pitch-2'));
+    expect(selected('checkout-pitch-2')).toBe(true);
+  });
+});

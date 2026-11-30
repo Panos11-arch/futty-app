@@ -4,10 +4,11 @@
 // refused here with one line; a blocked player, or for an adult a minor,
 // is "Player not found" on the sheet (the server decides, A5).
 //
-// Camera permission, as the check-in scanner: not asked yet → Allow camera;
-// denied → one line and Open settings.
+// Camera permission: not asked yet → Allow camera; denied → one line and
+// Open settings. No check-in codes: QR check-in is gone (30 November), so a
+// venue's old check-in link is "Not a Futty player card" like anything else.
 //
-// Not listed in app/_layout.tsx: like check-in.tsx, the route works on its own.
+// Not listed in app/_layout.tsx: the route works on its own.
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';

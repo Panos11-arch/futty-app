@@ -197,6 +197,15 @@ function VenuePage() {
             onPay={checkout.pay}
             paying={checkout.paying}
             error={checkout.error}
+            onErrorPress={
+              checkout.errorLink === 'my-bookings'
+                ? () => {
+                    // The sheet closes first so My bookings isn't behind it.
+                    setSheetPitch(null);
+                    router.push('/my-bookings');
+                  }
+                : undefined
+            }
             bookingHeld={checkout.bookingHeld}
             heldChoice={checkout.heldChoice}
             onPayOwed={() => {

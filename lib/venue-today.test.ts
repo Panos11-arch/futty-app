@@ -33,7 +33,6 @@ import {
   describeAttendanceError,
   describeVenueError,
   describeVenuePlayerError,
-  fetchCheckInCode,
   fetchDayBoard,
   fetchRoster,
   fetchSlotPrice,
@@ -404,11 +403,10 @@ describe('block clashes: words', () => {
 });
 
 describe('reads', () => {
-  it('ask the server for the board, roster, price, check-in code and the venue quote', async () => {
+  it('ask the server for the board, roster, price and the venue quote', async () => {
     await fetchDayBoard('v1', '2026-11-16');
     await fetchRoster('b-app');
     await fetchSlotPrice({ venueId: 'v1', day: '2026-11-16', start: '20:00', end: '21:00', format: '5-a-side' });
-    await fetchCheckInCode('m1');
     await fetchVenueQuote('b-app');
     expect(mockRpc.mock.calls).toEqual([
       ['venue_day_board', { p_venue_id: 'v1', p_day: '2026-11-16' }],
@@ -417,7 +415,6 @@ describe('reads', () => {
         'slot_price_cents',
         { p_venue_id: 'v1', p_day: '2026-11-16', p_start: '20:00', p_end: '21:00', p_format: '5-a-side' },
       ],
-      ['get_match_check_in_code', { p_match_id: 'm1' }],
       ['cancellation_quote', { p_booking_id: 'b-app', p_scope: 'venue' }],
     ]);
   });

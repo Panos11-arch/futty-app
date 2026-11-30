@@ -1,4 +1,5 @@
-import { payForSlot, payShare, type PaymentSheet } from './booking-checkout';
+import { HOLD_RAN_OUT_LINE, payErrorLine, payForSlot, payShare, type PaymentSheet } from './booking-checkout';
+import { primeRules } from './rules.fixtures';
 
 const mockBookSlot = jest.fn();
 const mockListShares = jest.fn();
@@ -84,10 +85,10 @@ describe('payForSlot', () => {
     expect(mockCreateSharePayment).not.toHaveBeenCalled();
   });
 
-  it.each(['cancelled', 'refunded', 'covered'])('a booker share that is %s is an error and stays on checkout', async (status) => {
+  it.each(['refunded', 'covered'])('a booker share that is %s is an error and stays on checkout', async (status) => {
     mockListShares.mockResolvedValue({ data: [{ id: 's1', is_booker: true, status }], error: null });
     const outcome = await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: 'b1' }, sheet());
-    expect(outcome).toEqual({ status: 'error', message: expect.stringMatching(/can no longer be paid/), bookingId: null });
+    expect(outcome).toEqual({ status: 'error', message: "This booking can't be paid now. Tap Pay to rebook.", bookingId: null });
     expect(mockCreateSharePayment).not.toHaveBeenCalled();
   });
 
@@ -165,5 +166,95 @@ describe('payForSlot: Gipedo Pano (P8)', () => {
     expect(mockBookSlot).toHaveBeenCalledWith({ ...slot, mode: 'gipedo_pano', teamId: 't1' });
     expect(mockCreateSharePayment).toHaveBeenCalledWith('s1', card);
     expect(outcome).toEqual({ status: 'paid', bookingId: 'b1' });
+  });
+});
+
+// Pay fails without a word (30 November): every Pay error is one line of at
+// most 10 words, saying what happened and what to do.
+describe('payForSlot: Pay errors', () => {
+  it("already booked here at that time (duplicate_booking): the slot's time and a way to My bookings; no card sheet", async () => {
+    mockBookSlot.mockResolvedValue({ data: null, error: { message: 'duplicate_booking' } });
+    const s = sheet();
+    const outcome = await payForSlot({ slot: { ...slot, start: '18:00:00', end: '19:00:00' }, mode: 'pay_all', pay: card, bookingId: null }, s);
+    expect(outcome).toEqual({
+      status: 'error',
+      message: 'You already have an 18:00 booking here. See My bookings.',
+      bookingId: null,
+      link: 'my-bookings',
+    });
+    expect(s.init).not.toHaveBeenCalled();
+    expect(s.present).not.toHaveBeenCalled();
+    expect(mockCreateSharePayment).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['08:00', 'an'],
+    ['11:30', 'an'],
+    ['18:00', 'an'],
+    ['19:00', 'a'],
+    ['20:00', 'a'],
+    ['10:00', 'a'],
+  ])('duplicate_booking at %s reads "%s"', async (start, article) => {
+    mockBookSlot.mockResolvedValue({ data: null, error: { message: 'duplicate_booking' } });
+    const outcome = await payForSlot({ slot: { ...slot, start }, mode: 'each_pays_own_spot', pay: card, bookingId: null }, sheet());
+    expect(outcome).toMatchObject({ message: `You already have ${article} ${start} booking here. See My bookings.` });
+  });
+
+  it.each(['payment_window_closed', 'booking_cancelled'])(
+    'the held booking was released (%s): "Your hold ran out. Choose again." and no booking to resume',
+    async (code) => {
+      mockCreateSharePayment.mockResolvedValue({ data: null, error: new Error(code) });
+      const s = sheet();
+      const outcome = await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: 'b1' }, s);
+      expect(outcome).toEqual({ status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true });
+      expect(HOLD_RAN_OUT_LINE).toBe('Your hold ran out. Choose again.');
+      expect(s.present).not.toHaveBeenCalled();
+    },
+  );
+
+  it("the held booking's share was cancelled (released): the hold ran out", async () => {
+    mockListShares.mockResolvedValue({ data: [{ id: 's1', is_booker: true, status: 'cancelled' }], error: null });
+    const outcome = await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: 'b1' }, sheet());
+    expect(outcome).toEqual({ status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true });
+    expect(mockCreateSharePayment).not.toHaveBeenCalled();
+  });
+
+  it('a long server message is cut to one short line on Pay', async () => {
+    mockBookSlot.mockResolvedValue({ data: null, error: { message: 'six_a_side_not_allowed' } });
+    const outcome = await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: null }, sheet());
+    expect(outcome).toEqual({ status: 'error', message: "6 v 6 isn't offered here. Book 5 v 5.", bookingId: null });
+  });
+});
+
+describe('payErrorLine: every Pay refusal in at most 10 words', () => {
+  // book_slot's refusals (20261124120000_pay_b1d_losers_pay_rules.sql), the
+  // Gipedo Pano ones it passes on, share_payment_plan's (20261124110000) and
+  // create-share-payment's own.
+  const CODES = [
+    'not_authenticated', 'venue_not_found', 'venue_not_live', 'slot_in_past', 'beyond_booking_window', 'invalid_pitches',
+    'invalid_time_range', 'slot_not_on_grid', 'venue_closed', 'outside_opening_hours', 'invalid_format',
+    'invalid_players_per_side', 'six_a_side_not_allowed', 'mode_required', 'invalid_payment_mode', 'invalid_booking_kind',
+    'half_pitch_not_available', 'losers_pay_needs_way_to_pay', 'just_my_spot_removed', 'losers_pay_half_pitch_only',
+    'losers_pay_too_far_ahead', 'losers_pay_too_soon', 'team_required', 'not_captain', 'gipedo_too_far_ahead',
+    'gipedo_too_soon', 'price_not_set', 'slot_blocked', 'pitch_not_free', 'slot_full', 'invalid_pitch_choice',
+    'cash_whole_pitch_only', 'collection_started', 'credit_needs_card', 'credit_not_allowed', 'credit_not_allowed_legacy',
+    'no_credit_at_venue', 'non_refundable_not_accepted', 'not_your_share', 'player_in_debt', 'saved_card_required',
+    'share_not_found', 'share_not_pending', 'side_not_found', 'already_paid', 'amount_mismatch', 'share_changed',
+    'invalid_request', 'overloaded', 'db_unavailable', 'something_new',
+  ];
+  const words = (line: string) => line.split(/\s+/).filter((w) => /[A-Za-z0-9€]/.test(w)).length;
+
+  it.each([false, true])('rules loaded: %s', (loaded) => {
+    if (loaded) primeRules();
+    for (const code of CODES) {
+      const line = payErrorLine(code, code === 'pitch_not_free' ? 'Pitch 2' : null);
+      expect([code, words(line) <= 10]).toEqual([code, true]);
+      expect([code, line.trim().length > 0]).toEqual([code, true]);
+    }
+  });
+
+  it('keeps the shared wording where it is already short', () => {
+    expect(payErrorLine('pitch_not_free', 'Pitch 2')).toBe('Pitch 2 is no longer free. Pick another.');
+    expect(payErrorLine('slot_full', null)).toBe('That slot just filled up — pick another one.');
   });
 });

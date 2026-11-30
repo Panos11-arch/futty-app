@@ -28,13 +28,13 @@ Build this first. Everything in section 3 reads from it.
 | Match | Booking, venue, kickoff, format, side A and side B, status (scheduled, played, confirmed, disputed, void) | Created automatically when a booking is made |
 | Sides | A named team (opposition games, leagues) or "Bibs" and "Non-bibs" for a pickup game | Team form and head-to-head only count named teams |
 | Players in the match | Who played, for which side, in which position; guests by name | Guests appear on the match page but never get stats |
-| Attendance | Who actually turned up | The captain ticks who played, or players check in by scanning a QR code at the venue |
+| Attendance | Who actually turned up | The captain ticks who played, or the venue marks a player as arrived. **No QR check-in** (decided by Panos, 30 November): venues have no QR codes |
 | Result | The final score | Both sides must agree (the existing score agreement logic). Only confirmed matches count |
 | Goals | Scorer and assist for each goal | Each captain enters their own side's scorers; the count must match the score |
 
 Non-negotiable: players can't edit stats directly (the security fix in 06 Coding, step 2). Every write goes through server functions that check the match is confirmed and the player was in it.
 
-The QR check-in is worth doing well: it proves attendance for stats, and it gives venues a no-show record, which is part of the after-sales service.
+Attendance is worth doing well: it proves who played for stats, and it gives venues a no-show record, which is part of the after-sales service. **QR check-in is removed** (decided by Panos, 30 November): venues have no QR codes, so attendance is the captain's tick and the venue's "Mark arrived" only.
 
 ## 3\. The features: who they're for and how they work
 
@@ -72,7 +72,7 @@ Changed by S13B (decided by Panos, 21 and 22 November; OK'd by Anghelo, owner of
 
 ### 4.1 Match ratings (S13B)
 
-One formula for every player who checked in (by the venue's QR, venue staff, or their captain confirming they played while logging), whatever position they played (in 5-a-side a defender often scores and a forward doesn't, and many players never set a position): start at 6.5; win +0.6, draw +0.2, loss −0.3; each goal +0.8; each assist +0.5; clean sheet +0.5 (every player on the team); each goal the team conceded −0.1, at most −1.0; Man of the Match +0.3 (ties share it, once voting has closed); then limited to 3.0–10.0 and shown with one decimal. Computed by the server when the match is confirmed and again after any correction; every weight is in `app_rules`. Clean sheets and goals conceded come from the score. Disputed matches have no ratings. The colour bands: 9.0+, 8.0–8.9, 7.0–7.9, 6.5–6.9, 6.0–6.4, below 6.0.
+One formula for every player who checked in (marked by venue staff, or their captain confirming they played while logging; QR check-in is removed, 30 November), whatever position they played (in 5-a-side a defender often scores and a forward doesn't, and many players never set a position): start at 6.5; win +0.6, draw +0.2, loss −0.3; each goal +0.8; each assist +0.5; clean sheet +0.5 (every player on the team); each goal the team conceded −0.1, at most −1.0; Man of the Match +0.3 (ties share it, once voting has closed); then limited to 3.0–10.0 and shown with one decimal. Computed by the server when the match is confirmed and again after any correction; every weight is in `app_rules`. Clean sheets and goals conceded come from the score. Disputed matches have no ratings. The colour bands: 9.0+, 8.0–8.9, 7.0–7.9, 6.5–6.9, 6.0–6.4, below 6.0.
 
 Logging after the game (S13B, `match-record.md` decision 1l): only the captain logs the score, goals and assists; two captains' scores must match (3 tries) or the match is disputed.
 
@@ -126,7 +126,7 @@ Don't copy: live minute-by-minute events, heatmaps, xG or momentum graphs (they 
 
 - [ ] "Rate the venue" and "Report a problem" after every game  
 - [ ] Problems go to the venue's named founder contact on WhatsApp, with the reply targets in 07 Venues  
-- [ ] Monthly venue report: bookings, revenue, no-shows (from QR check-in), slots filled that would have been empty  
+- [ ] Monthly venue report: bookings, revenue, no-shows (from the captain's ticks and the venue's Mark arrived), slots filled that would have been empty  
 - [ ] Refund status visible to the player until it lands
 
 ## 11\. Specs to write before code
@@ -169,7 +169,7 @@ Don't copy: live minute-by-minute events, heatmaps, xG or momentum graphs (they 
 36. 4\. Block slots and recurring blocks (academy training, regular customers).  
 37. 5\. Walk-in and phone bookings: add a booking by hand so the app never double-books; mark it cash or card at the counter.  
 38. 6\. Weather and maintenance: flag "conditions may be unsuitable" for a day or slot (players are notified and can cancel under the normal rules); block pitches so nobody can book them (existing games stay on); cancel a booking (every player gets their whole share back by card or venue credit, their choice, and the venue pays Stripe's fee). A nudge when the forecast for a booked slot is bad, at least 12 hours before kickoff (13).  
-39. 7\. Check-in: show the match QR code; mark no-shows.  
+39. 7\. Check-in: mark players as arrived; mark no-shows. (No match QR code: QR check-in is removed, decided by Panos, 30 November.)  
 40. 8\. Venue profile: photos, amenities, after-sales services, rules, contact details.  
 41. 9\. Food and drink menu and post-match offers.  
 42. 10\. Payouts: Stripe Connect onboarding and status, list of payouts, what each booking paid.  

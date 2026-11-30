@@ -152,7 +152,7 @@ Booking detail, debt and credit keep their section 5 rows, in the new look.
 | `app/team-profile.tsx`, `app/player-profile.tsx` | Any team name or badge; any player name or avatar | S8 |
 | `app/notifications.tsx` | Header bell | S2 |
 | `app/edit-profile.tsx`, `app/edit-avatar.tsx` | Profile → Edit profile; player card → Edit | S8, S19 |
-| `app/check-in.tsx` | Deep link from the venue QR; player card → Scan | S19 |
+| ~~`app/check-in.tsx`~~ | **Removed** (decided by Panos, 30 November): no QR check-in, so no screen and no deep link. Scanning a player card is `app/scan.tsx` | S19 |
 | `app/venue-dashboard.tsx` and `app/venue-*.tsx` (bookings, closures, credits, customers, customer, debts, hours, menu, money, payouts, photos, pitches, prices, amenities) | Account → Venue dashboard, staff only (23–25) | P6 restyle (Dimitris) |
 | `app/sign-in.tsx`, `forgot-password.tsx`, `reset-password.tsx`, `confirm-email.tsx`, `choose-username.tsx`, `starting-level.tsx`, `auth/callback.tsx` | Unchanged; sign-up adds date of birth (05 section 16, A1) | S12 |
 | `app/modal.tsx` | Expo template screen, not linked from anywhere | — |

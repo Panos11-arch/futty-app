@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { PayShareView, type PayShareViewProps } from '@/components/booking/pay-share-view';
 import { detailFixture } from '@/lib/booking-search.fixtures';
@@ -190,5 +190,26 @@ describe('PayShareView', () => {
     await render(<PayShareView {...p} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(p.onRetry).toHaveBeenCalled();
+  });
+});
+
+// Pay fails without a word (30 November): the line sits right above Pay.
+describe('PayShareView: the Pay error line', () => {
+  it('shows the error as one line in the Pay area, outside the scrolling content', async () => {
+    await render(<PayShareView {...props({}, { error: 'Card declined.' })} />);
+    const footer = screen.getByTestId('pay-share-footer');
+    expect(within(footer).getByTestId('pay-share-error')).toBeTruthy();
+    expect(within(footer).getByText('Card declined.')).toBeTruthy();
+    expect(within(footer).getByTestId('sticky-action-bar')).toBeTruthy();
+    let inScroll = false;
+    for (let n = (footer as unknown as { parent: { type: unknown; parent: unknown } | null }).parent; n; n = n.parent as typeof n) {
+      if (n.type === 'RCTScrollView') inScroll = true;
+    }
+    expect(inScroll).toBe(false);
+  });
+
+  it('no error: no line', async () => {
+    await render(<PayShareView {...props()} />);
+    expect(screen.queryByTestId('pay-share-error')).toBeNull();
   });
 });

@@ -99,7 +99,7 @@ export function termsSections(r: AppRules, { teamPremium }: { teamPremium: boole
     {
       heading: 'Checking in',
       bullets: [
-        'At the venue, check in by scanning the venue’s QR code in the app or typing its code, while check-in is open; the app shows when it opens and closes. Your captain or the venue’s staff can also mark you as arrived.',
+        'At the venue, your captain or the venue’s staff mark you as arrived.',
         'Only players who checked in count in the match’s stats, can vote for man of the match and can rate or be rated.',
         'The venue can undo only its own tick, and not once you’ve voted or rated in that match.',
       ],

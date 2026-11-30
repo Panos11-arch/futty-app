@@ -135,4 +135,67 @@ describe('useSlotCheckout', () => {
     expect(result.current.heldChoice).toBeNull();
     expect(result.current.bookingHeld).toBe(false);
   });
+
+  // Pay fails without a word (30 November).
+  it('already booked here at that time: the line, a way to My bookings, no booking held', async () => {
+    mockPayForSlot.mockResolvedValue({
+      status: 'error',
+      message: 'You already have an 18:00 booking here. See My bookings.',
+      bookingId: null,
+      link: 'my-bookings',
+    });
+    const { result } = await renderHook(() => useSlotCheckout(slot, sheet));
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(result.current.error).toBe('You already have an 18:00 booking here. See My bookings.');
+    expect(result.current.errorLink).toBe('my-bookings');
+    expect(result.current.bookingHeld).toBe(false);
+    expect(mockError).toHaveBeenCalled();
+  });
+
+  it('the hold ran out: the line, the choices unlocked, the pitches again, and the next Pay books afresh', async () => {
+    const { result } = await renderHook(() => useSlotCheckout(slot, sheet));
+    await waitFor(() => expect(result.current.pitches.status).toBe('ready'));
+    mockPayForSlot.mockResolvedValue({ status: 'cancelled', bookingId: 'b1' });
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(result.current.bookingHeld).toBe(true);
+    expect(result.current.heldChoice).not.toBeNull();
+
+    mockPayForSlot.mockResolvedValue({ status: 'error', message: 'Your hold ran out. Choose again.', bookingId: null, holdRanOut: true });
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(mockPayForSlot).toHaveBeenLastCalledWith({ slot, ...choice, bookingId: 'b1' }, sheet);
+    expect(result.current.error).toBe('Your hold ran out. Choose again.');
+    expect(result.current.errorLink).toBeNull();
+    expect(result.current.bookingHeld).toBe(false);
+    expect(result.current.heldChoice).toBeNull();
+    expect(mockFetchFreePitches).toHaveBeenCalledTimes(2);
+
+    const other = { ...choice, pitchIds: ['p3'] };
+    mockPayForSlot.mockResolvedValue({ status: 'paid', bookingId: 'b2' });
+    await act(async () => {
+      await result.current.pay(other);
+    });
+    expect(mockPayForSlot).toHaveBeenLastCalledWith({ slot, ...other, bookingId: null }, sheet);
+    expect(result.current.error).toBeNull();
+  });
+
+  it('the line is gone after a Pay that works', async () => {
+    mockPayForSlot.mockResolvedValue({ status: 'error', message: 'Card declined.', bookingId: 'b1' });
+    const { result } = await renderHook(() => useSlotCheckout(slot, sheet));
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(result.current.error).toBe('Card declined.');
+    mockPayForSlot.mockResolvedValue({ status: 'paid', bookingId: 'b1' });
+    await act(async () => {
+      await result.current.pay(choice);
+    });
+    expect(result.current.error).toBeNull();
+    expect(result.current.errorLink).toBeNull();
+  });
 });

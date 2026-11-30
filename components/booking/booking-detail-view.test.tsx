@@ -396,19 +396,18 @@ describe('BookingDetailView: weather (P11)', () => {
   });
 });
 
-describe('BookingDetailView: check-in (P6 check-in QR)', () => {
-  it('shows the check-in panel, also once the game has started', async () => {
-    await render(
-      <BookingDetailView {...props(playerDetail(), { checkIn: <Text>Check-in here</Text>, now: new Date('2026-11-16T17:30:00Z') })} />,
-    );
-    expect(within(screen.getByTestId('booking-check-in')).getByText('Check-in here')).toBeTruthy();
-  });
-
-  it('not for a cancelled game', async () => {
-    const detail = playerDetail();
-    const cancelled = { ...detail, booking: { ...detail.booking, status: 'cancelled' } };
-    await render(<BookingDetailView {...props(cancelled, { checkIn: <Text>Check-in here</Text> })} />);
+// No QR check-in anywhere (decided by Panos, 30 November): who played is the
+// captain's tick and the venue's "Mark arrived" only.
+describe('BookingDetailView: no check-in panel', () => {
+  it.each([
+    ['a player, before the game', playerDetail, new Date('2026-11-16T08:00:00Z')],
+    ['a player, once the game has started', playerDetail, new Date('2026-11-16T17:30:00Z')],
+    ['the booker', bookerDetail, new Date('2026-11-16T17:30:00Z')],
+  ])('%s: no Check-in panel and no check-in words', async (_name, detail, now) => {
+    await render(<BookingDetailView {...props(detail(), { now })} />);
     expect(screen.queryByTestId('booking-check-in')).toBeNull();
+    expect(screen.queryByTestId('check-in-panel')).toBeNull();
+    expect(screen.queryByText(/check.?in|scan|QR/i)).toBeNull();
   });
 });
 
