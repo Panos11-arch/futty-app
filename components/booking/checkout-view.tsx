@@ -67,6 +67,11 @@ export type CheckoutPayChoice = {
   losersPay?: boolean;
 };
 
+/** The choice sent with the Pay that created a held booking, with its pitch
+ *  (null when the list didn't have it): the checkout starts from it when it's
+ *  opened again while the booking is held. */
+export type HeldChoice = CheckoutPayChoice & { pitch: FreePitch | null };
+
 export type CheckoutViewProps = {
   venueName: string;
   quote: LoadState<CheckoutData>;
@@ -80,6 +85,9 @@ export type CheckoutViewProps = {
   onPayOwed?: () => void;
   /** A booking is already held for this checkout, so the choices are fixed. */
   bookingHeld: boolean;
+  /** While a booking is held: the choice it was made with. The checkout shows
+   *  exactly that, locked, and Pay resumes the booking with it. */
+  heldChoice?: HeldChoice | null;
   /** For tests; the screen uses the clock. */
   now?: Date;
   /** The weather strip for the game's hours (P11). Nothing renders until one is passed in. */
@@ -162,6 +170,7 @@ function CheckoutReady({
   error,
   onPayOwed,
   bookingHeld,
+  heldChoice = null,
   now: nowOverride,
   weather,
   variant = 'screen',
@@ -178,28 +187,44 @@ function CheckoutReady({
 
   const [pitchKey, setPitchKey] = useState<string | null>(null);
   const [kindChoice, setKind] = useState<BookingKind>(initialKind);
-  const [way, setWay] = useState<WayToPay | null>(null);
+  const [wayChoice, setWay] = useState<WayToPay | null>(null);
   const [losersChoice, setLosers] = useState(false);
   const [credit, setCredit] = useState(false);
   const [cash, setCash] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [rulesOpen, setRulesOpen] = useState(false);
 
+  // A booking held for this checkout: exactly the choice it was made with,
+  // even when the checkout was mounted again since (the sheet closed and
+  // opened). Only the non-refundable tick isn't carried over.
+  const held = bookingHeld ? heldChoice : null;
+  const heldKey = held ? held.pitchIds.join(',') : null;
+
   // The chosen pitch, or the first free one (also when the chosen one was
-  // taken). In the sheet the venue page chose it: none if it's gone.
+  // taken). In the sheet the venue page chose it: none if it's gone. A held
+  // booking's pitch is no longer free (the booking has it), so it comes from
+  // the held choice.
   const free = pitches.status === 'ready' ? pitches.data : [];
-  const pitch = inSheet
-    ? (free.find((p) => p.pitch_ids.join(',') === chosenKey) ?? null)
-    : (free.find((p) => p.pitch_ids.join(',') === pitchKey) ?? free[0] ?? null);
+  const heldPitch: FreePitch | null = held
+    ? (free.find((p) => p.pitch_ids.join(',') === heldKey) ??
+      held.pitch ?? { pitch_ids: held.pitchIds, label: '', kind: 'pitch', surface: null, indoor: null, price_cents: 0 })
+    : null;
+  const listed = heldPitch && !free.includes(heldPitch) ? [heldPitch, ...free] : free;
+  const pitch =
+    heldPitch ??
+    (inSheet
+      ? (free.find((p) => p.pitch_ids.join(',') === chosenKey) ?? null)
+      : (free.find((p) => p.pitch_ids.join(',') === pitchKey) ?? free[0] ?? null));
   const pitchGone = inSheet && pitches.status === 'ready' && pitch === null;
   // Half only while the server offers it.
-  const kind: BookingKind = quote.half.available ? kindChoice : 'whole';
+  const kind: BookingKind = held ? held.kind : quote.half.available ? kindChoice : 'whole';
+  const way: WayToPay | null = held ? (held.mode === 'pay_all' ? 'pay_all' : 'pay_for_myself') : wayChoice;
 
   // B1d: Losers pay, a half pitch only, where the server offers it.
-  const losersPay = losersChoice && losersPayOffered(quote, kind);
-  const creditOn = credit && !losersPay && creditOffered(data.credit, { kind, way });
-  const cashShown = cashOffered(quote, { kind, way }) && !creditOn;
-  const cashOn = cash && cashShown;
+  const losersPay = held ? held.losersPay === true : losersChoice && losersPayOffered(quote, kind);
+  const creditOn = held ? held.pay.useCredit : credit && !losersPay && creditOffered(data.credit, { kind, way });
+  const cashShown = (held?.pay.method === 'cash') || (cashOffered(quote, { kind, way }) && !creditOn);
+  const cashOn = held ? held.pay.method === 'cash' : cash && cashShown;
   const choice = { kind, way, cash: cashOn, credit: creditOn, losersPay };
   const amounts = checkoutAmountsV2(data, choice);
   const guarantee = guaranteeCents(quote, choice);
@@ -234,7 +259,7 @@ function CheckoutReady({
 
   const sheetHeight = useWindowDimensions().height * SHEET_SCROLL_SHARE;
   const minutes = timeToMin(quote.end_time) - timeToMin(quote.start_time);
-  const subtitle = [venueName, pitch?.label, quote.format, `${minutes} min`].filter(Boolean).join(' · ');
+  const subtitle = [venueName, pitch?.label || null, quote.format, `${minutes} min`].filter(Boolean).join(' · ');
 
   return (
     <View style={inSheet ? styles.sheet : styles.screen}>
@@ -280,14 +305,14 @@ function CheckoutReady({
               <SkeletonBlock width="100%" height={56} rounded="control" />
             ) : pitches.status === 'error' ? (
               <Banner tone="danger" message={pitches.message} action={{ label: 'Try again', onPress: onRetry }} />
-            ) : free.length === 0 ? (
+            ) : listed.length === 0 ? (
               <View testID="checkout-pitches-empty">
                 <Text variant="body" tone="inkMuted">
                   No pitch is free at this time. Pick another time.
                 </Text>
               </View>
             ) : (
-              free.map((p, i) => (
+              listed.map((p, i) => (
                 <PitchRow
                   key={p.pitch_ids.join(',')}
                   testID={`checkout-pitch-${i + 1}`}
@@ -383,7 +408,8 @@ function CheckoutReady({
                 testID="checkout-cash"
                 accessibilityLabel="Pay the pitch in cash"
                 value={cashOn}
-                onValueChange={setCash}
+                disabled={bookingHeld}
+                onValueChange={(on) => choose(setCash)(on)}
                 trackColor={{ true: colors.brand, false: colors.border }}
                 thumbColor={colors.surface}
               />
@@ -395,7 +421,7 @@ function CheckoutReady({
                 testID="checkout-credit"
                 label={`Use my ${formatEuros(data.credit!.available_cents)} credit`}
                 selected={creditOn}
-                onPress={() => setCredit((c) => !c)}
+                onPress={() => choose(setCredit)(!credit)}
               />
               {data.credit!.expires_at ? (
                 <Text variant="caption" tone="inkMuted">
