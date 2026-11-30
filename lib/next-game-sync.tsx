@@ -49,7 +49,8 @@ export type SyncDeps = {
   platform: string;
   now: () => Date;
   fetchGames: (profileId: string, now: Date) => Promise<NextGameBooking[]>;
-  wanted: (profileId: string) => Promise<boolean>;
+  /** null: the setting couldn't be read; nothing is changed. */
+  wanted: (profileId: string) => Promise<boolean | null>;
   fetchProps: (bookingId: string, now: Date) => Promise<NextGameProps | null>;
   registerActivityToken: (bookingId: string, token: string) => Promise<string | null>;
   activity: () => {
@@ -108,7 +109,9 @@ async function syncIos(profileId: string, deps: SyncDeps): Promise<SyncResult> {
   if (!factory) return 'unavailable';
   const now = deps.now();
   const instances = factory.getInstances();
-  if (!(await deps.wanted(profileId))) {
+  const wanted = await deps.wanted(profileId);
+  if (wanted === null) return 'unavailable';
+  if (!wanted) {
     await endAll(instances);
     return 'off';
   }
@@ -149,7 +152,9 @@ async function syncAndroid(profileId: string, deps: SyncDeps): Promise<SyncResul
     await n.cancelScheduled().catch(() => undefined);
     await n.dismiss().catch(() => undefined);
   };
-  if (!(await deps.wanted(profileId))) {
+  const wanted = await deps.wanted(profileId);
+  if (wanted === null) return 'unavailable';
+  if (!wanted) {
     await clear();
     return 'off';
   }
@@ -161,12 +166,15 @@ async function syncAndroid(profileId: string, deps: SyncDeps): Promise<SyncResul
   }
   const props = await deps.fetchProps(game.bookingId, now);
   if (!props) return 'unavailable';
+  // Shown now, or scheduled for when the window opens, with its words as of
+  // then: the evening before, "Today 20:00", not "Tomorrow 20:00".
   const opens = windowStart(game);
+  const at = opens.getTime() > now.getTime() ? opens : null;
   await n.setChannel();
   await n.cancelScheduled().catch(() => undefined);
   await n.schedule(
-    { ...androidNextGameContent(props, now), data: { type: 'next_game', bookingId: game.bookingId } },
-    opens.getTime() > now.getTime() ? opens : null,
+    { ...androidNextGameContent(props, at ?? now), data: { type: 'next_game', bookingId: game.bookingId } },
+    at,
   );
   return 'started';
 }

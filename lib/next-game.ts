@@ -142,15 +142,16 @@ export async function fetchMyNextGames(profileId: string, now: Date): Promise<Ne
     .sort((a, b) => Date.parse(a.kickoffAt) - Date.parse(b.kickoffAt));
 }
 
-/** Is "Next game on the lock screen" on? On unless switched off; unknown (offline) counts as off. */
-export async function nextGameWanted(profileId: string): Promise<boolean> {
+/** Is "Next game on the lock screen" on? On unless switched off; null when
+ *  it can't be read (no signal), so nothing is changed on a guess. */
+export async function nextGameWanted(profileId: string): Promise<boolean | null> {
   const { data, error } = await supabase
     .from('notification_settings')
     .select('enabled')
     .eq('profile_id', profileId)
     .eq('type', NEXT_GAME_SETTING)
     .maybeSingle();
-  if (error) return false;
+  if (error) return null;
   return (data as { enabled: boolean } | null)?.enabled ?? true;
 }
 

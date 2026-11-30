@@ -146,6 +146,17 @@ describe('iPhone', () => {
     await expect(syncNextGame('me', noFactory.d)).resolves.toBe('unavailable');
   });
 
+  it("the setting can't be read (no signal): the running activity is left alone", async () => {
+    const { d, running } = deps({ wanted: jest.fn().mockResolvedValue(null) });
+    running.push(instance());
+    const factory = { start: jest.fn(), getInstances: () => running };
+    d.activity = () => factory as never;
+    await expect(syncNextGame('me', d)).resolves.toBe('unavailable');
+    expect(running[0].end).not.toHaveBeenCalled();
+    expect(factory.start).not.toHaveBeenCalled();
+    expect(d.fetchGames).not.toHaveBeenCalled();
+  });
+
   it('offline: nothing changes', async () => {
     const { d, running } = deps({ fetchGames: jest.fn().mockRejectedValue(new Error('offline')) });
     running.push(instance());
@@ -178,6 +189,22 @@ describe('Android: the ongoing notification', () => {
     expect((d.notifications.schedule as jest.Mock).mock.calls[0][1]).toEqual(new Date('2026-12-02T11:00:00.000Z'));
   });
 
+  it('scheduled the evening before: its words are as of when it opens ("Today", not "Tomorrow")', async () => {
+    // Now: Monday 30 November, 21:00 Cyprus. The game: Tuesday 1 December, 20:00-21:00.
+    const tuesday = game({ kickoffAt: '2026-12-01T18:00:00.000Z', endsAt: '2026-12-01T19:00:00.000Z' });
+    const d = android({
+      now: () => new Date('2026-11-30T19:00:00Z'),
+      fetchGames: jest.fn().mockResolvedValue([tuesday]),
+      fetchProps: jest.fn().mockResolvedValue({ ...props, kickoffAt: tuesday.kickoffAt, endsAt: tuesday.endsAt }),
+    });
+    await expect(syncNextGame('me', d)).resolves.toBe('started');
+    expect(d.notifications.schedule).toHaveBeenCalledWith(
+      { title: 'Next game', body: 'Kato Park · Today 20:00 · 8/10 paid', data: { type: 'next_game', bookingId: 'b1' } },
+      // Tuesday 13:00 Cyprus: 8 hours before the end.
+      new Date('2026-12-01T11:00:00.000Z'),
+    );
+  });
+
   it('no game, or switched off: cleared, nothing scheduled', async () => {
     const none = android({ fetchGames: jest.fn().mockResolvedValue([]) });
     await expect(syncNextGame('me', none)).resolves.toBe('none');
@@ -189,6 +216,14 @@ describe('Android: the ongoing notification', () => {
     await expect(syncNextGame('me', off)).resolves.toBe('off');
     expect(off.notifications.dismiss).toHaveBeenCalled();
     expect(off.notifications.schedule).not.toHaveBeenCalled();
+  });
+
+  it("the setting can't be read (no signal): the notification is left as it is", async () => {
+    const d = android({ wanted: jest.fn().mockResolvedValue(null) });
+    await expect(syncNextGame('me', d)).resolves.toBe('unavailable');
+    expect(d.notifications.cancelScheduled).not.toHaveBeenCalled();
+    expect(d.notifications.dismiss).not.toHaveBeenCalled();
+    expect(d.notifications.schedule).not.toHaveBeenCalled();
   });
 
   it('the booking unreadable: nothing shown', async () => {

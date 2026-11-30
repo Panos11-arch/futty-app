@@ -191,7 +191,7 @@ describe('the server', () => {
     await expect(fetchMyNextGames('me', new Date())).rejects.toThrow('offline');
   });
 
-  it('the setting: on unless the player switched it off', async () => {
+  it("the setting: on unless the player switched it off; unknown when it can't be read", async () => {
     mockQuery.answer = { data: null, error: null };
     await expect(nextGameWanted('me')).resolves.toBe(true);
     expect(mockQuery.table).toBe('notification_settings');
@@ -200,9 +200,9 @@ describe('the server', () => {
     await expect(nextGameWanted('me')).resolves.toBe(false);
     mockQuery.answer = { data: { enabled: true }, error: null };
     await expect(nextGameWanted('me')).resolves.toBe(true);
-    // Unknown (offline): nothing new is shown.
+    // Unknown (offline): neither on nor off, so nothing changes.
     mockQuery.answer = { data: null, error: { message: 'offline' } };
-    await expect(nextGameWanted('me')).resolves.toBe(false);
+    await expect(nextGameWanted('me')).resolves.toBeNull();
   });
 
   it('the booking as the server sends it (booking_detail), as props', async () => {
