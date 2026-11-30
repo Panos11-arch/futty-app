@@ -387,3 +387,19 @@ describe('S20C opponent notification types', () => {
     expect(alwaysSentForViewer(['opponent_pay_now'], false)).toEqual(['opponent_pay_now']);
   });
 });
+
+// S20B: "Next game on the lock screen" (supabase/migrations/20261129230000_match_s20b_live_activity.sql),
+// on by default; asked for by Anghelo.
+describe('next game on the lock screen', () => {
+  it('goes under Your games, after the 2-hour reminder, with its words', () => {
+    const sections = groupSwitchableTypes([
+      { type: 'match_reminder_2h', always_sent: false },
+      { type: 'next_game_lock_screen', always_sent: false, default_enabled: true },
+      { type: 'match_after_game', always_sent: false },
+    ]);
+    expect(sections).toEqual([
+      { key: 'games', title: 'Your games', types: ['match_reminder_2h', 'next_game_lock_screen', 'match_after_game'] },
+    ]);
+    expect(notificationLabel('next_game_lock_screen')).toBe('Next game on the lock screen');
+  });
+});
