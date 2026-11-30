@@ -5,7 +5,7 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
-import type { CheckoutPayChoice } from '@/components/booking/checkout-view';
+import type { CheckoutPayChoice, HeldChoice } from '@/components/booking/checkout-view';
 import { payForSlot, type PaymentSheet } from '@/lib/booking-checkout';
 import { afterBooking } from '@/lib/booking-navigation';
 import { useLoad, type Slot } from '@/lib/booking-search';
@@ -22,6 +22,10 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
   // Back from "Pay what I owe": price it again, only if the debt blocked it.
   useReloadOnReturn(quote.reload, quote.state.status === 'ready' && quote.state.data.quote.in_debt);
   const [bookingId, setBookingId] = useState<string | null>(null);
+  // The choice sent with the Pay that created the held booking, and its
+  // pitch: the checkout starts from it when it's opened again (the venue
+  // page's sheet remounts it), and Pay resumes the booking with it.
+  const [heldChoice, setHeldChoice] = useState<HeldChoice | null>(null);
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -29,16 +33,24 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
   // the old one isn't this checkout's; the next Pay books the new slot.
   useEffect(() => {
     setBookingId(null);
+    setHeldChoice(null);
     setError(null);
   }, [key]);
 
-  async function pay({ mode, kind, pitchIds, losersPay, pay: options }: CheckoutPayChoice) {
+  async function pay(choice: CheckoutPayChoice) {
     if (!slot) return;
+    const { mode, kind, pitchIds, losersPay, pay: options } = choice;
     setPaying(true);
     setError(null);
     const outcome = await payForSlot({ slot, mode, kind, pitchIds, losersPay, pay: options, bookingId }, sheet);
     setPaying(false);
     setBookingId(outcome.bookingId);
+    if (!outcome.bookingId) setHeldChoice(null);
+    else if (!bookingId) {
+      const free = pitches.state.status === 'ready' ? pitches.state.data : [];
+      const key = pitchIds.join(',');
+      setHeldChoice({ ...choice, pitch: free.find((p) => p.pitch_ids.join(',') === key) ?? null });
+    }
     if (outcome.status === 'paid') {
       // B3: on to the screen after paying (invite friends, the opposition, publish).
       haptic.success();
@@ -64,5 +76,6 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
     paying,
     error,
     bookingHeld: bookingId !== null,
+    heldChoice: bookingId !== null ? heldChoice : null,
   };
 }

@@ -346,6 +346,93 @@ describe('CheckoutView (Booking v2)', () => {
     expect(selected('checkout-who-pay-all')).toBe(true);
   });
 
+  describe('a held booking, the checkout remounted (heldChoice)', () => {
+    const held = (over: Partial<NonNullable<CheckoutViewProps['heldChoice']>> = {}): NonNullable<CheckoutViewProps['heldChoice']> => ({
+      mode: 'each_pays_responsible',
+      kind: 'whole',
+      pitchIds: ['p3'],
+      pay: card,
+      pitch: pitchesFixture()[1],
+      ...over,
+    });
+
+    it('starts from the held choice: the pitch, the kind and the way to pay selected and locked; Pay resumes with it', async () => {
+      const p = props(undefined, { bookingHeld: true, heldChoice: held() });
+      await render(<CheckoutView {...p} />);
+      expect(selected('checkout-pitch-2')).toBe(true);
+      expect(selected('checkout-kind-whole')).toBe(true);
+      expect(selected('checkout-who-each-pays')).toBe(true);
+      await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+      await fireEvent.press(screen.getByTestId('checkout-pitch-1'));
+      expect(selected('checkout-who-each-pays')).toBe(true);
+      expect(selected('checkout-pitch-2')).toBe(true);
+      expect(within(payButton()).getByText('Pay €4.80')).toBeTruthy();
+      await fireEvent.press(payButton());
+      expect(p.onPay).toHaveBeenCalledWith({ mode: 'each_pays_responsible', kind: 'whole', pitchIds: ['p3'], pay: card });
+    });
+
+    it('a half pitch with Losers pay and credit stay as they were', async () => {
+      const p = props(undefined, {
+        bookingHeld: true,
+        heldChoice: held({ mode: 'pay_all', kind: 'half', losersPay: true, pitchIds: ['p2'], pitch: pitchesFixture()[0] }),
+      });
+      await render(<CheckoutView {...p} />);
+      expect(selected('checkout-kind-half')).toBe(true);
+      expect(selected('checkout-who-pay-all')).toBe(true);
+      expect(screen.getByTestId('checkout-losers-pay').props.value).toBe(true);
+      await fireEvent.press(payButton());
+      expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'half', pitchIds: ['p2'], pay: card, losersPay: true });
+    });
+
+    it('its pitch no longer listed as free (the held booking has it): still shown, and Pay still resumes', async () => {
+      const p = props(undefined, {
+        bookingHeld: true,
+        heldChoice: held({ pitchIds: ['p2'], pitch: pitchesFixture()[0] }),
+        pitches: { status: 'ready', data: pitchesFixture().slice(1) },
+      });
+      await render(<CheckoutView {...p} />);
+      expect(within(screen.getByTestId('checkout-pitch-1')).getByText('Pitch 2')).toBeTruthy();
+      expect(selected('checkout-pitch-1')).toBe(true);
+      await fireEvent.press(payButton());
+      expect(p.onPay).toHaveBeenCalledWith(expect.objectContaining({ pitchIds: ['p2'] }));
+    });
+
+    it('in the sheet: the held pitch, even if the list no longer has it; no "just taken" line', async () => {
+      const p = props(undefined, {
+        variant: 'sheet',
+        pitchKey: 'p2',
+        bookingHeld: true,
+        heldChoice: held({ mode: 'pay_all', pitchIds: ['p2'], pitch: pitchesFixture()[0] }),
+        pitches: { status: 'ready', data: pitchesFixture().slice(1) },
+      });
+      await render(<CheckoutView {...p} />);
+      expect(screen.queryByTestId('checkout-pitch-gone')).toBeNull();
+      expect(screen.getByText('Kamares Sports Centre · Pitch 2 · 5-a-side · 60 min')).toBeTruthy();
+      expect(within(screen.getByTestId('checkout-pay')).getByText('Pay €45.50')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('checkout-pay'));
+      expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p2'], pay: card });
+    });
+
+    it('the non-refundable tick isn\u2019t carried over: it must be ticked again', async () => {
+      const p = props(checkoutDataFixture(quoteV2Fixture({ non_refundable: true })), {
+        bookingHeld: true,
+        heldChoice: held({ mode: 'pay_all', pay: { ...card, acceptNonRefundable: true } }),
+      });
+      await render(<CheckoutView {...p} />);
+      expect(isDisabled()).toBe(true);
+      await fireEvent.press(screen.getByRole('button', { name: 'I accept that this booking is non-refundable' }));
+      await fireEvent.press(payButton());
+      expect(p.onPay).toHaveBeenCalledWith(expect.objectContaining({ pay: { ...card, acceptNonRefundable: true } }));
+    });
+
+    it('a held choice without a booking held is ignored: the choices are free', async () => {
+      await render(<CheckoutView {...props(undefined, { bookingHeld: false, heldChoice: held() })} />);
+      expect(selected('checkout-who-each-pays')).toBe(false);
+      await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+      expect(selected('checkout-who-pay-all')).toBe(true);
+    });
+  });
+
   it('in debt: the banner, and Pay stays off', async () => {
     await render(<CheckoutView {...props(checkoutDataFixture(quoteV2Fixture({ in_debt: true, cash_allowed: false })))} />);
     expect(screen.getByText('You owe money to a venue. Pay it before booking.')).toBeTruthy();

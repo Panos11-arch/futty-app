@@ -87,6 +87,7 @@ function Checkout({ slot, venueName, sheet }: { slot: Slot; venueName: string; s
         paying={checkout.paying}
         error={checkout.error}
         bookingHeld={checkout.bookingHeld}
+        heldChoice={checkout.heldChoice}
         onPayOwed={openPayOwed}
         weather={<WeatherStrip weather={weather.weather} loading={weather.loading} />}
       />

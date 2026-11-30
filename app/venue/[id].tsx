@@ -186,6 +186,7 @@ export default function VenueScreen() {
             paying={checkout.paying}
             error={checkout.error}
             bookingHeld={checkout.bookingHeld}
+            heldChoice={checkout.heldChoice}
             onPayOwed={() => {
               setSheetPitch(null);
               openPayOwed();
