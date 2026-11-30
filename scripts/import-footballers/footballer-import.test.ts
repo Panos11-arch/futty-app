@@ -588,6 +588,30 @@ describe('flags: a country code lib/flags understands', () => {
     expect(countryCode({ id: 'Q15180' })).toBe('SU'); // Soviet Union
     expect(countryCode({ id: 'Q83286' })).toBe('YU'); // SFR Yugoslavia
     expect(countryCode({ id: 'Q33946' })).toBe('TCH'); // Czechoslovakia
+    expect(countryCode({ id: 'Q55' })).toBe('NL'); // Netherlands (country within the Kingdom)
+    expect(countryCode({ id: 'Q756617' })).toBe('DK'); // Kingdom of Denmark
+  });
+
+  it('the Netherlands (Q55) and the Kingdom of Denmark (Q756617) have no P297: the table gives NL and DK', () => {
+    // As the Kingdom of the Netherlands (Q29999) and Denmark (Q35) get from P297.
+    const raw: Record<string, Entity> = {
+      Q55: { id: 'Q55', labels: { en: { value: 'Netherlands' } } },
+      Q756617: { id: 'Q756617', labels: { en: { value: 'Kingdom of Denmark' } } },
+    };
+    const countries = buildCountries(raw, {}, {});
+    const from = (nation: string) => ({ ...valdes, claims: { ...valdes.claims, P27: [item(nation)] } });
+    const built = buildFootballers(
+      [{ id: 'Q9001', fame: 60 }, { id: 'Q9002', fame: 50 }],
+      { Q9001: from('Q55'), Q9002: { ...from('Q756617'), id: 'Q9002' } },
+      countries,
+      2026,
+    );
+    expect(built.rows.map((r) => [r.id, r.nationalityId, r.countryCode])).toEqual([
+      ['Q9001', 'Q55', 'NL'],
+      ['Q9002', 'Q756617', 'DK'],
+    ]);
+    expect(flagSvg('NL', 'round')).not.toBeNull();
+    expect(flagSvg('DK', 'round')).not.toBeNull();
   });
 
   it('every code in the table has a flag in lib/flags', () => {
