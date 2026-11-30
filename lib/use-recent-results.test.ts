@@ -99,3 +99,45 @@ describe('the source ids', () => {
     ]);
   });
 });
+
+// S22: the two teams behind "A x–y B", so each name can open its team page.
+describe('the team ids', () => {
+  const named = {
+    home_team: { id: 'tiger-id', name: 'Tigers' },
+    away_team: { id: 'lion-id', name: 'Lions' },
+    home_score: 2,
+    away_score: 1,
+  };
+
+  async function rows() {
+    const { result } = await renderHook(() => useRecentResults());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    return (result.current as { results: Record<string, unknown>[] }).results;
+  }
+
+  it('a friendly and a fixture carry both team ids; a booking has none', async () => {
+    mockFriendlies = [{ id: 'm1', status: 'confirmed', post: { scheduled_at: '2026-11-14T17:00:00.000Z' }, ...named }];
+    mockFixtures = [{ id: 'f1', status: 'completed', scheduled_day: '2026-11-13', scheduled_time: '19:00:00', ...named }];
+    mockBookings = [{ id: 'b1', booking_day: '2026-11-12', start_time: '19:00:00', result_goals_for: 4, result_goals_against: 2 }];
+    const [friendly, fixture, booking] = await rows();
+    expect(friendly).toEqual(
+      expect.objectContaining({ homeTeamName: 'Tigers', homeTeamId: 'tiger-id', awayTeamName: 'Lions', awayTeamId: 'lion-id' })
+    );
+    expect(fixture).toEqual(
+      expect.objectContaining({ homeTeamName: 'Tigers', homeTeamId: 'tiger-id', awayTeamName: 'Lions', awayTeamId: 'lion-id' })
+    );
+    expect(booking.homeTeamId).toBeUndefined();
+    expect(booking.awayTeamId).toBeUndefined();
+  });
+
+  it('a team that is gone: "Unknown team" and no id', async () => {
+    mockFriendlies = [];
+    mockBookings = [];
+    mockFixtures = [
+      { id: 'f1', status: 'completed', scheduled_day: '2026-11-13', scheduled_time: '19:00:00', ...named, away_team: null },
+    ];
+    const [fixture] = await rows();
+    expect(fixture).toEqual(expect.objectContaining({ homeTeamId: 'tiger-id', awayTeamName: 'Unknown team' }));
+    expect(fixture.awayTeamId).toBeUndefined();
+  });
+});
