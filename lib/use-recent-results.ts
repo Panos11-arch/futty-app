@@ -12,6 +12,10 @@ export type RecentResult = {
   kind: 'friendly' | 'league' | 'booking';
   homeTeamName: string;
   awayTeamName: string;
+  /** S22: the teams behind the names, so each can open its team page. None
+   *  for a booking ("You"), or when the team is gone ("Unknown team"). */
+  homeTeamId?: string;
+  awayTeamId?: string;
   homeScore: number;
   awayScore: number;
   /** When the match kicked off, as an ISO instant. Show it in Cyprus time. */
@@ -94,6 +98,8 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
         friendlyMatchId: m.id,
         homeTeamName: m.home_team?.name ?? 'Unknown team',
         awayTeamName: m.away_team?.name ?? 'Unknown team',
+        homeTeamId: m.home_team?.id,
+        awayTeamId: m.away_team?.id,
         homeScore: m.home_score as number,
         awayScore: m.away_score as number,
         playedAt: m.post!.scheduled_at,
@@ -109,6 +115,8 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
         leagueFixtureId: f.id,
         homeTeamName: f.home_team?.name ?? 'Unknown team',
         awayTeamName: f.away_team?.name ?? 'Unknown team',
+        homeTeamId: f.home_team?.id,
+        awayTeamId: f.away_team?.id,
         homeScore: f.home_score as number,
         awayScore: f.away_score as number,
         // Fixture and booking days and times are Cyprus wall-clock time, so turn

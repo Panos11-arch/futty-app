@@ -99,6 +99,18 @@ begin
   assert v_rows -> 0 -> 'rows' -> 0 ->> 'profileId' = h[1]::text, 'Highest match rating: h1';
   assert (v_rows -> 1 -> 'rows' -> 0 ->> 'value')::integer = 3, 'Most goals in a match: 3';
   assert v_rows -> 1 -> 'rows' -> 0 ->> 'homeTeamName' is not null, 'with the match';
+  -- S22: the two team ids behind "Home x-y Away", the fixture's own.
+  assert (select count(*) from jsonb_array_elements(v_rows) c, jsonb_array_elements(c -> 'rows') r
+          join public.matches m on m.id = (r ->> 'matchId')::uuid
+          join public.league_fixtures f on f.id = m.league_fixture_id
+          where r ->> 'homeTeamId' = f.home_team_id::text and r ->> 'awayTeamId' = f.away_team_id::text
+            and r ->> 'homeTeamName' = (select t.name from public.teams t where t.id = f.home_team_id)
+            and r ->> 'awayTeamName' = (select t.name from public.teams t where t.id = f.away_team_id))
+       = (select count(*) from jsonb_array_elements(v_rows) c, jsonb_array_elements(c -> 'rows') r)
+     and (select count(*) from jsonb_array_elements(v_rows) c, jsonb_array_elements(c -> 'rows') r) > 0,
+    'every performance names its home and away team ids';
+  assert t_h::text in (v_rows -> 1 -> 'rows' -> 0 ->> 'homeTeamId', v_rows -> 1 -> 'rows' -> 0 ->> 'awayTeamId'),
+    'the home side of these games is one of them';
   v_rows := tests.s10_json(viewer, format('select public.get_competition_stats(%L, %L, %L, 10)', v_season, 'players', 'rating'));
   assert jsonb_array_length(v_rows) = 1 and jsonb_array_length(v_rows -> 0 -> 'rows') = 6, 'See all: every rated player';
 end $$;
