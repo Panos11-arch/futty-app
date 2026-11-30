@@ -29,6 +29,11 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
   useLocalSearchParams: () => (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams ?? {},
 }));
+const mockShareInvite = jest.fn();
+jest.mock('@/lib/invite-links', () => ({
+  ...jest.requireActual('@/lib/invite-links'),
+  shareFuttyInvite: () => mockShareInvite(),
+}));
 let mockUser: { id: string } | null = { id: 'me' };
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mockUser }) }));
 
@@ -143,6 +148,29 @@ describe('Friends screen', () => {
     expect(screen.getByText('No friends yet.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Scan a card' }));
     expect(router.push).toHaveBeenCalledWith('/scan');
+    expect(screen.getByTestId('friends-scan')).toBeTruthy();
+  });
+
+  it('community polish: Invite friends beside Scan a card shares my invite link', async () => {
+    mockFriends = hook({ state: { status: 'ready', rows: [] } });
+    mockShareInvite.mockResolvedValueOnce({ error: null });
+    await render(withTheme(<FriendsScreen />));
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('friends-invite'));
+    });
+    expect(mockShareInvite).toHaveBeenCalledTimes(1);
+    expect(mockHaptic.tap).toHaveBeenCalled();
+    expect(screen.queryByText('Couldn’t make your invite link. Try again.')).toBeNull();
+  });
+
+  it('Invite friends: no link says so in one line', async () => {
+    mockFriends = hook({ state: { status: 'ready', rows: [] } });
+    mockShareInvite.mockResolvedValueOnce({ error: 'Couldn’t make your invite link. Try again.' });
+    await render(withTheme(<FriendsScreen />));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Invite friends' }));
+    });
+    expect(await screen.findByText('Couldn’t make your invite link. Try again.')).toBeTruthy();
   });
 
   it('requests first (Accept / Decline), then friends (Message)', async () => {

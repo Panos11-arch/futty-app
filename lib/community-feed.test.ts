@@ -4,7 +4,7 @@ import {
   mergePages,
   nextCursor,
   ownPostHref,
-  postLine,
+  postChips,
   postSubtitle,
   resultSubtitle,
   scoreLabel,
@@ -29,6 +29,7 @@ function post(over: Partial<SquadPostItem> = {}): SquadPostItem {
     scheduled_at: '2026-11-26T18:00:00Z', // tomorrow 20:00 Cyprus
     format: '5-a-side',
     venue_name: 'Nuevo Campo',
+    venue_city: 'Nicosia',
     post_type: 'players',
     post_status: 'open',
     spots: 2,
@@ -101,33 +102,55 @@ describe('subtitles', () => {
   });
 });
 
-describe('postLine', () => {
-  it('a players post with spots and a level (image 18)', () => {
-    expect(postLine(post(), NOW)).toBe('Need 2 for 5-a-side tomorrow 20:00 at Nuevo Campo. Level 5.0–7.0.');
+describe('postChips (community polish: facts as chips, not a sentence)', () => {
+  it('a players post: spots, level, place and day, in that order', () => {
+    expect(postChips(post(), NOW)).toEqual([
+      { key: 'spots', label: '2 spots', icon: 'person.2.fill' },
+      { key: 'level', label: 'Level 5.0–7.0', icon: 'star' },
+      { key: 'place', label: 'Nuevo Campo · Nicosia', icon: 'mappin.and.ellipse' },
+      { key: 'when', label: 'Tomorrow 20:00 · 5-a-side', icon: 'calendar' },
+    ]);
   });
 
-  it('today, no level, no venue', () => {
-    expect(
-      postLine(post({ scheduled_at: '2026-11-25T16:30:00Z', level_min: null, level_max: null, venue_name: null }), NOW),
-    ).toBe('Need 2 for 5-a-side today 18:30.');
+  it('one spot, one level', () => {
+    const chips = postChips(post({ spots: 1, level_min: 8, level_max: 8 }), NOW);
+    expect(chips.map((c) => c.label).slice(0, 2)).toEqual(['1 spot', 'Level 8.0']);
   });
 
-  it('a later day uses its name', () => {
-    expect(postLine(post({ scheduled_at: '2026-11-27T17:00:00Z', level_min: null }), NOW)).toBe(
-      'Need 2 for 5-a-side Friday 27 Nov 19:00 at Nuevo Campo.',
+  it('today and a later day', () => {
+    expect(postChips(post({ scheduled_at: '2026-11-25T16:30:00Z' }), NOW).find((c) => c.key === 'when')?.label).toBe(
+      'Today 18:30 · 5-a-side',
+    );
+    expect(postChips(post({ scheduled_at: '2026-11-27T17:00:00Z' }), NOW).find((c) => c.key === 'when')?.label).toBe(
+      'Friday 27 Nov 19:00 · 5-a-side',
     );
   });
 
-  it('an opposition post', () => {
-    expect(postLine(post({ post_type: 'opposition', spots: null, level_min: 6, level_max: 6 }), NOW)).toBe(
-      'Opponent wanted for 5-a-side tomorrow 20:00 at Nuevo Campo. Level 6.0.',
+  it('leaves out what the server does not give', () => {
+    const chips = postChips(post({ spots: null, level_min: null, venue_city: null, format: null }), NOW);
+    expect(chips).toEqual([
+      { key: 'place', label: 'Nuevo Campo', icon: 'mappin.and.ellipse' },
+      { key: 'when', label: 'Tomorrow 20:00', icon: 'calendar' },
+    ]);
+    expect(postChips(post({ venue_name: null, venue_city: 'Nicosia' }), NOW).find((c) => c.key === 'place')?.label).toBe(
+      'Nicosia',
     );
+    expect(postChips(post({ venue_name: null, venue_city: null }), NOW).some((c) => c.key === 'place')).toBe(false);
   });
 
-  it('a closed players post has no spots', () => {
-    expect(postLine(post({ spots: null, level_min: null }), NOW)).toBe(
-      'Players for 5-a-side tomorrow 20:00 at Nuevo Campo.',
-    );
+  it('an opposition post has no spots chip', () => {
+    expect(postChips(post({ post_type: 'opposition', spots: null }), NOW).map((c) => c.key)).toEqual([
+      'level',
+      'place',
+      'when',
+    ]);
+  });
+
+  it('labels stay short: no sentence, no full stop', () => {
+    for (const chip of postChips(post(), NOW)) {
+      expect(chip.label).not.toMatch(/\.$/);
+      expect(chip.label.split(' ').length).toBeLessThanOrEqual(6);
+    }
   });
 });
 

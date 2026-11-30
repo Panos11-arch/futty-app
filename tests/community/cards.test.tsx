@@ -64,12 +64,20 @@ describe('CommunityBand', () => {
 });
 
 describe('SquadPostCard', () => {
-  it('image 18: name, what they want, spots, the post line, Join squad', async () => {
-    await render(<SquadPostCard item={post()} />);
+  it('image 18: name, what they want, the facts as chips, Join squad', async () => {
+    await render(<SquadPostCard item={post({ level_min: 8, level_max: 8 })} />);
     expect(screen.getByText('Anna')).toBeTruthy();
     expect(screen.getByText('Looking for players · 4 h')).toBeTruthy();
-    expect(screen.getByText('2 spots')).toBeTruthy();
-    expect(screen.getByText(/^Need 2 for 5-a-side .* at Nuevo Campo\.$/)).toBeTruthy();
+    // Community polish: chips, not a sentence, and the spots shown once.
+    expect(screen.getAllByText('2 spots')).toHaveLength(1);
+    expect(screen.getByTestId('feed-post-spots-p1')).toBeTruthy();
+    expect(screen.getByText('Level 8.0')).toBeTruthy();
+    expect(screen.getByTestId('feed-post-level-p1')).toBeTruthy();
+    expect(screen.getByText('Nuevo Campo · Nicosia')).toBeTruthy();
+    expect(screen.getByTestId('feed-post-place-p1')).toBeTruthy();
+    expect(screen.getByText(/ \d\d:\d\d · 5-a-side$/)).toBeTruthy();
+    expect(screen.getByTestId('feed-post-when-p1')).toBeTruthy();
+    expect(screen.queryByText(/^Need 2 for/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Join squad' }));
     expect(haptic.tap).toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith({ pathname: '/join-squad-post', params: { postId: 'p1' } });

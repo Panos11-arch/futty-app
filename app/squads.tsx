@@ -15,6 +15,7 @@ import {
   requestVenue,
   saveRecentPlace,
   useLoad,
+  useNow,
   type BookPlace,
   type LoadState,
 } from '@/lib/booking-search';
@@ -22,6 +23,7 @@ import {
   cardHref,
   emptyFilters,
   fetchMatches,
+  filtersToday,
   groupByDay,
   loadMatchFilters,
   saveMatchFilters,
@@ -72,8 +74,12 @@ function FindMatch() {
     };
   }, []);
 
-  // Days already gone drop off once the server's today is known.
-  const shown = filters && today ? withoutPastDays(filters, today) : filters;
+  // Days already gone drop off: against the later of the server's today and
+  // the clock's Cyprus day, so a screen left open past midnight never shows
+  // yesterday on the chip (community polish, 30 November).
+  const now = useNow(60_000);
+  const dropBefore = filtersToday(today, now);
+  const shown = filters ? withoutPastDays(filters, dropBefore) : filters;
   const key = shown && today ? JSON.stringify(shown) : null;
   const load = useCallback(async () => (shown ? fetchMatches(shown) : []), [shown]);
   const results = useLoad(key, load);

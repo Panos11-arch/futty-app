@@ -5,10 +5,12 @@ import {
   buildCards,
   cardHref,
   cyprusDayTime,
+  cyprusToday,
   dayTitle,
   emptyFilters,
   fetchMatches,
   filtersChipLabel,
+  filtersToday,
   groupByDay,
   levelText,
   loadMatchFilters,
@@ -125,7 +127,7 @@ describe('parseFilters and storage', () => {
 
   it('loads what was saved', async () => {
     storage.getItem.mockResolvedValue(JSON.stringify(filters));
-    await expect(loadMatchFilters()).resolves.toEqual(filters);
+    await expect(loadMatchFilters(new Date('2026-11-24T10:00:00Z'))).resolves.toEqual(filters);
   });
   it('loads none when nothing, broken JSON or storage fails', async () => {
     storage.getItem.mockResolvedValueOnce(null);
@@ -141,6 +143,37 @@ describe('parseFilters and storage', () => {
     expect(storage.setItem).toHaveBeenCalledWith('futty.find_match.filters', JSON.stringify(filters));
     storage.setItem.mockRejectedValueOnce(new Error('full'));
     await expect(saveMatchFilters(filters)).resolves.toBeUndefined();
+  });
+  it('community polish: a kept day that has passed drops off as it loads, and is saved without it', async () => {
+    // 28 Nov in Cyprus; "Fri 27 Nov" has gone.
+    const now = new Date('2026-11-28T10:00:00Z');
+    storage.setItem.mockClear();
+    storage.getItem.mockResolvedValueOnce(JSON.stringify({ ...filters, days: ['2026-11-27'] }));
+    await expect(loadMatchFilters(now)).resolves.toEqual({ ...filters, days: [] });
+    expect(storage.setItem).toHaveBeenCalledWith('futty.find_match.filters', JSON.stringify({ ...filters, days: [] }));
+    // The chip falls back to its default.
+    expect(filtersChipLabel({ ...filters, days: [] }, '2026-11-28')).toBe('5-a-side | Limassol | Dates and times');
+  });
+  it('a kept future day stays and nothing is saved', async () => {
+    storage.setItem.mockClear();
+    storage.getItem.mockResolvedValueOnce(JSON.stringify({ ...filters, days: ['2026-11-27', '2026-11-29'] }));
+    await expect(loadMatchFilters(new Date('2026-11-27T21:30:00Z'))).resolves.toEqual({
+      ...filters,
+      // 23:30 on 27 Nov in Cyprus: the 27th is still today.
+      days: ['2026-11-27', '2026-11-29'],
+    });
+    expect(storage.setItem).not.toHaveBeenCalled();
+  });
+  it('Cyprus today: just after midnight in Cyprus is the next day, though UTC is not', () => {
+    expect(cyprusToday(new Date('2026-11-27T22:30:00Z'))).toBe('2026-11-28');
+  });
+  it('filtersToday: the later of the server day and the clock day', () => {
+    // The screen read the server on the 27th and stayed open past midnight.
+    expect(filtersToday('2026-11-27', new Date('2026-11-28T08:00:00Z'))).toBe('2026-11-28');
+    // The phone's clock is behind: the server wins.
+    expect(filtersToday('2026-11-28', new Date('2026-11-26T08:00:00Z'))).toBe('2026-11-28');
+    // Before the server answers: the clock.
+    expect(filtersToday(null, new Date('2026-11-28T08:00:00Z'))).toBe('2026-11-28');
   });
   it('drops days before today', () => {
     const f = { ...filters, days: ['2026-11-20', '2026-11-24', '2026-11-25'] };

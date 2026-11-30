@@ -11,8 +11,10 @@ import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
+import { avatarLook } from '@/lib/avatar';
 import { makeStyles } from '@/lib/theme';
 import { useMyBookings } from '@/lib/use-my-bookings';
+import { useProfile } from '@/lib/use-profile';
 import { useVenues } from '@/lib/use-venues';
 
 /** How many of the next bookings Home shows; the rest are in My bookings. */
@@ -22,6 +24,12 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
   const myBookings = useMyBookings();
   const venuesState = useVenues();
+  // Community polish: my own avatar in who's in, not a "Y".
+  const profile = useProfile();
+  const me =
+    profile.status === 'ready' && profile.profile
+      ? { name: profile.profile.full_name, kit: avatarLook(profile.profile) }
+      : null;
 
   // Home stays mounted behind My bookings: a cancel there must show here.
   useReloadOnRefocus(myBookings.reload);
@@ -72,6 +80,7 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
           booking={booking}
           venue={venueFor(booking.venue_id)}
           showPhoto={false}
+          me={me}
         />
       ))}
     </View>

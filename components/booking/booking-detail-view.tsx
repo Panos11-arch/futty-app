@@ -18,10 +18,10 @@ import {
   SkeletonText,
   StatusPill,
   Text,
-  TextField,
 } from '@/components/ui';
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
+import { InviteUsername } from '@/components/booking/invite-username';
 import { NoOpponentPanel } from '@/components/booking/no-opponent-panel';
 import { TeamNameLink } from '@/components/match/name-links';
 import { SwitchFormat } from '@/components/booking/switch-format';
@@ -48,7 +48,7 @@ import {
 import { rosterBySide, sideRow } from '@/lib/booking-opposition';
 import { slotLabel, useNow, type LoadState, type RosterEntry } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
-import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
+import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 export type { ConfirmResult, DetailCancelScope, QuoteResult };
 
@@ -551,21 +551,17 @@ function BookingDetailReady({
           <View style={styles.section}>
             <SectionHeader title="Invite a player" />
             {inviteMany ? <InviteMany testIDPrefix="booking-detail" {...inviteMany} /> : null}
-            <TextField
-              label="Username"
+            <InviteUsername
               value={username}
               onChangeText={(text) => {
                 setUsername(text);
                 setInviteError(null);
               }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              {...searchInputProps}
+              onInvite={invite}
+              inviting={inviting}
               error={inviteError ?? undefined}
               helper={invited ? `Invite sent to ${invited}. They'll show up here once they accept.` : undefined}
-              editable={!inviting}
             />
-            <Button label="Invite" variant="secondary" onPress={invite} loading={inviting} disabled={!username.trim()} />
             {squadNeed}
           </View>
         ) : null}

@@ -1,6 +1,7 @@
 // S7: what the Community feed cards say, from the server's rows
 // (lib/community.ts). Times in Cyprus time. No amounts here.
 
+import type { IconSymbolName } from '@/components/ui/icon-mapping';
 import { cyprusDayTime, dayTitle, levelText } from '@/lib/find-match';
 import type { FeedCursor, FeedItem, MatchResultItem, SquadPostItem } from '@/lib/community';
 
@@ -35,30 +36,39 @@ export function resultSubtitle(item: Pick<MatchResultItem, 'sort_at'>, now: Date
   return `Match result · ${timeAgo(item.sort_at, now)}`;
 }
 
-/** "tomorrow 20:00", "today 18:30", "Friday 27 Nov 19:00" (Cyprus time). */
+/** "Tomorrow 20:00", "Today 18:30", "Friday 27 Nov 19:00" (Cyprus time). */
 function whenText(iso: string, now: Date): string {
   const today = cyprusDayTime(now.toISOString()).day;
   const { day, time } = cyprusDayTime(iso);
-  const title = dayTitle(day, today);
-  return `${title === 'Today' || title === 'Tomorrow' ? title.toLowerCase() : title} ${time}`;
+  return `${dayTitle(day, today)} ${time}`;
 }
 
-/** The post itself, from its fields: "Need 2 for 5-a-side tomorrow 20:00 at
- *  Nuevo Campo. Level 5.0–7.0." */
-export function postLine(
-  item: Pick<SquadPostItem, 'post_type' | 'spots' | 'format' | 'scheduled_at' | 'venue_name' | 'level_min' | 'level_max'>,
+export type PostChipKey = 'spots' | 'level' | 'place' | 'when';
+export type PostChip = { key: PostChipKey; label: string; icon: IconSymbolName };
+
+/** The post's facts as chips, not a sentence (community polish, 30
+ *  November): "9 spots", "Level 8.0", "E2E Arena · Nicosia", "Tomorrow
+ *  20:00 · 5-a-side". A fact the server doesn't give has no chip. */
+export function postChips(
+  item: Pick<
+    SquadPostItem,
+    'post_type' | 'spots' | 'format' | 'scheduled_at' | 'venue_name' | 'venue_city' | 'level_min' | 'level_max'
+  >,
   now: Date = new Date(),
-): string {
-  const game = [item.format, whenText(item.scheduled_at, now)].filter(Boolean).join(' ');
-  const where = item.venue_name ? ` at ${item.venue_name}` : '';
-  const lead =
-    item.post_type === 'opposition'
-      ? `Opponent wanted for ${game}`
-      : item.spots !== null && item.spots !== undefined
-        ? `Need ${item.spots} for ${game}`
-        : `Players for ${game}`;
+): PostChip[] {
+  const chips: PostChip[] = [];
+  const spots = item.post_type === 'players' ? spotsLabel(item.spots) : null;
+  if (spots) chips.push({ key: 'spots', label: spots, icon: 'person.2.fill' });
   const level = levelText(item.level_min, item.level_max);
-  return `${lead}${where}.${level ? ` ${level}.` : ''}`;
+  if (level) chips.push({ key: 'level', label: level, icon: 'star' });
+  const place = [item.venue_name, item.venue_city].filter(Boolean).join(' · ');
+  if (place) chips.push({ key: 'place', label: place, icon: 'mappin.and.ellipse' });
+  chips.push({
+    key: 'when',
+    label: [whenText(item.scheduled_at, now), item.format].filter(Boolean).join(' · '),
+    icon: 'calendar',
+  });
+  return chips;
 }
 
 /** The middle of the score panel: "3 : 2", or "Forfeit" when one side forfeited. */
