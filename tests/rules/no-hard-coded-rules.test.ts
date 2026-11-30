@@ -65,6 +65,11 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     why: 'The same worked example, for switching 6 v 6 to 5 v 5.',
   },
   {
+    file: 'lib/notification-inbox.ts',
+    text: "const GROUP_TITLES = ['Today', 'Last 7 days', 'Last 30 days', 'Earlier'] as const;",
+    why: 'The notifications inbox groups (SofaScore-style, notifications inbox step), headings for how old a notice is, not a spec 13 rule.',
+  },
+  {
     file: 'lib/notifications.ts',
     text: "match_reminder_2h: '2 hours before a game'",
     why: 'A match reminder setting (match record, docs/specs/match-record.md), not a spec 13 rule.',

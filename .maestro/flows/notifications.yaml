@@ -1,0 +1,79 @@
+# Journey (notifications inbox): the bell opens the inbox, laid out like
+# SofaScore's. The seed (step 11, scripts/e2e-seed/inbox.ts) gives the first
+# login a friend request from the second login (their avatar), captaincy of
+# its e2e team 3 days ago (Last 7 days, the team's badge), a freed slot at
+# E2E Arena 10 days ago (Last 30 days, its day in words, the Futty logo) and
+# man of the match 40 days ago (Earlier, the Futty logo). Today isn't checked:
+# the flow may run after midnight, when the friend request is yesterday's.
+# The team's badge opens the team page; the friend request opens Friends.
+appId: com.panosalepis.futtyapp
+name: notifications
+tags:
+  - e2e
+  - notifications
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+- tapOn:
+    id: header-bell
+- assertVisible:
+    id: notifications-list
+
+# ---- A player: their avatar ----------------------------------------------------
+- assertVisible: 'Friend request'
+- assertVisible:
+    id: 'notifications-disc-player-[0-9a-f-]{36}'
+
+# ---- A team: its badge, in Last 7 days ---------------------------------------------
+- assertVisible:
+    id: notifications-section-last-7-days
+- assertVisible:
+    id: 'notifications-disc-team-[0-9a-f-]{36}'
+
+# ---- Futty: the logo, the day in words, in Last 30 days ------------------------------
+- scrollUntilVisible:
+    element:
+      id: notifications-section-last-30-days
+    direction: DOWN
+- assertVisible: 'A slot just opened up'
+- assertVisible: 'E2E Arena has a free slot on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}'
+- assertVisible:
+    id: 'notifications-disc-futty-[0-9a-f-]{36}'
+- scrollUntilVisible:
+    element:
+      id: notifications-section-earlier
+    direction: DOWN
+- assertVisible: 'Man of the match'
+- takeScreenshot: notifications-groups-${PLATFORM}
+
+# ---- The badge opens the team page ---------------------------------------------------
+- scrollUntilVisible:
+    element:
+      id: 'notifications-disc-team-[0-9a-f-]{36}'
+    direction: UP
+- tapOn:
+    id: 'notifications-disc-team-[0-9a-f-]{36}'
+- assertVisible:
+    id: team-profile-record
+- runFlow: ../subflows/go-back.yaml
+
+# ---- The row opens Friends --------------------------------------------------------
+- scrollUntilVisible:
+    element: 'Friend request'
+    direction: UP
+- tapOn: 'Friend request'
+- assertVisible:
+    id: friends-screen
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: notifications-list
+- takeScreenshot: notifications-${PLATFORM}

@@ -1,45 +1,96 @@
 import { supabase } from '@/lib/supabase';
 
-export type NotificationType =
-  | 'fixture_message'
-  | 'squad_post'
-  | 'booking_slot'
-  | 'booking_cancelled'
-  | 'fixture_agreed'
-  | 'match_payment_due'
-  | 'team_invite'
-  | 'booking_invite'
-  | 'match_result_submitted'
-  | 'match_result_confirmed'
-  | 'match_result_disputed'
-  | 'match_score_mismatch'
-  | 'match_score_check'
-  | 'match_score_rejected'
-  | 'venue_new_booking'
-  | 'venue_booking_cancelled'
-  | 'venue_short_game'
-  | 'venue_daily_summary'
-  | 'venue_player_offered'
-  | 'venue_player_withdrawn'
-  | 'venue_player_accepted'
-  | 'venue_player_declined'
-  | 'venue_player_removed'
-  | 'saved_search_match'
-  | 'friend_request'
-  | 'friend_accepted'
-  | 'team_member_removed'
-  | 'team_captain'
-  // S20A (b): an invited card player didn't pay in time (always sent).
-  | 'booking_spot_lapsed'
-  // S20C: automatic opponent matching (opponent_pay_now is always sent).
-  | 'opponent_matched'
-  | 'opponent_pay_now'
-  | 'opponent_none_left'
-  | 'opponent_search_resumed'
-  // S20C follow-up 2: side A stopped looking while an offer was out.
-  | 'opponent_search_stopped'
-  // G5: Futty Games reminders and "beat your score" (off by default).
-  | 'futty_games';
+/** Every type the server has (public.notification_types), so every row in
+ *  the list has its disc and its words. supabase/tests/notification-inbox.test.sql
+ *  fails when the server gets a type this list lacks. */
+export const NOTIFICATION_TYPES = [
+  'account_restricted',
+  'account_warned',
+  'booking_cancelled',
+  'booking_cancelled_by_venue',
+  'booking_invite',
+  'booking_pitch_moved',
+  'booking_slot',
+  'booking_spot_lapsed',
+  'booking_spot_released',
+  'booking_switched',
+  'cancellation_fee_failed',
+  'cash_unpaid_prompt',
+  'content_hidden',
+  'content_removed',
+  'debt_created',
+  'debt_settled',
+  'fixture_agreed',
+  'fixture_message',
+  'followed_team_match',
+  'followed_team_opponent_wanted',
+  'followed_team_result',
+  'friend_accepted',
+  'friend_request',
+  'futty_games',
+  'gipedo_no_opponent',
+  'gipedo_opponent_left',
+  'gipedo_pulled_out',
+  'gipedo_result_needed',
+  'gipedo_settled',
+  'guarantee_charged',
+  'guarantee_hold_failed',
+  'match_after_game',
+  'match_payment_due',
+  'match_reminder_24h',
+  'match_reminder_2h',
+  'match_result_confirmed',
+  'match_result_disputed',
+  'match_result_submitted',
+  'match_score_check',
+  'match_score_mismatch',
+  'match_score_rejected',
+  'message_new',
+  'motm_vote_open',
+  'next_game_lock_screen',
+  'no_opponent',
+  'no_opponent_reminder',
+  'opponent_matched',
+  'opponent_none_left',
+  'opponent_pay_now',
+  'opponent_search_resumed',
+  'opponent_search_stopped',
+  'opposition_found',
+  'opposition_invite',
+  'opposition_lapsed',
+  'opposition_left',
+  'post_commented',
+  'post_liked',
+  'premium_offers',
+  'saved_search_match',
+  'short_game_warning',
+  'squad_post',
+  'streak_badge',
+  'team_captain',
+  'team_invite',
+  'team_member_removed',
+  'team_of_the_week',
+  'top_up_charged',
+  'tournament_cancelled',
+  'tournament_deadline_moved',
+  'tournament_entry_refunded',
+  'tournament_moved_up',
+  'tournament_sub_dropped',
+  'tournament_team_released',
+  'venue_booking_cancelled',
+  'venue_closed_new_bookings',
+  'venue_condition_warning',
+  'venue_daily_summary',
+  'venue_new_booking',
+  'venue_player_accepted',
+  'venue_player_declined',
+  'venue_player_offered',
+  'venue_player_removed',
+  'venue_player_withdrawn',
+  'venue_short_game',
+] as const;
+
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
 /** Sent to venue staff only (venue_notifications_tick, PR #99). They open the
  *  venue dashboard, never My Bookings, and only staff see them in settings. */

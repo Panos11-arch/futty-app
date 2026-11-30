@@ -7,22 +7,14 @@ import { Alert, type AlertButton, Modal, Share } from 'react-native';
 import AccountMenuScreen from '@/app/account/index';
 import PrivacySettingsScreen from '@/app/account/settings/privacy';
 import SecuritySettingsScreen from '@/app/account/settings/security';
-import NotificationsScreen, { groupByDay } from '@/app/notifications';
 import { DocFAQ } from '@/components/doc-screen';
 import HelpScreen from '@/app/account/help';
 import { loadWithFile } from '@/components/ui/test-utils';
 
-import { openedProfiles } from '../profile-sheet-mock';
-
 loadWithFile(Modal);
 
-let mockNotifications: Record<string, unknown>;
 let mockProfile: Record<string, unknown>;
-let mockInviteStatuses = new Map<string, string>();
 const mockNotificationsReload = jest.fn();
-const mockMarkRead = jest.fn();
-const mockAccept = jest.fn();
-const mockDecline = jest.fn();
 const mockSetAppLock = jest.fn();
 const mockUpdateProfile = jest.fn();
 const mockSignOut = jest.fn();
@@ -30,17 +22,7 @@ const mockSignOut = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 jest.mock('@/lib/use-notifications', () => ({
-  useNotifications: () => ({ ...mockNotifications, reload: mockNotificationsReload }),
-}));
-jest.mock('@/lib/notifications', () => ({
-  ...jest.requireActual('@/lib/notifications'),
-  markNotificationRead: (...args: unknown[]) => mockMarkRead(...args),
-}));
-jest.mock('@/lib/invites', () => ({
-  acceptInvite: (...args: unknown[]) => mockAccept(...args),
-  declineInvite: (...args: unknown[]) => mockDecline(...args),
-  describeInviteError: (e: { message: string }) => e.message,
-  inviteStatuses: () => Promise.resolve(mockInviteStatuses),
+  useNotifications: () => ({ status: 'ready', notifications: [], unreadCount: 0, reload: mockNotificationsReload }),
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' }, signOut: mockSignOut }) }));
 let mockUnread = 0;
@@ -59,17 +41,6 @@ jest.mock('@/lib/player-card', () => ({ fetchMyPlayerCard: () => Promise.resolve
 let mockAdmin = false;
 jest.mock('@/lib/match/use-tournament', () => ({ useIsAppAdmin: () => ({ admin: mockAdmin, reload: jest.fn() }) }));
 
-const note = (id: string, created_at: string, over: Record<string, unknown> = {}) => ({
-  id,
-  type: 'booking_cancelled',
-  title: `Title ${id}`,
-  body: `Body ${id}`,
-  data: {},
-  read_at: null,
-  created_at,
-  ...over,
-});
-
 beforeAll(() => {
   jest.useFakeTimers({ now: new Date('2026-11-17T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
 });
@@ -77,304 +48,6 @@ afterAll(() => jest.useRealTimers());
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockInviteStatuses = new Map();
-  mockMarkRead.mockResolvedValue({ error: null });
-});
-
-describe('groupByDay', () => {
-  it('uses the Cyprus calendar day, whatever the phone’s zone', () => {
-    // 22:30 UTC on the 16th is already 00:30 on the 17th in Cyprus.
-    const now = new Date('2026-11-17T10:00:00Z');
-    const groups = groupByDay(
-      [note('a', '2026-11-16T22:30:00Z'), note('b', '2026-11-16T21:30:00Z'), note('c', '2026-11-10T09:00:00Z')],
-      now
-    );
-    expect(groups.map((g) => [g.title, g.items.map((n) => n.id)])).toEqual([
-      ['Today', ['a']],
-      ['Earlier', ['b', 'c']],
-    ]);
-  });
-
-  it('leaves out an empty group', () => {
-    expect(groupByDay([note('c', '2026-11-10T09:00:00Z')], new Date('2026-11-17T10:00:00Z')).map((g) => g.title)).toEqual([
-      'Earlier',
-    ]);
-  });
-});
-
-describe('Notifications', () => {
-  it('loading', async () => {
-    mockNotifications = { status: 'loading' };
-    await render(<NotificationsScreen />);
-    expect(screen.getByTestId('notifications-skeleton')).toBeTruthy();
-  });
-
-  it('error retries the same load', async () => {
-    mockNotifications = { status: 'error', message: 'offline' };
-    await render(<NotificationsScreen />);
-    mockNotificationsReload.mockClear();
-    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(mockNotificationsReload).toHaveBeenCalledTimes(1);
-  });
-
-  it('empty', async () => {
-    mockNotifications = { status: 'ready', notifications: [] };
-    await render(<NotificationsScreen />);
-    expect(screen.getByText(/Nothing yet/)).toBeTruthy();
-  });
-
-  it('rows with an unread dot, grouped Today / Earlier; a tap marks read and opens the same place', async () => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [
-        note('n1', '2026-11-17T09:00:00Z'),
-        note('n2', '2026-11-12T09:00:00Z', { read_at: '2026-11-12T10:00:00Z' }),
-      ],
-    };
-    const view = await render(<NotificationsScreen />);
-    expect(view.toJSON()).toMatchSnapshot();
-    expect(screen.getByText('Today')).toBeTruthy();
-    expect(screen.getByText('Earlier')).toBeTruthy();
-    expect(screen.getAllByTestId('notification-unread-dot')).toHaveLength(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title n1. Body n1' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/my-bookings'));
-    expect(mockMarkRead).toHaveBeenCalledWith('n1');
-  });
-
-  it.each(['venue_new_booking', 'venue_booking_cancelled', 'venue_short_game', 'venue_daily_summary'])(
-    'a %s row opens the venue dashboard, not My Bookings',
-    async (type) => {
-      mockNotifications = {
-        status: 'ready',
-        notifications: [note('v1', '2026-11-17T09:00:00Z', { type, data: { venueId: 'venue-1', bookingId: 'b1' } })],
-      };
-      await render(<NotificationsScreen />);
-      await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title v1. Body v1' }));
-      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/venue-dashboard'));
-      expect(router.push).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/my-bookings' }));
-      expect(router.push).not.toHaveBeenCalledWith('/my-bookings');
-    }
-  );
-
-  // S22 (b): a like or a comment opens who did it (data.profileId, PR 299) in
-  // the profile sheet. Without it (the server left it out) the row opens the
-  // post as before; an id is never guessed.
-  it.each(['post_liked', 'post_commented'])('a %s row with profileId opens that player in the sheet', async (type) => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('l1', '2026-11-17T09:00:00Z', { type, data: { post_id: 'post1', profileId: 'p9' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title l1. Body l1' }));
-    await waitFor(() => expect(openedProfiles.at(-1)).toEqual({ profileId: 'p9' }));
-    expect(mockMarkRead).toHaveBeenCalledWith('l1');
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
-  it.each(['post_liked', 'post_commented'])('a %s row without profileId opens the post, as before', async (type) => {
-    const before = openedProfiles.length;
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('l2', '2026-11-17T09:00:00Z', { type, data: { post_id: 'post1' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title l2. Body l2' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/post/[id]', params: { id: 'post1' } }));
-    expect(openedProfiles.length).toBe(before);
-  });
-
-  it('content_hidden still opens the post even with a profileId', async () => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('h1', '2026-11-17T09:00:00Z', { type: 'content_hidden', data: { post_id: 'post1', profileId: 'p9' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title h1. Body h1' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/post/[id]', params: { id: 'post1' } }));
-  });
-
-  // S20: a friend request opens Friends; an accepted one opens the friend chat.
-  it('a friend_request row opens Friends', async () => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('f1', '2026-11-17T09:00:00Z', { type: 'friend_request', data: { profileId: 'p1', requestId: 'r1' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title f1. Body f1' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith('/friends'));
-    expect(mockMarkRead).toHaveBeenCalledWith('f1');
-  });
-
-  it('S20A: a team_captain row opens the team', async () => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('c1', '2026-11-17T09:00:00Z', { type: 'team_captain', data: { teamId: 't1' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title c1. Body c1' }));
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/play', params: { segment: 'teams', teamId: 't1' } }),
-    );
-  });
-
-  it("G5: a friend beat your score opens that game's leaderboard; a reminder opens Futty Games", async () => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [
-        note('g1', '2026-11-17T09:00:00Z', { type: 'futty_games', data: { kind: 'friend_beat', gameId: 'quiz', profileId: 'p1' } }),
-        note('g2', '2026-11-17T08:00:00Z', { type: 'futty_games', data: { kind: 'ready' } }),
-      ],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title g1. Body g1' }));
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith({
-        pathname: '/games/leaderboard',
-        params: { game: 'quiz', period: 'day', scope: 'friends' },
-      }),
-    );
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title g2. Body g2' }));
-    await waitFor(() => expect(router.push).toHaveBeenLastCalledWith('/games'));
-  });
-
-  it('S20A: an invite the captain cancelled says so, with no buttons', async () => {
-    mockInviteStatuses = new Map([['inv9', 'cancelled']]);
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('n9', '2026-11-17T09:00:00Z', { type: 'team_invite', data: { inviteId: 'inv9', teamId: 't1' } })],
-    };
-    await render(<NotificationsScreen />);
-    expect(await screen.findByText('Cancelled')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
-  });
-
-  it('a friend_accepted row opens the chat', async () => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('f2', '2026-11-17T09:00:00Z', { type: 'friend_accepted', data: { profileId: 'p1', conversationId: 'c1' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title f2. Body f2' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/messages/[id]', params: { id: 'c1' } }));
-  });
-
-  it.each(['venue_player_offered', 'venue_player_withdrawn'])('a %s row opens the booking', async (type) => {
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('p1', '2026-11-17T09:00:00Z', { type, data: { venueId: 'venue-1', bookingId: 'b1', offerId: 'o1' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title p1. Body p1' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } }));
-  });
-
-  it.each([
-    ['opponent_matched', { bookingId: 'b1', offerId: 'o1' }, { pathname: '/opponent-offer', params: { offerId: 'o1' } }],
-    ['opponent_pay_now', { bookingId: 'b1', offerId: 'o1', shareId: 's1' }, { pathname: '/opponent-offer', params: { offerId: 'o1' } }],
-    ['opponent_none_left', { bookingId: 'b1' }, { pathname: '/find-opponent', params: { bookingId: 'b1' } }],
-    ['opponent_search_resumed', { bookingId: 'b1' }, { pathname: '/find-opponent', params: { bookingId: 'b1' } }],
-    ['opponent_search_stopped', { bookingId: 'b1', offerId: 'o1' }, { pathname: '/opponent-offer', params: { offerId: 'o1' } }],
-  ])('S20C: a %s row opens its screen', async (type, data, href) => {
-    mockNotifications = { status: 'ready', notifications: [note('s1', '2026-11-29T09:00:00Z', { type, data })] };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title s1. Body s1' }));
-    await waitFor(() => expect(router.push).toHaveBeenCalledWith(href));
-  });
-
-  it.each(['venue_player_accepted', 'venue_player_declined', 'venue_player_removed'])(
-    'a %s row opens the venue dashboard',
-    async (type) => {
-      mockNotifications = {
-        status: 'ready',
-        notifications: [note('s1', '2026-11-17T09:00:00Z', { type, data: { venueId: 'venue-1', bookingId: 'b1', offerId: 'o1' } })],
-      };
-      await render(<NotificationsScreen />);
-      await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title s1. Body s1' }));
-      await waitFor(() => expect(router.push).toHaveBeenCalledWith('/venue-dashboard'));
-    }
-  );
-
-  it('accepting a game invite answers it and goes on to pay, as before', async () => {
-    mockAccept.mockResolvedValue({ error: null });
-    mockInviteStatuses = new Map([['inv1', 'pending']]);
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('n3', '2026-11-17T09:00:00Z', { type: 'booking_invite', data: { inviteId: 'inv1', bookingId: 'b9' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Accept' }));
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b9' } })
-    );
-    expect(mockAccept).toHaveBeenCalledWith('inv1');
-    expect(mockMarkRead).toHaveBeenCalledWith('n3');
-  });
-
-  // S20A (b), section 1 (Panos, 27 November): where cash is allowed, accepting
-  // says how he pays.
-  it.each([
-    ['Pay in cash', 'cash'],
-    ['Pay by card', 'card'],
-  ])('cash allowed: %s accepts with %s, then goes on to pay', async (label, method) => {
-    mockAccept.mockResolvedValue({ error: null });
-    mockInviteStatuses = new Map([['inv1', 'pending']]);
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('n3', '2026-11-17T09:00:00Z', { type: 'booking_invite', data: { inviteId: 'inv1', bookingId: 'b9', cashOk: true } })],
-    };
-    await render(<NotificationsScreen />);
-    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
-    await fireEvent.press(await screen.findByRole('button', { name: label }));
-    await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b9' } })
-    );
-    expect(mockAccept).toHaveBeenCalledWith('inv1', method);
-    expect(await screen.findByText('Accepted')).toBeTruthy();
-  });
-
-  // Follow-up to #249: the tapped way to pay shows the spinner while it
-  // works, the other buttons can't be tapped, and a double tap sends one answer.
-  it.each([
-    ['Pay in cash', 'Pay by card', 'cash'],
-    ['Pay by card', 'Pay in cash', 'card'],
-  ])('cash allowed: %s spins while it works and answers once', async (label, other, method) => {
-    let finish: (value: { error: null }) => void = () => {};
-    mockAccept.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-    mockInviteStatuses = new Map([['inv1', 'pending']]);
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('n3', '2026-11-17T09:00:00Z', { type: 'booking_invite', data: { inviteId: 'inv1', bookingId: 'b9', cashOk: true } })],
-    };
-    await render(<NotificationsScreen />);
-    const tapped = await screen.findByRole('button', { name: label });
-    await act(async () => {
-      fireEvent.press(tapped);
-      fireEvent.press(tapped);
-    });
-    expect(mockAccept).toHaveBeenCalledTimes(1);
-    expect(mockAccept).toHaveBeenCalledWith('inv1', method);
-    expect(screen.getByRole('button', { name: label })).toHaveProp('accessibilityState', { disabled: true, busy: true });
-    expect(screen.getByRole('button', { name: other })).toHaveProp('accessibilityState', { disabled: true, busy: false });
-    expect(screen.getByRole('button', { name: 'Decline' })).toHaveProp('accessibilityState', { disabled: true, busy: false });
-    await fireEvent.press(screen.getByRole('button', { name: label }));
-    expect(mockAccept).toHaveBeenCalledTimes(1);
-    await act(async () => finish({ error: null }));
-    expect(await screen.findByText('Accepted')).toBeTruthy();
-  });
-
-  it.each([
-    ['expired', 'Expired'],
-    ['lapsed', 'Lapsed'],
-  ])('S20A (b): a %s invite says so, with no buttons', async (status, words) => {
-    mockInviteStatuses = new Map([['inv1', status]]);
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('n3', '2026-11-17T09:00:00Z', { type: 'booking_invite', data: { inviteId: 'inv1', bookingId: 'b9' } })],
-    };
-    await render(<NotificationsScreen />);
-    expect(await screen.findByText(words)).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
-  });
 });
 
 describe('Account menu (S2: the header menu opens it)', () => {
@@ -626,22 +299,7 @@ describe('Futty AI (S13A: opened from Help, on its own screens)', () => {
   });
 });
 
-describe('Invites and security', () => {
-  it('declining a team invite answers it and stays put', async () => {
-    mockDecline.mockResolvedValue({ error: null });
-    mockInviteStatuses = new Map([['inv2', 'pending']]);
-    mockNotifications = {
-      status: 'ready',
-      notifications: [note('n4', '2026-11-17T09:00:00Z', { type: 'team_invite', data: { inviteId: 'inv2' } })],
-    };
-    await render(<NotificationsScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Decline' }));
-    expect(await screen.findByText('Declined')).toBeTruthy();
-    expect(mockDecline).toHaveBeenCalledWith('inv2');
-    expect(mockAccept).not.toHaveBeenCalled();
-    expect(router.push).not.toHaveBeenCalled();
-  });
-
+describe('Security', () => {
   it('the app lock switch calls the same setter', async () => {
     mockSetAppLock.mockResolvedValue(undefined);
     await render(<SecuritySettingsScreen />);

@@ -27,6 +27,7 @@ const files = [
   'app/account/settings/security.tsx',
   'app/premium-plan.tsx',
   'app/notifications.tsx',
+  'components/notifications/notification-disc.tsx',
   'app/edit-profile.tsx',
   'components/menu-row.tsx',
   'components/doc-screen.tsx',
