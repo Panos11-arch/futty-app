@@ -1,4 +1,7 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+
+import { lightPalette, pitchDisc } from '@/constants/futty-theme';
 
 import type { Footballer } from '@/lib/dream-teams';
 
@@ -6,6 +9,14 @@ import { boardSpots, DreamBoard, dropTarget } from './dream-board';
 import { slotA11yLabel } from './dream-slot';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The SVG drawings (flags, the silhouette) as plain views: parsing each
+// flag's SVG under Jest is slow and not what these tests check.
+jest.mock('react-native-svg', () => {
+  const React = jest.requireActual<typeof import('react')>('react');
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  const plain = (props: object) => React.createElement(View, props);
+  return { __esModule: true, default: plain, Path: plain, Circle: plain, Line: plain, Rect: plain, G: plain, SvgXml: plain };
+});
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
@@ -19,8 +30,10 @@ const valdes: Footballer = {
   activeFrom: 2002,
   activeTo: 2017,
   shirtColours: ['#AA151B', '#F1BF00'],
+  countryCode: 'ES',
 };
 const xavi: Footballer = { ...valdes, id: 'Q9003', name: 'Xavi', position: 'MID', shirtColours: [] };
+const beckenbauer: Footballer = { ...valdes, id: 'Q9004', name: 'Franz Beckenbauer', position: 'DEF', countryCode: 'DE' };
 
 async function layout(width = 300) {
   await fireEvent(screen.getByTestId('dream-team-board'), 'layout', { nativeEvent: { layout: { width, height: 0 } } });
@@ -52,24 +65,63 @@ describe('where spots go', () => {
 });
 
 describe('the board', () => {
-  it('shows empty spots by position and filled ones by surname', async () => {
+  it('a footballer is his country’s flag with a silhouette, the short name, no rating; empty spots by position', async () => {
     await render(<DreamBoard format={5} formation="1-2-1" lineup={{ S1: valdes, B1: xavi }} />);
     await layout();
-    expect(screen.getByText('Valdés')).toBeTruthy();
+    expect(screen.getByText('V. Valdés')).toBeTruthy();
     expect(screen.getByText('Xavi')).toBeTruthy();
+    expect(within(screen.getByTestId('dream-team-slot-S1')).getByLabelText('Flag of Spain')).toBeTruthy();
+    expect(within(screen.getByTestId('dream-team-slot-B1')).getByLabelText('Flag of Spain')).toBeTruthy();
+    expect(screen.queryByTestId('dream-team-disc-S1-rating')).toBeNull();
+    expect(screen.queryByTestId('dream-team-disc-S1-badge')).toBeNull();
     expect(screen.getByText('DEF')).toBeTruthy();
     expect(screen.getAllByText('MID')).toHaveLength(2);
     expect(screen.getByText('FWD')).toBeTruthy();
     expect(screen.getAllByText('SUB')).toHaveLength(2);
+    expect(screen.getByTestId('dream-team-disc-S2-empty')).toBeTruthy();
     expect(screen.getByLabelText('GK: Víctor Valdés')).toBeTruthy();
     expect(screen.getByLabelText('DEF: empty')).toBeTruthy();
     expect(screen.getByLabelText('Bench: Xavi')).toBeTruthy();
-    // The shirt's stripe carries the country colours.
-    // (react-native-svg hands colours on as opaque ARGB numbers.)
-    const argb = (hex: string) => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0;
-    expect(screen.getAllByTestId('shirt-stripe').map((n) => n.props.fill.payload)).toEqual(
-      expect.arrayContaining([argb('#AA151B'), argb('#F1BF00')]),
-    );
+  });
+
+  it('a long name shrinks to fit, never cut ("F. Beckenbauer")', async () => {
+    await render(<DreamBoard format={11} formation="4-3-3" lineup={{ S2: beckenbauer }} />);
+    await layout(343);
+    const name = screen.getByText('F. Beckenbauer');
+    expect(name.props.adjustsFontSizeToFit).toBe(true);
+    expect(name.props.ellipsizeMode).toBe('clip');
+  });
+
+  it('without a country code: a plain circle with the silhouette, never a wrong flag', async () => {
+    await render(<DreamBoard format={5} formation="1-2-1" lineup={{ S1: { ...valdes, countryCode: null } }} />);
+    await layout();
+    expect(within(screen.getByTestId('dream-team-slot-S1')).queryByLabelText(/^Flag of/)).toBeNull();
+    expect(within(screen.getByTestId('dream-team-slot-S1')).getByLabelText('Unknown country')).toBeTruthy();
+  });
+
+  it.each([
+    [5, '1-2-1', 5],
+    [7, '2-3-1', 7],
+    [9, '3-3-2', 9],
+    [11, '4-3-3', 11],
+  ] as const)('%s-a-side: discs sized for the format', async (format, formation, players) => {
+    await render(<DreamBoard format={format} formation={formation} lineup={{ S1: valdes }} />);
+    await layout(343);
+    const size = pitchDisc.size[players];
+    expect(StyleSheet.flatten(screen.getByTestId('dream-team-disc-S1-circle').props.style)).toMatchObject({ width: size, height: size });
+    expect(StyleSheet.flatten(screen.getByTestId('dream-team-disc-S2-empty').props.style)).toMatchObject({ width: size, height: size });
+  });
+
+  it('the same night pitch with thin lines as the Team of the Week', async () => {
+    await render(<DreamBoard format={5} formation="1-2-1" lineup={{}} />);
+    await layout();
+    expect(StyleSheet.flatten(screen.getByTestId('dream-team-board').props.style).backgroundColor).toBe(lightPalette.night);
+    const lines = screen.getAllByTestId(/^pitch-line-/);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const line of lines) {
+      const style = StyleSheet.flatten(line.props.style);
+      expect(style.borderColor ?? style.backgroundColor).toBe(lightPalette.pitchLine);
+    }
   });
 
   it('renders nothing until it knows its width (no layout jump)', async () => {

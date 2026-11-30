@@ -1,24 +1,30 @@
-// S21: the dream team on a green top-down pitch, goalkeeper at the top and
-// rows by formation (SofaScore's "Create your team", in Futty's colours),
-// with the bench below. Editing: tap a spot, or drag a filled spot onto
-// another spot (pitch or bench) to swap them.
+// S21: the dream team on a top-down pitch, goalkeeper at the top and rows
+// by formation (SofaScore's "Create your team"), with the bench below.
+// Step "Pitches like SofaScore": the same night pitch with thin lines and
+// the same PlayerDisc as the Team of the Week, sized for the format.
+// Editing: tap a spot, or drag a filled spot onto another spot (pitch or
+// bench) to swap them.
 import { useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, PanResponder, View } from 'react-native';
-import Svg, { Circle, Line, Rect } from 'react-native-svg';
 
+import { PitchLines } from '@/components/match/pitch-lines';
 import { MIN_TOUCH } from '@/components/ui/foundation';
-import { radius, space } from '@/constants/futty-theme';
+import { playerDiscSize } from '@/components/ui/player-disc';
+import { hairline, radius, space } from '@/constants/futty-theme';
 import { BENCH_SLOTS, type DreamFormat, type Lineup, type Position, slotRows } from '@/lib/dream-teams';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { makeStyles } from '@/lib/theme';
 
-import { DreamSlot, SLOT_WIDTH, SPOT_SIZE } from './dream-slot';
+import { DreamSlot, SLOT_WIDTH, slotWidth } from './dream-slot';
 
 /** The pitch is a little taller than wide. */
 const PITCH_RATIO = 1.15;
-/** The bench strip under the pitch. */
-const BENCH_HEIGHT = SPOT_SIZE + space.xxl + space.md;
 /** A drag this far, in points, is a drag and not a tap. */
 const DRAG_START = 8;
+
+/** The bench strip under the pitch: a disc and its name, with room around. */
+function benchHeight(format: DreamFormat): number {
+  return playerDiscSize(format) + space.xxl + space.md;
+}
 
 export type Spot = { key: string; position: Position | null; x: number; y: number };
 
@@ -32,7 +38,7 @@ export function boardSpots(format: DreamFormat, formation: string | null, width:
     row.forEach((slot, i) => spots.push({ key: slot.key, position: slot.position, x: ((i + 0.5) / row.length) * width, y }));
   });
   BENCH_SLOTS.forEach((key, i) =>
-    spots.push({ key, position: null, x: ((i + 0.5) / BENCH_SLOTS.length) * width, y: pitchHeight + BENCH_HEIGHT / 2 }),
+    spots.push({ key, position: null, x: ((i + 0.5) / BENCH_SLOTS.length) * width, y: pitchHeight + benchHeight(format) / 2 }),
   );
   return spots;
 }
@@ -66,7 +72,6 @@ export type DreamBoardProps = {
 
 export function DreamBoard({ format, formation, lineup, onPressSlot, onSwap, showBench = true }: DreamBoardProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const spots = useMemo(() => boardSpots(format, formation, width), [format, formation, width]);
   const pitchHeight = width * PITCH_RATIO;
@@ -78,22 +83,18 @@ export function DreamBoard({ format, formation, lineup, onPressSlot, onSwap, sho
     <View
       testID="dream-team-board"
       onLayout={onLayout}
-      style={[styles.board, { height: width ? pitchHeight + (showBench ? BENCH_HEIGHT : 0) : undefined }]}>
+      style={[styles.board, { height: width ? pitchHeight + (showBench ? benchHeight(format) : 0) : undefined }]}>
       {width > 0 ? (
         <>
-          <Svg width={width} height={pitchHeight} viewBox="0 0 100 115" preserveAspectRatio="none" style={styles.pitch}>
-            <Rect x={0} y={0} width={100} height={115} fill={colors.pitch} />
-            <Rect x={3} y={3} width={94} height={109} fill="none" stroke={colors.pitchLine} strokeWidth={0.5} />
-            <Rect x={25} y={3} width={50} height={18} fill="none" stroke={colors.pitchLine} strokeWidth={0.5} />
-            <Rect x={38} y={3} width={24} height={7} fill="none" stroke={colors.pitchLine} strokeWidth={0.5} />
-            <Line x1={3} y1={112} x2={97} y2={112} stroke={colors.pitchLine} strokeWidth={0.5} />
-            <Circle cx={50} cy={112} r={13} fill="none" stroke={colors.pitchLine} strokeWidth={0.5} />
-          </Svg>
-          {showBench ? <View style={[styles.bench, { top: pitchHeight, height: BENCH_HEIGHT }]} /> : null}
+          <View style={[styles.pitch, { width, height: pitchHeight }]}>
+            <PitchLines />
+          </View>
+          {showBench ? <View style={[styles.bench, { top: pitchHeight, height: benchHeight(format) }]} /> : null}
           {visible.map((spot) => (
             <DraggableSpot
               key={spot.key}
               spot={spot}
+              format={format}
               lineup={lineup}
               draggable={Boolean(onSwap && lineup[spot.key])}
               onPress={onPressSlot ? () => onPressSlot(spot.key, spot.position) : undefined}
@@ -111,12 +112,14 @@ export function DreamBoard({ format, formation, lineup, onPressSlot, onSwap, sho
 
 function DraggableSpot({
   spot,
+  format,
   lineup,
   draggable,
   onPress,
   onDrop,
 }: {
   spot: Spot;
+  format: DreamFormat;
   lineup: Lineup;
   draggable: boolean;
   onPress?: () => void;
@@ -151,24 +154,32 @@ function DraggableSpot({
     <Animated.View
       {...responder.panHandlers}
       style={[
-        spotStyle(spot),
+        spotStyle(spot, format),
         { transform: pan.getTranslateTransform(), zIndex: dragging ? 1 : 0 },
       ]}>
-      <DreamSlot slot={spot.key} position={spot.position} footballer={lineup[spot.key]} onPress={onPress} dragging={dragging} />
+      <DreamSlot
+        slot={spot.key}
+        position={spot.position}
+        footballer={lineup[spot.key]}
+        format={format}
+        onPress={onPress}
+        dragging={dragging}
+      />
     </Animated.View>
   );
 }
 
-function spotStyle(spot: Spot) {
+function spotStyle(spot: Spot, format: DreamFormat) {
   return {
     position: 'absolute' as const,
-    left: spot.x - SLOT_WIDTH / 2,
-    top: spot.y - Math.max(SPOT_SIZE, MIN_TOUCH) / 2 - space.sm,
+    left: spot.x - slotWidth(format) / 2,
+    top: spot.y - Math.max(playerDiscSize(format), MIN_TOUCH) / 2 - space.sm,
   };
 }
 
 const useStyles = makeStyles(({ colors }) => ({
   board: { width: '100%', borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.night },
   pitch: { position: 'absolute', top: 0, left: 0 },
-  bench: { position: 'absolute', left: 0, right: 0, backgroundColor: colors.night },
+  // The bench sits under the pitch, below a thin line.
+  bench: { position: 'absolute', left: 0, right: 0, borderTopWidth: hairline, borderTopColor: colors.onNightMuted },
 }));

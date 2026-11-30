@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { ProfileSeasonCard } from '@/components/match/profile-season-card';
 import type { ProfileSeason } from '@/lib/match/profile-summary-api';
@@ -37,6 +38,33 @@ describe('ProfileSeasonCard', () => {
     const keys = screen.getAllByTestId(/^profile-season-tile-/).map((t) => t.props.testID.replace('profile-season-tile-', ''));
     expect(keys).toEqual(['games', 'goals', 'assists', 'rating', 'wins', 'motm', 'totw', 'showedUp']);
     expect(screen.getByTestId('profile-season-format')).toHaveTextContent('All formats');
+  });
+
+  it('every label is the same readable size: the first row (Games, Goals, Assists, Avg rating) as Wins, MOTM, TOTW', async () => {
+    await render(
+      <ProfileSeasonCard state={{ status: 'ready', season }} format={null} formats={season.formats} onFormat={jest.fn()} onRetry={jest.fn()} />,
+    );
+    const labels = ['Games', 'Goals', 'Assists', 'Avg rating', 'Wins', 'MOTM', 'TOTW', 'Showed up'].map((l) => screen.getByText(l));
+    const wins = StyleSheet.flatten(screen.getByText('Wins').props.style);
+    for (const label of labels) {
+      // Nothing shrinks one label on its own: a long one wraps instead.
+      expect(label.props.adjustsFontSizeToFit).toBeFalsy();
+      expect(label.props.minimumFontScale).toBeUndefined();
+      expect(label.props.numberOfLines).toBe(2);
+      const style = StyleSheet.flatten(label.props.style);
+      expect(style.fontSize).toBe(wins.fontSize);
+      expect(style.lineHeight).toBe(wins.lineHeight);
+      expect(style.textAlign).toBe('center');
+    }
+  });
+
+  it('tiles in a row stay the same height when a label wraps (no layout jump)', async () => {
+    await render(
+      <ProfileSeasonCard state={{ status: 'ready', season }} format={null} formats={season.formats} onFormat={jest.fn()} onRetry={jest.fn()} />,
+    );
+    for (const key of ['games', 'rating', 'wins', 'showedUp']) {
+      expect(StyleSheet.flatten(screen.getByTestId(`profile-season-tile-${key}`).props.style).flex).toBe(1);
+    }
   });
 
   it('Showed up is "–" until 3 games count', async () => {

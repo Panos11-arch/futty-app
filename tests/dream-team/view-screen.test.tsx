@@ -86,7 +86,7 @@ describe('your own team', () => {
     expect(mockLastTitle).toBe('Your 5-a-side');
     expect(screen.getByText('Your 5-a-side')).toBeTruthy();
     await layout();
-    expect(screen.getByText('Valdés')).toBeTruthy();
+    expect(screen.getByText('V. Valdés')).toBeTruthy();
   });
 
   it('Edit is the main action and opens the edit screen', async () => {

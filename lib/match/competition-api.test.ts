@@ -292,9 +292,15 @@ describe('Team of the season', () => {
           clean_sheets: 0,
           average_rating: 8.6,
           player_of_the_week: true,
+          team: { id: 't', name: 'Tigers' },
         },
       ],
     });
+  });
+
+  it('a player the server names no team for gets no badge', () => {
+    const noTeam = { ...awards.team!, players: [{ ...awards.team!.players[0], teamId: null, teamName: null }] };
+    expect(toTotwPlayers(noTeam).players[0].team).toBeNull();
   });
 });
 

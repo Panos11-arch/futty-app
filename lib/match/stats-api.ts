@@ -90,6 +90,9 @@ export type TeamOfTheWeekPlayer = {
   /** Average match rating that week, from the server. */
   average_rating: number;
   player_of_the_week: boolean;
+  /** The player's Futty team, only where the server names it (the Team of the
+   *  season); the pitch shows its badge. The weekly team names none. */
+  team?: { id: string; name: string } | null;
 };
 
 /** A format's shape (team_of_the_week_shapes). */

@@ -94,4 +94,36 @@ describe('PlayerDisc', () => {
     expect(name.props.numberOfLines).toBe(1);
     expect(StyleSheet.flatten(name.props.style).maxWidth).toBe(44 * pitchDisc.nameShare);
   });
+
+  it('a long name shrinks to fit, never cut with "…" ("F. Beckenbauer", not "Beckenb…")', async () => {
+    await render(<PlayerDisc name="F. Beckenbauer" players={11} />);
+    const name = screen.getByText('F. Beckenbauer');
+    expect(name.props.adjustsFontSizeToFit).toBe(true);
+    expect(name.props.minimumFontScale).toBeLessThan(1);
+    expect(name.props.ellipsizeMode).toBe('clip');
+  });
+
+  it('on a night pitch: the name in the on-night colour', async () => {
+    await render(<PlayerDisc name="Kane" players={11} onNight />);
+    expect(StyleSheet.flatten(screen.getByText('Kane').props.style).color).toBe(lightPalette.onNight);
+    await render(<PlayerDisc name="Kane" players={11} />);
+    expect(StyleSheet.flatten(screen.getByText('Kane').props.style).color).toBe(lightPalette.ink);
+  });
+
+  it('an empty spot: an outlined circle and its short line, no avatar, rating or badge', async () => {
+    await render(<PlayerDisc name="No eligible player" players={7} empty onNight rating={8} testID="d" />);
+    const ring = StyleSheet.flatten(screen.getByTestId('d-empty').props.style);
+    expect(ring).toMatchObject({ width: 56, height: 56, backgroundColor: 'transparent' });
+    expect(ring.borderWidth).toBeGreaterThan(0);
+    expect(ring.borderColor).toBe(lightPalette.pitchLine);
+    expect(screen.getByText('No eligible player')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByText('No eligible player').props.style).color).toBe(lightPalette.onNightMuted);
+    expect(screen.queryByText('NE')).toBeNull();
+    expect(screen.queryByTestId('d-rating')).toBeNull();
+  });
+
+  it('a caller can say more than the name to a screen reader', async () => {
+    await render(<PlayerDisc name="P. Alepis" players={7} accessibilityLabel="Panos Alepis, Striker, rating 8.9" onPress={jest.fn()} testID="d" />);
+    expect(screen.getByTestId('d').props.accessibilityLabel).toBe('Panos Alepis, Striker, rating 8.9');
+  });
 });

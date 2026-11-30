@@ -2,13 +2,15 @@
 // with "Show all positions" to put anyone anywhere; the bench shows every
 // position. Accents and case don't matter ("Valdes" finds Víctor Valdés):
 // the server searches. Skeleton while loading, one line and Try again on an
-// error, one line when nothing matches.
+// error, one line when nothing matches. Each row shows the footballer's
+// flag beside the name (a plain circle without a country code).
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, View } from 'react-native';
+import { FlatList, Pressable, View } from 'react-native';
 
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
-import { ListRow } from '@/components/ui/list-row';
+import { Flag } from '@/components/ui/flag';
+import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -22,6 +24,8 @@ import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 export const SEARCH_DEBOUNCE_MS = 250;
 /** About six rows, so the sheet never covers the whole screen. */
 const LIST_HEIGHT = space.xxl * 10;
+/** The flag beside each name. */
+const FLAG_SIZE = space.xxl;
 
 type Results = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; items: Footballer[] };
 
@@ -121,13 +125,20 @@ export function FootballerSearchSheet({
             renderItem={({ item }) => {
               const line = inTeam.includes(item.id) ? `${footballerLine(item)} · ${guess ? 'Guessed' : 'In team'}` : footballerLine(item);
               return (
-                <ListRow
+                <Pressable
                   testID={guess ? 'guess-search-row' : 'dream-team-search-row'}
-                  title={item.name}
-                  subtitle={line}
+                  accessibilityRole="button"
                   accessibilityLabel={`${item.name}, ${line}`}
                   onPress={() => onPick(item)}
-                />
+                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+                  <Flag code={item.countryCode} size={FLAG_SIZE} />
+                  <View style={styles.rowText}>
+                    <Text variant="body">{item.name}</Text>
+                    <Text variant="callout" tone="inkMuted">
+                      {line}
+                    </Text>
+                  </View>
+                </Pressable>
               );
             }}
           />
@@ -137,8 +148,19 @@ export function FootballerSearchSheet({
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   toggle: { flexDirection: 'row' },
+  row: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    backgroundColor: colors.surface,
+  },
+  rowText: { flex: 1, gap: space.xs / 2 },
+  pressed: { backgroundColor: colors.canvas },
   // Shrinks when the keyboard leaves less room in the sheet; the list scrolls.
   list: { height: LIST_HEIGHT, flexShrink: 1 },
 }));
