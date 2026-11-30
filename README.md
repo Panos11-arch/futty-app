@@ -15,11 +15,11 @@
 
 Futty is a mobile app for 5- to 11-a-side football in Cyprus. Players and venues use it for:
 
-- **Booking pitches** at real venues across four Cypriot cities. Each player pays their own share, or the booker covers the whole team, through Apple Pay and Google Pay.
+- **Booking pitches** at real venues across four Cypriot cities. Each player pays their own share, or the booker covers the whole team, by card, Apple Pay or Google Pay, or their share in cash at the venue.
 - **Matchmaking.** Post a "need players" squad call, or have the app find an opposing team at a similar level.
 - **Leagues and tournaments,** with fixtures, captain-logged results, player stats, ratings, Team of the Week and a power ranking for each format.
 - **A venue dashboard** for owners to manage pitches, opening hours, prices, closures, bookings and payouts.
-- **Premium plans** with a longer booking window and no ads.
+- **Premium plans:** a longer booking window and no service fee on your own spot; Premium Plus also removes ads.
 
 ## Tech stack
 
