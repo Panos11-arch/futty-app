@@ -111,6 +111,8 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
     types: [
       'match_reminder_24h',
       'match_reminder_2h',
+      // S20B: the Live Activity (iPhone) or ongoing notification (Android).
+      'next_game_lock_screen',
       'match_after_game',
       'match_result_submitted',
       'match_result_confirmed',
@@ -152,6 +154,7 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   futty_games: 'Futty Games reminders',
   match_reminder_24h: 'A day before a game',
   match_reminder_2h: '2 hours before a game',
+  next_game_lock_screen: 'Next game on the lock screen',
   match_after_game: 'After a game: score and vote',
   match_result_submitted: 'A result is entered',
   match_result_confirmed: 'A result is confirmed',

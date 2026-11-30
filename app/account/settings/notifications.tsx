@@ -21,6 +21,9 @@ import {
   sectionsForViewer,
   type QuietHours,
 } from '@/lib/notifications';
+import { useAuth } from '@/lib/auth';
+import { NEXT_GAME_SETTING } from '@/lib/next-game';
+import { syncNextGame } from '@/lib/next-game-sync';
 import { preferences } from '@/lib/preferences';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/lib/push-notifications';
 import { useNotificationSettings } from '@/lib/use-notification-settings';
@@ -248,11 +251,14 @@ export default function NotificationSettingsScreen() {
   const sections = s.status === 'ready' ? sectionsForViewer(s.sections, isStaff) : [];
   const alwaysSent = s.status === 'ready' ? alwaysSentForViewer(s.alwaysSent, isStaff) : [];
   const [writeError, setWriteError] = useState<string | null>(null);
+  const { user } = useAuth();
 
   async function toggle(type: string, enabled: boolean) {
     setWriteError(null);
     const { error } = await s.setEnabled(type, enabled);
     if (error) setWriteError(`Couldn’t change “${notificationLabel(type)}”. Try again.`);
+    // S20B: the lock screen's next game shows or goes at once on this phone.
+    else if (type === NEXT_GAME_SETTING && user) void syncNextGame(user.id);
   }
 
   return (

@@ -37,6 +37,8 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 // A tiny in-memory stand-in for the three tables, so a save can be reloaded.
+const mockSyncNextGame = jest.fn((_profileId: string) => Promise.resolve('off'));
+jest.mock('@/lib/next-game-sync', () => ({ syncNextGame: (id: string) => mockSyncNextGame(id) }));
 jest.mock('@/lib/supabase', () => {
   function table(name: string) {
     let op: 'select' | 'upsert' | 'delete' = 'select';
@@ -166,6 +168,26 @@ describe('Notification settings', () => {
       { onConflict: 'profile_id,type' },
     ]);
     expect(screen.getByTestId('switch-match_reminder_2h').props.value).toBe(false);
+  });
+
+  it("S20B: Next game on the lock screen is on by default; switching it applies at once on this phone", async () => {
+    mockTypes = [...mockTypes, { type: 'next_game_lock_screen', always_sent: false, default_enabled: true }];
+    mockSyncNextGame.mockClear();
+    await renderReady();
+    expect(screen.getByText('Next game on the lock screen')).toBeTruthy();
+    expect(screen.getByTestId('switch-next_game_lock_screen').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('switch-next_game_lock_screen'), 'valueChange', false);
+    expect(mockWrites).toContainEqual([
+      'notification_settings',
+      'upsert',
+      { profile_id: 'me', type: 'next_game_lock_screen', enabled: false },
+      { onConflict: 'profile_id,type' },
+    ]);
+    await waitFor(() => expect(mockSyncNextGame).toHaveBeenCalledWith('me'));
+    // Other switches don't touch it.
+    mockSyncNextGame.mockClear();
+    await fireEvent(screen.getByTestId('switch-match_reminder_2h'), 'valueChange', false);
+    expect(mockSyncNextGame).not.toHaveBeenCalled();
   });
 
   it('S14: Premium and offers is off until the player switches it on (Apple 4.5.4)', async () => {

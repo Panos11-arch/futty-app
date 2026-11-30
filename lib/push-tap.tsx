@@ -1,6 +1,7 @@
 // Opens the right screen when a player taps a push: with the app open, in
 // the background, or launched from the push (cold start). Mounted once, in
-// app/_layout.tsx, after the sign-in and app-lock gates.
+// app/_layout.tsx, after the sign-in and app-lock gates. S20B: also mounts
+// NextGameSync (lib/next-game-sync.tsx), the lock screen's next game.
 //
 // Every push carries its notification's `data` plus `type` and
 // `notificationId` (supabase/functions/notify-send-pushes/handler.ts).
@@ -11,7 +12,9 @@ import { router, type Href } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { useAuth } from '@/lib/auth';
 import { leaderboardHref } from '@/lib/games-leaderboard';
+import { NextGameSync } from '@/lib/next-game-sync';
 import { isVenueNotificationType, isVenuePlayerBookerType, markNotificationRead } from '@/lib/notifications';
 import { playHref } from '@/lib/play-segments';
 
@@ -117,6 +120,8 @@ export function routeForPushData(raw: unknown): Href {
   if (bookingId && (data.type === 'opponent_none_left' || data.type === 'opponent_search_resumed')) {
     return { pathname: '/find-opponent', params: { bookingId } };
   }
+  // S20B: Android's ongoing "Next game" notification opens its booking.
+  if (bookingId && data.type === 'next_game') return { pathname: '/booking/[id]', params: { id: bookingId } };
   // B3: a half pitch's opposition and no-opponent choice are on the booking.
   if (bookingId && typeof data.type === 'string' && BOOKING_V2_TYPES.has(data.type)) {
     return { pathname: '/booking/[id]', params: { id: bookingId } };
@@ -161,8 +166,10 @@ function openTappedPush(response: Notifications.NotificationResponse | null) {
   Notifications.clearLastNotificationResponse();
 }
 
-/** Renders nothing; listens for push taps while mounted. */
+/** Listens for push taps while mounted, and (S20B) keeps the lock screen's
+ *  next game in step; draws nothing. */
 export function PushTapHandler() {
+  const { user } = useAuth();
   useEffect(() => {
     if (Platform.OS === 'web') return;
     // Cold start (or a tap that arrived before this mounted, e.g. while signed out).
@@ -171,5 +178,5 @@ export function PushTapHandler() {
     return () => subscription.remove();
   }, []);
 
-  return null;
+  return <NextGameSync profileId={user?.id ?? null} />;
 }
