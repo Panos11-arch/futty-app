@@ -73,6 +73,8 @@ env:
 - tapOn:
     id: header-bell
 - assertVisible: 'Notifications'
+- assertVisible:
+    id: notifications-list
 - runFlow: ../subflows/go-back.yaml
 - tapOn:
     id: header-menu

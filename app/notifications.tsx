@@ -1,73 +1,35 @@
+// Notifications, laid out like SofaScore's inbox: Cyprus-day groups (Today,
+// Last 7 days, Last 30 days, Earlier), each one rounded card of rows split by
+// a thin divider. A row is a round disc (lib/notification-inbox.ts discFor),
+// a one-line title (bold while unread, with a dot on the right), a two-line
+// body and a short time. Tapping a row opens what it's about, as its push does.
 import { router, useFocusEffect } from 'expo-router';
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, RefreshControl, SectionList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ProfileSheetHost, useOpenPlayer, type OpenPlayer } from '@/components/friends/profile-sheet';
+import { DISC_SIZE, NotificationDisc } from '@/components/notifications/notification-disc';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
-import { SkeletonText } from '@/components/ui/skeleton';
+import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
-import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { acceptInvite, declineInvite, describeInviteError, inviteStatuses, type InviteStatus } from '@/lib/invites';
+import { discFor, groupInbox, inboxTimeLabel, type DiscPlayer, type DiscTeam } from '@/lib/notification-inbox';
 import {
   isVenueNotificationType,
   isVenuePlayerBookerType,
   markNotificationRead,
   type AppNotification,
-  type NotificationType,
 } from '@/lib/notifications';
 import { POST_TYPES, routeForPushData } from '@/lib/push-tap';
 import { supabase } from '@/lib/supabase';
+import { useNotificationDiscs } from '@/lib/use-notification-discs';
 import { useNotifications } from '@/lib/use-notifications';
-
-const ICON_BY_TYPE: Record<NotificationType, React.ComponentProps<typeof IconSymbol>['name']> = {
-  fixture_message: 'bubble.left.fill',
-  squad_post: 'person.2.fill',
-  booking_slot: 'calendar',
-  booking_cancelled: 'exclamationmark.triangle.fill',
-  fixture_agreed: 'flag.checkered',
-  match_payment_due: 'creditcard.fill',
-  team_invite: 'person.crop.circle.badge.plus',
-  booking_invite: 'calendar',
-  match_result_submitted: 'sportscourt.fill',
-  match_result_confirmed: 'sportscourt.fill',
-  match_result_disputed: 'sportscourt.fill',
-  match_score_mismatch: 'sportscourt.fill',
-  match_score_check: 'sportscourt.fill',
-  match_score_rejected: 'sportscourt.fill',
-  venue_new_booking: 'calendar',
-  venue_booking_cancelled: 'exclamationmark.triangle.fill',
-  venue_short_game: 'person.2.fill',
-  venue_daily_summary: 'list.clipboard.fill',
-  venue_player_offered: 'person.crop.circle.badge.plus',
-  venue_player_withdrawn: 'person.2.fill',
-  venue_player_accepted: 'person.crop.circle.badge.plus',
-  venue_player_declined: 'person.2.fill',
-  venue_player_removed: 'person.2.fill',
-  saved_search_match: 'magnifyingglass',
-  friend_request: 'person.crop.circle.badge.plus',
-  friend_accepted: 'person.2.fill',
-  team_captain: 'shield.fill',
-  team_member_removed: 'person.2.fill',
-  // S20A (b): an invited card player's spot lapsed.
-  booking_spot_lapsed: 'exclamationmark.triangle.fill',
-  // S20C: automatic opponent matching.
-  opponent_matched: 'sportscourt.fill',
-  opponent_pay_now: 'creditcard.fill',
-  opponent_none_left: 'magnifyingglass',
-  opponent_search_resumed: 'magnifyingglass',
-  opponent_search_stopped: 'magnifyingglass',
-  // G5: Futty Games reminders and a friend beating your score.
-  futty_games: 'flame.fill',
-};
 
 /** B3 (Booking v2): opened where routeForPushData says. */
 const BOOKING_V2_TYPES = new Set([
@@ -90,30 +52,6 @@ function inviteIdOf(notification: AppNotification) {
   return (notification.type === 'team_invite' || notification.type === 'booking_invite') && typeof id === 'string'
     ? id
     : null;
-}
-
-function timeAgo(iso: string) {
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 1) return 'just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
-}
-
-const cyprusDay = new Intl.DateTimeFormat('en-CA', { timeZone: CYPRUS_TIME_ZONE });
-
-/** Splits the list (kept in the server's order) into Today and Earlier, by
- *  the Cyprus calendar day, whatever the phone's time zone. */
-export function groupByDay<T extends { created_at: string }>(items: T[], now: Date = new Date()) {
-  const today = cyprusDay.format(now);
-  const groups = [
-    { title: 'Today', items: items.filter((n) => cyprusDay.format(new Date(n.created_at)) === today) },
-    { title: 'Earlier', items: items.filter((n) => cyprusDay.format(new Date(n.created_at)) !== today) },
-  ];
-  return groups.filter((g) => g.items.length > 0);
 }
 
 /** S22 (b): post notifications that name who liked or commented. */
@@ -283,13 +221,14 @@ function InviteActions({
       <View style={styles.inviteButtons}>
         {cashOk ? (
           <>
-            <Button label="Pay by card" loading={busy === 'card'} disabled={!!busy} onPress={() => answer('accept', 'card')} />
-            <Button label="Pay in cash" variant="secondary" loading={busy === 'cash'} disabled={!!busy} onPress={() => answer('accept', 'cash')} />
+            <Button testID={`notifications-invite-card-${notification.id}`} label="Pay by card" loading={busy === 'card'} disabled={!!busy} onPress={() => answer('accept', 'card')} />
+            <Button testID={`notifications-invite-cash-${notification.id}`} label="Pay in cash" variant="secondary" loading={busy === 'cash'} disabled={!!busy} onPress={() => answer('accept', 'cash')} />
           </>
         ) : (
-          <Button label="Accept" loading={busy === 'accept'} disabled={!!busy} onPress={() => answer('accept')} />
+          <Button testID={`notifications-invite-accept-${notification.id}`} label="Accept" loading={busy === 'accept'} disabled={!!busy} onPress={() => answer('accept')} />
         )}
         <Button
+          testID={`notifications-invite-decline-${notification.id}`}
           label="Decline"
           variant="secondary"
           loading={busy === 'decline'}
@@ -306,19 +245,31 @@ function InviteActions({
   );
 }
 
+const kebab = (title: string) => title.toLowerCase().replace(/\s+/g, '-');
+
 function NotificationRow({
   notification,
+  first,
+  last,
+  players,
+  teams,
+  discsLoading,
   inviteStatus,
   onOpened,
   onInviteAnswered,
 }: {
   notification: AppNotification;
+  /** First and last in its group: the card's rounded corners. */
+  first: boolean;
+  last: boolean;
+  players: Record<string, DiscPlayer>;
+  teams: Record<string, DiscTeam>;
+  discsLoading: boolean;
   inviteStatus: InviteStatus | undefined;
   onOpened: () => void;
   onInviteAnswered: (status: InviteStatus) => void;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const unread = !notification.read_at;
   const openPlayer = useOpenPlayer();
 
@@ -329,27 +280,57 @@ function NotificationRow({
   }
 
   return (
-    <View style={styles.row}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${unread ? 'Unread. ' : ''}${notification.title}. ${notification.body}`}
-        onPress={press}
-        style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
-        <IconSymbol name={ICON_BY_TYPE[notification.type]} size={ICON.small} color={colors.inkMuted} />
-        <View style={styles.rowBody}>
-          <Text variant={unread ? 'headline' : 'body'}>{notification.title}</Text>
-          <Text variant="callout" tone="inkMuted">
-            {notification.body}
-          </Text>
-          <Text variant="caption" tone="inkMuted" tabular>
-            {timeAgo(notification.created_at)}
-          </Text>
-        </View>
-        {unread ? <View testID="notification-unread-dot" style={styles.unreadDot} /> : null}
-      </Pressable>
+    <View testID={`notifications-row-${notification.id}`} style={[styles.row, first && styles.rowFirst, last && styles.rowLast]}>
+      <View style={styles.rowTop}>
+        <NotificationDisc
+          id={notification.id}
+          disc={discFor(notification)}
+          players={players}
+          teams={teams}
+          loading={discsLoading}
+        />
+        <Pressable
+          testID={`notifications-row-open-${notification.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${unread ? 'Unread. ' : ''}${notification.title}. ${notification.body}`}
+          onPress={press}
+          style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
+          <View style={styles.rowBody}>
+            <Text variant={unread ? 'headline' : 'body'} numberOfLines={1}>
+              {notification.title}
+            </Text>
+            <Text variant="callout" tone="inkMuted" numberOfLines={2}>
+              {notification.body}
+            </Text>
+            <Text variant="caption" tone="info" tabular>
+              {inboxTimeLabel(notification.created_at)}
+            </Text>
+          </View>
+          {unread ? <View testID="notification-unread-dot" style={styles.unreadDot} /> : null}
+        </Pressable>
+      </View>
       <View style={styles.actions}>
         <InviteActions notification={notification} status={inviteStatus} onAnswered={onInviteAnswered} />
       </View>
+    </View>
+  );
+}
+
+/** Rows in the shape of the list while it loads, so nothing jumps when it arrives. */
+function InboxSkeleton() {
+  const styles = useStyles();
+  return (
+    <View testID="notifications-skeleton" style={styles.skeleton}>
+      {[0, 1, 2, 3].map((i) => (
+        <View key={i} style={styles.skeletonRow}>
+          <View testID="notifications-skeleton-disc">
+            <SkeletonBlock width={DISC_SIZE} height={DISC_SIZE} rounded="pill" />
+          </View>
+          <View style={styles.rowBody}>
+            <SkeletonText lines={2} />
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -365,10 +346,15 @@ export default function NotificationsScreen() {
 /** S22: the screen inside its profile sheet host. */
 function NotificationsScreenContent() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const notifications = useNotifications();
   const [invites, setInvites] = useState<Map<string, InviteStatus>>(new Map());
+  const [refreshing, setRefreshing] = useState(false);
 
   const list = notifications.status === 'ready' ? notifications.notifications : null;
+  const discs = useNotificationDiscs(list);
+  const sections = useMemo(() => (list ? groupInbox(list) : []), [list]);
+
   useEffect(() => {
     if (!list) return;
     const ids = list.map(inviteIdOf).filter((id): id is string => id !== null);
@@ -388,73 +374,102 @@ function NotificationsScreenContent() {
     }, [])
   );
 
+  async function refresh() {
+    setRefreshing(true);
+    await notifications.reload();
+    setRefreshing(false);
+  }
+
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {notifications.status === 'loading' ? (
-          <Card testID="notifications-skeleton">
-            <SkeletonText lines={4} />
-          </Card>
-        ) : null}
-        {notifications.status === 'error' ? (
-          <Banner
-            tone="danger"
-            message={`Could not load notifications: ${notifications.message}`}
-            action={{ label: 'Try again', onPress: notifications.reload }}
+      <SectionList
+        testID="notifications-list"
+        sections={sections}
+        keyExtractor={(n) => n.id}
+        stickySectionHeadersEnabled={false}
+        contentContainerStyle={styles.content}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
+        ListHeaderComponent={
+          notifications.status === 'loading' ? (
+            <InboxSkeleton />
+          ) : notifications.status === 'error' ? (
+            <View style={styles.banner}>
+              <Banner
+                tone="danger"
+                message="Couldn’t load notifications."
+                action={{ label: 'Try again', onPress: notifications.reload }}
+              />
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={
+          notifications.status === 'ready' ? (
+            <EmptyState
+              icon="bell.fill"
+              message="No notifications yet"
+              action={{ label: 'Open settings', onPress: () => router.push('/account/settings/notifications') }}
+            />
+          ) : null
+        }
+        renderSectionHeader={({ section }) => (
+          <View testID={`notifications-section-${kebab(section.title)}`} style={styles.sectionHeader}>
+            <SectionHeader title={section.title} />
+          </View>
+        )}
+        ItemSeparatorComponent={InboxDivider}
+        renderItem={({ item, index, section }) => (
+          <NotificationRow
+            notification={item}
+            first={index === 0}
+            last={index === section.data.length - 1}
+            players={discs.players}
+            teams={discs.teams}
+            discsLoading={discs.loading}
+            inviteStatus={invites.get(inviteIdOf(item) ?? '')}
+            onOpened={notifications.reload}
+            onInviteAnswered={(status) => {
+              const id = inviteIdOf(item);
+              if (id) setInvites((current) => new Map(current).set(id, status));
+            }}
           />
-        ) : null}
-        {notifications.status === 'ready' && notifications.notifications.length === 0 ? (
-          <EmptyState
-            icon="bell.fill"
-            message="Nothing yet — messages, squad updates and freed-up slots will show up here."
-          />
-        ) : null}
-        {notifications.status === 'ready'
-          ? groupByDay(notifications.notifications).map((group) => (
-              <View key={group.title} style={styles.group}>
-                <SectionHeader title={group.title} />
-                <Card padded={false}>
-                  {group.items.map((notification, i) => (
-                    <Fragment key={notification.id}>
-                      {i > 0 ? <View style={styles.divider} /> : null}
-                      <NotificationRow
-                        notification={notification}
-                        inviteStatus={invites.get(inviteIdOf(notification) ?? '')}
-                        onOpened={notifications.reload}
-                        onInviteAnswered={(status) => {
-                          const id = inviteIdOf(notification);
-                          if (id) setInvites((current) => new Map(current).set(id, status));
-                        }}
-                      />
-                    </Fragment>
-                  ))}
-                </Card>
-              </View>
-            ))
-          : null}
-      </ScrollView>
+        )}
+      />
     </SafeAreaView>
+  );
+}
+
+/** The thin line between two rows of a group, inset past the disc. */
+function InboxDivider() {
+  const styles = useStyles();
+  return (
+    <View style={styles.separator}>
+      <View testID="notifications-divider" style={styles.divider} />
+    </View>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { gap: space.xl, padding: space.lg, paddingBottom: space.xxl },
-  group: { gap: space.sm },
+  content: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
+  banner: { paddingTop: space.lg },
+  sectionHeader: { paddingTop: space.xl, paddingBottom: space.sm },
   row: { backgroundColor: colors.surface },
+  rowFirst: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  rowLast: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
+  rowTop: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingLeft: space.lg, paddingTop: space.md },
   rowMain: {
-    minHeight: MIN_TOUCH,
+    flex: 1,
+    minHeight: DISC_SIZE,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingTop: space.md,
+    paddingRight: space.lg,
     paddingBottom: space.md,
   },
   pressed: { backgroundColor: colors.canvas },
-  rowBody: { flex: 1, gap: 2 },
-  actions: { paddingLeft: space.lg + ICON.small + space.md, paddingRight: space.lg, paddingBottom: space.md },
-  inviteActions: { gap: space.sm },
+  rowBody: { flex: 1, gap: space.xs / 2 },
+  actions: { paddingLeft: space.lg + DISC_SIZE + space.md, paddingRight: space.lg },
+  inviteActions: { gap: space.sm, paddingBottom: space.md },
   inviteButtons: { flexDirection: 'row', gap: space.sm },
   unreadDot: {
     width: space.sm,
@@ -463,5 +478,8 @@ const useStyles = makeStyles(({ colors }) => ({
     backgroundColor: colors.ink,
     marginTop: space.sm - space.xs / 2,
   },
-  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
+  separator: { backgroundColor: colors.surface },
+  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg + DISC_SIZE + space.md },
+  skeleton: { marginTop: space.xl, backgroundColor: colors.surface, borderRadius: radius.card, paddingVertical: space.sm },
+  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.sm },
 }));

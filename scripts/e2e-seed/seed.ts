@@ -40,6 +40,9 @@
 //      that state on every run, with no teams; and, STAGING ONLY, the
 //      platform-1 logins as app admins (seedMain has refused production
 //      before this runs).
+//  11. the first login of each platform: four notices (scripts/e2e-seed/inbox.ts,
+//      notifications.yaml), one per inbox group and kind of disc, after the
+//      last clear of e2e notifications.
 // Money rows (ledger, payments, cancellations) are never deleted.
 //
 // With E2E_SEED_OUTPUT set it writes { slot_day, ios_start, android_start,
@@ -91,6 +94,7 @@ import {
   selectE2eUsers,
   type BookingRow,
 } from './reset';
+import { e2eInboxNotifications } from './inbox';
 import { addDays, cyprusToday, cyprusWallTime, e2eSlot } from './slot';
 
 export type SeedEnv = { url: string; serviceKey: string; stripeKey: string; password: string };
@@ -696,6 +700,8 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
   await seedLeaderboardPlay(admin, ids, now);
   // Its matches' triggers may notify the logins; other flows start clean.
   check(await admin.from('notifications').delete().in('profile_id', [...e2eUserIds]), 'clearing e2e notifications');
+  // ---- 11. The first logins' inbox (notifications.yaml): one notice per group and disc.
+  check(await admin.from('notifications').insert(e2eInboxNotifications(ids, now)), 'seeding the e2e inbox');
   log(`league: ${E2E_LEAGUE.name} (${E2E_LEAGUE.id}), ${E2E_TEAMS.length} teams, ${E2E_LEAGUE_RESULTS.length} results, 1 upcoming`);
 
   // ---- The slots, which must be free now -----------------------------------
