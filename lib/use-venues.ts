@@ -21,6 +21,19 @@ export function mapsUrlForVenue(venue: Pick<Venue, 'name' | 'city'>) {
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
 }
 
+/** A venue that isn't live yet: only what Book shows on its greyed card. */
+export type ComingSoonVenue = { id: string; name: string; city: string | null };
+
+/** Every venue that isn't live yet, by name (coming_soon_venues; decided by
+ *  Panos, 1 December): Book lists them greyed as "Coming soon", and nobody
+ *  can open or book them. Only id, name and city: the server gives nothing
+ *  else. Rejects when the server refuses or can't be reached. */
+export async function fetchComingSoonVenues(): Promise<ComingSoonVenue[]> {
+  const { data, error } = await supabase.rpc('coming_soon_venues');
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as ComingSoonVenue[]).map(({ id, name, city }) => ({ id, name, city }));
+}
+
 type VenuesState =
   | { status: 'loading' }
   | { status: 'error'; message: string }

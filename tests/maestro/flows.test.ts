@@ -61,6 +61,7 @@ function sample(id: string): string {
     .replace('${START}', '1900')
     .replace('${VENUE_ID}', E2E_VENUE.id)
     .replace('${PITCH}', E2E_STAFF[0].pitchId)
+    .replace('${SOON_VENUE_ID}', E2E_STAFF[0].venue.id)
     .replace('${TAB}', 'profile')
     .replace('[0-9a-f-]{36}', 'b6c2c1b8-6f0d-4e8e-9a43-2a4d7c1f0b11')
     .replace('.*', 'confirmed');
@@ -106,6 +107,7 @@ describe('.maestro', () => {
       'flows/around-me.yaml',
       'flows/block-clashes.yaml',
       'flows/book-and-pay.yaml',
+      'flows/book-coming-soon.yaml',
       'flows/book-missing-venue.yaml',
       'flows/cancel.yaml',
       'flows/career-path.yaml',
@@ -197,7 +199,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'book-coming-soon', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }
@@ -654,5 +656,31 @@ describe('block-clashes', () => {
     // The seeded booking is tomorrow, so the flow moves one day on first.
     expect(E2E_STAFF_BOOKING.daysAhead).toBe(1);
     expect(text().match(/id: venue-dashboard-next-day\n/g)?.length).toBe(2);
+  });
+});
+
+// Venues that aren't live yet (decided by Panos, 1 December): the staging
+// seed's staff venues are never live, so each platform finds its own as a
+// greyed "Coming soon" card on Book, and a tap opens no venue page.
+describe('book-coming-soon', () => {
+  const text = () => read(path.join(maestroDir, 'flows', 'book-coming-soon.yaml')).replace(/\r\n/g, '\n');
+
+  it("uses this platform's staff venue, which the seed keeps not live", () => {
+    const [ios, android] = E2E_STAFF;
+    expect(text()).toContain(`'ios' ? '${ios.venue.id}' : '${android.venue.id}'`);
+    // seed.test.ts pins these venues as not live (e2eStaffVenue).
+    expect(ios.venue.name).toBe('E2E Staff Arena iOS');
+    expect(android.venue.name).toBe('E2E Staff Arena Android');
+  });
+
+  it('scrolls to the card, taps it, and stays on Book with no venue page', () => {
+    expect(text()).toContain('scrollUntilVisible:\n    element:\n      id: book-soon-${SOON_VENUE_ID}');
+    expect(text()).toContain('tapOn:\n    id: book-soon-${SOON_VENUE_ID}\n- assertNotVisible:\n    id: venue-page');
+  });
+
+  it('runs on staging after the other Book journeys', () => {
+    const config = loadAll(read(path.join(maestroDir, 'config.yaml')))[0] as { executionOrder: { flowsOrder: string[] } };
+    const order = config.executionOrder.flowsOrder;
+    expect(order.indexOf('book-coming-soon')).toBe(order.indexOf('book-missing-venue') + 1);
   });
 });

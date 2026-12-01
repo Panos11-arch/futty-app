@@ -11,10 +11,16 @@
 // A player in debt (my_owed says blocked) sees a banner linking to "Pay
 // what I owe" and can't pick a time (spec 13, "Debt"); book_slot refuses
 // anyway.
+//
+// Venues that aren't live yet (decided by Panos, 1 December) follow the
+// live ones as greyed "Coming soon" cards that take no taps, unfiltered.
+// With no venue live, the search, date, format and filters show greyed and
+// take no taps, and there is no "No venues found".
 import { useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { AmenitiesSheet } from '@/components/booking/book-search/amenities-sheet';
+import { ComingSoonCard } from '@/components/booking/book-search/coming-soon-card';
 import { ChooseDaysSheet } from '@/components/booking/book-search/choose-days-sheet';
 import { FilterSheet } from '@/components/booking/book-search/filter-sheet';
 import { FormatSheet } from '@/components/booking/book-search/format-sheet';
@@ -24,7 +30,7 @@ import { VenueResultCard } from '@/components/booking/book-search/venue-result-c
 import { VenuesMap } from '@/components/booking/book-search/venues-map';
 import { WherePicker } from '@/components/booking/book-search/where-picker';
 import { Banner, Button, Chip, EmptyState, SkeletonBlock, Text } from '@/components/ui';
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { DISABLED_OPACITY, ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { radius, space } from '@/constants/futty-theme';
 import {
@@ -42,6 +48,7 @@ import {
   type SearchOptions,
 } from '@/lib/booking-search';
 import { makeStyles, useTheme } from '@/lib/theme';
+import type { ComingSoonVenue } from '@/lib/use-venues';
 import type { Coordinates } from '@/lib/venue-location';
 
 export type BookSearchViewProps = {
@@ -84,7 +91,17 @@ export type BookSearchViewProps = {
   coordinates?: Record<string, Coordinates>;
   /** S17: why Around me couldn't start, and what to do (one line). */
   locationProblem?: { message: string; action: { label: string; onPress: () => void } } | null;
+  /** Venues that aren't live yet: greyed cards after the live ones, never filtered. */
+  comingSoon?: ComingSoonVenue[];
+  /** No venue is live: the search, date, format and filters are greyed and
+   *  take no taps, and there is no "No venues found". */
+  noneLive?: boolean;
 };
+
+type ListItem =
+  | { kind: 'live'; result: BookResult }
+  | { kind: 'none' }
+  | { kind: 'soon'; venue: ComingSoonVenue };
 
 type Open = 'where' | 'format' | 'days' | 'time' | 'amenities' | 'filter' | 'missing' | null;
 
@@ -150,6 +167,8 @@ function BookSearchReady({
   distances = {},
   coordinates = {},
   locationProblem = null,
+  comingSoon = [],
+  noneLive = false,
 }: Omit<BookSearchViewProps, 'options' | 'query'> & { options: SearchOptions; query: BookSearchQuery }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -184,6 +203,14 @@ function BookSearchReady({
   }
 
   const data = results.status === 'ready' ? results.data.map((r) => ({ ...r, is_favourite: favourites[r.venue_id] ?? r.is_favourite })) : [];
+  // The live results (none at all when no venue is live), then the
+  // coming-soon cards. "No venues found" shows only when venues are live
+  // but none fits the search.
+  const items: ListItem[] = [
+    ...(noneLive ? [] : data.map((result) => ({ kind: 'live' as const, result }))),
+    ...(!noneLive && data.length === 0 && comingSoon.length > 0 ? [{ kind: 'none' as const }] : []),
+    ...comingSoon.map((venue) => ({ kind: 'soon' as const, venue })),
+  ];
 
   const header = (
     <View style={styles.banners}>
@@ -206,14 +233,32 @@ function BookSearchReady({
     </View>
   );
 
+  const noResults = (
+    <View style={styles.empty}>
+      <IconSymbol name="sportscourt.fill" size={ICON.regular * 2} color={colors.inkMuted} />
+      <Text variant="headline">No venues found</Text>
+      <Text variant="callout" tone="inkMuted">
+        Try other days, times or filters.
+      </Text>
+      <Button
+        testID="book-missing-venue"
+        label="Suggest a venue"
+        variant="secondary"
+        onPress={() => setOpen('missing')}
+      />
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
       <View style={styles.top}>
-        <View style={styles.field}>
+        <View testID="book-search-bar" style={[styles.field, noneLive && styles.greyed]}>
           <Pressable
             testID="book-search-field"
             accessibilityRole="search"
             accessibilityLabel={`Where: ${where}`}
+            accessibilityState={{ disabled: noneLive }}
+            disabled={noneLive}
             onPress={() => setOpen('where')}
             style={styles.fieldPress}>
             <IconSymbol name="magnifyingglass" size={ICON.small} color={colors.inkMuted} />
@@ -225,7 +270,8 @@ function BookSearchReady({
             testID="book-favourites"
             accessibilityRole="button"
             accessibilityLabel="Favourites only"
-            accessibilityState={{ selected: query.favouritesOnly }}
+            accessibilityState={{ selected: query.favouritesOnly, disabled: noneLive }}
+            disabled={noneLive}
             onPress={() => onQueryChange({ ...query, favouritesOnly: !query.favouritesOnly })}
             style={styles.heart}>
             <IconSymbol name={query.favouritesOnly ? 'heart.fill' : 'heart'} size={ICON.regular} color={colors.ink} />
@@ -236,28 +282,38 @@ function BookSearchReady({
             testID="book-chip-filters"
             label="Filters"
             selected={filtersOn}
+            disabled={noneLive}
             onPress={() => {
               setOpen('filter');
               onFilterDraft(query);
             }}
           />
-          <Chip testID="book-chip-format" label={query.format} selected onPress={() => setOpen('format')} />
+          <Chip
+            testID="book-chip-format"
+            label={query.format}
+            selected
+            disabled={noneLive}
+            onPress={() => setOpen('format')}
+          />
           <Chip
             testID="book-chip-date"
             label={daysChipLabel(query.days, options.today)}
             selected={query.days.length !== 1 || query.days[0] !== options.today}
+            disabled={noneLive}
             onPress={() => setOpen('days')}
           />
           <Chip
             testID="book-chip-time"
             label={timeChipLabel(query.window)}
             selected={query.window.preset !== 'all_day'}
+            disabled={noneLive}
             onPress={() => setOpen('time')}
           />
           <Chip
             testID="book-chip-amenities"
             label="Amenities"
             selected={query.amenities.length > 0}
+            disabled={noneLive}
             onPress={() => setOpen('amenities')}
           />
         </ScrollView>
@@ -291,40 +347,34 @@ function BookSearchReady({
       ) : (
         <FlatList
           testID="book-results"
-          data={data}
-          keyExtractor={(r) => r.venue_id}
+          data={items}
+          keyExtractor={(item) =>
+            item.kind === 'live' ? item.result.venue_id : item.kind === 'soon' ? `soon:${item.venue.id}` : 'none'
+          }
           contentContainerStyle={styles.list}
           ListHeaderComponent={header}
           onRefresh={onRefresh}
           refreshing={refreshing}
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <IconSymbol name="sportscourt.fill" size={ICON.regular * 2} color={colors.inkMuted} />
-              <Text variant="headline">No venues found</Text>
-              <Text variant="callout" tone="inkMuted">
-                Try other days, times or filters.
-              </Text>
-              <Button
-                testID="book-missing-venue"
-                label="Suggest a venue"
-                variant="secondary"
-                onPress={() => setOpen('missing')}
+          ListEmptyComponent={noResults}
+          renderItem={({ item }) =>
+            item.kind === 'soon' ? (
+              <ComingSoonCard venue={item.venue} />
+            ) : item.kind === 'none' ? (
+              noResults
+            ) : (
+              <VenueResultCard
+                result={item.result}
+                severalDays={severalDays}
+                timesDisabled={blocked}
+                onOpen={() => onOpenVenue(item.result.venue_id)}
+                onTime={(slot) => {
+                  if (!blocked) onTime(item.result, slot);
+                }}
+                onFavourite={(on) => toggleFavourite(item.result.venue_id, on)}
+                distance={distances[item.result.venue_id]}
               />
-            </View>
+            )
           }
-          renderItem={({ item }) => (
-            <VenueResultCard
-              result={item}
-              severalDays={severalDays}
-              timesDisabled={blocked}
-              onOpen={() => onOpenVenue(item.venue_id)}
-              onTime={(slot) => {
-                if (!blocked) onTime(item, slot);
-              }}
-              onFavourite={(on) => toggleFavourite(item.venue_id, on)}
-              distance={distances[item.venue_id]}
-            />
-          )}
         />
       )}
 
@@ -333,6 +383,7 @@ function BookSearchReady({
         onClose={close}
         towns={towns}
         venues={venues}
+        comingSoon={comingSoon}
         recents={recents}
         onPick={(place) => {
           close();
@@ -459,4 +510,5 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   list: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   map: { flex: 1 },
   empty: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
+  greyed: { opacity: DISABLED_OPACITY },
 }));

@@ -1,0 +1,49 @@
+# Venues that aren't live yet (decided by Panos, 1 December): Book lists them
+# after the live ones as greyed "Coming soon" cards, and a tap opens nothing.
+# Uses this platform's staff test venue from the staging e2e seed
+# (E2E_STAFF in scripts/e2e-seed/config.ts), which is never live. Books nothing.
+appId: com.panosalepis.futtyapp
+name: book-coming-soon
+tags:
+  - e2e
+  - booking
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+  SOON_VENUE_ID: "${MAESTRO_E2E_PLATFORM == 'ios' ? 'e2e00000-0000-4000-8000-000000000041' : 'e2e00000-0000-4000-8000-000000000042'}"
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: home
+- tapOn:
+    id: tab-book
+- extendedWaitUntil:
+    visible:
+      id: book-search-field
+    timeout: 30000
+
+# The coming-soon cards follow the live venues.
+- scrollUntilVisible:
+    element:
+      id: book-soon-${SOON_VENUE_ID}
+    direction: DOWN
+    timeout: 30000
+
+# A tap opens nothing: no venue page, still on Book.
+- tapOn:
+    id: book-soon-${SOON_VENUE_ID}
+- assertNotVisible:
+    id: venue-page
+- assertVisible:
+    id: book-soon-${SOON_VENUE_ID}
+- assertVisible:
+    id: book-results
+- takeScreenshot: book-coming-soon-${PLATFORM}
