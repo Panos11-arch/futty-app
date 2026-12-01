@@ -653,3 +653,65 @@ Deno.test('runs the tournament deadline and sends its refunds', async () => {
   strictEqual(summary.tournamentsAtDeadline, 1);
   strictEqual(summary.entryRefunds, 1);
 });
+
+// "stripe_fee_unknown": Stripe can attach the balance transaction (the fee)
+// a moment after the capture. Recorded once, with Stripe's real fee; the
+// share is never captured a second time.
+
+Deno.test('a share captured before Stripe attached its fee: looked up again, recorded once with the real fee', async () => {
+  const { db, stripe, deps } = setup({ shares: [dueShare] });
+  stripe.respond('paymentIntents.capture', intent('pi_1', 'succeeded', { balance: false }));
+  stripe.respond('paymentIntents.retrieve', intent('pi_1', 'succeeded', { stripeFee: 35 }));
+
+  const summary = await runPaymentJobs(deps);
+
+  deepStrictEqual(db.callsTo('share_captured').map((c) => c.args), [{ p_share_id: 's1', p_amount_cents: 680, p_stripe_fee_cents: 35 }]);
+  strictEqual(db.callsTo('share_capture_failed').length, 0);
+  strictEqual(summary.captured, 1);
+});
+
+Deno.test('fee still not ready: the share backs off, and the next run records it once with no second capture', async () => {
+  const { db, stripe, deps } = setup({ shares: [dueShare] });
+  let feeReady = false;
+  stripe.respond('paymentIntents.capture', intent('pi_1', 'succeeded', { balance: false }));
+  stripe.respond('paymentIntents.retrieve', () => intent('pi_1', 'succeeded', { stripeFee: 35, balance: feeReady }));
+
+  const first = await runPaymentJobs(deps);
+
+  deepStrictEqual(db.callsTo('share_capture_failed').map((c) => c.args), [{ p_share_id: 's1', p_error: 'stripe_fee_not_ready: pi_1' }]);
+  strictEqual(db.callsTo('share_captured').length, 0, 'never recorded with a fee of 0 or a guess');
+  strictEqual(first.captureFailed, 1);
+
+  feeReady = true;
+  const last = await runPaymentJobs(deps);
+
+  deepStrictEqual(db.callsTo('share_captured').map((c) => c.args), [{ p_share_id: 's1', p_amount_cents: 680, p_stripe_fee_cents: 35 }]);
+  const captures = stripe.callsTo('paymentIntents.capture');
+  deepStrictEqual(captures.map((c) => c.idempotencyKey), ['capture-share-s1', 'capture-share-s1']);
+  strictEqual(captures[1].replayed, true, 'the same key: Stripe replays the capture, nothing is taken again');
+  strictEqual(stripe.made('paymentIntents.capture').length, 1);
+  strictEqual(last.captured, 1);
+});
+
+Deno.test('a capture refused because the share was already taken (its key long expired) is looked up and recorded once', async () => {
+  const { db, stripe, deps } = setup({ shares: [dueShare] });
+  stripe.fail('paymentIntents.capture', stripeError({ code: 'payment_intent_unexpected_state' }));
+  stripe.respond('paymentIntents.retrieve', intent('pi_1', 'succeeded', { stripeFee: 35 }));
+
+  const summary = await runPaymentJobs(deps);
+
+  deepStrictEqual(db.callsTo('share_captured').map((c) => c.args), [{ p_share_id: 's1', p_amount_cents: 680, p_stripe_fee_cents: 35 }]);
+  deepStrictEqual(stripe.callsTo('paymentIntents.retrieve')[0].params, { expand: ['latest_charge.balance_transaction'] });
+  strictEqual(summary.captured, 1);
+});
+
+Deno.test('a capture refused on a share still held is a failure, backed off as before', async () => {
+  const { db, stripe, deps } = setup({ shares: [dueShare] });
+  stripe.fail('paymentIntents.capture', stripeError({ code: 'charge_expired_for_capture' }));
+  stripe.respond('paymentIntents.retrieve', intent('pi_1', 'requires_capture'));
+
+  await runPaymentJobs(deps);
+
+  deepStrictEqual(db.callsTo('share_capture_failed').map((c) => c.args), [{ p_share_id: 's1', p_error: 'charge_expired_for_capture: Fake Stripe error' }]);
+  strictEqual(db.callsTo('share_captured').length, 0);
+});

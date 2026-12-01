@@ -13,6 +13,7 @@ export function intent(
     captureMethod = 'manual',
     method = 'card',
     metadata = {},
+    balance = true,
   }: {
     amount?: number;
     feeCents?: number;
@@ -21,6 +22,9 @@ export function intent(
     captureMethod?: string;
     method?: string;
     metadata?: Record<string, string>;
+    /** false: the charge as Stripe returns it a moment after it is taken,
+     *  before its balance transaction (and so its fee) is attached. */
+    balance?: boolean;
   } = {},
 ) {
   const taken = status === 'succeeded';
@@ -40,7 +44,7 @@ export function intent(
         id: `ch_${id}`,
         amount_captured: amount,
         amount_refunded: refunded,
-        balance_transaction: { id: `txn_${id}`, fee: stripeFee },
+        balance_transaction: balance ? { id: `txn_${id}`, fee: stripeFee } : null,
       }
       : null,
   };

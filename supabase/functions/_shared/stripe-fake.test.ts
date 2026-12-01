@@ -68,3 +68,27 @@ Deno.test('a balance: balance.retrieve, and transfers from the available part', 
   strictEqual(fake.available(), 1000, 'nothing taken by a refused transfer');
   strictEqual((await fake.stripe.balance.retrieve()).available[0].amount, 1000, 'the balance follows');
 });
+
+Deno.test('a repeated idempotency key replays the stored response, as Stripe does, and moves nothing', async () => {
+  const fake = createStripeFake();
+  let captures = 0;
+  fake.respond('paymentIntents.capture', (call: { id?: string }) => ({ id: call.id, status: 'succeeded', n: (captures += 1) }));
+
+  const first = await fake.stripe.paymentIntents.capture('pi_1', {}, { idempotencyKey: 'capture-share-s1' });
+  const again = await fake.stripe.paymentIntents.capture('pi_1', {}, { idempotencyKey: 'capture-share-s1' });
+  await fake.stripe.paymentIntents.capture('pi_1', {}, { idempotencyKey: 'other-key' });
+
+  deepStrictEqual(again, first);
+  strictEqual(captures, 2, 'the replay never reached the handler');
+  deepStrictEqual(fake.callsTo('paymentIntents.capture').map((c) => c.replayed), [undefined, true, undefined]);
+  strictEqual(fake.made('paymentIntents.capture').length, 2);
+});
+
+Deno.test('a failed call is not stored: the same key is tried again', async () => {
+  const fake = createStripeFake();
+  fake.fail('refunds.create', stripeError({ code: 'api_error' }));
+  await rejects(fake.stripe.refunds.create({ payment_intent: 'pi_1' }, { idempotencyKey: 'refund-pi_1-680' }));
+  fake.respond('refunds.create', { id: 're_1' });
+  strictEqual((await fake.stripe.refunds.create({ payment_intent: 'pi_1' }, { idempotencyKey: 'refund-pi_1-680' })).id, 're_1');
+  strictEqual(fake.made('refunds.create').length, 2);
+});

@@ -129,7 +129,10 @@ async function carryOut(deps: Deps, due: DueSettlement): Promise<Outcome> {
       );
     }
     try {
-      return await done(deps, due, 'captured', intent.amount_received, stripeFeeCents(intent));
+      // Fee not ready: the claim is kept like any failure after the money
+      // moved; the next run's capture is replayed under the same key (nothing
+      // taken again) and recorded once Stripe has attached the fee.
+      return await done(deps, due, 'captured', intent.amount_received, await stripeFeeCents(deps.stripe, intent));
     } catch (err) {
       throw new MoneyMayHaveMoved(err);
     }

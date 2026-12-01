@@ -157,3 +157,69 @@ Deno.test('the job counts every outcome', async () => {
   });
   deepStrictEqual(await runCancellationFees(deps), { paid: 1, failed: 1, retry: 1 });
 });
+
+// "stripe_fee_unknown": Stripe can attach the balance transaction (the fee)
+// a moment after the payment. Recorded once, with Stripe's real fee; never
+// charged or captured a second time.
+
+const capture = { ...refund('pi_1'), kind: 'capture' as const, reason: 'cancelled_late' };
+
+Deno.test('a share captured on cancelling before Stripe attached its fee: backs off, then recorded once, never captured again', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('cancellation_line_captured', true);
+  let captured = false;
+  let feeReady = false;
+  stripe.respond('paymentIntents.retrieve', () =>
+    captured ? intent('pi_1', 'succeeded', { stripeFee: 35, balance: feeReady }) : intent('pi_1', 'requires_capture'));
+  stripe.respond('paymentIntents.capture', () => {
+    captured = true;
+    return intent('pi_1', 'succeeded', { balance: false });
+  });
+
+  strictEqual(await runCancellationLine(deps, capture), false);
+  deepStrictEqual(db.callsTo('cancellation_line_failed').map((c) => c.args), [{ p_line_id: 'l1', p_error: 'stripe_fee_not_ready: pi_1' }]);
+  strictEqual(db.callsTo('cancellation_line_captured').length, 0, 'never recorded with a fee of 0 or a guess');
+
+  feeReady = true;
+  strictEqual(await runCancellationLine(deps, capture), true);
+  deepStrictEqual(db.callsTo('cancellation_line_captured').map((c) => c.args), [{ p_line_id: 'l1', p_amount_cents: 680, p_stripe_fee_cents: 35 }]);
+  strictEqual(stripe.callsTo('paymentIntents.capture').length, 1, 'never captured a second time');
+});
+
+Deno.test('the whole-team charge taken before Stripe attached its fee: looked up again, recorded once with the real fee', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('cancellation_fee_to_charge', [fee()]);
+  stripe.respond('paymentIntents.create', intent('pi_fee', 'succeeded', { amount: 600, captureMethod: 'automatic', balance: false }));
+  stripe.respond('paymentIntents.retrieve', intent('pi_fee', 'succeeded', { amount: 600, stripeFee: 34, captureMethod: 'automatic' }));
+
+  deepStrictEqual(await chargeCancellationFee(deps, 'f1'), { status: 'paid' });
+  deepStrictEqual(db.callsTo('cancellation_fee_paid').map((c) => c.args), [{
+    p_fee_id: 'f1', p_intent_id: 'pi_fee', p_amount_cents: 600, p_stripe_fee_cents: 34,
+  }]);
+  strictEqual(db.callsTo('cancellation_fee_attempted').length, 0);
+});
+
+Deno.test('the whole-team charge, fee still not ready: its intent is saved, it backs off, and the next try records it once without charging again', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('cancellation_fee_to_charge', [fee()]);
+  let feeReady = false;
+  stripe.respond('paymentIntents.create', intent('pi_fee', 'succeeded', { amount: 600, captureMethod: 'automatic', balance: false }));
+  stripe.respond('paymentIntents.retrieve', () =>
+    intent('pi_fee', 'succeeded', { amount: 600, stripeFee: 34, captureMethod: 'automatic', balance: feeReady }));
+
+  deepStrictEqual(await chargeCancellationFee(deps, 'f1'), { status: 'processing' }, 'money moved: never "failed" or "retry"');
+  deepStrictEqual(db.callsTo('cancellation_fee_attempted').map((c) => c.args), [{
+    p_fee_id: 'f1', p_intent_id: 'pi_fee', p_outcome: 'error', p_error: 'stripe_fee_not_ready: pi_fee',
+  }]);
+  strictEqual(db.callsTo('cancellation_fee_paid').length, 0, 'never recorded with a fee of 0 or a guess');
+
+  // After the back-off the database hands it back with the saved intent.
+  db.respond('cancellation_fee_to_charge', [fee({ attempt: 2, previous_intent_id: 'pi_fee' })]);
+  feeReady = true;
+  deepStrictEqual(await chargeCancellationFee(deps, 'f1'), { status: 'paid' });
+
+  deepStrictEqual(db.callsTo('cancellation_fee_paid').map((c) => c.args), [{
+    p_fee_id: 'f1', p_intent_id: 'pi_fee', p_amount_cents: 600, p_stripe_fee_cents: 34,
+  }]);
+  strictEqual(stripe.callsTo('paymentIntents.create').length, 1, 'never charged a second time');
+});

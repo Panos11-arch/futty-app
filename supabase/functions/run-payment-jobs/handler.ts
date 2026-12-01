@@ -102,15 +102,14 @@ export async function runPaymentJobs(deps: Deps) {
     try {
       // The same key on every run: if a run dies after Stripe captured, the
       // next run's capture is the same request, not a second charge.
-      const intent = await deps.stripe.paymentIntents.capture(
-        share.stripe_payment_intent_id,
-        { expand: ['latest_charge.balance_transaction'] },
-        { idempotencyKey: idempotencyKeys.capture(share.share_id) },
-      );
+      const intent = await captureShare(deps, share);
+      // Fee not ready: the share stays 'authorized' and backs off (below);
+      // the next run's capture is the same request, which Stripe replays
+      // without taking anything again, and the fee is read once attached.
       const result = await rpc<{ result: string; reason?: string }>(deps.db, 'share_captured', {
         p_share_id: share.share_id,
         p_amount_cents: intent.amount_received,
-        p_stripe_fee_cents: stripeFeeCents(intent),
+        p_stripe_fee_cents: await stripeFeeCents(deps.stripe, intent),
       });
       if (result.result === 'refund') {
         // The booking was cancelled while this was being taken.
@@ -239,6 +238,31 @@ export async function runPaymentJobs(deps: Deps) {
 /** Failed match syncs whose next try is due. sync_booking_match catches the
  *  match code's error itself, records it and returns false; one booking
  *  failing never stops the others. */
+/** Takes a share's hold, keyed on the share so every run sends the same
+ *  request. Refused because the share was already taken (e.g. by a run
+ *  whose recording failed, once Stripe has forgotten the key), the taken
+ *  intent is returned to be recorded; anything else is thrown as it was. */
+async function captureShare(deps: Deps, share: DueShare): Promise<Stripe.PaymentIntent> {
+  try {
+    return await deps.stripe.paymentIntents.capture(
+      share.stripe_payment_intent_id,
+      { expand: ['latest_charge.balance_transaction'] },
+      { idempotencyKey: idempotencyKeys.capture(share.share_id) },
+    );
+  } catch (err) {
+    let intent: Stripe.PaymentIntent;
+    try {
+      intent = await deps.stripe.paymentIntents.retrieve(share.stripe_payment_intent_id, {
+        expand: ['latest_charge.balance_transaction'],
+      });
+    } catch {
+      throw err;
+    }
+    if (intent.status !== 'succeeded') throw err;
+    return intent;
+  }
+}
+
 async function retryMatchSyncs(deps: Deps): Promise<{ synced: number; failed: number }> {
   const result = { synced: 0, failed: 0 };
   for (const { booking_id } of await rpc<{ booking_id: string }[]>(deps.db, 'booking_match_syncs_due')) {

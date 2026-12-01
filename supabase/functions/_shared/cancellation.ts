@@ -90,10 +90,12 @@ async function doLine(deps: Deps, line: CancellationWork) {
     );
   }
   if (intent.status !== 'succeeded') throw new Error(`cannot_take: ${intentId} is ${intent.status}`);
+  // Fee not ready: the line fails and backs off; its next try retrieves the
+  // intent first, finds it taken (no second capture) and records it.
   await rpc(deps.db, 'cancellation_line_captured', {
     p_line_id: line.line_id,
     p_amount_cents: intent.amount_received,
-    p_stripe_fee_cents: stripeFeeCents(intent),
+    p_stripe_fee_cents: await stripeFeeCents(deps.stripe, intent),
   });
 }
 
@@ -218,13 +220,24 @@ export async function chargeCancellationFee(deps: Deps, feeId: string): Promise<
   return { status: 'failed' };
 }
 
+/** The charge was taken: recorded with Stripe's actual fee. If that can't
+ *  be done yet (the fee isn't attached, or the database fails), the intent
+ *  is saved on the charge and it backs off, so the next try retrieves it by
+ *  previous_intent_id and records it, never charging it again. */
 async function recordPaid(deps: Deps, fee: FeeToCharge, intent: Stripe.PaymentIntent): Promise<FeeResult> {
-  const result = await rpc<{ result: string; reason?: string }>(deps.db, 'cancellation_fee_paid', {
-    p_fee_id: fee.fee_id,
-    p_intent_id: intent.id,
-    p_amount_cents: intent.amount_received,
-    p_stripe_fee_cents: stripeFeeCents(intent),
-  });
+  let result: { result: string; reason?: string };
+  try {
+    result = await rpc<{ result: string; reason?: string }>(deps.db, 'cancellation_fee_paid', {
+      p_fee_id: fee.fee_id,
+      p_intent_id: intent.id,
+      p_amount_cents: intent.amount_received,
+      p_stripe_fee_cents: await stripeFeeCents(deps.stripe, intent),
+    });
+  } catch (err) {
+    console.error(`cancellation fee ${fee.fee_id}: ${intent.id} paid, recording pending, retrying after a back-off:`, err);
+    await attempted(deps.db, fee.fee_id, intent.id, 'error', errorText(err));
+    return { status: 'processing' };
+  }
   if (result.result === 'refund') {
     await releaseOrQueue(deps, { booking_id: fee.booking_id, intent_id: intent.id, reason: result.reason ?? 'refused' });
   }

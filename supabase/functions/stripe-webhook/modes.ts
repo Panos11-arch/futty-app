@@ -36,6 +36,9 @@
 // is released or refunded at once and recorded, or queued if Stripe fails.
 // When the booker's card is saved and their guarantee is already due, the
 // guarantee hold is placed straight away.
+// Every payment is recorded with Stripe's actual fee. If Stripe hasn't
+// attached it yet (stripe_fee_not_ready), nothing is recorded and the
+// webhook fails, so Stripe sends the event again after its own back-off.
 //
 // Returns false for anything that isn't a P4a share, so index.ts falls back
 // to the old handling for bookings made before P4a.
@@ -204,7 +207,7 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
       const paid = await rpc<{ result: string }>(deps.db, 'tournament_entry_paid', {
         p_intent_id: intent.id,
         p_amount_cents: full.amount_received,
-        p_stripe_fee_cents: stripeFeeCents(full),
+        p_stripe_fee_cents: await stripeFeeCents(deps.stripe, full),
         p_payment_id: intent.metadata.payment_id ?? null,
       });
       if (paid?.result === 'orphan') {
@@ -243,7 +246,7 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
       p_amount_cents: full.amount_received,
       p_payment_method_id: pm,
       p_fee_cents: p4a ? metadataFeeCents(full) : null,
-      p_stripe_fee_cents: p4a ? stripeFeeCents(full) : null,
+      p_stripe_fee_cents: p4a ? await stripeFeeCents(deps.stripe, full) : null,
       p_at: at,
     });
   }
@@ -258,7 +261,7 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
  *  longer owed (settled meanwhile, collection started) is given back. */
 async function owedPaid(deps: Deps, intent: Stripe.PaymentIntent) {
   const full = await deps.stripe.paymentIntents.retrieve(intent.id, { expand: ['latest_charge.balance_transaction'] });
-  const args = { p_intent_id: intent.id, p_amount_cents: full.amount_received, p_stripe_fee_cents: stripeFeeCents(full) };
+  const args = { p_intent_id: intent.id, p_amount_cents: full.amount_received, p_stripe_fee_cents: await stripeFeeCents(deps.stripe, full) };
   const result = intent.metadata.kind === 'debt'
     ? await rpc<{ result: string; reason?: string; booking_id?: string }>(deps.db, 'debt_paid', { p_debt_id: intent.metadata.debt_id, ...args })
     : await rpc<{ result: string; reason?: string; booking_id?: string }>(deps.db, 'cash_paid_by_card', {
@@ -284,7 +287,7 @@ async function otherHalfPaid(deps: Deps, intent: Stripe.PaymentIntent) {
     p_payment_id: intent.metadata.other_half_id,
     p_intent_id: intent.id,
     p_amount_cents: full.amount_received,
-    p_stripe_fee_cents: stripeFeeCents(full),
+    p_stripe_fee_cents: await stripeFeeCents(deps.stripe, full),
   });
   if (result.result === 'refund') {
     await releaseOrQueue(deps, {
@@ -303,7 +306,7 @@ async function cancellationFeePaid(deps: Deps, intent: Stripe.PaymentIntent) {
     p_fee_id: intent.metadata.fee_id,
     p_intent_id: intent.id,
     p_amount_cents: full.amount_received,
-    p_stripe_fee_cents: stripeFeeCents(full),
+    p_stripe_fee_cents: await stripeFeeCents(deps.stripe, full),
   });
   if (result.result === 'refund') {
     await releaseOrQueue(deps, {

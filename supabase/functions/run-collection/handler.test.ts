@@ -268,3 +268,154 @@ Deno.test('a half pitch starts each side\'s collection with its side', async () 
 
   deepStrictEqual(db.callsTo('start_collection')[0].args, { p_booking_id: 'b1', p_side: 'b' });
 });
+
+// "stripe_fee_unknown" (staging, 1 December): Stripe can attach a charge's
+// balance transaction (its fee) a moment after the charge. The money has
+// moved by then, so it is recorded once, with Stripe's real fee, and never
+// taken again.
+
+const stuckTopUp = { ...topUp(0, 150), previous_intent_id: 'pi_i0', attempts: 1 };
+
+Deno.test('a top-up taken before Stripe attached its fee: looked up again, recorded once with the real fee', async () => {
+  const { db, stripe, deps } = setup({ topUps: [topUp(0, 150)] });
+  stripe.respond('paymentIntents.create', intent('pi_i0', 'succeeded', { amount: 150, captureMethod: 'automatic', balance: false }));
+  stripe.respond('paymentIntents.retrieve', intent('pi_i0', 'succeeded', { amount: 150, stripeFee: 27, captureMethod: 'automatic' }));
+
+  const summary = await runCollection(deps);
+
+  deepStrictEqual(db.callsTo('collection_top_up_paid').map((c) => c.args), [{
+    p_item_id: 'i0', p_intent_id: 'pi_i0', p_amount_cents: 150, p_stripe_fee_cents: 27,
+  }]);
+  deepStrictEqual(stripe.callsTo('paymentIntents.retrieve')[0].params, { expand: ['latest_charge.balance_transaction'] });
+  strictEqual(db.callsTo('collection_top_up_errored').length, 0);
+  strictEqual(stripe.made('paymentIntents.create').length, 1);
+  strictEqual(summary.collected, 1);
+});
+
+Deno.test('fee still not ready: the intent is saved, the top-up backs off, a later run records it once, never charging again', async () => {
+  const { db, stripe, deps } = setup({ topUps: [topUp(0, 150)], settle: { result: 'waiting', collection_id: 'c1' } });
+  let feeReady = false;
+  stripe.respond('paymentIntents.create', intent('pi_i0', 'succeeded', { amount: 150, captureMethod: 'automatic', balance: false }));
+  stripe.respond('paymentIntents.retrieve', () =>
+    intent('pi_i0', 'succeeded', { amount: 150, stripeFee: 27, captureMethod: 'automatic', balance: feeReady }));
+
+  const first = await runCollection(deps);
+
+  deepStrictEqual(db.callsTo('collection_top_up_errored').map((c) => c.args), [{
+    p_item_id: 'i0', p_intent_id: 'pi_i0', p_error: 'stripe_fee_not_ready: pi_i0',
+  }]);
+  strictEqual(db.callsTo('collection_top_up_paid').length, 0, 'never recorded with a fee of 0 or a guess');
+  strictEqual(db.callsTo('collection_top_up_failed').length, 0, 'never "no money moved"');
+  deepStrictEqual([first.retry, first.failed], [1, 0]);
+
+  // After the back-off the database hands it back with the saved intent: still not ready.
+  db.respond('collection_top_ups_due', [stuckTopUp]);
+  await runCollection(deps);
+  strictEqual(db.callsTo('collection_top_up_errored').length, 2);
+  strictEqual(db.callsTo('collection_top_up_errored')[1].args.p_intent_id, 'pi_i0');
+
+  // Stripe has attached it now.
+  feeReady = true;
+  db.respond('settle_collection', { result: 'done', collection_id: 'c1' });
+  const last = await runCollection(deps);
+
+  deepStrictEqual(db.callsTo('collection_top_up_paid').map((c) => c.args), [{
+    p_item_id: 'i0', p_intent_id: 'pi_i0', p_amount_cents: 150, p_stripe_fee_cents: 27,
+  }]);
+  strictEqual(stripe.callsTo('paymentIntents.create').length, 1, 'the later runs retrieve it, never create it again');
+  strictEqual(last.collected, 1);
+});
+
+Deno.test('the stuck staging top-up: its key replays the stale response, and it is recorded once with its real fee', async () => {
+  const { db, stripe, deps } = setup({ topUps: [topUp(0, 150)] });
+  stripe.respond('paymentIntents.create', intent('pi_i0', 'succeeded', { amount: 150, captureMethod: 'automatic', balance: false }));
+  // The run that failed before this fix: Stripe stored this response for the key.
+  await stripe.stripe.paymentIntents.create({ amount: 150, currency: 'eur' }, { idempotencyKey: 'top-up-i0' });
+  stripe.respond('paymentIntents.create', () => {
+    throw new Error('a second charge');
+  });
+  stripe.respond('paymentIntents.retrieve', intent('pi_i0', 'succeeded', { amount: 150, stripeFee: 27, captureMethod: 'automatic' }));
+
+  const summary = await runCollection(deps);
+
+  const creates = stripe.callsTo('paymentIntents.create');
+  strictEqual(creates[1].replayed, true, 'the same key: the same stored response, no new charge');
+  strictEqual(stripe.made('paymentIntents.create').length, 1);
+  deepStrictEqual(db.callsTo('collection_top_up_paid').map((c) => c.args), [{
+    p_item_id: 'i0', p_intent_id: 'pi_i0', p_amount_cents: 150, p_stripe_fee_cents: 27,
+  }]);
+  strictEqual(summary.collected, 1);
+});
+
+Deno.test('the booker\'s hold captured before Stripe attached its fee: backs off, then recorded once, never captured again', async () => {
+  const { db, stripe, deps } = setup({
+    due: [{ booking_id: 'b1', collection_id: 'c1' }],
+    settle: { result: 'guarantee', collection_id: 'c1', booking_id: 'b1', guarantee_id: 'g1', stripe_intent_id: 'pi_g',
+              action: 'capture', capture_cents: 150, futty_cents: 0 },
+  });
+  let captured = false;
+  let feeReady = false;
+  stripe.respond('paymentIntents.retrieve', () =>
+    captured
+      ? intent('pi_g', 'succeeded', { amount: 150, stripeFee: 27, balance: feeReady })
+      : intent('pi_g', 'requires_capture', { amount: 6000 }));
+  stripe.respond('paymentIntents.capture', () => {
+    captured = true;
+    return intent('pi_g', 'succeeded', { amount: 150, balance: false });
+  });
+
+  const first = await runCollection(deps);
+
+  deepStrictEqual(db.callsTo('collection_failed').map((c) => c.args), [{
+    p_collection_id: 'c1', p_error: 'stripe_fee_not_ready: pi_g',
+  }]);
+  strictEqual(db.callsTo('collection_guarantee_done').length, 0);
+  strictEqual(first.retry, 1);
+
+  feeReady = true;
+  const last = await runCollection(deps);
+
+  deepStrictEqual(db.callsTo('collection_guarantee_done').map((c) => c.args), [{
+    p_collection_id: 'c1', p_outcome: 'captured', p_amount_cents: 150, p_stripe_fee_cents: 27,
+  }]);
+  strictEqual(stripe.callsTo('paymentIntents.capture').length, 1, 'never captured a second time');
+  strictEqual(last.collected, 1);
+});
+
+Deno.test('an error in one booking\'s collection is recorded with its back-off and never blocks the others', async () => {
+  const { db, deps } = setup({ due: [{ booking_id: 'b1', collection_id: 'c1' }, { booking_id: 'b2', collection_id: 'c2' }] });
+  db.respond('settle_collection', (args: Record<string, unknown>) => {
+    if (args.p_collection_id === 'c1') throw new Error('boom');
+    return { result: 'done', collection_id: 'c2' };
+  });
+
+  const summary = await runCollection(deps);
+
+  deepStrictEqual(db.callsTo('collection_failed').map((c) => c.args), [{ p_collection_id: 'c1', p_error: 'boom' }]);
+  deepStrictEqual([summary.failed, summary.collected], [1, 1]);
+});
+
+Deno.test('an error on a collection just started is recorded on it; recording failing never stops the run', async () => {
+  const { db, deps } = setup({ due: [{ booking_id: 'b1', collection_id: null }, { booking_id: 'b2', collection_id: 'c2' }] });
+  db.respond('collection_top_ups_due', (args: Record<string, unknown>) => {
+    if (args.p_collection_id === 'c1') throw new Error('boom');
+    return [];
+  });
+  db.respond('settle_collection', { result: 'done', collection_id: 'c2' });
+  db.fail('collection_failed', 'database down');
+
+  const summary = await runCollection(deps);
+
+  deepStrictEqual(db.callsTo('collection_failed').map((c) => c.args), [{ p_collection_id: 'c1', p_error: 'boom' }]);
+  deepStrictEqual([summary.failed, summary.collected], [1, 1]);
+});
+
+Deno.test('a booking failing before its collection exists has nothing to record a back-off on', async () => {
+  const { db, deps } = setup();
+  db.respond('start_collection', () => {
+    throw new Error('boom');
+  });
+  const summary = await runCollection(deps);
+  strictEqual(summary.failed, 1);
+  strictEqual(db.callsTo('collection_failed').length, 0);
+});

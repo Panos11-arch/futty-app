@@ -214,3 +214,45 @@ Deno.test('Losers pay: one step failing never stops the settlements', async () =
   await runGipedoJobs(deps);
   strictEqual(stripe.callsTo('paymentIntents.capture').length, 1);
 });
+
+// "stripe_fee_unknown": Stripe can attach the balance transaction (the fee)
+// a moment after the capture. Recorded once, with Stripe's real fee, never
+// captured a second time.
+
+Deno.test('a hold captured before Stripe attached its fee: looked up again, recorded once with the real fee', async () => {
+  const { db, stripe, deps } = setup([due(1, 3275)]);
+  stripe.respond('paymentIntents.capture', intent('pi_1', 'succeeded', { amount: 3275, balance: false }));
+  stripe.respond('paymentIntents.retrieve', intent('pi_1', 'succeeded', { amount: 3275, stripeFee: 74 }));
+
+  const summary = await runGipedoJobs(deps);
+
+  deepStrictEqual(db.callsTo('gipedo_settlement_done').map((c) => c.args), [{
+    p_settlement_id: 'g1', p_outcome: 'captured', p_amount_cents: 3275, p_stripe_fee_cents: 74,
+  }]);
+  strictEqual(summary.captured, 1);
+});
+
+Deno.test('fee still not ready: the claim is kept (money moved), and the next run records it once with no second capture', async () => {
+  const { db, stripe, deps } = setup([due(1, 3275)]);
+  let feeReady = false;
+  stripe.respond('paymentIntents.capture', intent('pi_1', 'succeeded', { amount: 3275, balance: false }));
+  stripe.respond('paymentIntents.retrieve', () => intent('pi_1', 'succeeded', { amount: 3275, stripeFee: 74, balance: feeReady }));
+
+  const first = await runGipedoJobs(deps);
+
+  deepStrictEqual(db.callsTo('gipedo_settlement_failed').map((c) => c.args), [{
+    p_settlement_id: 'g1', p_error: 'stripe_fee_not_ready: pi_1', p_keep_claim: true,
+  }]);
+  strictEqual(db.callsTo('gipedo_settlement_done').length, 0, 'never recorded with a fee of 0 or a guess');
+  strictEqual(first.failed, 1);
+
+  feeReady = true;
+  const last = await runGipedoJobs(deps);
+
+  deepStrictEqual(db.callsTo('gipedo_settlement_done').map((c) => c.args), [{
+    p_settlement_id: 'g1', p_outcome: 'captured', p_amount_cents: 3275, p_stripe_fee_cents: 74,
+  }]);
+  strictEqual(stripe.callsTo('paymentIntents.capture')[1].replayed, true, 'the same key: replayed, nothing taken again');
+  strictEqual(stripe.made('paymentIntents.capture').length, 1);
+  strictEqual(last.captured, 1);
+});
