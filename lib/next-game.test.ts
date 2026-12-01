@@ -13,10 +13,14 @@ import {
   propsFromDetail,
   registerActivityToken,
   registerStartToken,
+  START_TOKEN_KEY,
+  unregisterStartToken,
   windowStart,
   type NextGameBooking,
   type NextGameProps,
 } from '@/lib/next-game';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 import type { BookingDetail } from '@/lib/booking-search';
 
 type Answer = { data: unknown; error: { message: string } | null };
@@ -54,7 +58,8 @@ jest.mock('@/lib/supabase', () => {
   };
 });
 
-beforeEach(() => {
+beforeEach(async () => {
+  await AsyncStorage.clear();
   mockRpc.mockReset();
   mockQuery.answer = { data: [], error: null };
 });
@@ -229,5 +234,67 @@ describe('the server', () => {
     expect(mockRpc).toHaveBeenLastCalledWith('register_live_activity_token', { p_booking_id: 'b1', p_token: 'cd'.repeat(32) });
     mockRpc.mockResolvedValue({ data: null, error: { message: 'not_in_booking' } });
     await expect(registerActivityToken('b1', 'cd'.repeat(32))).resolves.toBe('not_in_booking');
+  });
+});
+
+// Sign-out (decided by Panos, 30 November): the push-to-start token this
+// iPhone last sent is taken off the player who leaves.
+describe('the push-to-start token at sign-out', () => {
+  const token = 'ab'.repeat(32);
+
+  it('remembers the token it sends, and sends it to be removed', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await registerStartToken(token);
+    expect(await AsyncStorage.getItem(START_TOKEN_KEY)).toBe(token);
+    await expect(unregisterStartToken()).resolves.toBeNull();
+    expect(mockRpc).toHaveBeenLastCalledWith('unregister_live_activity_start_token', { p_token: token });
+  });
+
+  it('remembers the newest token', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await registerStartToken(token);
+    await registerStartToken('cd'.repeat(32));
+    await unregisterStartToken();
+    expect(mockRpc).toHaveBeenLastCalledWith('unregister_live_activity_start_token', { p_token: 'cd'.repeat(32) });
+  });
+
+  it('remembers it even when sending it failed (the server may still hold it)', async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+    await expect(registerStartToken(token)).resolves.toBe('offline');
+    expect(await AsyncStorage.getItem(START_TOKEN_KEY)).toBe(token);
+  });
+
+  it('forgets it once removed, so a second sign-out sends nothing', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await registerStartToken(token);
+    await unregisterStartToken();
+    expect(await AsyncStorage.getItem(START_TOKEN_KEY)).toBeNull();
+    mockRpc.mockClear();
+    await expect(unregisterStartToken()).resolves.toBeNull();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('no token remembered: nothing is sent', async () => {
+    await expect(unregisterStartToken()).resolves.toBeNull();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('keeps it when the server could not be reached, and says why', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    await registerStartToken(token);
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+    await expect(unregisterStartToken()).resolves.toBe('offline');
+    expect(await AsyncStorage.getItem(START_TOKEN_KEY)).toBe(token);
+  });
+
+  it('a storage failure never stops registering or removing', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    const setItem = jest.spyOn(AsyncStorage, 'setItem').mockRejectedValueOnce(new Error('disk full'));
+    await expect(registerStartToken(token)).resolves.toBeNull();
+    expect(mockRpc).toHaveBeenLastCalledWith('register_live_activity_start_token', { p_token: token });
+    setItem.mockRestore();
+    const getItem = jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('disk'));
+    await expect(unregisterStartToken()).resolves.toBeNull();
+    getItem.mockRestore();
   });
 });
