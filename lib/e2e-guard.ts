@@ -9,6 +9,11 @@
 /** Production's Supabase project ref. Nothing e2e may ever point at it. */
 export const PRODUCTION_PROJECT_REF = 'ospztpemchfpvvostisw';
 
+/** Staging's Supabase project, the only one the e2e journeys and the
+ *  TestFlight beta (eas.json's beta profile) may talk to. */
+export const STAGING_PROJECT_REF = 'wpxgnoilipnvbyodalmg';
+export const STAGING_SUPABASE_URL = `https://${STAGING_PROJECT_REF}.supabase.co`;
+
 /** Placeholders in eas.json's e2e-test profile until Panos fills them in. */
 export const E2E_PLACEHOLDERS = ['REPLACE_STAGING_URL', 'REPLACE_STAGING_ANON_KEY', 'REPLACE_PK_TEST'] as const;
 
@@ -42,6 +47,28 @@ export function assertE2eAppTarget(
   }
   if ((stripePublishableKey ?? '').trim().startsWith('pk_live_')) {
     throw new Error('e2e build: EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is a live Stripe key. An e2e build only uses Stripe test mode.');
+  }
+}
+
+/** The TestFlight beta's runtime guard (lib/supabase.ts, decided by Panos on
+ *  1 December): in a beta build (EXPO_PUBLIC_BETA=1, set only by eas.json's
+ *  beta profile) anything but staging's Supabase URL, or a Stripe key that
+ *  isn't pk_test, throws before any client exists, even if an Expo
+ *  environment overrode the profile. Stricter than the e2e guard: staging
+ *  only, not just "not production". Without the flag it does nothing. The
+ *  messages never print a key. */
+export function assertBetaAppTarget(
+  betaFlag: string | undefined,
+  supabaseUrl: string | undefined,
+  stripePublishableKey: string | undefined,
+): void {
+  if (betaFlag !== '1') return;
+  const url = (supabaseUrl ?? '').trim().toLowerCase().replace(/\/+$/, '');
+  if (url !== STAGING_SUPABASE_URL) {
+    throw new Error('beta build: EXPO_PUBLIC_SUPABASE_URL is not the staging project. A beta build only talks to staging.');
+  }
+  if (!(stripePublishableKey ?? '').trim().startsWith('pk_test_')) {
+    throw new Error('beta build: EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY must be a pk_test key. A beta build only uses Stripe test mode.');
   }
 }
 

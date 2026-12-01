@@ -39,6 +39,15 @@ export type Deps = { db: Db; send: ApnsSend; now: () => Date };
 
 export type Summary = { started: number; updated: number; ended: number; failed: number };
 
+/** The environment a push teaches us about its token: only one that took
+ *  it. A failure that says nothing about the token (Apple busy, a timeout)
+ *  must not pin the environment it happened in: a TestFlight build's
+ *  production token would then be sent straight to sandbox next time,
+ *  refused, and thrown away (TestFlight beta, 1 December). */
+function acceptedIn(result: ApnsResult | Error): ApnsEnvironment | null {
+  return !(result instanceof Error) && result.ok ? result.environment : null;
+}
+
 function errorOf(result: ApnsResult | Error): string {
   if (result instanceof Error) return result.message;
   return result.ok ? '' : result.reason;
@@ -58,7 +67,8 @@ async function start(deps: Deps, item: Extract<DueItem, { kind: 'start' }>, now:
   const errors: string[] = [];
   for (const t of item.tokens) {
     const result = await trySend(deps, t.token, payload, t.environment);
-    if (!(result instanceof Error)) {
+    // Recorded only when APNs answered about the token: taken, or gone.
+    if (!(result instanceof Error) && (result.ok || result.gone)) {
       await rpc(deps.db, 'live_activity_start_token_result', {
         p_token: t.token,
         p_environment: result.environment,
@@ -92,7 +102,7 @@ async function update(deps: Deps, item: Extract<DueItem, { kind: 'update' }>, no
     p_profile_id: item.profileId,
     p_kind: 'update',
     p_props: item.props,
-    p_environment: result instanceof Error ? null : result.environment,
+    p_environment: acceptedIn(result),
     p_error: ok ? null : errorOf(result),
   });
   return ok;
@@ -107,7 +117,7 @@ async function end(deps: Deps, item: Extract<DueItem, { kind: 'end' }>, now: Dat
     p_profile_id: item.profileId,
     p_kind: 'end',
     p_props: item.props,
-    p_environment: result === null || result instanceof Error ? null : result.environment,
+    p_environment: result === null ? null : acceptedIn(result),
     p_error: ok ? null : errorOf(result as ApnsResult | Error),
     p_reason: item.reason,
   });

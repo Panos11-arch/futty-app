@@ -235,7 +235,10 @@ Both are set only as `service_role` or in the SQL editor; a signed-in session is
 ## 8. Build and TestFlight
 
 - [ ] App display name: `app.json` `expo.name` is still `futty-app`, which is the name under the icon. Change it to `Futty` in its own small PR first (shared file). It needs a new build, which this is.
-- [ ] `eas build --profile production --platform ios`, then `eas submit --platform ios`.
+> **Warning: a beta build (`--profile beta`, docs/beta-testing.md) runs on staging and must never be submitted for App Store review.** Beta and production builds share this App Store Connect app and its build numbers, so the newest build may be a beta. Submit only the build made with the **production** profile, and check its build number.
+
+- [ ] `eas build --profile production --platform ios`, then `eas submit --profile production --platform ios --id <the production build's id>` (from the EAS dashboard or `eas build:list --platform ios`, which show each build's profile). Don't use `--latest` here.
+- [ ] In App Store Connect, the build chosen for the version has the production build's number (EAS shows the number next to the profile). Never a build whose EAS profile is `beta`.
 - [ ] On the TestFlight build:
   - [ ] **Account deletion, again on this build**, for an email account, a Sign in with Apple account (afterwards Futty is gone from Settings → Apple ID → Sign in with Apple, so the token was revoked) and a Google account. The account can't sign in afterwards.
   - [ ] Sign in with Apple and with Google.

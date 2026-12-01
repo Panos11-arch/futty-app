@@ -95,10 +95,10 @@ describe('the e2e-test profile in eas.json', () => {
     expect(profile.env.EXPO_ROUTER_IMPORT_MODE).toBe('sync');
     // Switches on lib/supabase.ts's runtime guard.
     expect(profile.env.EXPO_PUBLIC_E2E).toBe('1');
-    for (const other of ['development', 'preview', 'production']) {
+    for (const other of ['development', 'preview', 'production', 'beta']) {
       expect(eas.build[other].env?.EXPO_PUBLIC_E2E).toBeUndefined();
     }
-    expect(Object.keys(eas.build).sort()).toEqual(['development', 'e2e-test', 'preview', 'production']);
+    expect(Object.keys(eas.build).sort()).toEqual(['beta', 'development', 'e2e-test', 'preview', 'production']);
   });
 
   const filled = (env: Record<string, string>, extra: Record<string, unknown> = {}) => ({

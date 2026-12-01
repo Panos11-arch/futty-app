@@ -42,9 +42,17 @@ export const AD_SETTINGS_TTL_MS = 60_000;
 
 export type AdSettings = { adsLive: boolean; adsAllowed: boolean; underAge: boolean };
 
-/** Only a release build on the production channel shows real ads. */
-export function isLiveAdsBuild(build: { dev: boolean; channel: string | null } = { dev: __DEV__, channel: Updates.channel }) {
-  return !build.dev && build.channel === 'production';
+/** Only a release build on the production channel shows real ads. A
+ *  TestFlight beta build (channel "beta", EXPO_PUBLIC_BETA=1, on staging) is
+ *  never live, whatever its channel says. */
+export function isLiveAdsBuild(
+  build: { dev: boolean; channel: string | null; beta?: string } = {
+    dev: __DEV__,
+    channel: Updates.channel,
+    beta: process.env.EXPO_PUBLIC_BETA,
+  },
+) {
+  return !build.dev && build.channel === 'production' && build.beta !== '1';
 }
 
 export function bannerUnitId(os: string, live: boolean): string {
