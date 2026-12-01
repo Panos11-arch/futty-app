@@ -589,6 +589,7 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
         <TextInput
           accessibilityLabel="Your goals"
           keyboardType="number-pad"
+          maxFontSizeMultiplier={2}
           onChangeText={[Function]}
           placeholder="0"
           placeholderTextColor="#5B6470"
@@ -641,6 +642,7 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
         <TextInput
           accessibilityLabel="Their goals"
           keyboardType="number-pad"
+          maxFontSizeMultiplier={2}
           onChangeText={[Function]}
           placeholder="0"
           placeholderTextColor="#5B6470"

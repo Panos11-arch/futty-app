@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Fragment, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Banner } from '@/components/ui/banner';
@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { StatusPill, type Status } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
@@ -57,77 +57,131 @@ const STATUS_NOTE: Record<string, string> = {
  *  place instead of being re-derived here.
  *
  *  Amounts are the server's integer cents, formatted only (right-aligned,
- *  tabular figures). */
+ *  tabular figures).
+ *
+ *  S24: a virtualised list (it grows with every booking) with pull to
+ *  refresh; one error line with Try again (never the server's message);
+ *  empty is one line and Book a pitch. */
 export default function TransactionsScreen() {
   const styles = useStyles();
   const venuesState = useVenues();
   const [transactions, setTransactions] = useState<Transaction[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  useEffect(() => {
-    supabase.rpc('list_my_transactions').then(({ data, error: fetchError }) => {
-      if (fetchError) setError(fetchError.message);
-      else setTransactions((data ?? []) as Transaction[]);
-    });
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.rpc('list_my_transactions');
+    if (error) {
+      setFailed(true);
+      return;
+    }
+    setFailed(false);
+    setTransactions((data ?? []) as Transaction[]);
   }, []);
 
-  function venueName(venueId: string) {
-    return venuesState.status === 'ready'
-      ? (venuesState.venues.find((v) => v.id === venueId)?.name ?? 'Venue')
-      : 'Venue';
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function refresh() {
+    setRefreshing(true);
+    await load();
+    setRefreshing(false);
+  }
+
+  const venueNames = useMemo(
+    () => new Map(venuesState.status === 'ready' ? venuesState.venues.map((v) => [v.id, v.name] as const) : []),
+    [venuesState],
+  );
+
+  if (failed && !transactions) {
+    return (
+      <SafeAreaView style={[styles.screen, styles.content]} edges={['bottom']}>
+        <EmptyState
+          icon="exclamationmark.circle.fill"
+          message="Couldn’t load your payments."
+          action={{ label: 'Try again', onPress: () => void load() }}
+        />
+      </SafeAreaView>
+    );
+  }
+
+  if (!transactions) {
+    return (
+      <SafeAreaView style={[styles.screen, styles.content]} edges={['bottom']}>
+        <Card testID="transactions-skeleton">
+          <SkeletonText lines={4} />
+        </Card>
+      </SafeAreaView>
+    );
   }
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {!transactions && !error ? (
-          <Card testID="transactions-skeleton">
-            <SkeletonText lines={4} />
-          </Card>
-        ) : null}
-        {error ? <Banner tone="danger" message={`Could not load: ${error}`} /> : null}
-        {transactions && transactions.length === 0 ? (
-          <EmptyState icon="doc.text.fill" message="No booking payments yet." />
-        ) : null}
-        {transactions && transactions.length > 0 ? (
-          <Card padded={false}>
-            {transactions.map((tx, i) => {
-              const pill = STATUS_PILL[tx.status];
-              return (
-                <Fragment key={tx.id}>
-                  {i > 0 ? <View style={styles.divider} /> : null}
-                  <View style={styles.row} testID="transaction">
-                    <View style={styles.rowMain}>
-                      <Text variant="body" style={styles.flex}>
-                        {venueName(tx.venue_id)}
-                        {tx.is_booker ? ' (your booking)' : ''}
-                      </Text>
-                      <Text variant="headline" tabular style={styles.amount}>
-                        {formatEuros(tx.amount_cents)}
-                      </Text>
-                    </View>
-                    <View style={styles.rowMain}>
-                      <Text variant="callout" tone="inkMuted" tabular style={styles.flex}>
-                        {tx.booking_day} · {tx.start_time.slice(0, 5)} · {tx.format}
-                        {STATUS_NOTE[tx.status] ? ` · ${STATUS_NOTE[tx.status]}` : pill ? '' : ` · ${tx.status}`}
-                      </Text>
-                      {pill ? <StatusPill status={pill} /> : null}
-                    </View>
+      <FlatList
+        testID="transactions-list"
+        data={transactions}
+        keyExtractor={(tx) => tx.id}
+        contentContainerStyle={styles.content}
+        refreshing={refreshing}
+        onRefresh={() => void refresh()}
+        // A refresh that fails keeps the rows, with the line above them.
+        ListHeaderComponent={
+          failed ? (
+            <View style={styles.header}>
+              <Banner
+                tone="danger"
+                message="Couldn’t load your payments."
+                action={{ label: 'Try again', onPress: () => void load() }}
+              />
+            </View>
+          ) : null
+        }
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <EmptyState icon="doc.text.fill" message="No booking payments yet." />
+            <Button testID="transactions-book" label="Book a pitch" variant="secondary" onPress={() => router.push('/book')} />
+          </View>
+        }
+        ItemSeparatorComponent={() => (
+          <View style={styles.dividerRow}>
+            <View style={styles.divider} />
+          </View>
+        )}
+        renderItem={({ item: tx, index }) => {
+          const pill = STATUS_PILL[tx.status];
+          return (
+            <View
+              style={[styles.row, index === 0 && styles.first, index === transactions.length - 1 && styles.last]}
+              testID="transaction">
+              <View style={styles.rowMain}>
+                <Text variant="body" style={styles.flex}>
+                  {venueNames.get(tx.venue_id) ?? 'Venue'}
+                  {tx.is_booker ? ' (your booking)' : ''}
+                </Text>
+                <Text variant="headline" tabular style={styles.amount}>
+                  {formatEuros(tx.amount_cents)}
+                </Text>
+              </View>
+              <View style={styles.rowMain}>
+                <Text variant="callout" tone="inkMuted" tabular style={styles.flex}>
+                  {tx.booking_day} · {tx.start_time.slice(0, 5)} · {tx.format}
+                  {STATUS_NOTE[tx.status] ? ` · ${STATUS_NOTE[tx.status]}` : pill ? '' : ` · ${tx.status}`}
+                </Text>
+                {pill ? <StatusPill status={pill} /> : null}
+              </View>
 
-                    {tx.status === 'pending' ? (
-                      <Button
-                        label="Finish payment"
-                        variant="plain"
-                        onPress={() => router.push({ pathname: '/booking-payment', params: { bookingId: tx.booking_id } })}
-                      />
-                    ) : null}
-                  </View>
-                </Fragment>
-              );
-            })}
-          </Card>
-        ) : null}
-      </ScrollView>
+              {tx.status === 'pending' ? (
+                <Button
+                  label="Finish payment"
+                  variant="plain"
+                  onPress={() => router.push({ pathname: '/booking-payment', params: { bookingId: tx.booking_id } })}
+                />
+              ) : null}
+            </View>
+          );
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -135,9 +189,28 @@ export default function TransactionsScreen() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
-  content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl },
-  row: { gap: space.xs, paddingHorizontal: space.lg, paddingVertical: space.md },
+  content: { padding: space.lg, paddingBottom: space.xxl },
+  // The rows read as one card, as before: a surface with a hairline border.
+  row: {
+    gap: space.xs,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    backgroundColor: colors.surface,
+    borderLeftWidth: hairline * 2,
+    borderRightWidth: hairline * 2,
+    borderColor: colors.border,
+  },
+  first: { borderTopWidth: hairline * 2, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  last: { borderBottomWidth: hairline * 2, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
   rowMain: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   amount: { textAlign: 'right' },
+  header: { paddingBottom: space.md },
+  empty: { alignItems: 'center', gap: space.md },
+  dividerRow: {
+    backgroundColor: colors.surface,
+    borderLeftWidth: hairline * 2,
+    borderRightWidth: hairline * 2,
+    borderColor: colors.border,
+  },
   divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
 }));

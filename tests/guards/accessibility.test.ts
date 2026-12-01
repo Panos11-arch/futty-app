@@ -6,7 +6,7 @@
 //
 // Clipping at Dynamic Type XL can't be seen from Jest: check each screen on
 // the phone (the list is in the U8 pull request).
-import { pressables } from './pressables';
+import { pressables, uncappedTextInputs } from './pressables';
 import { ALL_SOURCES, NON_UI_SOURCES } from './sources';
 
 const MIN_TOUCH = 44;
@@ -59,6 +59,17 @@ describe('the accessibility check', () => {
     expect(fontScalingBlocks('<Text maxFontSizeMultiplier={1.2}>x</Text>')).not.toEqual([]);
     expect(fontScalingBlocks('<Text maxFontSizeMultiplier={2}>x</Text>')).toEqual([]);
   });
+
+  it('S24: finds a TextInput without the theme cap, even behind a spread', () => {
+    expect(
+      uncappedTextInputs(
+        'planted.tsx',
+        `const a = <TextInput value={v} />;
+         const b = <TextInput maxFontSizeMultiplier={maxFontSizeMultiplier} value={v} />;
+         const c = <TextInput {...props} />;`,
+      ),
+    ).toEqual([1, 3]);
+  });
 });
 
 /** QA 24 November, bug 8: a testID is for the Maestro tests, never spoken.
@@ -84,6 +95,10 @@ describe('the testID check', () => {
 describe.each(ALL_SOURCES)('%s', (file, text) => {
   it('never reads a testID aloud', () => {
     expect(testIdLabels(text)).toEqual([]);
+  });
+
+  it("S24: every TextInput grows with large text only up to the theme's cap, like the text around it", () => {
+    expect(uncappedTextInputs(file, text).map((line) => `${file}:${line}`)).toEqual([]);
   });
 });
 

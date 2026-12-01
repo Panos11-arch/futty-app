@@ -3,10 +3,13 @@
 // opposition and Cancel (with what happens to the money shown first) live.
 // "Open in Futty" from a calendar event lands here with ?booking=<id> and
 // goes straight to that booking.
+//
+// S24: an error is one line with Try again (never the server's message);
+// empty is one line and Book a pitch.
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { EmptyState, ListRow, SkeletonBlock } from '@/components/ui';
+import { Button, EmptyState, ListRow, SkeletonBlock } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { dateKeyToDate, dayLabel } from '@/lib/days';
 import type { useMyBookings } from '@/lib/use-my-bookings';
@@ -18,9 +21,11 @@ export type MyBookingsViewProps = {
   /** The ?booking= id from a calendar link, or null. */
   linkedBooking: string | null;
   onOpen: (bookingId: string) => void;
+  /** S24: the empty state's Book a pitch. */
+  onBook?: () => void;
 };
 
-export function MyBookingsView({ bookings, venues, linkedBooking, onOpen }: MyBookingsViewProps) {
+export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook }: MyBookingsViewProps) {
   const openRef = useRef(onOpen);
   openRef.current = onOpen;
   useEffect(() => {
@@ -39,15 +44,16 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen }: MyBo
     return (
       <EmptyState
         icon="exclamationmark.circle.fill"
-        message={`Could not load your bookings: ${bookings.message}`}
+        message="Could not load your bookings."
         action={{ label: 'Try again', onPress: bookings.reload }}
       />
     );
   }
   if (bookings.bookings.length === 0) {
     return (
-      <View testID="my-bookings-empty">
+      <View testID="my-bookings-empty" style={styles.empty}>
         <EmptyState icon="sportscourt.fill" message="No upcoming bookings." />
+        {onBook ? <Button testID="my-bookings-book" label="Book a pitch" variant="secondary" onPress={onBook} /> : null}
       </View>
     );
   }
@@ -76,4 +82,5 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen }: MyBo
 
 const styles = StyleSheet.create({
   list: { gap: space.sm },
+  empty: { alignItems: 'center', gap: space.md },
 });

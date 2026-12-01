@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -67,6 +67,49 @@ export type ChatViewProps = {
   keepOnFailure?: boolean;
 };
 
+/** What a bubble does, kept in a ref so each bubble stays memoised. */
+type BubbleHandlers = {
+  select: (message: ChatMessage) => void;
+  retry: (clientId: string) => void;
+};
+
+/**
+ * S24 (performance): one message, rendered again only when its message,
+ * its place in a run, its tick or whether it can be long-pressed or retried
+ * changes; never when another message is long-pressed, a send error shows
+ * or the typing line appears. Taps go through the screen's latest handlers.
+ */
+const MessageRow = memo(function MessageRow({
+  message,
+  firstInGroup,
+  lastInGroup,
+  tick,
+  canSelect,
+  canRetry,
+  handlers,
+}: {
+  message: ChatMessage;
+  firstInGroup: boolean;
+  lastInGroup: boolean;
+  tick: Tick | null;
+  canSelect: boolean;
+  canRetry: boolean;
+  handlers: RefObject<BubbleHandlers | null>;
+}) {
+  return (
+    <ChatBubble
+      body={message.body}
+      createdAt={message.created_at}
+      mine={message.mine}
+      tick={tick}
+      firstInGroup={firstInGroup}
+      lastInGroup={lastInGroup}
+      onLongPress={canSelect ? () => handlers.current?.select(message) : undefined}
+      onRetry={canRetry ? () => handlers.current?.retry(message.client_id as string) : undefined}
+    />
+  );
+});
+
 /**
  * A WhatsApp-style chat: date pills, grouped bubbles with a tail on the
  * last of each run, paging upward, a "new messages" pill when scrolled up,
@@ -107,7 +150,8 @@ export function ChatView({
   const list = useRef<FlatList<ChatItem>>(null);
   const atBottom = useRef(true);
   const [selected, setSelected] = useState<ChatMessage | null>(null);
-  const items = messages ? buildChatItems(messages) : [];
+  // S24: built again only when the messages change.
+  const items = useMemo(() => (messages ? buildChatItems(messages) : []), [messages]);
 
   function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
     // Inverted: offset 0 is the newest message.
@@ -133,6 +177,13 @@ export function ChatView({
     onCopy ? { label: 'Copy', onPress: () => selected && onCopy(selected), testID: 'chat-action-copy' } : null,
     onReport ? { label: 'Report', onPress: () => selected && onReport(selected), testID: 'chat-action-report' } : null,
   ].filter(Boolean) as { label: string; onPress: () => void; testID: string }[];
+  const bubbleHandlers = useRef<BubbleHandlers | null>(null);
+  useLayoutEffect(() => {
+    bubbleHandlers.current = {
+      select: setSelected,
+      retry: (clientId) => onRetrySend?.(clientId),
+    };
+  }, [onRetrySend]);
 
   return (
     <SafeAreaView style={styles.screen} edges={safeTop ? ['top', 'bottom'] : ['bottom']}>
@@ -172,19 +223,14 @@ export function ChatView({
                 ) : renderMessage ? (
                   renderMessage(item)
                 ) : (
-                  <ChatBubble
-                    body={item.message.body}
-                    createdAt={item.message.created_at}
-                    mine={item.message.mine}
-                    tick={item.message.mine ? (tickFor?.(item.message) ?? null) : null}
+                  <MessageRow
+                    message={item.message}
                     firstInGroup={item.firstInGroup}
                     lastInGroup={item.lastInGroup}
-                    onLongPress={actions.length > 0 && !item.message.pending ? () => setSelected(item.message) : undefined}
-                    onRetry={
-                      item.message.pending === 'failed' && item.message.client_id && onRetrySend
-                        ? () => onRetrySend(item.message.client_id as string)
-                        : undefined
-                    }
+                    tick={item.message.mine ? (tickFor?.(item.message) ?? null) : null}
+                    canSelect={actions.length > 0 && !item.message.pending}
+                    canRetry={Boolean(item.message.pending === 'failed' && item.message.client_id && onRetrySend)}
+                    handlers={bubbleHandlers}
                   />
                 )
               }

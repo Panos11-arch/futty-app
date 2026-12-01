@@ -246,7 +246,7 @@ describe('Teams segment', () => {
   it('shows an inline error that retries the same load', async () => {
     mockTeams = { status: 'error', message: 'offline' };
     await render(<TeamContent />);
-    expect(screen.getByText('Could not load your teams: offline')).toBeTruthy();
+    expect(screen.getByText('Could not load your teams.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(mockReload).toHaveBeenCalledTimes(1);
   });
@@ -315,10 +315,10 @@ describe('Teams segment roster retry', () => {
     mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
     mockGetRoster.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
     await render(<TeamContent />);
-    await screen.findByText('Could not load roster: offline');
+    await screen.findByText('Could not load roster.');
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByRole('button', { name: 'View team' });
-    expect(screen.queryByText('Could not load roster: offline')).toBeNull();
+    expect(screen.queryByText('Could not load roster.')).toBeNull();
     expect(mockGetRoster).toHaveBeenCalledTimes(2);
   });
 });

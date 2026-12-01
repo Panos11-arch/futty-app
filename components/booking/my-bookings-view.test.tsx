@@ -57,9 +57,21 @@ describe('MyBookingsView', () => {
     expect(p.onOpen).toHaveBeenCalledWith('b9');
   });
 
-  it('no bookings: says so', async () => {
-    await render(<MyBookingsView {...props({ bookings: { status: 'ready', bookings: [], reload: jest.fn() } })} />);
+  it('no bookings: one line and Book a pitch (S24)', async () => {
+    const onBook = jest.fn();
+    await render(<MyBookingsView {...props({ bookings: { status: 'ready', bookings: [], reload: jest.fn() }, onBook })} />);
     expect(screen.getByText('No upcoming bookings.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('my-bookings-book'));
+    expect(onBook).toHaveBeenCalled();
+  });
+
+  it("an error: one line, never the server's message, and Try again (S24)", async () => {
+    const reload = jest.fn();
+    await render(<MyBookingsView {...props({ bookings: { status: 'error', message: 'JWT expired', reload } })} />);
+    expect(screen.getByText('Could not load your bookings.')).toBeTruthy();
+    expect(screen.queryByText(/JWT/)).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(reload).toHaveBeenCalled();
   });
 });
 

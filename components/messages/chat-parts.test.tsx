@@ -12,6 +12,7 @@ import { UnreadBadge, unreadLabel } from '@/components/messages/unread-badge';
 import { flatStyle, loadWithFile } from '@/components/ui/test-utils';
 import { colors, space } from '@/constants/futty-theme';
 import type { InboxRow as Row } from '@/lib/messages';
+import { MAX_TEXT_SCALE } from '@/lib/theme/build-theme';
 
 loadWithFile(Modal);
 
@@ -89,6 +90,11 @@ describe('ChatInput', () => {
   beforeEach(() => {
     mockTap.mockClear();
     mockSuccess.mockClear();
+  });
+
+  it("S24: what you type grows with large text up to the app's cap, like the messages", async () => {
+    await render(<ChatInput onSend={jest.fn()} />);
+    expect(screen.getByLabelText('Message').props.maxFontSizeMultiplier).toBe(MAX_TEXT_SCALE);
   });
 
   it('the round send button only once there is text', async () => {

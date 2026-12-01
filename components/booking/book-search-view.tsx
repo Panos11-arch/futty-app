@@ -16,7 +16,7 @@
 // live ones as greyed "Coming soon" cards that take no taps, unfiltered.
 // With no venue live, the search, date, format and filters show greyed and
 // take no taps, and there is no "No venues found".
-import { useMemo, useRef, useState } from 'react';
+import { memo, type RefObject, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 
 import { AmenitiesSheet } from '@/components/booking/book-search/amenities-sheet';
@@ -130,6 +130,46 @@ export function BookSearchView(props: BookSearchViewProps) {
   return <BookSearchReady {...props} options={options.data} query={query} />;
 }
 
+/** What a venue card does, kept in a ref so each card stays memoised. */
+type CardHandlers = {
+  open: (venueId: string) => void;
+  time: (result: BookResult, slot: BookResult['slots'][number]) => void;
+  favourite: (venueId: string, on: boolean) => void;
+};
+
+/**
+ * S24 (performance): one live venue card, rendered again only when its own
+ * venue, the days, the debt block or its distance change, never when a
+ * sheet opens or a banner shows. Its taps go through the screen's latest
+ * handlers (the ref), so a card that didn't re-render still books with
+ * today's state.
+ */
+const LiveVenueRow = memo(function LiveVenueRow({
+  result,
+  severalDays,
+  blocked,
+  distance,
+  handlers,
+}: {
+  result: BookResult;
+  severalDays: boolean;
+  blocked: boolean;
+  distance: string | undefined;
+  handlers: RefObject<CardHandlers | null>;
+}) {
+  return (
+    <VenueResultCard
+      result={result}
+      severalDays={severalDays}
+      timesDisabled={blocked}
+      onOpen={() => handlers.current?.open(result.venue_id)}
+      onTime={(slot) => handlers.current?.time(result, slot)}
+      onFavourite={(on) => handlers.current?.favourite(result.venue_id, on)}
+      distance={distance}
+    />
+  );
+});
+
 function ResultSkeletons() {
   const styles = useStyles();
   return (
@@ -202,15 +242,39 @@ function BookSearchReady({
     }
   }
 
-  const data = results.status === 'ready' ? results.data.map((r) => ({ ...r, is_favourite: favourites[r.venue_id] ?? r.is_favourite })) : [];
+  // S24: a result keeps its identity unless its own heart changed here, so
+  // only that card renders again.
+  const data = useMemo(
+    () =>
+      results.status === 'ready'
+        ? results.data.map((r) => {
+            const on = favourites[r.venue_id];
+            return on === undefined || on === r.is_favourite ? r : { ...r, is_favourite: on };
+          })
+        : [],
+    [results, favourites],
+  );
   // The live results (none at all when no venue is live), then the
   // coming-soon cards. "No venues found" shows only when venues are live
   // but none fits the search.
-  const items: ListItem[] = [
-    ...(noneLive ? [] : data.map((result) => ({ kind: 'live' as const, result }))),
-    ...(!noneLive && data.length === 0 && comingSoon.length > 0 ? [{ kind: 'none' as const }] : []),
-    ...comingSoon.map((venue) => ({ kind: 'soon' as const, venue })),
-  ];
+  const items: ListItem[] = useMemo(
+    () => [
+      ...(noneLive ? [] : data.map((result) => ({ kind: 'live' as const, result }))),
+      ...(!noneLive && data.length === 0 && comingSoon.length > 0 ? [{ kind: 'none' as const }] : []),
+      ...comingSoon.map((venue) => ({ kind: 'soon' as const, venue })),
+    ],
+    [data, noneLive, comingSoon],
+  );
+  const cardHandlers = useRef<CardHandlers | null>(null);
+  useLayoutEffect(() => {
+    cardHandlers.current = {
+      open: onOpenVenue,
+      time: (result, slot) => {
+        if (!blocked) onTime(result, slot);
+      },
+      favourite: (venueId, on) => void toggleFavourite(venueId, on),
+    };
+  });
 
   const header = (
     <View style={styles.banners}>
@@ -362,16 +426,12 @@ function BookSearchReady({
             ) : item.kind === 'none' ? (
               noResults
             ) : (
-              <VenueResultCard
+              <LiveVenueRow
                 result={item.result}
                 severalDays={severalDays}
-                timesDisabled={blocked}
-                onOpen={() => onOpenVenue(item.result.venue_id)}
-                onTime={(slot) => {
-                  if (!blocked) onTime(item.result, slot);
-                }}
-                onFavourite={(on) => toggleFavourite(item.result.venue_id, on)}
+                blocked={blocked}
                 distance={distances[item.result.venue_id]}
+                handlers={cardHandlers}
               />
             )
           }

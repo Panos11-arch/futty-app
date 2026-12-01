@@ -35,6 +35,11 @@ export type AppRules = {
   weather_thunderstorms: boolean;
   weather_heat_c: number;
   saved_searches_max: number;
+  /** The ads switch (decided by Panos, 1 December): off until AdMob approves
+   *  Futty. While off, nothing offers Premium Plus or mentions ads. */
+  ads_live: boolean;
+  /** G1: lives per game per Cyprus day in Futty Games. */
+  games_lives_per_day: number;
 };
 
 const INTEGER_RULES = [
@@ -44,9 +49,10 @@ const INTEGER_RULES = [
   'capture_delay_minutes', 'payment_window_minutes', 'guarantee_hold_lead_hours', 'guarantee_retry_hours',
   'collection_delay_hours', 'credit_expiry_months', 'gipedo_max_days', 'gipedo_opponent_hours',
   'weather_rain_chance_pct', 'weather_wind_kmh', 'weather_heat_c', 'saved_searches_max',
+  'games_lives_per_day',
 ] as const satisfies readonly (keyof AppRules)[];
 
-const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms'] as const satisfies readonly (keyof AppRules)[];
+const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms', 'ads_live'] as const satisfies readonly (keyof AppRules)[];
 
 /** Checks a row from the database is a complete set of rules. */
 /** The price labels (P1: Premium and Premium Plus). */

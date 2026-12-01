@@ -70,6 +70,11 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     why: 'The notifications inbox groups (SofaScore-style, notifications inbox step), headings for how old a notice is, not a spec 13 rule.',
   },
   {
+    file: 'supabase/functions/futty-ai-chat/prompt.ts',
+    text: 'Today, Last 7 days, Last 30 days and Earlier',
+    why: "The Futty AI naming the notifications inbox's groups (S24), the same headings as lib/notification-inbox.ts, not a spec 13 rule.",
+  },
+  {
     file: 'lib/notifications.ts',
     text: "match_reminder_2h: '2 hours before a game'",
     why: 'A match reminder setting (match record, docs/specs/match-record.md), not a spec 13 rule.',

@@ -76,19 +76,21 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
     question: 'How much is Premium?',
     facts: (r) => [`${r.premium_price_label} a month, a subscription via Apple`],
   },
-  // P1: both paid plans, and nothing promised that a player can't notice today.
+  // P1: the paid plans. S24: Premium Plus only while ads are live
+  // (app_rules.ads_live); while they're off, only what Basic and Premium include.
   {
     question: 'What is Premium Plus?',
-    facts: (r) => [
-      `Premium Plus: ${r.premium_plus_price_label} a month`,
-      'everything in Premium, plus no ads and unlimited lives in Futty Games',
-      "Futty has no ads and no Futty Games yet, so today Premium Plus gives the same as Premium; it isn't on sale until they arrive",
-      'Premium does not remove ads',
-    ],
+    facts: (r) =>
+      r.ads_live
+        ? [`Premium Plus: ${r.premium_plus_price_label} a month`, 'everything in Premium, plus no ads and unlimited lives in Futty Games']
+        : ['Basic (free)', `Premium: ${r.premium_price_label} a month`],
   },
   {
-    question: 'How do I switch between Premium and Premium Plus?',
-    facts: () => ['an upgrade starts at once, a downgrade at the next renewal'],
+    question: 'How do I switch plans?',
+    facts: (r) =>
+      r.ads_live
+        ? ['an upgrade starts at once, a downgrade at the next renewal']
+        : ['Cancel via Settings > Apple ID > Subscriptions on the device'],
   },
   {
     question: "What's the difference between paying for everyone and each paying?",
@@ -192,7 +194,7 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
   },
   {
     question: 'How do I pay what I owe?',
-    facts: () => ['Account > Your Payments > Debt and credit > "Pay what I owe"', 'Paying a debt adds no extra fee.'],
+    facts: () => ['Account > Payments > Debt and credit, then Pay on the debt', '"Pay what I owe"', 'Paying a debt adds no extra fee.'],
   },
   {
     question: 'Will I be warned about bad weather?',
@@ -432,7 +434,7 @@ Deno.test('bad requests and the rate limit; no rules, no answer', async () => {
 
 // B5: Booking v2 (spec 13 "Booking modes"): whole or half pitch, the ways to
 // pay, choosing a pitch, opposition and its payment window, the no-opponent
-// choice and Publish, from the rules. Not Losers pay in Booking v2 yet (B1d).
+// choice and Publish, from the rules. S24: Losers pay (B1d) is in the app.
 const BOOKING_V2_QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
   {
     question: "What's a half pitch?",
@@ -461,7 +463,7 @@ const BOOKING_V2_QUESTIONS: { question: string; facts: (r: AppRules) => string[]
     facts: (r) => [
       'The first to accept becomes side B\'s captain; everyone else sees "Opposition found".',
       `pays or holds his part within ${minutes(r.payment_window_minutes)}; otherwise his acceptance lapses`,
-      `Invites close ${hours(r.gipedo_opponent_hours)} before kickoff.`,
+      `Opposition invites close ${hours(r.gipedo_opponent_hours)} before kickoff.`,
     ],
   },
   {
@@ -476,7 +478,7 @@ const BOOKING_V2_QUESTIONS: { question: string; facts: (r: AppRules) => string[]
   {
     question: 'How do I find players for my booking?',
     facts: (r) => [
-      'tap "Publish" so anyone can join the open spots from Find a game',
+      'tap "Publish" so anyone can join the open spots from Find a match',
       'The slot stays booked.',
       'nothing if it paid for everyone, their own share if it pays for myself',
       `opposition posts close ${hours(r.gipedo_opponent_hours)} before kickoff`,
@@ -501,16 +503,16 @@ Deno.test("Booking v2 (B5): spec 13's numbers as they are today", () => {
     'plus €0.55 per player covered',
     'their part of the pitch plus €0.80',
     'within 15 minutes; otherwise his acceptance lapses',
-    'Invites close 24 hours before kickoff.',
+    'Opposition invites close 24 hours before kickoff.',
     "No choice by 6 hours before kickoff: it's cancelled free.",
     '€1.00 per player is kept and the rest becomes venue credit',
   ]) ok(prompt.includes(fact), fact);
 });
 
-Deno.test('Booking v2 (B5): Losers pay is not offered yet, and the old modes are for older bookings only', () => {
+Deno.test('Booking v2: Losers pay is offered (B1d), and the old modes are for older bookings only', () => {
   const prompt = buildSystemPrompt(SPEC_RULES);
-  ok(prompt.includes("Losers pay isn't available for new bookings yet."), 'not available yet');
-  ok(!prompt.includes('Accept Losers pay'), 'no B1d wording');
+  ok(!prompt.includes("Losers pay isn't available for new bookings yet."), 'B1d has shipped');
+  ok(prompt.includes('"Accept Losers pay"'), 'the B1d wording');
   ok(prompt.includes('BOOKINGS MADE BEFORE BOOKING V2 keep the way to pay they were booked with'), 'old modes are labelled');
   ok(prompt.includes('GIPEDO PANO (bookings made before Booking v2'), 'Gipedo Pano is labelled');
   ok(!prompt.includes('From a booking, you can post "need players" or "need opposition"'), 'the old squads line is gone');

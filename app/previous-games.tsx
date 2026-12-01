@@ -65,7 +65,7 @@ export function PreviousGamesList() {
       {unscoredBookings.status === 'error' ? (
         <Banner
           tone="danger"
-          message={`Could not load: ${unscoredBookings.message}`}
+          message="Could not load your games waiting for a score."
           action={{ label: 'Try again', onPress: unscoredBookings.reload }}
         />
       ) : null}

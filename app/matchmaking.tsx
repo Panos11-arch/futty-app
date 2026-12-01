@@ -175,7 +175,7 @@ function ScheduleWizard({
           {venuesState.status === 'error' ? (
             <Banner
               tone="danger"
-              message={`Could not load pitches: ${venuesState.message}`}
+              message="Could not load pitches."
               action={{ label: 'Try again', onPress: venuesState.reload }}
             />
           ) : null}
@@ -287,7 +287,7 @@ export default function MatchmakingScreen() {
         {fixtures.status === 'error' ? (
           <Banner
             tone="danger"
-            message={`Could not load fixtures: ${fixtures.message}`}
+            message="Could not load fixtures."
             action={{ label: 'Try again', onPress: fixtures.reload }}
           />
         ) : null}

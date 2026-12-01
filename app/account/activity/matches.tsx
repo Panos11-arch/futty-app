@@ -38,7 +38,7 @@ export default function MatchesScreen() {
         {results.status === 'error' ? (
           <Banner
             tone="danger"
-            message={`Could not load: ${results.message}`}
+            message="Could not load your matches."
             action={{ label: 'Try again', onPress: results.reload }}
           />
         ) : null}

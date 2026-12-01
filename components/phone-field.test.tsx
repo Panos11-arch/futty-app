@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { PhoneField } from '@/components/phone-field';
 import { COUNTRIES } from '@/lib/countries';
+import { MAX_TEXT_SCALE } from '@/lib/theme/build-theme';
 
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock()
@@ -35,5 +36,10 @@ describe('PhoneField', () => {
     expect(onChangeCountry).toHaveBeenCalledWith(greece);
     await fireEvent.changeText(screen.getByLabelText('Phone number'), '99123456');
     expect(onChangeNational).toHaveBeenCalledWith('99123456');
+  });
+
+  it("S24: the number grows with large text up to the app's cap, like the rest of the form", async () => {
+    await render(<PhoneField country={cyprus} national="" onChangeCountry={jest.fn()} onChangeNational={jest.fn()} />);
+    expect(screen.getByLabelText('Phone number').props.maxFontSizeMultiplier).toBe(MAX_TEXT_SCALE);
   });
 });

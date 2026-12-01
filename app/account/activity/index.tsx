@@ -30,7 +30,7 @@ export default function ActivityScreen() {
           {recentResults.status === 'error' ? (
             <Banner
               tone="danger"
-              message={`Could not load: ${recentResults.message}`}
+              message="Could not load your results."
               action={{ label: 'Try again', onPress: recentResults.reload }}
             />
           ) : null}

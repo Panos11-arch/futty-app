@@ -39,7 +39,7 @@ export function ChatInput({
   canSendEmpty = false,
 }: ChatInputProps) {
   const styles = useStyles();
-  const { colors, type } = useTheme();
+  const { colors, type, maxFontSizeMultiplier } = useTheme();
   const [text, setText] = useState('');
   const draft = draftState(text);
   const canSend = draft.canSend || (canSendEmpty && draft.body === '');
@@ -69,6 +69,7 @@ export function ChatInput({
             onChangeText={setText}
             placeholder={placeholder}
             placeholderTextColor={colors.muted}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
             multiline
             editable={!disabled}
             maxLength={MESSAGE_MAX_LENGTH + 50}

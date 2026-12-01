@@ -63,8 +63,15 @@ export function AuthSubtitle({ children }: PropsWithChildren) {
 /** A bare input for older screens; the auth screens use components/ui TextField. */
 export function AuthField(props: TextInputProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
-  return <TextInput placeholderTextColor={colors.inkMuted} {...props} style={[styles.input, props.style]} />;
+  const { colors, maxFontSizeMultiplier } = useTheme();
+  return (
+    <TextInput
+      placeholderTextColor={colors.inkMuted}
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
+      {...props}
+      style={[styles.input, props.style]}
+    />
+  );
 }
 
 type AuthButtonProps = {

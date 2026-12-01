@@ -87,6 +87,24 @@ function smallestSide(node: ts.JsxElement | ts.JsxSelfClosingElement, sheet: Map
   return small.length ? Math.min(...small) : null;
 }
 
+/** S24: every raw <TextInput> that doesn't pass maxFontSizeMultiplier, so
+ *  its text grows past the app's cap (lib/theme/build-theme.ts) while the
+ *  rest of the screen stops. It must be written on the element: a spread of
+ *  the caller's props doesn't carry the theme's cap. Returns each one's line. */
+export function uncappedTextInputs(fileName: string, source: string): number[] {
+  const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const out: number[] = [];
+  const visit = (node: ts.Node) => {
+    if ((ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) && tagName(node) === 'TextInput') {
+      const capped = hasAttr(node, ['maxFontSizeMultiplier']);
+      if (!capped) out.push(file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1);
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return out;
+}
+
 export function pressables(fileName: string, source: string): PressableUse[] {
   const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const sheet = styleSheet(file);
