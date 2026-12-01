@@ -1,6 +1,17 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Dimensions, Keyboard, Modal, Pressable, StyleSheet, Text, TextInput } from 'react-native';
+import {
+  AccessibilityInfo,
+  Dimensions,
+  Keyboard,
+  LayoutAnimation,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
 
 import { Sheet, shouldCloseOnSwipe } from '@/components/ui/sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -231,7 +242,8 @@ describe.each([false, true])('Sheet (Reduce Motion %s)', (reduceMotion) => {
 // The keyboard sweep: a sheet with a search box rises above the keyboard,
 // fits in what's left above it, and lets its content scroll.
 describe('Sheet and the keyboard', () => {
-  type Listener = (e: { endCoordinates: { height: number } }) => void;
+  type KeyboardEvent = { endCoordinates: { height: number }; duration?: number; easing?: string };
+  type Listener = (e: KeyboardEvent) => void;
   const listeners: Record<string, Listener[]> = {};
 
   beforeEach(() => {
@@ -248,8 +260,8 @@ describe('Sheet and the keyboard', () => {
     jest.restoreAllMocks();
   });
 
-  const emit = async (event: string, height = 0) => {
-    await act(async () => listeners[event]?.forEach((l) => l({ endCoordinates: { height } })));
+  const emit = async (event: string, height = 0, motion: { duration?: number; easing?: string } = {}) => {
+    await act(async () => listeners[event]?.forEach((l) => l({ endCoordinates: { height }, ...motion })));
   };
   const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
 
@@ -278,5 +290,74 @@ describe('Sheet and the keyboard', () => {
     await emit('keyboardWillHide');
     expect(flat('sheet-keyboard').paddingBottom).toBe(0);
     expect(flat('sheet').maxHeight).toBe(window - space.lg);
+  });
+  // PR #305 made the sheet rise above the keyboard; it jumped there. It now
+  // moves with the keyboard: on iPhone with the keyboard event's own
+  // duration and curve (the 'keyboard' curve is iOS's own), at once with
+  // Reduce Motion on. Android as before: it reports the keyboard once it is up.
+  describe('moving with the keyboard', () => {
+    const sheet = () =>
+      render(
+        <Sheet visible onClose={() => {}} title="Team">
+          <TextInput testID="search" />
+        </Sheet>,
+      );
+
+    it("iPhone: rises and falls with the keyboard's own duration and curve", async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const configure = jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation(() => {});
+      let paddingWhenConfigured: unknown;
+      configure.mockImplementation(() => {
+        paddingWhenConfigured = flat('sheet-keyboard').paddingBottom;
+      });
+      await sheet();
+
+      await emit('keyboardWillShow', 336, { duration: 250, easing: 'keyboard' });
+      expect(configure).toHaveBeenCalledTimes(1);
+      expect(configure).toHaveBeenCalledWith({ duration: 250, update: { duration: 250, type: 'keyboard' } });
+      // Set up before the sheet moved, so the move is the one animated.
+      expect(paddingWhenConfigured).toBe(0);
+      expect(flat('sheet-keyboard').paddingBottom).toBe(336);
+
+      await emit('keyboardWillHide', 0, { duration: 300, easing: 'easeOut' });
+      expect(configure).toHaveBeenLastCalledWith({ duration: 300, update: { duration: 300, type: 'easeOut' } });
+      expect(flat('sheet-keyboard').paddingBottom).toBe(0);
+    });
+
+    it('iPhone: a keyboard that moves at once (no duration) moves the sheet at once', async () => {
+      jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+      const configure = jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation(() => {});
+      await sheet();
+      await emit('keyboardWillShow', 336, { duration: 0, easing: 'keyboard' });
+      expect(configure).not.toHaveBeenCalled();
+      expect(flat('sheet-keyboard').paddingBottom).toBe(336);
+    });
+
+    it('Reduce Motion on: the sheet moves at once, still above the keyboard', async () => {
+      const configure = jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation(() => {});
+      await sheet();
+      await emit('keyboardWillShow', 336, { duration: 250, easing: 'keyboard' });
+      expect(configure).not.toHaveBeenCalled();
+      expect(flat('sheet-keyboard').paddingBottom).toBe(336);
+      expect(flat('sheet').maxHeight).toBe(Dimensions.get('window').height - 336 - space.lg);
+      await emit('keyboardWillHide', 0, { duration: 250, easing: 'keyboard' });
+      expect(configure).not.toHaveBeenCalled();
+      expect(flat('sheet-keyboard').paddingBottom).toBe(0);
+    });
+
+    it('Android: as before, on top of the keyboard once it is up', async () => {
+      const os = Platform.OS;
+      Object.defineProperty(Platform, 'OS', { value: 'android', configurable: true });
+      try {
+        jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+        const configure = jest.spyOn(LayoutAnimation, 'configureNext').mockImplementation(() => {});
+        await sheet();
+        await emit('keyboardDidShow', 300, { duration: 0, easing: 'keyboard' });
+        expect(configure).not.toHaveBeenCalled();
+        expect(flat('sheet-keyboard').paddingBottom).toBe(300);
+      } finally {
+        Object.defineProperty(Platform, 'OS', { value: os, configurable: true });
+      }
+    });
   });
 });

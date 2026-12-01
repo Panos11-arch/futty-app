@@ -4,14 +4,15 @@
 //  - Any line on screen: one line of at most 10 words.
 //  - A button: 1-3 words, starting with a verb.
 //  - A heading: 1-3 words.
-// It reads the source, so a new string in these files is checked without
-// anyone adding it here. A ${...} counts as one word; an amount or a name is
-// one word on screen too.
+// It reads the source with the shared parser (tests/words-source.ts), so a
+// new string in these files is checked without anyone adding it here. A
+// ${...} counts as one word; an amount or a name is one word on screen too.
+// The verbs, buttons and headings below stay S23a's own, so this checks what
+// it checked before the parser was shared.
 import fs from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
 
-const ROOT = path.resolve(__dirname, '../..');
+import { ROOT, expand, type Found, stringsIn, wordCount } from '@/tests/words-source';
 
 /** The files S23a owns (docs: the S23a prompt). Tests, mocks and test helpers
  *  never reach a screen. */
@@ -40,15 +41,6 @@ const FILES = [
   'lib/booking-errors.ts',
 ];
 
-function expand(rel: string): string[] {
-  const abs = path.join(ROOT, rel);
-  if (fs.statSync(abs).isFile()) return [rel];
-  return fs
-    .readdirSync(abs, { withFileTypes: true })
-    .flatMap((e) => expand(`${rel}/${e.name}`))
-    .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$|\.mock\.ts$|setup-test-helpers\.tsx$/.test(f));
-}
-
 const SOURCES = [
   ...FILES,
   ...fs
@@ -57,97 +49,7 @@ const SOURCES = [
     .map((f) => `app/${f}`),
 ].flatMap(expand);
 
-type Found = { where: string; text: string; prop: string; element: string };
-
-/** Never on screen: read by VoiceOver, or ids and keys. */
-const SILENT_PROPS = new Set(['accessibilityLabel', 'accessibilityHint', 'testID', 'key', 'merchantDisplayName']);
-
-const isProse = (t: string) => /[A-Za-z]/.test(t) && (/\s/.test(t.trim()) || /^[A-Z]/.test(t.trim()));
-/** 'id, name, base_pitches': a select list, not words. */
-const isColumnList = (t: string) => /^[a-z_0-9]+(\s*,\s*[a-z_0-9.()!:*]+)+$/.test(t.trim());
-
-export function wordCount(line: string): number {
-  return line.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
-}
-
-function tagName(node: ts.JsxOpeningLikeElement) {
-  return node.tagName.getText();
-}
-
-/** The prop and element a string is the value of, through ?:, ??, || and (). */
-function owner(node: ts.Node): { prop: string; element: string } {
-  let n: ts.Node = node;
-  while (n.parent) {
-    const p = n.parent;
-    if (ts.isJsxAttribute(p)) return { prop: p.name.getText(), element: tagName(p.parent.parent) };
-    if (ts.isPropertyAssignment(p) && p.initializer === n) {
-      const obj = p.parent;
-      const attr = obj.parent && ts.isJsxExpression(obj.parent) ? obj.parent.parent : undefined;
-      const element = attr && ts.isJsxAttribute(attr) ? `${tagName(attr.parent.parent)}.${attr.name.getText()}` : '';
-      return { prop: p.name.getText(), element };
-    }
-    if (
-      ts.isConditionalExpression(p) ||
-      ts.isParenthesizedExpression(p) ||
-      ts.isJsxExpression(p) ||
-      ts.isAsExpression(p) ||
-      (ts.isBinaryExpression(p) && ['??', '||', '&&'].includes(p.operatorToken.getText()))
-    ) {
-      n = p;
-      continue;
-    }
-    break;
-  }
-  return { prop: '', element: '' };
-}
-
-function skipped(node: ts.Node): boolean {
-  const p = node.parent;
-  if (!p) return false;
-  if (ts.isImportDeclaration(p) || ts.isExportDeclaration(p) || ts.isLiteralTypeNode(p) || ts.isCaseClause(p)) return true;
-  if (ts.isPropertyAssignment(p) && p.name === node) return true;
-  if (ts.isElementAccessExpression(p)) return true;
-  if (ts.isBinaryExpression(p) && ['===', '!=='].includes(p.operatorToken.getText())) return true;
-  if (ts.isCallExpression(p) && /(^require$|^jest\.|\.(rpc|from|select|eq|order|channel|on|in|is|neq)$)/.test(p.expression.getText()))
-    return true;
-  return false;
-}
-
-function strings(rel: string): Found[] {
-  const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  const file = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
-  const out: Found[] = [];
-  const add = (node: ts.Node, text: string, prop: string, element: string) => {
-    const t = text.replace(/\s+/g, ' ').trim();
-    if (!isProse(t) || isColumnList(t) || SILENT_PROPS.has(prop)) return;
-    const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-    out.push({ where: `${rel}:${line}`, text: t, prop, element });
-  };
-  const visit = (node: ts.Node) => {
-    if (ts.isJsxText(node)) {
-      const el = node.parent;
-      // A JSX text sits beside {…} parts of the same line: read the whole line.
-      if (node.text.trim() && ts.isJsxElement(el)) {
-        const line = el.children
-          .map((c) => (ts.isJsxText(c) ? c.text : ts.isJsxExpression(c) ? ' x ' : ''))
-          .join('');
-        if (el.children.find((c) => ts.isJsxText(c) && c.text.trim()) === node)
-          add(node, line, 'text', tagName(el.openingElement));
-      }
-    } else if ((ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) && !skipped(node)) {
-      const o = owner(node);
-      add(node, node.text, o.prop, o.element);
-    } else if (ts.isTemplateExpression(node) && !skipped(node)) {
-      const o = owner(node);
-      add(node, [node.head.text, ...node.templateSpans.map((s) => s.literal.text)].join(' x '), o.prop, o.element);
-    }
-    ts.forEachChild(node, visit);
-  };
-  visit(file);
-  return out;
-}
-
-const ALL = SOURCES.flatMap(strings);
+const ALL = SOURCES.flatMap(stringsIn);
 
 /** Longer than 10 words on purpose. The "Rules" link on the payment sheet
  *  opens spec 13's cancellation rules in full (spec 15 0.7, place 2): these are

@@ -12,17 +12,34 @@
 // keyboardListProps: every list of results under one: dragging it closes the
 // keyboard, and a result tapped with the keyboard up is chosen on the first
 // tap.
-import { useEffect, useState } from 'react';
-import { Keyboard, Platform } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, type KeyboardEvent, LayoutAnimation, type LayoutAnimationConfig, Platform } from 'react-native';
 
-export function useKeyboardHeight(): number {
+/** The layout animation that moves with this keyboard event on iPhone, or
+ *  null where nothing animates (Android, a keyboard that moves at once). */
+export function keyboardLayoutAnimation(e: Pick<KeyboardEvent, 'duration' | 'easing'>): LayoutAnimationConfig | null {
+  if (Platform.OS !== 'ios' || !e.duration) return null;
+  const type = LayoutAnimation.Types[e.easing] ?? LayoutAnimation.Types.keyboard;
+  // iOS takes nothing shorter than 10 ms (RCTLayoutAnimation.m), as in KeyboardAvoidingView.
+  const duration = Math.max(e.duration, 10);
+  return { duration, update: { duration, type } };
+}
+
+export function useKeyboardHeight({ follow = false }: { follow?: boolean } = {}): number {
   const [height, setHeight] = useState(0);
+  const following = useRef(follow);
+  following.current = follow;
   useEffect(() => {
     const ios = Platform.OS === 'ios';
+    const move = (e: KeyboardEvent, to: number) => {
+      const animation = following.current ? keyboardLayoutAnimation(e) : null;
+      if (animation) LayoutAnimation.configureNext(animation);
+      setHeight(to);
+    };
     const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) =>
-      setHeight(e.endCoordinates.height),
+      move(e, e.endCoordinates.height),
     );
-    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setHeight(0));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', (e) => move(e, 0));
     return () => {
       show.remove();
       hide.remove();

@@ -14,6 +14,8 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The Card button's Premium read (lib/premium-player-store.ts): a Basic player.
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null }) }));
 jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ status: 'loading', reload: jest.fn() }) }));
 jest.mock('@/lib/use-notifications', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
 

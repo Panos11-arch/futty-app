@@ -4,7 +4,7 @@
 //   Basic, dark:    mint circle, dark F
 //   Premium, light: black circle, neon F
 //   Premium, dark:  black circle with a thin mint ring, neon F
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import { processColor } from 'react-native';
 
@@ -12,12 +12,30 @@ import { CardButton } from '@/components/navigation/card-button';
 import { CARD_BUTTON, CARD_LOGO, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, lightPalette } from '@/constants/futty-theme';
+import { resetPremiumPlayerForTests } from '@/lib/premium-player-store';
 
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-
+// The signed-in player's profile on the server, as the shared Premium read
+// (lib/premium-player-store.ts) gets it: loading never answers.
 let mockProfile: Record<string, unknown>;
-const mockReload = jest.fn();
-jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ ...mockProfile, reload: mockReload }) }));
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () =>
+            mockProfile.status === 'loading'
+              ? new Promise(() => {})
+              : Promise.resolve(
+                  mockProfile.status === 'ready'
+                    ? { data: mockProfile.profile, error: null }
+                    : { data: null, error: { message: String(mockProfile.message ?? 'missing') } },
+                ),
+        }),
+      }),
+    }),
+  },
+}));
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return { useFocusEffect: (effect: () => void) => useEffect(() => effect(), [effect]) };
@@ -34,7 +52,9 @@ const plus = { status: 'ready', profile: { is_premium: true, premium_tier: 'prem
 
 async function draw(profile: Record<string, unknown>, appearance: 'light' | 'dark', onPress = jest.fn()) {
   mockProfile = profile;
+  resetPremiumPlayerForTests();
   await render(withTheme(<CardButton onPress={onPress} />, { appearance }));
+  await act(async () => {});
   return {
     button: screen.getByTestId('tab-card'),
     circle: flatStyle(screen.getByTestId('tab-card-circle')),

@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import GoPremiumScreen from '@/app/account/premium';
 import PremiumPlanScreen from '@/app/premium-plan';
 import { PERSONAL_PREMIUM_SKU, PERSONAL_PREMIUM_SKUS, PREMIUM_PLUS_SKU } from '@/lib/premium';
+import { resetPremiumPlayerForTests } from '@/lib/premium-player-store';
 
 const g = globalThis as { mockSearchParams?: Record<string, string> };
 let mockProfile: Record<string, unknown>;
@@ -16,7 +17,23 @@ const mockRequestPurchase = jest.fn();
 const mockRestore = jest.fn();
 const mockFetchProducts = jest.fn();
 
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The logo's Premium comes from the shared read of the player's profile
+// (lib/premium-player-store.ts); the rest of these screens read useProfile.
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    from: () => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () =>
+            Promise.resolve(
+              mockProfile.status === 'ready' ? { data: mockProfile.profile, error: null } : { data: null, error: null },
+            ),
+        }),
+      }),
+    }),
+  },
+}));
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('expo-iap', () => ({
   ErrorCode: { UserCancelled: 'user-cancelled' },
   deepLinkToSubscriptions: jest.fn(),
@@ -39,6 +56,7 @@ jest.mock('@/lib/use-rules', () => {
 const originalOS = Platform.OS;
 beforeEach(() => {
   jest.clearAllMocks();
+  resetPremiumPlayerForTests();
   Platform.OS = 'ios';
   g.mockSearchParams = { plan: 'personal' };
   mockProfile = { status: 'ready', profile: { is_premium: false } };
@@ -180,7 +198,7 @@ describe('Go Premium list', () => {
   it('shows the Premium logo to a Premium player (U9)', async () => {
     mockProfile = { status: 'ready', profile: { is_premium: true } };
     await render(<GoPremiumScreen />);
-    expect(screen.getByTestId('futty-logo-premium')).toBeTruthy();
+    expect(await screen.findByTestId('futty-logo-premium')).toBeTruthy();
     expect(screen.queryByTestId('futty-logo-basic')).toBeNull();
   });
 });

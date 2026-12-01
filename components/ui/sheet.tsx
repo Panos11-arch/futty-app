@@ -38,7 +38,8 @@ export type SheetProps = {
 };
 
 /** Bottom sheet. Slides up in 250 ms, or appears at once with Reduce Motion on.
- *  When the keyboard opens it rises above it, and its height is limited to
+ *  When the keyboard opens it rises above it (on iPhone moving with the
+ *  keyboard, at once with Reduce Motion on), and its height is limited to
  *  what's left above the keyboard: the content shrinks, so a search field
  *  and the first results stay in sight and the list under them scrolls (the
  *  content's own ScrollView or FlatList). */
@@ -48,7 +49,7 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
   const reduceMotion = useReduceMotion();
   const offscreen = Dimensions.get('window').height;
   const windowHeight = useWindowDimensions().height;
-  const keyboard = useKeyboardHeight();
+  const keyboard = useKeyboardHeight({ follow: !reduceMotion });
   const translateY = useRef(new Animated.Value(offscreen)).current;
   const [mounted, setMounted] = useState(visible);
 
