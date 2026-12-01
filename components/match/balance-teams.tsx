@@ -47,9 +47,6 @@ export function BalanceTeams({ matchId, labels, onBalanced }: BalanceTeamsProps)
 
   return (
     <View style={styles.stack} testID="balance-teams">
-      <Text variant="callout" tone="inkMuted">
-        Split the players into two sides of about the same level. You can do this until the score is entered.
-      </Text>
       {result ? (
         <View testID="balance-result">
           <ListRow title={labels.a} subtitle={count(result.sideA.players.length)} trailing={<Average side={result.sideA} />} />

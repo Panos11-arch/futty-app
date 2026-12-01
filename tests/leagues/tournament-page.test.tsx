@@ -381,10 +381,10 @@ describe('Registration', () => {
     expect(mockRoster).toHaveBeenCalledWith('c1');
     expect(screen.getByTestId('tournament-register-kit-green')).toBeSelected();
     // Six players, all picked (within 5–7).
-    expect(screen.getByText('Squad 6 of 5–7')).toBeTruthy();
+    expect(screen.getByText('Squad 6/5–7')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('tournament-register-kit-sky'));
     await fireEvent.press(screen.getByTestId('tournament-register-player-p6'));
-    expect(screen.getByText('Squad 5 of 5–7')).toBeTruthy();
+    expect(screen.getByText('Squad 5/5–7')).toBeTruthy();
     await act(async () => {
       await fireEvent.press(screen.getByTestId('tournament-register-submit'));
     });
@@ -399,7 +399,7 @@ describe('Registration', () => {
     await fireEvent.press(screen.getByTestId('tournament-register'));
     await screen.findByTestId('tournament-register-roster');
     // Nine is more than 7: nobody picked to start.
-    expect(screen.getByText('Squad 0 of 5–7')).toBeTruthy();
+    expect(screen.getByText('Squad 0/5–7')).toBeTruthy();
     expect(screen.getByTestId('tournament-register-submit')).toBeDisabled();
   });
 

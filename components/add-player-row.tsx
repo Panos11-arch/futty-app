@@ -100,13 +100,13 @@ export function AddPlayerRow({
       ) : null}
       {invited ? (
         <Text variant="callout" tone="inkMuted">
-          Invite sent to {invited} — they join once they accept.
+          Invite sent to {invited}.
         </Text>
       ) : null}
       {notFound ? (
         <>
           <Text variant="callout" tone="inkMuted">
-            No one on Futty uses &quot;{notFound}&quot; yet — invite them instead?
+            &quot;{notFound}&quot; isn&apos;t on Futty yet.
           </Text>
           <Button
             label="Invite by message"

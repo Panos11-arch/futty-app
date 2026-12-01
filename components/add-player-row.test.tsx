@@ -31,7 +31,7 @@ describe('AddPlayerRow and the keyboard', () => {
       await fireEvent.changeText(field, 'maria');
       await fireEvent(field, 'submitEditing');
       expect(dismiss).toHaveBeenCalled();
-      expect(await screen.findByText('Invite sent to maria — they join once they accept.')).toBeTruthy();
+      expect(await screen.findByText('Invite sent to maria.')).toBeTruthy();
       expect(mockFind).toHaveBeenCalledWith('maria');
       expect(mockInvite).toHaveBeenCalledWith('t1', 'u1', 'player');
       expect(onAdded).toHaveBeenCalledWith('maria');

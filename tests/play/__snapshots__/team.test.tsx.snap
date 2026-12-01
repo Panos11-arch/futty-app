@@ -63,7 +63,7 @@ exports[`Teams segment empty: says so and links to leagues as before 1`] = `
         You’re not on a team yet.
       </Text>
       <View
-        accessibilityLabel="Register one when you join a league"
+        accessibilityLabel="Browse leagues"
         accessibilityRole="button"
         accessibilityState={
           {
@@ -136,7 +136,7 @@ exports[`Teams segment empty: says so and links to leagues as before 1`] = `
             ]
           }
         >
-          Register one when you join a league
+          Browse leagues
         </Text>
       </View>
     </View>

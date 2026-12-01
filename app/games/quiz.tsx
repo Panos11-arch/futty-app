@@ -82,7 +82,7 @@ export default function QuizScreen() {
                     {quizQuestionText(revealed)}
                   </Text>
                   <QuizOptions question={revealed} />
-                  <Button label="Next" fullWidth onPress={() => setRevealAt(null)} testID="quiz-next" />
+                  <Button label="Continue" fullWidth onPress={() => setRevealAt(null)} testID="quiz-next" />
                 </View>
               </Card>
             ) : question ? (

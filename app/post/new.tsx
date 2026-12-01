@@ -253,7 +253,7 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
           <Button testID="post-share-result" label="Share result" variant="secondary" fullWidth onPress={() => setPicking(true)} />
         )}
 
-        <SectionHeader title="Who can see this" />
+        <SectionHeader title="Who sees it" />
         <View style={styles.row} accessibilityRole="radiogroup">
           {defaults.audiences.map((a) => (
             <Chip

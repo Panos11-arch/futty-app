@@ -159,7 +159,7 @@ describe('the search', () => {
     mockWiden.mockResolvedValue({ request: req('offered', { offer_id: 'o2', level_band: 2 }) });
     await render(<FindOpponentScreen />);
     expect(await screen.findByText(NONE_LEFT_LINE)).toBeTruthy();
-    expect(NONE_LEFT_LINE).toBe("No team at your level is free yet. We're still looking.");
+    expect(NONE_LEFT_LINE).toBe("No team at your level yet. Still looking.");
     await fireEvent.press(screen.getByTestId('find-opponent-widen'));
     expect(mockWiden).toHaveBeenCalledWith('b1');
     expect(await screen.findByTestId('find-opponent-offer')).toBeTruthy();

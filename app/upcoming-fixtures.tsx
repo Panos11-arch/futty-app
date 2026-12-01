@@ -44,7 +44,7 @@ function ResolveOutcomeButton({ fixtureId, onChanged }: { fixtureId: string; onC
   return (
     <View style={styles.stack}>
       <Button
-        label="Resolve outcome — no agreed date this week"
+        label="Resolve outcome"
         variant="secondary"
         onPress={resolve}
         loading={busy}
@@ -76,7 +76,7 @@ function FixtureRow({
     fixture.status === 'agreed' || fixture.status === 'completed'
       ? `${when ?? 'Date tbc'} · ${fixture.venue?.name ?? 'pitch tbc'}`
       : fixture.status === 'proposed'
-        ? 'Proposed — awaiting agreement between captains'
+        ? 'Proposed · waiting for captains'
         : 'Not yet scheduled';
 
   const canLogScore = canLogFixtureScore(fixture, myCaptainTeamIds);
@@ -118,7 +118,7 @@ function FixtureRow({
         <View style={styles.iconRow}>
           <IconSymbol name="lock.fill" size={ICON.small} color={colors.inkMuted} />
           <Text variant="callout" tone="inkMuted" style={styles.flex}>
-            Captains couldn&apos;t agree a score after 3 tries — locked.
+            No score agreed after 3 tries. Locked.
           </Text>
         </View>
       ) : null}
@@ -129,7 +129,7 @@ function FixtureRow({
       {canResolve ? <ResolveOutcomeButton fixtureId={fixture.id} onChanged={onChanged} /> : null}
       {isCaptain ? (
         <Button
-          label="Message the other captain"
+          label="Message captain"
           variant="plain"
           onPress={() => router.push({ pathname: '/fixture-chat', params: { fixtureId: fixture.id } })}
         />
@@ -176,7 +176,7 @@ export function UpcomingFixturesList() {
       {fixtures.status === 'ready' && upcoming.length === 0 ? (
         <EmptyState
           icon="calendar"
-          message="No upcoming fixtures — these fill in once your team is registered in a league with opponents."
+          message="No upcoming fixtures."
         />
       ) : null}
       {upcoming.map((fixture) => (

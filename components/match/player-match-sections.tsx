@@ -56,7 +56,7 @@ function PlayerSeason({ profileId }: { profileId: string }) {
   const stats = usePlayerSeasonStats(profileId, pick === 'year' ? { kind: 'year', year: cyprusYear() } : { kind: 'all' });
   return (
     <View style={styles.section} testID="player-season">
-      <SectionHeader title="Season" action={{ label: 'Leaderboards', onPress: () => router.push('/match/leaderboards') }} />
+      <SectionHeader title="Season" action={{ label: 'View leaderboards', onPress: () => router.push('/match/leaderboards') }} />
       <SeasonPicker value={pick} onChange={setPick} />
       <PlayerSeasonStatsView
         state={stats.status === 'ready' ? { status: 'ready', stats: stats.stats } : stats}
@@ -71,7 +71,7 @@ function MyTeammates() {
   const teammates = useMyTeammates();
   return (
     <View style={styles.section}>
-      <SectionHeader title="Players you play with most" />
+      <SectionHeader title="Top teammates" />
       <TeammatesList state={teammates} onRetry={teammates.reload} />
     </View>
   );

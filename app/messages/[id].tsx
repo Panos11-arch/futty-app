@@ -111,7 +111,7 @@ function ChatScreenContent() {
         {header.friend_team_id && header.my_captain_team_id ? (
           <Button
             testID="chat-team-vs-team"
-            label="Team vs team"
+            label="Challenge their team"
             variant="secondary"
             size="compact"
             onPress={() => router.push(teamVsTeamHref(header.friend_team_id as string))}

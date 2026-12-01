@@ -279,7 +279,7 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
           ))}
           {hiddenUnscoredCount > 0 ? (
             <Button
-              label={`View all ${unscored.length} pending`}
+              label={`View all ${unscored.length}`}
               variant="plain"
               onPress={() => router.push('/previous-games')}
             />

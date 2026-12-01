@@ -84,7 +84,7 @@ describe('MatchMotm', () => {
 
   it("didn't play, or a stranger: voting is open, no buttons", async () => {
     await show({ viewerId: 'maria' });
-    expect(screen.getByText(/^Voting is open until/)).toBeTruthy();
+    expect(screen.getByText(/^Voting open until/)).toBeTruthy();
     // QR check-in is gone (decided by Panos, 30 November): "played".
     expect(screen.getByText(/Players who played vote\.$/)).toBeTruthy();
     expect(screen.queryByText(/checked in/)).toBeNull();
@@ -100,7 +100,7 @@ describe('MatchMotm', () => {
 
   it('a stranger while open sees no result', async () => {
     await show({ viewerId: 'stranger', member: false });
-    expect(screen.getByText(/^Voting is open until/)).toBeTruthy();
+    expect(screen.getByText(/^Voting open until/)).toBeTruthy();
   });
 
   it('after voting closes, ties are shared and each shows its count', async () => {

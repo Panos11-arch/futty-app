@@ -388,13 +388,13 @@ describe('Overview', () => {
     const card = screen.getByTestId('competition-season-card');
     expect(card).toHaveTextContent(/Season 1/);
     expect(screen.getByTestId('competition-progress')).toHaveTextContent(/1 Dec.*8 Feb/);
-    expect(await within(card).findByRole('button', { name: 'Register a new team' })).toBeTruthy();
+    expect(await within(card).findByRole('button', { name: 'Register new team' })).toBeTruthy();
   });
 
   it('no join flow while a city league’s season runs', async () => {
     mockLeagues = { status: 'ready', leagues: [{ ...hub, stage: 'season' }] };
     await render(<CompetitionPage />);
-    expect(screen.queryByRole('button', { name: 'Register a new team' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Register new team' })).toBeNull();
   });
 
   it('Player of the season: image 13’s placeholder until someone has 3 matches', async () => {
@@ -671,7 +671,7 @@ describe('Player stats', () => {
     mockState.playerStats = { status: 'ready', rows: [], premium: true };
     await render(<CompetitionPage />);
     await openTab('player-stats');
-    expect(screen.getByText('Rank players by any stat')).toBeTruthy();
+    expect(screen.getByText('Premium player stats')).toBeTruthy();
     expect(screen.queryByTestId(/competition-player-stats-row-/)).toBeNull();
     await fireEvent.press(screen.getByTestId('competition-get-premium'));
     expect(router.push).toHaveBeenCalledWith('/account/premium');
@@ -786,7 +786,7 @@ describe.each(LEAGUE_KINDS)('%s', (_kind, over) => {
     await openTab('stats');
     expect(mockArgs.stats.at(-1)).toEqual([seasonId, 'players']);
     expect(screen.getByTestId('competition-stats-card-rating')).toHaveTextContent(/Ana/);
-    expect(screen.queryByText('Rank players by any stat')).toBeNull();
+    expect(screen.queryByText('Premium player stats')).toBeNull();
   });
 });
 

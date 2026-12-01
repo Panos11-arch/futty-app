@@ -33,7 +33,7 @@ describe('TeammatesList', () => {
     const { rerender } = await render(<TeammatesList state={{ status: 'loading' }} onRetry={onRetry} />);
     expect(screen.getByTestId('teammates-skeleton')).toBeTruthy();
     await rerender(<TeammatesList state={{ status: 'ready', teammates: [] }} onRetry={onRetry} />);
-    expect(screen.getByText('Play a confirmed match to see who you play with most')).toBeTruthy();
+    expect(screen.getByText('Play a confirmed match to see teammates')).toBeTruthy();
     await rerender(<TeammatesList state={{ status: 'error' }} onRetry={onRetry} />);
     await fireEvent.press(screen.getByText('Try again'));
     expect(onRetry).toHaveBeenCalled();

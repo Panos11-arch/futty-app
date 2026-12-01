@@ -230,7 +230,7 @@ export function MatchesTab({
           ListHeaderComponent={header}
           ListEmptyComponent={
             mode === 'team' && !teamId ? null : (
-              <EmptyState icon="soccerball" message="No matches yet" action={{ label: 'My fixtures', onPress: () => router.push('/upcoming-fixtures') }} />
+              <EmptyState icon="soccerball" message="No matches yet" action={{ label: 'View my fixtures', onPress: () => router.push('/upcoming-fixtures') }} />
             )
           }
           renderSectionHeader={({ section }) => (
@@ -250,7 +250,7 @@ export function MatchesTab({
           }}
           ListFooterComponent={
             <View style={styles.footer}>
-              <Button label="My fixtures" variant="plain" onPress={() => router.push('/upcoming-fixtures')} testID="league-page-fixtures" />
+              <Button label="View my fixtures" variant="plain" onPress={() => router.push('/upcoming-fixtures')} testID="league-page-fixtures" />
               {/* G4a: the banner ad under the matches (none on Premium Plus). */}
               {sections.length > 0 ? <AdBanner testID="competition-matches-ad" /> : null}
             </View>

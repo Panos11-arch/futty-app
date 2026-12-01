@@ -288,21 +288,21 @@ describe('Community screen (image 18)', () => {
       await render(<CommunityContent />);
       await openFindPlayers();
       await waitFor(() => expect(mockFetchSuggestions).toHaveBeenCalledWith(8));
-      expect(screen.queryByText('Start following some accounts')).toBeNull();
+      expect(screen.queryByText('Who to follow')).toBeNull();
     });
 
     it('cards, See all, follow and dismiss', async () => {
       mockFetchSuggestions.mockResolvedValue({ data: [suggestion()], error: null });
       await render(<CommunityContent />);
       await openFindPlayers();
-      expect(await screen.findByText('Start following some accounts')).toBeTruthy();
+      expect(await screen.findByText('Who to follow')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'See all' }));
       expect(router.push).toHaveBeenCalledWith('/follow-suggestions');
       await fireEvent.press(screen.getByRole('button', { name: 'Follow' }));
       expect(mockFollowToggle).toHaveBeenCalledWith('player', 'u-nikos');
       await fireEvent.press(screen.getByRole('button', { name: 'Dismiss Nikos' }));
       expect(mockDismiss).toHaveBeenCalledWith('u-nikos');
-      await waitFor(() => expect(screen.queryByText('Start following some accounts')).toBeNull());
+      await waitFor(() => expect(screen.queryByText('Who to follow')).toBeNull());
     });
 
     it('error with Try again', async () => {
@@ -359,7 +359,7 @@ describe('Community screen (image 18)', () => {
       await openFindPlayers();
       await fireEvent.press(screen.getByRole('button', { name: 'From your contacts' }));
       expect(screen.getByText('On Futty (2)')).toBeTruthy();
-      expect(screen.getByText('Invite to Futty (1)')).toBeTruthy();
+      expect(screen.getByText('Invite contacts (1)')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Following' })).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Ann Lee, @ann' }));
       expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'p-ann' } });

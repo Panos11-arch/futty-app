@@ -43,7 +43,7 @@ export function PlayerLevelView({ state, onRetry, own = false }: PlayerLevelView
   const { level } = state;
   const offer = own && startingLevelOffered(level) ? (
     <Button
-      label="Set your starting level"
+      label="Set starting level"
       variant="secondary"
       onPress={openQuestions}
       fullWidth

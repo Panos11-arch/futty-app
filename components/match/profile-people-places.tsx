@@ -30,7 +30,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     const top = teammates.status === 'ready' ? teammates.teammates[0] : null;
     rows.push({
       key: 'teammates',
-      title: 'People you play with most',
+      title: 'Top teammates',
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.matches_together)}` : undefined,
       route: '/my-teammates',
       testID: 'profile-teammates',

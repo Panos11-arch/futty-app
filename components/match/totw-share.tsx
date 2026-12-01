@@ -57,7 +57,7 @@ export function TotwShare({ team, players }: TotwShareProps) {
       {cards.shareError ? (
         <Banner tone="danger" message={cards.shareError.message} action={{ label: 'Try again', onPress: cards.shareError.retry }} />
       ) : null}
-      <Sheet visible={open} onClose={close} onDismissed={cards.onDismissed} title="Share Team of the Week">
+      <Sheet visible={open} onClose={close} onDismissed={cards.onDismissed} title="Share card">
         <View style={styles.cards}>
           {kinds.map((kind) => (
             <View key={kind} style={styles.card} accessible={false}>

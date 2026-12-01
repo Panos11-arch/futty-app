@@ -157,7 +157,7 @@ describe('Join squad post', () => {
   it('join and pay: the same calls in the same order, then back', async () => {
     await render(<JoinSquadPostScreen />);
     await screen.findByText('€6.80');
-    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(mockJoin).toHaveBeenCalledWith('pp1');
     expect(mockCreateSharePayment).toHaveBeenCalledWith('share1');
@@ -170,7 +170,7 @@ describe('Join squad post', () => {
   it('the last spot opens the booking confirmation', async () => {
     mockPosts = { status: 'ready', posts: [{ ...post, joined_count: 2 }] };
     await render(<JoinSquadPostScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay' }));
     await waitFor(() =>
       expect(router.replace).toHaveBeenCalledWith({ pathname: '/fixture-confirmed', params: { kind: 'booking', id: 'b1' } })
     );
@@ -179,7 +179,7 @@ describe('Join squad post', () => {
   it('a cancelled payment rolls the join back, as before', async () => {
     g.mockPresentPaymentSheet = jest.fn().mockResolvedValue({ error: { code: 'Canceled', message: 'x' } });
     await render(<JoinSquadPostScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay' }));
     await waitFor(() => expect(mockCancelPending).toHaveBeenCalledWith('b1'));
     expect(mockLeave).toHaveBeenCalledWith('pp1');
     expect(router.back).not.toHaveBeenCalled();
@@ -191,7 +191,7 @@ describe('Join squad post: order, wallet options, double taps, failures', () => 
     const { walletPayOptions } = jest.requireActual<typeof import('@/lib/wallet-pay')>('@/lib/wallet-pay');
     await render(<JoinSquadPostScreen />);
     await screen.findByText('€6.80');
-    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay' }));
     await waitFor(() => expect(router.back).toHaveBeenCalled());
     expect(g.mockInitPaymentSheet).toHaveBeenCalledWith({
       merchantDisplayName: 'Futty',
@@ -209,7 +209,7 @@ describe('Join squad post: order, wallet options, double taps, failures', () => 
     mockJoin.mockReturnValue(new Promise((resolve) => (finishJoin = resolve)));
     await render(<JoinSquadPostScreen />);
     await screen.findByText('€6.80');
-    const button = screen.getByRole('button', { name: 'Join and pay my share' });
+    const button = screen.getByRole('button', { name: 'Join and pay' });
     await fireEvent.press(button);
     await fireEvent.press(button);
     expect(mockJoin).toHaveBeenCalledTimes(1);
@@ -220,7 +220,7 @@ describe('Join squad post: order, wallet options, double taps, failures', () => 
   it('a failed payment start rolls the join back and says why', async () => {
     mockCreateSharePayment.mockResolvedValue({ data: null, error: null });
     await render(<JoinSquadPostScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay' }));
     expect(await screen.findByText('Couldn\'t start payment.')).toBeTruthy();
     expect(mockLeave).toHaveBeenCalledWith('pp1');
     expect(mockCancelPending).toHaveBeenCalledWith('b1');

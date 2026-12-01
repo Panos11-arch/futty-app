@@ -40,7 +40,7 @@ export function describeSquadError(error: PostgrestError) {
     case 'not_venue_owner':
       return 'Only a venue owner account can add a house player.';
     case 'not_your_venue':
-      return "You can only add house players to bookings at a venue you own.";
+      return 'House players only at bookings at your venue.';
     case 'not_linked_to_booking':
       return "This post isn't linked to a real booking.";
     case 'name_required':
@@ -55,11 +55,11 @@ export function describeSquadError(error: PostgrestError) {
       return 'That booking has been cancelled.';
     // Gipedo Pano (P8).
     case 'already_in_booking':
-      return "You're already playing in this game, so your team can't be its opponent.";
+      return "You're in this game, so your team can't oppose it.";
     case 'cannot_rejoin':
-      return "Your team pulled out of this game, so it can't take it on again.";
+      return "Your team pulled out, so it can't rejoin this game.";
     case 'use_gipedo_pull_out':
-      return 'Your card is already held. To leave a Gipedo Pano game, pull out from the booking.';
+      return 'Card already held. Pull out from the booking to leave.';
     default:
       return error.message;
   }

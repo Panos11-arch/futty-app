@@ -144,7 +144,7 @@ describe('Squads', () => {
     expect(view.toJSON()).toMatchSnapshot();
     expect(screen.getByText('Nicosia · 5-a-side · Gold')).toBeTruthy();
     expect(screen.getByLabelText('Spots left: 2')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Join and pay' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/join-squad-post', params: { postId: 'pp1' } });
   });
 
@@ -207,9 +207,9 @@ describe('Squads', () => {
     mockPosts = { status: 'ready', posts: [{ ...oppositionPost, venue_booking_id: null }] };
     const view = await render(<SquadsScreen />);
     expect(view.toJSON()).toMatchSnapshot();
-    await fireEvent.press(screen.getByRole('button', { name: 'Offer to play them' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Offer to play' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Tigers' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Offer and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Offer and pay' }));
     await waitFor(() => expect(mockOffer).toHaveBeenCalledWith('op1', 'mine'));
     expect(mockReload).toHaveBeenCalled();
   });
@@ -223,7 +223,8 @@ describe('Squads', () => {
       posts: [{ ...oppositionPost, status: 'matched', matched_team_id: 'mine', matched_team_name: 'Tigers' }],
     };
     await render(<SquadsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Matched vs Tigers — view fixture' }));
+    expect(screen.getByText('Matched vs Tigers')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'View fixture' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/fixture-confirmed', params: { kind: 'squad', id: 'op1' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(mockCancelOffer).toHaveBeenCalledWith('op1'));
@@ -298,10 +299,29 @@ describe('Squads: offer and pay my share (Gipedo Pano hold)', () => {
 
   async function offer() {
     await render(<SquadsScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Offer to play them' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Offer to play' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Tigers' }));
-    await fireEvent.press(screen.getByRole('button', { name: 'Offer and pay my share' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Offer and pay' }));
   }
+
+  // S23b: the same money facts, one short line each (spec 13 "Losers pay").
+  it('offering shows who pays, the hold and its time limit, one line each', async () => {
+    await render(<SquadsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Offer to play' }));
+    expect(screen.getByText('Gipedo Pano: loser pays. Draw, dispute or no result: 50/50.')).toBeTruthy();
+    expect(screen.getByText('Holds pitch price plus fee. Nothing taken now.')).toBeTruthy();
+    // No rules loaded in this test: the line without a number.
+    expect(screen.getByText('Place the hold straight away or the offer lapses.')).toBeTruthy();
+    expect(screen.queryByText(/Split:/)).toBeNull();
+  });
+
+  it('a split post says each side pays half, whatever the result', async () => {
+    mockPosts = { status: 'ready', posts: [{ ...oppositionPost, payment_mode: 'split' }] };
+    await render(<SquadsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Offer to play' }));
+    expect(screen.getByText('Split: each side pays half the pitch, whatever the result.')).toBeTruthy();
+    expect(screen.queryByText(/Gipedo Pano:/)).toBeNull();
+  });
 
   it('places the hold with the same calls, in order, then tells both rosters', async () => {
     const { walletPayOptions } = jest.requireActual<typeof import('@/lib/wallet-pay')>('@/lib/wallet-pay');
@@ -406,7 +426,7 @@ describe('Squads: Booking v2 posts', () => {
     await render(<SquadsScreen />);
     expect(await screen.findByText('€4.80 each')).toBeTruthy();
     expect(mockQuotes).toHaveBeenCalledWith(['pp1']);
-    expect(screen.queryByRole('button', { name: 'Join and pay my share' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Join and pay' })).toBeNull();
     await fireEvent.press(screen.getByTestId('post-join'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/join-squad-post', params: { postId: 'pp1' } });
   });
@@ -446,7 +466,7 @@ describe('Squads: Booking v2 posts', () => {
     mockPosts = { status: 'ready', posts: [v2Opposition] };
     await render(<SquadsScreen />);
     // Still loading: no action at all.
-    expect(screen.queryByRole('button', { name: 'Offer to play them' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Offer to play' })).toBeNull();
     resolve(
       new Map([
         ['op2', v2Quote({ post_id: 'op2', kind: 'opposition', side: 'b', join_cents: null, pay_all_cents: 2275, each_pays_cents: 480, guarantee_cents: 2000 })],

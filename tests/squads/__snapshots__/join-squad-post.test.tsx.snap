@@ -477,10 +477,10 @@ exports[`Join squad post shows the server’s price unchanged, split as the serv
           ]
         }
       >
-        Your card is only held, not charged — you're only charged once the match is confirmed with a full roster.
+        Card held, not charged until the match is confirmed full.
       </Text>
       <View
-        accessibilityLabel="Join and pay my share"
+        accessibilityLabel="Join and pay"
         accessibilityRole="button"
         accessibilityState={
           {
@@ -553,7 +553,7 @@ exports[`Join squad post shows the server’s price unchanged, split as the serv
             ]
           }
         >
-          Join and pay my share
+          Join and pay
         </Text>
       </View>
     </View>

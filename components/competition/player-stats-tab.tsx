@@ -81,7 +81,7 @@ export function PremiumCard() {
         ))}
       </View>
       <Card>
-        <Text variant="title">Rank players by any stat</Text>
+        <Text variant="title">Premium player stats</Text>
         <Button label="Get Premium" onPress={() => router.push('/account/premium')} fullWidth testID="competition-get-premium" />
       </Card>
     </View>

@@ -40,9 +40,9 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
           {formatLevel(result.level)}
         </Text>
         <Text variant="body" tone="inkMuted">
-          It stays provisional until you have played 5 competitive matches, and moves after each one.
+          Provisional until you play 5 competitive matches.
         </Text>
-        <Button label="Done" onPress={onClose} fullWidth testID="starting-level-close" />
+        <Button label="Close" onPress={onClose} fullWidth testID="starting-level-close" />
       </View>
     );
   }
@@ -116,7 +116,7 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
       {error ? <Banner tone="danger" message={error} /> : null}
 
       <Button
-        label={last ? 'See my level' : 'Next'}
+        label={last ? 'See my level' : 'Continue'}
         onPress={last ? finish : () => setStep(step + 1)}
         disabled={value === undefined}
         loading={sending}

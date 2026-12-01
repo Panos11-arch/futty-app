@@ -58,7 +58,7 @@ export function MatchCompetitive({ match, captainSide, onChanged, now = Date.now
         {view.isCompetitive ? 'Competitive' : 'Friendly'}
       </Text>
       <Text variant="callout" tone="inkMuted">
-        {view.isCompetitive ? 'The result counts towards player levels.' : "The result doesn't change player levels."}
+        {view.isCompetitive ? 'Counts towards player levels.' : "Doesn't change player levels."}
       </Text>
       {view.editable ? (
         <View style={styles.stack} testID="competitive-switch">
@@ -68,9 +68,6 @@ export function MatchCompetitive({ match, captainSide, onChanged, now = Date.now
             onChange={change}
             accessibilityLabel="Competitive or Friendly"
           />
-          <Text variant="caption" tone="inkMuted">
-            Captains can change this until kickoff.
-          </Text>
         </View>
       ) : null}
       {error ? <Banner tone="danger" message={error} /> : null}

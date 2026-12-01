@@ -245,7 +245,7 @@ describe('Chat', () => {
     ready();
     await render(<ChatScreen />);
     expect(screen.queryByRole('button', { name: 'Book together' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Team vs team' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Challenge their team' })).toBeNull();
   });
 
   // Friend chats open once S20 adds friends (are_friends on the server).
@@ -254,7 +254,7 @@ describe('Chat', () => {
     await render(<ChatScreen />);
     await fireEvent.press(screen.getByRole('button', { name: 'Book together' }));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/book', params: { inviteProfileId: 'p2' } });
-    await fireEvent.press(screen.getByRole('button', { name: 'Team vs team' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Challenge their team' }));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/book', params: { oppositionTeamId: 'ft' } });
   });
 
@@ -262,6 +262,6 @@ describe('Chat', () => {
     ready({ kind: 'friends', friend_team_id: 'ft', my_captain_team_id: null });
     await render(<ChatScreen />);
     expect(screen.getByRole('button', { name: 'Book together' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Team vs team' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Challenge their team' })).toBeNull();
   });
 });
