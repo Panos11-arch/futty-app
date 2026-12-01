@@ -30,13 +30,38 @@ export type ReleaseItem = {
 
 export type ReleaseOutcome = 'cancelled' | 'refunded' | 'nothing';
 
-/** Stripe's actual fee on a captured intent, from its charge's balance
- *  transaction (retrieve or capture with expand: latest_charge.balance_transaction). */
-export function stripeFeeCents(intent: Stripe.PaymentIntent): number {
+/** The money on this intent has moved, but Stripe hasn't attached its
+ *  balance transaction yet, so its fee can't be recorded. The caller keeps
+ *  the intent and tries again after its back-off: "money moved, recording
+ *  pending", never "no money moved". */
+export class StripeFeeNotReady extends Error {
+  constructor(readonly intentId: string) {
+    super(`stripe_fee_not_ready: ${intentId}`);
+    this.name = 'StripeFeeNotReady';
+  }
+}
+
+function feeOnIntent(intent: Stripe.PaymentIntent): number | null {
   const charge = intent.latest_charge as Stripe.Charge | string | null;
   const balance = typeof charge === 'object' && charge ? charge.balance_transaction : null;
-  if (!balance || typeof balance !== 'object') throw new Error(`stripe_fee_unknown: ${intent.id}`);
-  return balance.fee;
+  if (!balance || typeof balance !== 'object') return null;
+  return Number.isInteger(balance.fee) && balance.fee >= 0 ? balance.fee : null;
+}
+
+/** Stripe's actual fee on a taken intent, from its charge's balance
+ *  transaction (docs/specs/13-payments-bookings.md: "the fee recorded when
+ *  the payment was taken"). Stripe can attach the balance transaction a
+ *  moment after the charge, and a create or capture replayed under the same
+ *  idempotency key returns the stored response, still without it: then the
+ *  intent is retrieved again (a retrieve is never a replay). Still missing:
+ *  StripeFeeNotReady. Never 0 or a guess. */
+export async function stripeFeeCents(stripe: Stripe, intent: Stripe.PaymentIntent): Promise<number> {
+  const fee = feeOnIntent(intent);
+  if (fee !== null) return fee;
+  const fresh = await stripe.paymentIntents.retrieve(intent.id, { expand: ['latest_charge.balance_transaction'] });
+  const freshFee = feeOnIntent(fresh);
+  if (freshFee !== null) return freshFee;
+  throw new StripeFeeNotReady(intent.id);
 }
 
 /** The service fee the intent carries in its metadata (set when it was
@@ -85,7 +110,9 @@ export async function releaseIntent({ stripe, db }: Deps, item: ReleaseItem): Pr
       p_intent_id: intent.id,
       p_amount_cents: intent.amount_received,
       p_fee_cents: metadataFeeCents(intent),
-      p_stripe_fee_cents: stripeFeeCents(intent),
+      // Not ready yet: thrown before anything is recorded or refunded, so
+      // the release is queued and retried after its back-off.
+      p_stripe_fee_cents: await stripeFeeCents(stripe, intent),
       p_reason: 'taken',
     });
     const charge = intent.latest_charge as Stripe.Charge;

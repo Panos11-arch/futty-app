@@ -503,3 +503,39 @@ Deno.test('a tournament entry\'s other events need nothing; a cancelled one is m
   );
   strictEqual(db.callsTo('tournament_entry_paid').length, 0);
 });
+
+// "stripe_fee_unknown": Stripe can attach the balance transaction (the fee)
+// a moment after the payment. Nothing is recorded without Stripe's real fee:
+// the webhook fails, so Stripe sends the event again (its own back-off), and
+// the payment is recorded once when it has the fee.
+for (const [label, fn, paid, args] of [
+  ['a share taken at once', 'share_payment_captured', intent('pi_1', 'succeeded', { stripeFee: 34 }), { result: 'captured', guarantee_due: false }],
+  ['the whole-team cancellation charge', 'cancellation_fee_paid',
+    intent('pi_fee', 'succeeded', { amount: 900, stripeFee: 34, metadata: { kind: 'cancel_fee', fee_id: 'f1', booking_id: 'b1' } }), { result: 'paid' }],
+  ['a debt paid in the app', 'debt_paid',
+    intent('pi_debt', 'succeeded', { stripeFee: 34, metadata: { kind: 'debt', debt_id: 'd1', booking_id: 'b1' } }), { result: 'settled' }],
+  ['a cash part paid by card', 'cash_paid_by_card',
+    intent('pi_cash', 'succeeded', { stripeFee: 34, metadata: { kind: 'cash_part', cash_share_id: 's1', booking_id: 'b1' } }), { result: 'paid' }],
+  ['the other half', 'other_half_paid',
+    intent('pi_oh', 'succeeded', { stripeFee: 34, metadata: { kind: 'other_half', other_half_id: 'o1', booking_id: 'b1' } }), { result: 'paid' }],
+  ['a tournament entry', 'tournament_entry_paid',
+    intent('pi_entry', 'succeeded', { stripeFee: 34, captureMethod: 'automatic', metadata: { kind: 'tournament_entry', payment_id: 'tp1' } }), { result: 'paid' }],
+] as const) {
+  Deno.test(`${label}, fee not ready: nothing recorded, the event fails for Stripe to resend; recorded once when it can be`, async () => {
+    const { db, stripe, deps } = setup();
+    db.respond(fn, args);
+    let feeReady = false;
+    stripe.respond('paymentIntents.retrieve', () => ({
+      ...structuredClone(paid),
+      latest_charge: { ...paid.latest_charge, balance_transaction: feeReady ? paid.latest_charge!.balance_transaction : null },
+    }));
+
+    await rejects(handlePaymentModeEvent(event('payment_intent.succeeded', paid), deps), /stripe_fee_not_ready/);
+    strictEqual(db.callsTo(fn).length, 0, 'never recorded with a fee of 0 or a guess');
+
+    feeReady = true;
+    strictEqual(await handlePaymentModeEvent(event('payment_intent.succeeded', paid), deps), true);
+    deepStrictEqual(db.callsTo(fn).map((c) => c.args.p_stripe_fee_cents), [34]);
+    strictEqual(stripe.callsTo('refunds.create').length, 0);
+  });
+}

@@ -128,3 +128,22 @@ Deno.test('a cancelled booking: every intent is released, shares and guarantees 
   deepStrictEqual(db.callsTo('share_released')[0].args, { p_share_id: 's2', p_new_status: 'cancelled' });
   deepStrictEqual(db.callsTo('guarantee_released')[0].args, { p_guarantee_id: 'g1' });
 });
+
+Deno.test('money taken before Stripe attached its fee: queued (nothing refunded or recorded yet), then recorded once with the real fee and refunded once', async () => {
+  let feeReady = false;
+  const { db, stripe, deps } = setup(() => intent('pi_1', 'succeeded', { stripeFee: 35, balance: feeReady }));
+
+  strictEqual(await releaseOrQueue(deps, item), 'queued');
+  strictEqual(db.callsTo('queue_money_release')[0].args.p_error, 'stripe_fee_not_ready: pi_1');
+  strictEqual(db.callsTo('record_intent_capture').length, 0, 'never recorded with a fee of 0 or a guess');
+  strictEqual(stripe.callsTo('refunds.create').length, 0);
+
+  feeReady = true;
+  db.respond('money_releases_due', [{
+    release_id: 'r1', booking_id: 'b1', share_id: 's1', guarantee_id: null, stripe_intent_id: 'pi_1', reason: 'booking_cancelled', attempts: 1,
+  }]);
+  deepStrictEqual(await runReleaseQueue(deps), { released: 1, failed: 0 });
+
+  deepStrictEqual(db.callsTo('record_intent_capture').map((c) => c.args.p_stripe_fee_cents), [35]);
+  strictEqual(stripe.made('refunds.create').length, 1);
+});

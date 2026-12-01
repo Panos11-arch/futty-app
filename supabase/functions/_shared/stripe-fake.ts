@@ -13,6 +13,11 @@
 //
 // Calling a method with nothing scripted throws, so a test can't pass by
 // accident on a call it didn't expect.
+//
+// Idempotency keys work as Stripe's do: a second call with a key whose first
+// call succeeded is answered with the stored response (marked replayed: true)
+// and moves nothing; fake.made(method) lists only the calls Stripe acted on,
+// so a test can check no second charge or capture was made.
 import type Stripe from 'npm:stripe@^22';
 
 export type StripeCall = {
@@ -24,6 +29,8 @@ export type StripeCall = {
   idempotencyKey?: string;
   /** All request options passed (idempotencyKey, stripeAccount, ...). */
   options?: Record<string, unknown>;
+  /** Answered from an earlier call with the same idempotency key: nothing happened at Stripe. */
+  replayed?: true;
 };
 
 type Handler = (call: StripeCall) => unknown;
@@ -71,6 +78,8 @@ export function stripeError(
 export function createStripeFake() {
   const calls: StripeCall[] = [];
   const handlers = new Map<string, Handler>();
+  // What Stripe stored for each idempotency key that succeeded (per method).
+  const stored = new Map<string, unknown>();
 
   // Any property path (stripe.refunds.create, stripe.checkout.sessions.create)
   // resolves to a recording function. `then` stays undefined so the client
@@ -81,12 +90,19 @@ export function createStripeFake() {
       apply: (_target, _this, args: unknown[]) => {
         const call = toCall(path.join('.'), args);
         calls.push(call);
+        const storeKey = call.idempotencyKey ? `${call.method} ${call.idempotencyKey}` : null;
+        if (storeKey && stored.has(storeKey)) {
+          call.replayed = true;
+          return Promise.resolve(structuredClone(stored.get(storeKey)));
+        }
         const handler = handlers.get(call.method);
         if (!handler) {
           return Promise.reject(new Error(`stripe-fake: no response scripted for ${call.method}`));
         }
         try {
-          return Promise.resolve(handler(call));
+          const result = handler(call);
+          if (storeKey) stored.set(storeKey, structuredClone(result));
+          return Promise.resolve(result);
         } catch (error) {
           return Promise.reject(error);
         }
@@ -102,6 +118,8 @@ export function createStripeFake() {
     calls,
     /** Every call to one method, in order. */
     callsTo: (method: string) => calls.filter((call) => call.method === method),
+    /** The calls to one method that Stripe acted on: replays left out. */
+    made: (method: string) => calls.filter((call) => call.method === method && !call.replayed),
     /** Script a result for every call to `method`: a value, or a function of the call. */
     respond(method: string, result: unknown) {
       handlers.set(method, typeof result === 'function' ? (result as Handler) : () => structuredClone(result));

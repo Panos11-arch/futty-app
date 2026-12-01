@@ -83,29 +83,38 @@ export async function runCollection(deps: Deps) {
   }
 
   for (const due of await rpc<Due[]>(deps.db, 'collections_due')) {
+    const started = { collectionId: due.collection_id };
     try {
-      const outcome = await collectBooking(deps, due);
+      const outcome = await collectBooking(deps, due, started);
       if (outcome === 'done') summary.collected += 1;
       else summary[outcome] += 1;
     } catch (err) {
-      // Found again on the next run.
       console.error(`run-collection: booking ${due.booking_id} failed:`, err);
       summary.failed += 1;
+      // Found again after its back-off, not every minute. Before its
+      // collection exists there is nothing to note it on: the next run.
+      if (started.collectionId) {
+        try {
+          await rpc(deps.db, 'collection_failed', { p_collection_id: started.collectionId, p_error: errorText(err) });
+        } catch (recordErr) {
+          console.error(`run-collection: couldn't record the failure of collection ${started.collectionId}:`, recordErr);
+        }
+      }
     }
   }
   return summary;
 }
 
-async function collectBooking(deps: Deps, due: Due): Promise<Outcome> {
-  let collectionId = due.collection_id;
-  if (!collectionId) {
+async function collectBooking(deps: Deps, due: Due, started: { collectionId: string | null }): Promise<Outcome> {
+  if (!started.collectionId) {
     if (!(await closeOpenPayments(deps, due.booking_id))) return 'waiting';
-    const started = await rpc<{ collection_id: string }>(deps.db, 'start_collection', {
+    const collection = await rpc<{ collection_id: string }>(deps.db, 'start_collection', {
       p_booking_id: due.booking_id,
       p_side: due.side ?? null,
     });
-    collectionId = started.collection_id;
+    started.collectionId = collection.collection_id;
   }
+  const collectionId = started.collectionId;
 
   let retry = false;
   for (const topUp of await rpc<TopUp[]>(deps.db, 'collection_top_ups_due', { p_collection_id: collectionId })) {
@@ -198,13 +207,23 @@ async function chargeTopUp(deps: Deps, topUp: TopUp): Promise<TopUpOutcome> {
   return await notPaid(deps, topUp, intent.id, intent.status, true);
 }
 
+/** The top-up was taken: recorded with Stripe's actual fee. If that can't
+ *  be done yet (the fee isn't attached, or the database fails), the intent
+ *  is saved on the item and it backs off, so the next run retrieves it by
+ *  previous_intent_id and records it, never charging it again. */
 async function recordTopUp(deps: Deps, topUp: TopUp, intent: Stripe.PaymentIntent): Promise<TopUpOutcome> {
-  const result = await rpc<{ result: string; reason?: string }>(deps.db, 'collection_top_up_paid', {
-    p_item_id: topUp.item_id,
-    p_intent_id: intent.id,
-    p_amount_cents: intent.amount_received,
-    p_stripe_fee_cents: stripeFeeCents(intent),
-  });
+  let result: { result: string; reason?: string };
+  try {
+    result = await rpc<{ result: string; reason?: string }>(deps.db, 'collection_top_up_paid', {
+      p_item_id: topUp.item_id,
+      p_intent_id: intent.id,
+      p_amount_cents: intent.amount_received,
+      p_stripe_fee_cents: await stripeFeeCents(deps.stripe, intent),
+    });
+  } catch (err) {
+    console.error(`run-collection: top-up ${topUp.item_id}: ${intent.id} paid, recording pending (${errorText(err)})`);
+    return await errored(deps.db, topUp, intent.id, errorText(err));
+  }
   if (result.result === 'refund') {
     await releaseOrQueue(deps, {
       booking_id: topUp.booking_id, share_id: topUp.share_id, intent_id: intent.id, reason: result.reason ?? 'refused',
@@ -261,7 +280,9 @@ async function settleGuarantee(deps: Deps, settle: Settle): Promise<Outcome> {
       );
     }
     if (intent.status === 'succeeded') {
-      await done(deps.db, settle.collection_id, 'captured', intent.amount_received, stripeFeeCents(intent));
+      // Fee not ready: collection_failed below backs it off, and the next
+      // run retrieves the intent (taken: no second capture) and records it.
+      await done(deps.db, settle.collection_id, 'captured', intent.amount_received, await stripeFeeCents(deps.stripe, intent));
       return 'done';
     }
     if (intent.status === 'canceled') {
