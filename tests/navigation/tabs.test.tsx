@@ -7,6 +7,8 @@ import { Platform, StyleSheet } from 'react-native';
 import { navigationRoutes } from './routes';
 
 // S19: the Card button opens the player card, read from the server.
+// The Card button's Premium read (lib/premium-player-store.ts): a Basic player.
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null }) }));
 jest.mock('@/lib/player-card', () => ({
   ...jest.requireActual('@/lib/player-card'),
   fetchMyPlayerCard: () =>

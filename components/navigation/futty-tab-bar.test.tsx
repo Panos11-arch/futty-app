@@ -11,6 +11,8 @@ import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, lightPalette } from '@/constants/futty-theme';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// The Card button's Premium read (lib/premium-player-store.ts): a Basic player.
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null }) }));
 jest.mock('@/lib/use-profile', () => ({
   useProfile: () => ({ status: 'ready', profile: { is_premium: false }, reload: jest.fn() }),
 }));

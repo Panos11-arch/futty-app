@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { isPremiumPlayer } from '@/lib/premium';
+import { notePremiumPlayer } from '@/lib/premium-player-store';
 import { supabase } from '@/lib/supabase';
 import type { AvatarFields } from '@/lib/avatar';
 
@@ -98,6 +100,9 @@ export function useProfile() {
       setState({ status: 'missing' });
     } else {
       setState({ status: 'ready', profile: data });
+      // Every logo and the Card button follow this answer at once (a reload
+      // after a Premium purchase lands here).
+      notePremiumPlayer(user.id, isPremiumPlayer({ status: 'ready', profile: data }) === true);
     }
   }, [user]);
 
