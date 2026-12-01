@@ -90,6 +90,9 @@ function PayShareReady({
   const { detail, blocked, cancellation } = data;
   const { booking, venue, me } = detail;
   const pending = me?.status === 'pending';
+  // The demo venue (spec 13 "Demo venue"): Pay at venue only, nothing by card.
+  const demo = data.demo === true;
+  const demoCashCents = me?.cash?.cash_cents ?? me?.cash_cents ?? 0;
   // A share the server already records as cash is shown with the server's
   // card and cash amounts.
   const alreadyCash = me?.payment_method === 'cash';
@@ -98,7 +101,7 @@ function PayShareReady({
   const cashOption = pending && !alreadyCash && !blocked && detail.cash_allowed ? (me?.cash ?? null) : null;
   const cashOn = cash && cashOption !== null;
   const cardNow = cashOn ? cashOption.card_cents : (me?.amount_cents ?? 0);
-  const nonRefundable = pending && showNonRefundable(booking, now);
+  const nonRefundable = pending && !demo && showNonRefundable(booking, now);
   // my_owed says the player owes money: they can't pay into a booking (spec 13, "Debt").
   const canPay = pending && !blocked && (!nonRefundable || accepted) && !paying;
 
@@ -123,7 +126,11 @@ function PayShareReady({
         {me && pending && blocked ? <Banner tone="danger" message={DEBT_LINE} action={payOwedAction(onPayOwed)} /> : null}
         {me && pending && payByLine ? <Banner tone="warning" message={payByLine} /> : null}
 
-        {me && pending ? (
+        {me && pending && demo ? (
+          <View style={styles.section}>
+            <Text variant="callout">{cashSentence(0, demoCashCents)}</Text>
+          </View>
+        ) : me && pending ? (
           <View style={styles.section}>
             {cashOption ? (
               <Chip label="Pay the pitch in cash at the venue" selected={cashOn} onPress={() => setCash((c) => !c)} />
@@ -156,7 +163,8 @@ function PayShareReady({
 
         {nonRefundable ? <NonRefundableNotice terms={cancellation} accepted={accepted} onToggle={() => setAccepted((a) => !a)} /> : null}
 
-        <CancellationRules terms={cancellation} />
+        {/* Nothing is at stake at the demo venue: free to cancel at any time. */}
+        {demo ? null : <CancellationRules terms={cancellation} />}
       </ScrollView>
       <View testID="pay-share-footer">
         {error ? (
@@ -166,15 +174,15 @@ function PayShareReady({
         ) : null}
         {me && pending ? (
           <StickyActionBar
-            totalCents={cardNow}
+            totalCents={demo ? undefined : cardNow}
             totalLabel={alreadyCash || cashOn ? 'By card now' : 'Total'}
-            actionLabel={payLabel(cardNow, 'Save my card')}
+            actionLabel={demo ? 'Book' : payLabel(cardNow, 'Save my card')}
             loading={paying}
             disabled={!canPay}
             onPress={() => {
               if (!canPay) return;
               onPay({
-                method: alreadyCash || cashOn ? 'cash' : 'card',
+                method: demo || alreadyCash || cashOn ? 'cash' : 'card',
                 acceptNonRefundable: nonRefundable && accepted,
                 useCredit: false,
               });

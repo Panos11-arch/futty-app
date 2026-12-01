@@ -668,6 +668,18 @@ The booking screens (P5) show only amounts the server computes: `booking_quote` 
 - **"Need players" / "Need opposition" posts:** a new post made from a booking offers no payment choice and no Gipedo Pano; the players who join pay by the booking's own mode. Gipedo Pano comes back as a checkout mode in P8. Posts made before this keep working as they are.
 - **Testing a booking end to end:** the SQL tests run `book_slot` in each of the three modes through to a confirmed booking against the local database. The app's Jest tests check that the chosen mode reaches `book_slot`; they don't need a database.
 
+## Demo venue (decided by Panos, 1 December)
+
+One demo venue, so Apple's reviewer (and, for now, every player) can go through a whole booking with no money moving. It replaces the 16 November decision "no hidden test venue" (docs/release-checklist.md). These rules apply only to the demo venue; every other venue is unchanged.
+
+- **The venue:** `venues.is_demo`, at most one, set only by the service role (`scripts/release/demo-venue.mjs`). It is live and has no owner, no staff, no Stripe account and no payouts. Its name says it's a demo.
+- **Who sees it:** `app_rules.demo_venue_visibility`. `'everyone'` (the default): every signed-in player sees and books it like any live venue. `'review'`: only the App Review account (`profiles.app_review`, service role only) and app admins; for everyone else it's like a venue that isn't live, and it is never "Coming soon".
+- **Paying:** whole pitch only. Each player, the booker and every player who joins, pays their own pitch part with Pay at venue (on screen: Pay for myself, the pitch in cash at the venue): no service fee, no card, no saved card and no guarantee. Premium keeps its 14-day booking window there; no fee applies to anyone.
+- **No money moves, and the server enforces it:** no cash prompt, tick, collection, top-up, debt, refund, credit, payout or money ledger row, and no Stripe call of any kind. Booking, joining and cancelling are free at any time.
+- **Refused there** with one line, "Not available at the demo venue.": half pitch, Losers pay, Pay for everyone, venue credit, posts, opposition search, Gipedo Pano and the venue's offered players. Inviting friends or a team into the booking works as usual.
+- **Games there don't count:** no XP, stats, levels, ratings, man of the match, leaderboards or Team of the Week.
+- **Release:** `release_check` passes with a signed live venue or the demo venue, and checks the demo account reaches its payment screen with Pay at venue as the only way to pay. `release_unlive_unsigned` never switches it off.
+
 ## Venue dashboard (decided 13 November, Dimitris; for Panos to confirm)
 
 The dashboard (P6) records the money a venue takes in person, so revenue by source can be read from the ledger's `venue_cents`.

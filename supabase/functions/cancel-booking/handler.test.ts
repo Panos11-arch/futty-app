@@ -282,3 +282,17 @@ Deno.test('a walk-in or phone booking is refused on every path and moves nothing
   strictEqual(stripe.calls.length + legacy.stripe.calls.length, 0);
   strictEqual(db.callsTo('booking_money_to_release').length + legacy.db.callsTo('booking_money_to_release').length, 0);
 });
+
+// Demo venue (spec 13 "Demo venue"): cancelling is free at any time. The
+// database records the cancellation with no Stripe work and no fee
+// (pay-demo-venue.test.sql), so nothing reaches Stripe.
+Deno.test('a demo venue booking: cancelled with no Stripe call', async () => {
+  for (const scope of ['my_spot', 'whole_team'] as const) {
+    const { stripe, deps } = setupP4b(plan({ scope, fee_id: null, booker_fee: null }), []);
+    const res = await cancelBooking(deps, 'p1', { bookingId: 'b1', scope, quote: 'q1' });
+    strictEqual(res.status, 200);
+    strictEqual(res.body.cancelled, true);
+    strictEqual(res.body.fee, null);
+    strictEqual(stripe.calls.length, 0, `${scope}: no Stripe call`);
+  }
+});

@@ -75,7 +75,7 @@ describe('release steps', () => {
       }),
     ).toEqual([
       'Live but not signed: Nuevo Campo (v2). Run unlive-unsigned, or set its signed_at.',
-      'No signed venue is live, so nothing can be booked.',
+      'No signed venue and no demo venue is live, so nothing can be booked. Run demo-venue.mjs.',
       'No demo account review@futty.app. Run demo-account.',
       'review@futty.app got no checkout quote at any signed venue in the next 7 days (no free slot or no price).',
     ]);
@@ -121,5 +121,42 @@ describe('demo-posts (S7b: App Review tests posting, reporting and blocking)', (
     expect(describeDemoPostsError('daily_limit')).toBe('The daily post limit is reached for a demo account. Run it again tomorrow.');
     expect(describeDemoPostsError('demo_account_missing')).toBe(`No demo account ${DEMO_EMAIL}. Run demo-account first.`);
     expect(describeDemoPostsError('other')).toBe('demo-posts failed: other');
+  });
+});
+
+// Spec 13 "Demo venue" (1 December): release_check with the demo venue.
+describe('release check with the demo venue', () => {
+  it('says the demo venue was checked with Pay at venue only', () => {
+    expect(
+      describeCheck({
+        ok: true,
+        problems: [],
+        quote: { venue_id: 'd1', day: '2026-12-02', start_time: '18:00:00' },
+        demo: { venue_id: 'd1', ways: ['pay_at_venue'] },
+      }),
+    ).toEqual([
+      'Ready: the demo account gets a quote at venue d1 on 2026-12-02 at 18:00:00.',
+      'The demo venue d1 offers Pay at venue only.',
+    ]);
+  });
+
+  it('names each demo venue problem and what to do', () => {
+    expect(
+      describeCheck({
+        ok: false,
+        quote: null,
+        problems: [
+          { problem: 'no_signed_venue' },
+          { problem: 'demo_cannot_see_demo_venue', venue_id: 'd1', email: 'review@futty.app' },
+          { problem: 'demo_cannot_quote_demo_venue', venue_id: 'd1', email: 'review@futty.app' },
+          { problem: 'demo_venue_not_pay_at_venue', venue_id: 'd1', email: 'review@futty.app' },
+        ],
+      }),
+    ).toEqual([
+      'No signed venue and no demo venue is live, so nothing can be booked. Run demo-venue.mjs.',
+      "review@futty.app can't see the demo venue (d1). Set its app_review with demo-venue.mjs.",
+      'review@futty.app got no checkout quote at the demo venue (d1) in the next 7 days (no free slot or no price).',
+      "The demo venue (d1) doesn't offer Pay at venue as the only way to pay.",
+    ]);
   });
 });

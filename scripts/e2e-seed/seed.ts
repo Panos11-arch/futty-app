@@ -79,6 +79,7 @@ import {
   E2E_TOURNAMENT_FIELDS,
   E2E_TOURNAMENTS,
   E2E_UPCOMING,
+  E2E_DEMO_VENUE,
   E2E_USERS,
   E2E_VENUE,
   type E2eStaff,
@@ -240,6 +241,34 @@ export function e2eVenue() {
     is_live: true,
     allows_6v6_on_5s: false,
   };
+}
+
+/** Spec 13 "Demo venue" (book-demo-venue.yaml): staging's demo venue, live,
+ *  with no owner; one 5-a-side pitch, the E2E Arena's hours and price. */
+export function e2eDemoVenue() {
+  return {
+    venue: { id: E2E_DEMO_VENUE.id, name: E2E_DEMO_VENUE.name, city: E2E_DEMO_VENUE.city, is_live: true, is_demo: true, owner_profile_id: null },
+    pitch: {
+      id: E2E_DEMO_VENUE.pitchId,
+      venue_id: E2E_DEMO_VENUE.id,
+      name: 'E2E Demo Pitch',
+      size: E2E_FORMAT,
+      formats: [E2E_FORMAT],
+      is_open: true,
+      sort_order: 1,
+    },
+    hours: [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({ venue_id: E2E_DEMO_VENUE.id, weekday, ...E2E_OPENING_HOURS })),
+    price: { venue_id: E2E_DEMO_VENUE.id, format: E2E_FORMAT, price_cents: E2E_PRICE_CENTS },
+  };
+}
+
+/** Staging has at most one demo venue: another one (made with
+ *  scripts/release/demo-venue.mjs) stops the seed rather than being changed. */
+export function assertNoOtherDemoVenue(ids: string[]): void {
+  const others = ids.filter((id) => id !== E2E_DEMO_VENUE.id);
+  if (others.length > 0) {
+    throw new Error(`Another demo venue is on staging (${others.join(', ')}). book-demo-venue.yaml needs ${E2E_DEMO_VENUE.name}.`);
+  }
 }
 
 /** S20 (friends.yaml): each platform's two logins are friends, so Community
@@ -511,7 +540,7 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
     await admin
       .from('venue_bookings')
       .select('id, venue_id, created_by, status, booking_day, start_time')
-      .eq('venue_id', E2E_VENUE.id)
+      .in('venue_id', [E2E_VENUE.id, E2E_DEMO_VENUE.id])
       .in('created_by', [...e2eUserIds])
       .neq('status', 'cancelled'),
     'reading leftover bookings',
@@ -560,6 +589,20 @@ export async function runSeed(deps: SeedDeps): Promise<SeedOutput> {
     'writing the E2E price',
   );
   log(`venue: ${E2E_VENUE.name} (${E2E_VENUE.id}), ${E2E_PITCHES.length} pitches, ${E2E_FORMAT} at ${E2E_PRICE_CENTS} cents`);
+
+  // ---- 4b. The demo venue (spec 13 "Demo venue") ----------------------------
+  const demos = check(await admin.from('venues').select('id').eq('is_demo', true), 'reading demo venues') as { id: string }[];
+  assertNoOtherDemoVenue(demos.map((d) => d.id));
+  const demo = e2eDemoVenue();
+  check(await admin.from('venues').upsert(demo.venue), 'writing the E2E demo venue');
+  check(await admin.from('pitches').upsert(demo.pitch), 'writing the E2E demo pitch');
+  check(await admin.from('opening_hours').upsert(demo.hours), 'writing the E2E demo hours');
+  check(await admin.from('price_rules').upsert(demo.price), 'writing the E2E demo price');
+  check(
+    await admin.from('profiles').update({ app_review: true }).in('id', E2E_USERS.map((u) => ids.get(u.email)!)),
+    'marking the e2e players app_review',
+  );
+  log(`demo venue: ${E2E_DEMO_VENUE.name} (${E2E_DEMO_VENUE.id})`);
 
   // ---- 5. Its Stripe TEST connected account --------------------------------
   const account = check(

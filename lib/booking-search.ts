@@ -370,7 +370,13 @@ export async function fetchBookingRoster(bookingId: string): Promise<RosterEntry
   return (data as BookingDetail).roster ?? [];
 }
 
-export type PayShareData = { detail: BookingDetail; blocked: boolean; cancellation: CancellationTerms };
+export type PayShareData = {
+  detail: BookingDetail;
+  blocked: boolean;
+  cancellation: CancellationTerms;
+  /** The booking is at the demo venue (spec 13 "Demo venue"): Pay at venue only. */
+  demo?: boolean;
+};
 
 /** A booking the caller is in, whether they're blocked by debt, and the
  *  cancellation numbers, for the Pay my share view. */
@@ -382,10 +388,15 @@ export async function fetchPayShareData(bookingId: string): Promise<PayShareData
   ]);
   const error = detail.error ?? owed.error ?? terms.error;
   if (error) fail(error.message);
+  const booking = detail.data as BookingDetail;
+  // The demo venue: from the venue row the player can read. Not known is not
+  // the demo (the server refuses a card payment there anyway).
+  const venue = await supabase.from('venues').select('is_demo').eq('id', booking.venue.id).maybeSingle();
   return {
-    detail: detail.data as BookingDetail,
+    detail: booking,
     blocked: (owed.data as { blocked: boolean }).blocked,
     cancellation: terms.data as CancellationTerms,
+    demo: !venue.error && (venue.data as { is_demo?: boolean } | null)?.is_demo === true,
   };
 }
 

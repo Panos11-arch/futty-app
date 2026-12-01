@@ -93,6 +93,9 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       return 'You already have a booking here at that time.';
     case 'venue_not_found':
       return 'This venue no longer exists.';
+    // Spec 13 "Demo venue": half pitch, Losers pay, credit, posts and the rest.
+    case 'demo_not_available':
+      return 'Not available at the demo venue.';
     case 'venue_not_live':
       return "This venue isn't taking bookings on Futty right now.";
     case 'beyond_booking_window':

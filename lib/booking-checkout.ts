@@ -5,8 +5,8 @@
 // non-refundable acceptance) and never an amount. The share changes state
 // only when Stripe's verified webhook says the money was held or taken.
 import { bookSlot, type PaymentMode } from '@/lib/booking-actions';
-import { describeBookingErrorMessage } from '@/lib/booking-errors';
-import { createSharePayment, listBookingShares, type SharePaymentOptions } from '@/lib/booking-shares';
+import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
+import { createSharePayment, listBookingShares, payDemoShare, type SharePaymentOptions } from '@/lib/booking-shares';
 import type { Slot } from '@/lib/booking-search';
 import { describeFunctionError } from '@/lib/edge-functions';
 import { walletPayOptions } from '@/lib/wallet-pay';
@@ -74,8 +74,15 @@ const BOOKING_GONE = new Set(['payment_window_closed', 'booking_cancelled']);
 const PAID_SHARE = new Set(['authorized', 'paid']);
 
 /** Pays one share: asks the server for the payment, then shows the sheet
- *  (Apple Pay / Google Pay on top, the card form below). */
-export async function payShare(shareId: string, pay: PayOptions, sheet: PaymentSheet): Promise<PayOutcome & { code?: string }> {
+ *  (Apple Pay / Google Pay on top, the card form below). At the demo venue
+ *  (spec 13 "Demo venue") it pays at the venue: no payment, no sheet. */
+export async function payShare(
+  shareId: string,
+  pay: PayOptions,
+  sheet: PaymentSheet,
+  { demo = false }: { demo?: boolean } = {},
+): Promise<PayOutcome & { code?: string }> {
+  if (demo) return payAtVenue(shareId);
   const { data, error } = await createSharePayment(shareId, pay);
   if (error || !data) {
     const code = error ? await describeFunctionError(error) : 'Something went wrong.';
@@ -100,6 +107,18 @@ export async function payShare(shareId: string, pay: PayOptions, sheet: PaymentS
   return { status: 'paid' };
 }
 
+/** Pay at venue at the demo venue: the server marks the share paid at the
+ *  venue, with no fee, no card and no Stripe. */
+async function payAtVenue(shareId: string): Promise<PayOutcome & { code?: string }> {
+  try {
+    const { error } = await payDemoShare(shareId);
+    if (error) return { status: 'error', message: payErrorLine(error.message), code: error.message };
+    return { status: 'paid' };
+  } catch {
+    return { status: 'error', message: SERVER_ERROR_FALLBACK };
+  }
+}
+
 /** Errors after which the pitch list is out of date (Booking v2): it's
  *  loaded again, so a pitch taken since is no longer shown. */
 const PITCH_GONE = new Set(['pitch_not_free', 'invalid_pitch_choice', 'slot_blocked']);
@@ -115,6 +134,8 @@ type SlotChoice = {
   losersPay?: boolean;
   pay: PayOptions;
   bookingId: string | null;
+  /** The demo venue: Pay at venue, never a Stripe payment. */
+  demo?: boolean;
 };
 
 /** Books the slot with the chosen mode (once: a retry passes the booking it
@@ -123,7 +144,7 @@ type SlotChoice = {
  *  next retry, or null when there is none to retry. pitchTaken: the chosen
  *  pitch was taken meanwhile, so the screen reloads the pitch list. */
 export async function payForSlot(
-  { slot, mode, teamId, pitchIds, kind, losersPay, pay, bookingId }: SlotChoice,
+  { slot, mode, teamId, pitchIds, kind, losersPay, pay, bookingId, demo }: SlotChoice,
   sheet: PaymentSheet,
 ): Promise<PayOutcome & { bookingId: string | null; pitchTaken?: true; link?: 'my-bookings'; holdRanOut?: true }> {
   let id = bookingId;
@@ -168,7 +189,7 @@ export async function payForSlot(
     return { status: 'error', message: "This booking can't be paid now. Tap Pay to rebook.", bookingId: null };
   }
 
-  const outcome = await payShare(mine.id, pay, sheet);
+  const outcome = await payShare(mine.id, pay, sheet, { demo });
   const gone = outcome.status === 'error' && outcome.code !== undefined && BOOKING_GONE.has(outcome.code);
   if (gone && bookingId) return { status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true };
   const { code: _code, ...rest } = outcome as PayOutcome & { code?: string };
