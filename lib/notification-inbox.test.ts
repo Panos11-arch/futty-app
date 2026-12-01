@@ -164,6 +164,42 @@ describe('the round disc', () => {
     expect(discFor({ type: 'friend_request', data: { profileId: 7 } })).toEqual({ kind: 'futty' });
   });
 
+  // The data each sender writes since pay_notification_ids (exact keys, as in
+  // supabase/tests/pay-notification-ids-*.test.sql).
+  it.each<[NotificationType, Record<string, unknown>]>([
+    ['message_new', { conversationId: 'c1', profileId: 'p1' }],
+    ['booking_invite', { inviteId: 'i1', bookingId: 'b1', cashOk: true, profileId: 'p1' }],
+    ['squad_post', { postId: 's1', postType: 'players', profileId: 'p1' }],
+  ])('%s now names the player: their avatar', (type, data) => {
+    expect(discFor({ type, data })).toEqual({ kind: 'player', profileId: 'p1' });
+  });
+
+  it.each<[NotificationType, Record<string, unknown>]>([
+    ['fixture_agreed', { fixtureId: 'f1', teamId: 't1' }],
+    ['fixture_message', { fixtureId: 'f1', teamId: 't1' }],
+    ['team_member_removed', { teamId: 't1' }],
+    ['opponent_matched', { bookingId: 'b1', offerId: 'o1', teamId: 't1' }],
+    ['opponent_pay_now', { bookingId: 'b1', offerId: 'o1', shareId: 's1', teamId: 't1' }],
+    ['opposition_found', { bookingId: 'b1', offerId: 'o1', teamId: 't1' }],
+    ['opposition_invite', { bookingId: 'b1', inviteId: 'i1', teamId: 't1' }],
+    ['opposition_left', { bookingId: 'b1', teamId: 't1' }],
+    ['opposition_lapsed', { bookingId: 'b1', teamId: 't1' }],
+    ['opponent_search_resumed', { bookingId: 'b1', teamId: 't1' }],
+    ['no_opponent', { bookingId: 'b1', teamId: 't1' }],
+    ['gipedo_opponent_left', { bookingId: 'b1', reason: 'withdrawn', teamId: 't1' }],
+    ['gipedo_pulled_out', { bookingId: 'b1', teamId: 't1' }],
+  ])('%s now names the team: its badge', (type, data) => {
+    expect(discFor({ type, data })).toEqual({ kind: 'team', teamId: 't1' });
+  });
+
+  it('a player the recipient may not see is left out by the server: the Futty logo', () => {
+    expect(discFor({ type: 'message_new', data: { conversationId: 'c1' } })).toEqual({ kind: 'futty' });
+    expect(discFor({ type: 'booking_invite', data: { inviteId: 'i1', bookingId: 'b1', cashOk: false } })).toEqual({
+      kind: 'futty',
+    });
+    expect(discFor({ type: 'squad_post', data: { postId: 's1', postType: 'players' } })).toEqual({ kind: 'futty' });
+  });
+
   it('a type the server adds later shows the Futty logo', () => {
     expect(discFor({ type: 'something_new' as NotificationType, data: { profileId: 'p1' } })).toEqual({ kind: 'futty' });
   });

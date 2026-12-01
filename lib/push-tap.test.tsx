@@ -222,6 +222,22 @@ describe('routeForPushData', () => {
   ])('%s falls back to the notifications list', (_, data) => {
     expect(routeForPushData(data)).toBe('/notifications');
   });
+
+  // pay_notification_ids adds teamId (the inbox disc's team) to these. A tap
+  // still opens the list, as before: never the opponent's team, or a team
+  // the player was just removed from.
+  it.each([
+    ['fixture_agreed', { type: 'fixture_agreed', fixtureId: 'f1', teamId: 't1' }],
+    ['fixture_message', { type: 'fixture_message', fixtureId: 'f1', teamId: 't1' }],
+    ['team_member_removed', { type: 'team_member_removed', teamId: 't1' }],
+  ])('%s with the disc’s teamId still opens the notifications list', (_, data) => {
+    expect(routeForPushData(data)).toBe('/notifications');
+  });
+
+  it('the notices that already had teamId still open the team', () => {
+    expect(routeForPushData({ type: 'team_captain', teamId: 't1' })).toEqual(routeForPushData({ teamId: 't1' }));
+    expect(routeForPushData({ teamId: 't1' })).not.toBe('/notifications');
+  });
 });
 
 describe('S20B: the next game', () => {
