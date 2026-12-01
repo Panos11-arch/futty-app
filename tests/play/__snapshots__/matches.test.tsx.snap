@@ -24,25 +24,6 @@ exports[`Matchmaking loading 1`] = `
     }
   >
     <View>
-      <Text
-        maxFontSizeMultiplier={2}
-        style={
-          [
-            {
-              "fontFamily": "Inter_500Medium",
-              "fontSize": 14,
-              "lineHeight": 20,
-            },
-            {
-              "color": "#5B6470",
-            },
-            false,
-            undefined,
-          ]
-        }
-      >
-        Pick a date and pitch — match the other captain's pick to lock it in.
-      </Text>
       <View
         style={
           [
@@ -153,25 +134,6 @@ exports[`Matchmaking not a captain 1`] = `
     }
   >
     <View>
-      <Text
-        maxFontSizeMultiplier={2}
-        style={
-          [
-            {
-              "fontFamily": "Inter_500Medium",
-              "fontSize": 14,
-              "lineHeight": 20,
-            },
-            {
-              "color": "#5B6470",
-            },
-            false,
-            undefined,
-          ]
-        }
-      >
-        Pick a date and pitch — match the other captain's pick to lock it in.
-      </Text>
       <View
         style={
           {
@@ -240,25 +202,6 @@ exports[`Matchmaking nothing to schedule 1`] = `
     }
   >
     <View>
-      <Text
-        maxFontSizeMultiplier={2}
-        style={
-          [
-            {
-              "fontFamily": "Inter_500Medium",
-              "fontSize": 14,
-              "lineHeight": 20,
-            },
-            {
-              "color": "#5B6470",
-            },
-            false,
-            undefined,
-          ]
-        }
-      >
-        Pick a date and pitch — match the other captain's pick to lock it in.
-      </Text>
       <View
         style={
           {
@@ -932,7 +875,7 @@ exports[`Upcoming fixtures empty 1`] = `
         ]
       }
     >
-      No upcoming fixtures — these fill in once your team is registered in a league with opponents.
+      No upcoming fixtures.
     </Text>
   </View>
 </View>
@@ -1327,7 +1270,7 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
       }
     >
       <View
-        accessibilityLabel="Resolve outcome — no agreed date this week"
+        accessibilityLabel="Resolve outcome"
         accessibilityRole="button"
         accessibilityState={
           {
@@ -1400,12 +1343,12 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
             ]
           }
         >
-          Resolve outcome — no agreed date this week
+          Resolve outcome
         </Text>
       </View>
     </View>
     <View
-      accessibilityLabel="Message the other captain"
+      accessibilityLabel="Message captain"
       accessibilityRole="button"
       accessibilityState={
         {
@@ -1477,7 +1420,7 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
           ]
         }
       >
-        Message the other captain
+        Message captain
       </Text>
     </View>
   </View>

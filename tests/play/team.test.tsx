@@ -255,7 +255,7 @@ describe('Teams segment', () => {
     mockTeams = { status: 'ready', teams: [] };
     const view = await render(<TeamContent />);
     expect(view.toJSON()).toMatchSnapshot();
-    await fireEvent.press(screen.getByRole('button', { name: 'Register one when you join a league' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Browse leagues' }));
     expect(router.push).toHaveBeenCalledWith('/leagues');
   });
 
@@ -292,7 +292,7 @@ describe('Teams segment', () => {
     await fireEvent.press(screen.getAllByRole('button', { name: 'Invite' })[0]);
     await waitFor(() => expect(mockInvite).toHaveBeenCalledWith('t1', 'p9', 'player'));
     expect(mockFind).toHaveBeenCalledWith('ann');
-    expect(screen.getByText('Invite sent to ann — they join once they accept.')).toBeTruthy();
+    expect(screen.getByText('Invite sent to ann.')).toBeTruthy();
   });
 
   it('captain on iOS: Team Premium Buy opens the same plan screen; active shows a refund link', async () => {

@@ -269,7 +269,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
 
       {contacts.unmatched.length > 0 ? (
         <View style={styles.list}>
-          <SectionHeader title={`Invite to Futty (${contacts.unmatched.length})`} />
+          <SectionHeader title={`Invite contacts (${contacts.unmatched.length})`} />
           {contacts.unmatched.map((contact) => (
             <UnmatchedContactRow key={contact.id} contact={contact} />
           ))}

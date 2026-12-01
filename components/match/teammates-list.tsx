@@ -33,7 +33,7 @@ export function TeammatesList({ state, onRetry }: { state: TeammatesState; onRet
     return <Banner tone="danger" message="Couldn’t load your teammates." action={{ label: 'Try again', onPress: onRetry }} />;
   }
   if (state.teammates.length === 0) {
-    return <EmptyState icon="person.2.fill" message="Play a confirmed match to see who you play with most" />;
+    return <EmptyState icon="person.2.fill" message="Play a confirmed match to see teammates" />;
   }
   return (
     <Card padded={false}>

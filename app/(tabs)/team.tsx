@@ -531,7 +531,7 @@ function TeamContentInner({ teamId }: { teamId?: string }) {
         <EmptyState
           icon="person.2.fill"
           message="You’re not on a team yet."
-          action={{ label: 'Register one when you join a league', onPress: () => router.push('/leagues') }}
+          action={{ label: 'Browse leagues', onPress: () => router.push('/leagues') }}
         />
       ) : null}
 

@@ -200,7 +200,7 @@ function PlayersPostCard({
             <Button label="Cancel" variant="secondary" onPress={leave} loading={busy} />
           ) : (
             <Button
-              label={full ? 'Full' : 'Join and pay my share'}
+              label={full ? 'Full' : 'Join and pay'}
               onPress={() => router.push({ pathname: '/join-squad-post', params: { postId: post.id } })}
               disabled={full}
             />
@@ -435,7 +435,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
         <Fact label="When" value={formatMatchWhen(post.scheduled_at)} />
         <Fact
           label="Status"
-          value={post.status === 'matched' ? 'Matched' : 'Open'}
+          value={post.status === 'matched' ? (post.matched_team_name ? `Matched vs ${post.matched_team_name}` : 'Matched') : 'Open'}
           tone={post.status === 'matched' ? 'success' : 'ink'}
         />
       </View>
@@ -443,7 +443,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
       {post.status === 'matched' ? (
         <>
           <Button
-            label={`Matched vs ${post.matched_team_name} — view fixture`}
+            label="View fixture"
             variant="plain"
             onPress={() => router.push({ pathname: '/fixture-confirmed', params: { kind: 'squad', id: post.id } })}
           />
@@ -480,26 +480,36 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
           {teamId && post.team_id ? (
             <TeamHeadToHead teamId={teamId} opponentTeamId={post.team_id} teamName={captainTeams.find((t) => t.team.id === teamId)?.team.name ?? 'Your team'} opponentName={post.team_name ?? 'Them'} />
           ) : null}
-          <Text variant="callout" tone="inkMuted">
-            {post.payment_mode === 'gipedo_pano'
-              ? 'Gipedo Pano: the losing team pays for the pitch. Offering holds your card for the pitch price plus the service fee, and nothing is taken now. ' +
-                ruleText(
-                  (r) => `Place the hold within ${minutesText(r.payment_window_minutes)} or the offer lapses. `,
-                  'Place the hold straight away or the offer lapses. ',
-                ) +
-                "After the match the loser's hold is taken, a draw, a dispute or no result is split 50/50, and the winner's hold is released."
-              : 'Split payment: both full rosters share the pitch cost evenly, regardless of the result.'}
-          </Text>
+          {post.payment_mode === 'gipedo_pano' ? (
+            <View>
+              <Text variant="callout" tone="inkMuted">
+                Gipedo Pano: loser pays. Draw, dispute or no result: 50/50.
+              </Text>
+              <Text variant="callout" tone="inkMuted">
+                Holds pitch price plus fee. Nothing taken now.
+              </Text>
+              <Text variant="callout" tone="inkMuted">
+                {ruleText(
+                  (r) => `Place the hold within ${minutesText(r.payment_window_minutes)} or the offer lapses.`,
+                  'Place the hold straight away or the offer lapses.',
+                )}
+              </Text>
+            </View>
+          ) : (
+            <Text variant="callout" tone="inkMuted">
+              Split: each side pays half the pitch, whatever the result.
+            </Text>
+          )}
           {error ? <ErrorText>{error}</ErrorText> : null}
           <View style={styles.wrapRow}>
             {captainTeams.length > 0 ? (
-              <Button label="Offer and pay my share" onPress={submitOffer} disabled={!teamId} loading={busy} />
+              <Button label="Offer and pay" onPress={submitOffer} disabled={!teamId} loading={busy} />
             ) : null}
             <Button label="Cancel" variant="secondary" onPress={() => setOffering(false)} disabled={busy} />
           </View>
         </>
       ) : (
-        <Button label="Offer to play them" onPress={() => setOffering(true)} />
+        <Button label="Offer to play" onPress={() => setOffering(true)} />
       )}
     </Card>
   );

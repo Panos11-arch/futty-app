@@ -215,7 +215,7 @@ export function RegistrationSheet({
           ))}
         </View>
       ) : null}
-      <SectionHeader title={`Squad ${squad.length} of ${min}–${max}`} />
+      <SectionHeader title={`Squad ${squad.length}/${min}–${max}`} />
       {squad.length > 0 && starters !== min ? (
         <Text variant="callout" tone="danger" testID="tournament-register-roles">
           {`${starters} starters, ${subs.length} subs`}

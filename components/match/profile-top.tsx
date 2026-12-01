@@ -71,7 +71,7 @@ function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | nu
   const value = level.level;
   const offer = startingLevelOffered(value) ? (
     <Button
-      label="Set your starting level"
+      label="Set starting level"
       variant="dark"
       onPress={() => router.push(STARTING_LEVEL_ROUTE)}
       fullWidth

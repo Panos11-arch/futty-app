@@ -306,8 +306,7 @@ export default function JoinSquadPostScreen() {
 
         {quote ? null : (
           <Text variant="callout" tone="inkMuted">
-            Your card is only held, not charged — you&apos;re only charged once the match is confirmed with a full
-            roster.
+            Card held, not charged until the match is confirmed full.
           </Text>
         )}
 
@@ -320,7 +319,7 @@ export default function JoinSquadPostScreen() {
         {quote && !quote.open ? (
           <Banner tone="info" message="This game is no longer open." />
         ) : (
-          <Button label={quote ? 'Join' : 'Join and pay my share'} fullWidth onPress={joinAndPay} loading={busy} />
+          <Button label={quote ? 'Join' : 'Join and pay'} fullWidth onPress={joinAndPay} loading={busy} />
         )}
       </ScrollView>
     </SafeAreaView>

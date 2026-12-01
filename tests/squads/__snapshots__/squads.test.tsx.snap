@@ -1106,7 +1106,7 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
           </View>
         </View>
         <View
-          accessibilityLabel="Offer to play them"
+          accessibilityLabel="Offer to play"
           accessibilityRole="button"
           accessibilityState={
             {
@@ -1177,7 +1177,7 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               ]
             }
           >
-            Offer to play them
+            Offer to play
           </Text>
         </View>
       </View>
@@ -1733,7 +1733,7 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
           </View>
         </View>
         <View
-          accessibilityLabel="Join and pay my share"
+          accessibilityLabel="Join and pay"
           accessibilityRole="button"
           accessibilityState={
             {
@@ -1804,7 +1804,7 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               ]
             }
           >
-            Join and pay my share
+            Join and pay
           </Text>
         </View>
       </View>

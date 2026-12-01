@@ -163,20 +163,20 @@ describe('Player profile', () => {
     expect(mockSeasonCalls.at(-1)).toEqual(['p1', { kind: 'year', year: expect.any(Number) }]);
     await fireEvent.press(screen.getByText('All time'));
     expect(mockSeasonCalls.at(-1)).toEqual(['p1', { kind: 'all' }]);
-    await fireEvent.press(screen.getByText('Leaderboards'));
+    await fireEvent.press(screen.getByText('View leaderboards'));
     expect(router.push).toHaveBeenCalledWith('/match/leaderboards');
   });
 
-  it('another player’s profile has no "Players you play with most"', async () => {
+  it('another player’s profile has no "Top teammates"', async () => {
     await render(<PlayerProfileScreen />);
     await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
-    expect(screen.queryByText('Players you play with most')).toBeNull();
+    expect(screen.queryByText('Top teammates')).toBeNull();
   });
 
   it('the viewer’s own profile has it', async () => {
     mockProfileId = 'me';
     await render(<PlayerProfileScreen />);
-    await waitFor(() => expect(screen.getByText('Players you play with most')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Top teammates')).toBeTruthy());
   });
 
   it('form error state', async () => {

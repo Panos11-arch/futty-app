@@ -32,10 +32,10 @@ const KICKOFF_TIMES = Array.from({ length: 14 }, (_, i) => `${String(9 + i).padS
 
 type WizardStep = 'date' | 'time' | 'venue';
 const WIZARD_STEPS: WizardStep[] = ['date', 'time', 'venue'];
-const STEP_META: Record<WizardStep, { title: string; name: string; subtitle: string }> = {
+const STEP_META: Record<WizardStep, { title: string; name: string; subtitle?: string }> = {
   date: { title: 'Pick a date', name: 'Date', subtitle: `Within the next ${FIXTURE_SCHEDULING_WINDOW_DAYS} days.` },
-  time: { title: 'Kickoff time', name: 'Time', subtitle: 'When should the match start?' },
-  venue: { title: 'Which pitch?', name: 'Venue', subtitle: 'Propose a venue for this fixture.' },
+  time: { title: 'Kickoff time', name: 'Time' },
+  venue: { title: 'Which pitch?', name: 'Venue' },
 };
 
 function needsScheduling(fixture: Fixture) {
@@ -127,9 +127,11 @@ function ScheduleWizard({
         <Text variant="title" accessibilityRole="header">
           {meta.title}
         </Text>
-        <Text variant="callout" tone="inkMuted">
-          {meta.subtitle}
-        </Text>
+        {meta.subtitle ? (
+          <Text variant="callout" tone="inkMuted">
+            {meta.subtitle}
+          </Text>
+        ) : null}
       </View>
 
       {theirLatest && step === 'date' ? (
@@ -139,7 +141,7 @@ function ScheduleWizard({
             {theirLatest.venue?.name ?? 'a pitch'}.
           </Text>
           <Button
-            label="Agree to this instead"
+            label="Agree to this"
             fullWidth
             onPress={() =>
               propose(theirLatest.proposed_day, theirLatest.proposed_time.slice(0, 5), theirLatest.venue_id)
@@ -277,10 +279,6 @@ export default function MatchmakingScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="callout" tone="inkMuted">
-          Pick a date and pitch — match the other captain&apos;s pick to lock it in.
-        </Text>
-
         {fixtures.status === 'loading' ? (
           <Card testID="matchmaking-skeleton">
             <SkeletonText lines={3} />

@@ -24,7 +24,7 @@ describe('MatchCompetitive (Game type, Panos 25 November)', () => {
   it('shows Friendly once switched', async () => {
     await render(<MatchCompetitive match={mockResultMatch({ status: 'scheduled', competitive: false })} captainSide={null} onChanged={jest.fn()} now={RESULT_BEFORE_KICKOFF} />);
     expect(screen.getByTestId('competitive-label')).toHaveTextContent('Friendly');
-    expect(screen.getByText("The result doesn't change player levels.")).toBeTruthy();
+    expect(screen.getByText("Doesn't change player levels.")).toBeTruthy();
   });
 
   it('the booker switches a pickup to Friendly before kickoff', async () => {

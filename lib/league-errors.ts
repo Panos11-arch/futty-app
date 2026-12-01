@@ -18,13 +18,13 @@ export function describeLeagueError(error: PostgrestError) {
     case 'league_full':
       return 'This league is at capacity.';
     case 'season_in_progress':
-      return "This league's season has already started — it isn't taking new signups.";
+      return "This league's season has started. Sign-up is closed.";
     case 'league_not_open':
-      return 'This league is not open for registration right now.';
+      return 'This league isn’t open for sign-up right now.';
     case 'already_joined':
       return 'Your team is already registered in this league.';
     case 'not_a_participant':
-      return 'Only a captain with a team in this league can do that.';
+      return 'Only captains of teams in this league can do that.';
     case 'not_in_signup':
       return 'This league has already moved past signup.';
     case 'not_an_open_league':
@@ -36,17 +36,17 @@ export function describeLeagueError(error: PostgrestError) {
     case 'pool_empty':
       return 'No teams are waiting in the pool yet.';
     case 'pool_too_small':
-      return 'Needs at least 4 teams in the pool before a new division can form.';
+      return 'A new division needs at least 4 teams waiting.';
     case 'not_an_open_league_pyramid':
       return 'This league has no divisions to promote or relegate between.';
     case 'divisions_not_found':
-      return 'Division 1 and Division 2 could not be found for this league.';
+      return 'This league’s divisions weren’t found. Try again.';
     case 'team_premium_required':
-      return 'This format needs Team Premium — enable it for this team first.';
+      return 'This format needs Team Premium. Get it for this team.';
     case 'roster_incomplete':
       return 'Add your full squad before registering for a league.';
     case 'already_have_team_in_league':
-      return "You already have a team registered in this league — one team per captain per league.";
+      return 'You already have a team here. One per captain.';
     case 'not_a_premium_format':
       return 'Team Premium only applies to 9-a-side and 11-a-side.';
     case 'fixture_not_found':
@@ -70,13 +70,13 @@ export function describeLeagueError(error: PostgrestError) {
     case 'score_not_open':
       return 'This match already has a final score.';
     case 'not_on_team':
-      return 'Only players on one of the two teams can log this score.';
+      return 'Only players from either team can log this score.';
     case 'too_early':
-      return "You can log the score once the match's kickoff time has passed.";
+      return 'Log the score after kickoff.';
     case 'schedule_not_agreed':
-      return 'Both captains need to agree a date and pitch before logging a score.';
+      return 'Captains must agree a date and pitch first.';
     case 'score_locked':
-      return "The captains couldn't agree on a score after 3 tries — this fixture is locked.";
+      return 'No score agreed after 3 tries. This fixture is locked.';
     case 'already_completed':
       return 'This fixture already has a final score.';
     case 'window_not_elapsed':

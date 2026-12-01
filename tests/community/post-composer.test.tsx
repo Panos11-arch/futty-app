@@ -120,7 +120,7 @@ describe('text', () => {
 describe('audience', () => {
   it('an adult: Everyone, Followers, My city; Everyone by default', async () => {
     await open();
-    expect(screen.getByText('Who can see this')).toBeTruthy();
+    expect(screen.getByText('Who sees it')).toBeTruthy();
     expect(screen.getByTestId('post-audience-everyone').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId('post-audience-followers')).toBeTruthy();
     expect(screen.getByTestId('post-audience-my-city')).toBeTruthy();

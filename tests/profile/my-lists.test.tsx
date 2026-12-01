@@ -98,7 +98,7 @@ describe('People you play with most', () => {
     expect(mockTeammatesReload).toHaveBeenCalledTimes(1);
     mockTeammates = { status: 'ready', teammates: [] };
     await view.rerender(<MyTeammatesScreen />);
-    expect(screen.getByText('Play a confirmed match to see who you play with most')).toBeTruthy();
+    expect(screen.getByText('Play a confirmed match to see teammates')).toBeTruthy();
   });
 });
 

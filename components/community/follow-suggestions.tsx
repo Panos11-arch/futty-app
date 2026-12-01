@@ -43,7 +43,7 @@ export function FollowSuggestions({ follows }: { follows: ReturnType<typeof useF
   return (
     <View testID="community-suggestions" style={styles.section}>
       <SectionHeader
-        title="Start following some accounts"
+        title="Who to follow"
         action={{ label: 'See all', onPress: () => router.push('/follow-suggestions') }}
       />
       <FlatList

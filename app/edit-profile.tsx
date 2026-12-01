@@ -294,7 +294,7 @@ export default function EditProfileScreen() {
 
         <View style={styles.toggleRow}>
           <Text variant="body" style={styles.flex}>
-            Show my number to other players
+            Show my number
           </Text>
           <Switch
             accessibilityLabel="Show my number to other players"
@@ -311,14 +311,14 @@ export default function EditProfileScreen() {
           <AuthField
             value={form.bio}
             onChangeText={(v) => set('bio', v)}
-            placeholder="Tell other players a bit about you"
+            placeholder="About you"
             multiline
             numberOfLines={3}
             style={styles.textarea}
           />
         </Field>
 
-        <Field label="Where do you play">
+        <Field label="City">
           <PickerRow options={CITIES} value={form.city} onChange={(v) => set('city', v)} />
         </Field>
 
@@ -341,7 +341,7 @@ export default function EditProfileScreen() {
           />
         </Field>
 
-        <Field label="Days you like to play">
+        <Field label="Preferred days">
           <MultiPickerRow
             options={PREFERRED_DAYS}
             labels={DAY_LABELS}
@@ -350,7 +350,7 @@ export default function EditProfileScreen() {
           />
         </Field>
 
-        <Field label="Times you like to play">
+        <Field label="Preferred times">
           <MultiPickerRow
             options={PREFERRED_TIMES}
             labels={TIME_LABELS}

@@ -194,8 +194,8 @@ function JoinLeagueControl({
             : !rosterReady
               ? `${mainRemaining} more player${mainRemaining === 1 ? '' : 's'} needed.`
               : needsPremium
-                ? `Squad ready — but ${format} needs Team Premium (€${PREMIUM_FORMAT_PRICES[format]}/season) first.`
-                : 'Squad ready — register below.'}
+                ? `Squad ready. ${format} needs Team Premium (€${PREMIUM_FORMAT_PRICES[format]}/season) first.`
+                : 'Squad ready.'}
         </Note>
 
         {needsPremium ? (
@@ -229,7 +229,7 @@ function JoinLeagueControl({
 
         <Button label={joinLabel} fullWidth onPress={finishRegistration} disabled={!canRegister} loading={busy} />
         <Button
-          label="Finish squad later (won't register yet)"
+          label="Finish later"
           variant="secondary"
           fullWidth
           onPress={() => {
@@ -263,7 +263,7 @@ function JoinLeagueControl({
   if (!creating) {
     return (
       <View style={styles.section}>
-        <Button label="Register a new team" onPress={() => setCreating(true)} disabled={busy} />
+        <Button label="Register new team" onPress={() => setCreating(true)} disabled={busy} />
 
         {error ? <ErrorText>{error}</ErrorText> : null}
 
@@ -302,7 +302,7 @@ function JoinLeagueControl({
 
   return (
     <Card style={styles.section}>
-      <Note>Squad size (including you)</Note>
+      <Note>Squad size (with you)</Note>
       <View style={styles.wrapRow}>
         {ROSTER_SIZE_PRESETS.map((size) => (
           <Chip
@@ -339,8 +339,7 @@ function JoinLeagueControl({
         <View style={styles.iconRow}>
           <IconSymbol name="lock.fill" size={ICON.small} color={colors.inkMuted} />
           <Text variant="callout" tone="inkMuted" style={styles.flex}>
-            {format} needs Team Premium (€{price}/season) to register — buy it from the Team tab once this
-            squad is created
+            {format} needs Team Premium (€{price}/season). Buy it from Team.
           </Text>
         </View>
       ) : null}
@@ -419,7 +418,7 @@ export function CompetitionJoin({
        *  there's no legitimate reason to skip that early, so this manual
        *  trigger must never reach production. */}
       {__DEV__ && !standard && hub.stage === 'signup' ? (
-        <Button label="Start season (dev only)" variant="secondary" onPress={startSeason} loading={busy} />
+        <Button label="Start season" variant="secondary" onPress={startSeason} loading={busy} />
       ) : null}
     </View>
   );

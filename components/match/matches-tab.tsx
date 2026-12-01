@@ -152,7 +152,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
         )}
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         ListEmptyComponent={
-          <EmptyState icon="calendar" message="No matches" action={{ label: 'Next day', onPress: () => setDay((d) => shiftDayKey(d, 1)) }} />
+          <EmptyState icon="calendar" message="No matches" action={{ label: 'Show next day', onPress: () => setDay((d) => shiftDayKey(d, 1)) }} />
         }
         refreshControl={<RefreshControl refreshing={fixtures.refreshing} onRefresh={fixtures.refresh} tintColor={colors.inkMuted} />}
         contentContainerStyle={styles.list}

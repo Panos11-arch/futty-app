@@ -147,9 +147,9 @@ describe('Upcoming fixtures', () => {
 
     await fireEvent.press(screen.getByRole('button', { name: 'Go to matchmaking' }));
     expect(router.push).toHaveBeenCalledWith('/matchmaking');
-    await fireEvent.press(screen.getByRole('button', { name: 'Message the other captain' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Message captain' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/fixture-chat', params: { fixtureId: 'f1' } });
-    await fireEvent.press(screen.getByRole('button', { name: 'Resolve outcome — no agreed date this week' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Resolve outcome' }));
     expect(mockResolve).toHaveBeenCalledWith('f1');
   });
 
@@ -256,6 +256,6 @@ describe('Matchmaking', () => {
     expect(mockProposals).toHaveBeenCalledWith('f1');
     await fireEvent.press(screen.getByRole('button', { name: 'vs Lions. Schedule' }));
     expect(screen.getByTestId('wizard')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Agree to this instead' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Agree to this' })).toBeTruthy();
   });
 });

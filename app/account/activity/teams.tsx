@@ -33,7 +33,7 @@ export default function TeamsScreen() {
           />
         ) : null}
         {myTeams.status === 'ready' && myTeams.teams.length === 0 ? (
-          <EmptyState icon="shield.fill" message="You’re not on a team yet — register one from the League tab." />
+          <EmptyState icon="shield.fill" message="You’re not on a team yet." />
         ) : null}
         {myTeams.status === 'ready' && myTeams.teams.length > 0 ? (
           <Card padded={false}>

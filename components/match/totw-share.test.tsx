@@ -50,7 +50,7 @@ jest.mock('expo-sharing', () => ({
   shareAsync: (...args: unknown[]) => mockShare(...args),
 }));
 
-const TITLE = 'Share Team of the Week';
+const TITLE = 'Share card';
 const sheetUpAtShare: boolean[] = [];
 
 const team = (over: Partial<TeamOfTheWeek> = {}): TeamOfTheWeek => ({

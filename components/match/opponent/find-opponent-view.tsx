@@ -14,7 +14,7 @@ import { slotLabel, type LoadState } from '@/lib/booking-search';
 import type { OpponentRequest } from '@/lib/match/opponent';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-export const NONE_LEFT_LINE = "No team at your level is free yet. We're still looking.";
+export const NONE_LEFT_LINE = 'No team at your level yet. Still looking.';
 
 export type FindOpponentViewProps = {
   bookings: LoadState<PublishableBooking[]>;

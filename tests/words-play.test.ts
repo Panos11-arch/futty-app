@@ -1,0 +1,142 @@
+// S23b, the words pass for play and social (spec 15, 0.7 "Words and UX
+// rules"): every player-facing line in the play and social files follows the
+// Words rules. It reads the source (tests/words-source.ts), so a new string in
+// these files is checked without anyone adding it here.
+import fs from 'node:fs';
+import path from 'node:path';
+import { ROOT, expand, isButton, isHeading, stringsIn, VERBS, wordCount } from './words-source';
+
+/** The files S23b owns (the S23b prompt). Tests, mocks and helpers never reach a screen. */
+const FILES = [
+  'app/match',
+  'app/games',
+  'app/dream-team',
+  'app/messages',
+  'app/post',
+  'app/events.tsx',
+  'app/matchmaking.tsx',
+  'app/squads.tsx',
+  'app/squad-posts.tsx',
+  'app/join-squad-post.tsx',
+  'app/browse-teams.tsx',
+  'app/friends.tsx',
+  'app/follow-suggestions.tsx',
+  'app/my-teammates.tsx',
+  'app/player-profile.tsx',
+  'app/team-profile.tsx',
+  'app/edit-profile.tsx',
+  'app/previous-games.tsx',
+  'app/upcoming-fixtures.tsx',
+  'app/account/activity',
+  'components/home',
+  'components/match',
+  'components/competition',
+  'components/community',
+  'components/games',
+  'components/dream-team',
+  'components/friends',
+  'components/messages',
+  'components/stats',
+  'components/ads',
+  'components/booking-result-form.tsx',
+  'components/add-player-row.tsx',
+  'lib/squad-errors.ts',
+  'lib/league-errors.ts',
+];
+
+const list = (dir: string, re: RegExp) =>
+  fs
+    .readdirSync(path.join(ROOT, dir), { withFileTypes: true })
+    .filter((e) => re.test(e.name))
+    .map((e) => `${dir}/${e.name}`);
+
+/** app/(tabs) except its _layout, app/fixture-* and components/fixture-*. */
+const MATCHED = [
+  ...list('app/(tabs)', /^(?!_layout\.tsx$)/),
+  ...list('app', /^fixture-.*\.tsx$/),
+  ...list('components', /^fixture-.*\.tsx$/),
+];
+
+const SOURCES = [...new Set([...FILES, ...MATCHED].flatMap(expand))];
+const ALL = SOURCES.flatMap(stringsIn);
+
+/** Buttons whose words are the agreed screens' own (README, "Futty App Screens"). */
+const SCREEN_BUTTONS: Record<string, string> = {
+  'Coming soon': '01-home.jpg',
+  'Go to power rankings': '13-competition-page-once-sign-up-opens.jpg',
+  'My card': '19-profile.jpg',
+  'New team': '19-profile.jpg',
+  // Spec 15 names this button ("Buttons say what happens", and "Debt and credit").
+  'Pay what I owe': 'spec 15',
+};
+
+/** Lines whose words are the agreed screens' own. */
+const SCREEN_LINES: Record<string, string> = {
+  'Sign-up hasn’t opened yet. Check back here for dates and sign-up.': '17-tournament-coming-soon.jpg',
+};
+
+/** A button that shows a state, not an action: a toggle that is on, or a
+ *  disabled button that says why (spec 15 0.7, place 3). */
+const STATE_BUTTONS = new Set(['Following', 'Sent', 'Full']);
+
+/** Headings whose words are the agreed screens' own. */
+const SCREEN_HEADINGS: Record<string, string> = {};
+
+describe('S23b words', () => {
+  it('reads every S23b file', () => {
+    expect(SOURCES).toEqual(
+      expect.arrayContaining([
+        'app/(tabs)/index.tsx',
+        'app/(tabs)/community.tsx',
+        'app/player-profile.tsx',
+        'app/fixture-chat.tsx',
+        'components/fixture-score-form.tsx',
+        'components/match/log-score-card.tsx',
+        'lib/squad-errors.ts',
+        'lib/league-errors.ts',
+      ]),
+    );
+    expect(SOURCES).not.toContain('app/(tabs)/_layout.tsx');
+    expect(ALL.length).toBeGreaterThan(500);
+  });
+
+  it('counts words as spec 15 does', () => {
+    expect(wordCount('Log x')).toBe(2);
+    expect(wordCount('Pitch 2 · 5-a-side')).toBe(3);
+  });
+
+  it('every line on screen is at most 10 words', () => {
+    const long = ALL.filter((f) => wordCount(f.text) > 10 && !(f.text in SCREEN_LINES)).map(
+      (f) => `${f.where}: ${f.text}`,
+    );
+    expect(long).toEqual([]);
+  });
+
+  it('every button is 1-3 words and starts with a verb', () => {
+    const bad = ALL.filter(isButton)
+      .filter((f) => !(f.text in SCREEN_BUTTONS) && !STATE_BUTTONS.has(f.text))
+      .filter((f) => wordCount(f.text) > 3 || !VERBS.has(f.text.split(/[\s,:]/)[0]))
+      .map((f) => `${f.where}: ${f.text}`);
+    expect(bad).toEqual([]);
+  });
+
+  it('every heading is 1-3 words', () => {
+    const bad = ALL.filter(isHeading)
+      .filter((f) => !(f.text in SCREEN_HEADINGS))
+      .filter((f) => wordCount(f.text) > 3)
+      .map((f) => `${f.where}: ${f.text}`);
+    expect(bad).toEqual([]);
+  });
+
+  it('the screens’ own words are still in the app', () => {
+    const texts = new Set(ALL.map((f) => f.text));
+    for (const text of [...Object.keys(SCREEN_BUTTONS), ...Object.keys(SCREEN_LINES)]) expect(texts).toContain(text);
+  });
+
+  it('a deleted account is always "Former player"', () => {
+    const other = ALL.filter((f) => /\b(deleted (user|account|player)|unknown player)\b/i.test(f.text)).map(
+      (f) => `${f.where}: ${f.text}`,
+    );
+    expect(other).toEqual([]);
+  });
+});

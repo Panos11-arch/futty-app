@@ -205,7 +205,7 @@ describe('Profile tab', () => {
 
   it('People you play with most and Your venues sit under This season and open their lists', async () => {
     await render(<ProfileScreen />);
-    expect(screen.getByText('People you play with most')).toBeTruthy();
+    expect(screen.getByText('Top teammates')).toBeTruthy();
     expect(screen.getByText('Nikos Mate · 12 games')).toBeTruthy();
     expect(screen.getByText('Your venues')).toBeTruthy();
     expect(screen.getByText('Kamares Sports Centre · 9 games')).toBeTruthy();

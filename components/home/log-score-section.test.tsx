@@ -171,7 +171,7 @@ describe('Home "Log the score" section', () => {
     expect(screen.getByText('old booking form c')).toBeTruthy();
     expect(screen.getByText('old booking form b')).toBeTruthy();
     expect(screen.queryByText('old booking form a')).toBeNull();
-    await fireEvent.press(screen.getByRole('button', { name: 'View all 3 pending' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'View all 3' }));
     expect(router.push).toHaveBeenCalledWith('/previous-games');
   });
 

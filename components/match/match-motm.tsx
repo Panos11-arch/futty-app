@@ -97,7 +97,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
         <View style={styles.stack}>
           <Text variant="headline">{view.name ? `You voted for ${view.name}` : 'You voted'}</Text>
           <Text variant="callout" tone="inkMuted" tabular>
-            {`The man of the match is shown when voting closes, ${formatMatchWhen(view.closesAt)}.`}
+            {`Man of the match shown when voting closes, ${formatMatchWhen(view.closesAt)}.`}
           </Text>
         </View>
       );
@@ -105,7 +105,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
     case 'open':
       return (
         <Text variant="callout" tone="inkMuted" tabular>
-          {`Voting is open until ${formatMatchWhen(view.closesAt)}. Players who played vote.`}
+          {`Voting open until ${formatMatchWhen(view.closesAt)}. Players who played vote.`}
         </Text>
       );
 
@@ -130,7 +130,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
       return (
         <View style={styles.stack} testID="motm-vote">
           <Text variant="callout" tone="inkMuted" tabular>
-            {`Pick one player. You can vote once, until ${formatMatchWhen(view.closesAt)}.`}
+            {`One vote, until ${formatMatchWhen(view.closesAt)}.`}
           </Text>
           <View>
             {view.nominees.map((p) => (

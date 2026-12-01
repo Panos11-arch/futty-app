@@ -67,7 +67,7 @@ function LeaderboardsScreenContent() {
         {scopes.status === 'ready' && list.length === 0 ? (
           <EmptyState
             icon="trophy.fill"
-            message={min ? `Leaderboards start once players have ${min} confirmed games at a venue this year` : 'No leaderboards yet'}
+            message={min ? `Starts at ${min} confirmed games at a venue this year` : 'No leaderboards yet'}
           />
         ) : null}
         {scope ? (
