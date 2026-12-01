@@ -37,6 +37,19 @@ function weatherConditions(r: AppRules): string {
   ].join(', ');
 }
 
+/** Spec 13 "Demo venue": described only while every player can see it
+ *  (app_rules.demo_venue_visibility 'everyone'); with 'review' it's like a
+ *  venue that isn't live for ordinary players, so it isn't mentioned. */
+function demoVenueSection(r: AppRules): string {
+  if (r.demo_venue_visibility !== 'everyone') return '';
+  return `DEMO VENUE
+- One venue is a demo (its name says so): you can go through a whole booking there and no payment is taken. Whole pitch only; each player, the booker and everyone who joins, picks Pay at venue (Pay for myself, with the pitch in cash at the venue): no service fee, no card. Booking, joining and cancelling there are free at any time.
+- Half pitch, Losers pay, Pay for everyone, venue credit, posts, opposition search, Gipedo Pano and the venue's offered players say "Not available at the demo venue." Inviting friends or a team works as usual.
+- Games there don't count: no XP, stats, levels, ratings, man of the match, leaderboards or Team of the Week.
+
+`;
+}
+
 /** P1 and the ads switch: the plans a player can buy today. */
 function premiumSection(r: AppRules, premiumFee: string): string {
   const premium = `- Premium: ${r.premium_price_label} a month, a subscription via Apple. You book up to ${days(r.window_premium_days)} ahead instead of ${r.window_standard_days}, with ${premiumFee}. Premium also unlocks Player stats on league and tournament pages, means you can be picked for Team of the Week, shows your streak badges in colour, and gives the Premium app icon.`;
@@ -97,12 +110,7 @@ BOOKING A PITCH
 VENUES COMING SOON
 - Venues that aren't live yet show greyed in Book a pitch as "Coming soon". They can't be opened or booked yet. Once a venue goes live it shows and books like any other, with no app update.
 
-DEMO VENUE
-- One venue is a demo (its name says so): you can go through a whole booking there and no payment is taken. Whole pitch only; each player, the booker and everyone who joins, picks Pay at venue (Pay for myself, with the pitch in cash at the venue): no service fee, no card. Booking, joining and cancelling there are free at any time.
-- Half pitch, Losers pay, Pay for everyone, venue credit, posts, opposition search, Gipedo Pano and the venue's offered players say "Not available at the demo venue." Inviting friends or a team works as usual.
-- Games there don't count: no XP, stats, levels, ratings, man of the match, leaderboards or Team of the Week.
-
-WHOLE OR HALF PITCH (every new booking)
+${demoVenueSection(r)}WHOLE OR HALF PITCH (every new booking)
 - Whole pitch: the booker's game; both teams are the booker's players.
 - Half pitch: the booker's team is side A and pays half the pitch; an opposing team, side B, pays the other half. The booker is side A's captain. When the half has an odd cent, each side pays its half rounded down and Futty absorbs the cent: the venue always gets the full pitch price.
 

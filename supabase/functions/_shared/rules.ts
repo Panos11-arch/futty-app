@@ -40,7 +40,14 @@ export type AppRules = {
   ads_live: boolean;
   /** G1: lives per game per Cyprus day in Futty Games. */
   games_lives_per_day: number;
+  /** The demo venue (spec 13 "Demo venue"): 'everyone' sees it, or only
+   *  App Review and admins ('review'). */
+  demo_venue_visibility: DemoVenueVisibility;
 };
+
+/** app_rules.demo_venue_visibility's values (its check constraint). */
+export const DEMO_VENUE_VISIBILITIES = ['everyone', 'review'] as const;
+export type DemoVenueVisibility = (typeof DEMO_VENUE_VISIBILITIES)[number];
 
 const INTEGER_RULES = [
   'fee_each_pays_cents', 'fee_pay_all_cents', 'fee_premium_cents', 'gipedo_fee_cents',
@@ -70,8 +77,11 @@ export function parseRules(row: unknown): AppRules {
   for (const key of LABEL_RULES) {
     if (typeof r[key] !== 'string' || r[key] === '') throw new Error(`app_rules_invalid: ${key}`);
   }
+  if (!(DEMO_VENUE_VISIBILITIES as readonly unknown[]).includes(r.demo_venue_visibility)) {
+    throw new Error('app_rules_invalid: demo_venue_visibility');
+  }
   const rules = {} as Record<string, unknown>;
-  for (const key of [...INTEGER_RULES, ...BOOLEAN_RULES, ...LABEL_RULES] as const) rules[key] = r[key];
+  for (const key of [...INTEGER_RULES, ...BOOLEAN_RULES, ...LABEL_RULES, 'demo_venue_visibility'] as const) rules[key] = r[key];
   return rules as AppRules;
 }
 

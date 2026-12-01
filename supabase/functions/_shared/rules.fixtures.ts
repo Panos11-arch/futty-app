@@ -35,6 +35,8 @@ export const SPEC_RULES: AppRules = {
   ads_live: false,
   // G1's default (20261128205607_match_g1_games.sql).
   games_lives_per_day: 3,
+  // The demo venue's default (20261201170000_pay_demo_venue.sql).
+  demo_venue_visibility: 'everyone',
 };
 
 export const CHANGED_RULES: AppRules = {

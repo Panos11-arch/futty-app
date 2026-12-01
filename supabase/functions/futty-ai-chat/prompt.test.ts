@@ -3,7 +3,7 @@
 // check-in, "Coming soon" venues, the demo venue, the notifications inbox,
 // the Futty Games and Losers pay (B1d), and never an old screen. While
 // app_rules.ads_live is off it never offers Premium Plus or mentions ads.
-import { ok } from 'node:assert/strict';
+import { ok, strictEqual } from 'node:assert/strict';
 import { type AppRules, euros, hours } from '../_shared/rules.ts';
 import { CHANGED_RULES, SPEC_RULES } from '../_shared/rules.fixtures.ts';
 import { buildSystemPrompt } from './prompt.ts';
@@ -71,6 +71,20 @@ Deno.test('the demo venue: a demo where no payment is taken', () => {
     'Not available at the demo venue.',
     "Games there don't count",
   ]);
+});
+
+Deno.test("the demo venue is described only while every player can see it ('everyone')", () => {
+  const everyone = buildSystemPrompt({ ...SPEC_RULES, demo_venue_visibility: 'everyone' });
+  ok(everyone.includes('DEMO VENUE'), "'everyone': the section is there");
+  const review = buildSystemPrompt({ ...SPEC_RULES, demo_venue_visibility: 'review' });
+  ok(!review.includes('DEMO VENUE'), "'review': no section");
+  ok(!/demo/i.test(review), "'review': the demo venue isn't mentioned anywhere");
+  // Nothing else changes.
+  strictEqual(
+    review,
+    everyone.replace(/\nDEMO VENUE\n(?:- .*\n)+/, ''),
+    'the same prompt without that one section',
+  );
 });
 
 Deno.test('the notifications inbox', () => {
