@@ -72,7 +72,7 @@ export function describeLeagueError(error: PostgrestError) {
     case 'not_on_team':
       return 'Only players from either team can log this score.';
     case 'too_early':
-      return 'Log the score after kickoff.';
+      return 'Too early. Log the score after the game.';
     case 'schedule_not_agreed':
       return 'Captains must agree a date and pitch first.';
     case 'score_locked':
