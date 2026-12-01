@@ -25,7 +25,7 @@ describe('SetupChecklistView (S5A: Set up your venue)', () => {
     const onOpen = jest.fn();
     await render(<SetupChecklistView state={{ status: 'ready', data: status }} onOpen={onOpen} onRetry={jest.fn()} />);
     const card = within(screen.getByTestId('venue-setup-checklist'));
-    expect(card.getByText('Set up your venue')).toBeTruthy();
+    expect(card.getByText('Venue setup')).toBeTruthy();
     expect(screen.getByTestId('venue-setup-step-photos').props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByTestId('venue-setup-step-amenities').props.accessibilityState).toMatchObject({ checked: false });
     expect(card.getByText('Phone and website')).toBeTruthy();

@@ -82,7 +82,7 @@ describe('SavedSearchesList', () => {
   it('with searches: New search under them', async () => {
     const p = props();
     await render(<SavedSearchesList {...p} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'New search' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Add search' }));
     expect(p.onNewSearch).toHaveBeenCalled();
   });
 

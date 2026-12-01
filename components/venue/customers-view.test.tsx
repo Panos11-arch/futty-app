@@ -67,6 +67,6 @@ describe('CustomersView', () => {
   it('no customers yet', async () => {
     mockRpc.mockImplementationOnce(() => Promise.resolve({ data: [], error: null }));
     await render(<CustomersView venueId="v1" onOpen={jest.fn()} />);
-    expect(await screen.findByText('No customers yet. Everyone who books here will show up here.')).toBeTruthy();
+    expect(await screen.findByText('No customers yet.')).toBeTruthy();
   });
 });

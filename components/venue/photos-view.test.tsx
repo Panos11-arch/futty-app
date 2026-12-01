@@ -94,7 +94,7 @@ describe('PhotosView', () => {
     await render(<PhotosView venueId={MEDIA_VENUE} />);
     expect(await screen.findByText('10 of 10 photos')).toBeTruthy();
     expect(screen.queryByText('Add photo')).toBeNull();
-    expect(screen.getByText('You have the most photos a venue can have. Remove one to add another.')).toBeTruthy();
+    expect(screen.getByText('Photo limit reached. Remove one to add another.')).toBeTruthy();
     expect(mockLaunch).not.toHaveBeenCalled();
   });
 

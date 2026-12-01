@@ -104,7 +104,7 @@ function AddHousePlayerRow({ postId, spotsLeft, onAdded }: { postId: string; spo
   if (!open) {
     return (
       <Button
-        label={`Need players: ${spotsLeft} spot${spotsLeft === 1 ? '' : 's'} left — add house player`}
+        label="Add house player"
         variant="plain"
         onPress={() => setOpen(true)}
       />

@@ -72,24 +72,24 @@ describe('BookingSheet: app booking roster', () => {
 
   it('ticks cash as paid only on the second tap, with the share id only', async () => {
     const a = await open(appRoster());
-    await act(() => fireEvent.press(screen.getByText('Mark €6.00 cash paid')));
+    await act(() => fireEvent.press(screen.getByText('Mark €6.00 paid')));
     expect(a.tickCash).not.toHaveBeenCalled();
-    await act(() => fireEvent.press(screen.getByText('Confirm €6.00 cash received')));
+    await act(() => fireEvent.press(screen.getByText('Confirm €6.00 received')));
     expect(a.tickCash).toHaveBeenCalledWith('s2');
   });
 
   it('can step back from the cash tick', async () => {
     const a = await open(appRoster());
-    await act(() => fireEvent.press(screen.getByText('Mark €6.00 cash paid')));
-    await act(() => fireEvent.press(screen.getByText('Not yet')));
-    expect(screen.getByText('Mark €6.00 cash paid')).toBeTruthy();
+    await act(() => fireEvent.press(screen.getByText('Mark €6.00 paid')));
+    await act(() => fireEvent.press(screen.getByText('Go back')));
+    expect(screen.getByText('Mark €6.00 paid')).toBeTruthy();
     expect(a.tickCash).not.toHaveBeenCalled();
   });
 
   it('shows a refusal inline', async () => {
     const a = await open(appRoster(), actions({ tickCash: jest.fn(async () => 'Collection has already run for this game.') }));
-    await act(() => fireEvent.press(screen.getByText('Mark €6.00 cash paid')));
-    await act(() => fireEvent.press(screen.getByText('Confirm €6.00 cash received')));
+    await act(() => fireEvent.press(screen.getByText('Mark €6.00 paid')));
+    await act(() => fireEvent.press(screen.getByText('Confirm €6.00 received')));
     expect(a.tickCash).toHaveBeenCalled();
     expect(screen.getByText('Collection has already run for this game.')).toBeTruthy();
   });
@@ -123,7 +123,7 @@ describe('BookingSheet: app booking roster', () => {
     expect(
       screen.getByText('Marios: €0.80 back, by card refund or as credit at your venue, their choice. Hand back €6.00 cash.'),
     ).toBeTruthy();
-    await act(() => fireEvent.press(screen.getByText('Cancel booking and refund players')));
+    await act(() => fireEvent.press(screen.getByText('Cancel and refund')));
     expect(a.venueCancel).toHaveBeenCalledWith('b-app', 'q-1');
     expect(screen.getByText('Booking cancelled. Every player has been told.')).toBeTruthy();
   });
@@ -140,10 +140,10 @@ describe('BookingSheet: app booking roster', () => {
       }),
     );
     await act(() => fireEvent.press(screen.getByText('Cancel booking')));
-    await act(() => fireEvent.press(screen.getByText('Cancel booking and refund players')));
+    await act(() => fireEvent.press(screen.getByText('Cancel and refund')));
     expect(screen.getByText('What happens has changed. Check it again before cancelling.')).toBeTruthy();
     expect(screen.queryByText(/^Marios:/)).toBeNull();
-    await act(() => fireEvent.press(screen.getByText('Cancel booking and refund players')));
+    await act(() => fireEvent.press(screen.getByText('Cancel and refund')));
     expect(a.venueCancel).toHaveBeenLastCalledWith('b-app', 'q-2');
   });
 
@@ -157,7 +157,7 @@ describe('BookingSheet: app booking roster', () => {
     const noFee = venueQuote({ venue_stripe_fee_cents: 0 });
     await open(appRoster(), actions({ venueQuote: jest.fn(async () => ({ quote: noFee })) }));
     await act(() => fireEvent.press(screen.getByText('Cancel booking')));
-    expect(screen.getByText('Cancel booking and refund players')).toBeTruthy();
+    expect(screen.getByText('Cancel and refund')).toBeTruthy();
     expect(screen.queryByText(/Stripe/)).toBeNull();
   });
 
@@ -165,7 +165,7 @@ describe('BookingSheet: app booking roster', () => {
     const unpaidOnly = venueQuote({ lines: [venueQuote().lines[3]], venue_stripe_fee_cents: 0 });
     const a = await open(appRoster(), actions({ venueQuote: jest.fn(async () => ({ quote: unpaidOnly })) }));
     await act(() => fireEvent.press(screen.getByText('Cancel booking')));
-    expect(screen.queryByText('Cancel booking and refund players')).toBeNull();
+    expect(screen.queryByText('Cancel and refund')).toBeNull();
     expect(screen.queryByText(/Stripe/)).toBeNull();
     await act(() => fireEvent.press(screen.getByText('Cancel booking')));
     expect(a.venueCancel).toHaveBeenCalledWith('b-app', 'q-1');
@@ -205,19 +205,19 @@ describe('BookingSheet: walk-in or phone booking', () => {
 
   it('marks it paid by cash or card on the second tap, with its id only', async () => {
     const a = await open(counterRoster(), actions(), walkIn());
-    await act(() => fireEvent.press(screen.getByText('Paid card')));
+    await act(() => fireEvent.press(screen.getByText('Mark card paid')));
     expect(a.markCounterPaid).not.toHaveBeenCalled();
-    await act(() => fireEvent.press(screen.getByText('Confirm €45.50 paid by card')));
+    await act(() => fireEvent.press(screen.getByText('Confirm €45.50 card')));
     expect(a.markCounterPaid).toHaveBeenCalledWith('b-walk', 'card');
   });
 
   it('can step back from marking it paid', async () => {
     const a = await open(counterRoster(), actions(), walkIn());
-    await act(() => fireEvent.press(screen.getByText('Paid cash')));
-    expect(screen.getByText('Confirm €45.50 paid in cash')).toBeTruthy();
-    await act(() => fireEvent.press(screen.getByText('Not yet')));
-    expect(screen.getByText('Paid cash')).toBeTruthy();
-    expect(screen.getByText('Paid card')).toBeTruthy();
+    await act(() => fireEvent.press(screen.getByText('Mark cash paid')));
+    expect(screen.getByText('Confirm €45.50 cash')).toBeTruthy();
+    await act(() => fireEvent.press(screen.getByText('Go back')));
+    expect(screen.getByText('Mark cash paid')).toBeTruthy();
+    expect(screen.getByText('Mark card paid')).toBeTruthy();
     expect(a.markCounterPaid).not.toHaveBeenCalled();
   });
 
@@ -226,8 +226,8 @@ describe('BookingSheet: walk-in or phone booking', () => {
     await act(() => fireEvent.press(screen.getByText('Cancel walk-in')));
     expect(a.cancelCounter).not.toHaveBeenCalled();
     expect(screen.getByText('The pitch is released for new bookings.')).toBeTruthy();
-    expect(screen.queryByText(/comes off your revenue/)).toBeNull();
-    await act(() => fireEvent.press(screen.getByText('Yes, cancel it')));
+    expect(screen.queryByText(/off your revenue/)).toBeNull();
+    await act(() => fireEvent.press(screen.getByText('Cancel it')));
     expect(a.cancelCounter).toHaveBeenCalledWith('b-walk');
   });
 
@@ -236,7 +236,7 @@ describe('BookingSheet: walk-in or phone booking', () => {
     await act(() => fireEvent.press(screen.getByText('Cancel phone booking')));
     await act(() => fireEvent.press(screen.getByText('Keep it')));
     expect(a.cancelCounter).not.toHaveBeenCalled();
-    expect(screen.queryByText('Yes, cancel it')).toBeNull();
+    expect(screen.queryByText('Cancel it')).toBeNull();
     expect(screen.getByText('Cancel phone booking')).toBeTruthy();
   });
 
@@ -244,8 +244,8 @@ describe('BookingSheet: walk-in or phone booking', () => {
     const a = await open(counterRoster({ paid_method: 'cash', paid_at: 'x' }), actions(), walkIn());
     await act(() => fireEvent.press(screen.getByText('Cancel walk-in')));
     expect(a.cancelCounter).not.toHaveBeenCalled();
-    expect(screen.getByText('€45.50 comes off your revenue. Hand it back at the counter.')).toBeTruthy();
-    await act(() => fireEvent.press(screen.getByText('Yes, cancel it')));
+    expect(screen.getByText('€45.50 off your revenue. Hand it back at the counter.')).toBeTruthy();
+    await act(() => fireEvent.press(screen.getByText('Cancel it')));
     expect(a.cancelCounter).toHaveBeenCalledWith('b-walk');
   });
 });
@@ -329,7 +329,7 @@ describe('BookingSheet: venue players', () => {
   it('can step back from the offer', async () => {
     const a = await open(appRoster({ can_offer_player: true }));
     await act(() => fireEvent.press(screen.getByRole('button', { name: 'Offer a player' })));
-    await act(() => fireEvent.press(screen.getByRole('button', { name: 'Not now' })));
+    await act(() => fireEvent.press(screen.getByRole('button', { name: 'Go back' })));
     expect(screen.queryByLabelText("Player's name")).toBeNull();
     expect(a.offerPlayer).not.toHaveBeenCalled();
   });

@@ -2,7 +2,7 @@
 // the week, one row a day. Tap a day, change it, save: two taps.
 import { useState } from 'react';
 
-import { ListRow, SectionHeader, Text } from '@/components/ui';
+import { ListRow, SectionHeader } from '@/components/ui';
 import { DayHoursSheet } from '@/components/venue/day-hours-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
 import { useVenueSetup } from '@/lib/use-venue-setup';
@@ -17,9 +17,6 @@ export function HoursView({ venueId }: { venueId: string }) {
       {(setup) => (
         <>
           <SectionHeader title="Opening hours" />
-          <Text variant="callout" tone="inkMuted">
-            Players can book only inside these hours. Games already booked always stay on.
-          </Text>
           {WEEKDAYS.map((d) => (
             <ListRow
               key={d.weekday}

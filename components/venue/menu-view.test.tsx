@@ -204,7 +204,7 @@ describe('MenuView', () => {
     await fireEvent.press(screen.getByText('Delete item'));
     expect(writes()).toEqual([]);
     mockRpc.mockImplementationOnce(() => Promise.resolve({ data: path, error: null }));
-    await fireEvent.press(screen.getByText('Yes, delete'));
+    await fireEvent.press(screen.getByText('Confirm delete'));
     await waitFor(() => expect(callsTo('delete_menu_item')).toEqual([{ p_item_id: 'i3' }]));
     await waitFor(() => expect(mockStorage.remove).toHaveBeenCalledWith([path]));
   });
@@ -221,6 +221,6 @@ describe('MenuView', () => {
     resetMedia(venueMedia({ photo_permission: null }));
     await openItem('i1');
     expect(screen.queryByText('Add photo')).toBeNull();
-    expect(screen.getByText('To add photos, confirm they’re yours on the Photos screen first.')).toBeTruthy();
+    expect(screen.getByText('Confirm photos are yours on the Photos screen first.')).toBeTruthy();
   });
 });

@@ -58,7 +58,9 @@ describe('BookingDetailView: cancel', () => {
     expect(await screen.findByText('€1.00 is kept. €5.80 becomes credit at Nuevo Campo.')).toBeTruthy();
     expect(p.onConfirmCancel).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: cancel my spot' }));
+    // S23a: the confirm says what it does in 3 words, no "Confirm:".
+    expect(within(screen.getByTestId('cancel-confirm')).getByText('Cancel my spot')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('cancel-confirm'));
     expect(p.onConfirmCancel).toHaveBeenCalledTimes(1);
     expect(p.onConfirmCancel).toHaveBeenCalledWith({ scope: 'my_spot', quote: 'q1' });
   });
@@ -72,7 +74,8 @@ describe('BookingDetailView: cancel', () => {
     expect(await screen.findByText(/costs €6\.00/)).toBeTruthy();
     expect(p.onConfirmCancel).not.toHaveBeenCalled();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: cancel the whole team' }));
+    expect(within(screen.getByTestId('cancel-confirm')).getByText('Cancel whole team')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('cancel-confirm'));
     expect(p.onConfirmCancel).toHaveBeenCalledWith({ scope: 'whole_team', quote: 'q2' });
   });
 
@@ -84,12 +87,12 @@ describe('BookingDetailView: cancel', () => {
     await render(<BookingDetailView {...p} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel my spot' }));
     await screen.findByText(/becomes credit/);
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: cancel my spot' }));
+    await fireEvent.press(screen.getByTestId('cancel-confirm'));
 
     expect(await screen.findByText('Nothing comes back. €6.80 is kept.')).toBeTruthy();
-    expect(screen.getByText(/has changed/)).toBeTruthy();
+    expect(screen.getByText('The money changed. Check it again, then confirm.')).toBeTruthy();
     expect(p.onConfirmCancel).toHaveBeenCalledTimes(1);
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: cancel my spot' }));
+    await fireEvent.press(screen.getByTestId('cancel-confirm'));
     expect(p.onConfirmCancel).toHaveBeenLastCalledWith({ scope: 'my_spot', quote: 'q9' });
   });
 
@@ -98,7 +101,7 @@ describe('BookingDetailView: cancel', () => {
     await render(<BookingDetailView {...p} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel my spot' }));
     expect(await screen.findByText('The game has started, so it can no longer be cancelled.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Confirm: cancel my spot' })).toBeNull();
+    expect(screen.queryByTestId('cancel-confirm')).toBeNull();
   });
 
   it('cancel buttons follow can_cancel', async () => {
@@ -137,15 +140,16 @@ describe('BookingDetailView: cancel', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel whole team' }));
     expect(p.onQuote).not.toHaveBeenCalled();
     expect(await screen.findByText(OLD_RULES_WORDS)).toBeTruthy();
-    expect(OLD_RULES_WORDS).toBe('This booking was made under the old rules. Cancelling follows those rules.');
+    expect(OLD_RULES_WORDS).toBe('Booked under the old rules, so those cancelling rules apply.');
     expect(p.onConfirmCancel).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: cancel the whole team' }));
+    await fireEvent.press(screen.getByTestId('cancel-confirm'));
     expect(p.onConfirmCancel).toHaveBeenCalledWith({ scope: 'whole_team', quote: null });
   });
 
-  it('a booking with a quote says the money is shown first', async () => {
+  // S23a, Words: no explanation under the cancel buttons; the sheet shows the money.
+  it('no explanation under the cancel buttons', async () => {
     await render(<BookingDetailView {...props(playerDetail())} />);
-    expect(screen.getByText('You see exactly what happens to the money before anything is cancelled.')).toBeTruthy();
+    expect(screen.queryByText(/You see exactly what happens to the money/)).toBeNull();
   });
 
   it('closing the sheet while the quote loads keeps it closed when the quote arrives', async () => {
@@ -155,7 +159,7 @@ describe('BookingDetailView: cancel', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel my spot' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Keep my spot' }));
     await act(async () => resolve({ quote: mySpotQuote() }));
-    expect(screen.queryByRole('button', { name: 'Confirm: cancel my spot' })).toBeNull();
+    expect(screen.queryByTestId('cancel-confirm')).toBeNull();
     expect(screen.queryByText('€1.00 is kept. €5.80 becomes credit at Nuevo Campo.')).toBeNull();
   });
 });
@@ -211,7 +215,7 @@ describe('BookingDetailView: countdown', () => {
     const detail = bookerDetail({ next_cutoff: null });
     await render(<BookingDetailView {...props({ ...detail, booking: { ...detail.booking, status: 'cancelled' } })} />);
     expect(screen.queryByText(/money back/)).toBeNull();
-    expect(screen.getByText('This booking was cancelled.')).toBeTruthy();
+    expect(screen.getByText(/^Booking cancelled\.?$/)).toBeTruthy();
   });
 });
 
@@ -247,7 +251,7 @@ describe('BookingDetailView: actions', () => {
 
   it('says when the game is already in the calendar', async () => {
     await render(<BookingDetailView {...props(playerDetail(), { inCalendar: true })} />);
-    expect(screen.getByRole('button', { name: 'Update calendar event' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Update calendar' })).toBeTruthy();
   });
 
   it('invite and Need players are the booker’s only', async () => {
@@ -268,7 +272,7 @@ describe('BookingDetailView: actions', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Invite' }));
     });
     expect(p.onInvite).toHaveBeenCalledWith('maria');
-    expect(await screen.findByText("Invite sent to maria. They'll show up here once they accept.")).toBeTruthy();
+    expect(await screen.findByText('Invite sent to maria.')).toBeTruthy();
   });
 
   it('keyboard: the Username box\'s Search key closes it; the page scrolls it and the Invite button into view', async () => {
@@ -304,7 +308,7 @@ describe('BookingDetailView: actions', () => {
     const detail = playerDetail();
     const p = props({ ...detail, me: { ...detail.me!, status: 'pending', payment_method: 'card', amount_cents: 580, cash_cents: 0 } });
     await render(<BookingDetailView {...p} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Pay my share: €5.80' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Pay €5.80' }));
     expect(p.onPayShare).toHaveBeenCalledTimes(1);
   });
 });
@@ -326,7 +330,7 @@ describe('BookingDetailView: Gipedo Pano (P8)', () => {
     const p = props(detail);
     await render(<BookingDetailView {...p} />);
     expect(screen.getByText('Tigers offered to play. Waiting for their card to be held.')).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Hold my card: €65.50' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Hold €65.50' }));
     expect(p.onPayShare).toHaveBeenCalled();
   });
 
@@ -370,7 +374,7 @@ describe('BookingDetailView: switching 5 v 5 / 6 v 6 (P12)', () => {
     await render(<BookingDetailView {...props(bookerDetail({ switch: switchInfo() }), { onSwitch })} />);
     await fireEvent.press(screen.getByRole('button', { name: 'Switch to 5 v 5' }));
     expect(onSwitch).not.toHaveBeenCalled();
-    await fireEvent.press(screen.getByRole('button', { name: 'Confirm: switch to 5 v 5' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Confirm switch' }));
     expect(onSwitch).toHaveBeenCalledWith(5);
   });
 });
@@ -460,7 +464,7 @@ describe('BookingDetailView: venue players', () => {
   it('the booker sees the offer by name and accepts it with its id', async () => {
     const p = props(bookerDetail({ venue_players: [offered] }), { onAnswerVenuePlayer: jest.fn(async () => null) });
     await render(<BookingDetailView {...p} />);
-    expect(screen.getByText('The venue offered a player: Kostas')).toBeTruthy();
+    expect(screen.getByText('Player offered')).toBeTruthy();
     expect(screen.getByText("Kostas plays free; the team's amounts don't change.")).toBeTruthy();
     await act(() => fireEvent.press(screen.getByRole('button', { name: 'Accept Kostas' })));
     expect(p.onAnswerVenuePlayer).toHaveBeenCalledWith('o1', true);
@@ -498,7 +502,7 @@ describe('BookingDetailView: venue players', () => {
     await render(<BookingDetailView {...p} />);
     expect(screen.getByText('Loizos')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Remove Loizos' })).toBeNull();
-    expect(screen.queryByText(/The venue offered a player/)).toBeNull();
+    expect(screen.queryByText('Player offered')).toBeNull();
   });
 
   it('no venue players: nothing extra', async () => {
@@ -552,7 +556,7 @@ describe('BookingDetailView: testIDs for the Maestro tests (.maestro)', () => {
     expect(screen.getAllByTestId('banner')).toHaveLength(1);
     expect(screen.getByTestId('booking-detail-cancelled')).toBeTruthy();
     expect(screen.getByTestId('booking-detail-notice')).toBeTruthy();
-    expect(screen.getByText('This booking was cancelled.')).toBeTruthy();
+    expect(screen.getByText(/^Booking cancelled\.?$/)).toBeTruthy();
     // QA 27 November (Panos): said once, never twice.
     expect(screen.queryByText(/The booking is cancelled\./)).toBeNull();
     const money = within(screen.getByTestId('booking-detail-cancelled-money'));
@@ -575,9 +579,9 @@ describe('BookingDetailView: testIDs for the Maestro tests (.maestro)', () => {
     await render(<BookingDetailView {...props({ ...detail, booking: { ...detail.booking, status: 'cancelled' } }, { notice })} />);
     expect(screen.getAllByTestId('banner')).toHaveLength(1);
     const banner = within(screen.getByTestId('booking-detail-notice'));
-    expect(banner.getByText('This booking was cancelled.')).toBeTruthy();
+    expect(banner.getByText(/^Booking cancelled\.?$/)).toBeTruthy();
     expect(screen.queryByText(/The booking is cancelled\./)).toBeNull();
-    expect(screen.getAllByText(/cancelled\./)).toHaveLength(1);
+    expect(screen.getAllByText(/cancelled/)).toHaveLength(1);
     if (rest) expect(banner.getByText(rest)).toBeTruthy();
   });
 
@@ -587,7 +591,7 @@ describe('BookingDetailView: testIDs for the Maestro tests (.maestro)', () => {
       <BookingDetailView {...props({ ...detail, booking: { ...detail.booking, status: 'cancelled' } }, { notice: 'Your spot is cancelled.' })} />,
     );
     const banner = within(screen.getByTestId('booking-detail-notice'));
-    expect(banner.getByText('This booking was cancelled.')).toBeTruthy();
+    expect(banner.getByText(/^Booking cancelled\.?$/)).toBeTruthy();
     expect(banner.getByText('Your spot is cancelled.')).toBeTruthy();
   });
 
@@ -595,7 +599,7 @@ describe('BookingDetailView: testIDs for the Maestro tests (.maestro)', () => {
     const detail = bookerDetail();
     await render(<BookingDetailView {...props({ ...detail, booking: { ...detail.booking, status: 'cancelled' } })} />);
     expect(screen.getAllByTestId('banner')).toHaveLength(1);
-    expect(screen.getByText('This booking was cancelled.')).toBeTruthy();
+    expect(screen.getByText(/^Booking cancelled\.?$/)).toBeTruthy();
     expect(screen.queryByTestId('booking-detail-notice')).toBeNull();
     expect(screen.queryByTestId('booking-detail-cancelled-money')).toBeNull();
   });

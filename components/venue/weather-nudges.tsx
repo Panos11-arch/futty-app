@@ -24,7 +24,7 @@ export function WeatherNudgesList({ nudges, today, busy, onFlag }: WeatherNudges
   if (!nudges || !nudges.attribution || nudges.slots.length === 0) return null;
   return (
     <View style={styles.section} testID="weather-nudges">
-      <SectionHeader title="Bad forecast for a booked game" />
+      <SectionHeader title="Bad forecast" />
       <Card>
         {nudges.slots.map((slot) => (
           <View key={slot.booking_id} testID={`weather-nudge-${slot.booking_id}`}>

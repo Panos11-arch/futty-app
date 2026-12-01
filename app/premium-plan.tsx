@@ -179,7 +179,7 @@ function TeamPlanScreen({ plan, teamId }: { plan: TeamPlan; teamId?: string }) {
 
       if (!team) {
         setBusy(false);
-        setError('No team to apply this purchase to — the transaction was not verified.');
+        setError('No team for this purchase, so it wasn’t verified.');
         return;
       }
 
@@ -266,7 +266,7 @@ function TeamPlanScreen({ plan, teamId }: { plan: TeamPlan; teamId?: string }) {
           </View>
 
           {missingTeam ? (
-            <Banner tone="info" message="You need to be a team’s captain to buy Team Premium for it." />
+            <Banner tone="info" message="Only a team’s captain can buy Team Premium." />
           ) : null}
 
           {error ? (

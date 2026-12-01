@@ -53,7 +53,7 @@ async function draw({
 
 async function open(price: number | null = 5000, onAdd = jest.fn(async (): Promise<string | null> => null)) {
   const result = await draw({ loadPrice: jest.fn(async (_slot: Slot): Promise<PriceResult> => ({ cents: price })), onAdd });
-  await screen.findByText(/Your price is|No price is set/);
+  await screen.findByText(/Your price is|No price set/);
   return result;
 }
 
@@ -96,7 +96,7 @@ describe('WalkInSheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Maria');
     await fireEvent.changeText(screen.getByLabelText('Phone number'), '99 000001');
     await fireEvent.changeText(screen.getByLabelText('Price'), '45,50');
-    await act(() => fireEvent.press(screen.getByText('Add, not paid yet')));
+    await act(() => fireEvent.press(screen.getByText('Add unpaid')));
     expect(onAdd).toHaveBeenCalledWith(
       expect.objectContaining({
         source: 'phone',
@@ -110,7 +110,7 @@ describe('WalkInSheet', () => {
 
   it('asks for a price when the venue has none for that slot', async () => {
     const { onAdd } = await open(null);
-    expect(screen.getByText('No price is set for this slot. Enter what you charge.')).toBeTruthy();
+    expect(screen.getByText('No price set for this slot. Enter what you charge.')).toBeTruthy();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Andreas');
     await act(() => fireEvent.press(screen.getByText('Add, paid card')));
     expect(onAdd).not.toHaveBeenCalled();
@@ -137,7 +137,7 @@ describe('WalkInSheet', () => {
 
   it('at 23:30 no game can end by midnight: it says so and adds nothing', async () => {
     const { loadPrice, onAdd } = await draw({ start: '23:30' });
-    expect(screen.getByText('A game starting at 23:30 can’t end by midnight. Pick an earlier time.')).toBeTruthy();
+    expect(screen.getByText('That game ends after midnight. Pick an earlier time.')).toBeTruthy();
     expect(screen.queryByText('Getting your price…')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Andreas');
     await act(() => fireEvent.press(screen.getByText('Add, paid cash')));
@@ -160,7 +160,7 @@ describe('WalkInSheet', () => {
 
   it('a pitch with no formats says so instead of loading forever', async () => {
     const { loadPrice, onAdd } = await draw({ pitch: { ...PITCH_1, formats: [] } });
-    expect(screen.getByText('This pitch has no formats set up, so it can’t take a booking yet.')).toBeTruthy();
+    expect(screen.getByText('This pitch has no formats yet. Set them up first.')).toBeTruthy();
     expect(screen.queryByText('Getting your price…')).toBeNull();
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Andreas');
     await act(() => fireEvent.press(screen.getByText('Add, paid cash')));

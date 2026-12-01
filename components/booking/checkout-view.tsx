@@ -126,8 +126,8 @@ export function dayTimeLabel(day: string, start: string): string {
 // released when the payment window (app_rules.payment_window_minutes) ends.
 export function heldLine(): string {
   return ruleText(
-    (r) => `Your choices are fixed. Finish paying within ${minutesText(r.payment_window_minutes)} of booking.`,
-    'Your choices are fixed. Finish paying soon, or the booking is released.',
+    (r) => `Choices fixed. Finish paying within ${minutesText(r.payment_window_minutes)} of booking.`,
+    'Choices fixed. Finish paying soon or the booking is released.',
   );
 }
 
@@ -430,7 +430,7 @@ function CheckoutReady({
               />
               {data.credit!.expires_at ? (
                 <Text variant="caption" tone="inkMuted">
-                  {`Credit at this venue. The first of it expires on ${cyprusDateLabel(data.credit!.expires_at)}.`}
+                  {`Some of it expires on ${cyprusDateLabel(data.credit!.expires_at)}.`}
                 </Text>
               ) : null}
             </View>

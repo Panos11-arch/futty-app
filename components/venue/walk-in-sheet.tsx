@@ -49,9 +49,9 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
   const unbookable = !pitch || !start
     ? 'Pick a free slot on the calendar.'
     : !end
-      ? `A game starting at ${start} can’t end by midnight. Pick an earlier time.`
+      ? 'That game ends after midnight. Pick an earlier time.'
       : !format
-        ? 'This pitch has no formats set up, so it can’t take a booking yet.'
+        ? 'This pitch has no formats yet. Set them up first.'
         : null;
 
   useEffect(() => {
@@ -113,7 +113,7 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
       : venuePrice === undefined
         ? 'Getting your price…'
         : venuePrice === null
-          ? 'No price is set for this slot. Enter what you charge.'
+          ? 'No price set for this slot. Enter what you charge.'
           : `Your price is ${formatEuros(venuePrice)}. Change it for a discount.`;
 
   return (
@@ -152,7 +152,7 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
         <TextField label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
         <TextField
           label="Phone number"
-          helper="Optional. The same number is the same customer."
+          helper="Optional"
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
@@ -184,7 +184,7 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
           onPress={() => add('card')}
         />
         <Button
-          label="Add, not paid yet"
+          label="Add unpaid"
           variant="plain"
           loading={busy === 'later'}
           disabled={!ready}

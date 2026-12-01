@@ -44,7 +44,7 @@ export function CustomersView({ venueId, onOpen }: { venueId: string; onOpen: (k
         <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
-        <EmptyState icon="person.2.fill" message="No customers yet. Everyone who books here will show up here." />
+        <EmptyState icon="person.2.fill" message="No customers yet." />
       ) : null}
       {state.status === 'ready'
         ? state.data.map((c) => {

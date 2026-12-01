@@ -62,7 +62,7 @@ export function PostMatchOffers({ matchId }: { matchId: string }) {
           onPress={() => open(offer)}
         />
       ))}
-      <Sheet visible={code !== null} onClose={() => setCode(null)} title="Show this at the counter">
+      <Sheet visible={code !== null} onClose={() => setCode(null)} title="Show at counter">
         {code ? <CodeView code={code} /> : null}
       </Sheet>
     </View>
@@ -139,7 +139,7 @@ function CodeView({ code }: { code: OfferCode }) {
       </View>
       {code.offer.offer_text ? <Text variant="callout">{code.offer.offer_text}</Text> : null}
       <Text variant="callout" tone={code.redeemed_at ? 'success' : 'inkMuted'}>
-        {code.redeemed_at ? 'Redeemed.' : 'Valid until midnight on the day of the match. It can be used once.'}
+        {code.redeemed_at ? 'Redeemed.' : 'Valid until midnight on match day. One use only.'}
       </Text>
     </View>
   );

@@ -76,7 +76,7 @@ describe('PostMatchOffers', () => {
     expect(screen.queryByText('Post-match offers')).toBeNull();
   });
 
-  it('tapping an offer shows "Show this at the counter" with the code', async () => {
+  it('tapping an offer shows "Show at counter" with the code', async () => {
     mockRpc.mockResolvedValueOnce({ data: [wrap], error: null }).mockResolvedValueOnce({
       data: { code: 'K7M2QX', expires_at: '2026-12-02T22:00:00Z', redeemed_at: null, offer: wrap },
       error: null,
@@ -84,7 +84,7 @@ describe('PostMatchOffers', () => {
     await render(<PostMatchOffers matchId="m1" />);
     await fireEvent.press(await screen.findByTestId('post-match-offer-i1-get-code'));
     expect(mockRpc).toHaveBeenLastCalledWith('open_post_match_offer', { p_match_id: 'm1', p_item_id: 'i1' });
-    expect(await screen.findByText('Show this at the counter')).toBeTruthy();
+    expect(await screen.findByText('Show at counter')).toBeTruthy();
     expect(screen.getByText('K7M2QX')).toBeTruthy();
     expect(screen.getByText(/Valid until midnight/)).toBeTruthy();
   });

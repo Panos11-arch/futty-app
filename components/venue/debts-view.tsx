@@ -95,10 +95,6 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
           setNotice(null);
         }}
       />
-      <Text variant="callout" tone="inkMuted">
-        A player in debt can&apos;t book anywhere on Futty until it&apos;s cleared. Mark a debt settled when they pay
-        you in person.
-      </Text>
 
       {notice ? <Banner tone="danger" message={notice} /> : null}
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
@@ -140,8 +136,8 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
         visible={asking !== null}
         onClose={closeSheet}
         title="Mark debt settled"
-        primaryAction={{ label: 'Yes, settled', onPress: confirmSettled, loading: settling, disabled: settling }}
-        secondaryAction={{ label: 'Not yet', disabled: settling }}>
+        primaryAction={{ label: 'Mark settled', onPress: confirmSettled, loading: settling, disabled: settling }}
+        secondaryAction={{ label: 'Go back', disabled: settling }}>
         {asking ? (
           <>
             <Text variant="body">

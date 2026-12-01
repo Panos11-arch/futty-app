@@ -20,7 +20,7 @@
 //      Also their Futty AI chats and the photos in them (S13A), and their
 //      posts, comments, likes and post photos (S7b).
 //   3. Clears every personal field on their profile. Match stats stay, under
-//      "Deleted player", so league tables and opponents' records don't
+//      "Former player", so league tables and opponents' records don't
 //      change retroactively.
 //   4. Soft-deletes the login (auth user): it can never sign in again and
 //      the email is freed, but the row stays so past bookings/results that

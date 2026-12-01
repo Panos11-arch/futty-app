@@ -267,13 +267,13 @@ function BookingDetail() {
         onClose={() => setChoosingMaps(false)}
         title="Directions"
         primaryAction={{
-          label: 'Open in Apple Maps',
+          label: 'Open Apple Maps',
           onPress: () => {
             setChoosingMaps(false);
             if (detail) void Linking.openURL(appleMapsUrl(detail.venue));
           },
         }}
-        secondaryAction={{ label: 'Open in Google Maps', onPress: () => detail && void Linking.openURL(googleMapsUrl(detail.venue)) }}
+        secondaryAction={{ label: 'Open Google Maps', onPress: () => detail && void Linking.openURL(googleMapsUrl(detail.venue)) }}
       />
     </>
   );

@@ -65,9 +65,10 @@ env:
 # The words themselves: on iOS the banner's text isn't a child of the
 # notice's view in the tree Maestro reads, so containsDescendants misses it.
 # Said once (QA 27 November): the title, never "The booking is cancelled."
-# under it (no charge in the free hour, so nothing else).
+# under it (no charge in the free hour, so nothing else). S23a: the title is
+# "Booking cancelled" (headings 1-3 words).
 - assertVisible:
-    text: 'This booking was cancelled\.'
+    text: 'Booking cancelled\.?'
 - assertNotVisible:
     text: 'The booking is cancelled\.'
 - assertNotVisible:

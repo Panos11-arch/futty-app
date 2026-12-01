@@ -73,9 +73,10 @@ describe('PublishGames (spec 13 "Publish game")', () => {
     expect(screen.queryByText('Your games')).toBeNull();
   });
 
-  it('the opposition list explains what publishing does', async () => {
+  // S23a, Words: no explanation above the list; each row has its Publish button.
+  it('the opposition list has no explanation, only Publish', async () => {
     await render(<PublishGames kind="opposition" games={[game()]} busyId={null} error={null} onPublish={jest.fn()} onUnpublish={jest.fn()} />);
-    expect(screen.getByText('Any team can take your game on. The slot stays booked.')).toBeTruthy();
+    expect(screen.queryByText(/The slot stays booked/)).toBeNull();
     expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy();
   });
 

@@ -32,7 +32,7 @@ export function ClosuresView({ venueId }: { venueId: string }) {
           <Button label="Add closure" onPress={() => setAdding(true)} />
           {notice ? <Banner tone="danger" message={notice} /> : null}
           {setup.closures.length === 0 ? (
-            <EmptyState icon="calendar" message="No closures coming up. Add one for holidays or works." />
+            <EmptyState icon="calendar" message="No closures coming up." />
           ) : null}
           {setup.closures.map((c) => {
             const label = closureLabel(c);

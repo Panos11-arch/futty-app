@@ -47,7 +47,7 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen }: MyBo
   if (bookings.bookings.length === 0) {
     return (
       <View testID="my-bookings-empty">
-        <EmptyState icon="sportscourt.fill" message="No upcoming bookings. Book a pitch to see it here." />
+        <EmptyState icon="sportscourt.fill" message="No upcoming bookings." />
       </View>
     );
   }

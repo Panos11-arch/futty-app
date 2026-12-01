@@ -18,14 +18,14 @@ export type SwitchFormatProps = {
   live: boolean;
   /** The booker holds a spot in the game. */
   inGame: boolean;
-  /** 5 v 5 or 6 v 6 now, for "Keep 5 v 5". */
+  /** 5 v 5 or 6 v 6 now. */
   playersPerSide: number;
   venueName: string;
   /** The second tap: resolves to null once switched, or the message to show. */
   onSwitch: (to: 5 | 6) => Promise<string | null>;
 };
 
-export function SwitchFormat({ info, isBooker, live, inGame, playersPerSide, venueName, onSwitch }: SwitchFormatProps) {
+export function SwitchFormat({ info, isBooker, live, inGame, venueName, onSwitch }: SwitchFormatProps) {
   const [open, setOpen] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,8 +72,8 @@ export function SwitchFormat({ info, isBooker, live, inGame, playersPerSide, ven
         visible={open}
         onClose={close}
         title={`${switchButtonLabel(target)}?`}
-        primaryAction={{ label: `Confirm: switch to ${target} v ${target}`, onPress: confirm, loading: switching }}
-        secondaryAction={{ label: `Keep ${playersPerSide} v ${playersPerSide}`, disabled: switching }}>
+        primaryAction={{ label: 'Confirm switch', onPress: confirm, loading: switching }}
+        secondaryAction={{ label: 'Keep as is', disabled: switching }}>
         {switchMoneyWords(info, venueName, inGame).map((line) => (
           <Text key={line} variant="body">
             {line}

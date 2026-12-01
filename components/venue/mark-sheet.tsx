@@ -140,13 +140,13 @@ export function MarkSheet({
           </Text>
         ) : null}
         <Button
-          label={mode === 'block' ? 'Block pitches' : 'Flag and tell players'}
+          label={mode === 'block' ? 'Block pitches' : 'Flag and notify'}
           testID="mark-sheet-submit"
           loading={busy}
           onPress={submit}
         />
         {onAddWalkIn ? (
-          <Button label="Add a walk-in or phone booking here" variant="plain" onPress={onAddWalkIn} />
+          <Button label="Add walk-in" variant="plain" onPress={onAddWalkIn} />
         ) : null}
       </ScrollView>
     </Sheet>

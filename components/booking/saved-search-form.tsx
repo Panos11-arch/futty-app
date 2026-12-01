@@ -70,10 +70,6 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <Text variant="body" tone="inkMuted">
-        We’ll tell you once a day at most when a pitch like this frees up or a game like this needs players.
-      </Text>
-
       <View style={styles.section}>
         <SectionHeader title="Day" />
         <SegmentedControl

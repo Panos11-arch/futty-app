@@ -24,7 +24,7 @@ jest.mock('@/components/ui/icon-symbol', () =>
 );
 
 const CLOSE_WARNING =
-  'Pitch A has games still to come. They stay on, and their players will be told you’ve closed new bookings.';
+  'Pitch A has games ahead. They stay; players are told.';
 
 beforeEach(() => resetRpc());
 
@@ -108,7 +108,7 @@ describe('PitchesView: open, close and delete', () => {
     await fireEvent.press(screen.getByText('Close pitch'));
     expect(await screen.findByText(CLOSE_WARNING)).toBeTruthy();
     expect(writes()).toEqual([]);
-    await fireEvent.press(screen.getByText('Yes, close pitch'));
+    await fireEvent.press(screen.getByText('Confirm close'));
     await waitFor(() => expect(callsTo('set_pitch_open')).toEqual([{ p_pitch_id: PITCH_A, p_open: false }]));
   });
 
@@ -133,7 +133,7 @@ describe('PitchesView: open, close and delete', () => {
     await openPitch(PITCH_C);
     await fireEvent.press(screen.getByTestId('pitch-delete'));
     expect(writes()).toEqual([]);
-    await fireEvent.press(await screen.findByText('Yes, delete'));
+    await fireEvent.press(await screen.findByText('Confirm delete'));
     await waitFor(() => expect(callsTo('delete_pitch')).toEqual([{ p_pitch_id: PITCH_C }]));
   });
 });

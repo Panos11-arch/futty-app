@@ -4,7 +4,7 @@
 // one tap (games already booked keep their own pitches).
 import { useState } from 'react';
 
-import { Banner, EmptyState, IconButton, ListRow, SectionHeader, Text } from '@/components/ui';
+import { Banner, EmptyState, IconButton, ListRow, SectionHeader } from '@/components/ui';
 import { CombinationSheet } from '@/components/venue/combination-sheet';
 import { PitchSheet } from '@/components/venue/pitch-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
@@ -73,9 +73,6 @@ export function PitchesView({ venueId }: { venueId: string }) {
               title="Combinations"
               action={{ label: 'Add combination', onPress: () => setAddingCombination(true) }}
             />
-            <Text variant="callout" tone="inkMuted">
-              Pitches that join up for a bigger game.
-            </Text>
             {notice ? <Banner tone="danger" message={notice} /> : null}
             {setup.combinations.map((c) => {
               const title = combinationTitle(c, setup.pitches);

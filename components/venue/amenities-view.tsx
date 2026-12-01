@@ -4,7 +4,7 @@
 // the server checks every rule.
 import { useState } from 'react';
 
-import { Banner, Button, Chip, SectionHeader, Text, TextField } from '@/components/ui';
+import { Banner, Button, Chip, SectionHeader, TextField } from '@/components/ui';
 import { ChipRow, SetupFrame } from '@/components/venue/setup-parts';
 import { useVenueMedia, type LoadedMedia } from '@/lib/use-venue-media';
 import { AMENITY_KINDS, AMENITY_NOTE_MAX, amenityLabel, setVenueAmenities } from '@/lib/venue-media';
@@ -56,9 +56,6 @@ function AmenitiesForm({
   return (
     <>
       <SectionHeader title="Amenities" />
-      <Text variant="callout" tone="inkMuted">
-        Players see these on your venue page. Add a note if it helps, like how many parking spaces.
-      </Text>
       <ChipRow>
         {AMENITY_KINDS.map((kind) => (
           <Chip

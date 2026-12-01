@@ -255,6 +255,6 @@ describe('payErrorLine: every Pay refusal in at most 10 words', () => {
 
   it('keeps the shared wording where it is already short', () => {
     expect(payErrorLine('pitch_not_free', 'Pitch 2')).toBe('Pitch 2 is no longer free. Pick another.');
-    expect(payErrorLine('slot_full', null)).toBe('That slot just filled up — pick another one.');
+    expect(payErrorLine('slot_full', null)).toBe('That slot just filled up. Pick another one.');
   });
 });
