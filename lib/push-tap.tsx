@@ -57,6 +57,7 @@ function stringId(data: Record<string, unknown>, key: string): string | null {
  *  notifications list. */
 /** S7b's post notifications (data.post_id). */
 export const POST_TYPES = new Set(['post_liked', 'post_commented', 'content_hidden']);
+const DISC_ONLY_TEAM_TYPES = new Set(['fixture_agreed', 'fixture_message', 'team_member_removed']);
 
 export function routeForPushData(raw: unknown): Href {
   const data = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
@@ -137,6 +138,10 @@ export function routeForPushData(raw: unknown): Href {
   // A saved search's freed slot opens Book at that venue.
   const venueId = stringId(data, 'venueId');
   if (data.type === 'saved_search_match' && venueId) return { pathname: '/book', params: { venueId } };
+
+  // These carry teamId only for the inbox disc (the opponent, or a team the
+  // player has left): a tap opens the list, as before they had it.
+  if (typeof data.type === 'string' && DISC_ONLY_TEAM_TYPES.has(data.type)) return '/notifications';
 
   const teamId = stringId(data, 'teamId');
   if (teamId) return playHref('teams', { teamId });
