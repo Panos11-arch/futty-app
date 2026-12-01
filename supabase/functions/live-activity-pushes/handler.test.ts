@@ -90,7 +90,9 @@ Deno.test('start refused by every phone (or the network): recorded with the reas
   const summary = await runLiveActivityPushes(deps);
   strictEqual(db.callsTo('live_activity_sent')[0].args.p_error, 'network down; TooManyRequests');
   strictEqual(db.callsTo('live_activity_sent')[0].args.p_environment, null);
-  strictEqual(db.callsTo('live_activity_start_token_result').length, 1, 'only APNs answers are recorded on the token');
+  // A busy APNs (429) says nothing about the token: nothing is recorded on
+  // it, so its environment isn't pinned (TestFlight beta, testflight.test.ts).
+  strictEqual(db.callsTo('live_activity_start_token_result').length, 0, 'only answers about the token are recorded on it');
   deepStrictEqual(summary, { started: 0, updated: 0, ended: 0, failed: 1 });
 });
 
@@ -143,7 +145,8 @@ Deno.test('ended without a token (push-started, the app never ran), or refused b
     () => ({ ok: false, environment: 'sandbox', status: 410, reason: 'Unregistered', gone: true }));
   deepStrictEqual(await runLiveActivityPushes(refused.deps), { started: 0, updated: 0, ended: 0, failed: 1 });
   deepStrictEqual(refused.db.callsTo('live_activity_sent')[0].args, {
-    p_booking_id: 'b1', p_profile_id: 'p1', p_kind: 'end', p_props: props(), p_environment: 'sandbox', p_error: 'Unregistered', p_reason: 'left',
+    // Refused: no environment took it, so none is recorded.
+    p_booking_id: 'b1', p_profile_id: 'p1', p_kind: 'end', p_props: props(), p_environment: null, p_error: 'Unregistered', p_reason: 'left',
   });
 
   const thrown = setup([{ kind: 'end', bookingId: 'b1', profileId: 'p1', token: 'act', environment: 'sandbox', props: props(), reason: 'left' }],

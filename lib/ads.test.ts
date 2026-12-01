@@ -191,6 +191,19 @@ describe('banner IDs', () => {
     expect(isLiveAdsBuild({ dev: false, channel: 'development' })).toBe(false);
     expect(isLiveAdsBuild({ dev: false, channel: null })).toBe(false);
   });
+
+  // TestFlight beta (1 December): a beta build runs on staging, so it only
+  // ever shows Google's test units, if ads are ever switched on.
+  it('a beta build is never live: its own channel, or even a production channel with the beta flag', () => {
+    expect(isLiveAdsBuild({ dev: false, channel: 'beta' })).toBe(false);
+    expect(isLiveAdsBuild({ dev: false, channel: 'beta', beta: '1' })).toBe(false);
+    expect(isLiveAdsBuild({ dev: false, channel: 'production', beta: '1' })).toBe(false);
+    expect(isLiveAdsBuild({ dev: false, channel: 'production', beta: undefined })).toBe(true);
+    for (const os of ['ios', 'android']) {
+      expect(bannerUnitId(os, isLiveAdsBuild({ dev: false, channel: 'beta', beta: '1' }))).toBe('google-test-adaptive-banner');
+      expect(rewardedUnitId(os, isLiveAdsBuild({ dev: false, channel: 'beta', beta: '1' }))).toBe('google-test-rewarded');
+    }
+  });
 });
 
 describe('adsSupported', () => {

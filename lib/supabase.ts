@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { authStorage } from '@/lib/auth-storage';
-import { assertE2eAppTarget } from '@/lib/e2e-guard';
+import { assertBetaAppTarget, assertE2eAppTarget } from '@/lib/e2e-guard';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -19,6 +19,14 @@ if (!supabaseUrl || !supabaseAnonKey) {
 // Read with dot access so Expo inlines each value at build time.
 assertE2eAppTarget(
   process.env.EXPO_PUBLIC_E2E,
+  supabaseUrl,
+  process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+);
+// The TestFlight beta (eas.json's beta profile sets EXPO_PUBLIC_BETA=1) runs
+// on staging with Stripe test keys only: anything else stops here, the same
+// way (docs/beta-testing.md).
+assertBetaAppTarget(
+  process.env.EXPO_PUBLIC_BETA,
   supabaseUrl,
   process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 );
