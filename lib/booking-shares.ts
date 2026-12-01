@@ -70,6 +70,12 @@ export type SharePaymentResponse = {
   paid?: boolean;
 };
 
+/** Pay at venue, the only way to pay at the demo venue (spec 13 "Demo
+ *  venue"): the caller's own share, with no fee, no card and no Stripe. */
+export async function payDemoShare(shareId: string) {
+  return supabase.rpc('pay_demo_share', { p_share_id: shareId });
+}
+
 /** Creates (or re-fetches) the Stripe payment for exactly one share —
  *  see supabase/functions/create-share-payment. Only the share's own owner
  *  can call this for themselves. */

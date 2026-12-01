@@ -151,6 +151,20 @@ Deno.test('refusals from the database: no Stripe call', async () => {
   }
 });
 
+// Demo venue (spec 13 "Demo venue"): Pay at venue is pay_demo_share in the
+// database; plan_share_payment refuses every demo share, card or cash, so
+// this function never reaches Stripe for one.
+Deno.test('a demo venue share, card or cash: refused before any Stripe call', async () => {
+  for (const method of ['card', 'cash'] as const) {
+    const { db, stripe, deps } = setup(plan());
+    db.fail('plan_share_payment', 'demo_not_available');
+    const res = await createSharePayment(deps, caller, { shareId: 's1', method, useCredit: method === 'cash' });
+    deepStrictEqual(res, { status: 409, body: { error: 'demo_not_available' } });
+    strictEqual(stripe.calls.length, 0, `${method}: no Stripe call`);
+    strictEqual(db.callsTo('set_stripe_customer').length, 0);
+  }
+});
+
 Deno.test('bad requests', async () => {
   const { deps } = setup(plan());
   strictEqual((await createSharePayment(deps, caller, {})).status, 400);

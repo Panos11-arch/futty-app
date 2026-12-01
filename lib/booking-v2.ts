@@ -60,6 +60,8 @@ export type BookingQuoteV2 = {
   in_debt: boolean;
   cash_allowed: boolean;
   cancellation: CancellationTerms;
+  /** The demo venue (spec 13 "Demo venue"): Pay at venue only, no money moves. */
+  demo?: boolean;
 };
 
 /** One row of venue_free_pitches(): a free pitch or one of the venue's own
@@ -221,6 +223,8 @@ export function guaranteeCents(
   choice: Pick<CheckoutChoiceV2, 'kind' | 'way' | 'cash' | 'losersPay'>,
 ): number | null {
   if (choice.way !== 'pay_for_myself') return null;
+  // The demo venue holds nothing.
+  if (quote.demo) return null;
   // Losers pay: the guarantee is counted 24 hours before kickoff (losersPayLine).
   if (choice.losersPay && choice.kind === 'half') return null;
   if (choice.kind === 'whole' && choice.cash) return quote.whole.cash.guarantee_cents;

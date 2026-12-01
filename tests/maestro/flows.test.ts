@@ -20,6 +20,7 @@ import {
   E2E_INVITE_LINK_CODES,
   E2E_S20A_TEAM_NAMES,
   E2E_PRICE_CENTS,
+  E2E_DEMO_VENUE,
   E2E_STAFF,
   E2E_STAFF_BOOKING,
   E2E_TEAMS,
@@ -108,6 +109,7 @@ describe('.maestro', () => {
       'flows/block-clashes.yaml',
       'flows/book-and-pay.yaml',
       'flows/book-coming-soon.yaml',
+      'flows/book-demo-venue.yaml',
       'flows/book-missing-venue.yaml',
       'flows/cancel.yaml',
       'flows/career-path.yaml',
@@ -199,7 +201,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'book-coming-soon', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'book-coming-soon', 'book-demo-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }
@@ -682,5 +684,31 @@ describe('book-coming-soon', () => {
     const config = loadAll(read(path.join(maestroDir, 'config.yaml')))[0] as { executionOrder: { flowsOrder: string[] } };
     const order = config.executionOrder.flowsOrder;
     expect(order.indexOf('book-coming-soon')).toBe(order.indexOf('book-missing-venue') + 1);
+  });
+});
+
+// Spec 13 "Demo venue" (1 December): book staging's demo venue with Pay at
+// venue: no card sheet, confirmed at once.
+describe('book-demo-venue', () => {
+  const text = () => read(path.join(maestroDir, 'flows', 'book-demo-venue.yaml')).replace(/\r\n/g, '\n');
+
+  it("books the seed's demo venue, two hours after book-and-pay's slot", () => {
+    expect(text()).toContain(`VENUE_ID: ${E2E_DEMO_VENUE.id}`);
+    expect(text()).toContain(
+      "START: ${String(Number(MAESTRO_E2E_START.slice(0, 2)) + 2).padStart(2, '0') + MAESTRO_E2E_START.slice(3, 5)}",
+    );
+  });
+
+  it('checks Pay at venue is the only way to pay, then books with no card sheet', () => {
+    expect(text()).toContain('- assertNotVisible:\n    id: checkout-who-pay-all');
+    expect(text()).toContain('- assertNotVisible:\n    id: checkout-kind-half');
+    expect(text()).toContain("- assertVisible: 'You pay €6\\.00 in cash at the venue\\.'");
+    expect(text()).toContain("    id: checkout-pay\n    text: 'Book'");
+    expect(text()).not.toContain('stripe-test-card');
+    expect(text()).toContain('id: booking-detail-status-confirmed');
+  });
+
+  it("the €6.00 is spec 13's €60 5-a-side for 10 players, at the venue", () => {
+    expect(E2E_PRICE_CENTS / 10).toBe(600);
   });
 });

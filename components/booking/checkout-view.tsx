@@ -221,15 +221,18 @@ function CheckoutReady({
       ? (free.find((p) => p.pitch_ids.join(',') === chosenKey) ?? null)
       : (free.find((p) => p.pitch_ids.join(',') === pitchKey) ?? free[0] ?? null));
   const pitchGone = inSheet && pitches.status === 'ready' && pitch === null;
+  // The demo venue (spec 13 "Demo venue"): Pay at venue is the only way to
+  // pay: Pay for myself with the pitch in cash at the venue, nothing by card.
+  const demo = quote.demo === true;
   // Half only while the server offers it.
   const kind: BookingKind = held ? held.kind : quote.half.available ? kindChoice : 'whole';
-  const way: WayToPay | null = held ? (held.mode === 'pay_all' ? 'pay_all' : 'pay_for_myself') : wayChoice;
+  const way: WayToPay | null = held ? (held.mode === 'pay_all' ? 'pay_all' : 'pay_for_myself') : demo ? 'pay_for_myself' : wayChoice;
 
   // B1d: Losers pay, a half pitch only, where the server offers it.
   const losersPay = held ? held.losersPay === true : losersChoice && losersPayOffered(quote, kind);
-  const creditOn = held ? held.pay.useCredit : credit && !losersPay && creditOffered(data.credit, { kind, way });
+  const creditOn = held ? held.pay.useCredit : !demo && credit && !losersPay && creditOffered(data.credit, { kind, way });
   const cashShown = (held?.pay.method === 'cash') || (cashOffered(quote, { kind, way }) && !creditOn);
-  const cashOn = held ? held.pay.method === 'cash' : cash && cashShown;
+  const cashOn = held ? held.pay.method === 'cash' : demo || (cash && cashShown);
   const choice = { kind, way, cash: cashOn, credit: creditOn, losersPay };
   const amounts = checkoutAmountsV2(data, choice);
   const guarantee = guaranteeCents(quote, choice);
@@ -245,7 +248,11 @@ function CheckoutReady({
 
   const canPay =
     way !== null && amounts !== null && pitch !== null && !quote.in_debt && (!nonRefundable || accepted) && !paying;
-  const actionLabel = amounts ? (holding ? `Hold ${formatEuros(amounts.totalCents)}` : payLabel(amounts.totalCents)) : 'Choose who pays';
+  const actionLabel = amounts
+    ? holding
+      ? `Hold ${formatEuros(amounts.totalCents)}`
+      : payLabel(amounts.totalCents, demo ? 'Book' : undefined)
+    : 'Choose who pays';
 
   const submit = () => {
     if (!canPay || !way || !pitch) return;
@@ -384,12 +391,12 @@ function CheckoutReady({
         <View style={styles.section}>
           <SectionHeader title="Who pays" />
           <View style={styles.row}>
-            {WAYS.map((w) => (
+            {WAYS.filter((w) => !demo || w.way === 'pay_for_myself').map((w) => (
               <ChoiceCard
                 key={w.way}
                 testID={w.testID}
                 title={w.title}
-                price={wayPriceLabel(quote, kind, w.way, losersPay)}
+                price={demo ? undefined : wayPriceLabel(quote, kind, w.way, losersPay)}
                 line={wayLine(kind, w.way, losersPay)}
                 selected={way === w.way}
                 locked={bookingHeld}
@@ -413,14 +420,14 @@ function CheckoutReady({
                 testID="checkout-cash"
                 accessibilityLabel="Pay the pitch in cash"
                 value={cashOn}
-                disabled={bookingHeld}
+                disabled={bookingHeld || demo}
                 onValueChange={(on) => choose(setCash)(on)}
                 trackColor={{ true: colors.brand, false: colors.border }}
                 thumbColor={colors.surface}
               />
             </View>
           ) : null}
-          {creditOffered(data.credit, { kind, way }) && !cashOn && !losersPay ? (
+          {!demo && creditOffered(data.credit, { kind, way }) && !cashOn && !losersPay ? (
             <View style={styles.option}>
               <Chip
                 testID="checkout-credit"
@@ -444,7 +451,7 @@ function CheckoutReady({
 
         {amounts ? (
           <View style={styles.section} testID="checkout-price">
-            <PriceBreakdown lines={amounts.lines} totalCents={amounts.totalCents} totalLabel={totalLabel} />
+            {demo ? null : <PriceBreakdown lines={amounts.lines} totalCents={amounts.totalCents} totalLabel={totalLabel} />}
             {amounts.cashCents !== null ? (
               <Text variant="callout">{cashSentence(amounts.totalCents, amounts.cashCents)}</Text>
             ) : null}
@@ -455,21 +462,24 @@ function CheckoutReady({
           <NonRefundableNotice terms={quote.cancellation} accepted={accepted} onToggle={() => setAccepted((a) => !a)} />
         ) : null}
 
-        <View style={styles.cancelRow} testID="checkout-cancellation">
-          <Text variant="callout" tone="inkMuted" style={styles.cancelLine}>
-            {checkoutCancellationLine(quote.cancellation)}
-          </Text>
-          <Pressable
-            testID="checkout-rules"
-            accessibilityRole="link"
-            accessibilityLabel="Rules"
-            hitSlop={space.md}
-            onPress={() => setRulesOpen(true)}>
-            <Text variant="callout" tone="brand">
-              Rules
+        {/* Nothing is at stake at the demo venue: free to cancel at any time. */}
+        {demo ? null : (
+          <View style={styles.cancelRow} testID="checkout-cancellation">
+            <Text variant="callout" tone="inkMuted" style={styles.cancelLine}>
+              {checkoutCancellationLine(quote.cancellation)}
             </Text>
-          </Pressable>
-        </View>
+            <Pressable
+              testID="checkout-rules"
+              accessibilityRole="link"
+              accessibilityLabel="Rules"
+              hitSlop={space.md}
+              onPress={() => setRulesOpen(true)}>
+              <Text variant="callout" tone="brand">
+                Rules
+              </Text>
+            </Pressable>
+          </View>
+        )}
       </ScrollView>
       <View testID="checkout-footer" style={inSheet ? styles.sheetFooter : undefined}>
         {error ? (
@@ -482,7 +492,7 @@ function CheckoutReady({
         ) : (
           <StickyActionBar
             actionTestID="checkout-pay"
-            totalCents={amounts?.totalCents}
+            totalCents={demo ? undefined : amounts?.totalCents}
             totalLabel={totalLabel}
             actionLabel={actionLabel}
             loading={paying}

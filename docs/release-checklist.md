@@ -2,7 +2,24 @@
 
 What has to happen before the first App Store submission, in order. Only Panos changes production; every step that touches production is his. The code part of P7 is in this repo: `supabase/migrations/20261116194830_pay_release.sql`, `scripts/release/`, the Team Premium flag (`lib/premium.ts`) and the terms (`lib/terms.ts`).
 
-Decided 16 November: there is no hidden test venue and no pre-made booking for Apple's reviewer. The reviewer signs in with a demo account and books at a real, signed venue as far as the payment screen. `release_check` proves that works before each submission.
+Decided 1 December (replacing 16 November's "no hidden test venue"): there is one demo venue (spec 13, "Demo venue"). The reviewer signs in with the demo account and completes a booking there with Pay at venue; no payment is taken. `release_check` proves that works before each submission: it passes with a signed live venue or the demo venue.
+
+## 0. The demo venue
+
+- [ ] Make or update the demo account: `FUTTY_DEMO_PASSWORD=... node scripts/release/run.mjs demo-account --allow-remote`.
+- [ ] Make or update the demo venue and mark the demo account. Every argument is required (no defaults); the service role key comes from the environment and is never printed:
+  ```
+  SUPABASE_URL=<project url> SUPABASE_SERVICE_ROLE_KEY=<key> node scripts/release/demo-venue.mjs \
+    --name "<name>" --city "<city>" --pitch "<pitch name>" --size <5-a-side|6-a-side|7-a-side|9-a-side|11-a-side> \
+    --opens <HH:MM> --closes <HH:MM> --price <euros, e.g. 40.00> --review-email review@futty.app --allow-remote
+  ```
+- [ ] **Before releasing to the public, choose who sees it:** `'everyone'` (every player can book it, the default) or `'review'` (only the demo account and app admins). For `'review'`, in the SQL editor:
+  ```sql
+  update public.app_rules set demo_venue_visibility = 'review';
+  ```
+- [ ] `node scripts/release/run.mjs check --allow-remote` passes.
+- [ ] App Review notes (App Store Connect → App Review Information → Notes), with the venue's name:
+  > Sign in with the demo account. The venue named <name> is a demo venue: you can complete a booking with Pay at venue; no payment is taken.
 
 ## 1. Back up production first
 

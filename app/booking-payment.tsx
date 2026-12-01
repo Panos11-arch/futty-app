@@ -121,7 +121,7 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
     if (data.state.status !== 'ready' || !data.state.data.detail.me) return;
     setPaying(true);
     setError(null);
-    const outcome = await payShare(data.state.data.detail.me.share_id, options, sheet);
+    const outcome = await payShare(data.state.data.detail.me.share_id, options, sheet, { demo: data.state.data.demo });
     setPaying(false);
     if (outcome.status === 'paid') paid(bookingId);
     else if (outcome.status === 'error') {

@@ -32,6 +32,17 @@ export const E2E_VENUE = {
   longitude: 33.36,
 } as const;
 
+/** Spec 13 "Demo venue" (book-demo-venue.yaml): staging's one demo venue,
+ *  where a booking moves no money (Pay at venue only). One 5-a-side pitch with
+ *  the E2E Arena's price and hours. The e2e logins are marked app_review, so
+ *  the flow works whether demo_venue_visibility is 'everyone' or 'review'. */
+export const E2E_DEMO_VENUE = {
+  id: 'e2e00000-0000-4000-8000-000000000061',
+  name: 'E2E Demo Arena',
+  city: 'Nicosia',
+  pitchId: 'e2e00000-0000-4000-8000-000000000062',
+} as const;
+
 /** One pitch per platform. book_slot picks the pitch, so the platforms are
  *  also kept apart by start time (E2E_START in slot.ts); two pitches mean
  *  each slot still has room if a run left a booking behind. */

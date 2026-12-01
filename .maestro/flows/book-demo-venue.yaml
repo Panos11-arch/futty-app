@@ -1,0 +1,142 @@
+# The demo venue (spec 13 "Demo venue", decided by Panos, 1 December): book
+# staging's E2E Demo Arena (scripts/e2e-seed, E2E_DEMO_VENUE) with Pay at
+# venue. No card, no Stripe sheet, no money: the booking is confirmed at once.
+# Two hours after the seeded start, so it never meets book-and-pay's booking.
+# The seed marks the e2e logins app_review, so this works with
+# demo_venue_visibility 'everyone' or 'review'; the next seed cancels it.
+appId: com.panosalepis.futtyapp
+name: book-demo-venue
+tags:
+  - e2e
+  - booking
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+  DAY: ${MAESTRO_E2E_DAY}
+  # The seeded start (19:00 on iOS, 20:00 on Android) plus two hours: 2100 or 2200.
+  START: ${String(Number(MAESTRO_E2E_START.slice(0, 2)) + 2).padStart(2, '0') + MAESTRO_E2E_START.slice(3, 5)}
+  # Cyprus today: the seeded day less 2 (both are calendar dates, so UTC arithmetic is exact).
+  TODAY: ${new Date(Date.parse(MAESTRO_E2E_DAY) - 2 * 86400000).toISOString().slice(0, 10)}
+  VENUE_ID: e2e00000-0000-4000-8000-000000000061
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+
+# ---- Book a pitch: the seeded day, evening, an hour ----------------------
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: home
+- tapOn:
+    id: tab-book
+- extendedWaitUntil:
+    visible:
+      id: book-chip-format
+    timeout: 30000
+- tapOn:
+    id: book-chip-format
+- tapOn:
+    id: book-format-5-a-side
+- tapOn:
+    id: book-chip-date
+- extendedWaitUntil:
+    visible:
+      id: book-day-${TODAY}
+    timeout: 10000
+- tapOn:
+    id: book-day-${TODAY}
+- scrollUntilVisible:
+    element:
+      id: book-day-${DAY}
+    direction: DOWN
+    centerElement: true
+    timeout: 10000
+- tapOn:
+    id: book-day-${DAY}
+- tapOn:
+    id: book-days-see-results
+- tapOn:
+    id: book-chip-time
+- tapOn:
+    id: book-time-preset-evening
+- tapOn:
+    id: book-time-see-results
+- tapOn:
+    id: book-chip-filters
+- tapOn:
+    id: book-length-60
+- tapOn:
+    id: book-filter-see-results
+# The demo venue's card, then its time.
+- scrollUntilVisible:
+    element:
+      id: free-venue-${VENUE_ID}
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- scrollUntilVisible:
+    element:
+      id: book-venue-${VENUE_ID}-time-${DAY}-${START}
+    direction: DOWN
+    timeout: 10000
+    centerElement: true
+- tapOn:
+    id: book-venue-${VENUE_ID}-time-${DAY}-${START}
+
+# ---- The venue page: its one pitch, preselected; Continue ------------------
+- scrollUntilVisible:
+    element:
+      id: venue-book-pitch-1
+    direction: DOWN
+    centerElement: true
+    timeout: 30000
+- runFlow: ../subflows/weather-settled.yaml
+- tapOn:
+    id: venue-book-pitch-1
+- tapOn:
+    id: venue-book
+    enabled: true
+
+# ---- The payment sheet: Pay at venue is the only way to pay ----------------
+- extendedWaitUntil:
+    visible:
+      id: checkout-who-each-pays
+    timeout: 30000
+- assertNotVisible:
+    id: checkout-who-pay-all
+- assertNotVisible:
+    id: checkout-kind-half
+- scrollUntilVisible:
+    element:
+      id: checkout-cash
+    direction: DOWN
+- assertVisible: 'You pay €6\.00 in cash at the venue\.'
+- scrollUntilVisible:
+    element:
+      id: checkout-pay
+    direction: DOWN
+- assertVisible:
+    id: checkout-pay
+    text: 'Book'
+    enabled: true
+- tapOn:
+    id: checkout-pay
+
+# ---- Booked: no card sheet, confirmed at once ------------------------------
+- extendedWaitUntil:
+    visible:
+      id: after-pay-done
+    timeout: 60000
+- assertNotVisible:
+    id: checkout-error
+- tapOn:
+    id: after-pay-done
+- extendedWaitUntil:
+    visible:
+      id: booking-detail-status-confirmed
+    timeout: 30000
+- takeScreenshot: book-demo-venue-${PLATFORM}

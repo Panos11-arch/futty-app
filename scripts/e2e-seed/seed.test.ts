@@ -446,3 +446,24 @@ describe('the e2e friendship', () => {
     });
   });
 });
+
+// Spec 13 "Demo venue" (book-demo-venue.yaml): staging's one demo venue.
+describe('the E2E demo venue', () => {
+  it('is live, the demo, with no owner; one 5-a-side pitch, the E2E hours and price', () => {
+    const { e2eDemoVenue } = jest.requireActual<typeof import('./seed')>('./seed');
+    const { E2E_DEMO_VENUE } = jest.requireActual<typeof import('./config')>('./config');
+    const rows = e2eDemoVenue();
+    expect(rows.venue).toEqual({ id: E2E_DEMO_VENUE.id, name: 'E2E Demo Arena', city: 'Nicosia', is_live: true, is_demo: true, owner_profile_id: null });
+    expect(rows.pitch).toMatchObject({ id: E2E_DEMO_VENUE.pitchId, venue_id: E2E_DEMO_VENUE.id, size: '5-a-side', is_open: true });
+    expect(rows.hours).toHaveLength(7);
+    expect(rows.price).toEqual({ venue_id: E2E_DEMO_VENUE.id, format: '5-a-side', price_cents: 6000 });
+  });
+
+  it('stops the seed when another demo venue is on staging, rather than changing it', () => {
+    const { assertNoOtherDemoVenue } = jest.requireActual<typeof import('./seed')>('./seed');
+    const { E2E_DEMO_VENUE } = jest.requireActual<typeof import('./config')>('./config');
+    expect(() => assertNoOtherDemoVenue([])).not.toThrow();
+    expect(() => assertNoOtherDemoVenue([E2E_DEMO_VENUE.id])).not.toThrow();
+    expect(() => assertNoOtherDemoVenue(['other-demo'])).toThrow('Another demo venue is on staging (other-demo)');
+  });
+});

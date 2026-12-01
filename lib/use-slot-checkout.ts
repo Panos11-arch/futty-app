@@ -46,7 +46,12 @@ export function useSlotCheckout(slot: Slot | null, sheet: PaymentSheet) {
     setPaying(true);
     setError(null);
     setErrorLink(null);
-    const outcome = await payForSlot({ slot, mode, kind, pitchIds, losersPay, pay: options, bookingId }, sheet);
+    // The demo venue (spec 13 "Demo venue"): Pay at venue, never Stripe.
+    const demo = quote.state.status === 'ready' && quote.state.data.quote.demo === true;
+    const outcome = await payForSlot(
+      { slot, mode, kind, pitchIds, losersPay, pay: options, bookingId, ...(demo ? { demo: true } : {}) },
+      sheet,
+    );
     setPaying(false);
     setBookingId(outcome.bookingId);
     if (!outcome.bookingId) setHeldChoice(null);

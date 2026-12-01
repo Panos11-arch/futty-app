@@ -64,20 +64,38 @@ export type ReleaseProblem =
   | { problem: 'unsigned_venue_live'; venue_id: string; name: string }
   | { problem: 'no_signed_venue' }
   | { problem: 'demo_account_missing'; email: string }
-  | { problem: 'demo_cannot_quote'; email: string };
+  | { problem: 'demo_cannot_quote'; email: string }
+  // Spec 13 "Demo venue" (1 December): the demo account and the demo venue.
+  | { problem: 'demo_cannot_see_demo_venue'; venue_id: string; email: string }
+  | { problem: 'demo_cannot_quote_demo_venue'; venue_id: string; email: string }
+  | { problem: 'demo_venue_not_pay_at_venue'; venue_id: string; email: string };
 
-export type ReleaseCheck = { ok: boolean; problems: ReleaseProblem[]; quote: Record<string, unknown> | null };
+/** release_check's demo venue: checked, with Pay at venue as its only way to pay. */
+export type ReleaseDemoVenue = { venue_id: string; ways: string[] } | null;
+
+export type ReleaseCheck = {
+  ok: boolean;
+  problems: ReleaseProblem[];
+  quote: Record<string, unknown> | null;
+  demo?: ReleaseDemoVenue;
+};
 
 function describeProblem(p: ReleaseProblem): string {
   switch (p.problem) {
     case 'unsigned_venue_live':
       return `Live but not signed: ${p.name} (${p.venue_id}). Run unlive-unsigned, or set its signed_at.`;
     case 'no_signed_venue':
-      return 'No signed venue is live, so nothing can be booked.';
+      return 'No signed venue and no demo venue is live, so nothing can be booked. Run demo-venue.mjs.';
     case 'demo_account_missing':
       return `No demo account ${p.email}. Run demo-account.`;
     case 'demo_cannot_quote':
       return `${p.email} got no checkout quote at any signed venue in the next 7 days (no free slot or no price).`;
+    case 'demo_cannot_see_demo_venue':
+      return `${p.email} can't see the demo venue (${p.venue_id}). Set its app_review with demo-venue.mjs.`;
+    case 'demo_cannot_quote_demo_venue':
+      return `${p.email} got no checkout quote at the demo venue (${p.venue_id}) in the next 7 days (no free slot or no price).`;
+    case 'demo_venue_not_pay_at_venue':
+      return `The demo venue (${p.venue_id}) doesn't offer Pay at venue as the only way to pay.`;
   }
 }
 
@@ -85,7 +103,8 @@ function describeProblem(p: ReleaseProblem): string {
 export function describeCheck(check: ReleaseCheck): string[] {
   if (check.ok) {
     const q = check.quote ?? {};
-    return [`Ready: the demo account gets a quote at venue ${q.venue_id} on ${q.day} at ${q.start_time}.`];
+    const ready = `Ready: the demo account gets a quote at venue ${q.venue_id} on ${q.day} at ${q.start_time}.`;
+    return check.demo ? [ready, `The demo venue ${check.demo.venue_id} offers Pay at venue only.`] : [ready];
   }
   return check.problems.map(describeProblem);
 }

@@ -20,6 +20,7 @@ executionOrder:
     - futty-ai
     - book-missing-venue
     - book-coming-soon
+    - book-demo-venue
     - around-me
     - find-match
     - venue-book-and-pay

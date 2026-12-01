@@ -45,6 +45,23 @@ export function quoteV2Fixture(overrides: Partial<BookingQuoteV2> = {}): Booking
   };
 }
 
+/** The demo venue (spec 13 "Demo venue"), as booking_quote_v2 returns it:
+ *  whole pitch, each player's €4.00 at the venue, nothing by card, no fee, no
+ *  guarantee, no half pitch or Losers pay. */
+export function demoQuoteV2Fixture(): BookingQuoteV2 {
+  const q = quoteV2Fixture();
+  return {
+    ...q,
+    demo: true,
+    whole: {
+      pay_all: { pitch_cents: 4000, fee_cents: 0, card_cents: 0 },
+      pay_for_myself: { card_cents: 0, pitch_cents: 400, fee_cents: 0, player_cents: 0, guarantee_cents: 0 },
+      cash: { card_cents: 0, cash_cents: 400, guarantee_cents: 0 },
+    },
+    half: { ...q.half, available: false, losers_pay: { ...q.half.losers_pay, available: false } },
+  };
+}
+
 /** Example 11: a Premium booker. Pay for myself €4.00 (no fee on their own
  *  spot); paying for everyone €40.00 + 9 × €0.55 = €44.95. */
 export function premiumQuoteV2Fixture(): BookingQuoteV2 {
