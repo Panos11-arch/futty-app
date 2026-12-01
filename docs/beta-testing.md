@@ -12,6 +12,7 @@ Decided by Panos, 1 December. Before the App Store submission, a group of friend
   - channel `beta`;
   - `EXPO_PUBLIC_BETA=1`;
   - staging's Supabase URL, staging's anon key and the `pk_test` Stripe key, the same public keys as `e2e-test`.
+- The `beta` profile sets `"environment": "preview"`, the same EAS environment the `e2e-test` profile uses. A store build with no `environment` would read EAS's **production** environment variables.
 - The app checks this before any Supabase client exists (`assertBetaAppTarget` in `lib/e2e-guard.ts`, called from `lib/supabase.ts`). A beta build with any other Supabase URL, or a Stripe key that isn't `pk_test`, stops at launch, even if an EAS environment variable overrode the profile's values.
 - Channel `beta` is not `production`, and a beta build never counts as live for ads (`isLiveAdsBuild` in `lib/ads.ts`). If ads are ever switched on, a beta build shows only Google's test units. On staging, ads are off anyway (`app_rules.ads_live`).
 
@@ -30,9 +31,9 @@ Panos does each of these. None of them is done by this PR.
    - **The Stripe test webhook** pointing at staging's `stripe-webhook`, with its test signing secret.
 4. **App Store Server Notifications:** App Store Connect has one **Sandbox** URL per app. To have sandbox renewals and refunds reach staging during the beta, set it to staging's `apple-server-notifications`. App Review's own sandbox purchases then notify staging too. Purchases still verify in the app either way, so this only affects background renewals and refunds. Point it back before submission if you prefer.
 5. **Check the build gets the profile's values:**
-   - The `beta` profile has no `environment` field, and Expo's docs don't say which EAS environment a custom profile reads, or whether its variables override `eas.json`'s `env`.
-   - Make sure no EAS environment variable sets `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` to production values for this build. If one does, the guard stops the beta at launch, so it fails safe. Add `"environment": "preview"` to the profile if you'd rather choose the environment explicitly.
-6. **Android only:** `app.config.js` stops an Android EAS build without `GOOGLE_MAPS_ANDROID_API_KEY`. Make the key available to the environment the `beta` profile uses.
+   - The `beta` profile reads EAS's **preview** environment.
+   - Make sure no preview environment variable sets `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` to production values. If one does, the guard stops the beta at launch, so it fails safe.
+6. **Android only:** `app.config.js` stops an Android EAS build without `GOOGLE_MAPS_ANDROID_API_KEY`. Make the key available in the preview environment.
 
 ## Build and submit (iOS)
 

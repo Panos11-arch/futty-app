@@ -38,6 +38,7 @@
     },
     "beta": {
       "distribution": "store",
+      "environment": "preview",
       "autoIncrement": true,
       "channel": "beta",
       "env": {

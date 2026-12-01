@@ -17,6 +17,9 @@ describe('eas.json: the beta profile', () => {
     expect(beta.distribution).toBe('store');
     expect(beta.channel).toBe('beta');
     expect(beta.autoIncrement).toBe(true);
+    // A store build with no "environment" reads EAS's production environment:
+    // the beta reads preview's, as e2e-test does, never production's.
+    expect(beta.environment).toBe('preview');
     // Not a simulator build, not an internal one, not a development client.
     expect(beta.ios?.simulator).toBeUndefined();
     expect(beta.developmentClient).toBeUndefined();
