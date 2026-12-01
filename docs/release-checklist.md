@@ -164,6 +164,16 @@ Nothing shows a forecast until every step here is done, including the venue coor
 - [ ] `supabase secrets set ADMOB_REWARDED_AD_UNITS=<ios unit id>,<android unit id>`, then `supabase functions deploy admob-reward --no-verify-jwt` (AdMob calls it; Google's signature is the check). Without the secret it answers 503 and no life is credited.
 - [ ] Check after a real video: `select status, refused_reason, settled_at from public.game_reward_grants order by created_at desc limit 5;` shows `credited`.
 
+### Ads switch (decided by Panos, 1 December)
+
+- [ ] Migration `20261201120151_pay_ads_switch.sql` (`app_rules.ads_live`, **off** by default; `my_ad_settings()` returns `ads_live`, and `ads_allowed` is false for everyone while it's off). While off: no banner, no reward video, the Mobile Ads SDK and consent form never start, no Watch card in Futty Games, and Premium Plus isn't offered (the Games hub line and the plan card). A player already on Premium Plus keeps it and still sees his plan.
+- [ ] Leave it **off** at submission: AdMob hasn't approved Futty's account yet (resubmitted once the app is live in the stores).
+- [ ] Once AdMob approves the account and the units above exist, a founder switches ads on, with no app build:
+  ```sql
+  update public.app_rules set ads_live = true;
+  ```
+  `app_rules_history` keeps the change. Phones pick it up within a minute (the ad settings are read again after 60 seconds). Check: `select ads_live from public.app_rules;` is `t`.
+
 ### Points, leaderboards and reminders (G5)
 
 - [ ] Migration `20261129031657_match_g5_games_leaderboards.sql` (`game_plays.score`, `games_notifications_log`, the `futty_games` notification type, off by default, the leaderboard functions, and `games_today_for` re-created with `held`). Past plays get their points when it runs.

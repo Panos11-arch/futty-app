@@ -100,6 +100,7 @@ describe('P1: Premium and Premium Plus', () => {
 
   it('Basic, Premium and Premium Plus with the store’s live prices, labels only; the current plan marked', () => {
     const plans = premiumPlans({
+      adsLive: true,
       rules,
       prices: { premium_monthly_v2: '£4.49', premium_plus_monthly: '£7.19' },
       tier: 'premium',
@@ -116,17 +117,46 @@ describe('P1: Premium and Premium Plus', () => {
   });
 
   it('no Premium Plus product from the store (not on sale yet): no Plus card at all', () => {
-    const plans = premiumPlans({ rules, prices: { premium_monthly_v2: '€4.99' }, tier: 'basic' });
+    const plans = premiumPlans({ adsLive: true, rules, prices: { premium_monthly_v2: '€4.99' }, tier: 'basic' });
     expect(plans.map((p) => p.id)).toEqual(['basic', 'premium']);
     expect(plans[0].current).toBe(true);
   });
 
   it('before the store answers, Premium shows the rules’ label; Plus waits for the store', () => {
-    const plans = premiumPlans({ rules, prices: {}, tier: 'basic' });
+    const plans = premiumPlans({ adsLive: true, rules, prices: {}, tier: 'basic' });
     expect(plans.map((p) => [p.id, p.price])).toEqual([
       ['basic', 'Free'],
       ['premium', '€4.99/mo'],
     ]);
+  });
+
+  // One switch for ads (app_rules.ads_live, 1 December): Premium Plus sells
+  // "No ads", so it's offered only once ads are live.
+  describe('ads switched off', () => {
+    const prices = { premium_monthly_v2: '€4.99', premium_plus_monthly: '€7.99' };
+
+    it.each(['basic', 'premium'] as const)('%s: no Premium Plus plan, even with the store price; Basic and Premium as before', (tier) => {
+      const off = premiumPlans({ adsLive: false, rules, prices, tier });
+      const on = premiumPlans({ adsLive: true, rules, prices, tier });
+      expect(off.map((p) => p.id)).toEqual(['basic', 'premium']);
+      expect(off).toEqual(on.slice(0, 2));
+      expect(defaultPlan(off, tier)).toBe('premium');
+    });
+
+    it('a player already on Premium Plus still sees his plan, as his current one', () => {
+      const plans = premiumPlans({ adsLive: false, rules, prices, tier: 'premium_plus' });
+      expect(plans.map((p) => [p.id, p.current])).toEqual([
+        ['basic', false],
+        ['premium', false],
+        ['premium_plus', true],
+      ]);
+      expect(plans).toEqual(premiumPlans({ adsLive: true, rules, prices, tier: 'premium_plus' }));
+      expect(planAction('premium_plus', 'premium_plus')).toBe('manage');
+    });
+
+    it('his plan still waits for the store price, as before', () => {
+      expect(premiumPlans({ adsLive: false, rules, prices: {}, tier: 'premium_plus' }).map((p) => p.id)).toEqual(['basic', 'premium']);
+    });
   });
 
   it('what the button does: upgrade to a higher plan, manage the current or a lower one, nothing for Basic', () => {
@@ -141,7 +171,7 @@ describe('P1: Premium and Premium Plus', () => {
   });
 
   it('opens on the best plan above the current one, else the current one', () => {
-    const all = premiumPlans({ rules, prices: { premium_monthly_v2: '€4.99', premium_plus_monthly: '€7.99' }, tier: 'basic' });
+    const all = premiumPlans({ adsLive: true, rules, prices: { premium_monthly_v2: '€4.99', premium_plus_monthly: '€7.99' }, tier: 'basic' });
     expect(defaultPlan(all, 'basic')).toBe('premium_plus');
     expect(defaultPlan(all, 'premium')).toBe('premium_plus');
     expect(defaultPlan(all, 'premium_plus')).toBe('premium_plus');

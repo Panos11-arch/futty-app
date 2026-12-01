@@ -279,9 +279,11 @@ export function rewardUsedText(used: number, perDay: number): string {
 export const VIDEO_FAILED = 'No video right now. Try again later.';
 export const LIFE_PENDING = 'Your life is on its way. Try again.';
 
-/** G5: a held game (lost, a video still possible) shows Watch, not Done. */
-export function gameButton(status: GameStatus, held = false): { label: string; done: boolean } {
-  if (held && status === 'lost') return { label: 'Watch', done: false };
+/** G5: a held game (lost, a video still possible) shows Watch, not Done.
+ *  With ads switched off (app_rules.ads_live) there is no video: the held
+ *  game opens with Continue, where Show answer is. */
+export function gameButton(status: GameStatus, held = false, adsLive = true): { label: string; done: boolean } {
+  if (held && status === 'lost') return { label: adsLive ? 'Watch' : 'Continue', done: false };
   if (status === 'play') return { label: 'Play', done: false };
   if (status === 'playing') return { label: 'Continue', done: false };
   return { label: 'Done', done: true };

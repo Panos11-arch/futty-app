@@ -47,6 +47,9 @@ jest.mock('expo-iap', () => ({
   }),
 }));
 jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ ...mockProfile, reload: jest.fn() }) }));
+// One switch for ads (app_rules.ads_live): on unless a test switches it off.
+let mockAdsLive = true;
+jest.mock('@/lib/ads', () => ({ ...jest.requireActual('@/lib/ads'), useAdsLive: () => mockAdsLive }));
 jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ status: 'ready', teams: [], reload: jest.fn() }) }));
 jest.mock('@/lib/use-rules', () => {
   const { SPEC_RULES: rules } = jest.requireActual<typeof import('@/lib/rules.fixtures')>('@/lib/rules.fixtures');
@@ -63,6 +66,7 @@ beforeEach(() => {
   mockSubscriptions = [];
   mockConnected = true;
   mockRequestPurchase.mockResolvedValue(undefined);
+  mockAdsLive = true;
 });
 afterAll(() => {
   Platform.OS = originalOS;
@@ -147,6 +151,50 @@ describe('Premium plan', () => {
     await render(<PremiumPlanScreen />);
     expect(screen.getByText('Purchasing is available on iOS only for now.')).toBeTruthy();
     expect(screen.queryByTestId('premium-action')).toBeNull();
+  });
+});
+
+// One switch for ads (decided by Panos, 1 December): Premium Plus sells "No
+// ads", so it isn't offered while ads are off. A player already on it keeps it.
+describe('Premium plan: ads switched off', () => {
+  const both = () => [
+    { id: PERSONAL_PREMIUM_SKU, displayPrice: '£2.79' },
+    { id: PREMIUM_PLUS_SKU, displayPrice: '£4.49' },
+  ];
+  beforeEach(() => {
+    mockAdsLive = false;
+    mockSubscriptions = both();
+  });
+
+  it('a Basic player: no Premium Plus plan, even on sale in the store; Upgrade buys Premium', async () => {
+    await render(<PremiumPlanScreen />);
+    expect(screen.getByTestId('premium-plan-basic').props.accessibilityLabel).toBe('Basic, Free, Current');
+    expect(screen.getByTestId('premium-plan-premium')).toBeTruthy();
+    expect(screen.queryByTestId('premium-plan-premium_plus')).toBeNull();
+    expect(screen.queryByText(/Premium Plus|No ads/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('premium-action'));
+    expect(mockRequestPurchase).toHaveBeenCalledWith({ request: { apple: { sku: PERSONAL_PREMIUM_SKU } }, type: 'subs' });
+  });
+
+  it('a Premium player: Premium as before, no Upgrade to Plus', async () => {
+    mockProfile = { status: 'ready', profile: { is_premium: true, premium_tier: 'premium' } };
+    await render(<PremiumPlanScreen />);
+    expect(screen.getByTestId('premium-plan-premium').props.accessibilityLabel).toBe('Premium, £2.79/mo, Current');
+    expect(screen.queryByTestId('premium-plan-premium_plus')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Upgrade' })).toBeNull();
+  });
+
+  it('a Premium Plus subscriber still sees his plan, marked current, with Manage', async () => {
+    mockProfile = { status: 'ready', profile: { is_premium: true, premium_tier: 'premium_plus' } };
+    await render(<PremiumPlanScreen />);
+    expect(screen.getByTestId('premium-plan-premium_plus').props.accessibilityLabel).toBe('Premium Plus, £4.49/mo, Current');
+    expect(screen.getByRole('button', { name: 'Manage' })).toBeTruthy();
+    expect(mockRequestPurchase).not.toHaveBeenCalled();
+  });
+
+  it('the store is still asked for both plans (the purchase code is unchanged)', async () => {
+    await render(<PremiumPlanScreen />);
+    expect(mockFetchProducts).toHaveBeenCalledWith({ skus: PERSONAL_PREMIUM_SKUS, type: 'subs' });
   });
 });
 

@@ -29,6 +29,12 @@ jest.mock('@/components/ads/ad-banner', () => ({ AdBanner: ({ testID }: { testID
   return <View testID={testID} />;
 } }));
 jest.mock('@/lib/use-games', () => ({ useGamesHub: () => ({ ...mockState, reload: mockReload }) }));
+// One switch for ads (app_rules.ads_live): on unless a test switches it off.
+let mockAdsLive = true;
+jest.mock('@/lib/ads', () => ({ ...jest.requireActual('@/lib/ads'), useAdsLive: () => mockAdsLive }));
+beforeEach(() => {
+  mockAdsLive = true;
+});
 // G5: the card has its own tests (leaderboard-card.test.tsx); here, where it sits and that it reloads.
 const mockCardReload = jest.fn();
 jest.mock('@/components/games/leaderboard-card', () => {
@@ -353,5 +359,44 @@ describe('Futty Games hub: v2', () => {
     mockState = { status: 'ready', today: today({ games: [] }), yesterday: [] };
     await render(<FuttyGamesScreen />);
     expect(screen.queryByTestId('games-duo-card')).toBeNull();
+  });
+});
+
+// One switch for ads (decided by Panos, 1 December): off until AdMob approves
+// Futty. No Watch and no Premium Plus offer; everything else as before.
+describe('Futty Games hub: ads switched off', () => {
+  beforeEach(() => {
+    mockAdsLive = false;
+  });
+
+  it('a held game opens with Continue, not Watch (the game waits; Show answer is inside)', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess({ status: 'lost', livesLeft: 0, held: true })] }), yesterday: [] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByText('Watch')).toBeNull();
+    expect(screen.queryByTestId('games-watch-guess_player')).toBeNull();
+    expect(screen.queryByTestId('games-done-guess_player')).toBeNull();
+    expect(screen.getByLabelText('Guess the player, Six clues, one footballer, Continue')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('games-play-guess_player'));
+    expect(router.push).toHaveBeenCalledWith('/games/guess-the-player');
+  });
+
+  it('no Premium Plus line', async () => {
+    mockState = { status: 'ready', today: today({ games: [guess()] }), yesterday: [henry] };
+    await render(<FuttyGamesScreen />);
+    expect(screen.queryByTestId('games-premium-plus')).toBeNull();
+    expect(screen.queryByText('Premium Plus: unlimited lives, no ads')).toBeNull();
+    expect(screen.getByTestId('games-yesterday')).toBeTruthy();
+  });
+
+  it('everything else as before: games, lives, Play, Done and a lost game that is not held', async () => {
+    mockState = {
+      status: 'ready',
+      today: today({ games: [guess(), guess({ id: 'quiz', title: 'Quiz', status: 'lost', livesLeft: 0, held: false })] }),
+      yesterday: [],
+    };
+    await render(<FuttyGamesScreen />);
+    expect(screen.getByTestId('games-play-guess_player')).toBeTruthy();
+    expect(screen.getByTestId('games-lives-guess_player')).toBeTruthy();
+    expect(screen.getByTestId('games-done-quiz')).toBeTruthy();
   });
 });

@@ -25,15 +25,18 @@ const TILE = space.xxl + space.lg;
 export function GameCard({
   game,
   livesPerDay,
+  adsLive = true,
   onOpen,
 }: {
   game: GameSummary;
   livesPerDay: number;
+  /** app_rules.ads_live: off, a held game opens with Continue (no video). */
+  adsLive?: boolean;
   onOpen: () => void;
 }) {
   const styles = useStyles();
-  const button = gameButton(game.status, game.held === true);
-  const held = game.held === true && game.status === 'lost';
+  const button = gameButton(game.status, game.held === true, adsLive);
+  const held = adsLive && game.held === true && game.status === 'lost';
   const mark = MARKS[game.id] ?? game.title.charAt(0);
   const state = button.done ? 'Done' : button.label;
   return (

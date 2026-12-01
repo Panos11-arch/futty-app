@@ -5,6 +5,11 @@
 // today's Cyprus date, A3, or no date of birth yet). A player who may not
 // see ads never starts the SDK.
 //
+// One switch for ads (app_rules.ads_live, decided by Panos on 1 December):
+// off until AdMob approves Futty. While it's off the server says ads_allowed
+// false for everyone, so nothing here starts, and ads_live false, so the
+// screens hide the Watch card and the Premium Plus offer (useAdsLive).
+//
 // Before any ad: AdMob's under-age setting (tagForUnderAgeOfConsent) for a
 // minor, then Google's consent form (UMP), which shows only where the law
 // needs it (the EU) and only when the player hasn't answered yet. Every
@@ -35,7 +40,7 @@ export const BANNER_IDS = {
 /** How long one player's settings are reused by every banner. */
 export const AD_SETTINGS_TTL_MS = 60_000;
 
-export type AdSettings = { adsAllowed: boolean; underAge: boolean };
+export type AdSettings = { adsLive: boolean; adsAllowed: boolean; underAge: boolean };
 
 /** Only a release build on the production channel shows real ads. */
 export function isLiveAdsBuild(build: { dev: boolean; channel: string | null } = { dev: __DEV__, channel: Updates.channel }) {
@@ -81,8 +86,8 @@ async function readSettings(): Promise<AdSettings | null> {
   try {
     const { data, error } = await supabase.rpc('my_ad_settings');
     if (error || !data) return null;
-    const row = data as { ads_allowed?: unknown; under_age?: unknown };
-    return { adsAllowed: row.ads_allowed === true, underAge: row.under_age !== false };
+    const row = data as { ads_live?: unknown; ads_allowed?: unknown; under_age?: unknown };
+    return { adsLive: row.ads_live === true, adsAllowed: row.ads_allowed === true, underAge: row.under_age !== false };
   } catch {
     return null;
   }
@@ -165,6 +170,26 @@ export function useAdsReady(): boolean {
     };
   }, []);
   return ready;
+}
+
+/**
+ * Whether ads are live (app_rules.ads_live, from my_ad_settings): the Watch
+ * card and the Premium Plus offer show only then. False until the server
+ * says so, signed out, or on a failed read: never offered by guess. Not
+ * limited to phones that show ads, and it never starts the SDK.
+ */
+export function useAdsLive(): boolean {
+  const [live, setLive] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getAdSettings().then((settings) => {
+      if (active) setLive(settings?.adsLive === true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return live;
 }
 
 /** Tests only: forget the cached settings and SDK start. */

@@ -14,6 +14,7 @@ import { Text } from '@/components/ui/text';
 import { PlansView } from '@/components/premium/plans-view';
 import { space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useAdsLive } from '@/lib/ads';
 import { describeFunctionError } from '@/lib/edge-functions';
 import { syncPremiumIconAfterPurchase } from '@/lib/premium-icon';
 import {
@@ -68,6 +69,8 @@ export default function PremiumPlanScreen() {
 function PersonalPlans() {
   const profile = useProfile();
   const rulesState = useRules().state;
+  // Premium Plus is offered only while ads are live (app_rules.ads_live).
+  const adsLive = useAdsLive();
   const rules = rulesState.status === 'ready' ? rulesState.rules : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -139,7 +142,7 @@ function PersonalPlans() {
 
   return (
     <PlansView
-      plans={premiumPlans({ rules, prices, tier })}
+      plans={premiumPlans({ adsLive, rules, prices, tier })}
       tier={tier}
       busy={busy}
       error={error}

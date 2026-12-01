@@ -5,6 +5,10 @@
 -- The app never sends an age, a tier or a profile id.
 begin;
 
+-- Ads switched on (app_rules.ads_live): every answer as before. Off, see
+-- pay-ads-switch.test.sql.
+update public.app_rules set ads_live = true;
+
 -- 1. Basic, Premium and Premium Plus adults.
 do $$
 declare
@@ -17,11 +21,11 @@ begin
   update public.profiles set premium_tier = 'premium_plus' where id = v_plus;
 
   perform tests.act_as(v_basic);
-  assert public.my_ad_settings() = '{"ads_allowed": true, "under_age": false}'::jsonb, 'Basic adult: ads, not under age';
+  assert public.my_ad_settings() = '{"ads_live": true, "ads_allowed": true, "under_age": false}'::jsonb, 'Basic adult: ads, not under age';
   perform tests.act_as(v_premium);
-  assert public.my_ad_settings() = '{"ads_allowed": true, "under_age": false}'::jsonb, 'Premium does not remove ads';
+  assert public.my_ad_settings() = '{"ads_live": true, "ads_allowed": true, "under_age": false}'::jsonb, 'Premium does not remove ads';
   perform tests.act_as(v_plus);
-  assert public.my_ad_settings() = '{"ads_allowed": false, "under_age": false}'::jsonb, 'Premium Plus: no ads at all';
+  assert public.my_ad_settings() = '{"ads_live": true, "ads_allowed": false, "under_age": false}'::jsonb, 'Premium Plus: no ads at all';
   perform tests.act_as_postgres();
 end $$;
 
@@ -38,11 +42,11 @@ begin
   update public.profiles set date_of_birth = (v_today - interval '18 years')::date where id = v_eighteen;
 
   perform tests.act_as(v_minor);
-  assert public.my_ad_settings() = '{"ads_allowed": true, "under_age": true}'::jsonb, 'a day short of 18: under age';
+  assert public.my_ad_settings() = '{"ads_live": true, "ads_allowed": true, "under_age": true}'::jsonb, 'a day short of 18: under age';
   perform tests.act_as(v_minor_plus);
-  assert public.my_ad_settings() = '{"ads_allowed": false, "under_age": true}'::jsonb, 'a minor on Premium Plus: no ads';
+  assert public.my_ad_settings() = '{"ads_live": true, "ads_allowed": false, "under_age": true}'::jsonb, 'a minor on Premium Plus: no ads';
   perform tests.act_as(v_eighteen);
-  assert public.my_ad_settings() = '{"ads_allowed": true, "under_age": false}'::jsonb, '18 today in Cyprus: not under age';
+  assert public.my_ad_settings() = '{"ads_live": true, "ads_allowed": true, "under_age": false}'::jsonb, '18 today in Cyprus: not under age';
   perform tests.act_as_postgres();
 end $$;
 
@@ -52,7 +56,7 @@ declare
   v_new uuid := tests.create_user('g4a-no-dob@futty.test', '{"date_of_birth": null}');
 begin
   perform tests.act_as(v_new);
-  assert public.my_ad_settings() = '{"ads_allowed": true, "under_age": true}'::jsonb, 'no date of birth: under age';
+  assert public.my_ad_settings() = '{"ads_live": true, "ads_allowed": true, "under_age": true}'::jsonb, 'no date of birth: under age';
   perform tests.act_as_postgres();
 end $$;
 

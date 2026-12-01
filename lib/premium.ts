@@ -82,13 +82,18 @@ export type PremiumPlanCard = {
  * labels only. Prices are the store's live prices (F6); Premium falls back
  * to the rules' label while the store loads. Premium Plus shows only once
  * the store returns its product: it goes on sale with ads (G4), and until
- * then there is no Plus card at all, never an empty one.
+ * then there is no Plus card at all, never an empty one. It's offered only
+ * while ads are live (app_rules.ads_live, 1 December: it sells "No ads"); a
+ * player already on it still sees his plan.
  */
 export function premiumPlans({
+  adsLive,
   rules,
   prices,
   tier,
 }: {
+  /** app_rules.ads_live, from the server (lib/ads.ts useAdsLive). */
+  adsLive: boolean;
   rules: AppRules | null;
   /** The store's display price per product it returned. */
   prices: Partial<Record<string, string | null>>;
@@ -106,7 +111,7 @@ export function premiumPlans({
     },
   ];
   const plusPrice = prices[PREMIUM_PLUS_SKU];
-  if (plusPrice) {
+  if (plusPrice && (adsLive || tier === 'premium_plus')) {
     plans.push({
       id: 'premium_plus',
       sku: PREMIUM_PLUS_SKU,

@@ -13,6 +13,7 @@ import {
   isLiveAdsBuild,
   prepareAds,
   resetAdsForTesting,
+  useAdsLive,
   useAdsReady,
 } from './ads';
 
@@ -53,7 +54,7 @@ beforeEach(() => {
   mockInitialize.mockResolvedValue([]);
   mockSetConfig.mockResolvedValue(undefined);
   signedIn('me');
-  mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: false }, error: null });
+  mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: true, under_age: false }, error: null });
 });
 
 describe('prepareAds', () => {
@@ -108,23 +109,23 @@ describe('prepareAds', () => {
 
 describe('getAdSettings (my_ad_settings, from the server)', () => {
   it('reads the signed-in player’s settings, sending nothing', async () => {
-    expect(await getAdSettings()).toEqual({ adsAllowed: true, underAge: false });
+    expect(await getAdSettings()).toEqual({ adsLive: true, adsAllowed: true, underAge: false });
     expect(mockRpc).toHaveBeenCalledWith('my_ad_settings');
   });
 
   it('Premium Plus: ads not allowed', async () => {
-    mockRpc.mockResolvedValue({ data: { ads_allowed: false, under_age: false }, error: null });
-    expect(await getAdSettings()).toEqual({ adsAllowed: false, underAge: false });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: false, under_age: false }, error: null });
+    expect(await getAdSettings()).toEqual({ adsLive: true, adsAllowed: false, underAge: false });
   });
 
   it('a minor: under age', async () => {
-    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: true }, error: null });
-    expect(await getAdSettings()).toEqual({ adsAllowed: true, underAge: true });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: true, under_age: true }, error: null });
+    expect(await getAdSettings()).toEqual({ adsLive: true, adsAllowed: true, underAge: true });
   });
 
   it('an answer without under_age counts as under age; without ads_allowed, as no ads', async () => {
     mockRpc.mockResolvedValue({ data: {}, error: null });
-    expect(await getAdSettings()).toEqual({ adsAllowed: false, underAge: true });
+    expect(await getAdSettings()).toEqual({ adsLive: false, adsAllowed: false, underAge: true });
   });
 
   it('signed out: null, and the server is not asked', async () => {
@@ -147,8 +148,8 @@ describe('getAdSettings (my_ad_settings, from the server)', () => {
     expect(mockRpc).toHaveBeenCalledTimes(1);
     await getAdSettings(1_000 + AD_SETTINGS_TTL_MS - 1);
     expect(mockRpc).toHaveBeenCalledTimes(1);
-    mockRpc.mockResolvedValue({ data: { ads_allowed: false, under_age: false }, error: null });
-    expect(await getAdSettings(1_000 + AD_SETTINGS_TTL_MS)).toEqual({ adsAllowed: false, underAge: false });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: false, under_age: false }, error: null });
+    expect(await getAdSettings(1_000 + AD_SETTINGS_TTL_MS)).toEqual({ adsLive: true, adsAllowed: false, underAge: false });
     expect(mockRpc).toHaveBeenCalledTimes(2);
     expect(AD_SETTINGS_TTL_MS).toBe(60_000);
   });
@@ -156,15 +157,15 @@ describe('getAdSettings (my_ad_settings, from the server)', () => {
   it('another player signing in on the same phone is asked about straight away', async () => {
     await getAdSettings(1_000);
     signedIn('someone-else');
-    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: true }, error: null });
-    expect(await getAdSettings(1_001)).toEqual({ adsAllowed: true, underAge: true });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: true, under_age: true }, error: null });
+    expect(await getAdSettings(1_001)).toEqual({ adsLive: true, adsAllowed: true, underAge: true });
     expect(mockRpc).toHaveBeenCalledTimes(2);
   });
 
   it('a failed read is not remembered', async () => {
     mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
     expect(await getAdSettings(1_000)).toBeNull();
-    expect(await getAdSettings(1_001)).toEqual({ adsAllowed: true, underAge: false });
+    expect(await getAdSettings(1_001)).toEqual({ adsLive: true, adsAllowed: true, underAge: false });
   });
 });
 
@@ -212,7 +213,7 @@ describe('useAdsReady', () => {
   });
 
   it('Premium Plus: never ready, and the SDK is never started', async () => {
-    mockRpc.mockResolvedValue({ data: { ads_allowed: false, under_age: false }, error: null });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: false, under_age: false }, error: null });
     const { result } = await renderHook(() => useAdsReady());
     await waitFor(() => expect(mockRpc).toHaveBeenCalled());
     await Promise.resolve();
@@ -222,7 +223,7 @@ describe('useAdsReady', () => {
   });
 
   it('a minor: ready only with the under-age setting on', async () => {
-    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: true }, error: null });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: true, under_age: true }, error: null });
     const { result } = await renderHook(() => useAdsReady());
     await waitFor(() => expect(result.current).toBe(true));
     expect(mockSetConfig).toHaveBeenCalledWith({ tagForUnderAgeOfConsent: true });
@@ -233,7 +234,7 @@ describe('useAdsReady', () => {
     await waitFor(() => expect(first.result.current).toBe(true));
     await first.unmount();
     signedIn('minor');
-    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: true }, error: null });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: true, under_age: true }, error: null });
     const second = await renderHook(() => useAdsReady());
     await waitFor(() => expect(second.result.current).toBe(true));
     expect(mockSetConfig).toHaveBeenLastCalledWith({ tagForUnderAgeOfConsent: true });
@@ -294,21 +295,99 @@ describe('reward video IDs (G4b)', () => {
 describe('adsReady (banners and the reward video)', () => {
   it('Basic with consent: ready', async () => {
     signedIn('u1');
-    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: false }, error: null });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: true, under_age: false }, error: null });
     await expect(adsReady()).resolves.toBe(true);
   });
 
   it('Premium Plus: never, and the SDK is never started', async () => {
     signedIn('u1');
-    mockRpc.mockResolvedValue({ data: { ads_allowed: false, under_age: false }, error: null });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: false, under_age: false }, error: null });
     await expect(adsReady()).resolves.toBe(false);
     expect(mockInitialize).not.toHaveBeenCalled();
   });
 
   it('a minor: only with the under-age setting on', async () => {
     signedIn('u2');
-    mockRpc.mockResolvedValue({ data: { ads_allowed: true, under_age: true }, error: null });
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: true, under_age: true }, error: null });
     await expect(adsReady()).resolves.toBe(true);
     expect(mockSetConfig).toHaveBeenCalledWith({ tagForUnderAgeOfConsent: true });
+  });
+});
+
+// One switch for ads (app_rules.ads_live, decided by Panos on 1 December):
+// off until AdMob approves Futty. The server says so; the app never decides.
+describe('ads switched off (ads_live false)', () => {
+  const off = { data: { ads_live: false, ads_allowed: false, under_age: false }, error: null };
+
+  it('getAdSettings says so', async () => {
+    mockRpc.mockResolvedValue(off);
+    expect(await getAdSettings()).toEqual({ adsLive: false, adsAllowed: false, underAge: false });
+  });
+
+  it('no ad is ever requested: the SDK and the consent form are never started', async () => {
+    mockRpc.mockResolvedValue(off);
+    await expect(adsReady()).resolves.toBe(false);
+    const { result } = await renderHook(() => useAdsReady());
+    await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(result.current).toBe(false);
+    expect(mockSetConfig).not.toHaveBeenCalled();
+    expect(mockGather).not.toHaveBeenCalled();
+    expect(mockInitialize).not.toHaveBeenCalled();
+  });
+
+  it('only a clear true is on', async () => {
+    mockRpc.mockResolvedValue({ data: { ads_live: 'yes', ads_allowed: true, under_age: false }, error: null });
+    expect((await getAdSettings())?.adsLive).toBe(false);
+  });
+});
+
+describe('useAdsLive (the Watch card and the Premium Plus offer)', () => {
+  it('on: true, from the same cached read as the banners', async () => {
+    const { result } = await renderHook(() => useAdsLive());
+    await waitFor(() => expect(result.current).toBe(true));
+    await adsReady();
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('on for a Premium Plus player too (he sees no ads, but ads are live)', async () => {
+    mockRpc.mockResolvedValue({ data: { ads_live: true, ads_allowed: false, under_age: false }, error: null });
+    const { result } = await renderHook(() => useAdsLive());
+    await waitFor(() => expect(result.current).toBe(true));
+  });
+
+  it('off: false', async () => {
+    mockRpc.mockResolvedValue({ data: { ads_live: false, ads_allowed: false, under_age: false }, error: null });
+    const { result } = await renderHook(() => useAdsLive());
+    await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(result.current).toBe(false);
+  });
+
+  it('not known yet, signed out or a failed read: false (hidden, never offered by guess)', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const failed = await renderHook(() => useAdsLive());
+    expect(failed.result.current).toBe(false);
+    await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(failed.result.current).toBe(false);
+
+    resetAdsForTesting();
+    mockSession.mockResolvedValue({ data: { session: null } });
+    const signedOut = await renderHook(() => useAdsLive());
+    await Promise.resolve();
+    expect(signedOut.result.current).toBe(false);
+  });
+
+  it('is not limited to phones that show ads (the e2e build still reads the switch)', async () => {
+    const prev = process.env.EXPO_PUBLIC_E2E;
+    process.env.EXPO_PUBLIC_E2E = '1';
+    try {
+      const { result } = await renderHook(() => useAdsLive());
+      await waitFor(() => expect(result.current).toBe(true));
+      expect(mockInitialize).not.toHaveBeenCalled();
+    } finally {
+      process.env.EXPO_PUBLIC_E2E = prev;
+    }
   });
 });

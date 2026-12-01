@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { StickyActionBar } from '@/components/ui/sticky-action-bar';
 import { space } from '@/constants/futty-theme';
+import { useAdsLive } from '@/lib/ads';
 import { type GamePlay, isHeld } from '@/lib/games';
 import { rewardedVideoAvailable } from '@/lib/rewarded-ad';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -66,9 +67,11 @@ export function GameFrame({
 
   const playing = play?.status === 'playing';
   // G4b: out of lives with the answer held: Watch (when this build can show a
-  // video) or Show answer. Go to games waits until it's over.
+  // video and ads are live, app_rules.ads_live) or Show answer. Go to games
+  // waits until it's over.
+  const adsLive = useAdsLive();
   const held = isHeld(play);
-  const canVideo = held && rewardedVideoAvailable();
+  const canVideo = held && adsLive && rewardedVideoAvailable();
 
   return (
     <View style={styles.screen} testID={ids.screenTestID}>

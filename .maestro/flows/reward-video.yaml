@@ -1,9 +1,10 @@
 # Journey (G4b): out of lives. The seed (step 10, seedHeldQuiz) loses today's
 # Quiz for the second login of each platform, so the server holds the answer
-# while a video could bring it back. The hub says Watch on it, not Done (G5).
-# The e2e build shows no ads (lib/ads.ts), so there's no Watch card in the
-# game, only Show answer: Account → Futty Games → Watch on the Quiz card →
-# Show answer → the score and every answer, then Go to games.
+# while a video could bring it back. Ads are switched off (app_rules.ads_live,
+# off until AdMob approves Futty; the e2e build shows none either), so the hub
+# opens the held Quiz with Continue, not Watch or Done, and the game has no
+# Watch card, only Show answer: Account → Futty Games → Continue on the Quiz
+# card → Show answer → the score and every answer, then Go to games.
 # The seed starts the play again on every run, so a re-run finds it held.
 appId: com.panosalepis.futtyapp
 name: reward-video
@@ -35,11 +36,15 @@ env:
       id: games-card-quiz
     direction: DOWN
 - assertVisible:
+    id: games-play-quiz
+- assertNotVisible:
     id: games-watch-quiz
 - assertNotVisible:
     id: games-done-quiz
+- assertNotVisible:
+    id: games-premium-plus
 - tapOn:
-    id: games-watch-quiz
+    id: games-play-quiz
 - extendedWaitUntil:
     visible:
       id: quiz-show-answer
