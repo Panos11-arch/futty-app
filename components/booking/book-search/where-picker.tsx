@@ -1,13 +1,15 @@
 // "Where do you want to play?" (Playtomic 05): a full-screen picker. Type a
 // venue or town (towns of live venues from the server), or pick a recent
 // place, or browse every venue. On Book a pitch, "Around me" first (S17):
-// the location is asked for only when it's tapped.
+// the location is asked for only when it's tapped. Venues that aren't live
+// yet match too, after the live ones, greyed as "Coming soon": they can't be
+// chosen (decided by Panos, 1 December).
 import { useEffect, useState } from 'react';
 import { FlatList, Modal, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, IconButton, ListRow, SectionHeader, Text } from '@/components/ui';
-import { MIN_TOUCH } from '@/components/ui/foundation';
+import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import { filterPlaces, placeLabel, type BookPlace, type PlaceVenue } from '@/lib/booking-search';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -25,9 +27,19 @@ export type WherePickerProps = {
   onDismissed?: () => void;
   /** S17, Book a pitch only: "Around me". Find a match has none. */
   onAroundMe?: () => void;
+  /** Book a pitch only: venues that aren't live yet, listed greyed after the
+   *  live ones; they can't be chosen. */
+  comingSoon?: PlaceVenue[];
 };
 
-type Row = { key: string; testID: string; title: string; icon: 'mappin.and.ellipse' | 'sportscourt.fill'; place: BookPlace };
+type Row = {
+  key: string;
+  testID: string;
+  title: string;
+  icon: 'mappin.and.ellipse' | 'sportscourt.fill';
+  /** Null for a venue that isn't live yet: it can't be chosen. */
+  place: BookPlace | null;
+};
 
 export function WherePicker({
   visible,
@@ -39,6 +51,7 @@ export function WherePicker({
   onMissingVenue,
   onDismissed,
   onAroundMe,
+  comingSoon = [],
 }: WherePickerProps) {
   const keyboard = useKeyboardHeight();
   const styles = useStyles();
@@ -66,6 +79,13 @@ export function WherePicker({
       title: v.name,
       icon: 'sportscourt.fill' as const,
       place: { kind: 'venue' as const, venueId: v.id, name: v.name },
+    })),
+    ...filterPlaces(text, [], comingSoon).venues.map((v) => ({
+      key: `soon:${v.id}`,
+      testID: `book-where-soon-${v.id}`,
+      title: v.name,
+      icon: 'sportscourt.fill' as const,
+      place: null,
     })),
   ];
 
@@ -103,14 +123,37 @@ export function WherePicker({
               data={rows}
               keyExtractor={(r) => r.key}
               {...keyboardListProps}
-              renderItem={({ item }) => (
-                <ListRow
-                  testID={item.testID}
-                  title={item.title}
-                  leading={{ icon: item.icon }}
-                  onPress={() => onPick(item.place)}
-                />
-              )}
+              renderItem={({ item }) => {
+                const place = item.place;
+                if (!place) {
+                  return (
+                    <View
+                      testID={item.testID}
+                      accessible
+                      accessibilityLabel={`${item.title}, coming soon`}
+                      accessibilityState={{ disabled: true }}
+                      style={styles.soon}>
+                      <ListRow
+                        title={item.title}
+                        leading={{ icon: item.icon }}
+                        trailing={
+                          <Text variant="callout" tone="inkMuted">
+                            Coming soon
+                          </Text>
+                        }
+                      />
+                    </View>
+                  );
+                }
+                return (
+                  <ListRow
+                    testID={item.testID}
+                    title={item.title}
+                    leading={{ icon: item.icon }}
+                    onPress={() => onPick(place)}
+                  />
+                );
+              }}
             />
           ) : (
             <View style={styles.none}>
@@ -177,4 +220,5 @@ const useStyles = makeStyles(({ colors, type }) => ({
   },
   none: { alignItems: 'flex-start', gap: space.md, paddingTop: space.md },
   recent: { paddingTop: space.lg },
+  soon: { opacity: DISABLED_OPACITY },
 }));

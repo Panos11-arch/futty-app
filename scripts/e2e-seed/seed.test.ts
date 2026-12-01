@@ -261,7 +261,7 @@ describe('the venue staff’s test venue and its phone booking', () => {
     for (const s of E2E_STAFF) expect(s.email).toMatch(/^e2e-(ios|android)-staff@e2e\.futty\.app$/);
   });
 
-  it('the staff login owns it; not live, so players never see it in Book; one 5-a-side pitch with a price', () => {
+  it('the staff login owns it; not live, so players can only see it greyed as Coming soon in Book; one 5-a-side pitch with a price', () => {
     const rows = e2eStaffVenue(E2E_STAFF[0], 'staff-id');
     expect(rows.venue).toMatchObject({
       id: E2E_STAFF[0].venue.id,

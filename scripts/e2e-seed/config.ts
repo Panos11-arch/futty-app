@@ -77,7 +77,8 @@ export const E2E_LOG_MATCHES: Record<Platform, { matchId: string; captainPlayerI
 /** Doc 28 prompt 1 (block clashes, block-clashes.yaml): one venue-staff login
  *  per platform (profiles.role venue_owner), each the owner of its own test
  *  venue with one pitch, so the platforms never block each other's games.
- *  Not live: players never see these venues in Book. */
+ *  Not live: players can't open or book them; Book lists them greyed as
+ *  "Coming soon" (book-coming-soon.yaml). */
 export type E2eStaff = E2eUser & { venue: { id: string; name: string }; pitchId: string };
 
 export const E2E_STAFF: readonly E2eStaff[] = [

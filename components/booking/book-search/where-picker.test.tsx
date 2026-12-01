@@ -1,6 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { WherePicker } from '@/components/booking/book-search/where-picker';
+import { DISABLED_OPACITY } from '@/components/ui/foundation';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -95,5 +97,52 @@ describe('WherePicker: Around me (S17, Playtomic 05)', () => {
     await renderPicker({ onAroundMe: jest.fn() });
     await fireEvent.changeText(screen.getByTestId('book-where-input'), 'Nuevo');
     expect(screen.queryByTestId('book-where-around-me')).toBeNull();
+  });
+});
+
+// Venues that aren't live yet (decided by Panos, 1 December): listed greyed
+// after the live ones, and can't be chosen.
+describe('WherePicker: coming soon', () => {
+  const comingSoon = [
+    { id: 's1', name: 'Alpha Park', city: 'Limassol' },
+    { id: 's2', name: 'Campo Nuevo Two', city: 'Nicosia' },
+  ];
+
+  it('lists matching coming-soon venues after the live ones, greyed', async () => {
+    await renderPicker({ comingSoon });
+    await fireEvent.changeText(screen.getByTestId('book-where-input'), 'campo');
+    const rowIds = within(screen.getByTestId('book-where-results'))
+      .getAllByTestId(/^book-where-(venue|soon)-/)
+      .map((n) => String(n.props.testID));
+    // Live first, then coming soon.
+    expect([...new Set(rowIds)]).toEqual(['book-where-venue-v2', 'book-where-soon-s2']);
+    const soon = screen.getByTestId('book-where-soon-s2');
+    expect(StyleSheet.flatten(soon.props.style).opacity).toBe(DISABLED_OPACITY);
+    expect(within(soon).getByText('Coming soon')).toBeTruthy();
+    expect(screen.queryByTestId('book-where-soon-s1')).toBeNull();
+  });
+
+  it('a coming-soon venue says so to VoiceOver, is disabled and cannot be chosen', async () => {
+    const props = await renderPicker({ comingSoon });
+    await fireEvent.changeText(screen.getByTestId('book-where-input'), 'alpha');
+    const soon = screen.getByTestId('book-where-soon-s1');
+    expect(soon.props.accessibilityLabel).toBe('Alpha Park, coming soon');
+    expect(soon.props.accessibilityState).toEqual({ disabled: true });
+    await fireEvent.press(soon);
+    await fireEvent.press(within(soon).getByText('Alpha Park'));
+    expect(props.onPick).not.toHaveBeenCalled();
+  });
+
+  it('only coming-soon venues match: they show, with no "No venues found"', async () => {
+    await renderPicker({ comingSoon });
+    await fireEvent.changeText(screen.getByTestId('book-where-input'), 'alpha');
+    expect(screen.getByTestId('book-where-soon-s1')).toBeTruthy();
+    expect(screen.queryByText('No venues found')).toBeNull();
+  });
+
+  it('none coming soon: as before', async () => {
+    await renderPicker();
+    await fireEvent.changeText(screen.getByTestId('book-where-input'), 'alpha');
+    expect(screen.getByText('No venues found')).toBeTruthy();
   });
 });
