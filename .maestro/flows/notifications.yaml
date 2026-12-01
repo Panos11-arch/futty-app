@@ -44,6 +44,12 @@ env:
     element:
       id: notifications-section-last-30-days
     direction: DOWN
+# The header can stop at the bottom edge with the row under it (1 December
+# run, Android), so scroll on to the row itself.
+- scrollUntilVisible:
+    element: 'A slot just opened up'
+    direction: DOWN
+    centerElement: true
 - assertVisible: 'A slot just opened up'
 - assertVisible: 'E2E Arena has a free slot on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}'
 - assertVisible:

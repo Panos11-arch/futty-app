@@ -315,6 +315,17 @@ describe('Continue with Apple and Google (P13)', () => {
     expect(button('Continue with Google')).toBeTruthy();
   });
 
+  it('Apple is asked only when the player taps Continue with Apple, never on the screen itself (e2e, 1 December)', async () => {
+    await renderReady();
+    await fireEvent.changeText(screen.getByTestId('sign-in-email'), 'e2e-ios-1@e2e.futty.app');
+    await fireEvent.changeText(screen.getByTestId('sign-in-password'), 'secret-password');
+    await fireEvent.press(screen.getByTestId('sign-in-submit'));
+    // Only the availability check (no Apple Account needed); no sheet.
+    expect(mockApple.signInAsync).not.toHaveBeenCalled();
+    await fireEvent.press(button('Continue with Apple'));
+    expect(mockApple.signInAsync).toHaveBeenCalledTimes(1);
+  });
+
   it('hides the Apple button when it is not available', async () => {
     mockApple.isAvailableAsync.mockResolvedValue(false);
     await renderReady();

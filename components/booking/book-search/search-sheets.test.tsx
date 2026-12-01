@@ -1,6 +1,7 @@
 // The Book a pitch sheets: Choose your days, At what time?, Format, Filter
 // and Missing a venue?.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 
 import { ChooseDaysSheet } from '@/components/booking/book-search/choose-days-sheet';
 import { FilterSheet } from '@/components/booking/book-search/filter-sheet';
@@ -150,6 +151,37 @@ describe('FilterSheet', () => {
     }
     expect(screen.getByRole('button', { name: 'See 4 results' })).toBeTruthy();
     expect(screen.getByTestId('book-length-60').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  // e2e (1 December, Android): Game length sat under the fixed See results
+  // button and couldn't be reached. Every option sits in one ScrollView that
+  // shrinks to the room above the button (no fixed height), so it scrolls on
+  // every screen size; the button stays outside it.
+  it('every option is in a ScrollView that shrinks above the button, book-length-60 included', async () => {
+    await renderFilter();
+    const scroll = screen.getByTestId('book-filter-scroll');
+    const style = StyleSheet.flatten(scroll.props.style) ?? {};
+    expect(style.flexShrink).toBe(1);
+    expect(style.maxHeight).toBeUndefined();
+    expect(style.height).toBeUndefined();
+    const inside = (id: string) => within(scroll).queryByTestId(id) !== null;
+    for (const id of [
+      'book-filter-reset',
+      'book-filter-unavailable',
+      'book-filter-type-indoor',
+      'book-filter-type-outdoor',
+      'book-filter-format-5-a-side',
+      'book-filter-format-11-a-side',
+      'book-filter-pps-5',
+      'book-filter-pps-6',
+      'book-length-60',
+      'book-length-90',
+      'book-length-120',
+    ]) {
+      expect(inside(id)).toBe(true);
+    }
+    expect(inside('book-filter-see-results')).toBe(false);
+    expect(screen.getByTestId('book-filter-see-results')).toBeTruthy();
   });
 
   it('shows only the lengths the server offers', async () => {

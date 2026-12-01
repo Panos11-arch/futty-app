@@ -63,6 +63,7 @@ env:
 - launchApp:
     permissions:
       location: allow
+- runFlow: ../subflows/close-apple-account-alert.yaml
 - setLocation:
     latitude: ${HERE_LATITUDE}
     longitude: ${HERE_LONGITUDE}

@@ -1,0 +1,14 @@
+diff --git a/node_modules/expo-iap/expo-module.config.json b/node_modules/expo-iap/expo-module.config.json
+index e0120a2..43be735 100644
+--- a/node_modules/expo-iap/expo-module.config.json
++++ b/node_modules/expo-iap/expo-module.config.json
+@@ -7,9 +7,6 @@
+   "ios": {
+     "modules": [
+       "ExpoIapModule"
+-    ],
+-    "appDelegateSubscribers": [
+-      "ExpoIapAppDelegateSubscriber"
+     ]
+   },
+   "android": {

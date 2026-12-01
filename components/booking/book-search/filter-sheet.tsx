@@ -74,7 +74,7 @@ export function FilterSheet({
       onClose={onClose}
       title="Filter"
       primaryAction={{ label, testID: 'book-filter-see-results', onPress: () => onApply(draft) }}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView testID="book-filter-scroll" style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.reset}>
           <Button testID="book-filter-reset" label="Reset" variant="plain" size="compact" onPress={reset} />
         </View>
@@ -150,7 +150,10 @@ export function FilterSheet({
 }
 
 const useStyles = makeStyles(() => ({
-  scroll: { maxHeight: 460 },
+  // Shrinks to the room the Sheet leaves above See results, and scrolls:
+  // a fixed height ran under the button on short screens (e2e, 1 December:
+  // Game length out of reach on Android).
+  scroll: { flexShrink: 1 },
   content: { gap: space.sm, paddingBottom: space.md },
   reset: { alignItems: 'flex-end' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

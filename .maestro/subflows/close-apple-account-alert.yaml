@@ -1,0 +1,14 @@
+# iOS's "Sign in to your Apple Account. You need to sign in to your Apple
+# Account in Settings." (Close / Settings) on a simulator with no Apple
+# Account (1 December run: it covered the sign-in screen and every iPhone
+# flow failed). Futty no longer starts StoreKit at launch
+# (patches/expo-iap+5.0.0.patch), so it shouldn't show; if the system shows
+# it anyway, Close it, only when it is there. Nothing on Android.
+appId: com.panosalepis.futtyapp
+---
+- runFlow:
+    when:
+      platform: iOS
+      visible: 'Sign in to your Apple Account'
+    commands:
+      - tapOn: 'Close'

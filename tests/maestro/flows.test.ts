@@ -25,6 +25,7 @@ import {
   E2E_STAFF_BOOKING,
   E2E_TEAMS,
   E2E_TOURNAMENTS,
+  E2E_USERS,
   E2E_VENUE,
 } from '../../scripts/e2e-seed/config';
 import { normaliseScope } from '@/lib/match/league-directory';
@@ -149,6 +150,7 @@ describe('.maestro', () => {
       'local/posts-report.yaml',
       'local/posts.yaml',
       'subflows/accept-open-link.yaml',
+      'subflows/close-apple-account-alert.yaml',
       'subflows/go-back.yaml',
       'subflows/open-my-booking.yaml',
       'subflows/open-tab.yaml',
@@ -710,5 +712,116 @@ describe('book-demo-venue', () => {
 
   it("the €6.00 is spec 13's €60 5-a-side for 10 players, at the venue", () => {
     expect(E2E_PRICE_CENTS / 10).toBe(600);
+  });
+});
+
+// The e2e run on master ca96868 (1 December): what failed, and what keeps it fixed.
+describe('the 1 December e2e failures', () => {
+  type Step = Record<string, unknown>;
+  const stepsOf = (rel: string) => loadAll(read(path.join(maestroDir, rel)))[1] as Step[];
+  const headOf = (rel: string) => loadAll(read(path.join(maestroDir, rel)))[0] as { env?: Record<string, string> };
+  const runs = (s: Step) => (typeof s.runFlow === 'string' ? s.runFlow : (s.runFlow as { file?: string } | undefined)?.file) ?? '';
+  const ALERT = 'close-apple-account-alert.yaml';
+
+  it("closes iOS's Apple Account alert only when it shows, and only on iOS", () => {
+    const steps = stepsOf(`subflows/${ALERT}`);
+    expect(steps).toEqual([
+      { runFlow: { when: { platform: 'iOS', visible: 'Sign in to your Apple Account' }, commands: [{ tapOn: 'Close' }] } },
+    ]);
+  });
+
+  it('sign-in closes it after launch, before typing, before Sign in and before Home', () => {
+    const steps = stepsOf('subflows/sign-in.yaml');
+    const at = (pred: (s: Step) => boolean) => steps.findIndex(pred);
+    const alerts = steps.map((s, i) => (runs(s).endsWith(ALERT) ? i : -1)).filter((i) => i >= 0);
+    const launch = at((s) => 'launchApp' in s);
+    const typeEmail = at((s) => JSON.stringify(s) === JSON.stringify({ tapOn: { id: 'sign-in-email' } }));
+    const submit = at((s) => JSON.stringify(s) === JSON.stringify({ tapOn: { id: 'sign-in-submit' } }));
+    const home = at((s) => JSON.stringify(s).includes('"home-screen"'));
+    expect(alerts.length).toBe(4);
+    expect(alerts[0]).toBeGreaterThan(launch);
+    expect(alerts.some((i) => i < typeEmail && i > alerts[0])).toBe(true);
+    expect(alerts.some((i) => i > typeEmail && i < submit)).toBe(true);
+    expect(alerts.some((i) => i > submit && i < home)).toBe(true);
+  });
+
+  it('every other launchApp closes it too', () => {
+    for (const file of flowFiles) {
+      const rel = path.relative(maestroDir, file).replace(/\\/g, '/');
+      if (rel === 'subflows/sign-in.yaml' || rel.startsWith('local/')) continue;
+      const steps = stepsOf(rel);
+      steps.forEach((s, i) => {
+        if (typeof s === 'object' && 'launchApp' in s) expect([rel, runs(steps[i + 1] ?? {}).endsWith(ALERT)]).toEqual([rel, true]);
+      });
+    }
+  });
+
+  it('book-and-pay scrolls the Filter sheet to Game length before tapping 60 min', () => {
+    const steps = stepsOf('flows/book-and-pay.yaml').map((s) => JSON.stringify(s));
+    const tap = steps.indexOf(JSON.stringify({ tapOn: { id: 'book-length-60' } }));
+    expect(tap).toBeGreaterThan(0);
+    expect(JSON.parse(steps[tap - 1])).toEqual({
+      scrollUntilVisible: { element: { id: 'book-length-60' }, direction: 'DOWN', timeout: 10000 },
+    });
+  });
+
+  it("notifications scrolls to the freed slot's row itself before checking it", () => {
+    const steps = stepsOf('flows/notifications.yaml').map((s) => JSON.stringify(s));
+    const check = steps.indexOf(JSON.stringify({ assertVisible: 'A slot just opened up' }));
+    expect(JSON.parse(steps[check - 1])).toEqual({
+      scrollUntilVisible: { element: 'A slot just opened up', direction: 'DOWN', centerElement: true },
+    });
+  });
+
+  it("tap-through and friends open the seeded friend's sheet by name, never whichever row is first", () => {
+    for (const rel of ['flows/tap-through.yaml', 'flows/friends.yaml']) {
+      expect(headOf(rel).env?.FRIEND).toBe("${MAESTRO_E2E_PLATFORM == 'ios' ? 'E2E iOS Two' : 'E2E Android Two'}");
+      const text = read(path.join(maestroDir, rel));
+      expect(text).not.toMatch(/tapOn:\s*\r?\n\s*id: 'friends-row-/);
+      const steps = stepsOf(rel).map((s) => JSON.stringify(s));
+      const tap = steps.indexOf(JSON.stringify({ tapOn: { text: '${FRIEND}(, .*)?' } }));
+      expect(tap).toBeGreaterThan(-1);
+      // The season check is still there, right after.
+      expect(JSON.parse(steps[tap + 1])).toEqual({ extendedWaitUntil: { visible: { id: 'profile-sheet-season' }, timeout: 30000 } });
+    }
+    // The names are the seeded second logins'.
+    const names = Object.fromEntries(['ios', 'android'].map((p) => [p, E2E_USERS.filter((u) => u.platform === p)[1].fullName]));
+    expect(names).toEqual({ ios: 'E2E iOS Two', android: 'E2E Android Two' });
+  });
+
+  // A tap on text right after typing that same text can land on the search
+  // box itself (grid-duo, 1 December: 'Ronaldo').
+  it('no flow taps text that the search box it just typed into would match', () => {
+    for (const file of flowFiles) {
+      let typed: string | null = null;
+      const visit = (steps: Step[]) => {
+        for (const s of steps) {
+          if (typeof s.inputText === 'string') typed = s.inputText;
+          const tap = s.tapOn as string | { text?: string; id?: string } | undefined;
+          const text = typeof tap === 'string' ? tap : tap?.text;
+          if (typed && text && !(typeof tap === 'object' && tap.id)) {
+            expect([path.basename(file), text, new RegExp(`^(?:${text})$`).test(typed)]).toEqual([path.basename(file), text, false]);
+          }
+          if (tap) typed = null;
+          const inner = (s.runFlow as { commands?: Step[] } | undefined)?.commands;
+          if (inner) visit(inner);
+        }
+      };
+      visit(loadAll(read(file))[1] as Step[]);
+    }
+  });
+
+  it('grid-duo picks each answer by its result row, and X really fills the top row', () => {
+    const steps = stepsOf('flows/grid-duo.yaml').map((s) => JSON.stringify(s));
+    for (const name of ['Ronaldo', 'Lionel Messi', 'Iker Casillas', 'Kylian Mbappé']) {
+      expect(steps).toContain(JSON.stringify({ tapOn: { id: 'guess-search-row', text: `${name}, .*` } }));
+    }
+    // X's three answers are the seed's top row, in order; O misses in between.
+    const order = steps
+      .map((s) => JSON.parse(s) as Step)
+      .filter((s) => s.tapOn && typeof s.tapOn === 'object' && /^grid-square-/.test((s.tapOn as { id?: string }).id ?? ''))
+      .map((s) => (s.tapOn as { id: string }).id);
+    expect(order).toEqual(['grid-square-0', 'grid-square-3', 'grid-square-1', 'grid-square-3', 'grid-square-2']);
+    expect(steps[steps.length - 3]).toBe(JSON.stringify({ extendedWaitUntil: { visible: { id: 'duo-outcome', text: 'Player 1 wins' }, timeout: 10000 } }));
   });
 });

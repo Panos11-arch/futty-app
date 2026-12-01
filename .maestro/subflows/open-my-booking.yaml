@@ -6,6 +6,7 @@ appId: com.panosalepis.futtyapp
 ---
 - launchApp:
     stopApp: true
+- runFlow: close-apple-account-alert.yaml
 - extendedWaitUntil:
     visible:
       id: home-screen

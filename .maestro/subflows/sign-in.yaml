@@ -16,10 +16,12 @@ appId: com.panosalepis.futtyapp
       visible: 'Open in .*Futty.*'
     commands:
       - tapOn: 'Cancel'
+- runFlow: close-apple-account-alert.yaml
 - extendedWaitUntil:
     visible:
       id: sign-in-email
     timeout: 60000
+- runFlow: close-apple-account-alert.yaml
 - tapOn:
     id: sign-in-email
 - inputText: ${EMAIL}
@@ -27,6 +29,7 @@ appId: com.panosalepis.futtyapp
     id: sign-in-password
 - inputText: ${PASSWORD}
 - hideKeyboard
+- runFlow: close-apple-account-alert.yaml
 - tapOn:
     id: sign-in-submit
 # iOS asks "Save Password?" over Home after a password sign-in, and Maestro
@@ -39,6 +42,7 @@ appId: com.panosalepis.futtyapp
 - tapOn:
     text: 'Not Now'
     optional: true
+- runFlow: close-apple-account-alert.yaml
 - extendedWaitUntil:
     visible:
       id: home-screen
