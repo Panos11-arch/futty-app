@@ -338,7 +338,7 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
         {error ? (
           <Banner
             tone="danger"
-            message={`Could not load roster: ${error}`}
+            message="Could not load roster."
             action={{ label: 'Try again', onPress: loadRoster }}
           />
         ) : null}
@@ -522,7 +522,7 @@ function TeamContentInner({ teamId }: { teamId?: string }) {
       {myTeams.status === 'error' ? (
         <Banner
           tone="danger"
-          message={`Could not load your teams: ${myTeams.message}`}
+          message="Could not load your teams."
           action={{ label: 'Try again', onPress: myTeams.reload }}
         />
       ) : null}

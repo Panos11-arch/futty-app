@@ -1,0 +1,172 @@
+// S24: Futty AI describes the app as it is on master today: the new
+// navigation (S2's tabs, the header's bell and menu, Home's quick actions),
+// check-in, "Coming soon" venues, the demo venue, the notifications inbox,
+// the Futty Games and Losers pay (B1d), and never an old screen. While
+// app_rules.ads_live is off it never offers Premium Plus or mentions ads.
+import { ok, strictEqual } from 'node:assert/strict';
+import { type AppRules, euros, hours } from '../_shared/rules.ts';
+import { CHANGED_RULES, SPEC_RULES } from '../_shared/rules.fixtures.ts';
+import { buildSystemPrompt } from './prompt.ts';
+
+const ADS_ON: AppRules = { ...SPEC_RULES, ads_live: true };
+
+/** Any word for ads: "ad", "ads", "advert", "AdMob". Not "add", "load" or "heads". */
+const ADS_WORDS = /\b(ads?|adverts?|advertising|admob)\b/i;
+
+function includesAll(prompt: string, facts: string[]) {
+  for (const fact of facts) ok(prompt.includes(fact), `needs: ${fact}`);
+}
+
+function includesNone(prompt: string, stale: string[]) {
+  for (const s of stale) ok(!prompt.includes(s), `no "${s}"`);
+}
+
+Deno.test('navigation: the tabs, the header and Home as they are since S2', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'Home, Community, the round F button, Rankings and Profile',
+    'the bell opens Notifications',
+    'the menu opens Account',
+    'Book a pitch, Find a match, Leagues and Join an event',
+    'Account > Play',
+    'Help > Ask Futty AI',
+  ]);
+  // There is no Book tab, Play tab or Team tab any more.
+  includesNone(prompt, ['On the Book tab', 'the Book tab', 'the Play tab', 'the Team tab', 'from the Community tab']);
+});
+
+Deno.test('booking path: Book a pitch, a time, the preselected pitch, Continue, Pay', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'Home > Book a pitch',
+    'tap a time',
+    'the first free one is preselected',
+    'Continue',
+  ]);
+});
+
+Deno.test("check-in is the captain's tick or the venue's Mark arrived, never a QR code", () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'the captain ticks who played',
+    '"Mark arrived"',
+    'There is no QR code to scan for check-in.',
+  ]);
+  // The only mention of a QR code is the one saying there isn't one.
+  ok(prompt.split(/\bQR\b/).length - 1 === 1, 'QR is named once, to say there is none');
+  includesNone(prompt, ['scan the venue', "venue's code", 'check-in code', 'Check-in QR']);
+});
+
+Deno.test('venues that aren\'t live are "Coming soon" and can\'t be booked yet', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, ['"Coming soon"', "can't be opened or booked yet"]);
+});
+
+Deno.test('the demo venue: a demo where no payment is taken', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'DEMO VENUE',
+    'no payment is taken',
+    'Whole pitch only',
+    'Not available at the demo venue.',
+    "Games there don't count",
+  ]);
+});
+
+Deno.test("the demo venue is described only while every player can see it ('everyone')", () => {
+  const everyone = buildSystemPrompt({ ...SPEC_RULES, demo_venue_visibility: 'everyone' });
+  ok(everyone.includes('DEMO VENUE'), "'everyone': the section is there");
+  const review = buildSystemPrompt({ ...SPEC_RULES, demo_venue_visibility: 'review' });
+  ok(!review.includes('DEMO VENUE'), "'review': no section");
+  ok(!/demo/i.test(review), "'review': the demo venue isn't mentioned anywhere");
+  // Nothing else changes.
+  strictEqual(
+    review,
+    everyone.replace(/\nDEMO VENUE\n(?:- .*\n)+/, ''),
+    'the same prompt without that one section',
+  );
+});
+
+Deno.test('the notifications inbox', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'NOTIFICATIONS',
+    'Today, Last 7 days, Last 30 days and Earlier',
+    'Account > Settings > Notifications',
+  ]);
+});
+
+Deno.test('the Futty Games as they are now, with lives from the rules', () => {
+  for (const rules of [SPEC_RULES, CHANGED_RULES]) {
+    const prompt = buildSystemPrompt(rules);
+    includesAll(prompt, [
+      'FUTTY GAMES',
+      'Guess the player, Career path, Grid and Quiz',
+      `${rules.games_lives_per_day} lives per game each day`,
+      'Grid for two',
+      'Play a friend',
+      'Play the bot',
+      'Futty Games reminders',
+    ]);
+  }
+  ok(buildSystemPrompt(CHANGED_RULES).includes('5 lives per game each day'), 'follows the rule');
+});
+
+Deno.test('ads off: only Basic and Premium, no Premium Plus and no ads', () => {
+  for (const rules of [SPEC_RULES, CHANGED_RULES]) {
+    const prompt = buildSystemPrompt(rules);
+    ok(!prompt.includes('Premium Plus'), 'no Premium Plus');
+    ok(!prompt.includes(rules.premium_plus_price_label), 'no Premium Plus price');
+    ok(!ADS_WORDS.test(prompt), `no ads: "${prompt.match(ADS_WORDS)?.[0]}"`);
+    ok(!prompt.includes('unlimited lives'), 'no unlimited lives (a Premium Plus perk)');
+    ok(!prompt.includes('Watch'), 'no Watch card (a reward video)');
+    includesAll(prompt, ['Basic (free)', `Premium: ${rules.premium_price_label} a month`]);
+  }
+});
+
+Deno.test('ads on: Premium Plus with its price, no ads and unlimited lives', () => {
+  const prompt = buildSystemPrompt(ADS_ON);
+  includesAll(prompt, [
+    `Premium Plus: ${ADS_ON.premium_plus_price_label} a month`,
+    'no ads',
+    'unlimited lives in Futty Games',
+  ]);
+});
+
+Deno.test('Premium says only what Premium includes, from the rules and the specs', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, [
+    'book up to 14 days ahead instead of 7',
+    'no service fee on your own spot',
+    'Player stats on league and tournament pages',
+    'can be picked for Team of the Week',
+    'streak badges in colour',
+  ]);
+  // There is no verified badge anywhere in the app.
+  ok(!prompt.includes('verified badge'), 'no verified badge');
+});
+
+Deno.test('Losers pay (B1d) is in the app: described from the rules, not "not available yet"', () => {
+  for (const rules of [SPEC_RULES, CHANGED_RULES]) {
+    const prompt = buildSystemPrompt(rules);
+    includesAll(prompt, [
+      'LOSERS PAY',
+      '"Accept Losers pay"',
+      `at most ${rules.gipedo_max_days} days ahead and at least ${hours(rules.gipedo_opponent_hours)} before kickoff`,
+      `plus ${euros(rules.fee_pay_all_cents)} for every player on both sides`,
+      `twice their share with the ${euros(rules.fee_each_pays_cents)} fee`,
+      'a draw or a dispute takes half of every hold',
+    ]);
+    ok(!prompt.includes("Losers pay isn't available for new bookings yet"), 'it is available');
+  }
+});
+
+Deno.test('invites: opposition invites close before kickoff, player invites stay open until kickoff', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, ['Opposition invites close 24 hours before kickoff.', 'Player invites stay open until kickoff']);
+});
+
+Deno.test('skill level replaces XP on profiles; XP is kept only for its dispute penalty', () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  includesAll(prompt, ['a skill level from 1.0 to 10.0', 'provisional', 'Friendly games never move a level']);
+});

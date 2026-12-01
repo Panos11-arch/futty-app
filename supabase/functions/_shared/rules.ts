@@ -35,7 +35,19 @@ export type AppRules = {
   weather_thunderstorms: boolean;
   weather_heat_c: number;
   saved_searches_max: number;
+  /** The ads switch (decided by Panos, 1 December): off until AdMob approves
+   *  Futty. While off, nothing offers Premium Plus or mentions ads. */
+  ads_live: boolean;
+  /** G1: lives per game per Cyprus day in Futty Games. */
+  games_lives_per_day: number;
+  /** The demo venue (spec 13 "Demo venue"): 'everyone' sees it, or only
+   *  App Review and admins ('review'). */
+  demo_venue_visibility: DemoVenueVisibility;
 };
+
+/** app_rules.demo_venue_visibility's values (its check constraint). */
+export const DEMO_VENUE_VISIBILITIES = ['everyone', 'review'] as const;
+export type DemoVenueVisibility = (typeof DEMO_VENUE_VISIBILITIES)[number];
 
 const INTEGER_RULES = [
   'fee_each_pays_cents', 'fee_pay_all_cents', 'fee_premium_cents', 'gipedo_fee_cents',
@@ -44,9 +56,10 @@ const INTEGER_RULES = [
   'capture_delay_minutes', 'payment_window_minutes', 'guarantee_hold_lead_hours', 'guarantee_retry_hours',
   'collection_delay_hours', 'credit_expiry_months', 'gipedo_max_days', 'gipedo_opponent_hours',
   'weather_rain_chance_pct', 'weather_wind_kmh', 'weather_heat_c', 'saved_searches_max',
+  'games_lives_per_day',
 ] as const satisfies readonly (keyof AppRules)[];
 
-const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms'] as const satisfies readonly (keyof AppRules)[];
+const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms', 'ads_live'] as const satisfies readonly (keyof AppRules)[];
 
 /** Checks a row from the database is a complete set of rules. */
 /** The price labels (P1: Premium and Premium Plus). */
@@ -64,8 +77,11 @@ export function parseRules(row: unknown): AppRules {
   for (const key of LABEL_RULES) {
     if (typeof r[key] !== 'string' || r[key] === '') throw new Error(`app_rules_invalid: ${key}`);
   }
+  if (!(DEMO_VENUE_VISIBILITIES as readonly unknown[]).includes(r.demo_venue_visibility)) {
+    throw new Error('app_rules_invalid: demo_venue_visibility');
+  }
   const rules = {} as Record<string, unknown>;
-  for (const key of [...INTEGER_RULES, ...BOOLEAN_RULES, ...LABEL_RULES] as const) rules[key] = r[key];
+  for (const key of [...INTEGER_RULES, ...BOOLEAN_RULES, ...LABEL_RULES, 'demo_venue_visibility'] as const) rules[key] = r[key];
   return rules as AppRules;
 }
 

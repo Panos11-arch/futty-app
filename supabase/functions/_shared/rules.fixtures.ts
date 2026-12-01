@@ -31,6 +31,12 @@ export const SPEC_RULES: AppRules = {
   weather_thunderstorms: true,
   weather_heat_c: 38,
   saved_searches_max: 5,
+  // The ads switch's default (20261201120151_pay_ads_switch.sql): off.
+  ads_live: false,
+  // G1's default (20261128205607_match_g1_games.sql).
+  games_lives_per_day: 3,
+  // The demo venue's default (20261201170000_pay_demo_venue.sql).
+  demo_venue_visibility: 'everyone',
 };
 
 export const CHANGED_RULES: AppRules = {
@@ -54,4 +60,5 @@ export const CHANGED_RULES: AppRules = {
   gipedo_opponent_hours: 12,
   premium_price_label: '€4.49',
   premium_plus_price_label: '€7.49',
+  games_lives_per_day: 5,
 };

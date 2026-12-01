@@ -169,7 +169,7 @@ export function UpcomingFixturesList() {
       {fixtures.status === 'error' ? (
         <Banner
           tone="danger"
-          message={`Could not load fixtures: ${fixtures.message}`}
+          message="Could not load fixtures."
           action={{ label: 'Try again', onPress: fixtures.reload }}
         />
       ) : null}

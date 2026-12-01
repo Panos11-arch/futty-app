@@ -250,7 +250,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
     return (
       <Banner
         tone="danger"
-        message={`Could not load contacts: ${contacts.message}`}
+        message="Could not load contacts."
         action={{ label: 'Try again', onPress: contacts.load }}
       />
     );

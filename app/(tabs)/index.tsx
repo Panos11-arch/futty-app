@@ -9,7 +9,11 @@
 // no-opponent choice (B3) aren't in the agreed image; they sit right under the quick actions so money owed always
 // shows. Nothing that loads sits above the quick actions: a button moving
 // under a finger drops the tap.
-import { useState } from 'react';
+//
+// S24: the sections are one memoised group, so they render again only on a
+// pull to refresh, never when Home itself re-renders (the starting-level
+// check settling after mount, a theme change).
+import { memo, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
@@ -57,27 +61,36 @@ export default function HomeScreen() {
         contentContainerStyle={styles.bodyContent}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.muted} />}
       >
-        <HomeGreeting />
-        <QuickActions />
-        <OwedBanner refreshSignal={refreshSignal} />
-        {/* S20A (c): an invite link opened while signed out, redeemed once he's in. */}
-        <InviteLinkBanner />
-        <NoOpponentChoices />
-        <LogScoreSection refreshSignal={refreshSignal} />
-        <UpcomingMatches refreshSignal={refreshSignal} />
-        <RecentResults refreshSignal={refreshSignal} />
-        <GamesNeedingPlayers refreshSignal={refreshSignal} />
-        {/* G4a: the banner ad (none on Premium Plus). */}
-        <AdBanner testID="home-ad" />
-        <FeaturedEvent refreshSignal={refreshSignal} />
-        <HomeBanner />
-        <FuttyGamesSection refreshSignal={refreshSignal} />
+        <HomeSections refreshSignal={refreshSignal} />
       </ScrollView>
       {/* S20C: an open opponent offer's card, once per offer, over Home. */}
       <OpponentOfferPopup />
     </View>
   );
 }
+
+/** Home's sections, in the agreed order. Memoised: see the top of this file. */
+const HomeSections = memo(function HomeSections({ refreshSignal }: { refreshSignal: number }) {
+  return (
+    <>
+      <HomeGreeting />
+      <QuickActions />
+      <OwedBanner refreshSignal={refreshSignal} />
+      {/* S20A (c): an invite link opened while signed out, redeemed once he's in. */}
+      <InviteLinkBanner />
+      <NoOpponentChoices />
+      <LogScoreSection refreshSignal={refreshSignal} />
+      <UpcomingMatches refreshSignal={refreshSignal} />
+      <RecentResults refreshSignal={refreshSignal} />
+      <GamesNeedingPlayers refreshSignal={refreshSignal} />
+      {/* G4a: the banner ad (none on Premium Plus). */}
+      <AdBanner testID="home-ad" />
+      <FeaturedEvent refreshSignal={refreshSignal} />
+      <HomeBanner />
+      <FuttyGamesSection refreshSignal={refreshSignal} />
+    </>
+  );
+});
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },

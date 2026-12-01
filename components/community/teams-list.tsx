@@ -67,7 +67,7 @@ export function TeamsList({
     return (
       <Banner
         tone="danger"
-        message={`Could not load: ${state.message}`}
+        message="Could not load teams."
         action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }}
       />
     );

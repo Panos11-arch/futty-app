@@ -34,6 +34,25 @@ Deno.test('no guessing: missing or broken rules fail', async () => {
   strictEqual(parseRules(SPEC_RULES).premium_plus_price_label, '€7.99');
 });
 
+Deno.test('S24: the ads switch and the games lives are rules too, never guessed', () => {
+  strictEqual(parseRules(SPEC_RULES).ads_live, false);
+  strictEqual(parseRules({ ...SPEC_RULES, ads_live: true }).ads_live, true);
+  strictEqual(parseRules(SPEC_RULES).games_lives_per_day, 3);
+  throws(() => parseRules({ ...SPEC_RULES, ads_live: undefined }), /ads_live/);
+  throws(() => parseRules({ ...SPEC_RULES, ads_live: 'false' }), /ads_live/);
+  throws(() => parseRules({ ...SPEC_RULES, games_lives_per_day: undefined }), /games_lives_per_day/);
+  throws(() => parseRules({ ...SPEC_RULES, games_lives_per_day: 2.5 }), /games_lives_per_day/);
+});
+
+Deno.test("the demo venue's visibility is a rule: 'everyone' or 'review', nothing else", () => {
+  strictEqual(parseRules(SPEC_RULES).demo_venue_visibility, 'everyone');
+  strictEqual(parseRules({ ...SPEC_RULES, demo_venue_visibility: 'review' }).demo_venue_visibility, 'review');
+  throws(() => parseRules({ ...SPEC_RULES, demo_venue_visibility: undefined }), /demo_venue_visibility/);
+  throws(() => parseRules({ ...SPEC_RULES, demo_venue_visibility: '' }), /demo_venue_visibility/);
+  throws(() => parseRules({ ...SPEC_RULES, demo_venue_visibility: 'Everyone' }), /demo_venue_visibility/);
+  throws(() => parseRules({ ...SPEC_RULES, demo_venue_visibility: true }), /demo_venue_visibility/);
+});
+
 Deno.test('words for the rules', () => {
   strictEqual(euros(80), '€0.80');
   strictEqual(euros(100), '€1.00');

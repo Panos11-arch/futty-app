@@ -1,6 +1,6 @@
 import './mocks';
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { ProfileCard } from '@/app/(tabs)/profile';
@@ -55,16 +55,51 @@ describe('Transactions', () => {
     expect(mockRpc).toHaveBeenCalledWith('list_my_transactions');
   });
 
-  it('empty', async () => {
+  it('empty: one line and Book a pitch (S24)', async () => {
     mockRpcResult = { data: [], error: null };
     await render(<TransactionsScreen />);
     expect(await screen.findByText('No booking payments yet.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('transactions-book'));
+    expect(router.push).toHaveBeenCalledWith('/book');
   });
 
-  it('error, inline', async () => {
+  it('error: one line, never the server message, and Try again reads again (S24)', async () => {
     mockRpcResult = { data: null, error: { message: 'offline' } };
     await render(<TransactionsScreen />);
-    expect(await screen.findByText('Could not load: offline')).toBeTruthy();
+    expect(await screen.findByText('Couldn’t load your payments.')).toBeTruthy();
+    expect(screen.queryByText(/offline/)).toBeNull();
+    mockRpcResult = { data: [tx({})], error: null };
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('€6.80')).toBeTruthy();
+    expect(screen.queryByText('Couldn’t load your payments.')).toBeNull();
+  });
+
+  it('a virtualised list with pull to refresh (S24)', async () => {
+    mockRpcResult = { data: [tx({}), tx({ id: 't2', amount_cents: 1234 })], error: null };
+    await render(<TransactionsScreen />);
+    await screen.findByText('€6.80');
+    const list = screen.getByTestId('transactions-list');
+    expect(list.props.data).toHaveLength(2);
+    mockRpcResult = { data: [tx({ amount_cents: 999 })], error: null };
+    await act(async () => list.props.onRefresh());
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('€9.99')).toBeTruthy();
+    // The rows stay on screen while it reads again: no skeleton.
+    expect(screen.queryByTestId('transactions-skeleton')).toBeNull();
+  });
+
+  it('a refresh that fails keeps the rows, with the one line and Try again above them (S24)', async () => {
+    mockRpcResult = { data: [tx({})], error: null };
+    await render(<TransactionsScreen />);
+    await screen.findByText('€6.80');
+    mockRpcResult = { data: null, error: { message: 'offline' } };
+    await act(async () => screen.getByTestId('transactions-list').props.onRefresh());
+    expect(screen.getByText('€6.80')).toBeTruthy();
+    expect(screen.getByText('Couldn’t load your payments.')).toBeTruthy();
+    mockRpcResult = { data: [tx({})], error: null };
+    await act(async () => fireEvent.press(screen.getByRole('button', { name: 'Try again' })));
+    expect(screen.queryByText('Couldn’t load your payments.')).toBeNull();
   });
 
   it('renders the server’s amounts unchanged, right-aligned and tabular, with a StatusPill', async () => {
@@ -77,7 +112,7 @@ describe('Transactions', () => {
       ],
       error: null,
     };
-    const view = await render(<TransactionsScreen />);
+    await render(<TransactionsScreen />);
     await screen.findByText('€6.80');
     for (const amount of ['€6.80', '€12.34', '€0.05', '€1000.00']) {
       const text = screen.getByText(amount);
@@ -90,7 +125,8 @@ describe('Transactions', () => {
     expect(screen.getByText('Refunded')).toBeTruthy();
     expect(screen.getByText(/· Cancelled/)).toBeTruthy();
     expect(screen.getByText('Arena (your booking)')).toBeTruthy();
-    expect(view.toJSON()).toMatchSnapshot();
+    // S24: one row per share, in the server's order (was a snapshot).
+    expect(screen.getAllByTestId('transaction')).toHaveLength(4);
 
     await fireEvent.press(screen.getByRole('button', { name: 'Finish payment' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b1' } });

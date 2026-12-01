@@ -25,7 +25,7 @@ export function PhoneField({
   onChangeNational: (national: string) => void;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, maxFontSizeMultiplier } = useTheme();
   const [pickerOpen, setPickerOpen] = useState(false);
 
   return (
@@ -47,6 +47,7 @@ export function PhoneField({
         onChangeText={onChangeNational}
         placeholder="99 123456"
         placeholderTextColor={colors.inkMuted}
+        maxFontSizeMultiplier={maxFontSizeMultiplier}
         keyboardType="phone-pad"
         style={styles.input}
       />

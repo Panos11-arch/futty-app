@@ -292,7 +292,8 @@ describe('Home (S3, image 01)', () => {
     await render(<HomeScreen />);
     expect(screen.getByTestId('home-futty-games')).toBeTruthy();
     const source = fs.readFileSync(path.join(__dirname, '..', '..', 'app', '(tabs)', 'index.tsx'), 'utf8');
-    const body = source.slice(source.indexOf('<ScrollView'), source.indexOf('</ScrollView>'));
+    // S24: the sections are one memoised group (HomeSections), in order.
+    const body = source.slice(source.indexOf('const HomeSections'), source.indexOf('</>'));
     expect(body.trim().split('\n').slice(-1)[0].trim()).toBe('<FuttyGamesSection refreshSignal={refreshSignal} />');
     expect(body.indexOf('<HomeBanner />')).toBeLessThan(body.indexOf('<FuttyGamesSection'));
     await fireEvent.press(screen.getByTestId('games-play-guess_player'));
@@ -665,7 +666,12 @@ describe('Home score logging: new matches are logged by their captain (S13B), ol
     await render(<HomeScreen />);
     mockUnscoredStatus = 'loading';
     mockLinkCandidates = [];
-    await screen.rerender(<HomeScreen />);
+    // S24: the sections render again on a refresh (not on Home's own
+    // re-renders), as on a refocus.
+    const refreshControl = screen.getByTestId('home-scroll').props.refreshControl as React.ReactElement<{
+      onRefresh: () => void;
+    }>;
+    await act(async () => refreshControl.props.onRefresh());
     // Each render calls useMatchLinks once, from the Log the score section.
     const logScoreCalls = mockLinkCandidates;
     expect(logScoreCalls.length).toBeGreaterThan(0);

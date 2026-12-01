@@ -119,7 +119,7 @@ function JoinLeagueControl({
     return (
       <Banner
         tone="danger"
-        message={`Could not load your teams: ${myTeams.message}`}
+        message="Could not load your teams."
         action={{ label: 'Try again', onPress: myTeams.reload }}
       />
     );

@@ -340,7 +340,7 @@ describe('Community screen (image 18)', () => {
       await render(<CommunityContent />);
       await openFindPlayers();
       await fireEvent.press(screen.getByRole('button', { name: 'From your contacts' }));
-      expect(screen.getByText('Could not load contacts: nope')).toBeTruthy();
+      expect(screen.getByText('Could not load contacts.')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
       expect(mockLoadContacts).toHaveBeenCalledTimes(2);
     });
@@ -433,7 +433,7 @@ describe('Community screen (image 18)', () => {
       await render(<CommunityContent />);
       await openFindPlayers();
       await fireEvent.press(screen.getByRole('tab', { name: 'Teams' }));
-      expect(await screen.findByText('Could not load: offline')).toBeTruthy();
+      expect(await screen.findByText('Could not load teams.')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
       await screen.findByText('Tigers');
       expect(mockListTeams).toHaveBeenCalledTimes(2);
