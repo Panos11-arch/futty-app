@@ -25,6 +25,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useAdsLive } from '@/lib/ads';
 import { GAME_ROUTES, PREMIUM_PLUS_LINE, resetsText, streakText, type YesterdayAnswer } from '@/lib/games';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
@@ -53,6 +54,8 @@ function FuttyGamesScreenContent() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const hub = useGamesHub();
+  // Watch and Premium Plus only while ads are live (app_rules.ads_live).
+  const adsLive = useAdsLive();
   const [refreshing, setRefreshing] = useState(false);
   const { reload } = hub;
   const leaderboard = useRef<LeaderboardCardHandle>(null);
@@ -139,6 +142,7 @@ function FuttyGamesScreenContent() {
                 key={game.id}
                 game={game}
                 livesPerDay={today!.livesPerDay}
+                adsLive={adsLive}
                 onOpen={() => router.push(GAME_ROUTES[game.id])}
               />
             ))}
@@ -167,8 +171,8 @@ function FuttyGamesScreenContent() {
           </View>
         ) : null}
 
-        {/* G4b (image 21): Premium Plus, for everyone who isn't on it. */}
-        {today && !today.unlimitedLives ? (
+        {/* G4b (image 21): Premium Plus, for everyone who isn't on it, while ads are live. */}
+        {today && !today.unlimitedLives && adsLive ? (
           <Pressable
             onPress={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
             accessibilityRole="link"

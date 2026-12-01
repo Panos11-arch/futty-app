@@ -18,7 +18,7 @@ const prices = { premium_monthly_v2: '€4.99', premium_plus_monthly: '€7.99' 
 
 function props(tier: PremiumTier, over: Partial<PlansViewProps> = {}): PlansViewProps {
   return {
-    plans: premiumPlans({ rules: SPEC_RULES, prices, tier }),
+    plans: premiumPlans({ adsLive: true, rules: SPEC_RULES, prices, tier }),
     tier,
     busy: false,
     error: null,
@@ -83,7 +83,7 @@ describe('PlansView (P1, image 22)', () => {
   });
 
   it('no Premium Plus product from the store: only Basic and Premium, no empty Plus card', async () => {
-    const p = props('basic', { plans: premiumPlans({ rules: SPEC_RULES, prices: { premium_monthly_v2: '€4.99' }, tier: 'basic' }) });
+    const p = props('basic', { plans: premiumPlans({ adsLive: true, rules: SPEC_RULES, prices: { premium_monthly_v2: '€4.99' }, tier: 'basic' }) });
     await render(<PlansView {...p} />);
     expect(screen.queryByTestId('premium-plan-premium_plus')).toBeNull();
     expect(screen.queryByText(/Premium Plus|No ads/)).toBeNull();

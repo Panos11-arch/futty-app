@@ -29,6 +29,9 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 jest.mock('@/lib/rewarded-ad', () => ({ rewardedVideoAvailable: () => mockVideo }));
+// One switch for ads (app_rules.ads_live): on unless a test switches it off.
+let mockAdsLive = true;
+jest.mock('@/lib/ads', () => ({ ...jest.requireActual('@/lib/ads'), useAdsLive: () => mockAdsLive }));
 jest.mock('@/lib/use-games', () => ({
   useGamePlay: (gameId: string) => ({
     ...mockState,
@@ -98,6 +101,7 @@ const GAMES: [string, string, ComponentType][] = [
 beforeEach(() => {
   jest.clearAllMocks();
   mockVideo = true;
+  mockAdsLive = true;
 });
 
 describe.each(GAMES)('%s: out of lives', (prefix, gameId, Screen) => {
@@ -123,6 +127,19 @@ describe.each(GAMES)('%s: out of lives', (prefix, gameId, Screen) => {
     await fireEvent.press(screen.getByTestId(`${prefix}-show-answer`));
     expect(mockWatch).not.toHaveBeenCalled();
     expect(mockShowAnswer).not.toHaveBeenCalled();
+  });
+
+  it('ads switched off (ads_live): no Watch card, even in a build with a video; Show answer as before', async () => {
+    mockAdsLive = false;
+    mockState = { status: 'ready', play: held(gameId), busy: false, actionError: null };
+    await render(<Screen />);
+    expect(screen.queryByTestId(`${prefix}-watch-card`)).toBeNull();
+    expect(screen.queryByTestId(`${prefix}-watch`)).toBeNull();
+    expect(screen.queryByText(WATCH_TITLE)).toBeNull();
+    expect(screen.getByTestId(`${prefix}-show-answer`)).toBeTruthy();
+    expect(screen.queryByTestId(`${prefix}-done`)).toBeNull();
+    await fireEvent.press(screen.getByTestId(`${prefix}-show-answer`));
+    expect(mockShowAnswer).toHaveBeenCalledTimes(1);
   });
 
   it('a build without a video (production today, e2e): Show answer only', async () => {

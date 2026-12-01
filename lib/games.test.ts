@@ -75,6 +75,13 @@ describe('words', () => {
     expect(gameButton('won', true)).toEqual({ label: 'Done', done: true });
     expect(gameButton('playing', true)).toEqual({ label: 'Continue', done: false });
     expect(gameButton('lost', false)).toEqual({ label: 'Done', done: true });
+    // Ads live (app_rules.ads_live) is the default: as above.
+    expect(gameButton('lost', true, true)).toEqual({ label: 'Watch', done: false });
+    // Ads switched off: a held game still waits (Show answer is inside), so it opens with Continue.
+    expect(gameButton('lost', true, false)).toEqual({ label: 'Continue', done: false });
+    expect(gameButton('play', false, false)).toEqual({ label: 'Play', done: false });
+    expect(gameButton('lost', false, false)).toEqual({ label: 'Done', done: true });
+    expect(gameButton('won', true, false)).toEqual({ label: 'Done', done: true });
   });
 
   it.each([
