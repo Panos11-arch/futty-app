@@ -4,7 +4,9 @@
 // subscriber made OpenIAP's store (an SKPaymentQueue observer) in
 // didFinishLaunching, and its module set up the purchase listeners when it
 // was created. patches/expo-iap+5.0.0.patch starts both on the first
-// initConnection, which only the Premium screens call (useIAP).
+// initConnection, which only the Premium screens call (useIAP). The
+// subscriber stays registered (expo-iap's config plugin writes it into
+// expo-module.config.json at every prebuild) but does nothing at launch.
 //
 // Nothing the app loads at launch or on the sign-in screen may reach the App
 // Store, the age range (Apple's Declared Age Range) or Apple's sign-in sheet.
@@ -20,10 +22,33 @@ describe('expo-iap: no StoreKit at launch', () => {
     expect(JSON.parse(read('package.json')).scripts.postinstall).toBe('patch-package');
   });
 
-  it('has no app delegate subscriber (it made the store in didFinishLaunching)', () => {
-    const config = JSON.parse(read('node_modules/expo-iap/expo-module.config.json'));
-    expect(config.ios.modules).toEqual(['ExpoIapModule']);
-    expect(config.ios.appDelegateSubscribers).toBeUndefined();
+  it('never patches expo-module.config.json (the config plugin rewrites it at prebuild)', () => {
+    // EAS installs again after prebuild. A patch that changed this file no
+    // longer applied then, because expo-iap's plugin had written the app
+    // delegate subscriber back into it, and both development builds failed
+    // in npm install (2 December).
+    expect(read('patches/expo-iap+5.0.0.patch')).not.toMatch(/expo-module\.config\.json/);
+  });
+
+  it('its app delegate subscriber does nothing at launch (the config plugin registers it again at prebuild)', () => {
+    // expo-iap's config plugin (plugin/build/withIAP.js) writes
+    // ExpoIapAppDelegateSubscriber back into expo-module.config.json during
+    // prebuild, so removing it there isn't enough: the subscriber itself must
+    // not make OpenIAP's store in didFinishLaunching.
+    const plugin = read('node_modules/expo-iap/plugin/build/withIAP.js');
+    expect(plugin).toMatch(/name: 'ExpoIapAppDelegateSubscriber'/);
+    const subscriber = read('node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift');
+    const launch = subscriber.slice(subscriber.indexOf('didFinishLaunchingWithOptions'));
+    expect(launch).not.toMatch(/OpenIapModule\.shared/);
+    expect(launch).toMatch(/return true/);
+  });
+
+  it('patch files keep Unix line endings on every checkout (a Windows checkout broke the EAS install)', () => {
+    const attributes = read('.gitattributes').split(/\r?\n/).map((l) => l.trim());
+    expect(attributes).toContain('*.patch text eol=lf');
+    for (const name of ['expo-iap+5.0.0.patch', 'expo-alternate-app-icons+11.0.0.patch', 'react-native-google-mobile-ads+17.0.0.patch']) {
+      expect(read(`patches/${name}`)).not.toMatch(/\r/);
+    }
   });
 
   it('sets up the store on the first initConnection, not when the module is created', () => {

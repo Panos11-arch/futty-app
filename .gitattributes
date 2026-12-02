@@ -1,0 +1,3 @@
+# Patch files must keep Unix line endings. With core.autocrlf=true on Windows,
+# a checkout turned them into CRLF and patch-package failed on the EAS Mac.
+*.patch text eol=lf

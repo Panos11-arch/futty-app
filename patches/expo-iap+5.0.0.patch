@@ -1,17 +1,22 @@
-diff --git a/node_modules/expo-iap/expo-module.config.json b/node_modules/expo-iap/expo-module.config.json
-index e0120a2..43be735 100644
---- a/node_modules/expo-iap/expo-module.config.json
-+++ b/node_modules/expo-iap/expo-module.config.json
-@@ -7,9 +7,6 @@
-   "ios": {
-     "modules": [
-       "ExpoIapModule"
--    ],
--    "appDelegateSubscribers": [
--      "ExpoIapAppDelegateSubscriber"
-     ]
-   },
-   "android": {
+diff --git a/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift b/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift
+index 16a4972..7f83ad6 100644
+--- a/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift
++++ b/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift
+@@ -9,9 +9,11 @@ public class ExpoIapAppDelegateSubscriber: ExpoAppDelegateSubscriber {
+         _ application: UIApplication,
+         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
+     ) -> Bool {
+-        if #available(iOS 15.0, tvOS 16.0, *) {
+-            _ = OpenIapModule.shared
+-        }
++        // Futty patch: expo-iap's config plugin registers this subscriber
++        // again at prebuild, so it stays but does nothing at launch. Making
++        // OpenIAP's shared module here started StoreKit, and a phone or simulator
++        // with no Apple Account showed "Sign in to your Apple Account". The
++        // store now starts on the first initConnection (the Premium screens).
+         return true
+     }
+ }
 diff --git a/node_modules/expo-iap/ios/ExpoIapModule.swift b/node_modules/expo-iap/ios/ExpoIapModule.swift
 index 48b3e57..b4b45cf 100644
 --- a/node_modules/expo-iap/ios/ExpoIapModule.swift
