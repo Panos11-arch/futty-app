@@ -67,6 +67,12 @@ env:
     id: book-time-see-results
 - tapOn:
     id: book-chip-filters
+# Game length is the sheet's last section (book-and-pay.yaml).
+- scrollUntilVisible:
+    element:
+      id: book-length-60
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: book-length-60
 - tapOn:

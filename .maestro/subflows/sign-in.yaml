@@ -16,10 +16,19 @@ appId: com.panosalepis.futtyapp
       visible: 'Open in .*Futty.*'
     commands:
       - tapOn: 'Cancel'
+# iOS's "Sign in to your Apple Account" alert (a simulator with no Apple
+# Account, 1 December run) hides the sign-in screen: wait for the screen,
+# close the alert if it's there, then the screen must show.
 - extendedWaitUntil:
     visible:
       id: sign-in-email
     timeout: 60000
+    optional: true
+- runFlow: close-apple-account-alert.yaml
+- extendedWaitUntil:
+    visible:
+      id: sign-in-email
+    timeout: 30000
 - tapOn:
     id: sign-in-email
 - inputText: ${EMAIL}
@@ -39,10 +48,14 @@ appId: com.panosalepis.futtyapp
 - tapOn:
     text: 'Not Now'
     optional: true
+# The Apple Account alert again, should anything ask once signed in; the
+# final wait below still needs Home.
 - extendedWaitUntil:
     visible:
       id: home-screen
     timeout: 30000
+    optional: true
+- runFlow: close-apple-account-alert.yaml
 # The seed gives each login a level, so the questions shouldn't show; if
 # they do, "Skip for now" sits under the answers and can be off screen on a
 # small simulator, so scroll to it before tapping.
@@ -63,6 +76,7 @@ appId: com.panosalepis.futtyapp
           timeout: 10000
       - tapOn:
           id: starting-level-skip
+- runFlow: close-apple-account-alert.yaml
 - extendedWaitUntil:
     visible:
       id: home-screen

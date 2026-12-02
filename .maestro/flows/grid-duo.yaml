@@ -6,6 +6,10 @@
 # Mbappé) while O misses twice (Messi, from Argentina, for Barcelona ×
 # Brazil). The queued board is used once: a re-run needs the seed again.
 # Every answer is checked on the server; none counts for the daily games.
+# A pick taps the search row by its label ("Ronaldo, Brazil · …"): a tap on
+# the bare name could land on the search field holding "Ronaldo", so X's
+# first turn ran out (20 seconds) and the board ended with two X's and O to
+# move (Android, 1 December run).
 appId: com.panosalepis.futtyapp
 name: grid-duo
 tags:
@@ -61,15 +65,20 @@ env:
 - inputText: Ronaldo
 - extendedWaitUntil:
     visible:
-      text: 'Ronaldo'
+      id: guess-search-row
+      text: 'Ronaldo, .*'
     timeout: 10000
 - tapOn:
-    text: 'Ronaldo'
+    id: guess-search-row
+    text: 'Ronaldo, .*'
 - extendedWaitUntil:
     visible:
-      id: duo-turn
-      text: 'Player 2 · O'
+      id: duo-last
+      text: 'X: .+'
     timeout: 10000
+- assertVisible:
+    id: duo-turn
+    text: 'Player 2 · O'
 
 # ---- O: Barcelona × Brazil, Messi (from Argentina): wrong, the turn passes ----------
 - tapOn:
@@ -79,10 +88,12 @@ env:
 - inputText: Messi
 - extendedWaitUntil:
     visible:
-      text: 'Lionel Messi'
+      id: guess-search-row
+      text: 'Lionel Messi, .*'
     timeout: 10000
 - tapOn:
-    text: 'Lionel Messi'
+    id: guess-search-row
+    text: 'Lionel Messi, .*'
 - extendedWaitUntil:
     visible:
       id: duo-last
@@ -97,15 +108,20 @@ env:
 - inputText: Casillas
 - extendedWaitUntil:
     visible:
-      text: 'Iker Casillas'
+      id: guess-search-row
+      text: 'Iker Casillas, .*'
     timeout: 10000
 - tapOn:
-    text: 'Iker Casillas'
+    id: guess-search-row
+    text: 'Iker Casillas, .*'
 - extendedWaitUntil:
     visible:
-      id: duo-turn
-      text: 'Player 2 · O'
+      id: duo-last
+      text: 'X: .+'
     timeout: 10000
+- assertVisible:
+    id: duo-turn
+    text: 'Player 2 · O'
 
 # ---- O misses again -----------------------------------------------------------------------
 - tapOn:
@@ -115,10 +131,12 @@ env:
 - inputText: Messi
 - extendedWaitUntil:
     visible:
-      text: 'Lionel Messi'
+      id: guess-search-row
+      text: 'Lionel Messi, .*'
     timeout: 10000
 - tapOn:
-    text: 'Lionel Messi'
+    id: guess-search-row
+    text: 'Lionel Messi, .*'
 - extendedWaitUntil:
     visible:
       id: duo-turn
@@ -133,10 +151,12 @@ env:
 - inputText: Mbapp
 - extendedWaitUntil:
     visible:
-      text: 'Kylian Mbappé'
+      id: guess-search-row
+      text: 'Kylian Mbappé, .*'
     timeout: 10000
 - tapOn:
-    text: 'Kylian Mbappé'
+    id: guess-search-row
+    text: 'Kylian Mbappé, .*'
 - extendedWaitUntil:
     visible:
       id: duo-outcome

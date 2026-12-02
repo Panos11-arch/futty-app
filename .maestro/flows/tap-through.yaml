@@ -35,9 +35,20 @@ env:
     timeout: 30000
 - tapOn:
     id: 'friends-row-[0-9a-f-]{36}'
+# The sheet opens, then loads the card and This season (slow on Android,
+# 1 December run); the card can push This season below a small screen.
 - extendedWaitUntil:
     visible:
+      id: profile-sheet-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: profile-sheet-skeleton
+    timeout: 60000
+- scrollUntilVisible:
+    element:
       id: profile-sheet-season
+    direction: DOWN
     timeout: 30000
 
 # ---- View full profile: the player page opens once the sheet has gone -----------------
@@ -77,14 +88,34 @@ env:
 - takeScreenshot: tap-through-team-${PLATFORM}
 
 # ---- A player on the team page opens the sheet --------------------------------------------
+# The members sit under the record: scroll to one first.
+- scrollUntilVisible:
+    element:
+      id: 'team-member-[0-9a-f-]{36}'
+    direction: DOWN
+    timeout: 15000
 - tapOn:
     id: 'team-member-[0-9a-f-]{36}'
+# The sheet opens, then loads the card and This season (slow on Android,
+# 1 December run); the card can push This season below a small screen.
 - extendedWaitUntil:
     visible:
+      id: profile-sheet-sheet
+    timeout: 15000
+- extendedWaitUntil:
+    notVisible:
+      id: profile-sheet-skeleton
+    timeout: 60000
+- scrollUntilVisible:
+    element:
       id: profile-sheet-season
+    direction: DOWN
     timeout: 30000
-- assertVisible:
-    id: profile-sheet-full-profile
+- scrollUntilVisible:
+    element:
+      id: profile-sheet-full-profile
+    direction: DOWN
+    timeout: 10000
 # Close it as a player does: tap the dimmed screen above it on iOS, Back on
 # Android (friends.yaml).
 - runFlow:

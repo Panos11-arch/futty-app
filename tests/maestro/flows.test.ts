@@ -149,6 +149,7 @@ describe('.maestro', () => {
       'local/posts-report.yaml',
       'local/posts.yaml',
       'subflows/accept-open-link.yaml',
+      'subflows/close-apple-account-alert.yaml',
       'subflows/go-back.yaml',
       'subflows/open-my-booking.yaml',
       'subflows/open-tab.yaml',
@@ -710,5 +711,168 @@ describe('book-demo-venue', () => {
 
   it("the €6.00 is spec 13's €60 5-a-side for 10 players, at the venue", () => {
     expect(E2E_PRICE_CENTS / 10).toBe(600);
+  });
+});
+
+// ---- The 1 December run --------------------------------------------------------
+
+const flowText = (rel: string) => read(path.join(maestroDir, rel)).replace(/\r\n/g, '\n');
+const steps = (rel: string) => loadAll(read(path.join(maestroDir, rel)))[1] as Record<string, unknown>[];
+
+describe("iOS's Apple Account alert never blocks a run", () => {
+  // Every iPhone flow stopped on the sign-in screen under "Sign in to your
+  // Apple Account" (a simulator with no Apple Account). The app no longer
+  // asks for it at launch (tests/config/apple-account-at-launch.test.ts);
+  // the flows close it if it ever shows.
+  it('the subflow taps Close only when the alert is there', () => {
+    expect(steps('subflows/close-apple-account-alert.yaml')).toEqual([
+      { runFlow: { when: { visible: 'Sign in to your Apple Account.*' }, commands: [{ tapOn: 'Close' }] } },
+    ]);
+  });
+
+  it('sign-in closes it after launch, before the sign-in screen must show, and again before Home must show', () => {
+    const subflow = flowText('subflows/sign-in.yaml');
+    const close = '- runFlow: close-apple-account-alert.yaml';
+    const first = subflow.indexOf(close);
+    const second = subflow.indexOf(close, first + 1);
+    expect(subflow.indexOf('launchApp')).toBeLessThan(first);
+    // Waits for the screen (optional), closes the alert, then the screen must show.
+    expect(subflow.slice(0, first)).toContain('      id: sign-in-email\n    timeout: 60000\n    optional: true');
+    expect(subflow.indexOf('      id: sign-in-email\n    timeout: 30000\n- tapOn:')).toBeGreaterThan(first);
+    expect(second).toBeGreaterThan(subflow.indexOf('id: sign-in-submit'));
+    const lastHome = subflow.lastIndexOf('      id: home-screen\n    timeout: 10000');
+    expect(lastHome).toBeGreaterThan(subflow.lastIndexOf(close));
+    expect(subflow.slice(lastHome)).not.toContain('optional');
+  });
+
+  it('every other launch closes it before it needs Home', () => {
+    for (const rel of ['flows/around-me.yaml', 'subflows/open-my-booking.yaml']) {
+      const flow = flowText(rel);
+      let launches = 0;
+      for (let at = flow.indexOf('- launchApp'); at > -1; at = flow.indexOf('- launchApp', at + 1)) {
+        launches += 1;
+        const close = flow.indexOf('close-apple-account-alert.yaml', at);
+        const required = flow.indexOf('      id: home-screen\n    timeout: 10000', at);
+        expect({ rel, close: close > at, beforeHome: close < required }).toEqual({ rel, close: true, beforeHome: true });
+      }
+      expect(launches).toBeGreaterThan(0);
+    }
+    // No other flow launches the app.
+    const launching = flowFiles
+      .filter((f) => !f.includes(`${path.sep}local${path.sep}`) && read(f).includes('launchApp'))
+      .map((f) => path.relative(maestroDir, f).replace(/\\/g, '/'))
+      .sort();
+    expect(launching).toEqual(['flows/around-me.yaml', 'subflows/open-my-booking.yaml', 'subflows/sign-in.yaml']);
+  });
+});
+
+describe('the Filter sheet: Game length', () => {
+  // Android: "Element not found: book-length-60", under "See N results".
+  it.each(['flows/book-and-pay.yaml', 'flows/book-demo-venue.yaml'])('%s scrolls to book-length-60 before tapping it', (rel) => {
+    const flow = flowText(rel);
+    const open = flow.indexOf('tapOn:\n    id: book-chip-filters');
+    const scroll = flow.indexOf('scrollUntilVisible:\n    element:\n      id: book-length-60\n    direction: DOWN');
+    const tap = flow.indexOf('tapOn:\n    id: book-length-60');
+    expect(open).toBeGreaterThan(-1);
+    expect(scroll).toBeGreaterThan(open);
+    expect(tap).toBeGreaterThan(scroll);
+    expect(flow.indexOf('tapOn:\n    id: book-filter-see-results')).toBeGreaterThan(tap);
+  });
+});
+
+describe('notifications scrolls to each row before checking it', () => {
+  // Android: the Last 30 days heading came into sight with its row still under it.
+  it('the freed slot and man of the match', () => {
+    const flow = flowText('flows/notifications.yaml');
+    const slot = flow.indexOf("scrollUntilVisible:\n    element: 'E2E Arena has a free slot on");
+    expect(slot).toBeGreaterThan(flow.indexOf('id: notifications-section-last-30-days'));
+    expect(slot).toBeLessThan(flow.indexOf("- assertVisible: 'A slot just opened up'"));
+    const motm = flow.indexOf("scrollUntilVisible:\n    element: 'Man of the match'");
+    expect(motm).toBeGreaterThan(flow.indexOf('id: notifications-section-earlier'));
+    expect(motm).toBeLessThan(flow.indexOf("- assertVisible: 'Man of the match'"));
+  });
+
+  it("the seed still gives each platform's first login the freed slot, in Last 30 days", () => {
+    const { e2eInboxNotifications } = jest.requireActual<typeof import('../../scripts/e2e-seed/inbox')>('../../scripts/e2e-seed/inbox');
+    const { E2E_USERS } = jest.requireActual<typeof import('../../scripts/e2e-seed/config')>('../../scripts/e2e-seed/config');
+    const ids = new Map<string, string>(E2E_USERS.map((u: { email: string }) => [u.email, `id-${u.email}`]));
+    const now = new Date('2026-12-01T10:00:00Z');
+    const rows = e2eInboxNotifications(ids, now);
+    for (const platform of ['ios', 'android']) {
+      const me = `id-e2e-${platform}-1@e2e.futty.app`;
+      const slot = rows.find((r) => r.profile_id === me && r.type === 'booking_slot');
+      expect(slot?.title).toBe('A slot just opened up');
+      expect(slot?.body).toMatch(/^E2E Arena has a free slot on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}$/);
+      const days = (now.getTime() - Date.parse(slot!.created_at)) / 86400000;
+      expect(days).toBeGreaterThan(7);
+      expect(days).toBeLessThan(30);
+    }
+  });
+});
+
+describe('tap-through waits for the player sheet to load', () => {
+  // Android: "profile-sheet-season is visible" was false. S24 didn't move it
+  // (components/friends/profile-sheet.tsx keeps the testID); the sheet loads
+  // slowly and the card can push This season below the screen.
+  it('opens the sheet, waits for the skeleton to go, then scrolls to This season, both times', () => {
+    const flow = flowText('flows/tap-through.yaml');
+    const wait =
+      'extendedWaitUntil:\n    visible:\n      id: profile-sheet-sheet\n    timeout: 15000\n' +
+      '- extendedWaitUntil:\n    notVisible:\n      id: profile-sheet-skeleton\n    timeout: 60000\n' +
+      '- scrollUntilVisible:\n    element:\n      id: profile-sheet-season\n    direction: DOWN\n    timeout: 30000';
+    expect(flow.split(wait).length - 1).toBe(2);
+    expect(flow).not.toMatch(/visible:\n {6}id: profile-sheet-season/);
+    expect(read(path.join(root, 'components', 'friends', 'profile-sheet.tsx'))).toContain('testID="profile-sheet-season"');
+  });
+
+  it('scrolls to a member on the team page before tapping one', () => {
+    const flow = flowText('flows/tap-through.yaml');
+    const scroll = flow.indexOf("scrollUntilVisible:\n    element:\n      id: 'team-member-[0-9a-f-]{36}'");
+    expect(scroll).toBeGreaterThan(-1);
+    expect(scroll).toBeLessThan(flow.indexOf("tapOn:\n    id: 'team-member-[0-9a-f-]{36}'"));
+  });
+});
+
+describe('grid-duo picks from the search list, never the search field', () => {
+  // Android: two X's and "Player 2 · O" to move. A tap on 'Ronaldo' could
+  // land on the search field holding "Ronaldo", so X's first turn ran out.
+  it('taps each footballer by the row testID and label, not a bare name', () => {
+    const all = steps('flows/grid-duo.yaml');
+    const picks = all.filter((s) => typeof s.tapOn === 'object' && s.tapOn !== null && 'text' in s.tapOn);
+    expect(picks.map((s) => s.tapOn)).toEqual([
+      { id: 'guess-search-row', text: 'Ronaldo, .*' },
+      { id: 'guess-search-row', text: 'Lionel Messi, .*' },
+      { id: 'guess-search-row', text: 'Iker Casillas, .*' },
+      { id: 'guess-search-row', text: 'Lionel Messi, .*' },
+      { id: 'guess-search-row', text: 'Kylian Mbappé, .*' },
+    ]);
+    expect(all.some((s) => typeof s.tapOn === 'string')).toBe(false);
+  });
+
+  it("the row's label is what the search sheet gives it", () => {
+    const sheet = read(path.join(root, 'components', 'dream-team', 'footballer-search-sheet.tsx'));
+    expect(sheet).toContain("testID={guess ? 'guess-search-row' : 'dream-team-search-row'}");
+    expect(sheet).toContain('accessibilityLabel={`${item.name}, ${line}`}');
+  });
+
+  it("checks each of X's right answers before O plays, and ends on Player 1's win", () => {
+    const text = flowText('flows/grid-duo.yaml');
+    expect(text.split("      id: duo-last\n      text: 'X: .+'").length - 1).toBe(2);
+    expect(text).toContain("      id: duo-outcome\n      text: 'Player 1 wins'");
+  });
+
+  it("the flow's sequence wins under today's rules (X first, 3 misses each is a draw)", () => {
+    const { applyMove, initialDuoState } = jest.requireActual<typeof import('@/lib/games-duo')>('@/lib/games-duo');
+    let state = initialDuoState();
+    for (const move of [
+      { square: 0, result: 'right' },
+      { square: 3, result: 'wrong' },
+      { square: 1, result: 'right' },
+      { square: 3, result: 'wrong' },
+      { square: 2, result: 'right' },
+    ] as const) {
+      state = applyMove(state, move);
+    }
+    expect(state.outcome).toEqual({ kind: 'win', mark: 'x', line: [0, 1, 2] });
   });
 });
