@@ -205,8 +205,16 @@ describe('lib/supabase.ts: an e2e build (EXPO_PUBLIC_E2E=1) never talks to produ
     expect(load).not.toThrow();
   });
 
-  it.each([undefined, '0', ''])('no effect without the flag (%p): production and preview builds unchanged', (flag) => {
-    env({ EXPO_PUBLIC_E2E: flag, EXPO_PUBLIC_SUPABASE_URL: PROD_URL, EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_abc' });
-    expect(load).not.toThrow();
+  it.each([undefined, '0', ''])('no effect without the flag (%p): a production store build is unchanged', (flag) => {
+    // A store build (__DEV__ false). Development builds are checked on their
+    // own and never reach production (tests/config/dev-guard.test.ts).
+    const dev = (global as { __DEV__?: boolean }).__DEV__;
+    (global as { __DEV__?: boolean }).__DEV__ = false;
+    try {
+      env({ EXPO_PUBLIC_BETA: undefined, EXPO_PUBLIC_E2E: flag, EXPO_PUBLIC_SUPABASE_URL: PROD_URL, EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_abc' });
+      expect(load).not.toThrow();
+    } finally {
+      (global as { __DEV__?: boolean }).__DEV__ = dev;
+    }
   });
 });
