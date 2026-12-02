@@ -2,11 +2,11 @@ import { router, Stack } from 'expo-router';
 import { FlatList, RefreshControl, View } from 'react-native';
 
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
-import { InboxRow } from '@/components/messages/inbox-row';
+import { INBOX_AVATAR, InboxRow } from '@/components/messages/inbox-row';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
-import { hairline, space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { chatHref, FORMER_PLAYER, teamHref } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useInbox } from '@/lib/use-messages';
@@ -45,7 +45,7 @@ function InboxScreenContent() {
         <View testID="messages-skeleton" style={styles.skeleton}>
           {[0, 1, 2, 3].map((i) => (
             <View key={i} style={styles.skeletonRow}>
-              <SkeletonBlock width={space.xxl + space.sm} height={space.xxl + space.sm} />
+              <SkeletonBlock width={INBOX_AVATAR} height={INBOX_AVATAR} rounded="pill" />
               <View style={styles.flex}>
                 <SkeletonText lines={2} />
               </View>
@@ -76,6 +76,7 @@ function InboxScreenContent() {
                     ? () => router.push(teamHref(item.other_team_id as string))
                     : undefined
               }
+              onOpenTeam={item.other_team_id ? () => router.push(teamHref(item.other_team_id as string)) : undefined}
             />
           )}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -98,9 +99,17 @@ const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
   padded: { padding: space.lg },
-  skeleton: { padding: space.lg, gap: space.lg },
-  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  listContent: { paddingVertical: space.sm },
+  skeleton: { padding: space.lg, gap: space.sm },
+  skeletonRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.sm,
+    paddingRight: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  listContent: { padding: space.lg },
   emptyContent: { flexGrow: 1, justifyContent: 'center', padding: space.lg },
-  separator: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg + space.xxl + space.xl },
+  separator: { height: space.sm },
 }));

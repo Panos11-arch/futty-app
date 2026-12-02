@@ -1,9 +1,8 @@
-# Journey (notifications inbox): the bell opens the inbox, laid out like
-# SofaScore's. The seed (step 11, scripts/e2e-seed/inbox.ts) gives the first
+# Journey (notifications inbox): the bell opens the inbox. The seed (step 11, scripts/e2e-seed/inbox.ts) gives the first
 # login a friend request from the second login (their avatar), captaincy of
 # its e2e team 3 days ago (Last 7 days, the team's badge), a freed slot at
-# E2E Arena 10 days ago (Last 30 days, its day in words, the Futty logo) and
-# man of the match 40 days ago (Earlier, the Futty logo). Today isn't checked:
+# E2E Arena 10 days ago and another 12 days ago (Last 30 days, one card that
+# opens, its icon) and man of the match 40 days ago (Earlier, its icon). Today isn't checked:
 # the flow may run after midnight, when the friend request is yesterday's.
 # The team's badge opens the team page; the friend request opens Friends.
 appId: com.panosalepis.futtyapp
@@ -39,7 +38,7 @@ env:
 - assertVisible:
     id: 'notifications-disc-team-[0-9a-f-]{36}'
 
-# ---- Futty: the logo, the day in words, in Last 30 days ------------------------------
+# ---- Futty: the type's icon, the day in words, in Last 30 days ------------------------------
 - scrollUntilVisible:
     element:
       id: notifications-section-last-30-days
@@ -53,6 +52,25 @@ env:
 - assertVisible: 'E2E Arena has a free slot on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}'
 - assertVisible:
     id: 'notifications-disc-futty-[0-9a-f-]{36}'
+
+# ---- R3: two of one type are one card, opened in place ---------------------------------
+- scrollUntilVisible:
+    element:
+      id: notifications-group-toggle-last-30-days-booking-slot
+    direction: DOWN
+- tapOn:
+    id: notifications-group-toggle-last-30-days-booking-slot
+- scrollUntilVisible:
+    element: 'Show less.*'
+    direction: DOWN
+- takeScreenshot: notifications-group-open-${PLATFORM}
+- scrollUntilVisible:
+    element:
+      id: notifications-group-toggle-last-30-days-booking-slot
+    direction: DOWN
+- tapOn:
+    id: notifications-group-toggle-last-30-days-booking-slot
+- assertVisible: 'Show all.*'
 - scrollUntilVisible:
     element:
       id: notifications-section-earlier

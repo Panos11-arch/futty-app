@@ -79,11 +79,26 @@ describe('Messages (inbox)', () => {
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
   });
 
+  it('R3: the name opens the profile sheet, the team name the team page', async () => {
+    inbox({ status: 'ready', rows: [row({ other_profile_id: 'p7' })] });
+    await render(<InboxScreen />);
+    await fireEvent.press(screen.getByTestId('inbox-name-c1'));
+    expect(openedProfiles.at(-1)).toEqual({ profileId: 'p7' });
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('inbox-team-c1'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
+  });
+
   it('a Former player has no profile to open', async () => {
     inbox({ status: 'ready', rows: [row({ kind: 'friends', title: 'Former player', other_team_id: null })] });
     await render(<InboxScreen />);
     await fireEvent.press(screen.getByTestId('inbox-avatar-c1'));
+    const opened = openedProfiles.length;
     expect(router.push).not.toHaveBeenCalled();
+    // The name isn't theirs to open either: the tap is the chat's.
+    await fireEvent.press(screen.getByTestId('inbox-name-c1'));
+    expect(openedProfiles).toHaveLength(opened);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/messages/[id]', params: { id: 'c1' } });
   });
 
   it('pull to refresh', async () => {

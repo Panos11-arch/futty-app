@@ -5,7 +5,7 @@ import { PopupModal } from '@/components/popup-modal';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { COUNTRIES, type Country } from '@/lib/countries';
 
@@ -31,6 +31,7 @@ export function PhoneField({
   return (
     <View style={styles.row}>
       <Pressable
+        testID="phone-field-code"
         accessibilityRole="button"
         accessibilityLabel={`Country code, ${country.name} ${country.dialCode}`}
         onPress={() => setPickerOpen(true)}
@@ -42,6 +43,7 @@ export function PhoneField({
       </Pressable>
 
       <TextInput
+        testID="phone-field-number"
         accessibilityLabel="Phone number"
         value={national}
         onChangeText={onChangeNational}
@@ -86,23 +88,25 @@ const useStyles = makeStyles(({ colors, type }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
-    minHeight: MIN_TOUCH,
+    minHeight: controlSize.input,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.border,
-    borderRadius: radius.control,
-    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.lg,
   },
   input: {
-    ...type.body,
+    // No lineHeight: on iOS it pushes one line of text down until it clips.
+    fontSize: type.body.fontSize,
+    fontFamily: type.body.fontFamily,
     flex: 1,
     color: colors.ink,
-    minHeight: MIN_TOUCH,
+    minHeight: controlSize.input,
     backgroundColor: colors.surface,
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderColor: colors.border,
-    borderRadius: radius.control,
-    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
   countryRow: {

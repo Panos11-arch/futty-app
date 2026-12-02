@@ -1,5 +1,6 @@
 // Step 11 of the seed (notifications.yaml): each platform's first login gets
-// four notices, one per inbox group and one per kind of disc, after the seed
+// five notices, one per inbox group and one per kind of disc, plus a second
+// freed slot that groups with the first (R3), after the seed
 // has cleared every e2e login's notifications. Written as the server writes
 // them (the same titles and data), straight into notifications.
 import { E2E_TEAMS, E2E_USERS, E2E_VENUE, type Platform } from './config';
@@ -41,8 +42,9 @@ function userId(ids: ReadonlyMap<string, string>, platform: Platform, n: 1 | 2):
  * The first login's inbox, per platform: a friend request from the second
  * login a few minutes ago (Today, their avatar), captaincy of its own e2e
  * team 3 days ago (Last 7 days, the team's badge), a freed slot at E2E Arena
- * 10 days ago, read (Last 30 days, the Futty logo), and man of the match 40
- * days ago (Earlier, the Futty logo). The days apart keep each in its group
+ * 10 days ago and another 12 days ago, both read (Last 30 days, one card of
+ * two with the calendar icon), and man of the match 40 days ago (Earlier, the
+ * trophy icon). The days apart keep each in its group
  * whenever the flow runs on the seed's day.
  */
 export function e2eInboxNotifications(ids: ReadonlyMap<string, string>, now: Date): E2eInboxRow[] {
@@ -55,6 +57,7 @@ export function e2eInboxNotifications(ids: ReadonlyMap<string, string>, now: Dat
     const team = E2E_TEAMS.find((t) => t.captainEmail === myEmail);
     if (!team) throw new Error(`no e2e team for ${myEmail}`);
     const slotDay = ago(10 * DAY);
+    const olderSlotDay = ago(12 * DAY);
     return [
       {
         profile_id: me,
@@ -82,6 +85,15 @@ export function e2eInboxNotifications(ids: ReadonlyMap<string, string>, now: Dat
         data: { venueId: E2E_VENUE.id, day: cyprusToday(slotDay) },
         read_at: ago(9 * DAY).toISOString(),
         created_at: slotDay.toISOString(),
+      },
+      {
+        profile_id: me,
+        type: 'booking_slot',
+        title: 'A slot just opened up',
+        body: `${E2E_VENUE.name} has a free slot on ${e2eNoticeDay(olderSlotDay)}`,
+        data: { venueId: E2E_VENUE.id, day: cyprusToday(olderSlotDay) },
+        read_at: ago(11 * DAY).toISOString(),
+        created_at: olderSlotDay.toISOString(),
       },
       {
         profile_id: me,

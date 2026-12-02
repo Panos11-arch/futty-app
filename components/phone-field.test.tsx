@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { PhoneField } from '@/components/phone-field';
+import { flatStyle } from '@/components/ui/test-utils';
+import { controlSize, radius } from '@/constants/futty-theme';
 import { COUNTRIES } from '@/lib/countries';
 import { MAX_TEXT_SCALE } from '@/lib/theme/build-theme';
 
@@ -36,6 +38,13 @@ describe('PhoneField', () => {
     expect(onChangeCountry).toHaveBeenCalledWith(greece);
     await fireEvent.changeText(screen.getByLabelText('Phone number'), '99123456');
     expect(onChangeNational).toHaveBeenCalledWith('99123456');
+  });
+
+  it('R3: the code and the number are 48 pills', async () => {
+    await render(<PhoneField country={cyprus} national="" onChangeCountry={jest.fn()} onChangeNational={jest.fn()} />);
+    for (const id of ['phone-field-code', 'phone-field-number']) {
+      expect(flatStyle(screen.getByTestId(id))).toMatchObject({ minHeight: controlSize.input, borderRadius: radius.pill });
+    }
   });
 
   it("S24: the number grows with large text up to the app's cap, like the rest of the form", async () => {

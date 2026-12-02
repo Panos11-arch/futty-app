@@ -1,10 +1,12 @@
 // The notifications inbox (app/notifications.tsx), laid out like SofaScore's:
 // rows grouped by Cyprus day, a short time under each, and a round disc on
-// the left: the player who did it, the team it's about, or the Futty logo.
+// the left: the player who did it, the team it's about, or the type's icon.
+// R3: inside a day section, 2 or more of one type make one card (groupByType).
+import type { IconSymbolName } from '@/components/ui/icon-mapping';
 import type { AvatarLook } from '@/lib/avatar';
 import { cyprusDateKey } from '@/lib/days';
 import { getPublicNames } from '@/lib/match/profile-api';
-import type { AppNotification, NotificationType } from '@/lib/notifications';
+import { notificationLabel, type AppNotification, type NotificationType } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
 
 /** The inbox's groups, in order (Cyprus days ago: 0, 1-6, 7-29, 30 or more). */
@@ -40,6 +42,51 @@ export function groupInbox<T extends { created_at: string }>(items: T[], now: Da
   );
 }
 
+export type InboxGroup = {
+  kind: 'group';
+  type: NotificationType;
+  /** Newest first, always 2 or more. */
+  items: AppNotification[];
+  /** Empty when every item is read. */
+  unreadIds: string[];
+  /** How many different bookings the items are about. */
+  games: number;
+};
+export type InboxEntry = { kind: 'single'; item: AppNotification } | InboxGroup;
+
+/** One section's items: a type with 2 or more is one group where its newest
+ *  item would be; a type with one stays a row. */
+export function groupByType(items: AppNotification[]): InboxEntry[] {
+  // A stable sort: items of the same moment keep the server's order.
+  const sorted = [...items].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+  const byType = new Map<NotificationType, AppNotification[]>();
+  for (const n of sorted) byType.set(n.type, [...(byType.get(n.type) ?? []), n]);
+  // A Map keeps the order its keys came in: each type's newest item.
+  return [...byType].map(([type, list]): InboxEntry => {
+    if (list.length === 1) return { kind: 'single', item: list[0] };
+    const bookings = new Set(list.map((n) => idIn(n.data ?? {}, 'bookingId')).filter((id) => id !== null));
+    return { kind: 'group', type, items: list, unreadIds: list.filter((n) => !n.read_at).map((n) => n.id), games: bookings.size };
+  });
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** "2 games · 3 updates", or "3 updates" when no item has a booking. */
+export function groupLine({ games, count }: { games: number; count: number }): string {
+  return games > 0 ? `${plural(games, 'game')} · ${plural(count, 'update')}` : plural(count, 'update');
+}
+
+/** The opened card's line: "3 updates about 2 games". */
+export function groupOpenLine({ games, count }: { games: number; count: number }): string {
+  return games > 0 ? `${plural(count, 'update')} about ${plural(games, 'game')}` : plural(count, 'update');
+}
+
+/** A closed group for screen readers: its type, count, read or unread, then its newest item. */
+export function groupLabel(g: InboxGroup): string {
+  const [newest] = g.items;
+  return `${notificationLabel(g.type)}, ${plural(g.items.length, 'update')}, ${g.unreadIds.length > 0 ? 'unread' : 'read'}. ${newest.title}. ${newest.body}`;
+}
+
 /** "now", "8m", "5h", "3d", "2w": the time since, as SofaScore writes it. */
 export function inboxTimeLabel(iso: string, now: Date = new Date()): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60000);
@@ -60,7 +107,7 @@ const F = 'futty' as const;
 
 /**
  * What each type's disc shows: a player's avatar (from a player: data.profileId),
- * a team's badge (about a team: data.teamId), or the Futty logo (bookings,
+ * a team's badge (about a team: data.teamId), or the type's icon (bookings,
  * payments, reminders, man of the match, Futty Games, venue and system notices).
  * A Record over every type, so a new type can't be left without one.
  */
@@ -155,6 +202,116 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   venue_short_game: F,
 };
 
+export type NotificationTone = 'positive' | 'warning' | 'info' | 'danger' | 'neutral';
+export type NotificationIcon = { icon: IconSymbolName; tone: NotificationTone };
+
+const look = (icon: IconSymbolName, tone: NotificationTone): NotificationIcon => ({ icon, tone });
+
+/**
+ * R3: each type's icon and its circle's tone. Player and team types have one
+ * too, for a notice without its player or team. A Record over every type, so
+ * a new type can't be left without one.
+ */
+export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
+  // Players and messages.
+  friend_request: look('person.crop.circle.badge.plus', 'info'),
+  friend_accepted: look('person.2.fill', 'positive'),
+  post_liked: look('heart.fill', 'danger'),
+  post_commented: look('bubble.left.fill', 'info'),
+  post_invite: look('paperplane.fill', 'info'),
+  message_new: look('bubble.left.fill', 'info'),
+  booking_invite: look('soccerball', 'positive'),
+  squad_post: look('person.2.fill', 'info'),
+  // Teams and opponents.
+  team_invite: look('shield.fill', 'info'),
+  team_captain: look('crown.fill', 'warning'),
+  team_member_removed: look('shield.fill', 'neutral'),
+  opposition_invite: look('shield.fill', 'info'),
+  opposition_found: look('checkmark', 'positive'),
+  opposition_left: look('xmark', 'neutral'),
+  opposition_lapsed: look('clock.fill', 'neutral'),
+  no_opponent: look('magnifyingglass', 'warning'),
+  no_opponent_reminder: look('magnifyingglass', 'warning'),
+  opponent_matched: look('checkmark', 'positive'),
+  opponent_pay_now: look('creditcard.fill', 'warning'),
+  opponent_none_left: look('magnifyingglass', 'warning'),
+  opponent_search_resumed: look('magnifyingglass', 'info'),
+  opponent_search_stopped: look('xmark', 'neutral'),
+  gipedo_no_opponent: look('magnifyingglass', 'warning'),
+  gipedo_opponent_left: look('xmark', 'neutral'),
+  gipedo_pulled_out: look('xmark', 'neutral'),
+  fixture_agreed: look('calendar', 'positive'),
+  fixture_message: look('bubble.left.fill', 'info'),
+  followed_team_match: look('soccerball', 'info'),
+  followed_team_opponent_wanted: look('magnifyingglass', 'info'),
+  followed_team_result: look('trophy', 'info'),
+  tournament_moved_up: look('chevron.up', 'positive'),
+  tournament_sub_dropped: look('xmark', 'neutral'),
+  tournament_team_released: look('xmark', 'neutral'),
+  // Bookings.
+  booking_cancelled: look('xmark', 'neutral'),
+  booking_cancelled_by_venue: look('xmark', 'neutral'),
+  booking_pitch_moved: look('mappin.and.ellipse', 'info'),
+  booking_slot: look('calendar', 'positive'),
+  booking_spot_lapsed: look('clock.fill', 'neutral'),
+  booking_spot_released: look('clock.fill', 'neutral'),
+  booking_switched: look('calendar', 'info'),
+  saved_search_match: look('magnifyingglass', 'positive'),
+  short_game_warning: look('person.2.fill', 'warning'),
+  next_game_lock_screen: look('lock.fill', 'info'),
+  // Money.
+  cancellation_fee_failed: look('creditcard.fill', 'danger'),
+  cash_unpaid_prompt: look('creditcard.fill', 'warning'),
+  debt_created: look('creditcard.fill', 'danger'),
+  debt_settled: look('creditcard.fill', 'positive'),
+  guarantee_charged: look('creditcard.fill', 'danger'),
+  guarantee_hold_failed: look('creditcard.fill', 'danger'),
+  match_payment_due: look('creditcard.fill', 'warning'),
+  top_up_charged: look('creditcard.fill', 'danger'),
+  gipedo_settled: look('creditcard.fill', 'positive'),
+  tournament_entry_refunded: look('creditcard.fill', 'positive'),
+  // Games and results.
+  match_after_game: look('star', 'info'),
+  match_reminder_24h: look('clock.fill', 'info'),
+  match_reminder_2h: look('clock.fill', 'info'),
+  gipedo_result_needed: look('pencil', 'warning'),
+  match_result_confirmed: look('checkmark', 'positive'),
+  match_result_disputed: look('exclamationmark.circle.fill', 'danger'),
+  match_result_submitted: look('list.clipboard.fill', 'info'),
+  match_score_check: look('list.clipboard.fill', 'warning'),
+  match_score_mismatch: look('exclamationmark.circle.fill', 'warning'),
+  match_score_rejected: look('xmark', 'danger'),
+  motm_vote_open: look('trophy', 'warning'),
+  team_of_the_week: look('star.fill', 'warning'),
+  streak_badge: look('flame.fill', 'warning'),
+  futty_games: look('play', 'positive'),
+  tournament_cancelled: look('xmark', 'neutral'),
+  tournament_deadline_moved: look('clock.fill', 'info'),
+  // Account and system.
+  account_restricted: look('exclamationmark.triangle.fill', 'danger'),
+  account_warned: look('exclamationmark.triangle.fill', 'warning'),
+  content_hidden: look('flag.fill', 'warning'),
+  content_removed: look('flag.fill', 'danger'),
+  premium_offers: look('crown.fill', 'positive'),
+  // Venues.
+  venue_booking_cancelled: look('xmark', 'neutral'),
+  venue_closed_new_bookings: look('building.2.fill', 'warning'),
+  venue_condition_warning: look('exclamationmark.triangle.fill', 'warning'),
+  venue_daily_summary: look('list.clipboard.fill', 'info'),
+  venue_new_booking: look('calendar', 'positive'),
+  venue_player_accepted: look('checkmark', 'positive'),
+  venue_player_declined: look('xmark', 'neutral'),
+  venue_player_offered: look('person.fill', 'info'),
+  venue_player_removed: look('xmark', 'neutral'),
+  venue_player_withdrawn: look('xmark', 'neutral'),
+  venue_short_game: look('person.2.fill', 'warning'),
+};
+
+/** A type the server adds later shows the bell. */
+export function iconFor(type: NotificationType): NotificationIcon {
+  return NOTIFICATION_ICON[type] ?? look('bell', 'neutral');
+}
+
 export type Disc = { kind: 'player'; profileId: string } | { kind: 'team'; teamId: string } | { kind: 'futty' };
 
 const idIn = (data: Record<string, unknown>, key: string) => {
@@ -163,7 +320,7 @@ const idIn = (data: Record<string, unknown>, key: string) => {
 };
 
 /** A row's disc. A player or team notice the server sent without the id
- *  (it isn't always in the data) shows the Futty logo: never a guessed id. */
+ *  (it isn't always in the data) shows its type's icon: never a guessed id. */
 export function discFor(n: Pick<AppNotification, 'type' | 'data'>): Disc {
   const kind = NOTIFICATION_DISC_KIND[n.type] ?? 'futty';
   const data = n.data ?? {};

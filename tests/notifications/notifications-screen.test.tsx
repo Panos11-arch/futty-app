@@ -1,7 +1,7 @@
-// The notifications inbox (app/notifications.tsx), SofaScore-style: Cyprus-day
-// groups as rounded cards, each row a round disc, a bold unread title with a
-// dot, a two-line body and a short time; invites keep their buttons and a tap
-// still opens the same place.
+// The notifications inbox (app/notifications.tsx): Cyprus-day sections, one
+// card per row with a round disc, title, body, time and unread dot; invites
+// keep their buttons and a tap still opens the same place. R3: 2 or more of
+// one type in a section are one card that opens in place.
 import '../account/mocks';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -23,6 +23,7 @@ let mockInviteStatuses = new Map<string, string>();
 let mockDiscs: { players: Record<string, unknown>; teams: Record<string, unknown>; loading: boolean };
 const mockNotificationsReload = jest.fn();
 const mockMarkRead = jest.fn();
+const mockMarkAll = jest.fn();
 const mockAccept = jest.fn();
 const mockDecline = jest.fn();
 
@@ -35,6 +36,7 @@ jest.mock('@/lib/use-notification-discs', () => ({ useNotificationDiscs: () => m
 jest.mock('@/lib/notifications', () => ({
   ...jest.requireActual('@/lib/notifications'),
   markNotificationRead: (...args: unknown[]) => mockMarkRead(...args),
+  markAllNotificationsRead: (...args: unknown[]) => mockMarkAll(...args),
 }));
 jest.mock('@/lib/invites', () => ({
   acceptInvite: (...args: unknown[]) => mockAccept(...args),
@@ -84,6 +86,7 @@ beforeEach(() => {
   mockInviteStatuses = new Map();
   mockDiscs = { players: {}, teams: {}, loading: false };
   mockMarkRead.mockResolvedValue({ error: null });
+  mockMarkAll.mockResolvedValue({ error: null });
 });
 
 describe('states', () => {
@@ -140,24 +143,32 @@ describe('layout', () => {
     expect(screen.getByTestId('notifications-section-earlier')).toBeTruthy();
   });
 
-  it('rows in a group share one rounded card, split by a divider', async () => {
-    ready(note('a', '2026-11-30T09:00:00Z'), note('b', '2026-11-30T08:00:00Z'), note('c', '2026-11-30T07:00:00Z'));
+  it('Today is the filled pill, the others outlined', async () => {
+    ready(note('t', '2026-11-30T09:00:00Z'), note('w', '2026-11-28T09:00:00Z'));
     await render(<NotificationsScreen />);
-    const [first, middle, last] = ['a', 'b', 'c'].map((id) => flatStyle(screen.getByTestId(`notifications-row-${id}`)));
-    expect(first).toMatchObject({ borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card });
-    expect(first.borderBottomLeftRadius).toBeUndefined();
-    expect(middle.borderTopLeftRadius).toBeUndefined();
-    expect(last).toMatchObject({ borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card });
-    expect(screen.getAllByTestId('notifications-divider')).toHaveLength(2);
+    expect(flatStyle(screen.getByText('Today')).color).toBe(lightPalette.onSelected);
+    expect(flatStyle(screen.getByText('Last 7 days')).color).toBe(lightPalette.muted);
+    expect(screen.getAllByRole('header')).toHaveLength(2);
   });
 
-  it('a row: one-line title, two-line body, and a short time in the accent', async () => {
+  it('each row is its own rounded card', async () => {
+    ready(note('a', '2026-11-30T09:00:00Z'), note('b', '2026-11-30T08:00:00Z', { type: 'booking_slot' }));
+    await render(<NotificationsScreen />);
+    for (const id of ['a', 'b']) {
+      expect(flatStyle(screen.getByTestId(`notifications-row-${id}`))).toMatchObject({
+        borderRadius: radius.card,
+        backgroundColor: lightPalette.surface,
+      });
+    }
+  });
+
+  it('a row: one-line title, two-line body, and a short time', async () => {
     ready(note('n1', '2026-11-30T09:52:00Z'));
     await render(<NotificationsScreen />);
     expect(screen.getByText('Title n1').props.numberOfLines).toBe(1);
     expect(screen.getByText('Body n1').props.numberOfLines).toBe(2);
     const time = screen.getByText('8m');
-    expect(flatStyle(time).color).toBe(lightPalette.info);
+    expect(flatStyle(time).color).toBe(lightPalette.muted);
   });
 
   it.each([
@@ -167,18 +178,19 @@ describe('layout', () => {
     ready(note('n1', '2026-11-30T05:00:00Z'));
     await render(withTheme(<NotificationsScreen />, { appearance }));
     const colour = flatStyle(screen.getByText('5h')).color as string;
-    expect(colour).toBe(palette.info);
+    expect(colour).toBe(palette.muted);
     expect(colour).not.toBe(palette.green);
     expect(contrast(colour, palette.surface)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('unread: bold title and a dot on the right; read: neither', async () => {
-    ready(note('u', '2026-11-30T09:00:00Z'), note('r', '2026-11-30T08:00:00Z', { read_at: '2026-11-30T08:30:00Z' }));
+    ready(note('u', '2026-11-30T09:00:00Z'), note('r', '2026-11-30T08:00:00Z', { type: 'booking_slot', read_at: '2026-11-30T08:30:00Z' }));
     await render(<NotificationsScreen />);
     expect(flatStyle(screen.getByText('Title u')).fontFamily).toBe(type.headline.fontFamily);
     expect(flatStyle(screen.getByText('Title r')).fontFamily).toBe(type.body.fontFamily);
     expect(type.headline.fontFamily).not.toBe(type.body.fontFamily);
     expect(screen.getAllByTestId('notification-unread-dot')).toHaveLength(1);
+    expect(flatStyle(screen.getByTestId('notification-unread-dot')).backgroundColor).toBe(lightPalette.positive);
     expect(screen.getByRole('button', { name: 'Unread. Title u. Body u' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Title r. Body r' })).toBeTruthy();
   });
@@ -207,19 +219,25 @@ describe('the round disc', () => {
   });
 
   it.each([
-    ['motm_vote_open', { matchId: 'm1' }],
-    ['team_of_the_week', { weekStart: '2026-11-23' }],
-    ['booking_cancelled', {}],
-    ['futty_games', { kind: 'friend_beat', gameId: 'quiz', profileId: 'p1' }],
-  ])('%s shows the Futty logo in a round green disc (the rows that were blank)', async (kind, data) => {
+    ['motm_vote_open', { matchId: 'm1' }, 'warningLight'],
+    ['team_of_the_week', { weekStart: '2026-11-23' }, 'warningLight'],
+    ['booking_cancelled', {}, 'fill'],
+    ['futty_games', { kind: 'friend_beat', gameId: 'quiz', profileId: 'p1' }, 'greenSoft'],
+    ['top_up_charged', { bookingId: 'b1' }, 'dangerLight'],
+  ] as const)('%s shows its type icon in a tinted circle', async (kind, data, fill) => {
     ready(note('x', '2026-11-30T09:00:00Z', { type: kind, data }));
     await render(<NotificationsScreen />);
     const disc = screen.getByTestId('notifications-disc-futty-x');
-    expect(flatStyle(disc)).toMatchObject({ backgroundColor: lightPalette.green, borderRadius: radius.pill, width: MIN_TOUCH, height: MIN_TOUCH });
-    expect(screen.getByTestId('futty-logo-basic')).toBeTruthy();
+    expect(flatStyle(disc)).toMatchObject({
+      backgroundColor: lightPalette[fill],
+      borderRadius: radius.pill,
+      width: MIN_TOUCH,
+      height: MIN_TOUCH,
+    });
+    expect(screen.queryByTestId('futty-logo-basic')).toBeNull();
   });
 
-  it('a player or team not found shows the Futty logo, never a blank circle', async () => {
+  it('a player or team not found shows its type icon, never a blank circle', async () => {
     ready(
       note('f1', '2026-11-30T09:00:00Z', { type: 'friend_request', data: { profileId: 'gone' } }),
       note('c1', '2026-11-30T08:00:00Z', { type: 'team_captain', data: { teamId: 'gone' } })
@@ -425,5 +443,192 @@ describe('invite buttons stay as they are', () => {
     await render(<NotificationsScreen />);
     expect(await screen.findByText(words)).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  });
+});
+
+describe('R3: one card per type', () => {
+  const three = (over: Record<string, unknown> = {}) =>
+    ready(
+      note('n1', '2026-11-30T09:52:00Z', { type: 'no_opponent', data: { bookingId: 'b1' }, ...over }),
+      note('x', '2026-11-30T09:51:00Z', { type: 'futty_games', data: { kind: 'ready' } }),
+      note('n2', '2026-11-30T09:50:00Z', { type: 'no_opponent', data: { bookingId: 'b2' }, ...over }),
+      note('n3', '2026-11-30T09:48:00Z', { type: 'no_opponent', data: { bookingId: 'b1' }, read_at: '2026-11-30T09:49:00Z' })
+    );
+  const KEY = 'today-no-opponent';
+  const showAll = () => screen.getByTestId(`notifications-group-toggle-${KEY}`);
+
+  it('closed: the newest title and body, ×N, the count on the icon, the line and Show all', async () => {
+    three();
+    await render(<NotificationsScreen />);
+    expect(screen.getByText('Title n1')).toBeTruthy();
+    expect(screen.getByText('Body n1')).toBeTruthy();
+    expect(screen.queryByText('Body n2')).toBeNull();
+    expect(screen.getByText('×3')).toBeTruthy();
+    expect(screen.getByTestId('notifications-disc-count-n1', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByText('2 games · 3 updates')).toBeTruthy();
+    expect(screen.getByText('8m')).toBeTruthy();
+    expect(screen.getByText('Show all')).toBeTruthy();
+    expect(screen.queryByText('Mark all read')).toBeNull();
+    // The single type is a normal row.
+    expect(screen.getByTestId('notifications-row-x')).toBeTruthy();
+    expect(screen.queryByTestId('notifications-row-n1')).toBeNull();
+  });
+
+  it('a closed card reads out its type, count and unread; Show all exposes expanded', async () => {
+    three();
+    await render(<NotificationsScreen />);
+    const head = screen.getByRole('button', { name: 'No opponent, 3 updates, unread. Title n1. Body n1' });
+    expect(head.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.getByRole('button', { name: 'Show all, No opponent' }).props.accessibilityState).toMatchObject({ expanded: false });
+    await fireEvent.press(showAll());
+    expect(screen.getByRole('button', { name: 'Show less, No opponent' }).props.accessibilityState).toMatchObject({ expanded: true });
+  });
+
+  it('all read: says read, with no dot and no Mark all read', async () => {
+    const read = { read_at: '2026-11-30T09:55:00Z' };
+    ready(
+      note('a', '2026-11-30T09:00:00Z', { type: 'no_opponent', ...read }),
+      note('b', '2026-11-30T08:00:00Z', { type: 'no_opponent', ...read })
+    );
+    await render(<NotificationsScreen />);
+    expect(screen.getByRole('button', { name: 'No opponent, 2 updates, read. Title a. Body a' })).toBeTruthy();
+    expect(screen.queryByTestId('notification-unread-dot')).toBeNull();
+    await fireEvent.press(showAll());
+    expect(screen.queryByText('Mark all read')).toBeNull();
+    expect(screen.getByText('Show less')).toBeTruthy();
+  });
+
+  it('Show all opens it in place: each item with its body, time and own dot; Show less closes', async () => {
+    three();
+    await render(<NotificationsScreen />);
+    await fireEvent.press(showAll());
+    for (const t of ['Body n1', 'Body n2', 'Body n3', '10m', '12m', '3 updates about 2 games']) {
+      expect(screen.getByText(t)).toBeTruthy();
+    }
+    // n1 and n2, the card, and the single row.
+    expect(screen.getAllByTestId('notification-unread-dot')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Title n3. Body n3' })).toBeTruthy();
+    expect(mockMarkRead).not.toHaveBeenCalled();
+    await fireEvent.press(showAll());
+    expect(screen.queryByText('Body n2')).toBeNull();
+  });
+
+  it('tapping the card opens it too', async () => {
+    three();
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByTestId(`notifications-group-open-${KEY}`));
+    expect(screen.getByText('Body n2')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('an item opens what it opens today, marked read; a read one is not marked again', async () => {
+    three();
+    await render(<NotificationsScreen />);
+    await fireEvent.press(showAll());
+    await fireEvent.press(screen.getByTestId('notifications-row-open-n2'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/booking/[id]', params: { id: 'b2' } }));
+    expect(mockMarkRead.mock.calls).toEqual([['n2']]);
+    await fireEvent.press(screen.getByTestId('notifications-row-open-n3'));
+    await waitFor(() => expect(router.push).toHaveBeenCalledTimes(2));
+    expect(mockMarkRead).toHaveBeenCalledTimes(1);
+  });
+
+  it('Mark all read marks only this group’s unread ids, then reloads', async () => {
+    three();
+    await render(<NotificationsScreen />);
+    await fireEvent.press(showAll());
+    mockNotificationsReload.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark all read' }));
+    await waitFor(() => expect(mockNotificationsReload).toHaveBeenCalledTimes(1));
+    expect(mockMarkAll.mock.calls).toEqual([[['n1', 'n2']]]);
+  });
+
+  it('Mark all read refused: one line, and nothing reloads', async () => {
+    mockMarkAll.mockResolvedValue({ error: { message: 'offline' } });
+    three();
+    await render(<NotificationsScreen />);
+    await fireEvent.press(showAll());
+    mockNotificationsReload.mockClear();
+    await fireEvent.press(screen.getByRole('button', { name: 'Mark all read' }));
+    expect(await screen.findByText('Couldn’t mark as read. Try again.')).toBeTruthy();
+    expect(mockNotificationsReload).not.toHaveBeenCalled();
+  });
+
+  it('stays open when the list reloads', async () => {
+    three();
+    const view = await render(<NotificationsScreen />);
+    await fireEvent.press(showAll());
+    three({ read_at: '2026-11-30T09:59:00Z' });
+    await view.rerender(<NotificationsScreen />);
+    expect(screen.getByText('Body n2')).toBeTruthy();
+    expect(screen.queryByText('Mark all read')).toBeNull();
+  });
+
+  it('the same type in two sections is two cards, opened apart', async () => {
+    ready(
+      ...['a', 'b'].map((id) => note(id, '2026-11-30T09:00:00Z', { type: 'no_opponent' })),
+      ...['c', 'd'].map((id) => note(id, '2026-11-28T09:00:00Z', { type: 'no_opponent' }))
+    );
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByTestId('notifications-group-toggle-last-7-days-no-opponent'));
+    expect(screen.getByText('Body d')).toBeTruthy();
+    expect(screen.queryByText('Body b')).toBeNull();
+  });
+
+  it('an item’s player opens their profile', async () => {
+    mockDiscs = {
+      players: { p1: { name: 'Ann Lee', kit: null }, p2: { name: 'Bob Ray', kit: null } },
+      teams: {},
+      loading: false,
+    };
+    ready(
+      note('f1', '2026-11-30T09:00:00Z', { type: 'friend_request', data: { profileId: 'p1' } }),
+      note('f2', '2026-11-30T08:00:00Z', { type: 'friend_request', data: { profileId: 'p2' } })
+    );
+    await render(<NotificationsScreen />);
+    expect(screen.getByRole('button', { name: 'Open Ann Lee' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('notifications-group-toggle-today-friend-request'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Bob Ray' }));
+    await waitFor(() => expect(openedProfiles.at(-1)).toEqual({ profileId: 'p2' }));
+    expect(router.push).not.toHaveBeenCalled();
+    expect(mockMarkRead).not.toHaveBeenCalled();
+  });
+
+  it('an item’s team badge opens the team page', async () => {
+    mockDiscs = {
+      players: {},
+      teams: { t1: { name: 'Kamares FC', kitColour: 'kitBlue' }, t2: { name: 'Lions', kitColour: 'kitRed' } },
+      loading: false,
+    };
+    ready(
+      note('c1', '2026-11-30T09:00:00Z', { type: 'team_captain', data: { teamId: 't1' } }),
+      note('c2', '2026-11-30T08:00:00Z', { type: 'team_captain', data: { teamId: 't2' } })
+    );
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByTestId('notifications-group-toggle-today-team-captain'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Lions' }));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
+  });
+
+  it('grouped invites keep Accept and Decline inside the opened card', async () => {
+    mockDecline.mockResolvedValue({ error: null });
+    mockInviteStatuses = new Map([['i1', 'pending'], ['i2', 'pending']]);
+    ready(
+      note('t1', '2026-11-30T09:00:00Z', { type: 'team_invite', data: { inviteId: 'i1' } }),
+      note('t2', '2026-11-30T08:00:00Z', { type: 'team_invite', data: { inviteId: 'i2' } })
+    );
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByTestId('notifications-group-toggle-today-team-invite'));
+    await fireEvent.press(await screen.findByTestId('notifications-invite-decline-t2'));
+    expect(mockDecline).toHaveBeenCalledWith('i2');
+    expect(await screen.findByText('Declined')).toBeTruthy();
+    expect(screen.getByTestId('notifications-invite-accept-t1')).toBeTruthy();
+  });
+
+  it('follows the dark theme', async () => {
+    three();
+    await render(withTheme(<NotificationsScreen />, { appearance: 'dark' }));
+    expect(flatStyle(showAll()).backgroundColor).toBe(darkPalette.selectedFill);
+    expect(flatStyle(screen.getByText('Show all')).color).toBe(darkPalette.onSelected);
   });
 });
