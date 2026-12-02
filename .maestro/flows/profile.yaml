@@ -27,16 +27,25 @@ env:
     id: profile-top
 - assertVisible:
     id: profile-my-card
+- scrollUntilVisible:
+    element:
+      id: profile-season-tile-games
+    direction: DOWN
 - assertVisible:
     id: profile-season
-- assertVisible:
-    id: profile-season-tile-games
 # Showed up (Panos, 26 November): "–" until 3 games count, so always there.
-- assertVisible:
-    id: profile-season-tile-showedUp
+- scrollUntilVisible:
+    element:
+      id: profile-season-tile-showedUp
+    direction: DOWN
 - takeScreenshot: profile-${PLATFORM}
 
 # ---- Top teammates / Played venues (only once there are any) ------
+- scrollUntilVisible:
+    element:
+      id: profile-people
+    direction: DOWN
+    optional: true
 - runFlow:
     when:
       visible:
@@ -59,6 +68,10 @@ env:
       - back
 
 # ---- This season's format picker (only once the player has played) -----------
+- scrollUntilVisible:
+    element:
+      id: profile-season
+    direction: UP
 - runFlow:
     when:
       visible:
@@ -74,6 +87,10 @@ env:
           id: profile-season
 
 # ---- My card ------------------------------------------------------------------
+- scrollUntilVisible:
+    element:
+      id: profile-my-card
+    direction: UP
 - tapOn:
     id: profile-my-card
 - assertVisible:
@@ -92,9 +109,9 @@ env:
 - assertVisible:
     id: profile-top
 
-# ---- Settings: the Account menu holds what moved off Profile -------------------
+# ---- The header's menu: the Account menu holds what moved off Profile -------------------
 - tapOn:
-    id: profile-settings
+    id: header-menu
 - assertVisible:
     id: account-menu
 - scrollUntilVisible:

@@ -10,9 +10,10 @@ import { Pressable, View } from 'react-native';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
+import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { DREAM_FORMATS, type DreamFormat } from '@/lib/dream-teams';
 import { makeStyles } from '@/lib/theme';
 import type { DreamSummaryState } from '@/lib/use-dream-team';
@@ -43,10 +44,8 @@ export function DreamTeamsRow({ state, own, profileId, onRetry }: DreamTeamsRowP
   if (!own && (state.status !== 'ready' || saved.size === 0)) return null;
 
   return (
-    <Card style={styles.card} testID="profile-dream-teams">
-      <Text variant="headline" accessibilityRole="header">
-        Dream teams
-      </Text>
+    <View style={styles.section} testID="profile-dream-teams">
+      <SectionHeader title="Dream teams" />
       {state.status === 'loading' ? (
         <View testID="profile-dream-teams-skeleton">
           <SkeletonBlock width="100%" height={MIN_TOUCH} />
@@ -54,7 +53,7 @@ export function DreamTeamsRow({ state, own, profileId, onRetry }: DreamTeamsRowP
       ) : state.status === 'error' ? (
         <Banner tone="danger" message="Your dream teams couldn’t load." action={{ label: 'Try again', onPress: onRetry }} />
       ) : (
-        <View style={styles.labels}>
+        <Card style={styles.labels}>
           {DREAM_FORMATS.map((format) => {
             const isSaved = saved.has(format);
             const disabled = !own && !isSaved;
@@ -68,37 +67,42 @@ export function DreamTeamsRow({ state, own, profileId, onRetry }: DreamTeamsRowP
                 disabled={disabled}
                 onPress={() => openDreamTeam(format, isSaved, own, profileId)}
                 style={({ pressed }) => [
-                  styles.label,
-                  isSaved && styles.selected,
+                  styles.slot,
                   disabled && styles.disabled,
                   pressed && styles.pressed,
                 ]}>
-                <Text variant="callout" tabular>
-                  {String(format)}
-                </Text>
+                <View
+                  testID={`profile-dream-team-${format}-circle`}
+                  style={[styles.circle, isSaved && styles.saved]}>
+                  <Text variant="headline" tone={isSaved ? 'greenInk' : 'ink'} tabular>
+                    {String(format)}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
-        </View>
+        </Card>
       )}
-    </Card>
+    </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, hairline }) => ({
-  card: { gap: space.md },
-  labels: { flexDirection: 'row', gap: space.sm },
-  label: {
-    flex: 1,
-    minHeight: MIN_TOUCH,
+const CIRCLE = controlSize.circle.md + space.xs;
+
+const useStyles = makeStyles(({ colors }) => ({
+  section: { gap: space.md },
+  labels: { flexDirection: 'row' },
+  // Five equal slots, a circle in each (06 Profile).
+  slot: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
     borderRadius: radius.pill,
-    borderWidth: hairline * 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.fill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selected: { backgroundColor: colors.greenSoft, borderColor: colors.green },
+  saved: { backgroundColor: colors.green },
   disabled: { opacity: DISABLED_OPACITY },
   pressed: { opacity: 0.8 },
 }));

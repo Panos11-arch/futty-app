@@ -8,10 +8,11 @@ import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { controlSize, radius, type ColorName } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-export type TintTone = 'night' | 'warning' | 'danger';
+export type TintTone = 'night' | 'positive' | 'warning' | 'danger';
 
 const LOOK: Record<TintTone, { fill: ColorName; ink: ColorName }> = {
   night: { fill: 'night', ink: 'green' },
+  positive: { fill: 'greenSoft', ink: 'positive' },
   warning: { fill: 'warningLight', ink: 'warning' },
   danger: { fill: 'dangerLight', ink: 'danger' },
 };

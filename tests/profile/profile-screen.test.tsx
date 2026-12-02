@@ -5,6 +5,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Share } from 'react-native';
 
+import { AppHeader } from '@/components/navigation/app-header';
+import { flatStyle } from '@/components/ui/test-utils';
 import ProfileScreen from '@/app/(tabs)/profile';
 
 let mockProfile: Record<string, unknown>;
@@ -40,11 +42,12 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  useSafeAreaInsets: () => ({ top: 47, bottom: 0, left: 0, right: 0 }),
 }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
+jest.mock('@/lib/use-notifications', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
 jest.mock('@/components/navigation/my-card-sheet', () => {
   const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
   return {
@@ -161,9 +164,9 @@ beforeEach(() => {
 });
 
 describe('Profile tab', () => {
-  it('hides the shared header and shows image 19’s sections in order', async () => {
+  it('keeps the shared header (image 06) and shows image 19’s sections in order', async () => {
     await render(<ProfileScreen />);
-    expect(mockSetOptions).toHaveBeenCalledWith({ headerShown: false });
+    expect(mockSetOptions).not.toHaveBeenCalled();
     const order = ['profile-top', 'profile-season', 'profile-people', 'profile-recent', 'profile-teams', 'profile-dream-teams'].map(
       (id) => screen.getByTestId(id),
     );
@@ -174,7 +177,8 @@ describe('Profile tab', () => {
       screen.getAllByTestId(/^profile-(top|season|people|recent|teams|dream-teams)$/).map((n) => n.props.testID),
     ).toEqual(['profile-top', 'profile-season', 'profile-people', 'profile-recent', 'profile-teams', 'profile-dream-teams']);
     expect(screen.getByText('Ann Lee')).toBeTruthy();
-    expect(screen.getByText('128 followers · 96 following')).toBeTruthy();
+    expect(screen.getByText('128 followers')).toBeTruthy();
+    expect(screen.getByText('96 following')).toBeTruthy();
     expect(screen.getByText('This season')).toBeTruthy();
     expect(screen.getByText('Recent games')).toBeTruthy();
     expect(screen.getByText('My teams')).toBeTruthy();
@@ -263,7 +267,7 @@ describe('Profile tab', () => {
     await render(<ProfileScreen />);
     await act(async () => {});
     expect(screen.queryByTestId('profile-share')).toBeNull();
-    expect(screen.getByTestId('profile-settings')).toBeTruthy();
+    expect(screen.queryByTestId('profile-settings')).toBeNull();
   });
 
   it('no Share when the card fails to load', async () => {
@@ -311,9 +315,29 @@ describe('Profile tab', () => {
     expect(mockProfileReload).toHaveBeenCalledTimes(1);
   });
 
-  it('Settings opens the Account menu', async () => {
-    await render(<ProfileScreen />);
-    await fireEvent.press(screen.getByTestId('profile-settings'));
+  it('Account opens from the header’s menu; the panel has no Settings link (Panos, 2 December)', async () => {
+    await render(
+      <>
+        <AppHeader title="Profile" />
+        <ProfileScreen />
+      </>,
+    );
+    expect(screen.getByRole('header', { name: 'Profile' })).toBeTruthy();
+    expect(screen.queryByTestId('profile-settings')).toBeNull();
+    expect(screen.queryByText('Settings')).toBeNull();
+    await fireEvent.press(screen.getByTestId('header-menu'));
     expect(router.push).toHaveBeenCalledWith('/account');
+  });
+
+  it.each([
+    ['loading', 'profile-skeleton', { status: 'loading' }],
+    ['ready', 'profile-top', null],
+  ])('%s: the panel starts 16 under the header, with no second inset for the notch', async (_name, testID, state) => {
+    if (state) mockProfile = state;
+    await render(<ProfileScreen />);
+    const content = flatStyle(screen.getByTestId('profile-content'));
+    expect(content.padding).toBe(16);
+    expect(content.paddingTop).toBeUndefined();
+    expect(flatStyle(screen.getByTestId(testID)).paddingTop).toBeUndefined();
   });
 });

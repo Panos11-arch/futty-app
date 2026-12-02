@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { ProfileTop, type ProfileTopProps } from '@/components/match/profile-top';
+import { flatStyle } from '@/components/ui/test-utils';
+import { colors } from '@/constants/futty-theme';
 import type { PlayerLevel } from '@/lib/match/levels';
 import type { Profile } from '@/lib/use-profile';
 
@@ -40,7 +42,6 @@ function props(over: Partial<ProfileTopProps> = {}): ProfileTopProps {
     },
     level: { status: 'ready', level: level() },
     canShare: true,
-    topInset: 0,
     onShare: jest.fn(),
     onMyCard: jest.fn(),
     ...over,
@@ -50,11 +51,20 @@ function props(over: Partial<ProfileTopProps> = {}): ProfileTopProps {
 beforeEach(() => (router.push as jest.Mock).mockReset());
 
 describe('ProfileTop', () => {
+  it('is a night panel with the hero radius and the same padding all round (no second top inset)', async () => {
+    await render(<ProfileTop {...props()} />);
+    const style = flatStyle(screen.getByTestId('profile-top'));
+    expect(style).toMatchObject({ backgroundColor: colors.night, borderRadius: 28, padding: 24 });
+    expect(style.paddingTop).toBeUndefined();
+    expect(style.marginTop).toBeUndefined();
+  });
+
   it('shows the name, subtitle, follow line and level with this month’s change', async () => {
     await render(<ProfileTop {...props()} />);
     expect(screen.getByTestId('profile-name')).toHaveTextContent('Panos Alepis');
-    expect(screen.getByTestId('profile-subtitle')).toHaveTextContent('@panos · Limassol · Midfielder · Right foot');
-    expect(screen.getByTestId('profile-follow-line')).toHaveTextContent('128 followers · 96 following');
+    for (const fact of ['@panos', 'Limassol', 'Midfielder', 'Right foot', '128 followers', '96 following']) {
+      expect(screen.getByText(fact)).toBeTruthy();
+    }
     expect(screen.getByTestId('player-level-value')).toHaveTextContent('Level 6.4');
     expect(screen.getByTestId('player-level-change')).toHaveTextContent('of 10.0 · ▲0.2 this month');
     expect(screen.queryByTestId('profile-add-area')).toBeNull();
@@ -63,7 +73,7 @@ describe('ProfileTop', () => {
 
   it('asks for an area when there is none', async () => {
     await render(<ProfileTop {...props({ profile: profile({ city: null }) })} />);
-    expect(screen.getByTestId('profile-subtitle')).toHaveTextContent('@panos · Midfielder · Right foot');
+    expect(screen.queryByText('Limassol')).toBeNull();
     await fireEvent.press(screen.getByTestId('profile-add-area'));
     expect(router.push).toHaveBeenCalledWith('/edit-profile');
   });
@@ -75,8 +85,9 @@ describe('ProfileTop', () => {
     expect(router.push).toHaveBeenLastCalledWith('/edit-avatar');
     await fireEvent.press(screen.getByTestId('profile-edit'));
     expect(router.push).toHaveBeenLastCalledWith('/edit-profile');
-    await fireEvent.press(screen.getByTestId('profile-settings'));
-    expect(router.push).toHaveBeenLastCalledWith('/account');
+    // The header's menu opens Account (Panos, 2 December): no Settings link here.
+    expect(screen.queryByTestId('profile-settings')).toBeNull();
+    expect(screen.queryByText('Settings')).toBeNull();
     await fireEvent.press(screen.getByTestId('profile-my-card'));
     expect(p.onMyCard).toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('profile-share'));
@@ -86,7 +97,7 @@ describe('ProfileTop', () => {
   it('hides Share when the card has no QR (a minor, or no username)', async () => {
     await render(<ProfileTop {...props({ canShare: false })} />);
     expect(screen.queryByTestId('profile-share')).toBeNull();
-    expect(screen.getByTestId('profile-settings')).toBeTruthy();
+    expect(screen.queryByTestId('profile-settings')).toBeNull();
   });
 
   it('a provisional level is tagged, and no change shows only the scale', async () => {
@@ -103,7 +114,8 @@ describe('ProfileTop', () => {
     );
     expect(screen.getByTestId('player-level-provisional')).toBeTruthy();
     expect(screen.getByTestId('player-level-change')).toHaveTextContent(/^of 10\.0$/);
-    expect(screen.getByTestId('profile-follow-line')).toHaveTextContent('1 follower · 0 following');
+    expect(screen.getByText('1 follower')).toBeTruthy();
+    expect(screen.getByText('0 following')).toBeTruthy();
   });
 
   it('no level yet offers the starting questions', async () => {

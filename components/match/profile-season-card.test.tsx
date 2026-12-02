@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
 import { ProfileSeasonCard } from '@/components/match/profile-season-card';
+import { colors } from '@/constants/futty-theme';
 import type { ProfileSeason } from '@/lib/match/profile-summary-api';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -58,20 +59,27 @@ describe('ProfileSeasonCard', () => {
     }
   });
 
-  it('tiles in a row stay the same height when a label wraps (no layout jump)', async () => {
+  it('rings sit in four equal columns, whatever their labels', async () => {
     await render(
       <ProfileSeasonCard state={{ status: 'ready', season }} format={null} formats={season.formats} onFormat={jest.fn()} onRetry={jest.fn()} />,
     );
-    for (const key of ['games', 'rating', 'wins', 'showedUp']) {
-      expect(StyleSheet.flatten(screen.getByTestId(`profile-season-tile-${key}`).props.style).flex).toBe(1);
-    }
+    const rings = screen.getAllByTestId('stat-ring-circle').map((r) => StyleSheet.flatten(r.props.style));
+    expect(rings).toHaveLength(8);
+    expect(rings.every((r) => r.width === 64 && r.height === 64)).toBe(true);
+    const cells = screen.getAllByTestId('profile-season-cell').map((c) => StyleSheet.flatten(c.props.style).width);
+    expect(cells).toEqual(Array(8).fill('25%'));
   });
 
   it('Showed up is "–" until 3 games count', async () => {
     await render(
       <ProfileSeasonCard state={{ status: 'ready', season: { ...season, showedUpPct: null } }} format={null} formats={season.formats} onFormat={jest.fn()} onRetry={jest.fn()} />,
     );
-    expect(screen.getByTestId('profile-season-tile-showedUp')).toHaveTextContent('–Showed up');
+    const ring = screen.getByTestId('profile-season-tile-showedUp');
+    expect(ring).toHaveTextContent('–Showed up');
+    // No data yet: the neutral ring.
+    const circles = screen.getAllByTestId('stat-ring-circle').map((r) => StyleSheet.flatten(r.props.style).borderColor);
+    expect(circles[7]).toBe(colors.border);
+    expect(circles.slice(4, 7)).toEqual([colors.green, colors.ratingTop, colors.info]);
   });
 
   it('picks a format from the sheet, and back to all', async () => {

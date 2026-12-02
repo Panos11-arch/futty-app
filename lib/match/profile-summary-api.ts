@@ -123,25 +123,25 @@ export async function getMyProfileRecent(limit = 3): Promise<Read<ProfileRecentG
 /** The level scale's top (match-record 1f, levels 1–10). */
 export const LEVEL_MAX = 10;
 
-/** "@handle · Area · Position · Right foot", leaving out what's empty. */
-export function profileSubtitle(p: {
+/** "@handle", area, position and "Right foot", leaving out what's empty. */
+export function profileFacts(p: {
   username: string | null;
   city: string | null;
   position: string | null;
   preferred_foot: string | null;
-}): string {
+}): string[] {
   const parts = [
     p.username ? `@${p.username}` : null,
     p.city,
     p.position,
     p.preferred_foot === 'Both' ? 'Both feet' : p.preferred_foot ? `${p.preferred_foot} foot` : null,
   ];
-  return parts.filter((x): x is string => Boolean(x)).join(' · ');
+  return parts.filter((x): x is string => Boolean(x));
 }
 
-/** "128 followers · 96 following" (singular for one). */
-export function followLine(s: Pick<ProfileSummary, 'followers' | 'following'>): string {
-  return `${s.followers} ${s.followers === 1 ? 'follower' : 'followers'} · ${s.following} following`;
+/** "128 followers" and "96 following" (singular for one). */
+export function followFacts(s: Pick<ProfileSummary, 'followers' | 'following'>): string[] {
+  return [`${s.followers} ${s.followers === 1 ? 'follower' : 'followers'}`, `${s.following} following`];
 }
 
 /** The level bar's fill, 0–1. */

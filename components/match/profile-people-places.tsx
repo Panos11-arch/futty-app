@@ -6,9 +6,10 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { Card } from '@/components/ui/card';
+import { TintCircle } from '@/components/home/tint-circle';
+import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
-import { hairline, space } from '@/constants/futty-theme';
+import { space } from '@/constants/futty-theme';
 import { venueGamesLabel, type MyVenue } from '@/lib/match/profile-summary-api';
 import type { NamedTeammate } from '@/lib/match/use-profile-matches';
 import { makeStyles } from '@/lib/theme';
@@ -20,7 +21,7 @@ export type ProfilePeoplePlacesProps = {
   venues: ListState<'venues', MyVenue>;
 };
 
-type Row = { key: string; title: string; subtitle?: string; route: '/my-teammates' | '/my-venues'; testID: string };
+type Row = { key: string; icon: IconSymbolName; title: string; subtitle?: string; route: '/my-teammates' | '/my-venues'; testID: string };
 
 export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesProps) {
   const styles = useStyles();
@@ -30,6 +31,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     const top = teammates.status === 'ready' ? teammates.teammates[0] : null;
     rows.push({
       key: 'teammates',
+      icon: 'person.2.fill',
       title: 'Top teammates',
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.matches_together)}` : undefined,
       route: '/my-teammates',
@@ -40,6 +42,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     const top = venues.status === 'ready' ? venues.venues[0] : null;
     rows.push({
       key: 'venues',
+      icon: 'mappin.and.ellipse',
       title: 'Played venues',
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.games)}` : undefined,
       route: '/my-venues',
@@ -50,23 +53,23 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
   if (rows.length === 0) return null;
 
   return (
-    <Card padded={false} testID="profile-people">
-      {rows.map((row, i) => (
-        <View key={row.key}>
-          {i > 0 ? <View style={styles.divider} /> : null}
-          <ListRow
-            testID={row.testID}
-            title={row.title}
-            subtitle={row.subtitle}
-            chevron
-            onPress={() => router.push(row.route)}
-          />
-        </View>
+    <View style={styles.rows} testID="profile-people">
+      {rows.map((row) => (
+        <ListRow
+          key={row.key}
+          variant="pill"
+          testID={row.testID}
+          title={row.title}
+          subtitle={row.subtitle}
+          leading={{ circle: <TintCircle icon={row.icon} tone="positive" /> }}
+          chevron
+          onPress={() => router.push(row.route)}
+        />
       ))}
-    </Card>
+    </View>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
+const useStyles = makeStyles(() => ({
+  rows: { gap: space.md },
 }));

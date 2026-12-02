@@ -1,20 +1,20 @@
 // S8 Profile tab, "This season" (image 19): the format picker ("All
-// formats") and the tiles from my_profile_season, in image 19's order.
-// Friendly games count here: these are the player's own stats. Every label
-// is the same readable size: a long one ("Avg rating") wraps, never shrinks,
-// and the tiles in a row stay the same height.
+// formats") and my_profile_season's numbers as rings (Futty Redesign 2, 06
+// Profile), in image 19's order. Friendly games count here: these are the
+// player's own stats. Every label is the same readable size: a long one
+// ("Avg rating") wraps, never shrinks.
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Banner } from '@/components/ui/banner';
-import { Card } from '@/components/ui/card';
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { ICON, slopTo44 } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { Sheet } from '@/components/ui/sheet';
-import { SkeletonBlock } from '@/components/ui/skeleton';
+import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
+import { StatRing, type StatRingTone } from '@/components/ui/stat-ring';
 import { Text, useToneColour } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { seasonTiles, type ProfileSeason } from '@/lib/match/profile-summary-api';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { makeStyles } from '@/lib/theme';
@@ -30,18 +30,20 @@ export type ProfileSeasonCardProps = {
   onRetry: () => void;
 };
 
-function Tile({ label, value, testID }: { label: string; value: string; testID: string }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.tile} accessible accessibilityLabel={`${label} ${value}`} testID={testID}>
-      <Text variant="number" tabular>
-        {value}
-      </Text>
-      <Text variant="caption" tone="inkMuted" numberOfLines={2} style={styles.label}>
-        {label}
-      </Text>
-    </View>
-  );
+/** 06 Profile: wins green, man of the match gold, Team of the Week blue; "–" is no data yet. */
+const TONES: Record<string, StatRingTone> = {
+  games: 'info',
+  goals: 'green',
+  assists: 'info',
+  rating: 'warning',
+  wins: 'green',
+  motm: 'warning',
+  totw: 'info',
+  showedUp: 'green',
+};
+
+function ringTone(key: string, value: string): StatRingTone {
+  return value === '–' ? 'neutral' : (TONES[key] ?? 'neutral');
 }
 
 export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }: ProfileSeasonCardProps) {
@@ -56,7 +58,7 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
   };
 
   return (
-    <Card style={styles.card} testID="profile-season">
+    <View style={styles.card} testID="profile-season">
       <View style={styles.header}>
         <Text variant="headline" accessibilityRole="header">
           This season
@@ -66,9 +68,10 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
             testID="profile-season-format"
             accessibilityRole="button"
             accessibilityLabel={`${shown}, change format`}
+            hitSlop={slopTo44(controlSize.chip)}
             onPress={() => setPicking(true)}
             style={({ pressed }) => [styles.picker, pressed && styles.pressed]}>
-            <Text variant="callout" tone="inkMuted">
+            <Text variant="callout">
               {shown}
             </Text>
             <IconSymbol name="chevron.down" size={ICON.small} color={chevron} />
@@ -80,7 +83,8 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
         <View style={styles.grid} testID="profile-season-skeleton">
           {Array.from({ length: 8 }, (_, i) => (
             <View key={i} style={styles.cell}>
-              <SkeletonBlock width="100%" height={space.xxl * 2} />
+              <SkeletonBlock width={RING} height={RING} rounded="pill" />
+              <SkeletonText lines={1} variant="caption" />
             </View>
           ))}
         </View>
@@ -89,8 +93,13 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
       ) : (
         <View style={styles.grid}>
           {seasonTiles(state.season).map((t) => (
-            <View key={t.key} style={styles.cell}>
-              <Tile label={t.label} value={t.value} testID={`profile-season-tile-${t.key}`} />
+            <View key={t.key} testID="profile-season-cell" style={styles.cell}>
+              <StatRing
+                label={t.label}
+                value={t.value}
+                tone={ringTone(t.key, t.value)}
+                testID={`profile-season-tile-${t.key}`}
+              />
             </View>
           ))}
         </View>
@@ -109,25 +118,29 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
           />
         ))}
       </Sheet>
-    </Card>
+    </View>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
-  card: { gap: space.lg },
+/** StatRing's own size, for the skeleton. */
+const RING = 64;
+
+const useStyles = makeStyles(({ colors, hairline }) => ({
+  card: { gap: space.md },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
-  picker: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: MIN_TOUCH },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -space.xs },
-  cell: { width: '25%', padding: space.xs },
-  tile: {
-    flex: 1,
+  picker: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
-    paddingVertical: space.md,
-    paddingHorizontal: space.xs,
-    borderRadius: radius.control,
-    backgroundColor: colors.fill,
+    minHeight: controlSize.chip,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  label: { textAlign: 'center' },
+  // Four equal columns, straight on the canvas (06 Profile).
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: space.lg },
+  cell: { width: '25%', alignItems: 'center', gap: space.xs },
   pressed: { opacity: 0.8 },
 }));

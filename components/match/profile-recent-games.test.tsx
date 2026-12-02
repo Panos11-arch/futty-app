@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { ProfileRecentGames } from '@/components/match/profile-recent-games';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { colors } from '@/constants/futty-theme';
 import type { ProfileRecentGame } from '@/lib/match/profile-summary-api';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -40,6 +42,33 @@ describe('ProfileRecentGames', () => {
     expect(screen.getByText('2 G · 1 A')).toBeTruthy();
     expect(screen.getByTestId('profile-recent-rating')).toHaveTextContent('8.9');
     expect(screen.getByTestId('form-chip')).toBeTruthy();
+    expect(screen.getByLabelText('Rating 8.9')).toBeTruthy();
+  });
+
+  it.each([
+    ['W', 'won', colors.formWin],
+    ['D', 'drew', colors.formDraw],
+    ['L', 'lost', colors.formLoss],
+  ] as const)('%s is a 44-point circle read as "%s"', async (result, spoken, fill) => {
+    await render(<ProfileRecentGames state={{ status: 'ready', games: [game({ result })] }} onRetry={jest.fn()} />);
+    const chip = screen.getByTestId('form-chip');
+    expect(chip.props.accessibilityLabel).toBe(spoken);
+    expect(flatStyle(chip)).toMatchObject({ width: 44, height: 44, backgroundColor: fill });
+    expect(screen.getByText(result)).toBeTruthy();
+  });
+
+  it('a forfeit says so, and colour-blind mode keeps its shapes', async () => {
+    const view = await render(
+      <ProfileRecentGames state={{ status: 'ready', games: [game({ result: 'L_forfeit' })] }} onRetry={jest.fn()} />,
+    );
+    expect(screen.getByText('L (forfeit)')).toBeTruthy();
+    await view.unmount();
+    await render(
+      withTheme(<ProfileRecentGames state={{ status: 'ready', games: [game({ result: 'L' })] }} onRetry={jest.fn()} />, {
+        colourBlind: true,
+      }),
+    );
+    expect(flatStyle(screen.getByTestId('form-chip')).transform).toEqual([{ rotate: '45deg' }]);
   });
 
   it('no rating and no goals: neither shows', async () => {

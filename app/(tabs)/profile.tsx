@@ -1,7 +1,6 @@
-import { router, useFocusEffect, useNavigation } from 'expo-router';
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { PlayerLevelSummary } from '@/components/match/player-level';
@@ -9,7 +8,7 @@ import { ProfilePeoplePlaces } from '@/components/match/profile-people-places';
 import { ProfileMyTeams } from '@/components/match/profile-my-teams';
 import { ProfileRecentGames } from '@/components/match/profile-recent-games';
 import { ProfileSeasonCard } from '@/components/match/profile-season-card';
-import { ProfileTop } from '@/components/match/profile-top';
+import { ProfileTop, TOP_AVATAR } from '@/components/match/profile-top';
 import { DreamTeamsRow } from '@/components/dream-team/dream-teams-row';
 import { MyCardSheet } from '@/components/navigation/my-card-sheet';
 import { Avatar } from '@/components/ui/avatar';
@@ -18,7 +17,7 @@ import { Card } from '@/components/ui/card';
 import { IconButton } from '@/components/ui/icon-button';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
 import { avatarLook } from '@/lib/avatar';
@@ -107,23 +106,21 @@ export function ProfileCard({ profile, editable = true }: { profile: Profile; ed
 }
 
 /** The Profile tab's skeleton while the profile loads: the dark top's shape. */
-function ProfileSkeleton({ topInset }: { topInset: number }) {
+function ProfileSkeleton() {
   const styles = useStyles();
   return (
-    <View testID="profile-skeleton" style={[styles.skeletonTop, { paddingTop: topInset + space.xl }]}>
-      <View style={styles.cardHeader}>
-        <SkeletonBlock width={AVATAR_SIZE} height={AVATAR_SIZE} rounded="pill" />
-        <View style={styles.identity}>
-          <SkeletonText lines={3} />
-        </View>
+    <View testID="profile-skeleton" style={styles.skeletonTop}>
+      <SkeletonBlock width={TOP_AVATAR} height={TOP_AVATAR} rounded="pill" />
+      <View style={styles.skeletonText}>
+        <SkeletonText lines={3} />
       </View>
-      <SkeletonBlock width="100%" height={space.xxl + space.md} />
+      <SkeletonBlock width="100%" height={controlSize.pill.md} rounded="pill" />
     </View>
   );
 }
 
 /**
- * S8 (docs/specs/15-design.md, image 19): the dark top with level, My card
+ * S8 (Futty Redesign 2, 06 Profile): the night panel with level, My card
  * and Edit profile, then This season (with Showed up), People you play with
  * most and Your venues (Panos, 26 November), Recent games, My teams and
  * (S21) Dream teams. There is no banner ad on your own profile (Panos, 26
@@ -142,8 +139,6 @@ export default function ProfileScreen() {
 /** S22: the screen inside its profile sheet host. */
 function ProfileScreenContent() {
   const styles = useStyles();
-  const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const profile = useProfile();
   const userId = user?.id ?? null;
@@ -161,11 +156,6 @@ function ProfileScreenContent() {
   const teammates = useMyTeammates(TOP_ONE);
   const venues = useMyVenues(userId, TOP_ONE);
   const dreamTeams = useDreamTeamSummary(userId);
-
-  // The dark top replaces the shared header on this tab only.
-  useLayoutEffect(() => {
-    navigation.setOptions({ headerShown: false });
-  }, [navigation]);
 
   // The picker keeps every format played, even while one is picked. Keyed
   // on the list's text: the hook's object is new on every render.
@@ -224,16 +214,14 @@ function ProfileScreenContent() {
 
   let body: ReactNode;
   if (profile.status === 'loading') {
-    body = <ProfileSkeleton topInset={insets.top} />;
+    body = <ProfileSkeleton />;
   } else if (profile.status === 'missing' || profile.status === 'error') {
     body = (
-      <View style={[styles.content, { paddingTop: insets.top + space.lg }]}>
-        <Banner
-          tone="danger"
-          message="Your profile couldn’t load."
-          action={{ label: 'Try again', onPress: reloadAll }}
-        />
-      </View>
+      <Banner
+        tone="danger"
+        message="Your profile couldn’t load."
+        action={{ label: 'Try again', onPress: reloadAll }}
+      />
     );
   } else {
     body = (
@@ -243,23 +231,20 @@ function ProfileScreenContent() {
           summary={summary}
           level={level}
           canShare={canShare}
-          topInset={insets.top}
           onShare={share}
           onMyCard={() => setCardOpen(true)}
         />
-        <View style={styles.content}>
-          <ProfileSeasonCard
-            state={season}
-            format={format}
-            formats={formats}
-            onFormat={setFormat}
-            onRetry={season.reload}
-          />
-          <ProfilePeoplePlaces teammates={teammates} venues={venues} />
-          <ProfileRecentGames state={recent} onRetry={recent.reload} />
-          <ProfileMyTeams state={teams} onRetry={teams.reload} />
-          <DreamTeamsRow state={dreamTeams} own onRetry={dreamTeams.reload} />
-        </View>
+        <ProfileSeasonCard
+          state={season}
+          format={format}
+          formats={formats}
+          onFormat={setFormat}
+          onRetry={season.reload}
+        />
+        <ProfilePeoplePlaces teammates={teammates} venues={venues} />
+        <ProfileRecentGames state={recent} onRetry={recent.reload} />
+        <ProfileMyTeams state={teams} onRetry={teams.reload} />
+        <DreamTeamsRow state={dreamTeams} own onRetry={dreamTeams.reload} />
       </>
     );
   }
@@ -269,7 +254,9 @@ function ProfileScreenContent() {
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}>
-        {body}
+        <View testID="profile-content" style={styles.content}>
+          {body}
+        </View>
       </ScrollView>
       <MyCardSheet visible={cardOpen} onClose={() => setCardOpen(false)} onOpenProfile={() => setCardOpen(false)} />
     </View>
@@ -279,8 +266,16 @@ function ProfileScreenContent() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   scroll: { flexGrow: 1, paddingBottom: space.xxl },
-  content: { gap: space.lg, padding: space.lg },
-  skeletonTop: { backgroundColor: colors.night, padding: space.lg, gap: space.lg },
+  // The shared header is above: the panel starts one gutter under it.
+  content: { gap: space.xl, padding: space.lg },
+  skeletonTop: {
+    backgroundColor: colors.night,
+    borderRadius: radius.hero,
+    padding: space.xl,
+    gap: space.lg,
+    alignItems: 'center',
+  },
+  skeletonText: { alignSelf: 'stretch' },
   card: { gap: space.lg },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   identity: { flex: 1, gap: space.xs },

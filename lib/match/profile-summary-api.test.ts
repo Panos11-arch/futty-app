@@ -1,5 +1,5 @@
 import {
-  followLine,
+  followFacts,
   getMyProfileRecent,
   getMyVenues,
   venueGamesLabel,
@@ -8,7 +8,7 @@ import {
   goalsAssistsLabel,
   levelProgress,
   levelRightLabel,
-  profileSubtitle,
+  profileFacts,
   recentGameWhere,
   seasonTiles,
   teamSubtitle,
@@ -126,19 +126,23 @@ describe('reads', () => {
 });
 
 describe('formatters', () => {
-  it('builds the subtitle and leaves out what is empty', () => {
-    expect(profileSubtitle({ username: 'panos', city: 'Limassol', position: 'Midfielder', preferred_foot: 'Right' })).toBe(
-      '@panos · Limassol · Midfielder · Right foot',
-    );
-    expect(profileSubtitle({ username: 'panos', city: null, position: null, preferred_foot: 'Both' })).toBe(
-      '@panos · Both feet',
-    );
-    expect(profileSubtitle({ username: null, city: null, position: null, preferred_foot: null })).toBe('');
+  it('builds the facts and leaves out what is empty', () => {
+    expect(profileFacts({ username: 'panos', city: 'Limassol', position: 'Midfielder', preferred_foot: 'Right' })).toEqual([
+      '@panos',
+      'Limassol',
+      'Midfielder',
+      'Right foot',
+    ]);
+    expect(profileFacts({ username: 'panos', city: null, position: null, preferred_foot: 'Both' })).toEqual([
+      '@panos',
+      'Both feet',
+    ]);
+    expect(profileFacts({ username: null, city: null, position: null, preferred_foot: null })).toEqual([]);
   });
 
-  it('writes the follow line', () => {
-    expect(followLine({ followers: 128, following: 96 })).toBe('128 followers · 96 following');
-    expect(followLine({ followers: 1, following: 0 })).toBe('1 follower · 0 following');
+  it('writes the follow facts', () => {
+    expect(followFacts({ followers: 128, following: 96 })).toEqual(['128 followers', '96 following']);
+    expect(followFacts({ followers: 1, following: 0 })).toEqual(['1 follower', '0 following']);
   });
 
   it('fills the level bar from 0 to 1', () => {
