@@ -86,10 +86,16 @@ describe('lib/supabase.ts: a beta build (EXPO_PUBLIC_BETA=1) never talks to prod
     expect(createClient).toHaveBeenCalledTimes(1);
   });
 
-  it('a build that is neither beta nor e2e is unaffected (production stays production)', () => {
-    env({ EXPO_PUBLIC_BETA: undefined, EXPO_PUBLIC_E2E: undefined, EXPO_PUBLIC_SUPABASE_URL: PROD_URL, EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_abc' });
-    expect(load).not.toThrow();
-    expect(createClient).toHaveBeenCalledTimes(1);
+  it('a store build that is neither beta nor e2e is unaffected (production stays production)', () => {
+    const dev = (global as { __DEV__?: boolean }).__DEV__;
+    (global as { __DEV__?: boolean }).__DEV__ = false;
+    try {
+      env({ EXPO_PUBLIC_BETA: undefined, EXPO_PUBLIC_E2E: undefined, EXPO_PUBLIC_SUPABASE_URL: PROD_URL, EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: 'pk_live_abc' });
+      expect(load).not.toThrow();
+      expect(createClient).toHaveBeenCalledTimes(1);
+    } finally {
+      (global as { __DEV__?: boolean }).__DEV__ = dev;
+    }
   });
 
   it('the e2e guard still works as before', () => {

@@ -50,10 +50,10 @@ describe('eas.json: the beta profile', () => {
 });
 
 describe('eas.json: the other profiles are unchanged', () => {
-  it('development, preview and production as before; e2e-test as before', () => {
+  it('development and production as before; e2e-test as before', () => {
     expect(Object.keys(eas.build).sort()).toEqual(['beta', 'development', 'e2e-test', 'preview', 'production']);
     expect(eas.build.development).toEqual({ developmentClient: true, distribution: 'internal', channel: 'development' });
-    expect(eas.build.preview).toEqual({ distribution: 'internal', env: { EXPO_ROUTER_IMPORT_MODE: 'sync' }, channel: 'preview' });
+
     expect(eas.build.production).toEqual({ autoIncrement: true, channel: 'production' });
     expect(eas.build['e2e-test'].env.EXPO_PUBLIC_E2E).toBe('1');
     expect(eas.build['e2e-test'].env.EXPO_PUBLIC_BETA).toBeUndefined();
@@ -67,9 +67,42 @@ describe('eas.json: the other profiles are unchanged', () => {
     expect(production).not.toContain('EXPO_PUBLIC_E2E');
   });
 
-  it('only beta sets EXPO_PUBLIC_BETA', () => {
+  it('only beta and preview set EXPO_PUBLIC_BETA', () => {
     for (const [name, profile] of Object.entries(eas.build as Record<string, { env?: Record<string, string> }>)) {
-      if (name !== 'beta') expect(profile.env?.EXPO_PUBLIC_BETA).toBeUndefined();
+      if (name !== 'beta' && name !== 'preview') expect(profile.env?.EXPO_PUBLIC_BETA).toBeUndefined();
+    }
+  });
+});
+
+// Decided by Panos, 2 December: testers never touch production. EAS's
+// preview environment holds production's values, so the preview profile
+// sets staging's itself, as beta does, and EXPO_PUBLIC_BETA=1 turns on the
+// same launch check (lib/e2e-guard.ts) and keeps ads in test mode.
+describe('eas.json: the preview profile (internal test builds) runs on staging', () => {
+  const preview = eas.build.preview;
+
+  it('is an internal build on the preview channel that reads the preview environment', () => {
+    expect(preview.distribution).toBe('internal');
+    expect(preview.channel).toBe('preview');
+    expect(preview.environment).toBe('preview');
+    expect(preview.developmentClient).toBeUndefined();
+  });
+
+  it("sets staging's public keys, the same as beta's, and the beta flag", () => {
+    expect(preview.env).toEqual({
+      EXPO_ROUTER_IMPORT_MODE: 'sync',
+      EXPO_PUBLIC_BETA: '1',
+      EXPO_PUBLIC_SUPABASE_URL: STAGING_SUPABASE_URL,
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: beta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+      EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY: beta.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY,
+    });
+    expect(preview.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY.startsWith('pk_test_')).toBe(true);
+    expect(preview.env.EXPO_PUBLIC_E2E).toBeUndefined();
+  });
+
+  it('every profile but production is a test build on staging', () => {
+    for (const name of ['beta', 'preview', 'e2e-test']) {
+      expect(eas.build[name].env.EXPO_PUBLIC_SUPABASE_URL).toBe(STAGING_SUPABASE_URL);
     }
   });
 });
