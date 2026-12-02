@@ -10,13 +10,21 @@ export type BookingMode = 'pay_all' | 'each_pays_responsible' | 'each_pays_own_s
 export type PaymentMethod = 'card' | 'cash';
 
 /** What a share's card payment must be, from the breakdown the database
- *  stored: the fee alone for a cash player; otherwise the pitch part less
- *  any venue credit paying for it, plus the fee. */
+ *  stored: the fee alone for a cash player; otherwise the pitch part and the
+ *  whole fee less any venue credit paying for them. fee_cents is the fee the
+ *  card pays and credit_fee_cents the fee paid from credit (R7a: credit pays
+ *  the pitch part first, then the fee). */
 export function cardChargeCents(
-  share: { pitch_cents: number; fee_cents: number; payment_method: PaymentMethod; credit_cents?: number | null },
+  share: {
+    pitch_cents: number;
+    fee_cents: number;
+    payment_method: PaymentMethod;
+    credit_cents?: number | null;
+    credit_fee_cents?: number | null;
+  },
 ): number {
   if (share.payment_method === 'cash') return share.fee_cents;
-  return share.pitch_cents - (share.credit_cents ?? 0) + share.fee_cents;
+  return share.pitch_cents + share.fee_cents + (share.credit_fee_cents ?? 0) - (share.credit_cents ?? 0);
 }
 
 /** Every Stripe idempotency key, built from our row ids, so a retried call

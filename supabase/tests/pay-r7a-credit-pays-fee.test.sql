@@ -419,6 +419,47 @@ begin
     'two payables, one cancelled';
 end $$;
 
+-- 8b. Middle window, €6.30 credit + €0.50 card whose hold is never taken:
+-- the €1 is kept from the credit, the rest goes back, the owed €0.30 is
+-- cancelled, and the venue owes Futty exactly €1 for the share.
+do $$
+declare
+  v_booker uuid := tests.create_user('r7a-nottaken-booker@futty.test');
+  v_player uuid := tests.create_user('r7a-nottaken-player@futty.test');
+  v_venue uuid := tests.create_venue(p_pitches => 1);
+  v_booking public.venue_bookings;
+  v_share public.booking_payment_shares;
+  v_plan jsonb;
+  v_cancel jsonb;
+  v_line public.booking_cancellation_lines;
+  v_books record;
+begin
+  perform tests.set_price(v_venue, '5-a-side', 6000);
+  perform tests.give_credit(v_player, v_venue, 650);
+  v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 0, tests.cyprus_today() + 3,
+                                          p_label => 'r7a-nottaken');
+  perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_r7a_nt_0', interval '2 hours');
+  v_share := tests.join_booking(v_booking.id, v_player);
+  v_plan := public.plan_share_payment(v_share.id, v_player, 'card', false, true);
+  perform public.attach_share_intent(v_share.id, v_player, 'card', false, 'pi_r7a_nt',
+    (v_plan ->> 'amount_cents')::integer, v_plan ->> 'capture_method', null, true);
+  perform public.share_payment_held(v_share.id, 'pi_r7a_nt', 50, 'pm_r7a_nt', now() - interval '2 hours');
+  assert tests.r7a_owed(v_share.id) = 30, 'owed while held';
+
+  v_cancel := tests.cancel(v_booking.id, 'my_spot', v_player);
+  v_line := tests.line(v_cancel, v_share.id);
+  assert v_line."window" = 'middle' and v_line.needs_capture, format('middle, the card part to take: %s', row_to_json(v_line));
+  perform tests.act_as_service_role();
+  assert public.cancellation_line_not_taken(v_line.id), 'the hold went before it was taken';
+  perform tests.act_as_postgres();
+  assert (select sum(remaining_cents) from public.venue_credits where profile_id = v_player) = 550,
+    '€5.30 back: €6.30 less the €1 kept, plus the €0.20 never used';
+  assert tests.r7a_owed(v_share.id) = 0, 'the owed fee is cancelled';
+  v_books := tests.share_books(v_share.id);
+  assert (v_books.venue, v_books.futty) = (-100, 100), format('the venue owes Futty exactly €1: %s', v_books);
+  assert (select balanced from public.money_balance(v_booking.id)), 'balances';
+end $$;
+
 -- 9. A booking that expires unpaid: credit set aside but never spent goes
 -- back, and nothing was ever owed.
 do $$
@@ -458,6 +499,7 @@ declare
   v_share public.booking_payment_shares;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
+  update public.venues set allows_6v6_on_5s = true where id = v_venue;
   perform tests.give_credit(v_player, v_venue, 2000);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 0, tests.cyprus_today() + 3,
                                           p_label => 'r7a-switch');
@@ -474,7 +516,7 @@ end $$;
 -- with it when a share is priced again without credit.
 do $$
 declare
-  v_share uuid := (tests.any_share()).id;
+  v_share uuid := tests.any_share();
 begin
   assert tests.error_of(format('update public.booking_payment_shares set credit_cents = 10, credit_fee_cents = 20 where id = %L',
                                v_share)) like '%booking_payment_shares_credit_fee_check%',
@@ -492,6 +534,7 @@ begin
   foreach v_fn in array array[
     'public.rule_credit_min_card_cents()',
     'public.money_credit_payment(integer, integer, integer)',
+    'public.credit_fee_owed_cents(uuid)',
     'public.credit_fee_payable(uuid)',
     'public.cancel_credit_fee_payable(uuid, text)',
     'public.share_credit_fee_follows_credit()'

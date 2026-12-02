@@ -111,7 +111,7 @@ describe('Contact email', () => {
 describe('Terms of use screen', () => {
   it('is in English on a phone set to English', async () => {
     await render(<TermsOfUseScreen />);
-    expect(screen.getByText('Last updated: November 2026')).toBeTruthy();
+    expect(screen.getByText('Last updated: December 2026')).toBeTruthy();
     expect(screen.getByText('No-shows')).toBeTruthy();
     expect(screen.getByText('Money you owe')).toBeTruthy();
     expect(screen.getByText('support@futty.app')).toBeTruthy();
@@ -120,7 +120,7 @@ describe('Terms of use screen', () => {
   it('is in Greek on a phone set to Greek, with the rules’ numbers', async () => {
     mockLanguage = 'el';
     await render(<TermsOfUseScreen />);
-    expect(screen.getByText('Τελευταία ενημέρωση: Νοέμβριος 2026')).toBeTruthy();
+    expect(screen.getByText('Τελευταία ενημέρωση: Δεκέμβριος 2026')).toBeTruthy();
     expect(screen.getByText('Μη εμφάνιση')).toBeTruthy();
     expect(screen.getByText('Χρήματα που οφείλετε')).toBeTruthy();
     expect(screen.getByText('Επικοινωνία')).toBeTruthy();

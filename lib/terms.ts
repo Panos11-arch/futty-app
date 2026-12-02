@@ -11,7 +11,7 @@ import { type AppRules, daysText, eurosText, hoursText, minutesText, monthsText 
 
 export type TermsSection = { heading: string; paragraphs?: string[]; bullets?: string[] };
 
-export const TERMS_UPDATED = 'November 2026';
+export const TERMS_UPDATED = 'December 2026';
 
 /** 72 -> "3 days", 6 -> "6 hours". */
 function hoursOrDays(hours: number): string {
@@ -76,7 +76,7 @@ export function termsSections(r: AppRules, { teamPremium }: { teamPremium: boole
       bullets: [
         'Credit can only be spent at the venue that issued it, and can’t be cashed out or moved to another venue.',
         `Credit expires ${monthsText(r.credit_expiry_months)} after it is issued.`,
-        `Credit pays your part of the pitch with no service fee. If it doesn’t cover it all, the rest is paid by card with the normal service fee. Credit can’t be used with cash.`,
+        `Credit pays your share and its service fee, the same as paying by card. If it doesn’t cover it all, the rest is paid by card, with no second service fee. Credit can’t be used with cash.`,
         'Credit is held by the venue. Futty keeps the record of each player’s credit at each venue.',
       ],
     },

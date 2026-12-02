@@ -1,8 +1,9 @@
 -- Venue credit (docs/specs/13-payments-bookings.md, "Venue credit", "Prices
--- and fees"): spent only at the venue that issued it, never cashed out; it
--- pays the pitch part of a share with no service fee, and a shortfall is
--- paid by card plus the normal 80 cents. Credit expires 12 months after it
--- was issued; a daily job expires it.
+-- and fees"): spent only at the venue that issued it, never cashed out.
+-- Since R7a (2 December) it pays the share and its service fee, and a
+-- shortfall is paid by card with no second fee (pay-r7a-credit-pays-fee has
+-- spec 13's examples). Credit expires 12 months after it was issued; a daily
+-- job expires it.
 begin;
 
 -- 500 credit against a 600 pitch part: 100 + 80 by card.
@@ -95,8 +96,9 @@ begin
     'expired credit stays with the venue, which already holds it';
 end $$;
 
--- Credit that covers the whole pitch part: no fee, and the card is saved
--- with a SetupIntent (every player paying in the app saves a card).
+-- Credit that covers the whole share, its fee included (R7a): nothing by
+-- card, and the card is saved with a SetupIntent (every player paying in the
+-- app saves a card).
 do $$
 declare
   v_booker uuid := tests.create_user('credit-full-booker@futty.test');
@@ -114,15 +116,16 @@ begin
   v_share := tests.join_booking(v_booking.id, v_player);
   perform tests.act_as_service_role();
   v_plan := public.plan_share_payment(v_share.id, v_player, 'card', false, true);
-  assert v_plan @> jsonb_build_object('credit_cents', 600, 'fee_cents', 0, 'amount_cents', 0, 'needs_saved_card', true),
-    format('credit covers it, no fee, a card is saved; got %s', v_plan);
+  assert v_plan @> jsonb_build_object('credit_cents', 680, 'credit_fee_cents', 80, 'fee_cents', 0, 'amount_cents', 0,
+                                      'needs_saved_card', true),
+    format('credit covers it, fee included, a card is saved; got %s', v_plan);
   v_plan := public.attach_share_setup(v_share.id, v_player, 'card', 'seti_full', null, true);
   perform public.share_card_saved(v_share.id, 'seti_full', 'pm_full', now());
   perform tests.act_as_postgres();
   assert (tests.share_of(v_booking.id, v_player)).status = 'paid', 'paid with credit';
-  assert (select sum(remaining_cents) from public.venue_credits where profile_id = v_player) = 200,
-    '600 of the 800 used, from two credits';
-  assert (select sum(credit_cents) from public.money_ledger where share_id = v_share.id) = -600, 'in the ledger';
+  assert (select sum(remaining_cents) from public.venue_credits where profile_id = v_player) = 120,
+    '680 of the 800 used, from two credits';
+  assert (select sum(credit_cents) from public.money_ledger where share_id = v_share.id) = -680, 'in the ledger';
 end $$;
 
 -- Credit pays the pitch part of a card payment only.
@@ -163,23 +166,23 @@ declare
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
 
-  -- Fully covered: 7000 credit pays the 6000 pitch price, no fee, the card saved.
+  -- Fully covered (R7a): 7000 credit pays the 6000 pitch price and the 550 fee, the card saved.
   perform tests.give_credit(v_full, v_venue, 7000);
   v_booking := tests.booking_with_players(v_full, v_venue, 'pay_all', 0, tests.cyprus_today() + 3, p_label => 'payall-full');
   v_share := tests.player(v_booking.id, 0);
   perform tests.act_as_service_role();
   v_plan := public.plan_share_payment(v_share.id, v_full, 'card', false, true);
-  assert v_plan @> jsonb_build_object('pitch_cents', 6000, 'credit_cents', 6000, 'fee_cents', 0, 'amount_cents', 0,
-                                      'needs_saved_card', true), format('covered: no fee, got %s', v_plan);
+  assert v_plan @> jsonb_build_object('pitch_cents', 6000, 'credit_cents', 6550, 'credit_fee_cents', 550, 'fee_cents', 0,
+                                      'amount_cents', 0, 'needs_saved_card', true), format('covered, fee included, got %s', v_plan);
   perform public.attach_share_setup(v_share.id, v_full, 'card', 'seti_payall_full', null, true);
   perform public.share_card_saved(v_share.id, 'seti_payall_full', 'pm_payall_full', now());
   perform tests.act_as_postgres();
   assert (tests.share_of(v_booking.id, v_full)).status = 'paid', 'paid with credit';
   assert (select status from public.venue_bookings where id = v_booking.id) = 'confirmed', 'the booking is the booker''s';
-  assert public.venue_credit_available_cents(v_full, v_venue) = 1000, '1000 credit left';
+  assert public.venue_credit_available_cents(v_full, v_venue) = 450, '450 credit left';
   assert (select (sum(venue_cents), sum(futty_cents), sum(credit_cents)) from public.money_ledger
-          where share_id = v_share.id) = (0::bigint, 0::bigint, -6000::bigint),
-    '6000 of credit spent; no new money to the venue, Futty nothing';
+          where share_id = v_share.id) = (-550::bigint, 550::bigint, -6550::bigint),
+    '6550 of credit spent; the venue owes Futty the 550 fee it holds';
 
   -- Shortfall: 5000 credit; the card pays 1000 + 55 x 10 = 1550.
   perform tests.give_credit(v_short, v_venue, 5000);

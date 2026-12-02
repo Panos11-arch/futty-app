@@ -27,7 +27,7 @@ describe('Terms of Use', () => {
     expect(section('Venue credit')).toEqual([
       'Credit can only be spent at the venue that issued it, and can’t be cashed out or moved to another venue.',
       'Credit expires 12 months after it is issued.',
-      'Credit pays your part of the pitch with no service fee. If it doesn’t cover it all, the rest is paid by card with the normal service fee. Credit can’t be used with cash.',
+      'Credit pays your share and its service fee, the same as paying by card. If it doesn’t cover it all, the rest is paid by card, with no second service fee. Credit can’t be used with cash.',
       'Credit is held by the venue. Futty keeps the record of each player’s credit at each venue.',
     ]);
   });
