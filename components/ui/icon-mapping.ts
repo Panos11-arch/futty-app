@@ -105,6 +105,11 @@ export const MAPPING = {
   'bag.fill': 'shopping-bag',
   // G1: the Futty Games streak.
   'flame.fill': 'local-fire-department',
+  // R3 (Futty Redesign 2): the opponent search, the photo badge on Edit
+  // profile and an outlined message bubble.
+  scope: 'gps-fixed',
+  'camera.fill': 'photo-camera',
+  'bubble.left': 'chat-bubble-outline',
 } as IconMapping;
 
 /** Every icon name the app may use (for tests). */
