@@ -344,7 +344,7 @@ describe('routeForPushData: venue players', () => {
 });
 
 describe('routeForPushData: S7b posts', () => {
-  it.each(['post_liked', 'post_commented', 'content_hidden'])('%s opens the post', (type) => {
+  it.each(['post_liked', 'post_commented', 'post_invite', 'content_hidden'])('%s opens the post', (type) => {
     expect(routeForPushData({ type, post_id: 'p1' })).toEqual({ pathname: '/post/[id]', params: { id: 'p1' } });
   });
 

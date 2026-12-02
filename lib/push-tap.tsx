@@ -56,7 +56,7 @@ function stringId(data: Record<string, unknown>, key: string): string | null {
  *  booking, squad post or team, in that order; anything else opens the
  *  notifications list. */
 /** S7b's post notifications (data.post_id). */
-export const POST_TYPES = new Set(['post_liked', 'post_commented', 'content_hidden']);
+export const POST_TYPES = new Set(['post_liked', 'post_commented', 'post_invite', 'content_hidden']);
 const DISC_ONLY_TEAM_TYPES = new Set(['fixture_agreed', 'fixture_message', 'team_member_removed']);
 
 export function routeForPushData(raw: unknown): Href {

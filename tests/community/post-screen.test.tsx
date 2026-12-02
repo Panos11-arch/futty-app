@@ -26,6 +26,24 @@ jest.mock('@/lib/posts/posts', () => ({
 jest.mock('@/lib/posts/guidelines-gate', () => ({ requestGuidelines: () => mockRequestGuidelines() }));
 jest.mock('@/lib/posts/photos', () => ({ signedPhotoUrls: async () => [] }));
 jest.mock('@/lib/moderation', () => ({ reportContent: jest.fn(), submitReport: jest.fn(), blockUser: jest.fn() }));
+const mockInviteFriends = jest.fn();
+const mockInviteToPost = jest.fn();
+jest.mock('@/lib/posts/post-invites', () => ({
+  ...jest.requireActual('@/lib/posts/post-invites'),
+  fetchInviteFriends: (...a: unknown[]) => mockInviteFriends(...a),
+  inviteToPost: (...a: unknown[]) => mockInviteToPost(...a),
+}));
+jest.mock('@/lib/invite-links', () => ({ shareFuttyInvite: jest.fn() }));
+const inviteFriend = (id: string) => ({
+  profile_id: id,
+  name: `Friend ${id}`,
+  avatar_style: null,
+  avatar_kit_colour: null,
+  avatar_number: null,
+  avatar_illustration: null,
+  level: 5,
+  invited: false,
+});
 
 const POST: Post = {
   id: 'p1',
@@ -67,6 +85,7 @@ beforeEach(() => {
   mockDefaults.mockResolvedValue({ data: DEFAULTS, error: null });
   mockAddComment.mockResolvedValue({ commentId: 'c2', error: null });
   mockDeleteComment.mockResolvedValue({ error: null });
+  mockInviteToPost.mockResolvedValue({ error: null });
 });
 
 it('skeleton while loading', async () => {
@@ -213,5 +232,29 @@ describe('deleting my comment', () => {
     await act(async () => del?.onPress?.());
     expect(mockDeleteComment).toHaveBeenCalledWith('c1');
     expect(screen.queryByTestId('post-comment-row-c1')).toBeNull();
+  });
+});
+
+// Invite friends (Panos, 1 December; rules from Dimitris, 2 December): only
+// the author invites, from the post's page; Invite sends at once.
+describe('Invite friends', () => {
+  it('the author: Invite friends opens their friends who can see the post; Invite sends and shows Invited', async () => {
+    mockGetPost.mockResolvedValue({ status: 'ready', post: { ...POST, mine: true, authorId: 'me' } });
+    mockInviteFriends.mockResolvedValue({ friends: [inviteFriend('f1')] });
+    await render(<PostScreen />);
+    await fireEvent.press(await screen.findByTestId('post-invite-friends'));
+    await screen.findByTestId('post-invite-row-f1');
+    expect(mockInviteFriends).toHaveBeenCalledWith({ postId: 'p1' });
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('post-invite-f1'));
+    });
+    expect(mockInviteToPost).toHaveBeenCalledWith('p1', 'f1');
+    expect(screen.getByTestId('post-invite-f1')).toHaveTextContent('Invited');
+  });
+
+  it('anyone else: no Invite friends', async () => {
+    await render(<PostScreen />);
+    await screen.findByText('Great game tonight');
+    expect(screen.queryByTestId('post-invite-friends')).toBeNull();
   });
 });

@@ -332,6 +332,7 @@ describe('S7b post notification types', () => {
   const rows = [
     { type: 'post_liked', always_sent: false },
     { type: 'post_commented', always_sent: false },
+    { type: 'post_invite', always_sent: false },
     { type: 'content_removed', always_sent: true },
     { type: 'content_hidden', always_sent: true },
     { type: 'account_warned', always_sent: true },
@@ -340,9 +341,11 @@ describe('S7b post notification types', () => {
 
   it('likes and comments have a switch, under Community', () => {
     const community = groupSwitchableTypes(rows).find((s) => s.key === 'community');
-    expect(community?.types).toEqual(['post_liked', 'post_commented']);
+    expect(community?.types).toEqual(['post_liked', 'post_commented', 'post_invite']);
     expect(notificationLabel('post_liked')).toBe('Likes on your posts');
     expect(notificationLabel('post_commented')).toBe('Comments on your posts');
+    // Panos, 1 December: invites to a friend's post, with their own switch.
+    expect(notificationLabel('post_invite')).toBe('Invites to posts');
   });
 
   it('removal, hidden-for-review, warnings and restrictions have no switch', () => {

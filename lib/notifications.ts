@@ -60,6 +60,7 @@ export const NOTIFICATION_TYPES = [
   'opposition_lapsed',
   'opposition_left',
   'post_commented',
+  'post_invite',
   'post_liked',
   'premium_offers',
   'saved_search_match',
@@ -190,7 +191,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
     title: 'Teams you follow',
     types: ['followed_team_match', 'followed_team_result', 'followed_team_opponent_wanted'],
   },
-  { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented'] },
+  { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented', 'post_invite'] },
   // G5: off until the player switches it on (Apple guideline 4.5.4).
   { key: 'futty_games', title: 'Futty Games', types: ['futty_games'] },
   // S14: off until the player switches it on (Apple guideline 4.5.4).
@@ -267,6 +268,8 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   // (the DSA statement of reasons) are always sent.
   post_liked: 'Likes on your posts',
   post_commented: 'Comments on your posts',
+  // Panos, 1 December: a friend invites you to their post.
+  post_invite: 'Invites to posts',
   content_removed: 'Removed posts and comments',
   content_hidden: 'Posts hidden for review',
   account_warned: 'Warnings',

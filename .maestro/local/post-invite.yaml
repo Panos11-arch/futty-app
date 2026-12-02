@@ -1,0 +1,103 @@
+# Journey (Panos, 1 December; rules from Dimitris, 2 December), LOCAL STACK
+# ONLY like posts.yaml (posts are off in staging): invite a Futty friend to a
+# post. First run .maestro/local/setup.sql (posts on, player1 and player2
+# friends), then, with a dev build pointed at the local stack:
+#   maestro test .maestro/local/post-invite.yaml -e MAESTRO_LOCAL_PASSWORD=... -e MAESTRO_E2E_PLATFORM=ios
+# New post → Invite friends lists player2 → Invite picks them → Post sends the
+# invite → on the post's page, Invite friends shows them as Invited.
+appId: com.panosalepis.futtyapp
+name: post-invite
+tags:
+  - local
+  - posts
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: player1@futty.test
+  PASSWORD: ${MAESTRO_LOCAL_PASSWORD}
+  FRIEND_ID: a0000000-0000-4000-8000-000000000003
+  BODY: E2E invite post
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+- runFlow:
+    file: ../subflows/open-tab.yaml
+    env:
+      TAB: community
+- extendedWaitUntil:
+    visible:
+      id: community-feed-for-you
+    timeout: 30000
+
+# ---- New post: pick the friend while writing ---------------------------------
+- tapOn:
+    id: community-fab
+- tapOn:
+    id: community-new-post
+- extendedWaitUntil:
+    visible:
+      id: post-composer-input
+    timeout: 30000
+- tapOn:
+    id: post-composer-input
+- inputText: ${BODY}
+- hideKeyboard
+- tapOn:
+    id: post-audience-everyone
+- tapOn:
+    id: post-composer-invite-friends
+- extendedWaitUntil:
+    visible:
+      id: post-invite-row-${FRIEND_ID}
+    timeout: 30000
+- assertVisible:
+    id: post-invite-share-link
+- tapOn:
+    id: post-invite-${FRIEND_ID}
+- assertVisible:
+    id: post-invite-${FRIEND_ID}
+    text: Invited
+- tapOn: Close
+- extendedWaitUntil:
+    visible:
+      id: post-composer-invite-friends
+      text: Invite friends · 1
+    timeout: 10000
+- tapOn:
+    id: post-submit
+# A first post asks for the guidelines; a later run has agreed already.
+- runFlow:
+    when:
+      visible:
+        id: community-guidelines-agree
+    commands:
+      - tapOn:
+          id: community-guidelines-agree
+- extendedWaitUntil:
+    visible:
+      text: ${BODY}
+    timeout: 60000
+
+# ---- The post's page: the friend is already Invited --------------------------
+- tapOn:
+    id: 'post-comment-.*'
+- extendedWaitUntil:
+    visible:
+      id: post-invite-friends
+    timeout: 30000
+- tapOn:
+    id: post-invite-friends
+- extendedWaitUntil:
+    visible:
+      id: post-invite-${FRIEND_ID}
+      text: Invited
+    timeout: 30000
+- assertVisible:
+    id: post-invite-${FRIEND_ID}
+    enabled: false
+- tapOn: Close
+- takeScreenshot: post-invite-${PLATFORM}

@@ -291,6 +291,17 @@ describe('a tap still opens the same place', () => {
     expect(openedProfiles.length).toBe(before);
   });
 
+  // Panos, 1 December: a friend's invite to a post opens the post, even with
+  // the inviter's profileId (it's for the disc).
+  it('a post_invite row opens the post, with the inviter only on its disc', async () => {
+    const before = openedProfiles.length;
+    ready(note('i1', '2026-11-30T09:00:00Z', { type: 'post_invite', data: { post_id: 'post1', profileId: 'p9' } }));
+    await render(<NotificationsScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Unread. Title i1. Body i1' }));
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith({ pathname: '/post/[id]', params: { id: 'post1' } }));
+    expect(openedProfiles.length).toBe(before);
+  });
+
   it('content_hidden opens the post even with a profileId', async () => {
     ready(note('h1', '2026-11-30T09:00:00Z', { type: 'content_hidden', data: { post_id: 'post1', profileId: 'p9' } }));
     await render(<NotificationsScreen />);

@@ -26,3 +26,11 @@ update public.app_rules set posts_enabled = true;
 update public.profiles set date_of_birth = date '1995-05-05'
 where id in ('a0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000003')
   and date_of_birth is null;
+
+-- Invite friends to a post (post-invite.yaml): the two players are friends.
+insert into public.friendships (requester_id, addressee_id, status)
+values ('a0000000-0000-4000-8000-000000000002', 'a0000000-0000-4000-8000-000000000003', 'accepted')
+on conflict do nothing;
+update public.friendships set status = 'accepted'
+where least(requester_id, addressee_id) = 'a0000000-0000-4000-8000-000000000002'
+  and greatest(requester_id, addressee_id) = 'a0000000-0000-4000-8000-000000000003';
