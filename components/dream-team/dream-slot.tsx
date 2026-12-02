@@ -5,6 +5,7 @@
 // shrunk to fit, never cut. Without a country code, a plain circle, never a
 // wrong flag. Empty: an outlined circle with the position (SUB on the bench).
 // At least 44 points to tap, with a spoken label.
+import { memo } from 'react';
 import { Pressable } from 'react-native';
 
 import { MIN_TOUCH } from '@/components/ui/foundation';
@@ -29,7 +30,7 @@ export type DreamSlotProps = {
   footballer: Footballer | undefined;
   /** Players per side: the circle's size. */
   format: DreamFormat;
-  onPress?: () => void;
+  onPress?: (slot: string, position: Position | null) => void;
   /** Lifted while dragged. */
   dragging?: boolean;
 };
@@ -41,7 +42,25 @@ export function slotA11yLabel(position: Position | null, footballer: Footballer 
   return footballer ? `${where}: ${footballer.name}` : `${where}: empty`;
 }
 
-export function DreamSlot({ slot, position, footballer, format, onPress, dragging = false }: DreamSlotProps) {
+/** The circle and the name. A filled one doesn't depend on the position, so a
+ *  formation change never draws its flag again. */
+const SlotDisc = memo(function SlotDisc({
+  slot,
+  name,
+  flag,
+  empty,
+  format,
+}: {
+  slot: string;
+  name: string;
+  flag: string | null;
+  empty: boolean;
+  format: DreamFormat;
+}) {
+  return <PlayerDisc testID={`dream-team-disc-${slot}`} name={name} players={format} silhouette flag={flag} empty={empty} onNight />;
+});
+
+export const DreamSlot = memo(function DreamSlot({ slot, position, footballer, format, onPress, dragging = false }: DreamSlotProps) {
   const styles = useStyles();
   return (
     <Pressable
@@ -49,20 +68,18 @@ export function DreamSlot({ slot, position, footballer, format, onPress, draggin
       accessibilityRole={onPress ? 'button' : undefined}
       accessibilityLabel={slotA11yLabel(position, footballer)}
       disabled={!onPress}
-      onPress={onPress}
+      onPress={onPress ? () => onPress(slot, position) : undefined}
       style={({ pressed }) => [styles.slot, { width: slotWidth(format) }, (pressed || dragging) && styles.lifted]}>
-      <PlayerDisc
-        testID={`dream-team-disc-${slot}`}
+      <SlotDisc
+        slot={slot}
         name={footballer ? shortName(footballer.name) : (position ?? BENCH)}
-        players={format}
-        silhouette
         flag={footballer?.countryCode ?? null}
         empty={!footballer}
-        onNight
+        format={format}
       />
     </Pressable>
   );
-}
+});
 
 const useStyles = makeStyles(() => ({
   slot: { minHeight: MIN_TOUCH, alignItems: 'center' },

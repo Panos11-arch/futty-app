@@ -3,13 +3,14 @@
 // position. Accents and case don't matter ("Valdes" finds Víctor Valdés):
 // the server searches. Skeleton while loading, one line and Try again on an
 // error, one line when nothing matches. Each row shows the footballer's
-// flag beside the name (a plain circle without a country code).
+// flag beside the name (none without a nationality). Tapping the space
+// around the results hides the keyboard and keeps them.
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, View } from 'react-native';
 
+import { FootballerFlag } from '@/components/games/footballer-flag';
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
-import { Flag } from '@/components/ui/flag';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonText } from '@/components/ui/skeleton';
@@ -106,15 +107,22 @@ export function FootballerSearchSheet({
       ) : null}
       <View style={styles.list}>
         {results.status === 'loading' ? (
-          <View testID={guess ? 'guess-search-skeleton' : 'dream-team-search-skeleton'}>
+          <Pressable
+            accessible={false}
+            accessibilityLabel="Hide keyboard"
+            onPress={Keyboard.dismiss}
+            style={styles.fill}
+            testID={guess ? 'guess-search-skeleton' : 'dream-team-search-skeleton'}>
             <SkeletonText lines={5} />
-          </View>
+          </Pressable>
         ) : results.status === 'error' ? (
           <Banner tone="danger" message={results.message} action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }} />
         ) : results.items.length === 0 ? (
-          <Text variant="callout" tone="inkMuted" testID={guess ? 'guess-search-empty' : 'dream-team-search-empty'}>
-            No players found
-          </Text>
+          <Pressable accessible={false} accessibilityLabel="Hide keyboard" onPress={Keyboard.dismiss} style={styles.fill}>
+            <Text variant="callout" tone="inkMuted" testID={guess ? 'guess-search-empty' : 'dream-team-search-empty'}>
+              No players found
+            </Text>
+          </Pressable>
         ) : (
           <FlatList
             testID={guess ? 'guess-search-list' : 'dream-team-search-list'}
@@ -131,7 +139,7 @@ export function FootballerSearchSheet({
                   accessibilityLabel={`${item.name}, ${line}`}
                   onPress={() => onPick(item)}
                   style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                  <Flag code={item.countryCode} size={FLAG_SIZE} />
+                  <FootballerFlag footballer={item} size={FLAG_SIZE} testID="footballer-search-flag" />
                   <View style={styles.rowText}>
                     <Text variant="body">{item.name}</Text>
                     <Text variant="callout" tone="inkMuted">
@@ -161,6 +169,7 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   rowText: { flex: 1, gap: space.xs / 2 },
   pressed: { backgroundColor: colors.canvas },
+  fill: { flex: 1 },
   // Shrinks when the keyboard leaves less room in the sheet; the list scrolls.
   list: { height: LIST_HEIGHT, flexShrink: 1 },
 }));

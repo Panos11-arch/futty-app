@@ -53,6 +53,13 @@ it('on the edit screen: Replace, and Remove which also closes', async () => {
   expect(onClose).toHaveBeenCalled();
 });
 
+it('the flag beside the nationality; none without one', async () => {
+  await render(<FootballerSheet footballer={{ ...haaland, countryCode: 'NO' }} onClose={jest.fn()} />);
+  expect(screen.getByLabelText('Norway')).toBeTruthy();
+  await render(<FootballerSheet footballer={{ ...haaland, nationality: null, countryCode: null }} onClose={jest.fn()} />);
+  expect(screen.queryByLabelText('Unknown country')).toBeNull();
+});
+
 it('is closed with no footballer', async () => {
   await render(<FootballerSheet footballer={null} onClose={jest.fn()} />);
   expect(screen.queryByTestId('dream-team-footballer-sheet')).toBeNull();

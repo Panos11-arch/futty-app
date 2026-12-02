@@ -2,6 +2,7 @@
 // active. On the edit screen a filled spot also offers Replace and Remove.
 import { View } from 'react-native';
 
+import { FootballerFlag } from '@/components/games/footballer-flag';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
@@ -43,7 +44,10 @@ export function FootballerSheet({ footballer, onClose, onReplace, onRemove }: Fo
               <Text variant="callout" tone="inkMuted">
                 {label}
               </Text>
-              <Text variant="body">{value}</Text>
+              <View style={styles.value}>
+                {label === 'Nationality' && footballer ? <FootballerFlag footballer={footballer} size={space.lg} /> : null}
+                <Text variant="body">{value}</Text>
+              </View>
             </View>
           ))}
       </View>
@@ -53,5 +57,6 @@ export function FootballerSheet({ footballer, onClose, onReplace, onRemove }: Fo
 
 const useStyles = makeStyles(() => ({
   rows: { gap: space.md },
+  value: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
 }));

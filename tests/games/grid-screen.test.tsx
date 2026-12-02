@@ -298,4 +298,24 @@ describe('Grid: badges and flags', () => {
     expect(card.getByLabelText('France')).toBeTruthy();
     expect(card.getByText('Wrong One')).toBeTruthy();
   });
+
+  it('no nationality: no flag and no placeholder in a square or a wrong guess; nor for a shown answer', async () => {
+    const none = (id: string, name: string) => ({ ...footballer(id, name), countryCode: null, nationality: null });
+    const cells = v2().cells.slice();
+    cells[0] = none('Q1', 'Filled');
+    const solutions = v2().cells.slice();
+    solutions[1] = none('Q2', 'Answer');
+    solutions[2] = { ...footballer('Q4', 'Flagged'), countryCode: 'BR', nationality: 'Brazil' };
+    mockState = {
+      status: 'ready',
+      play: play({ status: 'lost', guesses: [none('Q3', 'Miss')], grid: v2({ cells, solutions, filled: 1 }) }),
+      busy: false,
+      actionError: null,
+    };
+    await render(<GridScreen />);
+    expect(screen.getByText('Filled')).toBeTruthy();
+    expect(screen.getByText('Miss')).toBeTruthy();
+    expect(screen.queryByLabelText('Unknown country')).toBeNull();
+    expect(within(screen.getByTestId('grid-square-2')).getByLabelText('Brazil')).toBeTruthy();
+  });
 });

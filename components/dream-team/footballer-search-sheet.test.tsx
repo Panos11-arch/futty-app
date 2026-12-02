@@ -1,9 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Keyboard, Modal, StyleSheet } from 'react-native';
 
+import { loadWithFile } from '@/components/ui/test-utils';
 import type { Footballer } from '@/lib/dream-teams';
 
 import { FootballerSearchSheet, SEARCH_DEBOUNCE_MS } from './footballer-search-sheet';
+
+// Slow to load on a cold cache: with the file, not in the first test.
+loadWithFile(Modal, FootballerSearchSheet);
 
 const mockSearch = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -159,19 +163,20 @@ describe('the flag beside each name', () => {
     await open();
     await settle();
     const row = screen.getByTestId('dream-team-search-row');
-    expect(within(row).getByLabelText('Flag of Spain')).toBeTruthy();
+    expect(within(row).getByLabelText('Spain')).toBeTruthy();
     expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
     expect(row.props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017');
     expect(row.props.accessibilityRole).toBe('button');
   });
 
-  it('no country code: a plain circle, never a wrong flag', async () => {
+  it('no nationality: no flag and no placeholder', async () => {
     mockSearch.mockResolvedValue({ data: [{ ...valdes, countryCode: null }], error: null });
     await open();
     await settle();
     const row = screen.getByTestId('dream-team-search-row');
-    expect(within(row).queryByLabelText(/^Flag of/)).toBeNull();
-    expect(within(row).getByLabelText('Unknown country')).toBeTruthy();
+    expect(within(row).queryByTestId('footballer-search-flag')).toBeNull();
+    expect(within(row).queryByLabelText('Unknown country')).toBeNull();
+    expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
   });
 
   it('every row has its flag, in the guess variant too', async () => {
@@ -182,8 +187,8 @@ describe('the flag beside each name', () => {
     await settle();
     const rows = screen.getAllByTestId('guess-search-row');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByLabelText('Flag of Spain')).toBeTruthy();
-    expect(within(rows[1]).getByLabelText('Flag of England')).toBeTruthy();
+    expect(within(rows[0]).getByLabelText('Spain')).toBeTruthy();
+    expect(within(rows[1]).getByLabelText('England')).toBeTruthy();
   });
 
   it('a row is at least 44 points tall', async () => {
@@ -191,5 +196,54 @@ describe('the flag beside each name', () => {
     await settle();
     const style = StyleSheet.flatten(screen.getByTestId('dream-team-search-row').props.style);
     expect(style.minHeight).toBeGreaterThanOrEqual(44);
+  });
+});
+
+// Decided by Panos, 1 December: the flag from the moment the list appears.
+describe.each([
+  ['Dream Team', { position: 'GK' as const }],
+  ['Pick a sub', { position: null }],
+  ['Guess the player and Career path', { variant: 'guess' as const, position: null }],
+  ['Grid', { variant: 'guess' as const, position: null, title: 'Sample FC × Spain' }],
+])('%s', (_, over) => {
+  it('flags on the first list, before anything is typed', async () => {
+    mockSearch.mockResolvedValue({
+      data: [
+        { ...valdes, countryCode: 'ES' },
+        { ...valdes, id: 'Q2', name: 'Nobody', nationality: null, countryCode: null },
+      ],
+      error: null,
+    });
+    await open(over);
+    await settle();
+    expect(mockSearch).toHaveBeenCalledTimes(1);
+    expect(mockSearch.mock.calls[0][0]).toBe('');
+    expect(screen.getAllByTestId('footballer-search-flag')).toHaveLength(1);
+  });
+});
+
+describe('the keyboard', () => {
+  it.each(['skeleton', 'empty'])('tapping the %s space hides it and keeps the search open', async (state) => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    const onClose = jest.fn();
+    mockSearch.mockResolvedValue({ data: [], error: null });
+    await open({ onClose });
+    if (state === 'empty') await settle();
+    await fireEvent.press(screen.getByTestId(`dream-team-search-${state}`));
+    expect(dismiss).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId(`dream-team-search-${state}`)).toBeTruthy();
+    dismiss.mockRestore();
+  });
+
+  it('a tap on the list hides it (handled taps pick), and the results stay', async () => {
+    const onClose = jest.fn();
+    await open({ onClose });
+    await settle();
+    const list = screen.getByTestId('dream-team-search-list');
+    expect(list.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(list.props.keyboardDismissMode).toBe('on-drag');
+    expect(screen.getAllByTestId('dream-team-search-row')).toHaveLength(1);
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

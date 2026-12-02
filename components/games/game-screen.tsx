@@ -11,6 +11,7 @@ import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
 import { FootballerSearchSheet } from '@/components/dream-team/footballer-search-sheet';
+import { FootballerFlag } from '@/components/games/footballer-flag';
 import { GameFrame } from '@/components/games/game-frame';
 import { LivesDots } from '@/components/games/lives-dots';
 import { WrongGuesses } from '@/components/games/wrong-guesses';
@@ -97,9 +98,12 @@ export function GameScreen({
                   <Text variant="callout" tone="onNightMuted">
                     {current.status === 'won' ? 'Got it' : 'Out of lives'}
                   </Text>
-                  <Text variant="title" tone="onNight" testID={ids.answerTestID}>
-                    {footballerName(current.answer)}
-                  </Text>
+                  <View style={styles.answer}>
+                    <FootballerFlag footballer={current.answer} size={space.xl} />
+                    <Text variant="title" tone="onNight" style={styles.answerName} testID={ids.answerTestID}>
+                      {footballerName(current.answer)}
+                    </Text>
+                  </View>
                   <Text variant="callout" tone="onNightMuted">
                     {footballerLine(current.answer)}
                   </Text>
@@ -139,5 +143,7 @@ export function GameScreen({
 
 const useStyles = makeStyles(() => ({
   livesRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  answer: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  answerName: { flexShrink: 1 },
   result: { gap: space.xs },
 }));

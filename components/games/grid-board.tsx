@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { FootballerFlag } from '@/components/games/footballer-flag';
 import { ClubBadge } from '@/components/ui/club-badge';
 import { Flag, FLAG_RECT_RATIO } from '@/components/ui/flag';
 import { MIN_TOUCH } from '@/components/ui/foundation';
@@ -70,13 +71,14 @@ function SquareContent({ footballer, mark, muted, win }: { footballer: Footballe
   if (!footballer && !mark) return null;
   return (
     <View style={styles.content}>
-      {mark ? (
-        <Text variant="title" style={win ? styles.onGreen : undefined} accessible={false}>
-          {markText(mark)}
-        </Text>
-      ) : footballer ? (
-        <Flag code={footballer.countryCode} size={CELL_FLAG} accessibilityLabel={footballer.nationality ?? undefined} />
-      ) : null}
+      <View style={styles.markRow}>
+        {mark ? (
+          <Text variant="title" style={win ? styles.onGreen : undefined} accessible={false}>
+            {markText(mark)}
+          </Text>
+        ) : null}
+        {footballer ? <FootballerFlag footballer={footballer} size={CELL_FLAG} /> : null}
+      </View>
       {footballer ? (
         <Text
           variant="caption"
@@ -186,6 +188,7 @@ const useStyles = makeStyles(({ colors }) => ({
   flag: { alignItems: 'center', justifyContent: 'center', minHeight: MIN_TOUCH },
   center: { textAlign: 'center' },
   content: { alignItems: 'center', gap: space.xs },
+  markRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   square: {
     flex: 1,
     aspectRatio: 1,

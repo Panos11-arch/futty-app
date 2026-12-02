@@ -3,15 +3,17 @@
 // Step "Pitches like SofaScore": the same night pitch with thin lines and
 // the same PlayerDisc as the Team of the Week, sized for the format.
 // Editing: tap a spot, or drag a filled spot onto another spot (pitch or
-// bench) to swap them.
-import { useMemo, useRef, useState } from 'react';
+// bench) to swap them. Each spot redraws only when its own player, place or
+// position changes, so switching formation moves the filled spots and never
+// draws a flag again.
+import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, PanResponder, View } from 'react-native';
 
 import { PitchLines } from '@/components/match/pitch-lines';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { playerDiscSize } from '@/components/ui/player-disc';
 import { hairline, radius, space } from '@/constants/futty-theme';
-import { BENCH_SLOTS, type DreamFormat, type Lineup, type Position, slotRows } from '@/lib/dream-teams';
+import { BENCH_SLOTS, type DreamFormat, type Footballer, type Lineup, type Position, slotRows } from '@/lib/dream-teams';
 import { makeStyles } from '@/lib/theme';
 
 import { DreamSlot, SLOT_WIDTH, slotWidth } from './dream-slot';
@@ -70,12 +72,21 @@ export type DreamBoardProps = {
   showBench?: boolean;
 };
 
-export function DreamBoard({ format, formation, lineup, onPressSlot, onSwap, showBench = true }: DreamBoardProps) {
+export const DreamBoard = memo(function DreamBoard({ format, formation, lineup, onPressSlot, onSwap, showBench = true }: DreamBoardProps) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
   const spots = useMemo(() => boardSpots(format, formation, width), [format, formation, width]);
   const pitchHeight = width * PITCH_RATIO;
-  const visible = showBench ? spots : spots.filter((s) => s.position !== null);
+  const visible = useMemo(() => (showBench ? spots : spots.filter((s) => s.position !== null)), [spots, showBench]);
+
+  // The spots' callbacks stay the same function, so a spot redraws only when its own props change.
+  const latest = useRef({ visible, onPressSlot, onSwap });
+  latest.current = { visible, onPressSlot, onSwap };
+  const press = useCallback((slot: string, position: Position | null) => latest.current.onPressSlot?.(slot, position), []);
+  const drop = useCallback((slot: string, dx: number, dy: number) => {
+    const to = dropTarget(latest.current.visible, slot, dx, dy);
+    if (to) latest.current.onSwap?.(slot, to);
+  }, []);
 
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
 
@@ -93,42 +104,48 @@ export function DreamBoard({ format, formation, lineup, onPressSlot, onSwap, sho
           {visible.map((spot) => (
             <DraggableSpot
               key={spot.key}
-              spot={spot}
+              slot={spot.key}
+              position={spot.position}
+              x={spot.x}
+              y={spot.y}
               format={format}
-              lineup={lineup}
+              footballer={lineup[spot.key]}
               draggable={Boolean(onSwap && lineup[spot.key])}
-              onPress={onPressSlot ? () => onPressSlot(spot.key, spot.position) : undefined}
-              onDrop={(dx, dy) => {
-                const to = dropTarget(visible, spot.key, dx, dy);
-                if (to) onSwap?.(spot.key, to);
-              }}
+              onPress={onPressSlot ? press : undefined}
+              onDrop={drop}
             />
           ))}
         </>
       ) : null}
     </View>
   );
-}
+});
 
-function DraggableSpot({
-  spot,
+const DraggableSpot = memo(function DraggableSpot({
+  slot,
+  position,
+  x,
+  y,
   format,
-  lineup,
+  footballer,
   draggable,
   onPress,
   onDrop,
 }: {
-  spot: Spot;
+  slot: string;
+  position: Position | null;
+  x: number;
+  y: number;
   format: DreamFormat;
-  lineup: Lineup;
+  footballer: Footballer | undefined;
   draggable: boolean;
-  onPress?: () => void;
-  onDrop: (dx: number, dy: number) => void;
+  onPress?: (slot: string, position: Position | null) => void;
+  onDrop: (slot: string, dx: number, dy: number) => void;
 }) {
   const pan = useRef(new Animated.ValueXY()).current;
   const [dragging, setDragging] = useState(false);
-  const latest = useRef({ draggable, onDrop });
-  latest.current = { draggable, onDrop };
+  const latest = useRef({ slot, draggable, onDrop });
+  latest.current = { slot, draggable, onDrop };
 
   const responder = useMemo(
     () =>
@@ -140,7 +157,7 @@ function DraggableSpot({
         onPanResponderRelease: (_, g) => {
           setDragging(false);
           pan.setValue({ x: 0, y: 0 });
-          latest.current.onDrop(g.dx, g.dy);
+          latest.current.onDrop(latest.current.slot, g.dx, g.dy);
         },
         onPanResponderTerminate: () => {
           setDragging(false);
@@ -154,26 +171,26 @@ function DraggableSpot({
     <Animated.View
       {...responder.panHandlers}
       style={[
-        spotStyle(spot, format),
+        spotStyle(x, y, format),
         { transform: pan.getTranslateTransform(), zIndex: dragging ? 1 : 0 },
       ]}>
       <DreamSlot
-        slot={spot.key}
-        position={spot.position}
-        footballer={lineup[spot.key]}
+        slot={slot}
+        position={position}
+        footballer={footballer}
         format={format}
         onPress={onPress}
         dragging={dragging}
       />
     </Animated.View>
   );
-}
+});
 
-function spotStyle(spot: Spot, format: DreamFormat) {
+function spotStyle(x: number, y: number, format: DreamFormat) {
   return {
     position: 'absolute' as const,
-    left: spot.x - slotWidth(format) / 2,
-    top: spot.y - Math.max(playerDiscSize(format), MIN_TOUCH) / 2 - space.sm,
+    left: x - slotWidth(format) / 2,
+    top: y - Math.max(playerDiscSize(format), MIN_TOUCH) / 2 - space.sm,
   };
 }
 

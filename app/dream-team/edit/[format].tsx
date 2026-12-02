@@ -7,7 +7,7 @@
 // another to swap. Saving works at any time (decided 28 November); the
 // server checks everything again.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { DreamBoard } from '@/components/dream-team/dream-board';
@@ -73,15 +73,23 @@ export default function DreamTeamEditScreen() {
   const title = format ? formatTitle(format, null) : 'Dream team';
   const count = starterCount(lineup);
   const full = format !== null && count >= format;
-  const inTeam = Object.values(lineup)
-    .filter((f): f is Footballer => Boolean(f))
-    .map((f) => f.id);
+  const inTeam = useMemo(
+    () =>
+      Object.values(lineup)
+        .filter((f): f is Footballer => Boolean(f))
+        .map((f) => f.id),
+    [lineup],
+  );
   const shown = selected ? (lineup[selected.slot] ?? null) : null;
 
-  const onPressSlot = (slot: string, position: Position | null) => {
-    if (lineup[slot]) setSelected({ slot, position });
-    else setSearchFor({ slot, position });
-  };
+  const onPressSlot = useCallback(
+    (slot: string, position: Position | null) => {
+      if (lineup[slot]) setSelected({ slot, position });
+      else setSearchFor({ slot, position });
+    },
+    [lineup],
+  );
+  const onSwap = useCallback((from: string, to: string) => setLineup((l) => swapSlots(l, from, to)), []);
 
   const onPick = (footballer: Footballer) => {
     if (!searchFor) return;
@@ -147,7 +155,7 @@ export default function DreamTeamEditScreen() {
           formation={formation}
           lineup={lineup}
           onPressSlot={onPressSlot}
-          onSwap={(from, to) => setLineup((l) => swapSlots(l, from, to))}
+          onSwap={onSwap}
         />
         {error ? <Banner tone="danger" message={error} /> : null}
         <Button
