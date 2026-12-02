@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, Text } from 'react-native';
 
 import { PlayerDisc, playerDiscSize } from '@/components/ui/player-disc';
-import { lightPalette, pitchDisc } from '@/constants/futty-theme';
+import { fontFamilies, lightPalette, pitchDisc } from '@/constants/futty-theme';
 import { avatarKit } from '@/lib/avatar';
+import { TestThemeProvider } from '@/lib/theme';
 
 jest.mock('react-native-svg', () => {
   const React = jest.requireActual<typeof import('react')>('react');
@@ -43,6 +44,48 @@ describe('PlayerDisc', () => {
     expect(screen.getByLabelText('Flag of England')).toBeTruthy();
     expect(screen.getByTestId('svg-xml').props).toMatchObject({ width: 44, height: 44 });
     expect(screen.getByTestId('svg-path').props.fillOpacity).toBeGreaterThan(0);
+  });
+
+  it('hideSilhouette: the round flag alone', async () => {
+    await render(<PlayerDisc name="Kane" players={11} flag="ENG" silhouette hideSilhouette testID="d" />);
+    expect(screen.getByLabelText('Flag of England')).toBeTruthy();
+    expect(screen.queryByTestId('svg-path')).toBeNull();
+    expect(screen.getByText('Kane')).toBeTruthy();
+  });
+
+  it.each([null, undefined, 'XX1'])('hideSilhouette without a known country (%s): the space kept, nothing drawn, the name shown', async (flag) => {
+    await render(<PlayerDisc name="Kane" players={11} flag={flag} silhouette hideSilhouette testID="d" />);
+    const circle = screen.getByTestId('d-circle');
+    expect(StyleSheet.flatten(circle.props.style)).toEqual({ width: 44, height: 44 });
+    expect(circle.children).toHaveLength(0);
+    expect(screen.queryByLabelText('Unknown country')).toBeNull();
+    expect(screen.queryByTestId('svg-path')).toBeNull();
+    expect(screen.getByText('Kane')).toBeTruthy();
+  });
+
+  it('the silhouette stays without hideSilhouette, with or without a country', async () => {
+    await render(<PlayerDisc name="Kane" players={11} flag={null} silhouette />);
+    expect(screen.getByLabelText('Unknown country')).toBeTruthy();
+    expect(screen.getByTestId('svg-path')).toBeTruthy();
+  });
+
+  it('bold: the name; not an empty spot’s line', async () => {
+    await render(<PlayerDisc name="Kane" players={11} />);
+    expect(StyleSheet.flatten(screen.getByText('Kane').props.style).fontFamily).toBe(fontFamilies.inter.bold);
+    await render(<PlayerDisc name="GK" players={11} empty />);
+    expect(StyleSheet.flatten(screen.getByText('GK').props.style).fontFamily).toBe(fontFamilies.inter.medium);
+  });
+
+  it.each([
+    ['Dyslexia-friendly font', { dyslexiaFont: true }, fontFamilies.lexend.bold],
+    ['Bold text', { boldText: true }, fontFamilies.inter.extraBold],
+  ])('the bold name follows %s', async (_, settings, family) => {
+    await render(
+      <TestThemeProvider settings={settings}>
+        <PlayerDisc name="Kane" players={11} />
+      </TestThemeProvider>,
+    );
+    expect(StyleSheet.flatten(screen.getByText('Kane').props.style).fontFamily).toBe(family);
   });
 
   it('neither: the initials avatar', async () => {

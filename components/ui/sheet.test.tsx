@@ -13,7 +13,7 @@ import {
   TextInput,
 } from 'react-native';
 
-import { Sheet, shouldCloseOnSwipe } from '@/components/ui/sheet';
+import { Sheet, shouldCloseOnSwipe, type SheetProps } from '@/components/ui/sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
 import { space } from '@/constants/futty-theme';
 
@@ -89,7 +89,7 @@ async function swipeDown(target: { props: Record<string, (e: unknown) => unknown
 }
 
 /** A screen that owns the sheet's visibility, the way a real screen would. */
-function Harness({ onSecondary }: { onSecondary?: () => void }) {
+function Harness({ onSecondary, closeOnSwipe }: { onSecondary?: () => void; closeOnSwipe?: SheetProps['closeOnSwipe'] }) {
   const [open, setOpen] = useState(true);
   return (
     <>
@@ -100,6 +100,7 @@ function Harness({ onSecondary }: { onSecondary?: () => void }) {
         visible={open}
         onClose={() => setOpen(false)}
         title="Cancel my spot"
+        closeOnSwipe={closeOnSwipe}
         primaryAction={{ label: 'Cancel my spot', onPress: () => {} }}
         secondaryAction={{ label: 'Keep my spot', onPress: onSecondary }}>
         <Text>Your €6.80 is released.</Text>
@@ -180,6 +181,42 @@ describe.each([false, true])('Sheet (Reduce Motion %s)', (reduceMotion) => {
     await swipeDown(screen.getByTestId('sheet'), 20, 400);
     await settle();
     expect(screen.getByText('Your €6.80 is released.')).toBeTruthy();
+  });
+
+  it('by default a drag anywhere closes it, and the handle has no drag of its own', async () => {
+    await render(<Harness />);
+    expect(screen.getByTestId('sheet').props.onMoveShouldSetResponder).toBeDefined();
+    expect(screen.getByTestId('sheet-handle').props.onMoveShouldSetResponder).toBeUndefined();
+  });
+
+  it('closeOnSwipe="handle": neither the sheet nor its content takes a drag (a list scrolls)', async () => {
+    await render(<Harness closeOnSwipe="handle" />);
+    for (const id of ['sheet', 'sheet-content']) {
+      for (const [name, value] of Object.entries(screen.getByTestId(id).props)) {
+        if (/ShouldSet|ResponderMove|ResponderGrant/.test(name)) expect(value).toBeUndefined();
+      }
+    }
+  });
+
+  it('closeOnSwipe="handle": a swipe down on the handle closes it, a short one does not', async () => {
+    await render(<Harness closeOnSwipe="handle" />);
+    await swipeDown(screen.getByTestId('sheet-handle'), 20, 400);
+    await settle();
+    expect(screen.getByText('Your €6.80 is released.')).toBeTruthy();
+    await swipeDown(screen.getByTestId('sheet-handle'), 200, 400);
+    await settle();
+    expect(screen.queryByText('Your €6.80 is released.')).toBeNull();
+  });
+
+  it.each(['X', 'outside'])('closeOnSwipe="handle": %s closes it', async (how) => {
+    await render(<Harness closeOnSwipe="handle" />);
+    const target =
+      how === 'X'
+        ? screen.getByRole('button', { name: 'Close' })
+        : screen.getByTestId('sheet-scrim', { includeHiddenElements: true });
+    await fireEvent.press(target);
+    await settle();
+    expect(screen.queryByText('Your €6.80 is released.')).toBeNull();
   });
 
   it('puts optional testIDs on its actions, for end-to-end tests', async () => {

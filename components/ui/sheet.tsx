@@ -23,7 +23,7 @@ export type SheetAction = { label: string; onPress?: () => void; loading?: boole
 
 export type SheetProps = {
   visible: boolean;
-  /** Called on the close button, the backdrop, a swipe down and the secondary action. */
+  /** Called on the close button, the backdrop, a swipe down (closeOnSwipe) and the secondary action. */
   onClose: () => void;
   title: string;
   children?: ReactNode;
@@ -31,6 +31,10 @@ export type SheetProps = {
   primaryAction?: SheetAction & { onPress: () => void };
   /** Runs its onPress, if any, then closes the sheet. */
   secondaryAction?: SheetAction;
+  /** Where a swipe down closes it. 'anywhere' (the default): the whole sheet.
+   *  'handle': the drag handle and title only, so a list in the sheet scrolls
+   *  and never closes it. */
+  closeOnSwipe?: 'anywhere' | 'handle';
   /** Once the sheet has closed and left the screen (its Modal is gone). iOS
    *  can't show another Modal while this one is up, so a sheet that leads to
    *  another sheet opens it here. */
@@ -43,7 +47,7 @@ export type SheetProps = {
  *  what's left above the keyboard: the content shrinks, so a search field
  *  and the first results stay in sight and the list under them scrolls (the
  *  content's own ScrollView or FlatList). */
-export function Sheet({ visible, onClose, title, children, primaryAction, secondaryAction, onDismissed }: SheetProps) {
+export function Sheet({ visible, onClose, title, children, primaryAction, secondaryAction, closeOnSwipe = 'anywhere', onDismissed }: SheetProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
@@ -124,6 +128,7 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Close"
+          testID="sheet-scrim"
           importantForAccessibility="no"
           accessibilityElementsHidden
           onPress={onClose}
@@ -141,13 +146,19 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
               transform: [{ translateY }],
             },
           ]}
-          {...pan.panHandlers}>
-          <View style={styles.grabber} />
-          <View style={styles.header}>
-            <Text variant="title" accessibilityRole="header" style={styles.title}>
-              {title}
-            </Text>
-            <IconButton icon="xmark" accessibilityLabel="Close" tone="inkMuted" onPress={onClose} />
+          {...(closeOnSwipe === 'anywhere' ? pan.panHandlers : undefined)}>
+          <View
+            testID="sheet-handle"
+            collapsable={false}
+            style={styles.handle}
+            {...(closeOnSwipe === 'handle' ? pan.panHandlers : undefined)}>
+            <View style={styles.grabber} />
+            <View style={styles.header}>
+              <Text variant="title" accessibilityRole="header" style={styles.title}>
+                {title}
+              </Text>
+              <IconButton icon="xmark" accessibilityLabel="Close" tone="inkMuted" onPress={onClose} />
+            </View>
           </View>
           {children ? (
             <View testID="sheet-content" style={styles.content}>
@@ -196,6 +207,8 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingTop: space.sm,
     gap: space.lg,
   },
+  // The grabber and the title, spaced as the sheet's own rows.
+  handle: { gap: space.lg },
   grabber: {
     alignSelf: 'center',
     width: space.xxl + space.sm,
