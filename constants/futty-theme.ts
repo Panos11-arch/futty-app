@@ -36,6 +36,14 @@ type BaseTokens = {
   onNight: string;
   /** Secondary text on night */
   onNightMuted: string;
+  /** Translucent white pills (facts, chips) on the night hero panel (Futty Redesign 2) */
+  onNightPill: string;
+  /** The selected chip, segment or tab (Futty Redesign 2): night on light; a light pill on dark, where night and surface look the same */
+  selectedFill: string;
+  /** Text on selectedFill */
+  onSelected: string;
+  /** An icon on selectedFill: the logo green on night, a darker green on the light pill */
+  selectedIcon: string;
   /** Green-ish text: paid, confirmed, links. #12804A on light, the logo green on dark. */
   positive: string;
   warning: string;
@@ -63,11 +71,12 @@ type BaseTokens = {
   pitchLine: string;
   /** Behind sheets and modals */
   scrim: string;
+  /** The floating tab bar pill (Futty Redesign 2) */
   tabBar: string;
   tabBarBorder: string;
-  /** The selected tab's pill (S2) */
+  /** The selected tab's pill: selectedFill */
   tabSelectedBg: string;
-  /** The selected tab's icon and label: dark on light, mint on dark */
+  /** The selected tab's icon: selectedIcon. Its label is onSelected. */
   tabSelectedInk: string;
   /** The Card button (S2): Basic is a mint circle with a dark F */
   cardBasicBg: string;
@@ -125,6 +134,10 @@ export const lightPalette: Palette = withAliases({
   night: '#05100B',
   onNight: '#FFFFFF',
   onNightMuted: '#8FA39A',
+  onNightPill: 'rgba(255, 255, 255, 0.12)',
+  selectedFill: '#05100B',
+  onSelected: '#FFFFFF',
+  selectedIcon: '#00FF9C',
   positive: '#12804A',
   warning: '#8A5C00',
   warningLight: '#FFF6DA',
@@ -147,8 +160,8 @@ export const lightPalette: Palette = withAliases({
   scrim: 'rgba(5, 16, 11, 0.55)',
   tabBar: '#FFFFFF',
   tabBarBorder: '#E4E7EB',
-  tabSelectedBg: 'rgba(0, 255, 156, 0.12)',
-  tabSelectedInk: '#03140C',
+  tabSelectedBg: '#05100B',
+  tabSelectedInk: '#00FF9C',
   cardBasicBg: '#00FF9C',
   cardBasicLogo: '#03140C',
   cardPremiumBg: '#000000',
@@ -171,6 +184,10 @@ export const darkPalette: Palette = withAliases({
   night: '#0C1F17',
   onNight: '#F4F5F7',
   onNightMuted: '#8FA39A',
+  onNightPill: 'rgba(255, 255, 255, 0.12)',
+  selectedFill: '#F4F5F7',
+  onSelected: '#05100B',
+  selectedIcon: '#12804A',
   positive: '#00FF9C',
   warning: '#F2C230',
   warningLight: '#2A2108',
@@ -191,10 +208,10 @@ export const darkPalette: Palette = withAliases({
   pitch: '#0F3D27',
   pitchLine: '#8FA79A',
   scrim: 'rgba(0, 0, 0, 0.65)',
-  tabBar: '#0B1215',
+  tabBar: '#16231E',
   tabBarBorder: '#1E2A26',
-  tabSelectedBg: 'rgba(0, 255, 156, 0.16)',
-  tabSelectedInk: '#00FF9C',
+  tabSelectedBg: '#F4F5F7',
+  tabSelectedInk: '#12804A',
   cardBasicBg: '#00FF9C',
   cardBasicLogo: '#03140C',
   cardPremiumBg: '#000000',
@@ -299,9 +316,6 @@ export const typeSpec = {
   body: { size: 16, line: 22, family: 'body', weight: 'regular' },
   callout: { size: 14, line: 20, family: 'body', weight: 'medium' },
   caption: { size: 13, line: 18, family: 'body', weight: 'medium' },
-  /** The bottom tab bar's labels: small enough that Community and Rankings
-   *  show in full on a 360-point phone (Panos, 1 December). */
-  tabLabel: { size: 11, line: 14, family: 'body', weight: 'medium' },
 } as const satisfies Record<string, { size: number; line: number; family: 'heading' | 'body'; weight: Weight }>;
 
 export type TypeVariant = keyof typeof typeSpec;
@@ -331,11 +345,31 @@ export const tabular = { fontVariant: ['tabular-nums'] as 'tabular-nums'[] };
 /** 4-point grid: 16 side gutter, 12 between cards, 24 between sections. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 
-/** Cards 16, buttons and inputs 12, chips and small tiles 10, sheet tops 24. */
-export const radius = { card: 16, control: 12, chip: 10, sheet: 24, pill: 999 } as const;
+/**
+ * Cards 24 and the one night hero panel 28 (Futty Redesign 2); square-ish
+ * controls 12, small tiles 10, sheet tops 24. Buttons, chips, inputs and
+ * rows are pills.
+ */
+export const radius = { card: 24, hero: 28, control: 12, chip: 10, sheet: 24, pill: 999 } as const;
+
+/**
+ * Heights of the pill and circle shapes (Futty Redesign 2, README style
+ * rules). Buttons: lg is the one main action, md secondary, sm inside a card
+ * (with hitSlop up to 44). Circles: md for icon-only actions, quick for the
+ * quick-action row, fab for the floating +.
+ */
+export const controlSize = {
+  pill: { lg: 52, md: 44, sm: 34 },
+  chip: 38,
+  input: 48,
+  circle: { md: 44, quick: 62, fab: 56 },
+} as const;
 
 /** The one shadow: y 2, blur 8, 6% black. Floating things only (FAB, sheets); cards use a border. */
 export const shadow = { boxShadow: '0px 2px 8px rgba(0, 0, 0, 0.06)' } as const;
+
+/** A softer, wider shadow for things that float over the canvas: the tab bar pill and the floating + (Futty Redesign 2). */
+export const floatShadow = { boxShadow: '0px 8px 24px rgba(5, 16, 11, 0.12)' } as const;
 
 export const hairline = StyleSheet.hairlineWidth;
 

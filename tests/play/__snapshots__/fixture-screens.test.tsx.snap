@@ -177,16 +177,17 @@ exports[`Fixture confirmed loading: a skeleton, plain background (no drawn pitch
         {
           "alignItems": "center",
           "alignSelf": "flex-start",
-          "borderRadius": 12,
+          "borderRadius": 999,
           "justifyContent": "center",
-          "minHeight": 44,
           "paddingHorizontal": 16,
-          "paddingVertical": 8,
+          "paddingVertical": 4,
         },
         {
           "backgroundColor": "#00FF9C",
         },
-        false,
+        {
+          "minHeight": 44,
+        },
         {
           "alignSelf": "stretch",
         },
@@ -195,27 +196,38 @@ exports[`Fixture confirmed loading: a skeleton, plain background (no drawn pitch
       ]
     }
   >
-    <Text
-      maxFontSizeMultiplier={2}
+    <View
       style={
-        [
-          {
-            "fontFamily": "Inter_600SemiBold",
-            "fontSize": 17,
-            "lineHeight": 22,
-          },
-          {
-            "color": "#03140C",
-          },
-          false,
-          {
-            "textAlign": "center",
-          },
-        ]
+        {
+          "alignItems": "center",
+          "flexDirection": "row",
+          "gap": 8,
+          "justifyContent": "center",
+        }
       }
     >
-      View booking
-    </Text>
+      <Text
+        maxFontSizeMultiplier={2}
+        style={
+          [
+            {
+              "fontFamily": "Inter_600SemiBold",
+              "fontSize": 17,
+              "lineHeight": 22,
+            },
+            {
+              "color": "#03140C",
+            },
+            false,
+            {
+              "textAlign": "center",
+            },
+          ]
+        }
+      >
+        View booking
+      </Text>
+    </View>
   </View>
 </View>
 `;
@@ -463,7 +475,7 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
             "alignSelf": "stretch",
             "backgroundColor": "#FFFFFF",
             "borderColor": "#E4E7EB",
-            "borderRadius": 16,
+            "borderRadius": 24,
             "borderWidth": 0.5,
             "gap": 12,
             "padding": 16,
@@ -544,16 +556,17 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
         {
           "alignItems": "center",
           "alignSelf": "flex-start",
-          "borderRadius": 12,
+          "borderRadius": 999,
           "justifyContent": "center",
-          "minHeight": 44,
           "paddingHorizontal": 16,
-          "paddingVertical": 8,
+          "paddingVertical": 4,
         },
         {
           "backgroundColor": "#00FF9C",
         },
-        false,
+        {
+          "minHeight": 44,
+        },
         {
           "alignSelf": "stretch",
         },
@@ -562,27 +575,38 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
       ]
     }
   >
-    <Text
-      maxFontSizeMultiplier={2}
+    <View
       style={
-        [
-          {
-            "fontFamily": "Inter_600SemiBold",
-            "fontSize": 17,
-            "lineHeight": 22,
-          },
-          {
-            "color": "#03140C",
-          },
-          false,
-          {
-            "textAlign": "center",
-          },
-        ]
+        {
+          "alignItems": "center",
+          "flexDirection": "row",
+          "gap": 8,
+          "justifyContent": "center",
+        }
       }
     >
-      View booking
-    </Text>
+      <Text
+        maxFontSizeMultiplier={2}
+        style={
+          [
+            {
+              "fontFamily": "Inter_600SemiBold",
+              "fontSize": 17,
+              "lineHeight": 22,
+            },
+            {
+              "color": "#03140C",
+            },
+            false,
+            {
+              "textAlign": "center",
+            },
+          ]
+        }
+      >
+        View booking
+      </Text>
+    </View>
   </View>
 </View>
 `;

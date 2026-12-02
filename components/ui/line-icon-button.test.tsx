@@ -32,7 +32,7 @@ describe('LineIconButton', () => {
     const button = screen.getByRole('button', { name: label });
     expect(screen.getByTestId(`icon-${symbol}`)).toBeTruthy();
     const style = StyleSheet.flatten(button.props.style);
-    expect(style).toMatchObject({ width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: 999 });
+    expect(style).toMatchObject({ width: MIN_TOUCH, height: MIN_TOUCH, borderRadius: MIN_TOUCH / 2 });
     expect(style.borderWidth).toBeGreaterThan(0);
     await fireEvent.press(button);
     expect(onPress).toHaveBeenCalled();
@@ -62,5 +62,30 @@ describe('LineIconButton', () => {
     await render(<LineIconButton icon="star" onPress={onPress} accessibilityLabel="Follow Omonia" disabled />);
     await fireEvent.press(screen.getByRole('button', { name: 'Follow Omonia' }));
     expect(onPress).not.toHaveBeenCalled();
+  });
+});
+
+// R0 (Futty Redesign 2): the same circles as IconButton, white by default,
+// with night and green fills, the bigger sizes and the bell's unread dot.
+describe('LineIconButton circles', () => {
+  const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { colors, controlSize } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+
+  it('is a surface circle by default', async () => {
+    await render(<LineIconButton icon="bell" onPress={jest.fn()} />);
+    expect(flatStyle(screen.getByRole('button'))).toMatchObject({ backgroundColor: colors.surface, borderColor: colors.border });
+  });
+
+  it('takes a night or green fill and a bigger circle', async () => {
+    await render(<LineIconButton icon="share" variant="night" circle="quick" onPress={jest.fn()} />);
+    expect(flatStyle(screen.getByRole('button'))).toMatchObject({
+      backgroundColor: colors.night,
+      width: controlSize.circle.quick,
+    });
+  });
+
+  it('shows the unread dot on the bell', async () => {
+    await render(<LineIconButton icon="bell" badge testID="bell" onPress={jest.fn()} />);
+    expect(screen.getByTestId('bell-badge')).toBeTruthy();
   });
 });

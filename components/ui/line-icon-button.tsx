@@ -3,7 +3,7 @@
 // Symbols on iPhone, Material on Android) inside an outlined IconButton.
 // Each icon has its own words for screen readers; a screen can pass its own.
 // The star and the bell fill in when active (following, notifications on).
-import { IconButton } from '@/components/ui/icon-button';
+import { IconButton, type IconButtonCircle, type IconButtonVariant } from '@/components/ui/icon-button';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 
 type LineIcon = { symbol: IconSymbolName; active?: IconSymbolName; label: string };
@@ -33,17 +33,35 @@ export type LineIconButtonProps = {
   /** Defaults to the icon's own words ("Filter", "Notifications"…). */
   accessibilityLabel?: string;
   disabled?: boolean;
+  /** surface (the default): a white circle with a thin border; night or green: filled. */
+  variant?: Exclude<IconButtonVariant, 'plain'>;
+  /** md 44 (the default), quick 62, fab 56. */
+  circle?: IconButtonCircle;
+  /** The small unread dot (the bell). */
+  badge?: boolean;
   testID?: string;
 };
 
-export function LineIconButton({ icon, onPress, active = false, accessibilityLabel, disabled, testID }: LineIconButtonProps) {
+export function LineIconButton({
+  icon,
+  onPress,
+  active = false,
+  accessibilityLabel,
+  disabled,
+  variant = 'surface',
+  circle = 'md',
+  badge,
+  testID,
+}: LineIconButtonProps) {
   const spec: LineIcon = LINE_ICONS[icon];
   return (
     <IconButton
       icon={active && spec.active ? spec.active : spec.symbol}
       accessibilityLabel={accessibilityLabel ?? spec.label}
       onPress={onPress}
-      outlined
+      variant={variant}
+      circle={circle}
+      badge={badge}
       selected={spec.active ? active : undefined}
       disabled={disabled}
       testID={testID}

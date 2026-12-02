@@ -99,45 +99,57 @@ exports[`Teams segment empty: says so and links to leagues as before 1`] = `
             {
               "alignItems": "center",
               "alignSelf": "flex-start",
-              "borderRadius": 12,
+              "borderRadius": 999,
               "justifyContent": "center",
-              "minHeight": 44,
               "paddingHorizontal": 16,
-              "paddingVertical": 8,
+              "paddingVertical": 4,
             },
             {
               "backgroundColor": "#FFFFFF",
               "borderColor": "#E4E7EB",
               "borderWidth": 1,
             },
-            false,
+            {
+              "minHeight": 44,
+            },
             false,
             false,
             false,
           ]
         }
       >
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
-            [
-              {
-                "fontFamily": "Inter_600SemiBold",
-                "fontSize": 17,
-                "lineHeight": 22,
-              },
-              {
-                "color": "#0B1215",
-              },
-              false,
-              {
-                "textAlign": "center",
-              },
-            ]
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 8,
+              "justifyContent": "center",
+            }
           }
         >
-          Browse leagues
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+                {
+                  "color": "#0B1215",
+                },
+                false,
+                {
+                  "textAlign": "center",
+                },
+              ]
+            }
+          >
+            Browse leagues
+          </Text>
+        </View>
       </View>
     </View>
   </View>
@@ -181,7 +193,7 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             {
               "backgroundColor": "#FFFFFF",
               "borderColor": "#E4E7EB",
-              "borderRadius": 16,
+              "borderRadius": 24,
               "borderWidth": 1,
             },
             false,
@@ -816,44 +828,56 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
               {
                 "alignItems": "center",
                 "alignSelf": "flex-start",
-                "borderRadius": 12,
+                "borderRadius": 999,
                 "justifyContent": "center",
-                "minHeight": 44,
                 "paddingHorizontal": 16,
-                "paddingVertical": 8,
+                "paddingVertical": 4,
               },
               {
                 "backgroundColor": "transparent",
                 "paddingHorizontal": 8,
               },
-              false,
+              {
+                "minHeight": 44,
+              },
               false,
               false,
               false,
             ]
           }
         >
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
-              [
-                {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
-                },
-                {
-                  "color": "#12804A",
-                },
-                false,
-                {
-                  "textAlign": "center",
-                },
-              ]
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "justifyContent": "center",
+              }
             }
           >
-            View team
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_600SemiBold",
+                    "fontSize": 17,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#12804A",
+                  },
+                  false,
+                  {
+                    "textAlign": "center",
+                  },
+                ]
+              }
+            >
+              View team
+            </Text>
+          </View>
         </View>
       </View>
       <View
@@ -893,18 +917,19 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             {
               "alignItems": "center",
               "alignSelf": "flex-start",
-              "borderRadius": 12,
+              "borderRadius": 999,
               "justifyContent": "center",
-              "minHeight": 44,
               "paddingHorizontal": 16,
-              "paddingVertical": 8,
+              "paddingVertical": 4,
             },
             {
               "backgroundColor": "#FFFFFF",
               "borderColor": "#E4E7EB",
               "borderWidth": 1,
             },
-            false,
+            {
+              "minHeight": 44,
+            },
             false,
             false,
             false,
@@ -912,27 +937,38 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
         }
         testID="team-leave"
       >
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
-            [
-              {
-                "fontFamily": "Inter_600SemiBold",
-                "fontSize": 17,
-                "lineHeight": 22,
-              },
-              {
-                "color": "#0B1215",
-              },
-              false,
-              {
-                "textAlign": "center",
-              },
-            ]
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 8,
+              "justifyContent": "center",
+            }
           }
         >
-          Leave team
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+                {
+                  "color": "#0B1215",
+                },
+                false,
+                {
+                  "textAlign": "center",
+                },
+              ]
+            }
+          >
+            Leave team
+          </Text>
+        </View>
       </View>
     </View>
   </View>
@@ -969,7 +1005,7 @@ exports[`Teams segment shows a skeleton while loading 1`] = `
           {
             "backgroundColor": "#FFFFFF",
             "borderColor": "#E4E7EB",
-            "borderRadius": 16,
+            "borderRadius": 24,
             "borderWidth": 1,
           },
           false,
@@ -1073,7 +1109,7 @@ exports[`Teams segment shows a skeleton while loading 1`] = `
               "backgroundColor": "#F1F3F5",
             },
             {
-              "borderRadius": 16,
+              "borderRadius": 24,
               "height": 64,
               "width": "100%",
             },

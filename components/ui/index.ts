@@ -2,15 +2,16 @@
 export { Avatar, initials } from './avatar';
 export { AvatarStack, type AvatarStackPerson } from './avatar-stack';
 export { Banner, type BannerTone } from './banner';
-export { Button, type ButtonVariant } from './button';
+export { Button, type ButtonSize, type ButtonVariant } from './button';
 export { Card } from './card';
 export { Chip } from './chip';
+export { CircleToggle, type CircleToggleProps } from './circle-toggle';
 export { ClubBadge, badgeInk, clubCode, clubFallbackKit, type ClubBadgeProps } from './club-badge';
 export { EmptyState } from './empty-state';
 export { Flag, FLAG_RECT_RATIO, type FlagProps } from './flag';
 export { FormBadge, type FormBadgeResult } from './form-badge';
 export { FuttyLogo } from './futty-logo';
-export { IconButton } from './icon-button';
+export { IconButton, type IconButtonCircle, type IconButtonVariant } from './icon-button';
 export { IconSymbol, type IconSymbolName } from './icon-symbol';
 export { LINE_ICONS, LineIconButton, type LineIconButtonProps, type LineIconName } from './line-icon-button';
 export { ListRow } from './list-row';
@@ -22,8 +23,16 @@ export { SegmentedControl, type SegmentedOption } from './segmented-control';
 export { Sheet, type SheetAction } from './sheet';
 export { SkeletonBlock, SkeletonText } from './skeleton';
 export { Slider } from './slider';
-export { StatusPill, type Status } from './status-pill';
+export { StatRing, type StatRingProps, type StatRingTone } from './stat-ring';
+export { StatusPill, type Status, type StatusPillProps, type StatusTone } from './status-pill';
 export { StickyActionBar } from './sticky-action-bar';
+export {
+  matchRange,
+  SuggestionList,
+  type Suggestion,
+  type SuggestionListProps,
+  type SuggestionSection,
+} from './suggestion-list';
 export { Text, useToneColour, type TextTone, type TextVariant } from './text';
-export { TextField } from './text-field';
+export { TextField, type TextFieldVariant } from './text-field';
 export { VenueCard } from './venue-card';
