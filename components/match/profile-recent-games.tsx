@@ -6,18 +6,17 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { FormChip, formLabel, spokenForm } from '@/components/match/form-chips';
+import { ResultCircle } from '@/components/match/result-circle';
 import { Banner } from '@/components/ui/banner';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { controlSize, radius, space, type ColorName } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { goalsAssistsLabel, recentGameWhere, type ProfileRecentGame } from '@/lib/match/profile-summary-api';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { formatMatchRating, RATING_BAND_COLOURS, ratingBand } from '@/lib/match/rating';
-import type { FormResult } from '@/lib/match/types';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export type ProfileRecentGamesProps = {
@@ -42,31 +41,6 @@ function TeamName({ name, teamId }: { name: string; teamId: string | null }) {
     </Pressable>
   );
 }
-
-/** W, D or L as a 44-point circle. Colour-blind friendly keeps its shapes, and a forfeit its words. */
-function ResultCircle({ result }: { result: FormResult }) {
-  const styles = useStyles();
-  const { colors, colourBlind } = useTheme();
-  if (colourBlind || result === 'L_forfeit') return <FormChip result={result} />;
-  const look = RESULT_LOOKS[result];
-  return (
-    <View
-      testID="form-chip"
-      accessible
-      accessibilityLabel={spokenForm(result)}
-      style={[styles.circle, { backgroundColor: colors[look.fill] }]}>
-      <Text variant="headline" style={{ color: colors[look.ink] }}>
-        {formLabel(result)}
-      </Text>
-    </View>
-  );
-}
-
-const RESULT_LOOKS: Record<'W' | 'D' | 'L', { fill: ColorName; ink: ColorName }> = {
-  W: { fill: 'formWin', ink: 'onFormWin' },
-  D: { fill: 'formDraw', ink: 'onFormDraw' },
-  L: { fill: 'formLoss', ink: 'onFormLoss' },
-};
 
 /** The rating as a star pill in its band's colours. */
 function RatingPill({ rating }: { rating: number }) {
@@ -102,9 +76,7 @@ function GameRow({ game }: { game: ProfileRecentGame }) {
       accessibilityLabel={`${game.label} ${score} ${game.opponent_label}, ${where}${ga ? `, ${ga}` : ''}`}
       onPress={() => router.push({ pathname: '/match/[id]', params: { id: game.match_id } })}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <View style={styles.result}>
-        <ResultCircle result={game.result} />
-      </View>
+      <ResultCircle result={game.result} />
       <View style={styles.middle}>
         <View style={styles.scoreLine}>
           <TeamName name={game.label} teamId={game.team_id} />
@@ -169,14 +141,6 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
     borderWidth: hairline * 2,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-  },
-  result: { minWidth: controlSize.circle.md, alignItems: 'center' },
-  circle: {
-    width: controlSize.circle.md,
-    height: controlSize.circle.md,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   rating: {
     flexDirection: 'row',

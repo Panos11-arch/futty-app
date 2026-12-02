@@ -16,6 +16,8 @@ const LOOK: Record<PostChipKey, { bg: ColorName; tone: TextTone }> = {
   spots: { bg: 'greenSoft', tone: 'positive' },
   level: { bg: 'infoLight', tone: 'info' },
   place: { bg: 'fill', tone: 'ink' },
+  city: { bg: 'fill', tone: 'ink' },
+  format: { bg: 'fill', tone: 'ink' },
   when: { bg: 'warningLight', tone: 'warning' },
 };
 

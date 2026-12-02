@@ -43,12 +43,12 @@ function whenText(iso: string, now: Date): string {
   return `${dayTitle(day, today)} ${time}`;
 }
 
-export type PostChipKey = 'spots' | 'level' | 'place' | 'when';
+export type PostChipKey = 'spots' | 'level' | 'place' | 'city' | 'when' | 'format';
 export type PostChip = { key: PostChipKey; label: string; icon: IconSymbolName };
 
 /** The post's facts as chips, not a sentence (community polish, 30
- *  November): "9 spots", "Level 8.0", "E2E Arena · Nicosia", "Tomorrow
- *  20:00 · 5-a-side". A fact the server doesn't give has no chip. */
+ *  November): "9 spots", "Level 8.0", "E2E Arena", "Nicosia",
+ *  "Tomorrow 20:00", "5-a-side" (one fact each, R2). A fact the server doesn't give has no chip. */
 export function postChips(
   item: Pick<
     SquadPostItem,
@@ -61,13 +61,10 @@ export function postChips(
   if (spots) chips.push({ key: 'spots', label: spots, icon: 'person.2.fill' });
   const level = levelText(item.level_min, item.level_max);
   if (level) chips.push({ key: 'level', label: level, icon: 'star' });
-  const place = [item.venue_name, item.venue_city].filter(Boolean).join(' · ');
-  if (place) chips.push({ key: 'place', label: place, icon: 'mappin.and.ellipse' });
-  chips.push({
-    key: 'when',
-    label: [whenText(item.scheduled_at, now), item.format].filter(Boolean).join(' · '),
-    icon: 'calendar',
-  });
+  if (item.venue_name) chips.push({ key: 'place', label: item.venue_name, icon: 'mappin.and.ellipse' });
+  if (item.venue_city) chips.push({ key: 'city', label: item.venue_city, icon: 'building.2.fill' });
+  chips.push({ key: 'when', label: whenText(item.scheduled_at, now), icon: 'calendar' });
+  if (item.format) chips.push({ key: 'format', label: item.format, icon: 'sportscourt.fill' });
   return chips;
 }
 
@@ -75,6 +72,18 @@ export function postChips(
 export function scoreText(item: Pick<MatchResultItem, 'side_a_score' | 'side_b_score' | 'forfeit_side'>): string {
   if (item.forfeit_side) return 'Forfeit';
   return `${item.side_a_score ?? 0} : ${item.side_b_score ?? 0}`;
+}
+
+/** The longest pair of last words kept on one line: longer ones would split
+ *  inside a word in a result card's narrow column. */
+const KEEP_MAX = 10;
+
+/** "E2E Android 1 FC" with a non-breaking space before "FC", so "1 FC" stays together. */
+export function keepLastWords(name: string): string {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2) return words.join('');
+  const pair = words.slice(-2).join('\u00a0');
+  return [...words.slice(0, -2), pair.length <= KEEP_MAX ? pair : words.slice(-2).join(' ')].join(' ');
 }
 
 /** Who won, for the bold name: null for a draw or a missing score. The side that forfeits loses. */

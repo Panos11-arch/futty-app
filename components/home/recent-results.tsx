@@ -6,8 +6,11 @@ import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { spokenForm } from '@/components/match/form-chips';
+import { ResultCircle } from '@/components/match/result-circle';
 import { ResultScoreLine } from '@/components/match/result-score-line';
 import { Card } from '@/components/ui/card';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
@@ -52,7 +55,7 @@ export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
   return (
     <View testID="home-recent-results" style={styles.section}>
       <SectionHeader title="Recent results" />
-      <RecentResultRows results={results.results} testIDPrefix="home-recent-result" />
+      <RecentResultRows results={results.results} testIDPrefix="home-recent-result" pills />
     </View>
   );
 }
@@ -65,10 +68,13 @@ export function RecentResultRows({
   results,
   testIDPrefix,
   formatDay = formatMatchDate,
+  pills = false,
 }: {
   results: RecentResult[];
   testIDPrefix: string;
   formatDay?: (iso: string) => string;
+  /** Home (R2): the player's W/D/L circle, and the kind and day as grey pills. */
+  pills?: boolean;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -76,14 +82,26 @@ export function RecentResultRows({
     <Card padded={false}>
       {results.map((result, i) => {
         const line = resultLine(result);
-        const sub = `${resultKindLabel(result)} · ${formatDay(result.playedAt)}`;
+        const kind = resultKindLabel(result);
+        const day = formatDay(result.playedAt);
+        const sub = `${kind} · ${day}`;
+        // Only a game the player was in has a result of their own.
+        const own = pills ? result.result : undefined;
         const matchId = result.matchId;
+        const circle = own ? <ResultCircle result={own} /> : null;
         const text = (
           <View style={styles.text}>
             <ResultScoreLine result={result} idPrefix={testIDPrefix} />
-            <Text variant="callout" tone="inkMuted">
-              {sub}
-            </Text>
+            {pills ? (
+              <FactRow>
+                <FactPill label={kind} />
+                <FactPill label={day} />
+              </FactRow>
+            ) : (
+              <Text variant="callout" tone="inkMuted">
+                {sub}
+              </Text>
+            )}
           </View>
         );
         return (
@@ -93,10 +111,11 @@ export function RecentResultRows({
               <Pressable
                 testID={`${testIDPrefix}-${result.key}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${line}, ${sub}`}
+                accessibilityLabel={[line, own ? spokenForm(own) : null, sub].filter(Boolean).join(', ')}
                 onPress={() => router.push({ pathname: '/match/[id]', params: { id: matchId } })}
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
+                {circle}
                 {text}
                 <View style={styles.chevron}>
                   <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
@@ -104,6 +123,7 @@ export function RecentResultRows({
               </Pressable>
             ) : (
               <View testID={`${testIDPrefix}-${result.key}`} style={styles.row}>
+                {circle}
                 {text}
               </View>
             )}
@@ -134,5 +154,5 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.8 },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1, gap: space.xs },
 }));

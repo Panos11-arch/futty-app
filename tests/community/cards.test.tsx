@@ -90,9 +90,13 @@ describe('SquadPostCard', () => {
     expect(screen.getByTestId('feed-post-spots-p1')).toBeTruthy();
     expect(screen.getByText('Level 8.0')).toBeTruthy();
     expect(screen.getByTestId('feed-post-level-p1')).toBeTruthy();
-    expect(screen.getByText('Nuevo Campo · Nicosia')).toBeTruthy();
+    expect(screen.getByText('Nuevo Campo')).toBeTruthy();
+    expect(screen.getByText('Nicosia')).toBeTruthy();
+    expect(screen.getByTestId('feed-post-city-p1')).toBeTruthy();
+    expect(screen.getByTestId('feed-post-format-p1')).toBeTruthy();
+    expect(screen.getByText('5-a-side')).toBeTruthy();
     expect(screen.getByTestId('feed-post-place-p1')).toBeTruthy();
-    expect(screen.getByText(/ \d\d:\d\d · 5-a-side$/)).toBeTruthy();
+    expect(screen.getByText(/ \d\d:\d\d$/)).toBeTruthy();
     expect(screen.getByTestId('feed-post-when-p1')).toBeTruthy();
     expect(screen.queryByText(/^Need 2 for/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Join squad' }));
@@ -226,6 +230,16 @@ describe('MatchResultCard', () => {
     const bold = fontFamilies.inter.bold;
     expect(nameFont('feed-result-name-a-m1') === bold).toBe(winner === 'a');
     expect(nameFont('feed-result-name-b-m1') === bold).toBe(winner === 'b');
+  });
+
+  it('names take 2 lines at most, never shrink, and keep "1 FC" together', async () => {
+    await render(<MatchResultCard item={result({ side_a_label: 'E2E Android 1 FC' })} />);
+    const name = screen.getByTestId('feed-result-name-a-m1');
+    expect(name.props.numberOfLines).toBe(2);
+    expect(name.props.adjustsFontSizeToFit).toBeUndefined();
+    expect(name.props.children).toBe('E2E Android 1\u00a0FC');
+    // Screen readers get the plain name.
+    expect(screen.getByTestId('feed-result-team-t-kato').props.accessibilityLabel).toBe('E2E Android 1 FC');
   });
 
   it('the score is a night pill on a fill panel, Share a small pill', async () => {

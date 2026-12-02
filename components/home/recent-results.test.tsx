@@ -41,6 +41,7 @@ const pickup: RecentResult = {
   kind: 'match',
   matchId: 'x1',
   matchKind: 'pickup',
+  result: 'W',
   homeTeamName: 'Bibs',
   awayTeamName: 'Non-bibs',
   homeScore: 3,
@@ -89,8 +90,29 @@ describe('Home "Recent results" (decided by Panos, 30 November)', () => {
     expect(screen.getByText('Recent results')).toBeTruthy();
     const row = screen.getByTestId('home-recent-result-match:x1');
     expect(row).toHaveTextContent(/Bibs\s*3–1\s*Non-bibs/);
-    expect(row.props.accessibilityLabel).toBe('Bibs 3–1 Non-bibs, Pickup game · Sun 29 Nov');
-    expect(screen.getByText('Pickup game · Sun 29 Nov')).toBeTruthy();
+    expect(row.props.accessibilityLabel).toBe('Bibs 3–1 Non-bibs, won, Pickup game · Sun 29 Nov');
+    expect(screen.getByText('Pickup game')).toBeTruthy();
+    expect(screen.getByText('Sun 29 Nov')).toBeTruthy();
+  });
+
+  it.each([
+    ['W', 'won'],
+    ['D', 'drew'],
+    ['L', 'lost'],
+  ] as const)('%s: the player’s own result as a circle', async (letter, spoken) => {
+    mockResults = { status: 'ready', results: [{ ...pickup, result: letter }] };
+    await render(<RecentResults refreshSignal={0} />);
+    expect(screen.getByText(letter)).toBeTruthy();
+    expect(screen.getByTestId('form-chip').props.accessibilityLabel).toBe(spoken);
+  });
+
+  it('no circle for a team game the player isn’t known to have played in', async () => {
+    const old: RecentResult = { ...pickup, key: 'friendly:f1', kind: 'friendly', matchId: undefined, matchKind: undefined, result: undefined };
+    mockResults = { status: 'ready', results: [old] };
+    await render(<RecentResults refreshSignal={0} />);
+    expect(screen.getByTestId('home-recent-result-friendly:f1')).toBeTruthy();
+    expect(screen.getByText('Friendly')).toBeTruthy();
+    expect(screen.queryByTestId('form-chip')).toBeNull();
   });
 
   it("a named game's teams open their team pages (S22 b); the row still opens the match", async () => {

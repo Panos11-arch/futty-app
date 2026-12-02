@@ -690,7 +690,8 @@ describe('Home score logging: new matches are logged by their captain (S13B), ol
     mockOpenMatches = [toLog()];
     await render(<HomeScreen />);
     expect(screen.getByTestId('log-score-card-m1')).toHaveTextContent(/Log the score/);
-    expect(screen.getByText('Bibs v Non-bibs · Sat 14 Nov · 19:00')).toBeTruthy();
+    expect(screen.getByText('Bibs v Non-bibs')).toBeTruthy();
+    expect(screen.getByText('Sat 14 Nov · 19:00')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('home-log-score-m1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/after-game', params: { id: 'm1' } });
     expect(screen.queryByText('old booking form new')).toBeNull();

@@ -7,6 +7,7 @@ import { InitialsBadge } from '@/components/community/initials-badge';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export type ScoreSide = { label: string; winner: boolean; onPress?: () => void; testID?: string };
@@ -22,7 +23,7 @@ function Side({ side, tone, nameTestID }: { side: ScoreSide; tone: 'night' | 'in
         variant="callout"
         numberOfLines={2}
         style={[styles.name, side.winner && { fontFamily: fonts.body.bold }]}>
-        {side.label}
+        {keepLastWords(side.label)}
       </Text>
     </>
   );

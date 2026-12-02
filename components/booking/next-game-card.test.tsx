@@ -130,6 +130,18 @@ describe('NextBookingCard', () => {
     await waitFor(() => expect(screen.getByTestId('next-game-roster')).toBeTruthy());
   });
 
+  it('Home’s look (R2): a circle, the venue, then a pill each for when, format and city', async () => {
+    mockRpc.mockResolvedValue({ data: { roster }, error: null });
+    await render(<NextBookingCard booking={booking} venue={venue} showPhoto={false} />);
+    expect(screen.getByTestId('icon-soccerball', { includeHiddenElements: true })).toBeTruthy();
+    const pills = within(screen.getByTestId('next-game-facts'));
+    for (const fact of ['Sat 14 Nov · 19:00–20:00', '5-a-side', 'Nicosia']) expect(pills.getByText(fact)).toBeTruthy();
+    // The date and time wrap instead of being cut off.
+    expect(pills.getByText('Sat 14 Nov · 19:00–20:00').props.numberOfLines).toBeUndefined();
+    expect(within(await screen.findByTestId('next-game-roster')).getByText('4 in')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Next game, Nuevo Campo, Sat 14 Nov · 19:00–20:00' })).toBeTruthy();
+  });
+
   it('copes with an unknown venue', async () => {
     await render(<NextBookingCard booking={booking} venue={null} onPress={jest.fn()} />);
     expect(screen.getByText('Booked venue')).toBeTruthy();

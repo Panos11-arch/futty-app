@@ -5,7 +5,7 @@ import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { listFixturesForTeams } from '@/lib/fixtures';
 import { listFriendlyMatchesForTeams } from '@/lib/friendly-matches';
 import { findMatchLinks } from '@/lib/match/results-api';
-import type { MatchKind, PlayerRecentMatchRow } from '@/lib/match/types';
+import type { FormResult, MatchKind, PlayerRecentMatchRow } from '@/lib/match/types';
 import { supabase } from '@/lib/supabase';
 import { useMyTeams } from '@/lib/use-my-teams';
 
@@ -28,6 +28,8 @@ export type RecentResult = {
   /** A match: its page (/match/[id]) and whether it was a pickup. */
   matchId?: string;
   matchKind?: MatchKind;
+  /** A match the player was in: his own result, the server's. */
+  result?: FormResult;
   friendlyMatchId?: string;
   leagueFixtureId?: string;
 };
@@ -41,7 +43,7 @@ const DEFAULT_MAX_RESULTS = 5;
 
 type MatchRow = Pick<
   PlayerRecentMatchRow,
-  'match_id' | 'kickoff_at' | 'kind' | 'label' | 'opponent_label' | 'team_id' | 'opponent_team_id' | 'goals_for' | 'goals_against'
+  'match_id' | 'kickoff_at' | 'kind' | 'label' | 'opponent_label' | 'team_id' | 'opponent_team_id' | 'goals_for' | 'goals_against' | 'result'
 >;
 
 /** "Pickup game", "Team game", "Friendly" or "League", under a result. */
@@ -91,7 +93,7 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
       listFixturesForTeams(teamIds),
       supabase
         .from('player_recent_matches')
-        .select('match_id, kickoff_at, kind, label, opponent_label, team_id, opponent_team_id, goals_for, goals_against')
+        .select('match_id, kickoff_at, kind, label, opponent_label, team_id, opponent_team_id, goals_for, goals_against, result')
         .eq('profile_id', user.id)
         .is('forfeit_side', null)
         .order('kickoff_at', { ascending: false })
@@ -132,6 +134,7 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
         kind: 'match' as const,
         matchId: m.match_id,
         matchKind: m.kind,
+        result: m.result,
         homeTeamName: m.label,
         awayTeamName: m.opponent_label,
         homeTeamId: m.team_id ?? undefined,
