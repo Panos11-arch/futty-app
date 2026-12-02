@@ -165,6 +165,20 @@ export function noOpponentLines(info: Pick<NoOpponentInfo, 'choose_by'>): { titl
   };
 }
 
+/** Home's card (wording decided by Panos, 2 December): the server's deadline
+ *  in its own pill, and a line that doesn't repeat the time. */
+export function noOpponentHomeLines(info: Pick<NoOpponentInfo, 'choose_by'>): {
+  title: string;
+  deadline: string;
+  body: string;
+} {
+  return {
+    title: noOpponentLines(info).title,
+    deadline: `Choose by ${cyprusDayTime(info.choose_by)}`,
+    body: "Nobody has taken on your game. If you don't choose by then, it's cancelled free.",
+  };
+}
+
 /** The button says what happens, with the server's amount. On Losers pay
  *  the holds pay for it, so there's no amount to pay. */
 export function payWholeLabel(amountCents: number, losersPay = false): string {

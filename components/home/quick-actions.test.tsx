@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
+import { flatStyle } from '@/components/ui/test-utils';
 import { QuickActions } from '@/components/home/quick-actions';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
@@ -21,6 +22,14 @@ describe('Home quick actions (image 01)', () => {
       'Leagues',
       'Join an event',
     ]);
+  });
+
+  it('62-point circles, hidden behind the button’s own name', async () => {
+    await render(<QuickActions />);
+    for (const circle of screen.getAllByTestId('quick-action-circle', { includeHiddenElements: true })) {
+      expect(flatStyle(circle)).toMatchObject({ width: 62, height: 62 });
+    }
+    expect(screen.getAllByTestId('quick-action-circle', { includeHiddenElements: true })).toHaveLength(4);
   });
 
   it.each([

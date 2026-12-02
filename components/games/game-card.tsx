@@ -1,10 +1,10 @@
-// G1: one of today's games on the hub (image 21): a dark tile with the
+// G1: one of today's games on the hub (image 21; Futty Redesign 2, 04 Home): a night circle with the
 // game's mark, its name and one line, your lives, and Play, Continue or
 // Done. The card opens the game; a finished one shows its result. G5: a
 // held game (lost, a video still possible) shows Watch, which opens the
 // game, where the Watch card and Show answer are (G4b). Futty Games v2
 // (decided by Panos, 30 November 2026), as in SofaScore: Play and Continue
-// are a round line-icon button, Done a green tick.
+// are a round button (green since Futty Redesign 2), Done a green tick.
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -72,6 +72,7 @@ export function GameCard({
         ) : (
           <LineIconButton
             icon="play"
+            variant="green"
             onPress={onOpen}
             accessibilityLabel={`${button.label} ${game.title}`}
             testID={`games-play-${game.id}`}
@@ -87,7 +88,7 @@ const useStyles = makeStyles(({ colors }) => ({
   tile: {
     width: TILE,
     height: TILE,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     backgroundColor: colors.night,
     alignItems: 'center',
     justifyContent: 'center',

@@ -1,4 +1,4 @@
-// Home's "Featured event" (image 01): a dark card for the event
+// Home's "Featured event" (Futty Redesign 2, 04 Home): the one night panel for the event
 // lib/featured-event.ts picks. A tournament (S10B) shows its team count,
 // format and entry fee (the server's cents, shown only), and the server's
 // sign-up status (the same field the tournament page shows): "Coming soon"
@@ -8,17 +8,20 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { useReloadOn } from '@/components/home/refresh';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ICON } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { type FeaturedEvent as Event, featuredEventRoute } from '@/lib/featured-event';
 import { formatMatchDate } from '@/lib/match/format';
 import { entryFeeAmount, signUpLabel } from '@/lib/match/tournament-api';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { useFeaturedEvent } from '@/lib/use-featured-event';
 
 function kindLabel(event: Event): string {
@@ -26,20 +29,20 @@ function kindLabel(event: Event): string {
   return `Tournament · ${signUpLabel(event.signUp)}`;
 }
 
-/** A league: "5-a-side · Sat 5 Dec", the format and the Cyprus start day.
- *  A tournament: "16 teams · 5-a-side · €12 per player", without the fee
- *  when there is none. */
-export function featuredEventLine(event: Event): string {
+/** A league: the format and the Cyprus start day. A tournament: "16 teams",
+ *  the format and "€12 per player", without the fee when there is none. */
+export function featuredEventFacts(event: Event): string[] {
   if (event.kind === 'tournament') {
     const parts = [`${event.maxTeams} teams`, event.format];
     if (event.entryFeeCents > 0) parts.push(entryFeeAmount(event.entryFeeCents));
-    return parts.join(' · ');
+    return parts;
   }
-  return `${event.format} · ${formatMatchDate(cyprusWallTime(event.startDate, '12:00').toISOString())}`;
+  return [event.format, formatMatchDate(cyprusWallTime(event.startDate, '12:00').toISOString())];
 }
 
 export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const featured = useFeaturedEvent();
 
   useReloadOn(refreshSignal, featured.reload);
@@ -53,15 +56,26 @@ export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
     <View style={styles.section}>
       <SectionHeader title="Featured event" />
       <Card testID="home-featured-event" tone="night" style={styles.card}>
-        <Text variant="caption" style={styles.kind}>
-          {kindLabel(event)}
-        </Text>
-        <Text variant="title" tone="onNight">
-          {event.name}
-        </Text>
-        <Text variant="callout" tone="onNightMuted" tabular>
-          {featuredEventLine(event)}
-        </Text>
+        <View style={styles.top}>
+          <View style={styles.words}>
+            <View style={styles.kindPill}>
+              <Text variant="callout" style={styles.kind}>
+                {kindLabel(event)}
+              </Text>
+            </View>
+            <Text variant="title" tone="onNight">
+              {event.name}
+            </Text>
+          </View>
+          <View style={styles.mark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <IconSymbol name="trophy.fill" size={ICON.large} color={colors.green} />
+          </View>
+        </View>
+        <FactRow>
+          {featuredEventFacts(event).map((fact) => (
+            <FactPill key={fact} label={fact} onNight />
+          ))}
+        </FactRow>
         <View style={styles.action}>
           {comingSoon ? (
             // Image 01: an outline on night, not the green main action.
@@ -70,13 +84,12 @@ export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
                 testID="home-featured-coming-soon"
                 label="Coming soon"
                 variant="dark"
-                size="compact"
                 onPress={open}
                 accessibilityHint={event.name}
               />
             </View>
           ) : (
-            <Button testID="home-featured-join" label="Join" size="compact" onPress={open} accessibilityHint={event.name} />
+            <Button testID="home-featured-join" label="Join" onPress={open} accessibilityHint={event.name} />
           )}
         </View>
       </Card>
@@ -86,9 +99,26 @@ export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
 
 const useStyles = makeStyles(({ colors, hairline }) => ({
   section: { gap: space.md },
-  card: { gap: space.sm },
+  card: { gap: space.md, borderRadius: radius.hero, padding: space.xl },
+  top: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  words: { flex: 1, gap: space.sm },
+  kindPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onNightPill,
+  },
+  mark: {
+    width: controlSize.circle.quick,
+    height: controlSize.circle.quick,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onNightPill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   // Green text only on night (spec 15 section 0.2).
   kind: { color: colors.green },
-  action: { flexDirection: 'row', marginTop: space.sm },
-  outline: { borderWidth: hairline * 2, borderColor: colors.onNightMuted, borderRadius: radius.chip },
+  action: { flexDirection: 'row', marginTop: space.xs },
+  outline: { borderWidth: hairline * 2, borderColor: colors.onNightMuted, borderRadius: radius.pill },
 }));

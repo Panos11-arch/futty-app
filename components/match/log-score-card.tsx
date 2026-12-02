@@ -4,6 +4,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { TintCircle } from '@/components/home/tint-circle';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
@@ -19,6 +20,7 @@ export function LogScoreCard({ match }: { match: MatchToLog }) {
   return (
     <Card testID={`log-score-card-${match.matchId}`}>
       <View style={styles.row}>
+        <TintCircle icon="pencil" tone="night" />
         <View style={styles.text}>
           <Text variant="headline">{title}</Text>
           <Text variant="callout" tone="inkMuted" numberOfLines={1}>

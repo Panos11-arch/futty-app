@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { GamesNeedingPlayers, gamesNeedingPlayers, GAMES_SHOWN, spotsLeftText } from '@/components/home/games-needing-players';
@@ -96,9 +96,36 @@ describe('Home "Games needing players" (image 01)', () => {
     await render(<GamesNeedingPlayers refreshSignal={0} />);
     const game = await screen.findByTestId('home-game-p1');
     expect(game).toHaveTextContent(/Fri 27 Nov · 19:00/);
-    expect(game).toHaveTextContent(/7-a-side · Limassol/);
+    expect(screen.getByText('Nuevo Campo')).toBeTruthy();
+    expect(screen.getByText('7-a-side')).toBeTruthy();
+    expect(screen.getByText('Limassol')).toBeTruthy();
     expect(game).toHaveTextContent(/2 spots/);
     expect(game).toHaveTextContent(/€6\.80 per player/);
+  });
+
+  it('a dot for every place, filled for the players in', async () => {
+    mockFetch.mockResolvedValue([card({ players_in: 3, capacity: 10 })]);
+    await render(<GamesNeedingPlayers refreshSignal={0} />);
+    const game = within(await screen.findByTestId('home-game-p1'));
+    expect(game.getAllByTestId('spot-in', { includeHiddenElements: true })).toHaveLength(3);
+    expect(game.getAllByTestId('spot-free', { includeHiddenElements: true })).toHaveLength(7);
+    expect(game.getByText('7 spots')).toBeTruthy();
+  });
+
+  it('no town: only the format pill', async () => {
+    mockFetch.mockResolvedValue([card({ venue_city: null })]);
+    await render(<GamesNeedingPlayers refreshSignal={0} />);
+    await screen.findByTestId('home-game-p1');
+    expect(screen.getByText('7-a-side')).toBeTruthy();
+    expect(screen.queryByText('Limassol')).toBeNull();
+  });
+
+  it('screen readers get the whole card in one line', async () => {
+    mockFetch.mockResolvedValue([card()]);
+    await render(<GamesNeedingPlayers refreshSignal={0} />);
+    expect((await screen.findByTestId('home-game-p1')).props.accessibilityLabel).toBe(
+      'Nuevo Campo, Fri 27 Nov · 19:00, 7-a-side, Limassol, 2 spots, €6.80 per player',
+    );
   });
 
   it('a game whose joiner pays nothing says so; one with no price shows none', async () => {

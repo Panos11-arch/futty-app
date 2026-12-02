@@ -46,7 +46,7 @@ const useStyles = makeStyles(({ colors }) => ({
   tile: {
     width: TILE,
     height: TILE,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     backgroundColor: colors.night,
     alignItems: 'center',
     justifyContent: 'center',

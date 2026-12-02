@@ -33,7 +33,9 @@ describe('NoOpponentChoicesList (Home, B3)', () => {
 
   it('a card per game waiting for the choice, with the game and the server’s amount', async () => {
     await render(<NoOpponentChoicesList load={async () => [choice]} onPayWhole={jest.fn()} onPlayWholeFromHolds={jest.fn()} onCancelFree={jest.fn()} />);
-    expect(await screen.findByText('Kamares · Pitch 2 · Thu 26 Nov · 20:00')).toBeTruthy();
+    expect(await screen.findByText('Kamares · Pitch 2')).toBeTruthy();
+    expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
+    expect(screen.getByTestId('home-no-opponent-b1-deadline')).toHaveTextContent('Choose by Thu 26 Nov, 14:00');
     expect(screen.getByRole('button', { name: 'Pay €22.75 and play' })).toBeTruthy();
   });
 

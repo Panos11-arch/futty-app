@@ -18,6 +18,9 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
 
 const nothingOwed: Owed = { blocked: false, debt_cents: 0, debts: [], payments: [] };
 let mockState: { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: Owed } = {
@@ -105,6 +108,14 @@ describe('Home owed banner', () => {
     await render(<OwedBanner refreshSignal={0} />);
     expect(screen.getByText(paymentSentence('payment_due'))).toBeTruthy();
     expect(screen.getByText('English School')).toBeTruthy();
+  });
+
+  it('is a compact card read out as an alert, the button once', async () => {
+    mockState = { status: 'ready', data: { ...nothingOwed, payments: [payment()] } };
+    await render(<OwedBanner refreshSignal={0} />);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByTestId('icon-exclamationmark.circle.fill', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
   });
 
   it('Pay what I owe opens the pay screen', async () => {

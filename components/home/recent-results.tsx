@@ -15,7 +15,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { hairline, radius, space } from '@/constants/futty-theme';
 import { formatMatchDate } from '@/lib/match/format';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { resultKindLabel, resultLine, useRecentResults, type RecentResult } from '@/lib/use-recent-results';
@@ -98,7 +98,9 @@ export function RecentResultRows({
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
                 {text}
-                <IconSymbol name="chevron.right" size={ICON.small} color={colors.inkMuted} />
+                <View style={styles.chevron}>
+                  <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+                </View>
               </Pressable>
             ) : (
               <View testID={`${testIDPrefix}-${result.key}`} style={styles.row}>
@@ -123,6 +125,14 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
   },
-  pressed: { backgroundColor: colors.canvas },
+  chevron: {
+    width: space.xxl,
+    height: space.xxl,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  pressed: { opacity: 0.8 },
   text: { flex: 1, gap: 2 },
 }));

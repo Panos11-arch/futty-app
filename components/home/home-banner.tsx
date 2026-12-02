@@ -1,6 +1,6 @@
 // Home's rotating banner (spec 15 section 0.6, image 01): Team of the Week →
 // Profile → Leagues → Go Premium, one slide every 5 seconds, swipeable, each
-// opening its screen. It never moves by itself while: Reduce motion is on,
+// opening its screen as a slim pill row (Futty Redesign 2, 04 Home). It never moves by itself while: Reduce motion is on,
 // Home isn't on screen, the app isn't in front, a screen reader is on
 // (moving content is hard to use with VoiceOver or TalkBack), or a finger
 // is on it.
@@ -16,14 +16,13 @@ import {
   View,
 } from 'react-native';
 
-import { Card } from '@/components/ui/card';
+import { TintCircle } from '@/components/home/tint-circle';
 import { useReduceMotion } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Text } from '@/components/ui/text';
+import { ListRow } from '@/components/ui/list-row';
 import { radius, space } from '@/constants/futty-theme';
 import { BANNER_ROTATE_MS, type BannerSlide, bannerSlides, nextSlide } from '@/lib/home-banner';
 import { isPremiumPlayer } from '@/lib/premium';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { makeStyles } from '@/lib/theme';
 import { useProfile } from '@/lib/use-profile';
 
 function useScreenReader(): boolean {
@@ -72,25 +71,16 @@ export function useBannerCanRotate(): boolean {
 }
 
 function Slide({ slide, width }: { slide: BannerSlide; width: number }) {
-  const styles = useStyles();
-  const { colors } = useTheme();
   return (
     <View style={{ width }}>
-      <Card
+      <ListRow
+        variant="pill"
         testID={`home-banner-${slide.id}`}
+        title={slide.title}
+        leading={{ circle: <TintCircle icon={slide.icon} tone="night" /> }}
+        chevron
         onPress={() => router.push(slide.href)}
-        accessibilityLabel={slide.title}
-      >
-        <View style={styles.slideRow}>
-          <View style={styles.tile}>
-            <IconSymbol name={slide.icon} size={space.xl} color={colors.green} />
-          </View>
-          <Text variant="headline" style={styles.slideTitle} numberOfLines={2}>
-            {slide.title}
-          </Text>
-          <IconSymbol name="chevron.right" size={space.lg + space.xs} color={colors.muted} />
-        </View>
-      </Card>
+      />
     </View>
   );
 }
@@ -157,16 +147,6 @@ export function HomeBanner() {
 
 const useStyles = makeStyles(({ colors }) => ({
   banner: { gap: space.md },
-  slideRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  tile: {
-    width: space.xxl + space.lg,
-    height: space.xxl + space.lg,
-    borderRadius: radius.control,
-    backgroundColor: colors.night,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  slideTitle: { flex: 1 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space.xs + space.xs / 2 },
   dot: { width: space.sm, height: space.sm, borderRadius: radius.pill, backgroundColor: colors.border },
   dotActive: { width: space.xl, backgroundColor: colors.ink },

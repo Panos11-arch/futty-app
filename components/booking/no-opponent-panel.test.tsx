@@ -21,11 +21,62 @@ describe('NoOpponentPanel (spec 13 "No side B by 24 hours before kickoff")', () 
     expect(screen.getByRole('button', { name: 'Cancel free' })).toBeTruthy();
   });
 
-  it('shows the game on Home', async () => {
+  it('on Home: the venue, the day and time, the deadline once, and Panos’s line (2 December)', async () => {
     await render(
-      <NoOpponentPanel testID="nop" info={info} game="Kamares · Pitch 2 · Thu 26 Nov · 20:00" onPayWhole={jest.fn()} onCancelFree={jest.fn()} />,
+      <NoOpponentPanel
+        testID="nop"
+        info={info}
+        home={{ place: 'Kamares · Pitch 2', when: 'Thu 26 Nov · 20:00' }}
+        onPayWhole={jest.fn()}
+        onCancelFree={jest.fn()}
+      />,
     );
-    expect(screen.getByText('Kamares · Pitch 2 · Thu 26 Nov · 20:00')).toBeTruthy();
+    expect(screen.getByText('No opponent yet')).toBeTruthy();
+    expect(screen.getByText('Kamares · Pitch 2')).toBeTruthy();
+    expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
+    expect(screen.getByTestId('nop-deadline')).toHaveTextContent('Choose by Thu 26 Nov, 14:00');
+    expect(screen.getByText("Nobody has taken on your game. If you don't choose by then, it's cancelled free.")).toBeTruthy();
+    expect(screen.getAllByText(/14:00/)).toHaveLength(1);
+    expect(screen.getByTestId('icon-scope', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pay €22.75 and play' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel free' })).toBeTruthy();
+  });
+
+  it('on Home: both buttons, the confirm step and an error work as on the booking', async () => {
+    const onPayWhole = jest.fn().mockResolvedValue('Your card was declined.');
+    const onCancelFree = jest.fn().mockResolvedValue(null);
+    await render(
+      <NoOpponentPanel
+        testID="nop"
+        info={info}
+        home={{ place: 'Kamares', when: 'Thu 26 Nov · 20:00' }}
+        onPayWhole={onPayWhole}
+        onCancelFree={onCancelFree}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('nop-pay-whole'));
+    expect(await screen.findByText('Your card was declined.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('nop-cancel-free'));
+    expect(onCancelFree).not.toHaveBeenCalled();
+    expect(screen.getByText('The game is cancelled and everyone gets their money back.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('nop-cancel-free-confirm'));
+    expect(onCancelFree).toHaveBeenCalledTimes(1);
+  });
+
+  it('on Home, Losers pay: the same line about the holds', async () => {
+    await render(
+      <NoOpponentPanel
+        testID="nop"
+        info={{ ...info, amount_cents: 0, losers_pay: true, taken_cents: 4550 }}
+        home={{ place: 'Kamares', when: 'Thu 26 Nov · 20:00' }}
+        onPayWhole={jest.fn()}
+        onCancelFree={jest.fn()}
+      />,
+    );
+    expect(screen.getByTestId('nop-losers-pay')).toHaveTextContent(
+      "Your €45.50 hold is taken as the whole pitch's payment. Nothing more to pay.",
+    );
+    expect(screen.getByRole('button', { name: 'Play the whole pitch' })).toBeTruthy();
   });
 
   it('"Pay … and play" pays; an error shows', async () => {

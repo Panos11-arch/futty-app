@@ -2,6 +2,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { flatStyle } from '@/components/ui/test-utils';
+import { colors } from '@/constants/futty-theme';
 import { DuoCard } from '@/components/games/duo-card';
 
 import { FuttyGamesSection } from './futty-games-section';
@@ -67,6 +69,13 @@ it('today’s games; Play opens the game, See all the hub', async () => {
   expect(router.push).toHaveBeenLastCalledWith('/games/guess-the-player');
   await fireEvent.press(screen.getByText('See all'));
   expect(router.push).toHaveBeenLastCalledWith('/games');
+});
+
+it('Play is a green circle (image 04)', async () => {
+  await render(<FuttyGamesSection refreshSignal={0} />);
+  const play = screen.getByTestId('games-play-guess_player');
+  expect(flatStyle(play)).toMatchObject({ width: 44, height: 44, backgroundColor: colors.green });
+  expect(play.props.accessibilityLabel).toBe('Play Guess the player');
 });
 
 it('shows the streak once there is one', async () => {
