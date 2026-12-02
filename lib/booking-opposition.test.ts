@@ -137,32 +137,31 @@ describe('server calls', () => {
     });
   });
 
-  it('searches teams by name, the ones you follow first', async () => {
-    const chain = {
-      select: jest.fn().mockReturnThis(),
-      ilike: jest.fn().mockReturnThis(),
-      is: jest.fn().mockReturnThis(),
-      order: jest.fn().mockReturnThis(),
-      limit: jest.fn().mockResolvedValue({
-        data: [
-          { id: 't1', name: 'Apollon', city: null },
-          { id: 't2', name: 'Apoel', city: 'Nicosia' },
-        ],
-        error: null,
-      }),
-    };
-    mockFrom.mockReturnValue(chain);
-    expect(await searchTeams('apo', new Set(['t2']))).toEqual([
-      { id: 't2', name: 'Apoel', city: 'Nicosia' },
-      { id: 't1', name: 'Apollon', city: null },
-    ]);
-    expect(chain.ilike).toHaveBeenCalledWith('name', '%apo%');
-    expect(chain.is).toHaveBeenCalledWith('deleted_at', null);
+  it("R1: searches teams on the server from one character, in the server's order", async () => {
+    const rows = [
+      { id: 't2', name: 'Strovolos', city: 'Nicosia', kit_colour: 'kitGreen', is_member: true, is_followed: false },
+      { id: 't1', name: 'AEK Stars', city: null, kit_colour: null, is_member: false, is_followed: false },
+    ];
+    mockRpc.mockResolvedValue({ data: rows, error: null });
+    expect(await searchTeams(' s ')).toEqual(rows);
+    expect(mockRpc).toHaveBeenCalledWith('search_teams', { p_query: 's', p_limit: 20 });
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it('a short search asks the server nothing', async () => {
-    expect(await searchTeams(' a ', new Set())).toEqual([]);
-    expect(mockFrom).not.toHaveBeenCalled();
+  it('ignores the old followed set (the server orders) and passes a limit', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    expect(await searchTeams('apo', new Set(['t2']), 5)).toEqual([]);
+    expect(mockRpc).toHaveBeenCalledWith('search_teams', { p_query: 'apo', p_limit: 5 });
+  });
+
+  it('a blank search asks the server nothing', async () => {
+    expect(await searchTeams('   ')).toEqual([]);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('a failed team search throws', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'not_authenticated' } });
+    await expect(searchTeams('s')).rejects.toThrow();
   });
 
   it('finds the invite, and accepts it with a way to pay; the server returns the share to pay', async () => {

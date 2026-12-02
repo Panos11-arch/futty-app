@@ -2,9 +2,10 @@
 // every friend at once, or every other member of one of my teams. The server
 // skips anyone who can't come (blocked, adult-minor, already in or invited)
 // and says how many it invited.
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { QuickAction } from '@/components/booking/booking-pills';
 import { Button, Chip, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
@@ -28,15 +29,19 @@ export type InviteManyProps = {
   teams: { id: string; name: string }[];
   onInviteAllFriends: () => Promise<InviteResult>;
   onInviteTeam: (teamId: string) => Promise<InviteResult>;
+  /** R1 (03 Booked): the two invites as quick-action circles, with the
+   *  screen's own circles (Share) after them. */
+  circles?: boolean;
+  extra?: ReactNode;
 };
 
-function sentLine(count: number, team: string | null): string {
+export function sentLine(count: number, team: string | null): string {
   if (count === 0) return 'Nobody new to invite.';
   if (team) return `Invited ${count} from ${team}.`;
   return `Invited ${count} ${count === 1 ? 'friend' : 'friends'}.`;
 }
 
-export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTeam }: InviteManyProps) {
+export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTeam, circles = false, extra }: InviteManyProps) {
   const styles = useStyles();
   const [busy, setBusy] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -60,23 +65,46 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.row}>
-        <Button
-          {...TEST_IDS[testIDPrefix].all}
-          label="Invite all friends"
-          variant="secondary"
-          onPress={() => void run('friends', onInviteAllFriends, null)}
-          loading={busy === 'friends'}
-        />
-        {teams.length > 0 ? (
-          <Button
-            {...TEST_IDS[testIDPrefix].team}
-            label="Invite a team"
-            variant="secondary"
-            onPress={() => setPicking((p) => !p)}
+      {circles ? (
+        <View style={styles.circles}>
+          <QuickAction
+            {...TEST_IDS[testIDPrefix].all}
+            icon="person.crop.circle.badge.plus"
+            label="Invite friends"
+            variant="night"
+            onPress={() => void run('friends', onInviteAllFriends, null)}
           />
-        ) : null}
-      </View>
+          {teams.length > 0 ? (
+            <QuickAction
+              {...TEST_IDS[testIDPrefix].team}
+              icon="shield.fill"
+              label="Invite a team"
+              onPress={() => setPicking((p) => !p)}
+            />
+          ) : null}
+          {extra}
+        </View>
+      ) : (
+        <View style={styles.row}>
+          <Button
+            {...TEST_IDS[testIDPrefix].all}
+            label="Invite all friends"
+            icon="person.crop.circle.badge.plus"
+            variant="dark"
+            onPress={() => void run('friends', onInviteAllFriends, null)}
+            loading={busy === 'friends'}
+          />
+          {teams.length > 0 ? (
+            <Button
+              {...TEST_IDS[testIDPrefix].team}
+              label="Invite a team"
+              icon="shield.fill"
+              variant="secondary"
+              onPress={() => setPicking((p) => !p)}
+            />
+          ) : null}
+        </View>
+      )}
       {picking ? (
         <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Your teams">
           {teams.map((t) => (
@@ -102,4 +130,5 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
 const useStyles = makeStyles(() => ({
   wrap: { gap: space.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  circles: { flexDirection: 'row', justifyContent: 'space-around', gap: space.sm },
 }));

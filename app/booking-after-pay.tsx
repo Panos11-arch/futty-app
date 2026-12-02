@@ -7,13 +7,11 @@ import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AfterPayView } from '@/components/booking/after-pay-view';
-import { useAuth } from '@/lib/auth';
 import { fetchBookingDetail, shareText } from '@/lib/booking-detail';
 import { shareBookingWithLink } from '@/lib/invite-links';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { bookingDetailHref } from '@/lib/booking-navigation';
 import {
-  fetchFollowedTeamIds,
   fetchPlayAsTeams,
   inviteOpposition,
   publishBooking,
@@ -41,7 +39,6 @@ const CONFIRM_DELAY_MS = 2000;
 export default function BookingAfterPayScreen() {
   useRules();
   const { bookingId = '', from } = useLocalSearchParams<{ bookingId: string; from?: string }>();
-  const { user } = useAuth();
   const load = useCallback(() => fetchBookingDetail(bookingId), [bookingId]);
   const inviteMany = useInviteMany(bookingId);
   const { state, reload } = useLoad(bookingId || null, load);
@@ -106,8 +103,6 @@ export default function BookingAfterPayScreen() {
     };
   }, [carried, bookingId]);
 
-  const followed = useRef<Set<string> | null>(null);
-
   // QA 24 November, S4: back (the header button, a swipe or Android's back)
   // goes to the booking, never back to the checkout of a paid booking.
   const navigation = useNavigation();
@@ -162,10 +157,8 @@ export default function BookingAfterPayScreen() {
           // S20A (c): the same text plus the sharer's game link.
           if (detail) void shareBookingWithLink(bookingId, shareText(detail));
         }}
-        onSearchTeams={async (query) => {
-          if (!followed.current) followed.current = user ? await fetchFollowedTeamIds(user.id).catch(() => new Set<string>()) : new Set();
-          return searchTeams(query, followed.current);
-        }}
+        // R1: search_teams lists my teams, then followed teams, first.
+        onSearchTeams={(query) => searchTeams(query)}
         onInviteOpposition={async (choice) => {
           const result = await inviteOpposition(bookingId, choice);
           if ('error' in result) return result.error;

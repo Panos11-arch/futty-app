@@ -286,7 +286,7 @@ begin
     'public.player_profile_card(text,uuid)',
     'public.post_comments_page(uuid,timestamp with time zone,uuid,integer)',
     'public.post_likers(uuid)',
-    'public.search_players(text)'
+    'public.search_players(text,integer)'
   ] loop
     v_result := pg_get_function_result(v_fn::regprocedure);
     assert v_result like '%avatar_illustration text, avatar_player jsonb%', format('%s returns avatar_player: %s', v_fn, v_result);

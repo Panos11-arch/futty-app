@@ -8,6 +8,8 @@ import { v2Fixture } from '@/lib/booking-opposition.fixtures';
 import { primeRules } from '@/lib/rules.fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockSearchPlayers = jest.fn(async () => ({ data: [] as unknown[], error: null }));
+jest.mock('@/lib/community', () => ({ searchPlayers: (...a: unknown[]) => mockSearchPlayers(...(a as [])) }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
@@ -126,7 +128,8 @@ describe('AfterPayView (B3: the screen after paying)', () => {
     await fireEvent.press(screen.getByTestId('after-pay-add-player'));
     expect(screen.getByTestId('after-pay-player-nikos')).toBeTruthy();
     await fireEvent.changeText(opposition.getByLabelText('Search teams'), 'apo');
-    expect(p.onSearchTeams).toHaveBeenCalledWith('apo');
+    // R1: suggestions while typing, after a short pause.
+    await waitFor(() => expect(p.onSearchTeams).toHaveBeenCalledWith('apo'));
     await fireEvent.press(await screen.findByTestId('after-pay-team-t1'));
     await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
     expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: ['nikos'], teamIds: ['t1'], sideATeamId: null });
@@ -388,5 +391,58 @@ describe('AfterPayView: S20A (b) quick invites', () => {
     await render(<AfterPayView {...props(bookerDetail({ v2: v2Fixture({ kind: 'whole', sides: [], opposition: null }) }))} />);
     expect(screen.getByTestId('after-pay-invite-friends')).toBeTruthy();
     expect(screen.queryByTestId('after-pay-invite-all-friends')).toBeNull();
+  });
+});
+
+describe('AfterPayView: R1 (Futty Redesign 2, 03 Booked)', () => {
+  it('Invite friends, Invite a team and Share are circles', async () => {
+    const onShare = jest.fn();
+    const onInviteAllFriends = jest.fn(async () => ({ count: 2, error: null }));
+    await render(
+      <AfterPayView
+        {...props(bookerDetail(), {
+          onShare,
+          inviteMany: { teams: [{ id: 't1', name: 'Lions' }], onInviteAllFriends, onInviteTeam: jest.fn() },
+        })}
+      />,
+    );
+    await fireEvent.press(screen.getByRole('button', { name: 'Invite friends' }));
+    expect(onInviteAllFriends).toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Invite a team' })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('after-pay-share'));
+    expect(onShare).toHaveBeenCalled();
+  });
+
+  it('typing one letter of a username suggests players; tapping one fills the box', async () => {
+    mockSearchPlayers.mockResolvedValueOnce({
+      data: [{ id: 'u1', username: 'stavros', full_name: 'Stavros Charalambous' }],
+      error: null,
+    });
+    const p = props(bookerDetail());
+    await render(<AfterPayView {...p} />);
+    const field = within(screen.getByTestId('after-pay-invite-friends')).getByLabelText('Username');
+    await fireEvent.changeText(field, 's');
+    await fireEvent.press(await screen.findByTestId('after-pay-invite-suggestion-u1'));
+    expect(field.props.value).toBe('stavros');
+    await fireEvent.press(screen.getByTestId('after-pay-invite'));
+    expect(p.onInviteFriend).toHaveBeenCalledWith('stavros');
+  });
+
+  it('one letter in Search teams suggests teams; nothing found is one line', async () => {
+    const p = props(bookerDetail({ v2: openHalf }), { onSearchTeams: jest.fn(async () => []) });
+    await render(<AfterPayView {...p} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'q');
+    await waitFor(() => expect(p.onSearchTeams).toHaveBeenCalledWith('q'));
+    expect(await screen.findByText('No player or team called "q"')).toBeTruthy();
+  });
+
+  it('a picked team reads Added; tapping it again removes it', async () => {
+    const p = props(bookerDetail({ v2: openHalf }));
+    await render(<AfterPayView {...p} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'a');
+    await fireEvent.press(await screen.findByTestId('after-pay-team-t1'));
+    expect(screen.getByTestId('after-pay-team-chip-t1')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Remove Apollon' }));
+    expect(screen.queryByTestId('after-pay-team-chip-t1')).toBeNull();
   });
 });

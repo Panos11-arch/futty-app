@@ -4,6 +4,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 
+import { NewTeamSheet } from '@/components/community/new-team-sheet';
 import { FindOpponentView } from '@/components/match/opponent/find-opponent-view';
 import { fetchPlayAsTeams, publishBooking, type PlayAsTeam } from '@/lib/booking-opposition';
 import { useLoad, type LoadState } from '@/lib/booking-search';
@@ -38,6 +39,15 @@ export default function FindOpponentScreen() {
   // PR 287 Play as: only after the server says side A has no team.
   const [playAs, setPlayAs] = useState<LoadState<PlayAsTeam[]> | null>(null);
   const [playAsTeamId, setPlayAsTeamId] = useState<string | null>(null);
+  // R1: Make a team (he captains none): the existing new-team sheet, then
+  // back here with the Play as teams loaded again and the new team picked.
+  const [makingTeam, setMakingTeam] = useState(false);
+  const afterSheet = useRef<(() => void) | null>(null);
+  const runAfterSheet = () => {
+    const next = afterSheet.current;
+    afterSheet.current = null;
+    next?.();
+  };
 
   const reloadAll = useCallback(async () => {
     setOverride(null);
@@ -86,13 +96,16 @@ export default function FindOpponentScreen() {
     setOverride(result.request);
   }
 
-  function openPlayAs(bookingId: string) {
+  /** prefer: a team just made, picked if the server lists it. */
+  function openPlayAs(bookingId: string, prefer: string | null = null) {
     setPlayAs({ status: 'loading' });
     setPlayAsTeamId(null);
     fetchPlayAsTeams(bookingId).then(
       (teams) => {
         setPlayAs({ status: 'ready', data: teams });
-        setPlayAsTeamId((teams.find((t) => t.is_default) ?? (teams.length === 1 ? teams[0] : null))?.team_id ?? null);
+        const picked =
+          teams.find((t) => t.team_id === prefer) ?? teams.find((t) => t.is_default) ?? (teams.length === 1 ? teams[0] : null);
+        setPlayAsTeamId(picked?.team_id ?? null);
       },
       (e: Error) => setPlayAs({ status: 'error', message: e.message }),
     );
@@ -187,6 +200,17 @@ export default function FindOpponentScreen() {
         playAsTeamId={playAsTeamId}
         onSelectPlayAs={setPlayAsTeamId}
         onPlayAsStart={playAsStart}
+        onMakeTeam={() => setMakingTeam(true)}
+      />
+      <NewTeamSheet
+        visible={makingTeam}
+        onClose={() => setMakingTeam(false)}
+        onCreated={(teamId) => {
+          afterSheet.current = () => {
+            if (selectedId) openPlayAs(selectedId, teamId);
+          };
+        }}
+        onDismissed={runAfterSheet}
       />
     </>
   );
