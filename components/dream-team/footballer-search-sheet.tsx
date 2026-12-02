@@ -4,7 +4,8 @@
 // the server searches. Skeleton while loading, one line and Try again on an
 // error, one line when nothing matches. Each row shows the footballer's
 // flag beside the name (none without a nationality). Tapping the space
-// around the results hides the keyboard and keeps them.
+// around the results hides the keyboard and keeps them. Scrolling never
+// closes the sheet: only its handle, the X or a tap outside does.
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, View } from 'react-native';
 
@@ -84,7 +85,7 @@ export function FootballerSearchSheet({
   }, [visible, query, filter, attempt]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={title}>
+    <Sheet visible={visible} onClose={onClose} title={title} closeOnSwipe="handle">
       <TextField
         label="Search"
         value={query}

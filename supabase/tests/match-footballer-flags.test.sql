@@ -101,6 +101,16 @@ declare
   v_json jsonb;
   v_day date := (now() at time zone 'Asia/Nicosia')::date;
 begin
+  -- Everyone played for the three clubs, so nine of them fill the board.
+  perform tests.act_as_service_role();
+  perform public.import_footballers(jsonb_build_array(tests.ff_row('Q9709', 'Q8888', null, 1)));
+  perform public.import_footballer_clubs((
+    select jsonb_agg(jsonb_build_object('footballerId', f.id, 'clubs', jsonb_build_array(
+      jsonb_build_object('clubId', 'Q8001', 'name', 'Alpha', 'from', 2008, 'to', 2010),
+      jsonb_build_object('clubId', 'Q8002', 'name', 'Beta', 'from', 2011, 'to', 2013),
+      jsonb_build_object('clubId', 'Q8003', 'name', 'Gamma', 'from', 2014, 'to', 2016))))
+    from public.footballers f));
+  perform tests.act_as_postgres();
   insert into public.daily_puzzles (game_id, day, board) values ('grid', v_day, jsonb_build_object(
     'rows', jsonb_build_array(
       jsonb_build_object('kind', 'club', 'id', 'Q8001', 'name', 'Alpha'),
@@ -118,7 +128,11 @@ begin
   perform tests.act_as(v_user);
   select public.game_grid_guess(0, 'Q9701') into v_json;
   perform tests.act_as_postgres();
-  assert (select g->>'countryCode' from jsonb_array_elements(v_json->'guesses') g where g->>'id' = 'Q9701') = 'ES',
+  assert v_json->'grid'->'cells'->0->>'countryCode' = 'ES', 'an answered square has his flag';
+  perform tests.act_as(v_user);
+  select public.game_grid_guess(1, 'Q9702') into v_json;
+  perform tests.act_as_postgres();
+  assert (select g->>'countryCode' from jsonb_array_elements(v_json->'guesses') g where g->>'id' = 'Q9702') = 'ES',
     'a wrong guess has its flag';
 end;
 $$;
@@ -134,12 +148,31 @@ begin
     $q$ select public.nation_flags_refresh() $q$,
     $q$ select * from public.nation_flags $q$,
     $q$ insert into public.nation_flags values ('Q1', 'ES') $q$,
+    $q$ update public.nation_flags set country_code = 'FR' $q$,
+    $q$ delete from public.nation_flags where true $q$,
     $q$ select public.footballer_json(null) $q$] loop
     assert tests.error_as(v_user, v_sql) like '%permission denied%', 'signed in: ' || v_sql;
     perform tests.act_as_anon();
     assert tests.error_of(v_sql) like '%permission denied%', 'signed out: ' || v_sql;
     perform tests.act_as_postgres();
   end loop;
+  assert (select relrowsecurity from pg_class where oid = 'public.nation_flags'::regclass), 'RLS is on';
+end;
+$$;
+
+-- ---- Footballers imported before the migration ---------------------------------------------
+-- The migration runs again (rolled back) on a database that has footballers
+-- and no nation_flags: it fills the table itself, with no new import.
+drop table public.nation_flags;
+drop function public.nation_flags_refresh();
+drop function public.nation_country_code(text);
+\ir ../migrations/20261202161041_match_footballer_flags.sql
+
+do $$
+begin
+  assert tests.ff_code('Q9701') = 'ES', 'imported before the migration: his nation''s code straight after it';
+  assert tests.ff_code('Q9704') = 'CAT', 'his own code still wins';
+  assert tests.ff_code('Q9705') is null, 'no nationality: none';
   assert (select relrowsecurity from pg_class where oid = 'public.nation_flags'::regclass), 'RLS is on';
 end;
 $$;

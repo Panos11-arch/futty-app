@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { lightPalette, pitchDisc } from '@/constants/futty-theme';
+import { fontFamilies, lightPalette, pitchDisc } from '@/constants/futty-theme';
 
 import type { Footballer } from '@/lib/dream-teams';
 
@@ -15,7 +15,7 @@ jest.mock('react-native-svg', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   const plain = (props: object) => React.createElement(View, props);
-  return { __esModule: true, default: plain, Path: plain, Circle: plain, Line: plain, Rect: plain, G: plain, SvgXml: plain };
+  return { __esModule: true, default: plain, Path: (props: object) => React.createElement(View, { ...props, testID: 'silhouette' }), Circle: plain, Line: plain, Rect: plain, G: plain, SvgXml: plain };
 });
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
@@ -65,10 +65,12 @@ describe('where spots go', () => {
 });
 
 describe('the board', () => {
-  it('a footballer is his country’s flag with a silhouette, the short name, no rating; empty spots by position', async () => {
+  it('a footballer is his country’s round flag, the short name in bold, no silhouette or rating; empty spots by position', async () => {
     await render(<DreamBoard format={5} formation="1-2-1" lineup={{ S1: valdes, B1: xavi }} />);
     await layout();
-    expect(screen.getByText('V. Valdés')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByText('V. Valdés').props.style).fontFamily).toBe(fontFamilies.inter.bold);
+    expect(StyleSheet.flatten(screen.getByText('Xavi').props.style).fontFamily).toBe(fontFamilies.inter.bold);
+    expect(screen.queryAllByTestId('silhouette')).toHaveLength(0);
     expect(screen.getByText('Xavi')).toBeTruthy();
     expect(within(screen.getByTestId('dream-team-slot-S1')).getByLabelText('Flag of Spain')).toBeTruthy();
     expect(within(screen.getByTestId('dream-team-slot-B1')).getByLabelText('Flag of Spain')).toBeTruthy();
@@ -92,11 +94,19 @@ describe('the board', () => {
     expect(name.props.ellipsizeMode).toBe('clip');
   });
 
-  it('without a country code: a plain circle with the silhouette, never a wrong flag', async () => {
-    await render(<DreamBoard format={5} formation="1-2-1" lineup={{ S1: { ...valdes, countryCode: null } }} />);
+  it('without a nationality: the space kept, no flag and no placeholder, still tappable', async () => {
+    const onPressSlot = jest.fn();
+    await render(
+      <DreamBoard format={5} formation="1-2-1" lineup={{ S1: { ...valdes, countryCode: null } }} onPressSlot={onPressSlot} />,
+    );
     await layout();
     expect(within(screen.getByTestId('dream-team-slot-S1')).queryByLabelText(/^Flag of/)).toBeNull();
-    expect(within(screen.getByTestId('dream-team-slot-S1')).getByLabelText('Unknown country')).toBeTruthy();
+    expect(screen.queryByLabelText('Unknown country')).toBeNull();
+    expect(screen.queryAllByTestId('silhouette')).toHaveLength(0);
+    expect(screen.getByTestId('dream-team-disc-S1-circle').children).toHaveLength(0);
+    expect(screen.getByText('V. Valdés')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('dream-team-slot-S1'));
+    expect(onPressSlot).toHaveBeenCalledWith('S1', 'GK');
   });
 
   it.each([

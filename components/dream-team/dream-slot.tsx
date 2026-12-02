@@ -1,9 +1,9 @@
 // S21, restyled like SofaScore (step "Pitches like SofaScore"): one spot on
 // the pitch or the bench, as the same PlayerDisc as the Team of the Week. A
-// footballer is his country's flag filling the circle with a plain
-// silhouette, no rating, and his short name underneath ("F. Beckenbauer"),
-// shrunk to fit, never cut. Without a country code, a plain circle, never a
-// wrong flag. Empty: an outlined circle with the position (SUB on the bench).
+// footballer is his country's round flag alone (no silhouette, no rating),
+// with his short name in bold underneath ("F. Beckenbauer"), shrunk to fit,
+// never cut. Without a nationality the space is kept and nothing is drawn.
+// Empty: an outlined circle with the position (SUB on the bench).
 // At least 44 points to tap, with a spoken label.
 import { memo } from 'react';
 import { Pressable } from 'react-native';
@@ -57,7 +57,7 @@ const SlotDisc = memo(function SlotDisc({
   empty: boolean;
   format: DreamFormat;
 }) {
-  return <PlayerDisc testID={`dream-team-disc-${slot}`} name={name} players={format} silhouette flag={flag} empty={empty} onNight />;
+  return <PlayerDisc testID={`dream-team-disc-${slot}`} name={name} players={format} silhouette hideSilhouette flag={flag} empty={empty} onNight />;
 });
 
 export const DreamSlot = memo(function DreamSlot({ slot, position, footballer, format, onPress, dragging = false }: DreamSlotProps) {

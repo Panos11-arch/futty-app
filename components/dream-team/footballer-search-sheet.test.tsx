@@ -247,3 +247,55 @@ describe('the keyboard', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+// Decided by Panos, 1 December: scrolling never closes the search.
+describe.each(['dream-team', 'guess'] as const)('the %s sheet stays open', (variant) => {
+  it('scrolling the list does not close it: neither the sheet nor its content takes a drag', async () => {
+    const onClose = jest.fn();
+    await open({ variant, onClose });
+    await settle();
+    const list = screen.getByTestId(`${variant}-search-list`);
+    await fireEvent(list, 'scrollBeginDrag', { nativeEvent: { contentOffset: { y: 0 } } });
+    await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: 200 } } });
+    for (const id of ['sheet', 'sheet-content']) {
+      expect(screen.getByTestId(id).props.onMoveShouldSetResponder).toBeUndefined();
+      expect(screen.getByTestId(id).props.onMoveShouldSetResponderCapture).toBeUndefined();
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId(`${variant}-search-row`)).toHaveLength(1);
+  });
+
+  it('the handle, the X and a tap outside close it', async () => {
+    const onClose = jest.fn();
+    await open({ variant, onClose });
+    await settle();
+    const { props } = screen.getByTestId('sheet-handle');
+    const touch = (y: number, t: number) => ({
+      nativeEvent: { touches: [{ pageX: 0, pageY: y }], changedTouches: [], pageX: 0, pageY: y, timestamp: t },
+      touchHistory: {
+        numberActiveTouches: 1,
+        indexOfSingleActiveTouch: 0,
+        mostRecentTimeStamp: t,
+        touchBank: [
+          {
+            touchActive: true, startPageX: 0, startPageY: 0, startTimeStamp: 0,
+            currentPageX: 0, currentPageY: y, currentTimeStamp: t,
+            previousPageX: 0, previousPageY: 0, previousTimeStamp: 0,
+          },
+        ],
+      },
+    });
+    await act(async () => {
+      props.onMoveShouldSetResponderCapture(touch(20, 10));
+      expect(props.onMoveShouldSetResponder(touch(20, 10))).toBe(true);
+      props.onResponderGrant(touch(20, 10));
+      props.onResponderMove(touch(220, 400));
+      props.onResponderRelease(touch(220, 400));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByTestId('sheet-scrim', { includeHiddenElements: true }));
+    expect(onClose).toHaveBeenCalledTimes(3);
+  });
+});
