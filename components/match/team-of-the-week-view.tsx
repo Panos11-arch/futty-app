@@ -3,9 +3,11 @@
 // League) and area pickers, the team on a pitch, then the Player of the week.
 // Opens on General · the viewer's city, else All Cyprus. A non-Premium viewer
 // sees "Get Premium to be eligible". Everything shown is as the server
-// picked and placed it. A6b: Share under the Player of the week.
+// picked and placed it. A6b: Share under the Player of the week. The arrows
+// reach every picked week and keep the chosen team; a week it has no team,
+// or nobody was eligible, says "No team this week" (Panos, 1 December).
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
@@ -42,7 +44,12 @@ export type TeamOfTheWeekViewProps = {
   onSeePowerRanking: () => void;
 };
 
+export const NO_TEAM_THIS_WEEK = 'No team this week';
+
 type Picker = 'kind' | 'area' | null;
+
+/** The same team on any week: General · Limassol, League · Limassol League. */
+const sameScope = (a: TeamOfTheWeek, b: TeamOfTheWeek) => a.kind === b.kind && a.area === b.area && a.area_key === b.area_key;
 
 function PickerButton({ label, onPress, testID, accessibilityLabel }: { label: string; onPress: () => void; testID: string; accessibilityLabel: string }) {
   const styles = useStyles();
@@ -81,19 +88,35 @@ function OptionRow({ label, selected, onPress, testID }: { label: string; select
   );
 }
 
-function TeamBody({ team }: { team: TeamOfTheWeek }) {
+/** The team on its pitch, `footer` (the Premium line), then the banner ad (G4a; none without a team). */
+function TeamBody({ team, footer }: { team: TeamOfTheWeek; footer: ReactNode }) {
   const players = useTeamOfTheWeekPlayers(team);
   if (players.status === 'loading') {
     return (
-      <View testID="totw-team-skeleton">
-        <SkeletonBlock width="100%" height={420} />
-      </View>
+      <>
+        <View testID="totw-team-skeleton">
+          <SkeletonBlock width="100%" height={420} />
+        </View>
+        {footer}
+      </>
     );
   }
   if (players.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load this team." action={{ label: 'Try again', onPress: players.reload }} />;
+    return (
+      <>
+        <Banner tone="danger" message="Couldn’t load this team." action={{ label: 'Try again', onPress: players.reload }} />
+        {footer}
+      </>
+    );
   }
-  if (!players.shape) return <EmptyState icon="trophy.fill" message="No team yet" />;
+  if (!players.shape || players.players.length === 0) {
+    return (
+      <>
+        <EmptyState icon="trophy.fill" message={NO_TEAM_THIS_WEEK} />
+        {footer}
+      </>
+    );
+  }
   const potw = players.players.find((p) => p.player_of_the_week) ?? null;
   return (
     <>
@@ -101,6 +124,8 @@ function TeamBody({ team }: { team: TeamOfTheWeek }) {
       {potw ? <PlayerOfTheWeekCard player={potw} /> : null}
       {/* A6b: the team card for anyone, and "I made Team of the Week" for a picked player. */}
       <TotwShare team={team} players={players.players} />
+      {footer}
+      <AdBanner testID="rankings-totw-ad" />
     </>
   );
 }
@@ -111,7 +136,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
   const myCity = profile.status === 'ready' ? cityKey(profile.profile.city) : null;
   const notPremium = profile.status === 'ready' && !profile.profile.is_premium;
 
-  const weeks = useTeamOfTheWeekWeeks(format);
+  const weeks = useTeamOfTheWeekWeeks();
   const weekList = useMemo(() => (weeks.status === 'ready' ? weeks.weeks : []), [weeks]);
   const [weekIndex, setWeekIndex] = useState(0);
   useEffect(() => {
@@ -123,9 +148,13 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
 
   const teams = useTeamsOfTheWeek(week, format);
   const teamList = useMemo(() => (teams.status === 'ready' ? teams.teams : []), [teams]);
-  const [chosenId, setChosenId] = useState<string | null>(initialTeam?.id ?? null);
-  const team = teamList.find((t) => t.id === chosenId) ?? pickDefaultTeam(teamList, myCity);
-  const kinds = (['general', 'league'] as const).filter((k) => teamList.some((t) => t.kind === k));
+  // The team chosen (or opened on): the same one on every week.
+  const [chosen, setChosen] = useState<TeamOfTheWeek | null>(initialTeam ?? null);
+  const team = chosen ? (teamList.find((t) => sameScope(t, chosen)) ?? null) : pickDefaultTeam(teamList, myCity);
+  // What the pickers show: the chosen one even on a week it has no team.
+  const shown = team ?? chosen;
+  const offered = chosen && !team ? [...teamList, chosen] : teamList;
+  const kinds = (['general', 'league'] as const).filter((k) => offered.some((t) => t.kind === k));
   const [picker, setPicker] = useState<Picker>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -135,19 +164,26 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
     setRefreshing(false);
   };
 
-  const goToWeek = (i: number) => {
-    setWeekIndex(i);
-    setChosenId(null);
-  };
   const chooseKind = (kind: TeamOfTheWeek['kind']) => {
-    const first = kind === 'general' ? pickDefaultTeam(areaOptions(teamList, 'general'), myCity) : areaOptions(teamList, 'league')[0];
-    setChosenId(first?.id ?? null);
+    const first = kind === 'general' ? pickDefaultTeam(areaOptions(offered, 'general'), myCity) : areaOptions(offered, 'league')[0];
+    if (first) setChosen(first);
     setPicker(null);
   };
   const chooseArea = (t: TeamOfTheWeek) => {
-    setChosenId(t.id);
+    setChosen(t);
     setPicker(null);
   };
+
+  const premium = notPremium ? (
+    <View testID="totw-premium-banner">
+      <Banner
+        tone="info"
+        message="Get Premium to be eligible"
+        action={{ label: 'See plans', onPress: () => router.push('/account/premium') }}
+      />
+    </View>
+  ) : null;
+  const showsTeam = !!week && teams.status === 'ready' && !!team;
 
   return (
     <ScrollView
@@ -173,7 +209,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
             <IconButton
               icon="chevron.left"
               accessibilityLabel="Previous week"
-              onPress={() => goToWeek(weekIndex + 1)}
+              onPress={() => setWeekIndex(weekIndex + 1)}
               disabled={weekIndex >= weekList.length - 1}
               testID="totw-week-prev"
             />
@@ -181,16 +217,16 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
               <Text variant="title" tabular testID="totw-week">
                 {weekRangeLabel(week)}
               </Text>
-              {team ? (
+              {shown ? (
                 <Text variant="callout" tone="inkMuted">
-                  {scopeCaption(team)}
+                  {scopeCaption(shown)}
                 </Text>
               ) : null}
             </View>
             <IconButton
               icon="chevron.right"
               accessibilityLabel="Next week"
-              onPress={() => goToWeek(weekIndex - 1)}
+              onPress={() => setWeekIndex(weekIndex - 1)}
               disabled={weekIndex === 0}
               testID="totw-week-next"
             />
@@ -204,41 +240,28 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
           {teams.status === 'error' ? (
             <Banner tone="danger" message="Couldn’t load the Team of the Week." action={{ label: 'Try again', onPress: teams.reload }} />
           ) : null}
-          {teams.status === 'ready' && team ? (
-            <>
-              <View style={styles.pickers}>
-                <PickerButton
-                  testID="totw-kind"
-                  label={kindLabel(team.kind)}
-                  accessibilityLabel={`Team: ${kindLabel(team.kind)}`}
-                  onPress={() => setPicker('kind')}
-                />
-                <PickerButton
-                  testID="totw-area"
-                  label={team.area_name}
-                  accessibilityLabel={`Area: ${team.area_name}`}
-                  onPress={() => setPicker('area')}
-                />
-              </View>
-              <TeamBody key={team.id} team={team} />
-            </>
+          {teams.status === 'ready' && shown ? (
+            <View style={styles.pickers}>
+              <PickerButton
+                testID="totw-kind"
+                label={kindLabel(shown.kind)}
+                accessibilityLabel={`Team: ${kindLabel(shown.kind)}`}
+                onPress={() => setPicker('kind')}
+              />
+              <PickerButton
+                testID="totw-area"
+                label={shown.area_name}
+                accessibilityLabel={`Area: ${shown.area_name}`}
+                onPress={() => setPicker('area')}
+              />
+            </View>
           ) : null}
-          {teams.status === 'ready' && !team ? <EmptyState icon="trophy.fill" message="No team yet" /> : null}
+          {showsTeam ? <TeamBody key={team.id} team={team} footer={premium} /> : null}
+          {teams.status === 'ready' && !team ? <EmptyState icon="trophy.fill" message={NO_TEAM_THIS_WEEK} /> : null}
         </>
       ) : null}
 
-      {notPremium ? (
-        <View testID="totw-premium-banner">
-          <Banner
-            tone="info"
-            message="Get Premium to be eligible"
-            action={{ label: 'See plans', onPress: () => router.push('/account/premium') }}
-          />
-        </View>
-      ) : null}
-
-      {/* G4a: the banner ad, once a team shows (none on Premium Plus). */}
-      {week && teams.status === 'ready' && team ? <AdBanner testID="rankings-totw-ad" /> : null}
+      {showsTeam ? null : premium}
 
       <Sheet visible={picker === 'kind'} onClose={() => setPicker(null)} title="Team">
         <View style={styles.options}>
@@ -247,7 +270,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
               key={k}
               testID={`totw-kind-option-${k}`}
               label={kindLabel(k)}
-              selected={team?.kind === k}
+              selected={shown?.kind === k}
               onPress={() => chooseKind(k)}
             />
           ))}
@@ -255,13 +278,13 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
       </Sheet>
       <Sheet visible={picker === 'area'} onClose={() => setPicker(null)} title="Area">
         <View style={styles.options}>
-          {team
-            ? areaOptions(teamList, team.kind).map((t) => (
+          {shown
+            ? areaOptions(offered, shown.kind).map((t) => (
                 <OptionRow
                   key={t.id}
                   testID={`totw-area-option-${t.id}`}
                   label={t.area_name}
-                  selected={t.id === team.id}
+                  selected={sameScope(t, shown)}
                   onPress={() => chooseArea(t)}
                 />
               ))

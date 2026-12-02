@@ -2,6 +2,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { DuoCard } from '@/components/games/duo-card';
+
 import { FuttyGamesSection } from './futty-games-section';
 
 let mockState: Record<string, unknown>;
@@ -77,4 +79,44 @@ it('reloads on pull to refresh', async () => {
   const { rerender } = await render(<FuttyGamesSection refreshSignal={0} />);
   await rerender(<FuttyGamesSection refreshSignal={1} />);
   expect(mockReload).toHaveBeenCalled();
+});
+
+// Games and Rankings fixes (Panos, 1 December): the hub's Grid for two card, on Home too.
+describe('Grid for two', () => {
+  it('the same card as the hub, with its own testIDs, after the games', async () => {
+    await render(<FuttyGamesSection refreshSignal={0} />);
+    expect(screen.getByTestId('home-futty-games-duo-card')).toBeTruthy();
+    expect(screen.getByText('Grid for two')).toBeTruthy();
+    expect(screen.queryByTestId('games-duo-card')).toBeNull();
+    expect(screen.queryByTestId('games-duo-friend')).toBeNull();
+    expect(screen.queryByTestId('games-duo-bot')).toBeNull();
+  });
+
+  it.each([
+    ['friend', 'Play a friend'],
+    ['bot', 'Play the bot'],
+  ])('%s: "%s" opens the Grid for two in that mode', async (mode, label) => {
+    await render(<FuttyGamesSection refreshSignal={0} />);
+    expect(screen.getByText(label)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId(`home-futty-games-duo-${mode}`));
+    expect(router.push).toHaveBeenCalledTimes(1);
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/games/grid-duo', params: { mode } });
+  });
+
+  it.each([
+    ['loading', { status: 'loading' }],
+    ['an error', { status: 'error', message: 'x' }],
+    ['no game today', ready({}, [{ ...game, available: false }])],
+  ])('not shown with %s', async (_name, state) => {
+    mockState = state;
+    await render(<FuttyGamesSection refreshSignal={0} />);
+    expect(screen.queryByTestId('home-futty-games-duo-card')).toBeNull();
+  });
+
+  it('the hub keeps its testIDs', async () => {
+    await render(<DuoCard testID="games-duo" />);
+    expect(screen.getByTestId('games-duo-card')).toBeTruthy();
+    expect(screen.getByTestId('games-duo-friend')).toBeTruthy();
+    expect(screen.getByTestId('games-duo-bot')).toBeTruthy();
+  });
 });

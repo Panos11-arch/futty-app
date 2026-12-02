@@ -460,6 +460,30 @@ describe('Overview', () => {
     expect(screen.queryByTestId('competition-team-of-season')).toBeNull();
   });
 
+  // Games and Rankings fixes (Panos, 1 December).
+  it('an empty whole season: hidden', async () => {
+    const empty = awards({});
+    mockState.awards = { status: 'ready', awards: { ...empty, team: { ...empty.team!, players: [] } } };
+    await render(<CompetitionPage />);
+    expect(screen.queryByTestId('competition-team-of-season')).toBeNull();
+  });
+
+  it.each(['no players', 'no team'])('an empty matchday (%s): one line, no pitch, and the dropdown stays', async (kind) => {
+    await render(<CompetitionPage />);
+    const empty = awards({});
+    mockState.awards = {
+      status: 'ready',
+      awards: kind === 'no team' ? awards({ team: null }) : { ...empty, team: { ...empty.team!, players: [] } },
+    };
+    await fireEvent.press(screen.getByTestId('competition-team-matchday'));
+    await fireEvent.press(screen.getByTestId('competition-team-matchdays-2'));
+    const card = screen.getByTestId('competition-team-of-season');
+    expect(within(card).getAllByText('No team yet')).toHaveLength(1);
+    expect(screen.queryByTestId('competition-team-pitch')).toBeNull();
+    expect(screen.queryByText('No eligible player')).toBeNull();
+    expect(screen.getByTestId('competition-team-matchday')).toBeTruthy();
+  });
+
   it('featured: both teams and the score; tapping opens the match', async () => {
     mockState.competition = {
       status: 'ready',

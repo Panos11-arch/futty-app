@@ -115,12 +115,12 @@ export function useTeamOfTheWeekById(teamId: string | null | undefined) {
   return { ...state, reload };
 }
 
-/** The weeks with a team of the week in `format`, newest first. */
-export function useTeamOfTheWeekWeeks(format: string) {
+/** Every week from the first to the latest picked in any format, newest first. */
+export function useTeamOfTheWeekWeeks() {
   const { state, reload } = useLoad<{ weeks: string[] }>(async () => {
-    const { weeks, error } = await listTeamOfTheWeekWeeks(format);
+    const { weeks, error } = await listTeamOfTheWeekWeeks();
     return error ? { error: error.message } : { value: { weeks } };
-  }, format);
+  }, '');
   return { ...state, reload };
 }
 

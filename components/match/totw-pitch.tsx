@@ -2,16 +2,18 @@
 // (images 13 and 15; match-record.md decision 1k): a night pitch with thin
 // lines, strikers at the top and the keeper at the bottom, rows spaced for
 // the format (5- to 11-a-side). Each player is a PlayerDisc: their Futty
-// avatar, the rating box bottom left, their Futty team's badge bottom right
-// where the server names the team, the short name underneath ("P. Alepis").
+// avatar, their Futty team's badge bottom right where the server names the
+// team, the short name underneath ("P. Alepis"), then a large rating badge
+// (image 15), clear of the team badge and solid on the night pitch.
 // The full name, slot and stats go to a screen reader. A slot with no
 // eligible player is an outlined circle saying so. Names are exactly as the
 // server gives them (a minor's first name only). Shared: Rankings and the
 // S10 competition page (Team of the Week, Team of the tournament).
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { PitchLines } from '@/components/match/pitch-lines';
+import { RatingBadge } from '@/components/match/rating-badge';
 import { TeamBadge } from '@/components/match/team-badge';
 import { PlayerDisc, playerDiscSize } from '@/components/ui/player-disc';
 import { pitchDisc, radius, space, type PitchPlayers } from '@/constants/futty-theme';
@@ -82,18 +84,29 @@ function Spot({
   }
   const badgeSize = Math.round(playerDiscSize(players) * pitchDisc.badgeShare);
   return (
+    // One button to a screen reader: the disc, whose label says the rating.
+    // The badge is hidden from it and only widens what a tap can hit.
     <View style={styles.spot}>
       <PlayerDisc
         testID={`totw-pitch-player-${p.profile_id}`}
         name={shortName(p.name)}
         players={players}
         avatar={p.kit}
-        rating={p.average_rating}
         teamBadge={p.team ? <TeamBadge name={p.team.name} size={badgeSize} /> : null}
         onNight
         accessibilityLabel={pitchPlayerLabel(p)}
         onPress={() => onPress(p)}
       />
+      <Pressable
+        testID={`totw-pitch-player-${p.profile_id}-rating`}
+        accessibilityLabel={pitchPlayerLabel(p)}
+        onPress={() => onPress(p)}
+        hitSlop={{ bottom: space.sm, left: space.sm, right: space.sm }}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={styles.rating}>
+        <RatingBadge rating={p.average_rating} size="regular" testID={`totw-pitch-player-${p.profile_id}-rating-badge`} />
+      </Pressable>
     </View>
   );
 }
@@ -136,5 +149,7 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: space.xs,
   },
   row: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-start' },
-  spot: { flex: 1, alignItems: 'center' },
+  spot: { flex: 1, alignItems: 'center', gap: space.xs },
+  // Solid behind every band, so a translucent one never shows the pitch.
+  rating: { backgroundColor: colors.surface, borderRadius: radius.chip },
 }));

@@ -1,6 +1,7 @@
 # Journey (G1): Futty Games. Home's last section → Play opens Guess the
 # player, which starts today's game with its first clue → Next clue shows
-# the second → back to Home → Account → Futty Games opens the hub with the
+# the second → back to Home → the Grid for two card, whose "Play the bot"
+# opens its start screen (never started, so no board is used) → back → Account → Futty Games opens the hub with the
 # game, the streak and the reset time. The seed (step 10) loads the
 # footballers the daily puzzle is chosen from. It never guesses, so a re-run
 # on the same day finds the game in progress (Continue, same testID).
@@ -48,6 +49,24 @@ env:
 - assertVisible:
     id: guess-open-search
 - takeScreenshot: futty-games-guess-${PLATFORM}
+- runFlow: ../subflows/go-back.yaml
+- assertVisible:
+    id: home-screen
+
+# ---- Home → Grid for two ---------------------------------------------------------
+- scrollUntilVisible:
+    element:
+      id: home-futty-games-duo-bot
+    direction: DOWN
+- assertVisible:
+    id: home-futty-games-duo-friend
+- tapOn:
+    id: home-futty-games-duo-bot
+- extendedWaitUntil:
+    visible:
+      id: duo-screen
+    timeout: 10000
+- takeScreenshot: futty-games-home-duo-${PLATFORM}
 - runFlow: ../subflows/go-back.yaml
 - assertVisible:
     id: home-screen
