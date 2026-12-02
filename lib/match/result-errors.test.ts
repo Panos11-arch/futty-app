@@ -26,6 +26,8 @@ describe('describeMatchResultError', () => {
     ['invalid_shootout', 'That shootout score isn’t possible. Check it.'],
     ['shootout_not_allowed', 'Penalties only count in a drawn knockout game.'],
     ['tournament_always_competitive', 'Tournament games are always Competitive.'],
+    // Decided by Panos, 2 December: no score without an opponent.
+    ['no_opponent', "Nobody else joined, so there's no score to log."],
   ])('%s', (code, words) => {
     expect(describeMatchResultError({ message: code })).toBe(words);
   });
@@ -47,6 +49,8 @@ describe('describeMatchResultError', () => {
       expect(STALE_RESULT_ERRORS.has(code)).toBe(true);
     }
     expect(STALE_RESULT_ERRORS.has('player_did_not_play')).toBe(false);
+    // No opponent: reload, so the Log button goes away.
+    expect(STALE_RESULT_ERRORS.has('no_opponent')).toBe(true);
   });
 
   it('anything else gets a plain fallback, never the raw message', () => {
