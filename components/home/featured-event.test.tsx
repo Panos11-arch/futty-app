@@ -71,6 +71,7 @@ const cup: FeaturedTournament = {
   maxTeams: 16,
   entryFeeCents: 1200,
   comingSoon: true,
+  signUp: 'not_open',
   startDate: '2026-12-12',
 };
 
@@ -99,7 +100,7 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
   });
 
   it('sign-up open: the kind line and Join, which opens the tournament page', async () => {
-    mockState = { status: 'ready', event: { ...cup, comingSoon: false } };
+    mockState = { status: 'ready', event: { ...cup, comingSoon: false, signUp: 'open' } };
     await render(<FeaturedEvent refreshSignal={0} />);
     expect(screen.getByTestId('home-featured-event')).toHaveTextContent(/Tournament · Sign-up open/);
     expect(screen.queryByTestId('home-featured-coming-soon')).toBeNull();
@@ -123,7 +124,7 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
 
   it('words: labels only, buttons 1-3 words starting with a verb or the Coming soon state', async () => {
     for (const comingSoon of [true, false]) {
-      mockState = { status: 'ready', event: { ...cup, comingSoon } };
+      mockState = { status: 'ready', event: { ...cup, comingSoon, signUp: comingSoon ? 'not_open' : 'open' } };
       const view = await render(<FeaturedEvent refreshSignal={0} />);
       const button = screen.getByRole('button');
       expect(button.props.accessibilityLabel.split(' ').length).toBeLessThanOrEqual(3);

@@ -27,6 +27,7 @@ import {
   E2E_TOURNAMENTS,
   E2E_VENUE,
 } from '../../scripts/e2e-seed/config';
+import { e2eTournamentRows } from '../../scripts/e2e-seed/seed';
 import { normaliseScope } from '@/lib/match/league-directory';
 import { clashTime, clashTitle, counterClashSummary, type CounterClash } from '@/lib/venue-today';
 
@@ -146,6 +147,7 @@ describe('.maestro', () => {
       'flows/venue-book-and-pay.yaml',
       'local/browse-teams.yaml',
       'local/find-opponent.yaml',
+      'local/post-invite.yaml',
       'local/posts-report.yaml',
       'local/posts.yaml',
       'subflows/accept-open-link.yaml',
@@ -165,7 +167,7 @@ describe('.maestro', () => {
   it('the posts journeys are local only: outside flows/ and never on staging', () => {
     const config = loadAll(read(path.join(maestroDir, 'config.yaml')))[0] as { flows: string[] };
     expect(config.flows).toEqual(['flows/*']);
-    for (const name of ['posts', 'posts-report']) {
+    for (const name of ['posts', 'posts-report', 'post-invite']) {
       const file = path.join(maestroDir, 'local', `${name}.yaml`);
       const [head, steps] = loadAll(read(file)) as [{ tags: string[]; env: Record<string, string> }, unknown[]];
       expect(head.tags).toContain('local');
@@ -175,6 +177,22 @@ describe('.maestro', () => {
     const setup = read(path.join(maestroDir, 'local', 'setup.sql'));
     expect(setup).toContain('LOCAL STACK ONLY');
     expect(setup).toContain('update public.app_rules set posts_enabled = true;');
+  });
+
+  // Invite friends to a post (Panos, 1 December): local only, like the other
+  // posts journeys. The setup makes the two local players friends; the flow
+  // picks the friend on a new post, posts, and finds them Invited on its page.
+  it('post-invite: picks the seeded friend, posts, and finds them Invited', () => {
+    const flow = read(path.join(maestroDir, 'local', 'post-invite.yaml')).replace(/\r\n/g, '\n');
+    const setup = read(path.join(maestroDir, 'local', 'setup.sql')).replace(/\r\n/g, '\n');
+    const friend = 'a0000000-0000-4000-8000-000000000003';
+    expect(flow).toContain(`FRIEND_ID: ${friend}`);
+    expect(setup).toContain(`values ('a0000000-0000-4000-8000-000000000002', '${friend}', 'accepted')`);
+    for (const id of ['post-composer-invite-friends', 'post-invite-friends', 'post-invite-share-link', 'post-submit']) {
+      expect(flow).toContain(`id: ${id}`);
+    }
+    expect(flow).toContain('id: post-invite-${FRIEND_ID}\n    text: Invited');
+    expect(flow).toContain('id: post-invite-${FRIEND_ID}\n    enabled: false');
   });
 
   // S20C: opponent matching needs two captains, a half pitch with Play as set
@@ -321,6 +339,24 @@ describe('.maestro', () => {
     // The admin login is one the seed makes an admin (staging only).
     expect(admin).toContain("EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}");
     expect(E2E_ADMIN_EMAILS).toEqual(['e2e-ios-1@e2e.futty.app', 'e2e-android-1@e2e.futty.app']);
+  });
+
+  // One sign-up status (Panos, 1 December): the seeded sign-up tournament has
+  // no dates or venue, so its page has no dates line and never says Coming
+  // soon; the sign-up card says Sign-up open. Closing Register team leaves a
+  // working page: the flow opens it a second time.
+  it('tournaments: one sign-up status, and Register team opens again after Close', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'tournaments.yaml')).replace(/\r\n/g, '\n');
+    const rows = e2eTournamentRows('admin');
+    const open = rows.find((r) => r.id === E2E_TOURNAMENTS.open.id)!;
+    expect(open.status).toBe('registration');
+    expect(open.start_date).toBeNull();
+    expect(flow).toContain('id: tournament-sign-up-status\n    text: Sign-up open');
+    expect(flow).toContain("assertNotVisible: '.*Coming soon.*'");
+    expect(flow).not.toContain('id: tournament-dates');
+    expect(flow.match(/tapOn:\n {4}id: tournament-register\n/g)).toHaveLength(2);
+    const app = read(path.join(__dirname, '..', '..', 'components', 'competition', 'tournament', 'tournament-overview.tsx'));
+    expect(app).toContain('testID="tournament-sign-up-status"');
   });
 
   // S20A (c): invite-link.yaml opens the staff login's link the seed makes

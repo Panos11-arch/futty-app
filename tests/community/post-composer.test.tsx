@@ -29,6 +29,14 @@ jest.mock('@/lib/posts/photos', () => ({
   uploadPendingPhoto: (...a: unknown[]) => mockUpload(...a),
 }));
 jest.mock('@/lib/posts/guidelines-gate', () => ({ requestGuidelines: () => mockRequestGuidelines() }));
+const mockInviteFriends = jest.fn();
+const mockSendInvites = jest.fn();
+jest.mock('@/lib/posts/post-invites', () => ({
+  ...jest.requireActual('@/lib/posts/post-invites'),
+  fetchInviteFriends: (...a: unknown[]) => mockInviteFriends(...a),
+  sendPostInvites: (...a: unknown[]) => mockSendInvites(...a),
+}));
+jest.mock('@/lib/invite-links', () => ({ shareFuttyInvite: jest.fn() }));
 jest.mock('@/lib/posts/use-posts', () => ({
   ...jest.requireActual('@/lib/posts/use-posts'),
   markFeedChanged: () => mockFeedChanged(),
@@ -61,6 +69,10 @@ beforeEach(() => {
   mockPrepare.mockResolvedValue(new Uint8Array([0xff, 0xd8]));
   mockUpload.mockImplementation(async () => ({ path: `pending/me/${mockUpload.mock.calls.length}.jpg`, error: null }));
   mockShareable.mockResolvedValue({ data: [], error: null });
+  mockInviteFriends.mockResolvedValue({
+    friends: [{ profile_id: 'f1', name: 'Friend f1', avatar_style: null, avatar_kit_colour: null, avatar_number: null, avatar_illustration: null, level: 5, invited: false }],
+  });
+  mockSendInvites.mockResolvedValue({ sent: 1 });
 });
 
 describe('loading and errors', () => {
@@ -289,5 +301,60 @@ describe('Words rules', () => {
       expect(screen.getByRole('button', { name: label })).toBeTruthy();
       expect(label.split(' ').length).toBeLessThanOrEqual(3);
     }
+  });
+});
+
+// Invite friends on a new post (rules from Dimitris, 2 December): friends are
+// picked while writing, from those the audience being written reaches, and
+// the invites go once the post is posted.
+describe('Invite friends', () => {
+  const pickFriend = async (id: string) => {
+    await fireEvent.press(screen.getByTestId('post-composer-invite-friends'));
+    await fireEvent.press(await screen.findByTestId(`post-invite-${id}`));
+  };
+
+  it('lists the friends the chosen audience reaches; a pick shows on the button; nothing is sent before Post', async () => {
+    await open();
+    await fireEvent.press(screen.getByTestId('post-audience-my-city'));
+    await pickFriend('f1');
+    expect(mockInviteFriends).toHaveBeenLastCalledWith({ audience: 'city' });
+    expect(screen.getByTestId('post-invite-f1')).toHaveTextContent('Invited');
+    expect(screen.getByTestId('post-composer-invite-friends')).toHaveTextContent('Invite friends · 1');
+    expect(mockSendInvites).not.toHaveBeenCalled();
+  });
+
+  it('Post sends the picked invites for the new post', async () => {
+    await open();
+    await fireEvent.changeText(screen.getByTestId('post-composer-input'), 'Who’s in?');
+    await pickFriend('f1');
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('post-submit'));
+    });
+    expect(mockCreatePost).toHaveBeenCalled();
+    expect(mockSendInvites).toHaveBeenCalledWith('p1', ['f1']);
+    expect(router.back).toHaveBeenCalled();
+  });
+
+  it('a second tap unpicks; with nobody picked no invite is sent', async () => {
+    await open();
+    await fireEvent.changeText(screen.getByTestId('post-composer-input'), 'Hi');
+    await pickFriend('f1');
+    await fireEvent.press(screen.getByTestId('post-invite-f1'));
+    expect(screen.getByTestId('post-invite-f1')).toHaveTextContent('Invite');
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('post-submit'));
+    });
+    expect(mockSendInvites).not.toHaveBeenCalled();
+  });
+
+  it('a refused post sends no invites', async () => {
+    mockCreatePost.mockResolvedValue({ postId: null, error: 'Slow down.' });
+    await open();
+    await fireEvent.changeText(screen.getByTestId('post-composer-input'), 'Hi');
+    await pickFriend('f1');
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('post-submit'));
+    });
+    expect(mockSendInvites).not.toHaveBeenCalled();
   });
 });

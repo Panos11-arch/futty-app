@@ -1,12 +1,14 @@
 // S7b: one post and its comments (one level, 1-500 characters). Opened from
 // the feed, a notification or a link. A post that's been deleted, hidden or
-// that the viewer may not see shows one line and Back, not an error.
+// that the viewer may not see shows one line and Back, not an error. The
+// author can Invite friends (Panos, 1 December): Invite sends at once.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ContentMenu } from '@/components/community/content-menu';
+import { InviteFriendsSheet } from '@/components/community/invite-friends-sheet';
 import { PostCard, postAsFeedItem } from '@/components/community/post-card';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { PlayerNameLink } from '@/components/match/name-links';
@@ -155,6 +157,7 @@ function PostScreenBody() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const post = usePost(id ?? '');
   const { state } = post;
+  const [inviting, setInviting] = useState(false);
 
   let content;
   if (!id || state.status === 'unavailable') {
@@ -193,6 +196,16 @@ function PostScreenBody() {
                 <Banner tone="warning" message="Hidden while we review it." />
               ) : null}
               <PostCard item={item} linked={false} onOpen={() => {}} onDeleted={() => router.back()} />
+              {/* Only the author invites (the server refuses anyone else). */}
+              {state.post.mine ? (
+                <Button
+                  testID="post-invite-friends"
+                  label="Invite friends"
+                  variant="secondary"
+                  fullWidth
+                  onPress={() => setInviting(true)}
+                />
+              ) : null}
               {state.commentsError ? (
                 <Banner tone="danger" message="Couldn't load comments." action={{ label: 'Try again', onPress: post.reload }} />
               ) : null}
@@ -223,6 +236,9 @@ function PostScreenBody() {
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="post-screen">
       <Stack.Screen options={{ title: 'Post' }} />
       {content}
+      {id && state.status === 'ready' && state.post.mine ? (
+        <InviteFriendsSheet visible={inviting} onClose={() => setInviting(false)} target={{ kind: 'post', postId: id }} />
+      ) : null}
     </SafeAreaView>
   );
 }

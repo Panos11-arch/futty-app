@@ -119,7 +119,7 @@ describe('the round disc', () => {
     expect(discFor({ type: 'team_of_the_week', data: { weekStart: '2026-11-23' } })).toEqual({ kind: 'futty' });
   });
 
-  it.each<NotificationType>(['friend_request', 'friend_accepted', 'post_liked', 'post_commented', 'message_new', 'booking_invite'])(
+  it.each<NotificationType>(['friend_request', 'friend_accepted', 'post_liked', 'post_commented', 'post_invite', 'message_new', 'booking_invite'])(
     'from a player (%s): that player’s avatar',
     (type) => {
       expect(NOTIFICATION_DISC_KIND[type]).toBe('player');

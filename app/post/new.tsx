@@ -3,13 +3,15 @@
 // "Who can see this". What's offered is the server's (my_post_defaults):
 // under-18s get no photo buttons and no My city. Guidelines first; then the
 // photos are resized, stripped and uploaded, and community-post checks and
-// publishes. Each refusal is one line.
+// publishes. Each refusal is one line. Invite friends (Panos, 1 December):
+// friends picked while writing get their invites once the post is posted.
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { InviteFriendsSheet } from '@/components/community/invite-friends-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -28,6 +30,7 @@ import { cyprusDayTime, dayTitle } from '@/lib/find-match';
 import { haptic } from '@/lib/haptics';
 import { requestGuidelines } from '@/lib/posts/guidelines-gate';
 import { pickPhotos, preparePhoto, uploadPendingPhoto, type PickedPhoto } from '@/lib/posts/photos';
+import { sendPostInvites } from '@/lib/posts/post-invites';
 import {
   AUDIENCE_LABEL,
   MAX_PHOTOS,
@@ -121,6 +124,9 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
   const [match, setMatch] = useState<ShareableMatch | null>(null);
   const [audience, setAudience] = useState<Audience>(defaults.defaultAudience);
   const [picking, setPicking] = useState(false);
+  // Friends to invite, sent once the post is posted (rules from Dimitris, 2 December).
+  const [invitees, setInvitees] = useState<string[]>([]);
+  const [inviting, setInviting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const left = MAX_PHOTOS - photos.length;
@@ -170,6 +176,7 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
       haptic.error();
       return;
     }
+    if (invitees.length > 0) await sendPostInvites(postId, invitees);
     haptic.success();
     markFeedChanged();
     if (router.canGoBack()) router.back();
@@ -266,6 +273,14 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
           ))}
         </View>
 
+        <Button
+          testID="post-composer-invite-friends"
+          label={invitees.length > 0 ? `Invite friends · ${invitees.length}` : 'Invite friends'}
+          variant="secondary"
+          fullWidth
+          onPress={() => setInviting(true)}
+        />
+
         {error ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite" testID="post-composer-error">
             {error}
@@ -274,6 +289,17 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
       </ScrollView>
       <StickyActionBar actionLabel="Post" onPress={send} loading={busy} disabled={!!problem} actionTestID="post-submit" />
       <ResultPicker visible={picking} onClose={() => setPicking(false)} onPick={setMatch} />
+      <InviteFriendsSheet
+        visible={inviting}
+        onClose={() => setInviting(false)}
+        target={{
+          kind: 'draft',
+          audience,
+          picked: invitees,
+          onToggle: (profileId) =>
+            setInvitees((ids) => (ids.includes(profileId) ? ids.filter((x) => x !== profileId) : [...ids, profileId])),
+        }}
+      />
     </>
   );
 }

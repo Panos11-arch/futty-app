@@ -73,6 +73,7 @@ const header = (over: Partial<TournamentHeader> = {}): TournamentHeader => ({
   format: '5-a-side',
   status: 'coming_soon',
   comingSoon: true,
+  signUp: 'not_open',
   startDate: null,
   endDate: null,
   venueId: null,
@@ -259,7 +260,7 @@ describe('Run a tournament', () => {
   });
 
   it('Draw groups; a refusal says why', async () => {
-    mockState.tournament = { status: 'ready', tournament: { ...header({ status: 'registration', comingSoon: false, teamsCount: 12 }), teams } };
+    mockState.tournament = { status: 'ready', tournament: { ...header({ status: 'registration', comingSoon: false, signUp: 'open', teamsCount: 12 }), teams } };
     mockApi.adminDrawGroups.mockResolvedValue({ error: { message: 'teams_missing' } });
     await render(<AdminTournamentScreen />);
     await pressAsync('admin-draw-groups');
@@ -268,7 +269,7 @@ describe('Run a tournament', () => {
   });
 
   it('Set groups: four per group, in the order picked', async () => {
-    mockState.tournament = { status: 'ready', tournament: { ...header({ status: 'registration', comingSoon: false, teamsCount: 16 }), teams } };
+    mockState.tournament = { status: 'ready', tournament: { ...header({ status: 'registration', comingSoon: false, signUp: 'open', teamsCount: 16 }), teams } };
     await render(<AdminTournamentScreen />);
     await press('admin-set-groups');
     expect(screen.getByTestId('admin-groups-save')).toBeDisabled();

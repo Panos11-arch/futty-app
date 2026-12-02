@@ -5,7 +5,7 @@ import './mocks';
 
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Modal } from 'react-native';
+import { AccessibilityInfo, Modal } from 'react-native';
 
 import TournamentPage, { tournamentSubtitle } from '@/app/(tabs)/leagues/tournament/[id]';
 import { stageState } from '@/components/competition/tournament/tournament-overview';
@@ -83,12 +83,41 @@ jest.mock('@/components/community/new-team-sheet', () => {
   const RN = jest.requireActual<typeof import('react-native')>('react-native');
   return {
     ...jest.requireActual('@/components/community/new-team-sheet'),
-    NewTeamSheet: ({ visible, onCreated }: { visible: boolean; onCreated?: (id: string) => void }) =>
-      visible ? (
-        <RN.Pressable testID="mock-new-team-created" onPress={() => onCreated?.('new-team')}>
-          <RN.Text>New team</RN.Text>
-        </RN.Pressable>
-      ) : null,
+    // Like the real sheet: Create team closes it, then hands back the team;
+    // onDismissed once it has left the screen.
+    NewTeamSheet: function MockNewTeamSheet({
+      visible,
+      onClose,
+      onCreated,
+      onDismissed,
+    }: {
+      visible: boolean;
+      onClose: () => void;
+      onCreated?: (id: string) => void;
+      onDismissed?: () => void;
+    }) {
+      const React = jest.requireActual<typeof import('react')>('react');
+      const was = React.useRef(visible);
+      React.useEffect(() => {
+        if (was.current && !visible) onDismissed?.();
+        was.current = visible;
+      }, [visible, onDismissed]);
+      return visible ? (
+        <RN.View>
+          <RN.Pressable
+            testID="mock-new-team-created"
+            onPress={() => {
+              onClose();
+              onCreated?.('new-team');
+            }}>
+            <RN.Text>New team</RN.Text>
+          </RN.Pressable>
+          <RN.Pressable testID="mock-new-team-close" onPress={onClose}>
+            <RN.Text>Close</RN.Text>
+          </RN.Pressable>
+        </RN.View>
+      ) : null;
+    },
   };
 });
 // S22: the profile sheet records who it was opened for (its states: components/friends/profile-sheet.test.tsx).
@@ -125,6 +154,7 @@ const tournament = (over: Partial<Tournament> = {}): Tournament => ({
   format: '5-a-side',
   status: 'registration',
   comingSoon: false,
+  signUp: 'open',
   startDate: null,
   endDate: null,
   venueId: null,
@@ -301,16 +331,39 @@ describe('Tournament page: header', () => {
 });
 
 describe('Overview', () => {
-  it('sign-up open: the stage, "Coming soon" for the dates, the entry fee line, teams in and Register team', async () => {
+  // One sign-up status (Panos, 1 December): the server's signUp, the same
+  // field Home's featured card shows. Image 13: the stage card is the stage
+  // to come; the sign-up card says the status once. No "Coming soon" on an
+  // open sign-up, even before the dates are set.
+  it('sign-up open: the stage to come, Sign-up open once, the entry fee line, teams in and Register team', async () => {
     await openPage();
-    expect(within(screen.getByTestId('tournament-stage-card')).getByText('Sign-up open')).toBeTruthy();
-    expect(within(screen.getByTestId('tournament-stage-card')).getByText('Coming soon')).toBeTruthy();
-    expect(screen.getByTestId('tournament-dates')).toHaveTextContent('Coming soon');
+    const stage = screen.getByTestId('tournament-stage-card');
+    expect(within(stage).getByText('Group stage')).toBeTruthy();
+    expect(within(stage).getByText('Upcoming')).toBeTruthy();
+    expect(within(screen.getByTestId('tournament-registration')).getByText('Sign-up open')).toBeTruthy();
+    expect(screen.getAllByText('Sign-up open')).toHaveLength(1);
+    expect(screen.queryByText(/Coming soon/)).toBeNull();
+    // No dates and no venue yet: no line for them.
+    expect(screen.queryByTestId('tournament-dates')).toBeNull();
     expect(screen.getByTestId('tournament-entry-fee')).toHaveTextContent('€12 per player');
     expect(screen.getByTestId('tournament-teams-count')).toHaveTextContent('3 of 16 teams');
     expect(screen.getByTestId('tournament-register')).toBeTruthy();
     // No awards before the groups start.
     expect(screen.queryByTestId('competition-player-of-season')).toBeNull();
+  });
+
+  it('sign-up closed (its deadline passed): Sign-up closed, and no Register team', async () => {
+    mockState.tournament = { status: 'ready', tournament: tournament({ signUp: 'closed' }) };
+    await openPage();
+    expect(within(screen.getByTestId('tournament-registration')).getByText('Sign-up closed')).toBeTruthy();
+    expect(screen.queryByText('Sign-up open')).toBeNull();
+    expect(screen.queryByTestId('tournament-register')).toBeNull();
+  });
+
+  it('the venue without dates: the venue alone', async () => {
+    mockState.tournament = { status: 'ready', tournament: tournament({ venueName: 'Nuevo Campo' }) };
+    await openPage();
+    expect(screen.getByTestId('tournament-dates')).toHaveTextContent(/^Nuevo Campo$/);
   });
 
   it('dates and the venue once set', async () => {
@@ -362,11 +415,17 @@ describe('Overview', () => {
     expect(stageState({ status: 'finished', startDate: null, endDate: null })).toBe('Finished');
     expect(stageState({ status: 'knockout', startDate: null, endDate: null })).toBe('In progress');
     expect(stageState({ status: 'registration', startDate: '2026-12-06', endDate: null })).toBe('Upcoming');
-    expect(stageState({ status: 'registration', startDate: null, endDate: null })).toBe('Coming soon');
+    // Sign-up open is never "Coming soon" (that's the not-yet-open status).
+    expect(stageState({ status: 'registration', startDate: null, endDate: null })).toBe('Upcoming');
   });
 });
 
 describe('Registration', () => {
+  // Reduce Motion: a closed sheet leaves at once, so the next one can open.
+  beforeEach(() => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+  });
+
   it('only my captained teams not yet in can register', () => {
     const mine = [team('c1', 'A'), team('p1', 'B', 'player'), { role: 'captain', team: { id: 'gone', name: 'C', deleted_at: 'x' } }, team('c2', 'D')];
     expect(
@@ -466,6 +525,79 @@ describe('Registration', () => {
     expect(mockMyTeamsReload).toHaveBeenCalled();
     await screen.findByTestId('tournament-register-roster');
     expect(mockRoster).toHaveBeenCalledWith('new-team');
+  });
+
+  // Panos, 1 December: iOS can't show a sheet while another is leaving, so
+  // each sheet opens once the other has gone (onDismissed); before, the
+  // screen hung.
+  it('Make a team opens New team only once the registration sheet has gone', async () => {
+    // With motion: the registration sheet slides out first.
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    jest.useFakeTimers();
+    try {
+      mockMyTeams = { status: 'ready', teams: [] };
+      await openPage();
+      await fireEvent.press(screen.getByTestId('tournament-register'));
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      await fireEvent.press(screen.getByTestId('tournament-register-make-team'));
+      // Still leaving: New team waits.
+      expect(screen.queryByTestId('mock-new-team-created')).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(screen.getByTestId('mock-new-team-created')).toBeTruthy();
+      expect(screen.queryByTestId('tournament-register-empty')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('back to registration with the new team selected, even beside another team', async () => {
+    mockMyTeams = { status: 'ready', teams: [] };
+    await openPage();
+    await fireEvent.press(screen.getByTestId('tournament-register'));
+    await fireEvent.press(screen.getByTestId('tournament-register-make-team'));
+    await screen.findByTestId('mock-new-team-created');
+    mockMyTeamsReload.mockImplementationOnce(() => {
+      mockMyTeams = { status: 'ready', teams: [team('c9', 'Lions'), team('new-team', 'Owls')] };
+      return Promise.resolve();
+    });
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('mock-new-team-created'));
+    });
+    await screen.findByTestId('tournament-register-roster');
+    expect(screen.getByTestId('tournament-register-team-new-team')).toBeSelected();
+    expect(screen.getByTestId('tournament-register-team-c9')).not.toBeSelected();
+    expect(mockRoster).toHaveBeenLastCalledWith('new-team');
+  });
+
+  it('closing New team leaves a working page: Register team opens registration again', async () => {
+    mockMyTeams = { status: 'ready', teams: [] };
+    await openPage();
+    await fireEvent.press(screen.getByTestId('tournament-register'));
+    await fireEvent.press(screen.getByTestId('tournament-register-make-team'));
+    await act(async () => {
+      await fireEvent.press(await screen.findByTestId('mock-new-team-close'));
+    });
+    expect(screen.queryByTestId('mock-new-team-created')).toBeNull();
+    expect(screen.queryByTestId('tournament-register-empty')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tournament-register'));
+    expect(await screen.findByTestId('tournament-register-empty')).toBeTruthy();
+  });
+
+  it('closing registration leaves a working page: Register team opens it again', async () => {
+    await openPage();
+    await fireEvent.press(screen.getByTestId('tournament-register'));
+    await screen.findByTestId('tournament-register-roster');
+    await act(async () => {
+      const close = screen.getAllByLabelText('Close');
+      await fireEvent.press(close[close.length - 1]);
+    });
+    expect(screen.queryByTestId('tournament-register-roster')).toBeNull();
+    await fireEvent.press(screen.getByTestId('tournament-register'));
+    expect(await screen.findByTestId('tournament-register-roster')).toBeTruthy();
   });
 });
 

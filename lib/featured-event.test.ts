@@ -1,4 +1,4 @@
-import { featuredEventRoute, getFeaturedEvent, registrationOpen, type FeaturedTournament } from '@/lib/featured-event';
+import { featuredEventRoute, getFeaturedEvent, type FeaturedTournament } from '@/lib/featured-event';
 import type { League } from '@/lib/leagues';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
 
@@ -86,7 +86,9 @@ describe('featuredEventRoute (S10)', () => {
 
 // S10B (decided 27 November): a tournament comes before a league; sign-up
 // open first, then Coming soon; ties by start date, then name. Finished
-// tournaments, and ones whose registration has closed, are never featured.
+// tournaments, and ones whose sign-up has closed, are never featured. One
+// sign-up status (Panos, 1 December): the server's signUp field decides, the
+// same field the tournament page shows.
 const cup = (over: Partial<TournamentHeader> = {}): TournamentHeader => ({
   id: 't1',
   name: 'Nuevo Campo Cup',
@@ -95,6 +97,7 @@ const cup = (over: Partial<TournamentHeader> = {}): TournamentHeader => ({
   format: '5-a-side',
   status: 'coming_soon',
   comingSoon: true,
+  signUp: 'not_open',
   startDate: '2026-12-12',
   endDate: '2026-12-13',
   venueId: null,
@@ -105,17 +108,14 @@ const cup = (over: Partial<TournamentHeader> = {}): TournamentHeader => ({
   championTeamId: null,
   ...over,
 });
-const open = (over: Partial<TournamentHeader> = {}) => cup({ status: 'registration', comingSoon: false, ...over });
+const open = (over: Partial<TournamentHeader> = {}) => cup({ status: 'registration', comingSoon: false, signUp: 'open', ...over });
 
 describe('getFeaturedEvent: tournaments (S10B)', () => {
   const today = '2026-11-27';
-  // 12:00 in Cyprus (UTC+2 in winter).
-  const now = new Date('2026-11-27T10:00:00Z');
-  const pick = (tournaments: TournamentHeader[], deadlines: Record<string, string | null | 'failed'> = {}, leagues: League[] = []) =>
-    getFeaturedEvent(leagues, today, { tournaments, deadlines, now });
+  const pick = (tournaments: TournamentHeader[], leagues: League[] = []) => getFeaturedEvent(leagues, today, { tournaments });
 
   it('a tournament comes before a league, with its facts', () => {
-    const event = pick([cup()], {}, [league({ start_date: '2026-11-28' })]);
+    const event = pick([cup()], [league({ start_date: '2026-11-28' })]);
     expect(event).toEqual<FeaturedTournament>({
       id: 't1',
       kind: 'tournament',
@@ -125,6 +125,7 @@ describe('getFeaturedEvent: tournaments (S10B)', () => {
       maxTeams: 16,
       entryFeeCents: 1200,
       comingSoon: true,
+      signUp: 'not_open',
       startDate: '2026-12-12',
     });
   });
@@ -132,7 +133,7 @@ describe('getFeaturedEvent: tournaments (S10B)', () => {
   it('sign-up open comes before Coming soon, even when Coming soon starts sooner', () => {
     const soon = cup({ id: 'soon', startDate: '2026-12-01' });
     const signup = open({ id: 'signup', startDate: '2027-02-01' });
-    expect(pick([soon, signup], { signup: null })?.id).toBe('signup');
+    expect(pick([soon, signup])?.id).toBe('signup');
   });
 
   it('ties: the earliest start date, then the name; no date comes last', () => {
@@ -147,51 +148,30 @@ describe('getFeaturedEvent: tournaments (S10B)', () => {
   });
 
   it('finished, group-stage and knockout tournaments are never featured', () => {
-    const played = (['groups', 'knockout', 'finished'] as const).map((status, i) => cup({ id: `p${i}`, status, comingSoon: false }));
+    const played = (['groups', 'knockout', 'finished'] as const).map((status, i) =>
+      cup({ id: `p${i}`, status, comingSoon: false, signUp: null }),
+    );
     expect(pick(played)).toBeNull();
-    expect(pick(played, {}, [league()])?.kind).toBe('league');
+    expect(pick(played, [league()])?.kind).toBe('league');
   });
 
-  it('sign-up open is featured before its deadline and not after it', () => {
-    expect(pick([open()], { t1: '2026-11-27T10:00:01Z' })?.id).toBe('t1');
-    expect(pick([open()], { t1: '2026-11-27T10:00:00Z' })).toBeNull();
-    expect(pick([open()], { t1: '2026-11-26T18:00:00Z' })).toBeNull();
+  it('sign-up open is featured; sign-up closed (its deadline passed) never is', () => {
+    expect(pick([open()])?.id).toBe('t1');
+    expect(pick([open({ signUp: 'closed' })])).toBeNull();
+    expect(pick([open({ signUp: 'closed' }), cup({ id: 'soon' })])?.id).toBe('soon');
+    expect(pick([open({ signUp: 'closed' })], [league()])?.kind).toBe('league');
   });
 
-  it('no deadline: open', () => {
-    expect(pick([open()], { t1: null })?.id).toBe('t1');
-  });
-
-  it('a failed read (or none) skips that tournament only; the next one is featured', () => {
-    const broken = open({ id: 'broken', startDate: '2026-12-01' });
-    const fine = open({ id: 'fine', startDate: '2026-12-20' });
-    expect(pick([broken, fine], { broken: 'failed', fine: null })?.id).toBe('fine');
-    expect(pick([broken, cup({ id: 'soon' })], {})?.id).toBe('soon');
-    expect(pick([broken], { broken: 'failed' }, [league()])?.kind).toBe('league');
+  it('the card carries the same sign-up status as the page', () => {
+    expect((pick([cup()]) as FeaturedTournament).signUp).toBe('not_open');
+    expect((pick([open()]) as FeaturedTournament).signUp).toBe('open');
   });
 
   it('no tournaments: the league rule as before (Team Premium formats still never featured)', () => {
     const nine = league({ id: 'l9', format: '9-a-side', start_date: '2026-11-28' });
-    expect(pick([], {}, [nine, league()])?.id).toBe('l1');
-    expect(pick([], {}, [nine])).toBeNull();
+    expect(pick([], [nine, league()])?.id).toBe('l1');
+    expect(pick([], [nine])).toBeNull();
     expect(getFeaturedEvent([league()], today)?.kind).toBe('league');
-  });
-});
-
-describe('registrationOpen (S10B, Cyprus time)', () => {
-  it('an instant: open until it passes', () => {
-    expect(registrationOpen('2026-12-01T18:00:00Z', new Date('2026-12-01T17:59:59Z'))).toBe(true);
-    expect(registrationOpen('2026-12-01T18:00:00Z', new Date('2026-12-01T18:00:00Z'))).toBe(false);
-  });
-
-  it('a date: open until the end of that Cyprus day', () => {
-    // 23:59 and 00:00 in Cyprus (UTC+2) on either side of midnight.
-    expect(registrationOpen('2026-12-01', new Date('2026-12-01T21:59:00Z'))).toBe(true);
-    expect(registrationOpen('2026-12-01', new Date('2026-12-01T22:00:00Z'))).toBe(false);
-  });
-
-  it('none: open', () => {
-    expect(registrationOpen(null, new Date())).toBe(true);
   });
 });
 
@@ -205,6 +185,7 @@ describe('featuredEventRoute: tournaments (S10B, through tournamentHref)', () =>
     maxTeams: 16,
     entryFeeCents: 1200,
     comingSoon: true,
+    signUp: 'not_open',
     startDate: null,
   };
 

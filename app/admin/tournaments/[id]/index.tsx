@@ -148,7 +148,7 @@ export default function AdminTournamentScreen() {
       <Card testID="admin-tournament-summary">
         <Text variant="title">{t.name}</Text>
         <Text variant="callout" tone="inkMuted">
-          {`${tournamentStatusLabel(t.status)} · ${tournamentDates(t)} · ${t.teamsCount} of ${t.maxTeams} teams`}
+          {`${tournamentStatusLabel(t)} · ${tournamentDates(t)} · ${t.teamsCount} of ${t.maxTeams} teams`}
         </Text>
       </Card>
       {main ? <Button label={main.label} onPress={() => void runMain(main)} loading={busy} fullWidth testID={main.testID} /> : null}

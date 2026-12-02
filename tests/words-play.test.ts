@@ -76,7 +76,7 @@ const SCREEN_LINES: Record<string, string> = {};
 
 /** A button that shows a state, not an action: a toggle that is on, or a
  *  disabled button that says why (spec 15 0.7, place 3). */
-const STATE_BUTTONS = new Set(['Following', 'Sent', 'Full']);
+const STATE_BUTTONS = new Set(['Following', 'Sent', 'Full', 'Invited']);
 
 /** Headings whose words are the agreed screens' own. */
 const SCREEN_HEADINGS: Record<string, string> = {};

@@ -62,7 +62,7 @@ export default function AdminTournamentsScreen() {
               <ListRow
                 testID={`admin-tournament-${item.id}`}
                 title={item.name}
-                subtitle={`${tournamentStatusLabel(item.status)} · ${tournamentDates(item)} · ${item.teamsCount} of ${item.maxTeams} teams`}
+                subtitle={`${tournamentStatusLabel(item)} · ${tournamentDates(item)} · ${item.teamsCount} of ${item.maxTeams} teams`}
                 chevron
                 onPress={() => router.push({ pathname: '/admin/tournaments/[id]', params: { id: item.id } })}
               />

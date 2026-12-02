@@ -105,10 +105,15 @@ env:
     visible:
       id: tournament-registration
     timeout: 20000
+# One sign-up status (Panos, 1 December): the seed's E2E Cup has no dates or
+# venue yet, so no dates line, and nothing on its page says Coming soon: the
+# sign-up card says Sign-up open once, as Home's featured card does.
+- assertVisible:
+    id: tournament-sign-up-status
+    text: Sign-up open
+- assertNotVisible: '.*Coming soon.*'
 - assertVisible:
     id: tournament-entry-fee
-- assertVisible:
-    id: tournament-dates
 - takeScreenshot: tournaments-overview-${PLATFORM}
 
 # Register team: this login's own team and its one player; Register stays off.
@@ -123,6 +128,23 @@ env:
     enabled: false
 - takeScreenshot: tournaments-register-${PLATFORM}
 - tapOn: Close
+# Closing leaves a working page (Panos, 1 December: it used to hang): Register
+# team opens the sheet again.
+- extendedWaitUntil:
+    notVisible:
+      id: tournament-register-roster
+    timeout: 10000
+- tapOn:
+    id: tournament-register
+- extendedWaitUntil:
+    visible:
+      id: tournament-register-roster
+    timeout: 20000
+- tapOn: Close
+- extendedWaitUntil:
+    notVisible:
+      id: tournament-register-roster
+    timeout: 10000
 
 # Pin, then unpin.
 - tapOn:

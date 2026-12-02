@@ -1,5 +1,5 @@
 // S8 follow-up (Panos, 26 November): under This season on Profile, "People
-// you play with most" and "Your venues". Each row names the top entry and
+// you play with most" and "Played venues". Each row names the top entry and
 // opens the full list. A row with nothing in it is hidden, and so is the
 // card while both are loading or empty. A failed read still shows its row,
 // so the list (with Try again) stays reachable.
@@ -40,7 +40,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     const top = venues.status === 'ready' ? venues.venues[0] : null;
     rows.push({
       key: 'venues',
-      title: 'Your venues',
+      title: 'Played venues',
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.games)}` : undefined,
       route: '/my-venues',
       testID: 'profile-venues',

@@ -1,5 +1,5 @@
 // S8 follow-up (Panos, 26 November): the full lists behind Profile's
-// "People you play with most" and "Your venues" rows. The server leaves out
+// "People you play with most" and "Played venues" rows. The server leaves out
 // blocked players and adult/minor pairs and sends a minor's first name only,
 // so the screen shows the names it gets.
 import { fireEvent, render, screen } from '@testing-library/react-native';
@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 
 import MyTeammatesScreen from '@/app/my-teammates';
 import MyVenuesScreen from '@/app/my-venues';
+import { sortVenues } from '@/components/match/venues-list';
 import { openedProfiles } from '../profile-sheet-mock';
 // S22: who the profile sheet was opened for.
 jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
@@ -24,7 +25,7 @@ jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     router: { push: jest.fn() },
-    Stack: { Screen: () => null },
+    Stack: { Screen: ({ options }: { options?: { title?: string } }) => ((globalThis as { mockTitle?: string }).mockTitle = options?.title, null) },
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
@@ -102,16 +103,55 @@ describe('People you play with most', () => {
   });
 });
 
-describe('Your venues', () => {
-  it('lists your venues, most games first; reloads on focus', async () => {
+// Panos, 1 December: "Your venues" is now "Played venues", with Recent (the
+// default), Most played and Least played. Every venue the server has (up to
+// its 50), so each order covers them all.
+describe('Played venues', () => {
+  beforeEach(() => {
+    mockVenues = {
+      status: 'ready',
+      venues: [
+        // The server's order: most games first.
+        { venue_id: 'v1', name: 'Kamares Sports Centre', city: 'Larnaca', games: 9, last_played_at: '2026-11-14T17:00:00Z' },
+        { venue_id: 'v2', name: 'Nuevo Campo', city: null, games: 1, last_played_at: '2026-11-28T17:00:00Z' },
+        { venue_id: 'v3', name: 'Germasogeia 5s', city: 'Limassol', games: 4, last_played_at: '2026-11-21T17:00:00Z' },
+      ],
+    };
+  });
+  const order = () => screen.getAllByTestId(/^my-venue-row-/).map((r) => r.props.testID.replace('my-venue-row-', ''));
+
+  it('is called Played venues and reads all your venues; reloads on focus', async () => {
     await render(<MyVenuesScreen />);
     expect(screen.getByTestId('venues-screen')).toBeTruthy();
-    expect(mockVenuesArgs).toEqual(['me', 20]);
+    expect((globalThis as { mockTitle?: string }).mockTitle).toBe('Played venues');
+    expect(mockVenuesArgs).toEqual(['me', 50]);
     expect(mockVenuesReload).toHaveBeenCalled();
-    const rows = screen.getAllByTestId(/^my-venue-row-/).map((r) => r.props.testID);
-    expect(rows).toEqual(['my-venue-row-v1', 'my-venue-row-v2']);
-    expect(screen.getByText('Larnaca · 9 games')).toBeTruthy();
-    expect(screen.getByText('1 game')).toBeTruthy();
+  });
+
+  it('Recent by default: last played first', async () => {
+    await render(<MyVenuesScreen />);
+    expect(screen.getByTestId('venues-sort-recent')).toBeSelected();
+    expect(order()).toEqual(['v2', 'v3', 'v1']);
+  });
+
+  it('Most played and Least played', async () => {
+    await render(<MyVenuesScreen />);
+    await fireEvent.press(screen.getByTestId('venues-sort-most'));
+    expect(screen.getByTestId('venues-sort-most')).toBeSelected();
+    expect(order()).toEqual(['v1', 'v3', 'v2']);
+    await fireEvent.press(screen.getByTestId('venues-sort-least'));
+    expect(order()).toEqual(['v2', 'v3', 'v1']);
+    await fireEvent.press(screen.getByTestId('venues-sort-recent'));
+    expect(order()).toEqual(['v2', 'v3', 'v1']);
+  });
+
+  it('each row: the name, the city, the games there and the last-played day', async () => {
+    await render(<MyVenuesScreen />);
+    const row = screen.getByTestId('my-venue-row-v1');
+    expect(row).toHaveTextContent(/Kamares Sports Centre/);
+    expect(screen.getByText('Larnaca · 9 games · Sat 14 Nov')).toBeTruthy();
+    // No city: the games and the day only.
+    expect(screen.getByText('1 game · Sat 28 Nov')).toBeTruthy();
   });
 
   it('a venue opens its venue page', async () => {
@@ -120,10 +160,11 @@ describe('Your venues', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/venue/[id]', params: { id: 'v1' } });
   });
 
-  it('loading, error with Try again, and empty', async () => {
+  it('loading, error with Try again, and empty (no sort control without venues)', async () => {
     mockVenues = { status: 'loading' };
     const view = await render(<MyVenuesScreen />);
     expect(screen.getByTestId('venues-skeleton')).toBeTruthy();
+    expect(screen.queryByTestId('venues-sort-recent')).toBeNull();
     mockVenues = { status: 'error', message: 'offline' };
     await view.rerender(<MyVenuesScreen />);
     expect(screen.getByText('Couldn’t load your venues.')).toBeTruthy();
@@ -133,5 +174,32 @@ describe('Your venues', () => {
     mockVenues = { status: 'ready', venues: [] };
     await view.rerender(<MyVenuesScreen />);
     expect(screen.getByText('Play a confirmed match to see your venues')).toBeTruthy();
+    expect(screen.queryByTestId('venues-sort-recent')).toBeNull();
+  });
+});
+
+describe('sortVenues', () => {
+  const v = (id: string, games: number, last: string | null, name = id) => ({ venue_id: id, name, city: null, games, last_played_at: last });
+
+  it('Recent: last played first; no date last; ties by games, then name', () => {
+    const list = [v('a', 1, null), v('b', 2, '2026-11-01T10:00:00Z'), v('c', 5, '2026-11-01T10:00:00Z'), v('d', 1, '2026-11-20T10:00:00Z')];
+    expect(sortVenues(list, 'recent').map((x) => x.venue_id)).toEqual(['d', 'c', 'b', 'a']);
+  });
+
+  it('Most played: most games first; ties by the latest game, then name', () => {
+    const list = [v('a', 3, '2026-11-01T10:00:00Z'), v('b', 3, '2026-11-09T10:00:00Z'), v('c', 7, null), v('e', 1, null, 'E'), v('d', 1, null, 'D')];
+    expect(sortVenues(list, 'most').map((x) => x.venue_id)).toEqual(['c', 'b', 'a', 'd', 'e']);
+  });
+
+  it('Least played: fewest games first; ties by the latest game, then name', () => {
+    const list = [v('a', 3, '2026-11-01T10:00:00Z'), v('b', 3, '2026-11-09T10:00:00Z'), v('c', 7, null), v('d', 1, null)];
+    expect(sortVenues(list, 'least').map((x) => x.venue_id)).toEqual(['d', 'b', 'a', 'c']);
+  });
+
+  it('never changes the list it gets; empty stays empty', () => {
+    const list = [v('a', 1, null), v('b', 2, null)];
+    sortVenues(list, 'most');
+    expect(list.map((x) => x.venue_id)).toEqual(['a', 'b']);
+    expect(sortVenues([], 'recent')).toEqual([]);
   });
 });

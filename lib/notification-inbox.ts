@@ -70,6 +70,7 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   friend_accepted: P,
   post_liked: P,
   post_commented: P,
+  post_invite: P,
   message_new: P,
   booking_invite: P,
   squad_post: P,
