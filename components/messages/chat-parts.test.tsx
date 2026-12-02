@@ -237,6 +237,19 @@ describe('InboxRow', () => {
     expect(onOpenProfile).toHaveBeenCalled();
   });
 
+  it('R3: the time is a small pill; the name opens the profile and the team the team page', async () => {
+    const onOpen = jest.fn();
+    const onOpenProfile = jest.fn();
+    const onOpenTeam = jest.fn();
+    await render(<InboxRow row={row} onOpen={onOpen} onOpenProfile={onOpenProfile} onOpenTeam={onOpenTeam} now={now} />);
+    expect(screen.getByTestId('inbox-time-c1')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Ben' }));
+    expect(onOpenProfile).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Open Lions' }));
+    expect(onOpenTeam).toHaveBeenCalledTimes(1);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
   it('my last message starts with "You:", no badge when read', async () => {
     await render(<InboxRow row={{ ...row, last_mine: true, unread: 0 }} onOpen={jest.fn()} now={now} />);
     expect(screen.getByText('You: See you Friday')).toBeTruthy();

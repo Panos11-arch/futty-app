@@ -1,15 +1,16 @@
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 import EditProfileScreen from '@/app/edit-profile';
-import { loadWithFile } from '@/components/ui/test-utils';
+import { flatStyle, loadWithFile } from '@/components/ui/test-utils';
+import { controlSize, radius } from '@/constants/futty-theme';
 
 // The screen pulls in many React Native modules; load them with the file, not inside the first test.
 loadWithFile(EditProfileScreen);
 
 const mockUpdate = jest.fn();
 const mockBack = jest.fn();
-const mockProfile = {
+let mockProfile: Record<string, unknown> & { reload: jest.Mock } = {
   status: 'ready',
   reload: jest.fn(),
   profile: {
@@ -45,8 +46,15 @@ const mockAuth = { isUsernameAvailable: jest.fn().mockResolvedValue(true) };
 type BeforeRemove = { preventDefault: () => void; data: { action: { type: string } } };
 let mockBeforeRemove: ((e: BeforeRemove) => void) | null = null;
 const mockDispatch = jest.fn();
+const mockPush = jest.fn();
+let mockFocus: (() => void) | null = null;
 jest.mock('expo-router', () => ({
-  router: { back: () => mockBack() },
+  router: { back: () => mockBack(), push: (...a: unknown[]) => mockPush(...a) },
+  useFocusEffect: (effect: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    mockFocus = effect;
+    useEffect(() => effect(), [effect]);
+  },
   useNavigation: () => ({
     addListener: (event: string, listener: (e: BeforeRemove) => void) => {
       if (event === 'beforeRemove') mockBeforeRemove = listener;
@@ -96,9 +104,9 @@ describe('Edit profile: preferences', () => {
     await render(<EditProfileScreen />);
     await fireEvent.press(screen.getByText('Forward'));
     await fireEvent.press(screen.getByText('Right'));
-    await fireEvent.press(screen.getByText('Mon'));
-    await fireEvent.press(screen.getByText('Sat')); // already chosen: turns it off
-    await fireEvent.press(screen.getByText('Thu'));
+    await fireEvent.press(screen.getByLabelText('Monday'));
+    await fireEvent.press(screen.getByLabelText('Saturday')); // already chosen: turns it off
+    await fireEvent.press(screen.getByLabelText('Thursday'));
     await fireEvent.press(screen.getByText('Evening'));
     await fireEvent.press(screen.getByText('Save changes'));
 
@@ -200,5 +208,122 @@ describe('Edit profile: unsaved changes', () => {
     expect(mockBack).toHaveBeenCalled();
     expect(leave().stopped).toBe(false);
     expect(alert).not.toHaveBeenCalled();
+  });
+});
+
+// R3 (Futty Redesign 2, 11).
+describe('Edit profile: the look', () => {
+  const loaded = mockProfile;
+  afterEach(() => {
+    mockProfile = loaded;
+    mockPush.mockReset();
+    loaded.reload.mockReset();
+  });
+
+  it('seven day circles, Mo to Su, read out in full, with their selected state', async () => {
+    await render(<EditProfileScreen />);
+    const days = [
+      ['Mo', 'Monday'],
+      ['Tu', 'Tuesday'],
+      ['We', 'Wednesday'],
+      ['Th', 'Thursday'],
+      ['Fr', 'Friday'],
+      ['Sa', 'Saturday'],
+      ['Su', 'Sunday'],
+    ];
+    expect(screen.getAllByRole('checkbox').map((d) => d.props.accessibilityLabel)).toEqual(days.map(([, full]) => full));
+    for (const [short] of days) expect(screen.getByText(short)).toBeTruthy();
+    expect(screen.getByLabelText('Saturday').props.accessibilityState).toMatchObject({ selected: true, checked: true });
+    expect(screen.getByLabelText('Monday').props.accessibilityState).toMatchObject({ selected: false });
+    await fireEvent.press(screen.getByTestId('edit-profile-day-mon'));
+    expect(screen.getByLabelText('Monday').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('a choice is a chip: the chosen one selected, with the check', async () => {
+    await render(<EditProfileScreen />);
+    const chip = (id: string) => screen.getByTestId(`edit-profile-${id}`);
+    expect(chip('position-midfielder').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('edit-profile-position-midfielder-check')).toBeTruthy();
+    for (const id of ['gender-prefer-not-to-say', 'city-nicosia', 'foot-both', 'time-evening']) {
+      expect(chip(id).props.accessibilityState).toMatchObject({ selected: false });
+      await fireEvent.press(chip(id));
+      expect(chip(id).props.accessibilityState).toMatchObject({ selected: true });
+    }
+  });
+
+  it('inputs are 48 pills; the description has the card corners', async () => {
+    await render(<EditProfileScreen />);
+    for (const label of ['Username', 'Full name', 'Favourite player']) {
+      expect(flatStyle(screen.getByLabelText(label))).toMatchObject({ minHeight: controlSize.input, borderRadius: radius.pill });
+    }
+    expect(flatStyle(screen.getByLabelText('Description')).borderRadius).toBe(radius.card);
+  });
+
+  it('Save is a centred pill, not full width', async () => {
+    await render(<EditProfileScreen />);
+    const save = screen.getByTestId('edit-profile-save');
+    expect(flatStyle(save).alignSelf).not.toBe('stretch');
+    expect(flatStyle(save).minHeight).toBe(controlSize.pill.lg);
+    expect(flatStyle(save.parent as never)).toMatchObject({ flexDirection: 'row', justifyContent: 'center' });
+  });
+
+  it('Show my number saves as before', async () => {
+    await render(<EditProfileScreen />);
+    await fireEvent(screen.getByTestId('edit-profile-show-phone'), 'valueChange', true);
+    await fireEvent.press(screen.getByTestId('edit-profile-save'));
+    expect(mockUpdate.mock.calls[0][1]).toMatchObject({ show_phone_publicly: true });
+  });
+
+  it('saves the same fields as before', async () => {
+    await render(<EditProfileScreen />);
+    await fireEvent.press(screen.getByTestId('edit-profile-save'));
+    expect(mockUpdate.mock.calls[0][1]).toEqual({
+      username: 'andreas',
+      full_name: 'Andreas',
+      phone: null,
+      gender: null,
+      bio: null,
+      city: null,
+      position: 'Midfielder',
+      preferred_foot: 'Left',
+      favourite_player: null,
+      preferred_days: ['sat'],
+      preferred_times: [],
+      show_phone_publicly: false,
+    });
+  });
+
+  it('the avatar opens Edit avatar', async () => {
+    await render(<EditProfileScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Edit avatar' }));
+    expect(mockPush).toHaveBeenCalledWith('/edit-avatar');
+    expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it('back from Edit avatar: reloads, and keeps what was typed', async () => {
+    const view = await render(<EditProfileScreen />);
+    expect(loaded.reload).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Full name'), 'Andreas K');
+    await act(async () => mockFocus?.());
+    expect(loaded.reload).toHaveBeenCalledTimes(1);
+    mockProfile = { ...loaded, status: 'loading', profile: undefined };
+    await view.rerender(<EditProfileScreen />);
+    expect(screen.queryByTestId('edit-profile-skeleton')).toBeNull();
+    expect(screen.getByLabelText('Full name').props.value).toBe('Andreas K');
+    mockProfile = {
+      ...loaded,
+      profile: { ...(loaded.profile as object), avatar_style: 'kit', avatar_kit_colour: 'kitRed', avatar_number: 9 },
+    };
+    await view.rerender(<EditProfileScreen />);
+    expect(screen.getByTestId('avatar-kit')).toBeTruthy();
+    expect(screen.getByLabelText('Full name').props.value).toBe('Andreas K');
+  });
+
+  it('a profile that can’t load: one line and Try again', async () => {
+    mockProfile = { status: 'error', message: 'offline', reload: loaded.reload };
+    await render(<EditProfileScreen />);
+    expect(screen.getByText('Couldn’t load your profile.')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(loaded.reload).toHaveBeenCalledTimes(1);
   });
 });

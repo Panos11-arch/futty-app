@@ -19,7 +19,8 @@ jest.mock('@/components/phone-field', () => ({ PhoneField: () => null }));
 
 const mockBack = jest.fn();
 jest.mock('expo-router', () => ({
-  router: { back: () => mockBack() },
+  router: { back: () => mockBack(), push: jest.fn() },
+  useFocusEffect: () => undefined,
   useNavigation: () => ({ addListener: jest.fn(() => jest.fn()), dispatch: jest.fn() }),
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ isUsernameAvailable: jest.fn(() => Promise.resolve(true)) }) }));

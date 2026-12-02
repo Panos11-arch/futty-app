@@ -1,5 +1,5 @@
 // S20: Community → Friends. Friend requests to me first (Accept / Decline),
-// then my friends (Message), rows styled like image 18's cards. A row opens
+// then my friends (Message), one pill per person (R3). A row opens
 // the player's sheet (components/friends/profile-sheet.tsx). Empty: one line,
 // Scan a card and Invite friends (my invite link). Everything comes from the
 // server (my_friends).
@@ -10,14 +10,15 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, SectionList, View } from 'react-native';
 
-import { PersonRow, RowsSkeleton } from '@/components/community/person-row';
+import { FriendRow as FriendPill, FriendsSkeleton } from '@/components/friends/friend-row';
 import { ProfileSheet } from '@/components/friends/profile-sheet';
+import { SectionPill } from '@/components/section-pill';
 import { Banner, Button, EmptyState, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
-import { friendSubtitle, SCAN_HREF, messageLabel, type FriendRow } from '@/lib/friends';
+import { SCAN_HREF, type FriendRow } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
 import { shareFuttyInvite } from '@/lib/invite-links';
-import { chatHref, describeMessageError, kitOf, openFriendConversation } from '@/lib/messages';
+import { chatHref, describeMessageError, openFriendConversation } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFriends } from '@/lib/use-friends';
 
@@ -84,51 +85,16 @@ export default function FriendsScreen() {
   }
 
   function renderRow(row: FriendRow) {
-    const request = row.kind === 'request';
     return (
-      <PersonRow
-        testID={`friends-row-${row.profile_id}`}
-        name={row.name}
-        subtitle={friendSubtitle(row)}
-        kit={kitOf(row)}
-        onPress={() => setOpen(row.profile_id)}
-        actions={
-          request ? (
-            <>
-              <Button
-                testID={`friends-accept-${row.profile_id}`}
-                label="Accept"
-                size="compact"
-                onPress={() => void accept(row)}
-                loading={busy === `accept:${row.profile_id}`}
-              />
-              <Button
-                testID={`friends-decline-${row.profile_id}`}
-                label="Decline"
-                size="compact"
-                variant="secondary"
-                onPress={() => void decline(row)}
-                loading={busy === `decline:${row.profile_id}`}
-              />
-            </>
-          ) : (
-            <Button
-              testID={`friends-message-${row.profile_id}`}
-              label="Message"
-              size="compact"
-              variant="secondary"
-              accessibilityHint={messageLabel(row.first_name)}
-              onPress={() => void message(row)}
-              loading={busy === `message:${row.profile_id}`}
-            />
-          )
-        }>
-        {problem?.id === row.profile_id ? (
-          <Text testID={`friends-problem-${row.profile_id}`} tone="danger" accessibilityRole="alert">
-            {problem.text}
-          </Text>
-        ) : null}
-      </PersonRow>
+      <FriendPill
+        row={row}
+        busy={(['accept', 'decline', 'message'] as const).find((what) => busy === `${what}:${row.profile_id}`)}
+        problem={problem?.id === row.profile_id ? problem.text : null}
+        onOpen={() => setOpen(row.profile_id)}
+        onAccept={() => void accept(row)}
+        onDecline={() => void decline(row)}
+        onMessage={() => void message(row)}
+      />
     );
   }
 
@@ -146,7 +112,7 @@ export default function FriendsScreen() {
       />
       {state.status === 'loading' ? (
         <View style={styles.padded}>
-          <RowsSkeleton testID="friends-skeleton" />
+          <FriendsSkeleton />
         </View>
       ) : null}
       {state.status === 'error' ? (
@@ -161,9 +127,14 @@ export default function FriendsScreen() {
           keyExtractor={(row) => `${row.kind}:${row.profile_id}`}
           renderItem={({ item }) => renderRow(item)}
           renderSectionHeader={({ section }) => (
-            <Text variant="headline" accessibilityRole="header" style={styles.header} testID={`friends-section-${section.key}`}>
-              {section.title}
-            </Text>
+            <View style={styles.header}>
+              {/* The first section is the filled one. */}
+              <SectionPill
+                testID={`friends-section-${section.key}`}
+                title={`${section.title} · ${section.data.length}`}
+                filled={section.key === friendSections(state.rows)[0].key}
+              />
+            </View>
           )}
           ItemSeparatorComponent={() => <View style={styles.gap} />}
           stickySectionHeadersEnabled={false}
@@ -216,5 +187,5 @@ const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1 },
   center: { textAlign: 'center', paddingTop: space.sm },
   header: { paddingTop: space.md, paddingBottom: space.sm },
-  gap: { height: space.md },
+  gap: { height: space.sm },
 }));

@@ -7,11 +7,18 @@ import {
   discFor,
   discLookupIds,
   fetchDiscLookups,
+  groupByType,
   groupInbox,
+  groupLabel,
+  groupLine,
+  groupOpenLine,
+  iconFor,
   inboxTimeLabel,
   NOTIFICATION_DISC_KIND,
+  NOTIFICATION_ICON,
 } from '@/lib/notification-inbox';
-import { NOTIFICATION_TYPES, type NotificationType } from '@/lib/notifications';
+import { ICON_NAMES } from '@/components/ui/icon-mapping';
+import { NOTIFICATION_TYPES, type AppNotification, type NotificationType } from '@/lib/notifications';
 
 const mockRpc = jest.fn();
 const mockIn = jest.fn();
@@ -253,5 +260,126 @@ describe('fetchDiscLookups', () => {
       teams: { t1: { name: 'Kamares FC', kitColour: null } },
       error: { message: 'offline' },
     });
+  });
+});
+
+// R3: one card per type inside a day section, when there are 2 or more.
+describe('groupByType', () => {
+  const note = (id: string, type: NotificationType, over: Partial<AppNotification> = {}): AppNotification => ({
+    id,
+    type,
+    title: `T ${id}`,
+    body: `B ${id}`,
+    data: {},
+    read_at: null,
+    created_at: '2026-11-30T09:00:00Z',
+    ...over,
+  });
+  const shape = (entries: ReturnType<typeof groupByType>) =>
+    entries.map((e) => (e.kind === 'single' ? e.item.id : [e.type, e.items.map((n) => n.id)]));
+
+  it('nothing in, nothing out', () => expect(groupByType([])).toEqual([]));
+
+  it('a type with one item stays a normal row', () => {
+    expect(shape(groupByType([note('a', 'no_opponent'), note('b', 'friend_request')]))).toEqual(['a', 'b']);
+  });
+
+  it('mixed types: each group sits where its newest item would, its items newest first', () => {
+    const list = [
+      note('a', 'friend_request'),
+      note('b', 'no_opponent'),
+      note('c', 'booking_slot'),
+      note('d', 'no_opponent'),
+      note('e', 'friend_request'),
+      note('f', 'no_opponent'),
+    ];
+    expect(shape(groupByType(list))).toEqual([
+      ['friend_request', ['a', 'e']],
+      ['no_opponent', ['b', 'd', 'f']],
+      'c',
+    ]);
+  });
+
+  it('orders by time even if the list is not', () => {
+    const old = note('old', 'no_opponent', { created_at: '2026-11-30T07:00:00Z' });
+    const mid = note('mid', 'booking_slot', { created_at: '2026-11-30T08:00:00Z' });
+    const fresh = note('new', 'no_opponent', { created_at: '2026-11-30T09:00:00Z' });
+    const list = [old, mid, fresh];
+    expect(shape(groupByType(list))).toEqual([['no_opponent', ['new', 'old']], 'mid']);
+    expect(list).toEqual([old, mid, fresh]);
+  });
+
+  it('unread when any item is; read only when all are', () => {
+    const read = { read_at: '2026-11-30T09:30:00Z' };
+    const [some] = groupByType([note('a', 'no_opponent', read), note('b', 'no_opponent')]);
+    const [none] = groupByType([note('a', 'no_opponent', read), note('b', 'no_opponent', read)]);
+    expect(some).toMatchObject({ kind: 'group', unreadIds: ['b'] });
+    expect(none).toMatchObject({ kind: 'group', unreadIds: [] });
+  });
+
+  it('counts different bookings once; an item without one adds none', () => {
+    const [g] = groupByType([
+      note('a', 'no_opponent', { data: { bookingId: 'b1' } }),
+      note('b', 'no_opponent', { data: { bookingId: 'b2' } }),
+      note('c', 'no_opponent', { data: { bookingId: 'b1' } }),
+      note('d', 'no_opponent', { data: { bookingId: 7 } }),
+      note('e', 'no_opponent', { data: null as unknown as Record<string, unknown> }),
+    ]);
+    expect(g).toMatchObject({ games: 2 });
+  });
+
+  it('never groups across day sections', () => {
+    const list = [
+      note('a', 'no_opponent'),
+      note('b', 'no_opponent', { created_at: '2026-11-28T09:00:00Z' }),
+      note('c', 'no_opponent', { created_at: '2026-11-27T09:00:00Z' }),
+    ];
+    expect(groupInbox(list, NOW).map((s) => [s.title, shape(groupByType(s.data))])).toEqual([
+      ['Today', ['a']],
+      ['Last 7 days', [['no_opponent', ['b', 'c']]]],
+    ]);
+  });
+
+  it.each([
+    [2, 3, '2 games · 3 updates', '3 updates about 2 games'],
+    [1, 2, '1 game · 2 updates', '2 updates about 1 game'],
+    [0, 3, '3 updates', '3 updates'],
+  ])('%s games, %s updates', (games, count, line, open) => {
+    expect(groupLine({ games, count })).toBe(line);
+    expect(groupOpenLine({ games, count })).toBe(open);
+  });
+
+  it('reads out the type, the count and whether it is unread', () => {
+    const read = { read_at: '2026-11-30T09:30:00Z' };
+    const label = (...l: AppNotification[]) => {
+      const [g] = groupByType(l);
+      return g.kind === 'group' ? groupLabel(g) : '';
+    };
+    expect(label(note('a', 'friend_request'), note('b', 'friend_request', read))).toBe(
+      'Friend requests, 2 updates, unread. T a. B a'
+    );
+    expect(label(note('a', 'friend_request', read), note('b', 'friend_request', read))).toBe(
+      'Friend requests, 2 updates, read. T a. B a'
+    );
+  });
+});
+
+describe('the type icon', () => {
+  it('every type has one, from the app’s icons', () => {
+    expect(Object.keys(NOTIFICATION_ICON).sort()).toEqual([...NOTIFICATION_TYPES].sort());
+    for (const { icon } of Object.values(NOTIFICATION_ICON)) expect(ICON_NAMES).toContain(icon);
+  });
+
+  it.each<[NotificationType, string, string]>([
+    ['no_opponent', 'magnifyingglass', 'warning'],
+    ['top_up_charged', 'creditcard.fill', 'danger'],
+    ['match_after_game', 'star', 'info'],
+    ['motm_vote_open', 'trophy', 'warning'],
+    ['booking_cancelled', 'xmark', 'neutral'],
+    ['booking_slot', 'calendar', 'positive'],
+  ])('%s is %s, %s (07)', (type, icon, tone) => expect(iconFor(type)).toEqual({ icon, tone }));
+
+  it('a type the server adds later shows the bell', () => {
+    expect(iconFor('something_new' as NotificationType)).toEqual({ icon: 'bell', tone: 'neutral' });
   });
 });

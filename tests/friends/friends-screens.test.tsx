@@ -1,7 +1,7 @@
 // S20: Community → Friends (app/friends.tsx), Scan (app/scan.tsx) and the
 // futty.app/p/<username> link (app/p/[username].tsx): loading, empty, error
 // and data states, every button and where it goes.
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
@@ -182,6 +182,37 @@ describe('Friends screen', () => {
     expect(screen.getByTestId('friends-message-p-ana')).toBeTruthy();
     expect(screen.queryByTestId('friends-message-p-cara')).toBeNull();
     expect(screen.getByText('Level 6.4')).toBeTruthy();
+  });
+
+  it('R3: sections say how many; the level is a pill; Message is a labelled circle', async () => {
+    await render(withTheme(<FriendsScreen />));
+    expect(screen.getByText('Requests · 1')).toBeTruthy();
+    expect(screen.getByText('Friends · 1')).toBeTruthy();
+    expect(screen.getAllByTestId('status-pill')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Message Ana' }).props.testID).toBe('friends-message-p-ana');
+  });
+
+  it('R3: Message waits for the chat, then can be pressed again', async () => {
+    let finish: (v: { conversationId: string; error: null }) => void = () => {};
+    mockOpenChat.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await render(withTheme(<FriendsScreen />));
+    await fireEvent.press(screen.getByTestId('friends-message-p-ana'));
+    expect(screen.getByTestId('friends-message-p-ana').props.accessibilityState).toMatchObject({ disabled: true });
+    await act(async () => finish({ conversationId: 'c1', error: null }));
+    expect(screen.getByTestId('friends-message-p-ana').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it.each([
+    ['p-ana', 'Ana Adult'],
+    ['p-cara', 'Cara Third'],
+  ])('R3: the avatar and the name of %s open their profile', async (id, name) => {
+    await render(withTheme(<FriendsScreen />));
+    const main = () => within(screen.getByTestId(`friends-open-${id}`));
+    await fireEvent.press(main().getByText(name));
+    expect(screen.getByText(JSON.stringify({ profileId: id }))).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close sheet' }));
+    await fireEvent.press(main().getByRole('image'));
+    expect(screen.getByText(JSON.stringify({ profileId: id }))).toBeTruthy();
   });
 
   it('Accept, with a haptic', async () => {

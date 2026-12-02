@@ -17,14 +17,14 @@ describe('the e2e inbox', () => {
   const now = new Date('2026-11-30T10:00:00Z');
   const rows = e2eInboxNotifications(ids, now);
 
-  it.each(['ios', 'android'] as const)('%s: only the first login, one notice per group, in the order the flow reads', (platform) => {
+  it.each(['ios', 'android'] as const)('%s: only the first login, the two freed slots in one group, in the order the flow reads', (platform) => {
     const mine = rows.filter((r) => r.profile_id === idOf(first(platform).email));
-    expect(mine).toHaveLength(4);
+    expect(mine).toHaveLength(5);
     const list = mine.map((r, i) => ({ ...r, id: `${i}` })) as unknown as AppNotification[];
     expect(groupInbox(list, now).map((g) => [g.title, g.data.map((n) => n.type)])).toEqual([
       ['Today', ['friend_request']],
       ['Last 7 days', ['team_captain']],
-      ['Last 30 days', ['booking_slot']],
+      ['Last 30 days', ['booking_slot', 'booking_slot']],
       ['Earlier', ['motm_vote_open']],
     ]);
   });
@@ -35,6 +35,7 @@ describe('the e2e inbox', () => {
     expect(mine.map(discFor)).toEqual([
       { kind: 'player', profileId: idOf(second(platform).email) },
       { kind: 'team', teamId: team?.id },
+      { kind: 'futty' },
       { kind: 'futty' },
       { kind: 'futty' },
     ]);
@@ -70,6 +71,7 @@ it.each(['2026-11-29T22:01:00Z', '2026-11-30T21:59:00Z'])('seeded at %s and read
     const groups = groupInbox(list, read).filter((g) => g.title !== 'Today');
     expect(groups.flatMap((g) => g.data.filter((n) => n.type !== 'friend_request').map((n) => [g.title, n.type]))).toEqual([
       ['Last 7 days', 'team_captain'],
+      ['Last 30 days', 'booking_slot'],
       ['Last 30 days', 'booking_slot'],
       ['Earlier', 'motm_vote_open'],
     ]);
