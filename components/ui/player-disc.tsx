@@ -4,7 +4,7 @@
 // tokens: lib/match/rating.ts), an optional club or team badge bottom
 // right, and the short name underneath. The circle's size follows the
 // players per side (pitchDisc in constants/futty-theme.ts), so 5- to
-// 11-a-side line-ups fit. A long name shrinks to fit, never cut with "…".
+// 11-a-side line-ups fit. The name is bold; a long one shrinks to fit, never cut with "…".
 // An empty spot is an outlined circle with its short line.
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -17,6 +17,7 @@ import { Text } from '@/components/ui/text';
 import { hairline, pitchDisc, radius, space, type PitchPlayers } from '@/constants/futty-theme';
 import type { AvatarLook } from '@/lib/avatar';
 import { formatMatchRating, RATING_BAND_COLOURS, ratingBand } from '@/lib/match/rating';
+import { normalizeFlagCode } from '@/lib/flags';
 import { useTheme } from '@/lib/theme';
 
 /** A head and shoulders, in a 100 x 100 box. */
@@ -41,6 +42,9 @@ export type PlayerDiscProps = {
   /** A footballer: always the flag and silhouette, a plain circle without a
    *  country (never initials, never a wrong flag). */
   silhouette?: boolean;
+  /** Off by default. The round flag alone, with no silhouette; without a
+   *  known country the circle's space is kept and nothing is drawn. */
+  hideSilhouette?: boolean;
   /** The match rating (one decimal); the box shows only when given. */
   rating?: number | null;
   /** A club's badge, bottom right. */
@@ -62,8 +66,9 @@ export function playerDiscSize(players: PitchPlayers): number {
   return pitchDisc.size[players];
 }
 
-function FlagSilhouette({ code, size }: { code: string | null; size: number }) {
+function FlagSilhouette({ code, size, plain }: { code: string | null; size: number; plain: boolean }) {
   const { colors } = useTheme();
+  if (plain) return normalizeFlagCode(code) ? <Flag code={code} size={size} /> : null;
   return (
     <View style={{ width: size, height: size }}>
       <Flag code={code} size={size} />
@@ -83,6 +88,7 @@ export function PlayerDisc({
   photoUrl,
   flag,
   silhouette = false,
+  hideSilhouette = false,
   rating,
   club,
   teamBadge,
@@ -92,7 +98,7 @@ export function PlayerDisc({
   onPress,
   testID,
 }: PlayerDiscProps) {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
   const size = playerDiscSize(players);
   const badgeSize = Math.round(size * pitchDisc.badgeShare);
   const hasRating = !empty && rating !== null && rating !== undefined && Number.isFinite(rating);
@@ -116,7 +122,7 @@ export function PlayerDisc({
       ) : (
         <View testID={id('circle')} style={{ width: size, height: size }}>
           {useFlag ? (
-            <FlagSilhouette code={flag ?? null} size={size} />
+            <FlagSilhouette code={flag ?? null} size={size} plain={hideSilhouette} />
           ) : (
             <Avatar name={name} kit={avatar} photoUrl={photoUrl} size={size} />
           )}
@@ -142,7 +148,7 @@ export function PlayerDisc({
         adjustsFontSizeToFit
         minimumFontScale={NAME_MIN_SCALE}
         ellipsizeMode="clip"
-        style={[styles.name, { maxWidth: size * pitchDisc.nameShare, color: nameColour }]}>
+        style={[styles.name, { maxWidth: size * pitchDisc.nameShare, color: nameColour }, !empty && { fontFamily: fonts.body.bold }]}>
         {name}
       </Text>
     </View>
