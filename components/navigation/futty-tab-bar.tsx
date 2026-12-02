@@ -4,7 +4,7 @@ import { Platform, Pressable, View } from 'react-native';
 
 import { CardButton } from '@/components/navigation/card-button';
 import { MyCardSheet } from '@/components/navigation/my-card-sheet';
-import { CARD_BUTTON, ICON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
+import { ICON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { floatShadow, radius, space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
@@ -23,6 +23,14 @@ const CARD_BEFORE = 'rankings';
  * only and keep their names for screen readers. The bar takes its own room
  * below the screens, so it never covers what a screen draws and never moves
  * when a screen scrolls. Hidden routes (play, team, leagues) never show.
+ *
+ * Five equal slots that never move (Panos, 2 December): Home, Community,
+ * the Card button in the middle, Rankings, Profile. Every tab shows its icon
+ * with its name under it; the active tab's icon sits in a filled capsule.
+ * Nothing in the row is sized by its content, so switching tabs never
+ * shifts anything. (An earlier version stretched the active tab to fit its
+ * name: the other icons and the F jumped sideways on every switch, and on a
+ * phone the name could measure to nothing.)
  */
 export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const styles = useStyles();
@@ -50,7 +58,7 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
           return (
             <Fragment key={route.key}>
               {route.name === CARD_BEFORE ? (
-                <View testID="tab-card-slot" style={styles.cardSlot}>
+                <View testID="tab-card-slot" style={styles.slot}>
                   <CardButton onPress={() => setCardOpen(true)} />
                 </View>
               ) : null}
@@ -65,24 +73,22 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
                 }}
                 onPress={() => go(route)}
                 onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-                style={selected ? styles.itemSelected : styles.item}>
-                <View testID={testID ? `${testID}-pill` : undefined} style={[styles.pill, selected && styles.pillSelected]}>
+                style={styles.item}>
+                <View testID={testID ? `${testID}-pill` : undefined} style={selected ? styles.capsuleSelected : styles.capsule}>
                   {options.tabBarIcon?.({
                     focused: selected,
                     color: selected ? colors.tabSelectedInk : colors.muted,
                     size: ICON.regular,
                   })}
-                  {selected ? (
-                    <Text
-                      variant="callout"
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.7}
-                      style={styles.label}>
-                      {title}
-                    </Text>
-                  ) : null}
                 </View>
+                <Text
+                  variant="tabLabel"
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                  style={selected ? styles.labelSelected : styles.label}>
+                  {title}
+                </Text>
               </Pressable>
             </Fragment>
           );
@@ -100,8 +106,8 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
   );
 }
 
-/** The active tab's pill inside the bar. */
-const ACTIVE_PILL = 48;
+/** The capsule behind a tab's icon. */
+export const CAPSULE = { width: 52, height: 30 } as const;
 
 const useStyles = makeStyles(({ colors, fonts, hairline }) => ({
   bar: {
@@ -121,36 +127,40 @@ const useStyles = makeStyles(({ colors, fonts, hairline }) => ({
     borderRadius: radius.pill,
     ...floatShadow,
   },
+  // Five equal slots: the four tabs and the Card button.
   item: {
     flexGrow: 1,
-    flexShrink: 0,
-    flexBasis: MIN_TOUCH,
-    minWidth: MIN_TOUCH,
-    minHeight: MIN_TOUCH,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // The active tab takes the room its icon and name need; it can shrink
-  // (and its name with it) before an icon tab drops under 44.
-  itemSelected: {
-    flexGrow: 0,
     flexShrink: 1,
-    minWidth: MIN_TOUCH,
+    flexBasis: 0,
     minHeight: MIN_TOUCH,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  slot: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    alignSelf: 'stretch',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardSlot: { width: CARD_BUTTON, alignSelf: 'stretch', alignItems: 'stretch' },
-  pill: {
-    height: ACTIVE_PILL,
-    minWidth: MIN_TOUCH,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.xs,
-    paddingHorizontal: space.md,
+  capsule: {
+    width: CAPSULE.width,
+    height: CAPSULE.height,
     borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  pillSelected: { backgroundColor: colors.tabSelectedBg, flexShrink: 1 },
-  label: { color: colors.onSelected, fontFamily: fonts.body.semiBold, flexShrink: 1 },
+  capsuleSelected: {
+    width: CAPSULE.width,
+    height: CAPSULE.height,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.tabSelectedBg,
+  },
+  label: { color: colors.muted, textAlign: 'center', paddingHorizontal: 2 },
+  labelSelected: { color: colors.ink, fontFamily: fonts.body.semiBold, textAlign: 'center', paddingHorizontal: 2 },
 }));

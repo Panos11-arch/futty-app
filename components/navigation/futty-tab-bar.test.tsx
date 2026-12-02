@@ -1,14 +1,14 @@
-// S2 (spec 15 section 0.5) and R0 (Futty Redesign 2, 04 to 06): the bar at
-// the bottom of every tab: Home, Community, the Card button, Rankings,
-// Profile. A floating surface pill 16 from the sides with a soft shadow; the
-// active tab is a night pill with its green icon and its label, the others
-// are icons only.
+// S2 (spec 15 section 0.5), R0 (Futty Redesign 2) and Panos, 2 December: the
+// bar at the bottom of every tab: Home, Community, the Card button, Rankings,
+// Profile, in a floating surface pill 16 from the sides with a soft shadow.
+// Five equal slots that never move; every tab shows its icon with its name
+// under it, and the active tab's icon sits in a filled capsule.
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import { Modal, View } from 'react-native';
 
-import { FuttyTabBar } from '@/components/navigation/futty-tab-bar';
-import { CARD_BUTTON, ICON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
+import { CAPSULE, FuttyTabBar } from '@/components/navigation/futty-tab-bar';
+import { CARD_BUTTON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, floatShadow, lightPalette, radius, space } from '@/constants/futty-theme';
 import { textWidth } from '@/tests/font-metrics';
@@ -111,7 +111,6 @@ const BAR_IDS = ['tab-home', 'tab-community', 'tab-card', 'tab-rankings', 'tab-p
 describe('items', () => {
   it('shows Home, Community, the Card button, Rankings and Profile, in that order', async () => {
     await draw();
-    // In tree order.
     const ids = screen.getAllByTestId(/^tab-(home|community|card|rankings|profile)$/).map((n) => n.props.testID);
     expect(ids).toEqual(BAR_IDS);
   });
@@ -128,27 +127,26 @@ describe('items', () => {
     expect(screen.getByTestId('tab-card')).toBeTruthy();
   });
 
-  it('every tab is at least 44 points and labelled for screen readers', async () => {
-    await draw();
-    for (const id of ['tab-home', 'tab-community', 'tab-rankings', 'tab-profile']) {
-      const item = screen.getByTestId(id);
-      expect(item.props.accessibilityLabel).toMatch(/, tab$/);
-      expect(flatStyle(item).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH);
-      expect(flatStyle(item).minWidth).toBeGreaterThanOrEqual(MIN_TOUCH);
-    }
-  });
-
-  it('only the active tab shows its name; the others are icons with their names for screen readers', async () => {
+  it('every tab shows its icon and its name, on one line, and is labelled for screen readers', async () => {
     await draw(props(1));
-    expect(screen.getByText('Community')).toBeTruthy();
     for (const [name, title] of [
       ['index', 'Home'],
+      ['community', 'Community'],
       ['rankings', 'Rankings'],
       ['profile', 'Profile'],
     ]) {
-      expect(screen.queryByText(title)).toBeNull();
       expect(screen.getByTestId(`icon-${name}`)).toBeTruthy();
+      const text = screen.getByText(title);
+      expect(text.props.numberOfLines).toBe(1);
+      expect(text.props.adjustsFontSizeToFit).toBe(true);
       expect(screen.getByLabelText(`${title}, tab`)).toBeTruthy();
+    }
+  });
+
+  it('every tab is at least 44 high', async () => {
+    await draw();
+    for (const id of ['tab-home', 'tab-community', 'tab-rankings', 'tab-profile']) {
+      expect(flatStyle(screen.getByTestId(id)).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH);
     }
   });
 });
@@ -157,34 +155,132 @@ describe('the active tab', () => {
   it.each([
     ['light', lightPalette],
     ['dark', darkPalette],
-  ] as const)('%s: a filled pill on the active tab only, its icon and label in the selected colours', async (appearance, palette) => {
+  ] as const)('%s: only the active icon sits in a filled capsule; its name is bold ink, the others muted', async (appearance, palette) => {
     await draw(props(1), appearance);
     expect(flatStyle(screen.getByTestId('tab-community-pill'))).toMatchObject({
       backgroundColor: palette.tabSelectedBg,
       borderRadius: radius.pill,
+      width: CAPSULE.width,
+      height: CAPSULE.height,
     });
-    expect(flatStyle(screen.getByText('Community')).color).toBe(palette.onSelected);
     expect(screen.getByTestId('icon-community').props.accessibilityHint).toBe(palette.tabSelectedInk);
+    expect(flatStyle(screen.getByText('Community')).color).toBe(palette.ink);
     expect(screen.getByTestId('tab-community').props.accessibilityState).toMatchObject({ selected: true });
-    for (const other of ['home', 'rankings', 'profile']) {
-      expect(flatStyle(screen.getByTestId(`tab-${other}-pill`)).backgroundColor).toBeUndefined();
-      expect(screen.getByTestId(`tab-${other}`).props.accessibilityState).toMatchObject({ selected: false });
+    for (const [id, name, title] of [
+      ['home', 'index', 'Home'],
+      ['rankings', 'rankings', 'Rankings'],
+      ['profile', 'profile', 'Profile'],
+    ]) {
+      expect(flatStyle(screen.getByTestId(`tab-${id}-pill`)).backgroundColor).toBeUndefined();
+      expect(screen.getByTestId(`tab-${id}`).props.accessibilityState).toMatchObject({ selected: false });
+      expect(screen.getByTestId(`icon-${name}`).props.accessibilityHint).toBe(palette.muted);
+      expect(flatStyle(screen.getByText(title)).color).toBe(palette.muted);
     }
-    expect(screen.getByTestId('icon-index').props.accessibilityHint).toBe(palette.muted);
   });
 
-  it('light mode: a night pill with the green icon and white label', () => {
+  it('light mode: a night capsule with the green icon', () => {
     expect(lightPalette.tabSelectedBg).toBe(lightPalette.night);
     expect(lightPalette.tabSelectedInk).toBe(lightPalette.green);
-    expect(lightPalette.onSelected).toBe(lightPalette.onNight);
   });
 
-  it('marks no tab while a hidden route (Play) is showing, and shows no label', async () => {
+  it('marks no tab while a hidden route (Play) is showing', async () => {
     await draw(props(6));
     for (const id of ['home', 'community', 'rankings', 'profile']) {
       expect(flatStyle(screen.getByTestId(`tab-${id}-pill`)).backgroundColor).toBeUndefined();
     }
-    for (const title of ['Home', 'Community', 'Rankings', 'Profile']) expect(screen.queryByText(title)).toBeNull();
+  });
+});
+
+// 2 December, on a phone: when the active tab stretched to fit its name, the
+// other icons and the F jumped sideways on every switch. Jest has no layout
+// engine, so these pin the rule that prevents it: five equal slots whose
+// sizes never depend on which tab is active or on any name's length.
+describe('nothing moves when the tab changes', () => {
+  const SLOTS = ['tab-home', 'tab-community', 'tab-card-slot', 'tab-rankings', 'tab-profile'];
+
+  it.each([0, 1, 2, 3])('with tab %i active, all five slots are equal (flex 1, basis 0)', async (active) => {
+    await draw(props(active));
+    for (const id of SLOTS) {
+      expect(flatStyle(screen.getByTestId(id))).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: 0 });
+      expect(flatStyle(screen.getByTestId(id)).width).toBeUndefined();
+    }
+  });
+
+  it('every slot and every capsule has the same size whichever tab is active', async () => {
+    const sizes = (s: ReturnType<typeof flatStyle>) => ({ flexGrow: s.flexGrow, flexBasis: s.flexBasis, width: s.width, height: s.height });
+    const seen: string[] = [];
+    for (const active of [0, 1, 2, 3]) {
+      await draw(props(active));
+      seen.push(
+        JSON.stringify([
+          ...SLOTS.map((id) => sizes(flatStyle(screen.getByTestId(id)))),
+          ...['home', 'community', 'rankings', 'profile'].map((id) => sizes(flatStyle(screen.getByTestId(`tab-${id}-pill`)))),
+        ]),
+      );
+    }
+    expect(new Set(seen).size).toBe(1);
+  });
+
+  it('the Card button sits in the middle slot, level with the tabs and inside the pill', async () => {
+    await draw(props(), 'light', 1.3);
+    const ids = screen.getAllByTestId(/^tab-(home|community|card-slot|rankings|profile)$/).map((n) => n.props.testID);
+    expect(ids.indexOf('tab-card-slot')).toBe(2);
+    const row = flatStyle(screen.getByTestId('tab-bar-row'));
+    expect(row.height).toBe(TAB_BAR_HEIGHT);
+    expect(row.alignItems).toBe('center');
+    expect(CARD_BUTTON).toBeLessThanOrEqual(TAB_BAR_HEIGHT);
+    const card = flatStyle(screen.getByTestId('tab-card'));
+    expect(card.position).not.toBe('absolute');
+    expect(card.marginTop ?? 0).toBe(0);
+    expect(card.transform).toBeUndefined();
+  });
+});
+
+// Every name fits its fifth of the bar on every phone, measured with the
+// font's own widths (tests/font-metrics.ts). A name may shrink a little
+// (adjustsFontSizeToFit, down to 0.8) but is never cut.
+describe('every name fits its slot', () => {
+  /** Narrowest Android (360), iPhone SE (375), iPhone 16 (393), Pro Max (440). */
+  const PHONES = [360, 375, 393, 440];
+  const FONTS = [
+    ['the default font', {}],
+    ['Bold text', { boldText: true }],
+    ['the dyslexia-friendly font', { dyslexiaFont: true }],
+  ] as const;
+  const CASES = PHONES.flatMap((w) => FONTS.map(([name, more]) => [w, name, more] as const));
+
+  function slotWidth(width: number) {
+    const bar = flatStyle(screen.getByTestId('tab-bar'));
+    const row = flatStyle(screen.getByTestId('tab-bar-row'));
+    const inner = width - 2 * Number(bar.paddingHorizontal) - 2 * Number(row.paddingHorizontal ?? 0) - 2 * Number(row.borderWidth ?? 0);
+    return inner / 5;
+  }
+
+  it.each(CASES)('on a %ipt-wide phone, in %s', async (width, _name, more) => {
+    const tooWide: string[] = [];
+    for (const active of [0, 1, 2, 3]) {
+      await draw(props(active), 'light', undefined, more);
+      const room = slotWidth(width);
+      expect(room).toBeGreaterThanOrEqual(Math.max(CARD_BUTTON, CAPSULE.width, MIN_TOUCH));
+      for (const title of ['Home', 'Community', 'Rankings', 'Profile']) {
+        const text = screen.getByText(title);
+        const style = flatStyle(text);
+        const drawn = textWidth(title, String(style.fontFamily), Number(style.fontSize)) + 2 * Number(style.paddingHorizontal ?? 0);
+        if (drawn > room / Number(text.props.minimumFontScale ?? 1)) tooWide.push(`${title}: ${drawn.toFixed(1)} > ${room.toFixed(1)}`);
+      }
+    }
+    expect(tooWide).toEqual([]);
+  });
+
+  it('in the default font every name fits without shrinking on a 393pt phone', async () => {
+    for (const active of [0, 1, 2, 3]) {
+      await draw(props(active));
+      const room = slotWidth(393);
+      for (const title of ['Home', 'Community', 'Rankings', 'Profile']) {
+        const style = flatStyle(screen.getByText(title));
+        expect(textWidth(title, String(style.fontFamily), Number(style.fontSize)) + 2 * Number(style.paddingHorizontal ?? 0)).toBeLessThanOrEqual(room);
+      }
+    }
   });
 });
 
@@ -268,89 +364,5 @@ describe('the floating pill', () => {
     const bar = flatStyle(screen.getByTestId('tab-bar'));
     expect(bar.position).not.toBe('absolute');
     expect(bar.transform).toBeUndefined();
-  });
-
-  it('the Card button stays the centre circle, level with the tabs and inside the pill', async () => {
-    await draw(props(), 'light', 1.3);
-    const row = flatStyle(screen.getByTestId('tab-bar-row'));
-    expect(row.height).toBe(TAB_BAR_HEIGHT);
-    expect(row.alignItems).toBe('center');
-    expect(CARD_BUTTON).toBeLessThanOrEqual(TAB_BAR_HEIGHT);
-    expect(flatStyle(screen.getByTestId('tab-card-slot')).width).toBeGreaterThanOrEqual(CARD_BUTTON);
-    const card = flatStyle(screen.getByTestId('tab-card'));
-    expect(card.position).not.toBe('absolute');
-    expect(card.marginTop ?? 0).toBe(0);
-    expect(card.transform).toBeUndefined();
-  });
-});
-
-// Every active label fits beside the three icon tabs and the Card button on
-// every phone, measured with the font's own widths (tests/font-metrics.ts).
-// A label can still shrink a little (adjustsFontSizeToFit) but is never cut.
-describe('the active label fits', () => {
-  /** Narrowest Android (360), iPhone SE (375), iPhone 16 (393), Pro Max (440). */
-  const PHONES = [360, 375, 393, 440];
-  const TABS = [
-    [0, 'Home'],
-    [1, 'Community'],
-    [2, 'Rankings'],
-    [3, 'Profile'],
-  ] as const;
-  const FONTS = [
-    ['the default font', {}],
-    ['Bold text', { boldText: true }],
-    ['the dyslexia-friendly font', { dyslexiaFont: true }],
-  ] as const;
-  const CASES = PHONES.flatMap((w) => FONTS.map(([name, more]) => [w, name, more] as const));
-
-  it.each(CASES)('on a %ipt-wide phone, in %s', async (width, _name, more) => {
-    const tooWide: string[] = [];
-    for (const [index, label] of TABS) {
-      await draw(props(index), 'light', undefined, more);
-      const bar = flatStyle(screen.getByTestId('tab-bar'));
-      const row = flatStyle(screen.getByTestId('tab-bar-row'));
-      const pill = flatStyle(screen.getByTestId(`tab-${label.toLowerCase()}-pill`));
-      const text = screen.getByText(label);
-      const gap = Number(row.gap ?? 0);
-      const room =
-        width -
-        2 * Number(bar.paddingHorizontal) -
-        2 * Number(row.paddingHorizontal ?? 0) -
-        Number(flatStyle(screen.getByTestId('tab-card-slot')).width) -
-        3 * MIN_TOUCH -
-        4 * gap;
-      const style = flatStyle(text);
-      const drawn =
-        textWidth(label, String(style.fontFamily), Number(style.fontSize)) +
-        ICON.regular +
-        Number(pill.gap ?? 0) +
-        2 * Number(pill.paddingHorizontal ?? 0);
-      // At most the shrink the label allows.
-      const allowed = room / Number(text.props.minimumFontScale ?? 1);
-      if (drawn > room && drawn > allowed) tooWide.push(`${label}: ${drawn.toFixed(1)} > ${room.toFixed(1)}`);
-      if (drawn > room) expect(text.props.adjustsFontSizeToFit).toBe(true);
-    }
-    expect(tooWide).toEqual([]);
-  });
-
-  it('the default font fits without shrinking on every phone', async () => {
-    for (const [index, label] of TABS) {
-      await draw(props(index));
-      const style = flatStyle(screen.getByText(label));
-      const pill = flatStyle(screen.getByTestId(`tab-${label.toLowerCase()}-pill`));
-      const row = flatStyle(screen.getByTestId('tab-bar-row'));
-      const drawn =
-        textWidth(label, String(style.fontFamily), Number(style.fontSize)) + ICON.regular + Number(pill.gap) + 2 * Number(pill.paddingHorizontal);
-      const room = 360 - 2 * space.lg - 2 * Number(row.paddingHorizontal) - Number(flatStyle(screen.getByTestId('tab-card-slot')).width) - 3 * MIN_TOUCH - 4 * Number(row.gap);
-      expect(drawn).toBeLessThanOrEqual(room);
-    }
-  });
-
-  it('the label stays on one line and may shrink a little at large text sizes, never cut', async () => {
-    await draw(props(1), 'light', 1.3);
-    const text = screen.getByText('Community');
-    expect(text.props.numberOfLines).toBe(1);
-    expect(text.props.adjustsFontSizeToFit).toBe(true);
-    expect(text.props.minimumFontScale).toBeGreaterThanOrEqual(0.7);
   });
 });
