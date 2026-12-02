@@ -4,7 +4,7 @@
 // (RLS can_view_match). Every write goes through A4a's functions with ids
 // only: the server decides who may write, which side and whether it's open.
 import type { MatchPage, RosterPlayer } from '@/lib/match/page';
-import { getPublicNames } from '@/lib/match/profile-api';
+import { publicNamesFrom, type PublicProfileRow } from '@/lib/match/profile-api';
 import type { Side } from '@/lib/match/types';
 import { supabase } from '@/lib/supabase';
 
@@ -22,20 +22,19 @@ export async function getMatchPage(matchId: string): Promise<{ page: MatchPage |
 
 type PlayerRow = { id: string; side: Side | null; profile_id: string | null; guest_name: string | null; left_at: string | null };
 
-/** The squad with names and who checked in. */
+type RosterAnswer = { players: PlayerRow[]; checkedIn: string[]; profiles: PublicProfileRow[] };
+
+/** The squad with names and who checked in: one get_match_roster call (step A),
+ *  which returns what match_players, match_attendance and get_public_profiles
+ *  returned when read one after another. */
 export async function getMatchRoster(matchId: string): Promise<{ roster: RosterPlayer[]; error: ApiError | null }> {
-  const [players, attendance] = await Promise.all([
-    supabase.from('match_players').select('id, side, profile_id, guest_name, left_at').eq('match_id', matchId).order('created_at'),
-    supabase.from('match_attendance').select('profile_id').eq('match_id', matchId),
-  ]);
-  const error = players.error ?? attendance.error;
+  const { data, error } = await supabase.rpc('get_match_roster', { p_match_id: matchId });
   if (error) return { roster: [], error };
 
-  const rows = (players.data ?? []) as PlayerRow[];
-  const checkedIn = new Set(((attendance.data ?? []) as { profile_id: string }[]).map((a) => a.profile_id));
-  const ids = rows.map((r) => r.profile_id).filter((id): id is string => id !== null);
-  const { names, kits, error: namesError } = await getPublicNames(ids);
-  if (namesError) return { roster: [], error: namesError };
+  const answer = (data as RosterAnswer | null) ?? { players: [], checkedIn: [], profiles: [] };
+  const rows = answer.players;
+  const checkedIn = new Set(answer.checkedIn);
+  const { names, kits } = publicNamesFrom(answer.profiles);
 
   return {
     roster: rows.map((r) => ({

@@ -64,23 +64,20 @@ describe('getMatchPage', () => {
 });
 
 describe('getMatchRoster', () => {
-  it('joins the squad, check-ins and public names; guests keep their name', async () => {
-    mockAnswers.match_players = {
-      data: [
-        { id: 'p1', side: 'a', profile_id: 'u1', guest_name: null, left_at: null },
-        { id: 'p2', side: 'a', profile_id: null, guest_name: 'Kostas', left_at: null },
-        { id: 'p3', side: 'b', profile_id: 'u3', guest_name: null, left_at: '2026-11-14T17:00:00Z' },
-      ],
-      error: null,
-    };
-    mockAnswers.match_attendance = { data: [{ profile_id: 'u1' }], error: null };
-    mockAnswers.get_public_profiles = {
-      data: [
-        { id: 'u1', username: 'one', full_name: 'User One', avatar_style: 'kit', avatar_kit_colour: 'kitSky', avatar_number: 3 },
-        { id: 'u3', username: 'three', full_name: null },
-      ],
-      error: null,
-    };
+  // What the three reads (match_players, match_attendance, get_public_profiles)
+  // gave before step A, now in one get_match_roster answer.
+  const players = [
+    { id: 'p1', side: 'a', profile_id: 'u1', guest_name: null, left_at: null },
+    { id: 'p2', side: 'a', profile_id: null, guest_name: 'Kostas', left_at: null },
+    { id: 'p3', side: 'b', profile_id: 'u3', guest_name: null, left_at: '2026-11-14T17:00:00Z' },
+  ];
+  const profiles = [
+    { id: 'u1', username: 'one', full_name: 'User One', avatar_style: 'kit', avatar_kit_colour: 'kitSky', avatar_number: 3 },
+    { id: 'u3', username: 'three', full_name: null },
+  ];
+
+  it('joins the squad, check-ins and public names in one call; guests keep their name', async () => {
+    mockAnswers.get_match_roster = { data: { players, checkedIn: ['u1'], profiles }, error: null };
     const { roster, error } = await getMatchRoster('m1');
     expect(error).toBeNull();
     expect(roster).toEqual([
@@ -88,12 +85,24 @@ describe('getMatchRoster', () => {
       { id: 'p2', side: 'a', profileId: null, guestName: 'Kostas', name: 'Kostas', leftAt: null, checkedIn: false, kit: null },
       { id: 'p3', side: 'b', profileId: 'u3', guestName: null, name: 'three', leftAt: '2026-11-14T17:00:00Z', checkedIn: false, kit: null },
     ]);
-    expect(mockCalls).toContainEqual(['rpc', 'get_public_profiles', { p_profile_ids: ['u1', 'u3'] }]);
+    expect(mockCalls).toEqual([['rpc', 'get_match_roster', { p_match_id: 'm1' }]]);
   });
 
-  it('an error from either read is returned', async () => {
-    mockAnswers.match_players = { data: [], error: null };
-    mockAnswers.match_attendance = { data: null, error: { message: 'denied' } };
+  it('a player with no public row is "Player"', async () => {
+    mockAnswers.get_match_roster = { data: { players: [players[0]], checkedIn: [], profiles: [] }, error: null };
+    const { roster } = await getMatchRoster('m1');
+    expect(roster).toEqual([
+      { id: 'p1', side: 'a', profileId: 'u1', guestName: null, name: 'Player', leftAt: null, checkedIn: false, kit: null },
+    ]);
+  });
+
+  it('a match the viewer cannot see: an empty squad', async () => {
+    mockAnswers.get_match_roster = { data: { players: [], checkedIn: [], profiles: [] }, error: null };
+    await expect(getMatchRoster('m1')).resolves.toEqual({ roster: [], error: null });
+  });
+
+  it('an error is returned', async () => {
+    mockAnswers.get_match_roster = { data: null, error: { message: 'denied' } };
     await expect(getMatchRoster('m1')).resolves.toEqual({ roster: [], error: { message: 'denied' } });
   });
 });

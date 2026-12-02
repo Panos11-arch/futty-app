@@ -404,26 +404,39 @@ export async function fetchPayShareData(bookingId: string): Promise<PayShareData
 
 export type LoadState<T> = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; data: T };
 
-/** Loads `load()` whenever `key` changes; null key = nothing to load yet. */
-export function useLoad<T>(key: string | null, load: () => Promise<T>) {
+/** Loads `load()` whenever `key` changes; null key = nothing to load yet.
+ *  keepOnReload (step A): reload() keeps showing the last data for the same
+ *  key until the new answer lands, instead of going back to loading. A new
+ *  key always starts from loading. Off by default. */
+export function useLoad<T>(key: string | null, load: () => Promise<T>, options?: { keepOnReload?: boolean }) {
   const [state, setState] = useState<LoadState<T>>({ status: 'loading' });
   const requestRef = useRef(0);
   const loadRef = useRef(load);
   loadRef.current = load;
+  const keepOnReload = options?.keepOnReload === true;
+  // The key whose data is on screen, so a refresh keeps only its own data.
+  const shownKeyRef = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
     const request = ++requestRef.current;
     if (key === null) return;
-    setState({ status: 'loading' });
+    if (!keepOnReload || shownKeyRef.current !== key) {
+      shownKeyRef.current = null;
+      setState({ status: 'loading' });
+    }
     try {
       const data = await loadRef.current();
-      if (requestRef.current === request) setState({ status: 'ready', data });
+      if (requestRef.current === request) {
+        shownKeyRef.current = key;
+        setState({ status: 'ready', data });
+      }
     } catch (e) {
       if (requestRef.current === request) {
+        shownKeyRef.current = null;
         setState({ status: 'error', message: e instanceof Error ? e.message : 'Something went wrong.' });
       }
     }
-  }, [key]);
+  }, [key, keepOnReload]);
 
   useEffect(() => {
     reload();

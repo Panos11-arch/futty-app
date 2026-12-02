@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useNavigation } from 'expo-router';
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useState } from 'react';
+import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -198,11 +198,16 @@ function ProfileScreenContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loadShare]);
 
-  // Back from Edit profile, Edit avatar or a match: show what changed.
+  // Back from Edit profile, Edit avatar or a match: show what changed. On
+  // the first focus every hook has just loaded, so only Share is asked for
+  // (step A: nothing loads twice when the tab opens).
+  const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      reloadAll();
-    }, [reloadAll])
+      if (focusedOnce.current) reloadAll();
+      else void loadShare();
+      focusedOnce.current = true;
+    }, [reloadAll, loadShare])
   );
 
   const onRefresh = useCallback(async () => {
