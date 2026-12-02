@@ -50,6 +50,19 @@ env:
 # ---- The goalkeeper by search, without accents -----------------------------------
 - tapOn:
     id: dream-team-slot-S1
+# Scrolling the results never closes the search (Footballers, 1 December).
+- swipe:
+    from:
+      id: dream-team-search-list
+    direction: UP
+- assertVisible:
+    id: dream-team-search-input
+- swipe:
+    from:
+      id: dream-team-search-list
+    direction: DOWN
+- assertVisible:
+    id: dream-team-search-input
 - tapOn:
     id: dream-team-search-input
 - inputText: valdes

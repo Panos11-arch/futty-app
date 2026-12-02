@@ -240,9 +240,19 @@ describe('Guess the player: wrong guesses', () => {
   });
 
   it('the answer by its display name', async () => {
-    const answer = { ...footballer('Q7', 'Ronaldo'), displayName: 'Ronaldo (Portugal)' };
+    const answer = { ...footballer('Q7', 'Ronaldo'), displayName: 'Ronaldo (Portugal)', countryCode: 'PT', nationality: 'Portugal' };
     mockState = { status: 'ready', play: play({ status: 'won', guesses: [answer], answer }), busy: false, actionError: null };
     await render(<GuessThePlayerScreen />);
     expect(screen.getByText('Ronaldo (Portugal)')).toBeTruthy();
+    expect(within(screen.getByTestId('guess-result')).getByLabelText('Portugal')).toBeTruthy();
+  });
+
+  it('no nationality: no flag and no placeholder, on a guess or the answer', async () => {
+    const guess = { ...footballer('Q5', 'Wrong'), countryCode: null, nationality: null };
+    const answer = { ...footballer('Q7', 'Right'), countryCode: null, nationality: null };
+    mockState = { status: 'ready', play: play({ status: 'won', guesses: [guess, answer], answer }), busy: false, actionError: null };
+    await render(<GuessThePlayerScreen />);
+    expect(screen.getByText('Wrong')).toBeTruthy();
+    expect(screen.queryByLabelText('Unknown country')).toBeNull();
   });
 });

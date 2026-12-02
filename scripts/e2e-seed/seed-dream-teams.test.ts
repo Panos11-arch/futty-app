@@ -3,6 +3,8 @@
 // cleared.
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { normalizeFlagCode } from '@/lib/flags';
+
 import { E2E_FOOTBALLER_CLUBS, E2E_FOOTBALLERS } from './footballers';
 import { seedDreamTeams } from './seed';
 
@@ -80,6 +82,7 @@ describe('the e2e footballers', () => {
     for (const f of E2E_FOOTBALLERS) {
       expect(f.id).toMatch(/^Q[1-9][0-9]*$/);
       expect(['GK', 'DEF', 'MID', 'FWD']).toContain(f.position);
+      expect(normalizeFlagCode(f.countryCode)).toBe(f.countryCode);
       expect(f.shirtColours.length).toBeLessThanOrEqual(3);
       for (const c of f.shirtColours) expect(c).toMatch(/^#[0-9A-F]{6}$/);
     }

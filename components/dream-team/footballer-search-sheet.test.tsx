@@ -1,9 +1,13 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { Keyboard, Modal, StyleSheet } from 'react-native';
 
+import { loadWithFile } from '@/components/ui/test-utils';
 import type { Footballer } from '@/lib/dream-teams';
 
 import { FootballerSearchSheet, SEARCH_DEBOUNCE_MS } from './footballer-search-sheet';
+
+// Slow to load on a cold cache: with the file, not in the first test.
+loadWithFile(Modal, FootballerSearchSheet);
 
 const mockSearch = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -159,19 +163,20 @@ describe('the flag beside each name', () => {
     await open();
     await settle();
     const row = screen.getByTestId('dream-team-search-row');
-    expect(within(row).getByLabelText('Flag of Spain')).toBeTruthy();
+    expect(within(row).getByLabelText('Spain')).toBeTruthy();
     expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
     expect(row.props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017');
     expect(row.props.accessibilityRole).toBe('button');
   });
 
-  it('no country code: a plain circle, never a wrong flag', async () => {
+  it('no nationality: no flag and no placeholder', async () => {
     mockSearch.mockResolvedValue({ data: [{ ...valdes, countryCode: null }], error: null });
     await open();
     await settle();
     const row = screen.getByTestId('dream-team-search-row');
-    expect(within(row).queryByLabelText(/^Flag of/)).toBeNull();
-    expect(within(row).getByLabelText('Unknown country')).toBeTruthy();
+    expect(within(row).queryByTestId('footballer-search-flag')).toBeNull();
+    expect(within(row).queryByLabelText('Unknown country')).toBeNull();
+    expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
   });
 
   it('every row has its flag, in the guess variant too', async () => {
@@ -182,8 +187,8 @@ describe('the flag beside each name', () => {
     await settle();
     const rows = screen.getAllByTestId('guess-search-row');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByLabelText('Flag of Spain')).toBeTruthy();
-    expect(within(rows[1]).getByLabelText('Flag of England')).toBeTruthy();
+    expect(within(rows[0]).getByLabelText('Spain')).toBeTruthy();
+    expect(within(rows[1]).getByLabelText('England')).toBeTruthy();
   });
 
   it('a row is at least 44 points tall', async () => {
@@ -191,5 +196,106 @@ describe('the flag beside each name', () => {
     await settle();
     const style = StyleSheet.flatten(screen.getByTestId('dream-team-search-row').props.style);
     expect(style.minHeight).toBeGreaterThanOrEqual(44);
+  });
+});
+
+// Decided by Panos, 1 December: the flag from the moment the list appears.
+describe.each([
+  ['Dream Team', { position: 'GK' as const }],
+  ['Pick a sub', { position: null }],
+  ['Guess the player and Career path', { variant: 'guess' as const, position: null }],
+  ['Grid', { variant: 'guess' as const, position: null, title: 'Sample FC × Spain' }],
+])('%s', (_, over) => {
+  it('flags on the first list, before anything is typed', async () => {
+    mockSearch.mockResolvedValue({
+      data: [
+        { ...valdes, countryCode: 'ES' },
+        { ...valdes, id: 'Q2', name: 'Nobody', nationality: null, countryCode: null },
+      ],
+      error: null,
+    });
+    await open(over);
+    await settle();
+    expect(mockSearch).toHaveBeenCalledTimes(1);
+    expect(mockSearch.mock.calls[0][0]).toBe('');
+    expect(screen.getAllByTestId('footballer-search-flag')).toHaveLength(1);
+  });
+});
+
+describe('the keyboard', () => {
+  it.each(['skeleton', 'empty'])('tapping the %s space hides it and keeps the search open', async (state) => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => {});
+    const onClose = jest.fn();
+    mockSearch.mockResolvedValue({ data: [], error: null });
+    await open({ onClose });
+    if (state === 'empty') await settle();
+    await fireEvent.press(screen.getByTestId(`dream-team-search-${state}`));
+    expect(dismiss).toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByTestId(`dream-team-search-${state}`)).toBeTruthy();
+    dismiss.mockRestore();
+  });
+
+  it('a tap on the list hides it (handled taps pick), and the results stay', async () => {
+    const onClose = jest.fn();
+    await open({ onClose });
+    await settle();
+    const list = screen.getByTestId('dream-team-search-list');
+    expect(list.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(list.props.keyboardDismissMode).toBe('on-drag');
+    expect(screen.getAllByTestId('dream-team-search-row')).toHaveLength(1);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+// Decided by Panos, 1 December: scrolling never closes the search.
+describe.each(['dream-team', 'guess'] as const)('the %s sheet stays open', (variant) => {
+  it('scrolling the list does not close it: neither the sheet nor its content takes a drag', async () => {
+    const onClose = jest.fn();
+    await open({ variant, onClose });
+    await settle();
+    const list = screen.getByTestId(`${variant}-search-list`);
+    await fireEvent(list, 'scrollBeginDrag', { nativeEvent: { contentOffset: { y: 0 } } });
+    await fireEvent.scroll(list, { nativeEvent: { contentOffset: { x: 0, y: 200 } } });
+    for (const id of ['sheet', 'sheet-content']) {
+      expect(screen.getByTestId(id).props.onMoveShouldSetResponder).toBeUndefined();
+      expect(screen.getByTestId(id).props.onMoveShouldSetResponderCapture).toBeUndefined();
+    }
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId(`${variant}-search-row`)).toHaveLength(1);
+  });
+
+  it('the handle, the X and a tap outside close it', async () => {
+    const onClose = jest.fn();
+    await open({ variant, onClose });
+    await settle();
+    const { props } = screen.getByTestId('sheet-handle');
+    const touch = (y: number, t: number) => ({
+      nativeEvent: { touches: [{ pageX: 0, pageY: y }], changedTouches: [], pageX: 0, pageY: y, timestamp: t },
+      touchHistory: {
+        numberActiveTouches: 1,
+        indexOfSingleActiveTouch: 0,
+        mostRecentTimeStamp: t,
+        touchBank: [
+          {
+            touchActive: true, startPageX: 0, startPageY: 0, startTimeStamp: 0,
+            currentPageX: 0, currentPageY: y, currentTimeStamp: t,
+            previousPageX: 0, previousPageY: 0, previousTimeStamp: 0,
+          },
+        ],
+      },
+    });
+    await act(async () => {
+      props.onMoveShouldSetResponderCapture(touch(20, 10));
+      expect(props.onMoveShouldSetResponder(touch(20, 10))).toBe(true);
+      props.onResponderGrant(touch(20, 10));
+      props.onResponderMove(touch(220, 400));
+      props.onResponderRelease(touch(220, 400));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(2);
+    await fireEvent.press(screen.getByTestId('sheet-scrim', { includeHiddenElements: true }));
+    expect(onClose).toHaveBeenCalledTimes(3);
   });
 });

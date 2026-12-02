@@ -55,4 +55,17 @@ env:
     id: grid-square-0
 - assertVisible:
     id: guess-search-input
+# Scrolling the results never closes the search (Footballers, 1 December).
+- swipe:
+    from:
+      id: guess-search-list
+    direction: UP
+- assertVisible:
+    id: guess-search-input
+- swipe:
+    from:
+      id: guess-search-list
+    direction: DOWN
+- assertVisible:
+    id: guess-search-input
 - takeScreenshot: grid-${PLATFORM}

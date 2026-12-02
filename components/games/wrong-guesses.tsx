@@ -4,8 +4,8 @@
 // Career path and Grid.
 import { View } from 'react-native';
 
+import { FootballerFlag } from '@/components/games/footballer-flag';
 import { Card } from '@/components/ui/card';
-import { Flag } from '@/components/ui/flag';
 import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
@@ -27,7 +27,7 @@ export function WrongGuesses({ guesses, testID, rowTestID }: { guesses: Football
         <Card key={g.id} testID={rowTestID}>
           <View style={styles.row}>
             <ResultIcon correct={false} />
-            <Flag code={g.countryCode} size={FLAG} accessibilityLabel={g.nationality ?? undefined} />
+            <FootballerFlag footballer={g} size={FLAG} />
             <Text variant="headline" style={styles.name} numberOfLines={2}>
               {footballerName(g)}
             </Text>

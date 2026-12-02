@@ -4,7 +4,7 @@
 // in lib/games-duo.ts and the turns in lib/use-grid-duo.ts run for real).
 // Turns, the 20-second timer, a win, a draw, the bot, and nothing counted on
 // the daily leaderboard.
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import GridDuoScreen from '@/app/games/grid-duo';
@@ -185,6 +185,8 @@ describe('Grid for two: play a friend', () => {
     expect(rpc).toHaveBeenLastCalledWith('grid_duo_answer', { p_game_id: 'g1', p_square: 4, p_footballer_id: 'Q-Zidane', p_mark: 'x' });
     expect(screen.getByTestId('grid-square-4')).toHaveTextContent(/X/);
     expect(screen.getByTestId('grid-square-4')).toHaveTextContent(/Zidane/);
+    // His flag beside his mark.
+    expect(within(screen.getByTestId('grid-square-4')).getByLabelText('Spain')).toBeTruthy();
     expect(screen.getByTestId('duo-last')).toHaveTextContent('X: Zidane');
     expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 2 · O');
   });
