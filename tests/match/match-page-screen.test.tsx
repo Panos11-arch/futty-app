@@ -15,6 +15,7 @@ let mockPage: Record<string, unknown>;
 let mockViewer = 'booker';
 const mockReload = jest.fn();
 const mockReloadPage = jest.fn();
+let mockFocus: (() => void) | null = null;
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -22,7 +23,10 @@ jest.mock('expo-router', () => {
     router: { push: jest.fn() },
     Stack: { Screen: () => null },
     useLocalSearchParams: () => ({ id: 'm1' }),
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => void) => {
+      mockFocus = effect;
+      useEffect(effect, [effect]);
+    },
   };
 });
 jest.mock('@/lib/match/use-match-result', () => ({
@@ -70,6 +74,21 @@ beforeEach(() => {
   mockViewer = 'booker';
   mockReloadLog.mockReset();
   mockLog = { status: 'ready', log: mockMatchLog({ canLog: false }) };
+});
+
+describe('Match page: step A', () => {
+  it('opening it loads each read once (no second load on the first focus); coming back reloads them all', async () => {
+    mockResult = { status: 'ready', match: confirmedResult() };
+    mockPage = { status: 'ready', page: mockMatchPage() };
+    await render(<MatchScreen />);
+    expect(mockReload).not.toHaveBeenCalled();
+    expect(mockReloadPage).not.toHaveBeenCalled();
+    expect(mockReloadLog).not.toHaveBeenCalled();
+    mockFocus?.();
+    expect(mockReload).toHaveBeenCalledTimes(1);
+    expect(mockReloadPage).toHaveBeenCalledTimes(1);
+    expect(mockReloadLog).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('Match page: strangers', () => {

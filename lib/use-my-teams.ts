@@ -17,12 +17,18 @@ export function useMyTeams() {
   const { user } = useAuth();
   const [state, setState] = useState<MyTeamsState>({ status: 'loading' });
   const requestIdRef = useRef(0);
+  // Whose teams are on screen: a refresh keeps them (step A), another
+  // account or signing out never shows them.
+  const shownForRef = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
-    if (!user) return;
-
     const requestId = ++requestIdRef.current;
-    setState({ status: 'loading' });
+    if (!user) {
+      shownForRef.current = null;
+      setState({ status: 'loading' });
+      return;
+    }
+    if (shownForRef.current !== user.id) setState({ status: 'loading' });
 
     const { data, error } = await supabase
       .from('team_members')
@@ -33,11 +39,13 @@ export function useMyTeams() {
     if (requestIdRef.current !== requestId) return;
 
     if (error) {
+      shownForRef.current = null;
       setState({ status: 'error', message: error.message });
     } else {
       const teams = (data ?? [])
         .filter((row) => row.teams)
         .map((row) => ({ team: row.teams as unknown as Team, role: row.role }));
+      shownForRef.current = user.id;
       setState({ status: 'ready', teams });
     }
   }, [user]);

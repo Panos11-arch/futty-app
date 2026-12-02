@@ -1,0 +1,296 @@
+[
+  {
+    "screen": "After the game",
+    "name": "get_match_log (to log)",
+    "ms": 3.12,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "After the game",
+    "name": "get_match_log (confirmed)",
+    "ms": 2.1,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "After the game",
+    "name": "get_match_page",
+    "ms": 1.85,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "After the game",
+    "name": "roster: match_players",
+    "ms": 0.71,
+    "rows": 11,
+    "error": null
+  },
+  {
+    "screen": "After the game",
+    "name": "roster: match_attendance",
+    "ms": 0.59,
+    "rows": 10,
+    "error": null
+  },
+  {
+    "screen": "After the game",
+    "name": "roster: get_public_profiles",
+    "ms": 2.75,
+    "rows": 10,
+    "error": null
+  },
+  {
+    "screen": "After the game",
+    "name": "roster: get_match_roster (new: the three above in one call)",
+    "ms": 1.96,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Browse teams",
+    "name": "browse_looking_teams (no filters)",
+    "ms": 19.11,
+    "rows": 28,
+    "error": null
+  },
+  {
+    "screen": "Browse teams",
+    "name": "browse_looking_teams (5-a-side, Limassol)",
+    "ms": 2.56,
+    "rows": 5,
+    "error": null
+  },
+  {
+    "screen": "Browse teams",
+    "name": "city_centres",
+    "ms": 0.01,
+    "rows": 4,
+    "error": null
+  },
+  {
+    "screen": "Browse teams",
+    "name": "my_publishable_bookings",
+    "ms": 3.68,
+    "rows": 26,
+    "error": null
+  },
+  {
+    "screen": "Browse teams",
+    "name": "my_play_as_teams",
+    "ms": 0.48,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Match page",
+    "name": "result match (matches + embeds)",
+    "ms": 1.71,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Match page",
+    "name": "my teams (team_members + teams)",
+    "ms": 0.04,
+    "rows": 3,
+    "error": null
+  },
+  {
+    "screen": "Match page",
+    "name": "formation presets",
+    "ms": 0,
+    "rows": 4,
+    "error": null
+  },
+  {
+    "screen": "Power ranking",
+    "name": "my_most_played_format",
+    "ms": 1.34,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Power ranking",
+    "name": "get_power_ranking (5-a-side)",
+    "ms": 1.71,
+    "rows": 35,
+    "error": null
+  },
+  {
+    "screen": "Power ranking",
+    "name": "get_team_power_ranking",
+    "ms": 0.85,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "get_my_matches_to_log",
+    "ms": 1.16,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "get_my_motm_votes",
+    "ms": 0.51,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "get_my_scores_to_check",
+    "ms": 0.15,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "my_owed",
+    "ms": 6.36,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "my_open_opponent_offers",
+    "ms": 0.3,
+    "rows": 0,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "my_no_opponent_choices",
+    "ms": 0.24,
+    "rows": 0,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "find_matches",
+    "ms": 1.46,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Home",
+    "name": "get_my_streak",
+    "ms": 2.08,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "community_feed (for_you)",
+    "ms": 5.54,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "community_feed (following)",
+    "ms": 0.5,
+    "rows": 0,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "community_feed (city)",
+    "ms": 0.49,
+    "rows": 0,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "list_players",
+    "ms": 38.29,
+    "rows": 200,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "follow_suggestions",
+    "ms": 78.18,
+    "rows": 20,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "search_players",
+    "ms": 136.96,
+    "rows": 20,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "my_friends",
+    "ms": 3.35,
+    "rows": 5,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "my_friend_request_count",
+    "ms": 0.07,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Community",
+    "name": "my_unread_message_count",
+    "ms": 0.35,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Profile",
+    "name": "my_profile_summary",
+    "ms": 0.12,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Profile",
+    "name": "my_profile_season",
+    "ms": 8.1,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Profile",
+    "name": "my_profile_recent",
+    "ms": 1.96,
+    "rows": 3,
+    "error": null
+  },
+  {
+    "screen": "Profile",
+    "name": "my_profile_showed_up",
+    "ms": 1.79,
+    "rows": 1,
+    "error": null
+  },
+  {
+    "screen": "Profile",
+    "name": "my_teammates",
+    "ms": 3.71,
+    "rows": 4,
+    "error": null
+  },
+  {
+    "screen": "Profile",
+    "name": "my_venues",
+    "ms": 0.92,
+    "rows": 4,
+    "error": null
+  },
+  {
+    "screen": "Profile",
+    "name": "my_player_card",
+    "ms": 0.48,
+    "rows": 1,
+    "error": null
+  }
+]

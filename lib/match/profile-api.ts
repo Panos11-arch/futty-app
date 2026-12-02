@@ -94,16 +94,23 @@ export async function getMyTeammates(limit = 5) {
 /** Display names and avatars for other players, from the public profile
  *  function (no private columns): one call for the whole list. */
 export async function getPublicNames(ids: string[]) {
+  if (ids.length === 0) return { ...publicNamesFrom([]), error: null };
+  const { data, error } = await supabase.rpc('get_public_profiles', { p_profile_ids: ids });
+  return { ...publicNamesFrom((data as PublicProfileRow[] | null) ?? []), error };
+}
+
+/** get_public_profiles rows. */
+export type PublicProfileRow = { id: string; username: string | null; full_name: string | null } & Partial<AvatarFields>;
+
+/** Names and kits by profile id, from get_public_profiles rows (also embedded in get_match_roster). */
+export function publicNamesFrom(rows: PublicProfileRow[]) {
   const names: Record<string, string> = {};
   const kits: Record<string, AvatarLook | null> = {};
-  if (ids.length === 0) return { names, kits, error: null };
-  const { data, error } = await supabase.rpc('get_public_profiles', { p_profile_ids: ids });
-  type Row = { id: string; username: string | null; full_name: string | null } & Partial<AvatarFields>;
-  for (const p of (data as Row[] | null) ?? []) {
+  for (const p of rows) {
     names[p.id] = p.full_name || p.username || 'Player';
     kits[p.id] = avatarLook(p);
   }
-  return { names, kits, error };
+  return { names, kits };
 }
 
 const other = (side: Side): Side => (side === 'a' ? 'b' : 'a');
