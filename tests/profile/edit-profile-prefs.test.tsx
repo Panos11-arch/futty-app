@@ -259,6 +259,14 @@ describe('Edit profile: the look', () => {
     expect(flatStyle(screen.getByLabelText('Description')).borderRadius).toBe(radius.card);
   });
 
+  it('Save is a centred pill, not full width', async () => {
+    await render(<EditProfileScreen />);
+    const save = screen.getByTestId('edit-profile-save');
+    expect(flatStyle(save).alignSelf).not.toBe('stretch');
+    expect(flatStyle(save).minHeight).toBe(controlSize.pill.lg);
+    expect(flatStyle(save.parent as never)).toMatchObject({ flexDirection: 'row', justifyContent: 'center' });
+  });
+
   it('Show my number saves as before', async () => {
     await render(<EditProfileScreen />);
     await fireEvent(screen.getByTestId('edit-profile-show-phone'), 'valueChange', true);

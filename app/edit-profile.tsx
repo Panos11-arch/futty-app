@@ -62,10 +62,21 @@ type FormState = {
   showPhonePublicly: boolean;
 };
 
-function Field({ label, children, testID }: { label: string; children: React.ReactNode; testID?: string }) {
+function Field({
+  label,
+  children,
+  testID,
+  half,
+}: {
+  label: string;
+  children: React.ReactNode;
+  testID?: string;
+  /** One of two side by side. */
+  half?: boolean;
+}) {
   const styles = useStyles();
   return (
-    <View style={styles.field} testID={testID}>
+    <View style={[styles.field, half && styles.half]} testID={testID}>
       <Text variant="caption" tone="inkMuted" style={styles.label}>
         {label}
       </Text>
@@ -319,7 +330,7 @@ export default function EditProfileScreen() {
         </Pressable>
 
         <View style={styles.row}>
-          <Field label="Username" testID="edit-profile-username-field">
+          <Field half label="Username" testID="edit-profile-username-field">
             <AuthField
               style={styles.input}
               value={form.username}
@@ -339,7 +350,7 @@ export default function EditProfileScreen() {
               </Text>
             ) : null}
           </Field>
-          <Field label="Full name">
+          <Field half label="Full name">
             <AuthField
               style={styles.input}
               value={form.fullName}
@@ -373,7 +384,7 @@ export default function EditProfileScreen() {
             accessibilityLabel="Show my number to other players"
             value={form.showPhonePublicly}
             onValueChange={(v) => set('showPhonePublicly', v)}
-            trackColor={{ true: colors.green }}
+            trackColor={{ true: colors.green, false: colors.border }}
           />
         </View>
 
@@ -463,7 +474,8 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   pressed: { opacity: 0.8 },
   row: { flexDirection: 'row', gap: space.md },
-  field: { flex: 1, gap: space.sm },
+  field: { gap: space.sm },
+  half: { flex: 1 },
   label: { paddingHorizontal: space.xs },
   // No lineHeight on one line: on iOS it pushes the text down until it clips.
   input: { minHeight: controlSize.input, borderRadius: radius.pill, paddingHorizontal: space.lg, lineHeight: undefined },
@@ -486,5 +498,5 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingTop: space.md,
     textAlignVertical: 'top',
   },
-  save: { alignItems: 'center', paddingTop: space.sm },
+  save: { flexDirection: 'row', justifyContent: 'center', paddingTop: space.sm },
 }));

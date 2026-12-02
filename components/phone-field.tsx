@@ -100,6 +100,7 @@ const useStyles = makeStyles(({ colors, type }) => ({
     fontSize: type.body.fontSize,
     fontFamily: type.body.fontFamily,
     flex: 1,
+    minWidth: 0,
     color: colors.ink,
     minHeight: controlSize.input,
     backgroundColor: colors.surface,
