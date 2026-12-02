@@ -16,6 +16,15 @@ Decided by Panos, 1 December. Before the App Store submission, a group of friend
 - The app checks this before any Supabase client exists (`assertBetaAppTarget` in `lib/e2e-guard.ts`, called from `lib/supabase.ts`). A beta build with any other Supabase URL, or a Stripe key that isn't `pk_test`, stops at launch, even if an EAS environment variable overrode the profile's values.
 - Channel `beta` is not `production`, and a beta build never counts as live for ads (`isLiveAdsBuild` in `lib/ads.ts`). If ads are ever switched on, a beta build shows only Google's test units. On staging, ads are off anyway (`app_rules.ads_live`).
 
+## Development and preview builds: staging only
+
+Decided by Panos, 2 December: testers and developers never touch production. Only the `production` profile, built for the App Store, talks to production.
+
+- **Preview builds** (`eas build --profile preview`, shared by link for internal testing) set the same staging values and `EXPO_PUBLIC_BETA=1` as `beta`. The same launch check and the ads rule apply. EAS's preview environment held production's Supabase URL and keys. The profile no longer relies on them, and if one ever wins over the profile, the launch check stops the build at launch.
+- **Development builds and Expo Go** take their JavaScript from the laptop running `npx expo start`. That means from its `.env` files, where `.env.local` wins over `.env`. In development (`__DEV__`), `lib/supabase.ts` stops before any Supabase client exists if the URL is production's or the Stripe key is a `pk_live` key (`assertDevAppTarget` in `lib/e2e-guard.ts`).
+- **Everyone's laptop** needs a `.env.local` in the project folder with staging's three public values: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` and `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` (the `pk_test` key). Use the values in the `beta` profile in `eas.json`. `.env.local` is never committed. After changing it, run `npx expo start --dev-client --clear`.
+- **Panos, once:** in EAS's **preview** environment, set those three variables to staging's values, or delete them, so that no non-production build can read production's.
+
 ## Before the first beta build: staging
 
 Panos does each of these. None of them is done by this PR.
@@ -32,7 +41,7 @@ Panos does each of these. None of them is done by this PR.
 4. **App Store Server Notifications:** App Store Connect has one **Sandbox** URL per app. To have sandbox renewals and refunds reach staging during the beta, set it to staging's `apple-server-notifications`. App Review's own sandbox purchases then notify staging too. Purchases still verify in the app either way, so this only affects background renewals and refunds. Point it back before submission if you prefer.
 5. **Check the build gets the profile's values:**
    - The `beta` profile reads EAS's **preview** environment.
-   - Make sure no preview environment variable sets `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` to production values. If one does, the guard stops the beta at launch, so it fails safe.
+   - Make sure no preview environment variable sets `EXPO_PUBLIC_SUPABASE_URL` or `EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY` to production values (see "Development and preview builds" above). If one does, the guard stops the beta at launch, so it fails safe.
 6. **Android only:** `app.config.js` stops an Android EAS build without `GOOGLE_MAPS_ANDROID_API_KEY`. Make the key available in the preview environment.
 
 ## Build and submit (iOS)

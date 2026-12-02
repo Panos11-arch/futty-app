@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 
 import { authStorage } from '@/lib/auth-storage';
-import { assertBetaAppTarget, assertE2eAppTarget } from '@/lib/e2e-guard';
+import { assertBetaAppTarget, assertDevAppTarget, assertE2eAppTarget } from '@/lib/e2e-guard';
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
@@ -30,6 +30,10 @@ assertBetaAppTarget(
   supabaseUrl,
   process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY,
 );
+
+// A development build or Expo Go never talks to production (decided by
+// Panos, 2 December): development uses staging from .env.local.
+assertDevAppTarget(__DEV__, supabaseUrl, process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY);
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {

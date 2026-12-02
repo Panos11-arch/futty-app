@@ -72,6 +72,28 @@ export function assertBetaAppTarget(
   }
 }
 
+/** Development (Panos, 2 December): a development build or Expo Go
+ *  (__DEV__) never talks to production. A laptop's .env had production's
+ *  values, and the development build read and could change real data; now it
+ *  stops before any client exists. Development uses staging, from .env.local
+ *  (docs/beta-testing.md). Store builds (__DEV__ false) are unaffected. The
+ *  messages never print a key. */
+export function assertDevAppTarget(
+  isDev: boolean,
+  supabaseUrl: string | undefined,
+  stripePublishableKey: string | undefined,
+): void {
+  if (!isDev) return;
+  if ((supabaseUrl ?? '').toLowerCase().includes(PRODUCTION_PROJECT_REF)) {
+    throw new Error(
+      "Development build: EXPO_PUBLIC_SUPABASE_URL is the PRODUCTION project. Development only talks to staging: put staging's Supabase URL, anon key and Stripe pk_test key in .env.local (docs/beta-testing.md), then run npx expo start --clear.",
+    );
+  }
+  if ((stripePublishableKey ?? '').trim().startsWith('pk_live_')) {
+    throw new Error('Development build: EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY is a LIVE key. Development only uses Stripe test mode (pk_test, in .env.local).');
+  }
+}
+
 export type SupabaseKeyKind = 'secret' | 'publishable' | 'service_role_jwt' | 'anon_jwt' | 'unknown';
 
 /** What kind of Supabase API key this is: the new sb_secret_ / sb_publishable_
