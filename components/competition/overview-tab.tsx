@@ -213,7 +213,7 @@ export function TeamOfTheSeason({
   const whole = `Whole ${noun}`;
   const label = matchday == null ? whole : roundLabel(matchday);
   const options = [{ key: 'season', label: whole }, ...matchdays.map((m) => ({ key: String(m), label: roundLabel(m) }))];
-  const pitch = team ? toTotwPlayers(team) : null;
+  const pitch = team && team.players.length > 0 ? toTotwPlayers(team) : null;
   return (
     <Card testID="competition-team-of-season">
       <View style={styles.cardHead}>
@@ -227,8 +227,16 @@ export function TeamOfTheSeason({
           testID="competition-team-matchday"
         />
       </View>
-      <InfoLine text="Best rated players, placed by goals and assists." testID="competition-team-info" />
-      {pitch ? <TotwPitch players={pitch.players} shape={pitch.shape} testID="competition-team-pitch" /> : null}
+      {pitch ? (
+        <>
+          <InfoLine text="Best rated players, placed by goals and assists." testID="competition-team-info" />
+          <TotwPitch players={pitch.players} shape={pitch.shape} testID="competition-team-pitch" />
+        </>
+      ) : (
+        <Text variant="body" tone="inkMuted" style={styles.center} testID="competition-team-empty">
+          No team yet
+        </Text>
+      )}
       <OptionSheet
         visible={picking}
         onClose={() => setPicking(false)}

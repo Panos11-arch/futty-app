@@ -1,4 +1,4 @@
-// The Grid for two on the hub (Futty Games v2, decided by Panos, 30 November
+// The Grid for two on the hub and Home (Futty Games v2, decided by Panos, 30 November
 // 2026): "Play a friend" (one phone, passed) and "Play the bot". Not a daily
 // game: no lives, no streak, no leaderboard.
 import { router } from 'expo-router';
@@ -14,11 +14,12 @@ import { makeStyles } from '@/lib/theme';
 
 const TILE = space.xxl + space.lg;
 
-export function DuoCard() {
+/** Each place it shows has its own testIDs: "games-duo" on the hub. */
+export function DuoCard({ testID }: { testID: string }) {
   const styles = useStyles();
   const open = (mode: DuoMode) => router.push({ pathname: GRID_DUO_ROUTE, params: { mode } });
   return (
-    <Card testID="games-duo-card">
+    <Card testID={`${testID}-card`}>
       <View style={styles.stack}>
         <View style={styles.row}>
           <View style={styles.tile}>
@@ -31,8 +32,8 @@ export function DuoCard() {
           </Text>
         </View>
         <View style={styles.buttons}>
-          <Button label="Play a friend" variant="secondary" size="compact" onPress={() => open('friend')} testID="games-duo-friend" />
-          <Button label="Play the bot" variant="secondary" size="compact" onPress={() => open('bot')} testID="games-duo-bot" />
+          <Button label="Play a friend" variant="secondary" size="compact" onPress={() => open('friend')} testID={`${testID}-friend`} />
+          <Button label="Play the bot" variant="secondary" size="compact" onPress={() => open('bot')} testID={`${testID}-bot`} />
         </View>
       </View>
     </Card>

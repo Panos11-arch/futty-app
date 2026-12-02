@@ -30,6 +30,33 @@ env:
     id: totw-view
 - takeScreenshot: rankings-totw-${PLATFORM}
 
+# The week arrows, where the seeded data has a picked week: › is off on the
+# latest; ‹ (off with one week) then › come back to it.
+- runFlow:
+    when:
+      visible:
+        id: totw-week-prev
+    commands:
+      - assertVisible:
+          id: totw-week-next
+          enabled: false
+      - runFlow:
+          when:
+            visible:
+              id: totw-week-prev
+              enabled: true
+          commands:
+            - tapOn:
+                id: totw-week-prev
+            - assertVisible:
+                id: totw-week-next
+                enabled: true
+            - tapOn:
+                id: totw-week-next
+            - assertVisible:
+                id: totw-week-next
+                enabled: false
+
 # How it's picked.
 - tapOn:
     id: rankings-how

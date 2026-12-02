@@ -10,9 +10,11 @@ import { StyleSheet } from 'react-native';
 
 import { PlayerOfTheWeekCard } from '@/components/match/player-of-the-week-card';
 import { NO_ELIGIBLE_PLAYER, pitchPlayerLabel, TotwPitch } from '@/components/match/totw-pitch';
-import { lightPalette, pitchDisc } from '@/constants/futty-theme';
+import { hairline, lightPalette, pitchDisc, space, type as typeScale } from '@/constants/futty-theme';
 import type { TeamOfTheWeekPlayer, TeamShape } from '@/lib/match/stats-api';
 import { pitchRowGap } from '@/lib/pitch';
+import { RATING_BAND_COLOURS, ratingBand } from '@/lib/match/rating';
+import { testIdsInOrder } from '../../tests/ads/test-ids';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
@@ -62,6 +64,9 @@ function full(shape: TeamShape): TeamOfTheWeekPlayer[] {
   return slots.map((slot) => player({ slot }));
 }
 
+/** The badge is hidden from screen readers (the player's label says the rating). */
+const HIDDEN = { includeHiddenElements: true } as const;
+const ratingOf = (id: string) => screen.getByTestId(`totw-pitch-player-${id}-rating`, HIDDEN);
 const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
 
 beforeEach(() => {
@@ -109,8 +114,8 @@ describe('TotwPitch', () => {
     await render(<TotwPitch players={players} shape={SHAPES['5-a-side']} />);
     expect(within(screen.getByTestId('totw-pitch-player-st')).getByText('P. Alepis')).toBeTruthy();
     expect(within(screen.getByTestId('totw-pitch-player-gk')).getByText('K. Pierides')).toBeTruthy();
-    expect(within(screen.getByTestId('totw-pitch-player-st-rating')).getByText('8.9')).toBeTruthy();
-    expect(within(screen.getByTestId('totw-pitch-player-gk-rating')).getByText('7.4')).toBeTruthy();
+    expect(within(ratingOf('st')).getByText('8.9', HIDDEN)).toBeTruthy();
+    expect(within(ratingOf('gk')).getByText('7.4', HIDDEN)).toBeTruthy();
     expect(screen.queryByText('Panos Alepis')).toBeNull();
     expect(screen.queryByText('4 G · 1 A')).toBeNull();
     expect(screen.getByLabelText('Panos Alepis, Striker, rating 8.9, 4 G · 1 A, Player of the week')).toBeTruthy();
@@ -188,5 +193,75 @@ describe('an under-18 player', () => {
     expect(screen.getByText('Eleni')).toBeTruthy();
     expect(screen.getByTestId('potw-card').props.accessibilityLabel).toBe('Player of the week: Eleni, 2 games · 3 goals, rating 8.4');
     expect(screen.queryByText(/Constantinou/)).toBeNull();
+  });
+});
+
+// Games and Rankings fixes (Panos, 1 December): a rating anyone can read,
+// under the name (image 15), never under the team badge.
+describe('the rating badge', () => {
+  const one = (average_rating: number) =>
+    player({ profile_id: 'a', name: 'Panos Alepis', slot: 'fwd', average_rating, team: { id: 't1', name: 'Kato United' } });
+
+  it.each([9.2, 8.4, 7.2, 6.7, 6.1, 5.4])('%s: the value once, large, on its band over a solid surface', async (rating) => {
+    await render(<TotwPitch players={[one(rating)]} shape={SHAPES['5-a-side']} />);
+    const shown = screen.getAllByText(rating.toFixed(1), HIDDEN);
+    expect(shown).toHaveLength(1);
+    expect(StyleSheet.flatten(shown[0].props.style).fontSize).toBe(typeScale.headline.fontSize);
+    expect(typeScale.headline.fontSize).toBeGreaterThan(typeScale.caption.fontSize);
+    const look = RATING_BAND_COLOURS[ratingBand(rating)];
+    expect(StyleSheet.flatten(shown[0].props.style).color).toBe(lightPalette[look.ink]);
+    // Solid behind a translucent band (greenSoft), so every band's contrast
+    // is rating-badge.test.tsx's: over surface, 4.5:1 in light and dark.
+    expect(StyleSheet.flatten(ratingOf('a').props.style).backgroundColor).toBe(lightPalette.surface);
+    expect(lightPalette.surface).toMatch(/^#[0-9A-F]{6}$/i);
+    const band = within(ratingOf('a')).getByTestId('totw-pitch-player-a-rating-badge', HIDDEN);
+    expect(StyleSheet.flatten(band.props.style).backgroundColor).toBe(lightPalette[look.fill]);
+  });
+
+  it.each(Object.entries(SHAPES))('%s: below the circle, its team badge and the name; never over them', async (_, shape) => {
+    await render(<TotwPitch players={full(shape).map((p) => ({ ...p, team: { id: 't1', name: 'Kato United' } }))} shape={shape} />);
+    for (const node of screen.getAllByTestId(/^totw-pitch-player-p\d+-rating$/, HIDDEN)) {
+      const id = String(node.props.testID).replace('-rating', '');
+      // In the column's flow, after the disc: not absolute, not pulled up.
+      const style = StyleSheet.flatten(node.props.style);
+      expect(style.position).toBeUndefined();
+      expect(style.marginTop ?? 0).toBeGreaterThanOrEqual(0);
+      expect(style.marginTop ?? 0).toBe(0);
+      const ids = testIdsInOrder();
+      expect(ids.indexOf(`${id}-rating`)).toBeGreaterThan(ids.indexOf(`${id}-badge`));
+      // And outside the circle that holds the team badge.
+      expect(within(screen.getByTestId(`${id}-circle`)).queryByTestId(`${id}-rating`, HIDDEN)).toBeNull();
+      expect(within(screen.getByTestId(id)).queryByTestId(`${id}-rating`, HIDDEN)).toBeNull();
+    }
+  });
+
+  it('fits four across on an iPhone SE, in a competition card too', async () => {
+    await render(<TotwPitch players={[one(8.4)]} shape={SHAPES['11-a-side']} />);
+    const band = StyleSheet.flatten(screen.getByTestId('totw-pitch-player-a-rating-badge', HIDDEN).props.style);
+    const cell = (320 - 2 * space.lg - 2 * space.lg - 2 * hairline - 2 * space.xs) / 4;
+    expect(band.minWidth).toBeLessThanOrEqual(cell);
+  });
+
+  it('screen readers still hear the rating, once: in the player’s label', async () => {
+    await render(<TotwPitch players={[one(8.94)]} shape={SHAPES['5-a-side']} />);
+    const spoken = screen.getByRole('button', { name: /Panos Alepis/ });
+    expect(spoken.props.accessibilityLabel).toBe('Panos Alepis, Striker, rating 8.9, 1 G, Kato United');
+    expect(screen.queryByLabelText('Rating 8.9')).toBeNull();
+  });
+
+  it('a tap on the badge opens the player too, once', async () => {
+    const onPress = jest.fn();
+    const p = one(8.4);
+    await render(<TotwPitch players={[p]} shape={SHAPES['5-a-side']} onPressPlayer={onPress} />);
+    await fireEvent.press(ratingOf('a'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onPress).toHaveBeenCalledWith(p);
+    await fireEvent.press(screen.getByTestId('totw-pitch-player-a'));
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it('an empty spot has no rating', async () => {
+    await render(<TotwPitch players={[one(8.4)]} shape={SHAPES['5-a-side']} />);
+    expect(screen.getAllByTestId(/-rating$/, HIDDEN)).toHaveLength(1);
   });
 });

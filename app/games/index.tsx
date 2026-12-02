@@ -150,7 +150,7 @@ function FuttyGamesScreenContent() {
         )}
 
         {/* Futty Games v2: the Grid for two, once there are footballers to play with. */}
-        {games.length > 0 ? <DuoCard /> : null}
+        {games.length > 0 ? <DuoCard testID="games-duo" /> : null}
 
         {/* G5 (image 21): today's leaderboard, once there are games. */}
         {games.length > 0 ? <LeaderboardCard ref={leaderboard} /> : null}

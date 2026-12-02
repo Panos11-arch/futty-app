@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { TeamOfTheWeekView } from '@/components/match/team-of-the-week-view';
 import { testIdsInOrder } from '../../tests/ads/test-ids';
-import type { TeamOfTheWeek, TeamOfTheWeekPlayer, TeamShape } from '@/lib/match/stats-api';
+import { TEAM_FORMATS, type TeamOfTheWeek, TeamOfTheWeekPlayer, TeamShape } from '@/lib/match/stats-api';
 
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
@@ -25,13 +25,14 @@ jest.mock('@/lib/use-profile', () => ({ useProfile: () => mockProfile }));
 let mockWeeks: Record<string, unknown> = { status: 'loading', reload: jest.fn() };
 let mockTeams: Record<string, unknown> = { status: 'loading', reload: jest.fn() };
 let mockPlayers: Record<string, unknown> = { status: 'loading', reload: jest.fn() };
+let mockTeamsByWeek: Record<string, TeamOfTheWeek[]> | null = null;
 const mockTeamsArgs: unknown[][] = [];
 const mockPlayersArgs: unknown[] = [];
 jest.mock('@/lib/match/use-stats', () => ({
   useTeamOfTheWeekWeeks: () => mockWeeks,
   useTeamsOfTheWeek: (...args: unknown[]) => {
     mockTeamsArgs.push(args);
-    return mockTeams;
+    return mockTeamsByWeek ? { status: 'ready', teams: mockTeamsByWeek[String(args[0])] ?? [], reload: jest.fn() } : mockTeams;
   },
   useTeamOfTheWeekPlayers: (team: unknown) => {
     mockPlayersArgs.push(team);
@@ -81,6 +82,7 @@ const lastPlayersTeam = () => mockPlayersArgs[mockPlayersArgs.length - 1] as Tea
 beforeEach(() => {
   mockPush.mockClear();
   mockTeamsArgs.length = 0;
+  mockTeamsByWeek = null;
   mockPlayersArgs.length = 0;
   mockProfile = { status: 'ready', profile: { city: 'Limassol', is_premium: true } };
 });
@@ -243,5 +245,138 @@ describe('TeamOfTheWeekView', () => {
     mockPlayers = players;
     await view();
     expect(screen.queryByTestId('totw-share')).toBeNull();
+  });
+});
+
+// Games and Rankings fixes (decided by Panos, 1 December).
+describe('the week arrows', () => {
+  const WEEKS = ['2026-11-23', '2026-11-16', '2026-11-09'];
+  const at = (t: TeamOfTheWeek, week: string) => ({ ...t, id: `${t.id}-${week}`, week_start: week });
+  const everyWeek = () => {
+    ready();
+    mockWeeks = { status: 'ready', weeks: WEEKS, reload: jest.fn() };
+    mockTeamsByWeek = Object.fromEntries(WEEKS.map((w) => [w, [all, limassol, venue, league].map((t) => at(t, w))]));
+  };
+  const walk = async () => {
+    expect(screen.getByTestId('totw-week')).toHaveTextContent('23–29 Nov');
+    expect(screen.getByTestId('totw-week-next')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('totw-week-prev'));
+    expect(screen.getByTestId('totw-week')).toHaveTextContent('16–22 Nov');
+    expect(screen.getByTestId('totw-week-prev')).toBeEnabled();
+    expect(screen.getByTestId('totw-week-next')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('totw-week-prev'));
+    expect(screen.getByTestId('totw-week')).toHaveTextContent('9–15 Nov');
+    expect(screen.getByTestId('totw-week-prev')).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('totw-week-next'));
+    expect(screen.getByTestId('totw-week')).toHaveTextContent('16–22 Nov');
+  };
+
+  it.each(TEAM_FORMATS)('%s: ‹ and › read and show each week, off at both ends', async (format) => {
+    everyWeek();
+    await view({ format });
+    await walk();
+    for (const w of WEEKS) expect(mockTeamsArgs).toContainEqual([w, format]);
+  });
+
+  it.each([
+    ['General · All Cyprus', 'all', 'General', 'All Cyprus'],
+    ['General · a venue', 'kam', 'General', 'Kamares'],
+    ['League', 'lg', 'League', 'Limassol League'],
+  ])('%s stays chosen on every week', async (_name, id, kind, area) => {
+    everyWeek();
+    await view();
+    if (id === 'lg') {
+      await fireEvent.press(screen.getByTestId('totw-kind'));
+      await fireEvent.press(screen.getByTestId('totw-kind-option-league'));
+    } else {
+      await fireEvent.press(screen.getByTestId('totw-area'));
+      await fireEvent.press(screen.getByTestId(`totw-area-option-${id}-2026-11-23`));
+    }
+    await walk();
+    expect(screen.getByTestId('totw-kind')).toHaveTextContent(kind);
+    expect(screen.getByTestId('totw-area')).toHaveTextContent(area);
+    expect(lastPlayersTeam().id).toBe(`${id}-2026-11-16`);
+  });
+
+  it('one picked week: both arrows off', async () => {
+    everyWeek();
+    mockWeeks = { status: 'ready', weeks: ['2026-11-23'], reload: jest.fn() };
+    await view();
+    expect(screen.getByTestId('totw-week-prev')).toBeDisabled();
+    expect(screen.getByTestId('totw-week-next')).toBeDisabled();
+  });
+
+  it('a team a notification names opens its week and keeps its scope', async () => {
+    everyWeek();
+    await view({ initialTeam: at(venue, '2026-11-16') });
+    expect(screen.getByTestId('totw-week')).toHaveTextContent('16–22 Nov');
+    expect(lastPlayersTeam().id).toBe('kam-2026-11-16');
+    await fireEvent.press(screen.getByTestId('totw-week-next'));
+    expect(lastPlayersTeam().id).toBe('kam-2026-11-23');
+  });
+
+  it('the chosen scope has no team that week: one line, and the pickers still work', async () => {
+    everyWeek();
+    mockTeamsByWeek!['2026-11-16'] = [all, limassol].map((t) => at(t, '2026-11-16'));
+    await view();
+    await fireEvent.press(screen.getByTestId('totw-kind'));
+    await fireEvent.press(screen.getByTestId('totw-kind-option-league'));
+    await fireEvent.press(screen.getByTestId('totw-week-prev'));
+    expect(screen.getByText('No team this week')).toBeTruthy();
+    expect(screen.getByText('7-a-side · league games')).toBeTruthy();
+    expect(screen.queryByTestId('totw-pitch')).toBeNull();
+    expect(screen.getByTestId('totw-kind')).toHaveTextContent('League');
+    expect(screen.getByTestId('totw-area')).toHaveTextContent('Limassol League');
+    await fireEvent.press(screen.getByTestId('totw-kind'));
+    await fireEvent.press(screen.getByTestId('totw-kind-option-general'));
+    expect(screen.queryByText('No team this week')).toBeNull();
+    expect(lastPlayersTeam().id).toBe('lim-2026-11-16');
+  });
+
+  it('a missing area shows once among the week’s areas, and another can be chosen', async () => {
+    everyWeek();
+    mockTeamsByWeek!['2026-11-16'] = [all, limassol].map((t) => at(t, '2026-11-16'));
+    await view();
+    await fireEvent.press(screen.getByTestId('totw-area'));
+    await fireEvent.press(screen.getByTestId('totw-area-option-kam-2026-11-23'));
+    await fireEvent.press(screen.getByTestId('totw-week-prev'));
+    expect(screen.getByText('No team this week')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('totw-area'));
+    expect(screen.getAllByLabelText('Kamares')).toHaveLength(1);
+    expect(screen.getByLabelText('Kamares').props.accessibilityState.selected).toBe(true);
+    await fireEvent.press(screen.getByTestId('totw-area-option-all-2026-11-16'));
+    expect(lastPlayersTeam().id).toBe('all-2026-11-16');
+  });
+
+  it('a week this format wasn’t played: one line, the arrows still work', async () => {
+    everyWeek();
+    mockTeamsByWeek!['2026-11-16'] = [];
+    await view();
+    await fireEvent.press(screen.getByTestId('totw-week-prev'));
+    expect(screen.getByText('No team this week')).toBeTruthy();
+    expect(screen.queryByTestId('totw-pitch')).toBeNull();
+    expect(screen.queryByTestId('totw-kind')).toBeNull();
+    expect(screen.queryByTestId('rankings-totw-ad')).toBeNull();
+    await fireEvent.press(screen.getByTestId('totw-week-prev'));
+    expect(screen.getByTestId('totw-pitch')).toBeTruthy();
+  });
+});
+
+describe('an empty week', () => {
+  it('nobody was eligible: one line, no pitch, card, Share or ad; the pickers stay', async () => {
+    ready();
+    mockPlayers = { status: 'ready', players: [], shape, reload: jest.fn() };
+    await view();
+    expect(screen.getAllByText('No team this week')).toHaveLength(1);
+    expect(screen.queryByText('No eligible player')).toBeNull();
+    for (const id of ['totw-pitch', 'potw-card', 'totw-share', 'rankings-totw-ad']) expect(screen.queryByTestId(id)).toBeNull();
+    expect(screen.getByTestId('totw-kind')).toBeTruthy();
+  });
+
+  it('a partly filled team still shows, with its empty spots (decision 1k item 4.4)', async () => {
+    ready();
+    await view();
+    expect(screen.queryByText('No team this week')).toBeNull();
+    expect(screen.getAllByText('No eligible player')).toHaveLength(6);
   });
 });

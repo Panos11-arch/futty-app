@@ -243,7 +243,7 @@ Replaces decision 1g.4. Recorded in S0; built in S14 and shown in Rankings (S15;
       - the rest → defence, except the one with the lowest goals + assists per game, who goes in goal.
       - Worked example: 10 goals in 1 game (10.0 per game) ranks above 20 goals in 5 games (4.0 per game).
    3. **Ties** at every step go to more games played in the period, then the higher rating, then the earlier sign-up (decided 24 November).
-   4. **Too few eligible players:** the team shows the filled slots and marks the rest "No eligible player". It is never hidden (decided 24 November). Slots fill strikers, then midfield, then the keeper, then defence (decided by Panos, 25 November).
+   4. **Too few eligible players:** the team shows the filled slots and marks the rest "No eligible player". It is never hidden (decided 24 November), except when nobody at all was eligible: the week then shows one line, "No team this week", and no pitch (decided by Panos, 1 December). Slots fill strikers, then midfield, then the keeper, then defence (decided by Panos, 25 November).
    5. **Player of the week:** the highest-rated player in that team, with the same tie rules (decided 24 November).
 5. **The period and when it's picked:** kept from 1g.4. It is the week from Monday 00:00 to Monday 00:00, Cyprus time, picked by `match_jobs_tick` from Monday 09:00 Cyprus time.
 6. **Selected players** get **one** `team_of_the_week` notification per week in total, however many teams they are in (decided by Panos, 25 November): "You're in the <area> <format> Team of the Week." (for example "You're in the All Cyprus 5-a-side Team of the Week."). It names their **best team** and opens it:

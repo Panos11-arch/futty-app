@@ -188,24 +188,46 @@ const pick = (over: Partial<TeamOfTheWeekPlayer>): TeamOfTheWeekPlayer => ({
 });
 
 describe('team of the week', () => {
-  it('the weeks with a team in a format, newest first, each once', async () => {
-    mockResponses = [
-      { data: [{ week_start: '2026-11-16' }, { week_start: '2026-11-16' }, { week_start: '2026-11-09' }], error: null },
-    ];
-    const { weeks } = await listTeamOfTheWeekWeeks('7-a-side');
-    expect(weeks).toEqual(['2026-11-16', '2026-11-09']);
+  const bounds = (latest: string, first: string) => [
+    { data: [{ week_start: latest }], error: null },
+    { data: [{ week_start: first }], error: null },
+  ];
+
+  it('the weeks: every Monday from the first to the latest picked in any format, newest first', async () => {
+    mockResponses = bounds('2026-11-23', '2026-11-02');
+    const { weeks } = await listTeamOfTheWeekWeeks();
+    expect(weeks).toEqual(['2026-11-23', '2026-11-16', '2026-11-09', '2026-11-02']);
     expect(mockCalls).toContainEqual(['from', 'team_of_the_week']);
-    expect(mockCalls).toContainEqual(['eq', 'format', '7-a-side']);
     expect(mockCalls).toContainEqual(['order', 'week_start', { ascending: false }]);
+    expect(mockCalls).toContainEqual(['order', 'week_start', { ascending: true }]);
+    expect(mockCalls.filter((c) => c[0] === 'limit')).toEqual([['limit', 1], ['limit', 1]]);
+    expect(mockCalls.filter((c) => c[0] === 'eq')).toEqual([]);
   });
 
-  it('weeks: none yet is empty; an error is passed on', async () => {
-    mockResponses = [{ data: null, error: null }];
-    expect((await listTeamOfTheWeekWeeks('5-a-side')).weeks).toEqual([]);
-    mockResponses = [{ data: null, error: { message: 'boom' } }];
-    const failed = await listTeamOfTheWeekWeeks('5-a-side');
-    expect(failed.weeks).toEqual([]);
-    expect(failed.error).toEqual({ message: 'boom' });
+  it('the weeks: one picked week is one week', async () => {
+    mockResponses = bounds('2026-11-23', '2026-11-23');
+    expect((await listTeamOfTheWeekWeeks()).weeks).toEqual(['2026-11-23']);
+  });
+
+  it.each([
+    ['October clock change', '2026-11-02', '2026-10-19', ['2026-11-02', '2026-10-26', '2026-10-19']],
+    ['March clock change', '2027-04-05', '2027-03-22', ['2027-04-05', '2027-03-29', '2027-03-22']],
+    ['year end', '2027-01-04', '2026-12-21', ['2027-01-04', '2026-12-28', '2026-12-21']],
+  ])('the weeks across the %s are Mondays', async (_name, latest, first, want) => {
+    mockResponses = bounds(latest, first);
+    expect((await listTeamOfTheWeekWeeks()).weeks).toEqual(want);
+  });
+
+  it('weeks: none yet is empty; an error on either read is passed on', async () => {
+    mockResponses = [{ data: null, error: null }, { data: null, error: null }];
+    expect((await listTeamOfTheWeekWeeks()).weeks).toEqual([]);
+    const boom = { data: null, error: { message: 'boom' } };
+    for (const responses of [[boom, bounds('2026-11-23', '2026-11-16')[1]], [bounds('2026-11-23', '2026-11-16')[0], boom]]) {
+      mockResponses = responses;
+      const failed = await listTeamOfTheWeekWeeks();
+      expect(failed.weeks).toEqual([]);
+      expect(failed.error).toEqual({ message: 'boom' });
+    }
   });
 
   it('every General and League team of one week and format', async () => {

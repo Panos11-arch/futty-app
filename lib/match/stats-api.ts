@@ -254,20 +254,30 @@ export function isTeamFormat(format: unknown): format is TeamFormat {
   return typeof format === 'string' && (TEAM_FORMATS as readonly string[]).includes(format);
 }
 
-/** How many weeks back the week picker reaches (rows read to find them). */
-const WEEK_ROWS = 500;
+/** The Mondays from `first` to `latest` (YYYY-MM-DD, both included), newest first.
+ *  Calendar dates only, so a clock change can't move one. */
+function mondaysBetween(first: string, latest: string): string[] {
+  const start = Date.parse(`${first}T00:00:00Z`);
+  const day = new Date(`${latest}T00:00:00Z`);
+  const weeks: string[] = [];
+  while (day.getTime() >= start) {
+    weeks.push(day.toISOString().slice(0, 10));
+    day.setUTCDate(day.getUTCDate() - 7);
+  }
+  return weeks;
+}
 
-/** The weeks with a team of the week in `format`, newest first. */
-export async function listTeamOfTheWeekWeeks(format: string) {
-  const { data, error } = await supabase
-    .from('team_of_the_week')
-    .select('week_start')
-    .eq('format', format)
-    .order('week_start', { ascending: false })
-    .limit(WEEK_ROWS);
+/** Every week from the first to the latest picked in any format, newest first.
+ *  A week a format or scope has no team in is still there (Panos, 1 December). */
+export async function listTeamOfTheWeekWeeks() {
+  const end = (ascending: boolean) =>
+    supabase.from('team_of_the_week').select('week_start').order('week_start', { ascending }).limit(1);
+  const [latest, first] = await Promise.all([end(false), end(true)]);
+  const error = latest.error ?? first.error;
   if (error) return { weeks: [] as string[], error };
-  const weeks = [...new Set(((data as { week_start: string }[] | null) ?? []).map((r) => r.week_start))];
-  return { weeks, error: null };
+  const to = (latest.data as { week_start: string }[] | null)?.[0]?.week_start;
+  const from = (first.data as { week_start: string }[] | null)?.[0]?.week_start;
+  return { weeks: from && to ? mondaysBetween(from, to) : [], error: null };
 }
 
 /** Every General and League team of the week for one week and format. */

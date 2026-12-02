@@ -1,11 +1,13 @@
 // Home's last section (spec 15 section 0.6): Futty Games (G1). Your streak
 // and today's games with Play or Done; Play opens the game, "See all" the hub
-// (image 21). Hidden when there's no game today.
+// (image 21). Then the Grid for two, as on the hub (Panos, 1 December).
+// Hidden when there's no game today.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { DuoCard } from '@/components/games/duo-card';
 import { GameCard } from '@/components/games/game-card';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
@@ -59,6 +61,7 @@ export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) 
           onOpen={() => router.push(GAME_ROUTES[game.id])}
         />
       ))}
+      <DuoCard testID="home-futty-games-duo" />
     </View>
   );
 }
