@@ -23,6 +23,12 @@ const CARD_BEFORE = 'rankings';
  * only and keep their names for screen readers. The bar takes its own room
  * below the screens, so it never covers what a screen draws and never moves
  * when a screen scrolls. Hidden routes (play, team, leagues) never show.
+ *
+ * Every slot has a fixed width except the active tab, which takes the room
+ * that is left (flex 1) and fills it with its pill. Nothing in the row is
+ * sized by its content: an earlier version let the active tab shrink to fit,
+ * and on a phone its label measured to nothing, the Card button overlapped it
+ * and Profile was pushed off the bar (2 December).
  */
 export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTabBarProps) {
   const styles = useStyles();
@@ -100,8 +106,8 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
   );
 }
 
-/** The active tab's pill inside the bar. */
-const ACTIVE_PILL = 48;
+/** An icon-only tab: a 44 circle, its whole slot tappable (44 leaves the active name room on a 360 phone). */
+export const TAB_SLOT = MIN_TOUCH;
 
 const useStyles = makeStyles(({ colors, fonts, hairline }) => ({
   bar: {
@@ -121,36 +127,41 @@ const useStyles = makeStyles(({ colors, fonts, hairline }) => ({
     borderRadius: radius.pill,
     ...floatShadow,
   },
+  // Icon-only tabs: a fixed slot that never grows or shrinks.
   item: {
-    flexGrow: 1,
-    flexShrink: 0,
-    flexBasis: MIN_TOUCH,
-    minWidth: MIN_TOUCH,
-    minHeight: MIN_TOUCH,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // The active tab takes the room its icon and name need; it can shrink
-  // (and its name with it) before an icon tab drops under 44.
-  itemSelected: {
+    width: TAB_SLOT,
+    height: TAB_SLOT,
     flexGrow: 0,
-    flexShrink: 1,
-    minWidth: MIN_TOUCH,
-    minHeight: MIN_TOUCH,
+    flexShrink: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  cardSlot: { width: CARD_BUTTON, alignSelf: 'stretch', alignItems: 'stretch' },
-  pill: {
-    height: ACTIVE_PILL,
+  // The active tab: all the room left after the fixed slots.
+  itemSelected: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     minWidth: MIN_TOUCH,
-    flexDirection: 'row',
+    height: TAB_SLOT,
+    alignItems: 'stretch',
+    justifyContent: 'center',
+  },
+  cardSlot: { width: CARD_BUTTON, height: CARD_BUTTON, flexGrow: 0, flexShrink: 0, alignItems: 'center', justifyContent: 'center' },
+  pill: {
+    width: TAB_SLOT,
+    height: TAB_SLOT,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: space.xs,
-    paddingHorizontal: space.md,
     borderRadius: radius.pill,
   },
-  pillSelected: { backgroundColor: colors.tabSelectedBg, flexShrink: 1 },
+  // The active pill fills its slot; its name shrinks a little or ends in … if it must.
+  pillSelected: {
+    width: undefined,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    gap: space.xs,
+    paddingHorizontal: space.md,
+    backgroundColor: colors.tabSelectedBg,
+  },
   label: { color: colors.onSelected, fontFamily: fonts.body.semiBold, flexShrink: 1 },
 }));

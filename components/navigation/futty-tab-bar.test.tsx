@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import { Modal, View } from 'react-native';
 
-import { FuttyTabBar } from '@/components/navigation/futty-tab-bar';
+import { FuttyTabBar, TAB_SLOT } from '@/components/navigation/futty-tab-bar';
 import { CARD_BUTTON, ICON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, floatShadow, lightPalette, radius, space } from '@/constants/futty-theme';
@@ -133,8 +133,9 @@ describe('items', () => {
     for (const id of ['tab-home', 'tab-community', 'tab-rankings', 'tab-profile']) {
       const item = screen.getByTestId(id);
       expect(item.props.accessibilityLabel).toMatch(/, tab$/);
-      expect(flatStyle(item).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH);
-      expect(flatStyle(item).minWidth).toBeGreaterThanOrEqual(MIN_TOUCH);
+      const st = flatStyle(item);
+      expect(Number(st.height ?? st.minHeight)).toBeGreaterThanOrEqual(MIN_TOUCH);
+      expect(Number(st.width ?? st.minWidth)).toBeGreaterThanOrEqual(MIN_TOUCH);
     }
   });
 
@@ -185,6 +186,47 @@ describe('the active tab', () => {
       expect(flatStyle(screen.getByTestId(`tab-${id}-pill`)).backgroundColor).toBeUndefined();
     }
     for (const title of ['Home', 'Community', 'Rankings', 'Profile']) expect(screen.queryByText(title)).toBeNull();
+  });
+});
+
+// 2 December, on a phone: the active tab shrank to fit, its label measured to
+// nothing, the Card button overlapped it and Profile was pushed off the bar.
+// Jest has no layout engine, so these pin the rule that prevents it: every
+// slot has a fixed width except the active tab, which takes what is left.
+describe('the row never depends on content size', () => {
+  it.each([0, 1, 2, 3])('with tab %i active: icon tabs are fixed 44 slots that never grow or shrink', async (active) => {
+    await draw(props(active));
+    const ids = ['tab-home', 'tab-community', 'tab-rankings', 'tab-profile'];
+    ids.forEach((id, i) => {
+      const st = flatStyle(screen.getByTestId(id));
+      if (i === active) return;
+      expect(st).toMatchObject({ width: TAB_SLOT, flexGrow: 0, flexShrink: 0 });
+      expect(flatStyle(screen.getByTestId(`${id}-pill`))).toMatchObject({ width: TAB_SLOT, height: TAB_SLOT });
+    });
+  });
+
+  it.each([0, 1, 2, 3])('with tab %i active: the active tab takes the room left and its pill fills it', async (active) => {
+    await draw(props(active));
+    const id = ['tab-home', 'tab-community', 'tab-rankings', 'tab-profile'][active];
+    expect(flatStyle(screen.getByTestId(id))).toMatchObject({ flexGrow: 1, flexShrink: 1, flexBasis: 0 });
+    const pill = flatStyle(screen.getByTestId(`${id}-pill`));
+    expect(pill.alignSelf).toBe('stretch');
+    expect(pill.width).toBeUndefined();
+  });
+
+  it('the Card slot is a fixed 56 that never grows or shrinks', async () => {
+    await draw(props(1));
+    expect(flatStyle(screen.getByTestId('tab-card-slot'))).toMatchObject({ width: CARD_BUTTON, flexGrow: 0, flexShrink: 0 });
+  });
+
+  it.each([360, 375, 393, 440])('on a %ipt phone the fixed slots leave the active tab at least 44', async (width) => {
+    await draw(props(1));
+    const bar = flatStyle(screen.getByTestId('tab-bar'));
+    const row = flatStyle(screen.getByTestId('tab-bar-row'));
+    const left =
+      width - 2 * Number(bar.paddingHorizontal) - 2 * Number(row.paddingHorizontal) - 2 * Number(row.borderWidth ?? 0) -
+      CARD_BUTTON - 3 * TAB_SLOT - 4 * Number(row.gap);
+    expect(left).toBeGreaterThanOrEqual(MIN_TOUCH);
   });
 });
 
@@ -317,7 +359,7 @@ describe('the active label fits', () => {
         2 * Number(bar.paddingHorizontal) -
         2 * Number(row.paddingHorizontal ?? 0) -
         Number(flatStyle(screen.getByTestId('tab-card-slot')).width) -
-        3 * MIN_TOUCH -
+        3 * TAB_SLOT -
         4 * gap;
       const style = flatStyle(text);
       const drawn =
@@ -341,7 +383,7 @@ describe('the active label fits', () => {
       const row = flatStyle(screen.getByTestId('tab-bar-row'));
       const drawn =
         textWidth(label, String(style.fontFamily), Number(style.fontSize)) + ICON.regular + Number(pill.gap) + 2 * Number(pill.paddingHorizontal);
-      const room = 360 - 2 * space.lg - 2 * Number(row.paddingHorizontal) - Number(flatStyle(screen.getByTestId('tab-card-slot')).width) - 3 * MIN_TOUCH - 4 * Number(row.gap);
+      const room = 360 - 2 * space.lg - 2 * Number(row.paddingHorizontal) - Number(flatStyle(screen.getByTestId('tab-card-slot')).width) - 3 * TAB_SLOT - 4 * Number(row.gap);
       expect(drawn).toBeLessThanOrEqual(room);
     }
   });
