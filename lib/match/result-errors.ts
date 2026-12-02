@@ -31,6 +31,8 @@ const WORDS: Record<string, string> = {
   invalid_shootout: 'That shootout score isn’t possible. Check it.',
   shootout_not_allowed: 'Penalties only count in a drawn knockout game.',
   tournament_always_competitive: 'Tournament games are always Competitive.',
+  // Decided by Panos, 2 December: no score without an opponent.
+  no_opponent: "Nobody else joined, so there's no score to log.",
 };
 
 export const MATCH_RESULT_ERROR_CODES = Object.keys(WORDS);
@@ -48,6 +50,7 @@ export const STALE_RESULT_ERRORS = new Set([
   'check_in_closed',
   'score_locked',
   'cannot_check_score',
+  'no_opponent',
 ]);
 
 export function describeMatchResultError(error: { message: string }): string {
