@@ -40,7 +40,9 @@ export default function AfterGameScreen() {
   const logData = log.status === 'ready' ? log.log : null;
   const logging = logData !== null && (logData.canLog || (logData.canCorrect && correct === '1'));
   const page = useMatchPage(matchId);
-  const roster = useMatchRoster(matchId, logData !== null && !logging);
+  // Step A: asked for with the log, not after it; it is only shown once the
+  // log says there is nothing to log (the vote below).
+  const roster = useMatchRoster(matchId, true);
 
   const { reload } = log;
   const { reload: reloadPage } = page;

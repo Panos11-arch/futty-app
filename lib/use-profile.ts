@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { isPremiumPlayer } from '@/lib/premium';
@@ -80,11 +80,19 @@ type ProfileState =
 export function useProfile() {
   const { user } = useAuth();
   const [state, setState] = useState<ProfileState>({ status: 'loading' });
+  const requestIdRef = useRef(0);
+  // Whose row is on screen: a refresh keeps it (step A), another account or
+  // signing out never shows it.
+  const shownForRef = useRef<string | null>(null);
 
   const reload = useCallback(async () => {
-    if (!user) return;
-
-    setState({ status: 'loading' });
+    const requestId = ++requestIdRef.current;
+    if (!user) {
+      shownForRef.current = null;
+      setState({ status: 'loading' });
+      return;
+    }
+    if (shownForRef.current !== user.id) setState({ status: 'loading' });
 
     const { data, error } = await supabase
       .from('profiles')
@@ -94,11 +102,16 @@ export function useProfile() {
       .eq('id', user.id)
       .maybeSingle();
 
+    if (requestIdRef.current !== requestId) return;
+
     if (error) {
+      shownForRef.current = null;
       setState({ status: 'error', message: error.message });
     } else if (!data) {
+      shownForRef.current = null;
       setState({ status: 'missing' });
     } else {
+      shownForRef.current = user.id;
       setState({ status: 'ready', profile: data });
       // Every logo and the Card button follow this answer at once (a reload
       // after a Premium purchase lands here).
@@ -108,6 +121,9 @@ export function useProfile() {
 
   useEffect(() => {
     reload();
+    return () => {
+      requestIdRef.current += 1;
+    };
   }, [reload]);
 
   return { ...state, reload };

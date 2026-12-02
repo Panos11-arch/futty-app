@@ -12,6 +12,9 @@ import { mockMatchPage, mockRoster, PAGE_OPEN } from '@/lib/match/mock';
 let mockLog: Record<string, unknown> = { status: 'loading' };
 let mockParams: Record<string, string> = { id: 'm1' };
 const mockReloadLog = jest.fn();
+const mockUseMatchLog = jest.fn();
+const mockUseMatchPage = jest.fn();
+const mockUseMatchRoster = jest.fn();
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), replace: jest.fn(), back: jest.fn(), canGoBack: () => false },
@@ -19,10 +22,21 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
-jest.mock('@/lib/match/use-match-log', () => ({ useMatchLog: () => ({ ...mockLog, reload: mockReloadLog }) }));
+jest.mock('@/lib/match/use-match-log', () => ({
+  useMatchLog: (...args: unknown[]) => {
+    mockUseMatchLog(...args);
+    return { ...mockLog, reload: mockReloadLog };
+  },
+}));
 jest.mock('@/lib/match/use-match-page', () => ({
-  useMatchPage: () => ({ status: 'ready', page: mockMatchPage(), reload: jest.fn() }),
-  useMatchRoster: () => ({ status: 'ready', roster: mockRoster(), reload: jest.fn() }),
+  useMatchPage: (...args: unknown[]) => {
+    mockUseMatchPage(...args);
+    return { status: 'ready', page: mockMatchPage(), reload: jest.fn() };
+  },
+  useMatchRoster: (...args: unknown[]) => {
+    mockUseMatchRoster(...args);
+    return { status: 'ready', roster: mockRoster(), reload: jest.fn() };
+  },
 }));
 jest.mock('@/lib/match/log-score-api', () => ({ logMatchResult: jest.fn(), setMatchStats: jest.fn() }));
 jest.mock('@/lib/match/page-api', () => ({ castMotmVote: jest.fn() }));
@@ -34,10 +48,23 @@ jest.mock('react-native-safe-area-context', () => {
 beforeEach(() => {
   mockParams = { id: 'm1' };
   mockReloadLog.mockReset();
+  mockUseMatchLog.mockClear();
+  mockUseMatchPage.mockClear();
+  mockUseMatchRoster.mockClear();
   jest.mocked(router.replace).mockClear();
 });
 
 describe('After the game', () => {
+  it('step A: the log, the page and the squad all start loading at once, not the squad after the log', async () => {
+    mockLog = { status: 'loading' };
+    await render(<AfterGameScreen />);
+    expect(mockUseMatchLog).toHaveBeenCalledWith('m1');
+    expect(mockUseMatchPage).toHaveBeenCalledWith('m1');
+    // While the log is still loading, the squad is already asked for.
+    expect(mockUseMatchRoster).toHaveBeenCalledWith('m1', true);
+    expect(mockUseMatchRoster).not.toHaveBeenCalledWith('m1', false);
+  });
+
   it('loading: a skeleton; an error: one line and Try again; no match: one line', async () => {
     mockLog = { status: 'loading' };
     const view = await render(<AfterGameScreen />);

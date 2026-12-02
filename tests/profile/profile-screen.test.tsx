@@ -22,6 +22,7 @@ const mockReloads = {
   venues: jest.fn(),
 };
 let mockTeammates: Record<string, unknown>;
+let mockFocus: (() => void) | null = null;
 let mockVenues: Record<string, unknown>;
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -32,7 +33,10 @@ jest.mock('expo-router', () => {
   return {
     router: { push: jest.fn() },
     useNavigation: () => ({ setOptions: mockSetOptions }),
-    useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => void) => {
+      mockFocus = effect;
+      useEffect(effect, [effect]);
+    },
   };
 });
 jest.mock('react-native-safe-area-context', () => ({
@@ -200,6 +204,7 @@ describe('Profile tab', () => {
 
   it('S21: coming back reloads the dream teams too', async () => {
     await render(<ProfileScreen />);
+    await act(async () => mockFocus?.());
     expect(mockDreamReload).toHaveBeenCalled();
   });
 
@@ -276,10 +281,18 @@ describe('Profile tab', () => {
     expect(mockSeasonFormats.at(-1)).toBe('7-a-side');
   });
 
+  it('step A: opening the tab loads each read once (no second load on the first focus)', async () => {
+    await render(<ProfileScreen />);
+    expect(mockProfileReload).not.toHaveBeenCalled();
+    for (const reload of Object.values(mockReloads)) expect(reload).not.toHaveBeenCalled();
+    expect(mockDreamReload).not.toHaveBeenCalled();
+  });
+
   it('coming back to the tab reloads everything', async () => {
     await render(<ProfileScreen />);
-    expect(mockProfileReload).toHaveBeenCalled();
-    for (const reload of Object.values(mockReloads)) expect(reload).toHaveBeenCalled();
+    await act(async () => mockFocus?.());
+    expect(mockProfileReload).toHaveBeenCalledTimes(1);
+    for (const reload of Object.values(mockReloads)) expect(reload).toHaveBeenCalledTimes(1);
   });
 
   it('loading shows the skeleton', async () => {

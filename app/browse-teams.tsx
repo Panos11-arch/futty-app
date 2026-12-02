@@ -24,9 +24,10 @@ export default function BrowseTeamsScreen() {
   const [filters, setFilters] = useState<BrowseFilters>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
   const loadTeams = useCallback(() => browseLookingTeams(filters), [filters]);
-  const teams = useLoad(JSON.stringify(filters), loadTeams);
+  // Step A: pull to refresh keeps the list on screen while it reloads.
+  const teams = useLoad(JSON.stringify(filters), loadTeams, { keepOnReload: true });
   const cities = useLoad('cities', fetchCityCentres);
-  const bookings = useLoad('bookings', fetchEligibleOpponentBookings);
+  const bookings = useLoad('bookings', fetchEligibleOpponentBookings, { keepOnReload: true });
   const [refreshing, setRefreshing] = useState(false);
   const [challenged, setChallenged] = useState<Set<string>>(new Set());
 

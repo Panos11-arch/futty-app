@@ -1,6 +1,6 @@
 // S20C: Browse teams: teams looking for games (any level), filters, and a
 // challenge for one of my bookings through the existing opposition invite.
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import BrowseTeamsScreen from '@/app/browse-teams';
 import { clearSearchSuggestionsCache } from '@/lib/search-suggestions';
@@ -101,6 +101,32 @@ describe('the list', () => {
     expect(screen.getByText('#3')).toBeTruthy();
     expect(screen.getAllByTestId('browse-teams-row')).toHaveLength(2);
     expect(mockBrowse).toHaveBeenCalledWith({});
+  });
+
+  it('step A: the teams, the cities and my bookings are asked for together', async () => {
+    mockBrowse.mockReturnValue(new Promise(() => {}));
+    mockCities.mockReturnValue(new Promise(() => {}));
+    mockBookings.mockReturnValue(new Promise(() => {}));
+    await render(<BrowseTeamsScreen />);
+    expect(mockBrowse).toHaveBeenCalledTimes(1);
+    expect(mockCities).toHaveBeenCalledTimes(1);
+    expect(mockBookings).toHaveBeenCalledTimes(1);
+  });
+
+  it('step A: pulling to refresh keeps the list on screen until the new one lands', async () => {
+    await render(<BrowseTeamsScreen />);
+    expect(await screen.findByText('Team t1')).toBeTruthy();
+    let answer: (rows: unknown[]) => void = () => {};
+    mockBrowse.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await act(async () => {
+      screen.getByTestId('browse-teams-list').props.refreshControl.props.onRefresh();
+    });
+    expect(mockBrowse).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('browse-teams-skeleton')).toBeNull();
+    expect(screen.getByText('Team t1')).toBeTruthy();
+    await act(async () => answer([team('t3')]));
+    expect(await screen.findByText('Team t3')).toBeTruthy();
+    expect(screen.queryByText('Team t1')).toBeNull();
   });
 
   it('empty: one line and a button', async () => {
