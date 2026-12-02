@@ -10,7 +10,40 @@ Deno.test('the card charge follows from a share\'s breakdown', () => {
   strictEqual(cardChargeCents({ pitch_cents: 6000, fee_cents: 495, payment_method: 'card' }), 6495);
   strictEqual(cardChargeCents({ pitch_cents: 600, fee_cents: 80, payment_method: 'card', credit_cents: 500 }), 180,
     'credit pays part of the pitch');
-  strictEqual(cardChargeCents({ pitch_cents: 600, fee_cents: 0, payment_method: 'card', credit_cents: 600 }), 0);
+  strictEqual(cardChargeCents({ pitch_cents: 600, fee_cents: 0, payment_method: 'card', credit_cents: 600 }), 0,
+    'a Premium share paid with €6.00 credit');
+});
+
+// R7a (spec 13, "Credit pays the service fee"): credit pays the pitch part
+// first, then the fee; fee_cents is the fee the card pays and
+// credit_fee_cents the fee paid from credit. The same examples as
+// supabase/tests/pay-r7a-credit-pays-fee.test.sql.
+Deno.test('credit pays the service fee too', () => {
+  strictEqual(
+    cardChargeCents({ pitch_cents: 600, fee_cents: 0, payment_method: 'card', credit_cents: 680, credit_fee_cents: 80 }),
+    0,
+    '€20.00 credit on a €6.80 share: all from credit',
+  );
+  strictEqual(
+    cardChargeCents({ pitch_cents: 600, fee_cents: 80, payment_method: 'card', credit_cents: 500, credit_fee_cents: 0 }),
+    180,
+    '€5.00 credit + €1.80 by card',
+  );
+  strictEqual(
+    cardChargeCents({ pitch_cents: 600, fee_cents: 50, payment_method: 'card', credit_cents: 630, credit_fee_cents: 30 }),
+    50,
+    '€6.30 credit + €0.50 by card',
+  );
+  strictEqual(
+    cardChargeCents({ pitch_cents: 6000, fee_cents: 550, payment_method: 'card', credit_cents: 5000, credit_fee_cents: 0 }),
+    1550,
+    'the booker paying for everyone: €50 credit + €15.50 by card',
+  );
+  strictEqual(
+    cardChargeCents({ pitch_cents: 6000, fee_cents: 0, payment_method: 'card', credit_cents: 6550, credit_fee_cents: 550 }),
+    0,
+    '€65.50 credit pays it all',
+  );
 });
 
 // The same examples as supabase/tests/pay-cancellations-7-credit.test.sql.
