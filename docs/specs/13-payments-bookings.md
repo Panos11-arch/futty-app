@@ -15,7 +15,7 @@ The venue always gets its full pitch price; Futty adds a service fee per player 
 - **Each player's part of the pitch** = pitch price ÷ the number of players the booking is for (10 for 5 v 5, 12 for 6 v 6, 14 / 18 / 22 for 7s / 9s / 11s). Leftover cents from dividing go on the booker's share.
 - **Service fee:** €0.80 per player when each player pays their own share; €0.55 per player when the booker pays for everyone in one payment.
 - **Premium players** pay no service fee.
-- **Paying with venue credit:** no service fee. If the credit doesn't cover the whole share, the rest is paid by card **plus the normal €0.80**.
+- **Paying with venue credit:** ~~no service fee. If the credit doesn't cover the whole share, the rest is paid by card **plus the normal €0.80**.~~ **Replaced 2 December:** credit pays the share and its service fee, like a card (see "Credit pays the service fee; adding credit").
 - **It's a service fee, not a card fee.** It's charged the same whatever the payment method; card surcharges on consumer cards are banned in the EU.
 - **Pitch prices (decided 19 November, Panos):** a venue has **one price per format, the same on every day and at every hour**. There are no peak, off-peak or weekend prices.
   - **A game costs that hourly price for its length,** half hour by half hour: a 90-minute game is one and a half times the price.
@@ -493,7 +493,7 @@ A player can delete their account from Settings, except while either of these is
 ### Venue credit
 - Credit comes from cancelling in the middle window, a venue cancellation (if the player chooses credit), or a 5 v 5 → 6 v 6 switch.
 - **It can only be spent at the venue that issued it and can't be cashed out**, like Playtomic's club wallets.
-- Credit pays the pitch part of a share with no service fee. A shortfall is paid by card plus €0.80.
+- ~~Credit pays the pitch part of a share with no service fee. A shortfall is paid by card plus €0.80.~~ **Replaced 2 December** (below).
 - The venue dashboard shows each player's credit with that venue.
 - **Expiry:** credit expires 12 months after it's issued (agreed 7 Nov), subject to the legal advice in decisions doc \#16.
 - **Decided 10 November (credit):**
@@ -509,6 +509,24 @@ A player can delete their account from Settings, except while either of these is
   - **Expired credit stays with the venue.** The expiry check runs with the payment jobs, not once a day: it only ever expires credit past its date, once.
   - **A share paid entirely with credit is judged non-refundable when the card is saved,** as a card payment is when it's held: saved less than 6 hours before kickoff, the player must have accepted the "This booking is non-refundable" notice, otherwise nothing is used and they're asked to pay again.
 - **Legal check before real money:** the terms must spell out the debt block across all venues and the credit rules.
+
+### Credit pays the service fee; adding credit (decided by Panos, 2 December)
+Replaces "Credit pays the pitch part with no service fee" and the credit bullets of 10 November that follow from it (the booker's €0.55 per player, a Premium shortfall, credit covering the whole pitch part). Everything else about credit stays.
+
+- **Paying with credit costs the same as paying by card.** Credit pays the share **and its service fee**: €0.80 per share, €0.55 per player when the booker pays for everyone, nothing for a Premium player. It applies to all credit, bought or from a cancellation or a switch.
+  - **Example:** €20.00 credit, a €6.80 share: €6.80 comes off the credit, **€13.20** is left.
+  - **A shortfall:** the card pays the rest of the same total, with no second fee. €5.00 credit on a €6.80 share: €5.00 credit + **€1.80** by card.
+  - **The booker paying for everyone:** €50 credit on a €60 pitch (€60 + €5.50 = €65.50): €50.00 credit + **€15.50** by card. Credit of €65.50 or more pays it all.
+  - **Futty's fee out of credit:** credit money is the venue's from the moment it's issued (10 November), so the fee part of a credit payment is Futty's money held by the venue. The ledger records it with its reason and it comes off the venue's next payout. Every booking still balances.
+- **Adding credit.** A player can buy credit at a venue, from Payments (Add credit) or the venue's page.
+  - **Per venue only**, like the rest of credit: spent only at that venue, never cashed out.
+  - **Amounts:** €10, €20, €50 or €100, or another amount from **€10 to €200** (decided by Panos, 2 December).
+  - **No service fee when adding.** The fee is paid when the credit is spent (above), so it is never charged twice.
+  - **Stripe's fee on the purchase is the venue's**, as when a venue cancels: the venue gets the credit money at its next payout minus Stripe's real fee on that payment (about €1.00 on €50 with a standard EEA card). The venue's Payouts screen shows it.
+  - Card, Apple Pay or Google Pay; no cash; no Premium discount.
+  - **Expiry:** 12 months after it's bought, like all credit.
+  - **Off for real money until the legal check** (decisions doc #16): the terms, and whether unused bought credit must be refundable under EU consumer law, are checked by the lawyer before buying credit is switched on in production.
+- **Seeing your money (Payments).** The player sees their total credit and the credit at each venue with its expiry, and one activity list of every movement: shares paid, top-ups after a short game, credit added, spent, returned or expired, and debts paid. A booking shows what the player paid for it in total (for example a €6.80 share + a €54.00 top-up = €60.80).
 
 ## Gipedo Pano
 
