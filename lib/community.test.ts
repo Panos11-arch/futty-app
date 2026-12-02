@@ -5,6 +5,7 @@ import {
   follow,
   listTeams,
   searchPlayers,
+  SEARCH_MIN_LENGTH,
   unfollow,
 } from './community';
 
@@ -71,15 +72,22 @@ describe('suggestions', () => {
 });
 
 describe('searchPlayers', () => {
-  it('does not call the server under 2 characters', async () => {
-    expect(await searchPlayers(' a ')).toEqual({ data: [], error: null });
+  it('R1: searches from one character', async () => {
+    expect(SEARCH_MIN_LENGTH).toBe(1);
+    mockRpc.mockResolvedValue({ data: [{ id: 'u1' }], error: null });
+    expect(await searchPlayers(' s ')).toEqual({ data: [{ id: 'u1' }], error: null });
+    expect(mockRpc).toHaveBeenCalledWith('search_players', { p_query: 's', p_limit: 20 });
+  });
+
+  it('does not call the server for a blank query', async () => {
+    expect(await searchPlayers('   ')).toEqual({ data: [], error: null });
     expect(mockRpc).not.toHaveBeenCalled();
   });
 
-  it('searches the trimmed query', async () => {
-    mockRpc.mockResolvedValue({ data: [{ id: 'u1' }], error: null });
-    expect(await searchPlayers('  anna ')).toEqual({ data: [{ id: 'u1' }], error: null });
-    expect(mockRpc).toHaveBeenCalledWith('search_players', { p_query: 'anna' });
+  it('searches the trimmed query with a limit', async () => {
+    mockRpc.mockResolvedValue({ data: [{ id: 'u1', is_friend: true }], error: null });
+    expect(await searchPlayers('  anna ', 5)).toEqual({ data: [{ id: 'u1', is_friend: true }], error: null });
+    expect(mockRpc).toHaveBeenCalledWith('search_players', { p_query: 'anna', p_limit: 5 });
   });
 
   it('returns the error', async () => {

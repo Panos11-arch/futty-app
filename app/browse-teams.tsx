@@ -111,6 +111,27 @@ export default function BrowseTeamsScreen() {
         onOpenFilters={() => setFiltersOpen(true)}
         onClearFilters={() => setFilters({})}
         onOpenTeam={openTeam}
+        onOpenSearchedTeam={(found) => {
+          // R1: a team from the search. One in the list opens as it is; any
+          // other team can be challenged on any of my bookings, as the after-pay
+          // team search allows (the server checks the invite: invite_opposition).
+          const listed = teams.state.status === 'ready' ? teams.state.data.find((t) => t.team_id === found.id) : undefined;
+          openTeam(
+            listed ?? {
+              team_id: found.id,
+              name: found.name,
+              city: found.city,
+              kit_colour: found.kit_colour ?? null,
+              level: null,
+              provisional: false,
+              rank: null,
+              formats: [...new Set(all.map((b) => b.format))],
+              days: [],
+              time_from: '',
+              time_to: '',
+            },
+          );
+        }}
       />
       <BrowseFilterSheet
         visible={filtersOpen}

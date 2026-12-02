@@ -3,6 +3,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import BrowseTeamsScreen from '@/app/browse-teams';
+import { clearSearchSuggestionsCache } from '@/lib/search-suggestions';
 
 const mockParams: { current: Record<string, string> } = { current: {} };
 const mockBrowse = jest.fn();
@@ -10,6 +11,7 @@ const mockCities = jest.fn();
 const mockBookings = jest.fn();
 const mockPlayAs = jest.fn();
 const mockInvite = jest.fn();
+const mockSearchTeams = jest.fn();
 const mockHaptic = { success: jest.fn(), error: jest.fn(), tap: jest.fn() };
 
 jest.mock('expo-router', () => ({
@@ -39,6 +41,7 @@ jest.mock('@/lib/booking-opposition', () => ({
   ...jest.requireActual('@/lib/booking-opposition'),
   fetchPlayAsTeams: (...a: unknown[]) => mockPlayAs(...a),
   inviteOpposition: (...a: unknown[]) => mockInvite(...a),
+  searchTeams: (...a: unknown[]) => mockSearchTeams(...a),
 }));
 
 const team = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -75,6 +78,7 @@ const booking = (id: string, format = '5-a-side') => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  clearSearchSuggestionsCache();
   mockParams.current = {};
   mockBrowse.mockResolvedValue([team('t1'), team('t2', { level: null, rank: null, city: null })]);
   mockCities.mockResolvedValue(['Limassol', 'Nicosia']);
@@ -200,5 +204,35 @@ describe('challenge', () => {
     expect(screen.getByTestId('browse-teams-no-booking')).toBeTruthy();
     expect(screen.queryByTestId('browse-teams-challenge')).toBeNull();
     expect(within(screen.getByTestId('browse-teams-book')).getByText('Book a pitch')).toBeTruthy();
+  });
+});
+
+describe('R1: team search with suggestions', () => {
+  it('one letter suggests teams; tapping one in the list opens its challenge', async () => {
+    mockSearchTeams.mockResolvedValue([{ id: 't1', name: 'Team t1', city: 'Limassol', kit_colour: null, is_member: false, is_followed: false }]);
+    await render(<BrowseTeamsScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Search teams'), 't');
+    await fireEvent.press(await screen.findByTestId('browse-teams-suggestion-t1'));
+    await waitFor(() => expect(screen.getByTestId('browse-teams-challenge')).toBeEnabled());
+    expect(mockSearchTeams).toHaveBeenCalledWith('t');
+    await fireEvent.press(screen.getByTestId('browse-teams-challenge'));
+    expect(mockInvite).toHaveBeenCalledWith('b1', { usernames: [], teamIds: ['t1'], sideATeamId: 'mine' });
+  });
+
+  it('a team not in the list can be challenged on my bookings (the server checks it)', async () => {
+    mockSearchTeams.mockResolvedValue([{ id: 'tx', name: 'Strovolos', city: null, kit_colour: null, is_member: false, is_followed: true }]);
+    await render(<BrowseTeamsScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Search teams'), 's');
+    await fireEvent.press(await screen.findByTestId('browse-teams-suggestion-tx'));
+    await waitFor(() => expect(screen.getByTestId('browse-teams-challenge')).toBeEnabled());
+    await fireEvent.press(screen.getByTestId('browse-teams-challenge'));
+    expect(mockInvite).toHaveBeenCalledWith('b1', { usernames: [], teamIds: ['tx'], sideATeamId: 'mine' });
+  });
+
+  it('nothing found: one line', async () => {
+    mockSearchTeams.mockResolvedValue([]);
+    await render(<BrowseTeamsScreen />);
+    await fireEvent.changeText(await screen.findByLabelText('Search teams'), 'zz');
+    expect(await screen.findByText('No player or team called "zz"')).toBeTruthy();
   });
 });

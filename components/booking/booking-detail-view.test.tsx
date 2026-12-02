@@ -249,6 +249,65 @@ describe('BookingDetailView: actions', () => {
     expect(p.onShare).toHaveBeenCalledTimes(1);
   });
 
+  it('R1: they are circles in one quick-action row, with no Find opponent circle', async () => {
+    await render(
+      <BookingDetailView
+        {...props(bookerDetail({ v2: v2Fixture({ roster_sides: { s1: 'a' }, opposition: { found: false, open: true, invited: 0 } }) }), {
+          onFindOpponent: jest.fn(),
+          onInviteOpposition: jest.fn(),
+        })}
+      />,
+    );
+    for (const id of ['booking-detail-share', 'booking-detail-calendar', 'booking-detail-directions']) {
+      expect(screen.getByTestId(id)).toBeTruthy();
+    }
+    // Only the green pill: "Find opponent" is never a second circle.
+    expect(screen.queryByRole('button', { name: 'Find opponent' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: /Find me an opponent/ })).toHaveLength(1);
+  });
+
+  it('R1: the hero holds the venue, the facts as pills and the countdown', async () => {
+    await render(<BookingDetailView {...props(playerDetail())} />);
+    expect(screen.getByRole('header', { name: playerDetail().venue.name })).toBeTruthy();
+    expect(screen.getByLabelText(/5-a-side · 5 v 5|· \d v \d/)).toBeTruthy();
+  });
+
+  it('a cancelled booking has no calendar circle', async () => {
+    await render(
+      <BookingDetailView {...props(playerDetail({ booking: { ...playerDetail().booking, status: 'cancelled' } }))} />,
+    );
+    expect(screen.queryByTestId('booking-detail-calendar')).toBeNull();
+    expect(screen.getByTestId('booking-detail-share')).toBeTruthy();
+  });
+
+  it('R1: my teams are suggested in the Invite search and invited from there', async () => {
+    jest.useFakeTimers();
+    const { clearSearchSuggestionsCache, SUGGESTION_DEBOUNCE_MS } = jest.requireActual<typeof import('@/lib/search-suggestions')>(
+      '@/lib/search-suggestions',
+    );
+    clearSearchSuggestionsCache();
+    const community = jest.requireActual<typeof import('@/lib/community')>('@/lib/community');
+    const opposition = jest.requireActual<typeof import('@/lib/booking-opposition')>('@/lib/booking-opposition');
+    jest.spyOn(community, 'searchPlayers').mockResolvedValue({ data: [], error: null });
+    jest
+      .spyOn(opposition, 'searchTeams')
+      .mockResolvedValue([{ id: 't1', name: 'Strovolos United', city: null, kit_colour: null, is_member: true, is_followed: false }]);
+    const onInviteTeam = jest.fn(async () => ({ count: 2, error: null }));
+    await render(
+      <BookingDetailView
+        {...props(bookerDetail(), {
+          inviteMany: { teams: [{ id: 't1', name: 'Strovolos United' }], onInviteAllFriends: jest.fn(), onInviteTeam },
+        })}
+      />,
+    );
+    await fireEvent.changeText(screen.getByTestId('booking-detail-invite-username'), 's');
+    await act(async () => jest.advanceTimersByTime(SUGGESTION_DEBOUNCE_MS));
+    await fireEvent.press(screen.getByTestId('booking-detail-invite-team-suggestion-t1-invite'));
+    expect(onInviteTeam).toHaveBeenCalledWith('t1');
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
+
   it('says when the game is already in the calendar', async () => {
     await render(<BookingDetailView {...props(playerDetail(), { inCalendar: true })} />);
     expect(screen.getByRole('button', { name: 'Update calendar' })).toBeTruthy();
@@ -685,6 +744,51 @@ describe('BookingDetailView: Booking v2 (B3)', () => {
       expect(screen.queryByTestId('booking-detail-browse-teams')).toBeNull();
       await screen.unmount();
     }
+  });
+
+  describe('R1: Fill the game', () => {
+    const open = () => bookerDetail({ v2: halfV2({ sides: [halfV2().sides[0]], opposition: { found: false, open: true, invited: 0 } }) });
+
+    it('Find me an opponent (green, left) and Invite opposition (right) in one row, in the Fill the game card', async () => {
+      await render(<BookingDetailView {...props(open(), { onFindOpponent: jest.fn(), onInviteOpposition: jest.fn(), onBrowseTeams: jest.fn() })} />);
+      const card = within(screen.getByTestId('booking-detail-fill'));
+      expect(card.getByText('Fill the game')).toBeTruthy();
+      const find = card.getByTestId('booking-detail-find-opponent');
+      const invite = card.getByTestId('booking-detail-invite-opposition');
+      expect(find.parent?.parent).toBe(invite.parent?.parent);
+      const { lightPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+      const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+      expect(flatStyle(find).backgroundColor).toBe(lightPalette.green);
+      expect(flatStyle(invite).backgroundColor).not.toBe(lightPalette.green);
+      // Browse teams is the small pill under them.
+      expect(card.getByTestId('booking-detail-browse-teams')).toBeTruthy();
+    });
+
+    it('Find me an opponent no longer needs Browse teams (the 1 December case)', async () => {
+      await render(<BookingDetailView {...props(open(), { onFindOpponent: jest.fn(), onInviteOpposition: jest.fn() })} />);
+      expect(screen.getByTestId('booking-detail-find-opponent')).toBeTruthy();
+      expect(screen.getByTestId('booking-detail-invite-opposition')).toBeTruthy();
+      expect(screen.queryByTestId('booking-detail-browse-teams')).toBeNull();
+    });
+
+    it('both hidden together when the opposition is closed, found or for side B', async () => {
+      const handlers = { onFindOpponent: jest.fn(), onInviteOpposition: jest.fn(), onBrowseTeams: jest.fn() };
+      const sideB = { ...halfV2(), captain_of: 'b' as const, opposition: { found: false, open: true, invited: 0 } };
+      const closed = halfV2({ sides: [halfV2().sides[0]], opposition: { found: false, open: false, invited: 0 } });
+      for (const v2 of [halfV2(), sideB, closed]) {
+        await render(<BookingDetailView {...props(bookerDetail({ v2 }), handlers)} />);
+        expect(screen.queryByTestId('booking-detail-find-opponent')).toBeNull();
+        expect(screen.queryByTestId('booking-detail-invite-opposition')).toBeNull();
+        await screen.unmount();
+      }
+    });
+
+    it('both hidden once the game has started', async () => {
+      const handlers = { onFindOpponent: jest.fn(), onInviteOpposition: jest.fn() };
+      await render(<BookingDetailView {...props(open(), { ...handlers, now: new Date('2030-01-01T00:00:00Z') })} />);
+      expect(screen.queryByTestId('booking-detail-find-opponent')).toBeNull();
+      expect(screen.queryByTestId('booking-detail-invite-opposition')).toBeNull();
+    });
   });
 
   it('the no-opponent choice, with the server’s amount, when it is due', async () => {

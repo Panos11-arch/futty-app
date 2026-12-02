@@ -57,7 +57,9 @@ begin
   assert tests.cs_search(v_adult, '%%') = '[]', 'a % query matches nothing';
 
   -- Short or empty queries return nothing.
-  assert tests.cs_search(v_adult, 'a') = '[]', 'one character: nothing';
+  -- R1: one character matches the start of the username or of a word of the name.
+  assert tests.cs_search(v_adult, 'a') -> 0 ->> 'id' = v_adult2::text, 'one character: Anna';
+  assert jsonb_array_length(tests.cs_search(v_adult, 'a')) = 1, 'one character: Anna only';
   assert tests.cs_search(v_adult, '  ') = '[]', 'blank: nothing';
   assert tests.cs_search(v_adult, null) = '[]', 'null: nothing';
 

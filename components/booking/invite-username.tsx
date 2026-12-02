@@ -1,28 +1,35 @@
-// Community polish (30 November): the booking page's "Invite a player" box,
-// made obvious: a bordered input with a search icon and "Type a username",
-// players suggested as you type (search_players), and Invite turns green
-// once a suggestion is chosen. The invite itself is unchanged (onInvite).
-import { useEffect, useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+// The booking page's Invite search (Community polish, 30 November; R1,
+// Futty Redesign 2 01 Booking): a 48pt search pill with "Type a username",
+// players (and, when the screen passes my teams' invite, my teams) suggested
+// from the first letter (useSearchSuggestions). Tapping a player fills the
+// box and turns Invite green, as choosing a username always did; a row's
+// Invite pill invites that username at once. A team's Invite pill invites
+// that team's members (invite_team_to_booking), as the Invite a team chip
+// does. The invite itself is unchanged (onInvite).
+import { useState } from 'react';
+import { TextInput, View } from 'react-native';
 
-import { Avatar } from '@/components/ui/avatar';
+import { sentLine, type InviteResult } from '@/components/booking/invite-many';
+import { playerSuggestion, SearchSuggestions, teamSuggestion, useSuggestionsOpen } from '@/components/booking/search-suggestions';
 import { Button } from '@/components/ui/button';
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
-import { avatarLook } from '@/lib/avatar';
-import { SEARCH_MIN_LENGTH, searchPlayers, type CommunityPlayer } from '@/lib/community';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import type { CommunityPlayer } from '@/lib/community';
+import { haptic } from '@/lib/haptics';
 import { searchInputProps } from '@/lib/keyboard';
+import { useSearchSuggestions } from '@/lib/search-suggestions';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-/** The most suggestions under the box. */
+/** The most player suggestions under the box. */
 export const MAX_SUGGESTIONS = 5;
-/** A short pause while typing, so each key doesn't query. */
-const PAUSE_MS = 300;
 
 /** Players to suggest: those with a username, not the one already typed. */
-export function inviteSuggestions(players: CommunityPlayer[], typed = ''): CommunityPlayer[] {
+export function inviteSuggestions(
+  players: CommunityPlayer[],
+  typed = '',
+): (CommunityPlayer & { username: string })[] {
   const exact = typed.trim().toLowerCase();
   return players
     .filter((p): p is CommunityPlayer & { username: string } => !!p.username && p.username.toLowerCase() !== exact)
@@ -32,159 +39,168 @@ export function inviteSuggestions(players: CommunityPlayer[], typed = ''): Commu
 export type InviteUsernameProps = {
   value: string;
   onChangeText: (text: string) => void;
-  onInvite: () => void;
+  /** Invites what's in the box, or the username given (a suggestion's Invite pill). */
+  onInvite: (username?: string) => void;
   inviting: boolean;
   error?: string;
   helper?: string;
-  /** For tests; the server's player search by default. */
-  search?: typeof searchPlayers;
+  /** My teams' invite (S20A): my teams are suggested too. Left out: players only. */
+  onInviteTeam?: (teamId: string) => Promise<InviteResult>;
 };
 
-export function InviteUsername({
-  value,
-  onChangeText,
-  onInvite,
-  inviting,
-  error,
-  helper,
-  search = searchPlayers,
-}: InviteUsernameProps) {
+export function InviteUsername({ value, onChangeText, onInvite, inviting, error, helper, onInviteTeam }: InviteUsernameProps) {
   const styles = useStyles();
   const { colors, maxFontSizeMultiplier } = useTheme();
   const [chosen, setChosen] = useState<string | null>(null);
-  const [suggestions, setSuggestions] = useState<CommunityPlayer[]>([]);
+  const [teamBusy, setTeamBusy] = useState<string | null>(null);
+  const [teamLine, setTeamLine] = useState<{ text: string; error: boolean } | null>(null);
+  const list = useSuggestionsOpen();
   const query = value.trim();
   const isChosen = chosen !== null && chosen === query;
-
-  useEffect(() => {
-    if (isChosen || query.length < SEARCH_MIN_LENGTH) {
-      setSuggestions([]);
-      return;
-    }
-    let active = true;
-    const timer = setTimeout(() => {
-      search(query)
-        .then(({ data, error: searchError }) => {
-          if (active) setSuggestions(searchError || !data ? [] : inviteSuggestions(data, query));
-        })
-        .catch(() => active && setSuggestions([]));
-    }, PAUSE_MS);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [query, isChosen, search]);
+  const result = useSearchSuggestions(isChosen ? '' : query, { players: true, teams: Boolean(onInviteTeam) });
 
   function choose(username: string) {
     setChosen(username);
-    setSuggestions([]);
+    list.hide();
     onChangeText(username);
   }
+
+  async function inviteTeam(teamId: string, name: string) {
+    if (!onInviteTeam || teamBusy) return;
+    setTeamBusy(teamId);
+    setTeamLine(null);
+    const { count, error: teamError } = await onInviteTeam(teamId);
+    setTeamBusy(null);
+    if (teamError) {
+      haptic.error();
+      setTeamLine({ text: teamError, error: true });
+      return;
+    }
+    haptic.success();
+    list.hide();
+    setTeamLine({ text: sentLine(count, name), error: false });
+  }
+
+  const players = inviteSuggestions(result.players, query).map((p) =>
+    playerSuggestion(p, {
+      testID: `booking-detail-invite-suggestion-${p.id}`,
+      onPress: () => choose(p.username),
+      action: {
+        label: 'Invite',
+        testID: `booking-detail-invite-suggestion-${p.id}-invite`,
+        onPress: () => {
+          list.hide();
+          onInvite(p.username);
+        },
+      },
+    }),
+  );
+  // Only my teams: inviting a team here invites its members (decided for R1).
+  const teams = onInviteTeam
+    ? result.teams
+        .filter((t) => t.is_member)
+        .map((t) =>
+          teamSuggestion(t, {
+            testID: `booking-detail-invite-team-suggestion-${t.id}`,
+            action: {
+              label: 'Invite',
+              variant: 'secondary',
+              testID: `booking-detail-invite-team-suggestion-${t.id}-invite`,
+              onPress: () => void inviteTeam(t.id, t.name),
+            },
+          }),
+        )
+    : [];
 
   const note = error ?? helper;
   return (
     <View style={styles.wrap}>
-      <View
-        testID="booking-detail-invite-box"
-        style={[styles.box, { borderColor: error ? colors.danger : colors.border }]}>
-        <View
-          testID="booking-detail-invite-search-icon"
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants">
-          <IconSymbol name="magnifyingglass" size={ICON.small} color={colors.inkMuted} />
+      <View style={styles.row}>
+        <View testID="booking-detail-invite-box" style={[styles.box, error ? { borderColor: colors.danger } : null]}>
+          <View
+            testID="booking-detail-invite-search-icon"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants">
+            <IconSymbol name="magnifyingglass" size={ICON.small} color={colors.inkMuted} />
+          </View>
+          <TextInput
+            testID="booking-detail-invite-username"
+            accessibilityLabel="Username"
+            accessibilityHint={error}
+            accessibilityState={{ disabled: inviting }}
+            placeholder="Type a username"
+            placeholderTextColor={colors.inkMuted}
+            maxFontSizeMultiplier={maxFontSizeMultiplier}
+            value={value}
+            onChangeText={(text) => {
+              list.show();
+              setTeamLine(null);
+              onChangeText(text);
+            }}
+            onFocus={list.show}
+            editable={!inviting}
+            autoCapitalize="none"
+            autoCorrect={false}
+            {...searchInputProps}
+            style={styles.input}
+          />
         </View>
-        <TextInput
-          testID="booking-detail-invite-username"
-          accessibilityLabel="Username"
-          accessibilityHint={error}
-          accessibilityState={{ disabled: inviting }}
-          placeholder="Type a username"
-          placeholderTextColor={colors.inkMuted}
-          maxFontSizeMultiplier={maxFontSizeMultiplier}
-          value={value}
-          onChangeText={onChangeText}
-          editable={!inviting}
-          autoCapitalize="none"
-          autoCorrect={false}
-          {...searchInputProps}
-          style={styles.input}
+        <Button
+          testID="booking-detail-invite-send"
+          label="Invite"
+          variant={isChosen ? 'primary' : 'secondary'}
+          onPress={() => onInvite()}
+          loading={inviting}
+          disabled={!query}
         />
       </View>
-      {suggestions.length > 0 ? (
-        <View style={styles.suggestions} testID="booking-detail-invite-suggestions">
-          {suggestions.map((p) => (
-            <Pressable
-              key={p.id}
-              testID={`booking-detail-invite-suggestion-${p.id}`}
-              accessibilityRole="button"
-              accessibilityLabel={`${p.full_name}, @${p.username}`}
-              onPress={() => choose(p.username as string)}
-              style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}>
-              <Avatar name={p.full_name} kit={avatarLook(p)} size={MIN_TOUCH - space.sm} />
-              <View style={styles.flex}>
-                <Text variant="body" numberOfLines={1}>
-                  {p.full_name}
-                </Text>
-                <Text variant="caption" tone="inkMuted" numberOfLines={1}>
-                  {`@${p.username}`}
-                </Text>
-              </View>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <SearchSuggestions
+        testID="booking-detail-invite-suggestions"
+        result={result}
+        open={list.open && !isChosen}
+        players={players}
+        teams={teams}
+      />
       {note ? (
         <Text variant="caption" tone={error ? 'danger' : 'inkMuted'} accessibilityLiveRegion="polite">
           {note}
         </Text>
       ) : null}
-      <Button
-        testID="booking-detail-invite-send"
-        label="Invite"
-        variant={isChosen ? 'primary' : 'secondary'}
-        onPress={onInvite}
-        loading={inviting}
-        disabled={!query}
-      />
+      {teamLine ? (
+        <Text
+          testID="booking-detail-invite-team-line"
+          variant="caption"
+          tone={teamLine.error ? 'danger' : 'inkMuted'}
+          accessibilityLiveRegion="polite">
+          {teamLine.text}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors, type }) => ({
+const useStyles = makeStyles(({ colors, type, hairline }) => ({
   wrap: { gap: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // A 48pt search pill (Futty Redesign 2): fill, with a hairline border.
   box: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    minHeight: MIN_TOUCH,
-    paddingHorizontal: space.md,
-    borderWidth: 1,
-    borderRadius: radius.control,
-    backgroundColor: colors.surface,
+    minHeight: controlSize.input,
+    paddingHorizontal: space.lg,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
   },
   // No lineHeight on a single-line field (see components/ui/text-field.tsx).
   input: {
     flex: 1,
-    minHeight: MIN_TOUCH,
+    minHeight: controlSize.input,
     fontSize: type.body.fontSize,
     fontFamily: type.body.fontFamily,
     color: colors.ink,
   },
-  suggestions: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.control,
-    backgroundColor: colors.surface,
-    overflow: 'hidden',
-  },
-  suggestion: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    minHeight: MIN_TOUCH,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-  },
-  pressed: { backgroundColor: colors.fill },
-  flex: { flex: 1 },
 }));

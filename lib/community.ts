@@ -51,6 +51,8 @@ export type CommunityPlayer = {
   id: string;
   username: string | null;
   full_name: string;
+  /** search_players only (R1): a friend of the caller. */
+  is_friend?: boolean;
 } & Partial<AvatarFields>;
 
 export type FollowSuggestion = CommunityPlayer & { matches_in_common: number };
@@ -146,11 +148,16 @@ export async function dismissFollowSuggestion(profileId: string): Promise<{ erro
   return { error: error as RpcError };
 }
 
-/** The shortest query the server searches for. */
-export const SEARCH_MIN_LENGTH = 2;
+/** The shortest query the server searches for. R1: one character (the start
+ *  of the username or of a word of the name). */
+export const SEARCH_MIN_LENGTH = 1;
 
-export async function searchPlayers(query: string): Promise<{ data: CommunityPlayer[] | null; error: RpcError }> {
+/** Friends first, then matches at the start, then the rest (search_players). */
+export async function searchPlayers(
+  query: string,
+  limit = 20,
+): Promise<{ data: CommunityPlayer[] | null; error: RpcError }> {
   if (query.trim().length < SEARCH_MIN_LENGTH) return { data: [], error: null };
-  const { data, error } = await supabase.rpc('search_players', { p_query: query.trim() });
+  const { data, error } = await supabase.rpc('search_players', { p_query: query.trim(), p_limit: limit });
   return { data: (data as CommunityPlayer[] | null) ?? null, error: error as RpcError };
 }

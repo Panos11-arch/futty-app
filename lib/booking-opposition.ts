@@ -112,7 +112,16 @@ export type NoOpponentChoice = LosersPayWhole & {
   choose_by: string;
 };
 
-export type TeamResult = { id: string; name: string; city: string | null };
+/** A team from search_teams. R1 adds the badge's kit colour and whether I
+ *  belong to it or follow it. */
+export type TeamResult = {
+  id: string;
+  name: string;
+  city: string | null;
+  kit_colour?: string | null;
+  is_member?: boolean;
+  is_followed?: boolean;
+};
 
 // ---- Words ----------------------------------------------------------------
 
@@ -224,20 +233,16 @@ export async function fetchFollowedTeamIds(userId: string): Promise<Set<string>>
   return new Set(((data ?? []) as { target_id: string }[]).map((r) => r.target_id));
 }
 
-/** Every team whose name matches, the ones the player follows first. */
-export async function searchTeams(query: string, followed: Set<string>): Promise<TeamResult[]> {
+/** R1: teams whose name matches (search_teams): from one character (the
+ *  start of a word), never a deleted team, my teams first, then the ones I
+ *  follow, then by name. The server orders them; `_followed` is kept only so
+ *  older callers still compile, and is ignored. */
+export async function searchTeams(query: string, _followed?: Set<string>, limit = 20): Promise<TeamResult[]> {
   const q = query.trim();
-  if (q.length < 2) return [];
-  const { data, error } = await supabase
-    .from('teams')
-    .select('id, name, city')
-    .ilike('name', `%${q}%`)
-    .is('deleted_at', null) // S20A: a deleted team is hidden
-    .order('name')
-    .limit(20);
+  if (q.length < 1) return [];
+  const { data, error } = await supabase.rpc('search_teams', { p_query: q, p_limit: limit });
   if (error) throw new Error(words(error.message));
-  const rows = (data ?? []) as TeamResult[];
-  return [...rows.filter((t) => followed.has(t.id)), ...rows.filter((t) => !followed.has(t.id))];
+  return (data ?? []) as TeamResult[];
 }
 
 export async function fetchOppositionInvite(inviteId: string): Promise<OppositionInvite> {

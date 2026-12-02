@@ -2,11 +2,15 @@
 // bookings that still needs opposition, starts the search, and follows it:
 // Searching, Offer out (opens the card), or none left ("Widen to ±2", "Post
 // it publicly"). With no such booking: one line and Book a pitch. Every state
-// and rule comes from the server (opponent_request_status).
-import { ActivityIndicator, FlatList, RefreshControl, ScrollView, View } from 'react-native';
+// and rule comes from the server (opponent_request_status). R1 (Futty
+// Redesign 2, 02 Find opponent): a night hero while searching, the booking
+// as a card, pills for the actions.
+import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
-import { Button, Card, EmptyState, ListRow, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
+import { Button, Card, EmptyState, IconSymbol, ListRow, SectionHeader, SkeletonBlock, SkeletonText, StatusPill, Text } from '@/components/ui';
+import { ICON } from '@/components/ui/foundation';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { ChoiceRow } from '@/components/booking/book-search/choice-row';
 import type { PlayAsTeam } from '@/lib/booking-opposition';
 import type { PublishableBooking } from '@/lib/booking-posts';
@@ -52,6 +56,8 @@ export type FindOpponentViewProps = {
   onSelectPlayAs: (teamId: string) => void;
   /** Set the team, then start the search. */
   onPlayAsStart: () => void;
+  /** R1: he captains no team: open the new-team sheet (and come back here). */
+  onMakeTeam?: () => void;
 };
 
 const bookingTitle = (b: PublishableBooking) => slotLabel(b.booking_day, b.start_time, b.end_time);
@@ -59,6 +65,7 @@ const bookingSubtitle = (b: PublishableBooking) => [b.venue_name, b.pitch_label,
 
 export function FindOpponentView(props: FindOpponentViewProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const { bookings, selected, selectedId } = props;
 
   if (!selectedId && bookings.status === 'loading') {
@@ -116,23 +123,31 @@ export function FindOpponentView(props: FindOpponentViewProps) {
     );
   }
 
+
+  const searching = props.status?.status === 'ready' && props.status.data.status === 'searching' && !props.playAs;
   return (
     <View style={styles.screen}>
       <ScrollView
         contentContainerStyle={styles.content}
         refreshControl={<RefreshControl refreshing={props.refreshing} onRefresh={props.onRefresh} />}>
+        {searching ? <SearchingHero format={selected?.format ?? null} /> : null}
         {selected ? (
-          <Card padded={false} testID="find-opponent-booking">
-            <ListRow
-              title={bookingTitle(selected)}
-              subtitle={bookingSubtitle(selected)}
-              trailing={
-                props.canChange ? (
-                  <Button label="Change" variant="plain" size="compact" onPress={props.onChange} testID="find-opponent-change" />
-                ) : undefined
-              }
-            />
-          </Card>
+          <View testID="find-opponent-booking" style={styles.bookingCard}>
+            <View style={styles.bookingIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <IconSymbol name="clock.fill" size={ICON.regular} color={colors.ink} />
+            </View>
+            <View style={styles.grow}>
+              <Text variant="headline" tabular numberOfLines={1}>
+                {bookingTitle(selected)}
+              </Text>
+              <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+                {bookingSubtitle(selected)}
+              </Text>
+            </View>
+            {props.canChange ? (
+              <Button label="Change" variant="secondary" size="sm" onPress={props.onChange} testID="find-opponent-change" />
+            ) : null}
+          </View>
         ) : null}
         {props.playAs ? <PlayAsPicker {...props} /> : <SearchState {...props} />}
         {props.error ? (
@@ -145,7 +160,33 @@ export function FindOpponentView(props: FindOpponentViewProps) {
   );
 }
 
-function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStart }: FindOpponentViewProps) {
+/** The one night hero while searching (02 Find opponent): rings round a
+ *  green circle, "Searching" and the booking's format as a translucent pill. */
+function SearchingHero({ format }: { format: string | null }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View testID="find-opponent-searching" style={styles.hero}>
+      <View style={styles.rings} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <View style={[styles.ring, styles.ringOuter]} />
+        <View style={[styles.ring, styles.ringMiddle]} />
+        <View style={styles.core}>
+          <IconSymbol name="magnifyingglass" size={ICON.large} color={colors.greenInk} />
+        </View>
+      </View>
+      <Text variant="display" tone="onNight" accessibilityRole="header" accessibilityLiveRegion="polite">
+        Searching
+      </Text>
+      {format ? (
+        <FactRow>
+          <FactPill onNight label={format} />
+        </FactRow>
+      ) : null}
+    </View>
+  );
+}
+
+function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStart, onMakeTeam }: FindOpponentViewProps) {
   const styles = useStyles();
   if (!playAs || playAs.status === 'loading') return <SkeletonBlock width="100%" height={96} />;
   if (playAs.status === 'error') {
@@ -156,18 +197,25 @@ function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStar
     );
   }
   if (playAs.data.length === 0) {
+    // R1: who may look for an opponent stays the server's rule; this only
+    // opens the existing new-team sheet and comes back here.
     return (
-      <Text variant="callout" tone="danger" testID="find-opponent-play-as-none">
-        Captain a team first to find an opponent.
-      </Text>
+      <View style={styles.group}>
+        <Text variant="callout" tone="danger" testID="find-opponent-play-as-none">
+          Captain a team first to find an opponent.
+        </Text>
+        {onMakeTeam ? (
+          <View style={styles.row}>
+            <Button label="Make a team" icon="plus" onPress={onMakeTeam} testID="find-opponent-make-team" />
+          </View>
+        ) : null}
+      </View>
     );
   }
   return (
     <View style={styles.group} testID="find-opponent-play-as">
-      <Text variant="title" accessibilityRole="header">
-        Play as
-      </Text>
-      <Card padded={false}>
+      <SectionHeader title="Play as" />
+      <View style={styles.card}>
         {playAs.data.map((t) => (
           <ChoiceRow
             key={t.team_id}
@@ -178,9 +226,10 @@ function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStar
             testID={`find-opponent-play-as-${t.team_id}`}
           />
         ))}
-      </Card>
+      </View>
       <Button
         label="Find opponent"
+        size="lg"
         onPress={onPlayAsStart}
         loading={busy}
         disabled={busy || playAsTeamId === null}
@@ -205,7 +254,6 @@ function SearchState({
   onOpenBooking,
 }: FindOpponentViewProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
   if (!status || status.status === 'loading') {
     return <SkeletonBlock width="100%" height={96} />;
   }
@@ -215,64 +263,63 @@ function SearchState({
         <Text variant="callout" tone="danger">
           {status.message}
         </Text>
-        <Button label="Try again" variant="secondary" onPress={onRetry} fullWidth testID="find-opponent-retry" />
+        <View style={styles.row}>
+          <Button label="Try again" variant="secondary" onPress={onRetry} testID="find-opponent-retry" />
+        </View>
       </View>
     );
   }
   const request = status.data;
   // PR 290: an open search can be stopped, until side B agrees (and pays).
   const stop = (
-    <Button label="Stop looking" variant="plain" onPress={onStop} disabled={busy} fullWidth testID="find-opponent-stop" />
+    <View style={styles.center}>
+      <Button label="Stop looking" variant="plain" onPress={onStop} disabled={busy} testID="find-opponent-stop" />
+    </View>
   );
   switch (request.status) {
     case 'searching':
-      return (
-        <View style={styles.group}>
-          <Card testID="find-opponent-searching">
-            <View style={styles.searching}>
-              <ActivityIndicator color={colors.muted} />
-              <Text variant="headline">Searching</Text>
-            </View>
-          </Card>
-          {stop}
-        </View>
-      );
+      // The hero above says Searching.
+      return stop;
     case 'offered':
       return (
         <View style={styles.group}>
-          <Card padded={false}>
-            <ListRow
-              title="Offer out"
-              chevron
-              onPress={() => (request.offer_id ? onOpenOffer(request.offer_id) : undefined)}
-              testID="find-opponent-offer"
-            />
-          </Card>
+          <ListRow
+            variant="pill"
+            title="Offer out"
+            leading={{ icon: 'paperplane.fill' }}
+            chevron
+            onPress={() => (request.offer_id ? onOpenOffer(request.offer_id) : undefined)}
+            testID="find-opponent-offer"
+          />
           {request.offer_status === 'agreed' ? null : stop}
         </View>
       );
     case 'exhausted':
       return (
         <View style={styles.group} testID="find-opponent-none-left">
-          <Text variant="body">{NONE_LEFT_LINE}</Text>
-          {(request.level_band ?? 1) < 2 ? (
-            <Button label="Widen to ±2" variant="dark" onPress={onWiden} disabled={busy} fullWidth testID="find-opponent-widen" />
-          ) : null}
-          {posted ? (
-            <Text variant="headline" testID="find-opponent-posted">
-              Posted publicly
-            </Text>
-          ) : (
-            <Button label="Post it publicly" variant="secondary" onPress={onPost} disabled={busy} fullWidth testID="find-opponent-post" />
-          )}
+          <View style={styles.row}>
+            <StatusPill label={NONE_LEFT_LINE} tone="warning" testID="find-opponent-none-left-line" />
+          </View>
+          <View style={styles.row}>
+            {posted ? (
+              <StatusPill label="Posted publicly" tone="positive" testID="find-opponent-posted" />
+            ) : (
+              <Button label="Post it publicly" icon="paperplane.fill" onPress={onPost} disabled={busy} testID="find-opponent-post" />
+            )}
+            {(request.level_band ?? 1) < 2 ? (
+              <Button label="Widen to ±2" variant="secondary" onPress={onWiden} disabled={busy} testID="find-opponent-widen" />
+            ) : null}
+          </View>
           {stop}
         </View>
       );
     case 'matched':
       return (
         <View style={styles.group} testID="find-opponent-matched">
-          <Text variant="headline">Opponent found</Text>
-          <Button label="Open booking" variant="secondary" onPress={() => onOpenBooking(request.booking_id)} fullWidth testID="find-opponent-open-booking" />
+          <View style={styles.row}>
+            <StatusPill label="Opponent found" tone="positive" />
+          </View>
+          <Button label="Open booking" size="lg" onPress={() => onOpenBooking(request.booking_id)} fullWidth testID="find-opponent-open-booking" />
         </View>
       );
     case 'closed':
@@ -280,26 +327,65 @@ function SearchState({
       // team, or change Play as first.
       return (
         <View style={styles.group}>
-          <Button label="Find opponent" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />
-          <Button
-            label="Change Play as"
-            variant="plain"
-            onPress={onChangePlayAs}
-            disabled={busy}
-            fullWidth
-            testID="find-opponent-change-play-as"
-          />
+          <Button label="Find opponent" size="lg" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />
+          <View style={styles.center}>
+            <Button label="Change Play as" variant="plain" onPress={onChangePlayAs} disabled={busy} testID="find-opponent-change-play-as" />
+          </View>
         </View>
       );
     default:
       // none: no search yet.
-      return <Button label="Find opponent" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />;
+      return <Button label="Find opponent" size="lg" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />;
   }
 }
 
+/** The rings round the hero's centre circle. */
+const CORE = controlSize.circle.quick * 1.3;
+
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.md },
+  content: { padding: space.lg, gap: space.lg },
   group: { gap: space.md },
-  searching: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  center: { alignItems: 'center' },
+  grow: { flex: 1 },
+  // The one night hero (radius 28).
+  hero: {
+    backgroundColor: colors.night,
+    borderRadius: radius.hero,
+    paddingVertical: space.xl,
+    paddingHorizontal: space.lg,
+    alignItems: 'center',
+    gap: space.md,
+  },
+  rings: { width: CORE * 2.6, height: CORE * 2.6, alignItems: 'center', justifyContent: 'center' },
+  ring: { position: 'absolute', borderRadius: radius.pill, borderWidth: 1, borderColor: colors.onNightPill },
+  ringOuter: { width: CORE * 2.6, height: CORE * 2.6 },
+  ringMiddle: { width: CORE * 1.8, height: CORE * 1.8 },
+  core: {
+    width: CORE,
+    height: CORE,
+    borderRadius: radius.pill,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Cards: surface, radius 24.
+  card: { backgroundColor: colors.surface, borderRadius: radius.card, overflow: 'hidden' },
+  bookingCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.card,
+    padding: space.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+  },
+  bookingIcon: {
+    width: controlSize.circle.md + space.sm,
+    height: controlSize.circle.md + space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }));

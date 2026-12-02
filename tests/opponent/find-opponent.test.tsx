@@ -37,6 +37,25 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// R1: the existing new-team sheet, as a stand-in: Create makes 't-new', then
+// the sheet closes and has left the screen.
+jest.mock('@/components/community/new-team-sheet', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    NewTeamSheet: (p: { visible: boolean; onClose: () => void; onCreated?: (id: string) => void; onDismissed?: () => void }) =>
+      p.visible ? (
+        <Pressable
+          testID="new-team-create"
+          onPress={() => {
+            p.onCreated?.('t-new');
+            p.onClose();
+            p.onDismissed?.();
+          }}>
+          <Text>Create team</Text>
+        </Pressable>
+      ) : null,
+  };
+});
 jest.mock('@/lib/match/opponent', () => ({
   ...jest.requireActual('@/lib/match/opponent'),
   fetchEligibleOpponentBookings: (...a: unknown[]) => mockBookings(...a),
@@ -265,6 +284,35 @@ describe('Play as (#287): only when side A has no team', () => {
     await render(<FindOpponentScreen />);
     await fireEvent.press(await screen.findByTestId('find-opponent-start'));
     expect(await screen.findByText('Captain a team first to find an opponent.')).toBeTruthy();
+  });
+
+  it('R1: he captains no team: Make a team opens the new-team sheet and comes back with it picked', async () => {
+    mockRequest.mockResolvedValueOnce(noTeam).mockResolvedValueOnce({ request: req('searching') });
+    mockPlayAs.mockResolvedValueOnce([]).mockResolvedValueOnce([
+      { team_id: 't-old', name: 'Lions', is_default: true },
+      { team_id: 't-new', name: 'Tigers', is_default: false },
+    ]);
+    mockSetTeam.mockResolvedValue({ ok: true });
+    await render(<FindOpponentScreen />);
+    await fireEvent.press(await screen.findByTestId('find-opponent-start'));
+    expect(screen.queryByTestId('new-team-create')).toBeNull();
+    await fireEvent.press(await screen.findByTestId('find-opponent-make-team'));
+    await fireEvent.press(screen.getByTestId('new-team-create'));
+    expect(await screen.findByTestId('find-opponent-play-as')).toBeTruthy();
+    expect(mockPlayAs).toHaveBeenCalledTimes(2);
+    expect(screen.getByTestId('find-opponent-play-as-t-new')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
+    await fireEvent.press(screen.getByTestId('find-opponent-play-as-start'));
+    expect(mockSetTeam).toHaveBeenCalledWith('b1', 't-new');
+    expect(await screen.findByTestId('find-opponent-searching')).toBeTruthy();
+  });
+
+  it('R1: closing the sheet without a team stays on the line', async () => {
+    mockRequest.mockResolvedValueOnce(noTeam);
+    mockPlayAs.mockResolvedValue([]);
+    await render(<FindOpponentScreen />);
+    await fireEvent.press(await screen.findByTestId('find-opponent-start'));
+    expect(await screen.findByTestId('find-opponent-make-team')).toBeTruthy();
+    expect(mockPlayAs).toHaveBeenCalledTimes(1);
   });
 
   it.each([

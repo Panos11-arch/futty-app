@@ -12,7 +12,7 @@ import {
   Button,
   Chip,
   EmptyState,
-  ListRow,
+  IconSymbol,
   SectionHeader,
   SkeletonBlock,
   SkeletonText,
@@ -21,9 +21,12 @@ import {
   Text,
   TextField,
 } from '@/components/ui';
+import { FactPill, FactRow, QuickAction } from '@/components/booking/booking-pills';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
+import { inviteSuggestions } from '@/components/booking/invite-username';
+import { playerSuggestion, SearchSuggestions, teamSuggestion, useSuggestionsOpen } from '@/components/booking/search-suggestions';
 import { AmenityIcons, FoodCards } from '@/components/venue/venue-extras';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { BookingDetailData } from '@/lib/booking-detail';
 import type { PlayAsTeam, TeamResult } from '@/lib/booking-opposition';
@@ -31,6 +34,7 @@ import type { PreselectFriend, PreselectTeam } from '@/lib/booking-preselect';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import type { VenueExtras } from '@/lib/venue-extras';
 import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
+import { useSearchSuggestions } from '@/lib/search-suggestions';
 
 export type AfterPayViewProps = {
   state: LoadState<BookingDetailData>;
@@ -170,6 +174,7 @@ function AfterPayReady({
 }: Omit<AfterPayViewProps, 'state' | 'onRetry'> & { detail: BookingDetailData }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
+  const { colors } = useTheme();
   const { booking, venue } = detail;
   const v2 = detail.v2 ?? null;
   const half = v2?.kind === 'half';
@@ -225,8 +230,13 @@ function AfterPayReady({
   const [player, setPlayer] = useState('');
   const [players, setPlayers] = useState<string[]>([]);
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<TeamResult[]>([]);
   const [teams, setTeams] = useState<TeamResult[]>([]);
+  // R1: suggestions while typing (search_teams through the screen).
+  const teamList = useSuggestionsOpen();
+  const teamResult = useSearchSuggestions(query, { teams: true, searchTeams: onSearchTeams });
+  // R1: players suggested under Invite by username (search_players).
+  const friendList = useSuggestionsOpen();
+  const friendResult = useSearchSuggestions(username, { players: true });
   // S20, Team vs team: the friend's team starts picked, once it arrives.
   const teamPicked = useRef(false);
   useEffect(() => {
@@ -237,7 +247,6 @@ function AfterPayReady({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  const searchRef = useRef(0);
 
   // S20A, Play as (Panos, 28 November): the team he plays as when he invites
   // a team. Never one he's inviting; the server's default until he picks.
@@ -254,15 +263,9 @@ function AfterPayReady({
     setPlayer('');
   }
 
-  async function search(text: string) {
+  function search(text: string) {
     setQuery(text);
-    const request = ++searchRef.current;
-    try {
-      const found = await onSearchTeams(text);
-      if (searchRef.current === request) setResults(found);
-    } catch {
-      if (searchRef.current === request) setResults([]);
-    }
+    teamList.show();
   }
 
   function toggleTeam(team: TeamResult) {
@@ -284,6 +287,30 @@ function AfterPayReady({
     }
   }
 
+  const friendRows = inviteSuggestions(friendResult.players, username).map((p) =>
+    playerSuggestion(p, {
+      testID: `after-pay-invite-suggestion-${p.id}`,
+      onPress: () => {
+        friendList.hide();
+        setUsername(p.username);
+        setInviteError(null);
+      },
+    }),
+  );
+  const teamRows = teamResult.teams.map((team) => {
+    const picked = teams.some((t) => t.id === team.id);
+    return teamSuggestion(team, {
+      testID: `after-pay-team-${team.id}`,
+      onPress: () => toggleTeam(team),
+      action: {
+        label: picked ? 'Added' : 'Add',
+        variant: picked ? 'dark' : 'secondary',
+        accessibilityLabel: picked ? `Remove ${team.name}` : `Add ${team.name}`,
+        onPress: () => toggleTeam(team),
+      },
+    });
+  });
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -292,29 +319,39 @@ function AfterPayReady({
         style={{ marginBottom: keyboardInset }}
         {...keyboardListProps}
         {...keyboardScrollProps}>
-        <View style={styles.group}>
-          <Text variant="title" accessibilityRole="header">
+        {/* The one night hero (Futty Redesign 2, 03 Booked). */}
+        <View style={styles.hero}>
+          <View style={styles.check} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <IconSymbol name="checkmark" size={controlSize.circle.md} color={colors.greenInk} />
+          </View>
+          <Text variant="display" tone="onNight" accessibilityRole="header" style={styles.center}>
             {v2?.pitch_label ?? venue.name}
           </Text>
-          <Text variant="body" tone="inkMuted" tabular>
-            {slotLabel(booking.booking_day, booking.start_time, booking.end_time)}
-          </Text>
-          {v2?.pitch_label ? (
-            <Text variant="body" tone="inkMuted">
-              {venue.name}
-            </Text>
-          ) : null}
-          {/* QA 24 November, S4: the payment went through; Confirmed once
-              the payment webhook has confirmed the booking on the server. */}
-          <View testID="after-pay-status" style={styles.status}>
-            <StatusPill status={booking.status === 'confirmed' ? 'confirmed' : 'paid'} />
-          </View>
+          <FactRow>
+            {v2?.pitch_label ? <FactPill onNight label={venue.name} /> : null}
+            <FactPill onNight label={slotLabel(booking.booking_day, booking.start_time, booking.end_time)} />
+            {/* QA 24 November, S4: the payment went through; Confirmed once
+                the payment webhook has confirmed the booking on the server. */}
+            <View testID="after-pay-status">
+              <StatusPill status={booking.status === 'confirmed' ? 'confirmed' : 'paid'} />
+            </View>
+          </FactRow>
         </View>
 
         {captain ? (
           <View style={styles.section} testID="after-pay-invite-friends">
-            <SectionHeader title="Invite friends" />
-            {inviteMany ? <InviteMany testIDPrefix="after-pay" {...inviteMany} /> : null}
+            {inviteMany ? (
+              <InviteMany
+                testIDPrefix="after-pay"
+                circles
+                extra={<QuickAction testID="after-pay-share" icon="square.and.arrow.up" label="Share" onPress={onShare} />}
+                {...inviteMany}
+              />
+            ) : (
+              <View style={styles.inline}>
+                <QuickAction testID="after-pay-share" icon="square.and.arrow.up" label="Share" onPress={onShare} />
+              </View>
+            )}
             {friend && onInviteFriendById ? (
               <View style={styles.inline}>
                 <Chip
@@ -326,22 +363,43 @@ function AfterPayReady({
                 <Button testID="after-pay-invite-friend" label="Invite" onPress={inviteFriend} loading={inviting} />
               </View>
             ) : null}
-            <TextField
-              label="Username"
-              value={username}
-              onChangeText={(text) => {
-                setUsername(text);
-                setInviteError(null);
-              }}
-              autoCapitalize="none"
-              autoCorrect={false}
-              {...searchInputProps}
-              error={inviteError ?? undefined}
-              helper={invited ? `Invite sent to ${invited}.` : undefined}
-              editable={!inviting}
+            <View style={styles.inline}>
+              <View style={styles.grow}>
+                <TextField
+                  variant="search"
+                  label="Username"
+                  placeholder="Invite by username"
+                  value={username}
+                  onChangeText={(text) => {
+                    setUsername(text);
+                    setInviteError(null);
+                    friendList.show();
+                  }}
+                  onFocus={friendList.show}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  {...searchInputProps}
+                  error={inviteError ?? undefined}
+                  helper={invited ? `Invite sent to ${invited}.` : undefined}
+                  editable={!inviting}
+                />
+              </View>
+              <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={invite} loading={inviting} disabled={!username.trim()} />
+            </View>
+            <SearchSuggestions testID="after-pay-invite-suggestions" result={friendResult} open={friendList.open} players={friendRows} />
+          </View>
+        ) : null}
+
+        {captain ? (
+          <View style={styles.card}>
+            <PublishSwitch
+              testID="after-pay-publish-game"
+              label="Publish game"
+              line="Anyone can join your open spots in Find a game."
+              initial={v2?.posts.players != null}
+              preselected={preselect === 'players'}
+              onChange={onPublishGame}
             />
-            <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={invite} loading={inviting} disabled={!username.trim()} />
-            <Button testID="after-pay-share" label="Share" variant="secondary" onPress={onShare} />
           </View>
         ) : null}
 
@@ -350,7 +408,7 @@ function AfterPayReady({
         ) : null}
 
         {opposition?.open ? (
-          <View style={styles.section} testID="after-pay-opposition">
+          <View style={styles.card} testID="after-pay-opposition">
             <SectionHeader title="Invite opposition" />
             <View style={styles.inline}>
               <View style={styles.grow}>
@@ -368,31 +426,16 @@ function AfterPayReady({
             </View>
             <TextField
               testID="after-pay-team-search"
+              variant="search"
               label="Search teams"
+              placeholder="Search teams"
               value={query}
               onChangeText={search}
+              onFocus={teamList.show}
               autoCorrect={false}
               {...searchInputProps}
             />
-            {results.map((team) => {
-              const picked = teams.some((t) => t.id === team.id);
-              return (
-                <ListRow
-                  key={team.id}
-                  testID={`after-pay-team-${team.id}`}
-                  title={team.name}
-                  subtitle={team.city ?? undefined}
-                  onPress={() => toggleTeam(team)}
-                  trailing={
-                    picked ? (
-                      <Text variant="callout" tone="brand">
-                        Added
-                      </Text>
-                    ) : undefined
-                  }
-                />
-              );
-            })}
+            <SearchSuggestions testID="after-pay-team-suggestions" result={teamResult} open={teamList.open} teams={teamRows} />
             {players.length + teams.length > 0 ? (
               <View style={styles.chips}>
                 {players.map((name) => (
@@ -439,13 +482,15 @@ function AfterPayReady({
                 </View>
               </View>
             ) : null}
-            <Button
-              testID="after-pay-send-opposition"
-              label="Send invites"
-              onPress={send}
-              loading={sending}
-              disabled={players.length === 0 && teams.length === 0}
-            />
+            <View style={styles.inline}>
+              <Button
+                testID="after-pay-send-opposition"
+                label="Send invites"
+                onPress={send}
+                loading={sending}
+                disabled={players.length === 0 && teams.length === 0}
+              />
+            </View>
             {sendError ? <Banner tone="danger" message={sendError} /> : null}
             {sent ? (
               <Text variant="callout" tone="inkMuted">
@@ -459,20 +504,6 @@ function AfterPayReady({
               initial={v2!.posts.opposition !== null}
               preselected={preselect === 'opposition'}
               onChange={onPublishOpposition}
-            />
-          </View>
-        ) : null}
-
-        {captain ? (
-          <View style={styles.section}>
-            <SectionHeader title="Publish game" />
-            <PublishSwitch
-              testID="after-pay-publish-game"
-              label="Publish game"
-              line="Anyone can join your open spots in Find a game."
-              initial={v2?.posts.players != null}
-              preselected={preselect === 'players'}
-              onChange={onPublishGame}
             />
           </View>
         ) : null}
@@ -493,10 +524,30 @@ function AfterPayReady({
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl },
+  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
   section: { gap: space.md },
   group: { gap: space.xs },
-  status: { flexDirection: 'row' },
+  // The one night hero (radius 28): the green check circle, then the facts.
+  hero: {
+    backgroundColor: colors.night,
+    borderRadius: radius.hero,
+    padding: space.xl,
+    gap: space.md,
+    alignItems: 'center',
+  },
+  check: {
+    width: controlSize.circle.quick * 1.4,
+    height: controlSize.circle.quick * 1.4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.green,
+    borderWidth: space.sm,
+    borderColor: colors.onNightPill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  center: { textAlign: 'center' },
+  // Cards: surface, radius 24, no heavy border.
+  card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
   grow: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

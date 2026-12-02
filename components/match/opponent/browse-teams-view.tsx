@@ -1,13 +1,21 @@
 // S20C: Browse teams (image 05's "Browse teams"): teams looking for games,
 // any level (browse_looking_teams), with a filter chip that opens the filter
 // sheet. Tapping a team opens the challenge sheet (the screen owns it).
+// R1: a team search with suggestions from the first letter (search_teams);
+// tapping a suggestion opens the same challenge sheet.
+import { useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
+import { SearchSuggestions, teamSuggestion, useSuggestionsOpen } from '@/components/booking/search-suggestions';
+
 import { TeamBadge } from '@/components/match/team-badge';
-import { Chip, EmptyState, SkeletonBlock, Text } from '@/components/ui';
+import { Chip, EmptyState, SkeletonBlock, Text, TextField } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
+import type { TeamResult } from '@/lib/booking-opposition';
 import type { LoadState } from '@/lib/booking-search';
+import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
+import { useSearchSuggestions } from '@/lib/search-suggestions';
 import { browseFiltersLabel, lookingTeamLine, type BrowseFilters, type LookingTeam } from '@/lib/match/opponent';
 import { makeStyles } from '@/lib/theme';
 
@@ -22,6 +30,8 @@ export type BrowseTeamsViewProps = {
   onOpenFilters: () => void;
   onClearFilters: () => void;
   onOpenTeam: (team: LookingTeam) => void;
+  /** R1: a team picked from the search (it may not be in the list). */
+  onOpenSearchedTeam: (team: TeamResult) => void;
 };
 
 const filtersSet = (f: BrowseFilters) => Object.values(f).some((v) => v != null);
@@ -29,10 +39,40 @@ const filtersSet = (f: BrowseFilters) => Object.values(f).some((v) => v != null)
 export function BrowseTeamsView(props: BrowseTeamsViewProps) {
   const styles = useStyles();
   const { teams, filters } = props;
+  const [query, setQuery] = useState('');
+  const list = useSuggestionsOpen();
+  const result = useSearchSuggestions(query, { teams: true });
+  const rows = result.teams.map((t) =>
+    teamSuggestion(t, {
+      testID: `browse-teams-suggestion-${t.id}`,
+      onPress: () => {
+        list.hide();
+        props.onOpenSearchedTeam(t);
+      },
+    }),
+  );
   return (
     <View style={styles.screen} testID="browse-teams-screen">
       <View style={styles.header}>
-        <Chip label={browseFiltersLabel(filters)} selected={filtersSet(filters)} onPress={props.onOpenFilters} testID="browse-teams-filters" />
+        <TextField
+          testID="browse-teams-search"
+          variant="search"
+          label="Search teams"
+          placeholder="Search teams"
+          value={query}
+          onChangeText={(text) => {
+            setQuery(text);
+            list.show();
+          }}
+          onFocus={list.show}
+          onClear={() => setQuery('')}
+          autoCorrect={false}
+          {...searchInputProps}
+        />
+        <SearchSuggestions testID="browse-teams-suggestions" result={result} open={list.open} teams={rows} />
+        <View style={styles.chips}>
+          <Chip label={browseFiltersLabel(filters)} selected={filtersSet(filters)} onPress={props.onOpenFilters} testID="browse-teams-filters" />
+        </View>
       </View>
       {teams.status === 'loading' ? (
         <View style={styles.list} testID="browse-teams-skeleton">
@@ -51,6 +91,7 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
           keyExtractor={(t) => t.team_id}
           contentContainerStyle={[styles.list, teams.data.length === 0 && styles.fill]}
           refreshControl={<RefreshControl refreshing={props.refreshing} onRefresh={props.onRefresh} />}
+          {...keyboardListProps}
           ListEmptyComponent={
             <View testID="browse-teams-empty" style={styles.fill}>
               <EmptyState
@@ -97,7 +138,8 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  header: { flexDirection: 'row', paddingHorizontal: space.lg, paddingVertical: space.md },
+  header: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.sm },
+  chips: { flexDirection: 'row' },
   list: { paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.sm },
   fill: { flexGrow: 1, justifyContent: 'center' },
   row: {
@@ -108,8 +150,6 @@ const useStyles = makeStyles(({ colors }) => ({
     padding: space.md,
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: hairline,
-    borderColor: colors.border,
   },
   text: { flex: 1, gap: space.xs },
 }));
