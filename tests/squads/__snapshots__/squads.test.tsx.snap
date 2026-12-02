@@ -30,8 +30,10 @@ exports[`Squads empty 1`] = `
         style={
           [
             {
-              "backgroundColor": "#F1F3F5",
-              "borderRadius": 12,
+              "backgroundColor": "#FFFFFF",
+              "borderColor": "#E4E7EB",
+              "borderRadius": 999,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 4,
               "padding": 4,
@@ -63,6 +65,12 @@ exports[`Squads empty 1`] = `
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -76,14 +84,14 @@ exports[`Squads empty 1`] = `
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               {
-                "backgroundColor": "#FFFFFF",
+                "backgroundColor": "#05100B",
               },
             ]
           }
@@ -98,12 +106,17 @@ exports[`Squads empty 1`] = `
                   "lineHeight": 20,
                 },
                 {
-                  "color": "#0B1215",
+                  "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  {
+                    "color": "#FFFFFF",
+                  },
+                ],
               ]
             }
           >
@@ -133,6 +146,12 @@ exports[`Squads empty 1`] = `
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -146,10 +165,10 @@ exports[`Squads empty 1`] = `
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               false,
@@ -169,9 +188,12 @@ exports[`Squads empty 1`] = `
                   "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  false,
+                ],
               ]
             }
           >
@@ -254,45 +276,57 @@ exports[`Squads empty 1`] = `
               {
                 "alignItems": "center",
                 "alignSelf": "flex-start",
-                "borderRadius": 12,
+                "borderRadius": 999,
                 "justifyContent": "center",
-                "minHeight": 44,
                 "paddingHorizontal": 16,
-                "paddingVertical": 8,
+                "paddingVertical": 4,
               },
               {
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#E4E7EB",
                 "borderWidth": 1,
               },
-              false,
+              {
+                "minHeight": 44,
+              },
               false,
               false,
               false,
             ]
           }
         >
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
-              [
-                {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
-                },
-                {
-                  "color": "#0B1215",
-                },
-                false,
-                {
-                  "textAlign": "center",
-                },
-              ]
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "justifyContent": "center",
+              }
             }
           >
-            Find a match
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_600SemiBold",
+                    "fontSize": 17,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  {
+                    "textAlign": "center",
+                  },
+                ]
+              }
+            >
+              Find a match
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -330,8 +364,10 @@ exports[`Squads loading 1`] = `
         style={
           [
             {
-              "backgroundColor": "#F1F3F5",
-              "borderRadius": 12,
+              "backgroundColor": "#FFFFFF",
+              "borderColor": "#E4E7EB",
+              "borderRadius": 999,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 4,
               "padding": 4,
@@ -363,6 +399,12 @@ exports[`Squads loading 1`] = `
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -376,14 +418,14 @@ exports[`Squads loading 1`] = `
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               {
-                "backgroundColor": "#FFFFFF",
+                "backgroundColor": "#05100B",
               },
             ]
           }
@@ -398,12 +440,17 @@ exports[`Squads loading 1`] = `
                   "lineHeight": 20,
                 },
                 {
-                  "color": "#0B1215",
+                  "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  {
+                    "color": "#FFFFFF",
+                  },
+                ],
               ]
             }
           >
@@ -433,6 +480,12 @@ exports[`Squads loading 1`] = `
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -446,10 +499,10 @@ exports[`Squads loading 1`] = `
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               false,
@@ -469,9 +522,12 @@ exports[`Squads loading 1`] = `
                   "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  false,
+                ],
               ]
             }
           >
@@ -485,7 +541,7 @@ exports[`Squads loading 1`] = `
             {
               "backgroundColor": "#FFFFFF",
               "borderColor": "#E4E7EB",
-              "borderRadius": 16,
+              "borderRadius": 24,
               "borderWidth": 1,
             },
             false,
@@ -612,8 +668,10 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
         style={
           [
             {
-              "backgroundColor": "#F1F3F5",
-              "borderRadius": 12,
+              "backgroundColor": "#FFFFFF",
+              "borderColor": "#E4E7EB",
+              "borderRadius": 999,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 4,
               "padding": 4,
@@ -645,6 +703,12 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -658,10 +722,10 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               false,
@@ -681,9 +745,12 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
                   "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  false,
+                ],
               ]
             }
           >
@@ -713,6 +780,12 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -726,14 +799,14 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               {
-                "backgroundColor": "#FFFFFF",
+                "backgroundColor": "#05100B",
               },
             ]
           }
@@ -748,12 +821,17 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
                   "lineHeight": 20,
                 },
                 {
-                  "color": "#0B1215",
+                  "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  {
+                    "color": "#FFFFFF",
+                  },
+                ],
               ]
             }
           >
@@ -767,7 +845,7 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
             {
               "backgroundColor": "#FFFFFF",
               "borderColor": "#E4E7EB",
-              "borderRadius": 16,
+              "borderRadius": 24,
               "borderWidth": 1,
             },
             false,
@@ -1142,43 +1220,55 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               {
                 "alignItems": "center",
                 "alignSelf": "flex-start",
-                "borderRadius": 12,
+                "borderRadius": 999,
                 "justifyContent": "center",
-                "minHeight": 44,
                 "paddingHorizontal": 16,
-                "paddingVertical": 8,
+                "paddingVertical": 4,
               },
               {
                 "backgroundColor": "#00FF9C",
               },
-              false,
+              {
+                "minHeight": 44,
+              },
               false,
               false,
               false,
             ]
           }
         >
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
-              [
-                {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
-                },
-                {
-                  "color": "#03140C",
-                },
-                false,
-                {
-                  "textAlign": "center",
-                },
-              ]
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "justifyContent": "center",
+              }
             }
           >
-            Offer to play
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_600SemiBold",
+                    "fontSize": 17,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#03140C",
+                  },
+                  false,
+                  {
+                    "textAlign": "center",
+                  },
+                ]
+              }
+            >
+              Offer to play
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -1216,8 +1306,10 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
         style={
           [
             {
-              "backgroundColor": "#F1F3F5",
-              "borderRadius": 12,
+              "backgroundColor": "#FFFFFF",
+              "borderColor": "#E4E7EB",
+              "borderRadius": 999,
+              "borderWidth": 1,
               "flexDirection": "row",
               "gap": 4,
               "padding": 4,
@@ -1249,6 +1341,12 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -1262,14 +1360,14 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               {
-                "backgroundColor": "#FFFFFF",
+                "backgroundColor": "#05100B",
               },
             ]
           }
@@ -1284,12 +1382,17 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
                   "lineHeight": 20,
                 },
                 {
-                  "color": "#0B1215",
+                  "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  {
+                    "color": "#FFFFFF",
+                  },
+                ],
               ]
             }
           >
@@ -1319,6 +1422,12 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 3,
+              "top": 3,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -1332,10 +1441,10 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
             [
               {
                 "alignItems": "center",
-                "borderRadius": 10,
+                "borderRadius": 999,
                 "flex": 1,
                 "justifyContent": "center",
-                "minHeight": 44,
+                "minHeight": 38,
                 "paddingHorizontal": 8,
               },
               false,
@@ -1355,9 +1464,12 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
                   "color": "#5B6470",
                 },
                 false,
-                {
-                  "textAlign": "center",
-                },
+                [
+                  {
+                    "textAlign": "center",
+                  },
+                  false,
+                ],
               ]
             }
           >
@@ -1371,7 +1483,7 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
             {
               "backgroundColor": "#FFFFFF",
               "borderColor": "#E4E7EB",
-              "borderRadius": 16,
+              "borderRadius": 24,
               "borderWidth": 1,
             },
             false,
@@ -1769,43 +1881,55 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               {
                 "alignItems": "center",
                 "alignSelf": "flex-start",
-                "borderRadius": 12,
+                "borderRadius": 999,
                 "justifyContent": "center",
-                "minHeight": 44,
                 "paddingHorizontal": 16,
-                "paddingVertical": 8,
+                "paddingVertical": 4,
               },
               {
                 "backgroundColor": "#00FF9C",
               },
-              false,
+              {
+                "minHeight": 44,
+              },
               false,
               false,
               false,
             ]
           }
         >
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
-              [
-                {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
-                },
-                {
-                  "color": "#03140C",
-                },
-                false,
-                {
-                  "textAlign": "center",
-                },
-              ]
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "justifyContent": "center",
+              }
             }
           >
-            Join and pay
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_600SemiBold",
+                    "fontSize": 17,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#03140C",
+                  },
+                  false,
+                  {
+                    "textAlign": "center",
+                  },
+                ]
+              }
+            >
+              Join and pay
+            </Text>
+          </View>
         </View>
       </View>
     </View>
