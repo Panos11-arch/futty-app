@@ -520,7 +520,7 @@ Replaces "Credit pays the pitch part with no service fee" and the credit bullets
   - **Futty's fee out of credit:** credit money is the venue's from the moment it's issued (10 November), so the fee part of a credit payment is Futty's money held by the venue. The ledger records it with its reason and it comes off the venue's next payout. Every booking still balances.
 - **Adding credit.** A player can buy credit at a venue, from Payments (Add credit) or the venue's page.
   - **Per venue only**, like the rest of credit: spent only at that venue, never cashed out.
-  - **Amounts:** €10, €20, €50 or €100, or another amount in whole euros from **€10 to €200** (decided by Panos, 2 December).
+  - **Amounts:** €10, €20, €50 or €100, or another amount from **€10 to €200** (decided by Panos, 2 December).
   - **No service fee when adding.** The fee is paid when the credit is spent (above), so it is never charged twice.
   - **Stripe's fee on the purchase is the venue's**, as when a venue cancels: the venue gets the credit money at its next payout minus Stripe's real fee on that payment (about €1.00 on €50 with a standard EEA card). The venue's Payouts screen shows it.
   - Card, Apple Pay or Google Pay; no cash; no Premium discount.
