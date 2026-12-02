@@ -44,6 +44,11 @@ env:
     element:
       id: notifications-section-last-30-days
     direction: DOWN
+# The heading can come into sight at the bottom with its row still under
+# it (Android, 1 December run): scroll on to the row's last line too.
+- scrollUntilVisible:
+    element: 'E2E Arena has a free slot on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}'
+    direction: DOWN
 - assertVisible: 'A slot just opened up'
 - assertVisible: 'E2E Arena has a free slot on [A-Z][a-z]{2} [0-9]{1,2} [A-Z][a-z]{2}'
 - assertVisible:
@@ -51,6 +56,9 @@ env:
 - scrollUntilVisible:
     element:
       id: notifications-section-earlier
+    direction: DOWN
+- scrollUntilVisible:
+    element: 'Man of the match'
     direction: DOWN
 - assertVisible: 'Man of the match'
 - takeScreenshot: notifications-groups-${PLATFORM}

@@ -1,6 +1,6 @@
 // The Book a pitch sheets: Choose your days, At what time?, Format, Filter
 // and Missing a venue?.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { ChooseDaysSheet } from '@/components/booking/book-search/choose-days-sheet';
 import { FilterSheet } from '@/components/booking/book-search/filter-sheet';
@@ -150,6 +150,36 @@ describe('FilterSheet', () => {
     }
     expect(screen.getByRole('button', { name: 'See 4 results' })).toBeTruthy();
     expect(screen.getByTestId('book-length-60').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  // e2e (1 December, Android): Game length sat under "See N results". The
+  // list was capped at 460pt, so its last rows were cut off at the button
+  // even where the sheet had room for them. The list takes the room the
+  // sheet has and shrinks (and scrolls) only past it; it holds every option,
+  // and the button stays outside it.
+  it('scrolls every option above the See results button on any screen', async () => {
+    await renderFilter();
+    const scroll = screen.getByTestId('book-filter-scroll');
+    const style = Object.assign({}, ...[scroll.props.style].flat(Infinity).filter(Boolean));
+    expect(style.flexShrink).toBe(1);
+    expect(style.maxHeight).toBeUndefined();
+    expect(style.height).toBeUndefined();
+    for (const id of [
+      'book-filter-reset',
+      'book-filter-unavailable',
+      'book-filter-type-indoor',
+      'book-filter-type-outdoor',
+      'book-filter-format-5-a-side',
+      'book-filter-pps-5',
+      'book-filter-pps-6',
+      'book-length-60',
+      'book-length-90',
+      'book-length-120',
+    ]) {
+      expect(within(scroll).getByTestId(id)).toBeTruthy();
+    }
+    expect(within(scroll).queryByTestId('book-filter-see-results')).toBeNull();
+    expect(screen.getByTestId('book-filter-see-results')).toBeTruthy();
   });
 
   it('shows only the lengths the server offers', async () => {

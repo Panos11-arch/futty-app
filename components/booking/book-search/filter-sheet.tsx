@@ -74,7 +74,7 @@ export function FilterSheet({
       onClose={onClose}
       title="Filter"
       primaryAction={{ label, testID: 'book-filter-see-results', onPress: () => onApply(draft) }}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.content}>
+      <ScrollView testID="book-filter-scroll" style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.reset}>
           <Button testID="book-filter-reset" label="Reset" variant="plain" size="compact" onPress={reset} />
         </View>
@@ -150,7 +150,11 @@ export function FilterSheet({
 }
 
 const useStyles = makeStyles(() => ({
-  scroll: { maxHeight: 460 },
+  // As tall as the options, up to what the sheet has room for (it stops
+  // below the status bar); then it shrinks and scrolls above "See N
+  // results". A fixed 460pt cut Game length off at the button on phones
+  // that had room for it (e2e, 1 December).
+  scroll: { flexShrink: 1 },
   content: { gap: space.sm, paddingBottom: space.md },
   reset: { alignItems: 'flex-end' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

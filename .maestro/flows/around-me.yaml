@@ -66,10 +66,17 @@ env:
 - setLocation:
     latitude: ${HERE_LATITUDE}
     longitude: ${HERE_LONGITUDE}
+# iOS's "Sign in to your Apple Account" alert, if it shows (sign-in.yaml).
 - extendedWaitUntil:
     visible:
       id: home-screen
     timeout: 30000
+    optional: true
+- runFlow: ../subflows/close-apple-account-alert.yaml
+- extendedWaitUntil:
+    visible:
+      id: home-screen
+    timeout: 10000
 - runFlow:
     file: ../subflows/open-tab.yaml
     env:

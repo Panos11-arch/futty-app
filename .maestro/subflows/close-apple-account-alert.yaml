@@ -1,0 +1,12 @@
+# iOS on a simulator with no Apple Account can show "Sign in to your Apple
+# Account. You need to sign in to your Apple Account in Settings." (Close /
+# Settings) over the app (1 December run: every iPhone flow stopped under
+# it). The app doesn't ask for it at launch any more; this only closes it
+# if it shows, so it never blocks a run. Nothing happens when it isn't there.
+appId: com.panosalepis.futtyapp
+---
+- runFlow:
+    when:
+      visible: 'Sign in to your Apple Account.*'
+    commands:
+      - tapOn: 'Close'

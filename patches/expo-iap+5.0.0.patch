@@ -1,0 +1,61 @@
+diff --git a/node_modules/expo-iap/expo-module.config.json b/node_modules/expo-iap/expo-module.config.json
+index e0120a2..43be735 100644
+--- a/node_modules/expo-iap/expo-module.config.json
++++ b/node_modules/expo-iap/expo-module.config.json
+@@ -7,9 +7,6 @@
+   "ios": {
+     "modules": [
+       "ExpoIapModule"
+-    ],
+-    "appDelegateSubscribers": [
+-      "ExpoIapAppDelegateSubscriber"
+     ]
+   },
+   "android": {
+diff --git a/node_modules/expo-iap/ios/ExpoIapModule.swift b/node_modules/expo-iap/ios/ExpoIapModule.swift
+index 48b3e57..b4b45cf 100644
+--- a/node_modules/expo-iap/ios/ExpoIapModule.swift
++++ b/node_modules/expo-iap/ios/ExpoIapModule.swift
+@@ -10,6 +10,15 @@ import UIKit
+ @MainActor
+ public final class ExpoIapModule: Module {
+     private var isInitialized = false
++    private var didSetUpStore = false
++
++    /// Futty patch: the store and its listeners start on the first
++    /// initConnection, which only the Premium screens call (useIAP).
++    private func setUpStoreOnce() {
++        guard !didSetUpStore else { return }
++        didSetUpStore = true
++        ExpoIapHelper.setupStore(module: self)
++    }
+ 
+     nonisolated public func definition() -> ModuleDefinition {
+         Name("ExpoIap")
+@@ -25,14 +34,13 @@ public final class ExpoIapModule: Module {
+             IapEvent.subscriptionBillingIssue.rawValue
+         )
+ 
+-        OnCreate {
+-            Task { @MainActor in
+-                ExpoIapHelper.setupStore(module: self)
+-            }
+-        }
++        // Futty patch: no StoreKit work when the module is created (at app
++        // launch). A phone or simulator with no Apple Account otherwise shows
++        // "Sign in to your Apple Account" over the sign-in screen.
+ 
+         OnDestroy {
+             Task { @MainActor in
++                guard self.didSetUpStore else { return }
+                 await ExpoIapHelper.cleanupStore()
+             }
+         }
+@@ -40,6 +48,7 @@ public final class ExpoIapModule: Module {
+         AsyncFunction("initConnection") { (config: [String: Any]?) async throws -> Bool in
+             // Note: iOS doesn't support alternative billing config parameter
+             // Config is ignored on iOS platform
++            await MainActor.run { self.setUpStoreOnce() }
+             let isConnected = try await OpenIapModule.shared.initConnection()
+             await MainActor.run { self.isInitialized = isConnected }
+             return isConnected

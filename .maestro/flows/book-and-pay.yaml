@@ -76,6 +76,13 @@ env:
 # Length: 60 minutes (the Filter sheet keeps book-length-<m>).
 - tapOn:
     id: book-chip-filters
+# Game length is the sheet's last section: on a short phone it's under
+# "See N results" until the list scrolls (Android, 1 December run).
+- scrollUntilVisible:
+    element:
+      id: book-length-60
+    direction: DOWN
+    timeout: 10000
 - tapOn:
     id: book-length-60
 - tapOn:
