@@ -24,7 +24,7 @@ describe('Coming soon', () => {
     expect(screen.getByText('Limassol · 5-a-side league')).toBeTruthy();
     expect(screen.getByText('L5', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText('Coming soon')).toBeTruthy();
-    expect(screen.getByText('This league hasn’t started yet. Check back here for sign-up.')).toBeTruthy();
+    expect(screen.getByText('This league hasn’t started yet.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('coming-soon-back'));
     expect(router.back).toHaveBeenCalledTimes(1);
   });
@@ -41,7 +41,7 @@ describe('Coming soon', () => {
     await render(<ComingSoonScreen />);
     expect(screen.getByText('Nuevo Campo Cup')).toBeTruthy();
     expect(screen.getByText('Limassol · 5-a-side tournament')).toBeTruthy();
-    expect(screen.getByText('Sign-up hasn’t opened yet. Check back here for dates and sign-up.')).toBeTruthy();
+    expect(screen.getByText('Sign-up hasn’t opened yet.')).toBeTruthy();
     expect(screen.getByText('NC', { includeHiddenElements: true })).toBeTruthy();
   });
 

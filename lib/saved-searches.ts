@@ -85,8 +85,8 @@ export function savedSearchDetail(s: Pick<SavedSearch, 'minutes' | 'format' | 'c
 export function savedSearchErrorMessage(message: string): string {
   if (message.includes('saved_search_limit')) {
     return ruleText(
-      (r) => `You can save up to ${r.saved_searches_max} searches. Delete one to save this.`,
-      'You’ve saved as many searches as you can. Delete one to save this.',
+      (r) => `Up to ${r.saved_searches_max} searches. Delete one to save this.`,
+      'Saved searches are full. Delete one to save this.',
     );
   }
   if (message.includes('saved_search_too_far')) return 'That day is further ahead than you can book.';

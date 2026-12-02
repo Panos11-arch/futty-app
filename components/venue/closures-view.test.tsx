@@ -31,7 +31,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 const WARNING =
-  "If any games are already booked then, they stay on and their players will be told you've closed new bookings.";
+  "Games already booked then stay on; their players are told.";
 
 beforeEach(() => {
   jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'setInterval', 'queueMicrotask'] });

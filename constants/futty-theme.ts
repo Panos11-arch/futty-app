@@ -299,6 +299,9 @@ export const typeSpec = {
   body: { size: 16, line: 22, family: 'body', weight: 'regular' },
   callout: { size: 14, line: 20, family: 'body', weight: 'medium' },
   caption: { size: 13, line: 18, family: 'body', weight: 'medium' },
+  /** The bottom tab bar's labels: small enough that Community and Rankings
+   *  show in full on a 360-point phone (Panos, 1 December). */
+  tabLabel: { size: 11, line: 14, family: 'body', weight: 'medium' },
 } as const satisfies Record<string, { size: number; line: number; family: 'heading' | 'body'; weight: Weight }>;
 
 export type TypeVariant = keyof typeof typeSpec;

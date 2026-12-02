@@ -55,7 +55,7 @@ export function PitchesView({ venueId }: { venueId: string }) {
           <>
             <SectionHeader title="Pitches" action={{ label: 'Add pitch', onPress: () => setEditing('new') }} />
             {setup.pitches.length === 0 ? (
-              <EmptyState icon="sportscourt.fill" message="No pitches yet. Add your first pitch." />
+              <EmptyState icon="sportscourt.fill" message="No pitches yet." />
             ) : null}
             {setup.pitches.map((p) => (
               <ListRow

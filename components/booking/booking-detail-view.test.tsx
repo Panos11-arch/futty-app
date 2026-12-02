@@ -479,11 +479,11 @@ describe('BookingDetailView: venue players', () => {
 
   it('shows a refusal under the offer', async () => {
     const p = props(bookerDetail({ venue_players: [offered] }), {
-      onAnswerVenuePlayer: jest.fn(async () => 'Every spot is taken now, so there’s no room for a venue player.'),
+      onAnswerVenuePlayer: jest.fn(async () => 'Every spot is taken; no room for a venue player.'),
     });
     await render(<BookingDetailView {...p} />);
     await act(() => fireEvent.press(screen.getByRole('button', { name: 'Accept Kostas' })));
-    expect(screen.getByText('Every spot is taken now, so there’s no room for a venue player.')).toBeTruthy();
+    expect(screen.getByText('Every spot is taken; no room for a venue player.')).toBeTruthy();
   });
 
   it('an accepted venue player is in the roster, tagged, with no amount, and takes a spot', async () => {

@@ -65,7 +65,7 @@ export default function ConfirmEmailScreen() {
       <AuthWordmark />
       <AuthTitle>Check your inbox</AuthTitle>
       <AuthSubtitle>
-        Link sent to <Text variant="headline">{email ?? 'your email'}</Text>. Open it on this phone.
+        Open the link sent to <Text variant="headline">{email ?? 'your email'}</Text> on this phone.
       </AuthSubtitle>
 
       {error ? <AuthError>{error}</AuthError> : null}

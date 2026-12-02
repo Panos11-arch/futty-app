@@ -1,0 +1,225 @@
+// No long sentences (Panos, 1 December, from his TestFlight recording; spec 15
+// 0.7 "Words and UX rules"). Every line any screen can show, in app/,
+// components/ and lib/, is one line of at most 10 words. Empty states and
+// "not yet" lines are one sentence. Text is only longer on the pages where
+// explanations live (Help, Terms, How it works and the other policy pages),
+// and in the spec 13 money and rules lines listed in KEPT, which stay word for
+// word until Panos shortens them in the spec. It reads the source
+// (tests/words-source.ts), so a new string anywhere is checked without anyone
+// adding it here.
+import { expand, stringsIn, wordCount, type Found } from './words-source';
+
+/** Where explanations live, and code that never reaches a screen. */
+const EXEMPT = [
+  'app/account/help.tsx',
+  'app/account/terms.tsx',
+  'app/account/privacy-policy.tsx',
+  'app/account/child-safety.tsx',
+  'app/account/how-it-works.tsx',
+  'app/community-guidelines.tsx',
+  'app/dev/',
+  'lib/terms',
+  'lib/posts/guidelines.ts',
+  'lib/flags/',
+  // A developer's error when .env is missing; never in a build.
+  'lib/supabase.ts',
+  // Refuses an e2e build pointed at production; never shown to a player.
+  'lib/e2e-guard.ts',
+];
+
+const SOURCES = [...new Set(['app', 'components', 'lib'].flatMap(expand))].filter(
+  (f) => !EXEMPT.some((e) => f.startsWith(e)),
+);
+const ALL = SOURCES.flatMap(stringsIn);
+
+/** Messages a player sends to someone else through the share sheet: never on a Futty screen. */
+const SHARED = new Set([
+  'Play with me on Futty — book pitches, join squads, and track your games.',
+  'It\'s not on the app store yet — ask me how to get it.',
+  'Once you\'ve signed up, send me your username (I\'m @ x ) so I can add you to the team.',
+]);
+
+/**
+ * Spec 13 money and rules lines over 10 words, kept word for word: each says
+ * who pays what, when, or what happens to a hold, a refund or credit, and a
+ * shorter line would change or drop part of the rule. Listed in the PR for
+ * Panos to shorten in the spec first.
+ */
+const KEPT: Record<string, string> = {
+  // The cancellation line on the payment sheet (place 2) and the venue page's copy of it.
+  'Cancel for a full refund until x after paying or x before kickoff, whichever comes first.': 'spec 13, cancellation',
+  'After that, until x before kickoff, x is kept for each player paid for and the rest becomes credit at this venue. Paying the pitch in cash, only the service fee is at stake.':
+    'spec 13, cancellation',
+  'Cancel within x of paying and get everything back, if you booked more than x before kickoff.': 'spec 13, cancellation',
+  'After that, x is kept and the rest becomes credit at this venue, until x before kickoff.': 'spec 13, cancellation',
+  'Free to cancel for x after paying, if it\'s more than x before kickoff.': 'spec 13, cancellation',
+  // Booking detail: cancelling, refunds, credit and unpaid charges.
+  'Cancel in the next x and you get credit at x , minus x for each player.': 'spec 13, cancellation',
+  'Cancel in the next x and your credit at x comes back, minus up to x .': 'spec 13, cancellation',
+  'Cancel in the next x and you get credit at x , minus x .': 'spec 13, cancellation',
+  'x : the hold on your card is released and x goes back to your credit at x .': 'spec 13, holds and credit',
+  'You get x back, by card refund or as credit at x .': 'spec 13, refunds',
+  'A player whose payment was already taken chooses a card refund or credit within x .': 'spec 13, refunds',
+  'A player whose payment was already taken chooses a card refund or credit.': 'spec 13, refunds',
+  'Cancelling the whole team costs x ( x whose payment was taken).': 'spec 13, team cancellation',
+  'It is charged to your card when you confirm. If the charge doesn\'t go through, the booking is still cancelled.':
+    'spec 13, team cancellation',
+  'x The x charge didn\'t go through. We\'ll try your card again until kickoff.': 'spec 13, collection',
+  'Anything still unpaid then becomes a debt to Futty, and you can\'t book or join a game until it\'s paid.':
+    'spec 13, debt',
+  // Gipedo Pano and losers pay.
+  'Gipedo Pano: the losing team pays for the pitch. Your card is held for x and nothing is taken now.':
+    'spec 13, Gipedo Pano',
+  'After the match the loser\'s hold is taken, a draw, a dispute or no result is split 50/50, and the winner\'s hold is released.':
+    'spec 13, Gipedo Pano',
+  'x v x . Both cards are held; the losing team pays the pitch.': 'spec 13, Gipedo Pano',
+  'x offered to play. Waiting for their card to be held.': 'spec 13, Gipedo Pano',
+  'Waiting for an opponent. Teams can take it on until x before kickoff.': 'spec 13, Gipedo Pano',
+  'Waiting for an opponent. Teams can take it on until shortly before kickoff.': 'spec 13, Gipedo Pano',
+  'The booking is cancelled and your hold is released. Nothing is taken.': 'spec 13, Gipedo Pano',
+  'Kickoff is less than x away, so your team counts as the losing team:': 'spec 13, Gipedo Pano',
+  'Kickoff is close, so your team counts as the losing team:': 'spec 13, Gipedo Pano',
+  'x is taken from your hold straight away and the other team\'s hold is released.': 'spec 13, Gipedo Pano',
+  'x is taken from your hold x and the rest is released.': 'spec 13, Gipedo Pano',
+  'The booking is cancelled and the other team\'s hold is released.': 'spec 13, Gipedo Pano',
+  'The other team keeps the booking and can look for a new opponent.': 'spec 13, Gipedo Pano',
+  'Nobody has taken on this game. Play it as a normal booking or cancel it free.': 'spec 13, Gipedo Pano',
+  'If you don’t choose by x before kickoff, it is cancelled free.': 'spec 13, Gipedo Pano',
+  'Nothing is held on your card for this game, so nothing is taken. Your spot opens for someone else.':
+    'spec 13, losers pay',
+  'x : x is kept and x comes back as credit x .': 'spec 13, losers pay',
+  'You have no opponent, so the game is cancelled free: everyone\'s money is given back.': 'spec 13, losers pay',
+  'It\'s x , so your team pays as the losing side: x is taken from your team\'s holds.': 'spec 13, losers pay',
+  'The other team\'s holds are released and their game goes ahead.': 'spec 13, losers pay',
+  'x is taken from each player\'s hold that\'s placed: x in all.': 'spec 13, losers pay',
+  'The other team keeps the slot and looks for a new opponent.': 'spec 13, losers pay',
+  'Nobody has taken on your game. Choose by x , or it\'s cancelled free.': 'spec 13, opposition',
+  'Each player pays x from their hold and the rest is released. x': 'spec 13, opposition',
+  'Your x hold is taken as the whole pitch\'s payment. Nothing more to pay.': 'spec 13, opposition',
+  'Your hold pays for the whole pitch. Nothing more to pay.': 'spec 13, opposition',
+  // Switching 5 v 5 and 7 v 7.
+  'Each player who has paid gets x back as credit at x . A payment that\'s still held gets it when it\'s taken.':
+    'spec 13, switch',
+  'A player paying cash who hasn\'t paid yet pays x less at the venue instead.': 'spec 13, switch',
+  'Each player who has paid, in the app or in cash at the venue, pays x more after the match, charged to their card with the top-ups.':
+    'spec 13, switch',
+  'A player paying cash who hasn\'t paid yet pays x more at the venue instead.': 'spec 13, switch',
+  'Switching closes x before kickoff, so this booking can\'t be switched now.': 'spec 13, switch',
+  'Kickoff is too close, so this booking can\'t be switched now.': 'spec 13, switch',
+  'This booking has already been switched. A booking can only be switched once.': 'spec 13, switch',
+  'More than 10 players have joined, so it can\'t go back to 5 v 5.': 'spec 13, switch',
+  'Finish paying for the booking first, then you can switch it.': 'spec 13, switch',
+  // Guarantee holds.
+  'We hold x on your card for unpaid spots, taken x after the game.': 'spec 13, guarantee',
+  'We hold x on your card for unpaid spots, taken after the game.': 'spec 13, guarantee',
+  'If your team loses, it\'s taken; if you win, it\'s released; a draw or a dispute takes half.': 'spec 13, losers pay',
+  'Each player\'s card is held for x until the result. x': 'spec 13, losers pay',
+  'x before kickoff, we hold x on your card for each of your team\'s spots still without a hold.': 'spec 13, guarantee',
+  'Before kickoff, we hold x on your card for each of your team\'s spots still without a hold.': 'spec 13, guarantee',
+  // What a player owes.
+  'Your guarantee card was declined. Update it so the hold can be retried. Your booking stays on.': 'spec 13, owed',
+  'Cash for your spot wasn’t ticked as paid. You can pay it by card now.': 'spec 13, owed',
+  'This spot isn’t paid in cash, so there’s nothing to pay by card here.': 'spec 13, owed',
+  'This spot’s service fee isn’t paid yet. Pay your share first.': 'spec 13, owed',
+  'Collection for this game has already run, so this can no longer be paid here.': 'spec 13, owed',
+  'There’s no saved card on this booking to replace. Contact support.': 'spec 13, owed',
+  'Card saved. Your guarantee is retried with it once Stripe confirms.': 'spec 13, owed',
+  // A venue's money: refunds, Stripe's fees and payouts.
+  'x back, by card refund or as credit at your venue, their choice.': 'spec 13, venue cancellation',
+  'Stripe\'s fees on these payments: x . This comes off your next payout.': 'spec 13, venue fees',
+  'Futty sends your pitch money to your bank through Stripe. Setting up takes a few minutes: your business details and your bank account.':
+    'spec 13, payouts',
+  'Stripe still needs a few details before it can send you money. Your money waits here until then; nothing is lost.':
+    'spec 13, payouts',
+  'Stripe needs one more detail before it can send you money.': 'spec 13, payouts',
+  'Stripe needs x more details before it can send you money.': 'spec 13, payouts',
+  'Your Stripe account was disconnected from Futty, so no money can be sent. Contact Futty to connect it again.':
+    'spec 13, payouts',
+  'Each booking\'s money is sent to your Stripe account once it\'s final, after the match\'s collection, and once the players\' card payments have cleared in Stripe. Stripe then pays it into your bank.':
+    'spec 13, payouts',
+  'Your Stripe account is ready. Futty starts sending money once your venue is live with real payments.':
+    'spec 13, payouts',
+  'x of it is waiting for players\' card payments to clear in Stripe. It\'s sent as soon as they have.':
+    'spec 13, payouts',
+  'x goes in your next payout, once players\' card payments have cleared in Stripe.': 'spec 13, payouts',
+  'You owe Futty x (for example Stripe\'s fee on a booking you cancelled). It comes off your next payout.':
+    'spec 13, payouts',
+  // The venue's photo rights (S5A): the words the venue agrees to.
+  'These are our photos and Futty may show them in the app.': 'venue photo rights',
+  // When a squad game survives a block: which games stay on is the rule.
+  'This game was booked before that, so it’s still on and you can join.': 'blocks, squads',
+};
+
+/** Lines Panos's recording or this pass shortened: none may come back. */
+const GONE = [
+  'Sign-up hasn’t opened yet. Check back here for dates and sign-up.',
+  'This league hasn’t started yet. Check back here for sign-up.',
+  'No friends yet. Add players later in Manage team.',
+  'No messages yet. Say hello.',
+  'No items yet. Add your first item.',
+  'No pitches yet. Add your first pitch.',
+  'No team at your level yet. Still looking.',
+  'Switched to x v x . Every player has been told.',
+  'Paid. Your game goes ahead on the whole pitch.',
+  'Link sent to x . Open it on this phone.',
+  'Voting open until x . Players who played vote.',
+  'Valid until midnight on match day. One use only.',
+  'Invites sent. The first captain to accept plays you.',
+];
+
+const sentences = (text: string) =>
+  text
+    .replace(/\b(e\.g|i\.e|vs)\./gi, '$1')
+    .split(/(?<=[.!?])\s+(?=[A-Z‘“"])/)
+    .filter((s) => /[\p{L}\p{N}]/u.test(s)).length;
+
+/** An empty state, or a "nothing here yet" line: one sentence, beside its one button. */
+const isEmptyLine = (f: Found) =>
+  (f.element === 'EmptyState' && f.prop === 'message') ||
+  /^empty/i.test(f.prop) ||
+  /^No [a-z]+ yet\b|\bhasn’t (opened|started) yet\b/.test(f.text);
+
+describe('no long sentences', () => {
+  it('reads app/, components/ and lib/, without the pages where explanations live', () => {
+    expect(SOURCES).toEqual(
+      expect.arrayContaining([
+        'app/(tabs)/leagues/coming-soon.tsx',
+        'components/community/new-team-sheet.tsx',
+        'components/venue/menu-view.tsx',
+        'lib/venue-today.ts',
+      ]),
+    );
+    expect(SOURCES).not.toContain('app/account/help.tsx');
+    expect(SOURCES).not.toContain('lib/terms.ts');
+    expect(ALL.length).toBeGreaterThan(2000);
+  });
+
+  it('counts sentences', () => {
+    expect(sentences('No friends yet. Add players later in Manage team.')).toBe(2);
+    expect(sentences('No friends yet.')).toBe(1);
+    expect(sentences('Pay €6.80 now.')).toBe(1);
+  });
+
+  it('every line on screen is at most 10 words', () => {
+    const long = ALL.filter((f) => wordCount(f.text) > 10 && !(f.text in KEPT) && !SHARED.has(f.text)).map(
+      (f) => `${f.where}: ${f.text}`,
+    );
+    expect(long).toEqual([]);
+  });
+
+  it('every empty state and "not yet" line is one sentence', () => {
+    const bad = ALL.filter(isEmptyLine)
+      .filter((f) => sentences(f.text) > 1)
+      .map((f) => `${f.where}: ${f.text}`);
+    expect(bad).toEqual([]);
+  });
+
+  it.each(GONE)('"%s" never comes back', (line) => {
+    expect(ALL.filter((f) => f.text === line).map((f) => f.where)).toEqual([]);
+  });
+
+  it('every kept line is still in the app, so the list never goes stale', () => {
+    const texts = new Set(ALL.map((f) => f.text));
+    expect(Object.keys(KEPT).filter((line) => !texts.has(line))).toEqual([]);
+  });
+});

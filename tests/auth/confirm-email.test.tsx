@@ -19,7 +19,7 @@ describe('Confirm email', () => {
   it('names the address and says to open the link on this phone', async () => {
     await render(<ConfirmEmailScreen />);
     expect(screen.getByText('new@futty.cy')).toBeTruthy();
-    expect(screen.getByText(/Open it on this phone\./)).toBeTruthy();
+    expect(screen.getByText(/^Open the link sent to .+ on this phone\.$/)).toBeTruthy();
   });
 
   it('has no "I\'ve confirmed, sign in" button any more', async () => {

@@ -449,7 +449,7 @@ function AfterPayReady({
             {sendError ? <Banner tone="danger" message={sendError} /> : null}
             {sent ? (
               <Text variant="callout" tone="inkMuted">
-                Invites sent. The first captain to accept plays you.
+                Invites sent: the first captain to accept plays you.
               </Text>
             ) : null}
             <PublishSwitch

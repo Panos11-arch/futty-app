@@ -99,7 +99,7 @@ describe('writes go through the server functions', () => {
   });
 
   it('server errors in plain words', () => {
-    expect(describeWhatsAppError('phone_in_use')).toBe('That number is already used for WhatsApp by another Futty account.');
+    expect(describeWhatsAppError('phone_in_use')).toBe('Another Futty account already uses that WhatsApp number.');
     expect(describeWhatsAppError('invalid_phone')).toContain('country code');
     expect(describeWhatsAppError('whatsapp_unavailable')).toBe('WhatsApp reminders aren’t available yet.');
     expect(describeWhatsAppError('nope')).toBe('Something went wrong. Try again.');

@@ -68,7 +68,7 @@ export default function VenuePayoutsScreen() {
     return (
       <>
         <Stack.Screen options={{ title: 'Payouts' }} />
-        <EmptyState icon="building.columns.fill" message="No venues linked yet. Ask Futty to link yours." />
+        <EmptyState icon="building.columns.fill" message="Ask Futty to link your venue." />
       </>
     );
   }

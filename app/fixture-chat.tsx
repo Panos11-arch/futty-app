@@ -129,7 +129,7 @@ export default function FixtureChatScreen() {
         onRetryLoad={loadMessages}
         onSend={send}
         sendError={sendError}
-        emptyLine="No messages yet. Say hello."
+        emptyLine="No messages yet."
         keepOnFailure
       />
       <ReportSheet visible={reportOpen} onClose={() => setReportOpen(false)} onSend={sendReport} />

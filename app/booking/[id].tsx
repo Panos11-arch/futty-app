@@ -150,7 +150,7 @@ function BookingDetail() {
       return error;
     }
     haptic.success();
-    setNotice(`Switched to ${to} v ${to}. Every player has been told.`);
+    setNotice(`Switched to ${to} v ${to}; every player is told.`);
     reload();
     return null;
   }
@@ -180,7 +180,7 @@ function BookingDetail() {
     const outcome = await payOtherHalf(id, { init: (p) => initPaymentSheet(p), present: () => presentPaymentSheet() });
     if (outcome.status === 'error') return gipedoAction(async () => outcome.message);
     if (outcome.status === 'paid') {
-      setNotice('Paid. Your game goes ahead on the whole pitch.');
+      setNotice('Paid: your game goes ahead on the whole pitch.');
       return gipedoAction(async () => null);
     }
     return null;

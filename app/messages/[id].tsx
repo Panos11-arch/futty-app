@@ -149,7 +149,7 @@ function ChatScreenContent() {
         refusalAction={
           header?.send_refusal === 'blocked' && header.blocked_by_me ? { label: 'Unblock', onPress: () => void setBlocked(false) } : null
         }
-        emptyLine="No messages yet. Say hello."
+        emptyLine="No messages yet."
         hasOlder={ready?.hasOlder}
         loadingOlder={chat.loadingOlder}
         onLoadOlder={() => void chat.loadOlder()}

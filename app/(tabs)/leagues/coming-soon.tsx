@@ -53,8 +53,8 @@ export default function ComingSoonScreen() {
         </Text>
         <Text variant="body" tone="inkMuted" style={styles.line}>
           {tournament
-            ? 'Sign-up hasn’t opened yet. Check back here for dates and sign-up.'
-            : 'This league hasn’t started yet. Check back here for sign-up.'}
+            ? 'Sign-up hasn’t opened yet.'
+            : 'This league hasn’t started yet.'}
         </Text>
         <View style={styles.button}>
           <Button label="Back to leagues" variant="secondary" fullWidth onPress={backToLeagues} testID="coming-soon-back" />

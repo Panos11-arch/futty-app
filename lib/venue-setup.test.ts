@@ -159,9 +159,9 @@ describe('hoursShortened', () => {
 describe('words', () => {
   it('describes each setup refusal in plain words', () => {
     expect(describeSetupError('invalid_price')).toBe('Every price must be more than €0.');
-    expect(describeSetupError('pitch_has_bookings')).toBe('This pitch has held games, so it can only be closed.');
+    expect(describeSetupError('pitch_has_bookings')).toBe('This pitch has held games. It can only be closed.');
     expect(describeSetupError('pitch_has_future_bookings')).toBe(
-      'This pitch has games still to come, so its size and formats can’t change.',
+      'Games still to come, so size and formats can’t change.',
     );
     expect(describeSetupError('pitch_name_taken')).toBe('Another pitch already has that name.');
     expect(describeSetupError('day_in_past')).toBe('That closure has already ended.');

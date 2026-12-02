@@ -169,7 +169,7 @@ describe('MoneyView: Export CSV', () => {
     });
     expect(calls('venue_revenue_export')).toHaveLength(1);
     expect(mockShare).not.toHaveBeenCalled();
-    expect(await screen.findByText('Revenue changed since you opened this. Check the new totals and export again.')).toBeTruthy();
+    expect(await screen.findByText('Revenue changed. Check the new totals and export again.')).toBeTruthy();
     expect(calls('venue_revenue')).toHaveLength(2);
   });
 });

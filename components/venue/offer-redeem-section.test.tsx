@@ -52,7 +52,7 @@ describe('OfferRedeemSection', () => {
     ['code_already_redeemed', 'This code has already been used.'],
     ['code_not_found', 'No offer with that code at this venue.'],
     ['own_code', "You can't redeem your own code."],
-    ['code_expired', 'This code has expired. Codes last until midnight on the day of the match.'],
+    ['code_expired', 'Code expired. Codes last until midnight on match day.'],
   ])('a refused check (%s) says why and offers no Redeem', async (message, words) => {
     mockRpc.mockResolvedValueOnce({ data: null, error: { message } });
     await typeAndCheck('ABC234');

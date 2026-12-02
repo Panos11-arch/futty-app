@@ -62,7 +62,7 @@ describe('AmenitiesView', () => {
     await fireEvent.press(await screen.findByTestId('amenity-other'));
     expect(screen.getByLabelText('Other note')).toBeTruthy();
     await fireEvent.press(screen.getByText('Save amenities'));
-    expect(await screen.findByText('Each note can be up to 60 characters, and Other needs a note.')).toBeTruthy();
+    expect(await screen.findByText('Notes are up to 60 characters; Other needs one.')).toBeTruthy();
     expect(callsTo('set_venue_amenities')[0]).toMatchObject({
       p_amenities: expect.arrayContaining([{ kind: 'other', note: null }]),
     });

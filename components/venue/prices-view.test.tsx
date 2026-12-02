@@ -21,7 +21,7 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 
-const NOTE = 'New prices apply to new bookings only. Games already booked keep their price.';
+const NOTE = 'New prices apply to new bookings only.';
 
 beforeEach(() => resetRpc());
 

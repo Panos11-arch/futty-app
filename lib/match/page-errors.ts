@@ -5,12 +5,12 @@
 
 const WORDS: Record<string, string> = {
   match_not_found: "We couldn't find this match.",
-  not_in_match: 'Only players on that side can be picked. Reload to see the latest squad.',
+  not_in_match: 'Pick from that side. Reload for the latest squad.',
   not_captain: "Only that side's captain can change this.",
   invalid_side: "Choose which side you're entering.",
-  match_not_confirmed: 'This match has no confirmed score, so there are no scorers or vote.',
+  match_not_confirmed: 'No confirmed score, so no scorers or vote yet.',
   scorers_window_closed: 'The time to add scorers has passed.',
-  invalid_goals: "Check the scorers: an assist needs a scorer and can't be the scorer.",
+  invalid_goals: "An assist needs a scorer and can't be the scorer.",
   score_mismatch: 'The number of goals must match the score.',
   // QR check-in is gone (decided by Panos, 30 November): "played".
   not_checked_in: 'Only players who played can vote.',

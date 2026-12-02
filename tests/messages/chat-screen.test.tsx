@@ -100,7 +100,7 @@ describe('Chat', () => {
   it('empty: one line', async () => {
     ready({}, []);
     await render(<ChatScreen />);
-    expect(screen.getByText('No messages yet. Say hello.')).toBeTruthy();
+    expect(screen.getByText('No messages yet.')).toBeTruthy();
   });
 
   it('header: the captain with the team under; the captain opens the profile sheet, the team its page', async () => {

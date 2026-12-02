@@ -176,14 +176,14 @@ export function hoursShortened(before: DayHours[], after: DayHours[]): boolean {
 // ---- Words ---------------------------------------------------------------
 
 export const NOTIFY_WARNING =
-  "If any games are already booked then, they stay on and their players will be told you've closed new bookings.";
+  "Games already booked then stay on; their players are told.";
 
-export const NEW_PRICES_NOTE = 'New prices apply to new bookings only. Games already booked keep their price.';
+export const NEW_PRICES_NOTE = 'New prices apply to new bookings only.';
 
 export function describeSetupError(code: string): string {
   switch (code) {
     case 'invalid_hours':
-      return 'Each open day needs a closing time after its opening time.';
+      return 'Each open day must close after it opens.';
     case 'invalid_range':
       return 'Pick a last day on or after the first day.';
     case 'day_in_past':
@@ -197,13 +197,13 @@ export function describeSetupError(code: string): string {
     case 'price_rule_not_found':
       return 'That price is already gone.';
     case 'invalid_pitch':
-      return 'A pitch needs a name, a size and at least one format.';
+      return 'Add a name, a size and at least one format.';
     case 'pitch_name_taken':
       return 'Another pitch already has that name.';
     case 'pitch_has_future_bookings':
-      return 'This pitch has games still to come, so its size and formats can’t change.';
+      return 'Games still to come, so size and formats can’t change.';
     case 'pitch_has_bookings':
-      return 'This pitch has held games, so it can only be closed.';
+      return 'This pitch has held games. It can only be closed.';
     case 'pitch_not_found':
       return 'That pitch is already gone.';
     case 'invalid_combination':

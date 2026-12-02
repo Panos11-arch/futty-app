@@ -126,10 +126,10 @@ describe('ClashSheet: moving an app booking', () => {
   });
 
   it('a refused move shows one line and keeps the list', async () => {
-    const p = await open({ onMove: jest.fn(async () => 'That pitch is already taken then. Pick another time or pitch.') });
+    const p = await open({ onMove: jest.fn(async () => 'That pitch is taken then. Pick another time or pitch.') });
     await act(() => fireEvent.press(screen.getByTestId('clash-sheet-move-b-app')));
     await act(() => fireEvent.press(screen.getByTestId('clash-sheet-move-b-app-0')));
-    expect(screen.getByText('That pitch is already taken then. Pick another time or pitch.')).toBeTruthy();
+    expect(screen.getByText('That pitch is taken then. Pick another time or pitch.')).toBeTruthy();
     expect(p.onReload).not.toHaveBeenCalled();
     expect(screen.getByText('18:00–19:00 · Nikos Georgiou')).toBeTruthy();
   });

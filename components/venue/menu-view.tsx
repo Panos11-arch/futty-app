@@ -68,7 +68,7 @@ export function MenuView({ venueId }: { venueId: string }) {
               action={{ label: 'Add item', onPress: () => setEditing('new') }}
             />
             {media.items.length === 0 ? (
-              <EmptyState icon="cup.and.saucer.fill" message="No items yet. Add your first item." />
+              <EmptyState icon="cup.and.saucer.fill" message="No items yet." />
             ) : null}
 
             {groups.map((group) => (

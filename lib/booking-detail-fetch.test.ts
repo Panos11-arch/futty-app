@@ -69,7 +69,7 @@ describe('venue players', () => {
 
   it('turns a refusal into words', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'no_empty_spot' } });
-    expect(await answerVenuePlayer('o1', true)).toBe('Every spot is taken now, so there’s no room for a venue player.');
+    expect(await answerVenuePlayer('o1', true)).toBe('Every spot is taken; no room for a venue player.');
     mockRpc.mockResolvedValue({ data: null, error: { message: 'booking_started' } });
     expect(await removeVenuePlayer('o2')).toBe('This game has already started.');
   });

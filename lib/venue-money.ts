@@ -453,7 +453,7 @@ export function describeMoneyError(code: string): string {
     case 'customer_not_found':
       return 'This customer isn’t one of yours.';
     case 'revenue_changed':
-      return 'Revenue changed since you opened this. Check the new totals and export again.';
+      return 'Revenue changed. Check the new totals and export again.';
     default:
       return describeVenueError(code);
   }

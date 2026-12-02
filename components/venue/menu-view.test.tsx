@@ -121,7 +121,7 @@ describe('MenuView', () => {
     await fireEvent.changeText(screen.getByLabelText('Offer price'), '4');
     await fireEvent.press(screen.getByText('Save item'));
     expect(
-      await screen.findByText('The offer price must be more than €0 and less than the normal price.'),
+      await screen.findByText('Offer price must be above €0, below the normal price.'),
     ).toBeTruthy();
     expect(callsTo('save_menu_item')[0]).toMatchObject({ p_item: { price_cents: 400, offer_price_cents: 400 } });
   });
