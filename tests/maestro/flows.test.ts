@@ -27,6 +27,7 @@ import {
   E2E_TOURNAMENTS,
   E2E_VENUE,
 } from '../../scripts/e2e-seed/config';
+import { e2eTournamentRows } from '../../scripts/e2e-seed/seed';
 import { normaliseScope } from '@/lib/match/league-directory';
 import { clashTime, clashTitle, counterClashSummary, type CounterClash } from '@/lib/venue-today';
 
@@ -321,6 +322,24 @@ describe('.maestro', () => {
     // The admin login is one the seed makes an admin (staging only).
     expect(admin).toContain("EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}");
     expect(E2E_ADMIN_EMAILS).toEqual(['e2e-ios-1@e2e.futty.app', 'e2e-android-1@e2e.futty.app']);
+  });
+
+  // One sign-up status (Panos, 1 December): the seeded sign-up tournament has
+  // no dates or venue, so its page has no dates line and never says Coming
+  // soon; the sign-up card says Sign-up open. Closing Register team leaves a
+  // working page: the flow opens it a second time.
+  it('tournaments: one sign-up status, and Register team opens again after Close', () => {
+    const flow = read(path.join(maestroDir, 'flows', 'tournaments.yaml')).replace(/\r\n/g, '\n');
+    const rows = e2eTournamentRows('admin');
+    const open = rows.find((r) => r.id === E2E_TOURNAMENTS.open.id)!;
+    expect(open.status).toBe('registration');
+    expect(open.start_date).toBeNull();
+    expect(flow).toContain('id: tournament-sign-up-status\n    text: Sign-up open');
+    expect(flow).toContain("assertNotVisible: '.*Coming soon.*'");
+    expect(flow).not.toContain('id: tournament-dates');
+    expect(flow.match(/tapOn:\n {4}id: tournament-register\n/g)).toHaveLength(2);
+    const app = read(path.join(__dirname, '..', '..', 'components', 'competition', 'tournament', 'tournament-overview.tsx'));
+    expect(app).toContain('testID="tournament-sign-up-status"');
   });
 
   // S20A (c): invite-link.yaml opens the staff login's link the seed makes

@@ -27,6 +27,7 @@ import {
   registerTeam,
   registrationAction,
   setSquad,
+  signUpLabel,
   shootoutText,
   slotSide,
   squadChangeMeta,
@@ -214,11 +215,17 @@ describe('labels', () => {
   });
 
   it('status, stage and badge labels', () => {
-    expect(tournamentStatusLabel('coming_soon')).toBe('Coming soon');
-    expect(tournamentStatusLabel('registration')).toBe('Sign-up open');
-    expect(tournamentStatusLabel('groups')).toBe('Group stage');
-    expect(tournamentStatusLabel('knockout')).toBe('Knockout');
-    expect(tournamentStatusLabel('finished')).toBe('Finished');
+    // One sign-up status (Panos, 1 December): before the groups, the
+    // server's signUp field decides the words.
+    expect(tournamentStatusLabel({ status: 'coming_soon', signUp: 'not_open' })).toBe('Coming soon');
+    expect(tournamentStatusLabel({ status: 'registration', signUp: 'open' })).toBe('Sign-up open');
+    expect(tournamentStatusLabel({ status: 'registration', signUp: 'closed' })).toBe('Sign-up closed');
+    expect(tournamentStatusLabel({ status: 'groups', signUp: null })).toBe('Group stage');
+    expect(tournamentStatusLabel({ status: 'knockout', signUp: null })).toBe('Knockout');
+    expect(tournamentStatusLabel({ status: 'finished', signUp: null })).toBe('Finished');
+    expect(signUpLabel('not_open')).toBe('Coming soon');
+    expect(signUpLabel('open')).toBe('Sign-up open');
+    expect(signUpLabel('closed')).toBe('Sign-up closed');
     expect(stageTitle('qf')).toBe('Quarter-finals');
     expect(stageTitle('sf')).toBe('Semi-finals');
     expect(stageTitle('final')).toBe('Final');
@@ -322,7 +329,7 @@ describe('knockout', () => {
 });
 
 describe('registrationAction', () => {
-  const base = { status: 'registration' as const, myTeams: [], teamsCount: 3, maxTeams: 16 };
+  const base = { status: 'registration' as const, signUp: 'open' as const, myTeams: [], teamsCount: 3, maxTeams: 16 };
 
   it('Register while open and I have no team in', () => {
     expect(registrationAction(base, ['c1'])).toBe('register');
@@ -340,6 +347,12 @@ describe('registrationAction', () => {
     expect(registrationAction({ ...base, status: 'groups' }, ['c1'])).toBeNull();
     const member = { teamId: 'c1', teamName: 'X', kitColour: 'kitRed', isCaptain: false, canEditSquad: false, squad: [] };
     expect(registrationAction({ ...base, myTeams: [member] }, ['c1'])).toBeNull();
+  });
+
+  it('sign-up closed: no Register team; Edit squad only while the server still allows it', () => {
+    expect(registrationAction({ ...base, signUp: 'closed' }, ['c1'])).toBeNull();
+    const mine = { teamId: 'c1', teamName: 'X', kitColour: 'kitRed', isCaptain: true, canEditSquad: true, squad: [] };
+    expect(registrationAction({ ...base, signUp: 'closed', myTeams: [mine] }, ['c1'])).toBe('edit');
   });
 });
 

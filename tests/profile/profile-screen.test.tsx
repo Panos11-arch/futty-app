@@ -203,11 +203,11 @@ describe('Profile tab', () => {
     expect(mockDreamReload).toHaveBeenCalled();
   });
 
-  it('People you play with most and Your venues sit under This season and open their lists', async () => {
+  it('People you play with most and Played venues sit under This season and open their lists', async () => {
     await render(<ProfileScreen />);
     expect(screen.getByText('Top teammates')).toBeTruthy();
     expect(screen.getByText('Nikos Mate · 12 games')).toBeTruthy();
-    expect(screen.getByText('Your venues')).toBeTruthy();
+    expect(screen.getByText('Played venues')).toBeTruthy();
     expect(screen.getByText('Kamares Sports Centre · 9 games')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('profile-teammates'));
     expect(router.push).toHaveBeenCalledWith('/my-teammates');

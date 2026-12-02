@@ -1,21 +1,65 @@
-// "Your venues" (Panos, 26 November): the venues of the signed-in player's
-// own confirmed games, most games first (my_venues). Each opens its page.
+// "Played venues" (Panos, 26 November; renamed and sortable 1 December): the
+// venues of the signed-in player's own confirmed games (my_venues), sorted
+// Recent (the default, last played first), Most played or Least played. Each
+// row: the name, the city, the games there and the last-played day; it opens
+// the venue's page.
 import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
+import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { hairline, space } from '@/constants/futty-theme';
+import { formatMatchDate } from '@/lib/match/format';
 import { venueGamesLabel, type MyVenue } from '@/lib/match/profile-summary-api';
 import { makeStyles } from '@/lib/theme';
 
 export type VenuesState = { status: 'loading' } | { status: 'error'; message?: string } | { status: 'ready'; venues: MyVenue[] };
 
+export type VenueSort = 'recent' | 'most' | 'least';
+
+const SORTS: { value: VenueSort; label: string; testID: string }[] = [
+  { value: 'recent', label: 'Recent', testID: 'venues-sort-recent' },
+  { value: 'most', label: 'Most played', testID: 'venues-sort-most' },
+  { value: 'least', label: 'Least played', testID: 'venues-sort-least' },
+];
+
+const lastPlayed = (v: MyVenue) => (v.last_played_at ? Date.parse(v.last_played_at) : -Infinity);
+
+/** A sorted copy. Recent: last played first (no date last), then most games.
+ *  Most and Least played: by games, then the latest game. Then the name. */
+export function sortVenues(venues: MyVenue[], sort: VenueSort): MyVenue[] {
+  const byRecent = (a: MyVenue, b: MyVenue) => {
+    const x = lastPlayed(a);
+    const y = lastPlayed(b);
+    return x === y ? 0 : y > x ? 1 : -1;
+  };
+  const byName = (a: MyVenue, b: MyVenue) => a.name.localeCompare(b.name);
+  return [...venues].sort((a, b) => {
+    if (sort === 'recent') return byRecent(a, b) || b.games - a.games || byName(a, b);
+    const games = sort === 'most' ? b.games - a.games : a.games - b.games;
+    return games || byRecent(a, b) || byName(a, b);
+  });
+}
+
+/** "Larnaca · 9 games · Sat 14 Nov": the city (when known), the games there
+ *  and the last-played day (Cyprus). */
+export function venueLine(v: MyVenue): string {
+  return [v.city, venueGamesLabel(v.games), v.last_played_at ? formatMatchDate(v.last_played_at) : null]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function VenuesList({ state, onRetry }: { state: VenuesState; onRetry: () => void }) {
   const styles = useStyles();
+  const [sort, setSort] = useState<VenueSort>('recent');
+  const venues = state.status === 'ready' ? state.venues : null;
+  const sorted = useMemo(() => (venues ? sortVenues(venues, sort) : []), [venues, sort]);
+
   if (state.status === 'loading') {
     return (
       <Card>
@@ -28,31 +72,35 @@ export function VenuesList({ state, onRetry }: { state: VenuesState; onRetry: ()
   if (state.status === 'error') {
     return <Banner tone="danger" message="Couldn’t load your venues." action={{ label: 'Try again', onPress: onRetry }} />;
   }
-  if (state.venues.length === 0) {
+  if (sorted.length === 0) {
     return <EmptyState icon="sportscourt.fill" message="Play a confirmed match to see your venues" />;
   }
   return (
-    <Card padded={false}>
-      <FlatList
-        scrollEnabled={false}
-        data={state.venues}
-        keyExtractor={(v) => v.venue_id}
-        ItemSeparatorComponent={() => <View style={styles.divider} />}
-        renderItem={({ item }) => (
-          <ListRow
-            testID={`my-venue-row-${item.venue_id}`}
-            title={item.name}
-            subtitle={[item.city, venueGamesLabel(item.games)].filter(Boolean).join(' · ')}
-            leading={{ icon: 'sportscourt.fill' }}
-            chevron
-            onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.venue_id } })}
-          />
-        )}
-      />
-    </Card>
+    <View style={styles.list}>
+      <SegmentedControl accessibilityLabel="Sort venues" options={SORTS} value={sort} onChange={setSort} />
+      <Card padded={false}>
+        <FlatList
+          scrollEnabled={false}
+          data={sorted}
+          keyExtractor={(v) => v.venue_id}
+          ItemSeparatorComponent={() => <View style={styles.divider} />}
+          renderItem={({ item }) => (
+            <ListRow
+              testID={`my-venue-row-${item.venue_id}`}
+              title={item.name}
+              subtitle={venueLine(item)}
+              leading={{ icon: 'sportscourt.fill' }}
+              chevron
+              onPress={() => router.push({ pathname: '/venue/[id]', params: { id: item.venue_id } })}
+            />
+          )}
+        />
+      </Card>
+    </View>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
+  list: { gap: space.md },
   divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
 }));

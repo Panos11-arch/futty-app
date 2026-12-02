@@ -11,6 +11,11 @@ import { supabase } from '@/lib/supabase';
 type RpcError = { message: string } | null;
 
 export type TournamentStatus = 'coming_soon' | 'registration' | 'groups' | 'knockout' | 'finished' | 'cancelled';
+/** One sign-up status (Panos, 1 December), from the server (tournament_header_json):
+ *  not open yet (coming_soon), open (registration, before its deadline),
+ *  closed (registration, deadline passed); null once the groups start. Home
+ *  and the tournament page both show this field. */
+export type SignUpStatus = 'not_open' | 'open' | 'closed';
 export type TournamentStage = 'group' | 'qf' | 'sf' | 'final';
 export type GroupLetter = 'A' | 'B' | 'C' | 'D';
 
@@ -25,6 +30,7 @@ export type TournamentHeader = {
   format: string;
   status: TournamentStatus;
   comingSoon: boolean;
+  signUp: SignUpStatus | null;
   startDate: string | null;
   endDate: string | null;
   venueId: string | null;
@@ -374,8 +380,21 @@ const STATUS_LABEL: Record<TournamentStatus, string> = {
   cancelled: 'Cancelled',
 };
 
-export function tournamentStatusLabel(status: TournamentStatus): string {
-  return STATUS_LABEL[status];
+const SIGN_UP_LABEL: Record<SignUpStatus, string> = {
+  not_open: 'Coming soon',
+  open: 'Sign-up open',
+  closed: 'Sign-up closed',
+};
+
+/** The words for the server's sign-up status, everywhere it shows. */
+export function signUpLabel(signUp: SignUpStatus): string {
+  return SIGN_UP_LABEL[signUp];
+}
+
+/** The status in words: before the groups, the sign-up status (signUpLabel). */
+export function tournamentStatusLabel(t: Pick<TournamentHeader, 'status' | 'signUp'>): string {
+  if ((t.status === 'coming_soon' || t.status === 'registration') && t.signUp) return signUpLabel(t.signUp);
+  return STATUS_LABEL[t.status];
 }
 
 /** "NC" for Nuevo Campo Cup. */
@@ -502,12 +521,14 @@ export function slotSide(s: KnockoutSlot, side: 'home' | 'away'): { teamId: stri
 /** The registration card's main action: Register while sign-up is open and
  *  I captain a team that isn't in; Edit squad while the server lets me. */
 export function registrationAction(
-  t: Pick<Tournament, 'status' | 'myTeams' | 'teamsCount' | 'maxTeams'>,
+  t: Pick<Tournament, 'status' | 'signUp' | 'myTeams' | 'teamsCount' | 'maxTeams'>,
   captainTeamIds: string[],
 ): 'register' | 'edit' | null {
   if (t.status !== 'registration') return null;
   const mine = t.myTeams ?? [];
   if (mine.some((m) => m.isCaptain && m.canEditSquad)) return 'edit';
+  // Sign-up closed: no new teams (the server refuses them too).
+  if (t.signUp !== 'open') return null;
   const registered = new Set(mine.map((m) => m.teamId));
   if (t.teamsCount >= t.maxTeams) return null;
   if (captainTeamIds.length === 0 || captainTeamIds.some((id) => !registered.has(id))) return 'register';

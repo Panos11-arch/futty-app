@@ -5,7 +5,9 @@
 // picked player as a starter or a sub (Panos, 28 November): the first picked
 // are starters, then subs; a tap on the role swaps it. The server checks
 // every rule again (captain, deadline, squad size, starters, members, one
-// squad per player).
+// squad per player). Make a team (Panos, 1 December) closes this sheet; the
+// page opens New team once it has gone (onDismissed), and brings this sheet
+// back with the new team picked (preferTeamId).
 import { useEffect, useMemo, useState } from 'react';
 import { Dimensions, ScrollView, View } from 'react-native';
 
@@ -46,6 +48,8 @@ export function RegistrationSheet({
   onClose,
   onDone,
   onMakeTeam,
+  onDismissed,
+  preferTeamId,
 }: {
   visible: boolean;
   mode: RegistrationMode;
@@ -56,6 +60,10 @@ export function RegistrationSheet({
   onDone: () => void;
   /** No team to register: S20A's new-team sheet. */
   onMakeTeam: () => void;
+  /** Once the sheet has left the screen (the next sheet opens here). */
+  onDismissed?: () => void;
+  /** The team to pick on opening, when it can register (a team just made). */
+  preferTeamId?: string | null;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -86,7 +94,7 @@ export function RegistrationSheet({
       setSubs(editing.squad.some((p) => p.role) ? marked : ids.slice(min));
       return;
     }
-    const first = choices[0] ?? null;
+    const first = choices.find((c) => c.team.id === preferTeamId) ?? choices[0] ?? null;
     setTeamId(first?.team.id ?? null);
     setKit(teamKit(first?.team ?? {}) ?? KIT_COLOURS[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -162,7 +170,7 @@ export function RegistrationSheet({
 
   if (!editing && choices.length === 0) {
     return (
-      <Sheet visible={visible} onClose={onClose} title="Register team">
+      <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="Register team">
         <View style={styles.empty} testID="tournament-register-empty">
           <Text variant="body" tone="inkMuted">
             No team to register
@@ -177,6 +185,7 @@ export function RegistrationSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
+      onDismissed={onDismissed}
       title={editing ? 'Edit squad' : 'Register team'}
       primaryAction={{
         label: editing ? 'Save squad' : 'Register',

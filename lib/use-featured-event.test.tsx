@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import type { League } from '@/lib/leagues';
-import type { Tournament, TournamentHeader } from '@/lib/match/tournament-api';
+import type { TournamentHeader } from '@/lib/match/tournament-api';
 import { useFeaturedEvent } from '@/lib/use-featured-event';
 
 type ListState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; [key: string]: unknown };
@@ -41,6 +41,7 @@ const cup = (over: Partial<TournamentHeader> = {}): TournamentHeader => ({
   format: '5-a-side',
   status: 'registration',
   comingSoon: false,
+  signUp: 'open',
   startDate: '2026-12-12',
   endDate: null,
   venueId: null,
@@ -51,13 +52,10 @@ const cup = (over: Partial<TournamentHeader> = {}): TournamentHeader => ({
   championTeamId: null,
   ...over,
 });
+const soon = cup({ id: 'soon', status: 'coming_soon', comingSoon: true, signUp: 'not_open' });
 
 // 12:00 on 27 November in Cyprus.
 const now = () => new Date('2026-11-27T10:00:00Z');
-const deadline = (registrationDeadline: string | null) => ({
-  tournament: { ...cup(), registrationDeadline } as Tournament,
-  error: null,
-});
 
 describe('useFeaturedEvent (S10B: tournaments, then leagues)', () => {
   beforeEach(() => {
@@ -82,36 +80,23 @@ describe('useFeaturedEvent (S10B: tournaments, then leagues)', () => {
     const { result } = await renderHook(() => useFeaturedEvent(now));
     await waitFor(() => expect(result.current.status).toBe('ready'));
     expect(result.current).toMatchObject({ status: 'ready', event: { kind: 'league', id: 'l1' } });
+  });
+
+  // One sign-up status (Panos, 1 December): the list's signUp field, the same
+  // one the tournament page shows. No second read per tournament.
+  it('features a sign-up open tournament from the list alone', async () => {
+    mockTournaments = { status: 'ready', tournaments: [cup(), soon] };
+    const { result } = await renderHook(() => useFeaturedEvent(now));
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current).toMatchObject({ event: { kind: 'tournament', id: 't1', signUp: 'open' } });
     expect(mockGetTournament).not.toHaveBeenCalled();
   });
 
-  it('reads the deadline only for sign-up open tournaments, and features one still open', async () => {
-    mockTournaments = { status: 'ready', tournaments: [cup(), cup({ id: 'soon', status: 'coming_soon', comingSoon: true })] };
-    mockGetTournament.mockResolvedValue(deadline('2026-11-30T20:00:00Z'));
+  it('sign-up closed: not featured; the Coming soon one instead', async () => {
+    mockTournaments = { status: 'ready', tournaments: [cup({ signUp: 'closed' }), soon] };
     const { result } = await renderHook(() => useFeaturedEvent(now));
     await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(mockGetTournament).toHaveBeenCalledTimes(1);
-    expect(mockGetTournament).toHaveBeenCalledWith('t1');
-    expect(result.current).toMatchObject({ event: { kind: 'tournament', id: 't1', comingSoon: false } });
-  });
-
-  it('past its deadline: not featured; the Coming soon one instead', async () => {
-    mockTournaments = { status: 'ready', tournaments: [cup(), cup({ id: 'soon', status: 'coming_soon', comingSoon: true })] };
-    mockGetTournament.mockResolvedValue(deadline('2026-11-26T20:00:00Z'));
-    const { result } = await renderHook(() => useFeaturedEvent(now));
-    await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(result.current).toMatchObject({ event: { id: 'soon', comingSoon: true } });
-  });
-
-  it.each([
-    ['rejects', () => mockGetTournament.mockRejectedValue(new Error('offline'))],
-    ['returns an error', () => mockGetTournament.mockResolvedValue({ tournament: null, error: { message: 'boom' } })],
-  ])('a deadline read that %s skips that tournament; Home still shows the league', async (_, arrange) => {
-    arrange();
-    mockTournaments = { status: 'ready', tournaments: [cup()] };
-    const { result } = await renderHook(() => useFeaturedEvent(now));
-    await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(result.current).toMatchObject({ event: { kind: 'league', id: 'l1' } });
+    expect(result.current).toMatchObject({ event: { id: 'soon', signUp: 'not_open' } });
   });
 
   it('the tournament list fails: the league is still featured', async () => {
@@ -135,21 +120,18 @@ describe('useFeaturedEvent (S10B: tournaments, then leagues)', () => {
 
   it('the league list fails but a tournament is there: the tournament (it comes first anyway)', async () => {
     mockLeagues = { status: 'error', message: 'leagues failed' };
-    mockTournaments = { status: 'ready', tournaments: [cup({ status: 'coming_soon', comingSoon: true })] };
+    mockTournaments = { status: 'ready', tournaments: [soon] };
     const { result } = await renderHook(() => useFeaturedEvent(now));
     await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(result.current).toMatchObject({ event: { kind: 'tournament', id: 't1' } });
+    expect(result.current).toMatchObject({ event: { kind: 'tournament', id: 'soon' } });
   });
 
-  it('reload loads the leagues, the tournaments and the deadlines again', async () => {
+  it('reload loads the leagues and the tournaments again', async () => {
     mockTournaments = { status: 'ready', tournaments: [cup()] };
-    mockGetTournament.mockResolvedValue(deadline(null));
     const { result } = await renderHook(() => useFeaturedEvent(now));
     await waitFor(() => expect(result.current.status).toBe('ready'));
-    expect(mockGetTournament).toHaveBeenCalledTimes(1);
     await act(async () => result.current.reload());
     expect(mockReloadLeagues).toHaveBeenCalledTimes(1);
     expect(mockReloadTournaments).toHaveBeenCalledTimes(1);
-    expect(mockGetTournament).toHaveBeenCalledTimes(2);
   });
 });

@@ -1,5 +1,5 @@
-// "Your venues" (Panos, 26 November): opened from Profile's row under This
-// season. The caller's own venues only (my_venues).
+// "Played venues" (Panos, 26 November; renamed 1 December): opened from
+// Profile's row under This season. The caller's own venues only (my_venues).
 import { Stack, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView } from 'react-native';
@@ -11,8 +11,8 @@ import { useAuth } from '@/lib/auth';
 import { useMyVenues } from '@/lib/match/use-profile-summary';
 import { makeStyles } from '@/lib/theme';
 
-/** Up to 20 venues. */
-const VENUES = 20;
+/** All of them (the server's most, 50), so each sort covers every venue. */
+const VENUES = 50;
 
 export default function MyVenuesScreen() {
   const styles = useStyles();
@@ -26,7 +26,7 @@ export default function MyVenuesScreen() {
   );
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="venues-screen">
-      <Stack.Screen options={{ title: 'Your venues' }} />
+      <Stack.Screen options={{ title: 'Played venues' }} />
       <ScrollView contentContainerStyle={styles.content}>
         <VenuesList state={venues} onRetry={reload} />
       </ScrollView>

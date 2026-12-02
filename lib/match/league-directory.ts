@@ -240,7 +240,7 @@ function tournamentEntry(t: TournamentHeader, pinned: boolean): TournamentEntry 
     key: `tournament:${t.id}`,
     tournament: t,
     name: t.name,
-    subtitle: `Tournament · ${tournamentStatusLabel(t.status)}`,
+    subtitle: `Tournament · ${tournamentStatusLabel(t)}`,
     pinned,
   };
 }

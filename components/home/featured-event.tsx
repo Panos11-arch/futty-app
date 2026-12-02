@@ -1,6 +1,7 @@
 // Home's "Featured event" (image 01): a dark card for the event
 // lib/featured-event.ts picks. A tournament (S10B) shows its team count,
-// format and entry fee (the server's cents, shown only), with "Coming soon"
+// format and entry fee (the server's cents, shown only), and the server's
+// sign-up status (the same field the tournament page shows): "Coming soon"
 // until sign-up opens and "Join" after; a league shows its format and start
 // day, with Join. Both go through featuredEventRoute. Hidden while loading,
 // on an error and when there is none: it is never an empty card.
@@ -16,13 +17,13 @@ import { radius, space } from '@/constants/futty-theme';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { type FeaturedEvent as Event, featuredEventRoute } from '@/lib/featured-event';
 import { formatMatchDate } from '@/lib/match/format';
-import { entryFeeAmount } from '@/lib/match/tournament-api';
+import { entryFeeAmount, signUpLabel } from '@/lib/match/tournament-api';
 import { makeStyles } from '@/lib/theme';
 import { useFeaturedEvent } from '@/lib/use-featured-event';
 
 function kindLabel(event: Event): string {
   if (event.kind === 'league') return 'League · Sign-up open';
-  return event.comingSoon ? 'Tournament · Coming soon' : 'Tournament · Sign-up open';
+  return `Tournament · ${signUpLabel(event.signUp)}`;
 }
 
 /** A league: "5-a-side · Sat 5 Dec", the format and the Cyprus start day.
@@ -46,7 +47,7 @@ export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
   if (featured.status !== 'ready' || !featured.event) return null;
   const event = featured.event;
   const open = () => router.push(featuredEventRoute(event));
-  const comingSoon = event.kind === 'tournament' && event.comingSoon;
+  const comingSoon = event.kind === 'tournament' && event.signUp === 'not_open';
 
   return (
     <View style={styles.section}>

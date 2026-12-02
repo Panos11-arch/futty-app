@@ -1,7 +1,7 @@
 // S10A Overview (image 13), top to bottom: the stage card (the stage, its
-// state and progress), while sign-up is open the registration card (dates or
-// "Coming soon", the entry fee line, teams in, Register team or Edit squad,
-// and my team's squad), Player of the tournament, Power rankings top 4, the
+// state and progress), until the groups start the sign-up card (the sign-up
+// status, teams in, the dates and venue once known, the entry fee line,
+// Register team or Edit squad, and my team's squad), Player of the tournament, Power rankings top 4, the
 // banner ad, and Team of the tournament. Empty sections are hidden. S10B:
 // each squad member shows Starter or Sub and a paid tick, then Pay (with the
 // deadline), the waiting place and Withdraw team (entry-pay.tsx).
@@ -33,11 +33,25 @@ import { useCompetitionAwards } from '@/lib/match/use-competition';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { roleLabel } from '@/lib/tournament-entry';
 
-/** The stage card's right-hand state. */
+/** The stage card's right-hand state. Before the groups the stage is still
+ *  to come (image 13): "Upcoming", never "Coming soon", which is the sign-up
+ *  status of a tournament not yet open (one sign-up status, 1 December). */
 export function stageState(t: Pick<Tournament, 'status' | 'startDate' | 'endDate'>): string {
   if (t.status === 'finished') return 'Finished';
   if (t.status === 'groups' || t.status === 'knockout') return 'In progress';
-  return tournamentDates(t) === 'Coming soon' ? 'Coming soon' : 'Upcoming';
+  return 'Upcoming';
+}
+
+/** The stage card's title: before the groups, the stage to come (image 13);
+ *  the sign-up status is the sign-up card's, said once. */
+function stageTitle(t: Pick<Tournament, 'status' | 'signUp'>): string {
+  return t.status === 'registration' ? 'Group stage' : tournamentStatusLabel(t);
+}
+
+/** The dates and the venue, each once known; null with neither. */
+export function datesLine(t: Pick<Tournament, 'startDate' | 'endDate' | 'venueName'>): string | null {
+  const parts = [t.startDate ? tournamentDates(t) : null, t.venueName].filter(Boolean);
+  return parts.length > 0 ? parts.join(' · ') : null;
 }
 
 function StageCard({ tournament }: { tournament: Tournament }) {
@@ -48,7 +62,7 @@ function StageCard({ tournament }: { tournament: Tournament }) {
     <Card testID="tournament-stage-card">
       <View style={styles.cardHead}>
         <Text variant="title" style={styles.flex}>
-          {tournamentStatusLabel(tournament.status)}
+          {stageTitle(tournament)}
         </Text>
         <Text variant="callout" tone="inkMuted">
           {stageState(tournament)}
@@ -86,19 +100,22 @@ function RegistrationCard({
   const { colors } = useTheme();
   const openPlayer = useOpenPlayer();
   const mine = (tournament.myTeams ?? [])[0] ?? null;
+  const dates = datesLine(tournament);
   return (
     <Card testID="tournament-registration">
       <View style={styles.cardHead}>
-        <Text variant="title" style={styles.flex}>
-          Sign-up
+        <Text variant="title" style={styles.flex} testID="tournament-sign-up-status">
+          {tournamentStatusLabel(tournament)}
         </Text>
         <Text variant="callout" tone="inkMuted" testID="tournament-teams-count">
           {`${tournament.teamsCount} of ${tournament.maxTeams} teams`}
         </Text>
       </View>
-      <Text variant="body" testID="tournament-dates">
-        {[tournamentDates(tournament), tournament.venueName].filter(Boolean).join(' · ')}
-      </Text>
+      {dates ? (
+        <Text variant="body" testID="tournament-dates">
+          {dates}
+        </Text>
+      ) : null}
       <Text variant="callout" tone="inkMuted" testID="tournament-entry-fee">
         {entryFeeLine(tournament.entryFeeCents)}
       </Text>

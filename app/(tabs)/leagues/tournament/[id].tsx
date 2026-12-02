@@ -5,7 +5,7 @@
 // Power rankings. Before sign-up opens the page is Coming soon (image 17), even
 // from a link. ?tab= opens a tab.
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
@@ -60,6 +60,16 @@ function Body({
   const [visited, setVisited] = useState<Set<CompetitionTab>>(new Set([initialTab]));
   const [sheet, setSheet] = useState<RegistrationMode | null>(null);
   const [makingTeam, setMakingTeam] = useState(false);
+  // Panos, 1 December: iOS can't show a sheet while another is leaving, so
+  // the next sheet opens once the first has gone (each sheet's onDismissed).
+  // Opening both at once hung the screen.
+  const afterSheet = useRef<(() => void) | null>(null);
+  const [newTeamId, setNewTeamId] = useState<string | null>(null);
+  const runAfterSheet = () => {
+    const next = afterSheet.current;
+    afterSheet.current = null;
+    next?.();
+  };
   const pins = useCompetitionPins();
   const myTeams = useMyTeams();
   const standings = useTournamentStandings(tournament.id);
@@ -135,17 +145,26 @@ function Body({
         onClose={() => setSheet(null)}
         onDone={() => void refreshAll()}
         onMakeTeam={() => {
+          afterSheet.current = () => setMakingTeam(true);
           setSheet(null);
-          setMakingTeam(true);
         }}
+        onDismissed={runAfterSheet}
+        preferTeamId={newTeamId}
       />
       <NewTeamSheet
         visible={makingTeam}
         onClose={() => setMakingTeam(false)}
-        onCreated={() => {
-          // Back to registration with the new team.
-          void myTeams.reload().then(() => setSheet('register'));
+        onCreated={(teamId) => {
+          // Back to registration with the new team picked, once New team has
+          // gone and my teams include it.
+          const loaded = myTeams.reload();
+          afterSheet.current = () =>
+            void loaded.then(() => {
+              setNewTeamId(teamId);
+              setSheet('register');
+            });
         }}
+        onDismissed={runAfterSheet}
       />
     </>
   );

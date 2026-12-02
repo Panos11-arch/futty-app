@@ -38,9 +38,12 @@ export function NewTeamSheet({
   visible,
   onClose,
   onCreated,
+  onDismissed,
 }: {
   visible: boolean;
   onClose: () => void;
+  /** Once the sheet has left the screen: a sheet that follows opens here. */
+  onDismissed?: () => void;
   /** S10A: tournament registration stays where it is with the new team; otherwise the team page opens. */
   onCreated?: (teamId: string) => void;
 }) {
@@ -92,6 +95,7 @@ export function NewTeamSheet({
     <Sheet
       visible={visible}
       onClose={close}
+      onDismissed={onDismissed}
       title="New team"
       primaryAction={{
         label: 'Create team',

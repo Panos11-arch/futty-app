@@ -36,7 +36,7 @@ env:
     id: profile-season-tile-showedUp
 - takeScreenshot: profile-${PLATFORM}
 
-# ---- Top teammates / Your venues (only once there are any) --------
+# ---- Top teammates / Played venues (only once there are any) ------
 - runFlow:
     when:
       visible:

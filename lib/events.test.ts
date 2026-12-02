@@ -14,6 +14,7 @@ const t = (over: Partial<TournamentHeader & { firstKickoffAt: string | null }> =
   format: '5-a-side',
   status: 'registration' as const,
   comingSoon: false,
+  signUp: 'open' as const,
   startDate: '2026-12-06',
   endDate: '2026-12-14',
   venueId: 'v1',
@@ -56,7 +57,7 @@ describe('upcomingEvents', () => {
   it('leaves out finished and cancelled ones; soonest first, Coming soon last', () => {
     const list = [
       t({ id: 'late', startDate: '2027-01-10', endDate: '2027-01-11' }),
-      t({ id: 'soon', status: 'coming_soon', comingSoon: true, startDate: null, endDate: null }),
+      t({ id: 'soon', status: 'coming_soon', comingSoon: true, signUp: 'not_open', startDate: null, endDate: null }),
       t({ id: 'done', status: 'finished' }),
       t({ id: 'off', status: 'cancelled' as never }),
       t({ id: 'early', startDate: '2026-12-01', endDate: '2026-12-02' }),

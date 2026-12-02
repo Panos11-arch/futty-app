@@ -1,14 +1,15 @@
 // Home's "Featured event" (S3; spec 15 section 0.6, image 01). S10B
 // (decided 27 November): a tournament comes before a league. Among
 // tournaments, sign-up open first, then Coming soon; ties by the earliest
-// start date, then the name. Finished tournaments, and ones whose
-// registration has closed, are never featured. With no tournament to show,
-// the league rule from S3 stays: the soonest league in sign-up that starts
-// today or later in Cyprus. lib/use-featured-event.ts is the only source.
+// start date, then the name. Finished tournaments, and ones whose sign-up
+// has closed, are never featured. One sign-up status (Panos, 1 December):
+// the server's signUp field decides, the same field the tournament page
+// shows. With no tournament to show, the league rule from S3 stays: the
+// soonest league in sign-up that starts today or later in Cyprus.
+// lib/use-featured-event.ts is the only source.
 import type { League } from '@/lib/leagues';
-import { cyprusDateKey } from '@/lib/days';
 import { tournamentHref } from '@/lib/match/league-routes';
-import type { TournamentHeader } from '@/lib/match/tournament-api';
+import type { SignUpStatus, TournamentHeader } from '@/lib/match/tournament-api';
 import { leagueFormatOpen } from '@/lib/premium';
 
 export type FeaturedLeague = {
@@ -31,36 +32,16 @@ export type FeaturedTournament = {
   maxTeams: number;
   entryFeeCents: number;
   comingSoon: boolean;
+  /** The server's sign-up status: not_open or open (closed is never featured). */
+  signUp: SignUpStatus;
   startDate: string | null;
 };
 
 export type FeaturedEvent = FeaturedLeague | FeaturedTournament;
 
-/** A sign-up open tournament's registrationDeadline from get_tournament
- *  (null when it has none), or 'failed' when that read failed. */
-export type TournamentDeadlines = Record<string, string | null | 'failed'>;
-
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-
-/** Is registration still open in Cyprus time? An instant is open until it
- *  passes (as the server checks); a date is open to the end of that Cyprus
- *  day; no deadline is open. */
-export function registrationOpen(deadline: string | null, now: Date): boolean {
-  if (!deadline) return true;
-  if (DATE_ONLY.test(deadline)) return cyprusDateKey(now) <= deadline;
-  return now.getTime() < Date.parse(deadline);
-}
-
-function pickTournament(tournaments: TournamentHeader[], deadlines: TournamentDeadlines, now: Date) {
-  const candidates = tournaments.filter((t) => {
-    if (t.status === 'coming_soon') return true;
-    if (t.status !== 'registration') return false;
-    // Not read, or the read failed: skipped, never shown as open by guess.
-    const deadline = deadlines[t.id];
-    if (deadline === undefined || deadline === 'failed') return false;
-    return registrationOpen(deadline, now);
-  });
-  const rank = (t: TournamentHeader) => (t.status === 'registration' ? 0 : 1);
+function pickTournament(tournaments: TournamentHeader[]) {
+  const candidates = tournaments.filter((t) => t.signUp === 'open' || t.signUp === 'not_open');
+  const rank = (t: TournamentHeader) => (t.signUp === 'open' ? 0 : 1);
   return candidates.sort(
     (a, b) =>
       rank(a) - rank(b) ||
@@ -76,14 +57,9 @@ function pickTournament(tournaments: TournamentHeader[], deadlines: TournamentDe
 export function getFeaturedEvent(
   leagues: League[],
   today: string,
-  {
-    teamPremiumEnabled,
-    tournaments = [],
-    deadlines = {},
-    now = new Date(),
-  }: { teamPremiumEnabled?: boolean; tournaments?: TournamentHeader[]; deadlines?: TournamentDeadlines; now?: Date } = {},
+  { teamPremiumEnabled, tournaments = [] }: { teamPremiumEnabled?: boolean; tournaments?: TournamentHeader[] } = {},
 ): FeaturedEvent | null {
-  const tournament = pickTournament(tournaments, deadlines, now);
+  const tournament = pickTournament(tournaments);
   if (tournament) {
     return {
       id: tournament.id,
@@ -94,6 +70,7 @@ export function getFeaturedEvent(
       maxTeams: tournament.maxTeams,
       entryFeeCents: tournament.entryFeeCents,
       comingSoon: tournament.comingSoon,
+      signUp: tournament.signUp as SignUpStatus,
       startDate: tournament.startDate,
     };
   }

@@ -198,6 +198,7 @@ describe('buildLeagueDirectory', () => {
       format: '5-a-side',
       status: 'coming_soon',
       comingSoon: true,
+      signUp: 'not_open',
       startDate: null,
       endDate: null,
       venueId: null,
@@ -228,7 +229,7 @@ describe('buildLeagueDirectory', () => {
 
     it('counts tournaments once one is open', () => {
       const dir = buildLeagueDirectory([], [], {
-        tournaments: [header(), header({ id: 't2', status: 'registration', comingSoon: false })],
+        tournaments: [header(), header({ id: 't2', status: 'registration', comingSoon: false, signUp: 'open' })],
       });
       expect(dir.tournaments!.subtitle).toBe('2 tournaments');
       expect(dir.tournaments!.entries[1].subtitle).toBe('Tournament · Sign-up open');
