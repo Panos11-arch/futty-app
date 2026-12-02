@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 
 /** testID: for end-to-end tests (.maestro). */
@@ -14,7 +14,7 @@ export type SegmentedControlProps<T extends string> = {
   onChange: (value: T) => void;
   /** What the choice is about, e.g. "Who pays". */
   accessibilityLabel: string;
-  /** On a night header: a dark track with a green selected pill (Rankings, image 27). */
+  /** On a night header: a dark track with a green selected pill (Rankings, image 27). Otherwise a surface pill track whose selected segment is filled (Futty Redesign 2). */
   onDark?: boolean;
 };
 
@@ -40,14 +40,15 @@ export function SegmentedControl<T extends string>({
             accessibilityRole="tab"
             accessibilityLabel={option.label}
             accessibilityState={{ selected }}
+            hitSlop={SLOP}
             onPress={() => {
               if (!selected) onChange(option.value);
             }}
             style={[styles.segment, selected && (onDark ? styles.darkSelected : styles.selected)]}>
             <Text
               variant="callout"
-              tone={onDark ? (selected ? 'greenInk' : 'onNightMuted') : selected ? 'ink' : 'muted'}
-              style={styles.label}>
+              tone={onDark ? (selected ? 'greenInk' : 'onNightMuted') : 'muted'}
+              style={[styles.label, selected && !onDark && styles.selectedLabel]}>
               {option.label}
             </Text>
           </Pressable>
@@ -57,24 +58,30 @@ export function SegmentedControl<T extends string>({
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+/** Segments are chip height; the track's padding and this slop make the hit area 44. */
+const SLOP = { top: (MIN_TOUCH - controlSize.chip) / 2, bottom: (MIN_TOUCH - controlSize.chip) / 2 };
+
+const useStyles = makeStyles(({ colors, hairline }) => ({
   track: {
     flexDirection: 'row',
-    backgroundColor: colors.fill,
-    borderRadius: radius.control,
+    backgroundColor: colors.surface,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
     padding: space.xs,
     gap: space.xs,
   },
-  darkTrack: { backgroundColor: colors.night },
+  darkTrack: { backgroundColor: colors.night, borderColor: colors.night },
   segment: {
     flex: 1,
-    minHeight: MIN_TOUCH,
+    minHeight: controlSize.chip,
     paddingHorizontal: space.sm,
-    borderRadius: radius.chip,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  selected: { backgroundColor: colors.surface },
+  selected: { backgroundColor: colors.selectedFill },
+  selectedLabel: { color: colors.onSelected },
   darkSelected: { backgroundColor: colors.green },
   label: { textAlign: 'center' },
 }));

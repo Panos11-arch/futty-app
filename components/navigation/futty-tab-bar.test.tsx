@@ -1,14 +1,16 @@
-// S2 (spec 15 section 0.5): the bar fixed at the bottom of every tab: Home,
-// Community, the Card button, Rankings, Profile. The selected tab sits in a
-// soft green pill, dark ink in light mode and mint in dark mode.
+// S2 (spec 15 section 0.5) and R0 (Futty Redesign 2, 04 to 06): the bar at
+// the bottom of every tab: Home, Community, the Card button, Rankings,
+// Profile. A floating surface pill 16 from the sides with a soft shadow; the
+// active tab is a night pill with its green icon and its label, the others
+// are icons only.
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 import { Modal, View } from 'react-native';
 
 import { FuttyTabBar } from '@/components/navigation/futty-tab-bar';
-import { CARD_BUTTON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
+import { CARD_BUTTON, ICON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
-import { darkPalette, lightPalette, type } from '@/constants/futty-theme';
+import { darkPalette, floatShadow, lightPalette, radius, space } from '@/constants/futty-theme';
 import { textWidth } from '@/tests/font-metrics';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -117,6 +119,7 @@ describe('items', () => {
   it('never shows the hidden routes (play, team, leagues) or the old Book tab', async () => {
     await draw();
     for (const label of ['Play', 'Team', 'Leagues', 'Book']) expect(screen.queryByText(label)).toBeNull();
+    expect(screen.queryByTestId('icon-play')).toBeNull();
   });
 
   it('the Card button has no label', async () => {
@@ -131,37 +134,57 @@ describe('items', () => {
       const item = screen.getByTestId(id);
       expect(item.props.accessibilityLabel).toMatch(/, tab$/);
       expect(flatStyle(item).minHeight).toBeGreaterThanOrEqual(MIN_TOUCH);
+      expect(flatStyle(item).minWidth).toBeGreaterThanOrEqual(MIN_TOUCH);
+    }
+  });
+
+  it('only the active tab shows its name; the others are icons with their names for screen readers', async () => {
+    await draw(props(1));
+    expect(screen.getByText('Community')).toBeTruthy();
+    for (const [name, title] of [
+      ['index', 'Home'],
+      ['rankings', 'Rankings'],
+      ['profile', 'Profile'],
+    ]) {
+      expect(screen.queryByText(title)).toBeNull();
+      expect(screen.getByTestId(`icon-${name}`)).toBeTruthy();
+      expect(screen.getByLabelText(`${title}, tab`)).toBeTruthy();
     }
   });
 });
 
-describe('the selected pill', () => {
+describe('the active tab', () => {
   it.each([
     ['light', lightPalette],
     ['dark', darkPalette],
-  ] as const)('%s: a soft green pill on the selected tab only, in its ink', async (appearance, palette) => {
+  ] as const)('%s: a filled pill on the active tab only, its icon and label in the selected colours', async (appearance, palette) => {
     await draw(props(1), appearance);
-    expect(flatStyle(screen.getByTestId('tab-community-pill')).backgroundColor).toBe(palette.tabSelectedBg);
-    expect(flatStyle(screen.getByText('Community')).color).toBe(palette.tabSelectedInk);
+    expect(flatStyle(screen.getByTestId('tab-community-pill'))).toMatchObject({
+      backgroundColor: palette.tabSelectedBg,
+      borderRadius: radius.pill,
+    });
+    expect(flatStyle(screen.getByText('Community')).color).toBe(palette.onSelected);
     expect(screen.getByTestId('icon-community').props.accessibilityHint).toBe(palette.tabSelectedInk);
     expect(screen.getByTestId('tab-community').props.accessibilityState).toMatchObject({ selected: true });
     for (const other of ['home', 'rankings', 'profile']) {
       expect(flatStyle(screen.getByTestId(`tab-${other}-pill`)).backgroundColor).toBeUndefined();
       expect(screen.getByTestId(`tab-${other}`).props.accessibilityState).toMatchObject({ selected: false });
     }
-    expect(flatStyle(screen.getByText('Home')).color).toBe(palette.muted);
+    expect(screen.getByTestId('icon-index').props.accessibilityHint).toBe(palette.muted);
   });
 
-  it('is dark ink in light mode and mint in dark mode', () => {
-    expect(lightPalette.tabSelectedInk).toBe(lightPalette.greenInk);
-    expect(darkPalette.tabSelectedInk).toBe(darkPalette.green);
+  it('light mode: a night pill with the green icon and white label', () => {
+    expect(lightPalette.tabSelectedBg).toBe(lightPalette.night);
+    expect(lightPalette.tabSelectedInk).toBe(lightPalette.green);
+    expect(lightPalette.onSelected).toBe(lightPalette.onNight);
   });
 
-  it('marks no tab while a hidden route (Play) is showing', async () => {
+  it('marks no tab while a hidden route (Play) is showing, and shows no label', async () => {
     await draw(props(6));
     for (const id of ['home', 'community', 'rankings', 'profile']) {
       expect(flatStyle(screen.getByTestId(`tab-${id}-pill`)).backgroundColor).toBeUndefined();
     }
+    for (const title of ['Home', 'Community', 'Rankings', 'Profile']) expect(screen.queryByText(title)).toBeNull();
   });
 });
 
@@ -191,6 +214,12 @@ describe('tapping', () => {
     expect(p.navigation.navigate).not.toHaveBeenCalled();
   });
 
+  it('a long press is passed on to the screen', async () => {
+    const p = await draw(props(0));
+    await fireEvent(screen.getByTestId('tab-rankings'), 'longPress');
+    expect(p.navigation.emit).toHaveBeenCalledWith({ type: 'tabLongPress', target: 'rankings-key' });
+  });
+
   it('the Card button opens the player card (S19); its avatar and name go to Profile', async () => {
     const p = await draw(props(0));
     expect(screen.queryByTestId('my-card-sheet')).toBeNull();
@@ -201,73 +230,72 @@ describe('tapping', () => {
   });
 });
 
-describe('fixed and level', () => {
-  it('has a fixed height (the row plus the home indicator), in the tab bar tokens', async () => {
-    await draw();
+describe('the floating pill', () => {
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: a surface pill 16 from the sides, with the soft shadow, on the canvas', async (appearance, palette) => {
+    await draw(props(), appearance);
     expect(flatStyle(screen.getByTestId('tab-bar'))).toMatchObject({
-      backgroundColor: lightPalette.tabBar,
-      borderTopColor: lightPalette.tabBarBorder,
-      paddingBottom: 34,
+      backgroundColor: palette.canvas,
+      paddingHorizontal: space.lg,
     });
-    expect(flatStyle(screen.getByTestId('tab-bar-row')).height).toBe(TAB_BAR_HEIGHT);
-  });
-
-  it('uses the dark bar tokens in dark mode', async () => {
-    await draw(props(), 'dark');
-    expect(flatStyle(screen.getByTestId('tab-bar'))).toMatchObject({
-      backgroundColor: darkPalette.tabBar,
-      borderTopColor: darkPalette.tabBarBorder,
+    expect(flatStyle(screen.getByTestId('tab-bar-row'))).toMatchObject({
+      height: TAB_BAR_HEIGHT,
+      backgroundColor: palette.tabBar,
+      borderColor: palette.tabBarBorder,
+      borderRadius: radius.pill,
+      boxShadow: floatShadow.boxShadow,
     });
   });
 
-  it('the Card button does not make the bar taller, even with large text', async () => {
-    await draw(props(), 'light', 1.3);
-    const row = flatStyle(screen.getByTestId('tab-bar-row'));
-    expect(row.height).toBe(TAB_BAR_HEIGHT);
-    expect(row.alignItems).toBe('stretch');
-    expect(CARD_BUTTON).toBeLessThanOrEqual(TAB_BAR_HEIGHT);
-  });
-
-  it('centres the Card circle on the same line as the tab items (level, not raised)', async () => {
+  it('sits above the home indicator', async () => {
     await draw();
-    // Every item, the Card button included, fills the row's full height and
-    // centres its content, so all their centres sit on the row's middle line.
-    for (const id of BAR_IDS) {
-      const style = flatStyle(screen.getByTestId(id));
-      expect(style).toMatchObject({ flex: 1, alignItems: 'center', justifyContent: 'center' });
-      expect(style.position).not.toBe('absolute');
-      expect(style.top).toBeUndefined();
-      expect(style.marginTop ?? 0).toBe(0);
-      expect(style.transform).toBeUndefined();
-    }
+    expect(flatStyle(screen.getByTestId('tab-bar')).paddingBottom).toBe(34);
   });
 
-  it('is laid out in the normal flow, never floating over the screen', async () => {
+  it('keeps a gap under the pill on phones without a home indicator', async () => {
+    const p = props();
+    (p as { insets: { bottom: number } }).insets.bottom = 0;
+    await draw(p);
+    expect(flatStyle(screen.getByTestId('tab-bar')).paddingBottom).toBe(space.md);
+  });
+
+  // Screens keep their bottom inset: the bar takes its own room below them,
+  // so nothing a screen draws is ever hidden behind it.
+  it('is laid out in the normal flow below the screen, never over it', async () => {
     await draw();
     const bar = flatStyle(screen.getByTestId('tab-bar'));
     expect(bar.position).not.toBe('absolute');
     expect(bar.transform).toBeUndefined();
   });
+
+  it('the Card button stays the centre circle, level with the tabs and inside the pill', async () => {
+    await draw(props(), 'light', 1.3);
+    const row = flatStyle(screen.getByTestId('tab-bar-row'));
+    expect(row.height).toBe(TAB_BAR_HEIGHT);
+    expect(row.alignItems).toBe('center');
+    expect(CARD_BUTTON).toBeLessThanOrEqual(TAB_BAR_HEIGHT);
+    expect(flatStyle(screen.getByTestId('tab-card-slot')).width).toBeGreaterThanOrEqual(CARD_BUTTON);
+    const card = flatStyle(screen.getByTestId('tab-card'));
+    expect(card.position).not.toBe('absolute');
+    expect(card.marginTop ?? 0).toBe(0);
+    expect(card.transform).toBeUndefined();
+  });
 });
 
-// Panos, 1 December (TestFlight): "Comm…" and "Ranki…". Every label shows in
-// full at the default text size on every phone, measured with the font's own
-// widths (tests/font-metrics.ts).
-describe('labels in full', () => {
+// Every active label fits beside the three icon tabs and the Card button on
+// every phone, measured with the font's own widths (tests/font-metrics.ts).
+// A label can still shrink a little (adjustsFontSizeToFit) but is never cut.
+describe('the active label fits', () => {
   /** Narrowest Android (360), iPhone SE (375), iPhone 16 (393), Pro Max (440). */
   const PHONES = [360, 375, 393, 440];
-  const LABELS = ['Home', 'Community', 'Rankings', 'Profile'];
-
-  it('uses the tab label type token', async () => {
-    await draw();
-    for (const label of LABELS) {
-      expect(flatStyle(screen.getByText(label))).toMatchObject({
-        fontSize: type.tabLabel.fontSize,
-        fontFamily: type.tabLabel.fontFamily,
-      });
-    }
-  });
-
+  const TABS = [
+    [0, 'Home'],
+    [1, 'Community'],
+    [2, 'Rankings'],
+    [3, 'Profile'],
+  ] as const;
   const FONTS = [
     ['the default font', {}],
     ['Bold text', { boldText: true }],
@@ -275,33 +303,54 @@ describe('labels in full', () => {
   ] as const;
   const CASES = PHONES.flatMap((w) => FONTS.map(([name, more]) => [w, name, more] as const));
 
-  it.each(CASES)('every label fits its tab on a %ipt-wide phone, in %s', async (width, _name, more) => {
-    await draw(props(), 'light', undefined, more);
-    const row = flatStyle(screen.getByTestId('tab-bar-row'));
-    // Five equal items: four tabs and the Card button.
-    const item = (width - 2 * Number(row.paddingHorizontal ?? 0)) / BAR_IDS.length;
-    const tooWide = LABELS.flatMap((label) => {
+  it.each(CASES)('on a %ipt-wide phone, in %s', async (width, _name, more) => {
+    const tooWide: string[] = [];
+    for (const [index, label] of TABS) {
+      await draw(props(index), 'light', undefined, more);
+      const bar = flatStyle(screen.getByTestId('tab-bar'));
+      const row = flatStyle(screen.getByTestId('tab-bar-row'));
       const pill = flatStyle(screen.getByTestId(`tab-${label.toLowerCase()}-pill`));
-      const room = item - 2 * Number(pill.paddingHorizontal ?? 0);
-      const text = flatStyle(screen.getByText(label));
-      const drawn = textWidth(label, String(text.fontFamily), Number(text.fontSize));
-      return drawn <= room ? [] : [`${label}: ${drawn.toFixed(1)} > ${room.toFixed(1)}`];
-    });
+      const text = screen.getByText(label);
+      const gap = Number(row.gap ?? 0);
+      const room =
+        width -
+        2 * Number(bar.paddingHorizontal) -
+        2 * Number(row.paddingHorizontal ?? 0) -
+        Number(flatStyle(screen.getByTestId('tab-card-slot')).width) -
+        3 * MIN_TOUCH -
+        4 * gap;
+      const style = flatStyle(text);
+      const drawn =
+        textWidth(label, String(style.fontFamily), Number(style.fontSize)) +
+        ICON.regular +
+        Number(pill.gap ?? 0) +
+        2 * Number(pill.paddingHorizontal ?? 0);
+      // At most the shrink the label allows.
+      const allowed = room / Number(text.props.minimumFontScale ?? 1);
+      if (drawn > room && drawn > allowed) tooWide.push(`${label}: ${drawn.toFixed(1)} > ${room.toFixed(1)}`);
+      if (drawn > room) expect(text.props.adjustsFontSizeToFit).toBe(true);
+    }
     expect(tooWide).toEqual([]);
   });
 
-  it('a label may shrink a little or wrap at large text sizes, never cut', async () => {
-    await draw(props(), 'light', 1.3);
-    for (const label of LABELS) {
-      const text = screen.getByText(label);
-      expect(text.props.numberOfLines).toBe(2);
-      expect(text.props.adjustsFontSizeToFit).toBe(true);
-      expect(text.props.minimumFontScale).toBeGreaterThanOrEqual(0.8);
+  it('the default font fits without shrinking on every phone', async () => {
+    for (const [index, label] of TABS) {
+      await draw(props(index));
+      const style = flatStyle(screen.getByText(label));
+      const pill = flatStyle(screen.getByTestId(`tab-${label.toLowerCase()}-pill`));
+      const row = flatStyle(screen.getByTestId('tab-bar-row'));
+      const drawn =
+        textWidth(label, String(style.fontFamily), Number(style.fontSize)) + ICON.regular + Number(pill.gap) + 2 * Number(pill.paddingHorizontal);
+      const room = 360 - 2 * space.lg - 2 * Number(row.paddingHorizontal) - Number(flatStyle(screen.getByTestId('tab-card-slot')).width) - 3 * MIN_TOUCH - 4 * Number(row.gap);
+      expect(drawn).toBeLessThanOrEqual(room);
     }
   });
 
-  it('the selected pill fills its tab', async () => {
-    await draw(props(1));
-    expect(flatStyle(screen.getByTestId('tab-community-pill')).alignSelf).toBe('stretch');
+  it('the label stays on one line and may shrink a little at large text sizes, never cut', async () => {
+    await draw(props(1), 'light', 1.3);
+    const text = screen.getByText('Community');
+    expect(text.props.numberOfLines).toBe(1);
+    expect(text.props.adjustsFontSizeToFit).toBe(true);
+    expect(text.props.minimumFontScale).toBeGreaterThanOrEqual(0.7);
   });
 });

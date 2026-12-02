@@ -80,7 +80,7 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
             {
               "backgroundColor": "#FFFFFF",
               "borderColor": "#E4E7EB",
-              "borderRadius": 16,
+              "borderRadius": 24,
               "borderWidth": 1,
             },
             false,
@@ -137,10 +137,12 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
                   "paddingVertical": 12,
                 },
                 false,
+                false,
               ]
             }
           >
             <View
+              style={false}
               testID="list-row-leading-icon"
             >
               <View
@@ -214,6 +216,7 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
               Off
             </Text>
             <View
+              style={false}
               testID="list-row-chevron"
             >
               <View

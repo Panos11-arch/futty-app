@@ -10,8 +10,10 @@ import {
   Button,
   Card,
   Chip,
+  CircleToggle,
   EmptyState,
   IconButton,
+  LineIconButton,
   ListRow,
   PriceBreakdown,
   SectionHeader,
@@ -19,8 +21,10 @@ import {
   Sheet,
   SkeletonBlock,
   SkeletonText,
+  StatRing,
   StatusPill,
   StickyActionBar,
+  SuggestionList,
   Text,
   TextField,
   VenueCard,
@@ -64,6 +68,8 @@ export default function ComponentGallery() {
   const [chip, setChip] = useState('18:00');
   const [sheetOpen, setSheetOpen] = useState(false);
   const [bareSheetOpen, setBareSheetOpen] = useState(false);
+  const [days, setDays] = useState<string[]>(['Tu', 'Th']);
+  const [search, setSearch] = useState('an');
 
   if (!__DEV__) return <Redirect href="/" />;
 
@@ -93,6 +99,9 @@ export default function ComponentGallery() {
           <Button label="Pay €6.80" loading onPress={noop} />
           <Button label="Pay €6.80" disabled onPress={noop} />
           <Button label="Book" fullWidth onPress={noop} />
+          <Button label="Book" size="lg" onPress={noop} />
+          <Button label="Invite all" variant="dark" icon="person.crop.circle.badge.plus" onPress={noop} />
+          <Button label="Invite" variant="dark" size="sm" onPress={noop} />
         </Section>
 
         <Section title="IconButton">
@@ -102,12 +111,38 @@ export default function ComponentGallery() {
             <IconButton icon="trash.fill" accessibilityLabel="Remove" tone="danger" onPress={noop} />
             <IconButton icon="xmark" accessibilityLabel="Close" disabled onPress={noop} />
           </View>
+          <View style={styles.row}>
+            <LineIconButton icon="bell" badge onPress={noop} />
+            <IconButton icon="bubble.left.fill" accessibilityLabel="Messages" variant="night" onPress={noop} />
+            <IconButton icon="square.and.arrow.up" accessibilityLabel="Share" variant="surface" circle="quick" onPress={noop} />
+            <IconButton icon="plus" accessibilityLabel="New post" variant="green" circle="fab" onPress={noop} />
+          </View>
         </Section>
 
         <Section title="TextField">
           <TextField label="Team name" placeholder="Larnaca Lions" helper="Shown to other players" />
           <TextField label="Email" defaultValue="andreas@" error="Enter a valid email" />
           <TextField label="Venue" defaultValue="Nicosia Five" editable={false} />
+          <TextField variant="search" label="Search players" placeholder="Players and teams" value={search} onChangeText={setSearch} />
+          <SuggestionList
+            query={search}
+            sections={[
+              {
+                title: 'Players',
+                items: people
+                  .filter((p) => search && p.name.toLowerCase().includes(search.toLowerCase()))
+                  .map((p) => ({
+                    key: p.id,
+                    name: p.name,
+                    subtitle: 'Player',
+                    avatar: { name: p.name },
+                    onPress: noop,
+                    action: { label: 'Invite', onPress: noop },
+                  })),
+              },
+            ]}
+          />
+          <TextField label="About you" multiline placeholder="About you" />
         </Section>
 
         <Section title="ListRow">
@@ -121,6 +156,8 @@ export default function ComponentGallery() {
             />
             <ListRow title="Plain row" />
           </Card>
+          <ListRow variant="pill" title="Played venues" subtitle="1 game" leading={{ icon: 'mappin.and.ellipse' }} chevron onPress={noop} />
+          <ListRow variant="pill" title="Andreas Georgiou" leading={{ avatar: { name: 'Andreas Georgiou' } }} chevron onPress={noop} />
         </Section>
 
         <Section title="SegmentedControl">
@@ -141,6 +178,29 @@ export default function ComponentGallery() {
               <Chip key={time} label={time} tabular selected={chip === time} onPress={() => setChip(time)} />
             ))}
             <Chip label="21:30" tabular disabled onPress={noop} />
+          </View>
+        </Section>
+
+        <Section title="CircleToggle">
+          <View style={styles.row}>
+            {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day) => (
+              <CircleToggle
+                key={day}
+                label={day}
+                accessibilityLabel={day}
+                selected={days.includes(day)}
+                onPress={() => setDays((d) => (d.includes(day) ? d.filter((x) => x !== day) : [...d, day]))}
+              />
+            ))}
+          </View>
+        </Section>
+
+        <Section title="StatRing">
+          <View style={styles.spread}>
+            <StatRing value={1} label="Wins" tone="green" />
+            <StatRing value={0} label="MOTM" tone="warning" />
+            <StatRing value={0} label="TOTW" tone="info" />
+            <StatRing value="–" label="Showed up" />
           </View>
         </Section>
 
@@ -178,6 +238,20 @@ export default function ComponentGallery() {
               <StatusPill key={status} status={status} />
             ))}
           </View>
+          <View style={styles.wrap}>
+            <StatusPill label="Wed 2 Dec" />
+            <StatusPill label="Live" tone="positive" />
+            <StatusPill label="Decide by 05:30" tone="warning" icon="clock.fill" />
+            <StatusPill label="Held" tone="info" />
+            <StatusPill label="Debt" tone="danger" />
+            <StatusPill label="×3" tone="warning" size="sm" />
+          </View>
+          <Card tone="night">
+            <View style={styles.wrap}>
+              <StatusPill label="Wed 2 Dec" tone="onNight" />
+              <StatusPill label="5-a-side" tone="onNight" />
+            </View>
+          </Card>
         </Section>
 
         <Section title="AvatarStack">
@@ -230,6 +304,7 @@ export default function ComponentGallery() {
 
         <Section title="SectionHeader">
           <SectionHeader title="Venues nearby" action={{ label: 'See all', onPress: noop }} />
+          <SectionHeader title="Needs you" count={2} countTone="warning" />
         </Section>
       </ScrollView>
 
@@ -257,4 +332,5 @@ const useStyles = makeStyles(({ colors }) => ({
   stack: { gap: space.md },
   row: { flexDirection: 'row', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  spread: { flexDirection: 'row', justifyContent: 'space-between' },
 }));

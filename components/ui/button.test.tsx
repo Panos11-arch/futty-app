@@ -2,8 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 
 import { Button, type ButtonVariant } from '@/components/ui/button';
-import { flatStyle, withTheme } from '@/components/ui/test-utils';
-import { darkPalette, lightPalette, type Palette } from '@/constants/futty-theme';
+import { flatStyle, touchHeight, withTheme } from '@/components/ui/test-utils';
+import { controlSize, darkPalette, lightPalette, radius, type Palette } from '@/constants/futty-theme';
+
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
@@ -50,16 +54,20 @@ describe('Button', () => {
     expect(flatStyle(screen.getByText('Book')).color).toBe(lightPalette.greenInk);
   });
 
-  it('outlines secondary and destructive', async () => {
+  it('outlines secondary in the border colour and destructive in danger', async () => {
     await render(<Button label="Back" variant="secondary" onPress={() => {}} />);
     expect(flatStyle(screen.getByRole('button'))).toMatchObject({ borderColor: lightPalette.border });
+    await render(<Button label="Cancel my spot" variant="destructive" onPress={() => {}} />);
+    expect(flatStyle(screen.getByRole('button', { name: 'Cancel my spot' }))).toMatchObject({
+      borderColor: lightPalette.danger,
+    });
   });
 
-  it('is at least 44 tall, also when compact', async () => {
+  it('can be hit over at least 44 points, also when compact', async () => {
     await render(<Button label="Book" onPress={() => {}} />);
-    expect(flatStyle(screen.getByRole('button')).minHeight).toBeGreaterThanOrEqual(44);
+    expect(touchHeight(screen.getByRole('button'))).toBeGreaterThanOrEqual(44);
     await render(<Button label="Log" size="compact" onPress={() => {}} />);
-    expect(flatStyle(screen.getByRole('button', { name: 'Log' })).minHeight).toBeGreaterThanOrEqual(44);
+    expect(touchHeight(screen.getByRole('button', { name: 'Log' }))).toBeGreaterThanOrEqual(44);
   });
 
   it('compact uses the smaller label', async () => {
@@ -117,5 +125,65 @@ describe('Button', () => {
   it('follows the text size setting', async () => {
     await render(withTheme(<Button label="Book" onPress={() => {}} />, { textScale: 1.5 }));
     expect(flatStyle(screen.getByText('Book')).fontSize).toBe(17 * 1.5);
+  });
+});
+
+// R0 (Futty Redesign 2): every button is a pill in three sizes, with an
+// optional leading icon.
+describe('Button pills', () => {
+  const variants: ButtonVariant[] = ['primary', 'dark', 'secondary', 'destructive', 'plain'];
+
+  it.each(variants)('%s is a pill', async (variant) => {
+    await render(<Button label="Go" variant={variant} onPress={() => {}} />);
+    expect(flatStyle(screen.getByRole('button')).borderRadius).toBe(radius.pill);
+  });
+
+  it.each([
+    ['lg', controlSize.pill.lg],
+    ['md', controlSize.pill.md],
+    ['sm', controlSize.pill.sm],
+    ['regular', controlSize.pill.md],
+    ['compact', controlSize.pill.sm],
+  ] as const)('size %s is %i tall and can be hit over 44', async (size, height) => {
+    await render(<Button label="Go" size={size} onPress={() => {}} />);
+    const button = screen.getByRole('button');
+    expect(flatStyle(button).minHeight).toBe(height);
+    expect(touchHeight(button)).toBeGreaterThanOrEqual(44);
+  });
+
+  it('defaults to md, so existing buttons keep their height', async () => {
+    await render(<Button label="Go" onPress={() => {}} />);
+    expect(flatStyle(screen.getByRole('button')).minHeight).toBe(controlSize.pill.md);
+  });
+
+  it('lg and md use the headline label, sm the smaller one', async () => {
+    await render(<Button label="Big" size="lg" onPress={() => {}} />);
+    expect(flatStyle(screen.getByText('Big')).fontSize).toBe(17);
+    await render(<Button label="Small" size="sm" onPress={() => {}} />);
+    expect(flatStyle(screen.getByText('Small')).fontSize).toBe(14);
+  });
+
+  it('shows an optional leading icon before the label, in the label colour', async () => {
+    await render(<Button label="Invite all friends" variant="dark" icon="person.crop.circle.badge.plus" onPress={() => {}} />);
+    const icon = screen.getByTestId('icon-person.crop.circle.badge.plus');
+    expect(icon).toBeTruthy();
+    // The label stays the button's only accessible name.
+    expect(screen.getByRole('button', { name: 'Invite all friends' })).toBeTruthy();
+  });
+
+  it('has no icon unless asked', async () => {
+    await render(<Button label="Go" onPress={() => {}} />);
+    expect(screen.queryByTestId(/^icon-/)).toBeNull();
+  });
+
+  it('can be read with fuller words than its label', async () => {
+    await render(<Button label="Invite" accessibilityLabel="Invite Stavros" onPress={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Invite Stavros' })).toBeTruthy();
+    expect(screen.getByText('Invite')).toBeTruthy();
+  });
+
+  it('fits its label unless fullWidth', async () => {
+    await render(<Button label="Go" onPress={() => {}} />);
+    expect(flatStyle(screen.getByRole('button')).alignSelf).toBe('flex-start');
   });
 });

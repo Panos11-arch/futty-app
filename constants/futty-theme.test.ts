@@ -71,24 +71,25 @@ describe('colour tokens (spec 15 section 0.2)', () => {
       green: '#00FF9C',
       greenInk: '#03140C',
       positive: '#00FF9C',
-      tabBar: '#0B1215',
+      tabBar: '#16231E',
       tabBarBorder: '#1E2A26',
     });
   });
 
-  // S2 (spec 15 section 0.5): the selected tab's pill and the Card button.
+  // S2 (spec 15 section 0.5) and R0 (Futty Redesign 2, 04 to 06): the
+  // selected tab is a night pill with a green icon; the Card button.
   it('has the tab bar and Card button tokens in both modes', () => {
     expect(lightPalette).toMatchObject({
-      tabSelectedBg: lightPalette.greenSoft,
-      tabSelectedInk: '#03140C',
+      tabSelectedBg: lightPalette.night,
+      tabSelectedInk: lightPalette.green,
       cardBasicBg: '#00FF9C',
       cardBasicLogo: '#03140C',
       cardPremiumBg: '#000000',
       cardButtonRing: 'transparent',
     });
     expect(darkPalette).toMatchObject({
-      tabSelectedBg: darkPalette.greenSoft,
-      tabSelectedInk: '#00FF9C',
+      tabSelectedBg: darkPalette.selectedFill,
+      tabSelectedInk: darkPalette.selectedIcon,
       cardBasicBg: '#00FF9C',
       cardBasicLogo: '#03140C',
       cardPremiumBg: '#000000',
@@ -96,9 +97,33 @@ describe('colour tokens (spec 15 section 0.2)', () => {
     });
   });
 
-  it('the selected tab reads clearly: dark ink on the light bar, mint on the dark bar', () => {
-    expect(contrast(lightPalette.tabSelectedInk, lightPalette.tabBar)).toBeGreaterThanOrEqual(4.5);
-    expect(contrast(darkPalette.tabSelectedInk, darkPalette.tabBar)).toBeGreaterThanOrEqual(4.5);
+  it('the selected tab reads clearly: its pill stands out from the bar, its icon and label from the pill', () => {
+    for (const p of [lightPalette, darkPalette]) {
+      expect(contrast(p.tabSelectedBg, p.tabBar)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.tabSelectedInk, p.tabSelectedBg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.onSelected, p.tabSelectedBg)).toBeGreaterThanOrEqual(4.5);
+      // The other tabs' icons on the bar.
+      expect(contrast(p.muted, p.tabBar)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  // R0 (Futty Redesign 2): selected chips, segments and tabs are filled.
+  // Light mode uses night; dark mode inverts to a light pill, because night
+  // and surface are almost the same there.
+  it('has a selected fill that stands out from cards and the canvas in both modes', () => {
+    expect(lightPalette.selectedFill).toBe(lightPalette.night);
+    expect(lightPalette.onSelected).toBe(lightPalette.onNight);
+    expect(lightPalette.selectedIcon).toBe(lightPalette.green);
+    for (const p of [lightPalette, darkPalette]) {
+      expect(contrast(p.selectedFill, p.surface)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.selectedFill, p.canvas)).toBeGreaterThanOrEqual(3);
+      expect(contrast(p.onSelected, p.selectedFill)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(p.selectedIcon, p.selectedFill)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('has a translucent pill colour for chips on the night hero panel', () => {
+    for (const p of [lightPalette, darkPalette]) expect(p.onNightPill).toMatch(/^rgba\(255, 255, 255, 0\.\d+\)$/);
   });
 
   it('light and dark have exactly the same tokens', () => {
@@ -239,7 +264,6 @@ describe('type scale (spec 15 section 0.3)', () => {
       body: { fontSize: 16, lineHeight: 22, fontFamily: 'Inter_400Regular' },
       callout: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_500Medium' },
       caption: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium' },
-      tabLabel: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_500Medium' },
     });
   });
 
@@ -279,5 +303,29 @@ describe('deprecated names (removed in U8)', () => {
     };
     ['app', 'components', 'lib', 'hooks'].filter((d) => fs.existsSync(path.join(root, d))).forEach(walk);
     expect(hits).toEqual([]);
+  });
+});
+
+// R0 (Futty Redesign 2, README style rules): the pill and circle sizes.
+describe('shapes (Futty Redesign 2)', () => {
+  it('has the pill, chip, input and circle heights', () => {
+    expect(theme.controlSize).toEqual({
+      pill: { lg: 52, md: 44, sm: 34 },
+      chip: 38,
+      input: 48,
+      circle: { md: 44, quick: 62, fab: 56 },
+    });
+  });
+
+  it('cards are radius 24, the hero panel 28, and pills fully round', () => {
+    expect(theme.radius).toMatchObject({ card: 24, hero: 28, pill: 999 });
+  });
+
+  it('keeps every radius name screens already use', () => {
+    expect(Object.keys(theme.radius)).toEqual(expect.arrayContaining(['card', 'control', 'chip', 'sheet', 'pill']));
+  });
+
+  it('has a soft shadow for floating things (tab bar, +)', () => {
+    expect(theme.floatShadow.boxShadow).toMatch(/^0px \d+px \d+px rgba\(/);
   });
 });

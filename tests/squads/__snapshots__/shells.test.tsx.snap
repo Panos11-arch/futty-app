@@ -94,6 +94,7 @@ exports[`PopupModal renders title, body and footer; Close and Back call their ha
                   "minHeight": 44,
                   "minWidth": 44,
                 },
+                {},
                 false,
                 false,
               ]
@@ -169,6 +170,7 @@ exports[`PopupModal renders title, body and footer; Close and Back call their ha
                   "minHeight": 44,
                   "minWidth": 44,
                 },
+                {},
                 false,
                 false,
               ]
@@ -297,6 +299,7 @@ exports[`WizardModal shows progress as "Step 2 of 3" text, with no progress bar 
                 "minHeight": 44,
                 "minWidth": 44,
               },
+              {},
               false,
               false,
             ]
@@ -454,16 +457,17 @@ exports[`WizardModal shows progress as "Step 2 of 3" text, with no progress bar 
               {
                 "alignItems": "center",
                 "alignSelf": "flex-start",
-                "borderRadius": 12,
+                "borderRadius": 999,
                 "justifyContent": "center",
-                "minHeight": 44,
                 "paddingHorizontal": 16,
-                "paddingVertical": 8,
+                "paddingVertical": 4,
               },
               {
                 "backgroundColor": "#00FF9C",
               },
-              false,
+              {
+                "minHeight": 44,
+              },
               {
                 "alignSelf": "stretch",
               },
@@ -472,27 +476,38 @@ exports[`WizardModal shows progress as "Step 2 of 3" text, with no progress bar 
             ]
           }
         >
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
-              [
-                {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
-                },
-                {
-                  "color": "#03140C",
-                },
-                false,
-                {
-                  "textAlign": "center",
-                },
-              ]
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "justifyContent": "center",
+              }
             }
           >
-            Continue
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_600SemiBold",
+                    "fontSize": 17,
+                    "lineHeight": 22,
+                  },
+                  {
+                    "color": "#03140C",
+                  },
+                  false,
+                  {
+                    "textAlign": "center",
+                  },
+                ]
+              }
+            >
+              Continue
+            </Text>
+          </View>
         </View>
       </View>
     </View>

@@ -66,3 +66,16 @@ export function withTheme(
   );
   return <TestThemeProvider settings={settings}>{ui}</TestThemeProvider>;
 }
+
+/**
+ * The height a finger can hit: the element's height (or minHeight) plus its
+ * hitSlop above and below. Pills smaller than 44 (sm buttons, chips) make up
+ * the difference with hitSlop.
+ */
+export function touchHeight(element: { props: { style?: unknown; hitSlop?: unknown } }): number {
+  const style = flatStyle(element);
+  const own = Number(style.height ?? style.minHeight ?? 0);
+  const slop = element.props.hitSlop as number | { top?: number; bottom?: number } | undefined;
+  if (typeof slop === 'number') return own + 2 * slop;
+  return own + (slop?.top ?? 0) + (slop?.bottom ?? 0);
+}
