@@ -8,6 +8,13 @@ describe('IconSymbol mapping', () => {
     expect(missing).toEqual([]);
   });
 
+  it('has the R3 icons: the opponent search, the photo badge and an outlined bubble', () => {
+    expect(ICON_NAMES).toEqual(expect.arrayContaining(['scope', 'camera.fill', 'bubble.left']));
+    expect(materialIconFor('scope' as never)).toBe('gps-fixed');
+    expect(materialIconFor('camera.fill' as never)).toBe('photo-camera');
+    expect(materialIconFor('bubble.left' as never)).toBe('chat-bubble-outline');
+  });
+
   it('has the venue page amenity and directions icons', () => {
     expect(ICON_NAMES).toEqual(
       expect.arrayContaining([
