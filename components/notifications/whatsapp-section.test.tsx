@@ -58,7 +58,7 @@ describe('WhatsAppSection', () => {
     await waitFor(() => expect(screen.getByTestId('whatsapp-section')).toBeTruthy());
     await fireEvent.changeText(screen.getByLabelText('WhatsApp number'), '+35799123456');
     await fireEvent.press(screen.getByText('Turn on WhatsApp'));
-    await waitFor(() => expect(screen.getByText('That number is already used for WhatsApp by another Futty account.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Another Futty account already uses that WhatsApp number.')).toBeTruthy());
   });
 
   it('with a number: a channel per reminder, push by default; and stop', async () => {

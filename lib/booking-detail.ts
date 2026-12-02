@@ -122,7 +122,7 @@ export async function removeVenuePlayer(offerId: string): Promise<string | null>
 export function describeVenuePlayerAnswerError(code: string): string {
   switch (code) {
     case 'no_empty_spot':
-      return 'Every spot is taken now, so there’s no room for a venue player.';
+      return 'Every spot is taken; no room for a venue player.';
     case 'offer_closed':
       return 'Kickoff has passed, so this offer has closed.';
     case 'offer_not_open':
@@ -463,7 +463,7 @@ const CALENDAR_MESSAGES: Record<AddToCalendarResult, string> = {
   added: 'Added to your calendar.',
   updated: 'Your calendar event is up to date.',
   permission_denied: 'Allow calendar access in Settings to add this game.',
-  no_calendar: 'There is no calendar on this phone that can take new events.',
+  no_calendar: 'No calendar on this phone can take new events.',
   booking_cancelled: 'This booking is cancelled.',
   unavailable: "Add to calendar isn't available on this device.",
 };

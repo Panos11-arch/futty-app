@@ -56,8 +56,8 @@ export function normalisePhone(input: string): string {
 }
 
 const ERRORS: Record<string, string> = {
-  invalid_phone: 'Enter your WhatsApp number with its country code, like +357 99 123456.',
-  phone_in_use: 'That number is already used for WhatsApp by another Futty account.',
+  invalid_phone: 'Add your country code, like +357 99 123456.',
+  phone_in_use: 'Another Futty account already uses that WhatsApp number.',
   whatsapp_unavailable: 'WhatsApp reminders aren’t available yet.',
   whatsapp_not_set_up: 'Add your WhatsApp number first.',
 };

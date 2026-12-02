@@ -68,7 +68,7 @@ describe('PitchesView: editing', () => {
     await openPitch(PITCH_A);
     expect(screen.getByTestId('size-7-a-side')).toBeDisabled();
     expect(screen.getByTestId('format-6-a-side')).toBeDisabled();
-    expect(screen.getByText('This pitch has games still to come, so its size and formats can’t change.')).toBeTruthy();
+    expect(screen.getByText('Games still to come, so size and formats can’t change.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Save pitch'));
     await waitFor(() => expect(callsTo('save_pitch')).toHaveLength(1));
     expect(callsTo('save_pitch')[0]).toMatchObject({ p_pitch_id: PITCH_A, p_size: null, p_formats: null });
@@ -126,7 +126,7 @@ describe('PitchesView: open, close and delete', () => {
   it('greys out Delete for a pitch that has held games', async () => {
     await openPitch(PITCH_B);
     expect(screen.getByTestId('pitch-delete')).toBeDisabled();
-    expect(screen.getByText('This pitch has held games, so it can only be closed.')).toBeTruthy();
+    expect(screen.getByText('This pitch has held games. It can only be closed.')).toBeTruthy();
   });
 
   it('deletes an unused pitch after one confirm', async () => {

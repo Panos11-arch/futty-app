@@ -388,7 +388,7 @@ export default function VenueDashboardScreen() {
         {venues && venues.length === 0 ? (
           <EmptyState
             icon="building.columns.fill"
-            message="No venues linked yet. Ask Futty to link yours."
+            message="Ask Futty to link your venue."
           />
         ) : null}
 

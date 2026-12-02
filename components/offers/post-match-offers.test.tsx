@@ -86,7 +86,7 @@ describe('PostMatchOffers', () => {
     expect(mockRpc).toHaveBeenLastCalledWith('open_post_match_offer', { p_match_id: 'm1', p_item_id: 'i1' });
     expect(await screen.findByText('Show at counter')).toBeTruthy();
     expect(screen.getByText('K7M2QX')).toBeTruthy();
-    expect(screen.getByText(/Valid until midnight/)).toBeTruthy();
+    expect(screen.getByText(/^One use, valid until midnight on match day.$/)).toBeTruthy();
   });
 
   it('says when the code has been redeemed', async () => {

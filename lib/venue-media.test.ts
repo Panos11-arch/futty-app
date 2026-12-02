@@ -139,7 +139,7 @@ describe('addVenuePhoto', () => {
     const { error } = await addVenuePhoto(VENUE, 'file:///cache/small.jpg');
     expect(mockRemove).toHaveBeenCalledWith([`${VENUE}/photos/${UUID}.jpg`]);
     expect(describeMediaError(error!.message)).toBe(
-      'You already have as many photos as a venue can have. Remove one to add another.',
+      'Photo limit reached. Remove one to add another.',
     );
   });
 
@@ -154,7 +154,7 @@ describe('addVenuePhoto', () => {
     const { error } = await addVenuePhoto(VENUE, 'file:///cache/small.jpg');
     expect(rpcNames()).toEqual([]);
     expect(error).toEqual({ message: 'upload_failed' });
-    expect(describeMediaError('upload_failed')).toBe('The photo couldn’t be uploaded. Check your connection and try again.');
+    expect(describeMediaError('upload_failed')).toBe('Photo not uploaded. Check your connection and try again.');
   });
 });
 
@@ -273,7 +273,7 @@ describe('saveMenuItem', () => {
   it('a €0 price and an offer at or above the price are refused in plain words', () => {
     expect(describeMediaError('invalid_price')).toBe('The price must be more than €0.');
     expect(describeMediaError('invalid_offer_price')).toBe(
-      'The offer price must be more than €0 and less than the normal price.',
+      'Offer price must be above €0, below the normal price.',
     );
   });
 });

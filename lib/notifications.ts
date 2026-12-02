@@ -199,7 +199,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
 ];
 
 /** Decision 1d.2: one reason for every always-sent type. */
-export const ALWAYS_SENT_REASON = 'About money or a cancelled game, so we always send these.';
+export const ALWAYS_SENT_REASON = 'About money or a cancelled game, so always sent.';
 
 export const NOTIFICATION_LABELS: Record<string, string> = {
   futty_games: 'Futty Games reminders',

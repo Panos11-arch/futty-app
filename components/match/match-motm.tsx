@@ -105,7 +105,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
     case 'open':
       return (
         <Text variant="callout" tone="inkMuted" tabular>
-          {`Voting open until ${formatMatchWhen(view.closesAt)}. Players who played vote.`}
+          {`Players who played vote until ${formatMatchWhen(view.closesAt)}.`}
         </Text>
       );
 

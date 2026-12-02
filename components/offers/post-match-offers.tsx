@@ -139,7 +139,7 @@ function CodeView({ code }: { code: OfferCode }) {
       </View>
       {code.offer.offer_text ? <Text variant="callout">{code.offer.offer_text}</Text> : null}
       <Text variant="callout" tone={code.redeemed_at ? 'success' : 'inkMuted'}>
-        {code.redeemed_at ? 'Redeemed.' : 'Valid until midnight on match day. One use only.'}
+        {code.redeemed_at ? 'Redeemed.' : 'One use, valid until midnight on match day.'}
       </Text>
     </View>
   );

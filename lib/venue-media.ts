@@ -294,18 +294,18 @@ export function describeMediaError(code: string): string {
     case 'photo_path_in_use':
     case 'photo_file_missing':
     case 'upload_failed':
-      return 'The photo couldn’t be uploaded. Check your connection and try again.';
+      return 'Photo not uploaded. Check your connection and try again.';
     case 'picker_failed':
       return 'That photo couldn’t be opened. Try another one.';
     case 'too_many_photos':
-      return 'You already have as many photos as a venue can have. Remove one to add another.';
+      return 'Photo limit reached. Remove one to add another.';
     case 'photo_not_found':
       return 'That photo is already gone.';
     case 'photo_list_mismatch':
     case 'item_list_mismatch':
       return 'Something changed meanwhile. Check the order and try again.';
     case 'invalid_amenities':
-      return 'Each note can be up to 60 characters, and Other needs a note.';
+      return 'Notes are up to 60 characters; Other needs one.';
     case 'item_not_found':
       return 'That item is already gone.';
     case 'invalid_name':
@@ -317,11 +317,11 @@ export function describeMediaError(code: string): string {
     case 'invalid_price':
       return 'The price must be more than €0.';
     case 'invalid_offer_price':
-      return 'The offer price must be more than €0 and less than the normal price.';
+      return 'Offer price must be above €0, below the normal price.';
     case 'invalid_offer_text':
       return 'The offer text can be up to 120 characters.';
     case 'invalid_window':
-      return 'Pick both times, with the end after the start, or neither.';
+      return 'Pick both times, end after start, or neither.';
     case 'invalid_weekdays':
       return 'Pick the days again.';
     case 'invalid_dietary_tags':

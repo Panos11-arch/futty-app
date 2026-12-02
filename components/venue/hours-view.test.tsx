@@ -22,7 +22,7 @@ jest.mock('@/components/ui/icon-symbol', () =>
 );
 
 const WARNING =
-  "If any games are already booked then, they stay on and their players will be told you've closed new bookings.";
+  "Games already booked then stay on; their players are told.";
 
 const WEEK = [
   { weekday: 1, opens: '08:00', closes: '23:00' },

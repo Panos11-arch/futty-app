@@ -80,7 +80,7 @@ describe('deleteMyAccount', () => {
   it('the account cannot be read (offline): a network error, and nothing is sent', async () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: new Error('Network request failed') });
     await expect(deleteMyAccount()).resolves.toEqual({
-      message: 'Could not reach Futty. Check your internet connection and try again.',
+      message: 'Could not reach Futty. Check your connection and try again.',
       fix: null,
     });
     expect(mockGetAppleDeletionCode).not.toHaveBeenCalled();

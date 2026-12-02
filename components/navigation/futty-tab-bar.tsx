@@ -63,7 +63,12 @@ export function FuttyTabBar({ state, descriptors, navigation, insets }: BottomTa
                 style={styles.item}>
                 <View testID={testID ? `${testID}-pill` : undefined} style={[styles.pill, selected && styles.pillSelected]}>
                   {options.tabBarIcon?.({ focused: selected, color: ink, size: ICON.regular })}
-                  <Text variant="caption" numberOfLines={1} style={[styles.label, { color: ink }]}>
+                  <Text
+                    variant="tabLabel"
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                    style={[styles.label, { color: ink }]}>
                     {title}
                   </Text>
                 </View>
@@ -94,7 +99,6 @@ const useStyles = makeStyles(({ colors }) => ({
     height: TAB_BAR_HEIGHT,
     flexDirection: 'row',
     alignItems: 'stretch',
-    paddingHorizontal: space.xs,
   },
   item: {
     flex: 1,
@@ -102,10 +106,13 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // The pill fills its tab with only a little side padding, so each label
+  // has the tab's whole width (Panos, 1 December: "Comm…", "Ranki…").
   pill: {
+    alignSelf: 'stretch',
     alignItems: 'center',
     gap: space.xs / 2,
-    paddingHorizontal: space.md,
+    paddingHorizontal: space.xs / 2,
     paddingVertical: space.xs,
     borderRadius: radius.card,
   },

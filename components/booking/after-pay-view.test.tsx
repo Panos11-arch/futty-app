@@ -130,7 +130,7 @@ describe('AfterPayView (B3: the screen after paying)', () => {
     await fireEvent.press(await screen.findByTestId('after-pay-team-t1'));
     await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
     expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: ['nikos'], teamIds: ['t1'], sideATeamId: null });
-    await waitFor(() => expect(screen.getByText('Invites sent. The first captain to accept plays you.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Invites sent: the first captain to accept plays you.')).toBeTruthy());
   });
 
   it("keyboard: Username, Player's username and Search teams: Search closes it; a team tapped with it up is added", async () => {

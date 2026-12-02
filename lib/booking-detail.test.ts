@@ -565,7 +565,7 @@ describe('venue players', () => {
   });
 
   it.each([
-    ['no_empty_spot', 'Every spot is taken now, so there’s no room for a venue player.'],
+    ['no_empty_spot', 'Every spot is taken; no room for a venue player.'],
     ['offer_closed', 'Kickoff has passed, so this offer has closed.'],
     ['offer_not_open', 'This offer was already answered, or the venue withdrew it.'],
     ['offer_not_found', 'This offer is no longer there.'],

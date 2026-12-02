@@ -625,7 +625,7 @@ describe('the calendar', () => {
 describe('venueQuoteWords', () => {
   it("says what each player gets back, with the server's amounts", () => {
     expect(venueQuoteWords(venueQuote(), appRoster())).toEqual([
-      'The booking is cancelled and its pitches are released. Every player is told.',
+      'Booking cancelled and pitches released. Every player is told.',
       'Nikos Georgiou: €6.80 back, by card refund or as credit at your venue, their choice.',
       'Eleni: €0.80 back, by card refund or as credit at your venue, their choice.',
       'Marios: €0.80 back, by card refund or as credit at your venue, their choice. Hand back €6.00 cash.',
@@ -652,7 +652,7 @@ describe('venueQuoteWords', () => {
       ],
     });
     expect(venueQuoteWords(quote, appRoster())).toEqual([
-      'The booking is cancelled and its pitches are released. Every player is told.',
+      'Booking cancelled and pitches released. Every player is told.',
       'A player: €6.80 back, by card refund or as credit at your venue, their choice.',
       "The booker's guarantee hold is released.",
       "Stripe's fees on these payments: €1.37. This comes off your next payout.",
@@ -669,7 +669,7 @@ describe('venueQuoteWords', () => {
 
   it('a game with nobody paid in it says so', () => {
     expect(venueQuoteWords(venueQuote({ lines: [], venue_stripe_fee_cents: 0 }), appRoster())).toEqual([
-      'The booking is cancelled and its pitches are released. Every player is told.',
+      'Booking cancelled and pitches released. Every player is told.',
     ]);
   });
 });
@@ -691,12 +691,12 @@ describe('quoteMovesMoney', () => {
 
 describe('describeVenueError', () => {
   it.each([
-    ['slot_blocked', 'That pitch is blocked then. Remove the block first, or pick another time.'],
-    ['slot_full', 'That pitch is already taken then. Pick another time or pitch.'],
+    ['slot_blocked', 'Pitch blocked then. Remove the block or pick another time.'],
+    ['slot_full', 'That pitch is taken then. Pick another time or pitch.'],
     ['outside_opening_hours', "That's outside your opening hours."],
     ['venue_closed', "You're closed that day."],
     ['slot_ended', 'That game has already ended.'],
-    ['price_required', 'There is no price for that slot. Enter what you charged.'],
+    ['price_required', 'No price for that slot. Enter what you charged.'],
     ['name_required', 'Enter the customer’s name.'],
     ['invalid_amount', 'Enter a price of €0.00 or more.'],
     ['not_venue_staff', "You're not staff at this venue."],
@@ -704,9 +704,9 @@ describe('describeVenueError', () => {
     ['already_collected', 'Collection has already run for this game.'],
     ['already_cancelled', 'This booking is already cancelled.'],
     ['booking_cancelled', 'This booking is already cancelled.'],
-    ['too_late_to_cancel', 'This game has already started, so it can no longer be cancelled.'],
+    ['too_late_to_cancel', 'This game has started, so it can’t be cancelled.'],
     ['invalid_time_range', 'Pick an end time after the start time.'],
-    ['game_started', 'This game has already started, so it can no longer be cancelled.'],
+    ['game_started', 'This game has started, so it can’t be cancelled.'],
     ['already_paid', 'This booking is already marked paid.'],
     ['not_cash', "This player isn't paying cash."],
     ['share_not_active', 'This player is no longer in the game.'],
@@ -747,12 +747,12 @@ describe('venue players', () => {
     ['name_required', 'Enter the player’s name.'],
     ['name_too_long', 'That name is too long. Use a shorter one.'],
     ['no_empty_spot', 'Every spot in this game is taken or already offered.'],
-    ['not_each_pays', 'You can offer a player only when each player pays their own share.'],
-    ['booking_not_confirmed', 'The booker hasn’t paid yet, so this game can’t take a player.'],
+    ['not_each_pays', 'Offer a player only when each pays their own share.'],
+    ['booking_not_confirmed', 'The booker hasn’t paid, so no player can be offered.'],
     ['counter_booking', 'You can offer a player only to an app booking.'],
     ['not_an_app_booking', 'You can offer a player only to an app booking.'],
     ['booking_started', 'This game has already started.'],
-    ['offer_closed', 'The booker didn’t answer before kickoff, so this offer has closed.'],
+    ['offer_closed', 'No answer before kickoff, so this offer has closed.'],
     ['offer_not_open', 'This offer was already answered or withdrawn.'],
     ['offer_not_found', 'This offer is no longer there.'],
     // Everything else reads as the dashboard's other refusals do.
@@ -806,7 +806,7 @@ describe('no-shows', () => {
     ['check_in_closed', 'Check-in for this game is closed.'],
     ['not_in_match', "This player doesn't hold a spot in this game."],
     ['not_checked_in', "This player isn't checked in."],
-    ['not_venue_check_in', 'They checked in themselves or their captain ticked them, so this can’t be undone here.'],
+    ['not_venue_check_in', 'Checked in by them or their captain. Can’t undo here.'],
     ['match_not_found', 'This game is no longer there.'],
     // Everything else reads as the dashboard's other refusals do.
     ['not_venue_staff', "You're not staff at this venue."],

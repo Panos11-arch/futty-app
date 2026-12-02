@@ -8,7 +8,8 @@ import { Modal, View } from 'react-native';
 import { FuttyTabBar } from '@/components/navigation/futty-tab-bar';
 import { CARD_BUTTON, MIN_TOUCH, TAB_BAR_HEIGHT } from '@/components/ui/foundation';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
-import { darkPalette, lightPalette } from '@/constants/futty-theme';
+import { darkPalette, lightPalette, type } from '@/constants/futty-theme';
+import { textWidth } from '@/tests/font-metrics';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // The Card button's Premium read (lib/premium-player-store.ts): a Basic player.
@@ -93,8 +94,13 @@ function props(focused = 0) {
   } as unknown as Parameters<typeof FuttyTabBar>[0] & { navigation: typeof navigation };
 }
 
-async function draw(p = props(), appearance: 'light' | 'dark' = 'light', textScale?: number) {
-  await render(withTheme(<FuttyTabBar {...p} />, { appearance, ...(textScale ? { textScale } : {}) }));
+async function draw(
+  p = props(),
+  appearance: 'light' | 'dark' = 'light',
+  textScale?: number,
+  more: { boldText?: boolean; dyslexiaFont?: boolean } = {},
+) {
+  await render(withTheme(<FuttyTabBar {...p} />, { appearance, ...(textScale ? { textScale } : {}), ...more }));
   return p;
 }
 
@@ -241,5 +247,61 @@ describe('fixed and level', () => {
     const bar = flatStyle(screen.getByTestId('tab-bar'));
     expect(bar.position).not.toBe('absolute');
     expect(bar.transform).toBeUndefined();
+  });
+});
+
+// Panos, 1 December (TestFlight): "Comm…" and "Ranki…". Every label shows in
+// full at the default text size on every phone, measured with the font's own
+// widths (tests/font-metrics.ts).
+describe('labels in full', () => {
+  /** Narrowest Android (360), iPhone SE (375), iPhone 16 (393), Pro Max (440). */
+  const PHONES = [360, 375, 393, 440];
+  const LABELS = ['Home', 'Community', 'Rankings', 'Profile'];
+
+  it('uses the tab label type token', async () => {
+    await draw();
+    for (const label of LABELS) {
+      expect(flatStyle(screen.getByText(label))).toMatchObject({
+        fontSize: type.tabLabel.fontSize,
+        fontFamily: type.tabLabel.fontFamily,
+      });
+    }
+  });
+
+  const FONTS = [
+    ['the default font', {}],
+    ['Bold text', { boldText: true }],
+    ['the dyslexia-friendly font', { dyslexiaFont: true }],
+  ] as const;
+  const CASES = PHONES.flatMap((w) => FONTS.map(([name, more]) => [w, name, more] as const));
+
+  it.each(CASES)('every label fits its tab on a %ipt-wide phone, in %s', async (width, _name, more) => {
+    await draw(props(), 'light', undefined, more);
+    const row = flatStyle(screen.getByTestId('tab-bar-row'));
+    // Five equal items: four tabs and the Card button.
+    const item = (width - 2 * Number(row.paddingHorizontal ?? 0)) / BAR_IDS.length;
+    const tooWide = LABELS.flatMap((label) => {
+      const pill = flatStyle(screen.getByTestId(`tab-${label.toLowerCase()}-pill`));
+      const room = item - 2 * Number(pill.paddingHorizontal ?? 0);
+      const text = flatStyle(screen.getByText(label));
+      const drawn = textWidth(label, String(text.fontFamily), Number(text.fontSize));
+      return drawn <= room ? [] : [`${label}: ${drawn.toFixed(1)} > ${room.toFixed(1)}`];
+    });
+    expect(tooWide).toEqual([]);
+  });
+
+  it('a label may shrink a little or wrap at large text sizes, never cut', async () => {
+    await draw(props(), 'light', 1.3);
+    for (const label of LABELS) {
+      const text = screen.getByText(label);
+      expect(text.props.numberOfLines).toBe(2);
+      expect(text.props.adjustsFontSizeToFit).toBe(true);
+      expect(text.props.minimumFontScale).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+
+  it('the selected pill fills its tab', async () => {
+    await draw(props(1));
+    expect(flatStyle(screen.getByTestId('tab-community-pill')).alignSelf).toBe('stretch');
   });
 });

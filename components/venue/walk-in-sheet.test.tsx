@@ -191,10 +191,10 @@ describe('WalkInSheet', () => {
   });
 
   it("shows the server's refusal and stays open", async () => {
-    const { onClose } = await open(5000, jest.fn(async () => 'That pitch is already taken then. Pick another time or pitch.'));
+    const { onClose } = await open(5000, jest.fn(async () => 'That pitch is taken then. Pick another time or pitch.'));
     await fireEvent.changeText(screen.getByLabelText('Name'), 'Andreas');
     await act(() => fireEvent.press(screen.getByText('Add, paid cash')));
-    expect(screen.getByText('That pitch is already taken then. Pick another time or pitch.')).toBeTruthy();
+    expect(screen.getByText('That pitch is taken then. Pick another time or pitch.')).toBeTruthy();
     expect(onClose).not.toHaveBeenCalled();
   });
 });

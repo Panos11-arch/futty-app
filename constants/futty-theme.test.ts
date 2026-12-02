@@ -239,6 +239,7 @@ describe('type scale (spec 15 section 0.3)', () => {
       body: { fontSize: 16, lineHeight: 22, fontFamily: 'Inter_400Regular' },
       callout: { fontSize: 14, lineHeight: 20, fontFamily: 'Inter_500Medium' },
       caption: { fontSize: 13, lineHeight: 18, fontFamily: 'Inter_500Medium' },
+      tabLabel: { fontSize: 11, lineHeight: 14, fontFamily: 'Inter_500Medium' },
     });
   });
 

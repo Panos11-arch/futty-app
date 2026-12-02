@@ -812,7 +812,7 @@ export function quoteMovesMoney(quote: CancellationQuote): boolean {
 /** What cancelling does to each player's money, with the server's amounts. */
 export function venueQuoteWords(quote: CancellationQuote, roster: AppRoster): string[] {
   const names = new Map(roster.players.map((p) => [p.profile_id, p.name]));
-  const words = ['The booking is cancelled and its pitches are released. Every player is told.'];
+  const words = ['Booking cancelled and pitches released. Every player is told.'];
   for (const line of quote.lines as QuoteLine[]) {
     if (line.share_id === null) {
       if (line.guarantee_id !== null && line.action === 'release' && quote.guarantee_hold_placed) {
@@ -853,16 +853,16 @@ export function describeVenuePlayerError(code: string): string {
     case 'no_empty_spot':
       return 'Every spot in this game is taken or already offered.';
     case 'not_each_pays':
-      return 'You can offer a player only when each player pays their own share.';
+      return 'Offer a player only when each pays their own share.';
     case 'booking_not_confirmed':
-      return 'The booker hasn’t paid yet, so this game can’t take a player.';
+      return 'The booker hasn’t paid, so no player can be offered.';
     case 'counter_booking':
     case 'not_an_app_booking':
       return 'You can offer a player only to an app booking.';
     case 'booking_started':
       return 'This game has already started.';
     case 'offer_closed':
-      return 'The booker didn’t answer before kickoff, so this offer has closed.';
+      return 'No answer before kickoff, so this offer has closed.';
     case 'offer_not_open':
       return 'This offer was already answered or withdrawn.';
     case 'offer_not_found':
@@ -885,7 +885,7 @@ export function describeAttendanceError(code: string): string {
     case 'not_checked_in':
       return "This player isn't checked in.";
     case 'not_venue_check_in':
-      return 'They checked in themselves or their captain ticked them, so this can’t be undone here.';
+      return 'Checked in by them or their captain. Can’t undo here.';
     case 'match_not_found':
       return 'This game is no longer there.';
     default:
@@ -897,9 +897,9 @@ export function describeAttendanceError(code: string): string {
 export function describeVenueError(code: string): string {
   switch (code) {
     case 'slot_blocked':
-      return 'That pitch is blocked then. Remove the block first, or pick another time.';
+      return 'Pitch blocked then. Remove the block or pick another time.';
     case 'slot_full':
-      return 'That pitch is already taken then. Pick another time or pitch.';
+      return 'That pitch is taken then. Pick another time or pitch.';
     case 'outside_opening_hours':
       return "That's outside your opening hours.";
     case 'venue_closed':
@@ -907,7 +907,7 @@ export function describeVenueError(code: string): string {
     case 'slot_ended':
       return 'That game has already ended.';
     case 'price_required':
-      return 'There is no price for that slot. Enter what you charged.';
+      return 'No price for that slot. Enter what you charged.';
     case 'name_required':
       return 'Enter the customer’s name.';
     case 'invalid_amount':
@@ -924,7 +924,7 @@ export function describeVenueError(code: string): string {
       return 'This booking is already cancelled.';
     case 'too_late_to_cancel':
     case 'game_started':
-      return 'This game has already started, so it can no longer be cancelled.';
+      return 'This game has started, so it can’t be cancelled.';
     case 'invalid_time_range':
       return 'Pick an end time after the start time.';
     case 'already_paid':

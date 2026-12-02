@@ -103,7 +103,7 @@ describe('PhotosView', () => {
     await render(<PhotosView venueId={MEDIA_VENUE} />);
     await fireEvent.press(await screen.findByText('Add photo'));
     expect(
-      await screen.findByText('You already have as many photos as a venue can have. Remove one to add another.'),
+      await screen.findByText('Photo limit reached. Remove one to add another.'),
     ).toBeTruthy();
     expect(mockStorage.remove).toHaveBeenCalledWith([NEW_PATH]);
   });

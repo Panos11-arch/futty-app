@@ -73,12 +73,12 @@ describe('saved searches', () => {
   });
 
   it('the limit in the refusal follows the rules', () => {
-    expect(savedSearchErrorMessage('saved_search_limit')).toBe('You can save up to 5 searches. Delete one to save this.');
+    expect(savedSearchErrorMessage('saved_search_limit')).toBe('Up to 5 searches. Delete one to save this.');
     primeRules(CHANGED_RULES);
-    expect(savedSearchErrorMessage('saved_search_limit')).toBe('You can save up to 3 searches. Delete one to save this.');
+    expect(savedSearchErrorMessage('saved_search_limit')).toBe('Up to 3 searches. Delete one to save this.');
     primeRules(null);
     expect(savedSearchErrorMessage('saved_search_limit')).toBe(
-      'You’ve saved as many searches as you can. Delete one to save this.',
+      'Saved searches are full. Delete one to save this.',
     );
   });
 
@@ -105,7 +105,7 @@ describe('saved searches', () => {
   it('a refused save throws the plain words', async () => {
     mockResponse = { data: null, error: { message: 'saved_search_limit' } };
     await expect(createSavedSearch(draftFromSearch({ day: '2026-11-19', start: '19:00', minutes: 60, format: null }))).rejects.toThrow(
-      'You can save up to 5 searches. Delete one to save this.',
+      'Up to 5 searches. Delete one to save this.',
     );
   });
 });

@@ -66,7 +66,7 @@ describe('New team sheet', () => {
   it('no friends: one line and Find friends', async () => {
     mockFriends = { status: 'ready', rows: [] };
     await open();
-    expect(screen.getByText('No friends yet. Add players later in Manage team.')).toBeTruthy();
+    expect(screen.getByText('No friends yet.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Find friends' }));
     expect(onClose).toHaveBeenCalled();
     expect(router.push).toHaveBeenCalledWith('/friends');

@@ -243,7 +243,7 @@ describe('Fixture chat (S13: the messages components)', () => {
   it('empty: one line, the fixture in the header', async () => {
     mockListMessages.mockResolvedValue({ data: [], error: null });
     await render(<FixtureChatScreen />);
-    expect(await screen.findByText('No messages yet. Say hello.')).toBeTruthy();
+    expect(await screen.findByText('No messages yet.')).toBeTruthy();
     expect(screen.getByText('Tigers vs Lions')).toBeTruthy();
   });
 
@@ -261,7 +261,7 @@ describe('Fixture chat (S13: the messages components)', () => {
     await render(<FixtureChatScreen />);
     await screen.findByText('offline');
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('No messages yet. Say hello.')).toBeTruthy();
+    expect(await screen.findByText('No messages yet.')).toBeTruthy();
   });
 
   it('populated: my team on the right on green, theirs on the left on surface', async () => {

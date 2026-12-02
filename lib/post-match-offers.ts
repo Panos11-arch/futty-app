@@ -72,7 +72,7 @@ export function redeemOfferCode(venueId: string, code: string) {
 const ERRORS: Record<string, string> = {
   code_not_found: 'No offer with that code at this venue.',
   code_already_redeemed: 'This code has already been used.',
-  code_expired: 'This code has expired. Codes last until midnight on the day of the match.',
+  code_expired: 'Code expired. Codes last until midnight on match day.',
   own_code: "You can't redeem your own code.",
   not_venue_staff: 'Only staff of this venue can redeem its codes.',
   offer_not_available: 'This offer is no longer available.',

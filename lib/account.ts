@@ -5,7 +5,7 @@ import { readFunctionError } from '@/lib/edge-functions';
 import { clearHasUsername } from '@/lib/profile-setup-flag';
 import { supabase } from '@/lib/supabase';
 
-const NETWORK_ERROR = 'Could not reach Futty. Check your internet connection and try again.';
+const NETWORK_ERROR = 'Could not reach Futty. Check your connection and try again.';
 
 /** Why the account wasn't deleted, and where the player can sort it out:
  *  'bookings' for upcoming games (My bookings), 'payments' for money owed
