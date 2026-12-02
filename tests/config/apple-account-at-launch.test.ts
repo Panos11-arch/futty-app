@@ -5,8 +5,8 @@
 // didFinishLaunching, and its module set up the purchase listeners when it
 // was created. patches/expo-iap+5.0.0.patch starts both on the first
 // initConnection, which only the Premium screens call (useIAP). The
-// subscriber itself stays (expo-iap's config plugin registers it again at
-// every prebuild) but does nothing at launch.
+// subscriber stays registered (expo-iap's config plugin writes it into
+// expo-module.config.json at every prebuild) but does nothing at launch.
 //
 // Nothing the app loads at launch or on the sign-in screen may reach the App
 // Store, the age range (Apple's Declared Age Range) or Apple's sign-in sheet.
@@ -22,12 +22,12 @@ describe('expo-iap: no StoreKit at launch', () => {
     expect(JSON.parse(read('package.json')).scripts.postinstall).toBe('patch-package');
   });
 
-  it('keeps only ExpoIapModule as its iOS module', () => {
-    // The patch also drops the app delegate subscriber from this file, but
-    // expo-iap's config plugin writes it back at every prebuild (see the next
-    // test), so only the module list is checked here.
-    const config = JSON.parse(read('node_modules/expo-iap/expo-module.config.json'));
-    expect(config.ios.modules).toEqual(['ExpoIapModule']);
+  it('never patches expo-module.config.json (the config plugin rewrites it at prebuild)', () => {
+    // EAS installs again after prebuild. A patch that changed this file no
+    // longer applied then, because expo-iap's plugin had written the app
+    // delegate subscriber back into it, and both development builds failed
+    // in npm install (2 December).
+    expect(read('patches/expo-iap+5.0.0.patch')).not.toMatch(/expo-module\.config\.json/);
   });
 
   it('its app delegate subscriber does nothing at launch (the config plugin registers it again at prebuild)', () => {

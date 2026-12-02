@@ -1,19 +1,5 @@
-diff --git a/node_modules/expo-iap/expo-module.config.json b/node_modules/expo-iap/expo-module.config.json
-index e0120a2..43be735 100644
---- a/node_modules/expo-iap/expo-module.config.json
-+++ b/node_modules/expo-iap/expo-module.config.json
-@@ -7,9 +7,6 @@
-   "ios": {
-     "modules": [
-       "ExpoIapModule"
--    ],
--    "appDelegateSubscribers": [
--      "ExpoIapAppDelegateSubscriber"
-     ]
-   },
-   "android": {
 diff --git a/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift b/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift
-index 16a4972..f54fb9c 100644
+index 16a4972..7f83ad6 100644
 --- a/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift
 +++ b/node_modules/expo-iap/ios/ExpoIapAppDelegateSubscriber.swift
 @@ -9,9 +9,11 @@ public class ExpoIapAppDelegateSubscriber: ExpoAppDelegateSubscriber {
