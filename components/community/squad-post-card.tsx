@@ -24,6 +24,7 @@ export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = item.post_status === 'open';
+  const canMessage = item.can_message && !item.mine;
   // My own post opens its game; someone else's opens Join or Accept.
   const href = item.mine
     ? ownPostHref(item)
@@ -57,16 +58,16 @@ export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }
       <PostChips chips={postChips(item, now)} itemId={item.item_id} />
       {href ? (
         <View style={styles.actions}>
-          <View style={styles.flex}>
+          <View style={canMessage ? styles.flex : undefined}>
             <Button
               testID={`feed-post-join-${item.item_id}`}
               label={item.mine ? 'Open post' : item.post_type === 'opposition' ? 'Accept as opponent' : 'Join squad'}
               variant={item.mine ? 'secondary' : 'primary'}
-              fullWidth
+              fullWidth={canMessage}
               onPress={join}
             />
           </View>
-          {item.can_message && !item.mine ? (
+          {canMessage ? (
             <View style={styles.flex}>
               <Button
                 testID={`feed-post-message-${item.item_id}`}

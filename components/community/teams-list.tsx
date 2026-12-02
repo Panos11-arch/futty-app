@@ -45,20 +45,13 @@ export function TeamsList({
             (e: Error) => ({ data: null, error: { message: e.message } }),
           )
         : Promise.resolve(listTeams()).then(({ data, error }) => ({ data: data as TeamListing[] | null, error }));
-    // A short pause while typing, so each key doesn't query.
-    const timer = setTimeout(
-      () => {
-        load().then(({ data, error }) => {
-          if (!active) return;
-          if (error || !data) setState({ status: 'error', message: error?.message ?? '' });
-          else setState({ status: 'ready', teams: data as TeamListing[] });
-        });
-      },
-      searching ? 300 : 0,
-    );
+    load().then(({ data, error }) => {
+      if (!active) return;
+      if (error || !data) setState({ status: 'error', message: error?.message ?? '' });
+      else setState({ status: 'ready', teams: data as TeamListing[] });
+    });
     return () => {
       active = false;
-      clearTimeout(timer);
     };
   }, [q, searching, attempt]);
 
@@ -103,6 +96,7 @@ export function TeamsList({
               targetId={team.id}
               name={team.name}
               follows={follows}
+              compact
             />
           }
         />

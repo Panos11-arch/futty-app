@@ -6,6 +6,8 @@ import { Keyboard, Share } from 'react-native';
 
 import CommunityScreen, { CommunityContent } from '@/app/(tabs)/community';
 
+import { clearSearchSuggestionsCache } from '@/lib/search-suggestions';
+
 import { testIdsInOrder } from '../ads/test-ids';
 import { post, result, suggestion } from './fixtures';
 
@@ -73,6 +75,7 @@ const cy = { id: 'c3', name: 'Cy Tan', phones: [], match: null };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  clearSearchSuggestionsCache();
   mockUnread = 0;
   mockRequests = 0;
   mockContacts = { status: 'loading' };
@@ -203,83 +206,184 @@ describe('Community screen (image 18)', () => {
     });
   });
 
-  describe('Search', () => {
-    it('opens Find players with the search field', async () => {
+  describe('Search (R2: one field, with suggestions)', () => {
+    const anna = { id: 'u1', username: 'anna_z', full_name: 'Anna Zorba' };
+    const lions = { id: 'tm2', name: 'Lions', city: 'Paphos', kit_colour: null };
+    const field = () => screen.getByTestId('community-search-input');
+    const type = (text: string) => fireEvent.changeText(field(), text);
+    const submit = () => fireEvent(field(), 'submitEditing');
+
+    it('is the only search field, on every tab', async () => {
       await render(<CommunityContent />);
-      await fireEvent.press(screen.getByLabelText('Search players and teams'));
-      expect(screen.getByRole('tab', { name: 'Find players' }).props.accessibilityState).toEqual({ selected: true });
-      expect(screen.getByTestId('community-search-input').props.autoFocus).toBe(true);
+      expect(screen.getByLabelText('Search players and teams')).toBe(field());
+      expect(screen.getByTestId('community-search')).toBeTruthy();
+      await openFindPlayers();
+      expect(screen.getAllByTestId('community-search-input')).toHaveLength(1);
     });
 
-    it('searches players from 2 characters, with Follow', async () => {
-      mockSearchPlayers.mockResolvedValue({ data: [{ id: 'u1', username: 'anna_z', full_name: 'Anna Zorba' }], error: null });
+    it('suggests players and teams from the first letter, staying on the tab', async () => {
+      mockSearchPlayers.mockResolvedValue({ data: [anna], error: null });
+      mockSearchTeams.mockResolvedValue([lions]);
       await render(<CommunityContent />);
-      await openFindPlayers();
-      await fireEvent.changeText(screen.getByLabelText('Search'), 'an');
-      expect(await screen.findByText('Anna Zorba')).toBeTruthy();
-      expect(mockSearchPlayers).toHaveBeenCalledWith('an');
+      await type('a');
+      expect(await screen.findByTestId('community-suggestion-player-u1')).toBeTruthy();
+      expect(screen.getByTestId('community-suggestion-team-tm2')).toBeTruthy();
+      expect(mockSearchPlayers).toHaveBeenCalledWith('a');
+      expect(screen.getByRole('tab', { name: 'For you' }).props.accessibilityState).toEqual({ selected: true });
+    });
+
+    it('waiting shows a skeleton row', async () => {
+      mockSearchPlayers.mockReturnValue(new Promise(() => {}));
+      await render(<CommunityContent />);
+      await type('a');
+      expect(await screen.findByTestId('suggestion-skeleton')).toBeTruthy();
+    });
+
+    it('a player opens their profile and the list closes', async () => {
+      mockSearchPlayers.mockResolvedValue({ data: [anna], error: null });
+      await render(<CommunityContent />);
+      await type('an');
+      await fireEvent.press(await screen.findByTestId('community-suggestion-player-u1'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u1' } });
+      expect(screen.queryByTestId('community-search-suggestions')).toBeNull();
+    });
+
+    it('S22: on the tab, a suggested player opens the profile sheet', async () => {
+      mockSearchPlayers.mockResolvedValue({ data: [anna], error: null });
+      await render(<CommunityScreen />);
+      await type('an');
+      await fireEvent.press(await screen.findByTestId('community-suggestion-player-u1'));
+      expect(await screen.findByTestId('profile-sheet-sheet')).toBeTruthy();
+      expect(router.push).not.toHaveBeenCalled();
+    });
+
+    it('a team opens the team page', async () => {
+      mockSearchTeams.mockResolvedValue([lions]);
+      await render(<CommunityContent />);
+      await type('li');
+      await fireEvent.press(await screen.findByTestId('community-suggestion-team-tm2'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'tm2' } });
+    });
+
+    it('an outside tap, another tab and clearing each close the suggestions', async () => {
+      mockSearchPlayers.mockResolvedValue({ data: [anna], error: null });
+      await render(<CommunityContent />);
+      await type('an');
+      await screen.findByTestId('community-search-suggestions');
+      await fireEvent.press(screen.getByTestId('community-search-suggestions-close'));
+      expect(screen.queryByTestId('community-search-suggestions')).toBeNull();
+      await type('ann');
+      await screen.findByTestId('community-search-suggestions');
+      await fireEvent.press(screen.getByRole('tab', { name: 'Following' }));
+      expect(screen.queryByTestId('community-search-suggestions')).toBeNull();
+      await type('anna');
+      await screen.findByTestId('community-search-suggestions');
+      await fireEvent.press(screen.getByTestId('community-search-input-clear'));
+      expect(screen.queryByTestId('community-search-suggestions')).toBeNull();
+    });
+
+    it('an older answer never replaces a newer one', async () => {
+      let older: (v: unknown) => void = () => {};
+      mockSearchPlayers.mockImplementation((q: string) =>
+        q === 'a' ? new Promise((done) => (older = done)) : Promise.resolve({ data: [anna], error: null }),
+      );
+      await render(<CommunityContent />);
+      await type('a');
+      await waitFor(() => expect(mockSearchPlayers).toHaveBeenCalledWith('a'));
+      await type('an');
+      await screen.findByTestId('community-suggestion-player-u1');
+      await act(async () => older({ data: [{ ...anna, id: 'old', full_name: 'Old Reply' }], error: null }));
+      expect(screen.queryByTestId('community-suggestion-player-old')).toBeNull();
+      expect(screen.getByTestId('community-suggestion-player-u1')).toBeTruthy();
+    });
+
+    it('nothing found, and an error with Try again', async () => {
+      await render(<CommunityContent />);
+      await type('zz');
+      expect(await screen.findByText('No player or team called "zz"')).toBeTruthy();
+      mockSearchPlayers.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+      await type('zzz');
+      expect(await screen.findByText('offline')).toBeTruthy();
+      mockSearchPlayers.mockResolvedValue({ data: [anna], error: null });
+      await fireEvent.press(screen.getByTestId('community-search-suggestions-retry'));
+      expect(await screen.findByTestId('community-suggestion-player-u1')).toBeTruthy();
+    });
+
+    it('submitting shows the full player results with Follow, as before', async () => {
+      mockSearchPlayers.mockResolvedValue({ data: [anna], error: null });
+      await render(<CommunityContent />);
+      await type('an');
+      await submit();
+      expect(screen.getByRole('tab', { name: 'Find players' }).props.accessibilityState).toEqual({ selected: true });
+      expect(screen.queryByTestId('community-search-suggestions')).toBeNull();
+      expect(await screen.findByTestId('player-result-u1')).toBeTruthy();
       await fireEvent.press(screen.getByRole('button', { name: 'Follow' }));
       expect(mockFollowToggle).toHaveBeenCalledWith('player', 'u1');
       await fireEvent.press(screen.getByRole('button', { name: 'Anna Zorba, @anna_z' }));
       expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u1' } });
     });
 
-    // S22: on the Community tab a player opens as the profile sheet, not a new page.
-    it('S22: on the tab, a player found opens the profile sheet', async () => {
-      mockSearchPlayers.mockResolvedValue({ data: [{ id: 'u1', username: 'anna_z', full_name: 'Anna Zorba' }], error: null });
-      await render(<CommunityScreen />);
-      await openFindPlayers();
-      await fireEvent.changeText(screen.getByLabelText('Search'), 'an');
-      (router.push as jest.Mock).mockClear();
-      await fireEvent.press(await screen.findByRole('button', { name: 'Anna Zorba, @anna_z' }));
-      expect(await screen.findByTestId('profile-sheet-sheet')).toBeTruthy();
-      expect(router.push).not.toHaveBeenCalled();
+    it('submitting, then Teams: the full team results, as before', async () => {
+      mockSearchTeams.mockResolvedValue([lions]);
+      await render(<CommunityContent />);
+      await type('li');
+      await submit();
+      await fireEvent.press(screen.getByRole('tab', { name: 'Teams' }));
+      expect(await screen.findByTestId('team-row-tm2')).toBeTruthy();
+      expect(mockSearchTeams).toHaveBeenCalledWith('li', expect.any(Set));
+      expect(mockListTeams).not.toHaveBeenCalled();
+    });
+
+    it('the results stay on the submitted text while typing on, and clearing shows every team', async () => {
+      mockSearchTeams.mockResolvedValue([lions]);
+      await render(<CommunityContent />);
+      await type('li');
+      await submit();
+      await fireEvent.press(screen.getByRole('tab', { name: 'Teams' }));
+      await screen.findByTestId('team-row-tm2');
+      await type('lio');
+      expect(screen.getByTestId('team-row-tm2')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('community-search-input-clear'));
+      expect(await screen.findByText('Tigers')).toBeTruthy();
+    });
+
+    it('submitting nothing opens Find players with the people to follow', async () => {
+      await render(<CommunityContent />);
+      await submit();
+      expect(screen.getByRole('tab', { name: 'Find players' }).props.accessibilityState).toEqual({ selected: true });
+      expect(screen.getByTestId('community-contacts')).toBeTruthy();
     });
 
     it('no players found, and a search error with Try again', async () => {
       await render(<CommunityContent />);
-      await openFindPlayers();
-      await fireEvent.changeText(screen.getByLabelText('Search'), 'zz');
+      await type('zz');
+      await submit();
       expect(await screen.findByText('No players found.')).toBeTruthy();
-      mockSearchPlayers.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
-      await fireEvent.changeText(screen.getByLabelText('Search'), 'zzz');
+      mockSearchPlayers.mockResolvedValue({ data: null, error: { message: 'offline' } });
+      await type('zzz');
+      await submit();
       expect(await screen.findByText("Couldn't search.")).toBeTruthy();
+      mockSearchPlayers.mockResolvedValue({ data: [], error: null });
       await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
       expect(await screen.findByText('No players found.')).toBeTruthy();
     });
 
-    it('keyboard: Search closes it; dragging the results closes it; a player tapped with it up opens', async () => {
+    it('keyboard: Search closes it; dragging the results closes it', async () => {
       const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
       try {
-        mockSearchPlayers.mockResolvedValue({ data: [{ id: 'u1', username: 'anna_z', full_name: 'Anna Zorba' }], error: null });
         await render(<CommunityContent />);
-        await openFindPlayers();
-        const search = screen.getByTestId('community-search-input');
-        await fireEvent.changeText(search, 'an');
-        expect(await screen.findByText('Anna Zorba')).toBeTruthy();
-        expect(search.props.returnKeyType).toBe('search');
-        expect(search.props.submitBehavior).toBe('blurAndSubmit');
-        await fireEvent(search, 'submitEditing');
+        expect(field().props.returnKeyType).toBe('search');
+        expect(field().props.submitBehavior).toBe('blurAndSubmit');
+        await type('an');
+        await submit();
         expect(dismiss).toHaveBeenCalled();
         const list = screen.getByTestId('community-find-players');
         expect(list.props.keyboardDismissMode).toBe('on-drag');
         expect(list.props.keyboardShouldPersistTaps).toBe('handled');
         expect(list.props.automaticallyAdjustKeyboardInsets).toBe(true);
-        await fireEvent.press(screen.getByRole('button', { name: 'Anna Zorba, @anna_z' }));
-        expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u1' } });
       } finally {
         dismiss.mockRestore();
       }
-    });
-
-    it('searches teams on the Teams switch', async () => {
-      mockSearchTeams.mockResolvedValue([{ id: 'tm2', name: 'Lions', city: null }]);
-      await render(<CommunityContent />);
-      await openFindPlayers();
-      await fireEvent.press(screen.getByRole('tab', { name: 'Teams' }));
-      await fireEvent.changeText(screen.getByLabelText('Search'), 'li');
-      expect(await screen.findByText('Lions')).toBeTruthy();
-      expect(mockSearchTeams).toHaveBeenCalledWith('li', expect.any(Set));
     });
   });
 

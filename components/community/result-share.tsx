@@ -47,7 +47,8 @@ export function ResultShare({ matchId }: { matchId: string }) {
         testID={`feed-result-share-${matchId}`}
         label="Share"
         variant="secondary"
-        fullWidth
+        size="sm"
+        icon="square.and.arrow.up"
         loading={busy}
         onPress={press}
       />
@@ -62,5 +63,6 @@ export function ResultShare({ matchId }: { matchId: string }) {
 }
 
 const useStyles = makeStyles(() => ({
-  wrap: { gap: space.xs },
+  // A small pill at the card's right (Futty Redesign 2, 05 Community).
+  wrap: { gap: space.xs, alignItems: 'flex-end' },
 }));

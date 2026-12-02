@@ -10,6 +10,9 @@ import { SquadPostCard } from '@/components/community/squad-post-card';
 import { inCommonLabel, SuggestionCard } from '@/components/community/suggestion-card';
 import { haptic } from '@/lib/haptics';
 
+import { flatStyle } from '@/components/ui/test-utils';
+import { colors, fontFamilies } from '@/constants/futty-theme';
+
 import { follows, post, result, suggestion } from './fixtures';
 
 const mockOpenFriend = jest.fn();
@@ -26,7 +29,10 @@ describe('CommunityBand', () => {
   const props = {
     tab: 'for_you' as const,
     onTab: jest.fn(),
-    onSearch: jest.fn(),
+    query: '',
+    onQuery: jest.fn(),
+    onSubmit: jest.fn(),
+    onFocus: jest.fn(),
     onMessages: jest.fn(),
     onFriends: jest.fn(),
     requests: 0,
@@ -42,8 +48,10 @@ describe('CommunityBand', () => {
 
   it('Search and Messages, with the unread count', async () => {
     await render(<CommunityBand {...props} unread={3} />);
-    await fireEvent.press(screen.getByLabelText('Search players and teams'));
-    expect(props.onSearch).toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByTestId('community-search-input'), 'an');
+    expect(props.onQuery).toHaveBeenCalledWith('an');
+    await fireEvent(screen.getByTestId('community-search-input'), 'submitEditing');
+    expect(props.onSubmit).toHaveBeenCalled();
     await fireEvent.press(screen.getByRole('button', { name: 'Messages, 3 unread' }));
     expect(props.onMessages).toHaveBeenCalled();
     expect(screen.getByTestId('community-messages-badge', { includeHiddenElements: true })).toBeTruthy();
@@ -54,6 +62,15 @@ describe('CommunityBand', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Friends, 2 friend requests' }));
     expect(props.onFriends).toHaveBeenCalled();
     expect(screen.getByTestId('community-friends-badge', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('no dark band; Messages and Friends are night circles (image 05)', async () => {
+    await render(<CommunityBand {...props} unread={0} />);
+    expect(flatStyle(screen.getByTestId('community-band')).backgroundColor).toBe(colors.canvas);
+    for (const id of ['community-messages', 'community-friends']) {
+      expect(flatStyle(screen.getByTestId(id))).toMatchObject({ width: 44, height: 44, backgroundColor: colors.night });
+    }
+    expect(screen.getByTestId('icon-bubble.left')).toBeTruthy();
   });
 
   it('no badge at 0', async () => {
@@ -195,6 +212,27 @@ describe('MatchResultCard', () => {
     expect(screen.queryByTestId(/feed-result-team-/)).toBeNull();
     await fireEvent.press(screen.getByTestId('feed-actor-m1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'u1' } });
+  });
+
+  const nameFont = (id: string) => flatStyle(screen.getByTestId(id)).fontFamily;
+
+  it.each([
+    ['side A won', { side_a_score: 3, side_b_score: 2 }, 'a'],
+    ['side B won', { side_a_score: 0, side_b_score: 1 }, 'b'],
+    ['a draw', { side_a_score: 1, side_b_score: 1 }, null],
+    ['side A forfeited', { side_a_score: null, side_b_score: null, forfeit_side: 'a' as const }, 'b'],
+  ])('%s: only the winner’s name is bold', async (_name, over, winner) => {
+    await render(<MatchResultCard item={result(over)} />);
+    const bold = fontFamilies.inter.bold;
+    expect(nameFont('feed-result-name-a-m1') === bold).toBe(winner === 'a');
+    expect(nameFont('feed-result-name-b-m1') === bold).toBe(winner === 'b');
+  });
+
+  it('the score is a night pill on a fill panel, Share a small pill', async () => {
+    await render(<MatchResultCard item={result()} />);
+    expect(flatStyle(screen.getByTestId('feed-result-panel-m1')).backgroundColor).toBe(colors.fill);
+    expect(flatStyle(screen.getByTestId('feed-result-score-m1')).backgroundColor).toBe(colors.night);
+    expect(flatStyle(screen.getByTestId('feed-result-share-m1')).minHeight).toBe(34);
   });
 
   it('a forfeit', async () => {

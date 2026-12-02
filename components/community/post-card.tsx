@@ -14,7 +14,7 @@ import { SharedResult } from '@/components/community/shared-result';
 import { Card } from '@/components/ui/card';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { PostFeedItem } from '@/lib/community';
 import { timeAgo } from '@/lib/community-feed';
 import { haptic } from '@/lib/haptics';
@@ -76,9 +76,11 @@ function Action({
       onPress={onPress}
       hitSlop={space.xs}
       style={({ pressed }) => [styles.action, pressed && styles.pressed]}>
-      <Text variant="callout" tone={selected ? 'ink' : 'inkMuted'}>
-        {label}
-      </Text>
+      <View style={[styles.pill, selected && styles.pillOn]}>
+        <Text variant="callout" style={selected ? styles.pillOnText : undefined}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -204,12 +206,19 @@ const useStyles = makeStyles(({ colors }) => ({
   card: { gap: space.md },
   actions: {
     flexDirection: 'row',
-    gap: space.xl,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    paddingTop: space.sm,
+    gap: space.md,
   },
   action: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  // Drawn 34 high inside a 44-point touch target; liked is filled.
+  pill: {
+    minHeight: controlSize.pill.sm,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+  },
+  pillOn: { backgroundColor: colors.selectedFill },
+  pillOnText: { color: colors.onSelected },
   like: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   count: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center', alignItems: 'center' },
   pressed: { opacity: 0.7 },

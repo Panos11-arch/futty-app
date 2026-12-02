@@ -44,7 +44,7 @@ export function NewSheet({
         <ListRow
           testID="community-new-post"
           title="New post"
-          leading={{ icon: 'bubble.left.fill' }}
+          leading={{ icon: 'bubble.left' }}
           chevron
           onPress={() => closeThen(() => router.push(postsOn ? NEW_POST_HREF : '/my-bookings'))}
         />

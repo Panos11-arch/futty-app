@@ -77,6 +77,16 @@ export function scoreText(item: Pick<MatchResultItem, 'side_a_score' | 'side_b_s
   return `${item.side_a_score ?? 0} : ${item.side_b_score ?? 0}`;
 }
 
+/** Who won, for the bold name: null for a draw or a missing score. The side that forfeits loses. */
+export function winnerSide(
+  item: Pick<MatchResultItem, 'side_a_score' | 'side_b_score' | 'forfeit_side'>,
+): 'a' | 'b' | null {
+  if (item.forfeit_side) return item.forfeit_side === 'a' ? 'b' : 'a';
+  const { side_a_score: a, side_b_score: b } = item;
+  if (a === null || b === null || a === b) return null;
+  return a > b ? 'a' : 'b';
+}
+
 /** What VoiceOver reads for the score panel. */
 export function scoreLabel(
   item: Pick<MatchResultItem, 'side_a_label' | 'side_b_label' | 'side_a_score' | 'side_b_score' | 'forfeit_side'>,

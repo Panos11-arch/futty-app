@@ -9,6 +9,7 @@ import {
   resultSubtitle,
   scoreLabel,
   scoreText,
+  winnerSide,
   spotsLabel,
   timeAgo,
 } from './community-feed';
@@ -219,5 +220,20 @@ describe('ownPostHref (bug 27 Nov: Open post opens my game)', () => {
     ['opposition', 'cancelled'],
   ] as const)('a %s post (%s) with no booking has nothing to open', (post_type, post_status) => {
     expect(ownPostHref(post({ mine: true, post_type, post_status, booking_id: null }))).toBeNull();
+  });
+});
+
+describe('winnerSide (the bold name on a result card)', () => {
+  it.each([
+    [3, 2, null, 'a'],
+    [0, 1, null, 'b'],
+    [1, 1, null, null],
+    [null, null, null, null],
+    [2, null, null, null],
+    [null, null, 'a', 'b'],
+    [null, null, 'b', 'a'],
+    [5, 0, 'a', 'b'],
+  ] as const)('%s : %s, forfeit %s → %s', (a, b, forfeit, winner) => {
+    expect(winnerSide({ side_a_score: a, side_b_score: b, forfeit_side: forfeit })).toBe(winner);
   });
 });
