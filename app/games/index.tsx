@@ -1,5 +1,5 @@
-// G1: Futty Games (image 21), from Home's last section and Account. A dark
-// header with your streak and when the day resets, then today's games with
+// G1: Futty Games (image 21), from Home's last section and Account. A night
+// hero (Futty Redesign 2) with your streak and when the day resets, then today's games with
 // your lives and Play, Continue or Done, then yesterday's answers. Every
 // fact comes from the server (games_today, games_yesterday), on Cyprus days.
 // The Watch card is G4's (extra lives). G5: "Today's leaderboard" after the
@@ -14,19 +14,23 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { AdBanner } from '@/components/ads/ad-banner';
 import { DuoCard } from '@/components/games/duo-card';
+import { FootballerFlag } from '@/components/games/footballer-flag';
 import { GameCard } from '@/components/games/game-card';
+import { GameHero, HeroTitle, StreakPill } from '@/components/games/game-hero';
+import { GamesHeader } from '@/components/games/games-header';
 import { LeaderboardCard, type LeaderboardCardHandle } from '@/components/games/leaderboard-card';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { MIN_TOUCH } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
+import { StatusPill, type StatusTone } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, space } from '@/constants/futty-theme';
 import { useAdsLive } from '@/lib/ads';
-import { GAME_ROUTES, PREMIUM_PLUS_LINE, resetsText, streakText, type YesterdayAnswer } from '@/lib/games';
+import { normalizeFlagCode } from '@/lib/flags';
+import { GAME_ROUTES, PREMIUM_PLUS_LINE, resetsText, type YesterdayAnswer } from '@/lib/games';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
 
@@ -35,9 +39,12 @@ function back() {
   else router.replace('/');
 }
 
-function yesterdayLine(row: YesterdayAnswer): string {
-  const how = row.yourStatus === 'won' ? 'Got it' : row.yourStatus === 'lost' ? 'Missed' : 'Not played';
-  return `${row.title} · ${how}`;
+function yesterdayHow(row: YesterdayAnswer): string {
+  return row.yourStatus === 'won' ? 'Got it' : row.yourStatus === 'lost' ? 'Missed' : 'Not played';
+}
+
+function yesterdayTone(row: YesterdayAnswer): StatusTone {
+  return row.yourStatus === 'won' ? 'positive' : row.yourStatus === 'lost' ? 'danger' : 'neutral';
 }
 
 export default function FuttyGamesScreen() {
@@ -87,38 +94,7 @@ function FuttyGamesScreenContent() {
   return (
     <View style={styles.screen} testID="games-screen">
       <Stack.Screen options={{ headerShown: false, title: 'Futty Games' }} />
-      <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
-        <View style={styles.headerRow}>
-          <Pressable
-            onPress={back}
-            accessibilityRole="button"
-            accessibilityLabel="Back"
-            testID="games-back"
-            style={styles.back}
-          >
-            <IconSymbol name="chevron.left" size={space.lg} color={colors.onNight} />
-            <Text variant="body" tone="onNight">
-              Back
-            </Text>
-          </Pressable>
-          {today ? (
-            <View style={styles.streak} accessible accessibilityLabel={streakText(today.streak)} testID="games-streak">
-              <IconSymbol name="flame.fill" size={space.lg} color={colors.green} />
-              <Text variant="callout" tone="onNightMuted" tabular>
-                {streakText(today.streak)}
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <Text variant="display" tone="onNight" accessibilityRole="header">
-          Futty Games
-        </Text>
-        {resets ? (
-          <Text variant="callout" tone="onNightMuted" tabular testID="games-resets">
-            {resets}
-          </Text>
-        ) : null}
-      </View>
+      <GamesHeader onBack={back} backTestID="games-back" />
 
       <ScrollView
         style={styles.body}
@@ -126,6 +102,18 @@ function FuttyGamesScreenContent() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.muted} />}
         testID="games-scroll"
       >
+        <GameHero
+          testID="games-hero"
+          pills={
+            <>
+              <StreakPill streak={today ? today.streak : null} testID="games-streak" />
+              {resets ? <StatusPill tone="onNight" icon="clock.fill" label={resets} testID="games-resets" /> : null}
+            </>
+          }
+        >
+          <HeroTitle header testID="games-title">Futty Games</HeroTitle>
+        </GameHero>
+
         {hub.status === 'loading' ? (
           <View style={styles.list} testID="games-skeleton">
             <SkeletonBlock width="100%" height={space.xxl * 3} />
@@ -161,11 +149,20 @@ function FuttyGamesScreenContent() {
             {yesterday.map((row) => (
               <ListRow
                 key={row.gameId}
+                variant="pill"
                 testID="games-yesterday-row"
-                leading={{ icon: 'person.fill' }}
+                leading={
+                  normalizeFlagCode(row.answer.countryCode)
+                    ? { circle: <FootballerFlag footballer={row.answer} size={controlSize.circle.md} /> }
+                    : undefined
+                }
                 title={row.answer.name}
-                subtitle={yesterdayLine(row)}
-                accessibilityLabel={`${row.answer.name}, ${yesterdayLine(row)}`}
+                subtitle={row.title}
+                trailing={
+                  <View>
+                    <StatusPill label={yesterdayHow(row)} tone={yesterdayTone(row)} />
+                  </View>
+                }
               />
             ))}
           </View>
@@ -195,17 +192,8 @@ function FuttyGamesScreenContent() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  header: {
-    backgroundColor: colors.night,
-    paddingHorizontal: space.lg,
-    paddingBottom: space.xl,
-    gap: space.sm,
-  },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: MIN_TOUCH, minWidth: MIN_TOUCH },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   body: { flex: 1 },
-  content: { padding: space.lg, gap: space.xl },
+  content: { paddingHorizontal: space.lg, paddingTop: space.sm, gap: space.xl },
   list: { gap: space.md },
   section: { gap: space.sm },
   premium: { minHeight: MIN_TOUCH, justifyContent: 'center', alignItems: 'center' },

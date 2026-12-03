@@ -41,6 +41,8 @@ env:
 - assertVisible:
     id: quiz-screen
 - assertVisible:
+    id: game-hero
+- assertVisible:
     id: quiz-lives
 - assertVisible:
     id: quiz-count

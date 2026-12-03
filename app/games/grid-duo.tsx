@@ -12,22 +12,22 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FootballerSearchSheet } from '@/components/dream-team/footballer-search-sheet';
+import { DuoTurnBar } from '@/components/games/duo-turn-bar';
+import { GameHero } from '@/components/games/game-hero';
 import { GridBoard } from '@/components/games/grid-board';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { categoryText } from '@/lib/games';
 import {
   BOT_LEVELS,
   type BotLevel,
   duoMoveText,
   duoOutcomeText,
-  duoTurnText,
   type DuoMode,
   type Mark,
   markText,
@@ -104,7 +104,7 @@ export default function GridDuoScreen() {
                 ))}
               </View>
             </View>
-            <Button label="Start game" fullWidth onPress={() => duo.start({ level, firstMark: mark })} testID="duo-start" />
+            <Button label="Start game" size="lg" fullWidth onPress={() => duo.start({ level, firstMark: mark })} testID="duo-start" />
           </>
         ) : phase.status === 'starting' ? (
           <View style={styles.section} testID="duo-skeleton">
@@ -116,39 +116,37 @@ export default function GridDuoScreen() {
         ) : game ? (
           <>
             {over && state.outcome ? (
-              <Card tone="night" testID="duo-result">
-                <View style={styles.result}>
-                  <Text variant="title" tone="onNight" testID="duo-outcome">
+              <>
+                <GameHero testID="duo-result">
+                  <Text variant="title" tone="onNight" numberOfLines={2} testID="duo-outcome">
                     {duoOutcomeText(state.outcome, mode, duo.firstMark)}
                   </Text>
-                  <Button label="Play again" fullWidth onPress={duo.newGame} testID="duo-again" />
-                  <Button label="Go to games" variant="secondary" fullWidth onPress={goToGames} testID="duo-done" />
+                </GameHero>
+                <View style={styles.overActions}>
+                  <Button label="Play again" onPress={duo.newGame} testID="duo-again" />
+                  <Button label="Go to games" variant="secondary" onPress={goToGames} testID="duo-done" />
                 </View>
-              </Card>
+              </>
             ) : (
-              <View style={styles.turnRow}>
-                <Text variant="headline" testID="duo-turn">
-                  {duoTurnText(mode, state.turn, duo.firstMark)}
-                </Text>
-                {personsTurn ? (
-                  <Text
-                    variant="headline"
-                    tabular
-                    tone={duo.secondsLeft <= 5 ? 'danger' : 'inkMuted'}
-                    accessibilityLabel={`${duo.secondsLeft} seconds left`}
-                    testID="duo-timer"
-                  >
-                    {`${duo.secondsLeft}s`}
-                  </Text>
-                ) : null}
-              </View>
+              <DuoTurnBar mode={mode} turn={state.turn} firstMark={duo.firstMark} secondsLeft={personsTurn ? duo.secondsLeft : null} />
             )}
 
-            {state.last ? (
-              <Text variant="callout" tone="inkMuted" testID="duo-last" accessibilityLiveRegion="polite">
-                {duoMoveText(state.last)}
-              </Text>
-            ) : null}
+            {/* Always there: the board never moves when the first move is made. */}
+            <View style={styles.lastSlot}>
+              {state.last ? (
+                <View
+                  style={styles.last}
+                  accessible
+                  accessibilityLabel={duoMoveText(state.last)}
+                  accessibilityLiveRegion="polite"
+                  testID="duo-last"
+                >
+                  <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+                    {duoMoveText(state.last)}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
 
             {duo.actionError ? <Banner tone="danger" message={duo.actionError} /> : null}
 
@@ -167,6 +165,8 @@ export default function GridDuoScreen() {
       <FootballerSearchSheet
         variant="guess"
         title={row && col ? `${categoryText(row)} × ${categoryText(col)}` : undefined}
+        categories={row && col ? [row, col] : undefined}
+        mark={state.turn}
         visible={square !== null && personsTurn}
         position={null}
         inTeam={game?.cells.flatMap((c) => (c ? [c.id] : [])) ?? []}
@@ -181,11 +181,19 @@ export default function GridDuoScreen() {
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1 },
   content: { padding: space.lg, gap: space.lg },
   section: { gap: space.sm },
   chips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
-  turnRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  result: { gap: space.md },
+  overActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  lastSlot: { minHeight: controlSize.pill.sm, alignItems: 'flex-start' },
+  last: {
+    minHeight: controlSize.pill.sm,
+    maxWidth: '100%',
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
 }));

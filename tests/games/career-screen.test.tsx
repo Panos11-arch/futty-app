@@ -23,6 +23,11 @@ jest.mock('expo-router', () => ({
     return <Text testID="screen-title">{options.title}</Text>;
   } },
 }));
+// Jest's own window is at 200% text; these are the screen at 100% (large-text.test.tsx has 200%).
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -205,7 +210,7 @@ describe('Career path', () => {
     };
     await render(<CareerPathScreen />);
     expect(screen.getByText('Got it')).toBeTruthy();
-    expect(screen.getByTestId('career-answer').props.children).toBe('Sample Mid');
+    expect(screen.getByTestId('career-answer').props.accessibilityLabel).toBe('Sample Mid');
     expect(screen.queryByTestId('career-next-club')).toBeNull();
     expect(screen.queryByTestId('career-open-search')).toBeNull();
     expect(screen.getAllByTestId('career-wrong-row')).toHaveLength(1);
@@ -218,7 +223,7 @@ describe('Career path', () => {
     mockState = { status: 'ready', play: play({ status: 'lost', livesLeft: 0, answer }), busy: false, actionError: null };
     await render(<CareerPathScreen />);
     expect(screen.getByText('Out of lives')).toBeTruthy();
-    expect(screen.getByTestId('career-answer').props.children).toBe('Sample Mid');
+    expect(screen.getByTestId('career-answer').props.accessibilityLabel).toBe('Sample Mid');
     expect(screen.getByTestId('career-clubs')).toBeTruthy();
   });
 

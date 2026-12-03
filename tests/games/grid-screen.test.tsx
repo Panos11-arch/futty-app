@@ -319,3 +319,18 @@ describe('Grid: badges and flags', () => {
     expect(within(screen.getByTestId('grid-square-2')).getByLabelText('Brazil')).toBeTruthy();
   });
 });
+
+// Futty Redesign 2, 3b (Panos, 3 December).
+describe('Grid: one player', () => {
+  it('no X or O, no turn bar; lives and filled in the hero', async () => {
+    const cells = board().cells.slice();
+    cells[0] = footballer('Q11', 'Sample Player');
+    mockState = { status: 'ready', play: play({ livesLeft: 2, grid: board({ cells, filled: 1 }) }), busy: false, actionError: null };
+    await render(<GridScreen />);
+    const hero = within(screen.getByTestId('game-hero'));
+    expect(hero.getByLabelText('2 of 3 lives')).toBeTruthy();
+    expect(hero.getByText('1 of 9')).toBeTruthy();
+    expect(screen.queryByTestId('duo-bar')).toBeNull();
+    expect(screen.queryByTestId(/^grid-mark-/)).toBeNull();
+  });
+});

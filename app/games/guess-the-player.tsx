@@ -29,7 +29,7 @@ export default function GuessThePlayerScreen() {
       title="Guess the player"
       nextLabel="Next clue"
       ids={IDS}
-      renderClues={(clues) => <ClueList clues={clues} />}
+      renderClues={(clues, total) => <ClueList clues={clues} total={total} />}
     />
   );
 }

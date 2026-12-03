@@ -55,6 +55,10 @@ env:
     id: duo-turn
     text: 'Player 1 · X'
 - assertVisible:
+    id: duo-side-x
+- assertVisible:
+    id: duo-side-o
+- assertVisible:
     id: duo-timer
 
 # ---- X: Real Madrid × Brazil, Ronaldo -----------------------------------------------

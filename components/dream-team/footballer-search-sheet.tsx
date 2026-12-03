@@ -9,7 +9,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Keyboard, Pressable, View } from 'react-native';
 
+import { CategoryCircle } from '@/components/games/category-circle';
+import { FootballerFacts } from '@/components/games/footballer-facts';
 import { FootballerFlag } from '@/components/games/footballer-flag';
+import { MarkBadge } from '@/components/games/mark-badge';
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
 import { MIN_TOUCH } from '@/components/ui/foundation';
@@ -17,8 +20,10 @@ import { Sheet } from '@/components/ui/sheet';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { type Footballer, footballerLine, type Position, searchFootballers } from '@/lib/dream-teams';
+import type { GridCategory } from '@/lib/games';
+import type { Mark } from '@/lib/games-duo';
 import { makeStyles } from '@/lib/theme';
 import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 
@@ -41,6 +46,10 @@ export type FootballerSearchSheetProps = {
   onClose: () => void;
   /** G1: "guess" is Guess the player's pick (title "Guess", guesses marked "Guessed"). */
   variant?: 'dream-team' | 'guess';
+  /** Grid (Futty Redesign 2, 15): the square's row and column, as circles at the top. */
+  categories?: readonly [GridCategory, GridCategory];
+  /** Grid for two: whose move it is. */
+  mark?: Mark;
   /** G3: the sheet's title instead of the variant's (Grid: "<club> × <nation>"). */
   title?: string;
 };
@@ -53,6 +62,8 @@ export function FootballerSearchSheet({
   onClose,
   variant = 'dream-team',
   title: customTitle,
+  categories,
+  mark,
 }: FootballerSearchSheetProps) {
   const guess = variant === 'guess';
   const title = customTitle ?? (guess ? 'Guess' : position ? `Pick a ${position}` : 'Pick a sub');
@@ -86,8 +97,21 @@ export function FootballerSearchSheet({
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title} closeOnSwipe="handle">
+      {guess && categories ? (
+        // The title names them.
+        <View
+          style={styles.categories}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          testID="guess-search-categories">
+          <CategoryCircle category={categories[0]} size={controlSize.circle.md} testID="guess-search-category-0" />
+          <CategoryCircle category={categories[1]} size={controlSize.circle.md} testID="guess-search-category-1" />
+          {mark ? <MarkBadge mark={mark} size={space.xl} testID="guess-search-mark" /> : null}
+        </View>
+      ) : null}
       <TextField
         label="Search"
+        {...(guess ? ({ variant: 'search', placeholder: 'Search' } as const) : null)}
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}
@@ -139,14 +163,29 @@ export function FootballerSearchSheet({
                   accessibilityRole="button"
                   accessibilityLabel={`${item.name}, ${line}`}
                   onPress={() => onPick(item)}
-                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-                  <FootballerFlag footballer={item} size={FLAG_SIZE} testID="footballer-search-flag" />
-                  <View style={styles.rowText}>
-                    <Text variant="body">{item.name}</Text>
-                    <Text variant="callout" tone="inkMuted">
-                      {line}
-                    </Text>
-                  </View>
+                  style={({ pressed }) => (guess ? [styles.guessRow, pressed && styles.guessPressed] : [styles.row, pressed && styles.pressed])}>
+                  <FootballerFlag footballer={item} size={guess ? controlSize.circle.md : FLAG_SIZE} testID="footballer-search-flag" />
+                  {guess ? (
+                    <>
+                      <View style={styles.guessText}>
+                        <Text variant="headline" numberOfLines={2}>
+                          {item.name}
+                        </Text>
+                        <FootballerFacts footballer={item} size="sm" extra={inTeam.includes(item.id) ? 'Guessed' : undefined} />
+                      </View>
+                      {/* The whole row picks: this only looks like a button. */}
+                      <View style={styles.pick}>
+                        <Text variant="callout">Pick</Text>
+                      </View>
+                    </>
+                  ) : (
+                    <View style={styles.rowText}>
+                      <Text variant="body">{item.name}</Text>
+                      <Text variant="callout" tone="inkMuted">
+                        {line}
+                      </Text>
+                    </View>
+                  )}
                 </Pressable>
               );
             }}
@@ -170,6 +209,25 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   rowText: { flex: 1, gap: space.xs / 2 },
   pressed: { backgroundColor: colors.canvas },
+  categories: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  guessRow: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.sm,
+    borderRadius: radius.card,
+  },
+  guessPressed: { backgroundColor: colors.fill },
+  guessText: { flex: 1, gap: space.xs },
+  pick: {
+    minHeight: controlSize.pill.sm,
+    justifyContent: 'center',
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
   fill: { flex: 1 },
   // Shrinks when the keyboard leaves less room in the sheet; the list scrolls.
   list: { height: LIST_HEIGHT, flexShrink: 1 },

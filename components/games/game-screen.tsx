@@ -11,17 +11,15 @@ import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
 import { FootballerSearchSheet } from '@/components/dream-team/footballer-search-sheet';
+import { FootballerFacts } from '@/components/games/footballer-facts';
 import { FootballerFlag } from '@/components/games/footballer-flag';
+import { GameActionBar } from '@/components/games/game-action-bar';
 import { GameFrame } from '@/components/games/game-frame';
-import { LivesDots } from '@/components/games/lives-dots';
+import { GameHero, HeroTitle, LivesPill, StreakPill } from '@/components/games/game-hero';
 import { WrongGuesses } from '@/components/games/wrong-guesses';
 import { Banner } from '@/components/ui/banner';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { StickyActionBar } from '@/components/ui/sticky-action-bar';
-import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
-import { footballerLine } from '@/lib/dream-teams';
+import { StatusPill } from '@/components/ui/status-pill';
+import { controlSize, space } from '@/constants/futty-theme';
 import { type Clue, clueCountText, footballerName } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
 import { useGamePlay } from '@/lib/use-games';
@@ -56,7 +54,8 @@ export function GameScreen({
   /** "Next clue", "Next club". */
   nextLabel: string;
   ids: GameTestIDs;
-  renderClues: (clues: Clue[]) => ReactNode;
+  /** total: while playing, how many there are. */
+  renderClues: (clues: Clue[], total: number) => ReactNode;
 }) {
   const styles = useStyles();
   const game = useGamePlay(gameId);
@@ -64,13 +63,67 @@ export function GameScreen({
   const { busy, actionError } = game;
   const play = game.status === 'ready' ? game.play : null;
 
+  const lastClue = play !== null && play.cluesShown >= play.cluesTotal;
+
   return (
     <GameFrame
       title={title}
       game={game}
       ids={ids}
+      hero={(current, streak) => {
+        const finished = current.status !== 'playing' && current.answer !== null;
+        const answer = current.answer;
+        return (
+          <GameHero
+            testID={finished ? ids.resultTestID : undefined}
+            segments={finished ? undefined : { done: current.cluesShown, total: current.cluesTotal }}
+            pills={
+              <>
+                {finished ? (
+                  <StatusPill tone="onNight" label={current.status === 'won' ? 'Got it' : 'Out of lives'} testID="game-outcome" />
+                ) : (
+                  <>
+                    <LivesPill livesLeft={current.livesLeft} livesPerDay={current.livesPerDay} testID={ids.livesTestID} />
+                    <StatusPill
+                      tone="onNight"
+                      label={clueCountText(gameId, current.cluesShown, current.cluesTotal)}
+                      testID={ids.countTestID}
+                    />
+                  </>
+                )}
+                <StreakPill streak={streak} />
+              </>
+            }
+          >
+            {finished && answer ? (
+              <>
+                <View style={styles.answer}>
+                  {/* The facts say the country. */}
+                  <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                    <FootballerFlag footballer={answer} size={controlSize.circle.md} testID="game-answer-flag" />
+                  </View>
+                  <HeroTitle style={styles.answerName} testID={ids.answerTestID}>
+                    {footballerName(answer)}
+                  </HeroTitle>
+                </View>
+                <FootballerFacts footballer={answer} tone="onNight" />
+              </>
+            ) : null}
+          </GameHero>
+        );
+      }}
       playingAction={
-        <StickyActionBar actionLabel="Guess" onPress={() => setPicking(true)} loading={busy} actionTestID={ids.searchTestID} />
+        <GameActionBar
+          secondary={{
+            label: nextLabel,
+            shortLabel: 'Next',
+            icon: 'plus',
+            disabled: lastClue || busy,
+            onPress: game.showNextClue,
+            testID: ids.nextTestID,
+          }}
+          primary={{ label: 'Guess', onPress: () => setPicking(true), loading: busy, testID: ids.searchTestID }}
+        />
       }
       overlay={
         <FootballerSearchSheet
@@ -87,51 +140,12 @@ export function GameScreen({
       }
     >
       {(current) => {
-        const playing = current.status === 'playing';
-        const lastClue = current.cluesShown >= current.cluesTotal;
         const wrong = current.guesses.filter((g) => g.id !== current.answer?.id);
         return (
           <>
-            {current.status !== 'playing' && current.answer ? (
-              <Card tone="night" testID={ids.resultTestID}>
-                <View style={styles.result}>
-                  <Text variant="callout" tone="onNightMuted">
-                    {current.status === 'won' ? 'Got it' : 'Out of lives'}
-                  </Text>
-                  <View style={styles.answer}>
-                    <FootballerFlag footballer={current.answer} size={space.xl} />
-                    <Text variant="title" tone="onNight" style={styles.answerName} testID={ids.answerTestID}>
-                      {footballerName(current.answer)}
-                    </Text>
-                  </View>
-                  <Text variant="callout" tone="onNightMuted">
-                    {footballerLine(current.answer)}
-                  </Text>
-                </View>
-              </Card>
-            ) : (
-              <View style={styles.livesRow}>
-                <LivesDots livesLeft={current.livesLeft} livesPerDay={current.livesPerDay} testID={ids.livesTestID} />
-                <Text variant="callout" tone="inkMuted" tabular testID={ids.countTestID}>
-                  {clueCountText(gameId, current.cluesShown, current.cluesTotal)}
-                </Text>
-              </View>
-            )}
-
             {actionError ? <Banner tone="danger" message={actionError} /> : null}
 
-            {renderClues(current.clues)}
-
-            {playing ? (
-              <Button
-                label={nextLabel}
-                variant="secondary"
-                fullWidth
-                disabled={lastClue || busy}
-                onPress={game.showNextClue}
-                testID={ids.nextTestID}
-              />
-            ) : null}
+            {renderClues(current.clues, current.status === 'playing' ? current.cluesTotal : 0)}
 
             <WrongGuesses guesses={wrong} testID={ids.wrongTestID} rowTestID={ids.wrongRowTestID} />
           </>
@@ -142,8 +156,6 @@ export function GameScreen({
 }
 
 const useStyles = makeStyles(() => ({
-  livesRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   answer: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   answerName: { flexShrink: 1 },
-  result: { gap: space.xs },
 }));

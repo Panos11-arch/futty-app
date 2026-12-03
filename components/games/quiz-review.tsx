@@ -2,14 +2,14 @@
 // Right: a tick and your answer. Wrong, or not reached: the right answer.
 // Futty Games v2 (decided by Panos, 30 November 2026): SofaScore-style
 // ResultIcons, a green tick or a red cross; QuizOptions shows a question's
-// options once answered, yours green (right) or red (wrong), the right one
-// green.
-import { View } from 'react-native';
+// options once answered, yours and the right one in the positive or danger
+// look; the one you tapped is filled while it's checked (Futty Redesign 2).
+import { Pressable, View } from 'react-native';
 
-import { MIN_TOUCH } from '@/components/ui/foundation';
+import { DISABLED_OPACITY, ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { quizOptionText, quizQuestionText, type QuizQuestion } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
 
@@ -26,6 +26,71 @@ export function optionState(question: QuizQuestion, option: number): 'right' | '
   return 'none';
 }
 
+/** One 48 pill; the icon's slot is always there, so the words never move. */
+function OptionPill({ text, look }: { text: string; look: 'plain' | 'selected' | 'right' | 'wrong' }) {
+  const styles = useStyles();
+  return (
+    <View
+      testID="quiz-option-pill"
+      style={[
+        styles.option,
+        look === 'selected' && styles.selected,
+        look === 'right' && styles.right,
+        look === 'wrong' && styles.wrong,
+      ]}
+    >
+      <View style={styles.iconSlot} />
+      <Text
+        variant="headline"
+        style={[
+          styles.optionText,
+          look === 'selected' && styles.onSelected,
+          look === 'right' && styles.onRight,
+          look === 'wrong' && styles.onWrong,
+        ]}
+      >
+        {text}
+      </Text>
+      <View style={styles.iconSlot}>
+        {look === 'right' || look === 'wrong' ? <ResultIcon correct={look === 'right'} size="small" /> : null}
+      </View>
+    </View>
+  );
+}
+
+/** The current question's options. The one you tapped is filled while it's checked. */
+export function QuizChoices({
+  question,
+  selected,
+  disabled,
+  onAnswer,
+}: {
+  question: QuizQuestion;
+  selected: number | null;
+  disabled: boolean;
+  onAnswer: (option: number) => void;
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.options}>
+      {question.options.map((_, i) => (
+        <Pressable
+          key={i}
+          testID={`quiz-option-${i}`}
+          accessibilityRole="button"
+          accessibilityLabel={quizOptionText(question, i)}
+          accessibilityState={{ disabled, selected: selected === i }}
+          disabled={disabled}
+          onPress={() => onAnswer(i)}
+          style={({ pressed }) => [pressed && styles.pressed, disabled && selected !== i && styles.waiting]}
+        >
+          <OptionPill text={quizOptionText(question, i)} look={selected === i ? 'selected' : 'plain'} />
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export function QuizOptions({ question }: { question: QuizQuestion }) {
   const styles = useStyles();
   return (
@@ -40,16 +105,8 @@ export function QuizOptions({ question }: { question: QuizQuestion }) {
               ? `${text}, your answer, wrong`
               : text;
         return (
-          <View
-            key={i}
-            style={[styles.option, state === 'right' && styles.right, state === 'wrong' && styles.wrong]}
-            accessible
-            accessibilityLabel={label}
-            testID={`quiz-option-${i}-${state}`}
-          >
-            <Text variant="headline" style={state === 'right' ? styles.onRight : state === 'wrong' ? styles.onWrong : undefined}>
-              {text}
-            </Text>
+          <View key={i} accessible accessibilityLabel={label} testID={`quiz-option-${i}-${state}`}>
+            <OptionPill text={text} look={state === 'none' ? 'plain' : state} />
           </View>
         );
       })}
@@ -101,27 +158,31 @@ const useStyles = makeStyles(({ colors }) => ({
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
     borderRadius: radius.card,
-    borderWidth: hairline,
-    borderColor: colors.border,
     backgroundColor: colors.surface,
   },
-  noIcon: { width: space.xl },
+  noIcon: { width: ICON.regular },
   text: { flex: 1, gap: 2 },
-  options: { gap: space.md },
+  options: { gap: space.sm },
   option: {
-    minHeight: MIN_TOUCH,
-    borderRadius: radius.control,
-    borderWidth: hairline,
+    minHeight: controlSize.input,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
   },
-  // Green with its words in greenInk; red with onDanger (spec 15 contrast).
-  right: { backgroundColor: colors.green, borderColor: colors.green },
-  onRight: { color: colors.greenInk },
-  wrong: { backgroundColor: colors.danger, borderColor: colors.danger },
-  onWrong: { color: colors.onDanger },
+  optionText: { flex: 1, textAlign: 'center' },
+  iconSlot: { width: ICON.small, alignItems: 'center' },
+  selected: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
+  onSelected: { color: colors.onSelected },
+  right: { backgroundColor: colors.greenSoft, borderColor: colors.positive },
+  onRight: { color: colors.positive },
+  wrong: { backgroundColor: colors.dangerLight, borderColor: colors.danger },
+  onWrong: { color: colors.danger },
+  pressed: { opacity: 0.8 },
+  waiting: { opacity: DISABLED_OPACITY },
 }));

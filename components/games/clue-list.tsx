@@ -1,48 +1,108 @@
-// G1: Guess the player's clues so far, one row each. The flag colours are
-// drawn on a shirt (data from the server, as in S21's dream teams).
+// G1: Guess the player's clues so far, one pill row each, a circle in front
+// (Futty Redesign 2, 12). While playing, the clues still to come are empty
+// numbered rows: their number is the count's own ("Clue 2 of 6"). The flag
+// colours are drawn on a shirt (data from the server, as in S21's dream teams).
 import { View } from 'react-native';
 
 import { Shirt } from '@/components/dream-team/shirt';
-import { Card } from '@/components/ui/card';
+import { ICON } from '@/components/ui/foundation';
+import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { type Clue, clueText } from '@/lib/games';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 
-export function ClueList({ clues }: { clues: Clue[] }) {
+const CIRCLE = controlSize.circle.md;
+
+const ICONS: Partial<Record<Clue['kind'], IconSymbolName>> = {
+  position: 'soccerball',
+  active: 'calendar',
+  born: 'calendar',
+  nationality: 'flag.fill',
+  initial: 'person.fill',
+};
+
+export function ClueList({ clues, total = 0 }: { clues: Clue[]; /** While playing: how many there are. */ total?: number }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <Card testID="guess-clues">
-      <View style={styles.rows}>
-        {clues.map((clue, i) => {
-          const { label, value } = clueText(clue);
-          return (
-            <View
-              key={clue.kind}
-              style={styles.row}
-              accessible
-              accessibilityLabel={clue.kind === 'shirt' ? label : `${label}: ${value}`}
-              testID={`guess-clue-${i + 1}`}
-            >
-              <Text variant="callout" tone="inkMuted">
-                {label}
-              </Text>
+    <View style={styles.rows} testID="guess-clues">
+      {clues.map((clue, i) => {
+        const { label, value } = clueText(clue);
+        return (
+          <View
+            key={clue.kind}
+            style={styles.row}
+            accessible
+            accessibilityLabel={clue.kind === 'shirt' ? label : `${label}: ${value}`}
+            testID={`guess-clue-${i + 1}`}
+          >
+            <View style={styles.circle}>
               {clue.kind === 'shirt' ? (
                 <Shirt colours={clue.value} size={space.xl} />
               ) : (
-                <Text variant="headline" tabular>
-                  {value}
-                </Text>
+                <IconSymbol name={ICONS[clue.kind] ?? 'questionmark.circle.fill'} size={ICON.small} color={colors.ink} />
               )}
             </View>
-          );
-        })}
-      </View>
-    </Card>
+            <Text variant="callout" tone="inkMuted" style={styles.label}>
+              {label}
+            </Text>
+            {clue.kind === 'shirt' ? null : (
+              <Text variant="headline" tabular numberOfLines={2} style={styles.value}>
+                {value}
+              </Text>
+            )}
+          </View>
+        );
+      })}
+      {Array.from({ length: Math.max(0, total - clues.length) }, (_, i) => {
+        const n = clues.length + i + 1;
+        return (
+          <View
+            key={`left-${n}`}
+            style={[styles.row, styles.left]}
+            testID={`guess-clue-left-${n}`}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <View style={[styles.circle, styles.leftCircle]}>
+              <Text variant="callout" tone="inkMuted" tabular>
+                {n}
+              </Text>
+            </View>
+            <Text variant="callout" tone="inkMuted">
+              {`Clue ${n}`}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
   );
 }
 
-const useStyles = makeStyles(() => ({
-  rows: { gap: space.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md },
+const useStyles = makeStyles(({ colors }) => ({
+  rows: { gap: space.sm },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.sm,
+    paddingRight: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.surface,
+  },
+  circle: {
+    width: CIRCLE,
+    height: CIRCLE,
+    borderRadius: CIRCLE / 2,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: { flexShrink: 1 },
+  value: { flex: 1, textAlign: 'right' },
+  left: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: colors.border },
+  leftCircle: { backgroundColor: 'transparent', borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },
 }));

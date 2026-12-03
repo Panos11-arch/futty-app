@@ -4,19 +4,20 @@
 // answer costs a life; the score is the right answers. The frame is
 // GameFrame's, shared with the other daily games. Futty Games v2 (decided by
 // Panos, 30 November 2026): once answered, the question stays with your
-// option green (right) or red (wrong) and the right one green, until Next.
+// option and the right one marked, until Next.
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GameFrame } from '@/components/games/game-frame';
-import { LivesDots } from '@/components/games/lives-dots';
-import { QuizOptions, QuizReview } from '@/components/games/quiz-review';
+import { GameHero, HeroTitle, LivesPill, StreakPill } from '@/components/games/game-hero';
+import { QuizChoices, QuizOptions, QuizReview } from '@/components/games/quiz-review';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { QUIZ, quizCountText, quizOptionText, quizQuestionText, quizScoreText } from '@/lib/games';
+import { QUIZ, quizCountText, quizQuestionText, quizScoreText } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
 import { useGamePlay } from '@/lib/use-games';
 
@@ -25,6 +26,8 @@ export default function QuizScreen() {
   const game = useGamePlay(QUIZ);
   // The question just answered (its index), shown until Next.
   const [revealAt, setRevealAt] = useState<number | null>(null);
+  // The option just tapped, filled while the server checks it.
+  const [picked, setPicked] = useState<number | null>(null);
 
   return (
     <GameFrame
@@ -38,6 +41,34 @@ export default function QuizScreen() {
         watchCardTestID: 'quiz-watch-card',
         watchTestID: 'quiz-watch',
         showAnswerTestID: 'quiz-show-answer',
+      }}
+      hero={(current, streak) => {
+        const quiz = current.quiz;
+        if (!quiz) return null;
+        const playing = current.status === 'playing';
+        return (
+          <GameHero
+            testID={playing ? 'game-hero' : 'quiz-result'}
+            segments={playing ? { done: quiz.answered, total: quiz.total } : undefined}
+            pills={
+              <>
+                {playing ? (
+                  <>
+                    <LivesPill livesLeft={current.livesLeft} livesPerDay={current.livesPerDay} testID="quiz-lives" />
+                    <StatusPill tone="onNight" label={quizCountText(quiz.answered, quiz.total)} testID="quiz-count" />
+                  </>
+                ) : (
+                  <StatusPill tone="onNight" label={current.status === 'won' ? 'Quiz done' : 'Out of lives'} testID="game-outcome" />
+                )}
+                <StreakPill streak={streak} />
+              </>
+            }
+          >
+            {playing ? null : (
+              <HeroTitle testID="quiz-score">{quizScoreText(quiz.score, quiz.total)}</HeroTitle>
+            )}
+          </GameHero>
+        );
       }}
     >
       {(current) => {
@@ -53,26 +84,6 @@ export default function QuizScreen() {
           : quiz.questions.filter((q) => q.chosen !== null || q.answer !== null);
         return (
           <>
-            {playing ? (
-              <View style={styles.livesRow}>
-                <LivesDots livesLeft={current.livesLeft} livesPerDay={current.livesPerDay} testID="quiz-lives" />
-                <Text variant="callout" tone="inkMuted" tabular testID="quiz-count">
-                  {quizCountText(quiz.answered, quiz.total)}
-                </Text>
-              </View>
-            ) : (
-              <Card tone="night" testID="quiz-result">
-                <View style={styles.result}>
-                  <Text variant="callout" tone="onNightMuted">
-                    {current.status === 'won' ? 'Quiz done' : 'Out of lives'}
-                  </Text>
-                  <Text variant="title" tone="onNight" tabular testID="quiz-score">
-                    {quizScoreText(quiz.score, quiz.total)}
-                  </Text>
-                </View>
-              </Card>
-            )}
-
             {game.actionError ? <Banner tone="danger" message={game.actionError} /> : null}
 
             {revealed ? (
@@ -82,7 +93,9 @@ export default function QuizScreen() {
                     {quizQuestionText(revealed)}
                   </Text>
                   <QuizOptions question={revealed} />
-                  <Button label="Continue" fullWidth onPress={() => setRevealAt(null)} testID="quiz-next" />
+                  <View style={styles.next}>
+                    <Button label="Continue" onPress={() => setRevealAt(null)} testID="quiz-next" />
+                  </View>
                 </View>
               </Card>
             ) : question ? (
@@ -91,20 +104,16 @@ export default function QuizScreen() {
                   <Text variant="title" accessibilityRole="header" testID="quiz-question">
                     {quizQuestionText(question)}
                   </Text>
-                  {question.options.map((_, i) => (
-                    <Button
-                      key={i}
-                      label={quizOptionText(question, i)}
-                      variant="secondary"
-                      fullWidth
-                      disabled={game.busy}
-                      onPress={() => {
-                        setRevealAt(quiz.answered);
-                        game.answer(quiz.answered, i);
-                      }}
-                      testID={`quiz-option-${i}`}
-                    />
-                  ))}
+                  <QuizChoices
+                    question={question}
+                    selected={game.busy && revealAt === quiz.answered ? picked : null}
+                    disabled={game.busy}
+                    onAnswer={(i) => {
+                      setRevealAt(quiz.answered);
+                      setPicked(i);
+                      game.answer(quiz.answered, i);
+                    }}
+                  />
                 </View>
               </Card>
             ) : null}
@@ -118,7 +127,6 @@ export default function QuizScreen() {
 }
 
 const useStyles = makeStyles(() => ({
-  livesRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  result: { gap: space.xs },
+  next: { alignItems: 'flex-end' },
   question: { gap: space.md },
 }));

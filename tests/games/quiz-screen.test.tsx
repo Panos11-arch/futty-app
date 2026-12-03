@@ -286,3 +286,17 @@ describe('Quiz: after an answer', () => {
     expect(icons.map((i) => i.props.accessibilityLabel)).toEqual(['Wrong', 'Right']);
   });
 });
+
+describe('Quiz: the answer being checked', () => {
+  it('is filled until the server answers; the rest are not', async () => {
+    const view = await render(<QuizScreen />);
+    await fireEvent.press(screen.getByTestId('quiz-option-1'));
+    mockState = { status: 'ready', play: play(), busy: true, actionError: null };
+    await view.rerender(<QuizScreen />);
+    const selected = () => [0, 1, 2, 3].map((i) => screen.getByTestId(`quiz-option-${i}`).props.accessibilityState.selected);
+    expect(selected()).toEqual([false, true, false, false]);
+    mockState = { status: 'ready', play: play(), busy: false, actionError: 'Already answered. Carry on.' };
+    await view.rerender(<QuizScreen />);
+    expect(selected()).toEqual([false, false, false, false]);
+  });
+});

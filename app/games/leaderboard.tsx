@@ -4,21 +4,20 @@
 // city or Futty. Ties share a place; the server scores, ranks and names.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GameHero, HeroTitle } from '@/components/games/game-hero';
+import { GamesHeader } from '@/components/games/games-header';
 import { LeaderboardRowView } from '@/components/games/leaderboard-row';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { ScopePicker } from '@/components/games/scope-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
-import { MIN_TOUCH } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonBlock } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, space } from '@/constants/futty-theme';
 import { GAME_ROUTES } from '@/lib/games';
 import {
   ALL_GAMES,
@@ -99,54 +98,50 @@ function GamesLeaderboardScreenContent() {
   return (
     <View style={styles.screen} testID="leaderboard-screen">
       <Stack.Screen options={{ headerShown: false, title: 'Leaderboard' }} />
-      <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
-        <View style={styles.headerRow}>
-          <Pressable onPress={back} accessibilityRole="button" accessibilityLabel="Back" testID="leaderboard-back" style={styles.back}>
-            <IconSymbol name="chevron.left" size={space.lg} color={colors.onNight} />
-            <Text variant="body" tone="onNight">
-              Games
-            </Text>
-          </Pressable>
-          <ScopePicker
-            options={options ?? fallback}
-            value={scope}
-            onChange={setScope}
-            scopeTestID="leaderboard-scope"
+      <GamesHeader onBack={back} backTestID="leaderboard-back" />
+      <View style={styles.heroWrap}>
+        <GameHero testID="leaderboard-hero">
+          <HeroTitle header testID="leaderboard-title">Leaderboard</HeroTitle>
+          {/* Its own row: a longer team or city never moves the title. */}
+          <View style={styles.scope}>
+            <ScopePicker
+              options={options ?? fallback}
+              value={scope}
+              onChange={setScope}
+              scopeTestID="leaderboard-scope"
+              onDark
+            />
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+            <Chip label="All games" selected={gameId === null} onPress={() => pickGame(null)} onDark testID={`leaderboard-game-${ALL_GAMES}`} />
+            {games.map((g) => (
+              <Chip
+                key={g.id}
+                label={g.title}
+                selected={gameId === g.id}
+                onPress={() => pickGame(g.id)}
+                onDark
+                testID={`leaderboard-game-${g.id}`}
+              />
+            ))}
+          </ScrollView>
+          <SegmentedControl
+            options={PERIODS}
+            value={period}
+            onChange={(p) => {
+              haptic.tap();
+              setPeriod(p);
+            }}
+            accessibilityLabel="Period"
             onDark
           />
-        </View>
-        <Text variant="display" tone="onNight" accessibilityRole="header">
-          Leaderboard
-        </Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-          <Chip label="All games" selected={gameId === null} onPress={() => pickGame(null)} onDark testID={`leaderboard-game-${ALL_GAMES}`} />
-          {games.map((g) => (
-            <Chip
-              key={g.id}
-              label={g.title}
-              selected={gameId === g.id}
-              onPress={() => pickGame(g.id)}
-              onDark
-              testID={`leaderboard-game-${g.id}`}
-            />
-          ))}
-        </ScrollView>
-        <SegmentedControl
-          options={PERIODS}
-          value={period}
-          onChange={(p) => {
-            haptic.tap();
-            setPeriod(p);
-          }}
-          accessibilityLabel="Period"
-          onDark
-        />
+        </GameHero>
       </View>
 
       {board.status === 'loading' ? (
         <View style={styles.content} testID="leaderboard-skeleton">
           {[0, 1, 2, 3, 4].map((i) => (
-            <SkeletonBlock key={i} width="100%" height={space.xl + space.sm} />
+            <SkeletonBlock key={i} width="100%" height={controlSize.circle.md + space.sm} rounded="pill" />
           ))}
         </View>
       ) : board.status === 'error' ? (
@@ -172,9 +167,8 @@ function GamesLeaderboardScreenContent() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  header: { backgroundColor: colors.night, paddingHorizontal: space.lg, paddingBottom: space.lg, gap: space.md },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: MIN_TOUCH, minWidth: MIN_TOUCH },
+  heroWrap: { paddingHorizontal: space.lg },
+  scope: { flexDirection: 'row' },
   chips: { gap: space.sm },
   content: { padding: space.lg, gap: space.sm },
 }));

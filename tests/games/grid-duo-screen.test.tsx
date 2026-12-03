@@ -162,7 +162,7 @@ describe('Grid for two: play a friend', () => {
     await fireEvent.press(screen.getByTestId('duo-start'));
     expect(rpc).toHaveBeenCalledWith('grid_duo_start', { p_mode: 'friend', p_level: null });
     expect(screen.getByTestId('grid-row-0')).toHaveTextContent(/Real Madrid/);
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 1 · X');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 1 · X');
     expect(screen.getByTestId('duo-timer')).toHaveTextContent('20s');
   });
 
@@ -188,7 +188,7 @@ describe('Grid for two: play a friend', () => {
     // His flag beside his mark.
     expect(within(screen.getByTestId('grid-square-4')).getByLabelText('Spain')).toBeTruthy();
     expect(screen.getByTestId('duo-last')).toHaveTextContent('X: Zidane');
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 2 · O');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 2 · O');
   });
 
   it('a wrong answer or a used footballer: the square stays empty and the turn passes', async () => {
@@ -196,20 +196,20 @@ describe('Grid for two: play a friend', () => {
     await answer(0, 'Pelé', 'wrong');
     expect(screen.getByTestId('duo-last')).toHaveTextContent('Wrong: Pelé');
     expect(screen.getByTestId('grid-square-0')).not.toHaveTextContent(/Pelé/);
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 2 · O');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 2 · O');
     await answer(1, 'Zidane', 'used');
     expect(screen.getByTestId('duo-last')).toHaveTextContent('Already used: Zidane');
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 1 · X');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 1 · X');
   });
 
   it('the timer: 20 seconds without answering passes the turn', async () => {
     await startGame();
     await seconds(19);
     expect(screen.getByTestId('duo-timer')).toHaveTextContent('1s');
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 1 · X');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 1 · X');
     await seconds(1);
     expect(screen.getByTestId('duo-last')).toHaveTextContent("Time's up");
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 2 · O');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 2 · O');
     expect(screen.getByTestId('duo-timer')).toHaveTextContent('20s');
   });
 
@@ -224,7 +224,7 @@ describe('Grid for two: play a friend', () => {
   it('first to three in a row wins; Play again starts over, Go to games goes back', async () => {
     await startGame({ mark: 'o' });
     // Player 1 chose O; X still starts, so X is Player 2.
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Player 2 · X');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Player 2 · X');
     await answer(0, 'A');
     await answer(3, 'B', 'wrong');
     await answer(1, 'C');
@@ -269,14 +269,14 @@ describe('Grid for two: play the bot', () => {
     await fireEvent.press(screen.getByTestId('duo-level-advanced'));
     await fireEvent.press(screen.getByTestId('duo-start'));
     expect(rpc).toHaveBeenCalledWith('grid_duo_start', { p_mode: 'bot', p_level: 'advanced' });
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Your turn · X');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Your turn · X');
   });
 
   it("the bot's turn: no timer, no tapping; right, its answer is the server's for the square it picked", async () => {
     // Beginner, fixed randomness: 0.99 picks the last empty square, 0.3 < 40% is right.
     jest.spyOn(Math, 'random').mockReturnValueOnce(0.99).mockReturnValueOnce(0.3);
     await startGame({ level: 'beginner', mark: 'o' });
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Bot · X');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Bot · X');
     expect(screen.queryByTestId('duo-timer')).toBeNull();
     await fireEvent.press(screen.getByTestId('grid-square-0'));
     expect(screen.queryByTestId('mock-sheet')).toBeNull();
@@ -285,7 +285,7 @@ describe('Grid for two: play the bot', () => {
     });
     expect(rpc).toHaveBeenLastCalledWith('grid_duo_bot_answer', { p_game_id: 'g1', p_square: 8, p_mark: 'x' });
     expect(screen.getByTestId('duo-last')).toHaveTextContent('X: Bot Pick');
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Your turn · O');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Your turn · O');
   });
 
   it('Beginner is wrong 60% of the time: "Bot missed", no server answer', async () => {
@@ -296,7 +296,7 @@ describe('Grid for two: play the bot', () => {
     });
     expect(rpc).not.toHaveBeenCalledWith('grid_duo_bot_answer', expect.anything());
     expect(screen.getByTestId('duo-last')).toHaveTextContent('Bot missed');
-    expect(screen.getByTestId('duo-turn')).toHaveTextContent('Your turn · O');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Your turn · O');
   });
 
   it('Medium blocks your line (fixed randomness)', async () => {
