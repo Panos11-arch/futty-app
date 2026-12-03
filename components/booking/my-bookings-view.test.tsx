@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { MyBookingsView, type MyBookingsViewProps } from '@/components/booking/my-bookings-view';
 import type { MyBooking } from '@/lib/use-my-bookings';
@@ -81,5 +81,38 @@ describe('MyBookingsView: testIDs for the Maestro tests (.maestro)', () => {
     expect(screen.getByTestId('my-bookings-list')).toBeTruthy();
     await render(<MyBookingsView {...props({ bookings: { status: 'ready', bookings: [], reload: jest.fn() } })} />);
     expect(screen.getByTestId('my-bookings-empty')).toBeTruthy();
+  });
+});
+
+// R5a (Futty Redesign 2): each booking is a card: the venue as the title,
+// one fact per grey pill, a coloured status pill and a circle chevron.
+describe('MyBookingsView: R5a cards', () => {
+  it('the venue is the title; the city, day, time and format are pills', async () => {
+    await render(<MyBookingsView {...props()} />);
+    const card = within(screen.getByTestId('booking-b1'));
+    expect(card.getByText('Nuevo Campo')).toBeTruthy();
+    const facts = within(screen.getByTestId('booking-b1-facts'));
+    for (const fact of ['Nicosia', 'Mon 16 Nov', '19:00–20:00', '5-a-side']) expect(facts.getByText(fact)).toBeTruthy();
+    expect(screen.queryByText(/ · /)).toBeNull();
+  });
+
+  it('a coloured status pill: the list holds only confirmed bookings (my bookings)', async () => {
+    await render(<MyBookingsView {...props()} />);
+    expect(within(screen.getByTestId('booking-b1')).getByText('Confirmed')).toBeTruthy();
+  });
+
+  it('a circle chevron, and the whole card opens the booking', async () => {
+    const p = props();
+    await render(<MyBookingsView {...p} />);
+    expect(screen.getByTestId('booking-b1-chevron', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('booking-b1').props.accessibilityLabel).toBe('Open booking at Nuevo Campo, Mon 16 Nov · 19:00–20:00');
+    await fireEvent.press(screen.getByTestId('booking-b1'));
+    expect(p.onOpen).toHaveBeenCalledWith('b1');
+  });
+
+  it('an unknown venue keeps its words and no city pill', async () => {
+    await render(<MyBookingsView {...props({ venues: [] })} />);
+    expect(within(screen.getByTestId('booking-b1')).getByText('Unknown venue')).toBeTruthy();
+    expect(within(screen.getByTestId('booking-b1-facts')).queryByText('Nicosia')).toBeNull();
   });
 });

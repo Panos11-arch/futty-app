@@ -1,16 +1,17 @@
 // "Choose your days" (Playtomic 13): a month calendar; today through the
 // booking window can be picked, up to 3 days. The calendar alone
 // (DaysCalendar) is also Find a match's "Dates and times" step (S6).
+// R5a: each week is 7 circles, Mo to Su; a picked day is filled.
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { Sheet, Text } from '@/components/ui';
 import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, space } from '@/constants/futty-theme';
 import { calendarMonths, toggleDay } from '@/lib/booking-search';
 import { makeStyles } from '@/lib/theme';
 
-const WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
 export type ChooseDaysSheetProps = {
   visible: boolean;
@@ -81,10 +82,12 @@ export function DaysCalendar({ today, windowDays, selected, onToggle, testIDPref
         <View key={month.key} style={styles.month}>
           <Text variant="headline">{month.title}</Text>
           <View style={styles.week} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-            {WEEKDAYS.map((w, i) => (
-              <Text key={i} variant="caption" tone="inkMuted" style={styles.cell}>
-                {w}
-              </Text>
+            {WEEKDAYS.map((w) => (
+              <View key={w} style={styles.cell}>
+                <Text testID={`${testIDPrefix}-weekday-${w}`} variant="caption" tone="inkMuted">
+                  {w}
+                </Text>
+              </View>
             ))}
           </View>
           {month.weeks.map((week, wi) => (
@@ -93,19 +96,20 @@ export function DaysCalendar({ today, windowDays, selected, onToggle, testIDPref
                 if (!cell) return <View key={ci} style={styles.cell} />;
                 const isSelected = selected.includes(cell.day);
                 return (
-                  <Pressable
-                    key={cell.day}
-                    {...(testIDPrefix === 'find-match' ? { testID: `find-match-day-${cell.day}` } : { testID: `book-day-${cell.day}` })}
-                    accessibilityRole="button"
-                    accessibilityLabel={dayLabel(cell.day)}
-                    accessibilityState={{ selected: isSelected, disabled: !cell.selectable }}
-                    disabled={!cell.selectable}
-                    onPress={() => onToggle(cell.day)}
-                    style={[styles.cell, styles.day, isSelected && styles.selected, !cell.selectable && styles.disabled]}>
-                    <Text variant="callout" tone={isSelected ? 'greenInk' : 'ink'} tabular>
-                      {cell.date}
-                    </Text>
-                  </Pressable>
+                  <View key={cell.day} style={styles.cell}>
+                    <Pressable
+                      {...(testIDPrefix === 'find-match' ? { testID: `find-match-day-${cell.day}` } : { testID: `book-day-${cell.day}` })}
+                      accessibilityRole="button"
+                      accessibilityLabel={dayLabel(cell.day)}
+                      accessibilityState={{ selected: isSelected, disabled: !cell.selectable }}
+                      disabled={!cell.selectable}
+                      onPress={() => onToggle(cell.day)}
+                      style={[styles.day, isSelected && styles.selected, !cell.selectable && styles.disabled]}>
+                      <Text variant="callout" tone={isSelected ? 'greenInk' : 'ink'} tabular>
+                        {cell.date}
+                      </Text>
+                    </Pressable>
+                  </View>
                 );
               })}
             </View>
@@ -120,8 +124,15 @@ const useStyles = makeStyles(({ colors }) => ({
   scroll: { maxHeight: 420 },
   month: { gap: space.sm, paddingBottom: space.lg },
   week: { flexDirection: 'row' },
-  cell: { flex: 1, minHeight: MIN_TOUCH, textAlign: 'center', textAlignVertical: 'center' },
-  day: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  cell: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  // A circle (44pt), the same size at any text size.
+  day: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: controlSize.circle.md / 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   selected: { backgroundColor: colors.green },
   disabled: { opacity: DISABLED_OPACITY },
 }));

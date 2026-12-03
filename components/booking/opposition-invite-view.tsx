@@ -8,6 +8,7 @@ import { ScrollView, View } from 'react-native';
 import { ChoiceCard } from '@/components/booking/checkout-choice';
 import { payLabel } from '@/components/booking/checkout-parts';
 import { TeamNameLink } from '@/components/match/name-links';
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Banner, Button, EmptyState, SkeletonBlock, SkeletonText, StickyActionBar, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
@@ -80,9 +81,16 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
           <Text variant="body" tone="inkMuted" tabular>
             {slotLabel(invite.booking_day, invite.start_time, invite.end_time)}
           </Text>
-          <Text variant="body" tone="inkMuted">
-            {[invite.pitch_label, invite.format, `${invite.side_players} v ${invite.side_players}`].filter(Boolean).join(' · ')}
-          </Text>
+          {/* R5a: one fact per grey pill. */}
+          <View testID="opposition-invite-facts">
+            <FactRow>
+              {[invite.pitch_label, invite.format, `${invite.side_players} v ${invite.side_players}`]
+                .filter((f): f is string => Boolean(f))
+                .map((fact) => (
+                  <FactPill key={fact} label={fact} />
+                ))}
+            </FactRow>
+          </View>
           {/* S22 (b): side A's team opens its page; with no id it stays text. */}
           {invite.side_a_team_name && invite.side_a_team_id ? (
             <TeamNameLink

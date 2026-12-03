@@ -1,6 +1,6 @@
 import './mocks';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import SquadsScreen from '@/app/squad-posts';
@@ -142,10 +142,38 @@ describe('Squads', () => {
     mockPosts = { status: 'ready', posts: [playersPost] };
     const view = await render(<SquadsScreen />);
     expect(view.toJSON()).toMatchSnapshot();
-    expect(screen.getByText('Nicosia · 5-a-side · Gold')).toBeTruthy();
+    const facts = within(screen.getByTestId('squad-post-facts-pp1'));
+    for (const fact of ['Nicosia', '5-a-side', 'Gold']) expect(facts.getByText(fact)).toBeTruthy();
     expect(screen.getByLabelText('Spots left: 2')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Join and pay' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/join-squad-post', params: { postId: 'pp1' } });
+  });
+
+  // R5a: the Community post card's look: a circle in front of the title,
+  // one fact per grey pill (no line joined by dots), then the actions.
+  it('R5a: a post is a Community-style card: circle, title, grey fact pills', async () => {
+    mockPosts = { status: 'ready', posts: [playersPost] };
+    await render(<SquadsScreen />);
+    expect(screen.getByTestId('squad-post-circle-pp1', { includeHiddenElements: true })).toBeTruthy();
+    const card = within(screen.getByTestId('players-post'));
+    expect(card.getByText('Arena')).toBeTruthy();
+    expect(card.queryByText(/Nicosia · /)).toBeNull();
+    // Each labelled fact is one pill that keeps its words.
+    for (const label of ['Needed: 3', 'Spots left: 2']) {
+      const pill = screen.getByLabelText(label);
+      const style = Object.assign({}, ...[pill.props.style].flat(Infinity).filter(Boolean));
+      expect(style.borderRadius).toBeGreaterThanOrEqual(999);
+    }
+  });
+
+  it('R5a: an opposition post: the team, then the venue, city, format and level as pills', async () => {
+    params.mockSearchParams = { view: 'opposition' };
+    mockPosts = { status: 'ready', posts: [{ ...oppositionPost, venue_booking_id: null }] };
+    await render(<SquadsScreen />);
+    expect(screen.getByTestId('squad-post-circle-op1', { includeHiddenElements: true })).toBeTruthy();
+    const facts = within(screen.getByTestId('squad-post-facts-op1'));
+    for (const fact of ['Arena', 'Nicosia', '5-a-side', 'Gold']) expect(facts.getByText(fact)).toBeTruthy();
+    expect(within(screen.getByTestId('opposition-post')).getByText('Silver')).toBeTruthy();
   });
 
   it('need players: each card shows the server’s price per player, unchanged', async () => {
@@ -235,7 +263,8 @@ describe('Squads: tap through (S22 b)', () => {
   it('a joined player opens the profile sheet, with their tier', async () => {
     mockPosts = { status: 'ready', posts: [playersPost] };
     await render(<SquadsScreen />);
-    expect(screen.getByText('Gold')).toBeTruthy();
+    // R5a: the post's level is a pill too; the tier is the roster's.
+    expect(within(screen.getByTestId('squad-post-roster-pp1')).getByText('Gold')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('squad-post-player-p1'));
     expect(openedProfiles.at(-1)).toEqual({ profileId: 'p1' });
     expect(router.push).not.toHaveBeenCalled();
@@ -248,7 +277,8 @@ describe('Squads: tap through (S22 b)', () => {
     };
     await render(<SquadsScreen />);
     expect(screen.getByText('Bea')).toBeTruthy();
-    for (const tier of ['Bronze', 'Silver', 'Gold', 'Platinum']) expect(screen.queryByText(tier)).toBeNull();
+    const roster = within(screen.getByTestId('squad-post-roster-pp1'));
+    for (const tier of ['Bronze', 'Silver', 'Gold', 'Platinum']) expect(roster.queryByText(tier)).toBeNull();
     await fireEvent.press(screen.getByTestId('squad-post-player-p2'));
     expect(openedProfiles.at(-1)).toEqual({ profileId: 'p2' });
   });

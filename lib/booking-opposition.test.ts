@@ -5,8 +5,7 @@ import {
   fetchOppositionInvite,
   fetchPlayAsTeams,
   inviteOpposition,
-  noOpponentHomeLines,
-  noOpponentLines,
+  noOpponentCardLines,
   payOtherHalf,
   payWholeLabel,
   playWholeFromHolds,
@@ -62,9 +61,10 @@ describe('the no-opponent choice (spec 13 "No side B by 24 hours before kickoff"
   const info = { due: true, choice: null, pitch_cents: 2000, fee_cents: 275, amount_cents: 2275, choose_by: '2026-11-26T12:00:00Z' };
 
   it('says what to choose and by when, in Cyprus time, and the server’s amount (example 6a)', () => {
-    expect(noOpponentLines(info)).toEqual({
+    expect(noOpponentCardLines(info)).toEqual({
       title: 'No opponent yet',
-      body: "Nobody has taken on your game. Choose by Thu 26 Nov, 14:00, or it's cancelled free.",
+      deadline: 'Choose by Thu 26 Nov, 14:00',
+      body: "Nobody has taken on your game. If you don't choose by then, it's cancelled free.",
     });
     expect(payWholeLabel(2275)).toBe('Pay €22.75 and play');
     expect(payWholeLabel(2400)).toBe('Pay €24.00 and play');
@@ -250,9 +250,9 @@ describe('the Booking v2 refusals in words', () => {
   });
 });
 
-describe('Home’s no-opponent card (wording decided by Panos, 2 December)', () => {
+describe('the no-opponent card, on Home and the booking (wording decided by Panos, 2 December)', () => {
   it('the deadline is the server’s, in Cyprus time, and the line says it once', () => {
-    expect(noOpponentHomeLines({ choose_by: '2026-11-26T12:00:00Z' })).toEqual({
+    expect(noOpponentCardLines({ choose_by: '2026-11-26T12:00:00Z' })).toEqual({
       title: 'No opponent yet',
       deadline: 'Choose by Thu 26 Nov, 14:00',
       body: "Nobody has taken on your game. If you don't choose by then, it's cancelled free.",
@@ -260,6 +260,6 @@ describe('Home’s no-opponent card (wording decided by Panos, 2 December)', () 
   });
 
   it('across midnight in Cyprus, the Cyprus day', () => {
-    expect(noOpponentHomeLines({ choose_by: '2026-07-01T22:30:00Z' }).deadline).toBe('Choose by Thu 2 Jul, 01:30');
+    expect(noOpponentCardLines({ choose_by: '2026-07-01T22:30:00Z' }).deadline).toBe('Choose by Thu 2 Jul, 01:30');
   });
 });

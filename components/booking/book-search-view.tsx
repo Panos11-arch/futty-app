@@ -523,6 +523,7 @@ function BookSearchReady({
         lengths={offeredLengths(options)}
         sixOnFiveAllowed={options.six_on_five_available}
         count={filterCount}
+        towns={towns}
         onDraftChange={onFilterDraft}
         onApply={(draft) => {
           close();

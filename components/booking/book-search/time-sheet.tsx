@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { ChoiceRow } from '@/components/booking/book-search/choice-row';
+import { FactPill } from '@/components/booking/booking-pills';
 import { Chip, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { specificHours, TIME_PRESETS, type TimeWindow } from '@/lib/booking-search';
@@ -53,15 +53,30 @@ export function TimeWindowPicker({ value: draft, onChange, testIDPrefix = 'book'
   const ends = [...hours.filter((h) => h > draft.from), MIDNIGHT];
   const fm = testIDPrefix === 'find-match';
 
+  const preset = TIME_PRESETS.find((p) => p.id === draft.preset);
+
+  // R5a: the choices are pills (the picked one filled); its hours show in a
+  // grey pill under them.
   return (
-    <View>
-      <ChoiceRow
-        {...(fm ? { testID: 'find-match-time-preset-specific' } : { testID: 'book-time-preset-specific' })}
-        kind="radio"
-        title="Specific hours"
-        checked={draft.preset === 'specific'}
-        onPress={() => onChange({ ...draft, preset: 'specific' })}
-      />
+    <View style={styles.picker}>
+      <View style={styles.wrap}>
+        <Chip
+          {...(fm ? { testID: 'find-match-time-preset-specific' } : { testID: 'book-time-preset-specific' })}
+          label="Specific hours"
+          selected={draft.preset === 'specific'}
+          onPress={() => onChange({ ...draft, preset: 'specific' })}
+        />
+        {TIME_PRESETS.map((p) => (
+          <Chip
+            key={p.id}
+            {...(fm ? { testID: `find-match-time-preset-${p.id}` } : { testID: `book-time-preset-${p.id}` })}
+            label={p.label}
+            selected={draft.preset === p.id}
+            onPress={() => onChange({ preset: p.id, from: p.from, to: p.to })}
+          />
+        ))}
+      </View>
+      {preset ? <FactPill testID={fm ? 'find-match-time-range' : 'book-time-range'} label={preset.range} /> : null}
       {draft.preset === 'specific' ? (
         <View style={styles.hours}>
           <Text variant="callout" tone="inkMuted">
@@ -96,22 +111,13 @@ export function TimeWindowPicker({ value: draft, onChange, testIDPrefix = 'book'
           </ScrollView>
         </View>
       ) : null}
-      {TIME_PRESETS.map((p) => (
-        <ChoiceRow
-          key={p.id}
-          {...(fm ? { testID: `find-match-time-preset-${p.id}` } : { testID: `book-time-preset-${p.id}` })}
-          kind="radio"
-          title={p.label}
-          subtitle={p.range}
-          checked={draft.preset === p.id}
-          onPress={() => onChange({ preset: p.id, from: p.from, to: p.to })}
-        />
-      ))}
     </View>
   );
 }
 
 const useStyles = makeStyles(() => ({
+  picker: { gap: space.md },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   hours: { gap: space.sm, paddingBottom: space.sm },
   row: { gap: space.sm },
 }));

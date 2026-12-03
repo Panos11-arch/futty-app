@@ -6,11 +6,19 @@
 //
 // S24: an error is one line with Try again (never the server's message);
 // empty is one line and Book a pitch.
+//
+// R5a (Futty Redesign 2): each booking is a card: the venue as the title,
+// one fact per grey pill, a coloured status pill and a circle chevron. The
+// list holds only confirmed bookings (useMyBookings asks the server for
+// status confirmed), so the pill says Confirmed.
 import { useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, EmptyState, ListRow, SkeletonBlock } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
+import { Button, Card, EmptyState, IconSymbol, SkeletonBlock, StatusPill, Text } from '@/components/ui';
+import { ICON } from '@/components/ui/foundation';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { dateKeyToDate, dayLabel } from '@/lib/days';
 import type { useMyBookings } from '@/lib/use-my-bookings';
 import type { Venue } from '@/lib/use-venues';
@@ -26,6 +34,8 @@ export type MyBookingsViewProps = {
 };
 
 export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook }: MyBookingsViewProps) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const openRef = useRef(onOpen);
   openRef.current = onOpen;
   useEffect(() => {
@@ -62,25 +72,55 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook
     <View testID="my-bookings-list" style={styles.list}>
       {bookings.bookings.map((booking) => {
         const venue = venues.find((v) => v.id === booking.venue_id);
-        const when = `${dayLabel(dateKeyToDate(booking.booking_day))} · ${booking.start_time.slice(0, 5)}–${booking.end_time.slice(0, 5)}`;
+        const day = dayLabel(dateKeyToDate(booking.booking_day));
+        const time = `${booking.start_time.slice(0, 5)}–${booking.end_time.slice(0, 5)}`;
         return (
-          <ListRow
+          <Card
             key={booking.id}
             testID={`booking-${booking.id}`}
-            title={venue?.name ?? 'Unknown venue'}
-            subtitle={`${venue?.city ? `${venue.city} · ` : ''}${when} · ${booking.format}`}
-            leading={{ icon: 'sportscourt.fill' }}
-            chevron
             onPress={() => onOpen(booking.id)}
-            accessibilityLabel={`Open booking at ${venue?.name ?? 'venue'}, ${when}`}
-          />
+            accessibilityLabel={`Open booking at ${venue?.name ?? 'venue'}, ${day} · ${time}`}
+            style={styles.card}>
+            <View style={styles.head}>
+              <Text variant="headline" style={styles.grow}>
+                {venue?.name ?? 'Unknown venue'}
+              </Text>
+              <StatusPill status="confirmed" testID={`booking-${booking.id}-status`} />
+              <View
+                testID={`booking-${booking.id}-chevron`}
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                style={styles.chevron}>
+                <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+              </View>
+            </View>
+            <View testID={`booking-${booking.id}-facts`}>
+              <FactRow>
+                {venue?.city ? <FactPill label={venue.city} /> : null}
+                <FactPill label={day} />
+                <FactPill label={time} />
+                <FactPill label={booking.format} />
+              </FactRow>
+            </View>
+          </Card>
         );
       })}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(({ colors }) => ({
   list: { gap: space.sm },
   empty: { alignItems: 'center', gap: space.md },
-});
+  card: { gap: space.md },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  grow: { flex: 1 },
+  chevron: {
+    width: controlSize.pill.sm,
+    height: controlSize.pill.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+}));

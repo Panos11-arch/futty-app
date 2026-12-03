@@ -4,6 +4,17 @@
 // half pitch, side A's captain's "Invite opposition" (players and teams,
 // plus a "Publish" switch; S20's Team vs team preselects the friend's team);
 // and "Publish game". Nothing here has an amount.
+//
+// R5a (decided by Panos): "Find me an opponent" next to Invite opposition,
+// under the booking page's condition; both username boxes suggest players
+// as the booking page does, each with Invite; Search teams scrolls up so its
+// results stay above the keyboard.
+//
+// R5a (Panos, 3 December): each username and search box scrolls up to the
+// top when focused or typed in, so its suggestions are above the keyboard;
+// scrolling the names keeps the keyboard (useSuggestionScroll). While the
+// payment webhook hasn't confirmed the booking yet, the opposition's place
+// is kept by a skeleton of about its height.
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 
@@ -25,6 +36,7 @@ import { FactPill, FactRow, QuickAction } from '@/components/booking/booking-pil
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
 import { inviteSuggestions } from '@/components/booking/invite-username';
 import { playerSuggestion, SearchSuggestions, teamSuggestion, useSuggestionsOpen } from '@/components/booking/search-suggestions';
+import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { AmenityIcons, FoodCards } from '@/components/venue/venue-extras';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -33,7 +45,7 @@ import type { PlayAsTeam, TeamResult } from '@/lib/booking-opposition';
 import type { PreselectFriend, PreselectTeam } from '@/lib/booking-preselect';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import type { VenueExtras } from '@/lib/venue-extras';
-import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
+import { keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
 import { useSearchSuggestions } from '@/lib/search-suggestions';
 
 export type AfterPayViewProps = {
@@ -64,6 +76,15 @@ export type AfterPayViewProps = {
   /** S20A, Play as: the teams side A's captain can play as when he invites
    *  a team (my_play_as_teams); empty or left out: no picker. */
   playAsTeams?: PlayAsTeam[];
+  /** R5a fix 1: opens Find opponent for this booking (side A's captain,
+   *  while the booking is live and the opposition open). */
+  onFindOpponent?: () => void;
+  /** For tests: the time the booking's kickoff is compared with. */
+  now?: Date;
+  /** R5a: right after paying, waiting for the payment webhook to confirm
+   *  the booking: side A's captain of a half pitch sees a skeleton where
+   *  the opposition invite opens. */
+  awaitingConfirmation?: boolean;
 };
 
 export function AfterPayView(props: AfterPayViewProps) {
@@ -171,6 +192,9 @@ function AfterPayReady({
   preselectTeam = null,
   inviteMany,
   playAsTeams = [],
+  onFindOpponent,
+  now,
+  awaitingConfirmation = false,
 }: Omit<AfterPayViewProps, 'state' | 'onRetry'> & { detail: BookingDetailData }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
@@ -181,6 +205,18 @@ function AfterPayReady({
   // Whole pitch: the booker. Half pitch: each side's captain for his side.
   const captain = half ? v2!.captain_of !== null : detail.is_booker;
   const opposition = half && v2!.captain_of === 'a' ? v2!.opposition : null;
+  // R5a fix 1: the booking page's condition (booking-detail-view): live, a
+  // half pitch, side A's captain, the opposition open (booking_v2_detail).
+  const live = booking.status !== 'cancelled' && (now ?? new Date()).getTime() < Date.parse(booking.kickoff_at);
+  const showFindOpponent = live && opposition?.open === true && Boolean(onFindOpponent);
+
+  // R5a fix 4 and 3 December: each box scrolls to the top of the screen,
+  // so its suggestions are never behind the keyboard.
+  const boxes = useSuggestionScroll();
+  const showFriendBox = () => boxes.showBox('friends', 'friend-box');
+  const showPlayerBox = () => boxes.showBox('opposition', 'player-box');
+  const showTeamResults = () => boxes.showBox('opposition', 'team-search');
+  const waitingForOpposition = awaitingConfirmation && half && v2!.captain_of === 'a' && !opposition?.open && booking.status !== 'confirmed';
 
   // ---- Invite friends -----------------------------------------------------
   const [username, setUsername] = useState('');
@@ -211,8 +247,8 @@ function AfterPayReady({
     }
   }
 
-  async function invite() {
-    const name = username.trim();
+  async function invite(chosen?: string) {
+    const name = (chosen ?? username).trim();
     if (!name || inviting) return;
     setInviting(true);
     setInviteError(null);
@@ -237,6 +273,9 @@ function AfterPayReady({
   // R1: players suggested under Invite by username (search_players).
   const friendList = useSuggestionsOpen();
   const friendResult = useSearchSuggestions(username, { players: true });
+  // R5a fix 3: and under the opposition's Player's username.
+  const playerList = useSuggestionsOpen();
+  const playerResult = useSearchSuggestions(player, { players: true });
   // S20, Team vs team: the friend's team starts picked, once it arrives.
   const teamPicked = useRef(false);
   useEffect(() => {
@@ -256,16 +295,18 @@ function AfterPayReady({
   const playAs = playAsOptions.some((t) => t.team_id === playAsChosen) ? playAsChosen : null;
   const showPlayAs = teams.length > 0 && playAsOptions.length > 0;
 
-  function addPlayer() {
-    const name = player.trim();
+  function addPlayer(username?: string) {
+    const name = (username ?? player).trim();
     if (!name) return;
     setPlayers((list) => (list.includes(name) ? list : [...list, name]));
     setPlayer('');
+    playerList.hide();
   }
 
   function search(text: string) {
     setQuery(text);
     teamList.show();
+    showTeamResults();
   }
 
   function toggleTeam(team: TeamResult) {
@@ -287,6 +328,8 @@ function AfterPayReady({
     }
   }
 
+  // The booking page's rows (InviteUsername): tapping one fills the box,
+  // its Invite pill invites that username at once.
   const friendRows = inviteSuggestions(friendResult.players, username).map((p) =>
     playerSuggestion(p, {
       testID: `after-pay-invite-suggestion-${p.id}`,
@@ -294,6 +337,30 @@ function AfterPayReady({
         friendList.hide();
         setUsername(p.username);
         setInviteError(null);
+      },
+      action: {
+        label: 'Invite',
+        testID: `after-pay-invite-suggestion-${p.id}-invite`,
+        onPress: () => {
+          friendList.hide();
+          void invite(p.username);
+        },
+      },
+    }),
+  );
+  // The same rows for the opposition; Invite adds the player to the invites
+  // that Send invites sends, as Add does.
+  const playerRows = inviteSuggestions(playerResult.players, player).map((p) =>
+    playerSuggestion(p, {
+      testID: `after-pay-opposition-suggestion-${p.id}`,
+      onPress: () => {
+        playerList.hide();
+        setPlayer(p.username);
+      },
+      action: {
+        label: 'Invite',
+        testID: `after-pay-opposition-suggestion-${p.id}-invite`,
+        onPress: () => addPlayer(p.username),
       },
     }),
   );
@@ -311,13 +378,18 @@ function AfterPayReady({
     });
   });
 
+  // R5a: a list on screen: dragging scrolls the names, the keyboard stays.
+  const listOpen =
+    (friendList.open && friendResult.active) || (playerList.open && playerResult.active) || (teamList.open && teamResult.active);
+
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={boxes.scrollRef}
         testID="after-pay-page"
         contentContainerStyle={styles.content}
         style={{ marginBottom: keyboardInset }}
-        {...keyboardListProps}
+        {...suggestionScrollProps(listOpen)}
         {...keyboardScrollProps}>
         {/* The one night hero (Futty Redesign 2, 03 Booked). */}
         <View style={styles.hero}>
@@ -339,7 +411,7 @@ function AfterPayReady({
         </View>
 
         {captain ? (
-          <View style={styles.section} testID="after-pay-invite-friends">
+          <View style={styles.section} testID="after-pay-invite-friends" onLayout={boxes.place('friends')}>
             {inviteMany ? (
               <InviteMany
                 testIDPrefix="after-pay"
@@ -363,7 +435,7 @@ function AfterPayReady({
                 <Button testID="after-pay-invite-friend" label="Invite" onPress={inviteFriend} loading={inviting} />
               </View>
             ) : null}
-            <View style={styles.inline}>
+            <View style={styles.inline} testID="after-pay-invite-box" onLayout={boxes.place('friend-box')}>
               <View style={styles.grow}>
                 <TextField
                   variant="search"
@@ -374,8 +446,13 @@ function AfterPayReady({
                     setUsername(text);
                     setInviteError(null);
                     friendList.show();
+                    showFriendBox();
                   }}
-                  onFocus={friendList.show}
+                  onFocus={() => {
+                    friendList.show();
+                    showFriendBox();
+                  }}
+                  onBlur={boxes.leaveBox}
                   autoCapitalize="none"
                   autoCorrect={false}
                   {...searchInputProps}
@@ -384,7 +461,7 @@ function AfterPayReady({
                   editable={!inviting}
                 />
               </View>
-              <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={invite} loading={inviting} disabled={!username.trim()} />
+              <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={() => void invite()} loading={inviting} disabled={!username.trim()} />
             </View>
             <SearchSuggestions testID="after-pay-invite-suggestions" result={friendResult} open={friendList.open} players={friendRows} />
           </View>
@@ -408,33 +485,59 @@ function AfterPayReady({
         ) : null}
 
         {opposition?.open ? (
-          <View style={styles.card} testID="after-pay-opposition">
+          <View
+            style={styles.card}
+            testID="after-pay-opposition"
+            onLayout={boxes.place('opposition')}>
             <SectionHeader title="Invite opposition" />
-            <View style={styles.inline}>
+            {showFindOpponent ? (
+              <View style={styles.pair}>
+                <Button testID="after-pay-find-opponent" label="Find me an opponent" icon="magnifyingglass" onPress={onFindOpponent!} />
+              </View>
+            ) : null}
+            <View style={styles.inline} testID="after-pay-opposition-box" onLayout={boxes.place('player-box')}>
               <View style={styles.grow}>
                 <TextField
                   label="Player's username"
                   value={player}
-                  onChangeText={setPlayer}
+                  onChangeText={(text) => {
+                    setPlayer(text);
+                    playerList.show();
+                    showPlayerBox();
+                  }}
+                  onFocus={() => {
+                    playerList.show();
+                    showPlayerBox();
+                  }}
+                  onBlur={boxes.leaveBox}
                   autoCapitalize="none"
                   autoCorrect={false}
                   testID="after-pay-opposition-username"
                   {...searchInputProps}
                 />
               </View>
-              <Button testID="after-pay-add-player" label="Add" variant="secondary" onPress={addPlayer} disabled={!player.trim()} />
+              <Button testID="after-pay-add-player" label="Add" variant="secondary" onPress={() => addPlayer()} disabled={!player.trim()} />
             </View>
-            <TextField
-              testID="after-pay-team-search"
-              variant="search"
-              label="Search teams"
-              placeholder="Search teams"
-              value={query}
-              onChangeText={search}
-              onFocus={teamList.show}
-              autoCorrect={false}
-              {...searchInputProps}
-            />
+            <SearchSuggestions testID="after-pay-opposition-suggestions" result={playerResult} open={playerList.open} players={playerRows} />
+            <View
+              testID="after-pay-team-search-wrap"
+              onLayout={boxes.place('team-search')}>
+              <TextField
+                testID="after-pay-team-search"
+                variant="search"
+                label="Search teams"
+                placeholder="Search teams"
+                value={query}
+                onChangeText={search}
+                onFocus={() => {
+                  teamList.show();
+                  showTeamResults();
+                }}
+                onBlur={boxes.leaveBox}
+                autoCorrect={false}
+                {...searchInputProps}
+              />
+            </View>
             <SearchSuggestions testID="after-pay-team-suggestions" result={teamResult} open={teamList.open} teams={teamRows} />
             {players.length + teams.length > 0 ? (
               <View style={styles.chips}>
@@ -508,6 +611,18 @@ function AfterPayReady({
           </View>
         ) : null}
 
+        {waitingForOpposition ? (
+          // R5a: the opposition invite's place, until the booking is confirmed.
+          <View style={styles.card} testID="after-pay-opposition-waiting" accessibilityLabel="Loading the opposition invite">
+            <SkeletonText lines={1} variant="headline" />
+            <SkeletonBlock width="100%" height={controlSize.input} />
+            <SkeletonBlock width="100%" height={controlSize.input * 2} />
+            <SkeletonBlock width="100%" height={controlSize.input} />
+            <SkeletonBlock width="100%" height={controlSize.input} />
+            <SkeletonBlock width="100%" height={controlSize.input} />
+          </View>
+        ) : null}
+
         {/* S5A: only what the venue has entered. */}
         {atVenue && (atVenue.food.length > 0 || atVenue.amenities.length > 0) ? (
           <View style={styles.section} testID="after-pay-at-venue">
@@ -549,6 +664,7 @@ const useStyles = makeStyles(({ colors }) => ({
   // Cards: surface, radius 24, no heavy border.
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grow: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

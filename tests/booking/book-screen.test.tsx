@@ -219,6 +219,16 @@ describe('Book a pitch screen', () => {
     expect(mockRpc).toHaveBeenLastCalledWith('book_search', expect.objectContaining({ p_town: 'Limassol' }));
   });
 
+  // R5a fix 6: an area picked in Filters is the place, as if picked in the search bar.
+  it('an area from Filters searches that town and keeps it in Recent', async () => {
+    await render(<BookScreen />);
+    const v = await ready();
+    await act(async () => v.onQueryChange({ ...v.query!, place: { kind: 'town', town: 'Limassol' } }));
+    await waitFor(() => expect(view().recents).toEqual([{ kind: 'town', town: 'Limassol' }]));
+    expect(view().query?.place).toEqual({ kind: 'town', town: 'Limassol' });
+    await waitFor(() => expect(mockRpc).toHaveBeenLastCalledWith('book_search', expect.objectContaining({ p_town: 'Limassol' })));
+  });
+
   it('counts the Filter sheet’s draft with the server', async () => {
     await render(<BookScreen />);
     const v = await ready();

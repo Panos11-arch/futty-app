@@ -4,6 +4,7 @@
 // published (my_publishable_bookings, publish_booking).
 import { StyleSheet, View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Button, Card, SectionHeader, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { publishGameRow, type PublishableBooking } from '@/lib/booking-posts';
@@ -36,9 +37,16 @@ export function PublishGames({ kind, games, busyId, error, onPublish, onUnpublis
         <Card key={game.booking_id} testID={`publish-game-${game.booking_id}`} style={styles.card}>
           <View style={styles.text}>
             <Text variant="headline">{row.title}</Text>
-            <Text variant="callout" tone="inkMuted" tabular>
-              {row.subtitle}
-            </Text>
+            {/* R5a: one fact per grey pill. */}
+            <View testID={`publish-game-${game.booking_id}-facts`}>
+              <FactRow>
+                {row.subtitle
+                  .split(' · ')
+                  .map((fact, i) => (
+                    <FactPill key={`${i}-${fact}`} label={fact} />
+                  ))}
+              </FactRow>
+            </View>
           </View>
           <Button
             label={row.action === 'publish' ? 'Publish' : 'Unpublish'}

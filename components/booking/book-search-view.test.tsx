@@ -209,6 +209,37 @@ describe('BookSearchView: the field and chips', () => {
     expect(p.onQueryChange).toHaveBeenCalledWith({ ...query, window: { preset: 'morning', from: '06:00', to: '12:00' } });
   });
 
+  // R5a: the pills and circles keep the path as short as it was: a format in
+  // 2 taps, a day in 3, a time in 3, a time slot in 1.
+  it('R5a: the same number of taps from the search to a time', async () => {
+    const p = props();
+    await render(<BookSearchView {...p} />);
+    let taps = 0;
+    const tap = async (id: string) => {
+      taps += 1;
+      await fireEvent.press(screen.getByTestId(id));
+    };
+    await tap('book-chip-format');
+    await tap('book-format-7-a-side');
+    expect(taps).toBe(2);
+    expect(p.onQueryChange).toHaveBeenCalledTimes(1);
+    taps = 0;
+    await tap('book-chip-date');
+    await tap('book-day-2026-11-26');
+    await tap('book-days-see-results');
+    expect(taps).toBe(3);
+    expect(p.onQueryChange).toHaveBeenCalledTimes(2);
+    taps = 0;
+    await tap('book-chip-time');
+    await tap('book-time-preset-evening');
+    await tap('book-time-see-results');
+    expect(taps).toBe(3);
+    expect(p.onQueryChange).toHaveBeenCalledTimes(3);
+    const slot = screen.getAllByTestId(/^book-venue-.*-time-/)[0];
+    await fireEvent.press(slot);
+    expect(p.onTime).toHaveBeenCalledTimes(1);
+  });
+
   it('S5A: the Amenities chip filters on the server: café or bar, restaurant, parking, showers, changing rooms', async () => {
     const p = props();
     await render(<BookSearchView {...p} />);
@@ -245,6 +276,29 @@ describe('BookSearchView: the field and chips', () => {
     await fireEvent.press(screen.getByTestId('book-filter-see-results'));
     expect(p.onQueryChange).toHaveBeenCalledWith({ ...query, minutes: 90 });
     expect(p.onFilterDraft).toHaveBeenLastCalledWith(null);
+  });
+
+  // R5a fix 6: the Area pills are the where-picker's towns; an area picked
+  // in the sheet is the search bar's place, and the search bar's town is the
+  // sheet's area.
+  it('fix 6: Area in Filters is the search bar’s place, both ways', async () => {
+    const p = props();
+    const view = await render(<BookSearchView {...p} />);
+    await fireEvent.press(screen.getByTestId('book-chip-filters'));
+    expect(screen.getAllByTestId(/^book-filter-area-[A-Za-z]+$/).map((n) => n.props.testID)).toEqual([
+      'book-filter-area-Limassol',
+      'book-filter-area-Nicosia',
+    ]);
+    await fireEvent.press(screen.getByTestId('book-filter-area-Nicosia'));
+    expect(p.onFilterDraft).toHaveBeenLastCalledWith({ ...query, place: { kind: 'town', town: 'Nicosia' } });
+    await fireEvent.press(screen.getByTestId('book-filter-see-results'));
+    expect(p.onQueryChange).toHaveBeenLastCalledWith({ ...query, place: { kind: 'town', town: 'Nicosia' } });
+
+    const inLimassol = props({ query: { ...query, place: { kind: 'town', town: 'Limassol' } } });
+    await view.rerender(<BookSearchView {...inLimassol} />);
+    expect(screen.getByTestId('book-search-field').props.accessibilityLabel).toBe('Where: Limassol');
+    await fireEvent.press(screen.getByTestId('book-chip-filters'));
+    expect(screen.getByTestId('book-filter-area-Limassol').props.accessibilityState).toMatchObject({ selected: true });
   });
 
   it('marks Filters when a filter is on', async () => {

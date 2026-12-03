@@ -17,6 +17,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   router: { replace: jest.fn() },
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: () => undefined,
   useNavigation: () => ({ addListener: () => () => undefined }),
   Stack: { Screen: () => null },
 }));

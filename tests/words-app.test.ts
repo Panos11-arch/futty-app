@@ -93,8 +93,8 @@ const KEPT: Record<string, string> = {
   'The other team\'s holds are released and their game goes ahead.': 'spec 13, losers pay',
   'x is taken from each player\'s hold that\'s placed: x in all.': 'spec 13, losers pay',
   'The other team keeps the slot and looks for a new opponent.': 'spec 13, losers pay',
-  'Nobody has taken on your game. Choose by x , or it\'s cancelled free.': 'spec 13, opposition',
-  // Home's card: wording decided by Panos, 2 December (the time is in the pill above it).
+  // The no-opponent card, on Home and the booking: wording decided by Panos,
+  // 2 December (the time is in the pill above it).
   'Nobody has taken on your game. If you don\'t choose by then, it\'s cancelled free.': 'spec 13, opposition',
   'Each player pays x from their hold and the rest is released. x': 'spec 13, opposition',
   'Your x hold is taken as the whole pitch\'s payment. Nothing more to pay.': 'spec 13, opposition',

@@ -158,22 +158,16 @@ export function cyprusDayTime(iso: string): string {
   return `${day.replace(',', '')}, ${time}`;
 }
 
-export function noOpponentLines(info: Pick<NoOpponentInfo, 'choose_by'>): { title: string; body: string } {
-  return {
-    title: 'No opponent yet',
-    body: `Nobody has taken on your game. Choose by ${cyprusDayTime(info.choose_by)}, or it's cancelled free.`,
-  };
-}
-
-/** Home's card (wording decided by Panos, 2 December): the server's deadline
- *  in its own pill, and a line that doesn't repeat the time. */
-export function noOpponentHomeLines(info: Pick<NoOpponentInfo, 'choose_by'>): {
+/** The no-opponent card, on Home and the booking (wording decided by Panos,
+ *  2 December; the booking uses it too since R5a): the server's deadline in
+ *  its own pill, and a line that doesn't repeat the time. */
+export function noOpponentCardLines(info: Pick<NoOpponentInfo, 'choose_by'>): {
   title: string;
   deadline: string;
   body: string;
 } {
   return {
-    title: noOpponentLines(info).title,
+    title: 'No opponent yet',
     deadline: `Choose by ${cyprusDayTime(info.choose_by)}`,
     body: "Nobody has taken on your game. If you don't choose by then, it's cancelled free.",
   };

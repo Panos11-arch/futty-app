@@ -97,7 +97,10 @@ describe('the list', () => {
   it('lists teams with city, level, formats and rank', async () => {
     await render(<BrowseTeamsScreen />);
     expect(await screen.findByText('Team t1')).toBeTruthy();
-    expect(screen.getByText('Limassol · Level 5.5 · 5-a-side')).toBeTruthy();
+    // R5a: one fact per grey pill; the row still reads them all.
+    const facts = within(screen.getByTestId('browse-teams-facts-t1'));
+    for (const fact of ['Limassol', 'Level 5.5', '5-a-side']) expect(facts.getByText(fact)).toBeTruthy();
+    expect(screen.getAllByTestId('browse-teams-row')[0].props.accessibilityLabel).toBe('Team t1. Limassol · Level 5.5 · 5-a-side');
     expect(screen.getByText('#3')).toBeTruthy();
     expect(screen.getAllByTestId('browse-teams-row')).toHaveLength(2);
     expect(mockBrowse).toHaveBeenCalledWith({});
@@ -162,6 +165,40 @@ describe('filters', () => {
       expect(mockBrowse).toHaveBeenLastCalledWith({ format: '7-a-side', city: 'Nicosia', day: 5, levelMin: 4, levelMax: 6 }),
     );
     expect(screen.getByText('7-a-side | Nicosia | Fri | Level 4–6')).toBeTruthy();
+  });
+
+  // R5a fix 5 (decided by Panos): one tap opens the sheet and it stays open.
+  it('one tap on Any team opens the filters, and scrolling or picking keeps them open', async () => {
+    await render(<BrowseTeamsScreen />);
+    await screen.findByText('Team t1');
+    await fireEvent.press(screen.getByTestId('browse-teams-filters'));
+    expect(screen.getByTestId('sheet')).toBeTruthy();
+    expect(screen.getByTestId('browse-teams-see-results')).toBeTruthy();
+    // Only the handle closes it with a swipe: a drag over the filters never does.
+    for (const id of ['sheet', 'sheet-content']) {
+      expect(screen.getByTestId(id).props.onMoveShouldSetResponder).toBeUndefined();
+    }
+    expect(screen.getByTestId('sheet-handle').props.onMoveShouldSetResponder).toBeDefined();
+    await fireEvent.press(screen.getByTestId('browse-teams-format-7-a-side'));
+    await fireEvent.press(screen.getByTestId('browse-teams-day-5'));
+    expect(screen.getByTestId('browse-teams-see-results')).toBeTruthy();
+    expect(screen.getByTestId('browse-teams-format-7-a-side-check')).toBeTruthy();
+  });
+
+  it('opening the filters with the team search up closes its suggestions and the keyboard first', async () => {
+    const { Keyboard } = jest.requireActual<typeof import('react-native')>('react-native');
+    const dismiss = jest.spyOn(Keyboard, 'dismiss').mockImplementation(() => undefined);
+    try {
+      mockSearchTeams.mockResolvedValue([]);
+      await render(<BrowseTeamsScreen />);
+      await screen.findByText('Team t1');
+      await fireEvent.changeText(screen.getByLabelText('Search teams'), 'z');
+      await fireEvent.press(screen.getByTestId('browse-teams-filters'));
+      expect(dismiss).toHaveBeenCalled();
+      expect(screen.getByTestId('browse-teams-see-results')).toBeTruthy();
+    } finally {
+      dismiss.mockRestore();
+    }
   });
 
   it('Reset clears them; an empty filtered list offers Clear filters', async () => {

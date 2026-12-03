@@ -12,6 +12,7 @@ import {
   payLabel,
   payOwedAction,
 } from '@/components/booking/checkout-parts';
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import {
   Banner,
   Chip,
@@ -115,9 +116,13 @@ function PayShareReady({
           <Text variant="body" tone="inkMuted" tabular>
             {slotLabel(booking.booking_day, booking.start_time, booking.end_time)}
           </Text>
-          <Text variant="body" tone="inkMuted">
-            {`${booking.format} · ${booking.players_per_side} v ${booking.players_per_side}`}
-          </Text>
+          {/* R5a: one fact per grey pill. */}
+          <View testID="pay-share-facts">
+            <FactRow>
+              <FactPill label={booking.format} />
+              <FactPill label={`${booking.players_per_side} v ${booking.players_per_side}`} />
+            </FactRow>
+          </View>
         </View>
 
         {!me ? <Text variant="body">You don’t have a spot in this booking.</Text> : null}

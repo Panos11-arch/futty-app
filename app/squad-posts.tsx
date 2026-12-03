@@ -1,10 +1,12 @@
 import { usePaymentSheet } from '@stripe/stripe-react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { PostActions } from '@/components/booking/post-actions';
+import { TintCircle } from '@/components/home/tint-circle';
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { PlayerNameLink, TeamNameLink } from '@/components/match/name-links';
 import { PublishGames } from '@/components/booking/publish-games';
@@ -62,17 +64,52 @@ const VIEW_OPTIONS: { value: View_; label: string }[] = [
 ];
 
 /** One labelled fact on a post card — where, when, how many needed, how
- *  many spots are left. Plain canvas tiles: no colour per box. */
+ *  many spots are left. R5a: one grey pill per fact, its label and value. */
 function Fact({ label, value, tone = 'ink' }: { label: string; value: string; tone?: TextTone }) {
   const styles = useStyles();
   return (
     <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Text variant="callout" tone={tone} tabular>
-        {value}
-      </Text>
       <Text variant="caption" tone="inkMuted">
         {label}
       </Text>
+      <Text variant="callout" tone={tone} tabular>
+        {value}
+      </Text>
+    </View>
+  );
+}
+
+/** R5a (the Community post card's look): a circle in front of the title,
+ *  and the post's place and format as grey pills under it. */
+function PostHead({
+  post,
+  icon,
+  title,
+  facts,
+}: {
+  post: SquadPostWithDetails;
+  icon: 'person.crop.circle.badge.plus' | 'person.2.fill';
+  title: ReactNode;
+  facts: (string | null | undefined)[];
+}) {
+  const styles = useStyles();
+  return (
+    <View style={styles.cardHead}>
+      <View style={styles.headRow}>
+        <View testID={`squad-post-circle-${post.id}`} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <TintCircle icon={icon} tone="positive" />
+        </View>
+        <View style={styles.flex}>{title}</View>
+      </View>
+      <View testID={`squad-post-facts-${post.id}`}>
+        <FactRow>
+          {facts
+            .filter((f): f is string => Boolean(f))
+            .map((f, i) => (
+              <FactPill key={`${i}-${f}`} label={f} />
+            ))}
+        </FactRow>
+      </View>
     </View>
   );
 }
@@ -146,13 +183,12 @@ function PlayersPostCard({
 
   return (
     <Card testID="players-post" style={styles.card}>
-      <View style={styles.cardHead}>
-        <Text variant="headline">{post.venue_name}</Text>
-        <Text variant="callout" tone="inkMuted">
-          {post.venue_city ?? 'Unknown city'} · {post.format}
-          {post.level ? ` · ${post.level}` : ''}
-        </Text>
-      </View>
+      <PostHead
+        post={post}
+        icon="person.crop.circle.badge.plus"
+        title={<Text variant="headline">{post.venue_name}</Text>}
+        facts={[post.venue_city ?? 'Unknown city', post.format, post.level]}
+      />
 
       {need ? <Quote text={need} /> : null}
 
@@ -168,7 +204,7 @@ function PlayersPostCard({
       </View>
 
       {post.roster.length > 0 ? (
-        <View style={styles.roster}>
+        <View testID={`squad-post-roster-${post.id}`} style={styles.roster}>
           {post.roster.map((player, index) => (
             <View key={player.profileId ?? `house-${index}`} style={styles.rosterRow}>
               {/* S22 (b): a player opens their profile; venue staff are text. */}
@@ -257,16 +293,18 @@ function V2OppositionPostCard({
   const styles = useStyles();
   return (
     <Card testID="opposition-post" style={styles.card}>
-      <View style={styles.cardHead}>
-        {post.team_name ? (
-          <TeamNameLink teamId={postTeamId(post)} name={post.team_name} variant="headline" testID={`squad-post-team-${post.id}`} />
-        ) : (
-          <Text variant="headline">{post.venue_name}</Text>
-        )}
-        <Text variant="callout" tone="inkMuted">
-          {post.venue_name} · {post.venue_city ?? 'Unknown city'} · {post.format}
-        </Text>
-      </View>
+      <PostHead
+        post={post}
+        icon="person.2.fill"
+        title={
+          post.team_name ? (
+            <TeamNameLink teamId={postTeamId(post)} name={post.team_name} variant="headline" testID={`squad-post-team-${post.id}`} />
+          ) : (
+            <Text variant="headline">{post.venue_name}</Text>
+          )
+        }
+        facts={[post.venue_name, post.venue_city ?? 'Unknown city', post.format]}
+      />
       <View style={styles.facts}>
         <Fact label="When" value={formatMatchWhen(post.scheduled_at)} />
         <Fact label="Players a side" value={String(post.players_needed ?? 0)} />
@@ -416,17 +454,18 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
 
   return (
     <Card testID="opposition-post" style={styles.card}>
-      <View style={styles.cardHead}>
-        <View style={styles.teamNameRow}>
-          <TeamNameLink teamId={postTeamId(post)} name={post.team_name ?? ''} variant="headline" testID={`squad-post-team-${post.id}`} />
-          {post.team_level ? <Tag label={post.team_level} /> : null}
-          {post.payment_mode === 'gipedo_pano' ? <Tag label="Gipedo Pano" /> : null}
-        </View>
-        <Text variant="callout" tone="inkMuted">
-          {post.venue_name} · {post.venue_city ?? 'Unknown city'} · {post.format}
-          {post.level ? ` · ${post.level}` : ''}
-        </Text>
-      </View>
+      <PostHead
+        post={post}
+        icon="person.2.fill"
+        title={
+          <View style={styles.teamNameRow}>
+            <TeamNameLink teamId={postTeamId(post)} name={post.team_name ?? ''} variant="headline" testID={`squad-post-team-${post.id}`} />
+            {post.team_level ? <Tag label={post.team_level} /> : null}
+            {post.payment_mode === 'gipedo_pano' ? <Tag label="Gipedo Pano" /> : null}
+          </View>
+        }
+        facts={[post.venue_name, post.venue_city ?? 'Unknown city', post.format, post.level]}
+      />
 
       {need ? <Quote text={need} /> : null}
 
@@ -669,17 +708,18 @@ const useStyles = makeStyles(({ colors }) => ({
   content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   card: { gap: space.md },
-  cardHead: { gap: space.xs },
+  cardHead: { gap: space.sm },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   teamNameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   fact: {
-    flexGrow: 1,
-    minWidth: space.xxl * 2 + space.lg,
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: space.xs,
     paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderRadius: radius.control,
-    backgroundColor: colors.canvas,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
   },
   tag: {
     borderRadius: radius.pill,

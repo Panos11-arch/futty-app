@@ -25,6 +25,7 @@ import { FactPill, FactRow, QuickAction } from '@/components/booking/booking-pil
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
 import { InviteUsername } from '@/components/booking/invite-username';
+import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { NoOpponentPanel } from '@/components/booking/no-opponent-panel';
 import { TeamNameLink } from '@/components/match/name-links';
 import { SwitchFormat } from '@/components/booking/switch-format';
@@ -51,7 +52,7 @@ import {
 import { rosterBySide, sideRow } from '@/lib/booking-opposition';
 import { slotLabel, useNow, type LoadState, type RosterEntry } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
-import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
+import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 export type { ConfirmResult, DetailCancelScope, QuoteResult };
 
@@ -182,6 +183,10 @@ function BookingDetailReady({
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const { colors } = useTheme();
+  // R5a (Panos, 3 December): Invite a player scrolls to the top so its
+  // suggestions are above the keyboard; dragging the names keeps it.
+  const boxes = useSuggestionScroll();
+  const [inviteListOpen, setInviteListOpen] = useState(false);
   const clock = useNow(15_000);
   const now = nowOverride ?? clock;
   const { booking, venue, me, roster, is_booker: isBooker } = detail;
@@ -330,10 +335,11 @@ function BookingDetailReady({
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={boxes.scrollRef}
         testID="booking-detail-page"
         contentContainerStyle={styles.content}
         style={{ marginBottom: keyboardInset }}
-        {...keyboardListProps}
+        {...suggestionScrollProps(inviteListOpen)}
         {...keyboardScrollProps}>
         {/* The one night hero (Futty Redesign 2, 01 Booking). */}
         <View style={styles.hero}>
@@ -562,20 +568,25 @@ function BookingDetailReady({
         ) : null}
 
         {isBooker && live && detail.venueTakingPlayers !== false ? (
-          <View style={styles.card}>
+          <View style={styles.card} testID="booking-detail-invite" onLayout={boxes.place('invite')}>
             <SectionHeader title="Invite a player" />
-            <InviteUsername
-              value={username}
-              onChangeText={(text) => {
-                setUsername(text);
-                setInviteError(null);
-              }}
-              onInvite={(name) => void invite(name)}
-              inviting={inviting}
-              error={inviteError ?? undefined}
-              helper={invited ? `Invite sent to ${invited}.` : undefined}
-              onInviteTeam={inviteMany && inviteMany.teams.length > 0 ? inviteMany.onInviteTeam : undefined}
-            />
+            <View testID="booking-detail-invite-wrap" onLayout={boxes.place('invite-box')}>
+              <InviteUsername
+                onShowBox={() => boxes.showBox('invite', 'invite-box')}
+                onLeaveBox={boxes.leaveBox}
+                onListOpenChange={setInviteListOpen}
+                value={username}
+                onChangeText={(text) => {
+                  setUsername(text);
+                  setInviteError(null);
+                }}
+                onInvite={(name) => void invite(name)}
+                inviting={inviting}
+                error={inviteError ?? undefined}
+                helper={invited ? `Invite sent to ${invited}.` : undefined}
+                onInviteTeam={inviteMany && inviteMany.teams.length > 0 ? inviteMany.onInviteTeam : undefined}
+              />
+            </View>
             {inviteMany ? <InviteMany testIDPrefix="booking-detail" {...inviteMany} /> : null}
           </View>
         ) : null}

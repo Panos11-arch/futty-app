@@ -9,12 +9,14 @@ import BookingAfterPayScreen from '@/app/booking-after-pay';
 type BeforeRemove = { preventDefault: () => void; data: { action: { type: string } } };
 let mockBeforeRemove: ((e: BeforeRemove) => void) | null = null;
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 const mockScreenOptions = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
-  router: { replace: (...a: unknown[]) => mockReplace(...a) },
+  router: { replace: (...a: unknown[]) => mockReplace(...a), push: (...a: unknown[]) => mockPush(...a) },
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: () => undefined,
   useNavigation: () => ({
     addListener: (event: string, listener: (e: BeforeRemove) => void) => {
       if (event === 'beforeRemove') mockBeforeRemove = listener;
@@ -53,11 +55,18 @@ beforeEach(() => {
 });
 
 describe('Booked (the screen after paying)', () => {
+  // R5a fix 1: as on the booking page.
+  it('Find me an opponent opens Find opponent for this booking', async () => {
+    await render(<BookingAfterPayScreen />);
+    await act(async () => (mockViewProps?.onFindOpponent as () => void)());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/find-opponent', params: { bookingId: 'b1' } });
+  });
+
   // S20A (c): Share sends the same text plus the sharer's game link.
   it('Share: the old text plus the game link', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
     mockRpc.mockResolvedValue({ data: 'Ab3dE6gH9k', error: null });
-    mockFetchDetail.mockResolvedValueOnce({ venue: { id: 'v1' }, v2: null });
+    mockFetchDetail.mockResolvedValueOnce({ booking: { status: 'confirmed' }, venue: { id: 'v1' }, v2: null });
     mockFetchExtras.mockResolvedValueOnce(null);
     await render(<BookingAfterPayScreen />);
     await waitFor(() => expect(mockFetchDetail).toHaveBeenCalled());
@@ -73,7 +82,7 @@ describe('Booked (the screen after paying)', () => {
   it('Share: the link fails, the old text is shared', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
     mockRpc.mockResolvedValue({ data: null, error: { message: 'network' } });
-    mockFetchDetail.mockResolvedValueOnce({ venue: { id: 'v1' }, v2: null });
+    mockFetchDetail.mockResolvedValueOnce({ booking: { status: 'confirmed' }, venue: { id: 'v1' }, v2: null });
     mockFetchExtras.mockResolvedValueOnce(null);
     await render(<BookingAfterPayScreen />);
     await waitFor(() => expect(mockFetchDetail).toHaveBeenCalled());
@@ -85,7 +94,7 @@ describe('Booked (the screen after paying)', () => {
 
   it('S5A: loads the venue’s food, drink and amenities for "At the venue"', async () => {
     const extras = { amenities: ['parking'], food: [], hasAfterGameOffers: false };
-    mockFetchDetail.mockResolvedValueOnce({ venue: { id: 'v1' }, v2: null });
+    mockFetchDetail.mockResolvedValueOnce({ booking: { status: 'confirmed' }, venue: { id: 'v1' }, v2: null });
     mockFetchExtras.mockResolvedValueOnce(extras);
     await render(<BookingAfterPayScreen />);
     await waitFor(() => expect(mockViewProps?.atVenue).toEqual(extras));

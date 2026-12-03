@@ -1,6 +1,6 @@
 import './mocks';
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import JoinSquadPostScreen from '@/app/join-squad-post';
@@ -237,7 +237,9 @@ describe.each(ZONES_AND_SEASONS)('Join squad post times, phone on %s in %s', (zo
   it('shows the Cyprus day and kick-off', async () => {
     mockPosts = { status: 'ready', posts: [{ ...post, scheduled_at: kickoff.iso }] };
     await render(<JoinSquadPostScreen />);
-    expect(screen.getByText(`Gold · Nicosia · ${kickoff.date} · ${kickoff.clock}`)).toBeTruthy();
+    // R5a: one fact per grey pill.
+    const facts = within(screen.getByTestId('join-squad-post-facts'));
+    for (const fact of ['Gold', 'Nicosia', `${kickoff.date} · ${kickoff.clock}`]) expect(facts.getByText(fact)).toBeTruthy();
   });
 });
 

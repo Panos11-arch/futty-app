@@ -6,7 +6,12 @@
 // Invite pill invites that username at once. A team's Invite pill invites
 // that team's members (invite_team_to_booking), as the Invite a team chip
 // does. The invite itself is unchanged (onInvite).
-import { useState } from 'react';
+//
+// R5a (Panos, 3 December): the screen is told when the box is focused or
+// typed in (it scrolls the box to the top, so the suggestions are above the
+// keyboard) and whether the list is open (dragging the names then keeps the
+// keyboard): useSuggestionScroll.
+import { useEffect, useState } from 'react';
 import { TextInput, View } from 'react-native';
 
 import { sentLine, type InviteResult } from '@/components/booking/invite-many';
@@ -46,9 +51,25 @@ export type InviteUsernameProps = {
   helper?: string;
   /** My teams' invite (S20A): my teams are suggested too. Left out: players only. */
   onInviteTeam?: (teamId: string) => Promise<InviteResult>;
+  /** R5a: the box was focused or typed in; and it lost focus. */
+  onShowBox?: () => void;
+  onLeaveBox?: () => void;
+  /** R5a: whether the suggestion list is on screen. */
+  onListOpenChange?: (open: boolean) => void;
 };
 
-export function InviteUsername({ value, onChangeText, onInvite, inviting, error, helper, onInviteTeam }: InviteUsernameProps) {
+export function InviteUsername({
+  value,
+  onChangeText,
+  onInvite,
+  inviting,
+  error,
+  helper,
+  onInviteTeam,
+  onShowBox,
+  onLeaveBox,
+  onListOpenChange,
+}: InviteUsernameProps) {
   const styles = useStyles();
   const { colors, maxFontSizeMultiplier } = useTheme();
   const [chosen, setChosen] = useState<string | null>(null);
@@ -58,6 +79,10 @@ export function InviteUsername({ value, onChangeText, onInvite, inviting, error,
   const query = value.trim();
   const isChosen = chosen !== null && chosen === query;
   const result = useSearchSuggestions(isChosen ? '' : query, { players: true, teams: Boolean(onInviteTeam) });
+  const listOpen = list.open && !isChosen && result.active;
+  useEffect(() => {
+    onListOpenChange?.(listOpen);
+  }, [listOpen, onListOpenChange]);
 
   function choose(username: string) {
     setChosen(username);
@@ -136,8 +161,13 @@ export function InviteUsername({ value, onChangeText, onInvite, inviting, error,
               list.show();
               setTeamLine(null);
               onChangeText(text);
+              onShowBox?.();
             }}
-            onFocus={list.show}
+            onFocus={() => {
+              list.show();
+              onShowBox?.();
+            }}
+            onBlur={onLeaveBox}
             editable={!inviting}
             autoCapitalize="none"
             autoCorrect={false}
@@ -157,7 +187,7 @@ export function InviteUsername({ value, onChangeText, onInvite, inviting, error,
       <SearchSuggestions
         testID="booking-detail-invite-suggestions"
         result={result}
-        open={list.open && !isChosen}
+        open={listOpen}
         players={players}
         teams={teams}
       />
