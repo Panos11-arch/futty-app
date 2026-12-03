@@ -116,6 +116,7 @@ export function GameScreen({
         <GameActionBar
           secondary={{
             label: nextLabel,
+            shortLabel: 'Next',
             icon: 'plus',
             disabled: lastClue || busy,
             onPress: game.showNextClue,

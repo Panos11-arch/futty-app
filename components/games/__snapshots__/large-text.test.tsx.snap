@@ -1,0 +1,1838 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`at 100% nothing changes career rows: the same props and layout 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [],
+                          "props": {
+                            "cx": 50,
+                            "cy": 50,
+                            "fill": {
+                              "payload": 4294278944,
+                              "type": 0,
+                            },
+                            "propList": [
+                              "fill",
+                              "stroke",
+                              "strokeWidth",
+                            ],
+                            "r": 50,
+                            "stroke": {
+                              "payload": 4293191659,
+                              "type": 0,
+                            },
+                            "strokeWidth": 0.5,
+                            "style": {},
+                          },
+                          "type": "RNSVGCircle",
+                        },
+                        {
+                          "children": [],
+                          "props": {
+                            "cx": 50,
+                            "cy": 50,
+                            "fill": {
+                              "payload": 4294278944,
+                              "type": 0,
+                            },
+                            "propList": [
+                              "fill",
+                            ],
+                            "r": 40,
+                            "style": {},
+                          },
+                          "type": "RNSVGCircle",
+                        },
+                      ],
+                      "props": {
+                        "fill": {
+                          "payload": 4278190080,
+                          "type": 0,
+                        },
+                        "style": {},
+                      },
+                      "type": "RNSVGGroup",
+                    },
+                  ],
+                  "props": {
+                    "align": "xMidYMid",
+                    "bbHeight": 44,
+                    "bbWidth": 44,
+                    "focusable": false,
+                    "height": 44,
+                    "meetOrSlice": 0,
+                    "minX": 0,
+                    "minY": 0,
+                    "style": {
+                      "backgroundColor": "transparent",
+                      "borderWidth": 0,
+                      "flex": 0,
+                      "height": 44,
+                      "width": 44,
+                    },
+                    "vbHeight": 100,
+                    "vbWidth": 100,
+                    "width": 44,
+                  },
+                  "type": "RNSVGSvgView",
+                },
+                {
+                  "children": [
+                    {
+                      "children": [
+                        "MID",
+                      ],
+                      "props": {
+                        "adjustsFontSizeToFit": true,
+                        "maxFontSizeMultiplier": 2,
+                        "numberOfLines": 1,
+                        "style": {
+                          "color": "#0B1215",
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        },
+                      },
+                      "type": "Text",
+                    },
+                  ],
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "alignItems": "center",
+                      "bottom": 0,
+                      "justifyContent": "center",
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Middlesbrough badge",
+                "accessibilityRole": "image",
+                "accessible": true,
+                "style": {
+                  "height": 44,
+                  "width": 44,
+                },
+                "testID": "career-badge-1",
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                "Middlesbrough",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 2,
+                "style": {
+                  "color": "#0B1215",
+                  "flex": 1,
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        "1998–2003",
+                      ],
+                      "props": {
+                        "maxFontSizeMultiplier": 2,
+                        "style": {
+                          "color": "#5B6470",
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        },
+                      },
+                      "type": "Text",
+                    },
+                  ],
+                  "props": {
+                    "accessibilityLabel": "1998–2003",
+                    "accessible": true,
+                    "style": {
+                      "alignItems": "center",
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    "testID": "career-years-1",
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {},
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Club 1: Middlesbrough, 1998–2003",
+            "accessible": true,
+            "style": {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 12,
+              "minHeight": 44,
+            },
+            "testID": "career-club-1",
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "props": {
+                "style": {
+                  "backgroundColor": "#E4E7EB",
+                  "height": 16,
+                  "left": 21,
+                  "position": "absolute",
+                  "top": -16,
+                  "width": 2,
+                },
+                "testID": "career-line-2",
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "children": [],
+                          "props": {
+                            "cx": 50,
+                            "cy": 50,
+                            "fill": {
+                              "payload": 4278223933,
+                              "type": 0,
+                            },
+                            "propList": [
+                              "fill",
+                              "stroke",
+                              "strokeWidth",
+                            ],
+                            "r": 50,
+                            "stroke": {
+                              "payload": 4293191659,
+                              "type": 0,
+                            },
+                            "strokeWidth": 0.5,
+                            "style": {},
+                          },
+                          "type": "RNSVGCircle",
+                        },
+                        {
+                          "children": [],
+                          "props": {
+                            "cx": 50,
+                            "cy": 50,
+                            "fill": {
+                              "payload": 4278223933,
+                              "type": 0,
+                            },
+                            "propList": [
+                              "fill",
+                            ],
+                            "r": 40,
+                            "style": {},
+                          },
+                          "type": "RNSVGCircle",
+                        },
+                      ],
+                      "props": {
+                        "fill": {
+                          "payload": 4278190080,
+                          "type": 0,
+                        },
+                        "style": {},
+                      },
+                      "type": "RNSVGGroup",
+                    },
+                  ],
+                  "props": {
+                    "align": "xMidYMid",
+                    "bbHeight": 44,
+                    "bbWidth": 44,
+                    "focusable": false,
+                    "height": 44,
+                    "meetOrSlice": 0,
+                    "minX": 0,
+                    "minY": 0,
+                    "style": {
+                      "backgroundColor": "transparent",
+                      "borderWidth": 0,
+                      "flex": 0,
+                      "height": 44,
+                      "width": 44,
+                    },
+                    "vbHeight": 100,
+                    "vbWidth": 100,
+                    "width": 44,
+                  },
+                  "type": "RNSVGSvgView",
+                },
+                {
+                  "children": [
+                    {
+                      "children": [
+                        "SC",
+                      ],
+                      "props": {
+                        "adjustsFontSizeToFit": true,
+                        "maxFontSizeMultiplier": 2,
+                        "numberOfLines": 1,
+                        "style": {
+                          "color": "#FFFFFF",
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        },
+                      },
+                      "type": "Text",
+                    },
+                  ],
+                  "props": {
+                    "pointerEvents": "none",
+                    "style": {
+                      "alignItems": "center",
+                      "bottom": 0,
+                      "justifyContent": "center",
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Second Club FC badge",
+                "accessibilityRole": "image",
+                "accessible": true,
+                "style": {
+                  "height": 44,
+                  "width": 44,
+                },
+                "testID": "career-badge-2",
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                "Second Club FC",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 2,
+                "style": {
+                  "color": "#0B1215",
+                  "flex": 1,
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        "1998–2003",
+                      ],
+                      "props": {
+                        "maxFontSizeMultiplier": 2,
+                        "style": {
+                          "color": "#5B6470",
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                        },
+                      },
+                      "type": "Text",
+                    },
+                  ],
+                  "props": {
+                    "accessibilityLabel": "1998–2003",
+                    "accessible": true,
+                    "style": {
+                      "alignItems": "center",
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "flexDirection": "row",
+                      "gap": 4,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    "testID": "career-years-2",
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "style": {},
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Club 2: Second Club FC, 1998–2003",
+            "accessible": true,
+            "style": {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 12,
+              "minHeight": 44,
+            },
+            "testID": "career-club-2",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "gap": 16,
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "style": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#E4E7EB",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "padding": 16,
+    },
+    "testID": "career-clubs",
+  },
+  "type": "View",
+}
+`;
+
+exports[`at 100% nothing changes continue: the same props and layout 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                "?",
+              ],
+              "props": {
+                "accessible": false,
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#00FF9C",
+                  "fontFamily": "Cairo_700Bold",
+                  "fontSize": 22,
+                  "lineHeight": 30,
+                },
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#05100B",
+              "borderRadius": 999,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                "Guess the player",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#0B1215",
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                "Six clues, one footballer",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#5B6470",
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#00FF9C",
+                      "borderRadius": 6,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-left",
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#F1F3F5",
+                      "borderColor": "#E4E7EB",
+                      "borderRadius": 6,
+                      "borderWidth": 1,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-used",
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#F1F3F5",
+                      "borderColor": "#E4E7EB",
+                      "borderRadius": 6,
+                      "borderWidth": 1,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-used",
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "1 of 3 lives",
+                "accessible": true,
+                "style": {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 4,
+                },
+                "testID": "games-lives-guess_player",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "flex": 1,
+              "gap": 4,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "props": {
+                "style": {},
+                "testID": "icon-play",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Continue Guess the player",
+            "accessibilityRole": "button",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#00FF9C",
+              "borderRadius": 22,
+              "height": 44,
+              "justifyContent": "center",
+              "width": 44,
+            },
+            "testID": "games-play-guess_player",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "flexDirection": "row",
+          "gap": 12,
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "Guess the player, Six clues, one footballer, Continue",
+    "accessibilityRole": "button",
+    "accessibilityState": {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    },
+    "accessibilityValue": {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    },
+    "accessible": true,
+    "collapsable": false,
+    "focusable": true,
+    "onBlur": [Function],
+    "onClick": [Function],
+    "onFocus": [Function],
+    "onResponderGrant": [Function],
+    "onResponderMove": [Function],
+    "onResponderRelease": [Function],
+    "onResponderTerminate": [Function],
+    "onResponderTerminationRequest": [Function],
+    "onStartShouldSetResponder": [Function],
+    "style": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#E4E7EB",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "padding": 16,
+    },
+    "testID": "games-card-guess_player",
+  },
+  "type": "View",
+}
+`;
+
+exports[`at 100% nothing changes done: the same props and layout 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                "?",
+              ],
+              "props": {
+                "accessible": false,
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#00FF9C",
+                  "fontFamily": "Cairo_700Bold",
+                  "fontSize": 22,
+                  "lineHeight": 30,
+                },
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#05100B",
+              "borderRadius": 999,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                "Guess the player",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#0B1215",
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                "Six clues, one footballer",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#5B6470",
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "flex": 1,
+              "gap": 4,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                "Done",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#5B6470",
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "props": {
+                    "style": {},
+                    "testID": "icon-checkmark.circle.fill",
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Done",
+                "accessibilityRole": "image",
+                "accessible": true,
+                "style": {},
+                "testID": "games-done-tick-guess_player",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 4,
+            },
+            "testID": "games-done-guess_player",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "flexDirection": "row",
+          "gap": 12,
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "Guess the player, Six clues, one footballer, Done",
+    "accessibilityRole": "button",
+    "accessibilityState": {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    },
+    "accessibilityValue": {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    },
+    "accessible": true,
+    "collapsable": false,
+    "focusable": true,
+    "onBlur": [Function],
+    "onClick": [Function],
+    "onFocus": [Function],
+    "onResponderGrant": [Function],
+    "onResponderMove": [Function],
+    "onResponderRelease": [Function],
+    "onResponderTerminate": [Function],
+    "onResponderTerminationRequest": [Function],
+    "onStartShouldSetResponder": [Function],
+    "style": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#E4E7EB",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "padding": 16,
+    },
+    "testID": "games-card-guess_player",
+  },
+  "type": "View",
+}
+`;
+
+exports[`at 100% nothing changes duo card: the same props and layout 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    "XO",
+                  ],
+                  "props": {
+                    "accessible": false,
+                    "maxFontSizeMultiplier": 2,
+                    "style": {
+                      "color": "#00FF9C",
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "backgroundColor": "#05100B",
+                  "borderRadius": 999,
+                  "height": 48,
+                  "justifyContent": "center",
+                  "width": 48,
+                },
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                "Grid for two",
+              ],
+              "props": {
+                "accessibilityRole": "header",
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#0B1215",
+                  "flex": 1,
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 12,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        "Play a friend",
+                      ],
+                      "props": {
+                        "maxFontSizeMultiplier": 2,
+                        "style": {
+                          "color": "#0B1215",
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                          "textAlign": "center",
+                        },
+                      },
+                      "type": "Text",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "alignItems": "center",
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "justifyContent": "center",
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Play a friend",
+                "accessibilityRole": "button",
+                "accessibilityState": {
+                  "busy": false,
+                  "checked": undefined,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": {
+                  "bottom": 5,
+                  "left": 5,
+                  "right": 5,
+                  "top": 5,
+                },
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "alignSelf": "flex-start",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#E4E7EB",
+                  "borderRadius": 999,
+                  "borderWidth": 1,
+                  "justifyContent": "center",
+                  "minHeight": 34,
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 4,
+                },
+                "testID": "games-duo-friend",
+              },
+              "type": "View",
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "children": [
+                        "Play the bot",
+                      ],
+                      "props": {
+                        "maxFontSizeMultiplier": 2,
+                        "style": {
+                          "color": "#0B1215",
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 14,
+                          "lineHeight": 20,
+                          "textAlign": "center",
+                        },
+                      },
+                      "type": "Text",
+                    },
+                  ],
+                  "props": {
+                    "style": {
+                      "alignItems": "center",
+                      "flexDirection": "row",
+                      "gap": 8,
+                      "justifyContent": "center",
+                    },
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "Play the bot",
+                "accessibilityRole": "button",
+                "accessibilityState": {
+                  "busy": false,
+                  "checked": undefined,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                },
+                "accessibilityValue": {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                },
+                "accessible": true,
+                "collapsable": false,
+                "focusable": true,
+                "hitSlop": {
+                  "bottom": 5,
+                  "left": 5,
+                  "right": 5,
+                  "top": 5,
+                },
+                "onBlur": [Function],
+                "onClick": [Function],
+                "onFocus": [Function],
+                "onResponderGrant": [Function],
+                "onResponderMove": [Function],
+                "onResponderRelease": [Function],
+                "onResponderTerminate": [Function],
+                "onResponderTerminationRequest": [Function],
+                "onStartShouldSetResponder": [Function],
+                "style": {
+                  "alignItems": "center",
+                  "alignSelf": "flex-start",
+                  "backgroundColor": "#FFFFFF",
+                  "borderColor": "#E4E7EB",
+                  "borderRadius": 999,
+                  "borderWidth": 1,
+                  "justifyContent": "center",
+                  "minHeight": 34,
+                  "paddingHorizontal": 12,
+                  "paddingVertical": 4,
+                },
+                "testID": "games-duo-bot",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "flexDirection": "row",
+              "flexWrap": "wrap",
+              "gap": 8,
+            },
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "gap": 12,
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "style": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#E4E7EB",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "padding": 16,
+    },
+    "testID": "games-duo-card",
+  },
+  "type": "View",
+}
+`;
+
+exports[`at 100% nothing changes play: the same props and layout 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                "?",
+              ],
+              "props": {
+                "accessible": false,
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#00FF9C",
+                  "fontFamily": "Cairo_700Bold",
+                  "fontSize": 22,
+                  "lineHeight": 30,
+                },
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#05100B",
+              "borderRadius": 999,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                "Guess the player",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#0B1215",
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                "Six clues, one footballer",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#5B6470",
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#00FF9C",
+                      "borderRadius": 6,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-left",
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#00FF9C",
+                      "borderRadius": 6,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-left",
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#00FF9C",
+                      "borderRadius": 6,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-left",
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "3 of 3 lives",
+                "accessible": true,
+                "style": {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 4,
+                },
+                "testID": "games-lives-guess_player",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "flex": 1,
+              "gap": 4,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "props": {
+                "style": {},
+                "testID": "icon-play",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Play Guess the player",
+            "accessibilityRole": "button",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#00FF9C",
+              "borderRadius": 22,
+              "height": 44,
+              "justifyContent": "center",
+              "width": 44,
+            },
+            "testID": "games-play-guess_player",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "flexDirection": "row",
+          "gap": 12,
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "Guess the player, Six clues, one footballer, Play",
+    "accessibilityRole": "button",
+    "accessibilityState": {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    },
+    "accessibilityValue": {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    },
+    "accessible": true,
+    "collapsable": false,
+    "focusable": true,
+    "onBlur": [Function],
+    "onClick": [Function],
+    "onFocus": [Function],
+    "onResponderGrant": [Function],
+    "onResponderMove": [Function],
+    "onResponderRelease": [Function],
+    "onResponderTerminate": [Function],
+    "onResponderTerminationRequest": [Function],
+    "onStartShouldSetResponder": [Function],
+    "style": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#E4E7EB",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "padding": 16,
+    },
+    "testID": "games-card-guess_player",
+  },
+  "type": "View",
+}
+`;
+
+exports[`at 100% nothing changes unlimited lives: the same props and layout 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                "?",
+              ],
+              "props": {
+                "accessible": false,
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#00FF9C",
+                  "fontFamily": "Cairo_700Bold",
+                  "fontSize": 22,
+                  "lineHeight": 30,
+                },
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#05100B",
+              "borderRadius": 999,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                "Guess the player",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#0B1215",
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                "Six clues, one footballer",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#5B6470",
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                "Unlimited lives",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#5B6470",
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                },
+                "testID": "games-lives-guess_player",
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "flex": 1,
+              "gap": 4,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [],
+              "props": {
+                "style": {},
+                "testID": "icon-play",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Play Guess the player",
+            "accessibilityRole": "button",
+            "accessibilityState": {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#00FF9C",
+              "borderRadius": 22,
+              "height": 44,
+              "justifyContent": "center",
+              "width": 44,
+            },
+            "testID": "games-play-guess_player",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "flexDirection": "row",
+          "gap": 12,
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "Guess the player, Six clues, one footballer, Play",
+    "accessibilityRole": "button",
+    "accessibilityState": {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    },
+    "accessibilityValue": {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    },
+    "accessible": true,
+    "collapsable": false,
+    "focusable": true,
+    "onBlur": [Function],
+    "onClick": [Function],
+    "onFocus": [Function],
+    "onResponderGrant": [Function],
+    "onResponderMove": [Function],
+    "onResponderRelease": [Function],
+    "onResponderTerminate": [Function],
+    "onResponderTerminationRequest": [Function],
+    "onStartShouldSetResponder": [Function],
+    "style": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#E4E7EB",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "padding": 16,
+    },
+    "testID": "games-card-guess_player",
+  },
+  "type": "View",
+}
+`;
+
+exports[`at 100% nothing changes watch: the same props and layout 1`] = `
+{
+  "children": [
+    {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                "?",
+              ],
+              "props": {
+                "accessible": false,
+                "maxFontSizeMultiplier": 2,
+                "style": {
+                  "color": "#00FF9C",
+                  "fontFamily": "Cairo_700Bold",
+                  "fontSize": 22,
+                  "lineHeight": 30,
+                },
+              },
+              "type": "Text",
+            },
+          ],
+          "props": {
+            "style": {
+              "alignItems": "center",
+              "backgroundColor": "#05100B",
+              "borderRadius": 999,
+              "height": 48,
+              "justifyContent": "center",
+              "width": 48,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                "Guess the player",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#0B1215",
+                  "fontFamily": "Inter_600SemiBold",
+                  "fontSize": 17,
+                  "lineHeight": 22,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                "Six clues, one footballer",
+              ],
+              "props": {
+                "maxFontSizeMultiplier": 2,
+                "numberOfLines": 1,
+                "style": {
+                  "color": "#5B6470",
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+              },
+              "type": "Text",
+            },
+            {
+              "children": [
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#F1F3F5",
+                      "borderColor": "#E4E7EB",
+                      "borderRadius": 6,
+                      "borderWidth": 1,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-used",
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#F1F3F5",
+                      "borderColor": "#E4E7EB",
+                      "borderRadius": 6,
+                      "borderWidth": 1,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-used",
+                  },
+                  "type": "View",
+                },
+                {
+                  "children": [],
+                  "props": {
+                    "style": {
+                      "backgroundColor": "#F1F3F5",
+                      "borderColor": "#E4E7EB",
+                      "borderRadius": 6,
+                      "borderWidth": 1,
+                      "height": 12,
+                      "width": 12,
+                    },
+                    "testID": "life-used",
+                  },
+                  "type": "View",
+                },
+              ],
+              "props": {
+                "accessibilityLabel": "0 of 3 lives",
+                "accessible": true,
+                "style": {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 4,
+                },
+                "testID": "games-lives-guess_player",
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "style": {
+              "flex": 1,
+              "gap": 4,
+            },
+          },
+          "type": "View",
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    "Watch",
+                  ],
+                  "props": {
+                    "maxFontSizeMultiplier": 2,
+                    "style": {
+                      "color": "#03140C",
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                      "textAlign": "center",
+                    },
+                  },
+                  "type": "Text",
+                },
+              ],
+              "props": {
+                "style": {
+                  "alignItems": "center",
+                  "flexDirection": "row",
+                  "gap": 8,
+                  "justifyContent": "center",
+                },
+              },
+              "type": "View",
+            },
+          ],
+          "props": {
+            "accessibilityLabel": "Watch",
+            "accessibilityRole": "button",
+            "accessibilityState": {
+              "busy": false,
+              "checked": undefined,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            },
+            "accessibilityValue": {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            },
+            "accessible": true,
+            "collapsable": false,
+            "focusable": true,
+            "hitSlop": {
+              "bottom": 5,
+              "left": 5,
+              "right": 5,
+              "top": 5,
+            },
+            "onBlur": [Function],
+            "onClick": [Function],
+            "onFocus": [Function],
+            "onResponderGrant": [Function],
+            "onResponderMove": [Function],
+            "onResponderRelease": [Function],
+            "onResponderTerminate": [Function],
+            "onResponderTerminationRequest": [Function],
+            "onStartShouldSetResponder": [Function],
+            "style": {
+              "alignItems": "center",
+              "alignSelf": "flex-start",
+              "backgroundColor": "#00FF9C",
+              "borderRadius": 999,
+              "justifyContent": "center",
+              "minHeight": 34,
+              "paddingHorizontal": 12,
+              "paddingVertical": 4,
+            },
+            "testID": "games-watch-guess_player",
+          },
+          "type": "View",
+        },
+      ],
+      "props": {
+        "style": {
+          "alignItems": "center",
+          "flexDirection": "row",
+          "gap": 12,
+        },
+      },
+      "type": "View",
+    },
+  ],
+  "props": {
+    "accessibilityLabel": "Guess the player, Six clues, one footballer, Watch",
+    "accessibilityRole": "button",
+    "accessibilityState": {
+      "busy": undefined,
+      "checked": undefined,
+      "disabled": undefined,
+      "expanded": undefined,
+      "selected": undefined,
+    },
+    "accessibilityValue": {
+      "max": undefined,
+      "min": undefined,
+      "now": undefined,
+      "text": undefined,
+    },
+    "accessible": true,
+    "collapsable": false,
+    "focusable": true,
+    "onBlur": [Function],
+    "onClick": [Function],
+    "onFocus": [Function],
+    "onResponderGrant": [Function],
+    "onResponderMove": [Function],
+    "onResponderRelease": [Function],
+    "onResponderTerminate": [Function],
+    "onResponderTerminationRequest": [Function],
+    "onStartShouldSetResponder": [Function],
+    "style": {
+      "backgroundColor": "#FFFFFF",
+      "borderColor": "#E4E7EB",
+      "borderRadius": 24,
+      "borderWidth": 1,
+      "padding": 16,
+    },
+    "testID": "games-card-guess_player",
+  },
+  "type": "View",
+}
+`;

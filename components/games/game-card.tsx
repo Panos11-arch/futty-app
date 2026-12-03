@@ -4,7 +4,9 @@
 // held game (lost, a video still possible) shows Watch, which opens the
 // game, where the Watch card and Show answer are (G4b). Futty Games v2
 // (decided by Panos, 30 November 2026), as in SofaScore: Play and Continue
-// are a round button (green since Futty Redesign 2), Done a green tick.
+// are a round button (green since Futty Redesign 2), Done a green tick. At
+// large text (Panos, 3 December) the words wrap and the lives and the button
+// or Done move below them.
 import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
@@ -14,9 +16,10 @@ import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { gameButton, type GameSummary } from '@/lib/games';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 
 import { LivesDots } from './lives-dots';
+import { markSize, useTextScale } from './use-text-scale';
 
 /** The mark on each game's tile. */
 const MARKS: Record<string, string> = { guess_player: '?', career_path: 'CP', grid: '#', quiz: 'Q' };
@@ -35,50 +38,61 @@ export function GameCard({
   onOpen: () => void;
 }) {
   const styles = useStyles();
+  const { type } = useTheme();
+  const { scale, large } = useTextScale();
+  const lines = scale > 1 ? undefined : 1;
   const button = gameButton(game.status, game.held === true, adsLive);
   const held = adsLive && game.held === true && game.status === 'lost';
   const mark = MARKS[game.id] ?? game.title.charAt(0);
   const state = button.done ? 'Done' : button.label;
+  const lives = button.done ? null : <LivesDots livesLeft={game.livesLeft} livesPerDay={livesPerDay} testID={`games-lives-${game.id}`} />;
+  const action = button.done ? (
+    <View style={styles.done} testID={`games-done-${game.id}`}>
+      <Text variant="callout" tone="inkMuted">
+        Done
+      </Text>
+      <ResultIcon correct accessibilityLabel="Done" testID={`games-done-tick-${game.id}`} />
+    </View>
+  ) : held ? (
+    <Button label={button.label} size="compact" onPress={onOpen} testID={`games-watch-${game.id}`} />
+  ) : (
+    <LineIconButton
+      icon="play"
+      variant="green"
+      onPress={onOpen}
+      accessibilityLabel={`${button.label} ${game.title}`}
+      testID={`games-play-${game.id}`}
+    />
+  );
   return (
     <Card
       testID={`games-card-${game.id}`}
       onPress={onOpen}
       accessibilityLabel={`${game.title}, ${game.subtitle}, ${state}`}
     >
-      <View style={styles.row}>
+      <View style={styles.row} testID={large ? `games-top-${game.id}` : undefined}>
         <View style={styles.tile}>
-          <Text variant="title" style={styles.mark} accessible={false}>
+          <Text variant="title" style={[styles.mark, markSize(scale, type.title)]} accessible={false}>
             {mark}
           </Text>
         </View>
         <View style={styles.middle}>
-          <Text variant="headline" numberOfLines={1}>
+          <Text variant="headline" numberOfLines={lines}>
             {game.title}
           </Text>
-          <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+          <Text variant="callout" tone="inkMuted" numberOfLines={lines}>
             {game.subtitle}
           </Text>
-          {button.done ? null : <LivesDots livesLeft={game.livesLeft} livesPerDay={livesPerDay} testID={`games-lives-${game.id}`} />}
+          {large ? null : lives}
         </View>
-        {button.done ? (
-          <View style={styles.done} testID={`games-done-${game.id}`}>
-            <Text variant="callout" tone="inkMuted">
-              Done
-            </Text>
-            <ResultIcon correct accessibilityLabel="Done" testID={`games-done-tick-${game.id}`} />
-          </View>
-        ) : held ? (
-          <Button label={button.label} size="compact" onPress={onOpen} testID={`games-watch-${game.id}`} />
-        ) : (
-          <LineIconButton
-            icon="play"
-            variant="green"
-            onPress={onOpen}
-            accessibilityLabel={`${button.label} ${game.title}`}
-            testID={`games-play-${game.id}`}
-          />
-        )}
+        {large ? null : action}
       </View>
+      {large ? (
+        <View style={styles.below} testID={`games-below-${game.id}`}>
+          {lives}
+          <View style={styles.action}>{action}</View>
+        </View>
+      ) : null}
     </Card>
   );
 }
@@ -96,5 +110,7 @@ const useStyles = makeStyles(({ colors }) => ({
   // Green text only on night (spec 15).
   mark: { color: colors.green },
   middle: { flex: 1, gap: space.xs },
+  below: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, marginTop: space.md },
+  action: { marginLeft: 'auto' },
   done: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 }));

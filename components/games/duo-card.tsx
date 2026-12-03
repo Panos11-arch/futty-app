@@ -10,20 +10,24 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { GRID_DUO_ROUTE } from '@/lib/games';
 import type { DuoMode } from '@/lib/games-duo';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
+
+import { markSize, useTextScale } from './use-text-scale';
 
 const TILE = space.xxl + space.lg;
 
 /** Each place it shows has its own testIDs: "games-duo" on the hub. */
 export function DuoCard({ testID }: { testID: string }) {
   const styles = useStyles();
+  const { type } = useTheme();
+  const { scale } = useTextScale();
   const open = (mode: DuoMode) => router.push({ pathname: GRID_DUO_ROUTE, params: { mode } });
   return (
     <Card testID={`${testID}-card`}>
       <View style={styles.stack}>
         <View style={styles.row}>
           <View style={styles.tile}>
-            <Text variant="title" style={styles.mark} accessible={false}>
+            <Text variant="title" style={[styles.mark, markSize(scale, type.title)]} accessible={false}>
               XO
             </Text>
           </View>

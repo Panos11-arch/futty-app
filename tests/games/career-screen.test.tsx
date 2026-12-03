@@ -23,6 +23,11 @@ jest.mock('expo-router', () => ({
     return <Text testID="screen-title">{options.title}</Text>;
   } },
 }));
+// Jest's own window is at 200% text; these are the screen at 100% (large-text.test.tsx has 200%).
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
+  __esModule: true,
+  default: () => ({ width: 390, height: 844, scale: 3, fontScale: 1 }),
+}));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
