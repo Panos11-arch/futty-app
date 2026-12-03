@@ -2,6 +2,7 @@
 // looks for, and Delete. A player can delete a search at any time.
 import { ScrollView, View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Banner, Button, Card, EmptyState, SkeletonBlock, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
@@ -58,9 +59,14 @@ export function SavedSearchesList({ searches, deletingId, error, onDelete, onRet
           <View style={styles.row}>
             <View style={styles.text}>
               <Text variant="body">{savedSearchTitle(s)}</Text>
-              <Text variant="callout" tone="inkMuted">
-                {savedSearchDetail(s)}
-              </Text>
+              {/* R5a: one fact per grey pill. */}
+              <FactRow>
+                {savedSearchDetail(s)
+                  .split(' · ')
+                  .map((fact, i) => (
+                    <FactPill key={`${i}-${fact}`} label={fact} />
+                  ))}
+              </FactRow>
             </View>
             <Button
               label="Delete"

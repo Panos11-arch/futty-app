@@ -171,6 +171,8 @@ export default function BookingAfterPayScreen() {
         onDone={() => router.replace(bookingDetailHref(bookingId))}
         atVenue={extras.state.status === 'ready' ? extras.state.data : null}
         playAsTeams={playAs.state.status === 'ready' ? playAs.state.data : []}
+        // R5a fix 1: as on the booking page.
+        onFindOpponent={() => router.push({ pathname: '/find-opponent', params: { bookingId } })}
       />
     </>
   );

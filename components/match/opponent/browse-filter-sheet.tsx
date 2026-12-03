@@ -38,6 +38,8 @@ export function BrowseFilterSheet({ visible, onClose, value, cities, onApply }: 
       visible={visible}
       onClose={onClose}
       title="Filter"
+      // R5a fix 5: a drag over the filters scrolls them and never closes the sheet.
+      closeOnSwipe="handle"
       primaryAction={{ label: 'See results', onPress: () => onApply(draft), testID: 'browse-teams-see-results' }}
       secondaryAction={{ label: 'Reset', onPress: () => onApply({}), testID: 'browse-teams-reset' }}>
       <ScrollView style={{ maxHeight: height * SHEET_SHARE }} contentContainerStyle={styles.sections}>

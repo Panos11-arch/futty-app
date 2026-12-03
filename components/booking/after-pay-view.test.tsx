@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import { Keyboard } from 'react-native';
+import { Keyboard, ScrollView } from 'react-native';
 
 import { AfterPayView, type AfterPayViewProps } from '@/components/booking/after-pay-view';
 import type { BookingDetailData } from '@/lib/booking-detail';
@@ -444,5 +444,85 @@ describe('AfterPayView: R1 (Futty Redesign 2, 03 Booked)', () => {
     expect(screen.getByTestId('after-pay-team-chip-t1')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Remove Apollon' }));
     expect(screen.queryByTestId('after-pay-team-chip-t1')).toBeNull();
+  });
+});
+
+describe('AfterPayView: R5a fixes (decided by Panos)', () => {
+  const now = new Date('2026-11-16T10:00:00Z');
+  const stavros = { id: 'u1', username: 'stavros', full_name: 'Stavros Charalambous' };
+
+  it('fix 1: Find me an opponent sits next to Invite opposition and opens Find opponent', async () => {
+    const onFindOpponent = jest.fn();
+    await render(<AfterPayView {...props(bookerDetail({ v2: openHalf }), { onFindOpponent, now })} />);
+    const opposition = within(screen.getByTestId('after-pay-opposition'));
+    await fireEvent.press(opposition.getByTestId('after-pay-find-opponent'));
+    expect(onFindOpponent).toHaveBeenCalledTimes(1);
+    expect(opposition.getByRole('button', { name: 'Find me an opponent' })).toBeTruthy();
+  });
+
+  it('fix 1: under the booking page’s condition only: live, half pitch, side A’s captain, opposition open', async () => {
+    const onFindOpponent = jest.fn();
+    const cases: BookingDetailData[] = [
+      bookerDetail({ v2: v2Fixture({ kind: 'whole', sides: [], opposition: null }) }),
+      bookerDetail({ v2: v2Fixture({ sides: [sideA], opposition: { found: true, open: false, invited: 0 } }) }),
+      bookerDetail({ v2: { ...openHalf, captain_of: 'b' } }),
+    ];
+    const cancelled = bookerDetail({ v2: openHalf });
+    cancelled.booking = { ...cancelled.booking, status: 'cancelled' };
+    cases.push(cancelled);
+    for (const detail of cases) {
+      await render(<AfterPayView {...props(detail, { onFindOpponent, now })} />);
+      expect(screen.queryByTestId('after-pay-find-opponent')).toBeNull();
+    }
+    // Kicked off: not live any more.
+    await render(<AfterPayView {...props(bookerDetail({ v2: openHalf }), { onFindOpponent, now: new Date('2026-11-16T17:00:00Z') })} />);
+    expect(screen.queryByTestId('after-pay-find-opponent')).toBeNull();
+  });
+
+  it('fix 3: typing "s" in Invite by username lists the players the booking page lists, each with Invite', async () => {
+    mockSearchPlayers.mockResolvedValue({ data: [stavros], error: null });
+    const p = props(bookerDetail({ v2: openHalf }), { now });
+    await render(<AfterPayView {...p} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-invite-friends')).getByLabelText('Username'), 's');
+    const list = within(await screen.findByTestId('after-pay-invite-suggestions'));
+    expect(await list.findByText('Stavros Charalambous')).toBeTruthy();
+    expect(list.getByText('@stavros')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('after-pay-invite-suggestion-u1-invite'));
+    expect(p.onInviteFriend).toHaveBeenCalledWith('stavros');
+    await waitFor(() => expect(screen.getByText('Invite sent to stavros.')).toBeTruthy());
+    mockSearchPlayers.mockReset();
+    mockSearchPlayers.mockResolvedValue({ data: [], error: null });
+  });
+
+  it("fix 3: typing \"s\" in Player's username lists the same players; Invite adds one to the opposition", async () => {
+    mockSearchPlayers.mockResolvedValue({ data: [stavros], error: null });
+    const p = props(bookerDetail({ v2: openHalf }), { now });
+    await render(<AfterPayView {...p} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText("Player's username"), 's');
+    const list = within(await screen.findByTestId('after-pay-opposition-suggestions'));
+    expect(await list.findByText('Stavros Charalambous')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('after-pay-opposition-suggestion-u1-invite'));
+    expect(screen.getByTestId('after-pay-player-stavros')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('after-pay-send-opposition'));
+    expect(p.onInviteOpposition).toHaveBeenCalledWith({ usernames: ['stavros'], teamIds: [], sideATeamId: null });
+    mockSearchPlayers.mockReset();
+    mockSearchPlayers.mockResolvedValue({ data: [], error: null });
+  });
+
+  it('fix 4: Search teams scrolls up so its results stay above the keyboard', async () => {
+    const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo');
+    try {
+      await render(<AfterPayView {...props(bookerDetail({ v2: openHalf }), { now })} />);
+      await fireEvent(screen.getByTestId('after-pay-opposition'), 'layout', { nativeEvent: { layout: { x: 0, y: 600, width: 360, height: 400 } } });
+      await fireEvent(screen.getByTestId('after-pay-team-search-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 120, width: 320, height: 48 } } });
+      scrollTo.mockClear();
+      await fireEvent(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'focus');
+      expect(scrollTo).toHaveBeenCalledWith({ y: 704, animated: true });
+      scrollTo.mockClear();
+      await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'a');
+      expect(scrollTo).toHaveBeenCalledWith({ y: 704, animated: true });
+    } finally {
+      scrollTo.mockRestore();
+    }
   });
 });

@@ -174,6 +174,13 @@ export default function BookScreen() {
 
   function changeQuery(next: BookSearchQuery) {
     if (query && next.format !== query.format) void saveLastFormat(next.format);
+    // R5a fix 6: an area picked in Filters is the place, as if picked in the
+    // search bar (Around me goes off; the town goes into Recent).
+    if (query && next.place.kind === 'town' && !(query.place.kind === 'town' && query.place.town === next.place.town)) {
+      setHere(null);
+      setLocationProblem(null);
+      void saveRecentPlace(next.place).then(setRecents);
+    }
     setQuery(next);
   }
 

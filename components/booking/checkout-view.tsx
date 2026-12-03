@@ -7,7 +7,8 @@
 import { type ReactNode, useState } from 'react';
 import { Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 
-import { ChoiceCard, PitchRow } from '@/components/booking/checkout-choice';
+import { ChoiceCard, PitchRow, WayRow } from '@/components/booking/checkout-choice';
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import {
   cashSentence,
   checkoutCancellationLines,
@@ -271,7 +272,8 @@ function CheckoutReady({
 
   const sheetHeight = useWindowDimensions().height * SHEET_SCROLL_SHARE;
   const minutes = timeToMin(quote.end_time) - timeToMin(quote.start_time);
-  const subtitle = [venueName, pitch?.label || null, quote.format, `${minutes} min`].filter(Boolean).join(' · ');
+  // R5a: one fact per grey pill.
+  const facts = [venueName, pitch?.label || null, quote.format, `${minutes} min`].filter((f): f is string => Boolean(f));
 
   return (
     <View style={inSheet ? styles.sheet : styles.screen}>
@@ -285,9 +287,13 @@ function CheckoutReady({
             </Text>
           )}
           <View style={styles.subtitleRow}>
-            <Text variant="body" tone="inkMuted" style={styles.subtitle}>
-              {subtitle}
-            </Text>
+            <View testID="checkout-facts" style={styles.subtitle}>
+              <FactRow>
+                {facts.map((fact) => (
+                  <FactPill key={fact} label={fact} />
+                ))}
+              </FactRow>
+            </View>
             {onHelp ? (
               <IconButton
                 testID="checkout-ask-ai"
@@ -390,9 +396,9 @@ function CheckoutReady({
 
         <View style={styles.section}>
           <SectionHeader title="Who pays" />
-          <View style={styles.row}>
+          <View style={styles.ways}>
             {WAYS.filter((w) => !demo || w.way === 'pay_for_myself').map((w) => (
-              <ChoiceCard
+              <WayRow
                 key={w.way}
                 testID={w.testID}
                 title={w.title}
@@ -522,6 +528,7 @@ const useStyles = makeStyles(({ colors }) => ({
   subtitle: { flex: 1 },
   section: { gap: space.md },
   row: { flexDirection: 'row', gap: space.md },
+  ways: { gap: space.sm },
   option: { gap: space.xs },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   switchLabel: { flex: 1 },

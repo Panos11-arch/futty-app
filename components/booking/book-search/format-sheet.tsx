@@ -1,7 +1,11 @@
-// The Format chip's sheet: one format; picking one closes it.
-import { ChoiceRow } from '@/components/booking/book-search/choice-row';
-import { Sheet } from '@/components/ui';
+// The Format chip's sheet: one format; picking one closes it. R5a: the
+// formats are pills, the current one filled.
+import { View } from 'react-native';
+
+import { Chip, Sheet } from '@/components/ui';
+import { space } from '@/constants/futty-theme';
 import { PITCH_FORMATS } from '@/lib/booking';
+import { makeStyles } from '@/lib/theme';
 
 export type FormatSheetProps = {
   visible: boolean;
@@ -11,11 +15,18 @@ export type FormatSheetProps = {
 };
 
 export function FormatSheet({ visible, onClose, value, onPick }: FormatSheetProps) {
+  const styles = useStyles();
   return (
     <Sheet visible={visible} onClose={onClose} title="Format">
-      {PITCH_FORMATS.map((f) => (
-        <ChoiceRow key={f} testID={`book-format-${f}`} kind="radio" title={f} checked={f === value} onPress={() => onPick(f)} />
-      ))}
+      <View style={styles.wrap}>
+        {PITCH_FORMATS.map((f) => (
+          <Chip key={f} testID={`book-format-${f}`} label={f} selected={f === value} onPress={() => onPick(f)} />
+        ))}
+      </View>
     </Sheet>
   );
 }
+
+const useStyles = makeStyles(() => ({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingBottom: space.sm },
+}));

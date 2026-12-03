@@ -16,7 +16,11 @@ describe('NoOpponentPanel (spec 13 "No side B by 24 hours before kickoff")', () 
   it('says what to choose and by when, with the server’s amount on the button (example 6a)', async () => {
     await render(<NoOpponentPanel testID="nop" info={info} onPayWhole={jest.fn()} onCancelFree={jest.fn()} />);
     expect(screen.getByText('No opponent yet')).toBeTruthy();
-    expect(screen.getByText("Nobody has taken on your game. Choose by Thu 26 Nov, 14:00, or it's cancelled free.")).toBeTruthy();
+    // Fix 2 (Panos, R5a): Home's words; the server's deadline in its own grey pill.
+    expect(screen.getByTestId('nop-deadline')).toHaveTextContent('Choose by Thu 26 Nov, 14:00');
+    expect(screen.getByText("Nobody has taken on your game. If you don't choose by then, it's cancelled free.")).toBeTruthy();
+    expect(screen.queryByText(/or it's cancelled free/)).toBeNull();
+    expect(screen.getAllByText(/14:00/)).toHaveLength(1);
     expect(screen.getByRole('button', { name: 'Pay €22.75 and play' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Cancel free' })).toBeTruthy();
   });

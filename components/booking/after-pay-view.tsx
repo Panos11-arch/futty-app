@@ -4,8 +4,13 @@
 // half pitch, side A's captain's "Invite opposition" (players and teams,
 // plus a "Publish" switch; S20's Team vs team preselects the friend's team);
 // and "Publish game". Nothing here has an amount.
+//
+// R5a (decided by Panos): "Find me an opponent" next to Invite opposition,
+// under the booking page's condition; both username boxes suggest players
+// as the booking page does, each with Invite; Search teams scrolls up so its
+// results stay above the keyboard.
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, Switch, View } from 'react-native';
+import { ScrollView, Switch, View, type LayoutChangeEvent } from 'react-native';
 
 import {
   Banner,
@@ -64,6 +69,11 @@ export type AfterPayViewProps = {
   /** S20A, Play as: the teams side A's captain can play as when he invites
    *  a team (my_play_as_teams); empty or left out: no picker. */
   playAsTeams?: PlayAsTeam[];
+  /** R5a fix 1: opens Find opponent for this booking (side A's captain,
+   *  while the booking is live and the opposition open). */
+  onFindOpponent?: () => void;
+  /** For tests: the time the booking's kickoff is compared with. */
+  now?: Date;
 };
 
 export function AfterPayView(props: AfterPayViewProps) {
@@ -171,6 +181,8 @@ function AfterPayReady({
   preselectTeam = null,
   inviteMany,
   playAsTeams = [],
+  onFindOpponent,
+  now,
 }: Omit<AfterPayViewProps, 'state' | 'onRetry'> & { detail: BookingDetailData }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
@@ -181,6 +193,17 @@ function AfterPayReady({
   // Whole pitch: the booker. Half pitch: each side's captain for his side.
   const captain = half ? v2!.captain_of !== null : detail.is_booker;
   const opposition = half && v2!.captain_of === 'a' ? v2!.opposition : null;
+  // R5a fix 1: the booking page's condition (booking-detail-view): live, a
+  // half pitch, side A's captain, the opposition open (booking_v2_detail).
+  const live = booking.status !== 'cancelled' && (now ?? new Date()).getTime() < Date.parse(booking.kickoff_at);
+  const showFindOpponent = live && opposition?.open === true && Boolean(onFindOpponent);
+
+  // R5a fix 4: Search teams scrolls to the top of the screen, so the teams
+  // under it are never behind the keyboard.
+  const scrollRef = useRef<ScrollView>(null);
+  const oppositionY = useRef(0);
+  const teamSearchY = useRef(0);
+  const showTeamResults = () => scrollRef.current?.scrollTo({ y: Math.max(0, oppositionY.current + teamSearchY.current - space.lg), animated: true });
 
   // ---- Invite friends -----------------------------------------------------
   const [username, setUsername] = useState('');
@@ -211,8 +234,8 @@ function AfterPayReady({
     }
   }
 
-  async function invite() {
-    const name = username.trim();
+  async function invite(chosen?: string) {
+    const name = (chosen ?? username).trim();
     if (!name || inviting) return;
     setInviting(true);
     setInviteError(null);
@@ -237,6 +260,9 @@ function AfterPayReady({
   // R1: players suggested under Invite by username (search_players).
   const friendList = useSuggestionsOpen();
   const friendResult = useSearchSuggestions(username, { players: true });
+  // R5a fix 3: and under the opposition's Player's username.
+  const playerList = useSuggestionsOpen();
+  const playerResult = useSearchSuggestions(player, { players: true });
   // S20, Team vs team: the friend's team starts picked, once it arrives.
   const teamPicked = useRef(false);
   useEffect(() => {
@@ -256,16 +282,18 @@ function AfterPayReady({
   const playAs = playAsOptions.some((t) => t.team_id === playAsChosen) ? playAsChosen : null;
   const showPlayAs = teams.length > 0 && playAsOptions.length > 0;
 
-  function addPlayer() {
-    const name = player.trim();
+  function addPlayer(username?: string) {
+    const name = (username ?? player).trim();
     if (!name) return;
     setPlayers((list) => (list.includes(name) ? list : [...list, name]));
     setPlayer('');
+    playerList.hide();
   }
 
   function search(text: string) {
     setQuery(text);
     teamList.show();
+    showTeamResults();
   }
 
   function toggleTeam(team: TeamResult) {
@@ -287,6 +315,8 @@ function AfterPayReady({
     }
   }
 
+  // The booking page's rows (InviteUsername): tapping one fills the box,
+  // its Invite pill invites that username at once.
   const friendRows = inviteSuggestions(friendResult.players, username).map((p) =>
     playerSuggestion(p, {
       testID: `after-pay-invite-suggestion-${p.id}`,
@@ -294,6 +324,30 @@ function AfterPayReady({
         friendList.hide();
         setUsername(p.username);
         setInviteError(null);
+      },
+      action: {
+        label: 'Invite',
+        testID: `after-pay-invite-suggestion-${p.id}-invite`,
+        onPress: () => {
+          friendList.hide();
+          void invite(p.username);
+        },
+      },
+    }),
+  );
+  // The same rows for the opposition; Invite adds the player to the invites
+  // that Send invites sends, as Add does.
+  const playerRows = inviteSuggestions(playerResult.players, player).map((p) =>
+    playerSuggestion(p, {
+      testID: `after-pay-opposition-suggestion-${p.id}`,
+      onPress: () => {
+        playerList.hide();
+        setPlayer(p.username);
+      },
+      action: {
+        label: 'Invite',
+        testID: `after-pay-opposition-suggestion-${p.id}-invite`,
+        onPress: () => addPlayer(p.username),
       },
     }),
   );
@@ -314,6 +368,7 @@ function AfterPayReady({
   return (
     <View style={styles.screen}>
       <ScrollView
+        ref={scrollRef}
         testID="after-pay-page"
         contentContainerStyle={styles.content}
         style={{ marginBottom: keyboardInset }}
@@ -384,7 +439,7 @@ function AfterPayReady({
                   editable={!inviting}
                 />
               </View>
-              <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={invite} loading={inviting} disabled={!username.trim()} />
+              <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={() => void invite()} loading={inviting} disabled={!username.trim()} />
             </View>
             <SearchSuggestions testID="after-pay-invite-suggestions" result={friendResult} open={friendList.open} players={friendRows} />
           </View>
@@ -408,33 +463,57 @@ function AfterPayReady({
         ) : null}
 
         {opposition?.open ? (
-          <View style={styles.card} testID="after-pay-opposition">
+          <View
+            style={styles.card}
+            testID="after-pay-opposition"
+            onLayout={(e: LayoutChangeEvent) => {
+              oppositionY.current = e.nativeEvent.layout.y;
+            }}>
             <SectionHeader title="Invite opposition" />
+            {showFindOpponent ? (
+              <View style={styles.pair}>
+                <Button testID="after-pay-find-opponent" label="Find me an opponent" icon="magnifyingglass" onPress={onFindOpponent!} />
+              </View>
+            ) : null}
             <View style={styles.inline}>
               <View style={styles.grow}>
                 <TextField
                   label="Player's username"
                   value={player}
-                  onChangeText={setPlayer}
+                  onChangeText={(text) => {
+                    setPlayer(text);
+                    playerList.show();
+                  }}
+                  onFocus={playerList.show}
                   autoCapitalize="none"
                   autoCorrect={false}
                   testID="after-pay-opposition-username"
                   {...searchInputProps}
                 />
               </View>
-              <Button testID="after-pay-add-player" label="Add" variant="secondary" onPress={addPlayer} disabled={!player.trim()} />
+              <Button testID="after-pay-add-player" label="Add" variant="secondary" onPress={() => addPlayer()} disabled={!player.trim()} />
             </View>
-            <TextField
-              testID="after-pay-team-search"
-              variant="search"
-              label="Search teams"
-              placeholder="Search teams"
-              value={query}
-              onChangeText={search}
-              onFocus={teamList.show}
-              autoCorrect={false}
-              {...searchInputProps}
-            />
+            <SearchSuggestions testID="after-pay-opposition-suggestions" result={playerResult} open={playerList.open} players={playerRows} />
+            <View
+              testID="after-pay-team-search-wrap"
+              onLayout={(e: LayoutChangeEvent) => {
+                teamSearchY.current = e.nativeEvent.layout.y;
+              }}>
+              <TextField
+                testID="after-pay-team-search"
+                variant="search"
+                label="Search teams"
+                placeholder="Search teams"
+                value={query}
+                onChangeText={search}
+                onFocus={() => {
+                  teamList.show();
+                  showTeamResults();
+                }}
+                autoCorrect={false}
+                {...searchInputProps}
+              />
+            </View>
             <SearchSuggestions testID="after-pay-team-suggestions" result={teamResult} open={teamList.open} teams={teamRows} />
             {players.length + teams.length > 0 ? (
               <View style={styles.chips}>
@@ -549,6 +628,7 @@ const useStyles = makeStyles(({ colors }) => ({
   // Cards: surface, radius 24, no heavy border.
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   inline: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grow: { flex: 1 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

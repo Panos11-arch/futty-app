@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -249,10 +250,14 @@ export default function JoinSquadPostScreen() {
           <Text variant="title" accessibilityRole="header">
             {post.venue_name}
           </Text>
-          <Text variant="callout" tone="inkMuted" tabular>
-            {post.level ? `${post.level} · ` : ''}
-            {post.venue_city ?? 'Unknown city'} · {formatMatchWhen(post.scheduled_at)}
-          </Text>
+          {/* R5a: one fact per grey pill. */}
+          <View testID="join-squad-post-facts">
+            <FactRow>
+              {post.level ? <FactPill label={post.level} /> : null}
+              <FactPill label={post.venue_city ?? 'Unknown city'} />
+              <FactPill label={formatMatchWhen(post.scheduled_at)} />
+            </FactRow>
+          </View>
         </Card>
 
         {blockNotice ? <Banner tone="warning" title={blockNotice.title} message={blockNotice.body} /> : null}

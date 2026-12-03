@@ -189,32 +189,143 @@ exports[`Join squad post shows the server’s price unchanged, split as the serv
         >
           Arena
         </Text>
-        <Text
-          maxFontSizeMultiplier={2}
-          style={
-            [
-              {
-                "fontFamily": "Inter_500Medium",
-                "fontSize": 14,
-                "lineHeight": 20,
-              },
-              {
-                "color": "#5B6470",
-              },
-              {
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-              },
-              undefined,
-            ]
-          }
+        <View
+          testID="join-squad-post-facts"
         >
-          Gold · 
-          Nicosia
-           · 
-          Fri 20 Nov · 20:00
-        </Text>
+          <View
+            style={
+              {
+                "flexDirection": "row",
+                "flexWrap": "wrap",
+                "gap": 8,
+              }
+            }
+          >
+            <View
+              accessibilityLabel="Gold"
+              accessible={true}
+              style={
+                [
+                  {
+                    "alignSelf": "flex-start",
+                    "backgroundColor": "#F1F3F5",
+                    "borderRadius": 999,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  },
+                  false,
+                ]
+              }
+            >
+              <Text
+                maxFontSizeMultiplier={2}
+                numberOfLines={1}
+                style={
+                  [
+                    {
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    undefined,
+                  ]
+                }
+              >
+                Gold
+              </Text>
+            </View>
+            <View
+              accessibilityLabel="Nicosia"
+              accessible={true}
+              style={
+                [
+                  {
+                    "alignSelf": "flex-start",
+                    "backgroundColor": "#F1F3F5",
+                    "borderRadius": 999,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  },
+                  false,
+                ]
+              }
+            >
+              <Text
+                maxFontSizeMultiplier={2}
+                numberOfLines={1}
+                style={
+                  [
+                    {
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    undefined,
+                  ]
+                }
+              >
+                Nicosia
+              </Text>
+            </View>
+            <View
+              accessibilityLabel="Fri 20 Nov · 20:00"
+              accessible={true}
+              style={
+                [
+                  {
+                    "alignSelf": "flex-start",
+                    "backgroundColor": "#F1F3F5",
+                    "borderRadius": 999,
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
+                  },
+                  false,
+                ]
+              }
+            >
+              <Text
+                maxFontSizeMultiplier={2}
+                numberOfLines={1}
+                style={
+                  [
+                    {
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    undefined,
+                  ]
+                }
+              >
+                Fri 20 Nov · 20:00
+              </Text>
+            </View>
+          </View>
+        </View>
       </View>
       <View
         style={

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { PublishGames } from '@/components/booking/publish-games';
 import type { PublishableBooking } from '@/lib/booking-posts';
@@ -36,7 +36,9 @@ describe('PublishGames (spec 13 "Publish game")', () => {
     );
     expect(screen.getByText('Your games')).toBeTruthy();
     expect(screen.getByText('Arena')).toBeTruthy();
-    expect(screen.getByText('Fri 8 Jan · 12:00–13:00 · Pitch 1 · 4 open spots')).toBeTruthy();
+    // R5a: one fact per grey pill.
+    const facts = within(screen.getByTestId('publish-game-b1-facts'));
+    for (const fact of ['Fri 8 Jan', '12:00–13:00', 'Pitch 1', '4 open spots']) expect(facts.getByText(fact)).toBeTruthy();
     expect(screen.getByTestId('publish-game-b1')).toBeTruthy();
     fireEvent.press(screen.getByTestId('publish-game-button-b1'));
     expect(onPublish).toHaveBeenCalledWith('b1');

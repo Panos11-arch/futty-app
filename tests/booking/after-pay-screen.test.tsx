@@ -9,11 +9,12 @@ import BookingAfterPayScreen from '@/app/booking-after-pay';
 type BeforeRemove = { preventDefault: () => void; data: { action: { type: string } } };
 let mockBeforeRemove: ((e: BeforeRemove) => void) | null = null;
 const mockReplace = jest.fn();
+const mockPush = jest.fn();
 const mockScreenOptions = jest.fn();
 let mockParams: Record<string, string> = {};
 
 jest.mock('expo-router', () => ({
-  router: { replace: (...a: unknown[]) => mockReplace(...a) },
+  router: { replace: (...a: unknown[]) => mockReplace(...a), push: (...a: unknown[]) => mockPush(...a) },
   useLocalSearchParams: () => mockParams,
   useNavigation: () => ({
     addListener: (event: string, listener: (e: BeforeRemove) => void) => {
@@ -53,6 +54,13 @@ beforeEach(() => {
 });
 
 describe('Booked (the screen after paying)', () => {
+  // R5a fix 1: as on the booking page.
+  it('Find me an opponent opens Find opponent for this booking', async () => {
+    await render(<BookingAfterPayScreen />);
+    await act(async () => (mockViewProps?.onFindOpponent as () => void)());
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/find-opponent', params: { bookingId: 'b1' } });
+  });
+
   // S20A (c): Share sends the same text plus the sharer's game link.
   it('Share: the old text plus the game link', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });

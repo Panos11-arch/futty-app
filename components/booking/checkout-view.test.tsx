@@ -45,7 +45,26 @@ describe('CheckoutView (Booking v2)', () => {
   it('heads with the day and time, then the venue, the chosen pitch, the format and the length', async () => {
     await render(<CheckoutView {...props()} />);
     expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
-    expect(screen.getByText('Kamares Sports Centre · Pitch 2 · 5-a-side · 60 min')).toBeTruthy();
+    // R5a: one fact per grey pill.
+    const facts = within(screen.getByTestId('checkout-facts'));
+    for (const fact of ['Kamares Sports Centre', 'Pitch 2', '5-a-side', '60 min']) expect(facts.getByText(fact)).toBeTruthy();
+  });
+
+  // R5a: each way to pay is a card row, a circle in front and its line under
+  // it; the selected way is filled; the amounts are the server's.
+  it('R5a: the ways to pay are rows with a circle; the chosen one is filled', async () => {
+    await render(<CheckoutView {...props()} />);
+    for (const id of ['checkout-who-pay-all', 'checkout-who-each-pays']) {
+      expect(screen.getByTestId(`${id}-circle`, { includeHiddenElements: true })).toBeTruthy();
+      expect(screen.queryByTestId(`${id}-check`, { includeHiddenElements: true })).toBeNull();
+    }
+    expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('You pay the whole pitch now.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+    expect(selected('checkout-who-pay-all')).toBe(true);
+    expect(screen.getByTestId('checkout-who-pay-all-check', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
+    expect(selected('checkout-who-pay-all')).toBe(false);
+    expect(screen.getByTestId('checkout-who-each-pays-check', { includeHiddenElements: true })).toBeTruthy();
   });
 
   describe('the pitch list', () => {
@@ -65,7 +84,7 @@ describe('CheckoutView (Booking v2)', () => {
       await render(<CheckoutView {...p} />);
       await fireEvent.press(screen.getByTestId('checkout-pitch-2'));
       expect(selected('checkout-pitch-2')).toBe(true);
-      expect(screen.getByText('Kamares Sports Centre · Pitch 3 · 5-a-side · 60 min')).toBeTruthy();
+      expect(within(screen.getByTestId('checkout-facts')).getByText('Pitch 3')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
       await fireEvent.press(payButton());
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p3'], pay: card });
@@ -407,7 +426,7 @@ describe('CheckoutView (Booking v2)', () => {
       });
       await render(<CheckoutView {...p} />);
       expect(screen.queryByTestId('checkout-pitch-gone')).toBeNull();
-      expect(screen.getByText('Kamares Sports Centre · Pitch 2 · 5-a-side · 60 min')).toBeTruthy();
+      expect(within(screen.getByTestId('checkout-facts')).getByText('Pitch 2')).toBeTruthy();
       expect(within(screen.getByTestId('checkout-pay')).getByText('Pay €45.50')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('checkout-pay'));
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p2'], pay: card });
@@ -465,7 +484,7 @@ describe('CheckoutView: the payment sheet (S5)', () => {
     expect(screen.queryByTestId('checkout-pitch-1')).toBeNull();
     expect(screen.queryByTestId('sticky-action-bar')).toBeNull();
     expect(screen.queryByText('Thu 26 Nov · 20:00')).toBeNull();
-    expect(screen.getByText('Kamares Sports Centre · Pitch 3 · 5-a-side · 60 min')).toBeTruthy();
+    expect(within(screen.getByTestId('checkout-facts')).getByText('Pitch 3')).toBeTruthy();
   });
 
   it('S13A: a "?" beside the booking line opens Futty AI, only when given', async () => {

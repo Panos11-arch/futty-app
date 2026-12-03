@@ -49,9 +49,12 @@ describe('SavedSearchesList', () => {
   it('lists each search with what it looks for', async () => {
     await render(<SavedSearchesList {...props()} />);
     expect(screen.getByText('Thu 19 Nov · 18:00–21:00')).toBeTruthy();
-    expect(screen.getByText('60 min · 5-a-side · Nicosia (Strovolos)')).toBeTruthy();
     expect(screen.getByText('Every Tuesday · 18:00–24:00')).toBeTruthy();
-    expect(screen.getByText('90 min · Any format · Limassol')).toBeTruthy();
+    // R5a: one fact per grey pill, not a line joined by dots.
+    for (const fact of ['60 min', '5-a-side', 'Nicosia (Strovolos)', '90 min', 'Any format', 'Limassol']) {
+      expect(screen.getByText(fact)).toBeTruthy();
+    }
+    expect(screen.queryByText('60 min · 5-a-side · Nicosia (Strovolos)')).toBeNull();
   });
 
   it('deletes a search at any time', async () => {

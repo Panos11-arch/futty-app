@@ -76,6 +76,11 @@ env:
 # Length: 60 minutes (the Filter sheet keeps book-length-<m>).
 - tapOn:
     id: book-chip-filters
+# R5a: venues without free times is a switch row; Type is one row of pills.
+- assertVisible:
+    id: book-filter-unavailable
+- assertVisible:
+    id: book-filter-type-indoor
 # Game length is the sheet's last section: on a short phone it's under
 # "See N results" until the list scrolls (Android, 1 December run).
 - scrollUntilVisible:

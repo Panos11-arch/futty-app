@@ -1,16 +1,21 @@
-// The Filter sheet (Playtomic 12): venues without free times, Type,
+// The Filter sheet (Playtomic 12): venues without free times, Area, Type,
 // Format, Players per side (5-a-side where 6 v 6 is allowed), Game length
 // (the lengths the server offers), "See N results" with the live count, and
 // Reset.
+//
+// R5a (decided by Panos): Area is one pill per town, from the where-picker's
+// towns in the same order, one at a time; it is the search bar's place, both
+// ways (a single venue picked there shows no area). Type is one row of pills
+// (both can be on); venues without free times is a switch row.
 import { useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, Switch, View } from 'react-native';
 
-import { ChoiceRow } from '@/components/booking/book-search/choice-row';
-import { Button, Chip, SectionHeader, Sheet } from '@/components/ui';
+import { Button, Chip, SectionHeader, Sheet, Text } from '@/components/ui';
+import { MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
 import { PITCH_FORMATS } from '@/lib/booking';
 import { showPlayersPerSide, type BookSearchQuery, type PitchType } from '@/lib/booking-search';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 
 export type FilterSheetProps = {
   visible: boolean;
@@ -22,6 +27,8 @@ export type FilterSheetProps = {
   sixOnFiveAllowed: boolean;
   /** The draft's live result count; null while counting. */
   count: number | null;
+  /** The where-picker's towns, in its order (the server's search places). */
+  towns: string[];
   onDraftChange: (draft: BookSearchQuery) => void;
   onApply: (draft: BookSearchQuery) => void;
 };
@@ -39,10 +46,12 @@ export function FilterSheet({
   lengths,
   sixOnFiveAllowed,
   count,
+  towns,
   onDraftChange,
   onApply,
 }: FilterSheetProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
@@ -56,9 +65,12 @@ export function FilterSheet({
     onDraftChange(next);
   };
 
+  const area = draft.place.kind === 'town' ? draft.place.town : null;
   const reset = () =>
     change({
       ...draft,
+      // A town is the Area filter's; a single venue stays as it was picked.
+      place: draft.place.kind === 'town' ? { kind: 'all' } : draft.place,
       includeUnavailable: defaults.includeUnavailable,
       types: defaults.types,
       format: defaults.format,
@@ -78,28 +90,59 @@ export function FilterSheet({
         <View style={styles.reset}>
           <Button testID="book-filter-reset" label="Reset" variant="plain" size="compact" onPress={reset} />
         </View>
-        <ChoiceRow
+        <Pressable
           testID="book-filter-unavailable"
-          kind="checkbox"
-          title="Show venues without free times"
-          checked={draft.includeUnavailable}
+          accessibilityRole="switch"
+          accessibilityLabel="Show venues without free times"
+          accessibilityState={{ checked: draft.includeUnavailable }}
           onPress={() => change({ ...draft, includeUnavailable: !draft.includeUnavailable })}
-        />
+          style={styles.switchRow}>
+          <Text variant="body" style={styles.grow}>
+            Show venues without free times
+          </Text>
+          <Switch
+            testID="book-filter-unavailable-switch"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            value={draft.includeUnavailable}
+            onValueChange={(on) => change({ ...draft, includeUnavailable: on })}
+            trackColor={{ true: colors.brand, false: colors.border }}
+            thumbColor={colors.surface}
+          />
+        </Pressable>
+
+        {towns.length > 0 ? (
+          <>
+            <SectionHeader title="Area" />
+            <View style={styles.wrap}>
+              {towns.map((town) => (
+                <Chip
+                  key={town}
+                  testID={`book-filter-area-${town}`}
+                  label={town}
+                  selected={town === area}
+                  onPress={() => change({ ...draft, place: town === area ? { kind: 'all' } : { kind: 'town', town } })}
+                />
+              ))}
+            </View>
+          </>
+        ) : null}
 
         <SectionHeader title="Type" />
-        {TYPES.map((t) => {
-          const on = draft.types.includes(t.id);
-          return (
-            <ChoiceRow
-              key={t.id}
-              testID={`book-filter-type-${t.id}`}
-              kind="checkbox"
-              title={t.label}
-              checked={on}
-              onPress={() => change({ ...draft, types: on ? draft.types.filter((x) => x !== t.id) : [...draft.types, t.id] })}
-            />
-          );
-        })}
+        <View style={styles.wrap}>
+          {TYPES.map((t) => {
+            const on = draft.types.includes(t.id);
+            return (
+              <Chip
+                key={t.id}
+                testID={`book-filter-type-${t.id}`}
+                label={t.label}
+                selected={on}
+                onPress={() => change({ ...draft, types: on ? draft.types.filter((x) => x !== t.id) : [...draft.types, t.id] })}
+              />
+            );
+          })}
+        </View>
 
         <SectionHeader title="Format" />
         <View style={styles.wrap}>
@@ -158,4 +201,6 @@ const useStyles = makeStyles(() => ({
   content: { gap: space.sm, paddingBottom: space.md },
   reset: { alignItems: 'flex-end' },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
+  grow: { flex: 1 },
 }));

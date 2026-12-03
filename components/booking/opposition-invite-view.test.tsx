@@ -52,7 +52,9 @@ describe('OppositionInviteView (B3: side B accepts)', () => {
     await render(<OppositionInviteView {...props()} />);
     expect(screen.getByText('Kamares Sports Centre')).toBeTruthy();
     expect(screen.getByText('Thu 26 Nov · 20:00–21:00')).toBeTruthy();
-    expect(screen.getByText('Pitch 2 · 5-a-side · 5 v 5')).toBeTruthy();
+    // R5a: one fact per grey pill.
+    const facts = within(screen.getByTestId('opposition-invite-facts'));
+    for (const fact of ['Pitch 2', '5-a-side', '5 v 5']) expect(facts.getByText(fact)).toBeTruthy();
     expect(screen.getByText("Your team's half: €20.00")).toBeTruthy();
     expect(screen.queryByTestId('opposition-side-a-team')).toBeNull();
   });

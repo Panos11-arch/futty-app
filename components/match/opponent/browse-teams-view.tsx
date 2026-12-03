@@ -4,11 +4,12 @@
 // R1: a team search with suggestions from the first letter (search_teams);
 // tapping a suggestion opens the same challenge sheet.
 import { useState } from 'react';
-import { FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { FlatList, Keyboard, Pressable, RefreshControl, View } from 'react-native';
 
 import { SearchSuggestions, teamSuggestion, useSuggestionsOpen } from '@/components/booking/search-suggestions';
 
 import { TeamBadge } from '@/components/match/team-badge';
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Chip, EmptyState, SkeletonBlock, Text, TextField } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
@@ -71,7 +72,18 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
         />
         <SearchSuggestions testID="browse-teams-suggestions" result={result} open={list.open} teams={rows} />
         <View style={styles.chips}>
-          <Chip label={browseFiltersLabel(filters)} selected={filtersSet(filters)} onPress={props.onOpenFilters} testID="browse-teams-filters" />
+          <Chip
+            label={browseFiltersLabel(filters)}
+            selected={filtersSet(filters)}
+            onPress={() => {
+              // R5a fix 5: one tap opens the sheet: the keyboard and the team
+              // suggestions go first, so nothing moves under it.
+              Keyboard.dismiss();
+              list.hide();
+              props.onOpenFilters();
+            }}
+            testID="browse-teams-filters"
+          />
         </View>
       </View>
       {teams.status === 'loading' ? (
@@ -117,9 +129,16 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
                 <Text variant="headline" numberOfLines={1}>
                   {item.name}
                 </Text>
-                <Text variant="callout" tone="inkMuted" numberOfLines={2}>
-                  {lookingTeamLine(item)}
-                </Text>
+                {/* R5a: one fact per grey pill. */}
+                <View testID={`browse-teams-facts-${item.team_id}`}>
+                  <FactRow>
+                    {lookingTeamLine(item)
+                      .split(' · ')
+                      .map((fact, i) => (
+                        <FactPill key={`${i}-${fact}`} label={fact} />
+                      ))}
+                  </FactRow>
+                </View>
               </View>
               {props.challenged.has(item.team_id) ? (
                 <Text variant="callout" tone="inkMuted" testID="browse-teams-challenged">

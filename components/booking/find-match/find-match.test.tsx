@@ -1,5 +1,5 @@
 // S6 Find a match: the card, the filter sheet and the screen's states.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 import { FindMatchView, type FindMatchViewProps } from '@/components/booking/find-match/find-match-view';
 import { MatchCard } from '@/components/booking/find-match/match-card';
@@ -60,10 +60,12 @@ describe('MatchCard', () => {
 
   it('shows a players game as image 05: time · format, level, organiser, venue, spots, price', async () => {
     await renderCard();
-    expect(screen.getByText('19:00 · 7-a-side')).toBeTruthy();
+    // R5a: the time, then one fact per grey pill.
+    expect(screen.getByText('19:00')).toBeTruthy();
+    expect(within(screen.getByTestId('find-match-facts-p1')).getByText('7-a-side')).toBeTruthy();
+    expect(within(screen.getByTestId('find-match-facts-p1')).getByText('Nuevo Campo')).toBeTruthy();
     expect(screen.getByText('Level 4.0–6.0')).toBeTruthy();
     expect(screen.getByText('Organised by Andreas')).toBeTruthy();
-    expect(screen.getByText(' · Nuevo Campo')).toBeTruthy();
     expect(screen.getByText('12/14')).toBeTruthy();
     expect(screen.getByText('€6.80 per player')).toBeTruthy();
     expect(screen.queryByText('Opposition wanted')).toBeNull();
@@ -74,7 +76,8 @@ describe('MatchCard', () => {
     expect(screen.getByTestId('find-match-opposition-p2')).toBeTruthy();
     expect(screen.getByText('Opposition wanted')).toBeTruthy();
     expect(screen.getByText('Limassol Lions')).toBeTruthy();
-    expect(screen.getByText(' · Level 6.1 · Nuevo Campo')).toBeTruthy();
+    const facts = within(screen.getByTestId('find-match-facts-p2'));
+    for (const fact of ['Level 6.1', 'Nuevo Campo']) expect(facts.getByText(fact)).toBeTruthy();
     expect(screen.queryByText(/\/\d/)).toBeNull();
     expect(screen.queryByTestId('find-match-price-p2')).toBeNull();
   });

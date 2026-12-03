@@ -4,7 +4,8 @@
 // (decided 24 November) the holds pay for the whole pitch: the button reads
 // "Play the whole pitch" and the card says what the holds give. On Home it
 // is a compact card (Futty Redesign 2, 04 Home): the game and the deadline
-// as pills, both buttons side by side.
+// as pills, both buttons side by side. The booking uses Home's words too
+// (R5a, decided by Panos): the deadline in its own grey pill.
 import { useState } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
@@ -14,8 +15,7 @@ import { Banner, Button, Card, StatusPill, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import {
   losersPayWholeLine,
-  noOpponentHomeLines,
-  noOpponentLines,
+  noOpponentCardLines,
   payWholeLabel,
   type LosersPayWhole,
   type NoOpponentInfo,
@@ -36,8 +36,7 @@ export function NoOpponentPanel({ info, home, onPayWhole, onCancelFree, testID }
   const [busy, setBusy] = useState<'pay' | 'cancel' | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const lines = noOpponentLines(info);
-  const homeLines = noOpponentHomeLines(info);
+  const lines = noOpponentCardLines(info);
   const stacked = useStackedButtons();
   const losersLine = losersPayWholeLine(info);
 
@@ -58,7 +57,7 @@ export function NoOpponentPanel({ info, home, onPayWhole, onCancelFree, testID }
           <View style={styles.top}>
             <TintCircle icon="scope" tone="warning" />
             <View style={styles.grow}>
-              <Text variant="headline">{homeLines.title}</Text>
+              <Text variant="headline">{lines.title}</Text>
               <Text variant="callout" tone="inkMuted" numberOfLines={1}>
                 {home.place}
               </Text>
@@ -66,14 +65,19 @@ export function NoOpponentPanel({ info, home, onPayWhole, onCancelFree, testID }
           </View>
           <FactRow>
             <FactPill label={home.when} />
-            <StatusPill testID={`${testID}-deadline`} label={homeLines.deadline} tone="warning" />
+            <StatusPill testID={`${testID}-deadline`} label={lines.deadline} tone="warning" />
           </FactRow>
         </>
       ) : (
-        <Text variant="headline">{lines.title}</Text>
+        <>
+          <Text variant="headline">{lines.title}</Text>
+          <FactRow>
+            <FactPill testID={`${testID}-deadline`} label={lines.deadline} />
+          </FactRow>
+        </>
       )}
       <Text variant="callout" tone="inkMuted">
-        {home ? homeLines.body : lines.body}
+        {lines.body}
       </Text>
       {losersLine ? (
         <Text testID={`${testID}-losers-pay`} variant="callout" tone="inkMuted">

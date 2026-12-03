@@ -4,6 +4,7 @@
 // accept screen; the organiser and each avatar open their own profile.
 import { Pressable, View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Avatar, Card, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
@@ -54,7 +55,7 @@ export function MatchCard({ card, onOpen, onOpenPlayer, onOpenTeam }: MatchCardP
     <Card testID={`find-match-card-${id}`} onPress={onOpen} accessibilityLabel={summary} style={styles.card}>
       <View style={styles.row}>
         <Text variant="headline" tabular style={styles.grow}>
-          {`${card.time} · ${card.format}`}
+          {card.time}
         </Text>
         {opposition ? (
           <View testID={`find-match-opposition-${id}`} style={styles.tag}>
@@ -86,9 +87,14 @@ export function MatchCard({ card, onOpen, onOpenPlayer, onOpenTeam }: MatchCardP
             {organiserLabel}
           </Text>
         )}
-        <Text variant="callout" tone="inkMuted" style={styles.grow} numberOfLines={2}>
-          {[opposition ? level : null, card.venue_name].filter(Boolean).map((part) => ` · ${part}`).join('')}
-        </Text>
+      </View>
+      {/* R5a: one fact per grey pill. */}
+      <View testID={`find-match-facts-${id}`}>
+        <FactRow>
+          <FactPill label={card.format} />
+          {opposition && level ? <FactPill label={level} /> : null}
+          <FactPill label={card.venue_name} />
+        </FactRow>
       </View>
 
       <View style={styles.row}>

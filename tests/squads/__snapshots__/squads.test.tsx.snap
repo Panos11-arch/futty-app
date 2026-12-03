@@ -863,7 +863,7 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
         <View
           style={
             {
-              "gap": 4,
+              "gap": 8,
             }
           }
         >
@@ -872,132 +872,332 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               {
                 "alignItems": "center",
                 "flexDirection": "row",
-                "flexWrap": "wrap",
-                "gap": 8,
+                "gap": 12,
               }
             }
           >
             <View
-              accessibilityLabel="Lions, open team"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
-              style={
-                [
-                  {
-                    "flexShrink": 1,
-                    "justifyContent": "center",
-                    "minHeight": 44,
-                  },
-                  false,
-                ]
-              }
-              testID="squad-post-team-op1"
+              accessibilityElementsHidden={true}
+              importantForAccessibility="no-hide-descendants"
+              testID="squad-post-circle-op1"
             >
-              <Text
-                maxFontSizeMultiplier={2}
-                numberOfLines={1}
+              <View
+                accessibilityElementsHidden={true}
+                importantForAccessibility="no-hide-descendants"
                 style={
                   [
                     {
-                      "fontFamily": "Inter_600SemiBold",
-                      "fontSize": 17,
-                      "lineHeight": 22,
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "height": 44,
+                      "justifyContent": "center",
+                      "width": 44,
                     },
                     {
-                      "color": "#0B1215",
+                      "backgroundColor": "rgba(0, 255, 156, 0.12)",
                     },
-                    false,
-                    undefined,
                   ]
                 }
               >
-                Lions
-              </Text>
+                <View
+                  testID="icon-person.2.fill"
+                />
+              </View>
             </View>
             <View
               style={
                 {
-                  "borderColor": "#E4E7EB",
-                  "borderRadius": 999,
-                  "borderWidth": 0.5,
-                  "paddingHorizontal": 8,
-                  "paddingVertical": 4,
+                  "flex": 1,
                 }
               }
             >
-              <Text
-                maxFontSizeMultiplier={2}
+              <View
                 style={
-                  [
-                    {
-                      "fontFamily": "Inter_500Medium",
-                      "fontSize": 13,
-                      "lineHeight": 18,
-                    },
-                    {
-                      "color": "#0B1215",
-                    },
-                    false,
-                    undefined,
-                  ]
+                  {
+                    "alignItems": "center",
+                    "flexDirection": "row",
+                    "flexWrap": "wrap",
+                    "gap": 8,
+                  }
                 }
               >
-                Silver
-              </Text>
+                <View
+                  accessibilityLabel="Lions, open team"
+                  accessibilityRole="button"
+                  accessibilityState={
+                    {
+                      "busy": undefined,
+                      "checked": undefined,
+                      "disabled": undefined,
+                      "expanded": undefined,
+                      "selected": undefined,
+                    }
+                  }
+                  accessibilityValue={
+                    {
+                      "max": undefined,
+                      "min": undefined,
+                      "now": undefined,
+                      "text": undefined,
+                    }
+                  }
+                  accessible={true}
+                  collapsable={false}
+                  focusable={true}
+                  onBlur={[Function]}
+                  onClick={[Function]}
+                  onFocus={[Function]}
+                  onResponderGrant={[Function]}
+                  onResponderMove={[Function]}
+                  onResponderRelease={[Function]}
+                  onResponderTerminate={[Function]}
+                  onResponderTerminationRequest={[Function]}
+                  onStartShouldSetResponder={[Function]}
+                  style={
+                    [
+                      {
+                        "flexShrink": 1,
+                        "justifyContent": "center",
+                        "minHeight": 44,
+                      },
+                      false,
+                    ]
+                  }
+                  testID="squad-post-team-op1"
+                >
+                  <Text
+                    maxFontSizeMultiplier={2}
+                    numberOfLines={1}
+                    style={
+                      [
+                        {
+                          "fontFamily": "Inter_600SemiBold",
+                          "fontSize": 17,
+                          "lineHeight": 22,
+                        },
+                        {
+                          "color": "#0B1215",
+                        },
+                        false,
+                        undefined,
+                      ]
+                    }
+                  >
+                    Lions
+                  </Text>
+                </View>
+                <View
+                  style={
+                    {
+                      "borderColor": "#E4E7EB",
+                      "borderRadius": 999,
+                      "borderWidth": 0.5,
+                      "paddingHorizontal": 8,
+                      "paddingVertical": 4,
+                    }
+                  }
+                >
+                  <Text
+                    maxFontSizeMultiplier={2}
+                    style={
+                      [
+                        {
+                          "fontFamily": "Inter_500Medium",
+                          "fontSize": 13,
+                          "lineHeight": 18,
+                        },
+                        {
+                          "color": "#0B1215",
+                        },
+                        false,
+                        undefined,
+                      ]
+                    }
+                  >
+                    Silver
+                  </Text>
+                </View>
+              </View>
             </View>
           </View>
-          <Text
-            maxFontSizeMultiplier={2}
-            style={
-              [
-                {
-                  "fontFamily": "Inter_500Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                },
-                {
-                  "color": "#5B6470",
-                },
-                false,
-                undefined,
-              ]
-            }
+          <View
+            testID="squad-post-facts-op1"
           >
-            Arena
-             · 
-            Nicosia
-             · 
-            5-a-side
-             · Gold
-          </Text>
+            <View
+              style={
+                {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 8,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="Arena"
+                accessible={true}
+                style={
+                  [
+                    {
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    false,
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      {
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
+                      },
+                      undefined,
+                    ]
+                  }
+                >
+                  Arena
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="Nicosia"
+                accessible={true}
+                style={
+                  [
+                    {
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    false,
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      {
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
+                      },
+                      undefined,
+                    ]
+                  }
+                >
+                  Nicosia
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="5-a-side"
+                accessible={true}
+                style={
+                  [
+                    {
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    false,
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      {
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
+                      },
+                      undefined,
+                    ]
+                  }
+                >
+                  5-a-side
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="Gold"
+                accessible={true}
+                style={
+                  [
+                    {
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    false,
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      {
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
+                      },
+                      undefined,
+                    ]
+                  }
+                >
+                  Gold
+                </Text>
+              </View>
+            </View>
+          </View>
         </View>
         <View
           style={
@@ -1014,15 +1214,34 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
             style={
               {
                 "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "flexGrow": 1,
-                "minWidth": 80,
+                "backgroundColor": "#F1F3F5",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
                 "paddingHorizontal": 12,
-                "paddingVertical": 8,
+                "paddingVertical": 6,
               }
             }
           >
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 13,
+                    "lineHeight": 18,
+                  },
+                  {
+                    "color": "#5B6470",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+            >
+              Where
+            </Text>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1046,6 +1265,22 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
             >
               Arena
             </Text>
+          </View>
+          <View
+            accessibilityLabel="When: Fri 20 Nov · 20:00"
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#F1F3F5",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+                "paddingHorizontal": 12,
+                "paddingVertical": 6,
+              }
+            }
+          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1063,24 +1298,8 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
                 ]
               }
             >
-              Where
+              When
             </Text>
-          </View>
-          <View
-            accessibilityLabel="When: Fri 20 Nov · 20:00"
-            accessible={true}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "flexGrow": 1,
-                "minWidth": 80,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
-            }
-          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1104,6 +1323,22 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
             >
               Fri 20 Nov · 20:00
             </Text>
+          </View>
+          <View
+            accessibilityLabel="Status: Open"
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#F1F3F5",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+                "paddingHorizontal": 12,
+                "paddingVertical": 6,
+              }
+            }
+          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1121,24 +1356,8 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
                 ]
               }
             >
-              When
+              Status
             </Text>
-          </View>
-          <View
-            accessibilityLabel="Status: Open"
-            accessible={true}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "flexGrow": 1,
-                "minWidth": 80,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
-            }
-          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1161,25 +1380,6 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               }
             >
               Open
-            </Text>
-            <Text
-              maxFontSizeMultiplier={2}
-              style={
-                [
-                  {
-                    "fontFamily": "Inter_500Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  },
-                  {
-                    "color": "#5B6470",
-                  },
-                  false,
-                  undefined,
-                ]
-              }
-            >
-              Status
             </Text>
           </View>
         </View>
@@ -1501,51 +1701,212 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
         <View
           style={
             {
-              "gap": 4,
+              "gap": 8,
             }
           }
         >
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
-              [
-                {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
-                },
-                {
-                  "color": "#0B1215",
-                },
-                false,
-                undefined,
-              ]
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 12,
+              }
             }
           >
-            Arena
-          </Text>
-          <Text
-            maxFontSizeMultiplier={2}
-            style={
-              [
+            <View
+              accessibilityElementsHidden={true}
+              importantForAccessibility="no-hide-descendants"
+              testID="squad-post-circle-pp1"
+            >
+              <View
+                accessibilityElementsHidden={true}
+                importantForAccessibility="no-hide-descendants"
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 999,
+                      "height": 44,
+                      "justifyContent": "center",
+                      "width": 44,
+                    },
+                    {
+                      "backgroundColor": "rgba(0, 255, 156, 0.12)",
+                    },
+                  ]
+                }
+              >
+                <View
+                  testID="icon-person.crop.circle.badge.plus"
+                />
+              </View>
+            </View>
+            <View
+              style={
                 {
-                  "fontFamily": "Inter_500Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
-                },
-                {
-                  "color": "#5B6470",
-                },
-                false,
-                undefined,
-              ]
-            }
+                  "flex": 1,
+                }
+              }
+            >
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Inter_600SemiBold",
+                      "fontSize": 17,
+                      "lineHeight": 22,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    false,
+                    undefined,
+                  ]
+                }
+              >
+                Arena
+              </Text>
+            </View>
+          </View>
+          <View
+            testID="squad-post-facts-pp1"
           >
-            Nicosia
-             · 
-            5-a-side
-             · Gold
-          </Text>
+            <View
+              style={
+                {
+                  "flexDirection": "row",
+                  "flexWrap": "wrap",
+                  "gap": 8,
+                }
+              }
+            >
+              <View
+                accessibilityLabel="Nicosia"
+                accessible={true}
+                style={
+                  [
+                    {
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    false,
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      {
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
+                      },
+                      undefined,
+                    ]
+                  }
+                >
+                  Nicosia
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="5-a-side"
+                accessible={true}
+                style={
+                  [
+                    {
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    false,
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      {
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
+                      },
+                      undefined,
+                    ]
+                  }
+                >
+                  5-a-side
+                </Text>
+              </View>
+              <View
+                accessibilityLabel="Gold"
+                accessible={true}
+                style={
+                  [
+                    {
+                      "alignSelf": "flex-start",
+                      "backgroundColor": "#F1F3F5",
+                      "borderRadius": 999,
+                      "paddingHorizontal": 12,
+                      "paddingVertical": 6,
+                    },
+                    false,
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  numberOfLines={1}
+                  style={
+                    [
+                      {
+                        "fontFamily": "Inter_500Medium",
+                        "fontSize": 14,
+                        "lineHeight": 20,
+                      },
+                      {
+                        "color": "#0B1215",
+                      },
+                      {
+                        "fontVariant": [
+                          "tabular-nums",
+                        ],
+                      },
+                      undefined,
+                    ]
+                  }
+                >
+                  Gold
+                </Text>
+              </View>
+            </View>
+          </View>
         </View>
         <View
           style={
@@ -1562,15 +1923,34 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
             style={
               {
                 "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "flexGrow": 1,
-                "minWidth": 80,
+                "backgroundColor": "#F1F3F5",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
                 "paddingHorizontal": 12,
-                "paddingVertical": 8,
+                "paddingVertical": 6,
               }
             }
           >
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 13,
+                    "lineHeight": 18,
+                  },
+                  {
+                    "color": "#5B6470",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+            >
+              When
+            </Text>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1594,6 +1974,22 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
             >
               Fri 20 Nov · 20:00
             </Text>
+          </View>
+          <View
+            accessibilityLabel="Needed: 3"
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#F1F3F5",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+                "paddingHorizontal": 12,
+                "paddingVertical": 6,
+              }
+            }
+          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1611,24 +2007,8 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
                 ]
               }
             >
-              When
+              Needed
             </Text>
-          </View>
-          <View
-            accessibilityLabel="Needed: 3"
-            accessible={true}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "flexGrow": 1,
-                "minWidth": 80,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
-            }
-          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1652,6 +2032,22 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
             >
               3
             </Text>
+          </View>
+          <View
+            accessibilityLabel="Spots left: 2"
+            accessible={true}
+            style={
+              {
+                "alignItems": "center",
+                "backgroundColor": "#F1F3F5",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+                "paddingHorizontal": 12,
+                "paddingVertical": 6,
+              }
+            }
+          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1669,24 +2065,8 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
                 ]
               }
             >
-              Needed
+              Spots left
             </Text>
-          </View>
-          <View
-            accessibilityLabel="Spots left: 2"
-            accessible={true}
-            style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "flexGrow": 1,
-                "minWidth": 80,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
-            }
-          >
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -1710,25 +2090,6 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
             >
               2
             </Text>
-            <Text
-              maxFontSizeMultiplier={2}
-              style={
-                [
-                  {
-                    "fontFamily": "Inter_500Medium",
-                    "fontSize": 13,
-                    "lineHeight": 18,
-                  },
-                  {
-                    "color": "#5B6470",
-                  },
-                  false,
-                  undefined,
-                ]
-              }
-            >
-              Spots left
-            </Text>
           </View>
         </View>
         <View
@@ -1740,6 +2101,7 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               "paddingTop": 8,
             }
           }
+          testID="squad-post-roster-pp1"
         >
           <View
             style={
