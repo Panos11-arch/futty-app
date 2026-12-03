@@ -16,7 +16,7 @@ import { AdBanner } from '@/components/ads/ad-banner';
 import { DuoCard } from '@/components/games/duo-card';
 import { FootballerFlag } from '@/components/games/footballer-flag';
 import { GameCard } from '@/components/games/game-card';
-import { GameHero, StreakPill } from '@/components/games/game-hero';
+import { GameHero, HeroTitle, StreakPill } from '@/components/games/game-hero';
 import { GamesHeader } from '@/components/games/games-header';
 import { LeaderboardCard, type LeaderboardCardHandle } from '@/components/games/leaderboard-card';
 import { Banner } from '@/components/ui/banner';
@@ -111,9 +111,7 @@ function FuttyGamesScreenContent() {
             </>
           }
         >
-          <Text variant="display" tone="onNight" accessibilityRole="header">
-            Futty Games
-          </Text>
+          <HeroTitle header testID="games-title">Futty Games</HeroTitle>
         </GameHero>
 
         {hub.status === 'loading' ? (

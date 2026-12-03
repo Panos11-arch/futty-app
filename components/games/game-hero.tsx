@@ -3,11 +3,13 @@
 // you are as segments. The streak's slot has a fixed size, so nothing moves
 // when it arrives (or never does).
 import { type ReactNode } from 'react';
-import { View } from 'react-native';
+import { type StyleProp, type TextStyle, View } from 'react-native';
 
 import { LivesDots } from '@/components/games/lives-dots';
 import { StatusPill } from '@/components/ui/status-pill';
+import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
 import { streakText } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
 
@@ -65,6 +67,24 @@ export function StreakPill({ streak, testID = 'game-streak' }: { streak: number 
     <View style={styles.streak}>
       {streak === null ? null : <StatusPill tone="onNight" icon="flame.fill" label={streakText(streak)} testID={testID} />}
     </View>
+  );
+}
+
+/** The hero's title: never shrinks; at most 2 lines, its last two words together. */
+export function HeroTitle({ children, header = false, style, testID }: { children: string; header?: boolean; style?: StyleProp<TextStyle>; testID?: string }) {
+  return (
+    <Text
+      variant="title"
+      tone="onNight"
+      tabular
+      numberOfLines={2}
+      accessibilityRole={header ? 'header' : undefined}
+      accessibilityLabel={children}
+      style={style}
+      testID={testID}
+    >
+      {keepLastWords(children)}
+    </Text>
   );
 }
 

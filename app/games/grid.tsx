@@ -8,12 +8,11 @@ import { useState } from 'react';
 
 import { FootballerSearchSheet } from '@/components/dream-team/footballer-search-sheet';
 import { GameFrame } from '@/components/games/game-frame';
-import { GameHero, LivesPill, StreakPill } from '@/components/games/game-hero';
+import { GameHero, HeroTitle, LivesPill, StreakPill } from '@/components/games/game-hero';
 import { GridBoard } from '@/components/games/grid-board';
 import { WrongGuesses } from '@/components/games/wrong-guesses';
 import { Banner } from '@/components/ui/banner';
 import { StatusPill } from '@/components/ui/status-pill';
-import { Text } from '@/components/ui/text';
 import { categoryText, GRID, gridFilledText } from '@/lib/games';
 import { useGamePlay } from '@/lib/use-games';
 
@@ -77,9 +76,7 @@ export default function GridScreen() {
             }
           >
             {playing ? null : (
-              <Text variant="title" tone="onNight" tabular>
-                {gridFilledText(board.filled)}
-              </Text>
+              <HeroTitle>{gridFilledText(board.filled)}</HeroTitle>
             )}
           </GameHero>
         );

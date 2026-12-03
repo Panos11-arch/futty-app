@@ -13,7 +13,7 @@ import { CareerList } from './career-list';
 import { ClueList } from './clue-list';
 import { DuoTurnBar, sideName } from './duo-turn-bar';
 import { GameActionBar } from './game-action-bar';
-import { GameHero, LivesPill, StreakPill } from './game-hero';
+import { GameHero, HeroTitle, LivesPill, StreakPill } from './game-hero';
 import { GridBoard } from './grid-board';
 import { LeaderboardRowView } from './leaderboard-row';
 import { LivesDots } from './lives-dots';
@@ -192,6 +192,17 @@ describe('the board', () => {
     expect(s.minHeight).toBe(flatStyle(screen.getByTestId('grid-square-1')).minHeight);
     await fireEvent.press(screen.getByTestId('grid-square-1'));
     expect(onSquare).toHaveBeenCalledWith(1);
+  });
+});
+
+describe('the hero title', () => {
+  it('never shrinks: 2 lines at most, the last two words together, read plainly', async () => {
+    await render(<HeroTitle testID="t">Zinedine El Sample</HeroTitle>);
+    const t = screen.getByTestId('t');
+    expect(t.props.adjustsFontSizeToFit).toBeUndefined();
+    expect(t.props.numberOfLines).toBe(2);
+    expect(t.props.children).toBe('Zinedine El Sample');
+    expect(t.props.accessibilityLabel).toBe('Zinedine El Sample');
   });
 });
 

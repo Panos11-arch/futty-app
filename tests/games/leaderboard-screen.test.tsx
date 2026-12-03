@@ -226,3 +226,12 @@ describe('Leaderboard: selected is filled', () => {
     expect(on('leaderboard-scope-futty')).toBe(false);
   });
 });
+
+it('the title never shrinks, and a longer scope is on its own row', async () => {
+  await render(<GamesLeaderboardScreen />);
+  await ready();
+  const title = screen.getByTestId('leaderboard-title');
+  expect(title.props.adjustsFontSizeToFit).toBeUndefined();
+  expect(title.props.numberOfLines).toBe(2);
+  expect(title.parent!.props.testID).toBe('leaderboard-hero');
+});

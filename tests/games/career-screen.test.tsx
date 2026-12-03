@@ -205,7 +205,7 @@ describe('Career path', () => {
     };
     await render(<CareerPathScreen />);
     expect(screen.getByText('Got it')).toBeTruthy();
-    expect(screen.getByTestId('career-answer').props.children).toBe('Sample Mid');
+    expect(screen.getByTestId('career-answer').props.accessibilityLabel).toBe('Sample Mid');
     expect(screen.queryByTestId('career-next-club')).toBeNull();
     expect(screen.queryByTestId('career-open-search')).toBeNull();
     expect(screen.getAllByTestId('career-wrong-row')).toHaveLength(1);
@@ -218,7 +218,7 @@ describe('Career path', () => {
     mockState = { status: 'ready', play: play({ status: 'lost', livesLeft: 0, answer }), busy: false, actionError: null };
     await render(<CareerPathScreen />);
     expect(screen.getByText('Out of lives')).toBeTruthy();
-    expect(screen.getByTestId('career-answer').props.children).toBe('Sample Mid');
+    expect(screen.getByTestId('career-answer').props.accessibilityLabel).toBe('Sample Mid');
     expect(screen.getByTestId('career-clubs')).toBeTruthy();
   });
 

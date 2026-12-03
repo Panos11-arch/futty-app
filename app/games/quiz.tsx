@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { GameFrame } from '@/components/games/game-frame';
-import { GameHero, LivesPill, StreakPill } from '@/components/games/game-hero';
+import { GameHero, HeroTitle, LivesPill, StreakPill } from '@/components/games/game-hero';
 import { QuizChoices, QuizOptions, QuizReview } from '@/components/games/quiz-review';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -65,9 +65,7 @@ export default function QuizScreen() {
             }
           >
             {playing ? null : (
-              <Text variant="title" tone="onNight" tabular testID="quiz-score">
-                {quizScoreText(quiz.score, quiz.total)}
-              </Text>
+              <HeroTitle testID="quiz-score">{quizScoreText(quiz.score, quiz.total)}</HeroTitle>
             )}
           </GameHero>
         );

@@ -118,7 +118,7 @@ export default function GridDuoScreen() {
             {over && state.outcome ? (
               <>
                 <GameHero testID="duo-result">
-                  <Text variant="title" tone="onNight" testID="duo-outcome">
+                  <Text variant="title" tone="onNight" numberOfLines={2} testID="duo-outcome">
                     {duoOutcomeText(state.outcome, mode, duo.firstMark)}
                   </Text>
                 </GameHero>

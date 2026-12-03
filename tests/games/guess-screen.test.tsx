@@ -194,7 +194,7 @@ describe('Guess the player', () => {
     };
     await render(<GuessThePlayerScreen />);
     expect(screen.getByText('Got it')).toBeTruthy();
-    expect(screen.getByTestId('guess-answer').props.children).toBe('Sample Mid');
+    expect(screen.getByTestId('guess-answer').props.accessibilityLabel).toBe('Sample Mid');
     expect(screen.queryByTestId('guess-next-clue')).toBeNull();
     expect(screen.queryByTestId('guess-open-search')).toBeNull();
     // The right guess isn't listed as wrong.
@@ -208,7 +208,7 @@ describe('Guess the player', () => {
     mockState = { status: 'ready', play: play({ status: 'lost', livesLeft: 0, answer }), busy: false, actionError: null };
     await render(<GuessThePlayerScreen />);
     expect(screen.getByText('Out of lives')).toBeTruthy();
-    expect(screen.getByTestId('guess-answer').props.children).toBe('Sample Mid');
+    expect(screen.getByTestId('guess-answer').props.accessibilityLabel).toBe('Sample Mid');
   });
 
   it('Go to games without history opens the hub', async () => {

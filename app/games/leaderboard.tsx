@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { GameHero } from '@/components/games/game-hero';
+import { GameHero, HeroTitle } from '@/components/games/game-hero';
 import { GamesHeader } from '@/components/games/games-header';
 import { LeaderboardRowView } from '@/components/games/leaderboard-row';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
@@ -17,7 +17,6 @@ import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonBlock } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
 import { controlSize, space } from '@/constants/futty-theme';
 import { GAME_ROUTES } from '@/lib/games';
 import {
@@ -102,10 +101,9 @@ function GamesLeaderboardScreenContent() {
       <GamesHeader onBack={back} backTestID="leaderboard-back" />
       <View style={styles.heroWrap}>
         <GameHero testID="leaderboard-hero">
-          <View style={styles.headerRow}>
-            <Text variant="display" tone="onNight" accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
-              Leaderboard
-            </Text>
+          <HeroTitle header testID="leaderboard-title">Leaderboard</HeroTitle>
+          {/* Its own row: a longer team or city never moves the title. */}
+          <View style={styles.scope}>
             <ScopePicker
               options={options ?? fallback}
               value={scope}
@@ -170,8 +168,7 @@ function GamesLeaderboardScreenContent() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   heroWrap: { paddingHorizontal: space.lg },
-  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
-  title: { flexShrink: 1 },
+  scope: { flexDirection: 'row' },
   chips: { gap: space.sm },
   content: { padding: space.lg, gap: space.sm },
 }));

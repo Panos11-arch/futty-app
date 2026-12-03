@@ -15,11 +15,10 @@ import { FootballerFacts } from '@/components/games/footballer-facts';
 import { FootballerFlag } from '@/components/games/footballer-flag';
 import { GameActionBar } from '@/components/games/game-action-bar';
 import { GameFrame } from '@/components/games/game-frame';
-import { GameHero, LivesPill, StreakPill } from '@/components/games/game-hero';
+import { GameHero, HeroTitle, LivesPill, StreakPill } from '@/components/games/game-hero';
 import { WrongGuesses } from '@/components/games/wrong-guesses';
 import { Banner } from '@/components/ui/banner';
 import { StatusPill } from '@/components/ui/status-pill';
-import { Text } from '@/components/ui/text';
 import { controlSize, space } from '@/constants/futty-theme';
 import { type Clue, clueCountText, footballerName } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
@@ -103,9 +102,9 @@ export function GameScreen({
                   <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                     <FootballerFlag footballer={answer} size={controlSize.circle.md} testID="game-answer-flag" />
                   </View>
-                  <Text variant="title" tone="onNight" style={styles.answerName} testID={ids.answerTestID}>
+                  <HeroTitle style={styles.answerName} testID={ids.answerTestID}>
                     {footballerName(answer)}
-                  </Text>
+                  </HeroTitle>
                 </View>
                 <FootballerFacts footballer={answer} tone="onNight" />
               </>
