@@ -8,7 +8,7 @@ import { TERMS_CHILD_SAFETY_EL, TERMS_POSTS_EL } from '@/lib/posts/guidelines';
 import { type AppRules, eurosText } from '@/lib/rules';
 import type { TermsSection } from '@/lib/terms';
 
-export const TERMS_UPDATED_EL = 'Νοέμβριος 2026';
+export const TERMS_UPDATED_EL = 'Δεκέμβριος 2026';
 
 const unit = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -95,7 +95,7 @@ export function termsSectionsEl(r: AppRules, { teamPremium }: { teamPremium: boo
       bullets: [
         'Η πίστωση χρησιμοποιείται μόνο στο γήπεδο που την έδωσε και δεν εξαργυρώνεται σε μετρητά ούτε μεταφέρεται σε άλλο γήπεδο.',
         `Η πίστωση λήγει ${monthsTextEl(r.credit_expiry_months)} μετά την έκδοσή της.`,
-        'Η πίστωση πληρώνει το μερίδιό σας για το γήπεδο χωρίς χρέωση υπηρεσίας. Αν δεν το καλύπτει όλο, το υπόλοιπο πληρώνεται με κάρτα με την κανονική χρέωση υπηρεσίας. Η πίστωση δεν χρησιμοποιείται μαζί με μετρητά.',
+        'Η πίστωση πληρώνει το μερίδιό σας και τη χρέωση υπηρεσίας του, όπως και η πληρωμή με κάρτα. Αν δεν τα καλύπτει όλα, το υπόλοιπο πληρώνεται με κάρτα, χωρίς δεύτερη χρέωση υπηρεσίας. Η πίστωση δεν χρησιμοποιείται μαζί με μετρητά.',
         'Την πίστωση την κρατά το γήπεδο. Το Futty κρατά το αρχείο της πίστωσης κάθε παίκτη σε κάθε γήπεδο.',
       ],
     },

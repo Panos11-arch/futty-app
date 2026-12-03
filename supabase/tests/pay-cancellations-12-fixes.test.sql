@@ -431,7 +431,8 @@ declare
   v_result jsonb;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
-  perform tests.give_credit(v_player, v_venue, 600);
+  -- R7a: credit covering the whole share, its fee included.
+  perform tests.give_credit(v_player, v_venue, 680);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 0, tests.cyprus_today() + 3,
                                           p_label => 'fix-m5');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_m5_booker');
@@ -444,7 +445,7 @@ begin
   assert v_result @> '{"result": "refused", "reason": "non_refundable_not_accepted"}', format('refused, got %s', v_result);
   v_share := tests.share_of(v_booking.id, v_player);
   assert (v_share.status, v_share.credit_cents) = ('pending', 0), 'still unpaid, no credit set aside';
-  assert public.venue_credit_available_cents(v_player, v_venue) = 600, 'the credit is back';
+  assert public.venue_credit_available_cents(v_player, v_venue) = 680, 'the credit is back';
   assert exists (select 1 from public.notifications where profile_id = v_player and type = 'match_payment_due'),
     'asked to pay again';
 
@@ -472,7 +473,7 @@ declare
   v_plan jsonb;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
-  perform tests.give_credit(v_player, v_venue, 600);
+  perform tests.give_credit(v_player, v_venue, 680);  -- R7a: the whole share, its fee included
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 0, tests.cyprus_today() + 3,
                                           p_label => 'fix-h1');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_h1_booker');
@@ -482,7 +483,7 @@ begin
   -- 15 minutes pass; the job cancels the SetupIntent and releases the credit.
   assert public.release_share_credit_reservation(v_share.id, 'seti_h1_old'), 'released';
   v_plan := public.plan_share_payment(v_share.id, v_player, 'card', false, true);
-  assert v_plan @> '{"needs_saved_card": true, "credit_cents": 600, "stripe_setup_intent_id": "seti_h1_old"}',
+  assert v_plan @> '{"needs_saved_card": true, "credit_cents": 680, "stripe_setup_intent_id": "seti_h1_old"}',
     format('credit again, and the cancelled SetupIntent named; got %s', v_plan);
   perform public.attach_share_setup(v_share.id, v_player, 'card', 'seti_h1_new', null, true);
   assert (public.share_card_saved(v_share.id, 'seti_h1_old', 'pm_h1', now())) ->> 'result' = 'duplicate',
@@ -490,7 +491,7 @@ begin
   assert (public.share_card_saved(v_share.id, 'seti_h1_new', 'pm_h1', now())) ->> 'result' = 'saved', 'the new one pays it';
   perform tests.act_as_postgres();
   assert (tests.share_of(v_booking.id, v_player)).status = 'paid', 'paid with credit';
-  assert public.venue_credit_available_cents(v_player, v_venue) = 0, 'the 600 spent';
+  assert public.venue_credit_available_cents(v_player, v_venue) = 0, 'the 680 spent';
 end $$;
 
 -- Low: every player with a line in a cancellation can read it, not only the

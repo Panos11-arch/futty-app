@@ -95,9 +95,10 @@ begin
   assert (q -> 'credit' ->> 'available_cents')::int = 5000, 'only the credit at this venue counts';
   assert (q -> 'credit' ->> 'expires_at') is not null, 'with its expiry';
   assert q -> 'pay_all' -> 'with_credit' = jsonb_build_object('credit_cents', 5000, 'fee_cents', 550, 'card_cents', 1550),
-    format('EUR 50 credit, paying for everyone: 10.00 + 5.50 = 15.50 by card, got %s', q -> 'pay_all' -> 'with_credit');
-  assert q -> 'each_pays' -> 'mine' -> 'with_credit' = jsonb_build_object('credit_cents', 600, 'fee_cents', 0, 'card_cents', 0),
-    format('credit covering the pitch part: no fee, nothing by card, got %s', q -> 'each_pays' -> 'mine' -> 'with_credit');
+    format('EUR 50 credit, paying for everyone: 50.00 credit + 15.50 by card, got %s', q -> 'pay_all' -> 'with_credit');
+  -- R7a: credit pays the share and its fee; the quote shows the whole fee.
+  assert q -> 'each_pays' -> 'mine' -> 'with_credit' = jsonb_build_object('credit_cents', 680, 'fee_cents', 80, 'card_cents', 0),
+    format('credit covering the share and its fee: 6.80 from credit, nothing by card, got %s', q -> 'each_pays' -> 'mine' -> 'with_credit');
   assert (q -> 'each_pays' -> 'mine' ->> 'card_cents')::int = 680, 'without credit the share is unchanged';
   perform tests.act_as_postgres();
 end $$;

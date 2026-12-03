@@ -347,15 +347,45 @@ Deno.test('credit 500 against a 600 pitch part: 100 + 80 is charged by card, the
   strictEqual(create.idempotencyKey, 'share-s1-180-card-manual-after-none');
 });
 
-Deno.test('credit covering the whole pitch part: no fee, nothing charged, the card saved', async () => {
-  const { db, stripe, deps } = setup(plan({ amount_cents: 0, fee_cents: 0, credit_cents: 600, needs_saved_card: true }));
+// R7a (spec 13, "Credit pays the service fee"): credit pays the share and
+// its fee; a shortfall is paid by card, at least €0.50, with no second fee.
+Deno.test('€20.00 credit on a €6.80 share: €6.80 from credit, fee included, nothing charged, the card saved', async () => {
+  const { db, stripe, deps } = setup(
+    plan({ amount_cents: 0, fee_cents: 0, credit_cents: 680, credit_fee_cents: 80, needs_saved_card: true }),
+  );
   stripe.respond('setupIntents.create', { id: 'seti_c', client_secret: 'seti_c_secret' });
 
   const res = await createSharePayment(deps, caller, { shareId: 's1', useCredit: true });
 
-  deepStrictEqual(res.body, { setupIntentClientSecret: 'seti_c_secret', customerId: 'cus_1', amountCents: 0, cashCents: 0, creditCents: 600 });
+  deepStrictEqual(res.body, { setupIntentClientSecret: 'seti_c_secret', customerId: 'cus_1', amountCents: 0, cashCents: 0, creditCents: 680 });
   strictEqual(db.callsTo('attach_share_setup')[0].args.p_use_credit, true);
   strictEqual(stripe.callsTo('paymentIntents.create').length, 0);
+});
+
+Deno.test('€6.50 credit on a €6.80 share: €6.30 from credit + €0.50 by card, the card paying €0.50 of the fee', async () => {
+  const { stripe, deps } = setup(plan({ amount_cents: 50, fee_cents: 50, credit_cents: 630, credit_fee_cents: 30 }));
+
+  const res = await createSharePayment(deps, caller, { shareId: 's1', useCredit: true });
+
+  strictEqual(res.status, 200);
+  strictEqual(res.body.amountCents, 50);
+  strictEqual(res.body.creditCents, 630);
+  const [create] = stripe.callsTo('paymentIntents.create');
+  strictEqual(create.params?.amount, 50);
+  strictEqual((create.params?.metadata as Record<string, string>).fee_cents, '50', 'Futty\'s fee on the card part');
+  strictEqual(create.idempotencyKey, 'share-s1-50-card-manual-after-none');
+});
+
+Deno.test('the booker paying for everyone: €50 credit on a €60 pitch → €15.50 by card', async () => {
+  const { stripe, deps } = setup(plan({
+    is_booker: true, payment_mode: 'pay_all', amount_cents: 1550, pitch_cents: 6000, fee_cents: 550,
+    credit_cents: 5000, credit_fee_cents: 0,
+  }));
+
+  const res = await createSharePayment(deps, caller, { shareId: 's1', useCredit: true });
+
+  strictEqual(res.status, 200);
+  strictEqual(stripe.callsTo('paymentIntents.create')[0].params?.amount, 1550);
 });
 
 Deno.test('credit refused (another venue, expired): no Stripe call', async () => {

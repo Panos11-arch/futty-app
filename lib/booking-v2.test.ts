@@ -103,7 +103,8 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
       expires_at: '2027-11-01T10:00:00Z',
       with_credit: {
         pay_all: { credit_cents: 3000, fee_cents: 550, card_cents: 1550 },
-        pay_for_myself: { credit_cents: 400, fee_cents: 0, card_cents: 0 },
+        // R7a: credit pays the share and its €0.80 fee (€4.00 + €0.80).
+        pay_for_myself: { credit_cents: 480, fee_cents: 80, card_cents: 0 },
       },
     });
 
@@ -119,14 +120,31 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
       });
     });
 
-    it('paying for myself: no fee when credit covers the share (spec 13 "Paying with venue credit")', () => {
+    it('paying for myself: credit pays the share and its fee (spec 13 "Credit pays the service fee")', () => {
       expect(checkoutAmountsV2(data, { ...whole, way: 'pay_for_myself', credit: true })).toEqual({
         lines: [
           { label: 'Your part of the pitch', cents: 400 },
-          { label: 'Your credit', cents: -400 },
-          { label: 'Service fee', cents: 0 },
+          { label: 'Your credit', cents: -480 },
+          { label: 'Service fee', cents: 80 },
         ],
         totalCents: 0,
+        cashCents: null,
+      });
+    });
+
+    it('a shortfall: the server’s split as it is, the card paying at least €0.50', () => {
+      const short = checkoutDataFixture(quoteV2Fixture(), {
+        ...data.credit!,
+        available_cents: 450,
+        with_credit: { ...data.credit!.with_credit, pay_for_myself: { credit_cents: 430, fee_cents: 80, card_cents: 50 } },
+      });
+      expect(checkoutAmountsV2(short, { ...whole, way: 'pay_for_myself', credit: true })).toEqual({
+        lines: [
+          { label: 'Your part of the pitch', cents: 400 },
+          { label: 'Your credit', cents: -430 },
+          { label: 'Service fee', cents: 80 },
+        ],
+        totalCents: 50,
         cashCents: null,
       });
     });

@@ -13,12 +13,12 @@
 //     booking is non-refundable". Whether a payment counts as non-refundable
 //     is checked again when Stripe reports it (stripe-webhook), so a hold
 //     confirmed after the 6-hour line without the notice is refused;
-//   - the player can pay the pitch part with their venue credit there
-//     (useCredit, P4b): no service fee when it covers it all, otherwise the
-//     rest by card plus the normal fee; the database sets the credit aside
-//     with the intent and spends it when the money is held;
+//   - the player can pay with their venue credit there (useCredit, P4b;
+//     R7a): credit pays the share and its service fee, the card pays the
+//     rest (at least €0.50) with no second fee; the database sets the
+//     credit aside with the intent and spends it when the money is held;
 //   - nothing to pay by card: a SetupIntent saves the card (a Premium cash
-//     player, or credit covering the pitch part), so top-ups and debts can
+//     player, or credit covering the whole share), so top-ups and debts can
 //     be charged later (P4c: every player who could owe money saves a card).
 // Bookings from before P4a keep the old hold-only intent.
 //
@@ -54,6 +54,8 @@ type Plan = {
   fee_cents: number;
   cash_cents: number;
   credit_cents: number;
+  /** R7a: the part of the fee paid from credit; fee_cents is the card's part. */
+  credit_fee_cents?: number;
   capture_method: 'manual' | 'immediate' | null;
   non_refundable: boolean;
   stripe_payment_intent_id: string | null;
