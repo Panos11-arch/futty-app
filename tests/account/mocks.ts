@@ -8,6 +8,13 @@ jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
   return {
     router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
+    // A screen's own options (<Stack.Screen options={...} />), kept for tests.
+    Stack: {
+      Screen: ({ options }: { options?: Record<string, unknown> }) => {
+        (globalThis as { mockScreenOptions?: Record<string, unknown> }).mockScreenOptions = options;
+        return null;
+      },
+    },
     useLocalSearchParams: () => (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams ?? {},
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
     useSegments: () => ['(tabs)'],

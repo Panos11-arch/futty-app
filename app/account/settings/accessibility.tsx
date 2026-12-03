@@ -1,5 +1,10 @@
 // Settings → Accessibility (docs/specs/15-design.md section 0.4), stored on
 // this phone and applied app-wide through the theme. Labels only.
+//
+// The iPhone's swipe back is off on this screen (Panos, 3 December): the
+// Text size slider starts at the left edge, so dragging it also dragged the
+// whole screen sideways. Back is still the header's back button.
+import { Stack } from 'expo-router';
 import { ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -32,6 +37,7 @@ export default function AccessibilityScreen() {
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
+      <Stack.Screen options={{ gestureEnabled: false }} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.section}>
           <SectionHeader title="Text size" />
