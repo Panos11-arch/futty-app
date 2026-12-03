@@ -197,3 +197,23 @@ describe('InviteUsername', () => {
     expect(screen.getByText('Invite sent to maria.')).toBeTruthy();
   });
 });
+
+describe('InviteUsername: R5a bugs B and C (Panos, 3 December)', () => {
+  it('tells the screen when the box is focused, typed in and left, and whether the list is open', async () => {
+    const onShowBox = jest.fn();
+    const onLeaveBox = jest.fn();
+    const onListOpenChange = jest.fn();
+    await render(<Controlled onShowBox={onShowBox} onLeaveBox={onLeaveBox} onListOpenChange={onListOpenChange} />);
+    expect(onListOpenChange).toHaveBeenLastCalledWith(false);
+    await fireEvent(screen.getByLabelText('Username'), 'focus');
+    expect(onShowBox).toHaveBeenCalledTimes(1);
+    await typeAndWait('s');
+    expect(onShowBox).toHaveBeenCalledTimes(2);
+    expect(onListOpenChange).toHaveBeenLastCalledWith(true);
+    // A name picked: the list closes.
+    await fireEvent.press(screen.getByTestId('booking-detail-invite-suggestion-u-stavros'));
+    expect(onListOpenChange).toHaveBeenLastCalledWith(false);
+    await fireEvent(screen.getByLabelText('Username'), 'blur');
+    expect(onLeaveBox).toHaveBeenCalledTimes(1);
+  });
+});

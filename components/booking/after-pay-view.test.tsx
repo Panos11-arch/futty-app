@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Keyboard, ScrollView } from 'react-native';
 
 import { AfterPayView, type AfterPayViewProps } from '@/components/booking/after-pay-view';
+import { BOX_TOP_GAP } from '@/components/booking/suggestion-scroll';
 import type { BookingDetailData } from '@/lib/booking-detail';
 import { bookerDetail } from '@/lib/booking-detail.fixtures';
 import { v2Fixture } from '@/lib/booking-opposition.fixtures';
@@ -517,12 +518,116 @@ describe('AfterPayView: R5a fixes (decided by Panos)', () => {
       await fireEvent(screen.getByTestId('after-pay-team-search-wrap'), 'layout', { nativeEvent: { layout: { x: 0, y: 120, width: 320, height: 48 } } });
       scrollTo.mockClear();
       await fireEvent(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'focus');
-      expect(scrollTo).toHaveBeenCalledWith({ y: 704, animated: true });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 600 + 120 - BOX_TOP_GAP, animated: true });
       scrollTo.mockClear();
       await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText('Search teams'), 'a');
-      expect(scrollTo).toHaveBeenCalledWith({ y: 704, animated: true });
+      expect(scrollTo).toHaveBeenCalledWith({ y: 600 + 120 - BOX_TOP_GAP, animated: true });
     } finally {
       scrollTo.mockRestore();
     }
+  });
+});
+
+describe('AfterPayView: R5a bugs B and C (Panos, 3 December)', () => {
+  const now = new Date('2026-11-16T10:00:00Z');
+  const stavros = { id: 'u1', username: 'stavros', full_name: 'Stavros Charalambous' };
+  const layout = (y: number) => ({ nativeEvent: { layout: { x: 0, y, width: 360, height: 48 } } });
+
+  beforeEach(() => mockSearchPlayers.mockResolvedValue({ data: [stavros], error: null }));
+  afterEach(() => {
+    mockSearchPlayers.mockReset();
+    mockSearchPlayers.mockResolvedValue({ data: [], error: null });
+  });
+
+  /** The list is the box's next sibling: it opens right under the box. */
+  function expectRightUnder(listId: string, boxId: string) {
+    const list = screen.getByTestId(listId);
+    const box = screen.getByTestId(boxId);
+    expect(list.parent).toBe(box.parent);
+    const kids = box.parent!.children;
+    expect(kids.indexOf(list)).toBe(kids.indexOf(box) + 1);
+  }
+
+  it.each([
+    ['Invite by username', 'after-pay-invite-friends', 'after-pay-invite-box', 'Username', 300, 140],
+    ["Player's username", 'after-pay-opposition', 'after-pay-opposition-box', "Player's username", 700, 96],
+  ])('B: %s scrolls to the top when focused and when typed in', async (_name, sectionId, boxId, label, sectionY, boxY) => {
+    const scrollTo = jest.spyOn(ScrollView.prototype as unknown as { scrollTo: () => void }, 'scrollTo');
+    const shown: (() => void)[] = [];
+    const addListener = Keyboard.addListener.bind(Keyboard);
+    const listen = jest.spyOn(Keyboard, 'addListener').mockImplementation(((event: string, cb: () => void) => {
+      if (event === 'keyboardDidShow') shown.push(cb);
+      return addListener(event as never, cb);
+    }) as never);
+    try {
+      await render(<AfterPayView {...props(bookerDetail({ v2: openHalf }), { now })} />);
+      await fireEvent(screen.getByTestId(sectionId), 'layout', layout(sectionY));
+      await fireEvent(screen.getByTestId(boxId), 'layout', layout(boxY));
+      const field = within(screen.getByTestId(sectionId)).getByLabelText(label);
+      scrollTo.mockClear();
+      await fireEvent(field, 'focus');
+      expect(scrollTo).toHaveBeenCalledWith({ y: sectionY + boxY - BOX_TOP_GAP, animated: true });
+      scrollTo.mockClear();
+      await fireEvent.changeText(field, 's');
+      expect(scrollTo).toHaveBeenCalledWith({ y: sectionY + boxY - BOX_TOP_GAP, animated: true });
+      // And again once the keyboard is up (the screen only makes room then).
+      scrollTo.mockClear();
+      await act(async () => shown.forEach((cb) => cb()));
+      expect(scrollTo).toHaveBeenCalledWith({ y: sectionY + boxY - BOX_TOP_GAP, animated: true });
+    } finally {
+      scrollTo.mockRestore();
+      listen.mockRestore();
+    }
+  });
+
+  it('B: each list opens right under its box', async () => {
+    await render(<AfterPayView {...props(bookerDetail({ v2: openHalf }), { now })} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-invite-friends')).getByLabelText('Username'), 's');
+    await screen.findByTestId('after-pay-invite-suggestions');
+    expectRightUnder('after-pay-invite-suggestions', 'after-pay-invite-box');
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText("Player's username"), 's');
+    await screen.findByTestId('after-pay-opposition-suggestions');
+    expectRightUnder('after-pay-opposition-suggestions', 'after-pay-opposition-box');
+  });
+
+  it('C: with a list open, dragging the screen keeps the keyboard; with none, it closes it', async () => {
+    await render(<AfterPayView {...props(bookerDetail({ v2: openHalf }), { now })} />);
+    const page = () => screen.getByTestId('after-pay-page');
+    expect(page().props.keyboardDismissMode).toBe('on-drag');
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-invite-friends')).getByLabelText('Username'), 's');
+    await screen.findByTestId('after-pay-invite-suggestions');
+    expect(page().props.keyboardDismissMode).toBe('none');
+    expect(page().props.keyboardShouldPersistTaps).toBe('handled');
+    // A name picked on the first tap: the box is filled, the list closes.
+    await fireEvent.press(await screen.findByTestId('after-pay-invite-suggestion-u1'));
+    expect(within(screen.getByTestId('after-pay-invite-friends')).getByLabelText('Username').props.value).toBe('stavros');
+    expect(screen.queryByTestId('after-pay-invite-suggestions')).toBeNull();
+    expect(page().props.keyboardDismissMode).toBe('on-drag');
+  });
+
+  it("C: the names' own list scrolls inside the screen and takes the first tap", async () => {
+    await render(<AfterPayView {...props(bookerDetail({ v2: openHalf }), { now })} />);
+    await fireEvent.changeText(within(screen.getByTestId('after-pay-opposition')).getByLabelText("Player's username"), 's');
+    await screen.findByTestId('after-pay-opposition-suggestions');
+    const inner = screen.getByTestId('after-pay-opposition-suggestions-scroll');
+    expect(inner.props.nestedScrollEnabled).toBe(true);
+    expect(inner.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(screen.getByTestId('after-pay-page').props.keyboardDismissMode).toBe('none');
+  });
+
+  it('A: waiting for the confirmation keeps the opposition’s place with a skeleton (half pitch, side A only)', async () => {
+    const closed = v2Fixture({ sides: [sideA], opposition: { found: false, open: false, invited: 0 } });
+    const pending = bookerDetail({ v2: closed });
+    pending.booking = { ...pending.booking, status: 'pending_payment' } as BookingDetailData['booking'];
+    await render(<AfterPayView {...props(pending, { now, awaitingConfirmation: true })} />);
+    expect(screen.getByTestId('after-pay-opposition-waiting')).toBeTruthy();
+    expect(screen.queryByTestId('after-pay-opposition')).toBeNull();
+    // Not waiting, or a whole pitch: no skeleton.
+    await render(<AfterPayView {...props(pending, { now })} />);
+    expect(screen.queryByTestId('after-pay-opposition-waiting')).toBeNull();
+    const whole = bookerDetail({ v2: v2Fixture({ kind: 'whole', sides: [], opposition: null }) });
+    whole.booking = { ...whole.booking, status: 'pending_payment' } as BookingDetailData['booking'];
+    await render(<AfterPayView {...props(whole, { now, awaitingConfirmation: true })} />);
+    expect(screen.queryByTestId('after-pay-opposition-waiting')).toBeNull();
   });
 });

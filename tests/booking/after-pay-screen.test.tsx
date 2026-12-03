@@ -16,6 +16,7 @@ let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({
   router: { replace: (...a: unknown[]) => mockReplace(...a), push: (...a: unknown[]) => mockPush(...a) },
   useLocalSearchParams: () => mockParams,
+  useFocusEffect: () => undefined,
   useNavigation: () => ({
     addListener: (event: string, listener: (e: BeforeRemove) => void) => {
       if (event === 'beforeRemove') mockBeforeRemove = listener;
@@ -65,7 +66,7 @@ describe('Booked (the screen after paying)', () => {
   it('Share: the old text plus the game link', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
     mockRpc.mockResolvedValue({ data: 'Ab3dE6gH9k', error: null });
-    mockFetchDetail.mockResolvedValueOnce({ venue: { id: 'v1' }, v2: null });
+    mockFetchDetail.mockResolvedValueOnce({ booking: { status: 'confirmed' }, venue: { id: 'v1' }, v2: null });
     mockFetchExtras.mockResolvedValueOnce(null);
     await render(<BookingAfterPayScreen />);
     await waitFor(() => expect(mockFetchDetail).toHaveBeenCalled());
@@ -81,7 +82,7 @@ describe('Booked (the screen after paying)', () => {
   it('Share: the link fails, the old text is shared', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
     mockRpc.mockResolvedValue({ data: null, error: { message: 'network' } });
-    mockFetchDetail.mockResolvedValueOnce({ venue: { id: 'v1' }, v2: null });
+    mockFetchDetail.mockResolvedValueOnce({ booking: { status: 'confirmed' }, venue: { id: 'v1' }, v2: null });
     mockFetchExtras.mockResolvedValueOnce(null);
     await render(<BookingAfterPayScreen />);
     await waitFor(() => expect(mockFetchDetail).toHaveBeenCalled());
@@ -93,7 +94,7 @@ describe('Booked (the screen after paying)', () => {
 
   it('S5A: loads the venue’s food, drink and amenities for "At the venue"', async () => {
     const extras = { amenities: ['parking'], food: [], hasAfterGameOffers: false };
-    mockFetchDetail.mockResolvedValueOnce({ venue: { id: 'v1' }, v2: null });
+    mockFetchDetail.mockResolvedValueOnce({ booking: { status: 'confirmed' }, venue: { id: 'v1' }, v2: null });
     mockFetchExtras.mockResolvedValueOnce(extras);
     await render(<BookingAfterPayScreen />);
     await waitFor(() => expect(mockViewProps?.atVenue).toEqual(extras));

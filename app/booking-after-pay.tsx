@@ -3,7 +3,13 @@
 // "Go to booking" opens the booking's detail. S20: after Book together or
 // Team vs team (a friend chat), the friend or the friend's team is
 // preselected, if the server still allows it.
-import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
+//
+// R5a (Panos, 3 December): right after paying, the booking may still be
+// waiting for Stripe's webhook, and the opposition only opens once it is
+// confirmed. So the screen waits for the confirmation (every booking, not
+// only with a team preselected) and loads it again, and loads it again each
+// time the screen comes back into focus.
+import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { AfterPayView } from '@/components/booking/after-pay-view';
@@ -41,7 +47,9 @@ export default function BookingAfterPayScreen() {
   const { bookingId = '', from } = useLocalSearchParams<{ bookingId: string; from?: string }>();
   const load = useCallback(() => fetchBookingDetail(bookingId), [bookingId]);
   const inviteMany = useInviteMany(bookingId);
-  const { state, reload } = useLoad(bookingId || null, load);
+  // Loaded again in place (no skeleton over the whole screen), so what's
+  // typed stays and nothing jumps.
+  const { state, reload } = useLoad(bookingId || null, load, { keepOnReload: true });
   const detail = state.status === 'ready' ? state.data : null;
   // S5A: the venue's food, drink and amenities ("At the venue").
   const venueId = detail?.venue.id ?? null;
@@ -89,19 +97,53 @@ export default function BookingAfterPayScreen() {
     let live = true;
     void (async () => {
       const allowed = await fetchBookingPreselect(carried);
-      if (!live) return;
-      setPicked(allowed);
-      if (!allowed.team) return;
-      const confirmed = await waitUntilConfirmed(
-        async () => (await fetchBookingDetail(bookingId)).booking.status === 'confirmed',
-        { tries: CONFIRM_TRIES, delayMs: CONFIRM_DELAY_MS },
-      );
-      if (live && confirmed) void reloadRef.current();
+      if (live) setPicked(allowed);
     })();
     return () => {
       live = false;
     };
   }, [carried, bookingId]);
+
+  // R5a: opened from paying and not confirmed yet: wait for the payment
+  // webhook's confirmation (as Publish game does), then load it again, so
+  // the opposition invite opens. Once per screen.
+  const [waiting, setWaiting] = useState(false);
+  const waited = useRef(false);
+  const statusRef = useRef<string | null>(null);
+  statusRef.current = detail?.booking.status ?? null;
+  const loaded = detail !== null;
+  useEffect(() => {
+    if (from !== 'pay' || !bookingId || !loaded || waited.current) return;
+    waited.current = true;
+    if (statusRef.current === 'confirmed' || statusRef.current === 'cancelled') return;
+    let live = true;
+    setWaiting(true);
+    void (async () => {
+      const confirmed = await waitUntilConfirmed(
+        async () => (await fetchBookingDetail(bookingId)).booking.status === 'confirmed',
+        { tries: CONFIRM_TRIES, delayMs: CONFIRM_DELAY_MS },
+      );
+      if (!live) return;
+      if (confirmed) await reloadRef.current();
+      if (live) setWaiting(false);
+    })();
+    return () => {
+      live = false;
+    };
+  }, [from, bookingId, loaded]);
+
+  // R5a: back on this screen (from Find opponent, a chat, the share menu):
+  // the booking as it is now. Not on the first focus: it has just loaded.
+  const focusedOnce = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!focusedOnce.current) {
+        focusedOnce.current = true;
+        return;
+      }
+      void reloadRef.current();
+    }, []),
+  );
 
   // QA 24 November, S4: back (the header button, a swipe or Android's back)
   // goes to the booking, never back to the checkout of a paid booking.
@@ -173,6 +215,7 @@ export default function BookingAfterPayScreen() {
         playAsTeams={playAs.state.status === 'ready' ? playAs.state.data : []}
         // R5a fix 1: as on the booking page.
         onFindOpponent={() => router.push({ pathname: '/find-opponent', params: { bookingId } })}
+        awaitingConfirmation={waiting}
       />
     </>
   );
