@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { ProfileMyTeams } from '@/components/match/profile-my-teams';
+import { flatStyle } from '@/components/ui/test-utils';
+import { colors } from '@/constants/futty-theme';
 import type { MyTeam } from '@/lib/use-my-teams';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -24,8 +26,11 @@ describe('ProfileMyTeams', () => {
       />,
     );
     expect(screen.getByText('My teams')).toBeTruthy();
-    expect(screen.getByText('Captain · Limassol')).toBeTruthy();
+    expect(screen.getByText('Captain')).toBeTruthy();
+    expect(screen.getByText('Limassol')).toBeTruthy();
     expect(screen.getByText('Player')).toBeTruthy();
+    expect(screen.getByLabelText('Kato United, Captain · Limassol')).toBeTruthy();
+    expect(flatStyle(screen.getByText('Captain')).color).toBe(colors.green);
     await fireEvent.press(screen.getAllByTestId('profile-team-row')[1]);
     expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
   });

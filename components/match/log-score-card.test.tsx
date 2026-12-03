@@ -18,7 +18,11 @@ describe('LogScoreCard (Home, image 01)', () => {
   it('"Log the score", the sides and when; Log opens the logging screens', async () => {
     await render(<LogScoreCard match={match} />);
     expect(screen.getByText('Log the score')).toBeTruthy();
-    expect(screen.getByText('Bibs v Non-bibs · Thu 26 Nov · 20:00')).toBeTruthy();
+    expect(screen.getByText('Bibs v Non-bibs').props.numberOfLines).toBe(1);
+    const when = screen.getByText('Thu 26 Nov · 20:00');
+    // Its own pill, never cut off.
+    expect(when.props.numberOfLines).toBeUndefined();
+    expect(screen.getByTestId('home-log-score-m1').props.accessibilityHint).toBe('Bibs v Non-bibs · Thu 26 Nov · 20:00');
     await fireEvent.press(screen.getByTestId('home-log-score-m1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/after-game', params: { id: 'm1' } });
   });

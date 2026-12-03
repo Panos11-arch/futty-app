@@ -5,10 +5,11 @@ import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { ResultShare } from '@/components/community/result-share';
+import { ScorePanel } from '@/components/community/score-panel';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SkeletonBlock } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { space } from '@/constants/futty-theme';
+import { winnerSide } from '@/lib/community-feed';
 import type { MatchPage } from '@/lib/match/page';
 import { getMatchPage } from '@/lib/match/page-api';
 import { makeStyles } from '@/lib/theme';
@@ -37,6 +38,12 @@ export function SharedResult({ matchId, testID }: { matchId: string; testID: str
     ? `${page.forfeit.side === 'a' ? b.label : a.label} won by forfeit`
     : `${a.label} ${a.score ?? 0}, ${b.label} ${b.score ?? 0}`;
 
+  const winner = winnerSide({
+    side_a_score: a.score ?? 0,
+    side_b_score: b.score ?? 0,
+    forfeit_side: page.forfeit?.side ?? null,
+  });
+
   return (
     <View style={styles.wrap}>
       <Pressable
@@ -44,34 +51,19 @@ export function SharedResult({ matchId, testID }: { matchId: string; testID: str
         accessibilityRole="button"
         accessibilityLabel={label}
         onPress={() => router.push({ pathname: '/match/[id]', params: { id: matchId } })}
-        style={({ pressed }) => [styles.panel, pressed && styles.pressed]}>
-        <Text variant="headline" tone="onNight" numberOfLines={2} style={styles.side}>
-          {a.label}
-        </Text>
-        <Text variant="number" tone="onNight" tabular>
-          {score}
-        </Text>
-        <Text variant="headline" tone="onNight" numberOfLines={2} style={[styles.side, styles.right]}>
-          {b.label}
-        </Text>
+        style={({ pressed }) => pressed && styles.pressed}>
+        <ScorePanel
+          a={{ label: a.label, winner: winner === 'a' }}
+          b={{ label: b.label, winner: winner === 'b' }}
+          score={score}
+        />
       </Pressable>
       {page.forfeit ? null : <ResultShare matchId={matchId} />}
     </View>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(() => ({
   wrap: { gap: space.sm },
-  panel: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    padding: space.lg,
-    minHeight: MIN_TOUCH,
-    borderRadius: radius.control,
-    backgroundColor: colors.night,
-  },
-  side: { flex: 1 },
-  right: { textAlign: 'right' },
   pressed: { opacity: 0.8 },
 }));

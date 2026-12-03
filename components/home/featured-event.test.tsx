@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { FeaturedEvent, featuredEventLine } from '@/components/home/featured-event';
+import { FeaturedEvent, featuredEventFacts } from '@/components/home/featured-event';
 import type { FeaturedEvent as Event, FeaturedTournament } from '@/lib/featured-event';
 import type { FeaturedEventState } from '@/lib/use-featured-event';
 
@@ -10,6 +10,9 @@ const mockReload = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 // lib/featured-event reads Team Premium's flag (lib/premium), which loads the Supabase client.
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
 jest.mock('@/lib/use-featured-event', () => ({ useFeaturedEvent: () => ({ ...mockState, reload: mockReload }) }));
 
 const event: Event = { id: 'l1', kind: 'league', name: 'Limassol League', format: '5-a-side', startDate: '2026-12-05' };
@@ -20,8 +23,8 @@ describe('Home "Featured event": a league (image 01; when no tournament is featu
     mockReload.mockClear();
   });
 
-  it('the line is the format and the Cyprus start day', () => {
-    expect(featuredEventLine(event)).toBe('5-a-side · Sat 5 Dec');
+  it('the facts are the format and the Cyprus start day', () => {
+    expect(featuredEventFacts(event)).toEqual(['5-a-side', 'Sat 5 Dec']);
   });
 
   it.each<[string, FeaturedEventState]>([
@@ -41,7 +44,8 @@ describe('Home "Featured event": a league (image 01; when no tournament is featu
     const card = screen.getByTestId('home-featured-event');
     expect(card).toHaveTextContent(/League · Sign-up open/);
     expect(card).toHaveTextContent(/Limassol League/);
-    expect(card).toHaveTextContent(/5-a-side · Sat 5 Dec/);
+    expect(screen.getByText('5-a-side')).toBeTruthy();
+    expect(screen.getByText('Sat 5 Dec')).toBeTruthy();
     expect(card).not.toHaveTextContent(/€/);
   });
 
@@ -84,7 +88,7 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
     const card = screen.getByTestId('home-featured-event');
     expect(card).toHaveTextContent(/Tournament · Coming soon/);
     expect(card).toHaveTextContent(/Nuevo Campo Cup/);
-    expect(screen.getByText('16 teams · 5-a-side · €12 per player')).toBeTruthy();
+    for (const fact of ['16 teams', '5-a-side', '€12 per player']) expect(screen.getByText(fact)).toBeTruthy();
     expect(screen.queryByTestId('home-featured-join')).toBeNull();
     expect(screen.getByTestId('home-featured-coming-soon')).toHaveTextContent('Coming soon');
   });
@@ -111,14 +115,14 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
   it('the fee is the short form only, never the organiser line; cents show when not whole', async () => {
     mockState = { status: 'ready', event: { ...cup, entryFeeCents: 650 } };
     await render(<FeaturedEvent refreshSignal={0} />);
-    expect(screen.getByText('16 teams · 5-a-side · €6.50 per player')).toBeTruthy();
+    expect(screen.getByText('€6.50 per player')).toBeTruthy();
     expect(screen.getByTestId('home-featured-event')).not.toHaveTextContent(/organiser/);
   });
 
   it('no fee: that part is left out', async () => {
     mockState = { status: 'ready', event: { ...cup, entryFeeCents: 0 } };
     await render(<FeaturedEvent refreshSignal={0} />);
-    expect(screen.getByText('16 teams · 5-a-side')).toBeTruthy();
+    expect(featuredEventFacts({ ...cup, entryFeeCents: 0 })).toEqual(['16 teams', '5-a-side']);
     expect(screen.getByTestId('home-featured-event')).not.toHaveTextContent(/€/);
   });
 

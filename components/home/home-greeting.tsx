@@ -17,7 +17,7 @@ export function HomeGreeting() {
   const profile = useProfile();
   const name = profile.status === 'ready' ? firstName(profile.profile?.full_name) : null;
   return (
-    <Text testID="home-greeting" variant="display" accessibilityRole="header">
+    <Text testID="home-greeting" variant="title" accessibilityRole="header">
       {homeGreeting(name)}
     </Text>
   );

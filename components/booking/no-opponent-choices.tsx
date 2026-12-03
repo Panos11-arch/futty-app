@@ -69,7 +69,10 @@ export function NoOpponentChoicesList({
           key={c.booking_id}
           testID={`home-no-opponent-${c.booking_id}`}
           info={c}
-          game={[c.venue_name, c.pitch_label, dayTimeLabel(c.booking_day, c.start_time)].filter(Boolean).join(' · ')}
+          home={{
+            place: [c.venue_name, c.pitch_label].filter(Boolean).join(' · '),
+            when: dayTimeLabel(c.booking_day, c.start_time),
+          }}
           onPayWhole={after(() => (c.losers_pay ? onPlayWholeFromHolds(c.booking_id) : onPayWhole(c.booking_id)))}
           onCancelFree={after(() => onCancelFree(c.booking_id))}
         />

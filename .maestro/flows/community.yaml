@@ -1,5 +1,5 @@
 # Journey (S7): Community (image 18). The band's tabs For you | Following |
-# Find players, Search (opens Find players with the field), the Players |
+# Find players, Search (suggestions, then the results in Find players), the Players |
 # Teams switch, "From your contacts", and the + button's New post and New
 # team. Nothing is created: the flow stops at the New team form.
 appId: com.panosalepis.futtyapp
@@ -40,11 +40,22 @@ env:
 - assertVisible:
     id: community-feed-following
 
-# ---- Search → Find players ------------------------------------------------------
+# ---- Search: suggestions, then Find players ---------------------------------------
 - tapOn:
-    id: community-search
-- assertVisible:
     id: community-search-input
+- inputText: E2E
+- extendedWaitUntil:
+    visible:
+      id: community-search-suggestions
+    timeout: 20000
+- takeScreenshot: community-suggestions-${PLATFORM}
+- pressKey: Enter
+- assertNotVisible:
+    id: community-search-suggestions
+- assertVisible:
+    id: community-find-players-tab
+- tapOn:
+    id: community-search-input-clear
 - assertVisible:
     id: community-contacts
 - tapOn:
@@ -54,7 +65,6 @@ env:
 - takeScreenshot: community-find-players-${PLATFORM}
 
 # ---- + → New post, New team ----------------------------------------------------
-- hideKeyboard
 - tapOn:
     id: community-fab
 - assertVisible:

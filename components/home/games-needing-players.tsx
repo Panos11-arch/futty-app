@@ -1,17 +1,19 @@
-// Home's "Games needing players" (image 01): a horizontal row of open games
+// Home's "Games needing players" (Futty Redesign 2, 04 Home): a horizontal row of open games
 // that still have spots, from Find a match's data (S6: find_matches, priced by
 // the server exactly as B4 prices them). A card opens the same screen Find a
 // match opens. Hidden when no game needs players.
 import { router } from 'expo-router';
 import { FlatList, View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { InlineError } from '@/components/home/inline-error';
 import { useReloadOn, useReloadOnRefocus } from '@/components/home/refresh';
+import { TintCircle } from '@/components/home/tint-circle';
 import { Card } from '@/components/ui/card';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
 import { cardHref, emptyFilters, fetchMatches, type MatchCard, priceText } from '@/lib/find-match';
 import { formatMatchWhen } from '@/lib/match/format';
@@ -37,10 +39,26 @@ export function spotsLeftText(card: Pick<MatchCard, 'players_in' | 'capacity'>):
 const openFindMatch = () => router.push({ pathname: '/squads', params: { view: 'players' } });
 const loadGames = () => fetchMatches(emptyFilters());
 
+/** A dot per place, filled for the players in. The words say the same. */
+function SpotDots({ playersIn, capacity }: { playersIn: number; capacity: number }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.dots} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {Array.from({ length: capacity }, (_, i) => (
+        <View
+          key={i}
+          testID={i < playersIn ? 'spot-in' : 'spot-free'}
+          style={[styles.dot, i < playersIn && styles.dotIn]}
+        />
+      ))}
+    </View>
+  );
+}
+
 function GameCard({ card }: { card: MatchCard }) {
   const styles = useStyles();
   const when = formatMatchWhen(card.scheduled_at);
-  const where = [card.format, card.venue_city ?? card.venue_name].join(' · ');
+  const facts = [card.format, card.venue_city].filter((f): f is string => Boolean(f));
   const price = priceText(card.priceCents);
   const spots = spotsLeftText(card);
   return (
@@ -48,22 +66,35 @@ function GameCard({ card }: { card: MatchCard }) {
       testID={`home-game-${card.post_id}`}
       style={styles.card}
       onPress={() => router.push(cardHref(card))}
-      accessibilityLabel={[when, where, spots, price].filter(Boolean).join(', ')}
+      accessibilityLabel={[card.venue_name, when, ...facts, spots, price].filter(Boolean).join(', ')}
     >
-      <Text variant="headline" tabular numberOfLines={1}>
-        {when}
-      </Text>
-      <Text variant="callout" tone="inkMuted" numberOfLines={1}>
-        {where}
-      </Text>
+      <View style={styles.top}>
+        <TintCircle icon="soccerball" tone="night" />
+        <View style={styles.grow}>
+          <Text variant="headline" numberOfLines={1}>
+            {card.venue_name}
+          </Text>
+          <Text variant="callout" tone="inkMuted" tabular numberOfLines={1}>
+            {when}
+          </Text>
+        </View>
+      </View>
+      <FactRow>
+        {facts.map((fact) => (
+          <FactPill key={fact} label={fact} />
+        ))}
+      </FactRow>
+      <SpotDots playersIn={card.players_in ?? 0} capacity={card.capacity ?? 0} />
       <View style={styles.footer}>
         <Text variant="callout" tabular>
           {spots}
         </Text>
         {price ? (
-          <Text variant="callout" tabular numberOfLines={1} style={styles.price}>
-            {price}
-          </Text>
+          <View style={styles.price}>
+            <Text variant="callout" tabular numberOfLines={1} style={styles.priceText}>
+              {price}
+            </Text>
+          </View>
         ) : null}
       </View>
     </Card>
@@ -113,12 +144,32 @@ export function GamesNeedingPlayers({ refreshSignal }: { refreshSignal: number }
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   section: { gap: space.md },
   // Bleeds to the screen edge so the next card peeks in (image 01).
   list: { marginHorizontal: -space.lg },
   row: { paddingHorizontal: space.lg, gap: space.md },
-  card: { width: space.xxl * 7, gap: space.xs },
-  footer: { flexDirection: 'row', justifyContent: 'space-between', gap: space.sm, marginTop: space.xs },
-  price: { flexShrink: 1, textAlign: 'right' },
+  card: { width: space.xxl * 8, gap: space.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  grow: { flex: 1 },
+  dots: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  dot: { width: space.md, height: space.md, borderRadius: radius.pill, backgroundColor: colors.border },
+  dotIn: { backgroundColor: colors.green },
+  // The price drops to its own line when the two don't fit.
+  footer: {
+    marginTop: 'auto',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: space.sm,
+  },
+  price: {
+    maxWidth: '100%',
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.selectedFill,
+  },
+  priceText: { color: colors.onSelected },
 }));

@@ -1,33 +1,36 @@
-// S8 Profile tab, the dark top (image 19; spec 15 "Dark top with level, My
-// card and Edit profile"): Share and Settings, the avatar (opens Edit
-// avatar), name, "@handle · Area · Position · Foot", followers and
-// following, the level bar, then My card and Edit profile. Every number
-// comes from the server.
+// S8 Profile tab, the night panel (Futty Redesign 2, 06 Profile; spec 15
+// "Dark top with level, My card and Edit profile"): Share, the avatar (opens
+// Edit avatar), name, then @handle, area, position, foot, followers and
+// following as pills, the level bar, My card and Edit profile. Account is in
+// the shared header's menu (Panos, 2 December). Every number comes from the
+// server.
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { FactPill } from '@/components/booking/booking-pills';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { MIN_TOUCH } from '@/components/ui/foundation';
+import { ICON } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { formatLevel, startingLevelOffered, type PlayerLevel } from '@/lib/match/levels';
 import {
-  followLine,
+  followFacts,
   levelProgress,
   levelRightLabel,
-  profileSubtitle,
+  profileFacts,
   type ProfileSummary,
 } from '@/lib/match/profile-summary-api';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { STARTING_LEVEL_ROUTE } from '@/lib/match/use-levels';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import type { Profile } from '@/lib/use-profile';
 
-/** 72 points, as image 19's avatar. */
-const AVATAR_SIZE = space.xxl * 2 + space.sm;
+/** The ringed avatar at the top of the panel. */
+export const TOP_AVATAR = space.xxl * 3;
 
 export type ProfileTopProps = {
   profile: Profile;
@@ -35,33 +38,15 @@ export type ProfileTopProps = {
   level: Loadable<{ level: PlayerLevel | null }>;
   /** Off for a minor or a player without a username (my_player_card's show_qr). */
   canShare: boolean;
-  topInset: number;
   onShare: () => void;
   onMyCard: () => void;
 };
-
-function TopLink({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
-  const styles = useStyles();
-  return (
-    <Pressable
-      testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      hitSlop={space.sm}
-      style={({ pressed }) => [styles.topLink, pressed && styles.pressed]}>
-      <Text variant="callout" tone="onNightMuted">
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
 
 function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | null }>; change: number | null }) {
   const styles = useStyles();
   if (level.status === 'loading') {
     return (
-      <View testID="player-level-skeleton">
+      <View testID="player-level-skeleton" style={styles.levelBlock}>
         <SkeletonText lines={1} />
       </View>
     );
@@ -123,58 +108,56 @@ function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | nu
   );
 }
 
-export function ProfileTop({ profile, summary, level, canShare, topInset, onShare, onMyCard }: ProfileTopProps) {
+export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCard }: ProfileTopProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const name = profile.full_name || profile.username || 'Player';
-  const subtitle = profileSubtitle(profile);
+  const facts = profileFacts(profile);
+  const follows = summary.status === 'ready' ? followFacts(summary.summary) : [];
   const change = summary.status === 'ready' ? summary.summary.levelChangeMonth : null;
 
   return (
-    <View testID="profile-top" style={[styles.top, { paddingTop: topInset + space.sm }]}>
-      <View style={styles.topBar}>
-        {canShare ? <TopLink label="Share" onPress={onShare} testID="profile-share" /> : <View />}
-        <TopLink label="Settings" onPress={() => router.push('/account')} testID="profile-settings" />
-      </View>
-
-      <View style={styles.identityRow}>
-        <Pressable
-          testID="profile-edit-avatar"
-          accessibilityRole="button"
-          accessibilityLabel="Edit avatar"
-          onPress={() => router.push('/edit-avatar')}
-          style={({ pressed }) => pressed && styles.pressed}>
-          <Avatar name={name} kit={avatarLook(profile)} size={AVATAR_SIZE} />
-        </Pressable>
-        <View style={styles.identity}>
-          <Text variant="display" tone="onNight" numberOfLines={2} testID="profile-name">
-            {name}
-          </Text>
-          {subtitle ? (
-            <Text variant="callout" tone="onNightMuted" testID="profile-subtitle">
-              {subtitle}
-            </Text>
-          ) : null}
+    <View testID="profile-top" style={styles.top}>
+      <Pressable
+        testID="profile-edit-avatar"
+        accessibilityRole="button"
+        accessibilityLabel="Edit avatar"
+        onPress={() => router.push('/edit-avatar')}
+        style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
+        <Avatar name={name} kit={avatarLook(profile)} size={TOP_AVATAR} />
+      </Pressable>
+      <Text variant="title" tone="onNight" numberOfLines={2} style={styles.name} testID="profile-name">
+        {name}
+      </Text>
+      {facts.length > 0 || !profile.city ? (
+        <View style={styles.pills} testID="profile-subtitle">
+          {facts.map((fact) => (
+            <FactPill key={fact} label={fact} onNight />
+          ))}
           {!profile.city ? (
             <Pressable
               testID="profile-add-area"
               accessibilityRole="button"
               accessibilityLabel="Add my area"
               onPress={() => router.push('/edit-profile')}
-              style={({ pressed }) => [styles.inlineLink, pressed && styles.pressed]}>
-              <Text variant="callout" tone="onNight">
-                Add my area
-              </Text>
+              hitSlop={space.sm}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <FactPill label="Add my area" onNight />
             </Pressable>
           ) : null}
-          {summary.status === 'ready' ? (
-            <Text variant="callout" tone="onNightMuted" tabular testID="profile-follow-line">
-              {followLine(summary.summary)}
-            </Text>
-          ) : summary.status === 'loading' ? (
-            <SkeletonText lines={1} />
-          ) : null}
         </View>
-      </View>
+      ) : null}
+      {summary.status === 'ready' ? (
+        <View style={styles.pills} testID="profile-follow-line">
+          {follows.map((fact) => (
+            <FactPill key={fact} label={fact} onNight />
+          ))}
+        </View>
+      ) : summary.status === 'loading' ? (
+        <View style={styles.stretch}>
+          <SkeletonText lines={1} />
+        </View>
+      ) : null}
 
       <LevelRow level={level} change={change} />
 
@@ -188,28 +171,52 @@ export function ProfileTop({ profile, summary, level, canShare, topInset, onShar
           accessibilityLabel="Edit profile"
           onPress={() => router.push('/edit-profile')}
           style={({ pressed }) => [styles.action, styles.outline, pressed && styles.pressed]}>
-          <Text variant="headline" tone="onNight">
+          <Text variant="headline" tone="onNight" style={styles.name}>
             Edit profile
           </Text>
         </Pressable>
       </View>
+      {canShare ? (
+        <Pressable
+          testID="profile-share"
+          accessibilityRole="button"
+          accessibilityLabel="Share"
+          onPress={onShare}
+          style={({ pressed }) => [styles.share, pressed && styles.pressed]}>
+          <IconSymbol name="square.and.arrow.up" size={ICON.small} color={colors.onNight} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
 
+/** The green ring around the avatar. */
+const RING = 3;
+
 const useStyles = makeStyles(({ colors, hairline }) => ({
   top: {
     backgroundColor: colors.night,
-    paddingHorizontal: space.lg,
-    paddingBottom: space.xl,
-    gap: space.lg,
+    borderRadius: radius.hero,
+    padding: space.xl,
+    gap: space.md,
+    alignItems: 'center',
   },
-  topBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  topLink: { minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'center' },
-  identityRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  identity: { flex: 1, gap: space.xs },
-  inlineLink: { minHeight: MIN_TOUCH, justifyContent: 'center', alignSelf: 'flex-start' },
-  levelBlock: { gap: space.sm },
+  share: {
+    position: 'absolute',
+    top: space.lg,
+    right: space.lg,
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onNightPill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatar: { borderRadius: radius.pill, borderWidth: RING, borderColor: colors.green },
+  name: { textAlign: 'center' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  stretch: { alignSelf: 'stretch' },
+  levelBlock: { alignSelf: 'stretch', gap: space.sm },
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   levelLeft: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   tag: {
@@ -222,16 +229,15 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   track: { height: space.sm, borderRadius: radius.pill, overflow: 'hidden' },
   trackBg: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.onNightMuted, opacity: 0.3 },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green },
-  actions: { flexDirection: 'row', gap: space.md },
+  actions: { alignSelf: 'stretch', flexDirection: 'row', gap: space.sm },
   action: { flex: 1 },
   outline: {
-    minHeight: MIN_TOUCH,
-    borderRadius: radius.control,
-    borderWidth: hairline * 2,
-    borderColor: colors.onNightMuted,
+    minHeight: controlSize.pill.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onNightPill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: space.lg,
+    paddingHorizontal: space.sm,
   },
   pressed: { opacity: 0.8 },
 }));

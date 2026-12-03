@@ -1,4 +1,5 @@
-// S7: the Find players tab: search players and teams, Players | Teams.
+// S7: the Find players tab: Players | Teams, with the results of the search
+// submitted in the header's field (R2: the one search field).
 // Players with no query: "Start following some accounts", then "From your
 // contacts". Teams with no query: every team. Friends (S20) come here later.
 import { useEffect, useState } from 'react';
@@ -13,13 +14,12 @@ import { TeamsList } from '@/components/community/teams-list';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
-import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { SEARCH_MIN_LENGTH, searchPlayers, type CommunityPlayer } from '@/lib/community';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
-import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
+import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 export type FindView = 'players' | 'teams';
 
@@ -37,16 +37,12 @@ function PlayerResults({ query, follows }: { query: string; follows: ReturnType<
   useEffect(() => {
     let active = true;
     setState({ status: 'loading' });
-    // A short pause while typing, so each key doesn't query.
-    const timer = setTimeout(() => {
-      searchPlayers(query).then(({ data, error }) => {
-        if (!active) return;
-        setState(error || !data ? { status: 'error' } : { status: 'ready', players: data });
-      });
-    }, 300);
+    searchPlayers(query).then(({ data, error }) => {
+      if (!active) return;
+      setState(error || !data ? { status: 'error' } : { status: 'ready', players: data });
+    });
     return () => {
       active = false;
-      clearTimeout(timer);
     };
   }, [query, attempt]);
 
@@ -75,6 +71,7 @@ function PlayerResults({ query, follows }: { query: string; follows: ReturnType<
               targetId={p.id}
               name={p.full_name}
               follows={follows}
+              compact
             />
           }
         />
@@ -85,17 +82,16 @@ function PlayerResults({ query, follows }: { query: string; follows: ReturnType<
 
 export function FindPlayers({
   follows,
-  focusKey,
+  query,
   onCreateTeam,
 }: {
   follows: ReturnType<typeof useFollows>;
-  /** Changes when the header's Search is tapped: the field takes focus. */
-  focusKey: number;
+  /** The submitted search; empty: people to follow, or every team. */
+  query: string;
   onCreateTeam: () => void;
 }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
-  const [query, setQuery] = useState('');
   const [view, setView] = useState<FindView>('players');
   const searching = query.trim().length >= SEARCH_MIN_LENGTH;
 
@@ -106,19 +102,6 @@ export function FindPlayers({
       contentContainerStyle={styles.content}
       {...keyboardListProps}
       {...keyboardScrollProps}>
-      <TextField
-        key={focusKey}
-        testID="community-search-input"
-        label="Search"
-        value={query}
-        onChangeText={setQuery}
-        placeholder="Players and teams"
-        autoFocus={focusKey > 0}
-        autoCapitalize="none"
-        autoCorrect={false}
-        {...searchInputProps}
-        clearButtonMode="while-editing"
-      />
       <SegmentedControl
         accessibilityLabel="Players or teams"
         options={[

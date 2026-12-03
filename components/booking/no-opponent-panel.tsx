@@ -2,35 +2,43 @@
 // kickoff"): "Pay the whole pitch and play" or "Cancel free", on Home and in
 // the booking. The amount and the deadline are the server's. On Losers pay
 // (decided 24 November) the holds pay for the whole pitch: the button reads
-// "Play the whole pitch" and the card says what the holds give.
+// "Play the whole pitch" and the card says what the holds give. On Home it
+// is a compact card (Futty Redesign 2, 04 Home): the game and the deadline
+// as pills, both buttons side by side.
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { Banner, Button, Card, Text } from '@/components/ui';
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
+import { TintCircle } from '@/components/home/tint-circle';
+import { Banner, Button, Card, StatusPill, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import {
   losersPayWholeLine,
+  noOpponentHomeLines,
   noOpponentLines,
   payWholeLabel,
   type LosersPayWhole,
   type NoOpponentInfo,
 } from '@/lib/booking-opposition';
+import { useTheme } from '@/lib/theme';
 
 export type NoOpponentPanelProps = {
   info: Pick<NoOpponentInfo, 'amount_cents' | 'choose_by'> & LosersPayWhole;
-  /** Home: which game ("Kamares · Pitch 2 · Thu 26 Nov · 20:00"). */
-  game?: string;
+  /** Home: which game ("Kamares · Pitch 2", "Thu 26 Nov · 20:00"), as the compact card. */
+  home?: { place: string; when: string };
   /** Each resolves to an error message, or null once done. */
   onPayWhole: () => Promise<string | null>;
   onCancelFree: () => Promise<string | null>;
   testID: string;
 };
 
-export function NoOpponentPanel({ info, game, onPayWhole, onCancelFree, testID }: NoOpponentPanelProps) {
+export function NoOpponentPanel({ info, home, onPayWhole, onCancelFree, testID }: NoOpponentPanelProps) {
   const [busy, setBusy] = useState<'pay' | 'cancel' | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lines = noOpponentLines(info);
+  const homeLines = noOpponentHomeLines(info);
+  const stacked = useStackedButtons();
   const losersLine = losersPayWholeLine(info);
 
   async function run(kind: 'pay' | 'cancel', work: () => Promise<string | null>) {
@@ -45,14 +53,27 @@ export function NoOpponentPanel({ info, game, onPayWhole, onCancelFree, testID }
 
   return (
     <Card testID={testID} style={styles.card}>
-      <Text variant="headline">{lines.title}</Text>
-      {game ? (
-        <Text variant="body" tabular>
-          {game}
-        </Text>
-      ) : null}
+      {home ? (
+        <>
+          <View style={styles.top}>
+            <TintCircle icon="scope" tone="warning" />
+            <View style={styles.grow}>
+              <Text variant="headline">{homeLines.title}</Text>
+              <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+                {home.place}
+              </Text>
+            </View>
+          </View>
+          <FactRow>
+            <FactPill label={home.when} />
+            <StatusPill testID={`${testID}-deadline`} label={homeLines.deadline} tone="warning" />
+          </FactRow>
+        </>
+      ) : (
+        <Text variant="headline">{lines.title}</Text>
+      )}
       <Text variant="callout" tone="inkMuted">
-        {lines.body}
+        {home ? homeLines.body : lines.body}
       </Text>
       {losersLine ? (
         <Text testID={`${testID}-losers-pay`} variant="callout" tone="inkMuted">
@@ -74,23 +95,29 @@ export function NoOpponentPanel({ info, game, onPayWhole, onCancelFree, testID }
           <Button label="Keep it" variant="secondary" disabled={busy !== null} onPress={() => setConfirming(false)} fullWidth />
         </View>
       ) : (
-        <View style={styles.actions}>
-          <Button
-            testID={`${testID}-pay-whole`}
-            label={payWholeLabel(info.amount_cents, info.losers_pay === true)}
-            loading={busy === 'pay'}
-            disabled={busy !== null}
-            onPress={() => run('pay', onPayWhole)}
-            fullWidth
-          />
-          <Button
-            testID={`${testID}-cancel-free`}
-            label="Cancel free"
-            variant="secondary"
-            disabled={busy !== null}
-            onPress={() => setConfirming(true)}
-            fullWidth
-          />
+        <View style={[styles.actions, home && !stacked && styles.sideBySide]}>
+          <View style={home && !stacked && styles.paySlot}>
+            <Button
+              testID={`${testID}-pay-whole`}
+              label={payWholeLabel(info.amount_cents, info.losers_pay === true)}
+              size={home ? 'sm' : 'md'}
+              loading={busy === 'pay'}
+              disabled={busy !== null}
+              onPress={() => run('pay', onPayWhole)}
+              fullWidth
+            />
+          </View>
+          <View style={home && !stacked && styles.cancelSlot}>
+            <Button
+              testID={`${testID}-cancel-free`}
+              label="Cancel free"
+              variant="secondary"
+              size={home ? 'sm' : 'md'}
+              disabled={busy !== null}
+              onPress={() => setConfirming(true)}
+              fullWidth
+            />
+          </View>
         </View>
       )}
       {error ? <Banner tone="danger" message={error} /> : null}
@@ -98,7 +125,23 @@ export function NoOpponentPanel({ info, game, onPayWhole, onCancelFree, testID }
   );
 }
 
+/** Two buttons share a row where both labels fit on one line: not on a
+ *  narrow phone or with large text. */
+const SIDE_BY_SIDE_WIDTH = 360;
+const SIDE_BY_SIDE_TEXT = 15.5;
+
+function useStackedButtons(): boolean {
+  const { width, fontScale } = useWindowDimensions();
+  const { type } = useTheme();
+  return width < SIDE_BY_SIDE_WIDTH || type.callout.fontSize * fontScale > SIDE_BY_SIDE_TEXT;
+}
+
 const styles = StyleSheet.create({
   card: { gap: space.sm },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  grow: { flex: 1 },
   actions: { gap: space.sm, marginTop: space.xs },
+  sideBySide: { flexDirection: 'row' },
+  paySlot: { flex: 3 },
+  cancelSlot: { flex: 2 },
 });

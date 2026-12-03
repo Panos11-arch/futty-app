@@ -8,12 +8,16 @@
 // who hasn't paid come from booking_detail(booking.id): names and paid state
 // only, never amounts. If that can't load, the card shows without them.
 // Tapping opens the booking's detail (/booking/{id}) unless the caller passes
-// its own onPress.
+// its own onPress. R2 (Futty Redesign 2, 04 Home): the same look as Games
+// needing players: a circle, the venue, a grey pill per fact.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { FactPill } from '@/components/booking/booking-pills';
+import { TintCircle } from '@/components/home/tint-circle';
+import { WhenPill } from '@/components/home/when-pill';
 import { initials } from '@/components/ui/avatar';
 import { AvatarStack, type AvatarStackPerson } from '@/components/ui/avatar-stack';
 import { Card } from '@/components/ui/card';
@@ -99,22 +103,17 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
       )}
       <View style={styles.body}>
         <View style={styles.titleRow}>
-          <View style={styles.titleText}>
-            <Text variant="headline">{name}</Text>
-            {venue?.city ? (
-              <Text variant="callout" tone="inkMuted">
-                {venue.city}
-              </Text>
-            ) : null}
-          </View>
+          <TintCircle icon="soccerball" tone="night" />
+          <Text variant="headline" style={styles.titleText}>
+            {name}
+          </Text>
           {weather ? <View testID="next-game-weather">{weather}</View> : null}
         </View>
-        <Text variant="body" tabular>
-          {when}
-        </Text>
-        <Text variant="callout" tone="inkMuted">
-          {booking.format}
-        </Text>
+        <View testID="next-game-facts" style={styles.facts}>
+          <WhenPill label={when} />
+          <FactPill label={booking.format} />
+          {venue?.city ? <FactPill label={venue.city} /> : null}
+        </View>
         {atVenue && (atVenue.amenities.length > 0 || atVenue.hasAfterGameOffers) ? (
           <View style={styles.rosterRow}>
             <AmenityIcons testID="next-game-amenities" amenities={atVenue.amenities.map((kind) => ({ kind }))} max={4} />
@@ -126,7 +125,7 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
           </View>
         ) : null}
         {players.length > 0 ? (
-          <View testID="next-game-roster" style={styles.rosterRow}>
+          <View testID="next-game-roster" style={styles.roster}>
             <AvatarStack people={rosterPeople(players, me)} />
             <Text variant="callout" tone="inkMuted" tabular>
               {`${players.length} in`}
@@ -154,8 +153,11 @@ const useStyles = makeStyles(({ colors }) => ({
     borderTopRightRadius: radius.card,
   },
   placeholder: { backgroundColor: colors.canvas, alignItems: 'center', justifyContent: 'center' },
-  body: { padding: space.lg, gap: space.xs },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
-  titleText: { flex: 1, gap: space.xs },
-  rosterRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.xs },
+  body: { padding: space.lg, gap: space.md },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  titleText: { flex: 1 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // The player circles, "4 in" under them.
+  roster: { alignItems: 'flex-start', gap: space.sm },
+  rosterRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
 }));

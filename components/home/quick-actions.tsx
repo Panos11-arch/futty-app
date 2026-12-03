@@ -1,14 +1,14 @@
-// Home's four quick actions (image 01; Playtomic's home): big round buttons
+// Home's four quick actions (Futty Redesign 2, 04 Home): 62-point round buttons
 // with a label under each. Nothing that loads sits above them, so they never
 // move under a finger. "Join an event" opens the events list (S10B).
 import { type Href, router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { MIN_TOUCH } from '@/components/ui/foundation';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import type { IconSymbolName } from '@/components/ui/icon-mapping';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -39,8 +39,8 @@ export function QuickActions() {
           }}
           style={({ pressed }) => [styles.action, pressed && styles.pressed]}
         >
-          <View style={styles.circle}>
-            <IconSymbol name={action.icon} size={space.xl + space.xs} color={colors.green} />
+          <View testID="quick-action-circle" style={styles.circle}>
+            <IconSymbol name={action.icon} size={ICON.large} color={colors.green} />
           </View>
           <Text variant="caption" style={styles.label} numberOfLines={2}>
             {action.label}
@@ -56,9 +56,9 @@ const useStyles = makeStyles(({ colors }) => ({
   action: { flex: 1, alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.7 },
   circle: {
-    width: space.xxl * 2,
-    height: space.xxl * 2,
-    borderRadius: space.xxl,
+    width: controlSize.circle.quick,
+    height: controlSize.circle.quick,
+    borderRadius: radius.pill,
     backgroundColor: colors.night,
     alignItems: 'center',
     justifyContent: 'center',

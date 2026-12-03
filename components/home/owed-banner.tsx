@@ -1,12 +1,18 @@
 // Anything owed (debt, a failed guarantee, an unpaid spot, unticked cash), as
-// one banner in Book's words (contract 6). Loading or an error shows nothing:
-// Home is never blocked by it. Checks again on return, e.g. from "Pay what I
-// owe". Moved from app/(tabs)/index.tsx in S3, unchanged.
+// one compact card in Book's words (contract 6). Loading or an error shows
+// nothing: Home is never blocked by it. Checks again on return, e.g. from
+// "Pay what I owe". Moved from app/(tabs)/index.tsx in S3; R2 restyled it
+// (Futty Redesign 2, 04 Home), the words and the amount are unchanged.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { useReloadOn } from '@/components/home/refresh';
-import { Banner } from '@/components/ui/banner';
+import { TintCircle } from '@/components/home/tint-circle';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Text } from '@/components/ui/text';
+import { space } from '@/constants/futty-theme';
+import { makeStyles } from '@/lib/theme';
 import { debtBlockMessage, type Owed, owedBannerMessage, owedToName, useOwed, useReloadOnReturn } from '@/lib/use-owed';
 
 const openPayOwed = () => router.push('/account/payments/owed');
@@ -23,6 +29,7 @@ function owedBannerTitle(owed: Owed): string | undefined {
 }
 
 export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
+  const styles = useStyles();
   const owed = useOwed();
   useReloadOnReturn(owed.reload);
   useReloadOn(refreshSignal, owed.reload);
@@ -30,15 +37,26 @@ export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
   if (owed.state.status !== 'ready') return null;
   const message = owedBannerMessage(owed.state.data);
   if (!message) return null;
+  const title = owedBannerTitle(owed.state.data);
 
   return (
-    <View testID="owed-banner">
-      <Banner
-        tone="danger"
-        title={owedBannerTitle(owed.state.data)}
-        message={message}
-        action={{ label: 'Pay what I owe', onPress: openPayOwed }}
-      />
-    </View>
+    <Card testID="owed-banner" style={styles.card}>
+      <View accessible accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.row}>
+        <TintCircle icon="exclamationmark.circle.fill" tone="danger" />
+        <View style={styles.text}>
+          {title ? <Text variant="headline">{title}</Text> : null}
+          <Text variant="callout" tone="danger">
+            {message}
+          </Text>
+        </View>
+      </View>
+      <Button label="Pay what I owe" size="sm" onPress={openPayOwed} testID="owed-banner-pay" />
+    </Card>
   );
 }
+
+const useStyles = makeStyles(() => ({
+  card: { gap: space.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  text: { flex: 1, gap: 2 },
+}));

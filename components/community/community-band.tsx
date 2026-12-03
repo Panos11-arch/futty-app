@@ -1,14 +1,16 @@
-// S7 (image 18): the dark band under the tab header: Search, Messages (S13's
-// inbox, with the unread count), Friends (S20, with the requests waiting)
-// and the tabs For you | Following | Find players.
-import { Pressable, View } from 'react-native';
+// S7 (Futty Redesign 2, 05 Community): under the tab header, the search
+// field, Messages (S13's inbox, with the unread count) and Friends (S20, with
+// the requests waiting), then For you | Following | Find players. The field
+// is the one search on all three tabs (R2).
+import { View } from 'react-native';
 
 import { UnreadBadge, unreadLabel } from '@/components/messages/unread-badge';
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { IconButton } from '@/components/ui/icon-button';
+import { SegmentedControl } from '@/components/ui/segmented-control';
+import { TextField } from '@/components/ui/text-field';
+import { space } from '@/constants/futty-theme';
+import { searchInputProps } from '@/lib/keyboard';
+import { makeStyles } from '@/lib/theme';
 
 export type CommunityTab = 'for_you' | 'following' | 'find_players';
 
@@ -21,7 +23,10 @@ export const COMMUNITY_TABS: { value: CommunityTab; label: string; testID: strin
 export function CommunityBand({
   tab,
   onTab,
-  onSearch,
+  query,
+  onQuery,
+  onSubmit,
+  onFocus,
   onMessages,
   unread,
   onFriends,
@@ -29,7 +34,10 @@ export function CommunityBand({
 }: {
   tab: CommunityTab;
   onTab: (tab: CommunityTab) => void;
-  onSearch: () => void;
+  query: string;
+  onQuery: (text: string) => void;
+  onSubmit: () => void;
+  onFocus: () => void;
   onMessages: () => void;
   unread: number;
   /** S20: Friends, and the friend requests waiting for me. */
@@ -37,91 +45,69 @@ export function CommunityBand({
   requests: number;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const unreadText = unreadLabel(unread);
   const requestsText = requests > 0 ? `${requests} friend ${requests === 1 ? 'request' : 'requests'}` : null;
 
   return (
     <View testID="community-band" style={styles.band}>
       <View style={styles.top}>
-        <Pressable
-          testID="community-search"
-          accessibilityRole="search"
-          accessibilityLabel="Search players and teams"
-          onPress={onSearch}
-          style={({ pressed }) => [styles.search, pressed && styles.pressed]}>
-          <IconSymbol name="magnifyingglass" size={ICON.small} color={colors.onNightMuted} />
-          <Text variant="callout" tone="onNightMuted">
-            Search
-          </Text>
-        </Pressable>
-        <Pressable
-          testID="community-messages"
-          accessibilityRole="button"
-          accessibilityLabel={unreadText ? `Messages, ${unreadText}` : 'Messages'}
-          onPress={onMessages}
-          style={({ pressed }) => [styles.messages, pressed && styles.pressed]}>
-          <IconSymbol name="bubble.left.fill" size={ICON.regular} color={colors.onNight} />
+        <View testID="community-search" style={styles.search}>
+          <TextField
+            testID="community-search-input"
+            variant="search"
+            label="Search players and teams"
+            value={query}
+            onChangeText={onQuery}
+            onFocus={onFocus}
+            placeholder="Players and teams"
+            autoCapitalize="none"
+            autoCorrect={false}
+            {...searchInputProps}
+            onSubmitEditing={() => {
+              searchInputProps.onSubmitEditing();
+              onSubmit();
+            }}
+          />
+        </View>
+        <View>
+          <IconButton
+            testID="community-messages"
+            icon="bubble.left"
+            variant="night"
+            accessibilityLabel={unreadText ? `Messages, ${unreadText}` : 'Messages'}
+            onPress={onMessages}
+          />
           <View style={styles.badge} pointerEvents="none">
             <UnreadBadge count={unread} testID="community-messages-badge" />
           </View>
-        </Pressable>
-        <Pressable
-          testID="community-friends"
-          accessibilityRole="button"
-          accessibilityLabel={requestsText ? `Friends, ${requestsText}` : 'Friends'}
-          onPress={onFriends}
-          style={({ pressed }) => [styles.messages, pressed && styles.pressed]}>
-          <IconSymbol name="person.2.fill" size={ICON.regular} color={colors.onNight} />
+        </View>
+        <View>
+          <IconButton
+            testID="community-friends"
+            icon="person.2.fill"
+            variant="night"
+            accessibilityLabel={requestsText ? `Friends, ${requestsText}` : 'Friends'}
+            onPress={onFriends}
+          />
           <View style={styles.badge} pointerEvents="none">
             <UnreadBadge count={requests} testID="community-friends-badge" />
           </View>
-        </Pressable>
+        </View>
       </View>
-
-      <View style={styles.tabs} accessibilityRole="tablist">
-        {COMMUNITY_TABS.map((t) => {
-          const selected = t.value === tab;
-          return (
-            <Pressable
-              key={t.value}
-              testID={t.testID}
-              accessibilityRole="tab"
-              accessibilityState={{ selected }}
-              accessibilityLabel={t.label}
-              onPress={() => onTab(t.value)}
-              style={styles.tab}>
-              <Text variant="headline" tone={selected ? 'onNight' : 'onNightMuted'} numberOfLines={1}>
-                {t.label}
-              </Text>
-              <View style={[styles.underline, selected && styles.underlineOn]} />
-            </Pressable>
-          );
-        })}
-      </View>
+      <SegmentedControl accessibilityLabel="Community" options={COMMUNITY_TABS} value={tab} onChange={onTab} />
     </View>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  band: { backgroundColor: colors.night, paddingHorizontal: space.lg, paddingTop: space.md, gap: space.sm },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  search: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.sm,
-    minHeight: MIN_TOUCH,
-    paddingHorizontal: space.md,
-    borderRadius: radius.control,
-    borderWidth: 1,
-    borderColor: colors.onNightMuted,
+  band: {
+    backgroundColor: colors.canvas,
+    paddingHorizontal: space.lg,
+    paddingTop: space.md,
+    paddingBottom: space.sm,
+    gap: space.md,
   },
-  messages: { width: MIN_TOUCH, height: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 0, right: 0 },
-  pressed: { opacity: 0.8 },
-  tabs: { flexDirection: 'row', gap: space.xl },
-  tab: { minHeight: MIN_TOUCH, justifyContent: 'flex-end', gap: space.sm, flexShrink: 1 },
-  underline: { height: space.xs, borderRadius: radius.pill, backgroundColor: colors.green, opacity: 0 },
-  underlineOn: { opacity: 1 },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  search: { flex: 1 },
+  badge: { position: 'absolute', top: -space.xs, right: -space.xs },
 }));

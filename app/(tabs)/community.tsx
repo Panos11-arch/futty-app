@@ -1,22 +1,25 @@
 // S7 (image 18): the Community tab. S2's header (title, bell, menu) stays on
-// top; under it the dark band with Search, Messages (S13's inbox), Friends
-// (S20) and the tabs For you | Following | Find players, then the + button.
+// top; under it Search (R2: one field with suggestions, for all three tabs),
+// Messages (S13's inbox), Friends (S20) and the tabs For you | Following |
+// Find players, then the + button.
 // S7b: while posts are on (the server's switch), For you's chips are All |
 // My city | Your posts (the Following tab is the Following filter) and New
 // post opens the composer. While they're off, all of this is as before.
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Keyboard, View } from 'react-native';
 
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
+import { useSuggestionsOpen } from '@/components/booking/search-suggestions';
 import { CommunityBand, type CommunityTab } from '@/components/community/community-band';
 import { Fab } from '@/components/community/fab';
 import { FeedList } from '@/components/community/feed-list';
 import { FindPlayers } from '@/components/community/find-players';
 import { NewSheet } from '@/components/community/new-sheet';
 import { NewTeamSheet } from '@/components/community/new-team-sheet';
+import { SearchLayer } from '@/components/community/search-layer';
 import { Chip } from '@/components/ui/chip';
-import { space } from '@/constants/futty-theme';
+import { controlSize, space } from '@/constants/futty-theme';
 import { FRIENDS_HREF } from '@/lib/friends';
 import { makeStyles } from '@/lib/theme';
 import { NEW_POST_HREF } from '@/lib/posts/links';
@@ -59,6 +62,9 @@ function ForYou({ onCreatePost, postsOn }: { onCreatePost: () => void; postsOn: 
   );
 }
 
+/** Under the search field: the band's top padding, the 48-point field and a gap. */
+const SUGGESTIONS_TOP = space.md + controlSize.input + space.sm;
+
 /** The Community tab's content under S2's header. */
 export function CommunityContent() {
   const styles = useStyles();
@@ -70,7 +76,11 @@ export function CommunityContent() {
     following: false,
     find_players: false,
   });
-  const [focusKey, setFocusKey] = useState(0);
+  const [query, setQuery] = useState('');
+  // What the full results answer: set by submitting, cleared with the field.
+  const [submitted, setSubmitted] = useState('');
+  const { open: suggesting, show: suggest, hide: hideSuggestions } = useSuggestionsOpen();
+  const [height, setHeight] = useState(0);
   const [newOpen, setNewOpen] = useState(false);
   const [teamOpen, setTeamOpen] = useState(false);
   const unread = useUnreadMessages();
@@ -78,25 +88,52 @@ export function CommunityContent() {
   const follows = useFollows();
   const postsOn = usePostsEnabled();
 
+  // Leaving the tab closes the suggestions and the keyboard.
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        Keyboard.dismiss();
+        hideSuggestions();
+      },
+      // Both are the same every time.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      [],
+    ),
+  );
+
   function select(next: CommunityTab) {
+    hideSuggestions();
     setOpened((o) => ({ ...o, [next]: true }));
     setTab(next);
   }
 
+  function type(text: string) {
+    setQuery(text);
+    if (text.trim() === '') {
+      setSubmitted('');
+      hideSuggestions();
+    } else {
+      suggest();
+    }
+  }
+
   function search() {
+    setSubmitted(query.trim());
     select('find_players');
-    setFocusKey((k) => k + 1);
   }
 
   // Posts on: the composer. Off: a squad post, made from a booking (S7).
   const createPost = () => router.push(postsOn ? NEW_POST_HREF : '/my-bookings');
 
   return (
-    <View style={styles.flex}>
+    <View style={styles.flex} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
       <CommunityBand
         tab={tab}
         onTab={select}
-        onSearch={search}
+        query={query}
+        onQuery={type}
+        onSubmit={search}
+        onFocus={suggest}
         onMessages={() => router.push('/messages')}
         unread={unread}
         onFriends={() => router.push(FRIENDS_HREF)}
@@ -117,11 +154,12 @@ export function CommunityContent() {
         ) : null}
         {opened.find_players ? (
           <View style={tab === 'find_players' ? styles.flex : styles.hidden}>
-            <FindPlayers follows={follows} focusKey={focusKey} onCreateTeam={() => setTeamOpen(true)} />
+            <FindPlayers follows={follows} query={submitted} onCreateTeam={() => setTeamOpen(true)} />
           </View>
         ) : null}
         <Fab accessibilityLabel="Create a post or team" onPress={() => setNewOpen(true)} />
       </View>
+      <SearchLayer query={query} open={suggesting} top={SUGGESTIONS_TOP} height={height} onClose={hideSuggestions} />
       <NewSheet
         visible={newOpen}
         onClose={() => setNewOpen(false)}

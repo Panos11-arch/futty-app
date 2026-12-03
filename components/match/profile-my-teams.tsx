@@ -5,16 +5,19 @@
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
+import { InitialsBadge } from '@/components/community/initials-badge';
+import { TeamBadge } from '@/components/match/team-badge';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { MIN_TOUCH } from '@/components/ui/foundation';
-import { ListRow } from '@/components/ui/list-row';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { teamSubtitle } from '@/lib/match/profile-summary-api';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import type { MyTeam } from '@/lib/use-my-teams';
 
 export type MyTeamsState =
@@ -27,10 +30,11 @@ const newTeam = () => router.push(NEW_TEAM_ROUTE);
 
 export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetry: () => void }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const empty = state.status === 'ready' && state.teams.length === 0;
 
   return (
-    <Card style={styles.card} testID="profile-teams">
+    <View style={styles.section} testID="profile-teams">
       <View style={styles.header}>
         <Text variant="headline" accessibilityRole="header">
           My teams
@@ -42,9 +46,7 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
             accessibilityLabel="New team"
             onPress={newTeam}
             style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
-            <Text variant="callout" tone="inkMuted">
-              + New team
-            </Text>
+            <StatusPill testID="profile-new-team-pill" label="New team" tone="positive" icon="plus" />
           </Pressable>
         ) : null}
       </View>
@@ -66,25 +68,76 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
         state.teams.map(({ team, role }) => {
           const subtitle = teamSubtitle(role, team.city);
           return (
-            <ListRow
+            <Pressable
               key={team.id}
               testID="profile-team-row"
-              title={team.name}
-              subtitle={subtitle || undefined}
-              leading={{ avatar: { name: team.name } }}
-              chevron
+              accessibilityRole="button"
               accessibilityLabel={subtitle ? `${team.name}, ${subtitle}` : team.name}
               onPress={() => router.push({ pathname: '/team-profile', params: { teamId: team.id } })}
-            />
+              style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+              {team.kit_colour ? (
+                <TeamBadge name={team.name} kitColour={team.kit_colour} size={controlSize.circle.md} />
+              ) : (
+                <InitialsBadge name={team.name} tone="night" />
+              )}
+              <View style={styles.text}>
+                <Text variant="headline" numberOfLines={1}>
+                  {team.name}
+                </Text>
+                <FactRow>
+                  {role === 'captain' ? (
+                    <View style={styles.captain}>
+                      <Text variant="callout" style={styles.captainText}>
+                        {teamSubtitle(role, null)}
+                      </Text>
+                    </View>
+                  ) : role ? (
+                    <FactPill label={teamSubtitle(role, null)} />
+                  ) : null}
+                  {team.city ? <FactPill label={team.city} /> : null}
+                </FactRow>
+              </View>
+              <View style={styles.chevron}>
+                <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+              </View>
+            </Pressable>
           );
         })
       )}
-    </Card>
+    </View>
   );
 }
 
-const useStyles = makeStyles(() => ({
-  card: { gap: space.sm },
+const useStyles = makeStyles(({ colors, hairline }) => ({
+  section: { gap: space.md },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.md,
+    borderRadius: radius.card,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  text: { flex: 1, gap: space.xs },
+  captain: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.night,
+  },
+  // Green text only on night (spec 15 section 0.2).
+  captainText: { color: colors.green },
+  chevron: {
+    width: space.xxl,
+    height: space.xxl,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   headerAction: { minHeight: MIN_TOUCH, justifyContent: 'center' },
   empty: { gap: space.md, alignItems: 'flex-start' },

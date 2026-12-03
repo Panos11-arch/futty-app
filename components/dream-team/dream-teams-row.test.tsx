@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { flatStyle } from '@/components/ui/test-utils';
+import { colors } from '@/constants/futty-theme';
 import type { DreamSummary } from '@/lib/dream-teams';
 
 import { DreamTeamsRow } from './dream-teams-row';
@@ -29,6 +31,8 @@ describe('your own', () => {
     expect(screen.getByTestId('profile-dream-team-7').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId('profile-dream-team-5').props.accessibilityState).toMatchObject({ selected: false, disabled: false });
     expect(screen.getByLabelText('9-a-side dream team')).toBeTruthy();
+    expect(flatStyle(screen.getByTestId('profile-dream-team-7-circle')).backgroundColor).toBe(colors.green);
+    expect(flatStyle(screen.getByTestId('profile-dream-team-5-circle')).backgroundColor).toBe(colors.fill);
   });
 
   it('a saved team opens its view; an empty one the edit screen', async () => {

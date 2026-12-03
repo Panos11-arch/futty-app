@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { InitialsBadge } from '@/components/community/initials-badge';
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Avatar } from '@/components/ui/avatar';
 import { MIN_TOUCH } from '@/components/ui/foundation';
@@ -28,7 +29,11 @@ export function ActorRow({ item, subtitle, pill }: { item: FeedItem; subtitle: s
 
   const main = (
     <>
-      <Avatar name={item.actor_name} kit={look} size={MIN_TOUCH + space.xs} />
+      {item.actor_kind === 'team' ? (
+        <InitialsBadge name={item.actor_name} tone="night" />
+      ) : (
+        <Avatar name={item.actor_name} kit={look} size={MIN_TOUCH} />
+      )}
       <View style={styles.text}>
         <Text variant="headline" numberOfLines={1}>
           {item.actor_name}

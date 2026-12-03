@@ -11,7 +11,7 @@ import { DuoCard } from '@/components/games/duo-card';
 import { GameCard } from '@/components/games/game-card';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
+import { StatusPill } from '@/components/ui/status-pill';
 import { space } from '@/constants/futty-theme';
 import { GAME_ROUTES, streakText } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
@@ -49,9 +49,12 @@ export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) 
     <View style={styles.section} testID="home-futty-games">
       <SectionHeader title="Futty Games" action={{ label: 'See all', onPress: openGames }} />
       {hub.today.streak > 0 ? (
-        <Text variant="callout" tone="inkMuted" tabular testID="home-futty-games-streak">
-          {streakText(hub.today.streak)}
-        </Text>
+        <StatusPill
+          testID="home-futty-games-streak"
+          label={streakText(hub.today.streak)}
+          tone="warning"
+          icon="flame.fill"
+        />
       ) : null}
       {games.map((game) => (
         <GameCard

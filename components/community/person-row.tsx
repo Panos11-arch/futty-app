@@ -6,7 +6,7 @@ import { Card } from '@/components/ui/card';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import type { AvatarLook } from '@/lib/avatar';
 import { makeStyles } from '@/lib/theme';
 
@@ -33,7 +33,7 @@ export function PersonRow({
   const styles = useStyles();
   const main = (
     <>
-      <Avatar name={name} kit={kit} />
+      <Avatar name={name} kit={kit} size={MIN_TOUCH} />
       <View style={styles.flex}>
         <Text variant="headline">{name}</Text>
         {subtitle ? (
@@ -46,7 +46,7 @@ export function PersonRow({
   );
 
   return (
-    <Card testID={testID} style={styles.personCard}>
+    <Card testID={testID} style={[styles.personCard, !children && styles.pillRow]}>
       <View style={styles.row}>
         {onPress ? (
           <Pressable
@@ -87,6 +87,8 @@ const useStyles = makeStyles(() => ({
   list: { gap: space.md },
   personCard: { gap: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // Futty Redesign 2: a row is a pill, unless more shows under it.
+  pillRow: { borderRadius: radius.pill, paddingVertical: space.sm, paddingLeft: space.sm },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   rowActions: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   pressed: { opacity: 0.8 },

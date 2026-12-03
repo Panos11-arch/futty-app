@@ -111,7 +111,8 @@ describe('Home "Log the score" section', () => {
     await render(<LogScoreSection refreshSignal={0} />);
     expect(screen.getByTestId('home-log-score-section')).toBeTruthy();
     expect(screen.getAllByText('Log the score')).toHaveLength(1);
-    expect(screen.getByText('Bibs v Non-bibs · Sat 14 Nov · 19:00')).toBeTruthy();
+    expect(screen.getByText('Bibs v Non-bibs')).toBeTruthy();
+    expect(screen.getByText('Sat 14 Nov · 19:00')).toBeTruthy();
   });
 
   it('Log opens the after-game screens (testID kept for Maestro)', async () => {

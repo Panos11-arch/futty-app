@@ -5,6 +5,7 @@ import {
   fetchOppositionInvite,
   fetchPlayAsTeams,
   inviteOpposition,
+  noOpponentHomeLines,
   noOpponentLines,
   payOtherHalf,
   payWholeLabel,
@@ -246,5 +247,19 @@ describe('the Booking v2 refusals in words', () => {
     ['not_your_post', "That's not your post."],
   ])('%s', (code, words) => {
     expect(describeBookingErrorMessage(code)).toBe(words);
+  });
+});
+
+describe('Home’s no-opponent card (wording decided by Panos, 2 December)', () => {
+  it('the deadline is the server’s, in Cyprus time, and the line says it once', () => {
+    expect(noOpponentHomeLines({ choose_by: '2026-11-26T12:00:00Z' })).toEqual({
+      title: 'No opponent yet',
+      deadline: 'Choose by Thu 26 Nov, 14:00',
+      body: "Nobody has taken on your game. If you don't choose by then, it's cancelled free.",
+    });
+  });
+
+  it('across midnight in Cyprus, the Cyprus day', () => {
+    expect(noOpponentHomeLines({ choose_by: '2026-07-01T22:30:00Z' }).deadline).toBe('Choose by Thu 2 Jul, 01:30');
   });
 });

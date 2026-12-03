@@ -9,6 +9,8 @@ import {
   resultSubtitle,
   scoreLabel,
   scoreText,
+  keepLastWords,
+  winnerSide,
   spotsLabel,
   timeAgo,
 } from './community-feed';
@@ -107,8 +109,10 @@ describe('postChips (community polish: facts as chips, not a sentence)', () => {
     expect(postChips(post(), NOW)).toEqual([
       { key: 'spots', label: '2 spots', icon: 'person.2.fill' },
       { key: 'level', label: 'Level 5.0–7.0', icon: 'star' },
-      { key: 'place', label: 'Nuevo Campo · Nicosia', icon: 'mappin.and.ellipse' },
-      { key: 'when', label: 'Tomorrow 20:00 · 5-a-side', icon: 'calendar' },
+      { key: 'place', label: 'Nuevo Campo', icon: 'mappin.and.ellipse' },
+      { key: 'city', label: 'Nicosia', icon: 'building.2.fill' },
+      { key: 'when', label: 'Tomorrow 20:00', icon: 'calendar' },
+      { key: 'format', label: '5-a-side', icon: 'sportscourt.fill' },
     ]);
   });
 
@@ -119,10 +123,10 @@ describe('postChips (community polish: facts as chips, not a sentence)', () => {
 
   it('today and a later day', () => {
     expect(postChips(post({ scheduled_at: '2026-11-25T16:30:00Z' }), NOW).find((c) => c.key === 'when')?.label).toBe(
-      'Today 18:30 · 5-a-side',
+      'Today 18:30',
     );
     expect(postChips(post({ scheduled_at: '2026-11-27T17:00:00Z' }), NOW).find((c) => c.key === 'when')?.label).toBe(
-      'Friday 27 Nov 19:00 · 5-a-side',
+      'Friday 27 Nov 19:00',
     );
   });
 
@@ -132,23 +136,25 @@ describe('postChips (community polish: facts as chips, not a sentence)', () => {
       { key: 'place', label: 'Nuevo Campo', icon: 'mappin.and.ellipse' },
       { key: 'when', label: 'Tomorrow 20:00', icon: 'calendar' },
     ]);
-    expect(postChips(post({ venue_name: null, venue_city: 'Nicosia' }), NOW).find((c) => c.key === 'place')?.label).toBe(
-      'Nicosia',
-    );
-    expect(postChips(post({ venue_name: null, venue_city: null }), NOW).some((c) => c.key === 'place')).toBe(false);
+    expect(postChips(post({ venue_name: null, venue_city: 'Nicosia' }), NOW).filter((c) => c.key === 'place' || c.key === 'city')).toEqual([
+      { key: 'city', label: 'Nicosia', icon: 'building.2.fill' },
+    ]);
+    expect(postChips(post({ venue_name: null, venue_city: null }), NOW).some((c) => c.key === 'place' || c.key === 'city')).toBe(false);
   });
 
   it('an opposition post has no spots chip', () => {
     expect(postChips(post({ post_type: 'opposition', spots: null }), NOW).map((c) => c.key)).toEqual([
       'level',
       'place',
+      'city',
       'when',
+      'format',
     ]);
   });
 
   it('labels stay short: no sentence, no full stop', () => {
     for (const chip of postChips(post(), NOW)) {
-      expect(chip.label).not.toMatch(/\.$/);
+      expect(chip.label).not.toMatch(/\.$| · /);
       expect(chip.label.split(' ').length).toBeLessThanOrEqual(6);
     }
   });
@@ -219,5 +225,35 @@ describe('ownPostHref (bug 27 Nov: Open post opens my game)', () => {
     ['opposition', 'cancelled'],
   ] as const)('a %s post (%s) with no booking has nothing to open', (post_type, post_status) => {
     expect(ownPostHref(post({ mine: true, post_type, post_status, booking_id: null }))).toBeNull();
+  });
+});
+
+describe('winnerSide (the bold name on a result card)', () => {
+  it.each([
+    [3, 2, null, 'a'],
+    [0, 1, null, 'b'],
+    [1, 1, null, null],
+    [null, null, null, null],
+    [2, null, null, null],
+    [null, null, 'a', 'b'],
+    [null, null, 'b', 'a'],
+    [5, 0, 'a', 'b'],
+  ] as const)('%s : %s, forfeit %s → %s', (a, b, forfeit, winner) => {
+    expect(winnerSide({ side_a_score: a, side_b_score: b, forfeit_side: forfeit })).toBe(winner);
+  });
+});
+
+describe('keepLastWords ("1 FC" stays together on a result card)', () => {
+  it('a non-breaking space between the last two words, only there', () => {
+    expect(keepLastWords('E2E Android 1 FC')).toBe('E2E Android 1\u00a0FC');
+    expect(keepLastWords('Kato FC')).toBe('Kato\u00a0FC');
+  });
+  it('one word, stray spaces, nothing', () => {
+    expect(keepLastWords('Bibs')).toBe('Bibs');
+    expect(keepLastWords('  Kato   FC ')).toBe('Kato\u00a0FC');
+    expect(keepLastWords('')).toBe('');
+  });
+  it('two long words stay breakable: glued, they would split inside a word', () => {
+    expect(keepLastWords('Limassol Lions')).toBe('Limassol Lions');
   });
 });

@@ -6,9 +6,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { TintCircle } from '@/components/home/tint-circle';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { describeMatchResultError } from '@/lib/match/result-errors';
@@ -46,11 +48,18 @@ export function CheckScoreCard({ score, canAnswer = true, onAnswered, now = Date
   return (
     <Card testID={`check-score-card-${score.matchId}`}>
       <View style={styles.stack}>
-        <Text variant="headline">Check the score</Text>
-        <Text variant="callout">{line}</Text>
-        <Text variant="caption" tone="inkMuted" testID={`check-score-countdown-${score.matchId}`}>
-          {checkCountdown(score.checkUntil, now)}
-        </Text>
+        <View style={styles.top}>
+          <TintCircle icon="checkmark" tone="night" />
+          <View style={styles.text}>
+            <Text variant="headline">Check the score</Text>
+            <Text variant="callout">{line}</Text>
+          </View>
+        </View>
+        <StatusPill
+          testID={`check-score-countdown-${score.matchId}`}
+          label={checkCountdown(score.checkUntil, now)}
+          tone="warning"
+        />
         <View style={styles.row}>
           <Button
             label="Accept"
@@ -79,6 +88,8 @@ export function CheckScoreCard({ score, canAnswer = true, onAnswered, now = Date
 }
 
 const useStyles = makeStyles(() => ({
-  stack: { gap: space.sm },
+  stack: { gap: space.md },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  text: { flex: 1, gap: 2 },
   row: { flexDirection: 'row', gap: space.md },
 }));
