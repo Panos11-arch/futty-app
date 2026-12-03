@@ -54,6 +54,8 @@ env:
       id: leaderboard-row
     timeout: 10000
 - assertVisible:
+    id: leaderboard-hero
+- assertVisible:
     id: leaderboard-game-all
 - tapOn:
     id: leaderboard-period-week

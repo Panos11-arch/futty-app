@@ -42,6 +42,8 @@ env:
 - assertVisible:
     id: career-screen
 - assertVisible:
+    id: game-hero
+- assertVisible:
     id: career-lives
 - assertVisible:
     id: career-clue-count

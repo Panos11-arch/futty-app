@@ -41,6 +41,8 @@ env:
 - assertVisible:
     id: guess-screen
 - assertVisible:
+    id: game-hero
+- assertVisible:
     id: guess-lives
 - tapOn:
     id: guess-next-clue
@@ -78,6 +80,8 @@ env:
     id: account-futty-games
 - assertVisible:
     id: games-screen
+- assertVisible:
+    id: games-hero
 - assertVisible:
     id: games-card-guess_player
 - assertVisible:

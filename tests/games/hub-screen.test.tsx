@@ -259,12 +259,14 @@ describe('Futty Games hub', () => {
     expect(screen.getByText("Yesterday's answers")).toBeTruthy();
     expect(screen.getAllByTestId('games-yesterday-row')).toHaveLength(1);
     expect(screen.getByText('Sample Striker')).toBeTruthy();
-    expect(screen.getByText('Guess the player · Got it')).toBeTruthy();
+    expect(screen.getByText('Got it')).toBeTruthy();
+    // One fact per pill: never "Guess the player · Got it".
+    expect(screen.queryByText(/·/)).toBeNull();
   });
 
   it.each([
-    ['lost', 'Guess the player · Missed'],
-    [null, 'Guess the player · Not played'],
+    ['lost', 'Missed'],
+    [null, 'Not played'],
   ] as const)('yesterday %s', async (yourStatus, line) => {
     mockState = { status: 'ready', today: today(), yesterday: [{ ...henry, yourStatus }] };
     await render(<FuttyGamesScreen />);

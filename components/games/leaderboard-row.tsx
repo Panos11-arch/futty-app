@@ -5,28 +5,25 @@
 import { Pressable, View } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
-import { MIN_TOUCH } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { type LeaderboardRow, leaderboardRowLook, pointsText, rowAccessibilityLabel, rowName } from '@/lib/games-leaderboard';
-import { makeStyles, useTheme } from '@/lib/theme';
-
-const AVATAR = space.xl + space.sm;
+import { makeStyles } from '@/lib/theme';
 
 export function LeaderboardRowView({
   row,
   onOpen,
-  avatar = true,
+  onCard = false,
   testID,
 }: {
   row: LeaderboardRow;
   onOpen: (profileId: string) => void;
-  avatar?: boolean;
+  /** Inside a card: on the card's own edges. */
+  onCard?: boolean;
   testID?: string;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const look = leaderboardRowLook(row);
   return (
     <Pressable
@@ -35,36 +32,43 @@ export function LeaderboardRowView({
       disabled={!row.canOpen}
       accessibilityRole={row.canOpen ? 'button' : undefined}
       accessibilityLabel={rowAccessibilityLabel(row)}
-      style={styles.row}
+      style={[styles.row, onCard && styles.onCard]}
     >
       <Text variant="headline" tabular style={styles.rank}>
         {row.rank}
       </Text>
-      {avatar ? <Avatar name={row.name} kit={look} size={AVATAR} /> : null}
+      <Avatar name={row.name} kit={look} size={controlSize.circle.md} />
       <View style={styles.middle}>
         <Text variant="body" numberOfLines={1} style={styles.name}>
           {rowName(row)}
         </Text>
         {row.streak > 0 ? (
-          <View style={styles.streak} testID={testID ? `${testID}-streak` : undefined}>
-            <IconSymbol name="flame.fill" size={space.md} color={colors.muted} />
-            <Text variant="caption" tone="inkMuted" tabular>
-              {row.streak}
-            </Text>
+          <View>
+            <StatusPill icon="flame.fill" size="sm" label={String(row.streak)} testID={testID ? `${testID}-streak` : undefined} />
           </View>
         ) : null}
       </View>
-      <Text variant="headline" tabular>
-        {pointsText(row.points)}
-      </Text>
+      {/* The pill aligns itself to the top: the View keeps it in the middle. */}
+      <View>
+        <StatusPill label={pointsText(row.points)} testID={testID ? `${testID}-points` : undefined} />
+      </View>
     </Pressable>
   );
 }
 
-const useStyles = makeStyles(() => ({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
-  rank: { minWidth: space.lg },
+const useStyles = makeStyles(({ colors }) => ({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    paddingVertical: space.xs,
+    paddingLeft: space.md,
+    paddingRight: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  onCard: { paddingHorizontal: 0 },
+  rank: { minWidth: space.xl, textAlign: 'center' },
   middle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm },
   name: { flexShrink: 1 },
-  streak: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 }));

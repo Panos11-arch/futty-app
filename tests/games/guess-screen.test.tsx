@@ -245,6 +245,8 @@ describe('Guess the player: wrong guesses', () => {
     await render(<GuessThePlayerScreen />);
     expect(screen.getByText('Ronaldo (Portugal)')).toBeTruthy();
     expect(within(screen.getByTestId('guess-result')).getByLabelText('Portugal')).toBeTruthy();
+    // The flag itself: VoiceOver reads the country once, from its pill.
+    expect(screen.getByTestId('game-answer-flag', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('no nationality: no flag and no placeholder, on a guess or the answer', async () => {

@@ -70,13 +70,15 @@ export function LeaderboardCard({ ref }: { ref?: Ref<LeaderboardCardHandle> }) {
                 key={row.profileId}
                 row={row}
                 onOpen={openPlayer}
-                avatar={false}
+                onCard
                 testID="games-leaderboard-row"
               />
             ))}
           </View>
         )}
-        <Button label="See all" variant="secondary" onPress={openAll} testID="games-leaderboard-all" />
+        <View style={styles.all}>
+          <Button label="See all" variant="secondary" size="sm" onPress={openAll} testID="games-leaderboard-all" />
+        </View>
       </View>
     </Card>
   );
@@ -86,5 +88,6 @@ const useStyles = makeStyles(() => ({
   body: { gap: space.md },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
   title: { flex: 1 },
+  all: { alignItems: 'flex-end' },
   rows: { gap: space.xs },
 }));

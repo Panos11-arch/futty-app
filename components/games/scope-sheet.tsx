@@ -2,15 +2,21 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { MIN_TOUCH } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { ListRow } from '@/components/ui/list-row';
+import { ICON, slopTo44 } from '@/components/ui/foundation';
+import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { type LeaderboardScope, scopeKey, scopeLabel } from '@/lib/games-leaderboard';
 import { haptic } from '@/lib/haptics';
-import { useTheme } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
+
+const ICONS: Record<LeaderboardScope['kind'], IconSymbolName> = {
+  friends: 'person.2.fill',
+  team: 'shield.fill',
+  city: 'mappin.and.ellipse',
+  futty: 'trophy.fill',
+};
 
 export function ScopeSheet({
   visible,
@@ -28,6 +34,7 @@ export function ScopeSheet({
   /** Rows are `${scopeTestID}-${key}`. */
   scopeTestID: string;
 }) {
+  const styles = useStyles();
   const { colors } = useTheme();
   const selected = scopeKey(value);
   return (
@@ -37,12 +44,9 @@ export function ScopeSheet({
           const key = scopeKey(option);
           const on = key === selected;
           return (
-            <ListRow
+            <Pressable
               key={key}
               testID={`${scopeTestID}-${key}`}
-              title={scopeLabel(option)}
-              leading={{ icon: option.kind === 'friends' ? 'person.2.fill' : option.kind === 'team' ? 'shield.fill' : option.kind === 'city' ? 'mappin.and.ellipse' : 'trophy.fill' }}
-              trailing={on ? <IconSymbol name="checkmark" size={space.lg} color={colors.ink} /> : undefined}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={scopeLabel(option)}
@@ -51,7 +55,16 @@ export function ScopeSheet({
                 onChange(option);
                 onClose();
               }}
-            />
+              style={({ pressed }) => [styles.row, on && styles.rowOn, pressed && styles.pressed]}
+            >
+              <View style={[styles.circle, on && styles.circleOn]}>
+                <IconSymbol name={ICONS[option.kind]} size={ICON.small} color={on ? colors.selectedIcon : colors.ink} />
+              </View>
+              <Text variant="body" numberOfLines={1} style={[styles.name, on && styles.nameOn]}>
+                {scopeLabel(option)}
+              </Text>
+              {on ? <IconSymbol name="checkmark" size={ICON.small} color={colors.selectedIcon} /> : null}
+            </Pressable>
           );
         })}
       </View>
@@ -59,7 +72,7 @@ export function ScopeSheet({
   );
 }
 
-/** "Friends ⌄" (image 21): opens the sheet. The button is scopeTestID; each row `${scopeTestID}-${key}`. */
+/** "Friends ⌄" (image 21; a pill since Futty Redesign 2): opens the sheet. The button is scopeTestID; each row `${scopeTestID}-${key}`. */
 export function ScopePicker({
   options,
   value,
@@ -73,6 +86,7 @@ export function ScopePicker({
   scopeTestID: string;
   onDark?: boolean;
 }) {
+  const styles = useStyles();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const label = scopeLabel(value);
@@ -83,9 +97,10 @@ export function ScopePicker({
         onPress={() => setOpen(true)}
         accessibilityRole="button"
         accessibilityLabel={`Leaderboard: ${label}`}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: MIN_TOUCH, minWidth: MIN_TOUCH, justifyContent: 'flex-end' }}
+        hitSlop={slopTo44(controlSize.chip)}
+        style={[styles.picker, onDark && styles.pickerDark]}
       >
-        <Text variant="callout" tone={onDark ? 'onNightMuted' : 'inkMuted'} numberOfLines={1}>
+        <Text variant="callout" tone={onDark ? 'onNight' : 'ink'} numberOfLines={1} style={styles.pickerLabel}>
           {label}
         </Text>
         <IconSymbol name="chevron.down" size={space.md} color={onDark ? colors.onNight : colors.muted} />
@@ -101,3 +116,34 @@ export function ScopePicker({
     </>
   );
 }
+
+const useStyles = makeStyles(({ colors, hairline }) => ({
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm, paddingRight: space.lg, borderRadius: radius.pill },
+  rowOn: { backgroundColor: colors.selectedFill },
+  pressed: { opacity: 0.8 },
+  circle: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  circleOn: { backgroundColor: 'transparent' },
+  name: { flex: 1 },
+  nameOn: { color: colors.onSelected },
+  picker: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    flexShrink: 1,
+    minHeight: controlSize.chip,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  pickerDark: { backgroundColor: colors.onNightPill, borderColor: 'transparent' },
+  pickerLabel: { flexShrink: 1 },
+}));

@@ -1,25 +1,24 @@
 // G3: the Grid's 3×3 board. Futty Games v2 (decided by Panos, 30 November
-// 2026), SofaScore-style in Futty's colours: each row a club badge with the
-// club's short name under it, each column a nation's flag filling its space
-// (or a position as a short label: GK, DEF, MID, FWD); each square a
-// footballer who fits both, with their flag. While playing, an empty square
-// is tapped to answer. Once finished, an empty square shows an answer from
-// the server, muted. The Grid for two passes each square's mark (X or O)
-// and the winning line, drawn on green.
+// 2026; Futty Redesign 2, 14): each row a club badge with the club's short
+// name under it, each column a nation's round flag with a white ring (or a
+// position's circle: GK, DEF, MID, FWD); each square a footballer who fits
+// both: night, with his flag and name. While playing, an empty square is
+// tapped to answer. Once finished, an empty square shows an answer from the
+// server, muted. Only the Grid for two passes each square's mark (X on night
+// with a green badge, O on light blue with a blue one) and the winning line,
+// drawn on green.
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { CategoryCircle } from '@/components/games/category-circle';
 import { FootballerFlag } from '@/components/games/footballer-flag';
-import { ClubBadge } from '@/components/ui/club-badge';
-import { Flag, FLAG_RECT_RATIO } from '@/components/ui/flag';
-import { MIN_TOUCH } from '@/components/ui/foundation';
+import { MarkBadge } from '@/components/games/mark-badge';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { Footballer } from '@/lib/dream-teams';
-import { markText, type DuoBoard } from '@/lib/games-duo';
+import { type DuoBoard, type Mark, markText } from '@/lib/games-duo';
 import {
-  badgeColours,
   categoryShortText,
   categoryText,
   footballerName,
@@ -30,66 +29,61 @@ import {
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const LABEL = space.xxl * 2 + space.lg;
-const BADGE = space.xxl;
-const CELL_FLAG = space.lg;
+const CIRCLE = controlSize.circle.md + space.xs;
+const CELL_FLAG = space.xxl;
+const PLUS = space.xxl + space.sm;
+const MARK = space.xl - 2;
 const SQUARES = [0, 1, 2] as const;
 
-/** A club: its badge, the short name under it. A nation: its flag filling
- *  the space. A position: a short label. */
-function Header({ category, width, testID }: { category: GridCategory; width: number; testID: string }) {
+/** The circle; a club's short name under it. */
+function Header({ category, testID }: { category: GridCategory; testID: string }) {
   const styles = useStyles();
-  const label = categoryText(category);
-  if (category.kind === 'club') {
-    return (
-      <View style={styles.club} accessible accessibilityLabel={label} testID={testID}>
-        <ClubBadge clubId={category.id} name={label} colours={badgeColours(category.colours)} size={BADGE} testID={`${testID}-badge`} />
+  const circle = <CategoryCircle category={category} size={CIRCLE} testID={testID} />;
+  // The flag reads its own name.
+  if (category.kind === 'nation') return <View testID={testID}>{circle}</View>;
+  return (
+    <View style={styles.header} accessible accessibilityLabel={categoryText(category)} testID={testID}>
+      {circle}
+      {category.kind === 'club' ? (
         <Text variant="caption" numberOfLines={2} style={styles.center}>
           {categoryShortText(category)}
         </Text>
-      </View>
-    );
-  }
-  if (category.kind === 'nation') {
-    const size = Math.max(space.lg, Math.floor((width - space.xs * 2) / FLAG_RECT_RATIO));
-    return (
-      <View style={styles.flag} testID={testID}>
-        <Flag code={category.code} size={size} shape="rect" accessibilityLabel={label} testID={`${testID}-flag`} />
-      </View>
-    );
-  }
-  return (
-    <View style={styles.flag} accessible accessibilityLabel={label} testID={testID}>
-      <Text variant="headline" style={styles.center}>
-        {categoryShortText(category)}
-      </Text>
+      ) : null}
     </View>
   );
 }
 
-function SquareContent({ footballer, mark, muted, win }: { footballer: Footballer | null; mark: 'x' | 'o' | null; muted: boolean; win: boolean }) {
+type Look = 'night' | 'o' | 'win' | 'muted';
+
+/** The footballer's circle (his flag; nothing without one, PR 341) and name. */
+function SquareContent({
+  footballer,
+  mark,
+  look,
+  square,
+}: {
+  footballer: Footballer | null;
+  mark: Mark | null;
+  look: Look;
+  square: number;
+}) {
   const styles = useStyles();
-  if (!footballer && !mark) return null;
   return (
-    <View style={styles.content}>
-      <View style={styles.markRow}>
-        {mark ? (
-          <Text variant="title" style={win ? styles.onGreen : undefined} accessible={false}>
-            {markText(mark)}
-          </Text>
-        ) : null}
-        {footballer ? <FootballerFlag footballer={footballer} size={CELL_FLAG} /> : null}
-      </View>
-      {footballer ? (
-        <Text
-          variant="caption"
-          tone={muted ? 'inkMuted' : undefined}
-          numberOfLines={mark ? 2 : 3}
-          style={[styles.center, win ? styles.onGreen : undefined]}
-        >
-          {footballerName(footballer)}
-        </Text>
+    <>
+      {mark ? (
+        <View style={styles.mark}>
+          <MarkBadge mark={mark} size={MARK} testID={`grid-mark-${square}`} />
+        </View>
       ) : null}
-    </View>
+      {footballer ? (
+        <View style={styles.content}>
+          <FootballerFlag footballer={footballer} size={CELL_FLAG} />
+          <Text variant="tabLabel" numberOfLines={2} style={[styles.center, styles[look]]} testID={`grid-name-${square}`}>
+            {footballerName(footballer)}
+          </Text>
+        </View>
+      ) : null}
+    </>
   );
 }
 
@@ -112,7 +106,7 @@ export function GridBoard({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  // A first guess until the column is measured, so the flags draw at once.
+  // Squares are as tall as they are wide, and grow with the largest text.
   const [colWidth, setColWidth] = useState(LABEL);
 
   return (
@@ -125,14 +119,14 @@ export function GridBoard({
             style={styles.colLabel}
             onLayout={c === 0 ? (e) => setColWidth(e.nativeEvent.layout.width) : undefined}
           >
-            {grid.cols[c] ? <Header category={grid.cols[c]} width={colWidth} testID={`grid-col-${c}`} /> : null}
+            {grid.cols[c] ? <Header category={grid.cols[c]} testID={`grid-col-${c}`} /> : null}
           </View>
         ))}
       </View>
       {SQUARES.map((r) => (
         <View key={r} style={styles.row}>
           <View style={styles.rowLabel}>
-            {grid.rows[r] ? <Header category={grid.rows[r]} width={LABEL} testID={`grid-row-${r}`} /> : null}
+            {grid.rows[r] ? <Header category={grid.rows[r]} testID={`grid-row-${r}`} /> : null}
           </View>
           {SQUARES.map((c) => {
             const square = r * 3 + c;
@@ -157,17 +151,25 @@ export function GridBoard({
                 onPress={() => onSquare(square)}
                 style={({ pressed }) => [
                   styles.square,
-                  (cell || mark) && styles.filled,
-                  win && styles.win,
+                  { minHeight: colWidth },
+                  cell || mark ? (mark === 'o' ? styles.oSquare : styles.filled) : null,
+                  win && styles.winSquare,
                   pressed && styles.pressed,
                 ]}
               >
                 {cell || mark ? (
-                  <SquareContent footballer={cell} mark={mark} muted={false} win={win} />
+                  <SquareContent
+                    footballer={cell}
+                    mark={mark}
+                    look={win ? 'win' : mark === 'o' ? 'o' : 'night'}
+                    square={square}
+                  />
                 ) : solution ? (
-                  <SquareContent footballer={solution} mark={null} muted win={false} />
+                  <SquareContent footballer={solution} mark={null} look="muted" square={square} />
                 ) : playing ? (
-                  <IconSymbol name="plus" size={space.lg} color={colors.muted} />
+                  <View style={styles.plus}>
+                    <IconSymbol name="plus" size={space.lg} color={colors.muted} />
+                  </View>
                 ) : null}
               </Pressable>
             );
@@ -179,31 +181,41 @@ export function GridBoard({
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  board: { gap: space.xs },
-  row: { flexDirection: 'row', gap: space.xs, alignItems: 'stretch' },
+  board: { gap: space.sm },
+  row: { flexDirection: 'row', gap: space.sm, alignItems: 'stretch' },
   corner: { width: LABEL },
   colLabel: { flex: 1, justifyContent: 'flex-end', alignItems: 'center', paddingBottom: space.xs },
   rowLabel: { width: LABEL, justifyContent: 'center', alignItems: 'center' },
-  club: { alignItems: 'center', gap: space.xs },
-  flag: { alignItems: 'center', justifyContent: 'center', minHeight: MIN_TOUCH },
+  header: { alignItems: 'center', gap: space.xs },
   center: { textAlign: 'center' },
   content: { alignItems: 'center', gap: space.xs },
-  markRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   square: {
     flex: 1,
-    aspectRatio: 1,
-    minHeight: MIN_TOUCH,
-    borderRadius: radius.chip,
-    borderWidth: hairline,
-    borderColor: colors.border,
+    borderRadius: radius.card,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     padding: space.xs,
   },
-  filled: { backgroundColor: colors.greenSoft },
+  plus: {
+    width: PLUS,
+    height: PLUS,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // A daily answer, and X.
+  filled: { backgroundColor: colors.night },
+  oSquare: { backgroundColor: colors.infoLight },
+  mark: { position: 'absolute', top: space.xs, right: space.xs, zIndex: 1 },
+  night: { color: colors.onNight },
+  o: { color: colors.info },
+  muted: { color: colors.muted },
   // The winning line: green, with its words in greenInk (text on green only).
-  win: { backgroundColor: colors.green, borderColor: colors.green },
-  onGreen: { color: colors.greenInk },
+  win: { color: colors.greenInk },
+  winSquare: { backgroundColor: colors.green },
   pressed: { opacity: 0.6 },
 }));

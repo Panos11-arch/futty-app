@@ -135,7 +135,9 @@ it('the guess variant: every position, guesses marked, its own testIDs', async (
   await settle();
   expect(mockSearch).toHaveBeenCalledWith('', null);
   expect(screen.queryByTestId('dream-team-search-all-positions')).toBeNull();
-  expect(screen.getByText('Spain · GK · 2002–2017 · Guessed')).toBeTruthy();
+  // One fact per pill; the row still reads them all.
+  expect(screen.getAllByTestId('footballer-fact').map((p) => p.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017', 'Guessed']);
+  expect(screen.getByTestId('guess-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017 · Guessed');
   await fireEvent.changeText(screen.getByTestId('guess-search-input'), 'valdes');
   await settle();
   await fireEvent.press(screen.getByTestId('guess-search-row'));
@@ -187,8 +189,8 @@ describe('the flag beside each name', () => {
     await settle();
     const rows = screen.getAllByTestId('guess-search-row');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]).getByLabelText('Spain')).toBeTruthy();
-    expect(within(rows[1]).getByLabelText('England')).toBeTruthy();
+    expect(within(rows[0]).getByTestId('footballer-search-flag').props.accessibilityLabel).toBe('Spain');
+    expect(within(rows[1]).getByTestId('footballer-search-flag').props.accessibilityLabel).toBe('England');
   });
 
   it('a row is at least 44 points tall', async () => {
@@ -297,5 +299,51 @@ describe.each(['dream-team', 'guess'] as const)('the %s sheet stays open', (vari
     expect(onClose).toHaveBeenCalledTimes(2);
     await fireEvent.press(screen.getByTestId('sheet-scrim', { includeHiddenElements: true }));
     expect(onClose).toHaveBeenCalledTimes(3);
+  });
+});
+
+// Futty Redesign 2 (15 Grid search): the guess variant only.
+describe('the two looks', () => {
+  const club = { kind: 'club' as const, id: 'Q1', name: 'Sample Club FC', shortName: 'Sample Club', colours: ['#FFFFFF', '#00529F'] };
+  const nation = { kind: 'nation' as const, id: 'Q29', name: 'Spain', code: 'ES' };
+  const position = { kind: 'position' as const, id: 'FWD', name: 'Forward' };
+  const hidden = { includeHiddenElements: true };
+
+  it('guess: a 48 search pill with a clear circle', async () => {
+    await open({ variant: 'guess', position: null });
+    expect(StyleSheet.flatten(screen.getByTestId('text-field-search').props.style)).toMatchObject({ minHeight: 48, borderRadius: 999 });
+    await fireEvent.changeText(screen.getByTestId('guess-search-input'), 'pe');
+    await fireEvent.press(screen.getByTestId('guess-search-input-clear'));
+    expect(screen.getByTestId('guess-search-input').props.value).toBe('');
+  });
+
+  it('guess: the square’s club and country as circles, a real flag, never a code; whose move in Grid for two', async () => {
+    await open({ variant: 'guess', position: null, title: 'Sample Club × Spain', categories: [club, nation], mark: 'o' });
+    expect(screen.getByTestId('guess-search-category-0-badge', hidden)).toBeTruthy();
+    expect(screen.getByTestId('guess-search-category-1-flag', hidden)).toBeTruthy();
+    expect(screen.queryByText('ES', hidden)).toBeNull();
+    expect(screen.getByTestId('guess-search-mark', hidden)).toHaveTextContent('O');
+  });
+
+  it('guess: a position as a circle; the daily Grid has no mark', async () => {
+    await open({ variant: 'guess', position: null, categories: [club, position] });
+    expect(screen.getByTestId('guess-search-category-1-position', hidden)).toHaveTextContent('FWD');
+    expect(screen.queryByTestId('guess-search-mark', hidden)).toBeNull();
+  });
+
+  it('Dream Team is unchanged: the plain field, one line of facts, no Pick and no circles, even if asked', async () => {
+    mockSearch.mockResolvedValue({ data: [{ ...valdes, countryCode: 'ES' }], error: null });
+    await open({ categories: [club, nation], mark: 'x' });
+    await settle();
+    expect(screen.queryByTestId('text-field-search')).toBeNull();
+    expect(screen.getByTestId('dream-team-search-input').props.placeholder).toBeUndefined();
+    expect(screen.getByText('Spain · GK · 2002–2017')).toBeTruthy();
+    expect(screen.queryByTestId('footballer-fact')).toBeNull();
+    expect(screen.queryByText('Pick')).toBeNull();
+    expect(screen.queryByTestId('guess-search-categories', hidden)).toBeNull();
+    const row = StyleSheet.flatten(screen.getByTestId('dream-team-search-row').props.style);
+    expect(row).toMatchObject({ minHeight: 44, gap: 12, paddingHorizontal: 16, paddingVertical: 12 });
+    expect(row.borderRadius).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByTestId('footballer-search-flag').props.style)).toMatchObject({ width: 32, height: 32 });
   });
 });

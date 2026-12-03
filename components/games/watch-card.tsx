@@ -27,13 +27,13 @@ export function WatchCard({
 }) {
   const styles = useStyles();
   return (
-    <Card tone="night" testID={testID}>
+    <Card testID={testID}>
       <View style={styles.row}>
         <View style={styles.words}>
-          <Text variant="body" tone="onNight">
+          <Text variant="body">
             {WATCH_TITLE}
           </Text>
-          <Text variant="callout" tone="onNightMuted" tabular>
+          <Text variant="callout" tone="inkMuted" tabular>
             {rewardUsedText(reward.usedToday, reward.perDay)}
           </Text>
         </View>

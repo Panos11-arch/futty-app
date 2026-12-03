@@ -1,14 +1,13 @@
-// Futty Games v2 (decided by Panos, 30 November 2026): the wrong guesses,
-// SofaScore-style: a card per guess with a red cross, the footballer's flag
-// and their name ("Ronaldo (Brazil)" when two share it). Guess the player,
-// Career path and Grid.
+// Futty Games v2 (decided by Panos, 30 November 2026): the wrong guesses: a
+// red cross, the footballer's flag and their name ("Ronaldo (Brazil)" when
+// two share it). Guess the player, Career path and Grid. Futty Redesign 2:
+// small danger-tinted pills.
 import { View } from 'react-native';
 
 import { FootballerFlag } from '@/components/games/footballer-flag';
-import { Card } from '@/components/ui/card';
 import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { Footballer } from '@/lib/dream-teams';
 import { footballerName } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
@@ -23,23 +22,34 @@ export function WrongGuesses({ guesses, testID, rowTestID }: { guesses: Football
       <Text variant="headline" accessibilityRole="header">
         Wrong guesses
       </Text>
-      {guesses.map((g) => (
-        <Card key={g.id} testID={rowTestID}>
-          <View style={styles.row}>
-            <ResultIcon correct={false} />
+      <View style={styles.pills}>
+        {guesses.map((g) => (
+          <View key={g.id} testID={rowTestID} style={styles.pill}>
+            <ResultIcon correct={false} size="small" />
             <FootballerFlag footballer={g} size={FLAG} />
-            <Text variant="headline" style={styles.name} numberOfLines={2}>
+            <Text variant="callout" tone="danger" style={styles.name} numberOfLines={1}>
               {footballerName(g)}
             </Text>
           </View>
-        </Card>
-      ))}
+        ))}
+      </View>
     </View>
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   list: { gap: space.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  name: { flex: 1 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  pill: {
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: controlSize.pill.sm,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.dangerLight,
+  },
+  name: { flexShrink: 1 },
 }));

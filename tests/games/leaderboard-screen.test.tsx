@@ -210,3 +210,19 @@ describe('Leaderboard screen', () => {
     expect(router.replace).toHaveBeenCalledWith('/games');
   });
 });
+
+describe('Leaderboard: selected is filled', () => {
+  it('the chip, the period and the scope', async () => {
+    await render(<GamesLeaderboardScreen />);
+    await ready();
+    const on = (id: string) => screen.getByTestId(id).props.accessibilityState.selected;
+    expect(screen.getByTestId('leaderboard-game-all-check')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('leaderboard-game-quiz'));
+    expect(on('leaderboard-game-quiz')).toBe(true);
+    expect(on('leaderboard-game-all')).toBe(false);
+    expect(on('leaderboard-period-day')).toBe(true);
+    await fireEvent.press(screen.getByTestId('leaderboard-scope'));
+    expect(on('leaderboard-scope-friends')).toBe(true);
+    expect(on('leaderboard-scope-futty')).toBe(false);
+  });
+});

@@ -1,14 +1,16 @@
 // G1–G3: the frame every daily game shares (Guess the player, Career path,
-// Grid, Quiz). The header with the game's name; it starts the game on open
+// Grid, Quiz). The header with the game's name and its night hero (Futty
+// Redesign 2); it starts the game on open
 // (a finished one just shows its result); a skeleton while loading; one line
 // and Try again on an error; then the game itself; "Go to games" once it's
 // finished. Out of lives with the answer held (G4b): the Watch card and Show
-// answer above the game. The game passes its own testIDs in full (guess-*, career-*,
+// answer between the hero and the game. The game passes its own testIDs in full (guess-*, career-*,
 // grid-*, quiz-*), so .maestro's check finds each one in the source.
 import { router, Stack } from 'expo-router';
 import { type ReactNode, useEffect } from 'react';
 import { ScrollView, View } from 'react-native';
 
+import { useStreak } from '@/components/games/use-streak';
 import { WatchCard } from '@/components/games/watch-card';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -40,6 +42,7 @@ export function GameFrame({
   title,
   game,
   ids,
+  hero,
   children,
   playingAction,
   overlay,
@@ -47,6 +50,8 @@ export function GameFrame({
   title: string;
   game: ReturnType<typeof useGamePlay>;
   ids: GameFrameTestIDs;
+  /** The night hero: the game's state. streak is null until known. */
+  hero: (play: GamePlay, streak: number | null) => ReactNode;
   /** The game, once there's a play. */
   children: (play: GamePlay) => ReactNode;
   /** The sticky action while playing (Guess); none when the game is tapped in place. */
@@ -65,6 +70,7 @@ export function GameFrame({
     if (notStarted && !busy && !actionError) start();
   }, [notStarted, busy, actionError, start]);
 
+  const streak = useStreak(play?.status ?? null);
   const playing = play?.status === 'playing';
   // G4b: out of lives with the answer held: Watch (when this build can show a
   // video and ads are live, app_rules.ads_live) or Show answer. Go to games
@@ -96,6 +102,7 @@ export function GameFrame({
           <Banner tone="danger" message={actionError ?? ''} action={{ label: 'Try again', onPress: start }} />
         ) : (
           <>
+            {hero(play, streak)}
             {held ? (
               <View style={styles.held}>
                 {canVideo && play.reward ? (
@@ -110,7 +117,6 @@ export function GameFrame({
                 <Button
                   label="Show answer"
                   variant="secondary"
-                  fullWidth
                   disabled={busy}
                   onPress={game.showAnswer}
                   testID={ids.showAnswerTestID}
