@@ -9,7 +9,7 @@ export type CardProps = {
   onPress?: () => void;
   /** Needed when pressable: what the card opens. */
   accessibilityLabel?: string;
-  /** Edge-to-edge content (a photo on top) handles its own padding. */
+  /** Edge-to-edge content (a photo on top, rows) handles its own padding; it is clipped to the card's corners. */
   padded?: boolean;
   /** A chosen option: a green border. */
   selected?: boolean;
@@ -35,7 +35,7 @@ export function Card({
     styles.card,
     tone === 'night' && styles.night,
     selected && styles.selected,
-    padded && styles.padded,
+    padded ? styles.padded : styles.clipped,
     style,
   ];
   if (!onPress) {
@@ -68,5 +68,7 @@ const useStyles = makeStyles(({ colors, hairline }) => ({
   night: { backgroundColor: colors.night, borderColor: colors.night },
   selected: { borderColor: colors.green, borderWidth: 2, backgroundColor: colors.greenSoft },
   padded: { padding: space.lg },
+  // Edge-to-edge content (rows, a photo) keeps the card's rounded corners.
+  clipped: { overflow: 'hidden' },
   pressed: { opacity: 0.9 },
 }));

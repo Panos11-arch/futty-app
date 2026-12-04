@@ -85,7 +85,9 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
             },
             false,
             false,
-            false,
+            {
+              "overflow": "hidden",
+            },
             undefined,
           ]
         }
