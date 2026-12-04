@@ -378,6 +378,13 @@ Built in S10A (server: migrations `match_s10a_tournaments`, `match_s10a_tourname
    - **Shootout on Log the score:** the app asks for it after Score only when the match is a tournament knockout game and the score is level; it reads the stage with the captain's own access (`matches.tournament_fixture_id`, then `tournament_fixtures.stage`). The server still decides (item 7).
    - **Admin screen:** Account → Tournaments, shown when `is_app_admin()` is true. Create and edit (only the fields changed are sent), open sign-up, draw or set the groups, set kick-off times (Cyprus time), enter, decide or correct results with the shootout, the organiser's draw, and close. Squads: each registered team's squad, changed by an admin in a sheet (item 3).
 
+## 1p. Team names and season starts (decided by Panos, 4 December)
+
+1. **One name per team in all of Futty.** Two teams can't share a name. Names that differ only in capitals or spaces are the same name ("Latsia FC", "latsia fc", "Latsia  FC"). The server checks every team created or renamed from now on and refuses a taken name with `team_name_taken`; the app shows "This team name already exists." Teams that already share a name (test data on staging) keep it.
+2. **Registering a team in a league.** Typing a team name suggests your own teams first (the ones you captain that can join that league); picking one registers that team instead of making a new one.
+3. **Seasons start automatically**, never by hand: there is no "Start season" button, and the server refuses a player who tries. Panos will set season dates himself in a later step.
+4. **Profile › My teams › New team** opens "create a team", the same as Community's New team, not the Leagues page.
+
 ## 2. Time
 
 - Every time rule uses Cyprus time (Asia/Nicosia). SQL compares against `now()` and builds timestamps with `at time zone 'Asia/Nicosia'`. Edge Functions use `supabase/functions/_shared/cyprus-time.ts`. Booking days and times are never compared against UTC.

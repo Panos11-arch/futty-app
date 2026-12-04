@@ -226,3 +226,15 @@ Recorded in S0; built in S12. These rules win over anything earlier in the specs
 - **A6. Fixture chat.** In the existing fixture chat, free text is refused if either captain is a minor. Date proposals and scores keep working.
 - **A7. Reports.** A report that involves a minor raises an urgent admin alert: an email to the founders, plus the report flagged "Urgent" at the top of the admin screen (decided 24 November).
 - **Turning 18** (decided 24 November). Everything follows today's Cyprus date automatically. From the day a player turns 18, the adult–minor limits (A4–A6) stop applying to them, and their existing friendships and chats stay.
+
+## 17. Game feedback, Rate Futty and Follow Futty (decided by Panos, 4 December)
+
+- **"How was the game?"** After a game, the players who played it are asked how it was: 1 to 5 stars and an optional comment, once per player per game.
+  - **Who is asked:** Futty players on that match who didn't leave it. Not venue staff, guests or venue-offered players. The existing after-game notification opens it; "Not now" closes it.
+  - **Who sees what:** the comments are read only by the founders (the admin screens). The stars count towards the venue's rating.
+  - **The venue's rating:** the venue page shows the average stars of all its games and how many there are ("4.6 ★ · 12 ratings"), to everyone, the venue's staff included, once a venue has **at least 5 ratings**. Before that it shows no rating.
+- **Rating Futty in the App Store or Play Store.**
+  - Right after a player finishes "How was the game?", the app asks the phone to show the store's own rating pop-up, for players with a few games behind them, **whatever stars they gave** (Apple and Google don't allow asking only happy players). The phone decides whether it actually appears (at most 3 times a year on iPhone). It uses `expo-store-review`, which is native code: adding it needs a new development build.
+  - The menu always has a "Rate Futty" row that opens the store's rating page.
+- **Follow Futty.** At the bottom of the menu, a "Follow Futty" row with Instagram (https://www.instagram.com/app.futty, @app.futty) and Facebook (https://www.facebook.com/people/Futty-App/61596716099743/). The same links go on Help and about and the website's footer. They aren't on Home or the game screens.
+- **Sharing to Instagram Stories** already works: the match cards and the Team of the Week cards are 1080 x 1920 and open the phone's share sheet (Instagram › Stories). A one-tap "Share to Instagram Story" button would need Meta app registration and a new development build: after launch, if wanted.
