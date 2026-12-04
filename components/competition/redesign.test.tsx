@@ -6,6 +6,8 @@ import type { ReactElement } from 'react';
 import { CompetitionHeader, COMPETITION_TABS, TOURNAMENT_TABS } from '@/components/competition/competition-header';
 import { PillTabs } from '@/components/competition/pill-tabs';
 import { ScorePill } from '@/components/competition/score-pill';
+import { StandingsTab } from '@/components/competition/standings-tab';
+import { GroupStandingsTab } from '@/components/competition/tournament/group-standings';
 import { CompetitionRow, factsOf } from '@/components/match/competition-row';
 import { NightHeader } from '@/components/match/night-header';
 import { flatStyle } from '@/components/ui/test-utils';
@@ -18,6 +20,9 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 20, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('@/components/ads/ad-banner', () => ({ AdBanner: () => null }));
+jest.mock('@/components/match/league-sections', () => ({ WaitingPool: () => null }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
@@ -215,5 +220,68 @@ describe('CompetitionRow', () => {
   it('factsOf splits a "·" subtitle into one fact each', () => {
     expect(factsOf('Island-wide · 6 leagues')).toEqual(['Island-wide', '6 leagues']);
     expect(factsOf('5 leagues')).toEqual(['5 leagues']);
+  });
+});
+
+const LONG = 'Kato Polemidia United Football Club';
+const standingRow = (over: Record<string, unknown> = {}) => ({
+  pos: 1,
+  teamId: 'mine',
+  teamName: LONG,
+  played: 10,
+  won: 8,
+  drawn: 1,
+  lost: 1,
+  goalsFor: 30,
+  goalsAgainst: 9,
+  goalDiff: 21,
+  points: 25,
+  form: [],
+  zone: null,
+  ...over,
+});
+const standings = () =>
+  ({
+    status: 'ready',
+    reload: jest.fn(),
+    standings: { rules: '', tables: [{ id: 't', name: 'Table', rows: [standingRow(), standingRow({ pos: 2, teamId: 'b', teamName: 'Lions' })] }] },
+  }) as never;
+const groups = () =>
+  ({
+    status: 'ready',
+    reload: jest.fn(),
+    standings: {
+      rules: '',
+      groups: [{ group: 'A', needsDraw: false, rows: [{ ...standingRow(), kitColour: 'red', qualifies: true }] }],
+    },
+  }) as never;
+
+describe('Standings', () => {
+  it('my team’s row is on the light positive colour; the numbers are tabular in fixed columns', async () => {
+    await show(<StandingsTab standings={standings()} myTeamIds={new Set(['mine'])} waitingPoolHubId={null} onSeeMatches={jest.fn()} />);
+    const mine = screen.getByTestId('standings-row-mine');
+    expect(flatStyle(mine).backgroundColor).toBe(colors.greenSoft);
+    const pts = within(mine).getByText('25');
+    expect(flatStyle(pts).fontVariant).toEqual(['tabular-nums']);
+    expect(flatStyle(pts).width).toBe(space.xl + space.xs);
+    expect(screen.queryByTestId('standings-scroll')).toBeNull();
+    // The selected view is filled.
+    expect(flatStyle(screen.getByTestId('standings-view-short')).backgroundColor).toBe(colors.selectedFill);
+  });
+
+  it.each(LARGEST)('at 200%% from %s the table scrolls sideways and no name is cut', async (_n, slider, phone) => {
+    await show(<StandingsTab standings={standings()} myTeamIds={new Set(['mine'])} waitingPoolHubId={null} onSeeMatches={jest.fn()} />, slider, phone);
+    const scroll = screen.getByTestId('standings-scroll');
+    expect(scroll.props.horizontal).toBe(true);
+    uncut(within(scroll).getByText(LONG));
+    // The columns grow with the text, so they stay lined up.
+    expect(flatStyle(within(screen.getByTestId('standings-row-mine')).getByText('25')).width).toBe(Math.ceil((space.xl + space.xs) * 2));
+  });
+
+  it.each(LARGEST)('tournament groups at 200%% from %s scroll sideways too; names uncut', async (_n, slider, phone) => {
+    await show(<GroupStandingsTab standings={groups()} myTeamIds={new Set(['mine'])} onSeeMatches={jest.fn()} />, slider, phone);
+    expect(screen.getByTestId('tournament-group-A-scroll').props.horizontal).toBe(true);
+    uncut(screen.getByText(LONG));
+    expect(flatStyle(screen.getByTestId('tournament-standings-row-mine')).backgroundColor).toBe(colors.greenSoft);
   });
 });

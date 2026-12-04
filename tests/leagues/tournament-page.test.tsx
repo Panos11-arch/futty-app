@@ -623,8 +623,9 @@ describe('Matches', () => {
     await openPage();
     await tab('matches');
     expect(screen.getByTestId('tournament-matches-date')).toBeSelected();
-    const row = screen.getByTestId('tournament-match-q1');
+    const row = screen.getByTestId('tournament-match-q1-card');
     expect(within(row).getByText('AP')).toBeTruthy();
+    expect(within(screen.getByTestId('tournament-match-q1-score')).getByText('1 – 1')).toBeTruthy();
     expect(screen.getByTestId('tournament-match-pens-q1')).toHaveTextContent('AP 4–3');
   });
 

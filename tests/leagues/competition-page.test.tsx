@@ -557,7 +557,11 @@ describe('Matches', () => {
     const panel = await openTab('matches');
     expect(mockArgs.matches.at(-1)).toEqual(['S1', null]);
     expect(panel).toHaveTextContent(/Mon 7 Dec.*Mon 14 Dec.*Not scheduled/);
-    expect(screen.getByTestId('competition-match-f1')).toHaveTextContent(/07\/12\/26.*FT/);
+    // A match card: the date and FT as grey pills, one fact each; the score in a night pill.
+    const card = within(screen.getByTestId('competition-match-f1-card'));
+    expect(card.getAllByTestId('competition-match-f1-fact').map((p) => p.props.accessibilityLabel)).toEqual(['07/12/26', 'FT']);
+    const score = screen.getByTestId('competition-match-f1-score');
+    expect(within(score).getByText(/^\d+ – \d+$/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('competition-match-f1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/[id]', params: { id: 'm1' } });
     await fireEvent.press(screen.getByTestId('league-page-fixtures'));
