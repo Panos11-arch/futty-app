@@ -2,6 +2,8 @@
 // per city, this calendar year in Cyprus time, for top scorers, most men of
 // the match and best win rate. Only players with the minimum appearances
 // (from the server) are listed; ranks come from the server.
+// R4c (Futty Redesign 2): the scope chips are pills that report selected;
+// the rows are pill rows and the viewer's own row is highlighted.
 import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -18,6 +20,7 @@ import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { cyprusYear, defaultScope, type LeaderboardBoard, type LeaderboardScope } from '@/lib/match/stats-api';
+import { useAuth } from '@/lib/auth';
 import { useLeaderboard, useLeaderboardScopes } from '@/lib/match/use-stats';
 import { useProfile } from '@/lib/use-profile';
 
@@ -42,6 +45,7 @@ function LeaderboardsScreenContent() {
   const styles = useStyles();
   const year = cyprusYear();
   const profile = useProfile();
+  const viewerId = useAuth().user?.id ?? null;
   const scopes = useLeaderboardScopes(year);
   const [picked, setPicked] = useState<string | null>(null);
   const [board, setBoard] = useState<LeaderboardBoard>('goals');
@@ -79,6 +83,7 @@ function LeaderboardsScreenContent() {
                   label={s.scope_name ?? (s.scope === 'city' ? 'City' : 'Venue')}
                   selected={scopeId(s) === scopeId(scope)}
                   onPress={() => setPicked(scopeId(s))}
+                  testID={`leaderboard-scope-${scopeId(s)}`}
                 />
               ))}
             </View>
@@ -93,6 +98,7 @@ function LeaderboardsScreenContent() {
               board={board}
               minAppearances={min}
               onRetry={rows.reload}
+              viewerId={viewerId}
             />
           </>
         ) : null}
@@ -103,6 +109,7 @@ function LeaderboardsScreenContent() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
+  // The last row clears the home indicator and any floating bar.
+  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl * 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 }));
