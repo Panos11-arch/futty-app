@@ -29,6 +29,26 @@ describe('Card', () => {
     expect(style.boxShadow).toBeUndefined();
   });
 
+  // Played venues (4 December): an edge-to-edge card's rows drew square
+  // corners over its rounded ones, so it clips what it holds to its radius.
+  it('clips edge-to-edge content to its rounded corners', async () => {
+    await render(
+      <Card testID="card" padded={false}>
+        <Text>Row</Text>
+      </Card>,
+    );
+    expect(flatStyle(screen.getByTestId('card'))).toMatchObject({ overflow: 'hidden', borderRadius: radius.card });
+  });
+
+  it('leaves a padded card unclipped', async () => {
+    await render(
+      <Card testID="card">
+        <Text>Row</Text>
+      </Card>,
+    );
+    expect(flatStyle(screen.getByTestId('card')).overflow).toBeUndefined();
+  });
+
   it('shows a chosen card with a green border on a soft green fill', async () => {
     await render(
       <Card testID="card" selected>
