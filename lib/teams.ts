@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import type { KitColourName } from '@/constants/futty-theme';
 import { supabase } from '@/lib/supabase';
 import type { AvatarFields } from '@/lib/avatar';
@@ -182,6 +184,48 @@ export async function fetchPlayerTeams(profileId: string): Promise<PlayerTeam[]>
     .map(({ role, teams }) => ({ id: teams!.id, name: teams!.name, kit_colour: teams!.kit_colour, role }));
 }
 
+// ---- R4e: a team name exists once in all of Futty ----
+
+/** Under Team name, from the live check or from the server's team_name_taken. */
+export const TEAM_NAME_TAKEN = 'This team name already exists.';
+
+/** The live check asks this long after typing stops. */
+export const TEAM_NAME_CHECK_DELAY_MS = 300;
+
+/** check_team_name: whether a live team has the name (case and spacing
+ *  folded), and that team's id when you're its captain. */
+export async function checkTeamName(name: string) {
+  return supabase.rpc('check_team_name', { p_name: name });
+}
+
+export type TeamNameCheck = { taken: boolean; myTeamId: string | null };
+
+/** The live check for a Team name field: null while typing, for a blank name
+ *  or when the check fails (Create still asks the server, which says
+ *  team_name_taken). A reply for a name that's no longer in the box is dropped. */
+export function useTeamNameCheck(name: string): TeamNameCheck | null {
+  const trimmed = name.trim();
+  const [result, setResult] = useState<{ name: string; check: TeamNameCheck } | null>(null);
+
+  useEffect(() => {
+    if (!trimmed) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      checkTeamName(trimmed).then(({ data, error }) => {
+        if (!current || error || !data) return;
+        const reply = data as { taken?: boolean; my_team_id?: string | null };
+        setResult({ name: trimmed, check: { taken: reply.taken === true, myTeamId: reply.my_team_id ?? null } });
+      });
+    }, TEAM_NAME_CHECK_DELAY_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [trimmed]);
+
+  return trimmed && result?.name === trimmed ? result.check : null;
+}
+
 const LOAD_FAILED = "Couldn't load. Try again.";
 const CANT_ADD = "You can't add this player.";
 
@@ -204,6 +248,7 @@ const TEAM_ERRORS: Record<string, string> = {
   team_has_booking: 'This team has a game coming up. Try after it.',
   team_deleted: 'This team was deleted.',
   invite_not_pending: 'This invite was already answered.',
+  team_name_taken: TEAM_NAME_TAKEN,
 };
 
 /** One line for a refused team action: what happened and what to do. */

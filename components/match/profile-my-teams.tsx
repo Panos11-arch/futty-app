@@ -1,12 +1,16 @@
 // S8 Profile tab, "My teams" (image 19; spec 15 section 0.9: Play's Teams
-// moves here). Each row opens the team page. "New team" opens the league
-// sign-up, which is where a team is created today. Team Power waits for
-// S14b, so the row shows the player's role and the team's area.
+// moves here). Each row opens the team page. "New team" (the pill, or the
+// button when there's no team yet) opens the same New team sheet as
+// Community (R4e, Panos, 4 December); once a team is made, My teams reloads
+// and shows it, and Profile stays where it is. Team Power waits for S14b, so
+// the row shows the player's role and the team's area.
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { InitialsBadge } from '@/components/community/initials-badge';
+import { NewTeamSheet } from '@/components/community/new-team-sheet';
 import { TeamBadge } from '@/components/match/team-badge';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -25,13 +29,12 @@ export type MyTeamsState =
   | { status: 'error'; message: string }
   | { status: 'ready'; teams: MyTeam[] };
 
-const NEW_TEAM_ROUTE = '/leagues';
-const newTeam = () => router.push(NEW_TEAM_ROUTE);
-
 export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetry: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const empty = state.status === 'ready' && state.teams.length === 0;
+  const [newTeamOpen, setNewTeamOpen] = useState(false);
+  const newTeam = () => setNewTeamOpen(true);
 
   return (
     <View style={styles.section} testID="profile-teams">
@@ -104,6 +107,8 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
           );
         })
       )}
+
+      <NewTeamSheet visible={newTeamOpen} onClose={() => setNewTeamOpen(false)} onCreated={onRetry} />
     </View>
   );
 }
