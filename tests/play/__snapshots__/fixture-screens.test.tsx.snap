@@ -287,7 +287,7 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
         {
           "alignItems": "center",
           "alignSelf": "stretch",
-          "gap": 24,
+          "gap": 16,
         }
       }
     >
@@ -295,9 +295,13 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
         style={
           {
             "alignItems": "center",
+            "alignSelf": "stretch",
+            "backgroundColor": "#F1F3F5",
+            "borderRadius": 24,
             "flexDirection": "row",
-            "gap": 16,
+            "gap": 8,
             "justifyContent": "center",
+            "padding": 12,
           }
         }
       >
@@ -324,8 +328,8 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
                   "overflow": "hidden",
                 },
                 {
-                  "height": 64,
-                  "width": 64,
+                  "height": 62,
+                  "width": 62,
                 },
                 false,
               ]
@@ -354,7 +358,6 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
           </View>
           <Text
             maxFontSizeMultiplier={2}
-            numberOfLines={2}
             style={
               [
                 {
@@ -375,25 +378,45 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
             Tigers
           </Text>
         </View>
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
-            [
-              {
-                "fontFamily": "Inter_500Medium",
-                "fontSize": 14,
-                "lineHeight": 20,
-              },
-              {
-                "color": "#5B6470",
-              },
-              false,
-              undefined,
-            ]
+            {
+              "alignItems": "center",
+              "backgroundColor": "#05100B",
+              "borderRadius": 999,
+              "flexShrink": 0,
+              "minWidth": 88,
+              "paddingHorizontal": 12,
+              "paddingVertical": 4,
+            }
           }
+          testID="fixture-confirmed-vs"
         >
-          vs
-        </Text>
+          <Text
+            accessibilityLabel="versus"
+            maxFontSizeMultiplier={2}
+            style={
+              [
+                {
+                  "fontFamily": "Cairo_700Bold",
+                  "fontSize": 22,
+                  "lineHeight": 30,
+                },
+                {
+                  "color": "#FFFFFF",
+                },
+                {
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                },
+                undefined,
+              ]
+            }
+          >
+            vs
+          </Text>
+        </View>
         <View
           style={
             {
@@ -417,8 +440,8 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
                   "overflow": "hidden",
                 },
                 {
-                  "height": 64,
-                  "width": 64,
+                  "height": 62,
+                  "width": 62,
                 },
                 false,
               ]
@@ -447,7 +470,6 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
           </View>
           <Text
             maxFontSizeMultiplier={2}
-            numberOfLines={2}
             style={
               [
                 {
@@ -472,48 +494,98 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
       <View
         style={
           {
-            "alignSelf": "stretch",
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#E4E7EB",
-            "borderRadius": 24,
-            "borderWidth": 0.5,
-            "gap": 12,
-            "padding": 16,
+            "flexDirection": "row",
+            "flexWrap": "wrap",
+            "gap": 4,
+            "justifyContent": "center",
           }
         }
+        testID="fixture-confirmed-facts"
       >
         <View
+          accessibilityLabel="Arena"
+          accessible={true}
           style={
-            {
-              "alignItems": "center",
-              "flexDirection": "row",
-              "gap": 8,
-            }
+            [
+              {
+                "alignItems": "center",
+                "alignSelf": "flex-start",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+              },
+              {
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
+              },
+              {
+                "backgroundColor": "#F1F3F5",
+              },
+            ]
           }
+          testID="fixture-confirmed-fact"
         >
-          <View
-            testID="icon-mappin.and.ellipse"
-          />
           <Text
             maxFontSizeMultiplier={2}
             style={
               [
                 {
                   "fontFamily": "Inter_500Medium",
-                  "fontSize": 14,
-                  "lineHeight": 20,
+                  "fontSize": 13,
+                  "lineHeight": 18,
                 },
                 {
-                  "color": "#0B1215",
+                  "color": "#5B6470",
                 },
                 false,
-                {
-                  "flex": 1,
-                },
+                undefined,
               ]
             }
           >
-            Arena · Nicosia
+            Arena
+          </Text>
+        </View>
+        <View
+          accessibilityLabel="Nicosia"
+          accessible={true}
+          style={
+            [
+              {
+                "alignItems": "center",
+                "alignSelf": "flex-start",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+              },
+              {
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
+              },
+              {
+                "backgroundColor": "#F1F3F5",
+              },
+            ]
+          }
+          testID="fixture-confirmed-fact"
+        >
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                },
+                {
+                  "color": "#5B6470",
+                },
+                false,
+                undefined,
+              ]
+            }
+          >
+            Nicosia
           </Text>
         </View>
       </View>

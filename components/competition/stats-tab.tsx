@@ -97,11 +97,9 @@ function StatLine({
         <Pressable accessibilityRole="link" accessibilityLabel={`Open ${name}`} onPress={open} style={styles.who}>
           <Avatar name={name} kit={isTeam ? null : competitionPlayerLook(row)} size={AVATAR} />
           <View style={styles.flex}>
-            <Text variant="body" numberOfLines={1}>
-              {name}
-            </Text>
+            <Text variant="body">{name}</Text>
             {sub && !performance ? (
-              <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+              <Text variant="caption" tone="inkMuted">
                 {sub}
               </Text>
             ) : null}
@@ -150,7 +148,7 @@ function ScoreTeam({
 }) {
   const styles = useStyles();
   const label = (
-    <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+    <Text variant="caption" tone="inkMuted">
       {name}
     </Text>
   );
@@ -251,8 +249,8 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
                   </Text>
                   <Button
                     label="See all"
-                    variant="plain"
-                    size="compact"
+                    variant="secondary"
+                    size="sm"
                     onPress={() => setSeeAll(item.category)}
                     testID={`competition-stats-see-all-${item.category}`}
                   />
@@ -273,9 +271,9 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
 
 const useStyles = makeStyles(() => ({
   screen: { flex: 1 },
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl * 3 },
   flex: { flex: 1 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  cardHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   value: { minHeight: MIN_TOUCH, justifyContent: 'center' },

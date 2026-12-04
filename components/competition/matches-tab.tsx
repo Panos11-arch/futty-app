@@ -4,13 +4,16 @@
 // on my own team's fixture, a message button to the other captain. That
 // button shows only when the chat would open (no block either way, no
 // adult-minor pair: league_captain_contacts.can_message). No bells (decided
-// by Panos, 26 November), no By group or penalties (S10A).
+// by Panos, 26 November), no By group or penalties (S10A). Futty Redesign 2
+// (R4b): each match is a card (match-card.tsx) with the date and status as
+// grey pills, both team circles and the score or time in a night pill.
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, RefreshControl, SectionList, View } from 'react-native';
+import { RefreshControl, SectionList, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { DropdownButton } from '@/components/competition/dropdown-button';
+import { MatchCard } from '@/components/competition/match-card';
 import { OptionSheet } from '@/components/competition/option-sheet';
 import { TeamLink } from '@/components/competition/team-link';
 import { Banner } from '@/components/ui/banner';
@@ -20,7 +23,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { IconButton } from '@/components/ui/icon-button';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { space } from '@/constants/futty-theme';
 import {
   canMessageFrom,
   groupMatchesByDate,
@@ -51,66 +54,46 @@ function MatchRow({
   match,
   chat,
   onMessage,
-  first,
 }: {
   match: CompetitionMatch;
   chat: { myTeamId: string; otherTeamId: string } | null;
   onMessage: (chat: { myTeamId: string; otherTeamId: string }) => void;
-  first: boolean;
 }) {
-  const styles = useStyles();
   const homeWon = match.home_score != null && match.away_score != null && match.home_score > match.away_score;
   const awayWon = match.home_score != null && match.away_score != null && match.away_score > match.home_score;
   const open = match.match_id ? () => router.push({ pathname: '/match/[id]', params: { id: match.match_id! } }) : undefined;
+  const status = matchStatusLabel(match);
+  const scored = match.home_score != null && match.away_score != null;
   const label = [
     matchDateLabel(match),
-    matchStatusLabel(match),
+    status,
     `${match.home_team_name} ${scoreText(match.home_score)}`,
     `${match.away_team_name} ${scoreText(match.away_score)}`,
   ]
     .filter((s) => s.trim())
     .join(', ');
   return (
-    <View style={[styles.row, !first && styles.divider]}>
-      <Pressable
-        testID={`competition-match-${match.fixture_id}`}
-        accessibilityRole={open ? 'button' : undefined}
-        accessibilityLabel={open ? `${label}. Open the match` : label}
-        disabled={!open}
-        onPress={open}
-        style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
-        <View style={styles.when}>
-          <Text variant="caption" tone="inkMuted" tabular>
-            {matchDateLabel(match)}
-          </Text>
-          <Text variant="caption" tone="inkMuted">
-            {matchStatusLabel(match)}
-          </Text>
-        </View>
-        <View style={styles.teams}>
-          <View style={styles.side}>
-            <TeamLink teamId={match.home_team_id} name={match.home_team_name} bold={homeWon} tone={awayWon ? 'inkMuted' : 'ink'} />
-            <Text variant="headline" tabular tone={awayWon ? 'inkMuted' : 'ink'}>
-              {scoreText(match.home_score)}
-            </Text>
-          </View>
-          <View style={styles.side}>
-            <TeamLink teamId={match.away_team_id} name={match.away_team_name} bold={awayWon} tone={homeWon ? 'inkMuted' : 'ink'} />
-            <Text variant="headline" tabular tone={homeWon ? 'inkMuted' : 'ink'}>
-              {scoreText(match.away_score)}
-            </Text>
-          </View>
-        </View>
-      </Pressable>
-      {chat ? (
-        <IconButton
-          icon="bubble.left.fill"
-          accessibilityLabel={`Message the captain of ${chat.otherTeamId === match.home_team_id ? match.home_team_name : match.away_team_name}`}
-          onPress={() => onMessage(chat)}
-          testID={`league-message-captain-${match.fixture_id}`}
-        />
-      ) : null}
-    </View>
+    <MatchCard
+      testID={`competition-match-${match.fixture_id}`}
+      accessibilityLabel={label}
+      onPress={open}
+      // The kick-off time sits in the pill until there is a score; then FT, FF or Cancelled is a fact.
+      facts={[matchDateLabel(match), scored ? status : '']}
+      score={scored ? `${match.home_score} – ${match.away_score}` : status}
+      home={<TeamLink stacked teamId={match.home_team_id} name={match.home_team_name} bold={homeWon} tone={awayWon ? 'inkMuted' : 'ink'} />}
+      away={<TeamLink stacked teamId={match.away_team_id} name={match.away_team_name} bold={awayWon} tone={homeWon ? 'inkMuted' : 'ink'} />}
+      action={
+        chat ? (
+          <IconButton
+            icon="bubble.left.fill"
+            variant="surface"
+            accessibilityLabel={`Message the captain of ${chat.otherTeamId === match.home_team_id ? match.home_team_name : match.away_team_name}`}
+            onPress={() => onMessage(chat)}
+            testID={`league-message-captain-${match.fixture_id}`}
+          />
+        ) : undefined
+      }
+    />
   );
 }
 
@@ -211,7 +194,7 @@ export function MatchesTab({
         <View testID="competition-matches-skeleton" style={styles.content}>
           {header}
           {[0, 1, 2].map((i) => (
-            <SkeletonBlock key={i} width="100%" height={72} />
+            <SkeletonBlock key={i} width="100%" height={SKELETON_CARD} />
           ))}
         </View>
       ) : matches.status === 'error' ? (
@@ -234,17 +217,15 @@ export function MatchesTab({
             )
           }
           renderSectionHeader={({ section }) => (
-            <Text variant="callout" tone="inkMuted" style={styles.sectionTitle} accessibilityRole="header">
+            <Text variant="headline" style={styles.sectionTitle} accessibilityRole="header">
               {section.title}
             </Text>
           )}
-          renderItem={({ item, index, section }) => {
+          renderItem={({ item }) => {
             const chat = canMessageFrom(item, contacts);
             return (
-              <View
-                style={[styles.card, index === 0 && styles.cardFirst, index === section.data.length - 1 && styles.cardLast]}
-                testID={chat && item.fixture_id === firstChatFixture ? 'league-message-captain' : undefined}>
-                <MatchRow match={item} chat={chat} onMessage={message} first={index === 0} />
+              <View style={styles.item} testID={chat && item.fixture_id === firstChatFixture ? 'league-message-captain' : undefined}>
+                <MatchRow match={item} chat={chat} onMessage={message} />
               </View>
             );
           }}
@@ -280,21 +261,14 @@ export function MatchesTab({
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const SKELETON_CARD = space.xxl * 3;
+
+const useStyles = makeStyles(() => ({
   screen: { flex: 1 },
-  content: { padding: space.lg, paddingBottom: space.xxl, gap: 0 },
+  content: { padding: space.lg, paddingBottom: space.xxl * 3, gap: 0 },
   header: { gap: space.md, paddingBottom: space.md },
   footer: { gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   sectionTitle: { paddingTop: space.md, paddingBottom: space.sm },
-  card: { backgroundColor: colors.surface, borderLeftWidth: hairline, borderRightWidth: hairline, borderColor: colors.border },
-  cardFirst: { borderTopWidth: hairline, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  cardLast: { borderBottomWidth: hairline, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
-  row: { flexDirection: 'row', alignItems: 'center', paddingRight: space.sm },
-  divider: { borderTopWidth: hairline, borderTopColor: colors.border },
-  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: space.sm },
-  pressed: { opacity: 0.7 },
-  when: { width: space.xxl * 2, gap: space.xs },
-  teams: { flex: 1 },
-  side: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  item: { marginBottom: space.sm },
 }));

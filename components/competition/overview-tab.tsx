@@ -4,13 +4,16 @@
 // season, the featured match and Titles. No Discussion (S7b), no Media.
 // Empty sections are hidden;
 // Player of the season shows image 13's placeholder until someone has 3
-// matches.
+// matches. Futty Redesign 2 (R4b): statuses and facts are pills, ranks sit in
+// circles, the featured match uses the night score pill, links are small
+// pills, and no name is cut.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { DropdownButton } from '@/components/competition/dropdown-button';
+import { ScorePill } from '@/components/competition/score-pill';
 import { InfoLine } from '@/components/competition/info-line';
 import { OptionSheet } from '@/components/competition/option-sheet';
 import { TeamLink } from '@/components/competition/team-link';
@@ -24,8 +27,9 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
-import { Text, type TextTone } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { StatusPill, type StatusTone } from '@/components/ui/status-pill';
+import { Text } from '@/components/ui/text';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { cyprusDateKey } from '@/lib/days';
 import type { League } from '@/lib/leagues';
 import {
@@ -48,7 +52,8 @@ import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/
  *  app_rules.competition_player_min_matches; the server applies it). */
 export const PLAYER_MIN_MATCHES = 3;
 
-const MOVE_TONE: Record<'up' | 'down' | 'none', TextTone> = { up: 'positive', down: 'danger', none: 'inkMuted' };
+// On white, a change is a light status pill, never green text (spec 15 0.2).
+const MOVE_TONE: Record<'up' | 'down' | 'none', StatusTone> = { up: 'positive', down: 'danger', none: 'neutral' };
 
 /** "Upcoming", "In progress" or "Finished", from the server's dates. */
 export function seasonStatus(season: Competition['season'], today: string): string {
@@ -79,9 +84,7 @@ function SeasonCard({
         <Text variant="title" style={styles.flex}>
           {season.name}
         </Text>
-        <Text variant="callout" tone="inkMuted">
-          {seasonStatus(season, today)}
-        </Text>
+        <StatusPill label={seasonStatus(season, today)} size="sm" testID="competition-season-status" />
       </View>
       {progress != null ? (
         <View
@@ -138,14 +141,16 @@ export function PlayerOfTheSeason({
               onPress={() => openPlayer(player.profileId)}
               style={styles.playerMain}>
               <Avatar name={player.name} kit={competitionPlayerLook(player)} size={56} />
-              <Text variant="headline" numberOfLines={1} style={styles.flex}>
+              <Text variant="headline" style={styles.flex}>
                 {player.name}
               </Text>
             </Pressable>
             <RatingBadge rating={player.rating} size="regular" />
           </View>
           {player.teamId && player.teamName ? <TeamLink teamId={player.teamId} name={player.teamName} /> : null}
-          <Button label="See more" variant="plain" onPress={onSeeMore} testID="competition-player-see-more" />
+          <View style={styles.end}>
+            <Button label="See more" variant="secondary" size="sm" onPress={onSeeMore} testID="competition-player-see-more" />
+          </View>
         </>
       ) : (
         <View style={styles.playerRow}>
@@ -174,22 +179,30 @@ export function PowerTop({ seasonId, onGo }: { seasonId: string; onGo: () => voi
         const move = rankMove(r.position_change);
         return (
           <View key={r.team_id} style={styles.powerRow} testID={`competition-power-top-${r.team_id}`}>
-            <Text variant="headline" tabular style={styles.rank}>
-              {String(r.position)}
-            </Text>
-            <Text variant="callout" tabular tone={MOVE_TONE[move.direction]} style={styles.move} accessibilityLabel={move.spoken}>
-              {move.label}
-            </Text>
-            <View style={styles.flex}>
-              <TeamLink teamId={r.team_id} name={r.team_name} size={32} />
+            <View style={styles.rank}>
+              <Text variant="callout" tabular>
+                {String(r.position)}
+              </Text>
             </View>
-            <Text variant="number" tabular>
-              {formatPoints(r.points)}
-            </Text>
+            <View style={styles.flex}>
+              <TeamLink teamId={r.team_id} name={r.team_name} />
+              <View style={styles.pills}>
+                <View accessible accessibilityLabel={move.spoken}>
+                  <StatusPill label={move.label} tone={MOVE_TONE[move.direction]} size="sm" testID={`competition-power-move-${r.team_id}`} />
+                </View>
+              </View>
+            </View>
+            <View style={styles.points}>
+              <Text variant="headline" tabular>
+                {formatPoints(r.points)}
+              </Text>
+            </View>
           </View>
         );
       })}
-      <Button label="Go to power rankings" variant="plain" onPress={onGo} testID="competition-power-go" />
+      <View style={styles.end}>
+        <Button label="Go to power rankings" variant="secondary" size="sm" onPress={onGo} testID="competition-power-go" />
+      </View>
     </Card>
   );
 }
@@ -221,6 +234,7 @@ export function TeamOfTheSeason({
           {`Team of the ${noun}`}
         </Text>
         <DropdownButton
+          bordered
           label={label}
           accessibilityLabel={`${label}. Change period`}
           onPress={() => setPicking(true)}
@@ -265,20 +279,14 @@ function Featured({ featured }: { featured: FeaturedMatch }) {
       </Text>
       <View style={styles.featuredRow}>
         <View style={styles.featuredSide}>
-          <TeamLink teamId={featured.home.teamId} name={featured.home.name} size={48} />
+          <TeamLink stacked teamId={featured.home.teamId} name={featured.home.name} size={FEATURED_CIRCLE} />
         </View>
         <View style={styles.featuredMiddle}>
-          <Text variant="display" tabular>
-            {middle}
-          </Text>
-          {day ? (
-            <Text variant="caption" tone="inkMuted">
-              {day}
-            </Text>
-          ) : null}
+          <ScorePill text={middle} testID="competition-featured-score" />
+          {day ? <StatusPill label={day} size="sm" testID="competition-featured-day" /> : null}
         </View>
-        <View style={[styles.featuredSide, styles.featuredAway]}>
-          <TeamLink teamId={featured.away.teamId} name={featured.away.name} size={48} />
+        <View style={styles.featuredSide}>
+          <TeamLink stacked teamId={featured.away.teamId} name={featured.away.name} size={FEATURED_CIRCLE} />
         </View>
       </View>
     </Card>
@@ -294,16 +302,12 @@ function Titles({ titles }: { titles: Competition['titles'] }) {
       {titles.map((t) => (
         <View key={t.seasonId} style={styles.titleRow} testID={`competition-title-${t.seasonId}`}>
           <View style={styles.flex}>
-            <Text variant="caption" tone="inkMuted">
-              {t.year != null ? String(t.year) : t.name}
-            </Text>
-            <TeamLink teamId={t.teamId} name={t.teamName} size={32} />
-          </View>
-          {t.holder ? (
-            <View style={styles.holder}>
-              <Text variant="caption">Title holder</Text>
+            <TeamLink teamId={t.teamId} name={t.teamName} />
+            <View style={styles.pills}>
+              <StatusPill label={t.year != null ? String(t.year) : t.name} size="sm" testID={`competition-title-year-${t.seasonId}`} />
+              {t.holder ? <StatusPill label="Title holder" tone="positive" size="sm" testID={`competition-title-holder-${t.seasonId}`} /> : null}
             </View>
-          ) : null}
+          </View>
         </View>
       ))}
     </Card>
@@ -375,23 +379,34 @@ export function OverviewSkeleton() {
   );
 }
 
+const RANK = space.xxl;
+const FEATURED_CIRCLE = space.xxl + space.lg;
+
 const useStyles = makeStyles(({ colors }) => ({
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl * 3 },
   flex: { flex: 1 },
   center: { textAlign: 'center' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  end: { alignItems: 'flex-end' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  cardHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
   track: { height: space.sm, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green },
   dates: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: space.xs },
   playerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   playerMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
-  powerRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  rank: { minWidth: space.xl },
-  move: { minWidth: space.xl + space.sm },
-  featuredRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  featuredSide: { flex: 1 },
-  featuredAway: { alignItems: 'flex-end' },
-  featuredMiddle: { alignItems: 'center' },
+  powerRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  rank: { width: RANK, height: RANK, borderRadius: radius.pill, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
+  points: {
+    flexShrink: 0,
+    minHeight: controlSize.pill.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featuredRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: colors.fill },
+  featuredSide: { flex: 1, alignItems: 'center' },
+  featuredMiddle: { alignItems: 'center', gap: space.xs },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  holder: { paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.pill, backgroundColor: colors.greenSoft },
 }));

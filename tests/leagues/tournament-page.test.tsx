@@ -7,7 +7,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react-n
 import { router } from 'expo-router';
 import { AccessibilityInfo, Modal } from 'react-native';
 
-import TournamentPage, { tournamentSubtitle } from '@/app/(tabs)/leagues/tournament/[id]';
+import TournamentPage, { tournamentFacts } from '@/app/(tabs)/leagues/tournament/[id]';
 import { stageState } from '@/components/competition/tournament/tournament-overview';
 import { teamsToRegister } from '@/components/competition/tournament/registration-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -300,10 +300,10 @@ describe('Tournament page: states', () => {
 });
 
 describe('Tournament page: header', () => {
-  it('name, "Limassol · 5-a-side tournament", the NC badge and the tournament tabs with Knockout', async () => {
+  it('name, the Limassol and 5-a-side tournament pills, the NC badge and the tournament tabs with Knockout', async () => {
     await openPage();
     expect(screen.getByText('Nuevo Campo Cup')).toBeTruthy();
-    expect(screen.getByText('Limassol · 5-a-side tournament')).toBeTruthy();
+    expect(screen.getAllByTestId(/^competition-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual(['Limassol', '5-a-side tournament']);
     expect(screen.getByText('NC', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual([
       'Overview',
@@ -314,7 +314,7 @@ describe('Tournament page: header', () => {
       'Stats',
       'Power rankings',
     ]);
-    expect(tournamentSubtitle({ area: 'island-wide', format: '7-a-side' })).toBe('Cyprus · 7-a-side tournament');
+    expect(tournamentFacts({ area: 'island-wide', format: '7-a-side' })).toEqual(['Cyprus', '7-a-side tournament']);
   });
 
   it('the star pins the tournament', async () => {
@@ -372,7 +372,7 @@ describe('Overview', () => {
       tournament: tournament({ startDate: '2026-12-06', endDate: '2026-12-14', venueName: 'Nuevo Campo' }),
     };
     await openPage();
-    expect(screen.getByTestId('tournament-dates')).toHaveTextContent('6–14 Dec · Nuevo Campo');
+    expect(screen.getAllByTestId('tournament-dates-fact').map((p) => p.props.accessibilityLabel)).toEqual(['6–14 Dec', 'Nuevo Campo']);
     expect(within(screen.getByTestId('tournament-stage-card')).getByText('Upcoming')).toBeTruthy();
   });
 
@@ -623,8 +623,9 @@ describe('Matches', () => {
     await openPage();
     await tab('matches');
     expect(screen.getByTestId('tournament-matches-date')).toBeSelected();
-    const row = screen.getByTestId('tournament-match-q1');
+    const row = screen.getByTestId('tournament-match-q1-card');
     expect(within(row).getByText('AP')).toBeTruthy();
+    expect(within(screen.getByTestId('tournament-match-q1-score')).getByText('1 – 1')).toBeTruthy();
     expect(screen.getByTestId('tournament-match-pens-q1')).toHaveTextContent('AP 4–3');
   });
 

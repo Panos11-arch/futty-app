@@ -1,12 +1,15 @@
-// A team's badge and name; tapping opens the team page. (S22: players open
-// through useOpenPlayer, components/friends/profile-sheet.tsx.)
+// A team's circle and name; tapping opens the team page. (S22: players open
+// through useOpenPlayer, components/friends/profile-sheet.tsx.) Futty
+// Redesign 2 (R4b): the name wraps on whole words and is never cut; stacked
+// puts the circle above the name (a match card's sides).
 import { router } from 'expo-router';
 import { Pressable } from 'react-native';
 
 import { Avatar } from '@/components/ui/avatar';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text, type TextTone } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
 import { teamHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 
@@ -15,9 +18,10 @@ export const openTeam = (teamId: string) => router.push(teamHref(teamId));
 export function TeamLink({
   teamId,
   name,
-  size = 24,
+  size = controlSize.circle.md,
   bold = false,
   tone = 'ink',
+  stacked = false,
   testID,
 }: {
   teamId: string;
@@ -25,6 +29,8 @@ export function TeamLink({
   size?: number;
   bold?: boolean;
   tone?: TextTone;
+  /** The circle above the name, centred. */
+  stacked?: boolean;
   testID?: string;
 }) {
   const styles = useStyles();
@@ -34,10 +40,10 @@ export function TeamLink({
       accessibilityRole="link"
       accessibilityLabel={`Open ${name}`}
       onPress={() => openTeam(teamId)}
-      style={({ pressed }) => [styles.team, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.team, stacked && styles.stacked, pressed && styles.pressed]}>
       <Avatar name={name} size={size} />
-      <Text variant={bold ? 'headline' : 'body'} tone={tone} numberOfLines={1} style={styles.name}>
-        {name}
+      <Text variant={bold ? 'headline' : 'body'} tone={tone} style={[styles.name, stacked && styles.center]}>
+        {keepLastWords(name)}
       </Text>
     </Pressable>
   );
@@ -45,6 +51,8 @@ export function TeamLink({
 
 const useStyles = makeStyles(() => ({
   team: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH, flexShrink: 1 },
+  stacked: { flexDirection: 'column', flex: 1, justifyContent: 'center' },
   name: { flexShrink: 1 },
+  center: { textAlign: 'center' },
   pressed: { opacity: 0.7 },
 }));

@@ -2,16 +2,19 @@
 // server (points, goal difference, goals scored, head-to-head, then the
 // organiser's draw). A green line marks the top two, who reach the
 // quarter-finals; my own teams sit on greenSoft. "Rules" opens the server's
-// tiebreak line.
+// tiebreak line. Futty Redesign 2 (R4b): as the league standings, the team
+// circle in front, fixed tabular columns that grow with the text, and from
+// 120% text the table scrolls sideways instead of cutting names.
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
+import { useTextScale } from '@/components/games/use-text-scale';
 import { KitTeamLink } from '@/components/competition/tournament/kit-team-link';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ICON } from '@/components/ui/foundation';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -33,23 +36,29 @@ function rowLabel(r: GroupRow): string {
   return [`${r.pos}`, r.teamName, ...COLUMNS.map((c) => `${c.spoken} ${c.value(r)}`), ...(r.qualifies ? ['Quarter-finals'] : [])].join(', ');
 }
 
+const STAT = space.xl + space.xs;
+const POS = space.lg + space.xs;
+const TEAM_MIN = space.xxl * 5;
+const TEAM_CIRCLE = space.xl + space.lg;
+
 function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string> }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  return (
-    <Card testID={`tournament-group-${group.group}`} padded={false}>
-      <Text variant="headline" style={styles.tableName} accessibilityRole="header">
-        {`Group ${group.group}`}
-      </Text>
+  const { scale, large } = useTextScale();
+  const w = (base: number) => ({ width: Math.ceil(base * Math.max(1, scale)) });
+  const team = [styles.team, large && { minWidth: TEAM_MIN * scale }];
+  const table = (
+    <View style={styles.table}>
       <View style={styles.headRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Text variant="caption" tone="inkMuted" style={styles.pos}>
+        <View style={styles.zoneSpace} />
+        <Text variant="caption" tone="inkMuted" style={[styles.pos, w(POS)]}>
           #
         </Text>
-        <Text variant="caption" tone="inkMuted" style={styles.team}>
+        <Text variant="caption" tone="inkMuted" style={team}>
           Team
         </Text>
         {COLUMNS.map((c) => (
-          <Text key={c.label} variant="caption" tone="inkMuted" style={styles.stat}>
+          <Text key={c.label} variant="caption" tone="inkMuted" tabular style={[styles.stat, w(STAT)]}>
             {c.label}
           </Text>
         ))}
@@ -67,20 +76,34 @@ function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string>
               testID={r.qualifies ? 'tournament-standings-qualifies' : undefined}
               style={[styles.zone, r.qualifies ? { backgroundColor: colors.positive } : null]}
             />
-            <Text variant="callout" tabular style={styles.pos}>
+            <Text variant="callout" tabular style={[styles.pos, w(POS)]}>
               {String(r.pos)}
             </Text>
-            <View style={styles.team}>
-              <KitTeamLink teamId={r.teamId} name={r.teamName} kitColour={r.kitColour} />
+            <View style={team}>
+              <KitTeamLink teamId={r.teamId} name={r.teamName} kitColour={r.kitColour} size={TEAM_CIRCLE} />
             </View>
             {COLUMNS.map((c) => (
-              <Text key={c.label} variant="callout" tabular style={[styles.stat, c.label === 'Pts' && styles.pts]}>
+              <Text key={c.label} variant="callout" tabular style={[styles.stat, w(STAT), c.label === 'Pts' && styles.pts]}>
                 {c.value(r)}
               </Text>
             ))}
           </View>
         );
       })}
+    </View>
+  );
+  return (
+    <Card testID={`tournament-group-${group.group}`} padded={false}>
+      <Text variant="headline" style={styles.tableName} accessibilityRole="header">
+        {`Group ${group.group}`}
+      </Text>
+      {large ? (
+        <ScrollView horizontal testID={`tournament-group-${group.group}-scroll`} contentContainerStyle={styles.scrollContent}>
+          {table}
+        </ScrollView>
+      ) : (
+        table
+      )}
       <View style={styles.legend} testID={`tournament-group-${group.group}-legend`}>
         <View style={[styles.legendSwatch, { backgroundColor: colors.positive }]} />
         <Text variant="caption" tone="inkMuted">
@@ -108,7 +131,7 @@ function Rules({ text }: { text: string }) {
         <Text variant="headline" style={styles.flex}>
           Rules
         </Text>
-        <View style={open ? styles.flip : undefined}>
+        <View style={[styles.chevron, open && styles.flip]}>
           <IconSymbol name="chevron.down" size={ICON.small} color={colors.ink} />
         </View>
       </Pressable>
@@ -168,22 +191,44 @@ export function GroupStandingsTab({
   );
 }
 
+const CHEVRON = space.xxl + space.xs;
+
 const useStyles = makeStyles(({ colors, type }) => ({
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl * 3 },
   group: { gap: space.lg },
   flex: { flex: 1 },
+  table: { flexGrow: 1, paddingHorizontal: space.sm, gap: space.xs / 2 },
+  scrollContent: { flexGrow: 1 },
   tableName: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
-  headRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', paddingRight: space.lg },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingRight: space.md, paddingBottom: space.xs },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    paddingRight: space.md,
+    paddingVertical: space.xs,
+    minHeight: MIN_TOUCH,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
+  },
   mine: { backgroundColor: colors.greenSoft },
-  zone: { width: space.xs, alignSelf: 'stretch', marginRight: space.lg - space.xs },
-  pos: { width: space.xl },
+  zone: { width: space.xs, alignSelf: 'stretch', borderRadius: radius.pill, marginLeft: space.xs, marginRight: space.sm },
+  zoneSpace: { width: space.xs, marginLeft: space.xs, marginRight: space.sm },
+  pos: { textAlign: 'center' },
   team: { flex: 1 },
-  stat: { width: space.xl + space.xs, textAlign: 'right' },
+  stat: { textAlign: 'right' },
   pts: { fontFamily: type.title.fontFamily },
-  legend: { flexDirection: 'row', alignItems: 'center', gap: space.xs, padding: space.lg },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: space.xs, padding: space.md },
   legendSwatch: { width: space.md, height: space.xs, borderRadius: radius.pill },
-  rulesHead: { flexDirection: 'row', alignItems: 'center', padding: space.lg, minHeight: space.xxl + space.md },
+  chevron: {
+    width: CHEVRON,
+    height: CHEVRON,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flip: { transform: [{ rotate: '180deg' }] },
-  rulesText: { paddingHorizontal: space.lg, paddingBottom: space.lg },
+  rulesHead: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH, paddingHorizontal: space.lg, paddingVertical: space.sm },
+  rulesText: { paddingHorizontal: space.lg, paddingBottom: space.md },
 }));

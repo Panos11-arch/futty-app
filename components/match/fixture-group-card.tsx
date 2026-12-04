@@ -1,22 +1,36 @@
+// One competition on the Matches tab (sofascore-05; Futty Redesign 2, R4b):
+// a card with the badge circle, name, area as a grey pill and the pin star in
+// a circle, then each fixture as Community's score block: both team circles
+// and names, the score or kick-off time in a small night pill in the middle.
 import { Pressable, View } from 'react-native';
 
+import { ScorePill } from '@/components/competition/score-pill';
 import { CompetitionBadge } from '@/components/match/night-header';
+import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
 import { competitionBadge } from '@/lib/match/league-directory';
 import { fixtureStatusLabel, type DayFixture, type FixtureGroup } from '@/lib/match/day-fixtures';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-function TeamName({ team, onOpenTeam, mine }: { team: DayFixture['home_team']; onOpenTeam: (id: string) => void; mine: boolean }) {
+const TEAM_CIRCLE = controlSize.circle.md;
+
+function TeamSide({ team, onOpenTeam, mine }: { team: DayFixture['home_team']; onOpenTeam: (id: string) => void; mine: boolean }) {
   const styles = useStyles();
+  const { fonts } = useTheme();
   if (!team) {
     return (
-      <Text variant="body" tone="inkMuted" numberOfLines={1}>
-        TBC
-      </Text>
+      <View style={styles.side}>
+        <Avatar name="TBC" size={TEAM_CIRCLE} />
+        <Text variant="callout" tone="inkMuted" style={styles.name}>
+          TBC
+        </Text>
+      </View>
     );
   }
   return (
@@ -24,11 +38,11 @@ function TeamName({ team, onOpenTeam, mine }: { team: DayFixture['home_team']; o
       testID={`matches-team-${team.id}`}
       accessibilityRole="link"
       accessibilityLabel={`Open ${team.name}`}
-      hitSlop={{ top: space.xs, bottom: space.xs }}
       onPress={() => onOpenTeam(team.id)}
-      style={styles.team}>
-      <Text variant={mine ? 'headline' : 'body'} numberOfLines={1}>
-        {team.name}
+      style={({ pressed }) => [styles.side, pressed && styles.pressed]}>
+      <Avatar name={team.name} size={TEAM_CIRCLE} />
+      <Text variant="callout" style={[styles.name, mine && { fontFamily: fonts.body.bold }]}>
+        {keepLastWords(team.name)}
       </Text>
     </Pressable>
   );
@@ -51,31 +65,23 @@ function FixtureRow({
   const home = fixture.home_team?.name ?? 'TBC';
   const away = fixture.away_team?.name ?? 'TBC';
   const score = done && fixture.home_score !== null && fixture.away_score !== null ? `, ${fixture.home_score} ${fixture.away_score}` : '';
+  const pill = done
+    ? `${fixture.home_score === null ? '–' : fixture.home_score} – ${fixture.away_score === null ? '–' : fixture.away_score}`
+    : status;
   return (
-    <Pressable
-      testID={`matches-fixture-${fixture.id}`}
-      accessibilityRole="button"
-      accessibilityLabel={`${status === 'FT' ? 'Full time' : status}, ${home} v ${away}${score}`}
-      onPress={() => onOpenFixture(fixture.id)}
-      style={({ pressed }) => [styles.fixture, pressed && styles.pressed]}>
-      <Text variant="caption" tone="inkMuted" tabular style={styles.status}>
-        {status}
-      </Text>
-      <View style={styles.teams}>
-        <TeamName team={fixture.home_team} onOpenTeam={onOpenTeam} mine={!!fixture.home_team && myTeamIds.has(fixture.home_team.id)} />
-        <TeamName team={fixture.away_team} onOpenTeam={onOpenTeam} mine={!!fixture.away_team && myTeamIds.has(fixture.away_team.id)} />
-      </View>
-      {done ? (
-        <View style={styles.scores}>
-          <Text variant="headline" tabular>
-            {fixture.home_score === null ? '–' : String(fixture.home_score)}
-          </Text>
-          <Text variant="headline" tabular>
-            {fixture.away_score === null ? '–' : String(fixture.away_score)}
-          </Text>
-        </View>
-      ) : null}
-    </Pressable>
+    <View style={styles.fixture}>
+      <TeamSide team={fixture.home_team} onOpenTeam={onOpenTeam} mine={!!fixture.home_team && myTeamIds.has(fixture.home_team.id)} />
+      <Pressable
+        testID={`matches-fixture-${fixture.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={`${status === 'FT' ? 'Full time' : status}, ${home} v ${away}${score}`}
+        onPress={() => onOpenFixture(fixture.id)}
+        style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>
+        <ScorePill text={pill} testID={`matches-score-${fixture.id}`} />
+        {done ? <StatusPill label={status} size="sm" testID={`matches-status-${fixture.id}`} /> : null}
+      </Pressable>
+      <TeamSide team={fixture.away_team} onOpenTeam={onOpenTeam} mine={!!fixture.away_team && myTeamIds.has(fixture.away_team.id)} />
+    </View>
   );
 }
 
@@ -87,22 +93,18 @@ export type FixtureGroupCardProps = {
   onOpenTeam: (id: string) => void;
 };
 
-/** One competition on the MATCHES tab (sofascore-05): badge, name, area and
- *  a star (the same pin as LEAGUES), then its fixtures. */
 export function FixtureGroupCard({ group, myTeamIds, onTogglePin, onOpenFixture, onOpenTeam }: FixtureGroupCardProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
-    <Card padded={false} testID={`matches-group-${group.key}`}>
+    <Card testID={`matches-group-${group.key}`}>
       <View style={styles.header}>
         <CompetitionBadge label={competitionBadge(group.scope, group.format)} />
         <View style={styles.headerText} accessible accessibilityRole="header">
-          <Text variant="headline" numberOfLines={1}>
-            {group.name}
-          </Text>
-          <Text variant="caption" tone="inkMuted" numberOfLines={1}>
-            {group.area}
-          </Text>
+          <Text variant="headline">{keepLastWords(group.name)}</Text>
+          <View style={styles.facts}>
+            <StatusPill label={group.area} size="sm" testID={`matches-area-${group.key}`} />
+          </View>
         </View>
         <Pressable
           testID={`matches-star-${group.key}`}
@@ -110,34 +112,44 @@ export function FixtureGroupCard({ group, myTeamIds, onTogglePin, onOpenFixture,
           accessibilityLabel={group.pinned ? `Unpin ${group.name}` : `Pin ${group.name}`}
           accessibilityState={{ selected: group.pinned }}
           onPress={onTogglePin}
-          style={({ pressed }) => [styles.star, pressed && styles.pressed]}>
-          <IconSymbol name="star.fill" size={ICON.regular} color={group.pinned ? colors.ink : colors.inkMuted} />
+          style={({ pressed }) => [styles.star, group.pinned && styles.starOn, pressed && styles.pressed]}>
+          {/* Pinned is filled night, its star green (green only ever on night). */}
+          <IconSymbol name="star.fill" size={ICON.small} color={group.pinned ? colors.green : colors.inkMuted} />
         </Pressable>
       </View>
-      {group.fixtures.map((fixture) => (
-        <FixtureRow key={fixture.id} fixture={fixture} myTeamIds={myTeamIds} onOpenFixture={onOpenFixture} onOpenTeam={onOpenTeam} />
-      ))}
+      <View style={styles.fixtures}>
+        {group.fixtures.map((fixture) => (
+          <FixtureRow key={fixture.id} fixture={fixture} myTeamIds={myTeamIds} onOpenFixture={onOpenFixture} onOpenTeam={onOpenTeam} />
+        ))}
+      </View>
     </Card>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, paddingRight: space.sm },
-  headerText: { flex: 1 },
-  star: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  headerText: { flex: 1, gap: space.xs },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  star: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  starOn: { backgroundColor: colors.night },
+  fixtures: { marginTop: space.md, gap: space.sm },
   fixture: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space.md,
-    minHeight: MIN_TOUCH,
-    paddingVertical: space.md,
-    paddingHorizontal: space.lg,
-    borderTopWidth: hairline,
-    borderTopColor: colors.border,
+    gap: space.sm,
+    padding: space.md,
+    borderRadius: radius.card,
+    backgroundColor: colors.fill,
   },
-  status: { width: space.xxl + space.lg, textAlign: 'center' },
-  teams: { flex: 1, gap: space.xs },
-  team: { alignSelf: 'flex-start' },
-  scores: { alignItems: 'flex-end', gap: space.xs },
+  side: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  name: { textAlign: 'center' },
+  middle: { flexShrink: 0, alignItems: 'center', gap: space.xs, minHeight: MIN_TOUCH, justifyContent: 'center' },
   pressed: { opacity: 0.7 },
 }));

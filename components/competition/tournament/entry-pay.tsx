@@ -107,7 +107,7 @@ export function EntryPay({
             label={payLabel(entry.amountCents)}
             onPress={() => void pay()}
             loading={busy}
-            fullWidth
+            size="md"
           />
           {entry.deadline ? (
             <Text variant="caption" tone="inkMuted" testID="tournament-pay-deadline">
@@ -122,7 +122,7 @@ export function EntryPay({
         </Text>
       ) : null}
       {team?.canWithdraw ? (
-        <Button testID="tournament-withdraw" label="Withdraw team" variant="secondary" onPress={() => setConfirming(true)} fullWidth />
+        <Button testID="tournament-withdraw" label="Withdraw team" variant="secondary" size="md" onPress={() => setConfirming(true)} />
       ) : null}
       <Sheet
         visible={confirming}
@@ -135,5 +135,6 @@ export function EntryPay({
 }
 
 const useStyles = makeStyles(() => ({
-  block: { gap: space.sm },
+  // Futty Redesign 2 (R4b): in-card buttons fit their label, left-aligned.
+  block: { gap: space.sm, alignItems: 'flex-start' },
 }));

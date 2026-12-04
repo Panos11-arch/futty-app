@@ -14,8 +14,9 @@ import { Card } from '@/components/ui/card';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonBlock } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import {
   bracketHalves,
   fixtureStatusLabel,
@@ -74,12 +75,10 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
           onPress={open}
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
           <View style={styles.cardHead}>
-            <Text variant="caption" tone="inkMuted">
-              {SLOT_NAME[slot.slot] ?? slot.slot}
-            </Text>
-            <Text variant="caption" tone="inkMuted" testID={`tournament-knockout-${slot.slot}-status`}>
-              {shootout ?? status}
-            </Text>
+            <StatusPill label={SLOT_NAME[slot.slot] ?? slot.slot} size="sm" testID={`tournament-knockout-${slot.slot}-slot`} />
+            {shootout ?? status ? (
+              <StatusPill label={shootout ?? status} size="sm" testID={`tournament-knockout-${slot.slot}-status`} />
+            ) : null}
           </View>
           {[
             { side: home, won: homeWon, lost: awayWon, value: slot.homeScore },
@@ -92,6 +91,7 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
                 kitColour={side.kitColour}
                 bold={won}
                 tone={lost ? 'inkMuted' : 'ink'}
+                size={BRACKET_CIRCLE}
                 testID={`tournament-knockout-${slot.slot}-${i === 0 ? 'home' : 'away'}`}
               />
               <Text variant="headline" tabular tone={lost ? 'inkMuted' : 'ink'}>
@@ -171,12 +171,15 @@ export function KnockoutTab({
           {champion ? (
             <Card testID="tournament-champion">
               <View style={styles.champion}>
-                <IconSymbol name="trophy.fill" size={ICON.regular} color={colors.ink} />
+                <View style={styles.trophy}>
+                  {/* Green only ever on night. */}
+                  <IconSymbol name="trophy.fill" size={ICON.regular} color={colors.green} />
+                </View>
                 <View style={styles.flex}>
                   <Text variant="caption" tone="inkMuted">
                     Champion
                   </Text>
-                  <KitTeamLink teamId={champion.teamId} name={champion.name} kitColour={champion.kitColour} size={32} bold />
+                  <KitTeamLink teamId={champion.teamId} name={champion.name} kitColour={champion.kitColour} bold />
                 </View>
               </View>
             </Card>
@@ -187,15 +190,26 @@ export function KnockoutTab({
   );
 }
 
-const useStyles = makeStyles(() => ({
-  content: { gap: space.xl, padding: space.lg, paddingBottom: space.xxl },
+/** Two bracket cards share a row, so their team circles are smaller (my call). */
+const BRACKET_CIRCLE = space.xxl;
+
+const useStyles = makeStyles(({ colors }) => ({
+  content: { gap: space.xl, padding: space.lg, paddingBottom: space.xxl * 3 },
   round: { gap: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   cardWrap: { flexBasis: '48%', flexGrow: 1 },
   card: { gap: space.xs, padding: space.md },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', gap: space.xs },
+  cardHead: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   side: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.xs },
   pressed: { opacity: 0.7 },
   champion: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  trophy: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.night,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: { flex: 1 },
 }));

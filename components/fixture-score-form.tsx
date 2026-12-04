@@ -2,20 +2,25 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthField } from '@/components/auth-form';
+import { useTextScale } from '@/components/games/use-text-scale';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { space, tabular } from '@/constants/futty-theme';
+import { controlSize, radius, space, tabular } from '@/constants/futty-theme';
 import { submitFixtureScore, type Fixture } from '@/lib/fixtures';
 import { describeLeagueError } from '@/lib/league-errors';
 
 /** Shared by the home screen, the League tab's "Your fixtures" teaser, and
  *  the full upcoming-fixtures list — same submit form wherever
- *  canLogFixtureScore says a captain can log this fixture's result. */
+ *  canLogFixtureScore says a captain can log this fixture's result. Futty
+ *  Redesign 2 (R4b): the scores are 48 pt pills that widen with the text
+ *  size, and Log score is an in-card pill that wraps under them when needed. */
 export function FixtureScoreForm({ fixture, onSubmitted }: { fixture: Fixture; onSubmitted: () => void }) {
   const [homeScore, setHomeScore] = useState('');
   const [awayScore, setAwayScore] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { scale } = useTextScale();
+  const inputWidth = { width: Math.ceil(SCORE_WIDTH * Math.max(1, scale)) };
 
   async function submit() {
     if (!homeScore.trim() || !awayScore.trim() || busy) return;
@@ -49,7 +54,7 @@ export function FixtureScoreForm({ fixture, onSubmitted }: { fixture: Fixture; o
           placeholder="0"
           keyboardType="number-pad"
           accessibilityLabel={`${homeName} score`}
-          style={styles.scoreInput}
+          style={[styles.scoreInput, inputWidth]}
         />
         <Text variant="body" tone="inkMuted">
           –
@@ -60,10 +65,11 @@ export function FixtureScoreForm({ fixture, onSubmitted }: { fixture: Fixture; o
           placeholder="0"
           keyboardType="number-pad"
           accessibilityLabel={`${awayName} score`}
-          style={styles.scoreInput}
+          style={[styles.scoreInput, inputWidth]}
         />
         <Button
           label="Log score"
+          size="sm"
           onPress={submit}
           disabled={!homeScore.trim() || !awayScore.trim()}
           loading={busy}
@@ -78,8 +84,17 @@ export function FixtureScoreForm({ fixture, onSubmitted }: { fixture: Fixture; o
   );
 }
 
+/** A score box's width at 100% text. */
+const SCORE_WIDTH = space.xxl * 2;
+
 const styles = StyleSheet.create({
   form: { gap: space.sm },
-  inputsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  scoreInput: { width: space.xxl + space.lg, textAlign: 'center', paddingHorizontal: space.sm, ...tabular },
+  inputsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  scoreInput: {
+    minHeight: controlSize.input,
+    borderRadius: radius.pill,
+    textAlign: 'center',
+    paddingHorizontal: space.sm,
+    ...tabular,
+  },
 });

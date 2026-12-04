@@ -18,8 +18,8 @@ import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { MIN_TOUCH } from '@/components/ui/foundation';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { competitionPlayerLook } from '@/lib/match/competition-api';
@@ -30,7 +30,7 @@ import {
   type Tournament,
 } from '@/lib/match/tournament-api';
 import { useCompetitionAwards } from '@/lib/match/use-competition';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { makeStyles } from '@/lib/theme';
 import { roleLabel } from '@/lib/tournament-entry';
 
 /** The stage card's right-hand state. Before the groups the stage is still
@@ -48,10 +48,9 @@ function stageTitle(t: Pick<Tournament, 'status' | 'signUp'>): string {
   return t.status === 'registration' ? 'Group stage' : tournamentStatusLabel(t);
 }
 
-/** The dates and the venue, each once known; null with neither. */
-export function datesLine(t: Pick<Tournament, 'startDate' | 'endDate' | 'venueName'>): string | null {
-  const parts = [t.startDate ? tournamentDates(t) : null, t.venueName].filter(Boolean);
-  return parts.length > 0 ? parts.join(' · ') : null;
+/** The dates and the venue, each once known, one fact per pill (Futty Redesign 2). */
+export function datesFacts(t: Pick<Tournament, 'startDate' | 'endDate' | 'venueName'>): string[] {
+  return [t.startDate ? tournamentDates(t) : null, t.venueName].filter((f): f is string => !!f);
 }
 
 function StageCard({ tournament }: { tournament: Tournament }) {
@@ -64,9 +63,7 @@ function StageCard({ tournament }: { tournament: Tournament }) {
         <Text variant="title" style={styles.flex}>
           {stageTitle(tournament)}
         </Text>
-        <Text variant="callout" tone="inkMuted">
-          {stageState(tournament)}
-        </Text>
+        <StatusPill label={stageState(tournament)} size="sm" testID="tournament-stage-state" />
       </View>
       {share != null ? (
         <View
@@ -97,28 +94,27 @@ function RegistrationCard({
   onChanged: () => Promise<void>;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const openPlayer = useOpenPlayer();
   const mine = (tournament.myTeams ?? [])[0] ?? null;
-  const dates = datesLine(tournament);
+  const dates = datesFacts(tournament);
   return (
     <Card testID="tournament-registration">
       <View style={styles.cardHead}>
         <Text variant="title" style={styles.flex} testID="tournament-sign-up-status">
           {tournamentStatusLabel(tournament)}
         </Text>
-        <Text variant="callout" tone="inkMuted" testID="tournament-teams-count">
-          {`${tournament.teamsCount} of ${tournament.maxTeams} teams`}
-        </Text>
       </View>
-      {dates ? (
-        <Text variant="body" testID="tournament-dates">
-          {dates}
-        </Text>
+      <View style={styles.pills}>
+        <StatusPill label={`${tournament.teamsCount} of ${tournament.maxTeams} teams`} size="sm" testID="tournament-teams-count" />
+        <StatusPill label={entryFeeLine(tournament.entryFeeCents)} size="sm" testID="tournament-entry-fee" />
+      </View>
+      {dates.length > 0 ? (
+        <View style={styles.pills} testID="tournament-dates">
+          {dates.map((d) => (
+            <StatusPill key={d} label={d} size="sm" testID="tournament-dates-fact" />
+          ))}
+        </View>
       ) : null}
-      <Text variant="callout" tone="inkMuted" testID="tournament-entry-fee">
-        {entryFeeLine(tournament.entryFeeCents)}
-      </Text>
       {mine ? (
         <View style={styles.squad} testID="tournament-my-squad">
           {/* S22: your team opens its team page. */}
@@ -128,8 +124,8 @@ function RegistrationCard({
             accessibilityLabel={`Open ${mine.teamName}`}
             onPress={() => openTeam(mine.teamId)}
             style={({ pressed }) => [styles.teamRow, styles.teamLink, pressed && styles.pressed]}>
-            <TeamBadge name={mine.teamName} kitColour={mine.kitColour} size={32} />
-            <Text variant="headline" style={styles.flex} numberOfLines={1}>
+            <TeamBadge name={mine.teamName} kitColour={mine.kitColour} size={CIRCLE} />
+            <Text variant="headline" style={styles.flex}>
               {mine.teamName}
             </Text>
           </Pressable>
@@ -141,24 +137,14 @@ function RegistrationCard({
               accessibilityLabel={`Open ${p.name}`}
               onPress={() => openPlayer(p.profileId)}
               style={({ pressed }) => [styles.player, pressed && styles.pressed]}>
-              <Avatar name={p.name} kit={competitionPlayerLook(p)} size={32} />
-              <Text variant="body" numberOfLines={1} style={styles.flex}>
+              <Avatar name={p.name} kit={competitionPlayerLook(p)} size={CIRCLE} />
+              <Text variant="body" style={styles.flex}>
                 {p.name}
               </Text>
-              {/* S10B: Starter or Sub, and a paid tick while there's a fee. */}
-              {p.role ? (
-                <Text variant="caption" tone="inkMuted" testID={`tournament-squad-${p.profileId}-role`}>
-                  {roleLabel(p.role)}
-                </Text>
-              ) : null}
+              {/* S10B: Starter or Sub, and Paid or Unpaid while there's a fee. */}
+              {p.role ? <StatusPill label={roleLabel(p.role)} size="sm" testID={`tournament-squad-${p.profileId}-role`} /> : null}
               {p.paid !== undefined && tournament.entryFeeCents > 0 ? (
-                <View testID={`tournament-squad-${p.profileId}-paid`} accessible accessibilityLabel={p.paid ? 'Paid' : 'Unpaid'}>
-                  <IconSymbol
-                    name={p.paid ? 'checkmark.circle.fill' : 'circle'}
-                    size={ICON.small}
-                    color={p.paid ? colors.ink : colors.inkMuted}
-                  />
-                </View>
+                <StatusPill status={p.paid ? 'paid' : 'unpaid'} testID={`tournament-squad-${p.profileId}-paid`} />
               ) : null}
             </Pressable>
           ))}
@@ -166,12 +152,14 @@ function RegistrationCard({
       ) : null}
       <EntryPay tournamentId={tournament.id} team={mine} entry={tournament.myEntry} onChanged={onChanged} />
       {action ? (
-        <Button
-          label={action === 'edit' ? 'Edit squad' : 'Register team'}
-          onPress={onAction}
-          fullWidth
-          testID={action === 'edit' ? 'tournament-edit-squad' : 'tournament-register'}
-        />
+        <View style={styles.end}>
+          <Button
+            label={action === 'edit' ? 'Edit squad' : 'Register team'}
+            size="md"
+            onPress={onAction}
+            testID={action === 'edit' ? 'tournament-edit-squad' : 'tournament-register'}
+          />
+        </View>
       ) : null}
     </Card>
   );
@@ -224,15 +212,19 @@ export function TournamentOverview({
   );
 }
 
+const CIRCLE = space.xl + space.lg;
+
 const useStyles = makeStyles(({ colors }) => ({
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl * 3 },
   flex: { flex: 1 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  end: { alignItems: 'flex-end' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  cardHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
   track: { height: space.sm, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.green },
   squad: { gap: space.xs },
   teamRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   teamLink: { minHeight: MIN_TOUCH },
-  player: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH },
+  player: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.7 },
 }));

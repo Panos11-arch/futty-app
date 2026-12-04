@@ -65,16 +65,78 @@ describe('Events', () => {
     expect(screen.getByTestId('events-loading')).toBeTruthy();
   });
 
-  it('each card: date | time, name, Tournament, format, teams, venue and price', async () => {
+  it('each card: date, time, name, Tournament, format, teams, venue and price, one fact per pill', async () => {
     await openScreen();
     const card = await screen.findByTestId('events-card-t1');
-    expect(within(card).getByText('Sun 6 Dec | 10:00')).toBeTruthy();
+    expect(screen.getAllByTestId('events-fact-t1').map((p) => p.props.accessibilityLabel)).toEqual([
+      'Sun 6 Dec',
+      '10:00',
+      'Tournament',
+      '5-a-side',
+      '9/16',
+      'Nuevo Campo',
+      '€12 per player',
+    ]);
     expect(within(card).getByText('Nuevo Campo Cup')).toBeTruthy();
     expect(within(card).getByText('Tournament')).toBeTruthy();
     expect(within(card).getByText('5-a-side')).toBeTruthy();
     expect(within(card).getByText('9/16')).toBeTruthy();
     expect(within(card).getByText('Nuevo Campo')).toBeTruthy();
     expect(within(card).getByText('€12 per player')).toBeTruthy();
+  });
+
+  it('no pill joins two facts', async () => {
+    await openScreen();
+    await screen.findByTestId('events-card-t1');
+    for (const pill of [...screen.getAllByTestId('events-fact-t1'), ...screen.getAllByTestId('events-fact-t2')]) {
+      expect(pill.props.accessibilityLabel).not.toMatch(/·|\|/);
+    }
+  });
+
+  it('Join shows while sign-up is open, says which event, and opens the same page as the card', async () => {
+    mockList.mockResolvedValue({
+      tournaments: [header({ signUp: 'open' }), header({ id: 't3', name: 'Closed Cup', signUp: 'closed' }), paphos],
+      error: null,
+    });
+    await openScreen();
+    const join = await screen.findByTestId('events-join-t1');
+    expect(join.props.accessibilityLabel).toBe('Join Nuevo Campo Cup');
+    expect(within(join).getByText('Join')).toBeTruthy();
+    await fireEvent.press(join);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't1' } });
+    jest.mocked(router.push).mockClear();
+    await fireEvent.press(screen.getByTestId('events-card-t1'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't1' } });
+    // Sign-up closed: no Join.
+    expect(screen.queryByTestId('events-join-t3')).toBeNull();
+  });
+
+  it('at 200% text Join moves under the facts and the name is never cut', async () => {
+    mockList.mockResolvedValue({ tournaments: [header({ signUp: 'open', name: 'The Very Long Nuevo Campo Winter Cup' })], error: null });
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await render(
+      <TestThemeProvider settings={{ textScale: 2 }}>
+        <EventsScreen />
+      </TestThemeProvider>,
+    );
+    const below = await screen.findByTestId('events-below-t1');
+    expect(within(below).getByTestId('events-join-t1')).toBeTruthy();
+    const name = screen.getByText('The Very Long Nuevo Campo Winter Cup');
+    expect(name.props.numberOfLines).toBeUndefined();
+  });
+
+  it('no Join before sign-up opens or once the groups start', async () => {
+    mockList.mockResolvedValue({
+      tournaments: [
+        header({ status: 'coming_soon', comingSoon: true, signUp: 'not_open' }),
+        header({ id: 't4', name: 'Running Cup', status: 'groups' }),
+      ],
+      error: null,
+    });
+    await openScreen();
+    await screen.findByTestId('events-card-t1');
+    expect(screen.queryByTestId('events-join-t1')).toBeNull();
+    expect(screen.queryByTestId('events-join-t4')).toBeNull();
   });
 
   it('a card opens the tournament page', async () => {

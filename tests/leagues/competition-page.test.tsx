@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { router } from 'expo-router';
 import { Modal } from 'react-native';
 
-import CompetitionPage, { competitionSubtitle } from '@/app/(tabs)/leagues/[id]';
+import CompetitionPage, { competitionFacts } from '@/app/(tabs)/leagues/[id]';
 import { seasonStatus } from '@/components/competition/overview-tab';
 import { loadWithFile } from '@/components/ui/test-utils';
 import type {
@@ -312,7 +312,7 @@ describe('competition page', () => {
     await render(<CompetitionPage />);
     expect(mockArgs.competition[0]).toEqual(['L1', null]);
     expect(screen.getByText('Limassol 5s')).toBeTruthy();
-    expect(screen.getByText('Limassol · 5-a-side')).toBeTruthy();
+    expect(screen.getAllByTestId(/^competition-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual(['Limassol', '5-a-side']);
     expect(screen.queryByText(/followers/i)).toBeNull();
     expect(screen.queryByLabelText(/share/i)).toBeNull();
     expect(screen.queryByLabelText(/bell|alerts/i)).toBeNull();
@@ -321,7 +321,7 @@ describe('competition page', () => {
   });
 
   it('island-wide leagues say Cyprus', () => {
-    expect(competitionSubtitle({ area: 'Island-wide', format: '11-a-side' })).toBe('Cyprus · 11-a-side');
+    expect(competitionFacts({ area: 'Island-wide', format: '11-a-side' })).toEqual(['Cyprus', '11-a-side']);
   });
 
   it('the star pins it (S9’s pin) and says which way it goes', async () => {
@@ -557,7 +557,11 @@ describe('Matches', () => {
     const panel = await openTab('matches');
     expect(mockArgs.matches.at(-1)).toEqual(['S1', null]);
     expect(panel).toHaveTextContent(/Mon 7 Dec.*Mon 14 Dec.*Not scheduled/);
-    expect(screen.getByTestId('competition-match-f1')).toHaveTextContent(/07\/12\/26.*FT/);
+    // A match card: the date and FT as grey pills, one fact each; the score in a night pill.
+    const card = within(screen.getByTestId('competition-match-f1-card'));
+    expect(card.getAllByTestId('competition-match-f1-fact').map((p) => p.props.accessibilityLabel)).toEqual(['07/12/26', 'FT']);
+    const score = screen.getByTestId('competition-match-f1-score');
+    expect(within(score).getByText(/^\d+ – \d+$/)).toBeTruthy();
     await fireEvent.press(screen.getByTestId('competition-match-f1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/[id]', params: { id: 'm1' } });
     await fireEvent.press(screen.getByTestId('league-page-fixtures'));

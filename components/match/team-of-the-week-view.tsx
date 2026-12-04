@@ -6,11 +6,14 @@
 // picked and placed it. A6b: Share under the Player of the week. The arrows
 // reach every picked week and keep the chosen team; a week it has no team,
 // or nobody was eligible, says "No team this week" (Panos, 1 December).
+// Futty Redesign 2 (R4b): the week arrows are circles, what it counts is one
+// grey pill per fact, the pickers are pills and the chosen option is filled.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
+import { factsOf } from '@/components/match/competition-row';
 import { PlayerOfTheWeekCard } from '@/components/match/player-of-the-week-card';
 import { TotwPitch } from '@/components/match/totw-pitch';
 import { TotwShare } from '@/components/match/totw-share';
@@ -20,6 +23,7 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Sheet } from '@/components/ui/sheet';
+import { StatusPill } from '@/components/ui/status-pill';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
@@ -61,9 +65,7 @@ function PickerButton({ label, onPress, testID, accessibilityLabel }: { label: s
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ pressed }) => [styles.picker, pressed && styles.pressed]}>
-      <Text variant="callout" numberOfLines={1}>
-        {label}
-      </Text>
+      <Text variant="callout">{label}</Text>
       <IconSymbol name="chevron.down" size={ICON.small} color={colors.ink} />
     </Pressable>
   );
@@ -80,10 +82,14 @@ function OptionRow({ label, selected, onPress, testID }: { label: string; select
       accessibilityLabel={label}
       onPress={onPress}
       style={({ pressed }) => [styles.option, selected && styles.optionSelected, pressed && styles.pressed]}>
-      <Text variant="body" style={styles.optionLabel}>
+      <Text variant="body" style={[styles.optionLabel, selected && styles.onSelected]}>
         {label}
       </Text>
-      {selected ? <IconSymbol name="checkmark" size={ICON.small} color={colors.ink} /> : null}
+      {selected ? (
+        <View style={styles.check}>
+          <IconSymbol name="checkmark" size={ICON.small} color={colors.greenInk} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -211,6 +217,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
               accessibilityLabel="Previous week"
               onPress={() => setWeekIndex(weekIndex + 1)}
               disabled={weekIndex >= weekList.length - 1}
+              variant="surface"
               testID="totw-week-prev"
             />
             <View style={styles.weekText}>
@@ -218,9 +225,11 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
                 {weekRangeLabel(week)}
               </Text>
               {shown ? (
-                <Text variant="callout" tone="inkMuted">
-                  {scopeCaption(shown)}
-                </Text>
+                <View testID="totw-caption" style={styles.facts}>
+                  {factsOf(scopeCaption(shown)).map((fact) => (
+                    <StatusPill key={fact} label={fact} size="sm" testID="totw-fact" />
+                  ))}
+                </View>
               ) : null}
             </View>
             <IconButton
@@ -228,6 +237,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
               accessibilityLabel="Next week"
               onPress={() => setWeekIndex(weekIndex - 1)}
               disabled={weekIndex === 0}
+              variant="surface"
               testID="totw-week-next"
             />
           </View>
@@ -295,11 +305,15 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
   );
 }
 
+const CHECK = space.xl;
+
 const useStyles = makeStyles(({ colors }) => ({
-  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
+  // Room under the last card for the floating tab bar.
+  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl * 3 },
   skeleton: { gap: space.lg },
   weekRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   weekText: { flex: 1, alignItems: 'center', gap: space.xs },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs },
   pickers: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   picker: {
     minHeight: MIN_TOUCH,
@@ -307,8 +321,8 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     gap: space.xs,
     paddingHorizontal: space.lg,
-    borderRadius: radius.control,
-    borderWidth: hairline,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
     borderColor: colors.border,
     backgroundColor: colors.surface,
   },
@@ -318,9 +332,22 @@ const useStyles = makeStyles(({ colors }) => ({
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: space.md,
-    borderRadius: radius.control,
+    gap: space.sm,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
   },
-  optionSelected: { backgroundColor: colors.brandSoft },
+  optionSelected: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
   optionLabel: { flex: 1 },
+  onSelected: { color: colors.onSelected },
+  check: {
+    width: CHECK,
+    height: CHECK,
+    borderRadius: radius.pill,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }));

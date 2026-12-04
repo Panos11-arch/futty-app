@@ -12,7 +12,7 @@ import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { space } from '@/constants/futty-theme';
 import {
   groupFixturesByDate,
   groupFixturesByGroup,
@@ -100,7 +100,7 @@ export function TournamentMatchesTab({
         <View testID="tournament-matches-skeleton" style={styles.content}>
           {header}
           {[0, 1, 2].map((i) => (
-            <SkeletonBlock key={i} width="100%" height={72} />
+            <SkeletonBlock key={i} width="100%" height={SKELETON_CARD} />
           ))}
         </View>
       ) : matches.status === 'error' ? (
@@ -123,15 +123,11 @@ export function TournamentMatchesTab({
             )
           }
           renderSectionHeader={({ section }) => (
-            <Text variant="callout" tone="inkMuted" style={styles.sectionTitle} accessibilityRole="header">
+            <Text variant="headline" style={styles.sectionTitle} accessibilityRole="header">
               {section.title}
             </Text>
           )}
-          renderItem={({ item, index, section }) => (
-            <View style={[styles.card, index === 0 && styles.cardFirst, index === section.data.length - 1 && styles.cardLast]}>
-              <FixtureRow fixture={item} first={index === 0} />
-            </View>
-          )}
+          renderItem={({ item }) => <FixtureRow fixture={item} />}
           ListFooterComponent={sections.length > 0 ? <AdBanner testID="tournament-matches-ad" /> : null}
         />
       )}
@@ -149,13 +145,12 @@ export function TournamentMatchesTab({
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const SKELETON_CARD = space.xxl * 3;
+
+const useStyles = makeStyles(() => ({
   screen: { flex: 1 },
-  content: { padding: space.lg, paddingBottom: space.xxl },
+  content: { padding: space.lg, paddingBottom: space.xxl * 3 },
   header: { gap: space.md, paddingBottom: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   sectionTitle: { paddingTop: space.md, paddingBottom: space.sm },
-  card: { backgroundColor: colors.surface, borderLeftWidth: hairline, borderRightWidth: hairline, borderColor: colors.border },
-  cardFirst: { borderTopWidth: hairline, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  cardLast: { borderBottomWidth: hairline, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card },
 }));

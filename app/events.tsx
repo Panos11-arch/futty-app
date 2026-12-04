@@ -2,15 +2,22 @@
 // Format, Day and Type; a card per event with date | time, name,
 // "Tournament", format, teams "9/16", venue and "€12 per player", all from
 // the server (list_tournaments). A card opens the tournament page, where
-// Register team is while sign-up is open.
+// Register team is while sign-up is open. Futty Redesign 2 (R4b): a card per
+// event with a trophy circle, its facts as grey pills (one fact each), and a
+// small "Join" pill while sign-up is open that opens the same page.
 import { router, Stack } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 
-import { Button, Card, Chip, EmptyState, ListRow, Sheet, SkeletonBlock, Text } from '@/components/ui';
-import { MIN_TOUCH } from '@/components/ui/foundation';
-import { radius, space } from '@/constants/futty-theme';
+import { useTextScale } from '@/components/games/use-text-scale';
+
+import { Button, Card, Chip, EmptyState, ListRow, Sheet, SkeletonBlock, StatusPill, Text } from '@/components/ui';
+import { ICON } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
 import { eventCard, eventRoute, type EventFilters, filterEvents, upcomingEvents } from '@/lib/events';
+import { signUpLabel, tournamentStatusLabel, type TournamentHeader } from '@/lib/match/tournament-api';
 import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
@@ -19,6 +26,18 @@ type Open = 'format' | 'day' | 'type' | null;
 
 const NO_FILTERS: EventFilters = { query: '', format: null, day: null, type: null };
 
+/** The card's facts, one per pill: the day and the time are two ("Sun 6 Dec | 10:00"). */
+export function eventFacts(card: ReturnType<typeof eventCard>): string[] {
+  return [...card.when.split(' | '), card.type, card.format, card.teams, card.place, card.price].filter(
+    (f): f is string => !!f && !!f.trim(),
+  );
+}
+
+/** Join shows only while the tournament says "Sign-up open" (its sign-up status, never a guess). */
+export function canJoin(t: Pick<TournamentHeader, 'status' | 'signUp'>): boolean {
+  return tournamentStatusLabel(t) === signUpLabel('open');
+}
+
 const dayLabel = (day: string) =>
   new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 
@@ -26,6 +45,7 @@ export default function EventsScreen() {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const { colors, maxFontSizeMultiplier } = useTheme();
+  const { large } = useTextScale();
   const list = useTournaments();
   const [filters, setFilters] = useState<EventFilters>(NO_FILTERS);
   const [open, setOpen] = useState<Open>(null);
@@ -85,33 +105,42 @@ export default function EventsScreen() {
         }
         renderItem={({ item }) => {
           const card = eventCard(item);
+          const open = () => router.push(eventRoute(card.id));
+          const join = canJoin(item) ? (
+            <Button
+              testID={`events-join-${card.id}`}
+              label="Join"
+              accessibilityLabel={`Join ${card.name}`}
+              size="sm"
+              onPress={open}
+            />
+          ) : null;
           return (
             <Card
               testID={`events-card-${card.id}`}
-              onPress={() => router.push(eventRoute(card.id))}
+              onPress={open}
               accessibilityLabel={[card.name, card.when, card.place, card.price].filter(Boolean).join(', ')}>
               <View style={styles.card}>
-                <Text variant="caption" tone="inkMuted" tabular>
-                  {card.when}
-                </Text>
-                <Text variant="headline">{card.name}</Text>
-                <View style={styles.facts}>
-                  <Text variant="callout">{card.type}</Text>
-                  <Text variant="callout">{card.format}</Text>
-                  <Text variant="callout" tabular>
-                    {card.teams}
+                <View style={styles.head}>
+                  <View style={styles.icon}>
+                    {/* Green only ever on night. */}
+                    <IconSymbol name="trophy.fill" size={ICON.small} color={colors.green} />
+                  </View>
+                  <Text variant="headline" style={styles.flex}>
+                    {keepLastWords(card.name)}
                   </Text>
+                  {large ? null : join}
                 </View>
                 <View style={styles.facts}>
-                  <Text variant="callout" tone="inkMuted" style={styles.flex}>
-                    {card.place}
-                  </Text>
-                  {card.price ? (
-                    <Text variant="callout" tabular>
-                      {card.price}
-                    </Text>
-                  ) : null}
+                  {eventFacts(card).map((fact, i) => (
+                    <StatusPill key={`${i}-${fact}`} label={fact} size="sm" testID={`events-fact-${card.id}`} />
+                  ))}
                 </View>
+                {large && join ? (
+                  <View testID={`events-below-${card.id}`} style={styles.below}>
+                    {join}
+                  </View>
+                ) : null}
               </View>
             </Card>
           );
@@ -166,27 +195,35 @@ export default function EventsScreen() {
   );
 }
 
+const ICON_CIRCLE = controlSize.circle.md;
+
 const useStyles = makeStyles(({ colors, type, hairline }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  top: {
-    backgroundColor: colors.surface,
-    padding: space.lg,
-    gap: space.md,
-    borderBottomWidth: hairline,
-    borderBottomColor: colors.border,
-  },
+  top: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md },
   search: {
     ...type.body,
-    minHeight: MIN_TOUCH,
-    borderRadius: radius.control,
-    backgroundColor: colors.fill,
+    minHeight: controlSize.input,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     paddingHorizontal: space.lg,
     color: colors.ink,
   },
   chips: { gap: space.sm },
-  list: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  card: { gap: space.xs },
-  facts: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
+  list: { padding: space.lg, paddingTop: 0, gap: space.md, paddingBottom: space.xxl * 3 },
+  card: { gap: space.sm },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  icon: {
+    width: ICON_CIRCLE,
+    height: ICON_CIRCLE,
+    borderRadius: radius.pill,
+    backgroundColor: colors.night,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  below: { flexDirection: 'row', justifyContent: 'flex-end' },
   flex: { flex: 1 },
   empty: { alignItems: 'center', gap: space.md, paddingVertical: space.xxl },
 }));

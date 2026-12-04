@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { competitionBadge, competitionName, ISLAND_WIDE, normaliseScope, scopeLabel } from '@/lib/match/league-directory';
 import { tournamentBadge } from '@/lib/match/tournament-api';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -34,30 +34,30 @@ export default function ComingSoonScreen() {
   const area = scope === ISLAND_WIDE ? 'Island-wide' : scopeLabel(scope);
   const name = params.name || competitionName(scope, format);
   const teams = tournament && params.teams ? `${params.teams} teams` : null;
-  const subtitle = [area, `${format} ${tournament ? 'tournament' : 'league'}`, teams].filter(Boolean).join(' · ');
+  const facts = [area, `${format} ${tournament ? 'tournament' : 'league'}`, teams].filter((f): f is string => !!f);
 
   return (
     <View testID="coming-soon-screen" style={styles.screen}>
       <NightHeader
         title={name}
-        subtitle={subtitle}
+        facts={facts}
         badge={tournament ? tournamentBadge(name) : competitionBadge(scope || name, format)}
         back={{ label: 'Leagues', onPress: backToLeagues, testID: 'coming-soon-header-back' }}
       />
       <ScrollView contentContainerStyle={styles.body}>
-        <View style={styles.icon}>
-          <IconSymbol name="trophy.fill" size={ICON.regular} color={colors.ink} />
-        </View>
-        <Text variant="display" accessibilityRole="header">
-          Coming soon
-        </Text>
-        <Text variant="body" tone="inkMuted" style={styles.line}>
-          {tournament
-            ? 'Sign-up hasn’t opened yet.'
-            : 'This league hasn’t started yet.'}
-        </Text>
-        <View style={styles.button}>
-          <Button label="Back to leagues" variant="secondary" fullWidth onPress={backToLeagues} testID="coming-soon-back" />
+        <View testID="coming-soon-card" style={styles.card}>
+          <View testID="coming-soon-icon" style={styles.icon}>
+            <IconSymbol name="trophy.fill" size={ICON.regular} color={colors.green} />
+          </View>
+          <Text variant="title" accessibilityRole="header">
+            Coming soon
+          </Text>
+          <Text variant="body" tone="inkMuted" style={styles.line}>
+            {tournament
+              ? 'Sign-up hasn’t opened yet.'
+              : 'This league hasn’t started yet.'}
+          </Text>
+          <Button label="Back to leagues" variant="secondary" size="md" onPress={backToLeagues} testID="coming-soon-back" />
         </View>
       </ScrollView>
     </View>
@@ -66,17 +66,15 @@ export default function ComingSoonScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  body: { alignItems: 'center', gap: space.lg, padding: space.xl, paddingTop: space.xxl * 2 },
+  body: { padding: space.lg },
+  card: { alignItems: 'center', gap: space.md, padding: space.xl, borderRadius: radius.card, backgroundColor: colors.surface },
   icon: {
-    width: space.xxl * 3,
-    height: space.xxl * 3,
+    width: controlSize.circle.quick,
+    height: controlSize.circle.quick,
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
-    borderWidth: hairline,
-    borderColor: colors.border,
+    backgroundColor: colors.night,
     alignItems: 'center',
     justifyContent: 'center',
   },
   line: { textAlign: 'center' },
-  button: { alignSelf: 'stretch', paddingTop: space.sm },
 }));

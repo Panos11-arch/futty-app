@@ -1,4 +1,5 @@
-// "Matchday 1 ▾": opens an OptionSheet.
+// "Matchday 1 ▾": opens an OptionSheet. Futty Redesign 2 (R4b): bordered is
+// a pill; the label is never cut.
 import { Pressable } from 'react-native';
 
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
@@ -29,22 +30,23 @@ export function DropdownButton({
       accessibilityLabel={accessibilityLabel}
       onPress={onPress}
       style={({ pressed }) => [styles.button, bordered && styles.bordered, pressed && styles.pressed]}>
-      <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+      <Text variant="callout" tone={bordered ? 'ink' : 'inkMuted'} style={styles.label}>
         {label}
       </Text>
-      <IconSymbol name="chevron.down" size={ICON.small} color={colors.muted} />
+      <IconSymbol name="chevron.down" size={ICON.small} color={bordered ? colors.ink : colors.muted} />
     </Pressable>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  button: { minHeight: MIN_TOUCH, flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start' },
+  button: { minHeight: MIN_TOUCH, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: space.xs, alignSelf: 'flex-start' },
   bordered: {
-    paddingHorizontal: space.md,
-    borderWidth: hairline,
+    paddingHorizontal: space.lg,
+    borderWidth: hairline * 2,
     borderColor: colors.border,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
+  label: { flexShrink: 1 },
   pressed: { opacity: 0.7 },
 }));

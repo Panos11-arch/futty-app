@@ -4,6 +4,9 @@ import './mocks';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { flatStyle } from '@/components/ui/test-utils';
+import { colors as lightColors, radius } from '@/constants/futty-theme';
+
 import LeaguesScreen from '@/app/(tabs)/leagues';
 import { cyprusDateKey } from '@/lib/days';
 import type { DayFixture } from '@/lib/match/day-fixtures';
@@ -130,10 +133,17 @@ async function expand(scope: string) {
   await fireEvent.press(screen.getByTestId(`leagues-group-${scope}`));
 }
 
+/** A Leagues row's facts, one per grey pill (Futty Redesign 2). */
+function facts(rowTestID: string): string[] {
+  return within(screen.getByTestId(`${rowTestID}-card`))
+    .getAllByTestId('competition-row-fact')
+    .map((p) => p.props.accessibilityLabel);
+}
+
 describe('Leagues screen: header and tabs', () => {
   it('a night header with MATCHES | LEAGUES, LEAGUES first', async () => {
     await openLeagues();
-    expect(screen.getByText('Leagues')).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Leagues' })).toBeTruthy();
     const tabs = screen.getAllByRole('tab');
     expect(tabs.map((t) => t.props.accessibilityLabel)).toEqual(['Matches', 'Leagues']);
     expect(screen.getByTestId('leagues-tab-leagues').props.accessibilityState).toEqual({ selected: true });
@@ -182,8 +192,8 @@ describe('LEAGUES tab', () => {
     expect(screen.queryByText('PINNED (0)')).toBeNull();
     expect(screen.getByText('ALL')).toBeTruthy();
     expect(screen.getByText('Cyprus Open League')).toBeTruthy();
-    expect(screen.getByText('Island-wide · Coming soon')).toBeTruthy();
-    const groups = screen.getAllByTestId(/^leagues-group-/).map((g) => g.props.testID);
+    expect(facts('leagues-group-island-wide')).toEqual(['Island-wide', 'Coming soon']);
+    const groups = screen.getAllByTestId(/^leagues-group-(?!.*-card$)/).map((g) => g.props.testID);
     expect(groups).toEqual(['leagues-group-island-wide', 'leagues-group-nicosia', 'leagues-group-limassol']);
     expect(screen.getAllByText('5 leagues')).toHaveLength(2);
   });
@@ -192,9 +202,9 @@ describe('LEAGUES tab', () => {
     await openLeagues();
     await expand('limassol');
     expect(screen.getByTestId('leagues-group-limassol').props.accessibilityState).toEqual({ expanded: true });
-    expect(screen.getByText('Limassol 5-a-side League · Sign-up open')).toBeTruthy();
-    expect(screen.getByText('Limassol 6-a-side League · Coming soon')).toBeTruthy();
-    expect(screen.getByText('Limassol 7-a-side League · Coming soon')).toBeTruthy();
+    expect(facts('leagues-row-child-limassol-5-a-side')).toEqual(['Limassol 5-a-side League', 'Sign-up open']);
+    expect(facts('leagues-row-child-limassol-6-a-side')).toEqual(['Limassol 6-a-side League', 'Coming soon']);
+    expect(facts('leagues-row-child-limassol-7-a-side')).toEqual(['Limassol 7-a-side League', 'Coming soon']);
     for (const format of ['5-a-side', '6-a-side', '7-a-side', '9-a-side', '11-a-side']) {
       expect(screen.getByTestId(`leagues-row-child-limassol-${format}`)).toBeTruthy();
     }
@@ -205,8 +215,8 @@ describe('LEAGUES tab', () => {
   it('9 and 11-a-side show Coming soon while Team Premium is off, even with a league in sign-up', async () => {
     await openLeagues();
     await expand('limassol');
-    expect(screen.getByText('Limassol 9s · Coming soon')).toBeTruthy();
-    expect(screen.getByText('Limassol 11-a-side League · Coming soon')).toBeTruthy();
+    expect(facts('leagues-row-child-limassol-9-a-side')).toEqual(['Limassol 9s', 'Coming soon']);
+    expect(facts('leagues-row-child-limassol-11-a-side')).toEqual(['Limassol 11-a-side League', 'Coming soon']);
     await fireEvent.press(screen.getByTestId('leagues-row-child-limassol-9-a-side'));
     expect(router.push).toHaveBeenCalledWith({
       pathname: '/leagues/coming-soon',
@@ -218,7 +228,7 @@ describe('LEAGUES tab', () => {
     mockPremiumOn = true;
     await openLeagues();
     await expand('limassol');
-    expect(screen.getByText('Limassol 9s · Sign-up open')).toBeTruthy();
+    expect(facts('leagues-row-child-limassol-9-a-side')).toEqual(['Limassol 9s', 'Sign-up open']);
     await fireEvent.press(screen.getByTestId('leagues-row-child-limassol-9-a-side'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/[id]', params: { id: 'l9' } });
   });
@@ -312,7 +322,7 @@ describe('LEAGUES tab: tournaments (S10A)', () => {
     expect(screen.getByText('1 coming soon')).toBeTruthy();
     expect(screen.queryByTestId('leagues-row-child-tournament-t1')).toBeNull();
     await expand('tournaments');
-    expect(within(screen.getByTestId('leagues-row-child-tournament-t1')).getByText('Tournament · Coming soon')).toBeTruthy();
+    expect(facts('leagues-row-child-tournament-t1')).toEqual(['Tournament', 'Coming soon']);
   });
 
   it('a Coming soon tournament opens Coming soon with 16 teams', async () => {
@@ -330,7 +340,7 @@ describe('LEAGUES tab: tournaments (S10A)', () => {
     mockTournaments = { status: 'ready', tournaments: [tournament({ status: 'registration', comingSoon: false })] };
     await openLeagues();
     await expand('tournaments');
-    expect(screen.getByText('Tournament · Sign-up open')).toBeTruthy();
+    expect(facts('leagues-row-child-tournament-t1')).toEqual(['Tournament', 'Sign-up open']);
     await fireEvent.press(screen.getByTestId('leagues-row-child-tournament-t1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't1' } });
   });
@@ -442,8 +452,14 @@ describe('MATCHES tab', () => {
     expect(limassol.getByText('Limassol 5-a-side League')).toBeTruthy();
     expect(limassol.getByText('Limassol')).toBeTruthy();
     expect(limassol.getByText('FT')).toBeTruthy();
-    expect(limassol.getByText('3')).toBeTruthy();
-    expect(screen.getByText('18:30')).toBeTruthy();
+    // The score, or the kick-off time, in a small night pill between the teams (as Community's score block).
+    const score = screen.getByTestId('matches-score-a');
+    expect(flatStyle(score).backgroundColor).toBe(lightColors.night);
+    expect(flatStyle(score).borderRadius).toBe(radius.pill);
+    expect(within(score).getByText('3 – 1')).toBeTruthy();
+    expect(flatStyle(within(score).getByText('3 – 1')).fontVariant).toEqual(['tabular-nums']);
+    expect(within(screen.getByTestId('matches-score-b')).getByText('18:30')).toBeTruthy();
+    expect(limassol.getByTestId('matches-area-league:limassol:5-a-side').props.accessibilityLabel).toBe('Limassol');
     expect(screen.getByRole('button', { name: 'Full time, Lions v Tigers, 3 1' })).toBeTruthy();
   });
 

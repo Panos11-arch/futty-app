@@ -22,7 +22,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { competitionPlayerLook, sortPlayerStats, type PlayerStatKey, type PlayerStatRow } from '@/lib/match/competition-api';
 import { useCompetitionPlayerStats } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
@@ -172,7 +172,7 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
             />
           }
           renderItem={({ item, index }) => (
-            <View style={[styles.row, index > 0 && styles.divider]} testID={`competition-player-stats-row-${item.profileId}`}>
+            <View style={styles.row} testID={`competition-player-stats-row-${item.profileId}`}>
               <Text variant="callout" tone="inkMuted" tabular style={styles.rank}>
                 {String(index + 1)}
               </Text>
@@ -181,13 +181,11 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
                 accessibilityLabel={`Open ${item.name}`}
                 onPress={() => openPlayer(item.profileId)}
                 style={styles.player}>
-                <Avatar name={item.name} kit={competitionPlayerLook(item)} size={32} />
+                <Avatar name={item.name} kit={competitionPlayerLook(item)} size={PLAYER_CIRCLE} />
                 <View style={styles.flex}>
-                  <Text variant="callout" numberOfLines={1}>
-                    {item.name}
-                  </Text>
+                  <Text variant="callout">{item.name}</Text>
                   {item.teamName ? (
-                    <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+                    <Text variant="caption" tone="inkMuted">
                       {item.teamName}
                     </Text>
                   ) : null}
@@ -222,17 +220,27 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
   );
 }
 
+const PLAYER_CIRCLE = space.xl + space.lg;
+
 const useStyles = makeStyles(({ colors, type }) => ({
   screen: { flex: 1 },
-  content: { padding: space.lg, paddingBottom: space.xxl, gap: space.md },
+  content: { padding: space.lg, paddingBottom: space.xxl * 3, gap: space.sm },
   flex: { flex: 1 },
   header: { gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingLeft: space.xl },
   sortHead: { minWidth: space.xxl + space.sm, minHeight: MIN_TOUCH, alignItems: 'flex-end', justifyContent: 'center' },
   activeHead: { fontFamily: type.headline.fontFamily },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: MIN_TOUCH + space.sm, backgroundColor: colors.surface, paddingHorizontal: space.sm, borderRadius: radius.control },
-  divider: { borderTopWidth: hairline, borderTopColor: colors.border },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: MIN_TOUCH + space.sm,
+    backgroundColor: colors.surface,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.card,
+  },
   rank: { minWidth: space.lg },
   player: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH },
   stat: { minWidth: space.xxl + space.sm, alignItems: 'flex-end', textAlign: 'right' },

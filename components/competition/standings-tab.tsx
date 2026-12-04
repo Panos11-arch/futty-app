@@ -4,10 +4,14 @@
 // head-to-head, team name). A coloured line marks a row's zone (promotion,
 // Division 1 or 2, relegation) with a legend, and an expandable "Rules" shows
 // the server's tiebreaker text. My own teams' rows sit on greenSoft.
+// Futty Redesign 2 (R4b): a card of rows with the team circle in front and the
+// numbers in fixed tabular columns that grow with the text size; from 120%
+// text the table scrolls sideways instead of squeezing or cutting names.
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
+import { useTextScale } from '@/components/games/use-text-scale';
 import { TeamLink } from '@/components/competition/team-link';
 import { WaitingPool } from '@/components/match/league-sections';
 import { Banner } from '@/components/ui/banner';
@@ -19,7 +23,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space, type ColorName } from '@/constants/futty-theme';
+import { radius, space, type ColorName } from '@/constants/futty-theme';
 import { standingsColumns, type StandingRow, type StandingsView, type StandingZone } from '@/lib/match/competition-api';
 import { spokenResult } from '@/lib/match/power-ranking-api';
 import type { useCompetitionStandings } from '@/lib/match/use-competition';
@@ -46,32 +50,39 @@ function rowLabel(r: StandingRow, view: StandingsView): string {
   return [`${r.pos}`, r.teamName, ...cols, ...form, ...zone].join(', ');
 }
 
+/** A number column's width at 100% text; it grows with the text so columns stay lined up. */
+const STAT = space.xl + space.xs;
+const POS = space.lg + space.xs;
+const FORM = space.xxl * 2;
+/** The team column's least width once the table scrolls sideways. */
+const TEAM_MIN = space.xxl * 5;
+const TEAM_CIRCLE = space.xl + space.lg;
+
 function Table({ name, rows, view, myTeamIds, showName }: { name: string; rows: StandingRow[]; view: StandingsView; myTeamIds: Set<string>; showName: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { scale, large } = useTextScale();
   const columns = standingsColumns(view);
   const zones = [...new Set(rows.map((r) => r.zone).filter((z): z is Exclude<StandingZone, null> => !!z))];
-  return (
-    <Card testID="standings-table" padded={false}>
-      {showName ? (
-        <Text variant="headline" style={styles.tableName}>
-          {name}
-        </Text>
-      ) : null}
+  const w = (base: number) => ({ width: Math.ceil(base * Math.max(1, scale)) });
+  const team = [styles.team, large && { minWidth: TEAM_MIN * scale }];
+  const table = (
+    <View style={styles.table}>
       <View style={styles.headRow} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Text variant="caption" tone="inkMuted" style={styles.pos}>
+        <View style={styles.zoneSpace} />
+        <Text variant="caption" tone="inkMuted" style={[styles.pos, w(POS)]}>
           #
         </Text>
-        <Text variant="caption" tone="inkMuted" style={styles.team}>
+        <Text variant="caption" tone="inkMuted" style={team}>
           Team
         </Text>
         {view === 'form' ? (
-          <Text variant="caption" tone="inkMuted" style={styles.formHead}>
+          <Text variant="caption" tone="inkMuted" style={w(FORM)}>
             Form
           </Text>
         ) : null}
         {columns.map((c) => (
-          <Text key={c.label} variant="caption" tone="inkMuted" style={styles.stat}>
+          <Text key={c.label} variant="caption" tone="inkMuted" tabular style={[styles.stat, w(STAT)]}>
             {c.label}
           </Text>
         ))}
@@ -91,27 +102,43 @@ function Table({ name, rows, view, myTeamIds, showName }: { name: string; rows: 
             accessibilityLabel={rowLabel(r, view)}
             style={[styles.row, mine && styles.mine]}>
             <View style={[styles.zone, r.zone ? { backgroundColor: colors[ZONE_LOOK[r.zone].colour] } : null]} />
-            <Text variant="callout" tabular style={styles.pos}>
+            <Text variant="callout" tabular style={[styles.pos, w(POS)]}>
               {String(r.pos)}
             </Text>
-            <View style={styles.team}>
-              <TeamLink teamId={r.teamId} name={r.teamName} />
+            <View style={team}>
+              <TeamLink teamId={r.teamId} name={r.teamName} size={TEAM_CIRCLE} />
             </View>
             {view === 'form' ? (
-              <View style={styles.form}>
+              <View style={[styles.form, w(FORM)]}>
                 {r.form.map((f, i) => (
                   <FormBadge key={i} result={f} label={f} accessibilityLabel={spokenResult(f)} />
                 ))}
               </View>
             ) : null}
             {columns.map((c) => (
-              <Text key={c.label} variant="callout" tabular style={[styles.stat, c.label === 'Pts' && styles.pts]}>
+              <Text key={c.label} variant="callout" tabular style={[styles.stat, w(STAT), c.label === 'Pts' && styles.pts]}>
                 {c.value(r)}
               </Text>
             ))}
           </View>
         );
       })}
+    </View>
+  );
+  return (
+    <Card testID="standings-table" padded={false}>
+      {showName ? (
+        <Text variant="headline" style={styles.tableName}>
+          {name}
+        </Text>
+      ) : null}
+      {large ? (
+        <ScrollView horizontal testID="standings-scroll" showsHorizontalScrollIndicator contentContainerStyle={styles.scrollContent}>
+          {table}
+        </ScrollView>
+      ) : (
+        table
+      )}
       {zones.length > 0 ? (
         <View style={styles.legend}>
           {zones.map((z) => (
@@ -145,7 +172,7 @@ function Rules({ text }: { text: string }) {
         <Text variant="headline" style={styles.flex}>
           Rules
         </Text>
-        <View style={open ? styles.flip : undefined}>
+        <View style={[styles.chevron, open && styles.flip]}>
           <IconSymbol name="chevron.down" size={ICON.small} color={colors.ink} />
         </View>
       </Pressable>
@@ -215,32 +242,46 @@ export function StandingsTab({
   );
 }
 
+const CHEVRON = space.xxl + space.xs;
+
 const useStyles = makeStyles(({ colors, type }) => ({
-  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl },
+  content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl * 3 },
   flex: { flex: 1 },
+  table: { flexGrow: 1, paddingHorizontal: space.sm, paddingBottom: space.sm, gap: space.xs / 2 },
+  scrollContent: { flexGrow: 1 },
   tableName: { paddingHorizontal: space.lg, paddingTop: space.md },
-  headRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.md, paddingVertical: space.sm },
+  headRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingRight: space.md, paddingVertical: space.sm },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
     paddingRight: space.md,
+    paddingVertical: space.xs,
     minHeight: MIN_TOUCH,
-    borderTopWidth: hairline,
-    borderTopColor: colors.border,
+    borderRadius: radius.pill,
+    overflow: 'hidden',
   },
-  mine: { backgroundColor: colors.brandSoft },
-  zone: { width: space.xs, alignSelf: 'stretch', marginRight: space.sm },
-  pos: { minWidth: space.lg + space.xs },
+  // My own teams: the light positive colour (Futty Redesign 2).
+  mine: { backgroundColor: colors.greenSoft },
+  zone: { width: space.xs, alignSelf: 'stretch', borderRadius: radius.pill, marginLeft: space.xs, marginRight: space.sm },
+  zoneSpace: { width: space.xs, marginLeft: space.xs, marginRight: space.sm },
+  pos: { textAlign: 'center' },
   team: { flex: 1 },
   form: { flexDirection: 'row', gap: space.xs / 2 },
-  formHead: { minWidth: space.xxl * 2 },
-  stat: { minWidth: space.xl + space.xs, textAlign: 'right' },
+  stat: { textAlign: 'right' },
   pts: { fontFamily: type.title.fontFamily },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, padding: space.md },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   legendSwatch: { width: space.md, height: space.xs, borderRadius: radius.pill },
+  chevron: {
+    width: CHEVRON,
+    height: CHEVRON,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flip: { transform: [{ rotate: '180deg' }] },
-  rulesHead: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH, paddingHorizontal: space.lg },
+  rulesHead: { flexDirection: 'row', alignItems: 'center', minHeight: MIN_TOUCH, paddingHorizontal: space.lg, paddingVertical: space.sm },
   rulesText: { paddingHorizontal: space.lg, paddingBottom: space.md },
 }));

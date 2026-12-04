@@ -1,13 +1,29 @@
+// A row on the Leagues tab (image 12; Futty Redesign 2, R4b): a pill row with
+// the competition's badge circle in front, its name, its facts as grey pills
+// (one fact each), the Pin pill and a circle chevron at the end. At large
+// text the Pin pill moves under the name instead of squeezing it.
 import { Pressable, View } from 'react-native';
 
+import { useTextScale } from '@/components/games/use-text-scale';
 import { CompetitionBadge } from '@/components/match/night-header';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-/** "Pin" or "Pinned" at the end of a competition row (image 12). */
+/** A lib subtitle ("Island-wide · 6 leagues") as its facts, one per pill. */
+export function factsOf(subtitle: string): string[] {
+  return subtitle
+    .split(' · ')
+    .map((f) => f.trim())
+    .filter(Boolean);
+}
+
+/** "Pin" or "Pinned" (image 12): a small pill, filled when pinned. Both words
+ *  sit in the same slot (sized by the longer one), so pinning moves nothing. */
 export function PinButton({ name, pinned, onPress, testID }: { name: string; pinned: boolean; onPress: () => void; testID?: string }) {
   const styles = useStyles();
   return (
@@ -16,21 +32,38 @@ export function PinButton({ name, pinned, onPress, testID }: { name: string; pin
       accessibilityRole="button"
       accessibilityLabel={pinned ? `Unpin ${name}` : `Pin ${name}`}
       accessibilityState={{ selected: pinned }}
-      hitSlop={space.sm}
+      hitSlop={(MIN_TOUCH - controlSize.pill.sm) / 2}
       onPress={onPress}
-      style={({ pressed }) => [styles.pin, pressed && styles.pressed]}>
-      <Text variant="body" tone={pinned ? 'ink' : 'inkMuted'}>
-        {pinned ? 'Pinned' : 'Pin'}
-      </Text>
+      style={({ pressed }) => [styles.pin, pinned && styles.pinned, pressed && styles.pressed]}>
+      <View style={styles.ghost} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text variant="callout">Pinned</Text>
+      </View>
+      <View style={styles.pinLabel}>
+        <Text variant="callout" tone="ink" style={pinned ? styles.onSelected : undefined}>
+          {pinned ? 'Pinned' : 'Pin'}
+        </Text>
+      </View>
     </Pressable>
+  );
+}
+
+/** The circle chevron at the end of a row: down (opens), up (open) or right (goes). */
+function Chevron({ direction }: { direction: 'down' | 'up' | 'right' }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.chevron} testID="competition-row-chevron">
+      <IconSymbol name={direction === 'right' ? 'chevron.right' : direction === 'up' ? 'chevron.up' : 'chevron.down'} size={ICON.small} color={colors.ink} />
+    </View>
   );
 }
 
 export type CompetitionRowProps = {
   title: string;
-  subtitle: string;
-  /** Group rows (a city, the Cyprus Open League) have a badge; format rows sit indented. */
-  badge?: string;
+  /** One fact per pill ("5-a-side", "Sign-up open"). */
+  facts: string[];
+  /** The badge circle's letters. */
+  badge: string;
   /** A group row opens and closes; a format row opens the competition. */
   expanded?: boolean;
   /** name: what the Pin button says it pins ("Pin Limassol 5-a-side League"). */
@@ -39,37 +72,45 @@ export type CompetitionRowProps = {
   testID?: string;
 };
 
-/** One row on the LEAGUES tab: a group (badge, chevron) or a competition
- *  (indented, Pin or Pinned). */
-export function CompetitionRow({ title, subtitle, badge, expanded, pin, onPress, testID }: CompetitionRowProps) {
+export function CompetitionRow({ title, facts, badge, expanded, pin, onPress, testID }: CompetitionRowProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { large } = useTextScale();
   const isGroup = expanded !== undefined;
+  const pinButton = pin ? <PinButton name={pin.name} pinned={pin.pinned} onPress={pin.onPress} testID={pin.testID} /> : null;
   return (
-    <View style={[styles.row, !badge && styles.child]}>
-      <Pressable
-        testID={testID}
-        accessibilityRole="button"
-        accessibilityLabel={`${title}, ${subtitle}`}
-        accessibilityState={isGroup ? { expanded } : undefined}
-        onPress={onPress}
-        style={({ pressed }) => [styles.main, !badge && styles.indent, pressed && styles.pressed]}>
-        {badge ? <CompetitionBadge label={badge} /> : null}
-        <View style={styles.texts}>
-          <Text variant="headline" numberOfLines={2}>
-            {title}
-          </Text>
-          <Text variant="callout" tone="inkMuted" numberOfLines={2}>
-            {subtitle}
-          </Text>
-        </View>
-        {isGroup ? (
-          <View style={expanded ? styles.chevronUp : undefined}>
-            <IconSymbol name="chevron.down" size={ICON.regular} color={colors.inkMuted} />
+    <View testID={testID ? `${testID}-card` : undefined} style={[styles.row, large && styles.rowLarge]}>
+      <View style={styles.line}>
+        <Pressable
+          testID={testID}
+          accessibilityRole="button"
+          accessibilityLabel={[title, ...facts].join(', ')}
+          accessibilityState={isGroup ? { expanded } : undefined}
+          onPress={onPress}
+          style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
+          <CompetitionBadge label={badge} />
+          <View style={styles.texts}>
+            <Text variant="headline">{keepLastWords(title)}</Text>
+            {facts.length > 0 ? (
+              <View style={styles.facts}>
+                {facts.map((fact, i) => (
+                  <StatusPill key={`${i}-${fact}`} label={fact} size="sm" testID="competition-row-fact" />
+                ))}
+              </View>
+            ) : null}
           </View>
-        ) : null}
-      </Pressable>
-      {pin ? <PinButton name={pin.name} pinned={pin.pinned} onPress={pin.onPress} testID={pin.testID} /> : null}
+        </Pressable>
+        {large ? null : pinButton}
+        {/* The same tap as the row; screen readers use the row itself. */}
+        <Pressable
+          accessibilityLabel={title}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          onPress={onPress}
+          hitSlop={space.xs}>
+          <Chevron direction={isGroup ? (expanded ? 'up' : 'down') : 'right'} />
+        </Pressable>
+      </View>
+      {large && pinButton ? <View testID="competition-row-below" style={styles.below}>{pinButton}</View> : null}
     </View>
   );
 }
@@ -77,9 +118,8 @@ export function CompetitionRow({ title, subtitle, badge, expanded, pin, onPress,
 /** "PINNED (1)" or "ALL" above a block of rows. */
 export function DirectoryLabel({ label, expanded, onPress, testID }: { label: string; expanded?: boolean; onPress?: () => void; testID?: string }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const text = (
-    <Text variant="callout" tone="inkMuted" accessibilityRole="header">
+    <Text variant="headline" accessibilityRole="header">
       {label.toUpperCase()}
     </Text>
   );
@@ -93,37 +133,52 @@ export function DirectoryLabel({ label, expanded, onPress, testID }: { label: st
       onPress={onPress}
       style={[styles.label, styles.labelRow]}>
       {text}
-      <View style={expanded ? styles.chevronUp : undefined}>
-        <IconSymbol name="chevron.down" size={ICON.small} color={colors.inkMuted} />
-      </View>
+      <Chevron direction={expanded ? 'up' : 'down'} />
     </Pressable>
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const CHEVRON = space.xxl + space.xs;
+
+const useStyles = makeStyles(({ colors, hairline }) => ({
   row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    marginHorizontal: space.lg,
+    marginBottom: space.sm,
+    paddingVertical: space.sm,
+    paddingLeft: space.sm,
+    paddingRight: space.md,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    borderBottomWidth: hairline,
-    borderBottomColor: colors.border,
-    paddingRight: space.lg,
+    gap: space.sm,
   },
-  child: { backgroundColor: colors.fill },
-  main: {
-    flex: 1,
-    flexDirection: 'row',
+  rowLarge: { borderRadius: radius.card },
+  line: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  main: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
+  texts: { flex: 1, gap: space.xs },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  below: { flexDirection: 'row', justifyContent: 'flex-end' },
+  chevron: {
+    width: CHEVRON,
+    height: CHEVRON,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
     alignItems: 'center',
-    gap: space.lg,
-    minHeight: MIN_TOUCH,
-    paddingVertical: space.lg,
-    paddingLeft: space.lg,
+    justifyContent: 'center',
   },
-  indent: { paddingLeft: space.xxl + space.md },
-  texts: { flex: 1, gap: space.xs / 2 },
-  chevronUp: { transform: [{ rotate: '180deg' }] },
-  pin: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'flex-end', justifyContent: 'center' },
+  pin: {
+    minHeight: controlSize.pill.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    justifyContent: 'center',
+  },
+  pinned: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
+  ghost: { opacity: 0 },
+  pinLabel: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, alignItems: 'center', justifyContent: 'center' },
+  onSelected: { color: colors.onSelected },
   pressed: { opacity: 0.7 },
-  label: { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.md },
+  label: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: MIN_TOUCH },
 }));

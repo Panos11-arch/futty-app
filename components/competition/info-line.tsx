@@ -1,5 +1,6 @@
 // A card's one-line info with a close button (SofaScore's "i" line). Closed
-// lines stay closed while the page is open.
+// lines stay closed while the page is open. Futty Redesign 2 (R4b): a pill
+// that keeps its whole line (never cut) and a circle close button.
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -18,7 +19,7 @@ export function InfoLine({ text, testID }: { text: string; testID: string }) {
   return (
     <View testID={testID} style={styles.line}>
       <IconSymbol name="info.circle.fill" size={ICON.small} color={colors.muted} />
-      <Text variant="caption" tone="inkMuted" style={styles.text} numberOfLines={2}>
+      <Text variant="caption" tone="inkMuted" style={styles.text}>
         {text}
       </Text>
       <IconButton icon="xmark" size="small" tone="inkMuted" accessibilityLabel="Hide this line" onPress={() => setOpen(false)} testID={`${testID}-close`} />
@@ -31,8 +32,9 @@ const useStyles = makeStyles(({ colors }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.sm,
-    paddingLeft: space.md,
-    borderRadius: radius.control,
+    paddingLeft: space.lg,
+    paddingVertical: space.xs,
+    borderRadius: radius.card,
     backgroundColor: colors.fill,
   },
   text: { flex: 1 },

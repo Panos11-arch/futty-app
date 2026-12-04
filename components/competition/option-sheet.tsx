@@ -1,15 +1,15 @@
 // A bottom sheet with one choice per row (season, round, team, matchday),
-// and a search field when the list is long (teams).
+// and a search field when the list is long (teams). Futty Redesign 2 (R4b):
+// each choice is a pill row; the selected one is filled with a green check.
 import { useEffect, useState } from 'react';
-import { ScrollView } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { ICON } from '@/components/ui/foundation';
-import { ListRow } from '@/components/ui/list-row';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 
@@ -65,18 +65,26 @@ export function OptionSheet({
           shown.map((o) => {
             const selected = o.key === selectedKey;
             return (
-              <ListRow
+              <Pressable
                 key={o.key}
                 testID={`${testID}-${o.key}`}
-                title={o.label}
                 accessibilityRole="radio"
+                accessibilityLabel={o.label}
                 accessibilityState={{ selected }}
-                trailing={selected ? <IconSymbol name="checkmark" size={ICON.small} color={colors.ink} /> : undefined}
                 onPress={() => {
                   onSelect(o.key);
                   onClose();
                 }}
-              />
+                style={({ pressed }) => [styles.option, selected && styles.selected, pressed && styles.pressed]}>
+                <Text variant="body" style={[styles.label, selected && styles.onSelected]}>
+                  {o.label}
+                </Text>
+                {selected ? (
+                  <View style={styles.check}>
+                    <IconSymbol name="checkmark" size={ICON.small} color={colors.greenInk} />
+                  </View>
+                ) : null}
+              </Pressable>
             );
           })
         )}
@@ -85,7 +93,27 @@ export function OptionSheet({
   );
 }
 
-const useStyles = makeStyles(() => ({
+const CHECK = space.xl;
+
+const useStyles = makeStyles(({ colors, hairline }) => ({
   list: { maxHeight: space.xxl * 10 },
   empty: { paddingVertical: space.md },
+  option: {
+    minHeight: MIN_TOUCH,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    marginBottom: space.xs,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.sm,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  selected: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
+  label: { flex: 1 },
+  onSelected: { color: colors.onSelected },
+  check: { width: CHECK, height: CHECK, borderRadius: radius.pill, backgroundColor: colors.green, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.7 },
 }));

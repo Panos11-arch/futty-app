@@ -21,7 +21,7 @@ describe('Coming soon', () => {
     g.mockSearchParams = { name: 'Limassol 5-a-side League', scope: 'limassol', format: '5-a-side' };
     await render(<ComingSoonScreen />);
     expect(screen.getByText('Limassol 5-a-side League')).toBeTruthy();
-    expect(screen.getByText('Limassol · 5-a-side league')).toBeTruthy();
+    expect(screen.getAllByTestId(/^night-hero-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual(['Limassol', '5-a-side league']);
     expect(screen.getByText('L5', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByText('Coming soon')).toBeTruthy();
     expect(screen.getByText('This league hasn’t started yet.')).toBeTruthy();
@@ -33,14 +33,14 @@ describe('Coming soon', () => {
     g.mockSearchParams = { scope: 'island-wide', format: '11-a-side' };
     await render(<ComingSoonScreen />);
     expect(screen.getByText('Cyprus Open 11-a-side League')).toBeTruthy();
-    expect(screen.getByText('Island-wide · 11-a-side league')).toBeTruthy();
+    expect(screen.getAllByTestId(/^night-hero-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual(['Island-wide', '11-a-side league']);
   });
 
   it('a tournament says sign-up hasn’t opened (image 17)', async () => {
     g.mockSearchParams = { kind: 'tournament', name: 'Nuevo Campo Cup', scope: 'limassol', format: '5-a-side' };
     await render(<ComingSoonScreen />);
     expect(screen.getByText('Nuevo Campo Cup')).toBeTruthy();
-    expect(screen.getByText('Limassol · 5-a-side tournament')).toBeTruthy();
+    expect(screen.getAllByTestId(/^night-hero-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual(['Limassol', '5-a-side tournament']);
     expect(screen.getByText('Sign-up hasn’t opened yet.')).toBeTruthy();
     expect(screen.getByText('NC', { includeHiddenElements: true })).toBeTruthy();
   });
@@ -48,7 +48,7 @@ describe('Coming soon', () => {
   it('a tournament with its size shows "16 teams" (image 17)', async () => {
     g.mockSearchParams = { kind: 'tournament', name: 'Nuevo Campo Cup', scope: 'limassol', format: '5-a-side', teams: '16' };
     await render(<ComingSoonScreen />);
-    expect(screen.getByText('Limassol · 5-a-side tournament · 16 teams')).toBeTruthy();
+    expect(screen.getAllByTestId(/^night-hero-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual(['Limassol', '5-a-side tournament', '16 teams']);
   });
 
   it('the header back link goes back too; opened first, Back opens the Leagues screen', async () => {
