@@ -40,10 +40,10 @@ function backToLeagues() {
 
 const isTab = (t: unknown): t is CompetitionTab => TOURNAMENT_TABS.some((x) => x.value === t);
 
-/** "Limassol · 5-a-side tournament". */
-export function tournamentSubtitle(t: Pick<Tournament, 'area' | 'format'>): string {
+/** The hero's facts, one per pill: ["Limassol", "5-a-side tournament"]. */
+export function tournamentFacts(t: Pick<Tournament, 'area' | 'format'>): string[] {
   const area = normaliseScope(t.area) === ISLAND_WIDE ? 'Cyprus' : scopeLabel(t.area);
-  return `${area} · ${t.format} tournament`;
+  return [area, `${t.format} tournament`];
 }
 
 function Body({
@@ -104,7 +104,7 @@ function Body({
     <>
       <CompetitionHeader
         name={tournament.name}
-        subtitle={tournamentSubtitle(tournament)}
+        facts={tournamentFacts(tournament)}
         badge={tournamentBadge(tournament.name)}
         onBack={backToLeagues}
         pin={{ pinned: pins.isTournamentPinned(tournament.id), onToggle: () => void pins.toggleTournament(tournament.id) }}

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 
-import { CompetitionRow, DirectoryLabel } from '@/components/match/competition-row';
+import { CompetitionRow, DirectoryLabel, factsOf } from '@/components/match/competition-row';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
@@ -17,7 +17,7 @@ import {
   type TournamentEntry,
 } from '@/lib/match/league-directory';
 import { leagueHref, tournamentHref } from '@/lib/match/league-routes';
-import { tournamentBadge } from '@/lib/match/tournament-api';
+import { tournamentBadge, tournamentStatusLabel } from '@/lib/match/tournament-api';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 type Item =
@@ -137,7 +137,7 @@ export function LeaguesTab({
           <CompetitionRow
             testID={`leagues-group-${item.group.scope}`}
             title={item.group.label}
-            subtitle={item.group.subtitle}
+            facts={factsOf(item.group.subtitle)}
             badge={groupBadge(item.group.label)}
             expanded={expanded.has(item.group.scope)}
             onPress={() => toggleGroup(item.group.scope)}
@@ -146,15 +146,14 @@ export function LeaguesTab({
       case 'entry': {
         const { entry } = item;
         const title = item.place === 'pinned' ? entry.name : entry.format;
-        const subtitle =
-          item.place === 'pinned' ? `${entry.format} · ${entry.stageLabel}` : `${entry.name} · ${entry.stageLabel}`;
+        const facts = item.place === 'pinned' ? [entry.format, entry.stageLabel] : [entry.name, entry.stageLabel];
         const id = `${item.place}-${entry.scope}-${entry.format}`;
         return (
           <CompetitionRow
             testID={`leagues-row-${id}`}
             title={title}
-            subtitle={subtitle}
-            badge={item.place === 'pinned' ? competitionBadge(entry.scope, entry.format) : undefined}
+            facts={facts}
+            badge={competitionBadge(entry.scope, entry.format)}
             pin={{ pinned: entry.pinned, name: entry.name, onPress: () => onTogglePin(entry), testID: `leagues-pin-${id}` }}
             onPress={() => router.push(leagueHref(entry))}
           />
@@ -165,7 +164,7 @@ export function LeaguesTab({
           <CompetitionRow
             testID="leagues-group-tournaments"
             title={item.label}
-            subtitle={item.subtitle}
+            facts={factsOf(item.subtitle)}
             badge={groupBadge(item.label)}
             expanded={expanded.has(TOURNAMENTS)}
             onPress={() => toggleGroup(TOURNAMENTS)}
@@ -178,8 +177,8 @@ export function LeaguesTab({
           <CompetitionRow
             testID={`leagues-row-${id}`}
             title={entry.name}
-            subtitle={entry.subtitle}
-            badge={item.place === 'pinned' ? tournamentBadge(entry.name) : undefined}
+            facts={['Tournament', tournamentStatusLabel(entry.tournament)]}
+            badge={tournamentBadge(entry.name)}
             pin={{
               pinned: entry.pinned,
               name: entry.name,
@@ -193,15 +192,14 @@ export function LeaguesTab({
       case 'matchmaking':
         return (
           <View style={styles.pad}>
-            <Card padded={false}>
-              <ListRow
-                testID="leagues-matchmaking"
-                title="Matchmaking"
-                leading={{ icon: 'calendar' }}
-                chevron
-                onPress={() => router.push('/matchmaking')}
-              />
-            </Card>
+            <ListRow
+              variant="pill"
+              testID="leagues-matchmaking"
+              title="Matchmaking"
+              leading={{ icon: 'calendar' }}
+              chevron
+              onPress={() => router.push('/matchmaking')}
+            />
           </View>
         );
     }
@@ -228,5 +226,6 @@ export function LeaguesTab({
 
 const useStyles = makeStyles(() => ({
   pad: { padding: space.lg },
-  content: { paddingBottom: space.xxl },
+  // Room under the last row for the floating tab bar.
+  content: { paddingTop: space.sm, paddingBottom: space.xxl * 3 },
 }));

@@ -13,7 +13,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { dateKeyToDate, dayLabel, toDateKey } from '@/lib/days';
 import {
   filterDayFixtures,
@@ -85,38 +85,39 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
         testID="matches-filter"
         accessibilityRole="button"
         accessibilityLabel={filterCount ? `Filter, ${filterCount} on` : 'Filter'}
+        accessibilityState={{ selected: filterCount > 0 }}
         onPress={() => setFilterOpen(true)}
         style={({ pressed }) => [styles.pill, filterCount > 0 && styles.pillOn, pressed && styles.pressed]}>
-        <Text variant="callout">{filterCount ? `Filter (${filterCount})` : 'Filter'}</Text>
+        <Text variant="callout" style={filterCount > 0 ? styles.onSelected : undefined}>
+          {filterCount ? `Filter (${filterCount})` : 'Filter'}
+        </Text>
       </Pressable>
-      <View style={[styles.pill, styles.stepper]}>
-        <Pressable
-          testID="matches-day-prev"
-          accessibilityRole="button"
-          accessibilityLabel="Previous day"
-          onPress={() => setDay((d) => shiftDayKey(d, -1))}
-          style={styles.step}>
-          <IconSymbol name="chevron.left" size={ICON.small} color={colors.ink} />
-        </Pressable>
-        <Pressable
-          testID="matches-day"
-          accessibilityRole="button"
-          accessibilityLabel={`${label}, pick a day`}
-          onPress={openPicker}
-          style={styles.dayLabel}>
-          <Text variant="callout" numberOfLines={1}>
-            {label}
-          </Text>
-        </Pressable>
-        <Pressable
-          testID="matches-day-next"
-          accessibilityRole="button"
-          accessibilityLabel="Next day"
-          onPress={() => setDay((d) => shiftDayKey(d, 1))}
-          style={styles.step}>
-          <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
-        </Pressable>
-      </View>
+      <Pressable
+        testID="matches-day-prev"
+        accessibilityRole="button"
+        accessibilityLabel="Previous day"
+        onPress={() => setDay((d) => shiftDayKey(d, -1))}
+        style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
+        <IconSymbol name="chevron.left" size={ICON.small} color={colors.ink} />
+      </Pressable>
+      <Pressable
+        testID="matches-day"
+        accessibilityRole="button"
+        accessibilityLabel={`${label}, pick a day`}
+        onPress={openPicker}
+        style={({ pressed }) => [styles.pill, styles.dayLabel, pressed && styles.pressed]}>
+        <Text variant="callout" tabular style={styles.center}>
+          {label}
+        </Text>
+      </Pressable>
+      <Pressable
+        testID="matches-day-next"
+        accessibilityRole="button"
+        accessibilityLabel="Next day"
+        onPress={() => setDay((d) => shiftDayKey(d, 1))}
+        style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
+        <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+      </Pressable>
     </View>
   );
 
@@ -196,23 +197,34 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
 
 const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1 },
-  toolbar: { flexDirection: 'row', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
+  toolbar: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
   pill: {
     minHeight: MIN_TOUCH,
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
-    borderWidth: hairline,
+    borderWidth: hairline * 2,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  pillOn: { backgroundColor: colors.greenSoft },
-  stepper: { flex: 1, flexDirection: 'row', paddingHorizontal: 0 },
-  step: { minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
-  dayLabel: { flex: 1, minHeight: MIN_TOUCH, alignItems: 'center', justifyContent: 'center' },
+  pillOn: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
+  onSelected: { color: colors.onSelected },
+  circle: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // The day sits in its own slot between the arrows, so a longer day moves nothing.
+  dayLabel: { flex: 1, paddingHorizontal: space.sm },
+  center: { textAlign: 'center' },
   pressed: { opacity: 0.7 },
   pad: { padding: space.lg },
-  list: { padding: space.lg, paddingTop: 0, paddingBottom: space.xxl, flexGrow: 1 },
+  list: { padding: space.lg, paddingTop: 0, paddingBottom: space.xxl * 3, flexGrow: 1 },
   gap: { height: space.md },
 }));
