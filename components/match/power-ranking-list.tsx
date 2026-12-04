@@ -3,7 +3,10 @@
 // since Monday (▲ green, ▼ red), the team badge, its name, the last three
 // results and its points (whole numbers). Tapping a row opens its breakdown
 // in place: each counted game, the points it won or lost and the expected
-// win chance. The badge and name open the team page.
+// win chance. The badge and name open the team page. Futty Redesign 2 (R4b):
+// each row is a card with the rank in a small circle, the team circle, the
+// change and form under the name, and the points as a small pill; at large
+// text the points move under the name too.
 import { router } from 'expo-router';
 import { type ReactElement, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
@@ -13,10 +16,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormBadge } from '@/components/ui/form-badge';
+import { useTextScale } from '@/components/games/use-text-scale';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
-import { Text, type TextTone } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { StatusPill, type StatusTone } from '@/components/ui/status-pill';
+import { Text } from '@/components/ui/text';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
 import {
   breakdownLine,
   expectedLine,
@@ -30,8 +36,9 @@ import {
 import { usePowerRanking, usePowerRankingHistory } from '@/lib/match/use-stats';
 import { makeStyles } from '@/lib/theme';
 
-const MOVE_TONE: Record<'up' | 'down' | 'none', TextTone> = { up: 'positive', down: 'danger', none: 'inkMuted' };
-const CHANGE_TONE = (change: number): TextTone => (change > 0 ? 'positive' : change < 0 ? 'danger' : 'inkMuted');
+// On white, a change is a light status pill, never green text (spec 15 0.2).
+const MOVE_TONE: Record<'up' | 'down' | 'none', StatusTone> = { up: 'positive', down: 'danger', none: 'neutral' };
+const CHANGE_TONE = (change: number): StatusTone => (change > 0 ? 'positive' : change < 0 ? 'danger' : 'neutral');
 
 /** "1, Kato United, up 2, won, won, drew, 1046 points". */
 export function rankingRowLabel(row: PowerRankingRow): string {
@@ -62,9 +69,7 @@ function Game({ game }: { game: PowerRankingGame }) {
           {expectedLine(game.expected)}
         </Text>
       </View>
-      <Text variant="headline" tabular tone={CHANGE_TONE(game.change)}>
-        {formatChange(game.change)}
-      </Text>
+      <StatusPill label={formatChange(game.change)} tone={CHANGE_TONE(game.change)} size="sm" testID={`power-ranking-change-${game.game_id}`} />
     </View>
   );
 }
@@ -83,11 +88,19 @@ function Breakdown({ teamId, format }: { teamId: string; format: string }) {
   );
 }
 
-function Row({ row, format, open, onToggle, first, last }: { row: PowerRankingRow; format: string; open: boolean; onToggle: () => void; first: boolean; last: boolean }) {
+function Row({ row, format, open, onToggle }: { row: PowerRankingRow; format: string; open: boolean; onToggle: () => void }) {
   const styles = useStyles();
+  const { large } = useTextScale();
   const move = rankMove(row.rank_change);
+  const points = (
+    <View testID={`power-ranking-points-${row.team_id}`} style={styles.points}>
+      <Text variant="headline" tabular>
+        {formatPoints(row.points)}
+      </Text>
+    </View>
+  );
   return (
-    <View style={[styles.card, first && styles.cardFirst, last && styles.cardLast, !last && styles.divider]}>
+    <View testID={`power-ranking-card-${row.team_id}`} style={styles.card}>
       <Pressable
         testID={`power-ranking-row-${row.team_id}`}
         accessibilityRole="button"
@@ -96,31 +109,32 @@ function Row({ row, format, open, onToggle, first, last }: { row: PowerRankingRo
         accessibilityHint={open ? 'Hides the games' : 'Shows the games'}
         onPress={onToggle}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-        <Text variant="headline" tabular style={styles.rank}>
-          {String(row.rank)}
-        </Text>
-        <Text variant="callout" tabular tone={MOVE_TONE[move.direction]} style={styles.move}>
-          {move.label}
-        </Text>
-        <Pressable
-          testID={`power-ranking-team-${row.team_id}`}
-          accessibilityRole="link"
-          accessibilityLabel={`Open ${row.team_name}`}
-          onPress={() => openTeam(row.team_id)}
-          style={styles.team}>
-          <Avatar name={row.team_name} size={40} />
-          <Text variant="body" numberOfLines={2} style={styles.name}>
-            {row.team_name}
+        <View testID={`power-ranking-rank-${row.team_id}`} style={styles.rank}>
+          <Text variant="callout" tabular>
+            {String(row.rank)}
           </Text>
-        </Pressable>
-        <View style={styles.form}>
-          {(row.last_results ?? []).map((r, i) => (
-            <FormBadge key={i} result={r} label={r} accessibilityLabel={spokenResult(r)} />
-          ))}
         </View>
-        <Text variant="number" tabular style={styles.points}>
-          {formatPoints(row.points)}
-        </Text>
+        <View style={styles.main}>
+          <Pressable
+            testID={`power-ranking-team-${row.team_id}`}
+            accessibilityRole="link"
+            accessibilityLabel={`Open ${row.team_name}`}
+            onPress={() => openTeam(row.team_id)}
+            style={styles.team}>
+            <Avatar name={row.team_name} size={TEAM} />
+            <Text variant="headline" style={styles.name}>
+              {keepLastWords(row.team_name)}
+            </Text>
+          </Pressable>
+          <View testID={`power-ranking-below-${row.team_id}`} style={styles.below}>
+            <StatusPill label={move.label} tone={MOVE_TONE[move.direction]} size="sm" testID={`power-ranking-move-${row.team_id}`} />
+            {(row.last_results ?? []).map((r, i) => (
+              <FormBadge key={i} result={r} label={r} accessibilityLabel={spokenResult(r)} />
+            ))}
+            {large ? <View style={styles.pushRight}>{points}</View> : null}
+          </View>
+        </View>
+        {large ? null : points}
       </Pressable>
       {open ? <Breakdown teamId={row.team_id} format={format} /> : null}
     </View>
@@ -156,7 +170,7 @@ export function PowerRankingRows({ state, reload, format, empty, footer }: Power
     return (
       <View testID="power-ranking-skeleton" style={styles.content}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <SkeletonBlock key={i} width="100%" height={64} />
+          <SkeletonBlock key={i} width="100%" height={SKELETON_ROW} rounded="pill" />
         ))}
       </View>
     );
@@ -178,14 +192,12 @@ export function PowerRankingRows({ state, reload, format, empty, footer }: Power
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
       ListEmptyComponent={<EmptyState icon="trophy.fill" message={empty.message} action={empty.action} />}
       ListFooterComponent={footer && rows.length > 0 ? <View style={styles.footer}>{footer}</View> : null}
-      renderItem={({ item, index }) => (
+      renderItem={({ item }) => (
         <Row
           row={item}
           format={format}
           open={openId === item.team_id}
           onToggle={() => setOpenId((id) => (id === item.team_id ? null : item.team_id))}
-          first={index === 0}
-          last={index === rows.length - 1}
         />
       )}
     />
@@ -205,21 +217,39 @@ export function PowerRankingList({ format, onSeeTeamOfTheWeek }: { format: strin
   );
 }
 
+const TEAM = controlSize.circle.md;
+const RANK = space.xxl;
+const SKELETON_ROW = space.xxl * 2;
+
 const useStyles = makeStyles(({ colors }) => ({
-  content: { padding: space.lg, paddingBottom: space.xxl, gap: 0 },
+  // Room under the last row for the floating tab bar.
+  content: { padding: space.lg, paddingBottom: space.xxl * 3, gap: space.sm },
   footer: { marginTop: space.lg },
-  card: { backgroundColor: colors.surface, borderLeftWidth: hairline, borderRightWidth: hairline, borderColor: colors.border },
-  cardFirst: { borderTopWidth: hairline, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
-  cardLast: { borderBottomWidth: hairline, borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card, overflow: 'hidden' },
-  divider: { borderBottomWidth: hairline, borderBottomColor: colors.border },
-  row: { minHeight: MIN_TOUCH + space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.md },
+  card: { backgroundColor: colors.surface, borderRadius: radius.card, overflow: 'hidden' },
+  row: { minHeight: MIN_TOUCH + space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md },
   pressed: { opacity: 0.7 },
-  rank: { minWidth: space.xl },
-  move: { minWidth: space.xl + space.sm },
-  team: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
+  rank: {
+    width: RANK,
+    height: RANK,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  main: { flex: 1, gap: space.xs },
+  team: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   name: { flex: 1 },
-  form: { flexDirection: 'row', gap: space.xs },
-  points: { minWidth: space.xxl + space.lg, textAlign: 'right' },
+  below: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  pushRight: { marginLeft: 'auto' },
+  points: {
+    flexShrink: 0,
+    minHeight: controlSize.pill.sm,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   breakdown: { backgroundColor: colors.canvas, paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md },
   game: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   gameText: { flex: 1, gap: space.xs },

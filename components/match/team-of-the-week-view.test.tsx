@@ -119,7 +119,7 @@ describe('TeamOfTheWeekView', () => {
     ready();
     await view();
     expect(screen.getByText('16–22 Nov')).toBeTruthy();
-    expect(screen.getByText('7-a-side · non-league games')).toBeTruthy();
+    expect(screen.getAllByTestId('totw-fact').map((p) => p.props.accessibilityLabel)).toEqual(['7-a-side', 'non-league games']);
     expect(mockTeamsArgs).toContainEqual(['2026-11-16', '7-a-side']);
     expect(screen.getByTestId('totw-kind')).toHaveTextContent('General');
     expect(screen.getByTestId('totw-area')).toHaveTextContent('Limassol');
@@ -156,7 +156,7 @@ describe('TeamOfTheWeekView', () => {
     await fireEvent.press(screen.getByTestId('totw-kind-option-league'));
     expect(screen.getByTestId('totw-kind')).toHaveTextContent('League');
     expect(screen.getByTestId('totw-area')).toHaveTextContent('Limassol League');
-    expect(screen.getByText('7-a-side · league games')).toBeTruthy();
+    expect(screen.getAllByTestId('totw-fact').map((p) => p.props.accessibilityLabel)).toEqual(['7-a-side', 'league games']);
     expect(lastPlayersTeam().id).toBe('lg');
   });
 
@@ -323,7 +323,7 @@ describe('the week arrows', () => {
     await fireEvent.press(screen.getByTestId('totw-kind-option-league'));
     await fireEvent.press(screen.getByTestId('totw-week-prev'));
     expect(screen.getByText('No team this week')).toBeTruthy();
-    expect(screen.getByText('7-a-side · league games')).toBeTruthy();
+    expect(screen.getAllByTestId('totw-fact').map((p) => p.props.accessibilityLabel)).toEqual(['7-a-side', 'league games']);
     expect(screen.queryByTestId('totw-pitch')).toBeNull();
     expect(screen.getByTestId('totw-kind')).toHaveTextContent('League');
     expect(screen.getByTestId('totw-area')).toHaveTextContent('Limassol League');
