@@ -2,7 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { router } from 'expo-router';
 
 import PlayerProfileScreen from '@/app/player-profile';
+import { flatStyle } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import { testIdsInOrder } from '../ads/test-ids';
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 
 const mockFetchCard = jest.fn();
 const mockFetchTeams = jest.fn();
@@ -386,5 +393,25 @@ describe('Player profile', () => {
       await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
       expect(screen.queryByTestId('player-profile-friend')).toBeNull();
     });
+  });
+});
+
+// R4c part B: light and dark, 100% and 200% (slider and phone).
+describe('Player profile at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: the night hero, rings in a white card, nothing cut', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    mockFetchCard.mockImplementation(({ profileId }: { profileId: string }) =>
+      Promise.resolve(card(profileId, { full_name: 'Christodoulos Papachristodoulou', favourite_player: 'Anorthosis Legend' })),
+    );
+    await show(<PlayerProfileScreen />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByTestId('player-profile-teams')).toBeTruthy());
+    expect(flatStyle(screen.getByTestId('player-profile-card'))).toMatchObject({ borderRadius: radius.hero, backgroundColor: p.night });
+    expectNotCut('Christodoulos Papachristodoulou');
+    expect(screen.getByLabelText('Favourite player Anorthosis Legend')).toBeTruthy();
+    expect(flatStyle(screen.getByTestId('player-season-tiles-card'))).toMatchObject({ borderRadius: radius.card, backgroundColor: p.surface });
+    expect(screen.getAllByTestId('stat-ring-circle').length).toBeGreaterThanOrEqual(7);
+    expect(flatStyle(screen.getByTestId('player-profile-team-t1'))).toMatchObject({ borderRadius: radius.pill });
+    expectLastCardClear();
+    expectNoSidewaysScroll();
   });
 });

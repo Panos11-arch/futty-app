@@ -4,7 +4,14 @@ import { Modal } from 'react-native';
 import { loadWithFile } from '@/components/ui/test-utils';
 
 import TeamProfileScreen from '@/app/team-profile';
+import { flatStyle } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import { testIdsInOrder } from '../ads/test-ids';
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 
 const team = {
   id: 'tigers',
@@ -403,5 +410,24 @@ describe('Team profile', () => {
       expect(order.every((i) => i >= 0)).toBe(true);
       expect([...order].sort((a, b) => a - b)).toEqual(order);
     });
+  });
+});
+
+// R4c part B: light and dark, 100% and 200% (slider and phone).
+describe('Team profile at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: one night hero, pill rows, nothing cut', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    mockMyTeams = { status: 'ready', teams: [] };
+    mockTeamRow = { ...team, name: 'Kato Polemidia United Football Club' };
+    await show(<TeamProfileScreen />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByTestId('team-profile-hero')).toBeTruthy());
+    expect(flatStyle(screen.getByTestId('team-profile-hero'))).toMatchObject({ borderRadius: radius.hero, backgroundColor: p.night });
+    expectNotCut('Kato Polemidia United Football Club');
+    expect(within(screen.getByTestId('team-profile-hero')).getByTestId('follow-button')).toBeTruthy();
+    expect(flatStyle(screen.getByTestId('team-member-a'))).toMatchObject({ borderRadius: radius.pill, backgroundColor: p.surface });
+    expect(screen.getByTestId('team-member-b').props.accessibilityLabel).toBe('Bea Kyprianou, Player');
+    expectLastCardClear();
+    expectNoSidewaysScroll();
+    mockTeamRow = team;
   });
 });

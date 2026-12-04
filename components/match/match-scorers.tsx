@@ -39,6 +39,7 @@ export function MatchScorers({ page }: { page: MatchPage }) {
               teamId={sideOf(page, side).teamId}
               name={sideOf(page, side).label}
               variant="headline"
+              numberOfLines={0}
               testID={`scorers-team-${side}`}
             />
             {goals.map((row) => (

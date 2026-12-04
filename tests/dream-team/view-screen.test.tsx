@@ -4,7 +4,11 @@ import { router } from 'expo-router';
 
 import DreamTeamScreen from '@/app/dream-team/[format]';
 import DreamTeamLinkScreen from '@/app/p/[username]/dream/[format]';
+import { flatStyle } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import type { DreamTeam } from '@/lib/dream-teams';
+
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
 
 let mockParams: Record<string, string> = {};
 let mockState: Record<string, unknown>;
@@ -27,6 +31,9 @@ function mockTitle(title?: string) {
   mockLastTitle = title;
   return null;
 }
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mockUser }) }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -218,5 +225,20 @@ describe('the share link futty.app/p/<username>/dream/<n>', () => {
     await fireEvent.press(screen.getByTestId('dream-team-link-sign-in'));
     expect(router.replace).toHaveBeenCalledWith('/sign-in');
     expect(mockOwners).toHaveLength(0);
+  });
+});
+
+// R4c part B: light and dark, 100% and 200% (slider and phone).
+describe('Dream Team at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: the night pitch, Share fits its label, nothing cut', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    await show(<DreamTeamScreen />, scheme, slider, phone);
+    await layout();
+    expect(flatStyle(screen.getByTestId('dream-team-board'))).toMatchObject({ borderRadius: radius.card, backgroundColor: p.night });
+    expect(flatStyle(screen.getByTestId('dream-team-share')).alignSelf).not.toBe('stretch');
+    expect(screen.getByTestId('dream-team-share').props.accessibilityLabel ?? 'Share').toBe('Share');
+    expectNotCut('Your 5-a-side');
+    expectLastCardClear();
+    expectNoSidewaysScroll();
   });
 });

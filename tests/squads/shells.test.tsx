@@ -7,6 +7,12 @@ import { PopupModal } from '@/components/popup-modal';
 import { loadWithFile } from '@/components/ui/test-utils';
 import { WizardModal } from '@/components/wizard-modal';
 
+import { CASES, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
+
 // React Native's Modal is slow to load on a cold cache: load it with the file.
 loadWithFile(Modal);
 
@@ -92,5 +98,16 @@ describe('PopupModal', () => {
       </PopupModal>
     );
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+});
+
+// R4c part B: the matchmaking wizard in light and dark, 100% and 200% (slider and phone).
+describe('WizardModal at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: step pills; Continue is the one full-width action at the bottom', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    await show(<Wizard continueLabel="Continue" />, scheme, slider, phone);
+    expect(StyleSheet.flatten(screen.getByTestId('wizard-step-1').props.style)).toMatchObject({ backgroundColor: p.selectedFill });
+    expect(screen.getByText('Time').props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Continue' }).props.style).alignSelf).toBe('stretch');
   });
 });

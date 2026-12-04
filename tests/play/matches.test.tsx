@@ -10,6 +10,11 @@ import { BookingResultForm } from '@/components/booking-result-form';
 import { FixtureScoreForm } from '@/components/fixture-score-form';
 import type { Fixture } from '@/lib/fixtures';
 import { flatStyle } from '@/components/ui/test-utils';
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 import { colors, radius } from '@/constants/futty-theme';
 
 let mockFixtures: Record<string, unknown>;
@@ -307,5 +312,22 @@ describe('Matchmaking', () => {
     expect(picked).toHaveLength(1);
     expect(flatStyle(picked[0])).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').selectedFill });
     expect(screen.getByTestId('chip-check')).toBeTruthy();
+  });
+});
+
+// R4c part B: Matchmaking in light and dark, 100% and 200% (slider and phone).
+describe('Matchmaking at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: pill rows, nothing cut, room under the last row', async (scheme, _l, slider, phone) => {
+    const { radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const p = palette(scheme);
+    mockCaptainOf = new Set(['home']);
+    mockFixtures = { status: 'ready', fixtures: [fixture({ status: 'proposed' })] };
+    mockProposals.mockResolvedValue({ data: [] });
+    await show(<MatchmakingScreen />, scheme, slider, phone);
+    const row = await screen.findByRole('button', { name: 'vs Lions. Schedule' });
+    expect(flatStyle(row)).toMatchObject({ borderRadius: radius.pill, backgroundColor: p.surface });
+    expectNotCut('vs Lions');
+    expectLastCardClear();
+    expectNoSidewaysScroll();
   });
 });

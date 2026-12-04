@@ -8,7 +8,14 @@ import { router } from 'expo-router';
 import MyTeammatesScreen from '@/app/my-teammates';
 import MyVenuesScreen from '@/app/my-venues';
 import { sortVenues } from '@/components/match/venues-list';
+import { flatStyle } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import { openedProfiles } from '../profile-sheet-mock';
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 // S22: who the profile sheet was opened for.
 jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
@@ -201,5 +208,19 @@ describe('sortVenues', () => {
     sortVenues(list, 'most');
     expect(list.map((x) => x.venue_id)).toEqual(['a', 'b']);
     expect(sortVenues([], 'recent')).toEqual([]);
+  });
+});
+
+// R4c part B: Teammates in light and dark, 100% and 200% (slider and phone).
+describe('Teammates at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: pill rows with a circle in front, nothing cut', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    await show(<MyTeammatesScreen />, scheme, slider, phone);
+    const [row] = screen.getAllByTestId('teammate-row');
+    expect(flatStyle(row)).toMatchObject({ borderRadius: radius.pill, backgroundColor: p.surface });
+    expect(row.props.accessibilityLabel).toBe('Nikos Mate');
+    expectNotCut('Nikos Mate');
+    expectLastCardClear();
+    expectNoSidewaysScroll();
   });
 });

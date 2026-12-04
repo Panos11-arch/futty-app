@@ -5,7 +5,14 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { TeamContent } from '@/app/(tabs)/team';
+import { flatStyle } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import { openedProfiles } from '../profile-sheet-mock';
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 // S22: who the profile sheet was opened for.
 jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
@@ -335,5 +342,23 @@ describe('Teams segment roster retry', () => {
     await screen.findByRole('button', { name: 'View team' });
     expect(screen.queryByText('Could not load roster.')).toBeNull();
     expect(mockGetRoster).toHaveBeenCalledTimes(2);
+  });
+});
+
+// R4c part B: light and dark, 100% and 200% (slider and phone).
+describe('Teams segment at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: rings, pill rows, nothing cut, room above the tab bar', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    const long = { ...team, name: 'Kato Polemidia United Football Club' };
+    mockTeams = { status: 'ready', teams: [{ team: long, role: 'player' }] };
+    await show(<TeamContent />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expectNotCut('Kato Polemidia United Football Club');
+    expect(within(screen.getByTestId('team-stat-Win rate')).getByTestId('stat-ring-circle')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'View team' }));
+    const row = screen.getAllByTestId(/^team-roster-row-/)[0];
+    expect(flatStyle(row)).toMatchObject({ borderRadius: radius.pill, backgroundColor: p.surface });
+    expectLastCardClear();
+    expectNoSidewaysScroll();
   });
 });
