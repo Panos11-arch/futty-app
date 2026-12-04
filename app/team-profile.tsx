@@ -10,17 +10,18 @@ import { FormChips } from '@/components/match/form-chips';
 import { TeamHeadToHead } from '@/components/match/head-to-head';
 import { RecentMatches } from '@/components/match/recent-matches';
 import { SeasonPicker, TeamRecordView, TeamSeasonStatsView, type SeasonPick } from '@/components/match/season-stats';
+import { HeroFacts } from '@/components/match/night-header';
 import { TeamBadge } from '@/components/match/team-badge';
 import { TeamPowerRanking } from '@/components/match/team-power-ranking';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { cyprusYear } from '@/lib/match/stats-api';
 import { useTeamForm } from '@/lib/match/use-profile-matches';
@@ -127,18 +128,21 @@ function TeamProfile() {
 
         {state.status === 'ready' ? (
           <>
-            <View style={styles.header}>
-              <TeamBadge name={state.team.name} kitColour={state.team.kit_colour} size={space.xxl + space.lg} />
-              <View style={styles.headerText}>
-                <Text variant="title" accessibilityRole="header">
-                  {state.team.name}
-                </Text>
-                <Text variant="callout" tone="inkMuted">
-                  {state.team.deleted_at
-                    ? 'Deleted team'
-                    : `${state.team.city ?? 'Unknown city'} · ${xpTier(state.team.xp)} tier`}
-                </Text>
-              </View>
+            {/* R4c: the one night hero: badge, name, facts as translucent pills, power ranking and Follow. */}
+            <View style={styles.hero} testID="team-profile-hero">
+              <TeamBadge name={state.team.name} kitColour={state.team.kit_colour} size={HERO_BADGE} />
+              <Text variant="display" tone="onNight" accessibilityRole="header" style={styles.centre}>
+                {state.team.name}
+              </Text>
+              <HeroFacts
+                facts={
+                  state.team.deleted_at
+                    ? ['Deleted team']
+                    : [state.team.city ?? 'Unknown city', `${xpTier(state.team.xp)} tier`]
+                }
+                testID="team-profile-facts"
+              />
+              {state.team.deleted_at ? null : <TeamPowerRanking teamId={state.team.id} />}
               {myTeams.status === 'ready' && !isMember && !state.team.deleted_at ? (
                 <FollowButton targetType="team" targetId={state.team.id} name={state.team.name} />
               ) : null}
@@ -180,8 +184,6 @@ function TeamProfile() {
                 <TeamSeasonStatsView state={statsState} onRetry={stats.reload} omitRecord />
               </View>
             )}
-
-            <TeamPowerRanking teamId={state.team.id} />
 
             <View style={styles.section}>
               <SectionHeader title="Recent matches" />
@@ -233,10 +235,12 @@ function TeamLeagues({ teamId }: { teamId: string }) {
           <Button label="Try again" variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="team-leagues-retry" />
         </View>
       ) : (
-        <Card padded={false}>
+        <View style={styles.rows}>
           {state.rows.map((league) => (
             <ListRow
               key={league.league_id}
+              variant="pill"
+              leading={{ icon: 'trophy.fill' }}
               title={league.name}
               subtitle={league.format}
               chevron
@@ -244,7 +248,7 @@ function TeamLeagues({ teamId }: { teamId: string }) {
               testID={`team-league-${league.league_id}`}
             />
           ))}
-        </Card>
+        </View>
       )}
     </View>
   );
@@ -262,13 +266,14 @@ function Roster({ roster }: { roster: RosterMember[] }) {
           No players listed yet.
         </Text>
       ) : (
-        <Card padded={false}>
+        <View style={styles.rows}>
           {captainFirst(roster).map((member) => {
             const name = member.full_name || member.username || 'Player';
             const captain = member.role === 'captain';
             return (
               <ListRow
                 key={member.profile_id}
+                variant="pill"
                 title={name}
                 leading={{ avatar: { name, kit: avatarLook(member) } }}
                 onPress={() => openPlayer(member.profile_id)}
@@ -277,18 +282,18 @@ function Roster({ roster }: { roster: RosterMember[] }) {
                 trailing={
                   captain ? (
                     <View testID="team-profile-captain-badge" style={styles.captainBadge}>
-                      <Text variant="caption">Captain</Text>
+                      <Text variant="caption" tone="onNight">
+                        Captain
+                      </Text>
                     </View>
                   ) : (
-                    <Text variant="caption" tone="inkMuted">
-                      {capitalise(member.role)}
-                    </Text>
+                    <StatusPill label={capitalise(member.role)} size="sm" />
                   )
                 }
               />
             );
           })}
-        </Card>
+        </View>
       )}
     </View>
   );
@@ -314,6 +319,9 @@ function HeadToHeadSection({ captainOf, opponent }: { captainOf: Team[]; opponen
   );
 }
 
+/** The team's badge circle on the hero. */
+const HERO_BADGE = space.xxl * 2;
+
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: {
@@ -322,18 +330,19 @@ const useStyles = makeStyles(({ colors }) => ({
   content: {
     padding: space.lg,
     gap: space.xl,
-    paddingBottom: space.xxl,
+    // The last card clears the home indicator and any floating bar.
+    paddingBottom: space.xxl * 2,
   },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  headerText: { flex: 1, gap: space.xs },
+  hero: { backgroundColor: colors.night, borderRadius: radius.hero, padding: space.xl, gap: space.md, alignItems: 'center' },
+  centre: { textAlign: 'center' },
+  rows: { gap: space.sm },
   section: { gap: space.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // As 06 Profile's Captain pill: night with light text.
   captainBadge: {
-    paddingHorizontal: space.sm,
+    paddingHorizontal: space.md,
     paddingVertical: space.xs / 2,
     borderRadius: radius.pill,
-    borderWidth: hairline,
-    borderColor: colors.border,
-    backgroundColor: colors.canvas,
+    backgroundColor: colors.night,
   },
 }));

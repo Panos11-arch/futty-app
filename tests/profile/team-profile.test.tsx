@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Modal } from 'react-native';
 
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -170,6 +170,21 @@ describe('Team profile', () => {
     expect(mockToggle).toHaveBeenCalledWith('team', 'tigers');
   });
 
+  it('R4c: one night hero with the badge, the facts as translucent pills, the power ranking and Follow', async () => {
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    mockMyTeams = { status: 'ready', teams: [] };
+    mockPower = { status: 'ready', rows: [{ format: '5-a-side', rank: 3, points: 1012.4, matches: 5 }], reload: jest.fn() };
+    await renderReady();
+    const hero = screen.getByTestId('team-profile-hero');
+    expect(flatStyle(hero)).toMatchObject({ borderRadius: radius.hero, backgroundColor: paletteFor('light').night });
+    expect(within(hero).getByTestId('team-profile-facts-0').props.accessibilityLabel).toBe('Nicosia');
+    expect(flatStyle(within(hero).getByTestId('team-profile-facts-0')).backgroundColor).toBe(paletteFor('light').onNightPill);
+    expect(within(hero).getByTestId('team-power-ranking-5')).toBeTruthy();
+    expect(within(hero).getByTestId('follow-button')).toBeTruthy();
+    expect(within(hero).getByText('Tigers').props.numberOfLines).toBeUndefined();
+  });
+
   it('a member of the team gets no follow button', async () => {
     mockMyTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
     await renderReady();
@@ -218,7 +233,7 @@ describe('Team profile', () => {
     await renderReady();
     expect(screen.getByTestId('team-head-to-head')).toBeTruthy();
     expect(mockHeadToHeadCalls.at(-1)).toEqual(['lions', 'tigers']);
-    expect(screen.getByTestId('h2h-goals').props.children).toBe('9 – 7');
+    expect(screen.getByTestId('h2h-goals')).toHaveTextContent(/^9 : 7/);
   });
 
   it('a captain of two teams picks which one', async () => {

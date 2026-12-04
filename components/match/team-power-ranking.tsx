@@ -2,16 +2,15 @@
 // match-record.md decision 1m), on the team page: "5-a-side · #3 · 1012".
 // Hidden when the team is listed nowhere. A row opens Rankings → Power
 // ranking in that format.
+// R4c (Futty Redesign 2): it sits on the team page's night hero, one
+// translucent pill per format.
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { Banner } from '@/components/ui/banner';
-import { Card } from '@/components/ui/card';
-import { ListRow } from '@/components/ui/list-row';
-import { SectionHeader } from '@/components/ui/section-header';
-import { SkeletonText } from '@/components/ui/skeleton';
+import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { formatPoints } from '@/lib/match/power-ranking-api';
 import { useTeamPowerRanking } from '@/lib/match/use-stats';
 import { makeStyles } from '@/lib/theme';
@@ -19,37 +18,52 @@ import { makeStyles } from '@/lib/theme';
 export function TeamPowerRanking({ teamId }: { teamId: string }) {
   const styles = useStyles();
   const ranking = useTeamPowerRanking(teamId);
+  if (ranking.status === 'loading') return null;
   if (ranking.status === 'ready' && ranking.rows.length === 0) return null;
   return (
     <View style={styles.section} testID="team-power-ranking">
-      <SectionHeader title="Power ranking" />
-      {ranking.status === 'loading' ? <SkeletonText lines={2} /> : null}
+      <Text variant="caption" tone="onNightMuted">
+        Power ranking
+      </Text>
       {ranking.status === 'error' ? (
         <Banner tone="danger" message="Couldn’t load the ranking." action={{ label: 'Try again', onPress: ranking.reload }} />
-      ) : null}
-      {ranking.status === 'ready' ? (
-        <Card padded={false}>
+      ) : (
+        <View style={styles.pills}>
           {ranking.rows.map((r) => (
-            <ListRow
+            <Pressable
               key={r.format}
               testID={`team-power-ranking-${r.format.split('-')[0]}`}
-              title={r.format}
+              accessibilityRole="button"
               accessibilityLabel={`${r.format}: number ${r.rank}, ${formatPoints(r.points)} points`}
+              hitSlop={(MIN_TOUCH - controlSize.chip) / 2}
               onPress={() => router.push({ pathname: '/rankings', params: { view: 'power', format: r.format } })}
-              chevron
-              trailing={
-                <Text variant="headline" tabular>
-                  {`#${r.rank} · ${formatPoints(r.points)}`}
-                </Text>
-              }
-            />
+              style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
+              <Text variant="callout" tone="onNightMuted">
+                {r.format}
+              </Text>
+              <Text variant="callout" tone="onNight" tabular>
+                {`#${r.rank} · ${formatPoints(r.points)}`}
+              </Text>
+            </Pressable>
           ))}
-        </Card>
-      ) : null}
+        </View>
+      )}
     </View>
   );
 }
 
-const useStyles = makeStyles(() => ({
-  section: { gap: space.sm },
+const useStyles = makeStyles(({ colors }) => ({
+  section: { gap: space.xs, alignItems: 'center', alignSelf: 'stretch' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs },
+  pill: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: controlSize.chip,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onNightPill,
+  },
+  pressed: { opacity: 0.7 },
 }));
