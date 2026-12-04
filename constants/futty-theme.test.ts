@@ -122,6 +122,15 @@ describe('colour tokens (spec 15 section 0.2)', () => {
     }
   });
 
+  // R2 review (4 December): in dark mode night circles, pills and the hero
+  // were almost the colour of the cards and the canvas, so they vanished.
+  it('has a dark-mode night that stands apart from cards and the canvas', () => {
+    expect(contrast(darkPalette.night, darkPalette.surface)).toBeGreaterThanOrEqual(1.4);
+    expect(contrast(darkPalette.night, darkPalette.canvas)).toBeGreaterThanOrEqual(1.4);
+    expect(contrast(darkPalette.night, darkPalette.surfaceRaised)).toBeGreaterThanOrEqual(1.25);
+    expect(contrast(darkPalette.green, darkPalette.night)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('has a translucent pill colour for chips on the night hero panel', () => {
     for (const p of [lightPalette, darkPalette]) expect(p.onNightPill).toMatch(/^rgba\(255, 255, 255, 0\.\d+\)$/);
   });
