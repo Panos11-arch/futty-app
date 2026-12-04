@@ -230,9 +230,18 @@ Recorded in S0; built in S12. These rules win over anything earlier in the specs
 ## 17. Game feedback, Rate Futty and Follow Futty (decided by Panos, 4 December)
 
 - **"How was the game?"** After a game, the players who played it are asked how it was: 1 to 5 stars and an optional comment, once per player per game.
-  - **Who is asked:** Futty players on that match who didn't leave it. Not venue staff, guests or venue-offered players. The existing after-game notification opens it; "Not now" closes it.
-  - **Who sees what:** the comments are read only by the founders (the admin screens). The stars count towards the venue's rating.
+  - **Who is asked:** Futty players on that match who didn't leave it. Not venue staff, guests or venue-offered players. Each player is asked once per game; after they answer or tap "Not now" they aren't asked again for that game.
+  - **Where it appears** (decided 4 December):
+    1. At the end of the after-game steps: when a player finishes their part (the captain logging the score, players voting for man of the match), "How was the game?" opens straight away.
+    2. A game with nothing to log (no opponent, so no after-game notification): the player gets one notification, "How was the game at <venue>?", which opens it.
+    3. A card on Home, "How was the game at <venue>?", for 48 hours after the game ends, until the player answers or taps "Not now".
   - **The venue's rating:** the venue page shows the average stars of all its games and how many there are ("4.6 ★ · 12 ratings"), to everyone, the venue's staff included, once a venue has **at least 5 ratings**. Before that it shows no rating.
+  - **Public reviews** (decided 4 December; this replaces "comments only for the founders"): a comment is a public review on the venue page.
+    - A Reviews section on the venue's Home tab, newest first, with "See all": the player's circle and first name, their stars, the date and the comment. Stars without a comment count in the average but don't show as a review.
+    - Only players who played there can review, once per game, so every review is from a real game.
+    - Comments go through the same text filter as Community posts. Anyone can report a review; the founders can hide it from the admin screens. A hidden review doesn't show and doesn't count.
+    - A minor shows by first name only (A5), like everywhere else.
+    - Whether the venue can reply to a review: **waiting for Panos**.
 - **Rating Futty in the App Store or Play Store.**
   - Right after a player finishes "How was the game?", the app asks the phone to show the store's own rating pop-up, for players with a few games behind them, **whatever stars they gave** (Apple and Google don't allow asking only happy players). The phone decides whether it actually appears (at most 3 times a year on iPhone). It uses `expo-store-review`, which is native code: adding it needs a new development build.
   - The menu always has a "Rate Futty" row that opens the store's rating page.
