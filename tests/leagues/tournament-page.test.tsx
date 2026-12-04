@@ -372,7 +372,7 @@ describe('Overview', () => {
       tournament: tournament({ startDate: '2026-12-06', endDate: '2026-12-14', venueName: 'Nuevo Campo' }),
     };
     await openPage();
-    expect(screen.getByTestId('tournament-dates')).toHaveTextContent('6–14 Dec · Nuevo Campo');
+    expect(screen.getAllByTestId('tournament-dates-fact').map((p) => p.props.accessibilityLabel)).toEqual(['6–14 Dec', 'Nuevo Campo']);
     expect(within(screen.getByTestId('tournament-stage-card')).getByText('Upcoming')).toBeTruthy();
   });
 
