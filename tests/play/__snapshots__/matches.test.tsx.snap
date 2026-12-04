@@ -19,7 +19,7 @@ exports[`Matchmaking loading 1`] = `
       {
         "gap": 12,
         "padding": 16,
-        "paddingBottom": 32,
+        "paddingBottom": 64,
       }
     }
   >
@@ -129,7 +129,7 @@ exports[`Matchmaking not a captain 1`] = `
       {
         "gap": 12,
         "padding": 16,
-        "paddingBottom": 32,
+        "paddingBottom": 64,
       }
     }
   >
@@ -197,7 +197,7 @@ exports[`Matchmaking nothing to schedule 1`] = `
       {
         "gap": 12,
         "padding": 16,
-        "paddingBottom": 32,
+        "paddingBottom": 64,
       }
     }
   >

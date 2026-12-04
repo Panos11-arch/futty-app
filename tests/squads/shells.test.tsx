@@ -1,7 +1,7 @@
 import './mocks';
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal, Text } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 
 import { PopupModal } from '@/components/popup-modal';
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -29,9 +29,18 @@ function Wizard(props: Partial<React.ComponentProps<typeof WizardModal>>) {
 }
 
 describe('WizardModal', () => {
-  it('shows progress as "Step 2 of 3" text, with no progress bar', async () => {
+  it('shows progress as step pills and "Step 2 of 3" (R4c)', async () => {
     const view = await render(<Wizard />);
-    expect(screen.getByTestId('wizard-step').props.children.join('')).toBe('Step 2 of 3 · Time');
+    expect(screen.getByTestId('wizard-step').props.accessibilityLabel).toBe('Step 2 of 3 · Time');
+    // R4c: the steps as pills; the current one is filled with its name.
+    expect(screen.getByText('Time')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    expect(StyleSheet.flatten(screen.getByTestId('wizard-step-1').props.style)).toMatchObject({
+      borderRadius: radius.pill,
+      backgroundColor: paletteFor('light').selectedFill,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('wizard-step-0').props.style).backgroundColor).toBe(paletteFor('light').green);
     expect(screen.getByText('vs Lions')).toBeTruthy();
     expect(view.toJSON()).toMatchSnapshot();
   });

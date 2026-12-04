@@ -186,7 +186,8 @@ exports[`Fixture confirmed loading: a skeleton, plain background (no drawn pitch
           "backgroundColor": "#00FF9C",
         },
         {
-          "minHeight": 44,
+          "minHeight": 52,
+          "paddingHorizontal": 24,
         },
         {
           "alignSelf": "stretch",
@@ -637,7 +638,8 @@ exports[`Fixture confirmed ready: both teams, venue and the same buttons 1`] = `
           "backgroundColor": "#00FF9C",
         },
         {
-          "minHeight": 44,
+          "minHeight": 52,
+          "paddingHorizontal": 24,
         },
         {
           "alignSelf": "stretch",
