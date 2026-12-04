@@ -414,4 +414,24 @@ describe('Player profile at every text size (R4c)', () => {
     expectLastCardClear();
     expectNoSidewaysScroll();
   });
+
+  // The longest favourite player the server allows (40 characters) stays one
+  // pill that wraps inside the hero: no line limit, no "…", ordinary spaces
+  // so lines break between words, and a pill that never grows past its row.
+  it.each(CASES)('%s, %s: a long Favourite player pill wraps and is never cut', async (scheme, _l, slider, phone) => {
+    const longest = 'Christodoulos Papachristodoulou Andreou';
+    expect(longest.length).toBeLessThanOrEqual(40);
+    mockFetchCard.mockImplementation(({ profileId }: { profileId: string }) =>
+      Promise.resolve(card(profileId, { favourite_player: longest })),
+    );
+    await show(<PlayerProfileScreen />, scheme, slider, phone);
+    const label = `Favourite player ${longest}`;
+    const text = await screen.findByText(label);
+    expectNotCut(label);
+    expect(label).not.toMatch(/ /);
+    expect(flatStyle(text).flexShrink).toBe(1);
+    const pill = screen.getByLabelText(label);
+    expect(flatStyle(pill)).toMatchObject({ maxWidth: '100%', borderRadius: radius.pill });
+    expect(flatStyle(screen.getByTestId('player-profile-card-details'))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+  });
 });

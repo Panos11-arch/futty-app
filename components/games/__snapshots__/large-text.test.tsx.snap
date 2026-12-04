@@ -163,6 +163,7 @@ exports[`at 100% nothing changes career rows: the same props and layout 1`] = `
                         "maxFontSizeMultiplier": 2,
                         "style": {
                           "color": "#5B6470",
+                          "flexShrink": 1,
                           "fontFamily": "Inter_500Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
@@ -181,6 +182,7 @@ exports[`at 100% nothing changes career rows: the same props and layout 1`] = `
                       "borderRadius": 999,
                       "flexDirection": "row",
                       "gap": 4,
+                      "maxWidth": "100%",
                       "paddingHorizontal": 12,
                       "paddingVertical": 6,
                     },
@@ -381,6 +383,7 @@ exports[`at 100% nothing changes career rows: the same props and layout 1`] = `
                         "maxFontSizeMultiplier": 2,
                         "style": {
                           "color": "#5B6470",
+                          "flexShrink": 1,
                           "fontFamily": "Inter_500Medium",
                           "fontSize": 14,
                           "lineHeight": 20,
@@ -399,6 +402,7 @@ exports[`at 100% nothing changes career rows: the same props and layout 1`] = `
                       "borderRadius": 999,
                       "flexDirection": "row",
                       "gap": 4,
+                      "maxWidth": "100%",
                       "paddingHorizontal": 12,
                       "paddingVertical": 6,
                     },

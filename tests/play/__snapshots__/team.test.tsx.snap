@@ -331,6 +331,7 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "borderRadius": 999,
                     "flexDirection": "row",
                     "gap": 4,
+                    "maxWidth": "100%",
                   },
                   {
                     "paddingHorizontal": 8,
@@ -356,7 +357,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                       "color": "#5B6470",
                     },
                     false,
-                    undefined,
+                    {
+                      "flexShrink": 1,
+                    },
                   ]
                 }
               >
