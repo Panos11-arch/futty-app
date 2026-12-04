@@ -104,6 +104,23 @@ it('a new team: "Your 5-a-side", "Players 0/5" in red, the default formation and
   expect(screen.getByTestId('dream-team-save')).toBeTruthy();
 });
 
+it('R4c: the formation switch is pill chips, the picked one filled with a check; the count is a pill', async () => {
+  const { radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+  const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  await render(<DreamTeamEditScreen />);
+  await layout();
+  const picked = screen.getByTestId('dream-team-formation-1-2-1');
+  expect(flatStyle(picked)).toMatchObject({ borderRadius: radius.pill, backgroundColor: lightPalette.selectedFill });
+  expect(screen.getByTestId('dream-team-formation-1-2-1-check')).toBeTruthy();
+  expect(flatStyle(screen.getByTestId('dream-team-formation-2-2')).backgroundColor).toBe(lightPalette.surface);
+  await fireEvent.press(screen.getByTestId('dream-team-formation-2-2'));
+  expect(screen.getByTestId('dream-team-formation-2-2').props.accessibilityState).toMatchObject({ selected: true });
+  expect(flatStyle(screen.getByTestId('dream-team-count-pill'))).toMatchObject({
+    borderRadius: radius.pill,
+    backgroundColor: lightPalette.dangerLight,
+  });
+});
+
 it('starts from the saved team', async () => {
   mockState = {
     status: 'ready',

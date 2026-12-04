@@ -129,7 +129,7 @@ export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: Dr
               <Button
                 label="Share"
                 variant="secondary"
-                fullWidth
+                icon="square.and.arrow.up"
                 loading={sharing}
                 onPress={share}
                 testID="dream-team-share"
@@ -146,6 +146,6 @@ export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: Dr
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.lg },
+  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
   capture: { gap: space.md, padding: space.md, backgroundColor: colors.night, borderRadius: radius.card },
 }));
