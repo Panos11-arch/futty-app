@@ -29,19 +29,21 @@ const props = { teamName: 'Lions', opponentName: 'Tigers', onRetry: jest.fn() };
 describe('HeadToHead', () => {
   it('shows the server’s numbers unchanged', async () => {
     await render(<HeadToHead state={{ status: 'ready', record }} {...props} />);
-    expect(screen.getByTestId('h2h-played').props.children).toBe('4');
-    expect(screen.getByTestId('h2h-won').props.children).toBe('2');
-    expect(screen.getByTestId('h2h-drawn').props.children).toBe('1');
-    expect(screen.getByTestId('h2h-lost').props.children).toBe('1');
-    expect(screen.getByTestId('h2h-goals').props.children).toBe('9 – 7');
+    expect(screen.getByTestId('h2h-played').props.accessibilityLabel).toBe('Played 4');
+    expect(screen.getByTestId('h2h-won').props.accessibilityLabel).toBe('Won 2');
+    expect(screen.getByTestId('h2h-drawn').props.accessibilityLabel).toBe('Drawn 1');
+    expect(screen.getByTestId('h2h-lost').props.accessibilityLabel).toBe('Lost 1');
+    expect(screen.getByTestId('h2h-goals')).toHaveTextContent(/^9 : 7/);
+    // R4c: the stats are rings.
+    expect(screen.getAllByTestId('stat-ring-circle')).toHaveLength(5);
   });
 
   it('lists the last 3 in the server’s order, a forfeit with no score', async () => {
     await render(<HeadToHead state={{ status: 'ready', record }} {...props} />);
     const meetings = screen.getAllByTestId('h2h-meeting');
     expect(meetings.map((m) => m.props.accessibilityLabel)).toEqual([
-      'Sat 7 Nov, drew, 2 – 2',
-      'Tue 3 Nov, lost, 0 – 1',
+      'Sat 7 Nov, drew, 2 : 2',
+      'Tue 3 Nov, lost, 0 : 1',
       'Sat 31 Oct, won, Forfeit',
     ]);
   });

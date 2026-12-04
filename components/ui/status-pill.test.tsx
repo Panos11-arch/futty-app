@@ -89,3 +89,15 @@ describe('StatusPill tones', () => {
     expect(screen.getByText('Held')).toBeTruthy();
   });
 });
+
+describe('StatusPill long labels', () => {
+  it('wraps inside the pill: no line limit, the label shrinks, the pill stays within its row', async () => {
+    const label = 'Favourite player Christodoulos Papachristodoulou Andreou';
+    await render(<StatusPill label={label} icon="person.2.fill" size="sm" />);
+    const text = screen.getByText(label);
+    expect(text.props.numberOfLines ?? 0).toBe(0);
+    expect(text.props.ellipsizeMode).toBeUndefined();
+    expect(flatStyle(text).flexShrink).toBe(1);
+    expect(flatStyle(screen.getByTestId('status-pill')).maxWidth).toBe('100%');
+  });
+});

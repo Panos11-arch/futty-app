@@ -15,12 +15,12 @@ import { FootballerSearchSheet } from '@/components/dream-team/footballer-search
 import { FootballerSheet } from '@/components/dream-team/footballer-sheet';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { StickyActionBar } from '@/components/ui/sticky-action-bar';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import {
   autofillLineup,
@@ -140,16 +140,26 @@ export default function DreamTeamEditScreen() {
       <>
         <View style={styles.header}>
           <Text variant="headline">Players</Text>
-          <Text variant="headline" tabular tone={full ? 'positive' : 'danger'} testID="dream-team-count">
-            {`${count}/${format}`}
-          </Text>
+          {/* R4c: the count in a small pill, on the light background of its tone. */}
+          <View style={[styles.countPill, full ? styles.countFull : styles.countShort]} testID="dream-team-count-pill">
+            <Text variant="headline" tabular tone={full ? 'positive' : 'danger'} testID="dream-team-count">
+              {`${count}/${format}`}
+            </Text>
+          </View>
         </View>
-        <SegmentedControl
-          accessibilityLabel="Formation"
-          value={formation}
-          onChange={setFormation}
-          options={FORMATIONS[format].map((f) => ({ value: f, label: f, testID: `dream-team-formation-${f}` }))}
-        />
+        {/* R4c: the formation switch as pill chips; the picked one is filled and reports selected. */}
+        <View style={styles.chips} accessibilityLabel="Formation">
+          {FORMATIONS[format].map((f) => (
+            <Chip
+              key={f}
+              label={f}
+              tabular
+              selected={f === formation}
+              onPress={() => setFormation(f)}
+              testID={`dream-team-formation-${f}`}
+            />
+          ))}
+        </View>
         <DreamBoard
           format={format}
           formation={formation}
@@ -161,7 +171,6 @@ export default function DreamTeamEditScreen() {
         <Button
           label="Auto-fill"
           variant="secondary"
-          fullWidth
           loading={filling}
           disabled={full}
           onPress={autofill}
@@ -213,6 +222,10 @@ export default function DreamTeamEditScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.lg },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl },
+  header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  countPill: { paddingHorizontal: space.md, paddingVertical: space.xs / 2, borderRadius: radius.pill },
+  countFull: { backgroundColor: colors.greenSoft },
+  countShort: { backgroundColor: colors.dangerLight },
 }));

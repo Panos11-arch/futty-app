@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AdBanner } from '@/components/ads/ad-banner';
@@ -9,18 +9,22 @@ import { DreamTeamsRow } from '@/components/dream-team/dream-teams-row';
 import { FriendActions } from '@/components/friends/friend-actions';
 import { PLAYER_UNAVAILABLE } from '@/components/friends/profile-sheet';
 import { PlayerMatchSections } from '@/components/match/player-match-sections';
-import { PlayerCardView } from '@/components/navigation/player-card-view';
+import { TOP_AVATAR } from '@/components/match/profile-top';
 import { StreakBadges } from '@/components/stats/streak-badges';
+import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
+import { avatarLook } from '@/lib/avatar';
+import { profileFacts } from '@/lib/match/profile-summary-api';
 import { teamHref } from '@/lib/messages';
+import { cardLevelLabel, memberSinceLabel, type PlayerCard } from '@/lib/player-card';
 import { fetchPlayerTeams, type PlayerTeam } from '@/lib/teams';
 import { makeStyles } from '@/lib/theme';
 import { useDreamTeamSummary } from '@/lib/use-dream-team';
@@ -80,11 +84,7 @@ export default function PlayerProfileScreen() {
                 />
               </View>
             )}
-            <PlayerCardView
-              card={state.card}
-              testIDPrefix="player-profile-card"
-              onOpenTeam={(teamId) => router.push(teamHref(teamId))}
-            />
+            <PlayerHero card={state.card} onOpenTeam={(teamId) => router.push(teamHref(teamId))} />
             {own ? null : (
               <FriendActions
                 card={state.card}
@@ -111,6 +111,59 @@ export default function PlayerProfileScreen() {
         ) : null}
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+/** R4c (Futty Redesign 2, 06 Profile): the player's night hero, the look of
+ *  the viewer's own Profile top with this player's card: the ringed avatar,
+ *  the name, then @username, position, foot, level, favourite player, teams
+ *  (each opening its team page) and member since as translucent pills. The
+ *  QR stays on the player's own card only (S20). */
+function PlayerHero({ card, onOpenTeam }: { card: PlayerCard; onOpenTeam: (teamId: string) => void }) {
+  const styles = useStyles();
+  const name = card.full_name?.trim() || card.username || 'Player';
+  const level = cardLevelLabel(card.level);
+  const since = memberSinceLabel(card.member_since);
+  const facts = [
+    ...profileFacts({ username: card.username, city: null, position: card.position, preferred_foot: card.preferred_foot }),
+    ...(level ? [level] : []),
+    ...(card.favourite_player ? [`Favourite player ${card.favourite_player}`] : []),
+    ...(since ? [`Member since ${since}`] : []),
+  ];
+  const more = card.team_count - card.teams.length;
+  return (
+    <View testID="player-profile-card" style={styles.hero}>
+      <View testID="player-profile-card-avatar" style={styles.avatar}>
+        <Avatar name={name} kit={avatarLook(card)} size={TOP_AVATAR} />
+      </View>
+      <Text variant="title" tone="onNight" style={styles.centre} testID="player-profile-card-name" accessibilityRole="header">
+        {name}
+      </Text>
+      {facts.length > 0 ? (
+        <View style={styles.pills} testID="player-profile-card-details">
+          {facts.map((fact, i) => (
+            <StatusPill key={`${i}-${fact}`} label={fact} tone="onNight" size="sm" testID={`player-profile-card-fact-${i}`} />
+          ))}
+        </View>
+      ) : null}
+      {card.teams.length > 0 ? (
+        <View style={styles.pills} testID="player-profile-card-teams">
+          {card.teams.map((team) => (
+            <Pressable
+              key={team.id}
+              testID={`player-profile-card-team-${team.id}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${team.name}, open team`}
+              hitSlop={space.sm}
+              onPress={() => onOpenTeam(team.id)}
+              style={({ pressed }) => pressed && styles.pressed}>
+              <StatusPill label={team.name} tone="onNight" size="sm" icon="person.2.fill" testID={`player-profile-card-team-pill-${team.id}`} />
+            </Pressable>
+          ))}
+          {more > 0 ? <StatusPill label={`+${more}`} tone="onNight" size="sm" /> : null}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -157,10 +210,11 @@ function PlayerTeams({ profileId }: { profileId: string }) {
           />
         </View>
       ) : (
-        <Card padded={false}>
+        <View style={styles.rows}>
           {state.teams.map((team) => (
             <ListRow
               key={team.id}
+              variant="pill"
               title={team.name}
               subtitle={capitalise(team.role)}
               leading={{ avatar: { name: team.name } }}
@@ -170,18 +224,29 @@ function PlayerTeams({ profileId }: { profileId: string }) {
               testID={`player-profile-team-${team.id}`}
             />
           ))}
-        </Card>
+        </View>
       )}
     </View>
   );
 }
+
+/** The green ring around the avatar, as on the viewer's own Profile. */
+const AVATAR_RING = 3;
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: {
     padding: space.lg,
     gap: space.xl,
+    // The last card clears the home indicator and any floating bar.
+    paddingBottom: space.xxl * 2,
   },
+  hero: { backgroundColor: colors.night, borderRadius: radius.hero, padding: space.xl, gap: space.md, alignItems: 'center' },
+  avatar: { borderRadius: radius.pill, borderWidth: AVATAR_RING, borderColor: colors.green },
+  centre: { textAlign: 'center' },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs },
+  pressed: { opacity: 0.7 },
+  rows: { gap: space.sm },
   menu: { alignItems: 'flex-end', marginBottom: -space.xl },
   unavailable: { gap: space.md },
   section: { gap: space.sm },

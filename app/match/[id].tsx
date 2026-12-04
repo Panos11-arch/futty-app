@@ -26,6 +26,12 @@
 // Cyprus). While the man of the match vote is open to a player who played,
 // a "Vote for man of the match" card sits at the top. QR check-in is gone:
 // the check-in panel is replaced by a small "You played" line.
+//
+// R4c (Futty Redesign 2, 04 to 06 as the example): one night hero panel with
+// both sides' circles and names, the score in the night score pill R4b uses
+// for results ("4 : 0"), the match's status as a small pill (the same words
+// as a match row) and the day, time, venue and format as translucent pills.
+// Every section below is a white card with its existing title.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -35,12 +41,16 @@ import { AdBanner } from '@/components/ads/ad-banner';
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { BalanceTeams } from '@/components/match/balance-teams';
 import { CheckScoreCard } from '@/components/match/check-score-card';
+import { ScorePill } from '@/components/competition/score-pill';
 import { MatchCompetitive } from '@/components/match/match-competitive';
 import { MatchLineup } from '@/components/match/match-lineup';
 import { MatchMotm } from '@/components/match/match-motm';
 import { MatchRatingsList } from '@/components/match/match-ratings';
 import { MatchScorers } from '@/components/match/match-scorers';
 import { TeamNameLink } from '@/components/match/name-links';
+import { HeroFacts } from '@/components/match/night-header';
+import { forfeitCaption, STATUS_CAPTIONS } from '@/components/match/score-line';
+import { TeamBadge } from '@/components/match/team-badge';
 import { VoteMotmCard } from '@/components/match/vote-motm-card';
 import { MatchShare } from '@/components/match/match-share';
 import { MatchPageSection } from '@/components/match/page-section';
@@ -51,10 +61,13 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
-import { formatMatchWhen } from '@/lib/match/format';
+import { formatKickoff, formatMatchDate, formatMatchWhen } from '@/lib/match/format';
+import { formatScore, scoreSpeech } from '@/lib/match/score-format';
+import type { MatchStatus, Side } from '@/lib/match/types';
 import { canBalanceTeams } from '@/lib/match/levels';
 import { lineupEditable, motmView, playedMatch, sideOf, writerSides, type MatchPage } from '@/lib/match/page';
 import { useFormationPresets, useMatchPage, useMatchRoster } from '@/lib/match/use-match-page';
@@ -67,38 +80,101 @@ import { useMyCaptainTeamIds } from '@/lib/use-fixtures';
 /** The score card: a member's keeps the old result panel's id. */
 const SCORE_IDS = { member: { testID: 'match-result-panel' }, stranger: { testID: 'match-page-score' } } as const;
 
-/** The score line, e.g. "Bibs 2–1 Non-bibs", or a forfeit. */
-function pageScore(page: MatchPage): string | null {
-  const a = sideOf(page, 'a');
-  const b = sideOf(page, 'b');
-  if (page.forfeit) {
-    const team = page.forfeit.side === 'a' ? a.label : b.label;
-    return `Forfeit · ${team} ${page.forfeit.reason === 'no_show' ? "didn't show" : 'pulled out'}`;
-  }
-  if (a.score === null || b.score === null) return null;
-  return `${a.label} ${a.score}–${b.score} ${b.label}`;
+/** "No score yet": a dash, not a score. */
+const DASH = '–';
+
+type HeroSide = { side: Side; label: string; teamId: string | null; score: number | null };
+
+export type MatchHeroData = {
+  a: HeroSide;
+  b: HeroSide;
+  status: MatchStatus;
+  forfeit: MatchPage['forfeit'];
+  kickoffAt: string;
+  venueName: string | null;
+  format: string | null;
+};
+
+/** The hero's middle: the score, "Forfeit", the kickoff time, or a dash. */
+function heroCentre(d: MatchHeroData): string {
+  if (d.forfeit) return 'Forfeit';
+  if (d.a.score !== null && d.b.score !== null) return formatScore(d.a.score, d.b.score);
+  if (d.status === 'scheduled' || d.status === 'void') return formatKickoff(d.kickoffAt);
+  return DASH;
 }
 
-/** S22: a named game's score card: each team's name opens its page. A pickup
- *  (Bibs / Non-bibs, no team) and a forfeit keep the one line. */
-function ScoreCardLine({ page, score }: { page: MatchPage; score: string }) {
+/** The status pill: who forfeited, or why there is no score (a match row's words). */
+function heroStatus(d: MatchHeroData): string | null {
+  if (d.forfeit) return forfeitCaption(d.forfeit.side === 'a' ? d.a.label : d.b.label, d.forfeit.reason);
+  if (d.a.score !== null && d.b.score !== null) return null;
+  return STATUS_CAPTIONS[d.status] ?? null;
+}
+
+function HeroTeam({ side, testID }: { side: HeroSide; testID: string }) {
   const styles = useStyles();
-  const a = sideOf(page, 'a');
-  const b = sideOf(page, 'b');
-  if (page.forfeit || a.score === null || b.score === null || (!a.teamId && !b.teamId)) {
-    return (
-      <Text variant="title" tabular>
-        {score}
-      </Text>
-    );
-  }
   return (
-    <View style={styles.scoreRow} accessibilityLabel={score}>
-      <TeamNameLink teamId={a.teamId} name={a.label} variant="title" testID="match-score-team-a" />
-      <Text variant="title" tabular>{`${a.score}–${b.score}`}</Text>
-      <TeamNameLink teamId={b.teamId} name={b.label} variant="title" testID="match-score-team-b" />
+    <View style={styles.heroTeam}>
+      <TeamBadge name={side.label} size={controlSize.circle.md} />
+      {/* S22: a named side's name opens its team; names wrap, never cut. */}
+      <TeamNameLink
+        teamId={side.teamId}
+        name={side.label}
+        variant="headline"
+        tone="onNight"
+        numberOfLines={0}
+        textStyle={styles.heroName}
+        testID={testID}
+      />
     </View>
   );
+}
+
+/** The one night hero: both sides, the score pill, the status and the facts. */
+export function MatchHero({ data, testID }: { data: MatchHeroData; testID?: string }) {
+  const styles = useStyles();
+  const centre = heroCentre(data);
+  const status = heroStatus(data);
+  const scored = !data.forfeit && data.a.score !== null && data.b.score !== null;
+  const facts = [formatMatchDate(data.kickoffAt), formatKickoff(data.kickoffAt), data.venueName, data.format].filter(
+    (f): f is string => Boolean(f),
+  );
+  return (
+    <View testID="match-hero" style={styles.hero}>
+      <View testID={testID} style={styles.heroRow}>
+        <HeroTeam side={data.a} testID="match-score-team-a" />
+        <ScorePill
+          text={centre}
+          accessibilityLabel={scored ? scoreSpeech(data.a.label, data.a.score!, data.b.score!, data.b.label) : undefined}
+          testID="match-hero-score"
+        />
+        <HeroTeam side={data.b} testID="match-score-team-b" />
+      </View>
+      {status ? (
+        <View style={styles.heroCentred}>
+          <StatusPill label={status} tone="onNight" size="sm" testID="match-hero-status" />
+        </View>
+      ) : null}
+      <View style={styles.heroCentred}>
+        <HeroFacts facts={facts} testID="match-hero-facts" />
+      </View>
+    </View>
+  );
+}
+
+function heroFromPage(page: MatchPage): MatchHeroData {
+  const side = (s: Side): HeroSide => {
+    const x = sideOf(page, s);
+    return { side: s, label: x.label, teamId: x.teamId, score: x.score };
+  };
+  return {
+    a: side('a'),
+    b: side('b'),
+    status: page.status,
+    forfeit: page.forfeit,
+    kickoffAt: page.kickoffAt,
+    venueName: page.venue?.name ?? null,
+    format: page.format,
+  };
 }
 
 export default function MatchScreen() {
@@ -179,7 +255,19 @@ function MatchPageScreen() {
     const sectionStatus = page.status;
     // Sections wait for the page; once it is here, scorers and the vote exist only for a played match.
     const showPlayed = sectionStatus !== 'ready' || (pageData !== null && playedMatch(pageData));
-    const score = pageData ? pageScore(pageData) : null;
+    const hero: MatchHeroData = pageData
+      ? heroFromPage(pageData)
+      : {
+          a: { side: 'a', label: match!.sides.a.label, teamId: match!.sides.a.team_id, score: null },
+          b: { side: 'b', label: match!.sides.b.label, teamId: match!.sides.b.team_id, score: null },
+          status: match!.match.status,
+          forfeit: null,
+          kickoffAt: when,
+          venueName,
+          format: match!.match.format,
+        };
+    // The member's score keeps the old result panel's id.
+    const scoreShown = hero.forfeit !== null || (hero.a.score !== null && hero.b.score !== null);
     const rated = pageData !== null && playedMatch(pageData);
     const rosterReady = member && roster.status === 'ready' ? roster.roster : null;
     const iPlayed =
@@ -190,9 +278,7 @@ function MatchPageScreen() {
 
     content = (
       <View style={styles.stack}>
-        <Text variant="callout" tone="inkMuted" tabular>
-          {[formatMatchWhen(when), venueName].filter(Boolean).join(' · ')}
-        </Text>
+        <MatchHero data={hero} testID={scoreShown ? (match ? SCORE_IDS.member : SCORE_IDS.stranger).testID : undefined} />
         {iPlayed ? (
           <Text variant="caption" tone="inkMuted" testID="match-you-played">
             You played
@@ -205,17 +291,6 @@ function MatchPageScreen() {
             line={`Voting is open until ${formatMatchWhen(vote.closesAt)}`}
             testID="match-vote-motm"
           />
-        ) : null}
-        {score ? (
-          <Card {...(match ? SCORE_IDS.member : SCORE_IDS.stranger)}>
-            {pageData ? (
-              <ScoreCardLine page={pageData} score={score} />
-            ) : (
-              <Text variant="title" tabular>
-                {score}
-              </Text>
-            )}
-          </Card>
         ) : null}
         {/* Levels like Playtomic: the other side's players accept or reject a pickup's score. */}
         {pageData?.scoreCheck ? (
@@ -239,17 +314,16 @@ function MatchPageScreen() {
             {`Log the score from ${logData.logOpensLocal}`}
           </Text>
         ) : null}
-        {match && logData?.canLog ? (
-          <Button label="Log the score" onPress={() => openAfterGame(false)} fullWidth testID="match-add-stats" />
-        ) : null}
-        {match && logData?.canCorrect ? (
-          <Button
-            label="Edit stats"
-            variant="secondary"
-            onPress={() => openAfterGame(true)}
-            fullWidth
-            testID="match-edit-stats"
-          />
+        {/* Pills that fit their label: neither is the screen's one bottom action. */}
+        {match && (logData?.canLog || logData?.canCorrect) ? (
+          <View style={styles.actions}>
+            {logData.canLog ? (
+              <Button label="Log the score" onPress={() => openAfterGame(false)} testID="match-add-stats" />
+            ) : null}
+            {logData.canCorrect ? (
+              <Button label="Edit stats" variant="secondary" onPress={() => openAfterGame(true)} testID="match-edit-stats" />
+            ) : null}
+          </View>
         ) : null}
         {pageData ? <MatchShare page={pageData} /> : null}
         {match ? (
@@ -330,7 +404,13 @@ function MatchPageScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg },
+  // The bottom padding keeps the last card clear of the home indicator and any floating bar.
+  content: { padding: space.lg, paddingBottom: space.xxl * 2 },
   stack: { gap: space.md },
-  scoreRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  hero: { backgroundColor: colors.night, borderRadius: radius.hero, padding: space.lg, gap: space.md },
+  heroRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  heroTeam: { flex: 1, alignItems: 'center', gap: space.xs },
+  heroName: { textAlign: 'center' },
+  heroCentred: { alignItems: 'center' },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, alignItems: 'center' },
 }));

@@ -5,8 +5,14 @@ import { router } from 'expo-router';
 import DreamTeamEditScreen from '@/app/dream-team/edit/[format]';
 import { type StyleProp, StyleSheet, type TextStyle } from 'react-native';
 
-import { lightPalette } from '@/constants/futty-theme';
+import { lightPalette, radius } from '@/constants/futty-theme';
 import type { DreamTeam, Footballer } from '@/lib/dream-teams';
+
+import { CASES, expectLastCardClear, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 
 const colourOf = (node: { props: Record<string, unknown> }) => StyleSheet.flatten(node.props.style as StyleProp<TextStyle>)?.color;
 
@@ -102,6 +108,23 @@ it('a new team: "Your 5-a-side", "Players 0/5" in red, the default formation and
   expect(screen.getByLabelText('GK: empty')).toBeTruthy();
   expect(screen.getByTestId('dream-team-autofill')).toBeTruthy();
   expect(screen.getByTestId('dream-team-save')).toBeTruthy();
+});
+
+it('R4c: the formation switch is pill chips, the picked one filled with a check; the count is a pill', async () => {
+  const { radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+  const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  await render(<DreamTeamEditScreen />);
+  await layout();
+  const picked = screen.getByTestId('dream-team-formation-1-2-1');
+  expect(flatStyle(picked)).toMatchObject({ borderRadius: radius.pill, backgroundColor: lightPalette.selectedFill });
+  expect(screen.getByTestId('dream-team-formation-1-2-1-check')).toBeTruthy();
+  expect(flatStyle(screen.getByTestId('dream-team-formation-2-2')).backgroundColor).toBe(lightPalette.surface);
+  await fireEvent.press(screen.getByTestId('dream-team-formation-2-2'));
+  expect(screen.getByTestId('dream-team-formation-2-2').props.accessibilityState).toMatchObject({ selected: true });
+  expect(flatStyle(screen.getByTestId('dream-team-count-pill'))).toMatchObject({
+    borderRadius: radius.pill,
+    backgroundColor: lightPalette.dangerLight,
+  });
 });
 
 it('starts from the saved team', async () => {
@@ -225,5 +248,21 @@ describe('states', () => {
     await render(<DreamTeamEditScreen />);
     expect(screen.getByText('Team not found')).toBeTruthy();
     expect(screen.queryByTestId('dream-team-save')).toBeNull();
+  });
+});
+
+// R4c part B: light and dark, 100% and 200% (slider and phone).
+describe('Dream Team edit at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: formation chips, the count pill, Auto-fill fits its label', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    await show(<DreamTeamEditScreen />, scheme, slider, phone);
+    await layout();
+    const picked = screen.getByTestId('dream-team-formation-1-2-1');
+    expect(picked.props.accessibilityState).toMatchObject({ selected: true });
+    expect(StyleSheet.flatten(picked.props.style)).toMatchObject({ borderRadius: radius.pill, backgroundColor: p.selectedFill });
+    expect(StyleSheet.flatten(screen.getByTestId('dream-team-count-pill').props.style).backgroundColor).toBe(p.dangerLight);
+    expect(StyleSheet.flatten(screen.getByTestId('dream-team-autofill').props.style).alignSelf).not.toBe('stretch');
+    expectLastCardClear();
+    expectNoSidewaysScroll();
   });
 });

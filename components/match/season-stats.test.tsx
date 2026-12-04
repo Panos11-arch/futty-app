@@ -1,10 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import {
   levelLine,
   PlayerSeasonStatsView,
   playerTiles,
   SeasonPicker,
+  TeamRecordView,
   TeamSeasonStatsView,
   teamTiles,
 } from '@/components/match/season-stats';
@@ -70,6 +71,25 @@ describe('season stats', () => {
     await render(<PlayerSeasonStatsView state={{ status: 'ready', stats: player }} pick="year" onRetry={jest.fn()} />);
     expect(screen.getByLabelText('Goals 31')).toBeTruthy();
     expect(screen.getByText('Level 3.0 to 3.4 this year')).toBeTruthy();
+  });
+
+  it('stats are rings in one white card (R4c)', async () => {
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await render(<PlayerSeasonStatsView state={{ status: 'ready', stats: player }} pick="year" onRetry={jest.fn()} />);
+    expect(flatStyle(screen.getByTestId('player-season-tiles-card'))).toMatchObject({
+      borderRadius: radius.card,
+      backgroundColor: paletteFor('light').surface,
+    });
+    expect(screen.getAllByTestId('stat-ring-circle')).toHaveLength(7);
+    const winRing = within(screen.getByTestId('player-season-tiles-Win rate')).getByTestId('stat-ring-circle');
+    expect(flatStyle(winRing).borderColor).toBe(paletteFor('light').green);
+  });
+
+  it("the team record's one-letter rings are read as words", async () => {
+    await render(<TeamRecordView state={{ status: 'ready', stats: team }} onRetry={jest.fn()} />);
+    expect(screen.getByLabelText('Played 8')).toBeTruthy();
+    expect(screen.getByLabelText('Won 5')).toBeTruthy();
   });
 
   it('loading, empty and error states', async () => {

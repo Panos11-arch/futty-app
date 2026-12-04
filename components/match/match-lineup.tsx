@@ -16,6 +16,7 @@ import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import {
@@ -193,15 +194,17 @@ export function MatchLineup({
         ) : null}
         {squad}
         {error ? <Banner tone="danger" message={error} /> : null}
-        <Button
-          label="Save lineup"
-          onPress={save}
-          loading={saving}
-          disabled={!formation || roster?.status !== 'ready'}
-          fullWidth
-          testID="save-lineup"
-        />
-        <Button label="Cancel" variant="plain" onPress={stopEditing} />
+        {/* R4c: two pills that fit their labels, side by side. */}
+        <View style={styles.actions}>
+          <Button
+            label="Save lineup"
+            onPress={save}
+            loading={saving}
+            disabled={!formation || roster?.status !== 'ready'}
+            testID="save-lineup"
+          />
+          <Button label="Cancel" variant="secondary" onPress={stopEditing} />
+        </View>
       </View>
     );
   }
@@ -218,7 +221,7 @@ export function MatchLineup({
       {sideSwitch}
       {saved ? (
         <>
-          <Text variant="callout" tone="inkMuted" tabular>{`Formation ${saved.formation}`}</Text>
+          <StatusPill label={`Formation ${saved.formation}`} size="sm" testID="lineup-formation" />
           <Pitch formation={saved.formation} names={savedNames} profileIds={savedIds} testID="lineup-pitch" />
         </>
       ) : (
@@ -239,4 +242,5 @@ export function MatchLineup({
 const styles = StyleSheet.create({
   stack: { gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });

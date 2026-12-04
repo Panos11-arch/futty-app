@@ -89,8 +89,10 @@ describe('Home "Recent results" (decided by Panos, 30 November)', () => {
     await render(<RecentResults refreshSignal={0} />);
     expect(screen.getByText('Recent results')).toBeTruthy();
     const row = screen.getByTestId('home-recent-result-match:x1');
-    expect(row).toHaveTextContent(/Bibs\s*3–1\s*Non-bibs/);
-    expect(row.props.accessibilityLabel).toBe('Bibs 3–1 Non-bibs, won, Pickup game · Sun 29 Nov');
+    expect(row).toHaveTextContent(/Bibs\s*3 : 1\s*Non-bibs/);
+    expect(row.props.accessibilityLabel).toBe('Bibs 3 : 1 Non-bibs, won, Pickup game · Sun 29 Nov');
+    // The score sits in the same night score pill as Community and R4b.
+    expect(screen.getByTestId('home-recent-result-match:x1-score')).toBeTruthy();
     expect(screen.getByText('Pickup game')).toBeTruthy();
     expect(screen.getByText('Sun 29 Nov')).toBeTruthy();
   });

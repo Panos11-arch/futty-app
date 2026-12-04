@@ -2,7 +2,14 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { router } from 'expo-router';
 
 import PlayerProfileScreen from '@/app/player-profile';
+import { flatStyle } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import { testIdsInOrder } from '../ads/test-ids';
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 
 const mockFetchCard = jest.fn();
 const mockFetchTeams = jest.fn();
@@ -341,6 +348,21 @@ describe('Player profile', () => {
       expect(screen.getByRole('button', { name: 'Kato United, Captain' })).toBeTruthy();
     });
 
+    it('R4c: the night hero with the ringed avatar and the card as translucent pills', async () => {
+      const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+      const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+      await render(<PlayerProfileScreen />);
+      expect(flatStyle(screen.getByTestId('player-profile-card'))).toMatchObject({
+        borderRadius: radius.hero,
+        backgroundColor: paletteFor('light').night,
+      });
+      const facts = screen.getAllByTestId(/^player-profile-card-fact-\d+$/).map((p) => p.props.accessibilityLabel);
+      expect(facts).toEqual(['@bob', 'Winger', 'Left foot', 'Level 6.4', 'Member since March 2026']);
+      expect(flatStyle(screen.getByTestId('player-profile-card-fact-0')).backgroundColor).toBe(paletteFor('light').onNightPill);
+      expect(screen.getByText('Bob Player').props.numberOfLines).toBeUndefined();
+      expect(screen.getByRole('button', { name: 'Kato United, open team' })).toBeTruthy();
+    });
+
     it('a team on the card opens its team page', async () => {
       await render(<PlayerProfileScreen />);
       await fireEvent.press(await screen.findByTestId('player-profile-card-team-t1'));
@@ -371,5 +393,45 @@ describe('Player profile', () => {
       await waitFor(() => expect(screen.getByText('Form')).toBeTruthy());
       expect(screen.queryByTestId('player-profile-friend')).toBeNull();
     });
+  });
+});
+
+// R4c part B: light and dark, 100% and 200% (slider and phone).
+describe('Player profile at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: the night hero, rings in a white card, nothing cut', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    mockFetchCard.mockImplementation(({ profileId }: { profileId: string }) =>
+      Promise.resolve(card(profileId, { full_name: 'Christodoulos Papachristodoulou', favourite_player: 'Anorthosis Legend' })),
+    );
+    await show(<PlayerProfileScreen />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByTestId('player-profile-teams')).toBeTruthy());
+    expect(flatStyle(screen.getByTestId('player-profile-card'))).toMatchObject({ borderRadius: radius.hero, backgroundColor: p.night });
+    expectNotCut('Christodoulos Papachristodoulou');
+    expect(screen.getByLabelText('Favourite player Anorthosis Legend')).toBeTruthy();
+    expect(flatStyle(screen.getByTestId('player-season-tiles-card'))).toMatchObject({ borderRadius: radius.card, backgroundColor: p.surface });
+    expect(screen.getAllByTestId('stat-ring-circle').length).toBeGreaterThanOrEqual(7);
+    expect(flatStyle(screen.getByTestId('player-profile-team-t1'))).toMatchObject({ borderRadius: radius.pill });
+    expectLastCardClear();
+    expectNoSidewaysScroll();
+  });
+
+  // The longest favourite player the server allows (40 characters) stays one
+  // pill that wraps inside the hero: no line limit, no "…", ordinary spaces
+  // so lines break between words, and a pill that never grows past its row.
+  it.each(CASES)('%s, %s: a long Favourite player pill wraps and is never cut', async (scheme, _l, slider, phone) => {
+    const longest = 'Christodoulos Papachristodoulou Andreou';
+    expect(longest.length).toBeLessThanOrEqual(40);
+    mockFetchCard.mockImplementation(({ profileId }: { profileId: string }) =>
+      Promise.resolve(card(profileId, { favourite_player: longest })),
+    );
+    await show(<PlayerProfileScreen />, scheme, slider, phone);
+    const label = `Favourite player ${longest}`;
+    const text = await screen.findByText(label);
+    expectNotCut(label);
+    expect(label).not.toMatch(/ /);
+    expect(flatStyle(text).flexShrink).toBe(1);
+    const pill = screen.getByLabelText(label);
+    expect(flatStyle(pill)).toMatchObject({ maxWidth: '100%', borderRadius: radius.pill });
+    expect(flatStyle(screen.getByTestId('player-profile-card-details'))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
   });
 });

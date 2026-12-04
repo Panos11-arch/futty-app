@@ -181,6 +181,33 @@ describe('states', () => {
     expect(mockStats).toHaveBeenCalledWith('p-ben', expect.objectContaining({ kind: 'year' }));
   });
 
+  // R4c: season-stats.tsx draws rings now; the sheet shows them in one white card, untouched here.
+  it('the season as rings in one card (R4c)', async () => {
+    mockStats.mockReturnValue({
+      status: 'ready',
+      stats: {
+        appearances: 24,
+        won: 15,
+        drawn: 3,
+        lost: 6,
+        win_pct: 63,
+        goals: 31,
+        assists: 7,
+        motm: 6,
+        average_rating: 7.94,
+        rated_matches: 20,
+        level_start: null,
+        level_end: null,
+      },
+      reload: jest.fn(),
+    });
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.getByTestId('player-season-tiles-card')).toBeTruthy();
+    expect(screen.getAllByTestId('stat-ring-circle')).toHaveLength(7);
+    expect(screen.getByLabelText('Goals 31')).toBeTruthy();
+  });
+
   // S22 (note 5): navigation waits for the sheet to leave the screen.
   it.each([
     ['View full profile', 'profile-sheet-full-profile'],

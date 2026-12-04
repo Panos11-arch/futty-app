@@ -32,11 +32,15 @@ describe('MatchScorers (read-only, S13B)', () => {
         })}
       />
     );
-    expect(screen.getByTestId('scorer-p-booker')).toHaveTextContent('Andreas Booker2');
-    expect(screen.getByTestId('scorer-own')).toHaveTextContent('Own goal1');
+    expect(screen.getByTestId('scorer-p-booker')).toHaveTextContent(/Andreas\ Booker2$/);
+    expect(screen.getByTestId('scorer-own')).toHaveTextContent(/Own\ goal1$/);
     // An older paired assist and a S13B tally add up.
-    expect(screen.getByTestId('assister-p-me')).toHaveTextContent('Me Player2');
-    expect(screen.getByTestId('scorers-b')).toHaveTextContent('Non-bibsNikos Away1');
+    expect(screen.getByTestId('assister-p-me')).toHaveTextContent(/Me\ Player2$/);
+    expect(screen.getByTestId('scorers-b')).toHaveTextContent(/^Non-bibs.*Nikos Away1$/);
+    // Scorers are pill rows with a circle in front; the count is a night pill.
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    expect(flatStyle(screen.getByTestId('scorer-p-booker'))).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').canvas });
   });
 
   it('a name opens the player profile; an own goal has none', async () => {

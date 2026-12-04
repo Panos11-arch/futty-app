@@ -4,6 +4,7 @@
 import type { IconSymbolName } from '@/components/ui/icon-mapping';
 import { cyprusDayTime, dayTitle, levelText } from '@/lib/find-match';
 import type { FeedCursor, FeedItem, MatchResultItem, SquadPostItem } from '@/lib/community';
+import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -71,7 +72,9 @@ export function postChips(
 /** The middle of the score panel: "3 : 2", or "Forfeit" when one side forfeited. */
 export function scoreText(item: Pick<MatchResultItem, 'side_a_score' | 'side_b_score' | 'forfeit_side'>): string {
   if (item.forfeit_side) return 'Forfeit';
-  return `${item.side_a_score ?? 0} : ${item.side_b_score ?? 0}`;
+  // A missing score shows 0 : 0 here, as before (Panos to decide whether it
+  // should show the helper's "–").
+  return formatScore(item.side_a_score ?? 0, item.side_b_score ?? 0);
 }
 
 /** The longest pair of last words kept on one line: longer ones would split
@@ -104,7 +107,7 @@ export function scoreLabel(
     const winner = item.forfeit_side === 'a' ? item.side_b_label : item.side_a_label;
     return `${winner} won by forfeit`;
   }
-  return `${item.side_a_label} ${item.side_a_score ?? 0}, ${item.side_b_label} ${item.side_b_score ?? 0}`;
+  return scoreSpeech(item.side_a_label, item.side_a_score ?? 0, item.side_b_score ?? 0, item.side_b_label);
 }
 
 export function feedKey(item: Pick<FeedItem, 'kind' | 'item_id'>): string {

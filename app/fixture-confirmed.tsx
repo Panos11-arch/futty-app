@@ -167,7 +167,8 @@ export default function FixtureConfirmedScreen() {
       visible
       onClose={() => router.back()}
       title="Match found"
-      footer={<Button label="View booking" fullWidth onPress={() => router.replace('/my-bookings')} />}>
+      // R4c: the one main action at the bottom: a full-width 52 pt pill.
+      footer={<Button label="View booking" size="lg" fullWidth onPress={() => router.replace('/my-bookings')} />}>
       <View style={styles.center}>
         {state.status === 'loading' ? (
           <View testID="fixture-confirmed-skeleton" style={styles.skeleton}>

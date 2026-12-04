@@ -57,7 +57,9 @@ describe('Match screen', () => {
   it('ready: when and where; no score card before a score (S13B: logged on the after-game screens)', async () => {
     mockState = { status: 'ready', match: mockResultMatch() };
     await render(<MatchScreen />);
-    expect(screen.getByText('Sat 14 Nov · 19:00 · Nuevo Campo')).toBeTruthy();
+    // R4c: when and where as translucent pills on the night hero.
+    const facts = [0, 1, 2].map((i) => screen.getByTestId(`match-hero-facts-${i}`).props.accessibilityLabel);
+    expect(facts).toEqual(['Sat 14 Nov', '19:00', 'Nuevo Campo']);
     expect(screen.queryByTestId('match-result-panel')).toBeNull();
   });
 });

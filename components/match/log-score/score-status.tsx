@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { sideLabel, triesLeft, type MatchLog, type Score } from '@/lib/match/log-score';
+import { scoreLine } from '@/lib/match/score-format';
 import { makeStyles } from '@/lib/theme';
 
 export const MISMATCH_LINE = "Scores don't match. Check with their captain.";
@@ -25,7 +26,7 @@ function ScoreRow({ log, title, score, testID }: { log: MatchLog; title: string;
       <Text variant="callout" tone="inkMuted">
         {title}
       </Text>
-      <Text variant="headline" tabular>{`${sideLabel(log, 'a')} ${score.a} : ${score.b} ${sideLabel(log, 'b')}`}</Text>
+      <Text variant="headline" tabular>{scoreLine(sideLabel(log, 'a'), score.a, score.b, sideLabel(log, 'b'))}</Text>
     </View>
   );
 }
@@ -51,7 +52,7 @@ export function ScoreMismatch({ log, onChange }: { log: MatchLog; onChange: () =
         {left === 1 ? '1 try left' : `${left} tries left`}
       </Text>
       <View style={styles.actions}>
-        <Button label="Change score" onPress={onChange} fullWidth testID="log-score-change" />
+        <Button label="Change score" onPress={onChange} testID="log-score-change" />
         {bothTeams(log) ? <MessageCaptainButton matchId={log.matchId} /> : null}
       </View>
     </View>
@@ -79,8 +80,8 @@ export function ScoreWaiting({ log, onChange, onOpenMatch }: { log: MatchLog; on
         {WAITING_LINE}
       </Text>
       <View style={styles.actions}>
-        <Button label="Open match" onPress={onOpenMatch} fullWidth testID="post-match-open-match" />
-        <Button label="Change score" variant="secondary" onPress={onChange} fullWidth testID="log-score-change" />
+        <Button label="Open match" onPress={onOpenMatch} testID="post-match-open-match" />
+        <Button label="Change score" variant="secondary" onPress={onChange} testID="log-score-change" />
       </View>
     </View>
   );
@@ -90,5 +91,6 @@ const useStyles = makeStyles(() => ({
   wrap: { gap: space.lg, padding: space.lg },
   rows: { gap: space.md },
   row: { gap: space.xs },
-  actions: { gap: space.sm },
+  // R4c: pills that fit their labels, side by side when they fit.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
 }));

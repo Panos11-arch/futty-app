@@ -752,7 +752,7 @@ describe('Home "Check the score" (levels like Playtomic, Panos 25 November)', ()
   it('a score to check shows with Accept and Reject', async () => {
     mockScoresToCheck = [card];
     await render(<HomeScreen />);
-    expect(screen.getByTestId('check-score-card-m9')).toHaveTextContent(/Bibs 2–1 Non-bibs/);
+    expect(screen.getByTestId('check-score-card-m9')).toHaveTextContent(/Bibs 2 : 1 Non-bibs/);
     expect(screen.getByTestId('check-score-accept-m9')).toBeTruthy();
     expect(screen.getByTestId('check-score-reject-m9')).toBeTruthy();
   });

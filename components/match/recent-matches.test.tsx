@@ -47,7 +47,7 @@ describe('RecentMatches', () => {
     expect(screen.getByText('L (forfeit)')).toBeTruthy();
     expect(screen.getByText('Forfeit')).toBeTruthy();
     expect(screen.getByText('Lions pulled out')).toBeTruthy();
-    expect(screen.getByText('2 – 2')).toBeTruthy();
+    expect(screen.getByText('2 : 2')).toBeTruthy();
   });
 
   it('a confirmed match opens its match page', async () => {

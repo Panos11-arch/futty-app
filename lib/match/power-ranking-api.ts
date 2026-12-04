@@ -3,6 +3,7 @@
 // get_power_ranking_history, S15's get_team_power_ranking and
 // my_most_played_format). Points come from the server unrounded; the screen
 // rounds them. Nothing here computes a ranking.
+import { formatScore } from '@/lib/match/score-format';
 import { supabase } from '@/lib/supabase';
 
 export type PowerResult = 'W' | 'D' | 'L';
@@ -106,10 +107,10 @@ export function categoryLabel(category: string): string {
   return CATEGORY_LABELS[category] ?? 'Match';
 }
 
-/** "Beat Limassol Lions 3–2 · League", "Lost to …", "Drew with …". */
+/** "Beat Limassol Lions 3 : 2 · League", "Lost to …", "Drew with …". */
 export function breakdownLine(g: Pick<PowerRankingGame, 'result' | 'opponent_name' | 'goals_for' | 'goals_against' | 'category'>): string {
   const verb = g.result === 'W' ? 'Beat' : g.result === 'L' ? 'Lost to' : 'Drew with';
-  return `${verb} ${g.opponent_name} ${g.goals_for}–${g.goals_against} · ${categoryLabel(g.category)}`;
+  return `${verb} ${g.opponent_name} ${formatScore(g.goals_for, g.goals_against)} · ${categoryLabel(g.category)}`;
 }
 
 /** "Expected to win 48% of the time". */

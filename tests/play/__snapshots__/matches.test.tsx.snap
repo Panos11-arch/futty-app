@@ -19,7 +19,7 @@ exports[`Matchmaking loading 1`] = `
       {
         "gap": 12,
         "padding": 16,
-        "paddingBottom": 32,
+        "paddingBottom": 64,
       }
     }
   >
@@ -129,7 +129,7 @@ exports[`Matchmaking not a captain 1`] = `
       {
         "gap": 12,
         "padding": 16,
-        "paddingBottom": 32,
+        "paddingBottom": 64,
       }
     }
   >
@@ -197,7 +197,7 @@ exports[`Matchmaking nothing to schedule 1`] = `
       {
         "gap": 12,
         "padding": 16,
-        "paddingBottom": 32,
+        "paddingBottom": 64,
       }
     }
   >
@@ -509,6 +509,7 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
                 "borderRadius": 999,
                 "flexDirection": "row",
                 "gap": 4,
+                "maxWidth": "100%",
               },
               {
                 "paddingHorizontal": 8,
@@ -534,7 +535,9 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
                   "color": "#5B6470",
                 },
                 false,
-                undefined,
+                {
+                  "flexShrink": 1,
+                },
               ]
             }
           >
@@ -552,6 +555,7 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
                 "borderRadius": 999,
                 "flexDirection": "row",
                 "gap": 4,
+                "maxWidth": "100%",
               },
               {
                 "paddingHorizontal": 8,
@@ -577,7 +581,9 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
                   "color": "#5B6470",
                 },
                 false,
-                undefined,
+                {
+                  "flexShrink": 1,
+                },
               ]
             }
           >
@@ -1444,6 +1450,7 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
               "borderRadius": 999,
               "flexDirection": "row",
               "gap": 4,
+              "maxWidth": "100%",
             },
             {
               "paddingHorizontal": 8,
@@ -1469,7 +1476,9 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
                 "color": "#5B6470",
               },
               false,
-              undefined,
+              {
+                "flexShrink": 1,
+              },
             ]
           }
         >

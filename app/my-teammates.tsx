@@ -47,5 +47,6 @@ function MyTeammatesScreenContent() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.lg },
+  // The last row clears the home indicator and any floating bar.
+  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl * 2 },
 }));

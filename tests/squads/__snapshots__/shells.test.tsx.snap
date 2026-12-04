@@ -220,7 +220,7 @@ exports[`PopupModal renders title, body and footer; Close and Back call their ha
 </Modal>
 `;
 
-exports[`WizardModal shows progress as "Step 2 of 3" text, with no progress bar 1`] = `
+exports[`WizardModal shows progress as step pills and "Step 2 of 3" (R4c) 1`] = `
 <Modal
   animationType="slide"
   onRequestClose={[MockFunction]}
@@ -342,21 +342,113 @@ exports[`WizardModal shows progress as "Step 2 of 3" text, with no progress bar 
         />
       </View>
       <View
+        accessibilityLabel="Step 2 of 3 · Time"
+        accessibilityRole="progressbar"
+        accessibilityValue={
+          {
+            "max": 3,
+            "min": 1,
+            "now": 2,
+          }
+        }
+        accessible={true}
         style={
           {
+            "gap": 4,
             "paddingBottom": 12,
             "paddingHorizontal": 16,
           }
         }
+        testID="wizard-step"
       >
+        <View
+          style={
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "flexWrap": "wrap",
+              "gap": 4,
+            }
+          }
+        >
+          <View
+            style={
+              [
+                {
+                  "borderRadius": 999,
+                  "height": 8,
+                  "width": 24,
+                },
+                {
+                  "backgroundColor": "#00FF9C",
+                },
+              ]
+            }
+            testID="wizard-step-0"
+          />
+          <View
+            style={
+              [
+                {
+                  "borderRadius": 999,
+                  "justifyContent": "center",
+                  "minHeight": 38,
+                  "paddingHorizontal": 12,
+                },
+                {
+                  "backgroundColor": "#05100B",
+                },
+              ]
+            }
+            testID="wizard-step-1"
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  {
+                    "color": "#FFFFFF",
+                  },
+                ]
+              }
+            >
+              Time
+            </Text>
+          </View>
+          <View
+            style={
+              [
+                {
+                  "borderRadius": 999,
+                  "height": 8,
+                  "width": 24,
+                },
+                {
+                  "borderColor": "#E4E7EB",
+                  "borderWidth": 1,
+                },
+              ]
+            }
+            testID="wizard-step-2"
+          />
+        </View>
         <Text
           maxFontSizeMultiplier={2}
           style={
             [
               {
                 "fontFamily": "Inter_500Medium",
-                "fontSize": 14,
-                "lineHeight": 20,
+                "fontSize": 13,
+                "lineHeight": 18,
               },
               {
                 "color": "#5B6470",
@@ -369,14 +461,8 @@ exports[`WizardModal shows progress as "Step 2 of 3" text, with no progress bar 
               undefined,
             ]
           }
-          testID="wizard-step"
         >
-          Step 
-          2
-           of 
-          3
-           · 
-          Time
+          Step 2 of 3
         </Text>
       </View>
       <RCTScrollView

@@ -17,12 +17,14 @@ import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
+import type { StatRingTone } from '@/components/ui/stat-ring';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { space, type ColorName } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
 import { teamHref } from '@/lib/messages';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { TEAM_PREMIUM_ENABLED } from '@/lib/premium';
 import {
   cancelTeamInvite,
@@ -53,16 +55,79 @@ function roleLabel(role: string) {
   return 'Player';
 }
 
-function StatTile({ label, value }: { label: string; value: string | number }) {
+/** R4c (Futty Redesign 2): a stat as a ring, not a tile; the wrapper speaks it as before. */
+// Panos's phone check (4 December): Goals and XP showed a tiny number,
+// because StatRing is a fixed circle that shrinks a long number to fit. This
+// card draws its own rings in StatRing's look, all one size, set once for
+// the widest number it can realistically show (XP 99999) at the current text
+// size, so every number is the normal ring number and no ring changes size
+// as a team's numbers grow. At 200% the card wraps to fewer rings per row.
+const RING_TONES: Record<StatRingTone, ColorName> = { green: 'green', warning: 'ratingTop', info: 'info', neutral: 'border' };
+const RING_MIN = 64;
+const RING_STROKE = 3;
+const WIDEST_NUMBER = '99999';
+
+function ringSizeFor(numberWidth: number) {
+  return Math.max(RING_MIN, Math.ceil(numberWidth + 2 * (RING_STROKE + space.xs)));
+}
+
+function StatTile({
+  label,
+  value,
+  tone = 'neutral',
+  size,
+}: {
+  label: string;
+  value: string | number;
+  tone?: StatRingTone;
+  size: number;
+}) {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <View style={styles.statTile} accessible accessibilityLabel={`${label} ${value}`}>
-      <Text variant="headline" tabular>
-        {String(value)}
-      </Text>
-      <Text variant="caption" tone="inkMuted">
+    <View
+      style={[styles.statTile, { width: size }]}
+      accessible
+      accessibilityLabel={`${label} ${value}`}
+      testID={`team-stat-${label}`}>
+      <View
+        testID="stat-ring-circle"
+        style={[styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: colors[RING_TONES[tone]] }]}>
+        <Text variant="number" tabular testID={`team-stat-number-${label}`} style={styles.centred}>
+          {String(value)}
+        </Text>
+      </View>
+      <Text variant="caption" tone="inkMuted" style={styles.centred}>
         {label}
       </Text>
+    </View>
+  );
+}
+
+/** The card's rings, sized by a hidden "99999" measured at the current text size. */
+function TeamStatRings({ team, winRate }: { team: Team; winRate: number | null }) {
+  const styles = useStyles();
+  const [numberWidth, setNumberWidth] = useState(0);
+  const size = ringSizeFor(numberWidth);
+  return (
+    <View style={styles.statsGrid}>
+      <Text
+        variant="number"
+        tabular
+        testID="team-stats-probe"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onLayout={(e) => setNumberWidth(e.nativeEvent.layout.width)}
+        style={styles.probe}>
+        {WIDEST_NUMBER}
+      </Text>
+      <StatTile label="Played" value={team.played} tone="info" size={size} />
+      <StatTile label="Won" value={team.won} tone="green" size={size} />
+      <StatTile label="Drawn" value={team.drawn} size={size} />
+      <StatTile label="Lost" value={team.lost} size={size} />
+      <StatTile label="Goals" value={team.goals} tone="info" size={size} />
+      <StatTile label="XP" value={team.xp} tone="warning" size={size} />
+      {winRate !== null ? <StatTile label="Win rate" value={`${winRate}%`} tone="green" size={size} /> : null}
     </View>
   );
 }
@@ -83,6 +148,8 @@ function TeamPremiumRow({ team, format }: { team: Team; format: PremiumFormat })
 
   return (
     <ListRow
+      variant="pill"
+      leading={{ icon: 'crown.fill' }}
       title={`${format} — €${PREMIUM_FORMAT_PRICES[format]}/season`}
       trailing={
         enabled ? (
@@ -131,11 +198,10 @@ function TeamPremiumSection({ team }: { team: Team }) {
       <Text variant="callout" tone="inkMuted">
         Needed for 9-a-side and 11-a-side leagues.
       </Text>
-      <Card padded={false}>
+      <View style={styles.rows}>
         <TeamPremiumRow team={team} format="9-a-side" />
-        <View style={styles.divider} />
         <TeamPremiumRow team={team} format="11-a-side" />
-      </Card>
+      </View>
     </View>
   );
 }
@@ -170,11 +236,11 @@ function PendingInvites({ state, onRetry, onCancel }: {
           <Button label="Try again" variant="plain" onPress={onRetry} testID="team-pending-retry" />
         </View>
       ) : (
-        <Card padded={false}>
-          {state.invites.map((invite, i) => (
+        <View style={styles.rows}>
+          {state.invites.map((invite) => (
             <View key={invite.invite_id}>
-              {i > 0 ? <View style={styles.divider} /> : null}
               <ListRow
+                variant="pill"
                 title={invite.name}
                 leading={{ avatar: { name: invite.name } }}
                 onPress={() => openPlayer(invite.profile_id)}
@@ -191,7 +257,7 @@ function PendingInvites({ state, onRetry, onCancel }: {
               />
             </View>
           ))}
-        </Card>
+        </View>
       )}
     </View>
   );
@@ -308,21 +374,11 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
           <TeamBadge name={team.name} kitColour={team.kit_colour} size={space.xxl + space.lg} />
           <View style={styles.flex}>
             <Text variant="headline">{team.name}</Text>
-            <Text variant="callout" tone="inkMuted">
-              {team.city ?? 'No city set'}
-            </Text>
+            <StatusPill label={team.city ?? 'No city set'} size="sm" testID="team-city" />
           </View>
         </Pressable>
 
-        <View style={styles.statsGrid}>
-          <StatTile label="Played" value={team.played} />
-          <StatTile label="Won" value={team.won} />
-          <StatTile label="Drawn" value={team.drawn} />
-          <StatTile label="Lost" value={team.lost} />
-          <StatTile label="Goals" value={team.goals} />
-          <StatTile label="XP" value={team.xp} />
-          {winRate !== null ? <StatTile label="Win rate" value={`${winRate}%`} /> : null}
-        </View>
+        <TeamStatRings team={team} winRate={winRate} />
       </Card>
 
       {isCaptain && TEAM_PREMIUM_ENABLED ? <TeamPremiumSection team={team} /> : null}
@@ -372,20 +428,21 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
         {roster ? (
           <Button
             label={showRoster ? 'Hide team' : 'View team'}
-            variant="plain"
+            variant="secondary"
+            size="sm"
             onPress={() => setShowRoster((v) => !v)}
           />
         ) : null}
 
         {showRoster && roster ? (
-          <Card padded={false}>
-            {roster.map((member, i) => {
+          <View style={styles.rows}>
+            {roster.map((member) => {
               const name = memberName(member);
               const canAct = isCaptain && member.profile_id !== user?.id;
               return (
                 <View key={member.profile_id}>
-                  {i > 0 ? <View style={styles.divider} /> : null}
                   <ListRow
+                    variant="pill"
                     title={name}
                     leading={{ avatar: { name, kit: avatarLook(member) } }}
                     onPress={() => openPlayer(member.profile_id)}
@@ -393,9 +450,7 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
                     testID={`team-roster-row-${member.profile_id}`}
                     trailing={
                       <View style={styles.inline}>
-                        <Text variant="caption" tone="inkMuted">
-                          {roleLabel(member.role)}
-                        </Text>
+                        <StatusPill label={roleLabel(member.role)} size="sm" testID={`team-roster-role-${member.profile_id}`} />
                         {canAct ? (
                           <IconButton
                             icon="ellipsis"
@@ -410,7 +465,7 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
                 </View>
               );
             })}
-          </Card>
+          </View>
         ) : null}
       </View>
 
@@ -567,24 +622,28 @@ export default function TeamRoute() {
 
 const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1 },
-  content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl },
+  // The last card clears the floating tab bar.
+  content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl * 2 },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   sections: { gap: space.xl },
   section: { gap: space.sm },
   teamCard: { gap: space.lg },
   teamHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.7 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  statTile: {
-    minWidth: space.xxl * 2,
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.md, columnGap: space.sm },
+  statTile: { alignItems: 'center', gap: space.xs },
+  ring: {
+    borderWidth: RING_STROKE,
+    backgroundColor: colors.surface,
     alignItems: 'center',
-    paddingHorizontal: space.md,
-    paddingVertical: space.sm,
-    borderRadius: radius.control,
-    backgroundColor: colors.canvas,
+    justifyContent: 'center',
+    paddingHorizontal: space.xs,
   },
+  centred: { textAlign: 'center' },
+  // Drawn so it can be measured, never seen or read.
+  probe: { position: 'absolute', opacity: 0, top: 0, left: 0 },
+  rows: { gap: space.sm },
   premiumActive: { alignItems: 'flex-end' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   sheetActions: { gap: space.sm },
-  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
 }));

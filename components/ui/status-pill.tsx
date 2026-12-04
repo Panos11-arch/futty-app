@@ -71,7 +71,7 @@ export function StatusPill(props: StatusPillProps) {
   return (
     <View testID={testID} accessible accessibilityLabel={label} style={[styles.pill, small ? styles.sm : styles.md, styles[fill]]}>
       {icon ? <IconSymbol name={icon} size={small ? ICON_SM : ICON_MD} color={ink} /> : null}
-      <Text variant={small ? 'caption' : 'callout'} tone={tone}>
+      <Text variant={small ? 'caption' : 'callout'} tone={tone} style={styles.label}>
         {label}
       </Text>
     </View>
@@ -82,13 +82,17 @@ const ICON_SM = 12;
 const ICON_MD = 16;
 
 const useStyles = makeStyles(({ colors }) => ({
+  // A long label (a favourite player at 200%) wraps on whole words inside
+  // the pill: the pill never grows past its row and the label shrinks to fit.
   pill: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.xs,
     borderRadius: radius.pill,
   },
+  label: { flexShrink: 1 },
   sm: { paddingHorizontal: space.sm, paddingVertical: 2 },
   md: { paddingHorizontal: space.md, paddingVertical: space.xs + 2 },
   greenSoft: { backgroundColor: colors.greenSoft },

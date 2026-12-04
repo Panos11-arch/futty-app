@@ -1,13 +1,16 @@
 // Step 4, Review (image 09): text only, no lineup picture. The score, each
 // scorer with their goals, each assister with their assists. A side the
 // caller doesn't log shows its score only.
+// R4c: the final score sits in the night score pill ("4 : 0"); names wrap.
 import { View } from 'react-native';
 
+import { ScorePill } from '@/components/competition/score-pill';
 import { Card } from '@/components/ui/card';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ICON } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { LOCKED_LINE, reviewSides, sideLabel, winner, type Draft, type MatchLog, type ReviewSide } from '@/lib/match/log-score';
 import type { Side } from '@/lib/match/types';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -29,7 +32,11 @@ export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
           </Text>
           <View style={styles.scoreRow}>
             <SideName log={log} side="a" won={won === 'a'} />
-            <Text variant="display" tabular>{`${draft.score.a} : ${draft.score.b}`}</Text>
+            <ScorePill
+              text={formatScore(draft.score.a, draft.score.b)}
+              accessibilityLabel={scoreSpeech(sideLabel(log, 'a'), draft.score.a, draft.score.b, sideLabel(log, 'b'))}
+              testID="log-score-review-pill"
+            />
             <SideName log={log} side="b" won={won === 'b'} alignEnd />
           </View>
         </View>
@@ -67,7 +74,7 @@ function SideName({ log, side, won, alignEnd = false }: { log: MatchLog; side: S
   return (
     <View style={[styles.sideName, alignEnd && styles.end]}>
       <View style={[styles.dot, side === 'a' ? styles.dotA : styles.dotB]} />
-      <Text variant="headline" numberOfLines={2} style={styles.shrink}>
+      <Text variant="headline" style={styles.shrink}>
         {sideLabel(log, side)}
       </Text>
       {won ? (

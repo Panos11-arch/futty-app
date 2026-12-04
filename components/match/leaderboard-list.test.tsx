@@ -32,6 +32,28 @@ describe('LeaderboardList', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/player-profile', params: { profileId: 'a' } });
   });
 
+  it("the viewer's own row takes the selected fill; the others are white pill rows", async () => {
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await render(
+      <LeaderboardList state={{ status: 'ready', rows }} board="goals" minAppearances={5} onRetry={jest.fn()} viewerId="a" />,
+    );
+    const [bob, ann] = screen.getAllByTestId('leaderboard-row');
+    expect(flatStyle(bob)).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').surface });
+    expect(flatStyle(ann).backgroundColor).toBe(paletteFor('light').selectedFill);
+    expect(screen.getAllByTestId('leaderboard-row-me')).toHaveLength(1);
+    // The rank sits in a circle in front; the value in a pill at the end.
+    expect(flatStyle(screen.getByTestId('leaderboard-rank-b'))).toMatchObject({ borderRadius: radius.pill });
+    expect(screen.getByTestId('leaderboard-rank-b')).toHaveTextContent('1');
+    expect(screen.getByTestId('leaderboard-value-b')).toHaveTextContent('3 goals');
+    expect(screen.getByText('Ann').props.numberOfLines).toBeUndefined();
+  });
+
+  it('no viewer: no row highlighted', async () => {
+    await render(<LeaderboardList state={{ status: 'ready', rows }} board="goals" minAppearances={5} onRetry={jest.fn()} />);
+    expect(screen.queryByTestId('leaderboard-row-me')).toBeNull();
+  });
+
   it('empty with the minimum, loading and error', async () => {
     const onRetry = jest.fn();
     const { rerender } = await render(

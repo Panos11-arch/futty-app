@@ -54,7 +54,8 @@ describe('LogScoreFlow: a pickup the captain booked (both sides his)', () => {
     expect(screen.getByTestId('post-match-step-score')).toBeTruthy();
     expect(width()).toBe('0%');
     expect(screen.getByRole('header', { name: 'Score' })).toBeTruthy();
-    expect(screen.getByText('Thu 26 Nov · Kamares · Pitch 2')).toBeTruthy();
+    // R4c: the day, venue and pitch as small grey pills.
+    for (const fact of ['Thu 26 Nov', 'Kamares', 'Pitch 2']) expect(screen.getByText(fact)).toBeTruthy();
 
     // 2–1: Bibs, Non-bibs.
     await press('add-goal');

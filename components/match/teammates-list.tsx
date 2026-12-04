@@ -1,5 +1,6 @@
 // "Players you play with most" (match-record.md decision 1c.6): the
 // signed-in player's own list, from player_teammates, in the server's order.
+// R4c: pill rows with the player's circle in front and a circle chevron.
 import { StyleSheet, View } from 'react-native';
 
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
@@ -36,24 +37,23 @@ export function TeammatesList({ state, onRetry }: { state: TeammatesState; onRet
     return <EmptyState icon="person.2.fill" message="Play a confirmed match to see teammates" />;
   }
   return (
-    <Card padded={false}>
-      <View style={styles.list}>
-        {state.teammates.map((t) => (
-          <ListRow
-            key={t.teammate_profile_id}
-            testID="teammate-row"
-            title={t.name}
-            subtitle={together(t.matches_together)}
-            leading={{ avatar: { name: t.name, kit: t.kit } }}
-            chevron
-            onPress={() => openPlayer(t.teammate_profile_id)}
-          />
-        ))}
-      </View>
-    </Card>
+    <View style={styles.list}>
+      {state.teammates.map((t) => (
+        <ListRow
+          key={t.teammate_profile_id}
+          variant="pill"
+          testID="teammate-row"
+          title={t.name}
+          subtitle={together(t.matches_together)}
+          leading={{ avatar: { name: t.name, kit: t.kit } }}
+          chevron
+          onPress={() => openPlayer(t.teammate_profile_id)}
+        />
+      ))}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: space.xs },
+  list: { gap: space.sm },
 });

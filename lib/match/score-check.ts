@@ -3,6 +3,7 @@
 // the players who played on the side the booker isn't on accept or reject
 // his score; the server decides who can answer (canAnswer) and when the
 // 24 hours end (checkUntil). The app only shows what it returns.
+import { scoreLine } from '@/lib/match/score-format';
 
 export type ScoreCheckState = 'pending' | 'accepted' | 'rejected';
 
@@ -39,7 +40,7 @@ export function checkCountdown(checkUntil: string, now: number): string {
   return `${left} left. No answer counts as accepted.`;
 }
 
-/** "Bibs 2–1 Non-bibs". */
+/** "Bibs 2 : 1 Non-bibs". */
 export function scoreCheckLine(s: Pick<ScoreToCheck, 'labelA' | 'labelB' | 'sideAScore' | 'sideBScore'>): string {
-  return `${s.labelA} ${s.sideAScore}–${s.sideBScore} ${s.labelB}`;
+  return scoreLine(s.labelA, s.sideAScore, s.sideBScore, s.labelB);
 }

@@ -1,11 +1,17 @@
 import './mocks';
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal, Text } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 
 import { PopupModal } from '@/components/popup-modal';
 import { loadWithFile } from '@/components/ui/test-utils';
 import { WizardModal } from '@/components/wizard-modal';
+
+import { CASES, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 
 // React Native's Modal is slow to load on a cold cache: load it with the file.
 loadWithFile(Modal);
@@ -29,9 +35,18 @@ function Wizard(props: Partial<React.ComponentProps<typeof WizardModal>>) {
 }
 
 describe('WizardModal', () => {
-  it('shows progress as "Step 2 of 3" text, with no progress bar', async () => {
+  it('shows progress as step pills and "Step 2 of 3" (R4c)', async () => {
     const view = await render(<Wizard />);
-    expect(screen.getByTestId('wizard-step').props.children.join('')).toBe('Step 2 of 3 · Time');
+    expect(screen.getByTestId('wizard-step').props.accessibilityLabel).toBe('Step 2 of 3 · Time');
+    // R4c: the steps as pills; the current one is filled with its name.
+    expect(screen.getByText('Time')).toBeTruthy();
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy();
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    expect(StyleSheet.flatten(screen.getByTestId('wizard-step-1').props.style)).toMatchObject({
+      borderRadius: radius.pill,
+      backgroundColor: paletteFor('light').selectedFill,
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('wizard-step-0').props.style).backgroundColor).toBe(paletteFor('light').green);
     expect(screen.getByText('vs Lions')).toBeTruthy();
     expect(view.toJSON()).toMatchSnapshot();
   });
@@ -83,5 +98,16 @@ describe('PopupModal', () => {
       </PopupModal>
     );
     expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  });
+});
+
+// R4c part B: the matchmaking wizard in light and dark, 100% and 200% (slider and phone).
+describe('WizardModal at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: step pills; Continue is the one full-width action at the bottom', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    await show(<Wizard continueLabel="Continue" />, scheme, slider, phone);
+    expect(StyleSheet.flatten(screen.getByTestId('wizard-step-1').props.style)).toMatchObject({ backgroundColor: p.selectedFill });
+    expect(screen.getByText('Time').props.numberOfLines).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Continue' }).props.style).alignSelf).toBe('stretch');
   });
 });

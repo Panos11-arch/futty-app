@@ -9,6 +9,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Banner } from '@/components/ui/banner';
 import { SegmentedControl } from '@/components/ui/segmented-control';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { describeLevelError, STALE_LEVEL_ERRORS } from '@/lib/match/level-errors';
@@ -54,9 +55,12 @@ export function MatchCompetitive({ match, captainSide, onChanged, now = Date.now
 
   return (
     <View style={styles.stack} testID="match-competitive">
-      <Text variant="headline" testID="competitive-label">
-        {view.isCompetitive ? 'Competitive' : 'Friendly'}
-      </Text>
+      {/* R4c: the game type as a small pill. */}
+      <StatusPill
+        label={view.isCompetitive ? 'Competitive' : 'Friendly'}
+        tone={view.isCompetitive ? 'info' : 'neutral'}
+        testID="competitive-label"
+      />
       <Text variant="callout" tone="inkMuted">
         {view.isCompetitive ? 'Counts towards player levels.' : "Doesn't change player levels."}
       </Text>
