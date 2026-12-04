@@ -341,6 +341,21 @@ describe('Player profile', () => {
       expect(screen.getByRole('button', { name: 'Kato United, Captain' })).toBeTruthy();
     });
 
+    it('R4c: the night hero with the ringed avatar and the card as translucent pills', async () => {
+      const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+      const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+      await render(<PlayerProfileScreen />);
+      expect(flatStyle(screen.getByTestId('player-profile-card'))).toMatchObject({
+        borderRadius: radius.hero,
+        backgroundColor: paletteFor('light').night,
+      });
+      const facts = screen.getAllByTestId(/^player-profile-card-fact-\d+$/).map((p) => p.props.accessibilityLabel);
+      expect(facts).toEqual(['@bob', 'Winger', 'Left foot', 'Level 6.4', 'Member since March 2026']);
+      expect(flatStyle(screen.getByTestId('player-profile-card-fact-0')).backgroundColor).toBe(paletteFor('light').onNightPill);
+      expect(screen.getByText('Bob Player').props.numberOfLines).toBeUndefined();
+      expect(screen.getByRole('button', { name: 'Kato United, open team' })).toBeTruthy();
+    });
+
     it('a team on the card opens its team page', async () => {
       await render(<PlayerProfileScreen />);
       await fireEvent.press(await screen.findByTestId('player-profile-card-team-t1'));
