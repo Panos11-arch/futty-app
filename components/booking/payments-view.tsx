@@ -1,0 +1,461 @@
+// R6: Payments (Futty Redesign 2, 16 Payments; spec 13 "Seeing your money
+// (Payments)"). The night hero with the total credit, the owed banner (Home's
+// words), credit by venue with its expiry, then one activity list of every
+// money movement with filter chips, paged from the server. Every amount is
+// the server's, formatted only. No Add credit here (R7b).
+import { FlatList, Pressable, View } from 'react-native';
+
+import { FactPill } from '@/components/booking/booking-pills';
+import {
+  Avatar,
+  Banner,
+  Button,
+  Chip,
+  EmptyState,
+  IconSymbol,
+  SectionHeader,
+  SkeletonBlock,
+  SkeletonText,
+  Text,
+  type IconSymbolName,
+} from '@/components/ui';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { controlSize, radius, space, type ColorName } from '@/constants/futty-theme';
+import type { LoadState } from '@/lib/booking-search';
+import { formatEuros } from '@/lib/money/format';
+import {
+  ACTIVITY_FILTERS,
+  activityAccessibilityLabel,
+  activityAmount,
+  activityCircle,
+  activityPill,
+  activitySubtitle,
+  activityTitle,
+  creditExpiryLine,
+  owedBannerVenue,
+  spokenEuros,
+  venueCountLabel,
+  type ActivityFilter,
+  type ActivityItem,
+  type ActivityState,
+  type CircleLook,
+  type PaymentsOverview,
+  type PillTone,
+} from '@/lib/payments-activity';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { owedBannerMessage, type Owed } from '@/lib/use-owed';
+
+/** The words when payments can't be loaded (today's, from All transactions). */
+export const LOAD_ERROR = 'Couldn’t load your payments.';
+
+export type PaymentsViewProps = {
+  overview: LoadState<PaymentsOverview>;
+  /** my_owed, once loaded; null while loading or if it can't be (no banner). */
+  owed: Owed | null;
+  activity: ActivityState;
+  filter: ActivityFilter;
+  onFilter: (filter: ActivityFilter) => void;
+  onLoadMore: () => void;
+  onRetryOverview: () => void;
+  onRetryActivity: () => void;
+  onRefresh: () => void;
+  refreshing: boolean;
+  onOpenBooking: (bookingId: string) => void;
+  onCards: () => void;
+  onPayOwed: () => void;
+  onBook: () => void;
+  /** For tests: "Today" is worked out from this. */
+  now?: Date;
+};
+
+export function PaymentsView(props: PaymentsViewProps) {
+  const styles = useStyles();
+  const { activity, onLoadMore, onRefresh, refreshing, onOpenBooking, now } = props;
+  const items = activity.status === 'ready' ? activity.items : [];
+  return (
+    <FlatList
+      testID="payments-list"
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      data={items}
+      keyExtractor={(item) => item.id}
+      refreshing={refreshing}
+      onRefresh={onRefresh}
+      onEndReached={onLoadMore}
+      onEndReachedThreshold={0.5}
+      ListHeaderComponent={<Header {...props} />}
+      ListEmptyComponent={<ActivityEmpty {...props} />}
+      ListFooterComponent={<ActivityFooter {...props} />}
+      renderItem={({ item, index }) => (
+        <ActivityRow
+          item={item}
+          first={index === 0}
+          last={index === items.length - 1}
+          onOpenBooking={onOpenBooking}
+          now={now}
+        />
+      )}
+    />
+  );
+}
+
+function Header(props: PaymentsViewProps) {
+  const styles = useStyles();
+  const { overview, filter, onFilter } = props;
+  return (
+    <View style={styles.header}>
+      <Hero overview={overview} onCards={props.onCards} onRetry={props.onRetryOverview} />
+      {props.owed ? <OwedLine owed={props.owed} onPay={props.onPayOwed} /> : null}
+      {overview.status === 'ready' && overview.data.venues.length > 0 ? <CreditByVenue overview={overview.data} /> : null}
+      <View style={styles.section}>
+        <SectionHeader title="Activity" />
+        <View style={styles.chips} testID="payments-filters">
+          {ACTIVITY_FILTERS.map((f) => (
+            <Chip
+              key={f.key}
+              testID={`payments-filter-${f.key}`}
+              label={f.label}
+              selected={filter === f.key}
+              onPress={() => onFilter(f.key)}
+            />
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
+
+// ---- The hero ----------------------------------------------------------------
+
+function Hero({ overview, onCards, onRetry }: { overview: LoadState<PaymentsOverview>; onCards: () => void; onRetry: () => void }) {
+  const styles = useStyles();
+  if (overview.status === 'loading') {
+    return (
+      <View testID="payments-hero-skeleton" style={styles.hero}>
+        <SkeletonText lines={1} variant="headline" />
+        <SkeletonBlock width="60%" height={controlSize.input} />
+      </View>
+    );
+  }
+  if (overview.status === 'error') {
+    return <Banner tone="danger" message={LOAD_ERROR} action={{ label: 'Try again', onPress: onRetry }} />;
+  }
+  const { total_credit_cents: total, venue_count: count } = overview.data;
+  return (
+    <View testID="payments-hero" style={styles.hero}>
+      <Text variant="callout" tone="onNightMuted">
+        Your credit
+      </Text>
+      <Text
+        testID="payments-total"
+        variant="display"
+        tone="onNight"
+        tabular
+        accessibilityLabel={`Your credit, ${spokenEuros(total)}`}>
+        {formatEuros(total)}
+      </Text>
+      <View style={styles.heroPills}>
+        {count > 0 ? <FactPill onNight testID="payments-venue-count" label={venueCountLabel(count)} /> : null}
+        <Pressable
+          testID="payments-cards"
+          accessibilityRole="button"
+          accessibilityLabel="Cards"
+          onPress={onCards}
+          style={styles.heroPill}>
+          <Text variant="headline" tone="onNight">
+            Cards
+          </Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
+// ---- Owed --------------------------------------------------------------------
+
+function OwedLine({ owed, onPay }: { owed: Owed; onPay: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const message = owedBannerMessage(owed);
+  if (!message) return null;
+  const venue = owedBannerVenue(owed);
+  return (
+    <View testID="payments-owed" style={styles.owed}>
+      <View accessible accessibilityRole="alert" style={styles.owedText}>
+        <IconSymbol name="info.circle.fill" size={ICON.regular} color={colors.warning} />
+        <View style={styles.grow}>
+          {venue ? (
+            <Text variant="headline" tone="warning">
+              {venue}
+            </Text>
+          ) : null}
+          <Text variant="callout" tone="warning">
+            {message}
+          </Text>
+        </View>
+      </View>
+      <Button testID="payments-owed-pay" label="Pay" variant="dark" size="sm" onPress={onPay} />
+    </View>
+  );
+}
+
+// ---- Credit by venue ---------------------------------------------------------
+
+function CreditByVenue({ overview }: { overview: PaymentsOverview }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.section} testID="payments-credit">
+      <SectionHeader title="Credit by venue" />
+      {overview.venues.map((venue) => {
+        const line = creditExpiryLine(venue);
+        return (
+          <View
+            key={venue.venue_id}
+            testID={`payments-credit-${venue.venue_id}`}
+            accessible
+            accessibilityLabel={`${venue.venue_name}, ${spokenEuros(venue.available_cents)}, ${line}`}
+            style={styles.creditRow}>
+            <Avatar name={venue.venue_name} size={controlSize.circle.md} />
+            <View style={styles.grow}>
+              <Text variant="headline">{venue.venue_name}</Text>
+              <Text variant="callout" tone="inkMuted" testID={`payments-credit-${venue.venue_id}-expiry`}>
+                {line}
+              </Text>
+            </View>
+            <Text variant="headline" tabular>
+              {formatEuros(venue.available_cents)}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+// ---- Activity ----------------------------------------------------------------
+
+const CIRCLE: Record<CircleLook['tone'], { fill: ColorName; ink: ColorName }> = {
+  positive: { fill: 'greenSoft', ink: 'positive' },
+  neutral: { fill: 'fill', ink: 'ink' },
+  danger: { fill: 'dangerLight', ink: 'danger' },
+  warning: { fill: 'warningLight', ink: 'warning' },
+};
+
+const CIRCLE_ICON: Record<CircleLook['icon'], IconSymbolName> = {
+  plus: 'plus',
+  minus: 'minus',
+  card: 'creditcard.fill',
+  back: 'arrow.right',
+  alert: 'exclamationmark.circle.fill',
+};
+
+const PILL: Record<PillTone, { fill: ColorName; tone: 'ink' | 'info' | 'warning' | 'positive' }> = {
+  neutral: { fill: 'fill', tone: 'ink' },
+  info: { fill: 'infoLight', tone: 'info' },
+  warning: { fill: 'warningLight', tone: 'warning' },
+  positive: { fill: 'greenSoft', tone: 'positive' },
+};
+
+export function TonePill({ label, tone, testID }: { label: string; tone: PillTone; testID?: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const look = PILL[tone];
+  return (
+    <View testID={testID} style={[styles.pill, { backgroundColor: colors[look.fill] }]}>
+      <Text variant="caption" tone={look.tone} tabular>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+function ActivityCircle({ look, testID }: { look: CircleLook; testID: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const tint = CIRCLE[look.tone];
+  return (
+    <View
+      testID={testID}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.circle, { backgroundColor: colors[tint.fill] }]}>
+      <IconSymbol
+        name={CIRCLE_ICON[look.icon]}
+        size={ICON.regular}
+        color={colors[tint.ink]}
+        // A back arrow: the forward one, mirrored.
+        style={look.icon === 'back' ? styles.mirrored : undefined}
+      />
+    </View>
+  );
+}
+
+function ActivityRow({
+  item,
+  first,
+  last,
+  onOpenBooking,
+  now,
+}: {
+  item: ActivityItem;
+  first: boolean;
+  last: boolean;
+  onOpenBooking: (bookingId: string) => void;
+  now?: Date;
+}) {
+  const styles = useStyles();
+  const look = activityCircle(item);
+  const pill = activityPill(item);
+  const positive = item.counts && item.amount_cents > 0;
+  const body = (
+    <>
+      <ActivityCircle look={look} testID={`activity-${item.id}-circle`} />
+      <View style={styles.grow}>
+        <Text variant="headline">{activityTitle(item)}</Text>
+        <Text variant="callout" tone="inkMuted">
+          {activitySubtitle(item, now)}
+        </Text>
+        <TonePill testID={`activity-${item.id}-pill`} label={pill.label} tone={pill.tone} />
+      </View>
+      <Text testID={`activity-${item.id}-amount`} variant="headline" tabular tone={positive ? 'positive' : 'ink'}>
+        {activityAmount(item)}
+      </Text>
+    </>
+  );
+  const style = [styles.row, first && styles.first, last && styles.last];
+  const label = activityAccessibilityLabel(item, now);
+  if (item.booking_id) {
+    const bookingId = item.booking_id;
+    return (
+      <Pressable
+        testID={`activity-${item.id}`}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityHint="Opens what you paid for this booking"
+        onPress={() => onOpenBooking(bookingId)}
+        style={style}>
+        {body}
+      </Pressable>
+    );
+  }
+  return (
+    <View testID={`activity-${item.id}`} accessible accessibilityLabel={label} style={style}>
+      {body}
+    </View>
+  );
+}
+
+function ActivityEmpty({ activity, onRetryActivity, onBook }: PaymentsViewProps) {
+  const styles = useStyles();
+  if (activity.status === 'loading') {
+    return (
+      <View testID="payments-activity-skeleton" style={styles.skeleton}>
+        <SkeletonText lines={4} />
+      </View>
+    );
+  }
+  if (activity.status === 'error') {
+    return (
+      <EmptyState
+        icon="exclamationmark.circle.fill"
+        message={LOAD_ERROR}
+        action={{ label: 'Try again', onPress: onRetryActivity }}
+      />
+    );
+  }
+  // Today's empty state from All transactions: its words and Book a pitch.
+  return (
+    <View style={styles.empty} testID="payments-empty">
+      <EmptyState icon="doc.text.fill" message="No booking payments yet." />
+      <Button testID="payments-book" label="Book a pitch" variant="secondary" onPress={onBook} />
+    </View>
+  );
+}
+
+function ActivityFooter({ activity, onLoadMore }: PaymentsViewProps) {
+  const styles = useStyles();
+  if (activity.status !== 'ready') return null;
+  if (activity.loadingMore) {
+    return (
+      <View testID="payments-more-skeleton" style={styles.footer}>
+        <SkeletonBlock width="100%" height={controlSize.input} />
+      </View>
+    );
+  }
+  if (activity.moreFailed) {
+    return (
+      <View style={styles.footer}>
+        <Banner tone="danger" message={LOAD_ERROR} action={{ label: 'Try again', onPress: onLoadMore }} />
+      </View>
+    );
+  }
+  return null;
+}
+
+const useStyles = makeStyles(({ colors }) => ({
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  content: { padding: space.lg, paddingBottom: space.xxl },
+  header: { gap: space.lg, paddingBottom: space.md },
+  section: { gap: space.md },
+  grow: { flex: 1, gap: space.xs },
+  // The one night hero (radius 28).
+  hero: { backgroundColor: colors.night, borderRadius: radius.hero, padding: space.xl, gap: space.sm },
+  heroPills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.sm },
+  heroPill: {
+    minHeight: MIN_TOUCH,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.onNightPill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  owed: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: space.md,
+    padding: space.md,
+    paddingLeft: space.lg,
+    borderRadius: radius.card,
+    backgroundColor: colors.warningLight,
+  },
+  owedText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  creditRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.sm,
+    paddingRight: space.lg,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // The activity rows read as one white card (radius 24).
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    backgroundColor: colors.surface,
+  },
+  first: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, paddingTop: space.lg },
+  last: { borderBottomLeftRadius: radius.card, borderBottomRightRadius: radius.card, paddingBottom: space.lg },
+  circle: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mirrored: { transform: [{ scaleX: -1 }] },
+  pill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+  },
+  skeleton: { padding: space.lg, backgroundColor: colors.surface, borderRadius: radius.card },
+  empty: { alignItems: 'center', gap: space.md },
+  footer: { paddingTop: space.md },
+}));

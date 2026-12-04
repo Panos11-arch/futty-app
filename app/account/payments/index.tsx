@@ -1,45 +1,63 @@
-import { router } from 'expo-router';
-import { ScrollView } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+// R6: Payments (Futty Redesign 2, 16 Payments; spec 13 "Seeing your money
+// (Payments)"): the total credit and the credit at each venue, the owed
+// banner, and one activity list of every money movement. The server gives
+// every amount (my_payments_overview, my_payment_activity, my_owed).
+import { router, Stack } from 'expo-router';
+import { useState } from 'react';
 
-import { MenuRow, MenuSection } from '@/components/menu-row';
-import { space } from '@/constants/futty-theme';
-import { makeStyles } from '@/lib/theme';
+import { PaymentsView } from '@/components/booking/payments-view';
+import { useActivity, usePaymentsOverview, type ActivityFilter } from '@/lib/payments-activity';
+import { useTheme } from '@/lib/theme';
+import { useOwed, useReloadOnReturn } from '@/lib/use-owed';
 
 export default function PaymentsScreen() {
-  const styles = useStyles();
+  const { colors, type } = useTheme();
+  const [filter, setFilter] = useState<ActivityFilter>('all');
+  const overview = usePaymentsOverview();
+  const owed = useOwed();
+  const activity = useActivity(filter);
+  const [refreshing, setRefreshing] = useState(false);
+
+  // Back from "Pay what I owe" or a booking: what's owed and the list again.
+  useReloadOnReturn(() => {
+    void owed.reload();
+    void overview.reload();
+    void activity.reload({ keep: true });
+  });
+
+  async function refresh() {
+    setRefreshing(true);
+    await Promise.all([overview.reload(), owed.reload(), activity.reload({ keep: true })]);
+    setRefreshing(false);
+  }
+
   return (
-    <SafeAreaView style={styles.flex} edges={['bottom']}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <MenuSection>
-          <MenuRow
-            icon="creditcard.fill"
-            label="Payment methods"
-            onPress={() => router.push('/account/payments/methods')}
-          />
-          <MenuRow
-            icon="exclamationmark.circle.fill"
-            label="Debt and credit"
-            onPress={() => router.push('/account/payments/owed')}
-          />
-          <MenuRow
-            icon="doc.text.fill"
-            label="All transactions"
-            onPress={() => router.push('/account/payments/transactions')}
-          />
-        </MenuSection>
-      </ScrollView>
-    </SafeAreaView>
+    <>
+      <Stack.Screen
+        options={{
+          title: 'Payments',
+          headerStyle: { backgroundColor: colors.canvas },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
+      <PaymentsView
+        overview={overview.state}
+        owed={owed.state.status === 'ready' ? owed.state.data : null}
+        activity={activity.state}
+        filter={filter}
+        onFilter={setFilter}
+        onLoadMore={() => void activity.loadMore()}
+        onRetryOverview={() => void overview.reload()}
+        onRetryActivity={() => void activity.reload()}
+        onRefresh={() => void refresh()}
+        refreshing={refreshing}
+        onOpenBooking={(id) => router.push({ pathname: '/account/payments/booking/[id]', params: { id } })}
+        onCards={() => router.push('/account/payments/methods')}
+        onPayOwed={() => router.push('/account/payments/owed')}
+        onBook={() => router.push('/book')}
+      />
+    </>
   );
 }
-
-const useStyles = makeStyles(({ colors }) => ({
-  flex: {
-    flex: 1,
-    backgroundColor: colors.canvas,
-  },
-  content: {
-    gap: space.xl,
-    padding: space.lg,
-  },
-}));

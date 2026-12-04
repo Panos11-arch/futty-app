@@ -64,6 +64,8 @@ const SCREEN_BUTTONS: Record<string, string> = {
   'Find me an opponent': '05-find-a-match.jpg',
   Directions: '03-venue-book-tab.jpg',
   Website: '03-venue-book-tab.jpg',
+  // R6: the outline pill that shares the receipt (Futty Redesign 2, 18 Your payments).
+  Receipt: 'Futty Redesign 2, 18 Your payments',
 };
 
 /** Headings whose words are the agreed screens' own. */
