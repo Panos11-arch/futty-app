@@ -161,3 +161,24 @@ describe('S22 (b): players and teams on the Home tab', () => {
     expect(screen.queryByRole('button', { name: 'Non-bibs' })).toBeNull();
   });
 });
+
+describe('R5b D: one score format', () => {
+  it('shows a result as "2 : 1" (formatScore), never "2 – 1"', async () => {
+    await renderHome(
+      home({
+        highlights: {
+          status: 'ready',
+          data: {
+            topPlayers: [],
+            results: [
+              { matchId: 'm1', day: 'Fri', sides: [{ label: 'Lions', teamId: 't1', score: 2 }, { label: 'Tigers', teamId: 't2', score: 1 }] },
+            ],
+          },
+        },
+      }),
+    );
+    const result = screen.getByTestId('venue-result-m1');
+    expect(result).toHaveTextContent(/2 : 1/);
+    expect(result).not.toHaveTextContent(/2 – 1/);
+  });
+});

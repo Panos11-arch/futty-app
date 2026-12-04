@@ -282,7 +282,7 @@ describe('VenuePageView: Home', () => {
 
     expect(screen.getByText('Recent results')).toBeTruthy();
     const result = within(screen.getByTestId('venue-result-m1'));
-    expect(result.getByText('4 – 0')).toBeTruthy();
+    expect(result.getByText('4 : 0')).toBeTruthy();
     expect(result.getByText('Fri 20 Nov')).toBeTruthy();
     await fireEvent.press(result.getByRole('button', { name: 'Lions' }));
     expect(p.home.onTeam).toHaveBeenCalledWith('t1');

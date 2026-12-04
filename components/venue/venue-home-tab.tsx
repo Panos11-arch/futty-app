@@ -17,6 +17,7 @@ import { VenueMiniMap } from '@/components/venue/venue-mini-map';
 import { WeatherStrip } from '@/components/venue/weather-strip';
 import type { Coordinates } from '@/lib/venue-location';
 import type { GameWeather } from '@/lib/weather';
+import { formatScore } from '@/lib/match/score-format';
 import { formatEuros } from '@/lib/money/format';
 import type { VenueHighlights, VenueResult } from '@/lib/venue-highlights';
 import { offerWhen, openingHours, type VenuePageData } from '@/lib/venue-page';
@@ -173,7 +174,7 @@ function ResultRow({ result, onTeam }: { result: VenueResult; onTeam: (teamId: s
         {side(a, 'right', 'a')}
         <View style={styles.score}>
           <Text variant="headline" tone="onNight" tabular>
-            {`${a.score} – ${b.score}`}
+            {formatScore(a.score, b.score)}
           </Text>
         </View>
         {side(b, 'left', 'b')}
