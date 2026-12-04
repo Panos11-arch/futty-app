@@ -3,8 +3,11 @@ import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ScorePill } from '@/components/competition/score-pill';
+import { factsOf } from '@/components/match/competition-row';
 import { FixtureScoreEntry } from '@/components/match/fixture-score-entry';
 import { TeamNameLink } from '@/components/match/name-links';
+import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -12,8 +15,9 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import {
   canLogFixtureScore,
@@ -46,6 +50,7 @@ function ResolveOutcomeButton({ fixtureId, onChanged }: { fixtureId: string; onC
       <Button
         label="Resolve outcome"
         variant="secondary"
+        size="sm"
         onPress={resolve}
         loading={busy}
       />
@@ -72,12 +77,16 @@ function FixtureRow({
   const isCaptain = myCaptainTeamIds.has(fixture.home_team_id) || myCaptainTeamIds.has(fixture.away_team_id);
   const when = formatFixtureWhen(fixture);
 
-  const statusLabel =
-    fixture.status === 'agreed' || fixture.status === 'completed'
-      ? `${when ?? 'Date tbc'} · ${fixture.venue?.name ?? 'pitch tbc'}`
-      : fixture.status === 'proposed'
-        ? 'Proposed · waiting for captains'
-        : 'Not yet scheduled';
+  const scheduled = fixture.status === 'agreed' || fixture.status === 'completed';
+  const time = scheduled ? fixture.scheduled_time?.slice(0, 5) : undefined;
+  // One fact per pill (Futty Redesign 2): the time sits in the night pill between the teams.
+  const facts = scheduled
+    ? [factsOf(when ?? 'Date tbc')[0], fixture.venue?.name ?? 'pitch tbc']
+    : fixture.status === 'proposed'
+      ? factsOf('Proposed · waiting for captains')
+      : ['Not yet scheduled'];
+  const home = fixture.home_team?.name ?? 'Unknown team';
+  const away = fixture.away_team?.name ?? 'Unknown team';
 
   const canLogScore = canLogFixtureScore(fixture, myCaptainTeamIds);
 
@@ -97,23 +106,27 @@ function FixtureRow({
     <Card testID="fixture-card" style={styles.stack}>
       {/* S22: each team opens its page; with no team row ("Unknown team") it stays text. */}
       <View style={styles.teams}>
-        <TeamNameLink
-          teamId={fixture.home_team?.id}
-          name={fixture.home_team?.name ?? 'Unknown team'}
-          variant="headline"
-          testID="fixture-card-home"
-        />
-        <Text variant="headline">vs</Text>
-        <TeamNameLink
-          teamId={fixture.away_team?.id}
-          name={fixture.away_team?.name ?? 'Unknown team'}
-          variant="headline"
-          testID="fixture-card-away"
-        />
+        <View style={styles.side}>
+          {/* The name next to it says who it is. */}
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Avatar name={home} size={controlSize.circle.md} />
+          </View>
+          <TeamNameLink teamId={fixture.home_team?.id} name={home} variant="callout" testID="fixture-card-home" />
+        </View>
+        <ScorePill text={time ?? 'vs'} testID="fixture-card-score" accessibilityLabel={time ? `Kick-off ${time}` : 'versus'} />
+        <View style={styles.side}>
+          {/* The name next to it says who it is. */}
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Avatar name={away} size={controlSize.circle.md} />
+          </View>
+          <TeamNameLink teamId={fixture.away_team?.id} name={away} variant="callout" testID="fixture-card-away" />
+        </View>
       </View>
-      <Text variant="callout" tone="inkMuted" tabular>
-        {statusLabel}
-      </Text>
+      <View style={styles.facts}>
+        {facts.map((fact, i) => (
+          <StatusPill key={`${i}-${fact}`} label={fact} size="sm" testID="fixture-card-fact" />
+        ))}
+      </View>
       {fixture.score_locked ? (
         <View style={styles.iconRow}>
           <IconSymbol name="lock.fill" size={ICON.small} color={colors.inkMuted} />
@@ -123,16 +136,22 @@ function FixtureRow({
         </View>
       ) : null}
       {canLogScore ? <FixtureScoreEntry fixture={fixture} onSubmitted={onChanged} /> : null}
-      {needsAction ? (
-        <Button label="Go to matchmaking" variant="secondary" onPress={() => router.push('/matchmaking')} />
-      ) : null}
-      {canResolve ? <ResolveOutcomeButton fixtureId={fixture.id} onChanged={onChanged} /> : null}
-      {isCaptain ? (
-        <Button
-          label="Message captain"
-          variant="plain"
-          onPress={() => router.push({ pathname: '/fixture-chat', params: { fixtureId: fixture.id } })}
-        />
+      {needsAction || canResolve || isCaptain ? (
+        <View style={styles.actions}>
+          {needsAction ? (
+            <Button label="Go to matchmaking" variant="secondary" size="sm" onPress={() => router.push('/matchmaking')} />
+          ) : null}
+          {canResolve ? <ResolveOutcomeButton fixtureId={fixture.id} onChanged={onChanged} /> : null}
+          {isCaptain ? (
+            <Button
+              label="Message captain"
+              variant="secondary"
+              size="sm"
+              icon="bubble.left.fill"
+              onPress={() => router.push({ pathname: '/fixture-chat', params: { fixtureId: fixture.id } })}
+            />
+          ) : null}
+        </View>
       ) : null}
     </Card>
   );
@@ -205,9 +224,13 @@ export default function UpcomingFixturesScreen() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   flex: { flex: 1 },
-  content: { padding: space.lg, paddingBottom: space.xxl },
+  content: { padding: space.lg, paddingBottom: space.xxl * 3 },
   list: { gap: space.md },
   stack: { gap: space.sm },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  teams: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm },
+  // Community's score block: both teams' circles and names, the time in a night pill.
+  teams: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: colors.fill },
+  side: { flex: 1, alignItems: 'center', gap: space.sm },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space.sm },
 }));

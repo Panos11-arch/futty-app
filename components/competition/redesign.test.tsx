@@ -7,6 +7,8 @@ import { CompetitionHeader, COMPETITION_TABS, TOURNAMENT_TABS } from '@/componen
 import { PillTabs } from '@/components/competition/pill-tabs';
 import { ScorePill } from '@/components/competition/score-pill';
 import { StandingsTab } from '@/components/competition/standings-tab';
+import { FixtureConfirmedCard } from '@/components/fixture-confirmed-card';
+import { FixtureScoreForm } from '@/components/fixture-score-form';
 import { GroupStandingsTab } from '@/components/competition/tournament/group-standings';
 import { CompetitionRow, factsOf } from '@/components/match/competition-row';
 import { NightHeader } from '@/components/match/night-header';
@@ -283,5 +285,27 @@ describe('Standings', () => {
     expect(screen.getByTestId('tournament-group-A-scroll').props.horizontal).toBe(true);
     uncut(screen.getByText(LONG));
     expect(flatStyle(screen.getByTestId('tournament-standings-row-mine')).backgroundColor).toBe(colors.greenSoft);
+  });
+});
+
+describe('Fixtures at large text', () => {
+  it.each(LARGEST)('Match found at 200%% from %s: names whole, facts one per pill', async (_n, slider, phone) => {
+    await show(
+      <FixtureConfirmedCard teamAName={LONG} teamBName="Lions" venueName="Arena · Nicosia" whenLabel="Sat 14 Nov · 19:00" />,
+      slider,
+      phone,
+    );
+    uncut(screen.getByText(LONG));
+    expect(screen.getAllByTestId('fixture-confirmed-fact').map((p) => p.props.accessibilityLabel)).toEqual(['Arena', 'Nicosia', 'Sat 14 Nov', '19:00']);
+    expect(flatStyle(screen.getByTestId('fixture-confirmed-vs')).backgroundColor).toBe(colors.night);
+  });
+
+  it.each(LARGEST)('the score form at 200%% from %s: 48 pt pills that widen with the text', async (_n, slider, phone) => {
+    const fixture = { id: 'f1', home_team: { id: 'h', name: 'Tigers' }, away_team: { id: 'a', name: 'Lions' } } as never;
+    await show(<FixtureScoreForm fixture={fixture} onSubmitted={jest.fn()} />, slider, phone);
+    const box = flatStyle(screen.getByLabelText('Tigers score'));
+    expect(box.borderRadius).toBe(radius.pill);
+    expect(box.minHeight).toBe(controlSize.input);
+    expect(box.width).toBe(space.xxl * 2 * 2);
   });
 });

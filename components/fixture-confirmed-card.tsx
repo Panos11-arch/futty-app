@@ -1,19 +1,24 @@
+// Match found (Futty Redesign 2, R4b): Community's score block (both team
+// circles and names, "vs" in the small night pill) or "Pitch booked", then
+// the venue, city, day and time as grey pills, one fact each.
 import { View } from 'react-native';
 
+import { ScorePill } from '@/components/competition/score-pill';
+import { factsOf } from '@/components/match/competition-row';
 import { Avatar } from '@/components/ui/avatar';
-import { ICON } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import { keepLastWords } from '@/lib/community-feed';
+import { makeStyles } from '@/lib/theme';
 
 function TeamBadge({ name }: { name: string }) {
   const styles = useStyles();
   return (
     <View style={styles.badgeCol}>
-      <Avatar name={name} size={space.xxl * 2} />
-      <Text variant="headline" numberOfLines={2} style={styles.center}>
-        {name}
+      <Avatar name={name} size={controlSize.circle.quick} />
+      <Text variant="headline" style={styles.center}>
+        {keepLastWords(name)}
       </Text>
     </View>
   );
@@ -35,7 +40,9 @@ export function FixtureConfirmedCard({
   teamAName?: string | null;
   teamBName?: string | null;
   bookingFormat?: string | null;
+  /** "Arena · Nicosia": shown as two pills. */
   venueName?: string | null;
+  /** "Sat 12 Dec · 19:00": shown as two pills. */
   whenLabel?: string | null;
   /** "Gipedo Pano: loser pays the full pitch" — squad-matched opposition
    *  posts only (see supabase/gipedo-pano-payments.sql); null/undefined for
@@ -43,17 +50,15 @@ export function FixtureConfirmedCard({
   paymentModeLabel?: string | null;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const isFixture = !!teamAName && !!teamBName;
+  const facts = [...factsOf(venueName ?? ''), ...factsOf(whenLabel ?? '')];
 
   return (
     <View style={styles.wrap}>
       {isFixture ? (
         <View style={styles.matchupRow}>
           <TeamBadge name={teamAName!} />
-          <Text variant="callout" tone="inkMuted">
-            vs
-          </Text>
+          <ScorePill text="vs" accessibilityLabel="versus" testID="fixture-confirmed-vs" />
           <TeamBadge name={teamBName!} />
         </View>
       ) : (
@@ -61,38 +66,19 @@ export function FixtureConfirmedCard({
           <Text variant="title" style={styles.center}>
             Pitch booked
           </Text>
-          {bookingFormat ? (
-            <Text variant="callout" tone="inkMuted">
-              {bookingFormat}
-            </Text>
-          ) : null}
+          {bookingFormat ? <StatusPill label={bookingFormat} size="sm" testID="fixture-confirmed-format" /> : null}
         </View>
       )}
 
       {paymentModeLabel ? (
-        <View style={styles.paymentModePill}>
-          <Text variant="caption">{paymentModeLabel}</Text>
-        </View>
+        <StatusPill label={paymentModeLabel} tone="info" size="sm" testID="fixture-confirmed-payment-mode" />
       ) : null}
 
-      {venueName || whenLabel ? (
-        <View style={styles.details}>
-          {venueName ? (
-            <View style={styles.detailRow}>
-              <IconSymbol name="mappin.and.ellipse" size={ICON.small} color={colors.inkMuted} />
-              <Text variant="callout" style={styles.flex}>
-                {venueName}
-              </Text>
-            </View>
-          ) : null}
-          {whenLabel ? (
-            <View style={styles.detailRow}>
-              <IconSymbol name="calendar" size={ICON.small} color={colors.inkMuted} />
-              <Text variant="callout" tabular style={styles.flex}>
-                {whenLabel}
-              </Text>
-            </View>
-          ) : null}
+      {facts.length > 0 ? (
+        <View style={styles.details} testID="fixture-confirmed-facts">
+          {facts.map((fact, i) => (
+            <StatusPill key={`${i}-${fact}`} label={fact} size="sm" testID="fixture-confirmed-fact" />
+          ))}
         </View>
       ) : null}
     </View>
@@ -100,26 +86,19 @@ export function FixtureConfirmedCard({
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  wrap: { alignItems: 'center', gap: space.xl, alignSelf: 'stretch' },
-  matchupRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.lg },
+  wrap: { alignItems: 'center', gap: space.lg, alignSelf: 'stretch' },
+  matchupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+    alignSelf: 'stretch',
+    padding: space.md,
+    borderRadius: radius.card,
+    backgroundColor: colors.fill,
+  },
   badgeCol: { alignItems: 'center', gap: space.sm, flex: 1 },
   center: { textAlign: 'center' },
-  bookingBlock: { alignItems: 'center', gap: space.xs },
-  paymentModePill: {
-    backgroundColor: colors.canvas,
-    borderRadius: radius.pill,
-    paddingHorizontal: space.md,
-    paddingVertical: space.xs,
-  },
-  details: {
-    alignSelf: 'stretch',
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: hairline,
-    borderColor: colors.border,
-    padding: space.lg,
-    gap: space.md,
-  },
-  detailRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  flex: { flex: 1 },
+  bookingBlock: { alignItems: 'center', gap: space.sm },
+  details: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs },
 }));

@@ -88,6 +88,14 @@ beforeEach(() => {
   mockSubmitReport.mockResolvedValue({ error: null });
 });
 
+
+/** Match found's facts, one per grey pill (Futty Redesign 2): never joined with "·". */
+function confirmedFacts(): string[] {
+  const labels = screen.getAllByTestId('fixture-confirmed-fact').map((p) => p.props.accessibilityLabel as string);
+  for (const l of labels) expect(l).not.toMatch(/·/);
+  return labels;
+}
+
 describe('Fixture confirmed', () => {
   beforeEach(() => {
     params.mockSearchParams = { kind: 'league', id: 'f1' };
@@ -107,7 +115,7 @@ describe('Fixture confirmed', () => {
     await screen.findByText('Tigers');
     expect(mockGetFixture).toHaveBeenCalledWith('f1');
     expect(screen.getByText('Match found')).toBeTruthy();
-    expect(screen.getByText('Arena · Nicosia')).toBeTruthy();
+    expect(confirmedFacts()).toEqual(expect.arrayContaining(['Arena', 'Nicosia']));
     expect(view.toJSON()).toMatchSnapshot();
     await fireEvent.press(screen.getByRole('button', { name: 'View booking' }));
     expect(router.replace).toHaveBeenCalledWith('/my-bookings');
@@ -182,7 +190,8 @@ describe.each(['Asia/Nicosia', 'America/New_York', 'Asia/Tokyo'])('Fixture confi
       error: null,
     };
     await render(<FixtureConfirmedScreen />);
-    expect(await screen.findByText('Sat 14 Nov · 19:00')).toBeTruthy();
+    await screen.findByTestId('fixture-confirmed-facts');
+    expect(confirmedFacts()).toEqual(expect.arrayContaining(['Sat 14 Nov', '19:00']));
   });
 
   it('matched squad post: summer time (UTC+3) and a late kick-off on the right Cyprus day', async () => {
@@ -200,7 +209,8 @@ describe.each(['Asia/Nicosia', 'America/New_York', 'Asia/Tokyo'])('Fixture confi
     };
     mockTables.teams = { data: [], error: null };
     await render(<FixtureConfirmedScreen />);
-    expect(await screen.findByText('Sat 4 Jul · 23:30')).toBeTruthy();
+    await screen.findByTestId('fixture-confirmed-facts');
+    expect(confirmedFacts()).toEqual(expect.arrayContaining(['Sat 4 Jul', '23:30']));
   });
 
   it('plain booking: its Cyprus day and start time, as stored', async () => {
@@ -210,8 +220,9 @@ describe.each(['Asia/Nicosia', 'America/New_York', 'Asia/Tokyo'])('Fixture confi
       error: null,
     };
     await render(<FixtureConfirmedScreen />);
-    expect(await screen.findByText('Sat 14 Nov · 19:00')).toBeTruthy();
-    expect(screen.getByText('Arena · Nicosia')).toBeTruthy();
+    await screen.findByTestId('fixture-confirmed-facts');
+    expect(confirmedFacts()).toEqual(expect.arrayContaining(['Sat 14 Nov', '19:00']));
+    expect(confirmedFacts()).toEqual(expect.arrayContaining(['Arena', 'Nicosia']));
   });
 
   it('plain booking: a booking error retries the same booking', async () => {
@@ -224,7 +235,8 @@ describe.each(['Asia/Nicosia', 'America/New_York', 'Asia/Tokyo'])('Fixture confi
       error: null,
     };
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(await screen.findByText('Sat 14 Nov · 19:00')).toBeTruthy();
+    await screen.findByTestId('fixture-confirmed-facts');
+    expect(confirmedFacts()).toEqual(expect.arrayContaining(['Sat 14 Nov', '19:00']));
   });
 });
 

@@ -1,22 +1,60 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BookingResultForm } from '@/components/booking-result-form';
+import { factsOf } from '@/components/match/competition-row';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListRow } from '@/components/ui/list-row';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
-import { space } from '@/constants/futty-theme';
-import { makeStyles } from '@/lib/theme';
+import { StatusPill } from '@/components/ui/status-pill';
+import { Text } from '@/components/ui/text';
+import { controlSize, radius, space } from '@/constants/futty-theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { dateKeyAndTimeToDate } from '@/lib/days';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { formatMatchWhen } from '@/lib/match/format';
 import { useMatchLinks } from '@/lib/match/use-match-result';
 import { useMyUnscoredBookings } from '@/lib/use-my-bookings';
 import { useVenues } from '@/lib/use-venues';
+
+/** A booking with a match (Futty Redesign 2, R4b): a pill row with the pitch
+ *  circle, the venue, the date as a grey pill and a circle chevron. */
+function MatchLinkRow({ venue, when, onPress }: { venue: string; when: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      testID="previous-games-row"
+      accessibilityRole="button"
+      accessibilityLabel={venue}
+      accessibilityHint="Enter or check the result"
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
+      <View style={styles.circle}>
+        <IconSymbol name="sportscourt.fill" size={ICON.small} color={colors.ink} />
+      </View>
+      <View style={styles.texts}>
+        <Text variant="headline">{venue}</Text>
+        <View style={styles.facts}>
+          {factsOf(when).map((fact) => (
+            <StatusPill key={fact} label={fact} size="sm" testID="previous-games-when" />
+          ))}
+        </View>
+        <Text variant="caption" tone="inkMuted">
+          enter or check the result
+        </Text>
+      </View>
+      <View style={styles.chevron}>
+        <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+      </View>
+    </Pressable>
+  );
+}
 
 /** Every plain booking (no opponent team) you've made that's ended with no
  *  result logged yet. No scrolling of its own: the screen below (the
@@ -82,15 +120,12 @@ export function PreviousGamesList() {
       {sorted.map((booking) => {
         const matchId = matchLinks.links.byBookingId.get(booking.id);
         return matchId ? (
-          <Card key={booking.id} padded={false}>
-            <ListRow
-              title={venueNameFor(booking.venue_id)}
-              subtitle={`${formatMatchWhen(cyprusWallTime(booking.booking_day, booking.start_time.slice(0, 5)).toISOString())} · enter or check the result`}
-              leading={{ icon: 'sportscourt.fill' }}
-              chevron
-              onPress={() => router.push({ pathname: '/match/[id]', params: { id: matchId } })}
-            />
-          </Card>
+          <MatchLinkRow
+            key={booking.id}
+            venue={venueNameFor(booking.venue_id)}
+            when={formatMatchWhen(cyprusWallTime(booking.booking_day, booking.start_time.slice(0, 5)).toISOString())}
+            onPress={() => router.push({ pathname: '/match/[id]', params: { id: matchId } })}
+          />
         ) : (
           <Card key={booking.id}>
             <BookingResultForm
@@ -118,8 +153,32 @@ export default function PreviousGamesScreen() {
   );
 }
 
+const CHEVRON = space.xxl + space.xs;
+
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, paddingBottom: space.xxl },
+  content: { padding: space.lg, paddingBottom: space.xxl * 3 },
   list: { gap: space.md },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: MIN_TOUCH,
+    padding: space.sm,
+    paddingRight: space.md,
+    borderRadius: radius.card,
+    backgroundColor: colors.surface,
+  },
+  pressed: { opacity: 0.7 },
+  circle: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  texts: { flex: 1, gap: space.xs },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  chevron: { width: CHEVRON, height: CHEVRON, borderRadius: radius.pill, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
 }));

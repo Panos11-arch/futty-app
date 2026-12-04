@@ -397,132 +397,229 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
   }
 >
   <View
+    accessibilityHint="Enter or check the result"
+    accessibilityLabel="Arena"
+    accessibilityRole="button"
+    accessibilityState={
+      {
+        "busy": undefined,
+        "checked": undefined,
+        "disabled": undefined,
+        "expanded": undefined,
+        "selected": undefined,
+      }
+    }
+    accessibilityValue={
+      {
+        "max": undefined,
+        "min": undefined,
+        "now": undefined,
+        "text": undefined,
+      }
+    }
+    accessible={true}
+    collapsable={false}
+    focusable={true}
+    onBlur={[Function]}
+    onClick={[Function]}
+    onFocus={[Function]}
+    onResponderGrant={[Function]}
+    onResponderMove={[Function]}
+    onResponderRelease={[Function]}
+    onResponderTerminate={[Function]}
+    onResponderTerminationRequest={[Function]}
+    onStartShouldSetResponder={[Function]}
     style={
       [
         {
+          "alignItems": "center",
           "backgroundColor": "#FFFFFF",
-          "borderColor": "#E4E7EB",
           "borderRadius": 24,
-          "borderWidth": 1,
+          "flexDirection": "row",
+          "gap": 12,
+          "minHeight": 44,
+          "padding": 8,
+          "paddingRight": 12,
         },
         false,
-        false,
-        false,
-        undefined,
       ]
     }
+    testID="previous-games-row"
   >
     <View
-      accessibilityLabel="Arena"
-      accessibilityRole="button"
-      accessibilityState={
-        {
-          "busy": undefined,
-          "checked": undefined,
-          "disabled": undefined,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessibilityValue={
-        {
-          "max": undefined,
-          "min": undefined,
-          "now": undefined,
-          "text": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      focusable={true}
-      onBlur={[Function]}
-      onClick={[Function]}
-      onFocus={[Function]}
-      onResponderGrant={[Function]}
-      onResponderMove={[Function]}
-      onResponderRelease={[Function]}
-      onResponderTerminate={[Function]}
-      onResponderTerminationRequest={[Function]}
-      onStartShouldSetResponder={[Function]}
       style={
-        [
-          {
-            "alignItems": "center",
-            "backgroundColor": "#FFFFFF",
-            "flexDirection": "row",
-            "gap": 12,
-            "minHeight": 44,
-            "paddingHorizontal": 16,
-            "paddingVertical": 12,
-          },
-          false,
-          false,
-        ]
+        {
+          "alignItems": "center",
+          "backgroundColor": "#F1F3F5",
+          "borderRadius": 999,
+          "height": 44,
+          "justifyContent": "center",
+          "width": 44,
+        }
       }
     >
       <View
-        style={false}
-        testID="list-row-leading-icon"
+        testID="icon-sportscourt.fill"
+      />
+    </View>
+    <View
+      style={
+        {
+          "flex": 1,
+          "gap": 4,
+        }
+      }
+    >
+      <Text
+        maxFontSizeMultiplier={2}
+        style={
+          [
+            {
+              "fontFamily": "Inter_600SemiBold",
+              "fontSize": 17,
+              "lineHeight": 22,
+            },
+            {
+              "color": "#0B1215",
+            },
+            false,
+            undefined,
+          ]
+        }
       >
-        <View
-          testID="icon-sportscourt.fill"
-        />
-      </View>
+        Arena
+      </Text>
       <View
         style={
           {
-            "flex": 1,
-            "gap": 2,
+            "flexDirection": "row",
+            "flexWrap": "wrap",
+            "gap": 4,
           }
         }
       >
-        <Text
-          maxFontSizeMultiplier={2}
-          style={
-            [
-              {
-                "fontFamily": "Inter_400Regular",
-                "fontSize": 16,
-                "lineHeight": 22,
-              },
-              {
-                "color": "#0B1215",
-              },
-              false,
-              undefined,
-            ]
-          }
-        >
-          Arena
-        </Text>
-        <Text
-          maxFontSizeMultiplier={2}
-          style={
-            [
-              {
-                "fontFamily": "Inter_500Medium",
-                "fontSize": 14,
-                "lineHeight": 20,
-              },
-              {
-                "color": "#5B6470",
-              },
-              false,
-              undefined,
-            ]
-          }
-        >
-          Thu 12 Nov · 19:00 · enter or check the result
-        </Text>
-      </View>
-      <View
-        style={false}
-        testID="list-row-chevron"
-      >
         <View
-          testID="icon-chevron.right"
-        />
+          accessibilityLabel="Thu 12 Nov"
+          accessible={true}
+          style={
+            [
+              {
+                "alignItems": "center",
+                "alignSelf": "flex-start",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+              },
+              {
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
+              },
+              {
+                "backgroundColor": "#F1F3F5",
+              },
+            ]
+          }
+          testID="previous-games-when"
+        >
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                },
+                {
+                  "color": "#5B6470",
+                },
+                false,
+                undefined,
+              ]
+            }
+          >
+            Thu 12 Nov
+          </Text>
+        </View>
+        <View
+          accessibilityLabel="19:00"
+          accessible={true}
+          style={
+            [
+              {
+                "alignItems": "center",
+                "alignSelf": "flex-start",
+                "borderRadius": 999,
+                "flexDirection": "row",
+                "gap": 4,
+              },
+              {
+                "paddingHorizontal": 8,
+                "paddingVertical": 2,
+              },
+              {
+                "backgroundColor": "#F1F3F5",
+              },
+            ]
+          }
+          testID="previous-games-when"
+        >
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 13,
+                  "lineHeight": 18,
+                },
+                {
+                  "color": "#5B6470",
+                },
+                false,
+                undefined,
+              ]
+            }
+          >
+            19:00
+          </Text>
+        </View>
       </View>
+      <Text
+        maxFontSizeMultiplier={2}
+        style={
+          [
+            {
+              "fontFamily": "Inter_500Medium",
+              "fontSize": 13,
+              "lineHeight": 18,
+            },
+            {
+              "color": "#5B6470",
+            },
+            false,
+            undefined,
+          ]
+        }
+      >
+        enter or check the result
+      </Text>
+    </View>
+    <View
+      style={
+        {
+          "alignItems": "center",
+          "backgroundColor": "#F1F3F5",
+          "borderRadius": 999,
+          "height": 36,
+          "justifyContent": "center",
+          "width": 36,
+        }
+      }
+    >
+      <View
+        testID="icon-chevron.right"
+      />
     </View>
   </View>
   <View
@@ -1035,283 +1132,363 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
       style={
         {
           "alignItems": "center",
-          "columnGap": 8,
+          "backgroundColor": "#F1F3F5",
+          "borderRadius": 24,
+          "flexDirection": "row",
+          "gap": 8,
+          "padding": 12,
+        }
+      }
+    >
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flex": 1,
+            "gap": 8,
+          }
+        }
+      >
+        <View
+          accessibilityElementsHidden={true}
+          importantForAccessibility="no-hide-descendants"
+        >
+          <View
+            accessibilityLabel="Tigers"
+            accessibilityRole="image"
+            accessible={true}
+            style={
+              [
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#F4F5F7",
+                  "borderRadius": 999,
+                  "justifyContent": "center",
+                  "overflow": "hidden",
+                },
+                {
+                  "height": 44,
+                  "width": 44,
+                },
+                false,
+              ]
+            }
+          >
+            <Text
+              allowFontScaling={false}
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 13,
+                    "lineHeight": 18,
+                  },
+                  {
+                    "color": "#5B6470",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+            >
+              T
+            </Text>
+          </View>
+        </View>
+        <View
+          accessibilityLabel="Tigers, open team"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          focusable={true}
+          onBlur={[Function]}
+          onClick={[Function]}
+          onFocus={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          style={
+            [
+              {
+                "flexShrink": 1,
+                "justifyContent": "center",
+                "minHeight": 44,
+              },
+              false,
+            ]
+          }
+          testID="fixture-card-home"
+        >
+          <Text
+            maxFontSizeMultiplier={2}
+            numberOfLines={1}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+                {
+                  "color": "#0B1215",
+                },
+                false,
+                undefined,
+              ]
+            }
+          >
+            Tigers
+          </Text>
+        </View>
+      </View>
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "backgroundColor": "#05100B",
+            "borderRadius": 999,
+            "flexShrink": 0,
+            "minWidth": 88,
+            "paddingHorizontal": 12,
+            "paddingVertical": 4,
+          }
+        }
+        testID="fixture-card-score"
+      >
+        <Text
+          accessibilityLabel="versus"
+          maxFontSizeMultiplier={2}
+          style={
+            [
+              {
+                "fontFamily": "Cairo_700Bold",
+                "fontSize": 22,
+                "lineHeight": 30,
+              },
+              {
+                "color": "#FFFFFF",
+              },
+              {
+                "fontVariant": [
+                  "tabular-nums",
+                ],
+              },
+              undefined,
+            ]
+          }
+        >
+          vs
+        </Text>
+      </View>
+      <View
+        style={
+          {
+            "alignItems": "center",
+            "flex": 1,
+            "gap": 8,
+          }
+        }
+      >
+        <View
+          accessibilityElementsHidden={true}
+          importantForAccessibility="no-hide-descendants"
+        >
+          <View
+            accessibilityLabel="Lions"
+            accessibilityRole="image"
+            accessible={true}
+            style={
+              [
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#F4F5F7",
+                  "borderRadius": 999,
+                  "justifyContent": "center",
+                  "overflow": "hidden",
+                },
+                {
+                  "height": 44,
+                  "width": 44,
+                },
+                false,
+              ]
+            }
+          >
+            <Text
+              allowFontScaling={false}
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 13,
+                    "lineHeight": 18,
+                  },
+                  {
+                    "color": "#5B6470",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+            >
+              L
+            </Text>
+          </View>
+        </View>
+        <View
+          accessibilityLabel="Lions, open team"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": undefined,
+              "checked": undefined,
+              "disabled": undefined,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          focusable={true}
+          onBlur={[Function]}
+          onClick={[Function]}
+          onFocus={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
+          style={
+            [
+              {
+                "flexShrink": 1,
+                "justifyContent": "center",
+                "minHeight": 44,
+              },
+              false,
+            ]
+          }
+          testID="fixture-card-away"
+        >
+          <Text
+            maxFontSizeMultiplier={2}
+            numberOfLines={1}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+                {
+                  "color": "#0B1215",
+                },
+                false,
+                undefined,
+              ]
+            }
+          >
+            Lions
+          </Text>
+        </View>
+      </View>
+    </View>
+    <View
+      style={
+        {
           "flexDirection": "row",
           "flexWrap": "wrap",
+          "gap": 4,
         }
       }
     >
       <View
-        accessibilityLabel="Tigers, open team"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
+        accessibilityLabel="Not yet scheduled"
         accessible={true}
-        collapsable={false}
-        focusable={true}
-        onBlur={[Function]}
-        onClick={[Function]}
-        onFocus={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
         style={
           [
             {
-              "flexShrink": 1,
-              "justifyContent": "center",
-              "minHeight": 44,
+              "alignItems": "center",
+              "alignSelf": "flex-start",
+              "borderRadius": 999,
+              "flexDirection": "row",
+              "gap": 4,
             },
-            false,
+            {
+              "paddingHorizontal": 8,
+              "paddingVertical": 2,
+            },
+            {
+              "backgroundColor": "#F1F3F5",
+            },
           ]
         }
-        testID="fixture-card-home"
+        testID="fixture-card-fact"
       >
         <Text
           maxFontSizeMultiplier={2}
-          numberOfLines={1}
           style={
             [
               {
-                "fontFamily": "Inter_600SemiBold",
-                "fontSize": 17,
-                "lineHeight": 22,
+                "fontFamily": "Inter_500Medium",
+                "fontSize": 13,
+                "lineHeight": 18,
               },
               {
-                "color": "#0B1215",
+                "color": "#5B6470",
               },
               false,
               undefined,
             ]
           }
         >
-          Tigers
-        </Text>
-      </View>
-      <Text
-        maxFontSizeMultiplier={2}
-        style={
-          [
-            {
-              "fontFamily": "Inter_600SemiBold",
-              "fontSize": 17,
-              "lineHeight": 22,
-            },
-            {
-              "color": "#0B1215",
-            },
-            false,
-            undefined,
-          ]
-        }
-      >
-        vs
-      </Text>
-      <View
-        accessibilityLabel="Lions, open team"
-        accessibilityRole="button"
-        accessibilityState={
-          {
-            "busy": undefined,
-            "checked": undefined,
-            "disabled": undefined,
-            "expanded": undefined,
-            "selected": undefined,
-          }
-        }
-        accessibilityValue={
-          {
-            "max": undefined,
-            "min": undefined,
-            "now": undefined,
-            "text": undefined,
-          }
-        }
-        accessible={true}
-        collapsable={false}
-        focusable={true}
-        onBlur={[Function]}
-        onClick={[Function]}
-        onFocus={[Function]}
-        onResponderGrant={[Function]}
-        onResponderMove={[Function]}
-        onResponderRelease={[Function]}
-        onResponderTerminate={[Function]}
-        onResponderTerminationRequest={[Function]}
-        onStartShouldSetResponder={[Function]}
-        style={
-          [
-            {
-              "flexShrink": 1,
-              "justifyContent": "center",
-              "minHeight": 44,
-            },
-            false,
-          ]
-        }
-        testID="fixture-card-away"
-      >
-        <Text
-          maxFontSizeMultiplier={2}
-          numberOfLines={1}
-          style={
-            [
-              {
-                "fontFamily": "Inter_600SemiBold",
-                "fontSize": 17,
-                "lineHeight": 22,
-              },
-              {
-                "color": "#0B1215",
-              },
-              false,
-              undefined,
-            ]
-          }
-        >
-          Lions
-        </Text>
-      </View>
-    </View>
-    <Text
-      maxFontSizeMultiplier={2}
-      style={
-        [
-          {
-            "fontFamily": "Inter_500Medium",
-            "fontSize": 14,
-            "lineHeight": 20,
-          },
-          {
-            "color": "#5B6470",
-          },
-          {
-            "fontVariant": [
-              "tabular-nums",
-            ],
-          },
-          undefined,
-        ]
-      }
-    >
-      Not yet scheduled
-    </Text>
-    <View
-      accessibilityLabel="Go to matchmaking"
-      accessibilityRole="button"
-      accessibilityState={
-        {
-          "busy": false,
-          "checked": undefined,
-          "disabled": false,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessibilityValue={
-        {
-          "max": undefined,
-          "min": undefined,
-          "now": undefined,
-          "text": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      focusable={true}
-      onBlur={[Function]}
-      onClick={[Function]}
-      onFocus={[Function]}
-      onResponderGrant={[Function]}
-      onResponderMove={[Function]}
-      onResponderRelease={[Function]}
-      onResponderTerminate={[Function]}
-      onResponderTerminationRequest={[Function]}
-      onStartShouldSetResponder={[Function]}
-      style={
-        [
-          {
-            "alignItems": "center",
-            "alignSelf": "flex-start",
-            "borderRadius": 999,
-            "justifyContent": "center",
-            "paddingHorizontal": 16,
-            "paddingVertical": 4,
-          },
-          {
-            "backgroundColor": "#FFFFFF",
-            "borderColor": "#E4E7EB",
-            "borderWidth": 1,
-          },
-          {
-            "minHeight": 44,
-          },
-          false,
-          false,
-          false,
-        ]
-      }
-    >
-      <View
-        style={
-          {
-            "alignItems": "center",
-            "flexDirection": "row",
-            "gap": 8,
-            "justifyContent": "center",
-          }
-        }
-      >
-        <Text
-          maxFontSizeMultiplier={2}
-          style={
-            [
-              {
-                "fontFamily": "Inter_600SemiBold",
-                "fontSize": 17,
-                "lineHeight": 22,
-              },
-              {
-                "color": "#0B1215",
-              },
-              false,
-              {
-                "textAlign": "center",
-              },
-            ]
-          }
-        >
-          Go to matchmaking
+          Not yet scheduled
         </Text>
       </View>
     </View>
     <View
       style={
         {
+          "flexDirection": "row",
+          "flexWrap": "wrap",
           "gap": 8,
+          "justifyContent": "flex-end",
         }
       }
     >
       <View
-        accessibilityLabel="Resolve outcome"
+        accessibilityLabel="Go to matchmaking"
         accessibilityRole="button"
         accessibilityState={
           {
@@ -1333,6 +1510,14 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
         accessible={true}
         collapsable={false}
         focusable={true}
+        hitSlop={
+          {
+            "bottom": 5,
+            "left": 5,
+            "right": 5,
+            "top": 5,
+          }
+        }
         onBlur={[Function]}
         onClick={[Function]}
         onFocus={[Function]}
@@ -1358,7 +1543,8 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
               "borderWidth": 1,
             },
             {
-              "minHeight": 44,
+              "minHeight": 34,
+              "paddingHorizontal": 12,
             },
             false,
             false,
@@ -1381,9 +1567,9 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
             style={
               [
                 {
-                  "fontFamily": "Inter_600SemiBold",
-                  "fontSize": 17,
-                  "lineHeight": 22,
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
                 },
                 {
                   "color": "#0B1215",
@@ -1395,97 +1581,216 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
               ]
             }
           >
-            Resolve outcome
+            Go to matchmaking
           </Text>
         </View>
       </View>
-    </View>
-    <View
-      accessibilityLabel="Message captain"
-      accessibilityRole="button"
-      accessibilityState={
-        {
-          "busy": false,
-          "checked": undefined,
-          "disabled": false,
-          "expanded": undefined,
-          "selected": undefined,
-        }
-      }
-      accessibilityValue={
-        {
-          "max": undefined,
-          "min": undefined,
-          "now": undefined,
-          "text": undefined,
-        }
-      }
-      accessible={true}
-      collapsable={false}
-      focusable={true}
-      onBlur={[Function]}
-      onClick={[Function]}
-      onFocus={[Function]}
-      onResponderGrant={[Function]}
-      onResponderMove={[Function]}
-      onResponderRelease={[Function]}
-      onResponderTerminate={[Function]}
-      onResponderTerminationRequest={[Function]}
-      onStartShouldSetResponder={[Function]}
-      style={
-        [
-          {
-            "alignItems": "center",
-            "alignSelf": "flex-start",
-            "borderRadius": 999,
-            "justifyContent": "center",
-            "paddingHorizontal": 16,
-            "paddingVertical": 4,
-          },
-          {
-            "backgroundColor": "transparent",
-            "paddingHorizontal": 8,
-          },
-          {
-            "minHeight": 44,
-          },
-          false,
-          false,
-          false,
-        ]
-      }
-    >
       <View
         style={
           {
-            "alignItems": "center",
-            "flexDirection": "row",
             "gap": 8,
-            "justifyContent": "center",
           }
         }
       >
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
+          accessibilityLabel="Resolve outcome"
+          accessibilityRole="button"
+          accessibilityState={
+            {
+              "busy": false,
+              "checked": undefined,
+              "disabled": false,
+              "expanded": undefined,
+              "selected": undefined,
+            }
+          }
+          accessibilityValue={
+            {
+              "max": undefined,
+              "min": undefined,
+              "now": undefined,
+              "text": undefined,
+            }
+          }
+          accessible={true}
+          collapsable={false}
+          focusable={true}
+          hitSlop={
+            {
+              "bottom": 5,
+              "left": 5,
+              "right": 5,
+              "top": 5,
+            }
+          }
+          onBlur={[Function]}
+          onClick={[Function]}
+          onFocus={[Function]}
+          onResponderGrant={[Function]}
+          onResponderMove={[Function]}
+          onResponderRelease={[Function]}
+          onResponderTerminate={[Function]}
+          onResponderTerminationRequest={[Function]}
+          onStartShouldSetResponder={[Function]}
           style={
             [
               {
-                "fontFamily": "Inter_600SemiBold",
-                "fontSize": 17,
-                "lineHeight": 22,
+                "alignItems": "center",
+                "alignSelf": "flex-start",
+                "borderRadius": 999,
+                "justifyContent": "center",
+                "paddingHorizontal": 16,
+                "paddingVertical": 4,
               },
               {
-                "color": "#12804A",
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#E4E7EB",
+                "borderWidth": 1,
+              },
+              {
+                "minHeight": 34,
+                "paddingHorizontal": 12,
               },
               false,
-              {
-                "textAlign": "center",
-              },
+              false,
+              false,
             ]
           }
         >
-          Message captain
-        </Text>
+          <View
+            style={
+              {
+                "alignItems": "center",
+                "flexDirection": "row",
+                "gap": 8,
+                "justifyContent": "center",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  {
+                    "textAlign": "center",
+                  },
+                ]
+              }
+            >
+              Resolve outcome
+            </Text>
+          </View>
+        </View>
+      </View>
+      <View
+        accessibilityLabel="Message captain"
+        accessibilityRole="button"
+        accessibilityState={
+          {
+            "busy": false,
+            "checked": undefined,
+            "disabled": false,
+            "expanded": undefined,
+            "selected": undefined,
+          }
+        }
+        accessibilityValue={
+          {
+            "max": undefined,
+            "min": undefined,
+            "now": undefined,
+            "text": undefined,
+          }
+        }
+        accessible={true}
+        collapsable={false}
+        focusable={true}
+        hitSlop={
+          {
+            "bottom": 5,
+            "left": 5,
+            "right": 5,
+            "top": 5,
+          }
+        }
+        onBlur={[Function]}
+        onClick={[Function]}
+        onFocus={[Function]}
+        onResponderGrant={[Function]}
+        onResponderMove={[Function]}
+        onResponderRelease={[Function]}
+        onResponderTerminate={[Function]}
+        onResponderTerminationRequest={[Function]}
+        onStartShouldSetResponder={[Function]}
+        style={
+          [
+            {
+              "alignItems": "center",
+              "alignSelf": "flex-start",
+              "borderRadius": 999,
+              "justifyContent": "center",
+              "paddingHorizontal": 16,
+              "paddingVertical": 4,
+            },
+            {
+              "backgroundColor": "#FFFFFF",
+              "borderColor": "#E4E7EB",
+              "borderWidth": 1,
+            },
+            {
+              "minHeight": 34,
+              "paddingHorizontal": 12,
+            },
+            false,
+            false,
+            false,
+          ]
+        }
+      >
+        <View
+          style={
+            {
+              "alignItems": "center",
+              "flexDirection": "row",
+              "gap": 8,
+              "justifyContent": "center",
+            }
+          }
+        >
+          <View
+            testID="icon-bubble.left.fill"
+          />
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              [
+                {
+                  "fontFamily": "Inter_500Medium",
+                  "fontSize": 14,
+                  "lineHeight": 20,
+                },
+                {
+                  "color": "#0B1215",
+                },
+                false,
+                {
+                  "textAlign": "center",
+                },
+              ]
+            }
+          >
+            Message captain
+          </Text>
+        </View>
       </View>
     </View>
   </View>

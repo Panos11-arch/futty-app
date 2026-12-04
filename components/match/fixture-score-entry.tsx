@@ -21,6 +21,7 @@ export function FixtureScoreEntry({ fixture, onSubmitted }: { fixture: Fixture; 
       <Button
         label="Log the score"
         variant="secondary"
+        size="sm"
         testID={`fixture-log-score-${fixture.id}`}
         onPress={() => router.push({ pathname: '/match/after-game', params: { id: matchId } })}
       />

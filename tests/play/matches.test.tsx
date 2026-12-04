@@ -9,6 +9,8 @@ import { UpcomingFixturesList } from '@/app/upcoming-fixtures';
 import { BookingResultForm } from '@/components/booking-result-form';
 import { FixtureScoreForm } from '@/components/fixture-score-form';
 import type { Fixture } from '@/lib/fixtures';
+import { flatStyle } from '@/components/ui/test-utils';
+import { colors, radius } from '@/constants/futty-theme';
 
 let mockFixtures: Record<string, unknown>;
 let mockCaptainOf = new Set<string>();
@@ -151,6 +153,35 @@ describe('Upcoming fixtures', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/fixture-chat', params: { fixtureId: 'f1' } });
     await fireEvent.press(screen.getByRole('button', { name: 'Resolve outcome' }));
     expect(mockResolve).toHaveBeenCalledWith('f1');
+  });
+
+  it('Futty Redesign 2: both team circles, the kick-off time in a night pill, one fact per grey pill', async () => {
+    mockFixtures = {
+      status: 'ready',
+      fixtures: [
+        fixture({
+          status: 'agreed',
+          scheduled_day: '2026-12-12',
+          scheduled_time: '19:30:00',
+          venue: { id: 'v1', name: 'Arena', city: 'Nicosia' } as never,
+        }),
+      ],
+    };
+    await render(<UpcomingFixturesList />);
+    const pill = screen.getByTestId('fixture-card-score');
+    expect(flatStyle(pill)).toMatchObject({ backgroundColor: colors.night, borderRadius: radius.pill });
+    expect(flatStyle(screen.getByText('19:30')).fontVariant).toEqual(['tabular-nums']);
+    const facts = screen.getAllByTestId('fixture-card-fact').map((p) => p.props.accessibilityLabel as string);
+    expect(facts).toHaveLength(2);
+    expect(facts[1]).toBe('Arena');
+    for (const f of facts) expect(f).not.toMatch(/·/);
+  });
+
+  it('a proposed fixture: Proposed and waiting for captains as two pills; "vs" in the pill', async () => {
+    mockFixtures = { status: 'ready', fixtures: [fixture({ status: 'proposed' })] };
+    await render(<UpcomingFixturesList />);
+    expect(screen.getAllByTestId('fixture-card-fact').map((p) => p.props.accessibilityLabel)).toEqual(['Proposed', 'waiting for captains']);
+    expect(screen.getByTestId('fixture-card-score')).toHaveTextContent('vs');
   });
 
   it('not a captain: no actions', async () => {
