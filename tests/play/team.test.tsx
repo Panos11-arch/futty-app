@@ -362,3 +362,55 @@ describe('Teams segment at every text size (R4c)', () => {
     expectNoSidewaysScroll();
   });
 });
+
+// Panos's phone check (4 December): Goals and XP showed a tiny number. Every
+// ring on the card is one size, set for the widest number it can show (XP
+// 99999), and every number is the normal ring number: never shrunk to fit.
+describe('Teams segment: the stats card rings at every text size', () => {
+  const hidden = { includeHiddenElements: true } as const;
+  const LABELS = ['Played', 'Won', 'Drawn', 'Lost', 'Goals', 'XP', 'Win rate'];
+
+  async function ringSizes(xp: number, scheme: 'light' | 'dark', slider: number, phone: number, probeWidth: number) {
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp, goals: 1234 }, role: 'player' }] };
+    const view = await show(<TeamContent />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    const probe = screen.getByTestId('team-stats-probe', hidden);
+    expect(probe.props.children).toBe('99999');
+    expect(flatStyle(probe)).toMatchObject({ opacity: 0, position: 'absolute' });
+    expect(probe.props.accessibilityElementsHidden).toBe(true);
+    expect(probe.props.importantForAccessibility).toBe('no-hide-descendants');
+    await fireEvent(probe, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: probeWidth, height: 30 } } });
+    const sizes = screen.getAllByTestId('stat-ring-circle').map((c) => {
+      const { width, height } = flatStyle(c) as { width: number; height: number };
+      expect(width).toBe(height);
+      return width;
+    });
+    await view.unmount();
+    return sizes;
+  }
+
+  it.each(CASES)('%s, %s: Goals and XP use the same number size as Played; nothing shrinks to fit', async (scheme, _l, slider, phone) => {
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp: 99999, goals: 1234 }, role: 'player' }] };
+    await show(<TeamContent />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    const played = flatStyle(screen.getByTestId('team-stat-number-Played'));
+    for (const label of LABELS) {
+      const number = screen.getByTestId(`team-stat-number-${label}`);
+      expect(flatStyle(number).fontSize).toBe(played.fontSize);
+      expect(number.props.adjustsFontSizeToFit).toBeUndefined();
+      expect(number.props.numberOfLines).toBeUndefined();
+    }
+    expect(screen.getByText('99999')).toBeTruthy();
+    expect(screen.getByLabelText('XP 99999')).toBeTruthy();
+    expect(screen.getByLabelText('Goals 1234')).toBeTruthy();
+  });
+
+  it.each(CASES)('%s, %s: the rings are one size, the same for a 1-digit and a 5-digit XP', async (scheme, _l, slider, phone) => {
+    const probeWidth = 60 * Math.max(slider, phone);
+    const small = await ringSizes(7, scheme, slider, phone, probeWidth);
+    const large = await ringSizes(99999, scheme, slider, phone, probeWidth);
+    expect(new Set(small).size).toBe(1);
+    expect(large).toEqual(small);
+    expect(small[0]).toBeGreaterThan(probeWidth);
+  });
+});

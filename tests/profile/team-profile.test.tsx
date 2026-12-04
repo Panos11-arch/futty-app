@@ -89,6 +89,7 @@ jest.mock('@/lib/match/use-profile-matches', () => ({
 const mockSeasonCalls: unknown[][] = [];
 const mockPowerCalls: string[] = [];
 let mockPower: Record<string, unknown> = { status: 'ready', rows: [], reload: jest.fn() };
+let mockRecentRows: Record<string, unknown>[] = [];
 jest.mock('@/lib/match/use-stats', () => ({
   useTeamSeasonStats: (...args: unknown[]) => {
     mockSeasonCalls.push(args);
@@ -110,7 +111,7 @@ jest.mock('@/lib/match/use-stats', () => ({
       reload: jest.fn(),
     };
   },
-  useTeamRecentMatches: () => ({ status: 'ready', rows: [], reload: jest.fn() }),
+  useTeamRecentMatches: () => ({ status: 'ready', rows: mockRecentRows, reload: jest.fn() }),
   useTeamPowerRanking: (teamId: string) => {
     mockPowerCalls.push(teamId);
     return mockPower;
@@ -123,6 +124,7 @@ jest.mock('@/components/ui/icon-symbol', () =>
 beforeEach(() => {
   mockHeadToHeadCalls.length = 0;
   mockPowerCalls.length = 0;
+  mockRecentRows = [];
   mockPower = { status: 'ready', rows: [], reload: jest.fn() };
   mockToggle.mockReset().mockResolvedValue({ error: null });
   mockTeamRow = team;
@@ -429,5 +431,58 @@ describe('Team profile at every text size (R4c)', () => {
     expectLastCardClear();
     expectNoSidewaysScroll();
     mockTeamRow = team;
+  });
+});
+
+// Panos's phone check (4 December).
+describe('Team profile: phone check fixes', () => {
+  const hidden = { includeHiddenElements: true } as const;
+  const recent = {
+    profile_id: 'tigers',
+    match_id: 'm1',
+    kickoff_at: '2026-11-07T17:00:00.000Z',
+    kickoff_local: '2026-11-07T19:00:00',
+    venue_id: 'v1',
+    venue_name: 'Kolonaki',
+    kind: 'named',
+    side: 'a',
+    label: 'E2E Android 2 FC',
+    opponent_label: 'Tigers',
+    team_id: 't2',
+    opponent_team_id: 'tigers',
+    goals_for: 2,
+    goals_against: 1,
+    result: 'W',
+    forfeit_side: null,
+    forfeit_reason: null,
+  };
+
+  it.each(CASES)('%s, %s: Recent matches names wrap only between words, around the score pill', async (scheme, _l, slider, phone) => {
+    mockMyTeams = { status: 'ready', teams: [] };
+    mockRecentRows = [recent];
+    await show(<TeamProfileScreen />, scheme, slider, phone);
+    const probeA = await screen.findByTestId('score-line-probe-a', hidden);
+    await fireEvent(probeA, 'textLayout', { nativeEvent: { lines: [{ text: 'E2E Androi' }, { text: 'd 2 FC' }] } });
+    await fireEvent(screen.getByTestId('score-line-probe-b', hidden), 'textLayout', { nativeEvent: { lines: [{ text: 'Tigers' }] } });
+    const stacked = screen.getByTestId('score-line-stacked');
+    expect((stacked.children as { props: { testID?: string } }[]).map((c) => c.props.testID)).toEqual([
+      'score-line-name-a',
+      'score-line-pill',
+      'score-line-name-b',
+    ]);
+    expectNotCut('E2E Android 2 FC');
+    expect(within(stacked).getByText('E2E Android 2 FC')).toBeTruthy();
+    expect(within(stacked).getByText('2 : 1')).toBeTruthy();
+  });
+
+  it('the power-ranking pill centres its text, as the other hero pills do', async () => {
+    mockMyTeams = { status: 'ready', teams: [] };
+    mockPower = { status: 'ready', rows: [{ format: '5-a-side', rank: 4, points: 980, matches: 5 }], reload: jest.fn() };
+    await renderReady();
+    expect(flatStyle(screen.getByTestId('team-power-ranking-5'))).toMatchObject({
+      alignItems: 'center',
+      alignContent: 'center',
+      justifyContent: 'center',
+    });
   });
 });

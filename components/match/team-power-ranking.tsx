@@ -58,7 +58,11 @@ const useStyles = makeStyles(({ colors }) => ({
   pill: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    // With wrap on, the line sits at the top unless it is centred too
+    // (Panos's phone check, 4 December: space under the text).
     alignItems: 'center',
+    alignContent: 'center',
+    justifyContent: 'center',
     gap: space.xs,
     minHeight: controlSize.chip,
     paddingHorizontal: space.md,

@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 
-import { ScoreLine } from '@/components/match/score-line';
+import { breaksMidWord, ScoreLine } from '@/components/match/score-line';
 import { flatStyle } from '@/components/ui/test-utils';
 import { type } from '@/constants/futty-theme';
 import {
@@ -93,4 +93,78 @@ describe('ScoreLine', () => {
       expect(JSON.stringify(screen.toJSON())).not.toMatch(/void/i);
     },
   );
+});
+
+// Panos's phone check (4 December): "E2E Androi / d 2 FC". A name wraps only
+// between words. A hidden copy of the row is measured first; when a name
+// would break inside a word, the names go on their own lines around the pill.
+describe('breaksMidWord', () => {
+  const label = 'E2E Android 2 FC';
+  it.each([
+    ['one line', [{ text: label }], false],
+    ['iOS: a line ends in the space it broke at', [{ text: 'E2E ' }, { text: 'Android 2 FC' }], false],
+    ['Android: the line text has no trailing space', [{ text: 'E2E' }, { text: 'Android 2 FC' }], false],
+    ['Android: the next line starts with the space', [{ text: 'E2E' }, { text: ' Android 2 FC' }], false],
+    ['iOS: broken inside "Android"', [{ text: 'E2E Androi' }, { text: 'd 2 FC' }], true],
+    ['Android: broken inside "Android", three lines', [{ text: 'E2E' }, { text: 'Androi' }, { text: 'd 2 FC' }], true],
+    ['no lines yet', [], false],
+  ] as const)('%s', (_, lines, broken) => {
+    expect(breaksMidWord(label, [...lines])).toBe(broken);
+  });
+
+  it('a break after a hyphen is between words', () => {
+    expect(breaksMidWord('Non-bibs', [{ text: 'Non-' }, { text: 'bibs' }])).toBe(false);
+  });
+});
+
+describe('ScoreLine: names never break inside a word', () => {
+  const item: MatchListItem = {
+    ...mockSideAWon,
+    sides: { a: { ...mockSideAWon.sides.a, label: 'E2E Android 2 FC' }, b: { ...mockSideAWon.sides.b, label: 'Tigers' } },
+  };
+  const hidden = { includeHiddenElements: true } as const;
+  const measure = async (a: { text: string }[], b: { text: string }[]) => {
+    await fireEvent(screen.getByTestId('score-line-probe-a', hidden), 'textLayout', { nativeEvent: { lines: a } });
+    await fireEvent(screen.getByTestId('score-line-probe-b', hidden), 'textLayout', { nativeEvent: { lines: b } });
+  };
+  const childIds = (id: string) =>
+    (screen.getByTestId(id).children as { props: { testID?: string } }[]).map((c) => c.props.testID);
+
+  it('the hidden copy is invisible and silent; nothing shows until it is measured', async () => {
+    await render(<ScoreLine item={item} />);
+    const probe = screen.getByTestId('score-line-probe', hidden);
+    expect(flatStyle(probe)).toMatchObject({ opacity: 0, position: 'absolute' });
+    expect(probe.props.accessibilityElementsHidden).toBe(true);
+    expect(probe.props.importantForAccessibility).toBe('no-hide-descendants');
+    expect(flatStyle(screen.getByTestId('score-line-row')).opacity).toBe(0);
+  });
+
+  it('names that wrap between words: the row, shown once measured', async () => {
+    await render(<ScoreLine item={item} />);
+    await measure([{ text: 'E2E ' }, { text: 'Android 2 FC' }], [{ text: 'Tigers' }]);
+    expect(screen.queryByTestId('score-line-stacked')).toBeNull();
+    expect(flatStyle(screen.getByTestId('score-line-row')).opacity).toBeUndefined();
+  });
+
+  it.each([
+    ['iOS lines', [{ text: 'E2E Androi' }, { text: 'd 2 FC' }]],
+    ['Android lines', [{ text: 'E2E' }, { text: 'Androi' }, { text: 'd 2 FC' }]],
+  ])('a name that would break inside a word (%s): stacked, A, the pill, B', async (_, lines) => {
+    await render(<ScoreLine item={item} />);
+    await measure(lines, [{ text: 'Tigers' }]);
+    expect(screen.queryByTestId('score-line-row')).toBeNull();
+    expect(childIds('score-line-stacked')).toEqual(['score-line-name-a', 'score-line-pill', 'score-line-name-b']);
+    for (const name of ['E2E Android 2 FC', 'Tigers']) {
+      const node = screen.getByText(name);
+      expect(node.props.numberOfLines).toBeUndefined();
+      expect(flatStyle(node).textAlign).toBe('center');
+    }
+    expect(screen.getByLabelText('E2E Android 2 FC 3, Tigers 1')).toBeTruthy();
+  });
+
+  it('either side can trigger it', async () => {
+    await render(<ScoreLine item={item} />);
+    await measure([{ text: 'E2E Android 2 FC' }], [{ text: 'Tige' }, { text: 'rs' }]);
+    expect(screen.getByTestId('score-line-stacked')).toBeTruthy();
+  });
 });

@@ -17,14 +17,14 @@ import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
-import { StatRing, type StatRingTone } from '@/components/ui/stat-ring';
+import type { StatRingTone } from '@/components/ui/stat-ring';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { space, type ColorName } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
 import { teamHref } from '@/lib/messages';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { TEAM_PREMIUM_ENABLED } from '@/lib/premium';
 import {
   cancelTeamInvite,
@@ -56,11 +56,78 @@ function roleLabel(role: string) {
 }
 
 /** R4c (Futty Redesign 2): a stat as a ring, not a tile; the wrapper speaks it as before. */
-function StatTile({ label, value, tone = 'neutral' }: { label: string; value: string | number; tone?: StatRingTone }) {
+// Panos's phone check (4 December): Goals and XP showed a tiny number,
+// because StatRing is a fixed circle that shrinks a long number to fit. This
+// card draws its own rings in StatRing's look, all one size, set once for
+// the widest number it can realistically show (XP 99999) at the current text
+// size, so every number is the normal ring number and no ring changes size
+// as a team's numbers grow. At 200% the card wraps to fewer rings per row.
+const RING_TONES: Record<StatRingTone, ColorName> = { green: 'green', warning: 'ratingTop', info: 'info', neutral: 'border' };
+const RING_MIN = 64;
+const RING_STROKE = 3;
+const WIDEST_NUMBER = '99999';
+
+function ringSizeFor(numberWidth: number) {
+  return Math.max(RING_MIN, Math.ceil(numberWidth + 2 * (RING_STROKE + space.xs)));
+}
+
+function StatTile({
+  label,
+  value,
+  tone = 'neutral',
+  size,
+}: {
+  label: string;
+  value: string | number;
+  tone?: StatRingTone;
+  size: number;
+}) {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <View style={styles.statTile} accessible accessibilityLabel={`${label} ${value}`} testID={`team-stat-${label}`}>
-      <StatRing value={String(value)} label={label} tone={tone} />
+    <View
+      style={[styles.statTile, { width: size }]}
+      accessible
+      accessibilityLabel={`${label} ${value}`}
+      testID={`team-stat-${label}`}>
+      <View
+        testID="stat-ring-circle"
+        style={[styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: colors[RING_TONES[tone]] }]}>
+        <Text variant="number" tabular testID={`team-stat-number-${label}`} style={styles.centred}>
+          {String(value)}
+        </Text>
+      </View>
+      <Text variant="caption" tone="inkMuted" style={styles.centred}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+/** The card's rings, sized by a hidden "99999" measured at the current text size. */
+function TeamStatRings({ team, winRate }: { team: Team; winRate: number | null }) {
+  const styles = useStyles();
+  const [numberWidth, setNumberWidth] = useState(0);
+  const size = ringSizeFor(numberWidth);
+  return (
+    <View style={styles.statsGrid}>
+      <Text
+        variant="number"
+        tabular
+        testID="team-stats-probe"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        onLayout={(e) => setNumberWidth(e.nativeEvent.layout.width)}
+        style={styles.probe}>
+        {WIDEST_NUMBER}
+      </Text>
+      <StatTile label="Played" value={team.played} tone="info" size={size} />
+      <StatTile label="Won" value={team.won} tone="green" size={size} />
+      <StatTile label="Drawn" value={team.drawn} size={size} />
+      <StatTile label="Lost" value={team.lost} size={size} />
+      <StatTile label="Goals" value={team.goals} tone="info" size={size} />
+      <StatTile label="XP" value={team.xp} tone="warning" size={size} />
+      {winRate !== null ? <StatTile label="Win rate" value={`${winRate}%`} tone="green" size={size} /> : null}
     </View>
   );
 }
@@ -311,15 +378,7 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
           </View>
         </Pressable>
 
-        <View style={styles.statsGrid}>
-          <StatTile label="Played" value={team.played} tone="info" />
-          <StatTile label="Won" value={team.won} tone="green" />
-          <StatTile label="Drawn" value={team.drawn} />
-          <StatTile label="Lost" value={team.lost} />
-          <StatTile label="Goals" value={team.goals} tone="info" />
-          <StatTile label="XP" value={team.xp} tone="warning" />
-          {winRate !== null ? <StatTile label="Win rate" value={`${winRate}%`} tone="green" /> : null}
-        </View>
+        <TeamStatRings team={team} winRate={winRate} />
       </Card>
 
       {isCaptain && TEAM_PREMIUM_ENABLED ? <TeamPremiumSection team={team} /> : null}
@@ -561,7 +620,7 @@ export default function TeamRoute() {
   return <Redirect href={playHref('teams', { teamId })} />;
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1 },
   // The last card clears the floating tab bar.
   content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl * 2 },
@@ -571,8 +630,18 @@ const useStyles = makeStyles(() => ({
   teamCard: { gap: space.lg },
   teamHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   pressed: { opacity: 0.7 },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.md },
-  statTile: { flexBasis: '25%', alignItems: 'center' },
+  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.md, columnGap: space.sm },
+  statTile: { alignItems: 'center', gap: space.xs },
+  ring: {
+    borderWidth: RING_STROKE,
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.xs,
+  },
+  centred: { textAlign: 'center' },
+  // Drawn so it can be measured, never seen or read.
+  probe: { position: 'absolute', opacity: 0, top: 0, left: 0 },
   rows: { gap: space.sm },
   premiumActive: { alignItems: 'flex-end' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },

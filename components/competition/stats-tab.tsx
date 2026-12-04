@@ -1,4 +1,4 @@
-// Stats (free; SofaScore 18-20): PLAYERS | TEAMS | PERFORMANCES. Each card
+// Stats (free; SofaScore 18-20): Players | Teams | Performances. Each card
 // shows a category's top 3 with "See all" (the whole list in a sheet) and a
 // dismissable one-line info. No position chips: positions are not recorded.
 // Players blocked either way are left out by the server.
@@ -8,6 +8,7 @@ import { FlatList, Pressable, RefreshControl, ScrollView, View } from 'react-nat
 
 import { AdBanner } from '@/components/ads/ad-banner';
 import { InfoLine } from '@/components/competition/info-line';
+import { PillTabs, type PillTab } from '@/components/competition/pill-tabs';
 import { openTeam } from '@/components/competition/team-link';
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
 import { RatingBadge } from '@/components/match/rating-badge';
@@ -17,7 +18,6 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { MIN_TOUCH } from '@/components/ui/foundation';
-import { SegmentedControl } from '@/components/ui/segmented-control';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -47,10 +47,13 @@ export const STAT_CARDS: Record<Tab, Record<string, { title: string; info: strin
   },
 };
 
-const TABS: { value: Tab; label: string; testID: string }[] = [
-  { value: 'players', label: 'PLAYERS', testID: 'competition-stats-players' },
-  { value: 'teams', label: 'TEAMS', testID: 'competition-stats-teams' },
-  { value: 'performances', label: 'PERFORMANCES', testID: 'competition-stats-performances' },
+// Panos's phone check (4 December): normal case, and the league page's own
+// tab pills, each as wide as its words, so "Performances" never breaks
+// mid-word at 200%; the row scrolls sideways instead.
+const TABS: PillTab<Tab>[] = [
+  { value: 'players', label: 'Players', testID: 'competition-stats-players' },
+  { value: 'teams', label: 'Teams', testID: 'competition-stats-teams' },
+  { value: 'performances', label: 'Performances', testID: 'competition-stats-performances' },
 ];
 
 function StatValue({ category, value }: { category: string; value: number }) {
@@ -213,7 +216,13 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
     setRefreshing(false);
   };
 
-  const header = <SegmentedControl options={TABS} value={tab} onChange={setTab} accessibilityLabel="Stats" />;
+  // PillTabs pads its own row; this list is padded too, so the row reaches
+  // the screen edges and its track lines up with the cards.
+  const header = (
+    <View style={styles.tabs}>
+      <PillTabs tabs={TABS} value={tab} onChange={setTab} accessibilityLabel="Stats" />
+    </View>
+  );
 
   return (
     <View style={styles.screen}>
@@ -273,6 +282,7 @@ const useStyles = makeStyles(() => ({
   screen: { flex: 1 },
   content: { gap: space.lg, padding: space.lg, paddingBottom: space.xxl * 3 },
   flex: { flex: 1 },
+  tabs: { marginHorizontal: -space.lg },
   cardHead: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: MIN_TOUCH },
