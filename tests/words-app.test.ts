@@ -46,6 +46,9 @@ const SHARED = new Set([
  * Panos to shorten in the spec first.
  */
 const KEPT: Record<string, string> = {
+  // R6: Your payments' info card for a short game, spec 13's own sentence.
+  'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
+    'spec 13, short games',
   // The cancellation line on the payment sheet (place 2) and the venue page's copy of it.
   'Cancel for a full refund until x after paying or x before kickoff, whichever comes first.': 'spec 13, cancellation',
   'After that, until x before kickoff, x is kept for each player paid for and the rest becomes credit at this venue. Paying the pitch in cash, only the service fee is at stake.':

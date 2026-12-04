@@ -6,11 +6,13 @@ import { OwedView } from '@/components/booking/owed-view';
 import type { PaymentSheet } from '@/lib/booking-checkout';
 import { useCredit, useOwed, usePayOwed, type OwedItem } from '@/lib/use-owed';
 import { haptic } from '@/lib/haptics';
+import { useTheme } from '@/lib/theme';
 
 /** "Pay what I owe" (P5c): debts, payments to finish and credit, from
  *  my_owed and my_credit. Paying sends only an id; the server charges
  *  exactly what's owed, and the webhook clears it once Stripe confirms. */
 export default function OwedScreen() {
+  const { colors, type } = useTheme();
   const owed = useOwed();
   const credit = useCredit();
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
@@ -35,7 +37,15 @@ export default function OwedScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Debt and credit' }} />
+      <Stack.Screen
+        options={{
+          title: 'Debt and credit',
+          headerStyle: { backgroundColor: colors.canvas },
+          headerTintColor: colors.ink,
+          headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
+          headerBackButtonDisplayMode: 'minimal',
+        }}
+      />
       <OwedView
         owed={owed.state}
         credit={credit.state}
