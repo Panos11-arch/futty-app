@@ -19,6 +19,8 @@ const mockRpc = jest.fn();
 const mockPush = jest.fn();
 const mockRedirect = jest.fn();
 let mockParams: Record<string, string> = { id: 'b1' };
+/** The screen's latest useFocusEffect callback: call it to focus the screen. */
+let mockFocus: (() => void) | null = null;
 // Spec 13's rules: the collection is 2 hours after the match.
 beforeAll(() => primeRules());
 
@@ -31,13 +33,16 @@ jest.mock('expo-router', () => ({
     return null;
   },
   useLocalSearchParams: () => mockParams,
-  useFocusEffect: jest.fn(),
+  useFocusEffect: (cb: () => void) => {
+    mockFocus = cb;
+  },
 }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 
 beforeEach(() => {
+  mockFocus = null;
   mockRpc.mockReset();
   mockPush.mockReset();
   mockParams = { id: 'b1' };
@@ -69,6 +74,7 @@ const payments: BookingPayments = {
   format: '5-a-side',
   lines: [line({}), line({ kind: 'top_up', amount_cents: 5400, joined_players: 1, capacity: 10 })],
   total_paid_cents: 6080,
+  held_cents: 0,
   short_game: true,
 };
 
@@ -149,6 +155,18 @@ describe('BookingPaymentsView', () => {
     expect(within(screen.getByTestId('booking-payments-total')).getByText('€13.60')).toBeTruthy();
   });
 
+  it('held: "€6.80 held on your card" under Total paid', async () => {
+    const data = { ...payments, lines: [line({ status: 'held', counts_in_total: false })], total_paid_cents: 0, held_cents: 680 };
+    await show(<BookingPaymentsView {...props({ state: { status: 'ready', data } })} />);
+    expect(screen.getByTestId('booking-payments-held')).toHaveTextContent('€6.80 held on your card');
+    expect(within(screen.getByTestId('booking-payments-total')).getByText('€0.00')).toBeTruthy();
+  });
+
+  it('nothing held: no held line', async () => {
+    await show(<BookingPaymentsView {...props()} />);
+    expect(screen.queryByTestId('booking-payments-held')).toBeNull();
+  });
+
   it('Receipt and Open booking', async () => {
     const p = props();
     await show(<BookingPaymentsView {...p} />);
@@ -202,6 +220,41 @@ describe('YourPaymentsRow (the booking page)', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/account/payments/booking/[id]', params: { id: 'b1' } });
   });
 
+  it('only held: "€6.80 held" instead of €0.00, read "6 euros 80 held"', async () => {
+    mockRpc.mockResolvedValue({
+      data: { ...payments, lines: [line({ status: 'held', counts_in_total: false })], total_paid_cents: 0, held_cents: 680 },
+      error: null,
+    });
+    await show(<YourPaymentsRow bookingId="b1" />);
+    const row = await screen.findByTestId('booking-detail-your-payments');
+    expect(within(row).getByText('€6.80 held')).toBeTruthy();
+    expect(within(row).queryByText('€0.00')).toBeNull();
+    expect(row.props.accessibilityLabel).toBe('Your payments, 6 euros 80 held');
+  });
+
+  it('paid and something else held: the total paid', async () => {
+    mockRpc.mockResolvedValue({ data: { ...payments, held_cents: 150 }, error: null });
+    await show(<YourPaymentsRow bookingId="b1" />);
+    const row = await screen.findByTestId('booking-detail-your-payments');
+    expect(within(row).getByText('€60.80')).toBeTruthy();
+  });
+
+  it('reloads when the screen comes back into focus (a hold taken, a payment made)', async () => {
+    mockRpc.mockResolvedValueOnce({
+      data: { ...payments, lines: [line({ status: 'held', counts_in_total: false })], total_paid_cents: 0, held_cents: 680 },
+      error: null,
+    });
+    await show(<YourPaymentsRow bookingId="b1" />);
+    await screen.findByText('€6.80 held');
+    await act(async () => mockFocus?.());
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    mockRpc.mockResolvedValueOnce({ data: { ...payments, lines: [line({})], total_paid_cents: 680, held_cents: 0 }, error: null });
+    await act(async () => mockFocus?.());
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText('€6.80')).toBeTruthy();
+    expect(screen.queryByText('€6.80 held')).toBeNull();
+  });
+
   it('no line on it (not_found): no row', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'not_found' } });
     await show(<YourPaymentsRow bookingId="b1" />);
@@ -234,6 +287,17 @@ describe('the Payments screens', () => {
         'Total paid: €60.80',
       ].join('\n'),
     });
+  });
+
+  it('Your payments reloads when the screen comes back into focus', async () => {
+    mockRpc.mockResolvedValue({ data: { ...payments, total_paid_cents: 0, held_cents: 680, short_game: false }, error: null });
+    await show(<YourPaymentsScreen />);
+    await screen.findByTestId('booking-payments-held');
+    await act(async () => mockFocus?.());
+    mockRpc.mockResolvedValue({ data: { ...payments, total_paid_cents: 680, held_cents: 0, short_game: false }, error: null });
+    await act(async () => mockFocus?.());
+    expect(mockRpc).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(screen.queryByTestId('booking-payments-held')).toBeNull());
   });
 
   it('Your payments for someone else’s booking: not found', async () => {

@@ -18,6 +18,8 @@ import {
   fetchActivity,
   fetchBookingPayments,
   fetchPaymentsOverview,
+  heldLabel,
+  heldOnCardLabel,
   lineAmount,
   linePill,
   lineTitle,
@@ -26,6 +28,7 @@ import {
   receiptText,
   SHORT_GAME_SENTENCE,
   spokenEuros,
+  spokenHeld,
   useActivity,
   venueCountLabel,
   type ActivityItem,
@@ -247,6 +250,7 @@ describe('a booking’s payments', () => {
     format: '5-a-side',
     lines: [line({}), line({ kind: 'top_up', amount_cents: 5400, joined_players: 1, capacity: 10, method: 'card' })],
     total_paid_cents: 6080,
+    held_cents: 0,
     short_game: true,
   };
 
@@ -328,6 +332,22 @@ describe('a booking’s payments', () => {
     });
     expect(text).toContain('Your share was never paid (Paid at the venue): €6.80');
     expect(text).toContain('Total paid: €13.60');
+  });
+
+  it('held: "€6.80 held" for the booking page, "€6.80 held on your card" under the total, read aloud', () => {
+    expect(heldLabel(680)).toBe('€6.80 held');
+    expect(heldOnCardLabel(680)).toBe('€6.80 held on your card');
+    expect(spokenHeld(680)).toBe('6 euros 80 held');
+  });
+
+  it('the receipt says what is held on the card', () => {
+    const text = receiptText({ ...payments, lines: [line({ status: 'held', counts_in_total: false })], total_paid_cents: 0, held_cents: 680 });
+    expect(text).toContain('Total paid: €0.00');
+    expect(text.endsWith('Total paid: €0.00\n€6.80 held on your card')).toBe(true);
+  });
+
+  it('nothing held: no held line on the receipt', () => {
+    expect(receiptText(payments)).not.toContain('held on your card');
   });
 
   it('the total is the server’s, never added up here', () => {

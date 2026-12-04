@@ -12,7 +12,7 @@ import { bookerDetail, mySpotQuote, wholeTeamQuote } from '@/lib/booking-detail.
 import { primeRules } from '@/lib/rules.fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
+jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useFocusEffect: jest.fn() }));
 jest.mock('@/lib/calendar', () => ({ addBookingToCalendar: jest.fn(), syncBookingInCalendar: jest.fn() }));
 const mockSearchPlayers = jest.fn();
 jest.mock('@/lib/community', () => ({ searchPlayers: (...a: unknown[]) => mockSearchPlayers(...a) }));

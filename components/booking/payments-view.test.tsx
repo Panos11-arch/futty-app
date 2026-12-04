@@ -300,6 +300,17 @@ describe('PaymentsView: activity', () => {
     expect(p.onRetryActivity).toHaveBeenCalled();
   });
 
+  it.each([
+    ['credit', 'No credit yet.'],
+    ['card', 'No card payments yet.'],
+    ['owed', 'Nothing owed.'],
+  ] as const)('empty under %s: "%s", no Book a pitch', async (filter, words) => {
+    await show(<PaymentsView {...props({ filter, activity: ready([]) })} />);
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.queryByText('No booking payments yet.')).toBeNull();
+    expect(screen.queryByTestId('payments-book')).toBeNull();
+  });
+
   it('empty: All transactions’ words and Book a pitch', async () => {
     const p = props({ activity: ready([]) });
     await show(<PaymentsView {...p} />);

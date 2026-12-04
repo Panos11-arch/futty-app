@@ -116,6 +116,8 @@ export type BookingPayments = {
   format: string;
   lines: BookingPaymentLine[];
   total_paid_cents: number;
+  /** Only held on the caller's card, not taken yet (pay_r6_payments_held). */
+  held_cents: number;
   short_game: boolean;
 };
 
@@ -477,6 +479,21 @@ export function lineAmount(line: Pick<BookingPaymentLine, 'amount_cents' | 'sign
   return line.sign === -1 ? formatEuros(-line.amount_cents) : formatEuros(line.amount_cents);
 }
 
+/** "€6.80 held": the booking page's row when nothing is taken yet. */
+export function heldLabel(cents: number): string {
+  return `${formatEuros(cents)} held`;
+}
+
+/** "6 euros 80 held", for VoiceOver and TalkBack. */
+export function spokenHeld(cents: number): string {
+  return `${spokenEuros(cents)} held`;
+}
+
+/** "€6.80 held on your card", under Total paid. */
+export function heldOnCardLabel(cents: number): string {
+  return `${formatEuros(cents)} held on your card`;
+}
+
 /** Spec 13's own sentence for a short game, word for word. */
 export const SHORT_GAME_SENTENCE =
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.';
@@ -501,5 +518,6 @@ export function receiptText(p: BookingPayments): string {
     '',
     ...lines,
     `Total paid: ${formatEuros(p.total_paid_cents)}`,
+    ...(p.held_cents > 0 ? [heldOnCardLabel(p.held_cents)] : []),
   ].join('\n');
 }

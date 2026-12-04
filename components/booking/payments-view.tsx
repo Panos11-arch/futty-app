@@ -345,7 +345,14 @@ function ActivityRow({
   );
 }
 
-function ActivityEmpty({ activity, onRetryActivity, onBook }: PaymentsViewProps) {
+/** What an empty list says under each filter but All. */
+const EMPTY_FOR: Record<Exclude<ActivityFilter, 'all'>, string> = {
+  credit: 'No credit yet.',
+  card: 'No card payments yet.',
+  owed: 'Nothing owed.',
+};
+
+function ActivityEmpty({ activity, filter, onRetryActivity, onBook }: PaymentsViewProps) {
   const styles = useStyles();
   if (activity.status === 'loading') {
     return (
@@ -363,7 +370,14 @@ function ActivityEmpty({ activity, onRetryActivity, onBook }: PaymentsViewProps)
       />
     );
   }
-  // Today's empty state from All transactions: its words and Book a pitch.
+  if (filter !== 'all') {
+    return (
+      <View style={styles.empty} testID="payments-empty">
+        <EmptyState icon="doc.text.fill" message={EMPTY_FOR[filter]} />
+      </View>
+    );
+  }
+  // All: today's empty state from All transactions, its words and Book a pitch.
   return (
     <View style={styles.empty} testID="payments-empty">
       <EmptyState icon="doc.text.fill" message="No booking payments yet." />

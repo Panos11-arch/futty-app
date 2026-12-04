@@ -8,11 +8,14 @@ import { BookingPaymentsView } from '@/components/booking/booking-payments-view'
 import { bookingDetailHref } from '@/lib/booking-navigation';
 import { NOT_FOUND, receiptText, useBookingPayments } from '@/lib/payments-activity';
 import { useTheme } from '@/lib/theme';
+import { useReloadOnReturn } from '@/lib/use-owed';
 
 export default function YourPaymentsScreen() {
   const { colors, type } = useTheme();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const payments = useBookingPayments(id || null);
+  // Back from the booking or paying: a hold may have been taken since.
+  useReloadOnReturn(() => void payments.reload());
 
   return (
     <>

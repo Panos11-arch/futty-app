@@ -18,16 +18,20 @@ import type { LoadState } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import {
   bookingWhen,
+  heldLabel,
+  heldOnCardLabel,
   lineAmount,
   linePill,
   lineTitle,
   SHORT_GAME_SENTENCE,
   spokenEuros,
+  spokenHeld,
   useBookingPayments,
   type BookingPayments,
   type BookingPaymentLine,
 } from '@/lib/payments-activity';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useReloadOnReturn } from '@/lib/use-owed';
 
 export type BookingPaymentsViewProps = {
   state: LoadState<BookingPayments>;
@@ -78,6 +82,16 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
             {formatEuros(p.total_paid_cents)}
           </Text>
         </View>
+        {p.held_cents > 0 ? (
+          <Text
+            testID="booking-payments-held"
+            variant="callout"
+            tone="inkMuted"
+            tabular
+            accessibilityLabel={`${spokenEuros(p.held_cents)} held on your card`}>
+            {heldOnCardLabel(p.held_cents)}
+          </Text>
+        ) : null}
       </View>
       {p.short_game ? <ShortGame /> : null}
       <View style={styles.actions}>
@@ -154,19 +168,23 @@ function ShortGame() {
   );
 }
 
-/** The booking page's row: "Your payments" and the total; hidden until the
- *  server says the viewer has a line on this booking (and if it can't say). */
+/** The booking page's row: "Your payments" and the total ("€6.80 held" when
+ *  nothing is taken yet but a hold is); hidden until the server says the
+ *  viewer has a line on this booking (and if it can't say). Reads again when
+ *  the screen comes back into focus, after a hold is taken or a payment made. */
 export function YourPaymentsRow({ bookingId }: { bookingId: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const { state } = useBookingPayments(bookingId);
+  const { state, reload } = useBookingPayments(bookingId);
+  useReloadOnReturn(() => void reload());
   if (state.status !== 'ready' || state.data.lines.length === 0) return null;
-  const total = state.data.total_paid_cents;
+  const { total_paid_cents: total, held_cents: held } = state.data;
+  const onlyHeld = total === 0 && held > 0;
   return (
     <Pressable
       testID="booking-detail-your-payments"
       accessibilityRole="button"
-      accessibilityLabel={`Your payments, ${spokenEuros(total)}`}
+      accessibilityLabel={`Your payments, ${onlyHeld ? spokenHeld(held) : spokenEuros(total)}`}
       onPress={() => router.push({ pathname: '/account/payments/booking/[id]', params: { id: bookingId } })}
       style={styles.row}>
       <View style={styles.rowCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -176,7 +194,7 @@ export function YourPaymentsRow({ bookingId }: { bookingId: string }) {
         Your payments
       </Text>
       <Text variant="headline" tabular>
-        {formatEuros(total)}
+        {onlyHeld ? heldLabel(held) : formatEuros(total)}
       </Text>
       <View style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
