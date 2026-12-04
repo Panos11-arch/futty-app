@@ -241,7 +241,7 @@ Recorded in S0; built in S12. These rules win over anything earlier in the specs
     - Only players who played there can review, once per game, so every review is from a real game.
     - Comments go through the same text filter as Community posts. Anyone can report a review; the founders can hide it from the admin screens. A hidden review doesn't show and doesn't count.
     - A minor shows by first name only (A5), like everywhere else.
-    - Whether the venue can reply to a review: **waiting for Panos**.
+    - **The venue can reply** (decided 4 December): one reply per review, written by the venue's staff from the venue dashboard and shown under the review with the venue's name. It goes through the same text filter, can be reported, and the founders can hide it. The staff can edit or delete their reply.
 - **Rating Futty in the App Store or Play Store.**
   - Right after a player finishes "How was the game?", the app asks the phone to show the store's own rating pop-up, for players with a few games behind them, **whatever stars they gave** (Apple and Google don't allow asking only happy players). The phone decides whether it actually appears (at most 3 times a year on iPhone). It uses `expo-store-review`, which is native code: adding it needs a new development build.
   - The menu always has a "Rate Futty" row that opens the store's rating page.
