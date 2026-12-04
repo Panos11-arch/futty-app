@@ -150,7 +150,7 @@ describe('Home "Log the score" section', () => {
   it('a score to check: its card with Accept and Reject', async () => {
     mockToCheck = { status: 'ready', scores: [toCheck] };
     await render(<LogScoreSection refreshSignal={0} />);
-    expect(screen.getByTestId('check-score-card-m9')).toHaveTextContent(/Bibs 2–1 Non-bibs/);
+    expect(screen.getByTestId('check-score-card-m9')).toHaveTextContent(/Bibs 2 : 1 Non-bibs/);
     expect(screen.getByTestId('check-score-accept-m9')).toBeTruthy();
     expect(screen.getByTestId('check-score-reject-m9')).toBeTruthy();
   });

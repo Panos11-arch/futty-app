@@ -66,7 +66,7 @@ describe.each([
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 'tigers' } });
     await fireEvent.press(screen.getByTestId('activity-result-league:f1-away'));
     expect(router.push).toHaveBeenLastCalledWith({ pathname: '/team-profile', params: { teamId: 'lions' } });
-    expect(screen.getByText('3–1')).toBeTruthy();
+    expect(screen.getByText('3 : 1')).toBeTruthy();
   });
 
   it('a team with no id (gone) is text; the other still opens', async () => {

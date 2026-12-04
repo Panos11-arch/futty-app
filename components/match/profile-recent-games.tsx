@@ -15,6 +15,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { goalsAssistsLabel, recentGameWhere, type ProfileRecentGame } from '@/lib/match/profile-summary-api';
+import { formatScore } from '@/lib/match/score-format';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { formatMatchRating, RATING_BAND_COLOURS, ratingBand } from '@/lib/match/rating';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -67,7 +68,7 @@ const STAR = 16;
 function GameRow({ game }: { game: ProfileRecentGame }) {
   const styles = useStyles();
   const ga = goalsAssistsLabel(game.goals, game.assists);
-  const score = `${game.goals_for ?? '–'} : ${game.goals_against ?? '–'}`;
+  const score = formatScore(game.goals_for, game.goals_against);
   const where = recentGameWhere(game);
   return (
     <Pressable

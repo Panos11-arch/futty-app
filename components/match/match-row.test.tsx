@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { MatchRow } from '@/components/match/match-row';
 import { flatStyle } from '@/components/ui/test-utils';
-import { colors } from '@/constants/futty-theme';
+import { colors, radius } from '@/constants/futty-theme';
 import {
   mockDisputed,
   mockDraw,
@@ -26,9 +26,11 @@ describe('MatchRow', () => {
     async (_, __, item) => {
       await render(<MatchRow item={item} />);
       expect(screen.getByTestId('score-line')).toBeTruthy();
-      const meta = screen.getByTestId('match-row-meta');
-      expect(meta.props.children).toMatch(/^\w{3} \d{1,2} \w{3} · 19:00 · Lakatamia Sports$/);
-      expect(flatStyle(meta).fontVariant).toEqual(['tabular-nums']);
+      // Facts are small grey pills, not text joined by dots.
+      const facts = [0, 1, 2].map((i) => screen.getByTestId(`match-row-fact-${i}`).props.accessibilityLabel);
+      expect(facts[0]).toMatch(/^\w{3} \d{1,2} \w{3}$/);
+      expect(facts.slice(1)).toEqual(['19:00', 'Lakatamia Sports']);
+      expect(flatStyle(screen.getByTestId('match-row-fact-0'))).toMatchObject({ borderRadius: radius.pill, backgroundColor: colors.fill });
     },
   );
 
@@ -48,7 +50,7 @@ describe('MatchRow', () => {
   it('no result chip for a viewer who held a spot but did not check in (1b.2)', async () => {
     await render(<MatchRow item={mockSideAWonNotCheckedIn} />);
     expect(screen.queryByTestId('match-row-result')).toBeNull();
-    expect(screen.getByText('3 – 1')).toBeTruthy();
+    expect(screen.getByText('3 : 1')).toBeTruthy();
   });
 
   it.each([
@@ -68,6 +70,8 @@ describe('MatchRow', () => {
     });
     expect(flatStyle(row).minHeight).toBeGreaterThanOrEqual(44);
     expect(screen.getByTestId('icon-chevron.right')).toBeTruthy();
+    // The chevron sits in a circle, as on the other pill rows.
+    expect(flatStyle(screen.getByTestId('match-row-chevron'))).toMatchObject({ borderRadius: radius.pill, backgroundColor: colors.fill });
     await fireEvent.press(row);
     expect(onPress).toHaveBeenCalledTimes(1);
   });
@@ -95,6 +99,13 @@ describe('MatchRow', () => {
     await render(<MatchRow item={mockSideAWon} onPress={jest.fn()} />);
     expect(screen.getByTestId('match-row').props.accessible).toBe(false);
     expect(screen.getByTestId('match-row').props.accessibilityLabel).toBeUndefined();
+  });
+
+  it('the card is white with the card radius; the result circle comes first', async () => {
+    await render(<MatchRow item={mockSideAWon} />);
+    expect(flatStyle(screen.getByTestId('match-row-card'))).toMatchObject({ borderRadius: radius.card, backgroundColor: colors.surface });
+    const row = screen.getByTestId('match-row');
+    expect(row.props.children[0].props.testID).toBe('match-row-result');
   });
 
   it('shows a skeleton in the shape of the row while loading', async () => {

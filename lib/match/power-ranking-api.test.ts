@@ -113,11 +113,11 @@ describe('breakdown lines', () => {
   const game = { opponent_name: 'Limassol Lions', goals_for: 3, goals_against: 2, category: 'league' };
 
   it('names the result, opponent, score and match type', () => {
-    expect(breakdownLine({ ...game, result: 'W' })).toBe('Beat Limassol Lions 3–2 · League');
+    expect(breakdownLine({ ...game, result: 'W' })).toBe('Beat Limassol Lions 3 : 2 · League');
     expect(breakdownLine({ ...game, result: 'L', goals_for: 0, goals_against: 1, category: 'non_league' })).toBe(
-      'Lost to Limassol Lions 0–1 · Non-league',
+      'Lost to Limassol Lions 0 : 1 · Non-league',
     );
-    expect(breakdownLine({ ...game, result: 'D', goals_for: 1, goals_against: 1 })).toBe('Drew with Limassol Lions 1–1 · League');
+    expect(breakdownLine({ ...game, result: 'D', goals_for: 1, goals_against: 1 })).toBe('Drew with Limassol Lions 1 : 1 · League');
   });
 
   it('every match type has a label', () => {

@@ -25,7 +25,7 @@ describe('CheckScoreCard (levels like Playtomic, Panos 25 November)', () => {
   it('shows the score and the countdown', async () => {
     await render(<CheckScoreCard score={score} onAnswered={jest.fn()} now={NOW} />);
     expect(screen.getByText('Check the score')).toBeTruthy();
-    expect(screen.getByText('Bibs 2–1 Non-bibs')).toBeTruthy();
+    expect(screen.getByText('Bibs 2 : 1 Non-bibs')).toBeTruthy();
     expect(screen.getByTestId('check-score-countdown-m1')).toHaveTextContent(
       '5 hours left. No answer counts as accepted.'
     );

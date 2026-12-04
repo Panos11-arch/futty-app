@@ -22,8 +22,8 @@ const tabular = (text: string) => flatStyle(screen.getByText(text)).fontVariant;
 
 describe('ScoreLine', () => {
   it.each([
-    ['side a won', mockSideAWon, '3 – 1', 'Home FC 3, Away FC 1', 'Home FC', 'Away FC'],
-    ['side b won', mockSideBWon, '0 – 2', 'Home FC 0, Away FC 2', 'Away FC', 'Home FC'],
+    ['side a won', mockSideAWon, '3 : 1', 'Home FC 3, Away FC 1', 'Home FC', 'Away FC'],
+    ['side b won', mockSideBWon, '0 : 2', 'Home FC 0, Away FC 2', 'Away FC', 'Home FC'],
   ] as const)('%s: tabular score, the winner in bold', async (_, item, score, label, winner, loser) => {
     await render(<ScoreLine item={item} />);
     expect(screen.getByLabelText(label)).toBeTruthy();
@@ -35,7 +35,7 @@ describe('ScoreLine', () => {
   it('a draw: neither side in bold', async () => {
     await render(<ScoreLine item={mockDraw} />);
     expect(screen.getByLabelText('Bibs 2, Non-bibs 2')).toBeTruthy();
-    expect(tabular('2 – 2')).toEqual(['tabular-nums']);
+    expect(tabular('2 : 2')).toEqual(['tabular-nums']);
     expect(flatStyle(screen.getByText('Bibs')).fontFamily).toBe(type.body.fontFamily);
     expect(flatStyle(screen.getByText('Non-bibs')).fontFamily).toBe(type.body.fontFamily);
   });
@@ -47,7 +47,7 @@ describe('ScoreLine', () => {
     await render(<ScoreLine item={item} />);
     expect(screen.getByText('Forfeit')).toBeTruthy();
     expect(screen.getByText(caption)).toBeTruthy();
-    expect(screen.queryByText(/\d – \d/)).toBeNull();
+    expect(screen.queryByText(/\d : \d/)).toBeNull();
     expect(flatStyle(screen.getByText(winner)).fontFamily).toBe(type.headline.fontFamily);
     expect(screen.getByLabelText(`Home FC v Away FC, forfeit. ${caption}`)).toBeTruthy();
   });
@@ -60,6 +60,18 @@ describe('ScoreLine', () => {
     await render(<ScoreLine item={item} />);
     expect(screen.getByText('–')).toBeTruthy();
     expect(screen.getByText(caption)).toBeTruthy();
+  });
+
+  it('the middle sits in the night score pill; why there is no score is a grey pill', async () => {
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await render(<ScoreLine item={mockDisputed} />);
+    expect(flatStyle(screen.getByTestId('score-line-pill'))).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').night });
+    expect(flatStyle(screen.getByTestId('score-line-caption'))).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').fill });
+  });
+
+  it('names are never cut', async () => {
+    await render(<ScoreLine item={mockSideAWon} />);
+    expect(screen.getByText('Home FC').props.numberOfLines).toBeUndefined();
   });
 
   it('scheduled: the kickoff time in Cyprus time, tabular', async () => {

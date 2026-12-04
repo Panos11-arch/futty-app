@@ -1,12 +1,18 @@
 // One line for a match: side a, the score (or the kickoff time, or why
 // there is no score), side b. Scores and times use tabular figures; times
 // are Cyprus time. Never says "void" (17, rules for every prompt).
-import { StyleSheet, View } from 'react-native';
+// R4c: the middle sits in the night score pill R4b and Community use, in the
+// one score format ("4 : 0"); why there is no score is a small grey pill.
+import { View } from 'react-native';
 
+import { ScorePill } from '@/components/competition/score-pill';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { formatKickoff } from '@/lib/match/format';
-import type { MatchListItem, Side } from '@/lib/match/types';
+import { formatScore, scoreSpeech } from '@/lib/match/score-format';
+import type { MatchListItem, MatchStatus, Side } from '@/lib/match/types';
+import { makeStyles } from '@/lib/theme';
 
 export type ScoreLineContent = {
   /** The middle: a score, "Forfeit", a dash or the kickoff time. */
@@ -19,7 +25,21 @@ export type ScoreLineContent = {
   spoken: string;
 };
 
+/** "No score yet": a dash, not a score. */
 const DASH = '–';
+
+/** Why a match has no score, by its status (also the match page's status pill). */
+export const STATUS_CAPTIONS: Partial<Record<MatchStatus, string>> = {
+  void: 'Cancelled',
+  played: 'Waiting for the result',
+  disputed: 'Disputed · not in stats',
+  no_result: 'No result entered',
+};
+
+/** "Away FC pulled out", "Home FC didn't show". */
+export function forfeitCaption(team: string, reason: string | null | undefined): string {
+  return reason === 'no_show' ? `${team} didn't show` : `${team} pulled out`;
+}
 
 export function scoreLineContent(item: MatchListItem): ScoreLineContent {
   const { a, b } = item.sides;
@@ -36,21 +56,21 @@ export function scoreLineContent(item: MatchListItem): ScoreLineContent {
   switch (item.match.status) {
     case 'scheduled':
       return { centre: time, caption: null, winner: null, spoken: `${teams}, kicks off at ${time}` };
-    case 'void':
-      return { centre: time, caption: 'Cancelled', winner: null, spoken: `${teams}, ${time}. Cancelled` };
+    case 'void': {
+      const cancelled = STATUS_CAPTIONS[item.match.status]!;
+      return { centre: time, caption: cancelled, winner: null, spoken: `${teams}, ${time}. ${cancelled}` };
+    }
     case 'played':
-      return withCaption('Waiting for the result');
     case 'disputed':
-      return withCaption('Disputed · not in stats');
     case 'no_result':
-      return withCaption('No result entered');
+      return withCaption(STATUS_CAPTIONS[item.match.status]!);
     case 'confirmed':
       break;
   }
 
   if (r?.forfeit_side) {
     const team = r.forfeit_side === 'a' ? a.label : b.label;
-    const caption = r.forfeit_reason === 'no_show' ? `${team} didn't show` : `${team} pulled out`;
+    const caption = forfeitCaption(team, r.forfeit_reason);
     return {
       centre: 'Forfeit',
       caption,
@@ -60,17 +80,19 @@ export function scoreLineContent(item: MatchListItem): ScoreLineContent {
   }
   if (r && r.side_a_score !== null && r.side_b_score !== null) {
     return {
-      centre: `${r.side_a_score} ${DASH} ${r.side_b_score}`,
+      centre: formatScore(r.side_a_score, r.side_b_score),
       caption: null,
       winner: r.outcome === 'side_a_won' ? 'a' : r.outcome === 'side_b_won' ? 'b' : null,
-      spoken: `${a.label} ${r.side_a_score}, ${b.label} ${r.side_b_score}`,
+      spoken: scoreSpeech(a.label, r.side_a_score, r.side_b_score, b.label),
     };
   }
-  return withCaption('Waiting for the result');
+  return withCaption(STATUS_CAPTIONS.played!);
 }
 
 export function ScoreLine({ item }: { item: MatchListItem }) {
+  const styles = useStyles();
   const content = scoreLineContent(item);
+  // Names are never cut: they wrap inside their half of the row.
   const label = (side: Side) => (
     <Text
       variant={content.winner === side ? 'headline' : 'body'}
@@ -83,26 +105,23 @@ export function ScoreLine({ item }: { item: MatchListItem }) {
     <View testID="score-line" accessible accessibilityLabel={content.spoken} style={styles.wrap}>
       <View style={styles.row}>
         {label('a')}
-        <Text variant="headline" tabular style={styles.centre}>
-          {content.centre}
-        </Text>
+        <ScorePill text={content.centre} testID="score-line-pill" />
         {label('b')}
       </View>
       {content.caption ? (
-        <Text variant="caption" tone="inkMuted" style={styles.caption}>
-          {content.caption}
-        </Text>
+        <View style={styles.caption}>
+          <StatusPill label={content.caption} size="sm" testID="score-line-caption" />
+        </View>
       ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles(() => ({
   wrap: { gap: space.xs },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  team: { flex: 1 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  team: { flex: 1, flexShrink: 1 },
   teamA: { textAlign: 'right' },
   teamB: { textAlign: 'left' },
-  centre: { textAlign: 'center' },
-  caption: { textAlign: 'center' },
-});
+  caption: { alignItems: 'center' },
+}));

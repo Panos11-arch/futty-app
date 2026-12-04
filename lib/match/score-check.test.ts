@@ -39,6 +39,6 @@ describe('checkCountdown', () => {
 
 describe('scoreCheckLine', () => {
   it('the sides and the score', () => {
-    expect(scoreCheckLine({ labelA: 'Bibs', labelB: 'Non-bibs', sideAScore: 2, sideBScore: 1 })).toBe('Bibs 2–1 Non-bibs');
+    expect(scoreCheckLine({ labelA: 'Bibs', labelB: 'Non-bibs', sideAScore: 2, sideBScore: 1 })).toBe('Bibs 2 : 1 Non-bibs');
   });
 });
