@@ -1,4 +1,6 @@
 // S20A (a): the teams lib (lib/teams.ts): server calls and the one-line errors.
+import { act, renderHook } from '@testing-library/react-native';
+
 import {
   cancelTeamInvite,
   createMyTeam,
@@ -16,7 +18,10 @@ import {
   leaveTeam,
   passCaptaincy,
   removeTeamMember,
+  checkTeamName,
+  TEAM_NAME_CHECK_DELAY_MS,
   teamKit,
+  useTeamNameCheck,
   type Team,
 } from '@/lib/teams';
 
@@ -142,6 +147,7 @@ describe('describeTeamError', () => {
     ['team_has_booking', 'This team has a game coming up. Try after it.'],
     ['team_deleted', 'This team was deleted.'],
     ['invite_not_pending', 'This invite was already answered.'],
+    ['team_name_taken', 'This team name already exists.'],
   ])('%s', (code, words) => {
     const line = describeTeamError({ message: code });
     expect(line).toBe(words);
@@ -217,5 +223,72 @@ describe('fetchPlayerTeams', () => {
   it('a failure throws one line', async () => {
     membersQuery({ data: null, error: { message: 'boom' } });
     await expect(fetchPlayerTeams('p1')).rejects.toThrow("Couldn't load. Try again.");
+  });
+});
+
+// R4e: the live check under Team name (check_team_name), 300 ms after typing stops.
+describe('checkTeamName and useTeamNameCheck', () => {
+  beforeEach(() => {
+    mockRpc.mockReset();
+    jest.useFakeTimers();
+  });
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('calls check_team_name with the name', async () => {
+    mockRpc.mockResolvedValueOnce({ data: { taken: false, my_team_id: null }, error: null });
+    await checkTeamName('Latsia FC');
+    expect(mockRpc).toHaveBeenCalledWith('check_team_name', { p_name: 'Latsia FC' });
+  });
+
+  it('asks once typing has stopped for 300 ms, with the trimmed name', async () => {
+    expect(TEAM_NAME_CHECK_DELAY_MS).toBe(300);
+    mockRpc.mockResolvedValue({ data: { taken: true, my_team_id: null }, error: null });
+    const { result, rerender } = await renderHook(({ name }: { name: string }) => useTeamNameCheck(name), { initialProps: { name: 'La' } });
+    await rerender({ name: ' Latsia FC ' });
+    await act(async () => {
+      jest.advanceTimersByTime(299);
+    });
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(result.current).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(1);
+    });
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledWith('check_team_name', { p_name: 'Latsia FC' });
+    expect(result.current).toEqual({ taken: true, myTeamId: null });
+  });
+
+  it('a blank name is never checked', async () => {
+    const { result } = await renderHook(() => useTeamNameCheck('   '));
+    await act(async () => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(result.current).toBeNull();
+  });
+
+  it('a reply for an older name is dropped once the name changes', async () => {
+    let answer: (v: unknown) => void = () => {};
+    mockRpc.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const { result, rerender } = await renderHook(({ name }: { name: string }) => useTeamNameCheck(name), { initialProps: { name: 'Old FC' } });
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    await rerender({ name: 'New FC' });
+    await act(async () => {
+      answer({ data: { taken: true, my_team_id: 't1' }, error: null });
+    });
+    expect(result.current).toBeNull();
+  });
+
+  it('a failed check shows nothing (Create still asks the server)', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const { result } = await renderHook(() => useTeamNameCheck('Latsia FC'));
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    expect(result.current).toBeNull();
   });
 });
