@@ -64,7 +64,9 @@ export function TextField({
     <View style={styles.wrap}>
       {showLabel ? <Text variant="callout">{label}</Text> : null}
       {variant === 'search' ? (
-        <View testID="text-field-search" style={[styles.search, border, !editable && styles.readOnly]}>
+        <View
+          testID="text-field-search"
+          style={[styles.search, { borderColor: error ? colors.danger : colors.border }, !editable && styles.readOnly]}>
           <IconSymbol name="magnifyingglass" size={ICON.small} color={colors.inkMuted} />
           {input}
           {rest.value ? (
@@ -130,7 +132,9 @@ const useStyles = makeStyles(({ colors, type }) => ({
     paddingRight: space.md,
     borderWidth: 1,
     borderRadius: radius.pill,
-    backgroundColor: colors.fill,
+    // Search sits on the screen background, where the grey fill vanished
+    // (R2 review, 4 December): a raised pill with a hairline border.
+    backgroundColor: colors.surfaceRaised,
   },
   searchInput: {
     flex: 1,

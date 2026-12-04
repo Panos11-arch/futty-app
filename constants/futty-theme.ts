@@ -181,7 +181,9 @@ export const darkPalette: Palette = withAliases({
   green: '#00FF9C',
   greenInk: '#03140C',
   greenSoft: 'rgba(0, 255, 156, 0.16)',
-  night: '#0C1F17',
+  // Lighter than canvas and surface so night circles, pills and the hero
+  // stay visible on dark cards (R2 review, 4 December).
+  night: '#163A2B',
   onNight: '#F4F5F7',
   onNightMuted: '#8FA39A',
   onNightPill: 'rgba(255, 255, 255, 0.12)',

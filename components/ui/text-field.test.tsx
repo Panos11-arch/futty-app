@@ -80,7 +80,11 @@ describe('TextField search', () => {
     expect(flatStyle(screen.getByTestId('text-field-search'))).toMatchObject({
       minHeight: controlSize.input,
       borderRadius: radius.pill,
-      backgroundColor: colors.fill,
+      // R2 review (4 December): the grey fill vanished on the screen
+      // background, so search is a raised pill with a hairline border.
+      backgroundColor: colors.surfaceRaised,
+      borderColor: colors.border,
+      borderWidth: 1,
     });
   });
 
