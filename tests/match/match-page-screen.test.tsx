@@ -196,8 +196,8 @@ describe('Match page: members', () => {
       }),
     };
     await render(<MatchScreen />);
-    expect(screen.getByTestId('scorer-p-me')).toHaveTextContent('Me Player1');
-    expect(screen.getByTestId('assister-p-booker')).toHaveTextContent('Andreas Booker1');
+    expect(screen.getByTestId('scorer-p-me')).toHaveTextContent(/Me\ Player1$/);
+    expect(screen.getByTestId('assister-p-booker')).toHaveTextContent(/Andreas\ Booker1$/);
     expect(screen.queryByTestId('scorers-editor')).toBeNull();
     expect(screen.queryByText(/Add .* scorers/)).toBeNull();
   });

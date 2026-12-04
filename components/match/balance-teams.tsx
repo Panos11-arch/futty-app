@@ -2,14 +2,17 @@
 // 1f.5; 05-product section 4). Only the booker of a pickup sees it, before
 // the sides lock. balance_match_teams splits the players by level and
 // returns each side's average, shown here; the page then reloads the sides.
+// R4c: each side is a pill row with its circle in front and the average as
+// a small grey pill; the button fits its label.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { PlayerPillRow } from '@/components/match/page-section';
+import { TeamBadge } from '@/components/match/team-badge';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { ListRow } from '@/components/ui/list-row';
-import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { StatusPill } from '@/components/ui/status-pill';
+import { controlSize, space } from '@/constants/futty-theme';
 import { describeLevelError, STALE_LEVEL_ERRORS } from '@/lib/match/level-errors';
 import { formatLevel, type BalancedTeams } from '@/lib/match/levels';
 import { balanceMatchTeams } from '@/lib/match/levels-api';
@@ -48,9 +51,9 @@ export function BalanceTeams({ matchId, labels, onBalanced }: BalanceTeamsProps)
   return (
     <View style={styles.stack} testID="balance-teams">
       {result ? (
-        <View testID="balance-result">
-          <ListRow title={labels.a} subtitle={count(result.sideA.players.length)} trailing={<Average side={result.sideA} />} />
-          <ListRow title={labels.b} subtitle={count(result.sideB.players.length)} trailing={<Average side={result.sideB} />} />
+        <View testID="balance-result" style={styles.list}>
+          <SideRow label={labels.a} side={result.sideA} testID="balance-side-a" />
+          <SideRow label={labels.b} side={result.sideB} testID="balance-side-b" />
         </View>
       ) : null}
       {error ? <Banner tone="danger" message={error} /> : null}
@@ -59,21 +62,26 @@ export function BalanceTeams({ matchId, labels, onBalanced }: BalanceTeamsProps)
         variant={result ? 'secondary' : 'primary'}
         onPress={balance}
         loading={sending}
-        fullWidth
         testID="balance-teams-button"
       />
     </View>
   );
 }
 
-function Average({ side }: { side: BalancedTeams['sideA'] }) {
+function SideRow({ label, side, testID }: { label: string; side: BalancedTeams['sideA']; testID: string }) {
   return (
-    <Text variant="callout" tone="inkMuted" tabular>
-      {average(side)}
-    </Text>
+    <PlayerPillRow
+      name={label}
+      subtitle={count(side.players.length)}
+      circle={<TeamBadge name={label} size={controlSize.circle.md} />}
+      trailing={<StatusPill label={average(side)} size="sm" testID={`${testID}-average`} />}
+      accessibilityLabel={`${label}, ${count(side.players.length)}, ${average(side)}`}
+      testID={testID}
+    />
   );
 }
 
 const styles = StyleSheet.create({
   stack: { gap: space.md },
+  list: { gap: space.xs },
 });

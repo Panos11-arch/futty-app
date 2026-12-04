@@ -26,8 +26,8 @@ describe('MatchRatingsList (S13B)', () => {
         })}
       />
     );
-    expect(screen.getByTestId('rating-p-booker')).toHaveTextContent('Andreas BookerBibs9.0');
-    expect(screen.getByTestId('rating-p-nikos')).toHaveTextContent('Nikos AwayNon-bibs5.4');
+    expect(screen.getByTestId('rating-p-booker')).toHaveTextContent(/Andreas\ BookerBibs9\.0$/);
+    expect(screen.getByTestId('rating-p-nikos')).toHaveTextContent(/Nikos\ AwayNon\-bibs5\.4$/);
     expect(screen.getByLabelText('Andreas Booker, Bibs, rating 9.0')).toBeTruthy();
     // No 1-10 voting any more.
     expect(screen.queryByTestId('rating-picker')).toBeNull();

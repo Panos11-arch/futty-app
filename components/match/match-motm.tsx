@@ -4,16 +4,18 @@
 // the words say "played"); the page then says who they voted
 // for. The result appears only once voting closes: every tied leader, with
 // their vote count. Nobody ever sees who voted for whom.
+// R4c: winners and nominees are pill rows with the player's circle in front;
+// the picked nominee takes the selected fill and reports itself selected.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
-import { SectionError } from '@/components/match/page-section';
+import { PlayerPillRow, SectionError } from '@/components/match/page-section';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { formatMatchWhen } from '@/lib/match/format';
@@ -70,10 +72,10 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
             </Text>
           ) : null}
           {view.winners.map((w) => (
-            <ListRow
+            <PlayerPillRow
               key={w.playerId}
-              title={playerName(w)}
-              leading={{ avatar: { name: playerName(w), kit: kitOf(w.profileId) } }}
+              name={playerName(w)}
+              kit={kitOf(w.profileId)}
               // S22: a winner opens their profile; a guest has none.
               {...(w.profileId
                 ? {
@@ -81,12 +83,11 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
                     accessibilityLabel: `${playerName(w)}, ${votesText(w.votes)}`,
                     testID: `match-motm-winner-${w.profileId}`,
                   }
-                : { testID: `match-motm-winner-guest-${w.playerId}` })}
-              trailing={
-                <Text variant="callout" tone="inkMuted" tabular>
-                  {votesText(w.votes)}
-                </Text>
-              }
+                : {
+                    accessibilityLabel: `${playerName(w)}, ${votesText(w.votes)}`,
+                    testID: `match-motm-winner-guest-${w.playerId}`,
+                  })}
+              trailing={<StatusPill label={votesText(w.votes)} size="sm" />}
             />
           ))}
         </View>
@@ -132,21 +133,17 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
           <Text variant="callout" tone="inkMuted" tabular>
             {`One vote, until ${formatMatchWhen(view.closesAt)}.`}
           </Text>
-          <View>
+          <View style={styles.list}>
             {view.nominees.map((p) => (
-              <ListRow
+              <PlayerPillRow
                 key={p.id}
-                title={p.name}
-                leading={{ avatar: { name: p.name, kit: p.kit } }}
-                trailing={
-                  picked === p.id ? (
-                    <Text variant="callout" tone="brand">
-                      Picked
-                    </Text>
-                  ) : undefined
-                }
+                name={p.name}
+                kit={p.kit}
+                selected={picked === p.id}
+                trailing={picked === p.id ? <StatusPill label="Picked" tone="positive" size="sm" testID={`nominee-picked-${p.id}`} /> : undefined}
                 onPress={() => setPicked(p.id)}
                 accessibilityLabel={picked === p.id ? `${p.name}, picked` : p.name}
+                accessibilityState={{ selected: picked === p.id }}
                 testID={`nominee-${p.id}`}
               />
             ))}
@@ -157,7 +154,6 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
             onPress={vote}
             disabled={!nominee}
             loading={sending}
-            fullWidth
             testID="cast-vote"
           />
         </View>
@@ -168,4 +164,5 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
 
 const styles = StyleSheet.create({
   stack: { gap: space.md },
+  list: { gap: space.xs },
 });

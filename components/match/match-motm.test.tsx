@@ -53,6 +53,13 @@ describe('MatchMotm', () => {
     expect(screen.queryByTestId('nominee-p-guest')).toBeNull();
     expect(screen.queryByTestId('nominee-p-maria')).toBeNull(); // didn't play
     await fireEvent.press(screen.getByTestId('nominee-p-nikos'));
+    // The picked nominee takes the selected fill and reports itself selected.
+    const { paletteFor } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    expect(screen.getByTestId('nominee-p-nikos').props.accessibilityState).toEqual({ selected: true });
+    expect(flatStyle(screen.getByTestId('nominee-p-nikos')).backgroundColor).toBe(paletteFor('light').selectedFill);
+    expect(screen.getByTestId('nominee-picked-p-nikos')).toBeTruthy();
+    expect(screen.getByTestId('nominee-p-booker').props.accessibilityState).toEqual({ selected: false });
     await fireEvent.press(screen.getByText('Vote for Nikos Away'));
     expect(vote).toHaveBeenCalledWith('m1', 'p-nikos');
     expect(onVoted).toHaveBeenCalled();
