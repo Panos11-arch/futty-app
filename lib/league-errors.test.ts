@@ -13,4 +13,9 @@ describe('describeLeagueError', () => {
     expect(describeLeagueError(err('too_early'))).toBe('Too early. Log the score after the game.');
     expect(describeLeagueError(err('too_early'))).not.toMatch(/kickoff/i);
   });
+
+  // R4e: create_team refuses a name another team has (case and spacing folded).
+  it('team_name_taken: the name already exists', () => {
+    expect(describeLeagueError(err('team_name_taken'))).toBe('This team name already exists.');
+  });
 });

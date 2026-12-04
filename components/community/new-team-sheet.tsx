@@ -2,6 +2,8 @@
 // friends to invite, with the same roster defaults as the Leagues form.
 // create_my_team checks everything on the server (friends only, blocks,
 // A4); each friend gets an invite and joins when they accept.
+// R4e: a team name exists once in all of Futty, so a taken name says so under
+// Team name (the live check, or the server's team_name_taken) and Create waits.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Dimensions, ScrollView, View } from 'react-native';
@@ -21,7 +23,15 @@ import { avatarLook } from '@/lib/avatar';
 import { FRIENDS_HREF } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
 import { teamHref } from '@/lib/messages';
-import { createMyTeam, describeTeamError, KIT_COLOURS, ROSTER_SIZE_PRESETS, TEAM_CITIES } from '@/lib/teams';
+import {
+  createMyTeam,
+  describeTeamError,
+  KIT_COLOURS,
+  ROSTER_SIZE_PRESETS,
+  TEAM_CITIES,
+  TEAM_NAME_TAKEN,
+  useTeamNameCheck,
+} from '@/lib/teams';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFriends } from '@/lib/use-friends';
 
@@ -54,9 +64,14 @@ export function NewTeamSheet({
   const [members, setMembers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const nameCheck = useTeamNameCheck(name);
+  // create_my_team said team_name_taken for this name (until it changes).
+  const [takenByServer, setTakenByServer] = useState<string | null>(null);
+  const nameTaken = nameCheck?.taken === true || (takenByServer !== null && takenByServer === name.trim());
 
   function close() {
     setName('');
+    setTakenByServer(null);
     setMembers([]);
     setError(null);
     onClose();
@@ -67,11 +82,12 @@ export function NewTeamSheet({
   }
 
   async function create() {
-    if (!name.trim() || busy) return;
+    if (!name.trim() || nameTaken || busy) return;
     setBusy(true);
     setError(null);
+    const typed = name.trim();
     const { data, error: createError } = await createMyTeam({
-      name: name.trim(),
+      name: typed,
       city,
       kitColour: kit,
       rosterSize: NEW_TEAM_ROSTER_SIZE,
@@ -82,7 +98,8 @@ export function NewTeamSheet({
     const teamId = (data as { id?: string } | null)?.id;
     if (createError || !teamId) {
       haptic.error();
-      setError(describeTeamError(createError));
+      if (createError?.message === 'team_name_taken') setTakenByServer(typed);
+      else setError(describeTeamError(createError));
       return;
     }
     haptic.success();
@@ -101,13 +118,20 @@ export function NewTeamSheet({
         label: 'Create team',
         onPress: create,
         loading: busy,
-        disabled: !name.trim(),
+        disabled: !name.trim() || nameTaken,
         testID: 'new-team-create',
       }}>
       <View style={styles.preview}>
         <TeamBadge name={name.trim() || 'New team'} kitColour={kit} size={space.xxl + space.lg} />
       </View>
-      <TextField testID="new-team-name" label="Team name" value={name} onChangeText={setName} maxLength={40} />
+      <TextField
+        testID="new-team-name"
+        label="Team name"
+        value={name}
+        onChangeText={setName}
+        maxLength={40}
+        error={nameTaken ? TEAM_NAME_TAKEN : undefined}
+      />
       <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Town">
         {TEAM_CITIES.map((c) => (
           <Chip key={c} testID={`new-team-city-${c.toLowerCase()}`} label={c} selected={city === c} onPress={() => setCity(c)} />

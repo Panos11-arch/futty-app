@@ -21,7 +21,12 @@ begin
   insert into public.leagues (format, scope, name, stage, capacity)
   values ('7-a-side', 'UT City', 'UT City 7s', 'signup', 8) returning id into v_hub;
   insert into public.league_teams (league_id, team_id) values (v_hub, v_team1), (v_hub, v_team2);
+  -- R4e: a season never starts by hand; only service_role can call this.
   v_error := tests.error_as(v_cap1, format('select public.start_league_season(%L)', v_hub));
+  assert v_error like 'permission denied%', 'a captain can''t start a season, got ' || coalesce(v_error, 'no error');
+  perform tests.act_as_service_role();
+  v_error := tests.error_of(format('select public.start_league_season(%L)', v_hub));
+  perform tests.act_as_postgres();
   assert v_error is null, 'the season starts, got ' || coalesce(v_error, '');
 
   v_error := tests.error_as(v_cap1, format('select public.end_season_to_divisions(%L)', v_hub));

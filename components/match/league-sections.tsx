@@ -2,25 +2,34 @@
 // (app/(tabs)/leagues.tsx before S9). S10's competition page shows it on its
 // season card while sign-up is open; its standings now come from the server
 // (get_competition_standings, components/competition/standings-tab.tsx).
+// R4e (Panos, 4 December): Register new team opens a sheet: Team name first,
+// your own teams that can join this league suggested under it, and "This
+// team name already exists." from the live check (a name exists once in all
+// of Futty). Seasons start by themselves when sign-up fills; there is no
+// Start season button.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { AddPlayerRow } from '@/components/add-player-row';
+import { FactPill } from '@/components/booking/booking-pills';
+import { suggestionScrollProps } from '@/components/booking/suggestion-scroll';
 import { Chip } from '@/components/chip';
 import { TeamNameLink } from '@/components/match/name-links';
+import { TeamBadge } from '@/components/match/team-badge';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
+import { Sheet } from '@/components/ui/sheet';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { hairline, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { describeLeagueError } from '@/lib/league-errors';
-import { registerTeamForLeague, startLeagueSeason, type League } from '@/lib/leagues';
+import { registerTeamForLeague, type League } from '@/lib/leagues';
 import { ISLAND_WIDE, normaliseScope } from '@/lib/match/league-directory';
 import { leagueFormatOpen } from '@/lib/premium';
 import { supabase } from '@/lib/supabase';
@@ -31,12 +40,14 @@ import {
   isPremiumFormat,
   PREMIUM_FORMAT_PRICES,
   ROSTER_SIZE_PRESETS,
+  TEAM_NAME_TAKEN,
+  useTeamNameCheck,
   type RosterMember,
   type Team,
 } from '@/lib/teams';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useLeagueTeams } from '@/lib/use-league-teams';
-import { useMyTeams } from '@/lib/use-my-teams';
+import { useMyTeams, type MyTeam } from '@/lib/use-my-teams';
 import { useProfile } from '@/lib/use-profile';
 
 const CITIES = ['Nicosia', 'Limassol', 'Larnaca', 'Paphos'];
@@ -56,6 +67,31 @@ function Note({ children }: { children: string }) {
     </Text>
   );
 }
+
+/** Team names compared as the server does (team_name_key): trimmed, white
+ *  space runs as one space, lower case. */
+function nameKey(name: string) {
+  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+/** At most this many of your teams under Team name. */
+const MAX_SUGGESTIONS = 5;
+
+/** R4e: your own teams (as captain) whose name contains what you typed,
+ *  names that start with it first, at most 5. Pass the teams that can join
+ *  this league (eligibleTeams). */
+export function suggestOwnTeams(teams: MyTeam[], typed: string): Team[] {
+  const key = nameKey(typed);
+  if (!key) return [];
+  const hits = teams.filter(({ team, role }) => role === 'captain' && nameKey(team.name).includes(key)).map(({ team }) => team);
+  const startsWith = hits.filter((t) => nameKey(t.name).startsWith(key));
+  const rest = hits.filter((t) => !nameKey(t.name).startsWith(key));
+  return [...startsWith, ...rest].slice(0, MAX_SUGGESTIONS);
+}
+
+/** Above this headline size (points, after the phone's text size) a
+ *  suggestion's button goes under its name instead of beside it. */
+const SIDE_BY_SIDE_HEADLINE = 26;
 
 /**
  * Registers a team for a league — the one place team creation happens now,
@@ -79,7 +115,7 @@ function JoinLeagueControl({
   onJoined: () => void;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, type } = useTheme();
   const myTeams = useMyTeams();
   const myProfile = useProfile();
 
@@ -90,8 +126,15 @@ function JoinLeagueControl({
   // it were a real option, which was crowding out "Register a new team".
   const expectedRosterSize = Number(format.split('-')[0]) || null;
 
+  const { fontScale } = useWindowDimensions();
+  const stacked = type.headline.fontSize * fontScale > SIDE_BY_SIDE_HEADLINE;
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
+  const nameCheck = useTeamNameCheck(name);
+  // create_team said team_name_taken for this name (until it changes).
+  const [takenByServer, setTakenByServer] = useState<string | null>(null);
+  // What opens once the sheet has left the screen (iOS shows one Modal at a time).
+  const [afterSheet, setAfterSheet] = useState<(() => void) | null>(null);
   const [city, setCity] = useState(defaultCity ?? CITIES[0]);
   const [rosterSize, setRosterSize] = useState(expectedRosterSize ?? ROSTER_SIZE_PRESETS[3]);
   const [subSlots, setSubSlots] = useState(0);
@@ -243,114 +286,192 @@ function JoinLeagueControl({
     );
   }
 
+  const nameTaken = nameCheck?.taken === true || (takenByServer !== null && takenByServer === name.trim());
+  const suggestions = suggestOwnTeams(eligibleTeams, name);
+
+  function closeSheet(then?: () => void) {
+    if (then) setAfterSheet(() => then);
+    setCreating(false);
+  }
+
+  function sheetGone() {
+    const next = afterSheet;
+    setAfterSheet(null);
+    setName('');
+    setTakenByServer(null);
+    setError(null);
+    next?.();
+  }
+
+  /** The same step as "Finish register" (or Buy Team Premium when the format needs it). */
+  function pickTeam(team: Team) {
+    if (premiumGated && !hasTeamPremium(team, format)) router.push('/team');
+    else setJustCreated(team);
+  }
+
   async function createTeamOnly() {
-    if (!name.trim() || busy) return;
+    if (!name.trim() || nameTaken || busy) return;
     setBusy(true);
     setError(null);
 
-    const { data: team, error: createError } = await createTeam(name.trim(), city, rosterSize, subSlots);
+    const typed = name.trim();
+    const { data: team, error: createError } = await createTeam(typed, city, rosterSize, subSlots);
     setBusy(false);
 
     if (createError || !team) {
-      setError(describeLeagueError(createError!));
+      if (createError?.message === 'team_name_taken') setTakenByServer(typed);
+      else setError(describeLeagueError(createError!));
       return;
     }
 
     myTeams.reload();
-    setJustCreated(team as unknown as Team);
-  }
-
-  if (!creating) {
-    return (
-      <View style={styles.section}>
-        <Button label="Register new team" onPress={() => setCreating(true)} disabled={busy} />
-
-        {error ? <ErrorText>{error}</ErrorText> : null}
-
-        {/* Every row here is one of the CURRENT user's own teams not yet in
-         *  this league — i.e. an incomplete registration by definition, so
-         *  "Finish register" is the one action every row needs (it opens the
-         *  same roster/register screen either way: still filling the roster,
-         *  or already full and ready to hit Register). No separate "Join" —
-         *  it duplicated this with a button that just bounced back with
-         *  roster_incomplete for anything not already full. */}
-        {eligibleTeams.length > 0 ? (
-          <Card padded={false}>
-            {eligibleTeams.map(({ team }) => {
-              const needsPremium = premiumGated && !hasTeamPremium(team, format);
-              return (
-                <ListRow
-                  key={team.id}
-                  title={team.name}
-                  leading={needsPremium ? { icon: 'lock.fill' } : undefined}
-                  trailing={
-                    <Button
-                      label={needsPremium ? 'Buy Team Premium' : 'Finish register'}
-                      variant="secondary"
-                      onPress={() => (needsPremium ? router.push('/team') : setJustCreated(team))}
-                      disabled={busy}
-                    />
-                  }
-                />
-              );
-            })}
-          </Card>
-        ) : null}
-      </View>
-    );
+    closeSheet(() => setJustCreated(team as unknown as Team));
   }
 
   return (
-    <Card style={styles.section}>
-      <Note>Squad size (with you)</Note>
-      <View style={styles.wrapRow}>
-        {ROSTER_SIZE_PRESETS.map((size) => (
-          <Chip
-            key={size}
-            label={String(size)}
-            selected={size === rosterSize}
-            onPress={() => setRosterSize(size)}
-          />
-        ))}
-      </View>
+    <View style={styles.section}>
+      <Button label="Register new team" onPress={() => setCreating(true)} disabled={busy} />
 
-      <Note>Substitutes (optional)</Note>
-      <View style={styles.wrapRow}>
-        {[0, 1, 2, 3, 4].map((count) => (
-          <Chip
-            key={count}
-            label={count === 0 ? 'None' : String(count)}
-            selected={count === subSlots}
-            onPress={() => setSubSlots(count)}
-          />
-        ))}
-      </View>
+      {error && !creating ? <ErrorText>{error}</ErrorText> : null}
 
-      <TextField label="Team name" value={name} onChangeText={setName} placeholder="Team name" editable={!busy} />
-
-      <Note>City</Note>
-      <View style={styles.wrapRow}>
-        {CITIES.map((c) => (
-          <Chip key={c} label={c} selected={c === city} onPress={() => setCity(c)} />
-        ))}
-      </View>
-
-      {premiumGated ? (
-        <View style={styles.iconRow}>
-          <IconSymbol name="lock.fill" size={ICON.small} color={colors.inkMuted} />
-          <Text variant="callout" tone="inkMuted" style={styles.flex}>
-            {format} needs Team Premium (€{price}/season). Buy it from Team.
-          </Text>
-        </View>
+      {/* Every row here is one of the CURRENT user's own teams not yet in
+       *  this league — i.e. an incomplete registration by definition, so
+       *  "Finish register" is the one action every row needs (it opens the
+       *  same roster/register screen either way: still filling the roster,
+       *  or already full and ready to hit Register). No separate "Join" —
+       *  it duplicated this with a button that just bounced back with
+       *  roster_incomplete for anything not already full. */}
+      {eligibleTeams.length > 0 ? (
+        <Card padded={false}>
+          {eligibleTeams.map(({ team }) => {
+            const needsPremium = premiumGated && !hasTeamPremium(team, format);
+            return (
+              <ListRow
+                key={team.id}
+                title={team.name}
+                leading={needsPremium ? { icon: 'lock.fill' } : undefined}
+                trailing={
+                  <Button
+                    label={needsPremium ? 'Buy Team Premium' : 'Finish register'}
+                    variant="secondary"
+                    onPress={() => (needsPremium ? router.push('/team') : setJustCreated(team))}
+                    disabled={busy}
+                  />
+                }
+              />
+            );
+          })}
+        </Card>
       ) : null}
 
-      {error ? <ErrorText>{error}</ErrorText> : null}
+      <Sheet
+        visible={creating}
+        onClose={() => closeSheet()}
+        onDismissed={sheetGone}
+        title="Register new team"
+        closeOnSwipe="handle"
+        primaryAction={{
+          label: 'Create team',
+          onPress: createTeamOnly,
+          loading: busy,
+          disabled: !name.trim() || nameTaken,
+          testID: 'register-team-create',
+        }}
+        secondaryAction={{ label: 'Cancel', disabled: busy, testID: 'register-team-cancel' }}>
+        <ScrollView {...suggestionScrollProps(suggestions.length > 0)} contentContainerStyle={styles.sheetContent}>
+          <TextField
+            testID="register-team-name"
+            label="Team name"
+            value={name}
+            onChangeText={(text) => {
+              setName(text);
+              setError(null);
+            }}
+            placeholder="Team name"
+            editable={!busy}
+            autoFocus
+            maxLength={40}
+            error={nameTaken ? TEAM_NAME_TAKEN : undefined}
+          />
 
-      <View style={styles.buttonRow}>
-        <Button label="Create team" onPress={createTeamOnly} disabled={!name.trim()} loading={busy} />
-        <Button label="Cancel" variant="secondary" onPress={() => setCreating(false)} disabled={busy} />
-      </View>
-    </Card>
+          {suggestions.length > 0 ? (
+            <View style={styles.suggestions} accessibilityLabel="Your teams">
+              {suggestions.map((team) => {
+                const needsPremium = premiumGated && !hasTeamPremium(team, format);
+                const action = needsPremium ? 'Buy Team Premium' : 'Finish register';
+                return (
+                  <View
+                    key={team.id}
+                    testID={`register-suggestion-${team.id}`}
+                    style={[styles.suggestion, stacked && styles.suggestionStacked]}>
+                    <View style={styles.suggestionTeam}>
+                      <TeamBadge name={team.name} kitColour={team.kit_colour} size={controlSize.circle.md} />
+                      <View style={styles.flex}>
+                        <Text variant="headline">{team.name}</Text>
+                        {team.city ? (
+                          <View style={styles.wrapRow}>
+                            <FactPill label={team.city} />
+                          </View>
+                        ) : null}
+                      </View>
+                    </View>
+                    <Button
+                      label={action}
+                      variant="secondary"
+                      accessibilityLabel={`${action} ${team.name}`}
+                      onPress={() => closeSheet(() => pickTeam(team))}
+                      disabled={busy}
+                    />
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
+          <Note>Squad size (with you)</Note>
+          <View style={styles.wrapRow}>
+            {ROSTER_SIZE_PRESETS.map((size) => (
+              <Chip
+                key={size}
+                label={String(size)}
+                selected={size === rosterSize}
+                onPress={() => setRosterSize(size)}
+              />
+            ))}
+          </View>
+
+          <Note>Substitutes (optional)</Note>
+          <View style={styles.wrapRow}>
+            {[0, 1, 2, 3, 4].map((count) => (
+              <Chip
+                key={count}
+                label={count === 0 ? 'None' : String(count)}
+                selected={count === subSlots}
+                onPress={() => setSubSlots(count)}
+              />
+            ))}
+          </View>
+
+          <Note>City</Note>
+          <View style={styles.wrapRow}>
+            {CITIES.map((c) => (
+              <Chip key={c} label={c} selected={c === city} onPress={() => setCity(c)} />
+            ))}
+          </View>
+
+          {premiumGated ? (
+            <View style={styles.iconRow}>
+              <IconSymbol name="lock.fill" size={ICON.small} color={colors.inkMuted} />
+              <Text variant="callout" tone="inkMuted" style={styles.flex}>
+                {format} needs Team Premium (€{price}/season). Buy it from Team.
+              </Text>
+            </View>
+          ) : null}
+
+          {error ? <ErrorText>{error}</ErrorText> : null}
+        </ScrollView>
+      </Sheet>
+    </View>
   );
 }
 
@@ -370,8 +491,6 @@ export function CompetitionJoin({
   onChanged: () => void;
 }) {
   const styles = useStyles();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [treeTeamIds, setTreeTeamIds] = useState<Set<string>>(new Set());
   const [loadKey, setLoadKey] = useState(0);
   const standard = normaliseScope(hub.scope) === ISLAND_WIDE;
@@ -393,18 +512,8 @@ export function CompetitionJoin({
 
   if (!standard && hub.stage === 'season') return null;
 
-  async function startSeason() {
-    setBusy(true);
-    setError(null);
-    const { error: actionError } = await startLeagueSeason(hub.id);
-    setBusy(false);
-    if (actionError) setError(describeLeagueError(actionError));
-    else changed();
-  }
-
   return (
     <View style={styles.section}>
-      {error ? <ErrorText>{error}</ErrorText> : null}
       <JoinLeagueControl
         leagueId={hub.id}
         format={hub.format}
@@ -413,13 +522,6 @@ export function CompetitionJoin({
         defaultCity={standard ? undefined : hub.scope.trim()}
         onJoined={changed}
       />
-      {/* Dev-only: for real users a signup-stage league only moves to
-       *  'season' once its capacity fills (see register_team_for_league) —
-       *  there's no legitimate reason to skip that early, so this manual
-       *  trigger must never reach production. */}
-      {__DEV__ && !standard && hub.stage === 'signup' ? (
-        <Button label="Start season" variant="secondary" onPress={startSeason} loading={busy} />
-      ) : null}
     </View>
   );
 }
@@ -444,6 +546,24 @@ const useStyles = makeStyles(({ colors, type }) => ({
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   section: { gap: space.sm },
   buttonRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  sheetContent: { gap: space.md },
+  suggestions: { gap: space.sm },
+  // A pill row: the team's badge circle, its name and city, and the action.
+  suggestion: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    padding: space.sm,
+    paddingRight: space.md,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  // At large text: the action under the name, and a card's corners (a pill
+  // that tall would cut the corners off its words).
+  suggestionStacked: { flexDirection: 'column', alignItems: 'stretch', borderRadius: radius.card, padding: space.md },
+  suggestionTeam: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   iconRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   tableRow: {
     flexDirection: 'row',

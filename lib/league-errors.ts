@@ -2,6 +2,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 
 import { TOO_YOUNG_MESSAGE } from '@/lib/age';
 import { FIXTURE_SCHEDULING_WINDOW_DAYS } from '@/lib/fixtures';
+import { TEAM_NAME_TAKEN } from '@/lib/teams';
 
 /** Maps the plain-text exceptions raised by supabase/teams.sql and
  *  supabase/leagues.sql to what the button should say. */
@@ -11,6 +12,9 @@ export function describeLeagueError(error: PostgrestError) {
       return 'Sign in again to continue.';
     case 'name_required':
       return 'Give the team a name.';
+    // R4e: a team name exists once in all of Futty.
+    case 'team_name_taken':
+      return TEAM_NAME_TAKEN;
     case 'not_captain':
       return 'Only the team captain can do that.';
     case 'league_not_found':
