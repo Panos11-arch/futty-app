@@ -1,18 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Chip } from '@/components/chip';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { WizardModal } from '@/components/wizard-modal';
-import { hairline, radius, space } from '@/constants/futty-theme';
-import { makeStyles } from '@/lib/theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { dayLabel, toDateKey, useDays } from '@/lib/days';
 import {
   FIXTURE_SCHEDULING_WINDOW_DAYS,
@@ -142,7 +145,6 @@ function ScheduleWizard({
           </Text>
           <Button
             label="Agree to this"
-            fullWidth
             onPress={() =>
               propose(theirLatest.proposed_day, theirLatest.proposed_time.slice(0, 5), theirLatest.venue_id)
             }
@@ -181,10 +183,10 @@ function ScheduleWizard({
           ) : null}
           {venuesState.status === 'ready'
             ? venuesState.venues.map((venue) => (
-                <Chip
+                <VenueOption
                   key={venue.id}
-                  label={venue.name}
-                  sublabel={venue.city}
+                  name={venue.name}
+                  city={venue.city}
                   selected={venueId === venue.id}
                   onPress={() => setVenueId(venue.id)}
                 />
@@ -199,6 +201,40 @@ function ScheduleWizard({
         </Text>
       ) : null}
     </WizardModal>
+  );
+}
+
+/** R4c: a pitch to pick, as a pill row: a circle in front, the name and city;
+ *  the picked one is filled (night) with a small green check circle. */
+function VenueOption({ name, city, selected, onPress }: { name: string; city: string | null; selected: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={city ? `${name}, ${city}` : name}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      testID="matchmaking-venue"
+      style={({ pressed }) => [styles.venue, selected && styles.venueSelected, pressed && styles.pressed]}>
+      <View style={[styles.venueCircle, selected && styles.venueCircleSelected]}>
+        <IconSymbol
+          name={selected ? 'checkmark' : 'mappin.and.ellipse'}
+          size={ICON.small}
+          color={selected ? colors.greenInk : colors.ink}
+        />
+      </View>
+      <View style={styles.venueText}>
+        <Text variant="body" style={selected && styles.onSelected}>
+          {name}
+        </Text>
+        {city ? (
+          <Text variant="caption" tone="inkMuted" style={selected && styles.onSelected}>
+            {city}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
   );
 }
 
@@ -230,8 +266,10 @@ function FixtureRow({
 
   return (
     <>
-      <Card padded={false}>
-        <ListRow
+      {/* R4c: a pill row with a circle in front and Schedule as a small pill. */}
+      <ListRow
+          variant="pill"
+          leading={{ icon: 'calendar' }}
           title={title}
           subtitle={
             theirLatest
@@ -239,15 +277,11 @@ function FixtureRow({
               : 'Not scheduled yet'
           }
           accessibilityLabel={`${title}. Schedule`}
-          trailing={
-            <Text variant="callout" tone="brand">
-              Schedule
-            </Text>
-          }
+          trailing={<StatusPill label="Schedule" tone="positive" size="sm" />}
           chevron
           onPress={() => setWizardOpen(true)}
+          testID={`matchmaking-fixture-${fixture.id}`}
         />
-      </Card>
 
       {wizardOpen ? (
         <ScheduleWizard
@@ -315,10 +349,13 @@ export default function MatchmakingScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl },
+  // The last row clears the home indicator and any floating bar.
+  content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl * 2 },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   stepHeader: { gap: space.xs, marginBottom: space.lg },
+  // A white card (radius 24), as every card in Futty Redesign 2.
   theirProposal: {
+    backgroundColor: colors.surface,
     borderWidth: hairline,
     borderColor: colors.border,
     borderRadius: radius.card,
@@ -327,4 +364,31 @@ const useStyles = makeStyles(({ colors }) => ({
     marginBottom: space.lg,
   },
   error: { marginTop: space.md },
+  venue: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: MIN_TOUCH,
+    paddingLeft: space.xs,
+    paddingRight: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  venueSelected: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
+  venueCircle: {
+    width: controlSize.circle.md,
+    height: controlSize.circle.md,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.fill,
+  },
+  venueCircleSelected: { backgroundColor: colors.green },
+  venueText: { flex: 1, gap: 2 },
+  onSelected: { color: colors.onSelected },
+  pressed: { opacity: 0.8 },
 }));

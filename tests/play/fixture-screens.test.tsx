@@ -9,6 +9,11 @@ import FixtureConfirmedScreen from '@/app/fixture-confirmed';
 import { colors } from '@/constants/futty-theme';
 
 import { CYPRUS_LATE_KICKOFF, onPhoneIn, restorePhoneZone, ZONES_AND_SEASONS } from '../phone-time-zone';
+import { CASES, expectNotCut, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 
 const params = globalThis as { mockSearchParams?: Record<string, string> };
 const mockGetFixture = jest.fn();
@@ -99,6 +104,16 @@ function confirmedFacts(): string[] {
 describe('Fixture confirmed', () => {
   beforeEach(() => {
     params.mockSearchParams = { kind: 'league', id: 'f1' };
+  });
+
+  // R4c part B: light and dark, 100% and 200% (slider and phone).
+  it.each(CASES)('%s, %s: the one main action is a full-width 52 pt pill at the bottom; names not cut', async (scheme, _l, slider, phone) => {
+    mockGetFixture.mockResolvedValue({ data: fixture, error: null });
+    await show(<FixtureConfirmedScreen />, scheme, slider, phone);
+    await screen.findByText('Tigers');
+    const main = StyleSheet.flatten(screen.getByRole('button', { name: 'View booking' }).props.style);
+    expect(main).toMatchObject({ alignSelf: 'stretch', minHeight: 52 });
+    expectNotCut('Tigers');
   });
 
   it('loading: a skeleton, plain background (no drawn pitch)', async () => {

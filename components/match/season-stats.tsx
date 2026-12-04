@@ -1,6 +1,8 @@
 // Season stats on player and team profiles (A7, match-record.md decision 1g):
 // the numbers come from player_season_stats and team_season_stats as they
 // are; the app only formats them. "This year" is the calendar year in Cyprus.
+// R4c (Futty Redesign 2): stats are rings, not tiles, in one white card. Also
+// shown on the public profile sheet (components/friends/profile-sheet.tsx).
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -9,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonText } from '@/components/ui/skeleton';
+import { StatRing, type StatRingTone } from '@/components/ui/stat-ring';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { formatRating, type PlayerSeasonStats, type TeamSeasonStats } from '@/lib/match/stats-api';
@@ -20,22 +23,36 @@ export type SeasonStatsState<T> = { status: 'loading' } | { status: 'error'; mes
 /** spoken: what a screen reader says instead of a one-letter label (S22's P W D L). */
 type Tile = { label: string; value: string; spoken?: string };
 
-function Tiles({ tiles, testID, narrow = false }: { tiles: Tile[]; testID: string; narrow?: boolean }) {
+/** Each stat's ring colour: wins green, man of the match and ratings gold,
+ *  games and goals blue, the rest grey (as 06 Profile's rings). */
+const RING_TONES: Record<string, StatRingTone> = {
+  'Win rate': 'green',
+  W: 'green',
+  'Best run': 'green',
+  'Clean sheets': 'green',
+  'Man of the match': 'warning',
+  'Avg rating': 'warning',
+  Games: 'info',
+  Played: 'info',
+  P: 'info',
+  Goals: 'info',
+  Assists: 'info',
+  'Goals for': 'info',
+};
+
+/** The stats as rings, a row that wraps, in one white card. */
+function Tiles({ tiles, testID }: { tiles: Tile[]; testID: string }) {
   return (
-    <View style={styles.grid} testID={testID}>
-      {tiles.map((t) => (
-        <Card key={t.label} style={[styles.tile, narrow && styles.tileNarrow]}>
-          <View style={styles.tileInner} accessible accessibilityLabel={`${t.spoken ?? t.label} ${t.value}`}>
-            <Text variant="headline" tabular>
-              {t.value}
-            </Text>
-            <Text variant="caption" tone="inkMuted">
-              {t.label}
-            </Text>
+    <Card testID={`${testID}-card`}>
+      <View style={styles.grid} testID={testID}>
+        {tiles.map((t) => (
+          // The wrapper speaks for the ring, so P W D L read as words.
+          <View key={t.label} style={styles.ring} accessible accessibilityLabel={`${t.spoken ?? t.label} ${t.value}`}>
+            <StatRing value={t.value} label={t.label} tone={RING_TONES[t.label] ?? 'neutral'} testID={`${testID}-${t.label}`} />
           </View>
-        </Card>
-      ))}
-    </View>
+        ))}
+      </View>
+    </Card>
   );
 }
 
@@ -181,15 +198,13 @@ export function TeamSeasonStatsView({
 export function TeamRecordView({ state, onRetry }: { state: SeasonStatsState<TeamSeasonStats>; onRetry: () => void }) {
   return (
     <Shell state={state} onRetry={onRetry} empty="No confirmed matches this season yet">
-      {(s) => <Tiles tiles={teamRecordTiles(s)} testID="team-record-tiles" narrow />}
+      {(s) => <Tiles tiles={teamRecordTiles(s)} testID="team-record-tiles" />}
     </Shell>
   );
 }
 
 const styles = StyleSheet.create({
   stack: { gap: space.sm },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  tile: { flexGrow: 1, flexBasis: '30%' },
-  tileNarrow: { flexBasis: '20%' },
-  tileInner: { alignItems: 'center', gap: space.xs },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-around', rowGap: space.md },
+  ring: { flexBasis: '25%', alignItems: 'center' },
 });

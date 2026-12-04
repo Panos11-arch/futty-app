@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { MIN_TOUCH, MOTION, useReduceMotion } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -97,9 +97,30 @@ export function WizardModal({
             <View style={styles.placeholder} />
           </View>
 
-          <View style={styles.progressSection}>
-            <Text variant="callout" tone="inkMuted" tabular testID="wizard-step">
-              Step {stepIndex + 1} of {stepCount} · {stepName}
+          {/* R4c (Futty Redesign 2): the steps as pills. Done steps are green, the
+              current one is filled with its name, the rest are outlined. */}
+          <View
+            style={styles.progressSection}
+            testID="wizard-step"
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel={`Step ${stepIndex + 1} of ${stepCount} · ${stepName}`}
+            accessibilityValue={{ min: 1, max: stepCount, now: stepIndex + 1 }}>
+            <View style={styles.steps}>
+              {Array.from({ length: stepCount }, (_, i) =>
+                i === stepIndex ? (
+                  <View key={i} style={[styles.step, styles.stepCurrent]} testID={`wizard-step-${i}`}>
+                    <Text variant="callout" style={styles.stepCurrentText}>
+                      {stepName}
+                    </Text>
+                  </View>
+                ) : (
+                  <View key={i} style={[styles.stepDot, i < stepIndex ? styles.stepDone : styles.stepNext]} testID={`wizard-step-${i}`} />
+                ),
+              )}
+            </View>
+            <Text variant="caption" tone="inkMuted" tabular>
+              {`Step ${stepIndex + 1} of ${stepCount}`}
             </Text>
           </View>
 
@@ -135,7 +156,14 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   placeholder: { width: MIN_TOUCH, height: MIN_TOUCH },
   title: { flex: 1, textAlign: 'center' },
-  progressSection: { paddingHorizontal: space.lg, paddingBottom: space.md },
+  progressSection: { paddingHorizontal: space.lg, paddingBottom: space.md, gap: space.xs },
+  steps: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.xs },
+  step: { minHeight: controlSize.chip, paddingHorizontal: space.md, borderRadius: radius.pill, justifyContent: 'center' },
+  stepCurrent: { backgroundColor: colors.selectedFill },
+  stepCurrentText: { color: colors.onSelected },
+  stepDot: { width: space.xl, height: space.sm, borderRadius: radius.pill },
+  stepDone: { backgroundColor: colors.green },
+  stepNext: { borderWidth: hairline * 2, borderColor: colors.border },
   body: { flexGrow: 1, paddingHorizontal: space.lg, paddingBottom: space.lg },
   footer: {
     backgroundColor: colors.surface,

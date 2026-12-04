@@ -110,8 +110,15 @@ describe('Match page: strangers', () => {
       page: mockMatchPage({ goals: [{ side: 'a', scorer: mockPagePlayer('p-me'), assist: null }] }),
     };
     await render(<MatchScreen />);
-    expect(screen.getByText('Sat 14 Nov · 19:00 · Nuevo Campo')).toBeTruthy();
-    expect(screen.getByText('Bibs 2–1 Non-bibs')).toBeTruthy();
+    // R4c: the night hero, with the facts as pills and the score in the score pill ("4 : 0").
+    expect([0, 1, 2].map((i) => screen.getByTestId(`match-hero-facts-${i}`).props.accessibilityLabel)).toEqual([
+      'Sat 14 Nov',
+      '19:00',
+      'Nuevo Campo',
+    ]);
+    expect(screen.getByTestId('match-hero-score')).toHaveTextContent('2 : 1');
+    expect(screen.getByLabelText('Bibs 2, Non-bibs 1')).toBeTruthy();
+    expect(screen.getByTestId('match-page-score')).toHaveTextContent(/Bibs.*2 : 1.*Non-bibs/);
     expect(screen.getByText('Me Player')).toBeTruthy();
     expect(screen.getByTestId('section-motm')).toBeTruthy();
     expect(screen.getByTestId('section-lineups')).toBeTruthy();
@@ -189,8 +196,8 @@ describe('Match page: members', () => {
       }),
     };
     await render(<MatchScreen />);
-    expect(screen.getByTestId('scorer-p-me')).toHaveTextContent('Me Player1');
-    expect(screen.getByTestId('assister-p-booker')).toHaveTextContent('Andreas Booker1');
+    expect(screen.getByTestId('scorer-p-me')).toHaveTextContent(/Me\ Player1$/);
+    expect(screen.getByTestId('assister-p-booker')).toHaveTextContent(/Andreas\ Booker1$/);
     expect(screen.queryByTestId('scorers-editor')).toBeNull();
     expect(screen.queryByText(/Add .* scorers/)).toBeNull();
   });
@@ -288,7 +295,7 @@ describe('Match page: Log the score and Edit stats (S13B)', () => {
     mockLog = { status: 'ready', log: mockMatchLog({ status: 'confirmed', canLog: false, canCorrect: true }) };
     jest.mocked(router.push).mockClear();
     await render(<MatchScreen />);
-    expect(screen.getByTestId('match-result-panel')).toHaveTextContent('Bibs 2–1 Non-bibs');
+    expect(screen.getByTestId('match-result-panel')).toHaveTextContent(/Bibs.*2 : 1.*Non-bibs/);
     expect(screen.queryByTestId('match-add-stats')).toBeNull();
     await fireEvent.press(screen.getByTestId('match-edit-stats'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/after-game', params: { id: 'm1', correct: '1' } });
@@ -394,7 +401,7 @@ describe('Match page: "Check the score" (levels like Playtomic, Panos 25 Novembe
     mockResult = { status: 'ready', match: confirmedResult() };
     mockPage = { status: 'ready', page: mockMatchPage({ scoreCheck: open }) };
     await render(<MatchScreen />);
-    expect(screen.getByTestId('check-score-card-m1')).toHaveTextContent(/Bibs 2–1 Non-bibs/);
+    expect(screen.getByTestId('check-score-card-m1')).toHaveTextContent(/Bibs 2 : 1 Non-bibs/);
     expect(screen.getByTestId('check-score-accept-m1')).toBeTruthy();
     expect(screen.getByTestId('check-score-reject-m1')).toBeTruthy();
   });

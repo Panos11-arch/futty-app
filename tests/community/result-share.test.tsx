@@ -86,7 +86,7 @@ describe('Share on the feed result card', () => {
     expect(mockGetMatchPage).toHaveBeenCalledWith('m1');
     expect(await screen.findByText('Share the match')).toBeTruthy();
     expect(screen.getByTestId('result-card')).toBeTruthy();
-    expect(screen.getByTestId('card-score').props.children).toBe('3–2');
+    expect(screen.getByTestId('card-score').props.children).toBe('3 : 2');
     expect(screen.getByTestId('card-side-a').props.children).toBe('Kato United');
     expect(screen.getByTestId('card-side-b').props.children).toBe('Limassol Lions');
     expect(screen.getByTestId('card-scorer-a').props.children).toBe('Maria');

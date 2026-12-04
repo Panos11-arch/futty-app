@@ -1,45 +1,76 @@
-// The progress bar at the top of the logging screens: 0% on Score, 33% on
+// The progress at the top of the logging screens: 0% on Score, 33% on
 // Goals, 66% on Assists, 100% on Review (decided 22 November).
+// R4c (Futty Redesign 2): the four steps are pills. The current step is
+// filled (night, white text); a done step has a small green check circle; a
+// step still to come is white with a thin border. Screen readers hear one
+// progress bar with its value, as before.
 import { View } from 'react-native';
 
+import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { LOG_STEPS, STEP_PROGRESS, STEP_TITLES, type LogStep } from '@/lib/match/log-score';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
+
+/** The done step's check circle, as on a selected chip. */
+const CHECK = 18;
 
 export function ProgressHeader({ step }: { step: LogStep }) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const progress = STEP_PROGRESS[step];
   // The shootout (S10A) is part of Score.
-  const label = step === 'shootout' ? 'score' : step;
+  const current = step === 'shootout' ? 'score' : step;
+  const at = LOG_STEPS.indexOf(current);
   return (
     <View style={styles.wrap} testID="log-score-progress">
       <View
-        style={styles.track}
+        style={styles.pills}
         testID="log-score-progress-bar"
         accessible
         accessibilityRole="progressbar"
         accessibilityLabel={STEP_TITLES[step]}
         accessibilityValue={{ min: 0, max: 100, now: progress }}>
-        {/* At 0% a dot still shows where it starts, as in image 07. */}
-        <View testID="log-score-progress-fill" style={[styles.fill, { width: `${progress}%` }, progress === 0 && styles.dot]} />
-      </View>
-      <View style={styles.labels}>
-        {LOG_STEPS.map((s) => (
-          <Text key={s} variant="callout" tone={s === label ? 'ink' : 'inkMuted'} style={s === label ? styles.current : undefined}>
-            {STEP_TITLES[s]}
-          </Text>
-        ))}
+        {LOG_STEPS.map((s, i) => {
+          const state = i === at ? 'current' : i < at ? 'done' : 'next';
+          return (
+            <View key={s} testID={`log-score-step-${s}`} style={[styles.pill, state === 'current' ? styles.current : styles.other]}>
+              {state === 'done' ? (
+                <View testID={`log-score-step-${s}-check`} style={styles.check}>
+                  <IconSymbol name="checkmark" size={CHECK / 1.5} color={colors.greenInk} />
+                </View>
+              ) : null}
+              <Text variant="callout" tone={state === 'next' ? 'inkMuted' : 'ink'} style={state === 'current' && styles.currentText}>
+                {STEP_TITLES[s]}
+              </Text>
+            </View>
+          );
+        })}
       </View>
     </View>
   );
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  wrap: { gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
-  track: { height: space.sm + space.xs / 2, borderRadius: radius.pill, backgroundColor: colors.border, overflow: 'hidden' },
-  fill: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.positive },
-  dot: { width: space.md },
-  labels: { flexDirection: 'row', justifyContent: 'space-between' },
-  current: { fontWeight: '600' },
+  wrap: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.xs,
+    minHeight: controlSize.chip,
+    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+  },
+  current: { backgroundColor: colors.selectedFill },
+  currentText: { color: colors.onSelected },
+  other: { backgroundColor: colors.surface, borderWidth: hairline * 2, borderColor: colors.border },
+  check: {
+    width: CHECK,
+    height: CHECK,
+    borderRadius: radius.pill,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }));

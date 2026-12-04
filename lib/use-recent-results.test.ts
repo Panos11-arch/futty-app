@@ -238,6 +238,6 @@ describe('words', () => {
   });
 
   it('the score line', () => {
-    expect(resultLine({ homeTeamName: 'Bibs', homeScore: 3, awayScore: 1, awayTeamName: 'Non-bibs' })).toBe('Bibs 3–1 Non-bibs');
+    expect(resultLine({ homeTeamName: 'Bibs', homeScore: 3, awayScore: 1, awayTeamName: 'Non-bibs' })).toBe('Bibs 3 : 1 Non-bibs');
   });
 });

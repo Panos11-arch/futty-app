@@ -166,12 +166,12 @@ export function LogScoreFlow({ log, onLogged, onExit, onOpenMatch, onStale }: Lo
         ) : null}
       </ScrollView>
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
-        <View style={styles.half}>
-          <Button label="Back" variant="secondary" onPress={back} fullWidth testID="log-score-back" />
-        </View>
-        <View style={styles.half}>
+        {/* R4c: Back fits its label; the step's one main action fills the rest of the bar. */}
+        <Button label="Back" variant="secondary" size="lg" onPress={back} testID="log-score-back" />
+        <View style={styles.main}>
           <Button
             label={last ? 'Confirm' : 'Continue'}
+            size="lg"
             onPress={next}
             disabled={!canContinue}
             loading={saving}
@@ -190,6 +190,7 @@ const useStyles = makeStyles(({ colors }) => ({
   error: { paddingHorizontal: space.lg, paddingTop: space.md },
   bar: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: space.md,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
@@ -197,5 +198,5 @@ const useStyles = makeStyles(({ colors }) => ({
     borderTopWidth: hairline,
     borderTopColor: colors.border,
   },
-  half: { flex: 1 },
+  main: { flex: 1 },
 }));

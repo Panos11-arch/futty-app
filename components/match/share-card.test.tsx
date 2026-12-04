@@ -185,7 +185,7 @@ describe('ResultCard', () => {
     await render(<ResultCard data={data()} width={360} />);
     expect(text('card-when')).toBe('Sat 14 Nov · 19:00 · Nuevo Campo');
     expect(text('card-side-a')).toBe('Limassol Lions');
-    expect(text('card-score')).toBe('3–1');
+    expect(text('card-score')).toBe('3 : 1');
     expect(text('card-side-b')).toBe('Nicosia Nomads');
     expect(texts('card-scorer-a')).toEqual([booker, 'Own goal', booker]);
     expect(texts('card-scorer-b')).toEqual([nikos]);
@@ -216,7 +216,7 @@ describe('MotmCard', () => {
       />,
     );
     expect(texts('card-motm')).toEqual([booker, nikos]);
-    expect(text('card-match')).toBe('Limassol Lions 3–1 Nicosia Nomads');
+    expect(text('card-match')).toBe('Limassol Lions 3 : 1 Nicosia Nomads');
     expect(text('card-when')).toBe('Sat 14 Nov · 19:00 · Nuevo Campo');
   });
 });
@@ -227,7 +227,7 @@ describe('HatTrickCard', () => {
     expect(screen.getByText('Hat-trick')).toBeTruthy();
     expect(text('card-player')).toBe('Kostas');
     expect(text('card-goals')).toBe('3 goals');
-    expect(text('card-match')).toBe('Limassol Lions 4–1 Nicosia Nomads');
+    expect(text('card-match')).toBe('Limassol Lions 4 : 1 Nicosia Nomads');
     expect(text('card-when')).toBe('Sat 14 Nov · 19:00 · Nuevo Campo');
   });
 });

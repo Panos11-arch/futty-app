@@ -124,7 +124,7 @@ describe('PowerRankingList', () => {
     await fireEvent.press(screen.getByTestId('power-ranking-row-ku'));
     expect(screen.getByTestId('power-ranking-breakdown-ku')).toBeTruthy();
     expect(mockHistoryArgs).toContainEqual(['ku', '5-a-side']);
-    expect(screen.getByText('Beat Limassol Lions 3–2 · League')).toBeTruthy();
+    expect(screen.getByText('Beat Limassol Lions 3 : 2 · League')).toBeTruthy();
     expect(screen.getByText('Expected to win 48% of the time')).toBeTruthy();
     expect(screen.getByText('+20.8')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('power-ranking-row-ku'));
@@ -155,7 +155,7 @@ describe('PowerRankingList', () => {
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'll' } });
     await fireEvent.press(screen.getByTestId('power-ranking-row-ku'));
     expect(screen.getByText('−12')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Lost to Nicosia Foxes 0–1 · Non-league'));
+    await fireEvent.press(screen.getByText('Lost to Nicosia Foxes 0 : 1 · Non-league'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'nf' } });
     // S22: the opponent link has its own testID for the e2e flows.
     mockPush.mockClear();

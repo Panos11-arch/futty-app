@@ -25,6 +25,27 @@ describe('ProgressHeader', () => {
     expect(screen.getByTestId('log-score-progress-bar').props.accessibilityValue).toEqual({ min: 0, max: 100, now });
     for (const name of ['Score', 'Goals', 'Assists', 'Review']) expect(screen.getByText(name)).toBeTruthy();
   });
+
+  it('the steps are pills: the current one filled, the done ones with a check', async () => {
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await render(<ProgressHeader step="assists" />);
+    expect(flatStyle(screen.getByTestId('log-score-step-assists'))).toMatchObject({
+      borderRadius: radius.pill,
+      backgroundColor: paletteFor('light').selectedFill,
+    });
+    expect(screen.getByTestId('log-score-step-score-check')).toBeTruthy();
+    expect(screen.getByTestId('log-score-step-goals-check')).toBeTruthy();
+    expect(screen.queryByTestId('log-score-step-review-check')).toBeNull();
+    expect(flatStyle(screen.getByTestId('log-score-step-review')).backgroundColor).toBe(paletteFor('light').surface);
+  });
+
+  it('the shootout is part of Score', async () => {
+    const { paletteFor } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await render(<ProgressHeader step="shootout" />);
+    expect(flatStyle(screen.getByTestId('log-score-step-score')).backgroundColor).toBe(paletteFor('light').selectedFill);
+  });
 });
 
 describe('ScoreStep', () => {

@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { StepButton } from '@/components/match/log-score/step-button';
 import { Text } from '@/components/ui/text';
-import { space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { SIDES, sideLabel, type MatchLog, type Score } from '@/lib/match/log-score';
 import { makeStyles } from '@/lib/theme';
 
@@ -33,14 +33,16 @@ export function ShootoutStep({ log, pens, onChange }: { log: MatchLog; pens: Sco
                   onPress={() => onChange({ ...pens, [side]: Math.max(0, pens[side] - 1) })}
                   testID={`log-shootout-${side}-minus`}
                 />
-                <Text
-                  variant="display"
-                  tabular
-                  style={styles.number}
-                  testID={`log-shootout-${side}-value`}
-                  accessibilityLabel={`${sideLabel(log, side)} ${pens[side]} penalties`}>
-                  {String(pens[side])}
-                </Text>
+                <View style={styles.scorePill} testID={`log-shootout-${side}-pill`}>
+                  <Text
+                    variant="title"
+                    tabular
+                    style={styles.number}
+                    testID={`log-shootout-${side}-value`}
+                    accessibilityLabel={`${sideLabel(log, side)} ${pens[side]} penalties`}>
+                    {String(pens[side])}
+                  </Text>
+                </View>
                 <StepButton
                   kind="plus"
                   accessibilityLabel={`${sideLabel(log, side)} one penalty more`}
@@ -48,7 +50,7 @@ export function ShootoutStep({ log, pens, onChange }: { log: MatchLog; pens: Sco
                   testID={`log-shootout-${side}-plus`}
                 />
               </View>
-              <Text variant="headline" numberOfLines={2} style={styles.centre}>
+              <Text variant="headline" style={styles.centre}>
                 {sideLabel(log, side)}
               </Text>
             </View>
@@ -59,12 +61,26 @@ export function ShootoutStep({ log, pens, onChange }: { log: MatchLog; pens: Sco
   );
 }
 
-const useStyles = makeStyles(() => ({
+/** A score pill's width at 100% text, as on the Score step (R4c). */
+const SCORE_WIDTH = space.xxl * 2;
+
+const useStyles = makeStyles(({ colors }) => ({
   wrap: { gap: space.xxl, paddingVertical: space.xl },
   centre: { textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center' },
   rowPart: { flex: 1, flexDirection: 'row', alignItems: 'flex-start' },
   side: { flex: 1, alignItems: 'center', gap: space.lg },
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  number: { minWidth: space.xxl + space.md, textAlign: 'center' },
+  stepper: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', alignItems: 'center', gap: space.xs },
+  scorePill: {
+    minHeight: controlSize.input,
+    minWidth: SCORE_WIDTH,
+    paddingHorizontal: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  number: { textAlign: 'center' },
 }));

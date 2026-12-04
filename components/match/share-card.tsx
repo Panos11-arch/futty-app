@@ -18,6 +18,7 @@ import type { ReactNode, Ref } from 'react';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { colors, space, type } from '@/constants/futty-theme';
+import { formatScore, scoreLine } from '@/lib/match/score-format';
 import {
   bookQr,
   type HatTrickCardData,
@@ -209,7 +210,7 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
         {data.a.label}
       </Line>
       <Line y={SCORE_Y} font={SCORE} testID="card-score">
-        {`${data.a.score}–${data.b.score}`}
+        {formatScore(data.a.score, data.b.score)}
       </Line>
       <Line y={LABEL_B} font={fit(type.title, data.b.label)} testID="card-side-b">
         {data.b.label}
@@ -236,7 +237,7 @@ export function MotmCard({ data, width, instagram, ref }: CardProps<ShareCardDat
   const room = matchY - type.headline.lineHeight - space.xl - heading;
   const step = Math.min(type.display.lineHeight, room / Math.max(1, data.motm.length));
   const font = { ...type.display, fontSize: Math.min(type.display.fontSize, step) };
-  const match = `${data.a.label} ${data.a.score}–${data.b.score} ${data.b.label}`;
+  const match = scoreLine(data.a.label, data.a.score, data.b.score, data.b.label);
   return (
     <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="motm-card">
       <Line y={heading} font={type.headline} fill={colors.inkMuted}>
@@ -259,7 +260,7 @@ export function HatTrickCard({ data, width, instagram, ref }: CardProps<HatTrick
   const heading = CONTENT_TOP + space.xxl + type.headline.lineHeight;
   const nameY = heading + space.lg + type.display.lineHeight;
   const goalsY = nameY + space.lg + SCORE.fontSize;
-  const match = `${data.a.label} ${data.a.score}–${data.b.score} ${data.b.label}`;
+  const match = scoreLine(data.a.label, data.a.score, data.b.score, data.b.label);
   return (
     <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="hattrick-card">
       <Line y={heading} font={type.headline} fill={colors.inkMuted}>

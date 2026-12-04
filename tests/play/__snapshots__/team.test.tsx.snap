@@ -7,7 +7,7 @@ exports[`Teams segment empty: says so and links to leagues as before 1`] = `
     {
       "gap": 12,
       "padding": 16,
-      "paddingBottom": 32,
+      "paddingBottom": 64,
     }
   }
   keyboardDismissMode="on-drag"
@@ -163,7 +163,7 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
     {
       "gap": 12,
       "padding": 16,
-      "paddingBottom": 32,
+      "paddingBottom": 64,
     }
   }
   keyboardDismissMode="on-drag"
@@ -320,73 +320,160 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             >
               Tigers
             </Text>
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
+              accessibilityLabel="Nicosia"
+              accessible={true}
               style={
                 [
                   {
-                    "fontFamily": "Inter_500Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "alignItems": "center",
+                    "alignSelf": "flex-start",
+                    "borderRadius": 999,
+                    "flexDirection": "row",
+                    "gap": 4,
+                    "maxWidth": "100%",
                   },
                   {
-                    "color": "#5B6470",
+                    "paddingHorizontal": 8,
+                    "paddingVertical": 2,
                   },
-                  false,
-                  undefined,
+                  {
+                    "backgroundColor": "#F1F3F5",
+                  },
                 ]
               }
+              testID="team-city"
             >
-              Nicosia
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 13,
+                      "lineHeight": 18,
+                    },
+                    {
+                      "color": "#5B6470",
+                    },
+                    false,
+                    {
+                      "flexShrink": 1,
+                    },
+                  ]
+                }
+              >
+                Nicosia
+              </Text>
+            </View>
           </View>
         </View>
         <View
           style={
             {
+              "columnGap": 8,
               "flexDirection": "row",
               "flexWrap": "wrap",
-              "gap": 8,
+              "justifyContent": "space-around",
+              "rowGap": 12,
             }
           }
         >
+          <Text
+            accessibilityElementsHidden={true}
+            importantForAccessibility="no-hide-descendants"
+            maxFontSizeMultiplier={2}
+            onLayout={[Function]}
+            style={
+              [
+                {
+                  "fontFamily": "Cairo_700Bold",
+                  "fontSize": 22,
+                  "lineHeight": 30,
+                },
+                {
+                  "color": "#0B1215",
+                },
+                {
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                },
+                {
+                  "left": 0,
+                  "opacity": 0,
+                  "position": "absolute",
+                  "top": 0,
+                },
+              ]
+            }
+            testID="team-stats-probe"
+          >
+            99999
+          </Text>
           <View
             accessibilityLabel="Played 10"
             accessible={true}
             style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "minWidth": 64,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
+              [
+                {
+                  "alignItems": "center",
+                  "gap": 4,
+                },
+                {
+                  "width": 64,
+                },
+              ]
             }
+            testID="team-stat-Played"
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderWidth": 3,
+                    "justifyContent": "center",
+                    "paddingHorizontal": 4,
                   },
                   {
-                    "color": "#0B1215",
+                    "borderColor": "#2456D6",
+                    "borderRadius": 32,
+                    "height": 64,
+                    "width": 64,
                   },
-                  {
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                  },
-                  undefined,
                 ]
               }
+              testID="stat-ring-circle"
             >
-              10
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    {
+                      "textAlign": "center",
+                    },
+                  ]
+                }
+                testID="team-stat-number-Played"
+              >
+                10
+              </Text>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -400,7 +487,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "color": "#5B6470",
                   },
                   false,
-                  undefined,
+                  {
+                    "textAlign": "center",
+                  },
                 ]
               }
             >
@@ -411,39 +500,65 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             accessibilityLabel="Won 5"
             accessible={true}
             style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "minWidth": 64,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
+              [
+                {
+                  "alignItems": "center",
+                  "gap": 4,
+                },
+                {
+                  "width": 64,
+                },
+              ]
             }
+            testID="team-stat-Won"
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderWidth": 3,
+                    "justifyContent": "center",
+                    "paddingHorizontal": 4,
                   },
                   {
-                    "color": "#0B1215",
+                    "borderColor": "#00FF9C",
+                    "borderRadius": 32,
+                    "height": 64,
+                    "width": 64,
                   },
-                  {
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                  },
-                  undefined,
                 ]
               }
+              testID="stat-ring-circle"
             >
-              5
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    {
+                      "textAlign": "center",
+                    },
+                  ]
+                }
+                testID="team-stat-number-Won"
+              >
+                5
+              </Text>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -457,7 +572,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "color": "#5B6470",
                   },
                   false,
-                  undefined,
+                  {
+                    "textAlign": "center",
+                  },
                 ]
               }
             >
@@ -468,39 +585,65 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             accessibilityLabel="Drawn 2"
             accessible={true}
             style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "minWidth": 64,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
+              [
+                {
+                  "alignItems": "center",
+                  "gap": 4,
+                },
+                {
+                  "width": 64,
+                },
+              ]
             }
+            testID="team-stat-Drawn"
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderWidth": 3,
+                    "justifyContent": "center",
+                    "paddingHorizontal": 4,
                   },
                   {
-                    "color": "#0B1215",
+                    "borderColor": "#E4E7EB",
+                    "borderRadius": 32,
+                    "height": 64,
+                    "width": 64,
                   },
-                  {
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                  },
-                  undefined,
                 ]
               }
+              testID="stat-ring-circle"
             >
-              2
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    {
+                      "textAlign": "center",
+                    },
+                  ]
+                }
+                testID="team-stat-number-Drawn"
+              >
+                2
+              </Text>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -514,7 +657,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "color": "#5B6470",
                   },
                   false,
-                  undefined,
+                  {
+                    "textAlign": "center",
+                  },
                 ]
               }
             >
@@ -525,39 +670,65 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             accessibilityLabel="Lost 3"
             accessible={true}
             style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "minWidth": 64,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
+              [
+                {
+                  "alignItems": "center",
+                  "gap": 4,
+                },
+                {
+                  "width": 64,
+                },
+              ]
             }
+            testID="team-stat-Lost"
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderWidth": 3,
+                    "justifyContent": "center",
+                    "paddingHorizontal": 4,
                   },
                   {
-                    "color": "#0B1215",
+                    "borderColor": "#E4E7EB",
+                    "borderRadius": 32,
+                    "height": 64,
+                    "width": 64,
                   },
-                  {
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                  },
-                  undefined,
                 ]
               }
+              testID="stat-ring-circle"
             >
-              3
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    {
+                      "textAlign": "center",
+                    },
+                  ]
+                }
+                testID="team-stat-number-Lost"
+              >
+                3
+              </Text>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -571,7 +742,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "color": "#5B6470",
                   },
                   false,
-                  undefined,
+                  {
+                    "textAlign": "center",
+                  },
                 ]
               }
             >
@@ -582,39 +755,65 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             accessibilityLabel="Goals 20"
             accessible={true}
             style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "minWidth": 64,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
+              [
+                {
+                  "alignItems": "center",
+                  "gap": 4,
+                },
+                {
+                  "width": 64,
+                },
+              ]
             }
+            testID="team-stat-Goals"
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderWidth": 3,
+                    "justifyContent": "center",
+                    "paddingHorizontal": 4,
                   },
                   {
-                    "color": "#0B1215",
+                    "borderColor": "#2456D6",
+                    "borderRadius": 32,
+                    "height": 64,
+                    "width": 64,
                   },
-                  {
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                  },
-                  undefined,
                 ]
               }
+              testID="stat-ring-circle"
             >
-              20
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    {
+                      "textAlign": "center",
+                    },
+                  ]
+                }
+                testID="team-stat-number-Goals"
+              >
+                20
+              </Text>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -628,7 +827,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "color": "#5B6470",
                   },
                   false,
-                  undefined,
+                  {
+                    "textAlign": "center",
+                  },
                 ]
               }
             >
@@ -639,39 +840,65 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             accessibilityLabel="XP 120"
             accessible={true}
             style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "minWidth": 64,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
+              [
+                {
+                  "alignItems": "center",
+                  "gap": 4,
+                },
+                {
+                  "width": 64,
+                },
+              ]
             }
+            testID="team-stat-XP"
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderWidth": 3,
+                    "justifyContent": "center",
+                    "paddingHorizontal": 4,
                   },
                   {
-                    "color": "#0B1215",
+                    "borderColor": "#F5B800",
+                    "borderRadius": 32,
+                    "height": 64,
+                    "width": 64,
                   },
-                  {
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                  },
-                  undefined,
                 ]
               }
+              testID="stat-ring-circle"
             >
-              120
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    {
+                      "textAlign": "center",
+                    },
+                  ]
+                }
+                testID="team-stat-number-XP"
+              >
+                120
+              </Text>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -685,7 +912,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "color": "#5B6470",
                   },
                   false,
-                  undefined,
+                  {
+                    "textAlign": "center",
+                  },
                 ]
               }
             >
@@ -696,39 +925,65 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
             accessibilityLabel="Win rate 50%"
             accessible={true}
             style={
-              {
-                "alignItems": "center",
-                "backgroundColor": "#F4F5F7",
-                "borderRadius": 12,
-                "minWidth": 64,
-                "paddingHorizontal": 12,
-                "paddingVertical": 8,
-              }
+              [
+                {
+                  "alignItems": "center",
+                  "gap": 4,
+                },
+                {
+                  "width": 64,
+                },
+              ]
             }
+            testID="team-stat-Win rate"
           >
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "alignItems": "center",
+                    "backgroundColor": "#FFFFFF",
+                    "borderWidth": 3,
+                    "justifyContent": "center",
+                    "paddingHorizontal": 4,
                   },
                   {
-                    "color": "#0B1215",
+                    "borderColor": "#00FF9C",
+                    "borderRadius": 32,
+                    "height": 64,
+                    "width": 64,
                   },
-                  {
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                  },
-                  undefined,
                 ]
               }
+              testID="stat-ring-circle"
             >
-              50%
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Cairo_700Bold",
+                      "fontSize": 22,
+                      "lineHeight": 30,
+                    },
+                    {
+                      "color": "#0B1215",
+                    },
+                    {
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                    },
+                    {
+                      "textAlign": "center",
+                    },
+                  ]
+                }
+                testID="team-stat-number-Win rate"
+              >
+                50%
+              </Text>
+            </View>
             <Text
               maxFontSizeMultiplier={2}
               style={
@@ -742,7 +997,9 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                     "color": "#5B6470",
                   },
                   false,
-                  undefined,
+                  {
+                    "textAlign": "center",
+                  },
                 ]
               }
             >
@@ -814,6 +1071,14 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
           accessible={true}
           collapsable={false}
           focusable={true}
+          hitSlop={
+            {
+              "bottom": 5,
+              "left": 5,
+              "right": 5,
+              "top": 5,
+            }
+          }
           onBlur={[Function]}
           onClick={[Function]}
           onFocus={[Function]}
@@ -834,11 +1099,13 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
                 "paddingVertical": 4,
               },
               {
-                "backgroundColor": "transparent",
-                "paddingHorizontal": 8,
+                "backgroundColor": "#FFFFFF",
+                "borderColor": "#E4E7EB",
+                "borderWidth": 1,
               },
               {
-                "minHeight": 44,
+                "minHeight": 34,
+                "paddingHorizontal": 12,
               },
               false,
               false,
@@ -861,12 +1128,12 @@ exports[`Teams segment populated: team card, stats in tabular figures, roster on
               style={
                 [
                   {
-                    "fontFamily": "Inter_600SemiBold",
-                    "fontSize": 17,
-                    "lineHeight": 22,
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
                   },
                   {
-                    "color": "#12804A",
+                    "color": "#0B1215",
                   },
                   false,
                   {
@@ -982,7 +1249,7 @@ exports[`Teams segment shows a skeleton while loading 1`] = `
     {
       "gap": 12,
       "padding": 16,
-      "paddingBottom": 32,
+      "paddingBottom": 64,
     }
   }
   keyboardDismissMode="on-drag"

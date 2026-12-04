@@ -131,7 +131,9 @@ export default function AfterGameScreen() {
                   logData.logOpensLocal ? `Log the score from ${logData.logOpensLocal}` : 'Nothing to add for this match.'
                 }
               />
-              <Button label="Open match" onPress={openMatch} fullWidth testID="post-match-open-match" />
+              <View style={styles.centred}>
+                <Button label="Open match" onPress={openMatch} testID="post-match-open-match" />
+              </View>
             </View>
           </Card>
         </View>
@@ -142,7 +144,7 @@ export default function AfterGameScreen() {
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
       <Stack.Screen options={{ title: 'After the game' }} />
-      <ScrollView>{content}</ScrollView>
+      <ScrollView contentContainerStyle={styles.scroll}>{content}</ScrollView>
     </SafeAreaView>
   );
 }
@@ -151,4 +153,7 @@ const useStyles = makeStyles(({ colors }) => ({
   flex: { flex: 1, backgroundColor: colors.canvas },
   padded: { padding: space.lg, gap: space.md },
   stack: { gap: space.md },
+  centred: { alignItems: 'center' },
+  // R4c: the last card clears the home indicator and any floating bar.
+  scroll: { paddingBottom: space.xxl * 2 },
 }));

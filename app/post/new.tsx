@@ -28,6 +28,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { cyprusDayTime, dayTitle } from '@/lib/find-match';
 import { haptic } from '@/lib/haptics';
+import { scoreLine } from '@/lib/match/score-format';
 import { requestGuidelines } from '@/lib/posts/guidelines-gate';
 import { pickPhotos, preparePhoto, uploadPendingPhoto, type PickedPhoto } from '@/lib/posts/photos';
 import { sendPostInvites } from '@/lib/posts/post-invites';
@@ -50,7 +51,7 @@ export const PHOTO_DENIED = 'Allow photo access in Settings to add photos.';
 export const CAMERA_DENIED = 'Allow camera access in Settings to take photos.';
 
 function matchLine(m: ShareableMatch): string {
-  return `${m.side_a_label} ${m.side_a_score ?? 0} : ${m.side_b_score ?? 0} ${m.side_b_label}`;
+  return scoreLine(m.side_a_label, m.side_a_score ?? 0, m.side_b_score ?? 0, m.side_b_label);
 }
 
 function matchWhen(m: ShareableMatch): string {

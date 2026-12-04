@@ -31,8 +31,6 @@ import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 export const SEARCH_DEBOUNCE_MS = 250;
 /** About six rows, so the sheet never covers the whole screen. */
 const LIST_HEIGHT = space.xxl * 10;
-/** The flag beside each name. */
-const FLAG_SIZE = space.xxl;
 
 type Results = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; items: Footballer[] };
 
@@ -111,7 +109,9 @@ export function FootballerSearchSheet({
       ) : null}
       <TextField
         label="Search"
-        {...(guess ? ({ variant: 'search', placeholder: 'Search' } as const) : null)}
+        // R4c: the Dream Team's search is the same search pill as the games'.
+        variant="search"
+        placeholder="Search"
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}
@@ -163,29 +163,23 @@ export function FootballerSearchSheet({
                   accessibilityRole="button"
                   accessibilityLabel={`${item.name}, ${line}`}
                   onPress={() => onPick(item)}
-                  style={({ pressed }) => (guess ? [styles.guessRow, pressed && styles.guessPressed] : [styles.row, pressed && styles.pressed])}>
-                  <FootballerFlag footballer={item} size={guess ? controlSize.circle.md : FLAG_SIZE} testID="footballer-search-flag" />
-                  {guess ? (
-                    <>
-                      <View style={styles.guessText}>
-                        <Text variant="headline" numberOfLines={2}>
-                          {item.name}
-                        </Text>
-                        <FootballerFacts footballer={item} size="sm" extra={inTeam.includes(item.id) ? 'Guessed' : undefined} />
-                      </View>
-                      {/* The whole row picks: this only looks like a button. */}
-                      <View style={styles.pick}>
-                        <Text variant="callout">Pick</Text>
-                      </View>
-                    </>
-                  ) : (
-                    <View style={styles.rowText}>
-                      <Text variant="body">{item.name}</Text>
-                      <Text variant="callout" tone="inkMuted">
-                        {line}
-                      </Text>
-                    </View>
-                  )}
+                  style={({ pressed }) => [styles.guessRow, pressed && styles.guessPressed]}>
+                  {/* R4c: the Dream Team's rows look like the games' (R4a): the flag circle, the name, facts as pills and a Pick pill. */}
+                  <FootballerFlag footballer={item} size={controlSize.circle.md} testID="footballer-search-flag" />
+                  <View style={styles.guessText}>
+                    <Text variant="headline" numberOfLines={guess ? 2 : undefined}>
+                      {item.name}
+                    </Text>
+                    <FootballerFacts
+                      footballer={item}
+                      size="sm"
+                      extra={inTeam.includes(item.id) ? (guess ? 'Guessed' : 'In team') : undefined}
+                    />
+                  </View>
+                  {/* The whole row picks: this only looks like a button. */}
+                  <View style={styles.pick}>
+                    <Text variant="callout">Pick</Text>
+                  </View>
                 </Pressable>
               );
             }}
@@ -198,17 +192,6 @@ export function FootballerSearchSheet({
 
 const useStyles = makeStyles(({ colors }) => ({
   toggle: { flexDirection: 'row' },
-  row: {
-    minHeight: MIN_TOUCH,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    backgroundColor: colors.surface,
-  },
-  rowText: { flex: 1, gap: space.xs / 2 },
-  pressed: { backgroundColor: colors.canvas },
   categories: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   guessRow: {
     minHeight: MIN_TOUCH,

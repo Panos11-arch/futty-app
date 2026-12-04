@@ -3,6 +3,7 @@
 // which buttons and words the app shows; submit_match_result and
 // respond_to_match_result check every one of them again on the server.
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import { scoreLine } from '@/lib/match/score-format';
 import type {
   MatchListItem,
   MatchPlayerRecord,
@@ -190,7 +191,7 @@ export function toListItem(m: ResultMatch, viewerSide: Side | null): MatchListIt
   };
 }
 
-/** "Bibs 5–3 Non-bibs" */
+/** "Bibs 5 : 3 Non-bibs" */
 export function submittedScoreLine(m: ResultMatch, s: Pick<MatchResultSubmission, 'side_a_score' | 'side_b_score'>) {
-  return `${m.sides.a.label} ${s.side_a_score}–${s.side_b_score} ${m.sides.b.label}`;
+  return scoreLine(m.sides.a.label, s.side_a_score, s.side_b_score, m.sides.b.label);
 }

@@ -1,11 +1,18 @@
 import './mocks';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { TeamContent } from '@/app/(tabs)/team';
+import { flatStyle } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import { openedProfiles } from '../profile-sheet-mock';
+import { CASES, expectLastCardClear, expectNotCut, expectNoSidewaysScroll, palette, show } from '../r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 // S22: who the profile sheet was opened for.
 jest.mock('@/lib/use-friends', () => jest.requireActual('../profile-sheet-mock').useFriendsMock());
 
@@ -274,6 +281,21 @@ describe('Teams segment', () => {
     expect(screen.getByRole('button', { name: 'Hide team' })).toBeTruthy();
   });
 
+  it('R4c: stats are rings; roster rows are pill rows with the role in a small pill', async () => {
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await render(<TeamContent />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expect(within(screen.getByTestId('team-stat-Win rate')).getByTestId('stat-ring-circle')).toBeTruthy();
+    expect(screen.queryAllByTestId('stat-ring-circle').length).toBeGreaterThanOrEqual(6);
+    await fireEvent.press(screen.getByRole('button', { name: 'View team' }));
+    const row = screen.getAllByTestId(/^team-roster-row-/)[0];
+    expect(flatStyle(row)).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').surface });
+    const role = screen.getAllByTestId(/^team-roster-role-/)[0];
+    expect(flatStyle(role)).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').fill });
+  });
+
   it('switches team with the chips', async () => {
     const lions = { ...team, id: 't2', name: 'Lions' };
     mockTeams = { status: 'ready', teams: [{ team, role: 'player' }, { team: lions, role: 'player' }] };
@@ -320,5 +342,75 @@ describe('Teams segment roster retry', () => {
     await screen.findByRole('button', { name: 'View team' });
     expect(screen.queryByText('Could not load roster.')).toBeNull();
     expect(mockGetRoster).toHaveBeenCalledTimes(2);
+  });
+});
+
+// R4c part B: light and dark, 100% and 200% (slider and phone).
+describe('Teams segment at every text size (R4c)', () => {
+  it.each(CASES)('%s, %s: rings, pill rows, nothing cut, room above the tab bar', async (scheme, _l, slider, phone) => {
+    const p = palette(scheme);
+    const long = { ...team, name: 'Kato Polemidia United Football Club' };
+    mockTeams = { status: 'ready', teams: [{ team: long, role: 'player' }] };
+    await show(<TeamContent />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expectNotCut('Kato Polemidia United Football Club');
+    expect(within(screen.getByTestId('team-stat-Win rate')).getByTestId('stat-ring-circle')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'View team' }));
+    const row = screen.getAllByTestId(/^team-roster-row-/)[0];
+    expect(flatStyle(row)).toMatchObject({ borderRadius: radius.pill, backgroundColor: p.surface });
+    expectLastCardClear();
+    expectNoSidewaysScroll();
+  });
+});
+
+// Panos's phone check (4 December): Goals and XP showed a tiny number. Every
+// ring on the card is one size, set for the widest number it can show (XP
+// 99999), and every number is the normal ring number: never shrunk to fit.
+describe('Teams segment: the stats card rings at every text size', () => {
+  const hidden = { includeHiddenElements: true } as const;
+  const LABELS = ['Played', 'Won', 'Drawn', 'Lost', 'Goals', 'XP', 'Win rate'];
+
+  async function ringSizes(xp: number, scheme: 'light' | 'dark', slider: number, phone: number, probeWidth: number) {
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp, goals: 1234 }, role: 'player' }] };
+    const view = await show(<TeamContent />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    const probe = screen.getByTestId('team-stats-probe', hidden);
+    expect(probe.props.children).toBe('99999');
+    expect(flatStyle(probe)).toMatchObject({ opacity: 0, position: 'absolute' });
+    expect(probe.props.accessibilityElementsHidden).toBe(true);
+    expect(probe.props.importantForAccessibility).toBe('no-hide-descendants');
+    await fireEvent(probe, 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: probeWidth, height: 30 } } });
+    const sizes = screen.getAllByTestId('stat-ring-circle').map((c) => {
+      const { width, height } = flatStyle(c) as { width: number; height: number };
+      expect(width).toBe(height);
+      return width;
+    });
+    await view.unmount();
+    return sizes;
+  }
+
+  it.each(CASES)('%s, %s: Goals and XP use the same number size as Played; nothing shrinks to fit', async (scheme, _l, slider, phone) => {
+    mockTeams = { status: 'ready', teams: [{ team: { ...team, xp: 99999, goals: 1234 }, role: 'player' }] };
+    await show(<TeamContent />, scheme, slider, phone);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    const played = flatStyle(screen.getByTestId('team-stat-number-Played'));
+    for (const label of LABELS) {
+      const number = screen.getByTestId(`team-stat-number-${label}`);
+      expect(flatStyle(number).fontSize).toBe(played.fontSize);
+      expect(number.props.adjustsFontSizeToFit).toBeUndefined();
+      expect(number.props.numberOfLines).toBeUndefined();
+    }
+    expect(screen.getByText('99999')).toBeTruthy();
+    expect(screen.getByLabelText('XP 99999')).toBeTruthy();
+    expect(screen.getByLabelText('Goals 1234')).toBeTruthy();
+  });
+
+  it.each(CASES)('%s, %s: the rings are one size, the same for a 1-digit and a 5-digit XP', async (scheme, _l, slider, phone) => {
+    const probeWidth = 60 * Math.max(slider, phone);
+    const small = await ringSizes(7, scheme, slider, phone, probeWidth);
+    const large = await ringSizes(99999, scheme, slider, phone, probeWidth);
+    expect(new Set(small).size).toBe(1);
+    expect(large).toEqual(small);
+    expect(small[0]).toBeGreaterThan(probeWidth);
   });
 });

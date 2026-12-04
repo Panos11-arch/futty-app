@@ -65,7 +65,8 @@ it('opens filtered to the spot’s position, most famous first, with a skeleton 
   await settle();
   expect(mockSearch).toHaveBeenCalledWith('', 'GK');
   expect(screen.getByText('Víctor Valdés')).toBeTruthy();
-  expect(screen.getByText('Spain · GK · 2002–2017')).toBeTruthy();
+  // R4c: the facts as small pills.
+  expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017']);
 });
 
 it('searches what is typed, after a pause', async () => {
@@ -97,7 +98,8 @@ it('picks a player and marks one already in the team', async () => {
   const onPick = jest.fn();
   await open({ onPick, inTeam: ['Q9001'] });
   await settle();
-  expect(screen.getByText('Spain · GK · 2002–2017 · In team')).toBeTruthy();
+  expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017', 'In team']);
+  expect(screen.getByTestId('dream-team-search-row').props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017 · In team');
   await fireEvent.press(screen.getByTestId('dream-team-search-row'));
   expect(onPick).toHaveBeenCalledWith(valdes);
 });
@@ -165,7 +167,9 @@ describe('the flag beside each name', () => {
     await open();
     await settle();
     const row = screen.getByTestId('dream-team-search-row');
-    expect(within(row).getByLabelText('Spain')).toBeTruthy();
+    // The flag circle, and Spain again as a fact pill.
+    expect(within(row).getAllByLabelText('Spain')).toHaveLength(2);
+    expect(within(row).getByTestId('footballer-search-flag')).toBeTruthy();
     expect(within(row).getByText('Víctor Valdés')).toBeTruthy();
     expect(row.props.accessibilityLabel).toBe('Víctor Valdés, Spain · GK · 2002–2017');
     expect(row.props.accessibilityRole).toBe('button');
@@ -331,19 +335,18 @@ describe('the two looks', () => {
     expect(screen.queryByTestId('guess-search-mark', hidden)).toBeNull();
   });
 
-  it('Dream Team is unchanged: the plain field, one line of facts, no Pick and no circles, even if asked', async () => {
+  it('R4c: Dream Team has the same search pill, facts as pills and a Pick pill; never the circles', async () => {
     mockSearch.mockResolvedValue({ data: [{ ...valdes, countryCode: 'ES' }], error: null });
     await open({ categories: [club, nation], mark: 'x' });
     await settle();
-    expect(screen.queryByTestId('text-field-search')).toBeNull();
-    expect(screen.getByTestId('dream-team-search-input').props.placeholder).toBeUndefined();
-    expect(screen.getByText('Spain · GK · 2002–2017')).toBeTruthy();
-    expect(screen.queryByTestId('footballer-fact')).toBeNull();
-    expect(screen.queryByText('Pick')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('text-field-search').props.style)).toMatchObject({ minHeight: 48, borderRadius: 999 });
+    expect(screen.getByTestId('dream-team-search-input').props.placeholder).toBe('Search');
+    expect(screen.getAllByTestId('footballer-fact').map((f) => f.props.accessibilityLabel)).toEqual(['Spain', 'GK', '2002–2017']);
+    expect(screen.getByText('Pick')).toBeTruthy();
     expect(screen.queryByTestId('guess-search-categories', hidden)).toBeNull();
     const row = StyleSheet.flatten(screen.getByTestId('dream-team-search-row').props.style);
-    expect(row).toMatchObject({ minHeight: 44, gap: 12, paddingHorizontal: 16, paddingVertical: 12 });
-    expect(row.borderRadius).toBeUndefined();
-    expect(StyleSheet.flatten(screen.getByTestId('footballer-search-flag').props.style)).toMatchObject({ width: 32, height: 32 });
+    expect(row).toMatchObject({ minHeight: 44 });
+    expect(StyleSheet.flatten(screen.getByTestId('footballer-search-flag').props.style)).toMatchObject({ width: 44, height: 44 });
+    expect(screen.getByText('Víctor Valdés').props.numberOfLines).toBeUndefined();
   });
 });

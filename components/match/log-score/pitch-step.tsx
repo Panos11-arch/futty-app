@@ -37,6 +37,7 @@ import {
   type MatchLog,
   type MatchLogPlayer,
 } from '@/lib/match/log-score';
+import { scoreLine } from '@/lib/match/score-format';
 import type { Side } from '@/lib/match/types';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -71,8 +72,8 @@ export function PitchStep({ log, draft, mode, onChange }: PitchStepProps) {
         <Text variant="title" accessibilityRole="header">
           {title}
         </Text>
-        <Text variant="headline" tabular numberOfLines={1} style={styles.scoreLine} testID="log-score-score-line">
-          {`${sideLabel(log, 'a')} ${draft.score.a} : ${draft.score.b} ${sideLabel(log, 'b')}`}
+        <Text variant="headline" tabular style={styles.scoreLine} testID="log-score-score-line">
+          {scoreLine(sideLabel(log, 'a'), draft.score.a, draft.score.b, sideLabel(log, 'b'))}
         </Text>
       </View>
       <View style={styles.counters}>
@@ -113,7 +114,7 @@ function Counter({
   const text = !open ? `${label} locked` : mode === 'goals' ? `${label} ${goalsCounter(draft, side)}` : `${label} ${assistsCounter(draft, side)}`;
   return (
     <View style={[styles.counter, alignEnd && styles.counterEnd]} testID={`log-score-counter-${side}`}>
-      <Text variant="callout" tone={done ? 'positive' : 'ink'} tabular numberOfLines={1}>
+      <Text variant="callout" tone={done ? 'positive' : 'ink'} tabular style={styles.counterText}>
         {text}
       </Text>
       {done ? <IconSymbol name="checkmark" size={ICON.small} color={colors.positive} /> : null}
@@ -234,7 +235,7 @@ function PlayerSpot({
           </View>
         ) : null}
       </View>
-      <Text variant="callout" tone="onNight" numberOfLines={1} style={styles.name}>
+      <Text variant="callout" tone="onNight" style={styles.name}>
         {name}
       </Text>
       <View style={styles.steppers}>
@@ -333,6 +334,7 @@ const useStyles = makeStyles(({ colors }) => ({
   counters: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
   counter: { flexDirection: 'row', alignItems: 'center', gap: space.xs, flexShrink: 1 },
   counterEnd: { justifyContent: 'flex-end' },
+  counterText: { flexShrink: 1 },
   pitch: { backgroundColor: colors.pitch, borderRadius: radius.card, overflow: 'hidden' },
   box: {
     alignSelf: 'center',
@@ -370,7 +372,7 @@ const useStyles = makeStyles(({ colors }) => ({
   didntPlayOn: { backgroundColor: colors.night },
   ring: { borderRadius: radius.pill },
   ringMine: { borderWidth: 2, borderColor: colors.green },
-  name: { maxWidth: '100%' },
+  name: { maxWidth: '100%', textAlign: 'center' },
   steppers: { flexDirection: 'row', gap: space.sm },
   bubble: {
     position: 'absolute',

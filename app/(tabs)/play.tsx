@@ -105,5 +105,6 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   flex: { flex: 1 },
   hidden: { display: 'none' },
-  matches: { gap: space.md, padding: space.lg, paddingBottom: space.xxl },
+  // The last card clears the floating tab bar.
+  matches: { gap: space.md, padding: space.lg, paddingBottom: space.xxl * 2 },
 }));

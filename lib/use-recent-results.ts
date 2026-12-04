@@ -5,6 +5,7 @@ import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { listFixturesForTeams } from '@/lib/fixtures';
 import { listFriendlyMatchesForTeams } from '@/lib/friendly-matches';
 import { findMatchLinks } from '@/lib/match/results-api';
+import { scoreLine } from '@/lib/match/score-format';
 import type { FormResult, MatchKind, PlayerRecentMatchRow } from '@/lib/match/types';
 import { supabase } from '@/lib/supabase';
 import { useMyTeams } from '@/lib/use-my-teams';
@@ -53,9 +54,9 @@ export function resultKindLabel(result: Pick<RecentResult, 'kind' | 'matchKind'>
   return result.matchKind === 'pickup' ? 'Pickup game' : 'Team game';
 }
 
-/** "Bibs 2–1 Non-bibs". */
+/** "Bibs 2 : 1 Non-bibs". */
 export function resultLine(result: Pick<RecentResult, 'homeTeamName' | 'homeScore' | 'awayScore' | 'awayTeamName'>): string {
-  return `${result.homeTeamName} ${result.homeScore}–${result.awayScore} ${result.awayTeamName}`;
+  return scoreLine(result.homeTeamName, result.homeScore, result.awayScore, result.awayTeamName);
 }
 
 /** The signed-in player's results, newest first (decided by Panos, 30

@@ -5,11 +5,18 @@ import {
   RESULT_PEOPLE,
   mockResultMatch as makeMatch,
 } from '@/lib/match/mock';
-import { captainSideOf, resultState, toListItem, viewerRole } from '@/lib/match/result';
+import { captainSideOf, resultState, submittedScoreLine, toListItem, viewerRole } from '@/lib/match/result';
 
 const { me: ME, booker: BOOKER, awayCaptain: AWAY_CAPTAIN } = RESULT_PEOPLE;
 
 const none = new Set<string>();
+
+describe('submittedScoreLine', () => {
+  it('reads "Bibs 5 : 3 Non-bibs" (one score format)', () => {
+    const m = { sides: { a: { label: 'Bibs' }, b: { label: 'Non-bibs' } } } as Parameters<typeof submittedScoreLine>[0];
+    expect(submittedScoreLine(m, { side_a_score: 5, side_b_score: 3 })).toBe('Bibs 5 : 3 Non-bibs');
+  });
+});
 
 describe('captainSideOf', () => {
   it('the booker captains side a', () => {
