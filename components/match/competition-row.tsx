@@ -100,7 +100,9 @@ export function CompetitionRow({ title, facts, badge, expanded, pin, onPress, te
           </View>
         </Pressable>
         {large ? null : pinButton}
+        {/* The same tap as the row; screen readers use the row itself. */}
         <Pressable
+          accessibilityLabel={title}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
           onPress={onPress}
