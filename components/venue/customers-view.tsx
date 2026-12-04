@@ -51,11 +51,12 @@ export function CustomersView({ venueId, onOpen }: { venueId: string; onOpen: (k
             const id = c.kind === 'player' ? c.profile_id : c.contact_id;
             return (
               <ListRow
+                variant="pill"
                 key={`${c.kind}-${id}`}
                 testID={`customer-row-${c.kind}-${id}`}
                 title={c.name}
                 subtitle={lines(c)}
-                leading={{ icon: c.kind === 'player' ? 'person.fill' : 'phone.fill' }}
+                leading={c.kind === 'player' ? { avatar: { name: c.name } } : { icon: 'phone.fill' }}
                 chevron
                 onPress={() => onOpen(c.kind, id)}
               />

@@ -131,7 +131,7 @@ export function ClosureSheet({
             onBack={() => setConfirming(false)}
           />
         ) : (
-          <Button testID="closure-add" label="Add closure" onPress={() => setConfirming(true)} />
+          <Button testID="closure-add" label="Add closure" size="lg" fullWidth onPress={() => setConfirming(true)} />
         )}
       </ScrollView>
     </Sheet>

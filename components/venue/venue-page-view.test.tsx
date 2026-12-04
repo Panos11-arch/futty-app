@@ -181,7 +181,7 @@ describe('VenuePageView: the frame', () => {
     expect(p.onRetry).toHaveBeenCalledTimes(1);
   });
 
-  it('no photos: a placeholder with the initials, and Back and Share over it', async () => {
+  it('no photos: a placeholder with the initials and Back over it; Share in the hero', async () => {
     const p = props(ready(bare));
     await render(<VenuePageView {...p} />);
     expect(screen.getByTestId('venue-gallery-placeholder')).toBeTruthy();
@@ -218,11 +218,13 @@ describe('VenuePageView: the frame', () => {
     expect(screen.getAllByTestId('venue-gallery-photo')).toHaveLength(1);
   });
 
-  it('the card: name, the area, and Directions, Website and Call only when known', async () => {
+  it('the hero: name, the address, the city as a pill; Directions, Website and Call only when known', async () => {
     const p = props(ready(full));
     await render(<VenuePageView {...p} />);
-    expect(screen.getByText('Nuevo Campo')).toBeTruthy();
-    expect(screen.getByText('2 Aristidou Street, Latsia, Nicosia (Strovolos)')).toBeTruthy();
+    const hero = within(screen.getByTestId('venue-hero'));
+    expect(hero.getByText('Nuevo Campo')).toBeTruthy();
+    expect(hero.getByText('2 Aristidou Street, Latsia')).toBeTruthy();
+    expect(within(screen.getByTestId('venue-hero-facts')).getByText('Nicosia (Strovolos)')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Directions' }));
     expect(p.onDirections).toHaveBeenCalledTimes(1);
     await fireEvent.press(screen.getByRole('button', { name: 'Website' }));
@@ -280,7 +282,7 @@ describe('VenuePageView: Home', () => {
 
     expect(screen.getByText('Recent results')).toBeTruthy();
     const result = within(screen.getByTestId('venue-result-m1'));
-    expect(result.getByText('4 – 0')).toBeTruthy();
+    expect(result.getByText('4 : 0')).toBeTruthy();
     expect(result.getByText('Fri 20 Nov')).toBeTruthy();
     await fireEvent.press(result.getByRole('button', { name: 'Lions' }));
     expect(p.home.onTeam).toHaveBeenCalledWith('t1');
@@ -323,7 +325,9 @@ describe('VenuePageView: Book', () => {
 
     // Today and the next 6 days (a standard account's window, from the server).
     expect(screen.getAllByTestId(/^venue-day-/)).toHaveLength(7);
-    expect(within(screen.getByTestId('venue-day-2026-11-26')).getByText('Thu')).toBeTruthy();
+    // R5b: Mo to Su over the date's circle; the day is read in full.
+    expect(within(screen.getByTestId('venue-day-2026-11-26')).getByText('Th')).toBeTruthy();
+    expect(screen.getByTestId('venue-day-2026-11-26').props.accessibilityLabel).toBe('Thu 26 Nov');
     expect(within(screen.getByTestId('venue-day-2026-11-26')).getByText('26')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('venue-day-2026-11-28'));
     expect(p.book.onSelect).toHaveBeenLastCalledWith({ ...selection, day: '2026-11-28', start: null });
@@ -495,5 +499,77 @@ describe('VenuePageView: Facilities', () => {
     await render(<VenuePageView {...props(ready(bare), { tab: 'facilities' })} />);
     expect(screen.getByText('No facilities listed yet.')).toBeTruthy();
     expect(screen.queryByTestId('venue-menu')).toBeNull();
+  });
+});
+
+describe('VenuePageView: R5b, Futty Redesign 2', () => {
+  const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { lightPalette, radius, controlSize } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+
+  it('one night hero: the venue circle, the city and its formats as translucent pills, Share as a 44pt circle', async () => {
+    await render(<VenuePageView {...props(ready(full, urls))} />);
+    const hero = screen.getByTestId('venue-hero');
+    expect(flatStyle(hero)).toMatchObject({ backgroundColor: lightPalette.night, borderRadius: radius.hero });
+    expect(within(hero).getByTestId('venue-hero-circle', { includeHiddenElements: true })).toBeTruthy();
+    const facts = within(screen.getByTestId('venue-hero-facts'));
+    for (const fact of ['Nicosia (Strovolos)', '5-a-side']) {
+      const pill = facts.getByLabelText(fact);
+      expect(flatStyle(pill).backgroundColor).toBe(lightPalette.onNightPill);
+      expect(facts.getByText(fact).props.numberOfLines).toBeUndefined();
+    }
+    const share = within(hero).getByTestId('venue-share');
+    expect(flatStyle(share)).toMatchObject({ width: controlSize.circle.md, height: controlSize.circle.md });
+    // The gallery is not a second night panel, and has the card radius.
+    expect(flatStyle(screen.getByTestId('venue-gallery-frame')).borderRadius).toBe(radius.card);
+  });
+
+  it('Home | Book | Facilities: the selected segment is filled', async () => {
+    await render(<VenuePageView {...props(ready(full), { tab: 'facilities' })} />);
+    expect(flatStyle(screen.getByTestId('venue-tab-facilities')).backgroundColor).toBe(lightPalette.selectedFill);
+    expect(flatStyle(screen.getByTestId('venue-tab-home')).backgroundColor).not.toBe(lightPalette.selectedFill);
+  });
+
+  it('Book: the chosen day is a filled circle, the chosen format a chip with its check', async () => {
+    await render(<VenuePageView {...props(ready(full), { tab: 'book' })} />);
+    const day = flatStyle(screen.getByTestId('venue-daycircle-2026-11-26'));
+    expect(day).toMatchObject({ backgroundColor: lightPalette.selectedFill, borderRadius: radius.pill, minWidth: controlSize.circle.md });
+    expect(flatStyle(screen.getByTestId('venue-daycircle-2026-11-27')).backgroundColor).toBe(lightPalette.surface);
+    expect(screen.getByTestId('venue-format-5-a-side-check')).toBeTruthy();
+    expect(screen.queryByTestId('venue-format-7-a-side-check')).toBeNull();
+  });
+
+  it('Book: a free time is a pill with the server\'s price; a taken one is greyed and can\'t be tapped', async () => {
+    const p = props(ready(full), { tab: 'book' });
+    await render(<VenuePageView {...p} />);
+    const free = screen.getByTestId('venue-time-1900');
+    expect(flatStyle(free).borderRadius).toBe(radius.pill);
+    expect(screen.getByTestId('venue-time-1900-price')).toHaveTextContent('€60.00');
+    expect(free.props.accessibilityLabel).toBe('19:00, 60 euros');
+    const taken = screen.getByTestId('venue-time-1800');
+    expect(flatStyle(taken)).toMatchObject({ backgroundColor: lightPalette.fill });
+    expect(Number(flatStyle(taken).opacity)).toBeLessThan(1);
+    expect(screen.queryByTestId('venue-time-1800-price')).toBeNull();
+    await fireEvent.press(taken);
+    expect(p.book.onSelect).not.toHaveBeenCalled();
+  });
+
+  it('Book: Continue is the one full-width main pill at the bottom', async () => {
+    await render(<VenuePageView {...props(ready(full), { tab: 'book', book: { ...props(ready(full)).book, selection: { ...selection, start: '20:00' }, pitches } })} />);
+    const button = flatStyle(screen.getByTestId('venue-book'));
+    expect(button.alignSelf).toBe('stretch');
+    expect(button.minHeight).toBe(controlSize.pill.lg);
+    expect(screen.getByTestId('venue-continue-summary')).toHaveTextContent(/Thu 26 Nov · 20:00/);
+  });
+
+  it('the amenities are pills that wrap, not a sideways list', async () => {
+    await render(<VenuePageView {...props(ready(full))} />);
+    const row = screen.getByTestId('venue-amenities');
+    expect(row.type).not.toBe('RCTScrollView');
+    expect(flatStyle(row).flexWrap).toBe('wrap');
+  });
+
+  it('a venue not taking bookings yet keeps its words', async () => {
+    await render(<VenuePageView {...props(ready(bare), { tab: 'book' })} />);
+    expect(screen.getByRole('button', { name: 'Not taking bookings yet' }).props.accessibilityState).toMatchObject({ disabled: true });
   });
 });

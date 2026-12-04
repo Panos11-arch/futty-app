@@ -3,14 +3,16 @@
 // server), the game length, the day's times (taken ones struck through), then
 // Booking v2's pitch list for the chosen time with the server's prices. The
 // page's sticky bar opens the payment sheet. Every free time, pitch and price
-// comes from the server; this view only shows them.
+// comes from the server; this view only shows them. R5b (Futty Redesign 2):
+// the days as circles under their two-letter weekday, the chosen one filled;
+// the times as pills, a taken one greyed, struck through and not tappable.
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { PitchRow } from '@/components/booking/checkout-choice';
 import { Banner, Chip, SectionHeader, SegmentedControl, SkeletonBlock, Text } from '@/components/ui';
-import { MIN_TOUCH } from '@/components/ui/foundation';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import {
   dateStrip,
@@ -22,6 +24,7 @@ import {
 } from '@/lib/booking-search';
 import { pitchDetails, type FreePitch } from '@/lib/booking-v2';
 import { formatEuros } from '@/lib/money/format';
+import { spokenEuros } from '@/lib/payments-activity';
 import type { VenueFormatsState, VenueSlotsState } from '@/lib/use-venue-slots';
 import { bookTimes, dayCell, type BookSelection } from '@/lib/venue-book';
 
@@ -120,7 +123,7 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
 
       <View style={styles.section}>
         <SectionHeader title="Day" />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
+        <ScrollView testID="venue-days" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
           {days.map((day) => {
             const cell = dayCell(day);
             const selected = day === selection.day;
@@ -132,13 +135,15 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
                 accessibilityLabel={cell.label}
                 accessibilityState={{ selected }}
                 onPress={() => set({ day, start: null })}
-                style={[styles.day, selected && styles.daySelected]}>
-                <Text variant="caption" tone={selected ? 'onNightMuted' : 'inkMuted'}>
-                  {cell.weekday}
+                style={styles.day}>
+                <Text variant="caption" tone="inkMuted">
+                  {cell.weekday.slice(0, 2)}
                 </Text>
-                <Text variant="number" tone={selected ? 'onNight' : 'ink'} tabular>
-                  {cell.date}
-                </Text>
+                <View testID={`venue-daycircle-${day}`} style={[styles.dayCircle, selected && styles.daySelected]}>
+                  <Text variant="headline" tabular style={selected ? styles.onSelected : undefined}>
+                    {cell.date}
+                  </Text>
+                </View>
               </Pressable>
             );
           })}
@@ -218,16 +223,19 @@ function Times({ book, now, retry }: { book: VenueBookProps; now: Date; retry: R
       </Text>
     );
   }
+  // The server's price for each free time (venue_free_slots), shown as it comes.
+  const priceAt = new Map(slots.slots.map((s) => [s.start, s.priceCents]));
   return (
     <View style={styles.times}>
       {times.map((t) => {
         const selected = t.start === selection.start;
+        const price = t.taken ? null : (priceAt.get(t.start) ?? null);
         return (
           <Pressable
             key={t.start}
             testID={`venue-time-${t.start.replace(':', '')}`}
             accessibilityRole="button"
-            accessibilityLabel={t.taken ? `${t.start}, taken` : t.start}
+            accessibilityLabel={t.taken ? `${t.start}, taken` : price !== null ? `${t.start}, ${spokenEuros(price)}` : t.start}
             accessibilityState={{ selected, disabled: t.taken }}
             disabled={t.taken}
             onPress={() => {
@@ -235,12 +243,22 @@ function Times({ book, now, retry }: { book: VenueBookProps; now: Date; retry: R
             }}
             style={[styles.time, selected && styles.timeSelected, t.taken && styles.timeTaken]}>
             <Text
-              variant="headline"
-              tone={selected ? 'greenInk' : t.taken ? 'inkMuted' : 'ink'}
+              variant="callout"
+              tone={t.taken ? 'inkMuted' : 'ink'}
               tabular
-              style={t.taken ? styles.struck : undefined}>
+              style={[t.taken && styles.struck, selected && styles.onSelected]}>
               {t.start}
             </Text>
+            {price !== null ? (
+              <Text
+                testID={`venue-time-${t.start.replace(':', '')}-price`}
+                variant="caption"
+                tone="inkMuted"
+                tabular
+                style={selected ? styles.onSelected : undefined}>
+                {formatEuros(price)}
+              </Text>
+            ) : null}
           </Pressable>
         );
       })}
@@ -248,36 +266,39 @@ function Times({ book, now, retry }: { book: VenueBookProps; now: Date; retry: R
   );
 }
 
-const useStyles = makeStyles(({ colors }) => ({
+const useStyles = makeStyles(({ colors, hairline }) => ({
   tab: { gap: space.xl },
   section: { gap: space.md },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   days: { gap: space.sm },
-  day: {
-    minWidth: MIN_TOUCH + space.md,
-    minHeight: MIN_TOUCH + space.lg,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.sm,
-    borderRadius: radius.control,
-    borderWidth: hairline,
+  day: { alignItems: 'center', gap: space.xs, minWidth: MIN_TOUCH },
+  // A 44pt circle that grows with the text, never cutting the date.
+  dayCircle: {
+    minWidth: controlSize.circle.md,
+    minHeight: controlSize.circle.md,
+    paddingHorizontal: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  daySelected: { backgroundColor: colors.night, borderColor: colors.night },
+  daySelected: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
+  onSelected: { color: colors.onSelected },
   times: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   time: {
-    width: '23%',
-    minHeight: MIN_TOUCH,
-    borderRadius: radius.control,
-    borderWidth: hairline,
+    minHeight: controlSize.chip,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
     borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  timeSelected: { backgroundColor: colors.green, borderColor: colors.green },
-  timeTaken: { backgroundColor: colors.canvas },
+  timeSelected: { backgroundColor: colors.selectedFill, borderColor: colors.selectedFill },
+  timeTaken: { backgroundColor: colors.fill, borderColor: colors.fill, opacity: DISABLED_OPACITY },
   struck: { textDecorationLine: 'line-through' },
 }));

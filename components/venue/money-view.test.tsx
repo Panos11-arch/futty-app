@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { MoneyView } from '@/components/venue/money-view';
 import { revenueExport, revenueScreen, revenueScreenMatchingExport } from '@/lib/venue-money.fixtures';
@@ -57,22 +57,37 @@ async function draw() {
   await screen.findByTestId('revenue-total-venue');
 }
 
+describe('MoneyView: R5b look', () => {
+  it('one night hero with the period and the server total; each source a row with its amount at the end', async () => {
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    const { lightPalette, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await draw();
+    const hero = screen.getByTestId('money-hero');
+    expect(flatStyle(hero)).toMatchObject({ backgroundColor: lightPalette.night, borderRadius: radius.hero });
+    expect(within(hero).getByTestId('period-title')).toBeTruthy();
+    expect(within(hero).getByTestId('revenue-total-venue')).toHaveTextContent('€999.99');
+    expect(within(hero).getByTestId('revenue-total-venue').props.accessibilityLabel).toBe('Total, venue 999 euros 99');
+    const row = within(screen.getByTestId('revenue-row-app_card'));
+    expect(row.getByTestId('revenue-app_card-venue')).toHaveTextContent('€10.00');
+  });
+});
+
 describe('MoneyView: amounts', () => {
   it("shows the server's total, not the sum of the sources", async () => {
     await draw();
     // Sources add up to €52.21 venue, €0.56 Futty, €0.35 Stripe; the server says otherwise.
     expect(screen.getByTestId('revenue-total-venue')).toHaveTextContent('€999.99');
-    expect(screen.getByTestId('revenue-total-futty')).toHaveTextContent('€7.77');
-    expect(screen.getByTestId('revenue-total-stripe')).toHaveTextContent('€3.33');
+    expect(screen.getByTestId('revenue-total-futty')).toHaveTextContent(/ €7\.77$/);
+    expect(screen.getByTestId('revenue-total-stripe')).toHaveTextContent(/ €3\.33$/);
   });
 
   it("shows each source's venue, Futty and Stripe figures unchanged", async () => {
     await draw();
     expect(screen.getByTestId('revenue-app_card-venue')).toHaveTextContent('€10.00');
-    expect(screen.getByTestId('revenue-app_card-futty')).toHaveTextContent('€0.45');
-    expect(screen.getByTestId('revenue-app_card-stripe')).toHaveTextContent('€0.35');
+    expect(screen.getByTestId('revenue-app_card-futty')).toHaveTextContent(/ €0\.45$/);
+    expect(screen.getByTestId('revenue-app_card-stripe')).toHaveTextContent(/ €0\.35$/);
     expect(screen.getByTestId('revenue-app_cash-venue')).toHaveTextContent('€2.00');
-    expect(screen.getByTestId('revenue-app_cash-futty')).toHaveTextContent('€0.11');
+    expect(screen.getByTestId('revenue-app_cash-futty')).toHaveTextContent(/ €0\.11$/);
     expect(screen.getByTestId('revenue-walk_in-venue')).toHaveTextContent('€43.21');
     expect(screen.getByTestId('revenue-phone-venue')).toHaveTextContent('€0.00');
     for (const label of ['App card', 'App cash', 'Walk-in', 'Phone']) expect(screen.getByText(label)).toBeTruthy();

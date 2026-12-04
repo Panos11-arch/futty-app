@@ -3,10 +3,12 @@
 // forecast meets an app_rules threshold, while kickoff is at least
 // weather_nudge_hours away, so warnings come early enough to use. One tap
 // flags conditions for that slot (players are told, normal cancellation rules
-// apply). The server picks the slots; this only lists them.
+// apply). The server picks the slots; this only lists them. R5b: a card on
+// the warning light colour, Flag conditions a small dark pill.
 import { StyleSheet, View } from 'react-native';
 
-import { Button, Card, ListRow, SectionHeader } from '@/components/ui';
+import { Button, SectionHeader, Text } from '@/components/ui';
+import { NoticeCard } from '@/components/venue/venue-parts';
 import { AppleWeatherMark } from '@/components/venue/weather-strip';
 import { space } from '@/constants/futty-theme';
 import { nudgeTitle, warningWords, type WeatherNudge, type WeatherNudges } from '@/lib/weather';
@@ -25,31 +27,33 @@ export function WeatherNudgesList({ nudges, today, busy, onFlag }: WeatherNudges
   return (
     <View style={styles.section} testID="weather-nudges">
       <SectionHeader title="Bad forecast" />
-      <Card>
-        {nudges.slots.map((slot) => (
-          <View key={slot.booking_id} testID={`weather-nudge-${slot.booking_id}`}>
-            <ListRow
-              leading={{ icon: 'exclamationmark.triangle.fill' }}
-              title={nudgeTitle(slot, today)}
-              subtitle={warningWords(slot.forecast)}
-              trailing={
-                <Button
-                  label="Flag conditions"
-                  variant="plain"
-                  loading={busy === slot.booking_id}
-                  onPress={() => onFlag(slot)}
-                  accessibilityHint="Tells everyone booked then that conditions may be unsuitable"
-                />
-              }
-            />
+      {nudges.slots.map((slot) => (
+        <NoticeCard key={slot.booking_id} tone="warning" icon="exclamationmark.triangle.fill" testID={`weather-nudge-${slot.booking_id}`}>
+          <View style={styles.body}>
+            <Text variant="headline">{nudgeTitle(slot, today)}</Text>
+            <Text variant="callout" tone="warning">
+              {warningWords(slot.forecast)}
+            </Text>
+            <View style={styles.action}>
+              <Button
+                label="Flag conditions"
+                variant="dark"
+                size="sm"
+                loading={busy === slot.booking_id}
+                onPress={() => onFlag(slot)}
+                accessibilityHint="Tells everyone booked then that conditions may be unsuitable"
+              />
+            </View>
           </View>
-        ))}
-        <AppleWeatherMark attribution={nudges.attribution} />
-      </Card>
+        </NoticeCard>
+      ))}
+      <AppleWeatherMark attribution={nudges.attribution} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   section: { gap: space.sm },
+  body: { gap: space.xs },
+  action: { flexDirection: 'row', marginTop: space.xs },
 });

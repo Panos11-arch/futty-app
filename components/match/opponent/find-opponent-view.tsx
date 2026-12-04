@@ -62,6 +62,10 @@ export type FindOpponentViewProps = {
 
 const bookingTitle = (b: PublishableBooking) => slotLabel(b.booking_day, b.start_time, b.end_time);
 const bookingSubtitle = (b: PublishableBooking) => [b.venue_name, b.pitch_label, b.format].filter(Boolean).join(' · ');
+/** The selected booking's facts, one pill each: "Thu 3 Dec", "17:30–18:30",
+ *  the venue, the pitch and the format. */
+const bookingFacts = (b: PublishableBooking) =>
+  [...bookingTitle(b).split(' · '), b.venue_name, b.pitch_label, b.format].filter((f): f is string => Boolean(f));
 
 export function FindOpponentView(props: FindOpponentViewProps) {
   const styles = useStyles();
@@ -136,13 +140,22 @@ export function FindOpponentView(props: FindOpponentViewProps) {
             <View style={styles.bookingIcon} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               <IconSymbol name="clock.fill" size={ICON.regular} color={colors.ink} />
             </View>
-            <View style={styles.grow}>
-              <Text variant="headline" tabular numberOfLines={1}>
-                {bookingTitle(selected)}
-              </Text>
-              <Text variant="callout" tone="inkMuted" numberOfLines={1}>
-                {bookingSubtitle(selected)}
-              </Text>
+            {/* R5b: day, time, venue, pitch and format as fact pills that
+                wrap, never cut (Panos's testing, 3 December). */}
+            <View
+              testID="find-opponent-booking-facts"
+              accessible
+              accessibilityLabel={[bookingTitle(selected), selected.venue_name, selected.pitch_label, selected.format]
+                .filter(Boolean)
+                .join(', ')}
+              style={[styles.grow, styles.row]}>
+              {bookingFacts(selected).map((fact) => (
+                <View key={fact} style={styles.fact}>
+                  <Text variant="callout" tabular>
+                    {fact}
+                  </Text>
+                </View>
+              ))}
             </View>
             {props.canChange ? (
               <Button label="Change" variant="secondary" size="sm" onPress={props.onChange} testID="find-opponent-change" />
@@ -379,6 +392,14 @@ const useStyles = makeStyles(({ colors }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
+  },
+  // A small grey fact pill whose words wrap inside it when they must.
+  fact: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    maxWidth: '100%',
   },
   bookingIcon: {
     width: controlSize.circle.md + space.sm,

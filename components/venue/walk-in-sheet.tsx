@@ -175,7 +175,7 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
             {error}
           </Text>
         ) : null}
-        <Button label="Add, paid cash" loading={busy === 'cash'} disabled={!ready} onPress={() => add('cash')} />
+        <Button label="Add, paid cash" size="lg" fullWidth loading={busy === 'cash'} disabled={!ready} onPress={() => add('cash')} />
         <Button
           label="Add, paid card"
           variant="secondary"

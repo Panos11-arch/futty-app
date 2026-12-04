@@ -1,18 +1,23 @@
 // The venue page's Home tab (S5): the venue on a map and today's weather
 // there (S17), then opening hours, offers, top players and recent results,
-// each hidden when empty (spec 15 section 0.6).
+// each hidden when empty (spec 15 section 0.6). R5b (Futty Redesign 2):
+// each section a white card; the hours as rows with a clock circle in front;
+// top players with their circle and the rating as a small pill; the score
+// as a pill between the two sides.
 import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
-import { Banner, Card, EmptyState, ListRow, SectionHeader, SkeletonBlock, Text } from '@/components/ui';
+import { Avatar, Banner, EmptyState, SkeletonBlock, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
-import { radius, space } from '@/constants/futty-theme';
+import { FactPill, IconCircle, SectionCard } from '@/components/venue/venue-parts';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import { VenueMiniMap } from '@/components/venue/venue-mini-map';
 import { WeatherStrip } from '@/components/venue/weather-strip';
 import type { Coordinates } from '@/lib/venue-location';
 import type { GameWeather } from '@/lib/weather';
+import { formatScore } from '@/lib/match/score-format';
 import { formatEuros } from '@/lib/money/format';
 import type { VenueHighlights, VenueResult } from '@/lib/venue-highlights';
 import { offerWhen, openingHours, type VenuePageData } from '@/lib/venue-page';
@@ -61,27 +66,39 @@ export function VenueHomeTab({
 
   return (
     <View style={styles.tab}>
-      {at ? <VenueMiniMap name={data.venue.name} at={at} onPress={() => home.onMap?.()} /> : null}
+      {at ? (
+        <View style={styles.mapCard}>
+          <VenueMiniMap name={data.venue.name} at={at} onPress={() => home.onMap?.()} />
+        </View>
+      ) : null}
       {home.weather ? <WeatherStrip weather={home.weather.weather} loading={home.weather.loading} title="Weather" /> : null}
 
       {hours.length > 0 ? (
-        <View style={styles.section}>
-          <SectionHeader title="Opening hours" />
-          <Card padded={false} testID="venue-hours">
-            {hours.map((row) => (
-              <ListRow key={row.day} title={row.day} trailing={<Text variant="body" tabular>{row.hours}</Text>} />
-            ))}
-          </Card>
-        </View>
+        <SectionCard title="Opening hours" testID="venue-hours">
+          <View style={styles.hoursRow}>
+            <IconCircle icon="clock.fill" />
+            <View style={styles.flex}>
+              {hours.map((row) => (
+                <View key={row.day} style={styles.hour} accessible accessibilityLabel={`${row.day}, ${row.hours}`}>
+                  <Text variant="body" style={styles.flex}>
+                    {row.day}
+                  </Text>
+                  <Text variant="body" tabular tone={row.hours === 'Closed' ? 'inkMuted' : 'ink'}>
+                    {row.hours}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </SectionCard>
       ) : null}
 
       {data.offers.length > 0 ? (
-        <View style={styles.section}>
-          <SectionHeader title="After the game" />
+        <SectionCard title="After the game">
           {data.offers.map((o) => (
             <Offer key={o.id} offer={o} photoUrl={o.photo_path ? photoUrls[o.photo_path] : undefined} />
           ))}
-        </View>
+        </SectionCard>
       ) : null}
 
       {highlights.status === 'loading' ? (
@@ -96,36 +113,31 @@ export function VenueHomeTab({
       ) : null}
 
       {h && h.topPlayers.length > 0 ? (
-        <View style={styles.section}>
-          <SectionHeader title="Top players" />
-          <Card padded={false}>
-            {h.topPlayers.map((p) => (
-              <ListRow
-                key={p.profileId}
-                testID={`venue-top-player-${p.profileId}`}
-                leading={{ avatar: { name: p.name, kit: p.kit } }}
-                title={p.name}
-                trailing={
-                  <Text variant="headline" tabular>
-                    {p.rating}
-                  </Text>
-                }
-                onPress={() => home.onPlayer(p.profileId)}
-              />
-            ))}
-          </Card>
-        </View>
+        <SectionCard title="Top players">
+          {h.topPlayers.map((p) => (
+            <Pressable
+              key={p.profileId}
+              testID={`venue-top-player-${p.profileId}`}
+              accessibilityRole="button"
+              accessibilityLabel={`${p.name}, ${p.rating}`}
+              onPress={() => home.onPlayer(p.profileId)}
+              style={({ pressed }) => [styles.pillRow, pressed && styles.pressed]}>
+              <Avatar name={p.name} kit={p.kit} size={controlSize.circle.md} />
+              <Text variant="body" style={styles.flex}>
+                {p.name}
+              </Text>
+              <FactPill label={String(p.rating)} />
+            </Pressable>
+          ))}
+        </SectionCard>
       ) : null}
 
       {h && h.results.length > 0 ? (
-        <View style={styles.section}>
-          <SectionHeader title="Recent results" />
-          <Card padded={false}>
-            {h.results.map((r) => (
-              <ResultRow key={r.matchId} result={r} onTeam={home.onTeam} />
-            ))}
-          </Card>
-        </View>
+        <SectionCard title="Recent results">
+          {h.results.map((r) => (
+            <ResultRow key={r.matchId} result={r} onTeam={home.onTeam} />
+          ))}
+        </SectionCard>
       ) : null}
     </View>
   );
@@ -136,7 +148,7 @@ function ResultRow({ result, onTeam }: { result: VenueResult; onTeam: (teamId: s
   const [a, b] = result.sides;
   const side = (s: VenueResult['sides'][number], align: 'left' | 'right', key: 'a' | 'b') => {
     const label = (
-      <Text variant="body" numberOfLines={1} style={{ textAlign: align }}>
+      <Text variant="body" style={{ textAlign: align }}>
         {s.label}
       </Text>
     );
@@ -160,9 +172,11 @@ function ResultRow({ result, onTeam }: { result: VenueResult; onTeam: (teamId: s
       </Text>
       <View style={styles.resultLine}>
         {side(a, 'right', 'a')}
-        <Text variant="headline" tabular>
-          {`${a.score} – ${b.score}`}
-        </Text>
+        <View style={styles.score}>
+          <Text variant="headline" tone="onNight" tabular>
+            {formatScore(a.score, b.score)}
+          </Text>
+        </View>
         {side(b, 'left', 'b')}
       </View>
     </View>
@@ -174,7 +188,7 @@ function Offer({ offer, photoUrl }: { offer: VenuePageData['offers'][number]; ph
   const price = offer.offer_price_cents ?? offer.price_cents;
   const when = offerWhen(offer);
   return (
-    <Card padded={false} testID={`venue-offer-${offer.id}`}>
+    <View testID={`venue-offer-${offer.id}`} style={styles.offer}>
       {photoUrl ? (
         <Image source={{ uri: photoUrl }} contentFit="cover" accessibilityLabel={offer.name} style={styles.offerPhoto} />
       ) : null}
@@ -196,17 +210,36 @@ function Offer({ offer, photoUrl }: { offer: VenuePageData['offers'][number]; ph
           </Text>
         ) : null}
       </View>
-    </Card>
+    </View>
   );
 }
 
-const useStyles = makeStyles(() => ({
-  tab: { gap: space.xl },
+const useStyles = makeStyles(({ colors }) => ({
+  tab: { gap: space.lg },
   section: { gap: space.md },
-  result: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.xs },
+  mapCard: { borderRadius: radius.card, overflow: 'hidden' },
+  hoursRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
+  hour: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, minHeight: controlSize.chip },
+  pillRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: MIN_TOUCH,
+    padding: space.xs,
+    borderRadius: radius.pill,
+  },
+  pressed: { backgroundColor: colors.fill },
+  result: { gap: space.xs },
   resultLine: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  score: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.night,
+  },
   team: { flex: 1, minHeight: MIN_TOUCH, justifyContent: 'center' },
-  offerPhoto: { width: '100%', aspectRatio: 16 / 9, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card },
+  offer: { borderRadius: radius.card, backgroundColor: colors.fill, overflow: 'hidden' },
+  offerPhoto: { width: '100%', aspectRatio: 16 / 9 },
   offerBody: { padding: space.lg, gap: space.xs },
   offerTitle: { flexDirection: 'row', alignItems: 'baseline', gap: space.md },
   flex: { flex: 1 },

@@ -80,7 +80,7 @@ export function PriceSheet({
             {error}
           </Text>
         ) : null}
-        <Button label="Save price" loading={busy === 'save'} disabled={busy === 'remove'} onPress={save} />
+        <Button label="Save price" size="lg" fullWidth loading={busy === 'save'} disabled={busy === 'remove'} onPress={save} />
         {rule ? (
           <>
             <Button

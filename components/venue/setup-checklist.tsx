@@ -2,11 +2,14 @@
 // Food & drink, Opening hours, Phone and website, Pitches and Prices, each
 // with a tick once the venue has entered it (the server works this out:
 // venue_setup_status) and opening its setup screen. Hidden once complete.
+// R5b: a card on the warning light colour; each step a pill row with its
+// tick in a circle.
 import { useCallback } from 'react';
 import { View } from 'react-native';
 
-import { Banner, Card, IconSymbol, ListRow, SectionHeader } from '@/components/ui';
+import { Banner, IconSymbol, ListRow, SectionHeader } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
+import { NoticeCard } from '@/components/venue/venue-parts';
 import { useLoad, type LoadState } from '@/lib/booking-search';
 import { useReloadOnReturn } from '@/lib/use-owed';
 import { fetchSetupStatus, setupSteps, type SetupPathname, type SetupStatus } from '@/lib/venue-checklist';
@@ -38,9 +41,10 @@ export function SetupChecklistView({
   return (
     <View testID="venue-setup-checklist">
       <SectionHeader title="Venue setup" />
-      <Card padded={false}>
+      <NoticeCard tone="warning" icon="list.clipboard.fill">
         {setupSteps(state.data).map((step) => (
           <ListRow
+            variant="pill"
             key={step.key}
             testID={`venue-setup-step-${step.key}`}
             title={step.label}
@@ -52,12 +56,12 @@ export function SetupChecklistView({
               <IconSymbol
                 name={step.done ? 'checkmark.circle.fill' : 'circle'}
                 size={ICON.regular}
-                color={step.done ? colors.ink : colors.inkMuted}
+                color={step.done ? colors.positive : colors.inkMuted}
               />
             }
           />
         ))}
-      </Card>
+      </NoticeCard>
     </View>
   );
 }

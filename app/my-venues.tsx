@@ -36,5 +36,5 @@ export default function MyVenuesScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.lg },
+  content: { padding: space.lg, gap: space.lg, paddingBottom: space.xxl * 2 },
 }));

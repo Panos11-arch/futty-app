@@ -145,7 +145,7 @@ export function PitchSheet({
 
         {confirm === null ? (
           <>
-            <Button label="Save pitch" loading={busy === 'save'} disabled={busy !== null} onPress={save} />
+            <Button label="Save pitch" size="lg" fullWidth loading={busy === 'save'} disabled={busy !== null} onPress={save} />
             {pitch ? (
               <>
                 {pitch.is_open ? (

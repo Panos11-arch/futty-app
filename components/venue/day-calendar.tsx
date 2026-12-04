@@ -5,13 +5,16 @@
 // walk-in or phone booking there; tap a flagged slot to flag from that pitch
 // and half hour; tap a blocked slot to remove that block. A slot that has
 // passed (Cyprus time), or that no game could start in and end by midnight,
-// takes no tap. Rows grow with the text size. Amounts are the server's, only
-// formatted.
+// takes no tap. Rows grow with the text size (the phone's and the app's
+// slider). Amounts are the server's, only formatted. R5b (Futty Redesign 2):
+// bookings are rounded pill blocks on the info light colour, blocked slots
+// the danger light colour, flagged ones the warning light colour; a pitch's
+// name wraps in its header instead of being cut.
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { EmptyState, Text } from '@/components/ui';
 import { hairline, radius, space } from '@/constants/futty-theme';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import {
   bookingSummary,
   bookingTitle,
@@ -33,12 +36,16 @@ const ROW = 44;
 const COLUMN = 148;
 const GUTTER = 52;
 
-/** Row height, column and gutter widths for the phone's text size, so large
- *  text makes rows taller instead of clipping. */
-export function calendarSizes(fontScale: number) {
-  const scale = Math.max(1, fontScale);
+/** Row height, column and gutter widths for the text size, so large text
+ *  makes rows taller instead of clipping. `appScale` is the app's own
+ *  multiplier (the slider); the phone's is capped as Text caps it. */
+export function calendarSizes(fontScale: number, appScale = 1, maxPhone = Number.POSITIVE_INFINITY) {
+  const scale = Math.max(1, appScale * Math.min(Math.max(1, fontScale), maxPhone));
   return { row: Math.ceil(ROW * scale), column: Math.ceil(COLUMN * scale), gutter: Math.ceil(GUTTER * scale) };
 }
+
+/** The pitch names' header: two rows high, so a long name wraps whole. */
+const HEADER_ROWS = 2;
 
 type Sizes = ReturnType<typeof calendarSizes>;
 
@@ -59,7 +66,8 @@ export type DayCalendarProps = {
 export function DayCalendar({ board, clock, ...handlers }: DayCalendarProps) {
   const styles = useStyles();
   const { fontScale } = useWindowDimensions();
-  const sizes = calendarSizes(fontScale);
+  const { textScale, maxFontSizeMultiplier } = useTheme();
+  const sizes = calendarSizes(fontScale, textScale, maxFontSizeMultiplier);
   if (board.pitches.length === 0) {
     return <EmptyState icon="sportscourt.fill" message="No pitches are set up for this venue yet." />;
   }
@@ -67,7 +75,7 @@ export function DayCalendar({ board, clock, ...handlers }: DayCalendarProps) {
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
       <View style={styles.grid}>
         <View style={{ width: sizes.gutter }}>
-          <View style={[styles.header, { height: sizes.row }]} />
+          <View style={[styles.header, { height: sizes.row * HEADER_ROWS }]} />
           {SLOT_STARTS.map((start) => (
             <View key={start} style={{ height: sizes.row }}>
               {start.endsWith(':00') ? (
@@ -100,10 +108,8 @@ function PitchColumn({
   const { bookings, cells } = pitchColumn(board, pitch.id);
   return (
     <View style={[styles.column, { width: sizes.column }]}>
-      <View style={[styles.header, { height: sizes.row }]}>
-        <Text variant="callout" numberOfLines={1}>
-          {pitch.name}
-        </Text>
+      <View testID={`pitch-header-${pitch.id}`} style={[styles.header, { height: sizes.row * HEADER_ROWS }]}>
+        <Text variant="callout">{pitch.name}</Text>
         {!pitch.is_open ? (
           <Text variant="caption" tone="inkMuted">
             Closed
@@ -190,7 +196,7 @@ function Cell({
         testID={testID}
         accessible
         accessibilityLabel={`${pitch.name}, ${cell.start}, past`}
-        style={[style, cell.blocked && styles.blocked]}
+        style={[style, styles.past, cell.blocked && styles.blocked]}
       />
     );
   }
@@ -203,7 +209,7 @@ function Cell({
         accessibilityLabel={`${pitch.name}, ${cell.start}, blocked${flagged}. Remove the block`}
         onPress={() => onBlockAt(block)}
         style={({ pressed }) => [style, styles.blocked, pressed && styles.cellPressed]}>
-        <Text variant="caption" tone="inkMuted">
+        <Text variant="caption" tone="danger">
           Blocked
         </Text>
       </Pressable>
@@ -215,7 +221,7 @@ function Cell({
         testID={testID}
         accessible
         accessibilityLabel={`${pitch.name}, ${cell.start}, closed${flagged}`}
-        style={[style, styles.blocked]}
+        style={[style, styles.past]}
       />
     );
   }
@@ -236,7 +242,7 @@ function Cell({
         accessibilityRole="button"
         accessibilityLabel={`${pitch.name}, ${cell.start}, free${flagged}. Block or flag this slot, or add a walk-in`}
         onPress={() => onFlagAt(pitch, cell.start)}
-        style={({ pressed }) => [style, pressed && styles.cellPressed]}>
+        style={({ pressed }) => [style, styles.flagged, pressed && styles.cellPressed]}>
         <Text variant="caption" tone="warning">
           Flagged
         </Text>
@@ -265,16 +271,17 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'center',
   },
   cellPressed: { backgroundColor: colors.brandSoft },
-  blocked: { backgroundColor: colors.canvas },
+  past: { backgroundColor: colors.fill },
+  blocked: { backgroundColor: colors.dangerLight },
+  flagged: { backgroundColor: colors.warningLight },
+  // A booking: a rounded pill block on the info light colour.
   booking: {
     position: 'absolute',
     left: space.xs,
     right: space.xs,
-    backgroundColor: colors.surface,
-    borderRadius: radius.control,
-    borderWidth: hairline,
-    borderColor: colors.border,
-    paddingHorizontal: space.sm,
+    backgroundColor: colors.infoLight,
+    borderRadius: radius.card,
+    paddingHorizontal: space.md,
     paddingVertical: space.xs,
     overflow: 'hidden',
   },

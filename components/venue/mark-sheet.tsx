@@ -142,6 +142,8 @@ export function MarkSheet({
         <Button
           label={mode === 'block' ? 'Block pitches' : 'Flag and notify'}
           testID="mark-sheet-submit"
+          size="lg"
+          fullWidth
           loading={busy}
           onPress={submit}
         />

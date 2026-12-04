@@ -7,13 +7,18 @@
 // venue_revenue_export once and shares the file; "Export payouts CSV" does
 // the same with venue_payouts_export, for the payouts sent in the same period
 // (lib/revenue-export.ts).
+//
+// R5b (Futty Redesign 2, like 16 Payments and 18 Your payments): a night hero
+// with the period, its arrows and the venue's total, Futty's and Stripe's
+// figures as translucent pills; then each source as a pill row with its
+// circle in front and the venue's amount at the end, the other figures as
+// small pills under it. The exports are two pills sharing a row.
 import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import {
   Banner,
   Button,
-  Card,
   EmptyState,
   IconButton,
   ListRow,
@@ -21,11 +26,15 @@ import {
   SegmentedControl,
   SkeletonBlock,
   Text,
+  type IconSymbolName,
 } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { FactPill, FactRow, IconCircle, NightHero } from '@/components/venue/venue-parts';
+import { radius, space } from '@/constants/futty-theme';
+import { makeStyles } from '@/lib/theme';
+import { spokenEuros } from '@/lib/payments-activity';
 import { useLoad } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
-import type { RevenueTotals } from '@/lib/money/revenue-csv';
+import type { RevenueSource, RevenueTotals } from '@/lib/money/revenue-csv';
 import { exportPayoutsCsv, exportRevenueCsv } from '@/lib/revenue-export';
 import {
   canStepForward,
@@ -48,34 +57,55 @@ const PERIODS: { value: Period; label: string }[] = [
   { value: 'month', label: 'Month' },
 ];
 
-function Figure({ label, cents, testID, strong }: { label: string; cents: number; testID: string; strong?: boolean }) {
+const SOURCE_ICON: Record<RevenueSource, IconSymbolName> = {
+  app_card: 'creditcard.fill',
+  app_cash: 'bag.fill',
+  walk_in: 'person.fill',
+  phone: 'phone.fill',
+};
+
+const entries = (n: number) => (n === 1 ? '1 entry' : `${n} entries`);
+
+/** A figure as a small pill: "Futty €0.45", the amount read as words. */
+function FigurePill({ label, cents, testID, onNight }: { label: string; cents: number; testID: string; onNight?: boolean }) {
   return (
-    <View style={styles.figure}>
-      <Text variant="callout" tone="inkMuted">
-        {label}
-      </Text>
-      <Text variant={strong ? 'headline' : 'body'} tabular testID={testID}>
-        {formatEuros(cents)}
-      </Text>
-    </View>
+    <FactPill
+      testID={testID}
+      onNight={onNight}
+      label={`${label} ${formatEuros(cents)}`}
+      accessibilityLabel={`${label} ${spokenEuros(cents)}`}
+    />
   );
 }
 
-function Figures({ title, totals, id, strong }: { title: string; totals: RevenueTotals; id: string; strong?: boolean }) {
+/** A source: its circle, name and entries, the venue's amount at the end, Futty's and Stripe's under it. */
+function SourceRow({ source, totals }: { source: RevenueSource; totals: RevenueTotals }) {
+  const styles = useStyles();
+  const label = revenueSourceLabel(source);
   return (
-    <Card>
-      <View style={styles.cardHead}>
-        <Text variant="headline">{title}</Text>
-        <Text variant="caption" tone="inkMuted" tabular>
-          {totals.rows === 1 ? '1 entry' : `${totals.rows} entries`}
+    <View testID={`revenue-row-${source}`} style={styles.row}>
+      <View style={styles.rowTop}>
+        <IconCircle icon={SOURCE_ICON[source]} tone={totals.venue_cents > 0 ? 'positive' : 'neutral'} />
+        <View style={styles.grow}>
+          <Text variant="headline">{label}</Text>
+          <Text variant="caption" tone="inkMuted" tabular>
+            {entries(totals.rows)}
+          </Text>
+        </View>
+        <Text
+          variant="headline"
+          tabular
+          tone={totals.venue_cents > 0 ? 'positive' : 'ink'}
+          testID={`revenue-${source}-venue`}
+          accessibilityLabel={`${label}, venue ${spokenEuros(totals.venue_cents)}`}>
+          {formatEuros(totals.venue_cents)}
         </Text>
       </View>
-      <View style={styles.figures}>
-        <Figure label="Venue" cents={totals.venue_cents} testID={`revenue-${id}-venue`} strong={strong} />
-        <Figure label="Futty" cents={totals.futty_cents} testID={`revenue-${id}-futty`} />
-        <Figure label="Stripe fee" cents={totals.stripe_fee_cents} testID={`revenue-${id}-stripe`} />
-      </View>
-    </Card>
+      <FactRow>
+        <FigurePill label="Futty" cents={totals.futty_cents} testID={`revenue-${source}-futty`} />
+        <FigurePill label="Stripe fee" cents={totals.stripe_fee_cents} testID={`revenue-${source}-stripe`} />
+      </FactRow>
+    </View>
   );
 }
 
@@ -99,6 +129,7 @@ function OverrideRow({ o }: { o: PriceOverride }) {
 }
 
 export function MoneyView({ venueId }: { venueId: string }) {
+  const themed = useStyles();
   const today = cyprusToday();
   const [period, setPeriod] = useState<Period>('day');
   const [day, setDay] = useState(today);
@@ -152,18 +183,41 @@ export function MoneyView({ venueId }: { venueId: string }) {
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <SegmentedControl accessibilityLabel="Period" options={PERIODS} value={period} onChange={choosePeriod} />
-      <View style={styles.stepper}>
-        <IconButton icon="chevron.left" accessibilityLabel="Previous period" onPress={() => step(-1)} />
-        <Text variant="headline" tabular style={styles.stepperTitle} testID="period-title">
-          {title}
-        </Text>
-        <IconButton
-          icon="chevron.right"
-          accessibilityLabel="Next period"
-          disabled={!canStepForward(period, day, today)}
-          onPress={() => step(1)}
-        />
-      </View>
+      <NightHero testID="money-hero">
+        <View style={styles.stepper}>
+          <IconButton icon="chevron.left" variant="surface" accessibilityLabel="Previous period" onPress={() => step(-1)} />
+          <Text variant="headline" tone="onNight" tabular style={styles.stepperTitle} testID="period-title">
+            {title}
+          </Text>
+          <IconButton
+            icon="chevron.right"
+            variant="surface"
+            accessibilityLabel="Next period"
+            disabled={!canStepForward(period, day, today)}
+            onPress={() => step(1)}
+          />
+        </View>
+        {ready ? (
+          <>
+            <Text variant="callout" tone="onNightMuted">
+              Total
+            </Text>
+            <Text
+              variant="display"
+              tone="onNight"
+              tabular
+              testID="revenue-total-venue"
+              accessibilityLabel={`Total, venue ${spokenEuros(ready.totals.venue_cents)}`}>
+              {formatEuros(ready.totals.venue_cents)}
+            </Text>
+            <FactRow>
+              <FactPill onNight label={entries(ready.totals.rows)} />
+              <FigurePill onNight label="Futty" cents={ready.totals.futty_cents} testID="revenue-total-futty" />
+              <FigurePill onNight label="Stripe fee" cents={ready.totals.stripe_fee_cents} testID="revenue-total-stripe" />
+            </FactRow>
+          </>
+        ) : null}
+      </NightHero>
 
       <Text variant="callout" tone="inkMuted">
         Futty and Stripe fees are not part of your revenue.
@@ -178,35 +232,39 @@ export function MoneyView({ venueId }: { venueId: string }) {
 
       {ready ? (
         <>
-          {ready.sources.map((s) => (
-            <Figures key={s.source} title={revenueSourceLabel(s.source)} totals={s} id={s.source} />
-          ))}
-          <Figures title="Total" totals={ready.totals} id="total" strong />
+          <View style={themed.card}>
+            {ready.sources.map((s) => (
+              <SourceRow key={s.source} source={s.source} totals={s} />
+            ))}
+          </View>
 
-          <Button
-            label="Export CSV"
-            variant="secondary"
-            loading={exporting}
-            disabled={exporting}
-            onPress={exportCsv}
-            fullWidth
-          />
-
-          <Button
-            label="Export payouts CSV"
-            variant="secondary"
-            loading={exportingPayouts}
-            disabled={exportingPayouts}
-            onPress={exportPayouts}
-            fullWidth
-          />
+          <View style={styles.exports}>
+            <Button
+              label="Export CSV"
+              variant="secondary"
+              loading={exporting}
+              disabled={exporting}
+              onPress={exportCsv}
+            />
+            <Button
+              label="Export payouts CSV"
+              variant="secondary"
+              loading={exportingPayouts}
+              disabled={exportingPayouts}
+              onPress={exportPayouts}
+            />
+          </View>
 
           <View style={styles.section}>
             <SectionHeader title="Price overrides" />
             {ready.overrides.length === 0 ? (
               <EmptyState icon="list.clipboard.fill" message="Every walk-in and phone booking was charged your price." />
             ) : (
-              ready.overrides.map((o) => <OverrideRow key={o.booking_id} o={o} />)
+              <View style={themed.card}>
+                {ready.overrides.map((o) => (
+                  <OverrideRow key={o.booking_id} o={o} />
+                ))}
+              </View>
             )}
           </View>
         </>
@@ -219,8 +277,13 @@ const styles = StyleSheet.create({
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   stepperTitle: { flex: 1, textAlign: 'center' },
-  cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: space.sm },
-  figures: { flexDirection: 'row', gap: space.md },
-  figure: { flex: 1, gap: space.xs },
   section: { gap: space.sm, marginTop: space.xl },
+  exports: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
 });
+
+const useStyles = makeStyles(({ colors }) => ({
+  row: { gap: space.sm, paddingVertical: space.sm },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.md, flexWrap: 'wrap' },
+  grow: { flex: 1, minWidth: space.xxl * 3 },
+  card: { backgroundColor: colors.surface, borderRadius: radius.card, paddingHorizontal: space.lg, paddingVertical: space.sm },
+}));

@@ -23,6 +23,7 @@ export function PricesView({ venueId }: { venueId: string }) {
             const rule = setup.prices.find((r) => r.format === f);
             return (
               <ListRow
+                variant="pill"
                 key={f}
                 testID={`price-${f}`}
                 title={f}

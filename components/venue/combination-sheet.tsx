@@ -66,6 +66,8 @@ export function CombinationSheet({
         ) : null}
         <Button
           testID="combo-add"
+          size="lg"
+          fullWidth
           label="Add combination"
           loading={busy}
           disabled={!format || picked.length < 2}

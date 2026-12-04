@@ -105,7 +105,7 @@ export function DayHoursSheet({
             onBack={() => setConfirming(false)}
           />
         ) : (
-          <Button label="Save" loading={busy} onPress={() => save(false)} />
+          <Button label="Save" size="lg" fullWidth loading={busy} onPress={() => save(false)} />
         )}
       </ScrollView>
     </Sheet>

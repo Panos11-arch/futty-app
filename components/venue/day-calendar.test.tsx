@@ -170,6 +170,32 @@ describe('DayCalendar', () => {
     expect(screen.getAllByTestId('cell-p1-19:30').at(-1)).toHaveStyle({ height: 88 });
   });
 
+  it('R5b: rows grow with the app\'s text slider too, not only the phone\'s size', async () => {
+    const { withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await render(
+      withTheme(
+        <DayCalendar board={dayBoard()} clock={{ today: '2026-11-15', now: '12:00' }} onOpenBooking={jest.fn()} onAddAt={jest.fn()} onFlagAt={jest.fn()} onBlockAt={jest.fn()} />,
+        { textScale: 2 },
+      ),
+    );
+    expect(screen.getByTestId('cell-p1-19:30')).toHaveStyle({ height: 88 });
+  });
+
+  it('R5b: a long pitch name wraps whole in its header', async () => {
+    const long = 'E2E Pitch iOS Indoor Number Two';
+    await draw(dayBoard({ pitches: [{ ...PITCH_1, name: long }] }));
+    expect(screen.getByText(long).props.numberOfLines).toBeUndefined();
+  });
+
+  it('R5b: booked, blocked and flagged slots each have their own look from the tokens', async () => {
+    const { lightPalette, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    const block = { id: 'blk1', pitch_id: 'p2', starts_at: '09:00:00', ends_at: '10:00:00', reason: null };
+    await draw(dayBoard({ bookings: [appBooking()], blocks: [block] }));
+    expect(flatStyle(screen.getByTestId('booking-b-app'))).toMatchObject({ backgroundColor: lightPalette.infoLight, borderRadius: radius.card });
+    expect(flatStyle(screen.getByTestId('cell-p2-09:00')).backgroundColor).toBe(lightPalette.dangerLight);
+  });
+
   it('says when no pitches are set up', async () => {
     await draw(dayBoard({ pitches: [], bookings: [] }));
     expect(screen.getByText('No pitches are set up for this venue yet.')).toBeTruthy();
