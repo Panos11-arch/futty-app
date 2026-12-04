@@ -1,6 +1,6 @@
 import './mocks';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
@@ -272,6 +272,21 @@ describe('Teams segment', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'View team' }));
     expect(screen.getByText('Captain')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hide team' })).toBeTruthy();
+  });
+
+  it('R4c: stats are rings; roster rows are pill rows with the role in a small pill', async () => {
+    const { paletteFor, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    mockTeams = { status: 'ready', teams: [{ team, role: 'player' }] };
+    await render(<TeamContent />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
+    expect(within(screen.getByTestId('team-stat-Win rate')).getByTestId('stat-ring-circle')).toBeTruthy();
+    expect(screen.queryAllByTestId('stat-ring-circle').length).toBeGreaterThanOrEqual(6);
+    await fireEvent.press(screen.getByRole('button', { name: 'View team' }));
+    const row = screen.getAllByTestId(/^team-roster-row-/)[0];
+    expect(flatStyle(row)).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').surface });
+    const role = screen.getAllByTestId(/^team-roster-role-/)[0];
+    expect(flatStyle(role)).toMatchObject({ borderRadius: radius.pill, backgroundColor: paletteFor('light').fill });
   });
 
   it('switches team with the chips', async () => {
