@@ -224,6 +224,16 @@ describe('PaymentsView: activity', () => {
     expect(screen.getByTestId(`activity-${id}-amount`)).toHaveTextContent(amount);
   });
 
+  it('a debt paid at the venue: the pill, the signed amount, and VoiceOver reads both', async () => {
+    const paid = item('a18', { kind: 'debt', method: 'cash', reason: 'unpaid_share', status: 'paid_at_venue', amount_cents: -680 });
+    await show(<PaymentsView {...props({ activity: ready([paid]) })} />);
+    expect(screen.getByTestId('activity-a18-pill')).toHaveTextContent('Paid at the venue');
+    expect(screen.getByTestId('activity-a18-amount')).toHaveTextContent('-€6.80');
+    expect(screen.getByTestId('activity-a18').props.accessibilityLabel).toBe(
+      'Your share was never paid, E2E Arena · Today 17:40, Paid at the venue, minus 6 euros 80',
+    );
+  });
+
   it('the grey line: venue and Today with the time, else the day', async () => {
     await show(<PaymentsView {...props()} />);
     expect(within(screen.getByTestId('activity-a1')).getByText('E2E Arena · Today 17:40')).toBeTruthy();

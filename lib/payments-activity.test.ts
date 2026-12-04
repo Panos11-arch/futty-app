@@ -161,9 +161,9 @@ describe('activity rows', () => {
     [{ kind: 'debt', reason: 'unpaid_share', status: 'owed', counts: false }, 'Your share was never paid', 'Owed', 'warning'],
     [{ kind: 'debt', reason: 'top_up_failed', status: 'paid' }, 'The short-game top-up was declined', 'Paid', 'neutral'],
     [
-      { kind: 'debt', reason: 'cash_unpaid', status: 'settled_by_venue', counts: false },
+      { kind: 'debt', reason: 'cash_unpaid', status: 'paid_at_venue', method: 'cash', counts: true },
       'Cash not paid at the venue',
-      'Settled by the venue',
+      'Paid at the venue',
       'neutral',
     ],
   ])('%j: title and pill', (over, title, pill, tone) => {
@@ -182,13 +182,23 @@ describe('activity rows', () => {
     [{ kind: 'share_card' }, 'neutral', 'card'],
     [{ kind: 'unpaid_spots' }, 'neutral', 'card'],
     [{ kind: 'top_up' }, 'danger', 'card'],
-    [{ kind: 'debt' }, 'warning', 'alert'],
+    [{ kind: 'debt', status: 'owed', counts: false }, 'warning', 'alert'],
+    [{ kind: 'debt', status: 'paid', method: 'card' }, 'neutral', 'card'],
+    [{ kind: 'debt', status: 'paid_at_venue', method: 'cash' }, 'neutral', 'minus'],
   ])('%j: circle', (over, tone, icon) => expect(activityCircle(item(over))).toEqual({ tone, icon }));
 
   it('amounts: the server’s sign once money moved, no sign while held, pending or owed', () => {
     expect(activityAmount({ amount_cents: -680, counts: true })).toBe('-€6.80');
     expect(activityAmount({ amount_cents: 480, counts: true })).toBe('+€4.80');
     expect(activityAmount({ amount_cents: -5400, counts: false })).toBe('€54.00');
+  });
+
+  it('a debt paid at the venue: signed, counted, and read with its pill', () => {
+    const paid = item({ kind: 'debt', reason: 'unpaid_share', status: 'paid_at_venue', method: 'cash', amount_cents: -680 });
+    expect(activityAmount(paid)).toBe('-€6.80');
+    expect(activityAccessibilityLabel(paid, NOW)).toBe(
+      'Your share was never paid, E2E Arena · Today 17:40, Paid at the venue, minus 6 euros 80',
+    );
   });
 
   it('a screen reader hears the title, place, pill and the amount in words', () => {
@@ -260,6 +270,12 @@ describe('a booking’s payments', () => {
     [{ kind: 'credit_issued', method: 'credit', amount_cents: 380, sign: -1 }, 'Back as credit', 'Credit · Mon 30 Nov', '-€3.80'],
     [{ kind: 'credit_returned', method: 'credit', amount_cents: 680, sign: -1 }, 'Credit returned', 'Credit · Mon 30 Nov', '-€6.80'],
     [{ kind: 'debt', reason: 'unpaid_share', status: 'owed', method: null }, 'Your share was never paid', 'Owed', '€6.80'],
+    [
+      { kind: 'debt', reason: 'unpaid_share', status: 'paid_at_venue', method: 'cash' },
+      'Your share was never paid',
+      'Paid at the venue',
+      '€6.80',
+    ],
   ])('%j', (over, title, pill, amount) => {
     const l = line(over);
     expect(lineTitle(l)).toBe(title);
@@ -302,6 +318,16 @@ describe('a booking’s payments', () => {
     expect(text).toContain('Top-up: 8 of 10 played (Charged 2 hours after the match): €1.50');
     expect(text).toContain('Back as credit: -€3.80');
     expect(text).toContain('Total paid: €0.00');
+  });
+
+  it('the receipt names how a debt was paid', () => {
+    const text = receiptText({
+      ...payments,
+      lines: [line({}), line({ kind: 'debt', reason: 'unpaid_share', status: 'paid_at_venue', method: 'cash' })],
+      total_paid_cents: 1360,
+    });
+    expect(text).toContain('Your share was never paid (Paid at the venue): €6.80');
+    expect(text).toContain('Total paid: €13.60');
   });
 
   it('the total is the server’s, never added up here', () => {

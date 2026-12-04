@@ -175,8 +175,11 @@ begin
   assert x @> jsonb_build_object('status', 'paid', 'method', 'card', 'counts', true, 'amount_cents', -150),
     format('paid by card, got %s', x);
   select e into x from jsonb_array_elements(a) e where e ->> 'id' = 'debt:' || v_debt_venue;
-  assert x @> jsonb_build_object('status', 'settled_by_venue', 'counts', false, 'owed_to', 'futty'),
-    format('settled by the venue, got %s', x);
+  -- Spec 13, "A debt settled at the venue": the player paid the venue in person.
+  assert x @> jsonb_build_object('status', 'paid_at_venue', 'method', 'cash', 'counts', true, 'amount_cents', -400,
+                                 'owed_to', 'futty'),
+    format('paid at the venue, got %s', x);
+  assert (x ->> 'at')::timestamptz = (select settled_at from public.venue_debts where id = v_debt_venue), 'at settled_at';
   assert (select count(*) from jsonb_array_elements(a) e
           where e ->> 'kind' = 'other_half' and (e ->> 'amount_cents')::integer = -3400) = 1, 'the other half';
   assert (select count(*) from jsonb_array_elements(a) e
@@ -226,6 +229,10 @@ begin
     'card: every card payment and refund, and a debt once paid by card';
   assert (select count(*) from jsonb_array_elements(public.my_payment_activity('card', null, null, 50)) e
           where e ->> 'kind' = 'debt') = 1, 'only the debt paid by card';
+  assert exists (select 1 from jsonb_array_elements(public.my_payment_activity('owed', null, null, 50)) e
+                 where e ->> 'id' = 'debt:' || v_debt_venue), 'paid at the venue: under Owed';
+  assert not exists (select 1 from jsonb_array_elements(public.my_payment_activity('card', null, null, 50)) e
+                     where e ->> 'id' = 'debt:' || v_debt_venue), 'paid at the venue: not under Card';
   assert tests.error_of($q$ select public.my_payment_activity('cash') $q$) = 'invalid_filter', 'an unknown filter';
   assert tests.error_of($q$ select public.my_payment_activity(null) $q$) = 'invalid_filter', 'no filter';
 

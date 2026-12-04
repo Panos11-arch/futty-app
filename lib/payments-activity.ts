@@ -331,6 +331,10 @@ export function activityTitle(item: ActivityItem): string {
   }
 }
 
+/** A debt staff marked settled: the player paid the venue in person (spec
+ *  13, "A debt settled at the venue"). */
+export const PAID_AT_VENUE = 'Paid at the venue';
+
 export type PillTone = 'neutral' | 'info' | 'warning' | 'positive';
 
 /** "{joined} of {capacity} played", from the server's numbers. */
@@ -354,9 +358,9 @@ export function activityPill(item: ActivityItem): { label: string; tone: PillTon
     case 'debt':
       return item.status === 'owed'
         ? { label: 'Owed', tone: 'warning' }
-        : item.status === 'paid'
-          ? { label: 'Paid', tone: 'neutral' }
-          : { label: 'Settled by the venue', tone: 'neutral' };
+        : item.status === 'paid_at_venue'
+          ? { label: PAID_AT_VENUE, tone: 'neutral' }
+          : { label: 'Paid', tone: 'neutral' };
     default:
       return { label: 'Card', tone: 'neutral' };
   }
@@ -377,7 +381,10 @@ export function activityCircle(item: ActivityItem): CircleLook {
     case 'top_up':
       return { tone: 'danger', icon: 'card' };
     case 'debt':
-      return { tone: 'warning', icon: 'alert' };
+      // Once paid (by card, or at the venue) it looks like any other payment.
+      return item.status === 'owed'
+        ? { tone: 'warning', icon: 'alert' }
+        : { tone: 'neutral', icon: item.method === 'card' ? 'card' : 'minus' };
     default:
       return { tone: 'neutral', icon: 'card' };
   }
@@ -459,7 +466,7 @@ export function linePill(line: BookingPaymentLine): { label: string; tone: PillT
   if (line.kind === 'share' && line.status === 'held') return { label: 'Held on card', tone: 'neutral' };
   if (line.kind === 'debt') {
     if (line.status === 'owed') return { label: 'Owed', tone: 'warning' };
-    if (line.status === 'settled_by_venue') return { label: 'Settled by the venue', tone: 'neutral' };
+    if (line.status === 'paid_at_venue') return { label: PAID_AT_VENUE, tone: 'neutral' };
   }
   if (line.kind === 'top_up') return null;
   return line.method ? { label: `${METHOD[line.method]} · ${formatMatchDate(line.at)}`, tone: 'neutral' } : null;
@@ -479,7 +486,10 @@ export const SHORT_GAME_SENTENCE =
 export function receiptText(p: BookingPayments): string {
   const lines = p.lines.map((line) => {
     const pill = linePill(line);
-    const note = pill && line.kind !== 'share' && line.kind !== 'cash_card' && !line.counts_in_total ? ` (${pill.label})` : '';
+    const note =
+      pill && line.kind !== 'share' && line.kind !== 'cash_card' && (line.kind === 'debt' || !line.counts_in_total)
+        ? ` (${pill.label})`
+        : '';
     const how = line.kind === 'share' && line.method ? ` (${line.status === 'held' ? 'Held on card' : METHOD[line.method]})` : '';
     return `${lineTitle(line)}${how}${note}: ${lineAmount(line)}`;
   });

@@ -233,6 +233,53 @@ begin
   perform tests.act_as_postgres();
 end $$;
 
+-- Spec 13, "A debt settled at the venue": a €6.80 unpaid share became a
+-- debt, and staff mark it settled (settle_debt): the player paid the venue in
+-- person, so it counts, +€6.80 on the total, under Owed and not Card.
+do $$
+declare
+  v_owner uuid := tests.create_user('r6-settle-owner@futty.test');
+  v_booker uuid := tests.create_user('r6-settle-booker@futty.test');
+  v_venue uuid := tests.create_venue(p_owner => v_owner, p_pitches => 1);
+  v_booking public.venue_bookings;
+  v_debt uuid;
+  p jsonb;
+  l jsonb;
+  v_before integer;
+begin
+  perform tests.set_price(v_venue, '5-a-side', 6000);
+  v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 0, tests.cyprus_today() + 3,
+                                          p_label => 'r6-settle');
+  perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_r6_settle_0', interval '2 hours');
+  insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
+  values (v_booker, 'venue', v_venue, v_booking.id, 680, 600, 80, 'unpaid_share') returning id into v_debt;
+
+  perform tests.act_as(v_booker);
+  p := public.my_booking_payments(v_booking.id);
+  v_before := (p ->> 'total_paid_cents')::integer;
+  assert v_before = 680, format('the share only while the debt is owed, got %s', v_before);
+  l := tests.r6_line(p, 'debt');
+  assert l @> '{"status": "owed", "counts_in_total": false, "amount_cents": 680}', format('owed, got %s', l);
+
+  perform tests.act_as(v_owner);
+  perform public.settle_debt(v_debt);
+
+  perform tests.act_as(v_booker);
+  p := public.my_booking_payments(v_booking.id);
+  assert (p ->> 'total_paid_cents')::integer = v_before + 680,
+    format('+€6.80 once paid at the venue: %s', p ->> 'total_paid_cents');
+  assert (p ->> 'total_paid_cents')::integer = 1360, 'share €6.80 + debt €6.80 = €13.60';
+  l := tests.r6_line(p, 'debt');
+  assert l @> '{"status": "paid_at_venue", "method": "cash", "counts_in_total": true, "amount_cents": 680, "sign": 1}',
+    format('paid at the venue, got %s', l);
+  assert tests.r6_activity_paid(v_booking.id) = 1360, 'the activity agrees';
+  assert exists (select 1 from jsonb_array_elements(public.my_payment_activity('owed', null, null, 50)) e
+                 where e ->> 'id' = 'debt:' || v_debt and e ->> 'status' = 'paid_at_venue'), 'under Owed';
+  assert not exists (select 1 from jsonb_array_elements(public.my_payment_activity('card', null, null, 50)) e
+                     where e ->> 'id' = 'debt:' || v_debt), 'not under Card';
+  perform tests.act_as_postgres();
+end $$;
+
 -- Someone else's booking is not_found; so is a booking that doesn't exist.
 -- Signed out: not_authenticated; anon can't execute any of the three.
 do $$

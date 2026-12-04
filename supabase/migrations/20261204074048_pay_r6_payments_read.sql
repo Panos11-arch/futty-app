@@ -41,8 +41,13 @@
 --                     spots (reason collection_guarantee)
 --   losers_pay        any other capture of the caller's guarantee (Losers
 --                     pay, Gipedo Pano: the losing side's hold)
---   debt              each of the caller's debts: owed (not money moved),
---                     paid by card, or settled by the venue (not counted)
+--   debt              each of the caller's debts: owed (not money moved,
+--                     not counted), paid by card (status paid), or settled at
+--                     the venue (spec 13, "A debt settled at the venue": the
+--                     player paid the venue in person, so method cash, status
+--                     paid_at_venue, counted, at settled_at; recorded once
+--                     as debt_cash_received, which the cash row below never
+--                     reads, so it is never counted twice)
 --   other_half        "Pay the whole pitch and play", paid
 --   cancellation_fee  the whole-team cancellation charge paid by card at
 --                     cancelling (once it became a debt, the debt row shows it)
@@ -51,6 +56,11 @@
 --                     payments, never in the activity list
 -- cash_card, other_half, cancellation_fee and the switch credit's title were
 -- decided by Panos on 3 December (the step's list didn't name them).
+-- Chosen in R6, for Panos to confirm: guarantee captures other than
+-- collection_guarantee are "Losers pay"; a taken share is the ledger's capture
+-- amount; a spend reserved and then returned is not listed; refunds only on
+-- the intents of counted card payments; debts are lines on a booking's
+-- payments; cash at the venue only on a booking's payments.
 -- Shares still waiting for payment (the owed banner covers them) and
 -- tournament entries (not in R6) are not listed.
 
@@ -137,9 +147,10 @@ as $$
     join public.money_ledger l on l.kind = 'capture' and l.guarantee_id = g.id
     union all
     select 'debt:' || d.id, 'debt', coalesce(d.settled_at, d.created_at), d.venue_id, d.booking_id,
-           -d.amount_cents, case when d.settled_by = 'payment' then 'card' end,
-           case when d.settled_at is null then 'owed' when d.settled_by = 'payment' then 'paid' else 'settled_by_venue' end,
-           coalesce(d.settled_by = 'payment', false), null, case when d.settled_by = 'payment' then d.paid_intent_id end,
+           -d.amount_cents,
+           case when d.settled_at is null then null when d.settled_by = 'payment' then 'card' else 'cash' end,
+           case when d.settled_at is null then 'owed' when d.settled_by = 'payment' then 'paid' else 'paid_at_venue' end,
+           d.settled_at is not null, null, case when d.settled_by = 'payment' then d.paid_intent_id end,
            jsonb_build_object('reason', d.reason, 'owed_to', d.owed_to)
     from public.venue_debts d
     where d.profile_id = p_profile

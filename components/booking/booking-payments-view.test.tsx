@@ -134,6 +134,21 @@ describe('BookingPaymentsView', () => {
     expect(screen.getByTestId('booking-payments-line-0').props.accessibilityLabel).toBe('Your share, Card · Mon 30 Nov, 6 euros 80');
   });
 
+  it('a debt paid at the venue: its pill, counted in the server’s total, read aloud', async () => {
+    const data = {
+      ...payments,
+      lines: [line({}), line({ kind: 'debt', reason: 'unpaid_share', status: 'paid_at_venue', method: 'cash' })],
+      total_paid_cents: 1360,
+      short_game: false,
+    };
+    await show(<BookingPaymentsView {...props({ state: { status: 'ready', data } })} />);
+    expect(screen.getByTestId('booking-payments-line-1-pill')).toHaveTextContent('Paid at the venue');
+    expect(screen.getByTestId('booking-payments-line-1').props.accessibilityLabel).toBe(
+      'Your share was never paid, Paid at the venue, 6 euros 80',
+    );
+    expect(within(screen.getByTestId('booking-payments-total')).getByText('€13.60')).toBeTruthy();
+  });
+
   it('Receipt and Open booking', async () => {
     const p = props();
     await show(<BookingPaymentsView {...p} />);
