@@ -25,6 +25,7 @@ import { FactPill, FactRow, QuickAction } from '@/components/booking/booking-pil
 import { GipedoPanel } from '@/components/booking/gipedo-panel';
 import { InviteMany, type InviteManyProps } from '@/components/booking/invite-many';
 import { InviteUsername } from '@/components/booking/invite-username';
+import { YourPaymentsRow } from '@/components/booking/booking-payments-view';
 import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { NoOpponentPanel } from '@/components/booking/no-opponent-panel';
 import { TeamNameLink } from '@/components/match/name-links';
@@ -428,6 +429,9 @@ function BookingDetailReady({
             onPress={onDirections}
           />
         </View>
+
+        {/* R6: what the viewer paid for this booking, when they have a line on it. */}
+        <YourPaymentsRow bookingId={booking.id} />
 
         {gipedo && (gipedo.my_side || gipedo.choice_due || gipedo.settlement) ? (
           <GipedoPanel
