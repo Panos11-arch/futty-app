@@ -60,3 +60,14 @@ describe('BlockSheet', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 });
+
+describe('BlockSheet: R5b look', () => {
+  it('Remove block is the one full-width main pill at the bottom', async () => {
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    const { controlSize } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await open();
+    const main = flatStyle(screen.getByRole('button', { name: 'Remove block' }));
+    expect(main).toMatchObject({ alignSelf: 'stretch', minHeight: controlSize.pill.lg });
+    expect(flatStyle(screen.getByRole('button', { name: 'Keep it' })).alignSelf).not.toBe('stretch');
+  });
+});

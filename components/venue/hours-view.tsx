@@ -19,6 +19,7 @@ export function HoursView({ venueId }: { venueId: string }) {
           <SectionHeader title="Opening hours" />
           {WEEKDAYS.map((d) => (
             <ListRow
+              variant="pill"
               key={d.weekday}
               testID={`hours-day-${d.weekday}`}
               title={d.long}

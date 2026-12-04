@@ -76,6 +76,7 @@ export function MenuView({ venueId }: { venueId: string }) {
                 {group.title ? <SectionHeader title={group.title} /> : null}
                 {group.items.map((i) => (
                   <ListRow
+                    variant="pill"
                     key={i.id}
                     testID={`item-${i.id}`}
                     title={i.name}

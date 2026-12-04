@@ -59,6 +59,7 @@ export function PitchesView({ venueId }: { venueId: string }) {
             ) : null}
             {setup.pitches.map((p) => (
               <ListRow
+                variant="pill"
                 key={p.id}
                 testID={`pitch-${p.id}`}
                 title={p.name}
@@ -78,6 +79,7 @@ export function PitchesView({ venueId }: { venueId: string }) {
               const title = combinationTitle(c, setup.pitches);
               return (
                 <ListRow
+                  variant="pill"
                   key={c.id}
                   title={title}
                   trailing={

@@ -5,13 +5,17 @@
 // list), their credits with expiry, and their no-shows here (P6e: the
 // server's count and a tag on each booking they didn't show for). Never their
 // email or phone, and never another venue's no-shows. A walk-in or phone
-// contact: the name and phone staff entered and their bookings.
+// contact: the name and phone staff entered and their bookings. R5b: a night
+// hero with the customer's circle and name, what they owe and their credit
+// here as translucent pills with the amounts read as words; then pill rows.
 import { useCallback } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
-import { Banner, Card, EmptyState, ListRow, SectionHeader, SkeletonBlock, Text } from '@/components/ui';
+import { Avatar, Banner, EmptyState, ListRow, SectionHeader, SkeletonBlock, Text } from '@/components/ui';
 import { BookingStatusMark } from '@/components/venue/bookings-list-view';
-import { space } from '@/constants/futty-theme';
+import { FactPill, FactRow, NightHero } from '@/components/venue/venue-parts';
+import { controlSize, space } from '@/constants/futty-theme';
+import { spokenEuros } from '@/lib/payments-activity';
 import { useLoad } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import {
@@ -71,11 +75,11 @@ function contactBooking(b: ContactBooking): string {
 
 function Figure({ label, cents, testID }: { label: string; cents: number; testID: string }) {
   return (
-    <View style={styles.figure}>
-      <Text variant="callout" tone="inkMuted">
+    <View style={styles.figure} accessible accessibilityLabel={`${label}, ${spokenEuros(cents)}`}>
+      <Text variant="caption" tone="onNightMuted">
         {label}
       </Text>
-      <Text variant="headline" tabular testID={testID}>
+      <Text variant="headline" tone="onNight" tabular testID={testID}>
         {formatEuros(cents)}
       </Text>
     </View>
@@ -85,24 +89,31 @@ function Figure({ label, cents, testID }: { label: string; cents: number; testID
 function Detail({ c }: { c: CustomerDetail }) {
   return (
     <>
-      <Text variant="title">{c.name}</Text>
-      {c.kind === 'contact' ? (
-        c.phone ? (
-          <Text variant="body" tone="inkMuted" tabular>
-            {c.phone}
+      <NightHero testID="customer-hero">
+        <View style={styles.heroTop}>
+          <Avatar name={c.name} size={controlSize.circle.fab} />
+          <Text variant="title" tone="onNight" accessibilityRole="header" style={styles.grow}>
+            {c.name}
           </Text>
-        ) : null
-      ) : (
-        <Card>
-          <View style={styles.figures}>
-            <Figure label="Owes your venue" cents={c.debt_cents} testID="customer-debt" />
-            <Figure label="Credit at your venue" cents={c.credit_cents} testID="customer-credit" />
-          </View>
-          <Text variant="callout" tone={c.no_show_count > 0 ? 'warning' : 'inkMuted'} testID="customer-no-shows">
-            {noShowsLine(c.no_show_count)}
-          </Text>
-        </Card>
-      )}
+        </View>
+        {c.kind === 'contact' ? (
+          c.phone ? (
+            <FactRow>
+              <FactPill onNight label={c.phone} />
+            </FactRow>
+          ) : null
+        ) : (
+          <>
+            <View style={styles.figures}>
+              <Figure label="Owes your venue" cents={c.debt_cents} testID="customer-debt" />
+              <Figure label="Credit at your venue" cents={c.credit_cents} testID="customer-credit" />
+            </View>
+            <FactRow>
+              <FactPill onNight label={noShowsLine(c.no_show_count)} testID="customer-no-shows" />
+            </FactRow>
+          </>
+        )}
+      </NightHero>
 
       <View style={styles.section}>
         <SectionHeader title="Bookings" />
@@ -110,6 +121,7 @@ function Detail({ c }: { c: CustomerDetail }) {
         {c.bookings.map((b) => (
           <View key={b.booking_id} testID={`customer-booking-${b.booking_id}`}>
             <ListRow
+              variant="pill"
               title={when(b)}
               subtitle={c.kind === 'player' ? playerShare(b as PlayerBooking) : contactBooking(b as ContactBooking)}
               trailing={
@@ -141,6 +153,7 @@ function Detail({ c }: { c: CustomerDetail }) {
             {c.debts.map((d) => (
               <View key={d.debt_id} testID={`customer-debt-${d.debt_id}`}>
                 <ListRow
+                  variant="pill"
                   title={`${formatEuros(d.amount_cents)} · ${debtReasonLabel(d.reason)} · ${
                     d.settled_at ? `settled ${formatDay(cyprusDateOf(d.settled_at))}` : 'open'
                   }`}
@@ -158,7 +171,7 @@ function Detail({ c }: { c: CustomerDetail }) {
             ) : null}
             {c.credits.map((cr) => (
               <View key={cr.credit_id} testID={`customer-credit-${cr.credit_id}`}>
-                <ListRow title={creditLine(cr)} />
+                <ListRow variant="pill" title={creditLine(cr)} />
               </View>
             ))}
           </View>
@@ -188,9 +201,11 @@ export function CustomerView({ venueId, kind, id }: { venueId: string; kind: Cus
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  figures: { flexDirection: 'row', gap: space.md },
-  figure: { flex: 1, gap: space.xs },
+  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  grow: { flex: 1 },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  figure: { flexGrow: 1, flexBasis: space.xxl * 4, gap: space.xs },
   trailing: { alignItems: 'flex-end', gap: space.xs },
   section: { gap: space.sm, marginTop: space.xl },
 });

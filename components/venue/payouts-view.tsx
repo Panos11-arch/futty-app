@@ -1,7 +1,10 @@
 // The venue dashboard's Payouts screen (P4d; spec 05 section 12 item 10):
 // Stripe onboarding and its status, the money on its way or owed, the list
 // of payouts, and, for each, what each booking paid. Every amount is the
-// server's (lib/payouts.ts puts it into words).
+// server's (lib/payouts.ts puts it into words). R5b (like 16 Payments): a
+// night hero with the venue's circle and name and what isn't sent yet, then
+// each payout as a pill row with a card circle in front and its amount and
+// status at the end.
 import { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -17,7 +20,8 @@ import {
   StatusPill,
   Text,
 } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { IconCircle, NightHero, VenueCircle } from '@/components/venue/venue-parts';
+import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import {
@@ -101,9 +105,26 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="title" accessibilityRole="header">
-          {venueName}
-        </Text>
+        <NightHero testID="payouts-hero">
+          <View style={styles.heroTop}>
+            <VenueCircle name={venueName} />
+            <Text variant="title" tone="onNight" accessibilityRole="header" style={styles.grow}>
+              {venueName}
+            </Text>
+          </View>
+          {balance.length > 0 ? (
+            <View testID="payouts-balance" style={styles.list}>
+              <Text variant="callout" tone="onNightMuted">
+                Not sent yet
+              </Text>
+              {balance.map((line) => (
+                <Text key={line} variant="headline" tone="onNight" tabular>
+                  {line}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+        </NightHero>
 
         <View style={styles.section}>
           <Banner tone={account.tone} title={account.title} message={account.body} />
@@ -113,22 +134,10 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
               variant={account.action.kind === 'onboard' ? 'primary' : 'secondary'}
               onPress={() => stripe(account.action!.kind)}
               loading={busy}
-              fullWidth
             />
           ) : null}
           {stripeError ? <Banner tone="danger" message={stripeError} /> : null}
         </View>
-
-        {balance.length > 0 ? (
-          <View style={styles.section}>
-            <SectionHeader title="Not sent yet" />
-            {balance.map((line) => (
-              <Text key={line} variant="body" tabular>
-                {line}
-              </Text>
-            ))}
-          </View>
-        ) : null}
 
         <View style={styles.section}>
           <SectionHeader title="Payouts" />
@@ -143,13 +152,15 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
                 const status = payoutStatus(row.status, row.waiting);
                 return (
                   <ListRow
+                    variant="pill"
+                    leading={{ circle: <IconCircle icon="creditcard.fill" tone={status.pill === 'paid' ? 'positive' : 'neutral'} /> }}
                     key={row.id}
                     testID={`payout-${row.id}`}
                     title={words.title}
                     subtitle={`${status.words} · ${words.subtitle}`}
                     trailing={
                       <View style={styles.trailing}>
-                        <Text variant="callout" tabular>
+                        <Text variant="headline" tabular tone={status.pill === 'paid' ? 'positive' : 'ink'}>
                           {words.amount}
                         </Text>
                         <StatusPill status={status.pill} />
@@ -178,6 +189,7 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
                 const words = beforePayoutsWords(row);
                 return (
                   <ListRow
+                    variant="pill"
                     key={row.booking_id}
                     testID={`before-payouts-${row.booking_id}`}
                     title={words.title}
@@ -236,10 +248,12 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl },
-  section: { gap: space.md },
+  content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl * 2 },
+  section: { gap: space.md, alignItems: 'stretch' },
   list: { gap: space.xs },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  grow: { flex: 1 },
+  booking: { gap: space.xs, padding: space.md, borderRadius: radius.card, backgroundColor: colors.fill },
   trailing: { alignItems: 'flex-end', gap: space.xs },
-  booking: { gap: space.xs, paddingTop: space.md },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: space.md },
 }));

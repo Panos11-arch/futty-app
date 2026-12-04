@@ -1,6 +1,8 @@
-// The venue page's photos (S5; 03-venue-book-tab): swipeable, full width,
-// with Back and Share over them; a tap opens them full screen. A venue with
-// no photos shows its initials on a dark panel.
+// The venue page's photos (S5; 03-venue-book-tab): swipeable, with Back
+// over them; a tap opens them full screen. A venue with no photos shows its
+// initials on a grey panel. R5b (Futty Redesign 2): the gallery sits inside
+// the page's side margins with the card radius (24); Share and Ask Futty AI
+// moved to the page's night hero, so the gallery isn't a second dark panel.
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
@@ -18,23 +20,21 @@ export type VenueGalleryProps = {
   name: string;
   urls: string[];
   onBack: () => void;
-  onShare: () => void;
-  /** The "?" (S13A): opens a new Futty AI chat. */
-  onHelp?: () => void;
 };
 
-export function VenueGallery({ name, urls, onBack, onShare, onHelp }: VenueGalleryProps) {
+export function VenueGallery({ name, urls, onBack }: VenueGalleryProps) {
   const styles = useStyles();
-  const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width: screen } = useWindowDimensions();
   const [open, setOpen] = useState<number | null>(null);
+  // Inside the page's side margins.
+  const width = screen - space.lg * 2;
   const size = { width, height: width * HERO_RATIO };
 
   return (
-    <View style={size}>
+    <View testID="venue-gallery-frame" style={[size, styles.frame]}>
       {urls.length === 0 ? (
         <View testID="venue-gallery-placeholder" style={[styles.placeholder, size]}>
-          <Text variant="display" tone="onNightMuted">
+          <Text variant="display" tone="inkMuted">
             {initials(name)}
           </Text>
         </View>
@@ -52,20 +52,8 @@ export function VenueGallery({ name, urls, onBack, onShare, onHelp }: VenueGalle
           ))}
         </ScrollView>
       )}
-      <View style={[styles.overlay, { top: insets.top + space.sm }]} pointerEvents="box-none">
-        <View style={styles.round}>
-          <IconButton testID="venue-back" icon="chevron.left" accessibilityLabel="Back" onPress={onBack} />
-        </View>
-        <View style={styles.right} pointerEvents="box-none">
-          {onHelp ? (
-            <View style={styles.round}>
-              <IconButton testID="venue-ask-ai" icon="questionmark.circle.fill" accessibilityLabel="Ask Futty AI" onPress={onHelp} />
-            </View>
-          ) : null}
-          <View style={styles.round}>
-            <IconButton testID="venue-share" icon="square.and.arrow.up" accessibilityLabel="Share" onPress={onShare} />
-          </View>
-        </View>
+      <View style={styles.overlay} pointerEvents="box-none">
+        <IconButton testID="venue-back" icon="chevron.left" accessibilityLabel="Back" onPress={onBack} variant="surface" />
       </View>
       {open !== null ? <PhotoViewer urls={urls} name={name} first={open} onClose={() => setOpen(null)} /> : null}
     </View>
@@ -92,7 +80,7 @@ function PhotoViewer({ urls, name, first, onClose }: { urls: string[]; name: str
         </ScrollView>
         <View style={[styles.close, { top: insets.top + space.sm }]}>
           <View style={styles.round}>
-            <IconButton icon="xmark" accessibilityLabel="Close" onPress={onClose} />
+            <IconButton icon="xmark" accessibilityLabel="Close" onPress={onClose} variant="surface" />
           </View>
         </View>
       </View>
@@ -101,16 +89,10 @@ function PhotoViewer({ urls, name, first, onClose }: { urls: string[]; name: str
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  placeholder: { backgroundColor: colors.night, alignItems: 'center', justifyContent: 'center' },
-  overlay: {
-    position: 'absolute',
-    left: space.lg,
-    right: space.lg,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  right: { flexDirection: 'row', gap: space.sm },
-  round: { backgroundColor: colors.surface, borderRadius: radius.pill },
+  frame: { borderRadius: radius.card, overflow: 'hidden' },
+  placeholder: { backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
+  overlay: { position: 'absolute', top: space.md, left: space.md },
+  round: { borderRadius: radius.pill },
   viewer: { flex: 1, backgroundColor: colors.night },
   close: { position: 'absolute', right: space.lg },
 }));

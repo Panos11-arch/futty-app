@@ -45,7 +45,7 @@ export function BlockSheet({ visible, block, label, onClose, onRemove }: BlockSh
             {error}
           </Text>
         ) : null}
-        <Button label="Remove block" variant="secondary" loading={busy} onPress={remove} />
+        <Button label="Remove block" variant="secondary" size="lg" fullWidth loading={busy} onPress={remove} />
         <Button label="Keep it" variant="plain" disabled={busy} onPress={onClose} />
       </View>
     </Sheet>

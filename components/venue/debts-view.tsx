@@ -3,7 +3,9 @@
 // by default, settled too on a toggle. "Mark settled" first asks; only the
 // confirm calls settle_debt, which records the whole debt as paid at the
 // venue and Futty's part as owed by the venue (off its next payout). Every
-// amount is the one venue_debt_list returned.
+// amount is the one venue_debt_list returned. R5b (like 16 Payments): a card
+// per debt, the player's circle in front and the amount at the end in the
+// danger colour while open; Mark settled a small pill.
 import { useCallback, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -17,7 +19,9 @@ import {
   SkeletonBlock,
   Text,
 } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
+import { spokenEuros } from '@/lib/payments-activity';
+import { makeStyles } from '@/lib/theme';
 import { useLoad } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import {
@@ -53,6 +57,7 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
     return data as DebtListItem[];
   }, [venueId, includeSettled]);
   const { state, reload } = useLoad(`${venueId}|${show}`, load);
+  const themed = useStyles();
 
   // Set at once on the confirm tap, so a second tap before React re-renders
   // the disabled button sends nothing.
@@ -106,11 +111,14 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
       ) : null}
       {state.status === 'ready'
         ? state.data.map((d) => (
-            <View key={d.debt_id} testID={`debt-${d.debt_id}`} style={styles.debt}>
+            <View key={d.debt_id} testID={`debt-${d.debt_id}`} style={themed.debt}>
               <ListRow
+                variant="pill"
                 testID={onOpen ? `debt-${d.debt_id}-open` : undefined}
+                leading={{ avatar: { name: d.name } }}
                 title={d.name}
                 subtitle={about(d)}
+                accessibilityLabel={onOpen ? `${d.name}, ${spokenEuros(d.amount_cents)}` : undefined}
                 onPress={onOpen ? () => onOpen('player', d.profile_id) : undefined}
                 trailing={
                   <Text variant="headline" tone={d.settled_at ? 'inkMuted' : 'danger'} tabular>
@@ -122,6 +130,7 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
                 <Button
                   label={`Mark ${formatEuros(d.amount_cents)} settled`}
                   variant="secondary"
+                  size="sm"
                   onPress={() => {
                     setNotice(null);
                     setAsking(d);
@@ -156,6 +165,9 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
 }
 
 const styles = StyleSheet.create({
-  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  debt: { gap: space.sm },
+  content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
 });
+
+const useStyles = makeStyles(({ colors }) => ({
+  debt: { gap: space.sm, backgroundColor: colors.surface, borderRadius: radius.card, padding: space.sm, alignItems: 'flex-start' },
+}));

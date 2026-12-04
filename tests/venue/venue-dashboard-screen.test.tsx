@@ -154,6 +154,21 @@ describe('Venue dashboard: Today', () => {
     expect(screen.getByText('Today')).toBeTruthy();
   });
 
+  it('R5b: one night hero with the venue, the day, and the date and the day\'s counts as pills', async () => {
+    const { lightPalette, radius } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await open();
+    const hero = screen.getByTestId('dashboard-hero');
+    expect(flatStyle(hero)).toMatchObject({ backgroundColor: lightPalette.night, borderRadius: radius.hero });
+    expect(within(hero).getByText('Today')).toBeTruthy();
+    const board = mockRpcData.venue_day_board as { pitches: unknown[]; bookings: unknown[] };
+    const facts = within(screen.getByTestId('dashboard-hero-facts'));
+    expect(facts.getByText(cyprusToday())).toBeTruthy();
+    expect(facts.getByText(`${board.pitches.length} ${board.pitches.length === 1 ? 'pitch' : 'pitches'}`)).toBeTruthy();
+    expect(facts.getByText(`${board.bookings.length} ${board.bookings.length === 1 ? 'booking' : 'bookings'}`)).toBeTruthy();
+    expect(within(hero).getByLabelText('Previous day')).toBeTruthy();
+  });
+
   it('labels a walk-in by its source and contact, never as a booking of the staff member who added it', async () => {
     await open();
     const walk = screen.getByTestId('booking-b-walk');

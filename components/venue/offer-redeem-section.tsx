@@ -77,11 +77,11 @@ export function OfferRedeemSection({ venueId }: { venueId: string }) {
             </Text>
           ) : null}
           {checked.offer.offer_text ? <Text variant="callout">{checked.offer.offer_text}</Text> : null}
-          <Button label="Redeem" onPress={redeem} loading={busy === 'redeem'} fullWidth />
+          <Button label="Redeem" onPress={redeem} loading={busy === 'redeem'} />
           <Button label="Cancel" variant="plain" onPress={() => edit(code)} disabled={busy !== null} />
         </View>
       ) : (
-        <Button label="Check code" variant="secondary" onPress={check} loading={busy === 'check'} disabled={code.trim() === ''} fullWidth />
+        <Button label="Check code" variant="secondary" onPress={check} loading={busy === 'check'} disabled={code.trim() === ''} />
       )}
       {error ? <Banner tone="danger" message={error} /> : null}
       {done ? <Banner tone="info" message={done} /> : null}

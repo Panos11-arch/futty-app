@@ -3,13 +3,15 @@
 // "After game" for post-match offers), with See all opening the whole menu by
 // category; then the pitches, each format named once. The amenities are
 // icons under the page's card, on every tab. Each part is hidden when the
-// venue hasn't entered it.
+// venue hasn't entered it. R5b (Futty Redesign 2): Food & drink and the
+// pitches each in a white card; a pitch is a row with a pitch circle in front.
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 
-import { Button, Card, EmptyState, ListRow, SectionHeader, Sheet, Text } from '@/components/ui';
+import { Button, Card, EmptyState, Sheet, Text } from '@/components/ui';
 import { FoodCards } from '@/components/venue/venue-extras';
+import { IconCircle, SectionCard } from '@/components/venue/venue-parts';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { offerPrices } from '@/lib/post-match-offers';
@@ -36,26 +38,28 @@ export function VenueFacilitiesTab({ data, photoUrls }: { data: VenuePageData; p
   return (
     <View style={styles.tab}>
       {menu.length > 0 ? (
-        <View style={styles.section} testID="venue-menu">
-          <View style={styles.header}>
-            <Text variant="headline" accessibilityRole="header" style={styles.flex}>
-              Food & drink
-            </Text>
-            <Button testID="venue-menu-see-all" label="See all" variant="plain" size="compact" onPress={() => setMenuOpen(true)} />
-          </View>
+        <SectionCard
+          testID="venue-menu"
+          title="Food & drink"
+          action={<Button testID="venue-menu-see-all" label="See all" variant="secondary" size="sm" onPress={() => setMenuOpen(true)} />}>
           <FoodCards testID="venue-food" cards={cards} />
-        </View>
+        </SectionCard>
       ) : null}
 
       {data.pitches.length > 0 ? (
-        <View style={styles.section}>
-          <SectionHeader title="Pitches" />
-          <Card padded={false}>
-            {data.pitches.map((p) => (
-              <ListRow key={p.id} title={p.name} subtitle={pitchLine(p)} testID={`venue-pitch-${p.id}`} />
-            ))}
-          </Card>
-        </View>
+        <SectionCard title="Pitches">
+          {data.pitches.map((p) => (
+            <View key={p.id} testID={`venue-pitch-${p.id}`} style={styles.pitch} accessible accessibilityLabel={`${p.name}, ${pitchLine(p)}`}>
+              <IconCircle icon="sportscourt.fill" />
+              <View style={styles.flex}>
+                <Text variant="body">{p.name}</Text>
+                <Text variant="callout" tone="inkMuted">
+                  {pitchLine(p)}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </SectionCard>
       ) : null}
 
       <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="Food & drink">
@@ -117,9 +121,8 @@ function MenuRow({ item, photoUrl }: { item: VenuePageData['menu'][number]; phot
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  tab: { gap: space.xl },
-  section: { gap: space.md },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  tab: { gap: space.lg },
+  pitch: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   menu: { gap: space.md, paddingBottom: space.md },
   menuGroup: { gap: space.sm },
   menuRow: {

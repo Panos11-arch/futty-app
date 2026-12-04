@@ -5,21 +5,29 @@
 // Continue, which opens Booking v2's payment sheet (the screen owns it).
 // Takes every state as props so each can be tested; the screen
 // (app/venue/[id].tsx) loads them.
-import { Pressable, ScrollView, View } from 'react-native';
+//
+// R5b (Futty Redesign 2): the photos inset with radius 24, then one night
+// hero (the venue's circle, name, address, the city and its formats as
+// translucent pills, Ask Futty AI and Share as 44pt circles), Directions,
+// Website and Call as circle actions, the amenities as pills, and Home | Book
+// | Facilities as R0's segmented pills. On Book, Continue is the one
+// full-width pill at the bottom.
+import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Banner, Button, Card, EmptyState, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
+import { Banner, Button, EmptyState, IconButton, SegmentedControl, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { VenueBookTab, chosenPitch, type VenueBookProps } from '@/components/venue/venue-book-tab';
 import { VenueFacilitiesTab } from '@/components/venue/venue-facilities-tab';
 import { AmenityIcons } from '@/components/venue/venue-extras';
 import { VenueGallery } from '@/components/venue/venue-gallery';
 import { VenueHomeTab, type VenueHomeProps } from '@/components/venue/venue-home-tab';
-import { hairline, space } from '@/constants/futty-theme';
+import { CircleAction, FactPill, FactRow, NightHero, VenueCircle } from '@/components/venue/venue-parts';
+import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { VenuePageState } from '@/lib/use-venue-page';
 import { continueLine } from '@/lib/venue-book';
-import { phoneUrl, venueCardLine, websiteUrl, type VenueTab } from '@/lib/venue-page';
+import { phoneUrl, websiteUrl, type VenuePageData, type VenueTab } from '@/lib/venue-page';
 
 export type VenuePageViewProps = {
   state: VenuePageState;
@@ -37,14 +45,21 @@ export type VenuePageViewProps = {
   book: VenueBookProps;
 };
 
-const TABS: { tab: VenueTab; label: string }[] = [
-  { tab: 'home', label: 'Home' },
-  { tab: 'book', label: 'Book' },
-  { tab: 'facilities', label: 'Facilities' },
+const TABS: { value: VenueTab; label: string; testID: string }[] = [
+  { value: 'home', label: 'Home', testID: 'venue-tab-home' },
+  { value: 'book', label: 'Book', testID: 'venue-tab-book' },
+  { value: 'facilities', label: 'Facilities', testID: 'venue-tab-facilities' },
 ];
+
+/** The hero's facts: the city, then each format the venue's pitches offer, once. */
+export function venueFacts(data: Pick<VenuePageData, 'venue' | 'pitches'>): string[] {
+  const formats = [...new Set(data.pitches.flatMap((p) => p.formats))];
+  return [data.venue.city, ...formats].filter((f): f is string => Boolean(f));
+}
 
 export function VenuePageView(props: VenuePageViewProps) {
   const styles = useStyles();
+  const insets = useSafeAreaInsets();
   const { state, tab, onTabChange, onOpenUrl, book } = props;
   if (state.status === 'loading') return <VenuePageSkeleton />;
   if (state.status === 'not_found') {
@@ -64,77 +79,62 @@ export function VenuePageView(props: VenuePageViewProps) {
 
   const { data, photoUrls } = state;
   const { venue } = data;
-  const line = venueCardLine(venue);
   const website = websiteUrl(venue.website);
   const call = phoneUrl(venue.phone);
+  const facts = venueFacts(data);
 
   return (
     <View style={styles.screen}>
-      <ScrollView contentContainerStyle={styles.content} testID="venue-page">
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingTop: insets.top + space.sm }]}
+        testID="venue-page">
         <VenueGallery
           name={venue.name}
           urls={data.photos.map((p) => photoUrls[p.storage_path]).filter(Boolean)}
           onBack={props.onBack}
-          onShare={props.onShare}
-          onHelp={props.onHelp}
         />
 
-        <View style={styles.cardWrap}>
-          <Card>
-            <View style={styles.card}>
-              <Text variant="title" accessibilityRole="header">
+        <NightHero testID="venue-hero">
+          <View style={styles.heroTop}>
+            <VenueCircle name={venue.name} testID="venue-hero-circle" />
+            <View style={styles.grow}>
+              <Text variant="title" tone="onNight" accessibilityRole="header">
                 {venue.name}
               </Text>
-              {line ? (
-                <Text variant="callout" tone="inkMuted">
-                  {line}
+              {venue.address ? (
+                <Text variant="callout" tone="onNightMuted">
+                  {venue.address}
                 </Text>
               ) : null}
-              <View style={styles.actions}>
-                <View style={styles.action}>
-                  <Button testID="venue-directions" label="Directions" variant="secondary" size="compact" onPress={props.onDirections} fullWidth />
-                </View>
-                {website ? (
-                  <View style={styles.action}>
-                    <Button testID="venue-website" label="Website" variant="secondary" size="compact" onPress={() => onOpenUrl(website)} fullWidth />
-                  </View>
-                ) : null}
-                {call ? (
-                  <View style={styles.action}>
-                    <Button testID="venue-call" label="Call" variant="secondary" size="compact" onPress={() => onOpenUrl(call)} fullWidth />
-                  </View>
-                ) : null}
-              </View>
             </View>
-          </Card>
+            <View style={styles.heroActions}>
+              {props.onHelp ? (
+                <IconButton testID="venue-ask-ai" icon="questionmark.circle.fill" accessibilityLabel="Ask Futty AI" onPress={props.onHelp} variant="surface" />
+              ) : null}
+              <IconButton testID="venue-share" icon="square.and.arrow.up" accessibilityLabel="Share" onPress={props.onShare} variant="surface" />
+            </View>
+          </View>
+          {facts.length > 0 ? (
+            <FactRow testID="venue-hero-facts">
+              {facts.map((f) => (
+                <FactPill key={f} label={f} onNight />
+              ))}
+            </FactRow>
+          ) : null}
+        </NightHero>
+
+        <View style={styles.actions}>
+          <CircleAction testID="venue-directions" icon="arrow.triangle.turn.up.right.diamond.fill" label="Directions" onPress={props.onDirections} />
+          {website ? <CircleAction testID="venue-website" icon="paperplane.fill" label="Website" onPress={() => onOpenUrl(website)} /> : null}
+          {call ? <CircleAction testID="venue-call" icon="phone.fill" label="Call" onPress={() => onOpenUrl(call)} /> : null}
         </View>
 
-        {/* S5A: the amenities as icons with tiny labels, on every tab. */}
-        <View style={styles.amenities}>
-          <AmenityIcons testID="venue-amenities" amenities={data.amenities} labels />
-        </View>
+        {/* S5A: the amenities, on every tab; R5b: as pills that wrap. */}
+        <AmenityIcons testID="venue-amenities" amenities={data.amenities} labels />
 
-        <View style={styles.tabs} accessibilityRole="tablist">
-          {TABS.map((t) => {
-            const selected = t.tab === tab;
-            return (
-              <Pressable
-                key={t.tab}
-                testID={`venue-tab-${t.tab}`}
-                accessibilityRole="tab"
-                accessibilityLabel={t.label}
-                accessibilityState={{ selected }}
-                onPress={() => onTabChange(t.tab)}
-                style={[styles.tab, selected && styles.tabSelected]}>
-                <Text variant="headline" tone={selected ? 'ink' : 'inkMuted'}>
-                  {t.label}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <SegmentedControl accessibilityLabel="Venue" options={TABS} value={tab} onChange={onTabChange} />
 
-        <View style={styles.body}>
+        <View>
           {tab === 'home' ? (
             <VenueHomeTab data={data} photoUrls={photoUrls} home={props.home} onBookTab={() => onTabChange('book')} />
           ) : null}
@@ -148,6 +148,7 @@ export function VenuePageView(props: VenuePageViewProps) {
   );
 }
 
+/** The one main action, a full-width pill at the bottom, with the choice over it. */
 function ContinueBar({ bookable, book }: { bookable: boolean; book: VenueBookProps }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -158,26 +159,25 @@ function ContinueBar({ bookable, book }: { bookable: boolean; book: VenueBookPro
   return (
     <View testID="venue-continue-bar" style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
       {summary ? (
-        <View style={styles.summary}>
-          <Text variant="headline" tabular numberOfLines={1}>
+        <View testID="venue-continue-summary" style={styles.summary}>
+          <Text variant="headline" tabular>
             {summary.title}
           </Text>
-          <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+          <Text variant="callout" tone="inkMuted">
             {summary.subtitle}
           </Text>
         </View>
       ) : null}
-      <View style={summary ? undefined : styles.summary}>
-        <Button
-          testID="venue-book"
-          label={bookable ? 'Continue' : 'Not taking bookings yet'}
-          disabled={!canContinue}
-          onPress={() => {
-            if (canContinue && pitch) book.onContinue(pitch.pitch_ids.join(','));
-          }}
-          fullWidth={!summary}
-        />
-      </View>
+      <Button
+        testID="venue-book"
+        label={bookable ? 'Continue' : 'Not taking bookings yet'}
+        size="lg"
+        disabled={!canContinue}
+        onPress={() => {
+          if (canContinue && pitch) book.onContinue(pitch.pitch_ids.join(','));
+        }}
+        fullWidth
+      />
     </View>
   );
 }
@@ -186,7 +186,9 @@ function VenuePageSkeleton() {
   const styles = useStyles();
   return (
     <View style={styles.screen} testID="venue-page-loading">
-      <SkeletonBlock width="100%" height={240} rounded="control" />
+      <View style={styles.padded}>
+        <SkeletonBlock width="100%" height={space.xxl * 7} rounded="card" />
+      </View>
       <View style={[styles.padded, styles.skeleton]}>
         <SkeletonText lines={2} variant="title" />
         <SkeletonBlock width="100%" height={MIN_TOUCH} rounded="control" />
@@ -200,38 +202,19 @@ const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   padded: { padding: space.lg },
   skeleton: { gap: space.lg },
-  content: { paddingBottom: space.xxl },
-  cardWrap: { marginTop: -space.xxl, paddingHorizontal: space.lg },
-  card: { gap: space.sm },
-  actions: { flexDirection: 'row', gap: space.sm, marginTop: space.sm },
-  amenities: { paddingHorizontal: space.lg, paddingTop: space.lg },
-  action: { flex: 1 },
-  tabs: {
-    flexDirection: 'row',
-    marginHorizontal: space.lg,
-    marginTop: space.lg,
-    borderBottomWidth: hairline,
-    borderBottomColor: colors.border,
-  },
-  tab: {
-    flex: 1,
-    minHeight: MIN_TOUCH,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderBottomWidth: space.xs - 1,
-    borderBottomColor: 'transparent',
-  },
-  tabSelected: { borderBottomColor: colors.green },
-  body: { padding: space.lg },
+  // Room under the last card for the Continue bar's shadow side.
+  content: { paddingHorizontal: space.lg, paddingBottom: space.xxl * 2, gap: space.lg },
+  grow: { flex: 1, gap: space.xs },
+  heroTop: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, flexWrap: 'wrap' },
+  heroActions: { flexDirection: 'row', gap: space.sm },
+  actions: { flexDirection: 'row', gap: space.sm },
   bar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
+    gap: space.sm,
     paddingHorizontal: space.lg,
     paddingTop: space.md,
     backgroundColor: colors.surface,
-    borderTopWidth: hairline,
-    borderTopColor: colors.border,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
   },
-  summary: { flex: 1 },
+  summary: { gap: space.xs / 2 },
 }));

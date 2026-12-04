@@ -129,6 +129,7 @@ export function BookingsListView({ venueId }: { venueId: string }) {
         ? state.data.map((b) => (
             <View key={b.id} testID={`booking-${b.id}`}>
               <ListRow
+                variant="pill"
                 title={`${formatDay(b.booking_day)} · ${hhmm(b.start_time)}–${hhmm(b.end_time)}`}
                 subtitle={rowLines(b).join('\n')}
                 trailing={<BookingStatusMark status={b.status} />}

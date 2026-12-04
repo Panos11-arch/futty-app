@@ -21,6 +21,11 @@
 //   with what it is for).
 // The app never computes an amount: it sends ids and choices, and shows the
 // amounts the server returns.
+//
+// R5b (Futty Redesign 2): one night hero with the venue's circle and name,
+// the day between two circle arrows, the date and the day's counts (pitches
+// and bookings on the board) as translucent pills; the sections as chips;
+// the setup list as pill rows with an icon circle.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -50,6 +55,7 @@ import { SetupChecklist } from '@/components/venue/setup-checklist';
 import { TrainingSlotsSection } from '@/components/venue/training-slots-section';
 import { WalkInSheet } from '@/components/venue/walk-in-sheet';
 import { WeatherNudgesList } from '@/components/venue/weather-nudges';
+import { FactPill, FactRow, NightHero, VenueCircle } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
@@ -131,6 +137,11 @@ const SETUP = [
   { label: 'Contact', icon: 'phone.fill', pathname: '/venue-contact' },
   { label: 'Food and drink', icon: 'cup.and.saucer.fill', pathname: '/venue-menu' },
 ] as const;
+
+/** "1 pitch", "3 bookings": the day's counts on the hero, from the board. */
+function countLabel(n: number, one: string, many: string): string {
+  return `${n} ${n === 1 ? one : many}`;
+}
 
 type DashboardVenue ={ id: string; name: string; base_pitches: number | null; allows_6v6_on_5s: boolean };
 
@@ -417,26 +428,44 @@ export default function VenueDashboardScreen() {
               ))}
             </View>
 
-            <View style={styles.dayRow}>
-              <IconButton icon="chevron.left" accessibilityLabel="Previous day" onPress={() => setDay((d) => addDays(d, -1))} />
-              <View style={styles.dayTitle}>
-                <Text variant="title">{dayTitle(day, today)}</Text>
-                <Text variant="callout" tone="inkMuted" tabular>
-                  {day}
+            <NightHero testID="dashboard-hero">
+              <View style={styles.heroVenue}>
+                <VenueCircle name={venue.name} />
+                <Text variant="headline" tone="onNight" style={styles.grow}>
+                  {venue.name}
                 </Text>
               </View>
-              <IconButton
-                icon="chevron.right"
-                accessibilityLabel="Next day"
-                testID="venue-dashboard-next-day"
-                onPress={() => setDay((d) => addDays(d, 1))}
-              />
-            </View>
-            {day !== today ? (
-              <View style={styles.wrapRow}>
-                <Chip label="Back to today" onPress={() => setDay(today)} />
+              <View style={styles.dayRow}>
+                <IconButton
+                  icon="chevron.left"
+                  variant="surface"
+                  accessibilityLabel="Previous day"
+                  onPress={() => setDay((d) => addDays(d, -1))}
+                />
+                <View style={styles.dayTitle}>
+                  <Text variant="title" tone="onNight" accessibilityRole="header">
+                    {dayTitle(day, today)}
+                  </Text>
+                </View>
+                <IconButton
+                  icon="chevron.right"
+                  variant="surface"
+                  accessibilityLabel="Next day"
+                  testID="venue-dashboard-next-day"
+                  onPress={() => setDay((d) => addDays(d, 1))}
+                />
               </View>
-            ) : null}
+              <FactRow testID="dashboard-hero-facts">
+                <FactPill onNight label={day} />
+                {ready ? <FactPill onNight label={countLabel(ready.pitches.length, 'pitch', 'pitches')} /> : null}
+                {ready ? <FactPill onNight label={countLabel(ready.bookings.length, 'booking', 'bookings')} /> : null}
+              </FactRow>
+              {day !== today ? (
+                <View style={styles.wrapRow}>
+                  <Chip label="Back to today" onDark onPress={() => setDay(today)} />
+                </View>
+              ) : null}
+            </NightHero>
 
             <View style={styles.actions}>
               <Button
@@ -481,6 +510,7 @@ export default function VenueDashboardScreen() {
                     <SectionHeader title="No pitch assigned" />
                     {unassignedBookings(ready).map((b) => (
                       <ListRow
+                        variant="pill"
                         key={b.id}
                         title={`${hhmm(b.start_time)}–${hhmm(b.end_time)} · ${bookingTitle(b)}`}
                         subtitle={[kindLabel(b), bookingSummary(b)].filter(Boolean).join(' · ')}
@@ -494,6 +524,7 @@ export default function VenueDashboardScreen() {
             ) : null}
 
             <ListRow
+              variant="pill"
               title="Payouts"
               subtitle="Stripe setup, payouts and what each booking paid"
               leading={{ icon: 'creditcard.fill' }}
@@ -518,6 +549,7 @@ export default function VenueDashboardScreen() {
               <SectionHeader title="Venue setup" />
               {SETUP.map((s) => (
                 <ListRow
+                  variant="pill"
                   key={s.pathname}
                   title={s.label}
                   subtitle={'subtitle' in s ? s.subtitle : undefined}
@@ -641,6 +673,8 @@ const useStyles = makeStyles(({ colors }) => ({
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   dayTitle: { flex: 1, alignItems: 'center' },
+  heroVenue: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  grow: { flex: 1 },
   actions: { flexDirection: 'row', gap: space.sm },
   section: { gap: space.sm, marginTop: space.xl },
   divider: { marginTop: space.xl },

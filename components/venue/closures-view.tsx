@@ -38,6 +38,7 @@ export function ClosuresView({ venueId }: { venueId: string }) {
             const label = closureLabel(c);
             return (
               <ListRow
+                variant="pill"
                 key={c.id}
                 title={label}
                 subtitle={c.reason ?? undefined}

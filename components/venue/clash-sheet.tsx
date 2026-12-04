@@ -140,7 +140,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
               </View>
             );
           })}
-          <Button label="Close" testID="clash-sheet-done" onPress={onClose} />
+          <Button label="Close" testID="clash-sheet-done" size="lg" fullWidth onPress={onClose} />
         </ScrollView>
       </Sheet>
     );
@@ -226,6 +226,8 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
           label={toCancel > 0 ? 'Block and cancel' : 'Block'}
           variant={toCancel > 0 ? 'destructive' : 'primary'}
           testID="clash-sheet-confirm"
+          size="lg"
+          fullWidth
           loading={busy === 'confirm'}
           disabled={legacy || (busy !== null && busy !== 'confirm')}
           onPress={confirm}

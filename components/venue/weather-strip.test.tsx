@@ -76,6 +76,12 @@ describe('WeatherStrip', () => {
     expect(open).toHaveBeenCalledWith(ATTRIBUTION.legalPageUrl);
   });
 
+  it('R5b dark mode: Apple\'s white mark, so it can be seen on the dark card', async () => {
+    const { withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    await render(withTheme(<WeatherStrip weather={forecast()} />, { appearance: 'dark' }));
+    expect([screen.getByLabelText('Apple Weather').props.source].flat()).toEqual([{ uri: ATTRIBUTION.logoDark }]);
+  });
+
   it('beyond the forecast range: "Forecast available closer to the date"', async () => {
     await render(<WeatherStrip weather={{ attribution: null, window: { ...GAME, status: 'out_of_range' } }} />);
     expect(screen.getByText('Forecast available closer to the date')).toBeTruthy();

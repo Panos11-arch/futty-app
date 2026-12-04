@@ -15,6 +15,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Banner, Card, SectionHeader, SkeletonText, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
+import { useTheme } from '@/lib/theme';
 import {
   bannerText,
   detailLine,
@@ -83,10 +84,12 @@ export function WeatherStrip({ weather, loading = false, title }: WeatherStripPr
 
 /** Apple's "Weather" mark and the data-sources link, required next to its data. */
 export function AppleWeatherMark({ attribution }: { attribution: WeatherAttribution }) {
+  // The white mark in dark mode: the black one can't be seen on a dark card.
+  const { scheme } = useTheme();
   return (
     <View style={styles.mark}>
       <Image
-        source={{ uri: attribution.logoLight }}
+        source={{ uri: scheme === 'dark' ? attribution.logoDark : attribution.logoLight }}
         style={styles.logo}
         contentFit="contain"
         accessibilityLabel={attribution.serviceName}

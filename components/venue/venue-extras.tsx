@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { IconSymbol, Text } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { FoodCard } from '@/lib/venue-extras';
 import { AMENITIES, amenitiesByPriority, type AmenityKind } from '@/lib/venue-page';
@@ -26,7 +26,8 @@ export function AmenityIcons({
   amenities: Amenity[];
   /** At most this many, food and drink first, then parking. */
   max?: number;
-  /** A tiny label (and note) under each icon. */
+  /** The venue page (R5b): each amenity as a pill, its icon in a circle,
+   *  its name and note; the pills wrap, never scroll sideways or cut. */
   labels?: boolean;
   testID?: string;
 }) {
@@ -49,25 +50,27 @@ export function AmenityIcons({
     );
   }
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID} contentContainerStyle={styles.labelled}>
+    <View testID={testID} style={styles.labelled}>
       {shown.map((a) => {
         const name = amenityName(a);
         const note = a.kind === 'other' ? null : (a.note ?? null);
         return (
           <View key={a.kind} style={styles.amenity} accessible accessibilityLabel={note ? `${name}, ${note}` : name}>
-            <IconSymbol name={AMENITIES[a.kind].icon} size={ICON.regular} color={colors.ink} />
-            <Text variant="caption" style={styles.center} numberOfLines={2}>
-              {name}
-            </Text>
-            {note ? (
-              <Text variant="caption" tone="inkMuted" style={styles.center} numberOfLines={1}>
-                {note}
-              </Text>
-            ) : null}
+            <View style={styles.amenityCircle}>
+              <IconSymbol name={AMENITIES[a.kind].icon} size={ICON.small} color={colors.ink} />
+            </View>
+            <View style={styles.shrink}>
+              <Text variant="callout">{name}</Text>
+              {note ? (
+                <Text variant="caption" tone="inkMuted">
+                  {note}
+                </Text>
+              ) : null}
+            </View>
           </View>
         );
       })}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -120,9 +123,27 @@ const CARD_WIDTH = space.xxl * 5;
 
 const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  labelled: { gap: space.md },
-  amenity: { width: space.xxl * 2 + space.md, alignItems: 'center', gap: space.xs },
-  center: { textAlign: 'center' },
+  labelled: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  amenity: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    maxWidth: '100%',
+    paddingLeft: space.xs,
+    paddingRight: space.md,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  amenityCircle: {
+    width: controlSize.chip - space.sm,
+    height: controlSize.chip - space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  shrink: { flexShrink: 1 },
   cards: { gap: space.md },
   card: {
     width: CARD_WIDTH,
