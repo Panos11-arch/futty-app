@@ -129,11 +129,12 @@ function Row({ item, query }: { item: Suggestion; query: string }) {
   );
   const text = (
     <View style={styles.text}>
-      <Text variant="body" numberOfLines={1}>
+      {/* A long name or username wraps onto more lines, never "…" (3 December). */}
+      <Text variant="body">
         {name}
       </Text>
       {item.subtitle ? (
-        <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+        <Text variant="caption" tone="inkMuted">
           {item.subtitle}
         </Text>
       ) : null}

@@ -81,6 +81,16 @@ describe('SuggestionList', () => {
     expect(row.props.accessibilityHint).toBe('@stavros');
   });
 
+  // Panos's testing (3 December): "Stavros Charalamb…" was cut. A long name
+  // or username wraps onto more lines, at 100% and 200% text, never cut.
+  it('never cuts a long name or username', async () => {
+    await render(<SuggestionList sections={sections()} query="" />);
+    for (const label of ['Stavros Charalambous', '@stavros']) {
+      const node = screen.getAllByText(label, { exact: false }).find((n) => n.props.numberOfLines !== undefined);
+      expect(node).toBeUndefined();
+    }
+  });
+
   it('a row opens what it names; its pill does its own action', async () => {
     const onInvite = jest.fn();
     const onOpen = jest.fn();
