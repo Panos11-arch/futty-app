@@ -58,7 +58,6 @@ export function MessageCaptainButton({ matchId }: { matchId: string }) {
         testID="score-mismatch-message-captain"
         label={`Message ${contact.captain_name}`}
         variant="secondary"
-        fullWidth
         loading={busy}
         onPress={() => void open()}
       />
