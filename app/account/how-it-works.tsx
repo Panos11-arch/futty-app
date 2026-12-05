@@ -10,9 +10,8 @@ export default function HowFuttyWorksScreen() {
 
       <DocHeading>1. Book a pitch</DocHeading>
       <DocParagraph>
-        Tap Book a pitch on Home, tap a time, pick a pitch, then Continue and Pay. The venue gets
-        its full pitch price, and Futty adds a service fee per player. You see every amount before
-        you pay.
+        Tap Book a pitch on Home, tap a time, pick a pitch, then Continue and Pay. Futty adds a
+        service fee per player. You see every amount before you pay.
       </DocParagraph>
 
       <DocHeading>2. Fill the game</DocHeading>
