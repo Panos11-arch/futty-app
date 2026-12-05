@@ -51,11 +51,11 @@ begin
 
   -- The venue gets 600 + 150 from each; Futty absorbs Stripe's fee on the top-up.
   v_books := tests.share_books((tests.player(v_booking.id, 1)).id);
-  assert v_books.venue = 750 and v_books.stripe = tests.stripe_fee(680) + tests.stripe_fee(150)
-         and v_books.futty = 80 - tests.stripe_fee(680) - tests.stripe_fee(150),
-    format('venue 750, Futty 80 less both Stripe fees; got %s', v_books);
+  assert v_books.venue = 750 and v_books.stripe = tests.stripe_fee(645) + tests.stripe_fee(150)
+         and v_books.futty = 45 - tests.stripe_fee(645) - tests.stripe_fee(150),
+    format('venue 750, Futty 45 less both Stripe fees; got %s', v_books);
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
-  assert (select taken_cents from public.money_balance(v_booking.id)) = 8 * 680 + 8 * 150, 'taken: 8 x 680 + 8 x 150';
+  assert (select taken_cents from public.money_balance(v_booking.id)) = 8 * 645 + 8 * 150, 'taken: 8 x 645 + 8 x 150';
   assert (select count(*) from public.notifications where type = 'top_up_charged'
           and data ->> 'bookingId' = v_booking.id::text and body like '%€1.50%') = 8, 'each of the 8 is told';
 

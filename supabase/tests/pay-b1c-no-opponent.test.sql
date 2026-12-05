@@ -57,7 +57,7 @@ end;
 $$;
 
 -- 1. 24 hours before kickoff with no side B, the captain is asked, once,
---    with the amount from the server: €22.75 when side A pays for everyone
+--    with the amount from the server: €22.25 when side A pays for everyone
 --    (example 6a).
 do $$
 declare
@@ -69,13 +69,13 @@ begin
   assert public.booking_no_opponent_due() = 1, 'due 24 hours before kickoff';
   assert (select no_opponent_at from public.venue_bookings where id = s.booking) is not null, 'recorded';
   assert tests.notified(s.booker, 'no_opponent') = 1, 'the captain is asked';
-  assert (tests.last_notification(s.booker, 'no_opponent')).body like '%€22.75%', 'with the amount';
+  assert (tests.last_notification(s.booker, 'no_opponent')).body like '%€22.25%', 'with the amount';
   assert public.booking_no_opponent_due() = 0, 'once';
 end $$;
 
 -- 2. The quote: the other half plus 5 × the half's fee. Paying for everyone
---    €20.00 + 5 × €0.55 = €22.75 (6a); paying for myself €20.00 + 5 × €0.80 =
---    €24.00 (6b). An odd pitch (€45.55): the other half rounded down, €22.77,
+--    €20.00 + 5 × €0.45 = €22.25 (6a); paying for myself €20.00 + 5 × €0.45 =
+--    €22.25 (6b). An odd pitch (€45.55): the other half rounded down, €22.77,
 --    Futty absorbs the cent.
 do $$
 declare
@@ -85,11 +85,11 @@ declare
   v jsonb;
 begin
   v := tests.b1c2_quote(s.booking, s.booker);
-  assert (v ->> 'pitch_cents', v ->> 'fee_cents', v ->> 'amount_cents') = ('2000', '275', '2275'), format('6a: %s', v);
+  assert (v ->> 'pitch_cents', v ->> 'fee_cents', v ->> 'amount_cents') = ('2000', '225', '2225'), format('6a: %s', v);
   v := tests.b1c2_quote(e.booking, e.booker);
-  assert (v ->> 'pitch_cents', v ->> 'fee_cents', v ->> 'amount_cents') = ('2000', '400', '2400'), format('6b: %s', v);
+  assert (v ->> 'pitch_cents', v ->> 'fee_cents', v ->> 'amount_cents') = ('2000', '225', '2225'), format('6b: %s', v);
   v := tests.b1c2_quote(o.booking, o.booker);
-  assert (v ->> 'pitch_cents', v ->> 'amount_cents') = ('2277', '2552'), format('odd cent: %s', v);
+  assert (v ->> 'pitch_cents', v ->> 'amount_cents') = ('2277', '2502'), format('odd cent: %s', v);
   assert tests.error_of(format('select tests.b1c2_quote(%L, %L)', s.booking, e.booker)) = 'not_your_booking',
     'only the captain';
 end $$;

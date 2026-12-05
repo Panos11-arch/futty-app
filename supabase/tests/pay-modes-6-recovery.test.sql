@@ -52,7 +52,7 @@ begin
     'the cancelled booking with held shares is found; the live one is not';
 
   -- The run releases the first share, then dies.
-  perform public.record_money_movement(v_booking.id, v_s1, null, 'cancel', 680, 'pi_rec_1', 'pi_rec_1', 'booking_cancelled');
+  perform public.record_money_movement(v_booking.id, v_s1, null, 'cancel', 645, 'pi_rec_1', 'pi_rec_1', 'booking_cancelled');
   perform public.money_release_done(v_booking.id, v_s1, null, 'pi_rec_1', 'cancelled');
   assert exists (select 1 from public.bookings_with_money_to_release() where booking_id = v_booking.id),
     'two shares still held: found again';
@@ -106,7 +106,7 @@ begin
     'nothing was held on it: nothing to record';
   perform tests.act_as_postgres();
   assert (select (amount_cents, reason) from public.money_ledger where kind = 'cancel' and stripe_id = 'pi_rec_lost')
-         = (680, 'booking_cancelled'::text), 'the held amount, with its reason';
+         = (645, 'booking_cancelled'::text), 'the held amount, with its reason';
 end $$;
 
 -- A held guarantee, or a paid share, on a cancelled booking is found too.
@@ -127,7 +127,7 @@ begin
   perform tests.act_as_service_role();
   perform public.guarantee_hold_placed(v_guarantee, 'pi_rec_g_hold', 6000);
   -- The share was taken.
-  perform public.share_captured((tests.share_of(v_booking.id, v_booker)).id, 680, 35);
+  perform public.share_captured((tests.share_of(v_booking.id, v_booker)).id, 645, 35);
   perform tests.act_as_postgres();
 
   perform public.cancel_booking_for(v_booking.id, v_booker);

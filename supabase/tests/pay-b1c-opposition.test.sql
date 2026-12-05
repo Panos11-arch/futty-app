@@ -106,8 +106,8 @@ begin
 end $$;
 
 -- 2. What the invited captain sees before accepting: side B's half and its
---    prices (examples 4 and 5): pay for everyone €22.75, pay for myself
---    €4.80 each with a €20.00 guarantee.
+--    prices (examples 4 and 5): pay for everyone €22.25, pay for myself
+--    €4.45 each with a €20.00 guarantee.
 do $$
 declare
   s record := tests.b1c_setup();
@@ -119,7 +119,7 @@ begin
   perform tests.act_as_postgres();
   assert r.invite_id is not null, 'the friend sees the invite';
   assert (r.side_pitch_cents, r.side_players, r.pay_all_cents, r.each_pays_cents, r.guarantee_cents)
-         = (2000, 5, 2275, 480, 2000),
+         = (2000, 5, 2225, 445, 2000),
     format('side B prices: %s', row(r.side_pitch_cents, r.side_players, r.pay_all_cents, r.each_pays_cents, r.guarantee_cents));
   assert not r.found, 'no opposition yet';
   assert r.pitch_label = 'Pitch 1', 'the pitch name';
@@ -159,7 +159,7 @@ begin
     'a side A player can''t be side B''s captain';
 end $$;
 
--- 4. Side B pays for everyone: its captain pays €22.75 (example 4). The first
+-- 4. Side B pays for everyone: its captain pays €22.25 (example 4). The first
 --    to accept wins; everyone else sees "Opposition found".
 do $$
 declare
@@ -177,9 +177,9 @@ begin
   assert v_side.accepted_at is not null and v_side.paid_at is null, 'accepted, not paid yet';
   select * into v_share from public.booking_payment_shares where id = (v ->> 'share_id')::uuid;
   assert (v_share.side, v_share.is_booker, v_share.status, v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents)
-         = ('b', false, 'pending', 2275, 2000, 275),
+         = ('b', false, 'pending', 2225, 2000, 225),
     format('side B captain''s share: %s', row(v_share.side, v_share.is_booker, v_share.status, v_share.amount_cents));
-  assert (v ->> 'amount_cents')::integer = 2275, 'the amount to pay';
+  assert (v ->> 'amount_cents')::integer = 2225, 'the amount to pay';
   assert tests.notified(s.booker, 'opposition_found') = 1, 'side A''s captain is told';
 
   assert tests.error_of(format('select tests.b1c_accept(%L, %L, ''pay_all'')', tests.b1c_invite_id(s.booking, s.other), s.other))
@@ -196,7 +196,7 @@ begin
 end $$;
 
 -- 5. Side A pays for everyone, side B pays for myself (example 5): each side
---    B player €4.80; side B's captain is the booker of his half, with his own
+--    B player €4.45; side B's captain is the booker of his half, with his own
 --    €20.00 guarantee. With side A paying for myself too, both captains have one.
 do $$
 declare
@@ -207,7 +207,7 @@ declare
 begin
   perform tests.b1c_invite(s.booking, s.booker, array[s.friend]);
   v := tests.b1c_accept(tests.b1c_invite_id(s.booking, s.friend), s.friend, 'each_pays_responsible');
-  assert (v ->> 'amount_cents')::integer = 480, 'his own share €4.80';
+  assert (v ->> 'amount_cents')::integer = 445, 'his own share €4.45';
   assert (select array_agg(amount_cents order by profile_id = s.booker desc) from public.booking_guarantees
           where booking_id = s.booking) = array[2000, 2000], 'two guarantees, €20.00 each (each side''s half)';
   assert (select status from public.booking_guarantees where booking_id = s.booking and profile_id = s.friend) = 'awaiting_card',
@@ -228,8 +228,8 @@ begin
   perform public.accept_invite((select id from public.invites where booking_id = s.booking and invited_profile_id = v_player));
   perform tests.act_as_postgres();
   select * into v_share from public.booking_payment_shares where booking_id = s.booking and profile_id = v_player;
-  assert (v_share.side, v_share.amount_cents, v_share.status) = ('b', 480, 'pending'),
-    format('his player joins side B at €4.80: %s', row(v_share.side, v_share.amount_cents, v_share.status));
+  assert (v_share.side, v_share.amount_cents, v_share.status) = ('b', 445, 'pending'),
+    format('his player joins side B at €4.45: %s', row(v_share.side, v_share.amount_cents, v_share.status));
 
   -- His guarantee is his to update, not side A's captain's.
   perform tests.act_as_service_role();

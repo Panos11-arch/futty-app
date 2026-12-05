@@ -54,17 +54,17 @@ begin
   assert v_ids = array[v_cheap, v_six], format('free venues, cheapest first, got %s', v_ids);
 
   select * into r from public.venues_free_at(v_day, '12:00', 60, '5-a-side', 5) f where f.venue_id = v_cheap;
-  assert r.pitch_cents = 5000 and r.player_cents = 580, format('EUR 50: 580 per player, got %s', row(r.*));
+  assert r.pitch_cents = 5000 and r.player_cents = 545, format('EUR 50: 545 per player, got %s', row(r.*));
   assert r.photo_path = 'V900/a.jpg', 'the first photo';
   assert r.next_starts = array['12:30', '13:00', '13:30']::time[], format('the next free times, got %s', r.next_starts);
 
   select * into r from public.venues_free_at(v_day, '12:00', 60, '5-a-side', 5) f where f.venue_id = v_six;
-  assert r.player_cents = 680, 'EUR 60 5 v 5: 680 per player';
+  assert r.player_cents = 645, 'EUR 60 5 v 5: 645 per player';
 
-  -- 6 v 6 lists only the venue that allows it, at 580.
+  -- 6 v 6 lists only the venue that allows it, at 545.
   select array_agg(f.venue_id) into v_ids from public.venues_free_at(v_day, '12:00', 60, '5-a-side', 6) f;
   assert v_ids = array[v_six], format('6 v 6: only the venue that allows it, got %s', v_ids);
-  assert (select f.player_cents from public.venues_free_at(v_day, '12:00', 60, '5-a-side', 6) f) = 580, '6 v 6: 580';
+  assert (select f.player_cents from public.venues_free_at(v_day, '12:00', 60, '5-a-side', 6) f) = 545, '6 v 6: 545';
 
   -- Beyond the window is refused; the past and nonsense list nothing.
   assert tests.error_of(format($q$ select * from public.venues_free_at(%L, '12:00', 60, '5-a-side', 5) $q$,

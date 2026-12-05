@@ -48,8 +48,8 @@ end $$;
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 
--- 1. Whole pitch, pay for everyone: €40.00 + 10 × €0.55 = €45.50 (example 1).
---    A Premium booker: €44.95 (example 11).
+-- 1. Whole pitch, pay for everyone: €40.00 + 10 × €0.45 = €44.50 (example 1).
+--    A Premium booker: €44.05 (example 11).
 do $$
 declare
   s record := tests.b1b_setup();
@@ -60,15 +60,15 @@ begin
   v := tests.b1b_book(s.venue, s.booker, 'whole', 'pay_all');
   v_share := tests.b1b_share(v.id, s.booker);
   assert v.booking_kind = 'whole' and v_share.side is null, 'whole: no sides';
-  assert (v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents) = (4550, 4000, 550),
+  assert (v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents) = (4450, 4000, 450),
     format('example 1: %s', row(v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents));
   assert not exists (select 1 from public.booking_sides where booking_id = v.id), 'no side rows on a whole pitch';
   perform tests.make_premium(v_premium);
   v := tests.b1b_book(s.venue, v_premium, 'whole', 'pay_all', tests.cyprus_today() + 3);
-  assert (tests.b1b_share(v.id, v_premium)).amount_cents = 4495, 'example 11: Premium booker €44.95';
+  assert (tests.b1b_share(v.id, v_premium)).amount_cents = 4405, 'example 11: Premium booker €44.05';
 end $$;
 
--- 2. Whole pitch, pay for myself: each €4.80, the booker's guarantee
+-- 2. Whole pitch, pay for myself: each €4.45, the booker's guarantee
 --    €40.00 (example 2); a Premium player's own spot €4.00 (example 11).
 do $$
 declare
@@ -78,16 +78,16 @@ declare
   v_premium uuid := tests.create_user('b1b-premium-' || gen_random_uuid() || '@futty.test');
 begin
   v := tests.b1b_book(s.venue, s.booker, 'whole', 'each_pays_responsible');
-  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 480, 'the booker''s own share €4.80';
+  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 445, 'the booker''s own share €4.45';
   assert (select amount_cents from public.booking_guarantees where booking_id = v.id) = 4000, 'guarantee €40.00';
   perform public.add_booking_share_internal(v.id, v_joiner);
-  assert (tests.b1b_share(v.id, v_joiner)).amount_cents = 480, 'a player €4.80';
+  assert (tests.b1b_share(v.id, v_joiner)).amount_cents = 445, 'a player €4.45';
   perform tests.make_premium(v_premium);
   perform public.add_booking_share_internal(v.id, v_premium);
   assert (tests.b1b_share(v.id, v_premium)).amount_cents = 400, 'a Premium player €4.00';
 end $$;
 
--- 3. Whole pitch, cash: €0.80 in the app and €4.00 in cash (example 3).
+-- 3. Whole pitch, cash: €0.45 in the app and €4.00 in cash (example 3).
 do $$
 declare
   s record := tests.b1b_setup();
@@ -98,11 +98,11 @@ begin
   v := tests.b1b_book(s.venue, s.booker, 'whole', 'each_pays_responsible');
   perform public.add_booking_share_internal(v.id, v_joiner);
   v_plan := public.plan_share_payment((tests.b1b_share(v.id, v_joiner)).id, v_joiner, 'cash', false);
-  assert (v_plan ->> 'amount_cents')::integer = 80 and (v_plan ->> 'cash_cents')::integer = 400,
+  assert (v_plan ->> 'amount_cents')::integer = 45 and (v_plan ->> 'cash_cents')::integer = 400,
     format('example 3: %s', v_plan);
 end $$;
 
--- 4. Half pitch, side A pays for everyone: €20.00 + 5 × €0.55 = €22.75
+-- 4. Half pitch, side A pays for everyone: €20.00 + 5 × €0.45 = €22.25
 --    (example 4). Side A's row: its half, 5 players, its captain.
 do $$
 declare
@@ -117,12 +117,12 @@ begin
   assert v.booking_kind = 'half', 'a half pitch';
   assert (v_side.captain_id, v_side.payment_mode, v_side.pitch_cents, v_side.players) = (s.booker, 'pay_all', 2000, 5),
     format('side A: %s', row(v_side.captain_id, v_side.payment_mode, v_side.pitch_cents, v_side.players));
-  assert (v_share.side, v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents) = ('a', 2275, 2000, 275),
+  assert (v_share.side, v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents) = ('a', 2225, 2000, 225),
     format('example 4: %s', row(v_share.side, v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents));
   assert not exists (select 1 from public.booking_guarantees where booking_id = v.id), 'paying for everyone: no guarantee';
 end $$;
 
--- 5. Half pitch, side A pays for myself: each €4.80; the captain's
+-- 5. Half pitch, side A pays for myself: each €4.45; the captain's
 --    guarantee is his side's half, €20.00 (example 5, decided 23 November).
 --    Players join side A, at most 5.
 do $$
@@ -133,7 +133,7 @@ declare
   i integer;
 begin
   v := tests.b1b_book(s.venue, s.booker, 'half', 'each_pays_responsible');
-  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 480, 'the captain''s share €4.80';
+  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 445, 'the captain''s share €4.45';
   assert (select amount_cents from public.booking_guarantees where booking_id = v.id) = 2000, 'guarantee: his half, €20.00';
   for i in 1 .. 5 loop
     v_player := tests.create_user(format('b1b-side-a-%s-%s@futty.test', i, gen_random_uuid()));
@@ -141,12 +141,12 @@ begin
   end loop;
   assert (select count(*) from public.booking_payment_shares where booking_id = v.id and side = 'a') = 5,
     'side A is full at 5: the sixth gets no spot';
-  assert (select bool_and(amount_cents = 480) from public.booking_payment_shares where booking_id = v.id), 'each €4.80';
+  assert (select bool_and(amount_cents = 445) from public.booking_payment_shares where booking_id = v.id), 'each €4.45';
 end $$;
 
 -- 6. An odd pitch price: each side pays its half rounded down (decided
---    23 November). €45.55: side A's half €22.77; pay for everyone €25.52;
---    pay for myself €4.55 each, the captain €4.57, plus €0.80.
+--    23 November). €45.55: side A's half €22.77; pay for everyone €25.02;
+--    pay for myself €4.55 each, the captain €4.57, plus €0.45.
 do $$
 declare
   s record := tests.b1b_setup(4555);
@@ -154,9 +154,9 @@ declare
 begin
   v := tests.b1b_book(s.venue, s.booker, 'half', 'pay_all');
   assert (select pitch_cents from public.booking_sides where booking_id = v.id and side = 'a') = 2277, 'half rounded down';
-  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 2552, 'pay for everyone €25.52';
+  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 2502, 'pay for everyone €25.02';
   v := tests.b1b_book(s.venue, s.booker, 'half', 'each_pays_responsible', tests.cyprus_today() + 3);
-  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 537, 'the captain €4.57 + €0.80';
+  assert (tests.b1b_share(v.id, s.booker)).amount_cents = 502, 'the captain €4.57 + €0.45';
   assert (select amount_cents from public.booking_guarantees where booking_id = v.id) = 2277, 'guarantee €22.77';
 end $$;
 
@@ -188,12 +188,12 @@ begin
   perform tests.act_as(s.booker);
   q := public.booking_quote_v2(s.venue, tests.cyprus_today() + 2, '12:00', '13:00', '5-a-side');
   perform tests.act_as_postgres();
-  assert (q #>> '{whole,pay_all,card_cents}')::integer = 4550, format('whole, pay for everyone: %s', q -> 'whole');
-  assert (q #>> '{whole,pay_for_myself,card_cents}')::integer = 480, 'whole, pay for myself';
+  assert (q #>> '{whole,pay_all,card_cents}')::integer = 4450, format('whole, pay for everyone: %s', q -> 'whole');
+  assert (q #>> '{whole,pay_for_myself,card_cents}')::integer = 445, 'whole, pay for myself';
   assert (q #>> '{whole,pay_for_myself,guarantee_cents}')::integer = 4000, 'whole guarantee';
-  assert (q #>> '{whole,cash,card_cents}')::integer = 80 and (q #>> '{whole,cash,cash_cents}')::integer = 400, 'cash';
-  assert (q #>> '{half,pay_all,card_cents}')::integer = 2275, format('half, pay for everyone: %s', q -> 'half');
-  assert (q #>> '{half,pay_for_myself,card_cents}')::integer = 480, 'half, pay for myself';
+  assert (q #>> '{whole,cash,card_cents}')::integer = 45 and (q #>> '{whole,cash,cash_cents}')::integer = 400, 'cash';
+  assert (q #>> '{half,pay_all,card_cents}')::integer = 2225, format('half, pay for everyone: %s', q -> 'half');
+  assert (q #>> '{half,pay_for_myself,card_cents}')::integer = 445, 'half, pay for myself';
   assert (q #>> '{half,pay_for_myself,guarantee_cents}')::integer = 2000, 'half guarantee';
   assert (q #>> '{half,available}')::boolean, 'half available while switched on';
   assert not (q -> 'half') ? 'cash', 'no cash on a half pitch';

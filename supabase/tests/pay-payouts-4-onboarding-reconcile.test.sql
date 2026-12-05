@@ -78,16 +78,16 @@ begin
   -- Live, but Futty payouts haven't started at the venue (payouts_from).
   update public.venues set is_live = true where id = g.venue;
   assert tests.run_payouts() = 0, 'payouts_from not set: nothing';
-  -- Panos starts payouts there: the 6000 goes out.
+  -- Panos starts payouts there: the 6000 goes out, less Futty's 10 x 5 (F1).
   update public.venues set payouts_from = now() - interval '1 day' where id = g.venue;
   assert tests.run_payouts() = 1, 'live, onboarded, payouts started: one transfer';
-  assert tests.payout_amounts(g.venue) = array[6000], format('6000, got %s', tests.payout_amounts(g.venue));
+  assert tests.payout_amounts(g.venue) = array[5950], format('5950, got %s', tests.payout_amounts(g.venue));
   assert (select stripe_account_id from public.venue_payouts where venue_id = g.venue) = 'acct_pp4onboard', 'to its account';
   perform tests.act_as(g.owner);
   v_overview := public.venue_payouts_overview(g.venue);
   perform tests.act_as_postgres();
   assert (v_overview ->> 'ready_cents')::integer = 0 and jsonb_array_length(v_overview -> 'payouts') = 1
-         and v_overview -> 'payouts' -> 0 @> '{"amount_cents": 6000, "status": "sent", "bookings": 1}',
+         and v_overview -> 'payouts' -> 0 @> '{"amount_cents": 5950, "status": "sent", "bookings": 1}',
     format('one payout listed, got %s', v_overview);
 
   -- The venue disconnects Futty: no more transfers; the founders are told.
@@ -118,7 +118,7 @@ begin
   perform tests.connect_venue(g.venue);
   v_run := public.prepare_payouts(false);
   select * into v_payout from public.venue_payouts where venue_id = g.venue;
-  assert v_payout.status = 'pending' and v_payout.amount_cents = 6000, 'one pending transfer';
+  assert v_payout.status = 'pending' and v_payout.amount_cents = 5950, 'one pending transfer';
   assert (select count(*) from public.payouts_due(false) where payout_id = v_payout.id) = 1, 'due now';
   perform public.prepare_payouts(false);
   assert (select count(*) from public.venue_payouts where venue_id = g.venue) = 1, 'preparing again adds nothing';
@@ -133,11 +133,11 @@ begin
   assert (select count(*) from public.admin_alerts where kind = 'payout_failing' and booking_id = g.booking) = 1,
     'the founders are alerted at the third';
 
-  assert tests.error_of(format('select public.payout_sent(%L, %L, 5999)', v_payout.id, 'tr_life')) = 'amount_mismatch',
+  assert tests.error_of(format('select public.payout_sent(%L, %L, 5949)', v_payout.id, 'tr_life')) = 'amount_mismatch',
     'the wrong amount is refused';
-  assert public.payout_sent(v_payout.id, 'tr_life', 6000) ->> 'result' = 'sent', 'sent';
-  assert public.payout_sent(v_payout.id, 'tr_life', 6000) ->> 'result' = 'duplicate', 'twice: nothing new';
-  assert tests.error_of(format('select public.payout_sent(%L, %L, 6000)', v_payout.id, 'tr_other')) = 'payout_not_pending',
+  assert public.payout_sent(v_payout.id, 'tr_life', 5950) ->> 'result' = 'sent', 'sent';
+  assert public.payout_sent(v_payout.id, 'tr_life', 5950) ->> 'result' = 'duplicate', 'twice: nothing new';
+  assert tests.error_of(format('select public.payout_sent(%L, %L, 5950)', v_payout.id, 'tr_other')) = 'payout_not_pending',
     'another transfer for it is refused';
   assert (select count(*) from public.money_ledger where kind = 'payout' and booking_id = g.booking) = 1, 'one ledger row';
   perform public.finish_payout_run(v_run);
@@ -147,14 +147,14 @@ begin
   assert public.payout_reversed('tr_life', 'trr_half', 3000, 3000) ->> 'result' = 'duplicate', 'once';
   assert (select status from public.venue_payouts where id = v_payout.id) = 'sent', 'still sent';
   -- Then the rest: reversed in full; the venue's money goes again.
-  assert public.payout_reversed('tr_life', 'trr_rest', 3000, 6000) ->> 'result' = 'reversed', 'reversed';
+  assert public.payout_reversed('tr_life', 'trr_rest', 2950, 5950) ->> 'result' = 'reversed', 'reversed';
   assert public.payout_reversed('tr_unknown', 'trr_x', 100, 100) ->> 'result' = 'unknown', 'not ours';
   assert (select status from public.venue_payouts where id = v_payout.id) = 'reversed', 'reversed';
   assert (select count(*) from public.money_ledger where kind = 'payout_reversed' and booking_id = g.booking) = 2, 'both recorded';
   assert (select count(*) from public.admin_alerts where kind = 'payout_reversed' and booking_id = g.booking) = 2, 'both alerted';
   assert tests.transferred(g.booking) = 0, 'nothing counts as sent';
   assert tests.run_payouts() = 1, 'sent again on the next run';
-  assert tests.transferred(g.booking) = 6000, '6000';
+  assert tests.transferred(g.booking) = 5950, '5950';
   assert (select balanced from public.money_balance(g.booking)), 'the books still balance';
 end $$;
 
@@ -182,7 +182,7 @@ begin
   values (now() + interval '1 minute', now() + interval '2 minutes', false);
   v_result := public.reconcile_money();
   assert (v_result ->> 'missing_transfers')::integer = 1, format('the missing transfer, got %s', v_result);
-  assert (select details ->> 'unpaid_cents' from public.admin_alerts where kind = 'payout_missing' and booking_id = g.booking) = '6000',
+  assert (select details ->> 'unpaid_cents' from public.admin_alerts where kind = 'payout_missing' and booking_id = g.booking) = '5950',
     'alerted with what is unpaid';
   perform public.reconcile_money();
   assert (select count(*) from public.admin_alerts where kind = 'payout_missing' and booking_id = g.booking) = 1, 'once';
@@ -195,7 +195,7 @@ begin
   -- written past the ledger's own check).
   alter table public.money_ledger drop constraint money_ledger_split_check;
   insert into public.money_ledger (booking_id, kind, amount_cents, stripe_intent_id, stripe_id, venue_cents, reason)
-  values (g.booking, 'capture', 680, 'pi_pp4_broken', 'pi_pp4_broken', 100, 'test_broken');
+  values (g.booking, 'capture', 645, 'pi_pp4_broken', 'pi_pp4_broken', 100, 'test_broken');
   v_result := public.reconcile_money();
   assert (v_result ->> 'unbalanced')::integer = 1, format('the broken booking, got %s', v_result);
   assert exists (select 1 from public.admin_alerts where kind = 'books_unbalanced' and booking_id = g.booking), 'alerted';

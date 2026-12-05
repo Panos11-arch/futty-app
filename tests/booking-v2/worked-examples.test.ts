@@ -96,11 +96,11 @@ beforeEach(() => {
 });
 
 describe('Booking v2 worked examples, through the app (€40.00 5-a-side, 5 v 5)', () => {
-  it('1. whole pitch, pay for everyone: the booker pays €45.50 in one payment', async () => {
+  it('1. whole pitch, pay for everyone: the booker pays €44.50 in one payment', async () => {
     const choice = { ...whole, way: 'pay_all' as const };
-    expect(checkoutAmountsV2(checkoutDataFixture(), choice)?.totalCents).toBe(4550);
+    expect(checkoutAmountsV2(checkoutDataFixture(), choice)?.totalCents).toBe(4450);
     expect(guaranteeCents(quoteV2Fixture(), choice)).toBeNull();
-    const { outcome, secrets } = await bookAndPay(choice, 4550);
+    const { outcome, secrets } = await bookAndPay(choice, 4450);
     expect(outcome).toEqual({ status: 'paid', bookingId: 'bk1' });
     expect(mockCalls.find((c) => c.name === 'book_slot')?.args).toMatchObject({ p_mode: 'pay_all', p_kind: 'whole', p_pitch_ids: ['p2'] });
     expect(mockCalls.find((c) => c.name === 'create-share-payment')?.args).toEqual({ shareId: 'sh-booker', ...card });
@@ -108,39 +108,39 @@ describe('Booking v2 worked examples, through the app (€40.00 5-a-side, 5 v 5)
     expectNoAmountSent();
   });
 
-  it('2. whole pitch, pay for myself: €4.80 each, the booker\'s €40.00 guarantee', async () => {
+  it('2. whole pitch, pay for myself: €4.45 each, the booker\'s €40.00 guarantee', async () => {
     const choice = { ...whole, way: 'pay_for_myself' as const };
-    expect(checkoutAmountsV2(checkoutDataFixture(), choice)?.totalCents).toBe(480);
+    expect(checkoutAmountsV2(checkoutDataFixture(), choice)?.totalCents).toBe(445);
     expect(guaranteeCents(quoteV2Fixture(), choice)).toBe(4000);
-    const { outcome } = await bookAndPay(choice, 480);
+    const { outcome } = await bookAndPay(choice, 445);
     expect(outcome.status).toBe('paid');
     expect(mockCalls.find((c) => c.name === 'book_slot')?.args).toMatchObject({ p_mode: 'each_pays_responsible', p_kind: 'whole' });
     expectNoAmountSent();
   });
 
-  it('3. whole pitch, cash: €0.80 in the app, €4.00 at the venue, the €40.00 guarantee', async () => {
+  it('3. whole pitch, cash: €0.45 in the app, €4.00 at the venue, the €40.00 guarantee', async () => {
     const choice = { ...whole, way: 'pay_for_myself' as const, cash: true };
     const a = checkoutAmountsV2(checkoutDataFixture(), choice);
-    expect(a?.totalCents).toBe(80);
+    expect(a?.totalCents).toBe(45);
     expect(a?.cashCents).toBe(400);
     expect(guaranteeCents(quoteV2Fixture(), choice)).toBe(4000);
-    await bookAndPay(choice, 80);
+    await bookAndPay(choice, 45);
     expect(mockCalls.find((c) => c.name === 'create-share-payment')?.args).toMatchObject({ method: 'cash' });
     expectNoAmountSent();
   });
 
-  it('4. half pitch, both sides pay for everyone: €22.75 each captain', async () => {
+  it('4. half pitch, both sides pay for everyone: €22.25 each captain', async () => {
     const choice = { ...half, way: 'pay_all' as const };
-    expect(checkoutAmountsV2(checkoutDataFixture(), choice)?.totalCents).toBe(2275);
-    const { outcome } = await bookAndPay(choice, 2275);
+    expect(checkoutAmountsV2(checkoutDataFixture(), choice)?.totalCents).toBe(2225);
+    const { outcome } = await bookAndPay(choice, 2225);
     expect(outcome.status).toBe('paid');
     expect(mockCalls.find((c) => c.name === 'book_slot')?.args).toMatchObject({ p_mode: 'pay_all', p_kind: 'half' });
 
-    // Side B's captain accepts the invite and pays his €22.75 within the window.
-    mockRpcReplies.set('accept_opposition', { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 2275 });
-    mockInvokeReplies.set('create-share-payment', { clientSecret: 'cs_b', amountCents: 2275 });
+    // Side B's captain accepts the invite and pays his €22.25 within the window.
+    mockRpcReplies.set('accept_opposition', { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 2225 });
+    mockInvokeReplies.set('create-share-payment', { clientSecret: 'cs_b', amountCents: 2225 });
     const accepted = await acceptOpposition('inv1', 'pay_all');
-    expect(accepted).toEqual({ accepted: { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 2275 } });
+    expect(accepted).toEqual({ accepted: { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 2225 } });
     const { sheet, secrets } = fakeSheet();
     expect(await payShare('sh-b', card, sheet)).toEqual({ status: 'paid' });
     expect(secrets).toEqual(['cs_b']);
@@ -148,30 +148,30 @@ describe('Booking v2 worked examples, through the app (€40.00 5-a-side, 5 v 5)
     expectNoAmountSent();
   });
 
-  it('5. side A pays for everyone, side B for myself: €4.80 each on side B, his €20.00 guarantee', async () => {
+  it('5. side A pays for everyone, side B for myself: €4.45 each on side B, his €20.00 guarantee', async () => {
     expect(guaranteeCents(quoteV2Fixture(), { ...half, way: 'pay_for_myself' })).toBe(2000);
-    expect(checkoutAmountsV2(checkoutDataFixture(), { ...half, way: 'pay_for_myself' })?.totalCents).toBe(480);
+    expect(checkoutAmountsV2(checkoutDataFixture(), { ...half, way: 'pay_for_myself' })?.totalCents).toBe(445);
 
     // Side B accepts a public opposition post (B4) paying for myself.
-    mockRpcReplies.set('accept_opposition_post', { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 480 });
+    mockRpcReplies.set('accept_opposition_post', { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 445 });
     expect(await acceptOppositionPost('op1', 'each_pays_responsible')).toEqual({
-      accepted: { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 480 },
+      accepted: { booking_id: 'bk1', share_id: 'sh-b', amount_cents: 445 },
     });
 
-    // A side B player joins side B's published spots: €4.80; side A's: nothing.
+    // A side B player joins side B's published spots: €4.45; side A's: nothing.
     mockRpcReplies.set('booking_post_quotes', [
-      { post_id: 'pb', kind: 'players', side: 'b', mine: false, open: true, closes_at: '', join_cents: 480, join_pitch_cents: 400, join_fee_cents: 80, pay_all_cents: null, each_pays_cents: null, guarantee_cents: null },
+      { post_id: 'pb', kind: 'players', side: 'b', mine: false, open: true, closes_at: '', join_cents: 445, join_pitch_cents: 400, join_fee_cents: 45, pay_all_cents: null, each_pays_cents: null, guarantee_cents: null },
       { post_id: 'pa', kind: 'players', side: 'a', mine: false, open: true, closes_at: '', join_cents: 0, join_pitch_cents: 0, join_fee_cents: 0, pay_all_cents: null, each_pays_cents: null, guarantee_cents: null },
     ]);
     const quotes = await getBookingPostQuotes(['pb', 'pa']);
-    expect(joinPriceText(quotes!.get('pb')!)).toBe('€4.80 each');
+    expect(joinPriceText(quotes!.get('pb')!)).toBe('€4.45 each');
     expect(joinPriceText(quotes!.get('pa')!)).toBe('Paid by the captain');
     expectNoAmountSent();
   });
 
   it.each([
-    ['6a', 'pay for everyone', 2275, 'Pay €22.75 and play'],
-    ['6b', 'pay for myself', 2400, 'Pay €24.00 and play'],
+    ['6a', 'pay for everyone', 2225, 'Pay €22.25 and play'],
+    ['6b', 'pay for myself', 2225, 'Pay €22.25 and play'],
   ])('%s. no opponent, %s: "Pay the whole pitch and play" is one payment of the server\'s amount', async (_n, _way, cents, label) => {
     expect(payWholeLabel(cents)).toBe(label);
     mockInvokeReplies.set('pay-other-half', { clientSecret: 'cs_other_half' });
@@ -181,11 +181,11 @@ describe('Booking v2 worked examples, through the app (€40.00 5-a-side, 5 v 5)
     expect(secrets).toEqual(['cs_other_half']);
   });
 
-  it('11. a Premium player: €4.00 paying for myself; a Premium booker paying for everyone €44.95', async () => {
+  it('11. a Premium player: €4.00 paying for myself; a Premium booker paying for everyone €44.05', async () => {
     const data = checkoutDataFixture(premiumQuoteV2Fixture());
     expect(checkoutAmountsV2(data, { ...whole, way: 'pay_for_myself' })?.totalCents).toBe(400);
-    expect(checkoutAmountsV2(data, { ...whole, way: 'pay_all' })?.totalCents).toBe(4495);
-    await bookAndPay({ ...whole, way: 'pay_all' }, 4495);
+    expect(checkoutAmountsV2(data, { ...whole, way: 'pay_all' })?.totalCents).toBe(4405);
+    await bookAndPay({ ...whole, way: 'pay_all' }, 4405);
     expectNoAmountSent();
   });
 

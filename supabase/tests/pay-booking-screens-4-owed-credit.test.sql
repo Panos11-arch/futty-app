@@ -37,9 +37,9 @@ begin
 
   -- A debt to the venue and one to Futty: both block, both listed.
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_player, 'venue', v_venue, gen_random_uuid(), 680, 600, 80, 'unpaid_share'),
+  values (v_player, 'venue', v_venue, gen_random_uuid(), 645, 600, 45, 'unpaid_share'),
          (v_player, 'futty', null, gen_random_uuid(), 600, 0, 600, 'cancellation_fee'),
-         (v_other, 'venue', v_venue, gen_random_uuid(), 680, 600, 80, 'unpaid_share');
+         (v_other, 'venue', v_venue, gen_random_uuid(), 645, 600, 45, 'unpaid_share');
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason,
                                   settled_at, settled_by)
   values (v_player, 'venue', v_venue, gen_random_uuid(), 500, 500, 0, 'cash_unpaid', now(), 'venue');
@@ -47,17 +47,17 @@ begin
   perform tests.act_as(v_player);
   o := public.my_owed();
   assert (o ->> 'blocked')::boolean, 'a debt blocks booking';
-  assert (o ->> 'debt_cents')::int = 1280, format('680 to the venue + 600 to Futty, got %s', o ->> 'debt_cents');
+  assert (o ->> 'debt_cents')::int = 1245, format('645 to the venue + 600 to Futty, got %s', o ->> 'debt_cents');
   assert jsonb_array_length(o -> 'debts') = 2, 'only their unpaid debts';
   assert (select (d ->> 'venue_id')::uuid = v_venue and d ->> 'venue_name' like 'Test venue%'
-                 and (d ->> 'amount_cents')::int = 680
+                 and (d ->> 'amount_cents')::int = 645
           from jsonb_array_elements(o -> 'debts') d where d ->> 'owed_to' = 'venue'),
     'owed to which venue, and how much';
   assert (select d -> 'venue_name' = 'null'::jsonb and (d ->> 'amount_cents')::int = 600
           from jsonb_array_elements(o -> 'debts') d where d ->> 'owed_to' = 'futty'),
     'a debt to Futty has no venue';
   assert jsonb_array_length(o -> 'payments') = 1 and o -> 'payments' -> 0 ->> 'kind' = 'payment_due'
-         and (o -> 'payments' -> 0 ->> 'amount_cents')::int = 680
+         and (o -> 'payments' -> 0 ->> 'amount_cents')::int = 645
          and (o -> 'payments' -> 0 ->> 'booking_id')::uuid = v_booking.id,
     format('their unpaid spot is due, got %s', o -> 'payments');
 
@@ -98,7 +98,7 @@ declare
   v_b uuid := tests.create_venue(p_pitches => 1);
   c jsonb;
 begin
-  perform tests.give_credit(v_player, v_a, 580, interval '2 months');
+  perform tests.give_credit(v_player, v_a, 545, interval '2 months');
   perform tests.give_credit(v_player, v_a, 100);
   perform tests.give_credit(v_player, v_b, 500, interval '6 months');
   perform tests.give_credit(v_player, v_b, 900, interval '13 months');   -- expired
@@ -109,9 +109,9 @@ begin
   assert jsonb_array_length(c) = 2, format('two venues, got %s', c);
   assert (c -> 0 ->> 'venue_id')::uuid = v_b and (c -> 0 ->> 'available_cents')::int = 500,
     'the venue whose credit expires soonest first; expired credit is left out';
-  assert (c -> 1 ->> 'venue_id')::uuid = v_a and (c -> 1 ->> 'available_cents')::int = 680, '580 + 100 at the other venue';
+  assert (c -> 1 ->> 'venue_id')::uuid = v_a and (c -> 1 ->> 'available_cents')::int = 645, '545 + 100 at the other venue';
   assert jsonb_array_length(c -> 1 -> 'credits') = 2
-         and (c -> 1 -> 'credits' -> 0 ->> 'remaining_cents')::int = 580
+         and (c -> 1 -> 'credits' -> 0 ->> 'remaining_cents')::int = 545
          and (c -> 1 -> 'credits' -> 0 ->> 'expires_at')::timestamptz < (c -> 1 -> 'credits' -> 1 ->> 'expires_at')::timestamptz,
     'each credit with its expiry, soonest first';
 

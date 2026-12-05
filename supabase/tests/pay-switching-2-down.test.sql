@@ -4,11 +4,11 @@
 --   difference in their pitch part (€60: 600 - 500 = 100), charged with the
 --   after-match top-ups; an unticked cash player owes the 5 v 5 cash amount;
 --   5 v 5 -> 6 v 6 where only 10 then play: "a 6 v 6 game where only 10
---   players join becomes €6.80 each, through the normal top-up", so each
+--   players join becomes €6.45 each, through the normal top-up", so each
 --   player who got 100 credit owes 100 back.
 begin;
 
--- €60 6 v 6, ten players at 580, switched to 5 v 5: a 100 top-up each.
+-- €60 6 v 6, ten players at 545, switched to 5 v 5: a 100 top-up each.
 do $$
 declare
   v_booker uuid := tests.create_user('switch-down-booker@futty.test');
@@ -25,7 +25,7 @@ begin
   for i in 0 .. 9 loop
     perform tests.pay_ago((tests.player(v_booking.id, i)).id, 'pi_swdown_' || i, interval '2 hours');
   end loop;
-  assert (tests.player(v_booking.id, 1)).amount_cents = 580, '6 v 6: 580 each';
+  assert (tests.player(v_booking.id, 1)).amount_cents = 545, '6 v 6: 545 each';
   select count(*) into v_moves from public.money_ledger where booking_id = v_booking.id;
 
   perform tests.switch(v_booking.id, 5);
@@ -47,7 +47,7 @@ begin
   perform tests.charge_top_ups((v_start ->> 'collection_id')::uuid);
   assert public.settle_collection((v_start ->> 'collection_id')::uuid) ->> 'result' = 'done', 'collected';
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
-  assert (select taken_cents from public.money_balance(v_booking.id)) = 10 * 580 + 10 * 100, 'taken: 10 x 580 + 10 x 100';
+  assert (select taken_cents from public.money_balance(v_booking.id)) = 10 * 545 + 10 * 100, 'taken: 10 x 545 + 10 x 100';
 end $$;
 
 -- An unticked cash player owes the 5 v 5 amount at the venue; nobody who
@@ -69,10 +69,10 @@ begin
 
   perform tests.switch(v_booking.id, 5);
   v_cash := tests.player(v_booking.id, 1);
-  assert v_cash.cash_cents = 600 and v_cash.pitch_cents = 600 and v_cash.amount_cents = 80,
+  assert v_cash.cash_cents = 600 and v_cash.pitch_cents = 600 and v_cash.amount_cents = 45,
     format('5 v 5 cash: 600 at the venue, fee unchanged; got %s', row_to_json(v_cash));
   v_unpaid := tests.player(v_booking.id, 2);
-  assert v_unpaid.amount_cents = 680, format('an unpaid share is now 680, got %s', v_unpaid.amount_cents);
+  assert v_unpaid.amount_cents = 645, format('an unpaid share is now 645, got %s', v_unpaid.amount_cents);
 end $$;
 
 -- €60 5 v 5 switched to 6 v 6, but only the 10 play: each gave 100 as credit,
@@ -114,8 +114,8 @@ begin
   end loop;
   perform tests.switch(v_full.id, 6);
   for i in 10 .. 11 loop
-    assert (tests.pay_ago((tests.join_booking(v_full.id, tests.create_user(format('switch-twelve-%s@futty.test', i)))).id, 'pi_swtw_' || i, interval '2 hours')).amount_cents = 580,
-      'the new players pay 580';
+    assert (tests.pay_ago((tests.join_booking(v_full.id, tests.create_user(format('switch-twelve-%s@futty.test', i)))).id, 'pi_swtw_' || i, interval '2 hours')).amount_cents = 545,
+      'the new players pay 545';
   end loop;
   perform tests.end_match(v_full.id);
   perform public.start_collection(v_full.id);

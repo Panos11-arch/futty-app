@@ -106,18 +106,34 @@ describe('payouts and bookings', () => {
 
   it("what a booking paid: the server's amounts as they are", () => {
     expect(bookingMoneyLines(bookingMoney())).toEqual([
-      { label: 'Paid by players in the app', amount: '€68.00' },
-      { label: "Futty's service fee, after Stripe's fee", amount: '€4.50' },
+      { label: 'Paid by players in the app', amount: '€64.50' },
+      { label: "Futty's service fee, after Stripe's fee", amount: '€1.00' },
       { label: "Stripe's fee", amount: '€3.50' },
-      { label: 'Your money from the app', amount: '€60.00' },
-      { label: 'Sent to you so far', amount: '€60.00' },
+      { label: 'Futty fee · 10 players × €0.05', amount: '-€0.50' },
+      { label: 'Your money from the app', amount: '€59.50' },
+      { label: 'Sent to you so far', amount: '€59.50' },
     ]);
+  });
+
+  it("F1: Futty's €0.05 per player is its own line; none before it's recorded or on a cancelled booking", () => {
+    const labels = (money: Parameters<typeof bookingMoneyLines>[0]) => bookingMoneyLines(money).map((l) => l.label);
+    expect(bookingMoneyLines(bookingMoney({ app_fee_cents: 35, app_fee_players: 7, app_fee_per_player_cents: 5 })))
+      .toContainEqual({ label: 'Futty fee · 7 players × €0.05', amount: '-€0.35' });
+    expect(bookingMoneyLines(bookingMoney({ app_fee_cents: 5, app_fee_players: 1, app_fee_per_player_cents: 5 })))
+      .toContainEqual({ label: 'Futty fee · 1 player × €0.05', amount: '-€0.05' });
+    expect(labels(bookingMoney({ app_fee_cents: 0, app_fee_players: null, app_fee_per_player_cents: null })))
+      .not.toContainEqual(expect.stringContaining('Futty fee'));
+    // An older server without the fields: no line.
+    expect(labels(bookingMoney({ app_fee_cents: undefined, app_fee_players: undefined, app_fee_per_player_cents: undefined })))
+      .not.toContainEqual(expect.stringContaining('Futty fee'));
   });
 
   it("a cancelled booking: the venue owes Stripe's fee, shown below zero", () => {
     const lines = bookingMoneyLines(bookingMoney({
       taken_cents: 2040, refunded_cents: 2040, futty_cents: -105, stripe_fee_cents: 105, owed_to_futty_cents: 105,
       venue_cents: -105, transferred_cents: -105,
+      // A cancelled booking pays no Futty fee (F1).
+      app_fee_cents: 0, app_fee_players: null, app_fee_per_player_cents: null,
     }));
     expect(lines).toEqual([
       { label: 'Paid by players in the app', amount: '€20.40' },

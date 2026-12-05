@@ -41,8 +41,8 @@ begin
   perform tests.act_as_postgres();
 
   assert tests.quote_line(v_quote, (tests.player(v_booking.id, 0)).id) @> jsonb_build_object(
-    'window', 'venue', 'action', 'refund_choice', 'refund_cents', 680, 'kept_cents', 0), 'the booker gets 680 back too';
-  assert tests.quote_line(v_quote, v_held.id) @> jsonb_build_object('action', 'release', 'refund_cents', 680),
+    'window', 'venue', 'action', 'refund_choice', 'refund_cents', 645, 'kept_cents', 0), 'the booker gets 645 back too';
+  assert tests.quote_line(v_quote, v_held.id) @> jsonb_build_object('action', 'release', 'refund_cents', 645),
     'a hold is released';
   assert v_quote -> 'booker_fee' = 'null'::jsonb, 'nobody pays extra';
 
@@ -53,12 +53,12 @@ begin
   assert (select count(*) from public.notifications where type = 'booking_cancelled'
           and data ->> 'bookingId' = v_booking.id::text) = 4, 'all four players are told, the booker too';
 
-  -- Player 1 takes the card refund (cancel-booking refunds 680 at Stripe).
+  -- Player 1 takes the card refund (cancel-booking refunds 645 at Stripe).
   v_line := tests.line(v_done, v_refund.id);
   perform tests.act_as_service_role();
   v_result := public.choose_cancellation_refund(v_line.id, v_refund.profile_id, 'card');
   assert v_result ->> 'result' = 'refund', format('a card refund to send, got %s', v_result);
-  perform public.record_intent_refund('pi_vc_1', 're_vc_1', 680, 'venue_cancelled');
+  perform public.record_intent_refund('pi_vc_1', 're_vc_1', 645, 'venue_cancelled');
   perform public.cancellation_line_refunded(v_line.id, 'refunded');
   perform public.cancellation_line_refunded(v_line.id, 'refunded');
   perform tests.act_as_postgres();
@@ -67,17 +67,17 @@ begin
     'the venue owes Stripe''s 35, once';
   assert (select futty from tests.share_books(v_refund.id)) = 0, 'Futty earns nothing on it';
 
-  -- Player 2 takes credit: 680 credit, and the venue still owes the 35.
+  -- Player 2 takes credit: 645 credit, and the venue still owes the 35.
   v_line := tests.line(v_done, v_credit.id);
   perform tests.act_as_service_role();
   v_result := public.choose_cancellation_refund(v_line.id, v_credit.profile_id, 'credit');
   perform tests.act_as_postgres();
   assert v_result ->> 'result' = 'credited', format('credited, got %s', v_result);
   assert (select (amount_cents, source) from public.venue_credits where profile_id = v_credit.profile_id)
-         = (680, 'venue_cancelled'::text), 'the whole 680 as credit';
+         = (645, 'venue_cancelled'::text), 'the whole 645 as credit';
   assert (select array_agg(amount_cents) from public.venue_payables where share_id = v_credit.id) = array[35],
     'the venue owes Stripe''s 35 on a credit too';
-  assert (select (futty, credit) from tests.share_books(v_credit.id)) = (0, 680), 'Futty earns nothing; 680 credit';
+  assert (select (futty, credit) from tests.share_books(v_credit.id)) = (0, 645), 'Futty earns nothing; 645 credit';
   assert (tests.share_of(v_booking.id, v_credit.profile_id)).status = 'credited', 'credited';
 
   -- The held share: released, nothing owed (Stripe took nothing).
@@ -109,7 +109,7 @@ begin
   v_share := tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_vl_0', interval '2 hours');
   perform tests.set_kickoff(v_booking.id, now() + interval '2 hours');
   assert tests.quote_line(tests.plan(v_booking.id, 'venue', v_owner), v_share.id) @> jsonb_build_object(
-    'action', 'refund_choice', 'refund_cents', 680), 'full share back, even under 6 hours';
+    'action', 'refund_choice', 'refund_cents', 645), 'full share back, even under 6 hours';
 end $$;
 
 rollback;

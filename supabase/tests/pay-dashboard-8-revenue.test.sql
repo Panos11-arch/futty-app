@@ -61,10 +61,10 @@ begin
   perform tests.set_price(v_venue_b, '5-a-side', 6000);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 4, v_day, '12:00', '13:00', 'rev');
 
-  -- App card: €6.80, taken 2 hours ago (out of the free hour): 600 venue,
-  -- Stripe's 35, Futty's 45.
+  -- App card: €6.45, taken 2 hours ago (out of the free hour): 600 venue,
+  -- Stripe's 35, Futty's 10 (45 - 35).
   v_card := tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_rev_0', interval '2 hours');
-  -- App cash, ticked: €0.80 fee by card (26 Stripe, 54 Futty), €6.00 cash.
+  -- App cash, ticked: €0.45 fee by card (26 Stripe, 19 Futty), €6.00 cash.
   v_cash := tests.pay_ago((tests.player(v_booking.id, 1)).id, 'pi_rev_1', interval '2 hours', 'cash');
   -- App cash, ticked, then cancelled in the free hour: the cash is handed back.
   v_cash_back := tests.pay_ago((tests.player(v_booking.id, 2)).id, 'pi_rev_2', interval '5 minutes', 'cash');
@@ -90,9 +90,9 @@ begin
   perform public.cancel_counter_booking(v_phone);
   perform tests.act_as_postgres();
 
-  -- A €6.80 debt settled at the counter: +680 cash, -80 owed to Futty.
+  -- A €6.45 debt settled at the counter: +645 cash, -45 owed to Futty.
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values ((tests.player(v_booking.id, 3)).profile_id, 'venue', v_venue, v_booking.id, 680, 600, 80, 'unpaid_share')
+  values ((tests.player(v_booking.id, 3)).profile_id, 'venue', v_venue, v_booking.id, 645, 600, 45, 'unpaid_share')
   returning id into v_debt;
   perform tests.act_as(v_owner);
   perform public.settle_debt(v_debt);
@@ -113,15 +113,15 @@ begin
          = '["app_card", "app_cash", "walk_in", "phone"]', 'every source, in order';
 
   -- The exact amounts.
-  assert v_rev -> 'sources' -> 0 @> '{"source": "app_card", "venue_cents": 600, "futty_cents": 99, "stripe_fee_cents": 61}',
-    format('app card: 600 venue, 45 + 54 Futty, 35 + 26 Stripe, got %s', v_rev -> 'sources' -> 0);
-  assert v_rev -> 'sources' -> 1 @> '{"source": "app_cash", "venue_cents": 1200, "futty_cents": 80, "stripe_fee_cents": 0, "rows": 5}',
-    format('app cash: 600 + 600 - 600 + 680 - 80, got %s', v_rev -> 'sources' -> 1);
+  assert v_rev -> 'sources' -> 0 @> '{"source": "app_card", "venue_cents": 600, "futty_cents": 29, "stripe_fee_cents": 61}',
+    format('app card: 600 venue, 10 + 19 Futty, 35 + 26 Stripe, got %s', v_rev -> 'sources' -> 0);
+  assert v_rev -> 'sources' -> 1 @> '{"source": "app_cash", "venue_cents": 1200, "futty_cents": 45, "stripe_fee_cents": 0, "rows": 5}',
+    format('app cash: 600 + 600 - 600 + 645 - 45, got %s', v_rev -> 'sources' -> 1);
   assert v_rev -> 'sources' -> 2 @> '{"source": "walk_in", "venue_cents": 4500, "futty_cents": 0, "stripe_fee_cents": 0, "rows": 1}',
     format('walk-in: what was charged, got %s', v_rev -> 'sources' -> 2);
   assert v_rev -> 'sources' -> 3 @> '{"source": "phone", "venue_cents": 0, "futty_cents": 0, "stripe_fee_cents": 0, "rows": 2}',
     format('phone: paid then reversed, got %s', v_rev -> 'sources' -> 3);
-  assert v_rev -> 'totals' @> '{"venue_cents": 6300, "futty_cents": 179, "stripe_fee_cents": 61}',
+  assert v_rev -> 'totals' @> '{"venue_cents": 6300, "futty_cents": 74, "stripe_fee_cents": 61}',
     format('totals, got %s', v_rev -> 'totals');
 
   -- And they are the ledger: venue A's money rows that moved today, Cyprus time.
@@ -174,7 +174,7 @@ begin
          bool_and(moved_on = v_today) as all_today
   into v_rows from tests.revenue_rows(v_venue, 'day', v_today);
   perform tests.act_as_postgres();
-  assert v_rows.n = v_ledger.n and v_rows.venue = 6300 and v_rows.futty = 179 and v_rows.stripe = 61
+  assert v_rows.n = v_ledger.n and v_rows.venue = 6300 and v_rows.futty = 74 and v_rows.stripe = 61
          and v_rows.card = 600 and v_rows.cash = 1200 and v_rows.walk_in = 4500 and v_rows.phone = 0 and v_rows.all_today,
     format('rows match the screen, got %s', to_jsonb(v_rows));
 
@@ -191,7 +191,7 @@ begin
                    and r.reason = 'cash_returned' and r.who = v_back_name),
     'the handed-back cash row';
   assert exists (select 1 from tests.revenue_rows(v_venue, 'day', v_today) r
-                 where r.source = 'app_cash' and r.kind = 'venue_payable' and r.venue_cents = -80 and r.futty_cents = 80),
+                 where r.source = 'app_cash' and r.kind = 'venue_payable' and r.venue_cents = -45 and r.futty_cents = 45),
     'Futty''s part of the settled debt';
   assert not exists (select 1 from tests.revenue_rows(v_venue, 'day', v_today) r
                      where r.booking_id = v_booking_b.id), 'nothing of venue B';

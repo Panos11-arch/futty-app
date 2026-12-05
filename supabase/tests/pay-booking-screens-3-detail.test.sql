@@ -17,8 +17,8 @@ declare
   v_share public.booking_payment_shares;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
-  for r in select * from (values ('pay_all', 6550, '12:00'::time), ('each_pays_responsible', 680, '14:00'::time),
-                                 ('each_pays_own_spot', 680, '16:00'::time)) as m (mode, pays, start_at)
+  for r in select * from (values ('pay_all', 6450, '12:00'::time), ('each_pays_responsible', 645, '14:00'::time),
+                                 ('each_pays_own_spot', 645, '16:00'::time)) as m (mode, pays, start_at)
   loop
     v_booker := tests.create_user(format('detail-mode-%s@futty.test', r.mode));
     perform tests.act_as(v_booker);
@@ -75,9 +75,9 @@ begin
   assert (select array_agg(e ->> 'state' order by o) from jsonb_array_elements(d -> 'roster') with ordinality t (e, o))
          = array['in_app', 'cash', 'unpaid'], format('paid states, got %s', d -> 'roster');
   assert d -> 'roster' -> 0 ->> 'name' = 'Booker Name', 'names from profiles';
-  assert (d -> 'roster' -> 1 ->> 'amount_cents')::int = 80 and (d -> 'roster' -> 1 ->> 'cash_cents')::int = 600,
-    'the booker sees the cash player''s 80 by card and 600 in cash';
-  assert (d -> 'roster' -> 2 ->> 'amount_cents')::int = 680, 'and the unpaid player''s 680';
+  assert (d -> 'roster' -> 1 ->> 'amount_cents')::int = 45 and (d -> 'roster' -> 1 ->> 'cash_cents')::int = 600,
+    'the booker sees the cash player''s 45 by card and 600 in cash';
+  assert (d -> 'roster' -> 2 ->> 'amount_cents')::int = 645, 'and the unpaid player''s 645';
   assert d -> 'next_cutoff' ->> 'kind' = 'free_hour_ends', format('the free hour ends first, got %s', d -> 'next_cutoff');
   assert (d -> 'next_cutoff' ->> 'at')::timestamptz = (tests.share_of(v_booking.id, v_booker)).capture_due_at,
     'when the booker''s payment is taken';
@@ -93,8 +93,8 @@ begin
          = array['in_app', 'cash', 'unpaid'], 'the same paid states';
   assert d -> 'roster' -> 0 -> 'amount_cents' = 'null'::jsonb and d -> 'roster' -> 1 -> 'amount_cents' = 'null'::jsonb,
     'other players'' amounts are hidden';
-  assert (d -> 'roster' -> 2 ->> 'amount_cents')::int = 680 and (d -> 'roster' -> 2 ->> 'is_me')::boolean, 'their own is shown';
-  assert (d -> 'me' ->> 'amount_cents')::int = 680 and d -> 'me' ->> 'status' = 'pending', 'their share';
+  assert (d -> 'roster' -> 2 ->> 'amount_cents')::int = 645 and (d -> 'roster' -> 2 ->> 'is_me')::boolean, 'their own is shown';
+  assert (d -> 'me' ->> 'amount_cents')::int = 645 and d -> 'me' ->> 'status' = 'pending', 'their share';
   assert d -> 'next_cutoff' ->> 'kind' = 'refunds_stop'
          and (d -> 'next_cutoff' ->> 'at')::timestamptz = tests.kickoff_of(v_booking.id) - interval '6 hours',
     'not paid: the next cutoff is 6 hours before kickoff';

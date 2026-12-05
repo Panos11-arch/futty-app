@@ -34,9 +34,9 @@ describe('Terms of Use', () => {
 
   it('gives spec 13’s fees and cancellation windows', () => {
     const terms = text();
-    expect(terms).toContain(
-      'Futty adds a service fee for each player: €0.80 when each player pays their own share, €0.55 when the booker pays for everyone in one payment.',
-    );
+    // F1 (decided 4 December): the two fees are equal, so one sentence.
+    expect(terms).toContain('Futty adds a €0.45 service fee for each player, however you pay.');
+    expect(terms).not.toContain('when each player pays their own share');
     expect(terms).toContain('Premium players pay no service fee on their own spot.');
     expect(terms).toContain('Within 1 hour of paying, for a game more than 6 hours away, you can cancel and get everything back.');
     expect(terms).toContain(
@@ -46,7 +46,7 @@ describe('Terms of Use', () => {
     expect(terms).toContain('You have 48 hours to choose credit; otherwise it goes back to your card.');
     expect(terms).toContain('The booker must finish paying within 15 minutes of booking');
     expect(terms).toContain('their card is held for the full pitch price 3 days before kickoff');
-    expect(terms).toContain('plus €0.55 for each player in the booking');
+    expect(terms).toContain('plus €0.45 for each player in the booking');
     expect(terms).toContain('Gipedo Pano can only be booked up to 5 days ahead.');
     expect(terms).toContain(
       'Personal Premium costs €4.99 a month, as an auto-renewing subscription through the App Store, under Apple’s terms as well as these. Premium players can book up to 14 days ahead instead of 7 days',
@@ -55,9 +55,13 @@ describe('Terms of Use', () => {
 
   it('follows the rules with no code change', () => {
     const terms = text(CHANGED_RULES);
-    expect(terms).toContain('€0.90 when each player pays their own share, €0.60 when the booker pays for everyone');
+    // Fees that differ keep the two-part sentence.
+    expect(terms).toContain(
+      'Futty adds a service fee for each player: €0.90 when each player pays their own share, €0.60 when the booker pays for everyone in one payment. It is the same whatever the payment method.',
+    );
+    expect(terms).not.toContain('however you pay');
     expect(terms).toContain('Premium players pay a €0.10 service fee on their own spot.');
-    expect(terms).not.toContain('€0.80');
+    expect(terms).not.toContain('€0.45');
     expect(terms).not.toContain('€4.99');
   });
 

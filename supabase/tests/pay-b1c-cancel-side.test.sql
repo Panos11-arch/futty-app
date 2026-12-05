@@ -10,7 +10,7 @@
 --   * after "Pay the whole pitch and play", both payments count as one
 --     "pay for everyone" booking: in the middle window €1 per player (€10 on
 --     5 v 5) is kept and the rest becomes credit at the venue.
--- €40.00 5-a-side pitch: a side paying for everyone pays €22.75.
+-- €40.00 5-a-side pitch: a side paying for everyone pays €22.25.
 begin;
 
 update public.booking_v2_settings set half_pitch_enabled = true;
@@ -67,7 +67,7 @@ begin
   assert jsonb_array_length(p -> 'lines') = 1, format('only side B''s money: %s', p -> 'lines');
   c := tests.cancel(s.booking, 'whole_team', s.b);
   l := tests.line(c, s.b_share);
-  assert (l."window", l.action, l.kept_cents, l.credit_cents) = ('middle', 'keep_and_credit', 500, 1775),
+  assert (l."window", l.action, l.kept_cents, l.credit_cents) = ('middle', 'keep_and_credit', 500, 1725),
     format('side B: %s', row(l."window", l.action, l.kept_cents, l.credit_cents));
   assert (select status from public.venue_bookings where id = s.booking) = 'confirmed', 'the booking stays';
   assert not exists (select 1 from public.booking_sides where booking_id = s.booking and side = 'b'), 'side B is free';
@@ -101,7 +101,7 @@ declare
 begin
   perform tests.set_kickoff(s.booking, now() + interval '5 hours');
   c := tests.cancel(s.booking, 'whole_team', s.b);
-  assert ((tests.line(c, s.b_share)).action, (tests.line(c, s.b_share)).kept_cents) = ('keep', 2275), 'nothing back';
+  assert ((tests.line(c, s.b_share)).action, (tests.line(c, s.b_share)).kept_cents) = ('keep', 2225), 'nothing back';
   perform public.booking_no_opponent_due();
   perform public.booking_no_opponent_auto_cancel_due();
   assert (select status from public.venue_bookings where id = s.booking) = 'confirmed', 'the game stays';
@@ -119,7 +119,7 @@ declare
 begin
   c := tests.cancel(s.booking, 'whole_team', s.a);
   l := tests.line(c, s.a_share);
-  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1775), 'side A: today''s rules for his half';
+  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1725), 'side A: today''s rules for his half';
   assert (select (status, created_by) from public.venue_bookings where id = s.booking) = ('confirmed'::text, s.b),
     'side B''s captain is the booker now';
   assert (select array_agg(side || ':' || captain_id::text) from public.booking_sides where booking_id = s.booking)
@@ -145,17 +145,17 @@ begin
   perform tests.set_kickoff(s.booking, now() + interval '23 hours');
   perform public.booking_no_opponent_due();
   v_id := (public.plan_other_half_payment(s.booking, s.a) ->> 'payment_id')::uuid;
-  perform public.attach_other_half_intent(v_id, s.a, 'pi_b1c4_oh', 2275, null);
-  perform public.other_half_paid(v_id, 'pi_b1c4_oh', 2275, 47);
+  perform public.attach_other_half_intent(v_id, s.a, 'pi_b1c4_oh', 2225, null);
+  perform public.other_half_paid(v_id, 'pi_b1c4_oh', 2225, 47);
   c := tests.cancel(s.booking, 'whole_team', s.a);
   assert (c ->> 'cancels_booking')::boolean, 'the whole booking';
   l := tests.line(c, s.a_share);
   select * into o from public.booking_cancellation_lines
   where cancellation_id = (c ->> 'cancellation_id')::uuid and other_half_id = v_id;
-  assert (l.kept_cents, l.credit_cents) = (500, 1775), format('his first payment: %s', row(l.kept_cents, l.credit_cents));
-  assert (o.action, o.kept_cents, o.credit_cents, o.stripe_intent_id) = ('keep_and_credit', 500, 1775, 'pi_b1c4_oh'),
+  assert (l.kept_cents, l.credit_cents) = (500, 1725), format('his first payment: %s', row(l.kept_cents, l.credit_cents));
+  assert (o.action, o.kept_cents, o.credit_cents, o.stripe_intent_id) = ('keep_and_credit', 500, 1725, 'pi_b1c4_oh'),
     format('the other half: %s', row(o.action, o.kept_cents, o.credit_cents));
-  assert l.kept_cents + o.kept_cents = 1000 and l.credit_cents + o.credit_cents = 3550, '€10 kept, €35.50 credit';
+  assert l.kept_cents + o.kept_cents = 1000 and l.credit_cents + o.credit_cents = 3450, '€10 kept, €34.50 credit';
   assert (select status from public.venue_bookings where id = s.booking) = 'cancelled', 'cancelled';
 end $$;
 

@@ -94,6 +94,16 @@ describe('parseRules', () => {
     expect(parseRules(SPEC_RULES)?.premium_plus_price_label).toBe('€7.99');
   });
 
+  it('F1: the fees are €0.45 however you pay, and the venue pays €0.05 per player, a rule too', () => {
+    const rules = parseRules(SPEC_RULES);
+    expect([rules?.fee_each_pays_cents, rules?.fee_pay_all_cents, rules?.gipedo_fee_cents, rules?.fee_premium_cents])
+      .toEqual([45, 45, 45, 0]);
+    expect(rules?.venue_fee_per_player_cents).toBe(5);
+    expect(parseRules({ ...SPEC_RULES, venue_fee_per_player_cents: undefined })).toBeNull();
+    expect(parseRules({ ...SPEC_RULES, venue_fee_per_player_cents: 5.5 })).toBeNull();
+    expect(RULE_COLUMNS.split(', ')).toContain('venue_fee_per_player_cents');
+  });
+
   it('reads only the rule columns', () => {
     expect(RULE_COLUMNS.split(', ').sort()).toEqual(Object.keys(SPEC_RULES).sort());
   });
@@ -108,7 +118,7 @@ describe('the copy in memory', () => {
     setCachedRules(CHANGED_RULES);
     off();
     setCachedRules(SPEC_RULES);
-    expect(seen).toEqual([80, 90]);
+    expect(seen).toEqual([45, 90]);
     expect(getCachedRules()).toEqual(SPEC_RULES);
   });
 

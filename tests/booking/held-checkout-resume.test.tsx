@@ -112,7 +112,7 @@ describe('the payment sheet reopened while its booking is held', () => {
     await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
     expect(selected('checkout-who-each-pays')).toBe(true);
     expect(screen.queryByTestId('checkout-pitch-gone')).toBeNull();
-    expect(within(payButton()).getByText('Pay €4.80')).toBeTruthy();
+    expect(within(payButton()).getByText('Pay €4.45')).toBeTruthy();
     expect(payButton().props.accessibilityState?.disabled).toBe(false);
 
     await act(async () => fireEvent.press(payButton()));
@@ -129,7 +129,7 @@ describe('the payment sheet reopened while its booking is held', () => {
     });
     expect(selected('checkout-who-pay-all')).toBe(true);
     expect(locked('checkout-who-each-pays')).toBe(true);
-    expect(within(payButton()).getByText('Pay €45.50')).toBeTruthy();
+    expect(within(payButton()).getByText('Pay €44.50')).toBeTruthy();
     await act(async () => fireEvent.press(payButton()));
     expect(mockPayForSlot).toHaveBeenLastCalledWith(
       { slot, mode: 'pay_all', kind: 'whole', pitchIds: ['p2'], pay: card, bookingId: 'b1' },
@@ -138,7 +138,7 @@ describe('the payment sheet reopened while its booking is held', () => {
     expect(mockPayForSlot.mock.calls[1][0]).toEqual({ ...first, bookingId: 'b1' });
   });
 
-  it('Pay for myself with the pitch in cash: cash still on and locked; Pay €0.80 by card', async () => {
+  it('Pay for myself with the pitch in cash: cash still on and locked; Pay €0.45 by card', async () => {
     await payThenReopen(async () => {
       await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
       await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', true);
@@ -148,8 +148,8 @@ describe('the payment sheet reopened while its booking is held', () => {
     expect(screen.getByTestId('checkout-cash').props.disabled).toBe(true);
     await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', false);
     expect(screen.getByTestId('checkout-cash').props.value).toBe(true);
-    expect(screen.getByText('€0.80 fee by card now, €4.00 cash at the venue.')).toBeTruthy();
-    expect(within(payButton()).getByText('Pay €0.80')).toBeTruthy();
+    expect(screen.getByText('€0.45 fee by card now, €4.00 cash at the venue.')).toBeTruthy();
+    expect(within(payButton()).getByText('Pay €0.45')).toBeTruthy();
     await act(async () => fireEvent.press(payButton()));
     expect(mockPayForSlot).toHaveBeenLastCalledWith(
       {

@@ -22,30 +22,30 @@ begin
   perform tests.act_as_postgres();
   v_share := tests.join_booking(v_booking.id, v_player);
 
-  -- Device A pays by card: pi_card goes on the share with 680.
+  -- Device A pays by card: pi_card goes on the share with 645.
   perform tests.pay_share(v_share.id, 'pi_card');
   -- Device B, which saw no intent, switches to cash: refused, nothing changes.
   perform tests.act_as_service_role();
-  assert tests.error_of(format($q$ select public.attach_share_intent(%L, %L, 'cash', false, 'pi_cash', 80, 'manual', null) $q$,
+  assert tests.error_of(format($q$ select public.attach_share_intent(%L, %L, 'cash', false, 'pi_cash', 45, 'manual', null) $q$,
                                v_share.id, v_player)) = 'share_changed', 'a stale request is refused';
   -- An intent whose amount isn't the plan's is refused too.
-  assert tests.error_of(format($q$ select public.attach_share_intent(%L, %L, 'cash', false, 'pi_cash', 680, 'manual', 'pi_card') $q$,
+  assert tests.error_of(format($q$ select public.attach_share_intent(%L, %L, 'cash', false, 'pi_cash', 645, 'manual', 'pi_card') $q$,
                                v_share.id, v_player)) = 'share_changed', 'the intent must be exactly the plan';
   perform tests.act_as_postgres();
   v_share := tests.share_of(v_booking.id, v_player);
-  assert (v_share.stripe_payment_intent_id, v_share.payment_method, v_share.amount_cents) = ('pi_card', 'card', 680),
+  assert (v_share.stripe_payment_intent_id, v_share.payment_method, v_share.amount_cents) = ('pi_card', 'card', 645),
     'the share still describes the card intent';
 
   -- Device A's card is held; now nothing about the share can change.
   perform tests.act_as_service_role();
-  perform public.share_payment_held(v_share.id, 'pi_card', 680, 'pm_a', now());
+  perform public.share_payment_held(v_share.id, 'pi_card', 645, 'pm_a', now());
   assert tests.error_of(format($q$ select public.plan_share_payment(%L, %L, 'cash', false) $q$, v_share.id, v_player))
          = 'share_not_pending', 'a held share is never replanned';
-  assert tests.error_of(format($q$ select public.attach_share_intent(%L, %L, 'cash', false, 'pi_cash', 80, 'manual', 'pi_card') $q$,
+  assert tests.error_of(format($q$ select public.attach_share_intent(%L, %L, 'cash', false, 'pi_cash', 45, 'manual', 'pi_card') $q$,
                                v_share.id, v_player)) = 'share_not_pending', 'nor re-attached';
   perform tests.act_as_postgres();
   v_share := tests.share_of(v_booking.id, v_player);
-  assert (v_share.status, v_share.amount_cents, v_share.payment_method) = ('authorized', 680, 'card'), 'held at 680 by card';
+  assert (v_share.status, v_share.amount_cents, v_share.payment_method) = ('authorized', 645, 'card'), 'held at 645 by card';
 end $$;
 
 -- Cancelling racing an immediate capture: the money was taken as the
@@ -71,20 +71,20 @@ begin
   -- The booking is cancelled; the capture lands right after.
   perform public.cancel_booking_for(v_booking.id, v_booker);
   perform tests.act_as_service_role();
-  v_result := public.share_payment_captured(v_share.id, 'pi_cancel_race', 680, 'pm_x', 80, 35, now());
+  v_result := public.share_payment_captured(v_share.id, 'pi_cancel_race', 645, 'pm_x', 45, 35, now());
   assert (v_result ->> 'result', v_result ->> 'reason') = ('refund', 'booking_cancelled'),
     format('money taken on a cancelled booking is refunded, got %s', v_result);
-  assert (select (amount_cents, venue_cents, futty_cents, stripe_fee_cents) = (680, 600, 45, 35)
+  assert (select (amount_cents, venue_cents, futty_cents, stripe_fee_cents) = (645, 600, 10, 35)
           from public.money_ledger where kind = 'capture' and stripe_id = 'pi_cancel_race'), 'the capture is recorded';
 
   -- The Edge Function refunds it (re_cancel_race) and records it.
-  assert public.record_intent_refund('pi_cancel_race', 're_cancel_race', 680, 'booking_cancelled'), 'refund recorded';
+  assert public.record_intent_refund('pi_cancel_race', 're_cancel_race', 645, 'booking_cancelled'), 'refund recorded';
   perform public.money_release_done(v_booking.id, v_share.id, null, 'pi_cancel_race', 'refunded');
   select * into v_balance from public.money_balance(v_booking.id);
   perform tests.act_as_postgres();
   assert (tests.share_of(v_booking.id, v_booker)).status = 'refunded', 'the share is refunded';
   assert (v_balance.taken_cents, v_balance.refunded_cents, v_balance.venue_cents, v_balance.futty_cents, v_balance.stripe_fee_cents)
-         = (680, 680, 0, -35, 35), format('venue 0, Futty pays Stripe''s 35, got %s', row(v_balance.*));
+         = (645, 645, 0, -35, 35), format('venue 0, Futty pays Stripe''s 35, got %s', row(v_balance.*));
   assert v_balance.balanced, 'the books balance';
 end $$;
 
@@ -216,7 +216,7 @@ declare
   v_balance record;
 begin
   perform tests.act_as_service_role();
-  assert public.record_intent_capture(v_booking, null, null, 'pi_partial', 680, 80, 35, 'share_taken'), 'captured';
+  assert public.record_intent_capture(v_booking, null, null, 'pi_partial', 645, 45, 35, 'share_taken'), 'captured';
   assert public.record_intent_refund('pi_partial', 're_partial_1', 300, 'first'), 'first refund';
   assert public.record_intent_refund('pi_partial', 're_partial_2', 330, 'second'), 'second refund, same intent';
   assert not public.record_intent_refund('pi_partial', 're_partial_1', 300, 'first'), 'a refund is recorded once';
@@ -233,7 +233,7 @@ begin
           where kind = 'refund' and stripe_intent_id = 'pi_partial') = array['(-300,0)', '(-300,-30)'],
     'the venue''s 600 goes back first, then Futty''s fee';
   assert (v_balance.taken_cents, v_balance.refunded_cents, v_balance.venue_cents, v_balance.futty_cents, v_balance.stripe_fee_cents)
-         = (680, 630, 0, 15, 35) and v_balance.balanced, format('the books balance, got %s', row(v_balance.*));
+         = (645, 630, 0, -20, 35) and v_balance.balanced, format('the books balance, got %s', row(v_balance.*));
 end $$;
 
 -- A webhook for a replaced intent never touches the share: a hold on it is
@@ -256,18 +256,18 @@ begin
   perform tests.pay_share(v_share.id, 'pi_new', 'cash');
 
   perform tests.act_as_service_role();
-  v_result := public.share_payment_held(v_share.id, 'pi_old', 680, 'pm_old', now());
+  v_result := public.share_payment_held(v_share.id, 'pi_old', 645, 'pm_old', now());
   assert (v_result ->> 'result', v_result ->> 'reason') = ('release', 'replaced_intent'), format('released, got %s', v_result);
-  v_result := public.share_payment_captured(v_share.id, 'pi_old', 680, 'pm_old', 80, 35, now());
+  v_result := public.share_payment_captured(v_share.id, 'pi_old', 645, 'pm_old', 45, 35, now());
   assert (v_result ->> 'result', v_result ->> 'reason') = ('refund', 'replaced_intent'), format('refunded, got %s', v_result);
-  assert public.record_intent_refund('pi_old', 're_old', 680, 'replaced_intent'), 'the refund is recorded';
+  assert public.record_intent_refund('pi_old', 're_old', 645, 'replaced_intent'), 'the refund is recorded';
   perform public.money_release_done(v_booking.id, v_share.id, null, 'pi_old', 'refunded');
   perform tests.act_as_postgres();
 
   v_share := tests.share_of(v_booking.id, v_player);
   assert (v_share.status, v_share.stripe_payment_intent_id, v_share.amount_cents, v_share.payment_method)
-         = ('pending', 'pi_new', 80, 'cash'), format('the share is untouched, got %s', row(v_share.*));
-  assert (select balanced and refunded_cents = 680 from public.money_balance(v_booking.id)), 'the books balance';
+         = ('pending', 'pi_new', 45, 'cash'), format('the share is untouched, got %s', row(v_share.*));
+  assert (select balanced and refunded_cents = 645 from public.money_balance(v_booking.id)), 'the books balance';
 end $$;
 
 -- The booker completes payment within 15 minutes of booking or the booking
@@ -316,11 +316,11 @@ begin
   assert not public.expire_unpaid_booking(v_unpaid.id), 'once';
 
   -- Held 14 minutes after booking, reported late: it counts.
-  v_result := public.share_payment_held((tests.share_of(v_ontime_booking.id, v_ontime)).id, 'pi_window_ontime', 680, 'pm_ontime',
+  v_result := public.share_payment_held((tests.share_of(v_ontime_booking.id, v_ontime)).id, 'pi_window_ontime', 645, 'pm_ontime',
                                         now() - interval '2 minutes');
   assert v_result ->> 'result' = 'held', format('a payment inside the window counts, got %s', v_result);
   -- Held 16 minutes after booking: refused; the booking is cancelled.
-  v_result := public.share_payment_held((tests.share_of(v_late_booking.id, v_late)).id, 'pi_window_late', 6550, 'pm_late', now());
+  v_result := public.share_payment_held((tests.share_of(v_late_booking.id, v_late)).id, 'pi_window_late', 6450, 'pm_late', now());
   assert v_result ->> 'result' = 'expired', format('a payment after the window is refused, got %s', v_result);
   perform tests.act_as_postgres();
 
@@ -360,7 +360,7 @@ begin
   assert (tests.join_booking(v_booking.id, v_extra)).id is null, 'full at 10';
 
   update public.booking_payment_shares set status = 'cancelled' where booking_id = v_booking.id and profile_id = v_players[1];
-  assert (tests.join_booking(v_booking.id, v_extra)).amount_cents = 680, 'a cancelled spot can be taken again';
+  assert (tests.join_booking(v_booking.id, v_extra)).amount_cents = 645, 'a cancelled spot can be taken again';
 end $$;
 
 rollback;

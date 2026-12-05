@@ -67,11 +67,11 @@ declare
   v_error text;
 begin
   perform tests.act_as(v_player);
-  -- EUR 60: 6000 / 10 = 600 + 80 = 680.
-  perform tests.check_player_price(v_venue, v_day, '12:00', '13:00', '5-a-side', 5, 6000, 600, 680, 'helper');
+  -- EUR 60: 6000 / 10 = 600 + 45 = 645.
+  perform tests.check_player_price(v_venue, v_day, '12:00', '13:00', '5-a-side', 5, 6000, 600, 645, 'helper');
   assert not exists (select 1 from public.venue_bookings where venue_id = v_venue), 'the check''s booking is undone';
   -- So the same slot can be checked again.
-  perform tests.check_player_price(v_venue, v_day, '12:00', '13:00', '5-a-side', 5, 6000, 600, 680, 'helper again');
+  perform tests.check_player_price(v_venue, v_day, '12:00', '13:00', '5-a-side', 5, 6000, 600, 645, 'helper again');
 
   -- (A failed assert isn't caught by tests.error_of's "when others", so
   -- catch assert_failure here.)
@@ -81,9 +81,9 @@ begin
   exception when assert_failure then
     get stacked diagnostics v_error = message_text;
   end;
-  assert v_error like '%player pays should be 681, got 680%', format('a wrong total must fail: got %s', coalesce(v_error, 'success'));
+  assert v_error like '%player pays should be 681, got 645%', format('a wrong total must fail: got %s', coalesce(v_error, 'success'));
   begin
-    perform tests.check_player_price(v_venue, v_day, '12:00', '13:00', '5-a-side', 5, 6000, 601, 680, 'wrong');
+    perform tests.check_player_price(v_venue, v_day, '12:00', '13:00', '5-a-side', 5, 6000, 601, 645, 'wrong');
     v_error := null;
   exception when assert_failure then
     get stacked diagnostics v_error = message_text;

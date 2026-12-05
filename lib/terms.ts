@@ -24,6 +24,15 @@ function premiumOwnSpot(r: AppRules): string {
     : `pay a ${eurosText(r.fee_premium_cents)} service fee on their own spot`;
 }
 
+/** F1 (decided 4 December): one sentence while the two fees are equal
+ *  (€0.45 however you pay); the two-part sentence if they ever differ. */
+function serviceFee(r: AppRules): string {
+  if (r.fee_each_pays_cents === r.fee_pay_all_cents) {
+    return `Futty adds a ${eurosText(r.fee_each_pays_cents)} service fee for each player, however you pay.`;
+  }
+  return `Futty adds a service fee for each player: ${eurosText(r.fee_each_pays_cents)} when each player pays their own share, ${eurosText(r.fee_pay_all_cents)} when the booker pays for everyone in one payment. It is the same whatever the payment method.`;
+}
+
 export function termsSections(r: AppRules, { teamPremium }: { teamPremium: boolean }): TermsSection[] {
   const cutoff = hoursText(r.refund_cutoff_hours);
   const fee = eurosText(r.cancel_fee_cents);
@@ -42,7 +51,7 @@ export function termsSections(r: AppRules, { teamPremium }: { teamPremium: boole
       heading: 'Prices and the service fee',
       bullets: [
         'Each venue sets its pitch prices. The pitch price is split equally between the players the booking is for (10 for 5 v 5); any cents left over from the split go on the booker’s share.',
-        `Futty adds a service fee for each player: ${eurosText(r.fee_each_pays_cents)} when each player pays their own share, ${eurosText(r.fee_pay_all_cents)} when the booker pays for everyone in one payment. It is the same whatever the payment method.`,
+        serviceFee(r),
         `Premium players ${premiumOwnSpot(r)}.`,
         'The app shows what you pay, worked out by Futty from the venue’s prices, before you pay.',
       ],

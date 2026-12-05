@@ -139,7 +139,7 @@ begin
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_cclosed_0', interval '2 hours');
   v_late := tests.player(v_booking.id, 1);
   perform tests.end_match(v_booking.id, interval '1 hour');
-  assert public.plan_share_payment(v_late.id, v_late.profile_id, 'card', true) ->> 'amount_cents' = '680',
+  assert public.plan_share_payment(v_late.id, v_late.profile_id, 'card', true) ->> 'amount_cents' = '645',
     'after the match, before collection: still payable';
   perform tests.end_match(v_booking.id, interval '2 hours');
   assert tests.error_of(format($q$ select public.plan_share_payment(%L, %L, 'card', true) $q$, v_late.id, v_late.profile_id))

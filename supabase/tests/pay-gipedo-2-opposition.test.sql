@@ -1,7 +1,7 @@
 -- P8 (Gap A): offering to be the opposition creates the friendly match, so
 -- the booking's match gets its second team and captain; on a Gipedo Pano
--- booking the offering captain also gets their hold (6550 on a EUR 60
--- 5 v 5, 6495 for a Premium captain), to place within 15 minutes. A
+-- booking the offering captain also gets their hold (6450 on a EUR 60
+-- 5 v 5, 6405 for a Premium captain), to place within 15 minutes. A
 -- withdrawn or lapsed offer reopens the post; the post closes 24 hours
 -- before kickoff.
 begin;
@@ -77,7 +77,7 @@ begin
   perform tests.gp_offer(v_away, v_booking.id, v_away_team);
   v_share := tests.share_of(v_booking.id, v_away);
   assert v_share.gipedo_side = 'b' and v_share.status = 'pending' and not v_share.is_booker, 'the opponent''s hold share';
-  assert v_share.amount_cents = 6550 and v_share.pitch_cents = 6000 and v_share.fee_cents = 550, 'the same 6550 hold';
+  assert v_share.amount_cents = 6450 and v_share.pitch_cents = 6000 and v_share.fee_cents = 450, 'the same 6450 hold';
   assert (tests.gp_post(v_booking.id)).status = 'matched' and (tests.gp_post(v_booking.id)).matched_team_id = v_away_team,
     'the post is matched';
   assert exists (select 1 from public.friendly_matches fm
@@ -93,7 +93,7 @@ begin
   assert (tests.in_match(v_booking.id, v_away)).side = 'b', 'the opponent captain plays on side b';
 
   v_plan := public.plan_share_payment(v_share.id, v_away, 'card', false);
-  assert (v_plan ->> 'amount_cents')::int = 6550 and v_plan ->> 'capture_method' = 'manual', 'held for 6550';
+  assert (v_plan ->> 'amount_cents')::int = 6450 and v_plan ->> 'capture_method' = 'manual', 'held for 6450';
   perform tests.hold_share(v_share.id, 'pi_gp2_away');
   v_share := tests.share_of(v_booking.id, v_away);
   assert v_share.status = 'authorized' and v_share.capture_due_at is null, 'held, never taken at +60 minutes';
@@ -127,7 +127,7 @@ begin
     = 'already_in_booking', 'a player in the booking can''t be the opponent';
 
   perform tests.gp_offer(v_away, v_booking.id, v_away_team);
-  assert (tests.share_of(v_booking.id, v_away)).amount_cents = 6495, 'a Premium opponent''s hold is 6495';
+  assert (tests.share_of(v_booking.id, v_away)).amount_cents = 6405, 'a Premium opponent''s hold is 6405';
 
   -- The post closes 24 hours before kickoff.
   v_late := tests.gp_held(v_home, v_home_team, v_venue, tests.cyprus_today() + 3);
@@ -170,7 +170,7 @@ begin
   -- The same captain can offer again; then 15 minutes pass with no hold.
   perform tests.gp_offer(v_away, v_booking.id, v_away_team);
   v_share := tests.share_of(v_booking.id, v_away);
-  assert v_share.status = 'pending' and v_share.amount_cents = 6550, 'offered again';
+  assert v_share.status = 'pending' and v_share.amount_cents = 6450, 'offered again';
   update public.booking_payment_shares set created_at = now() - interval '16 minutes' where id = v_share.id;
   assert tests.error_of(format($q$ select public.plan_share_payment(%L, %L, 'card', false) $q$, v_share.id, v_away))
     = 'payment_window_closed', 'too late to place the hold';

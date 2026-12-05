@@ -1,9 +1,9 @@
 -- P8: Gipedo Pano booked at checkout (docs/specs/13-payments-bookings.md,
 -- "Gipedo Pano", decisions of 12 and 13 November). Worked examples with
 -- their exact amounts:
---   each captain's hold on a EUR 60 5 v 5: 6000 + 10 x 55 = 6550
---   a Premium captain's own spot is fee-free: 6495
---   6 v 6 on a 5-a-side pitch: 6000 + 12 x 55 = 6660
+--   each captain's hold on a EUR 60 5 v 5: 6000 + 10 x 45 = 6450
+--   a Premium captain's own spot is fee-free: 6405
+--   6 v 6 on a 5-a-side pitch: 6000 + 12 x 45 = 6540
 -- Plus: captains only, for their team; kickoff 24 to 120 hours away; card
 -- only; the hold is never taken at +60 minutes; the booking is left out of
 -- collection; checkout shows it; the old Gipedo Pano never touches it.
@@ -72,20 +72,20 @@ begin
   assert v_booking.payment_mode = 'gipedo_pano', 'the mode is stored';
   assert v_booking.team_id = v_team, 'the booking is for the captain''s team';
   assert v_booking.status = 'pending_payment', 'waiting for the hold';
-  assert v_booking.service_fee_cents_per_player = 55, '55 per player';
+  assert v_booking.service_fee_cents_per_player = 45, '45 per player';
   v_share := tests.share_of(v_booking.id, v_captain);
-  assert v_share.amount_cents = 6550 and v_share.pitch_cents = 6000 and v_share.fee_cents = 550,
-    format('the hold is 6000 + 550 = 6550, got %s', v_share.amount_cents);
+  assert v_share.amount_cents = 6450 and v_share.pitch_cents = 6000 and v_share.fee_cents = 450,
+    format('the hold is 6000 + 450 = 6450, got %s', v_share.amount_cents);
   assert v_share.gipedo_side = 'a' and v_share.is_booker, 'the booking team''s hold';
   assert not exists (select 1 from public.booking_guarantees where booking_id = v_booking.id), 'no guarantee';
 
   v_booking := tests.gp_book(v_premium, v_premium_team, v_venue, tests.cyprus_today() + 2, '14:00', '15:00');
-  assert (tests.share_of(v_booking.id, v_premium)).amount_cents = 6495, 'a Premium captain''s hold is 6495';
+  assert (tests.share_of(v_booking.id, v_premium)).amount_cents = 6405, 'a Premium captain''s hold is 6405';
 
   perform tests.act_as(v_captain);
   v_booking := public.book_slot(v_six, tests.cyprus_today() + 2, '12:00', '13:00', 1, '5-a-side', 6, 'gipedo_pano', v_team);
   perform tests.act_as_postgres();
-  assert (tests.share_of(v_booking.id, v_captain)).amount_cents = 6660, '6 v 6: 6000 + 12 x 55 = 6660';
+  assert (tests.share_of(v_booking.id, v_captain)).amount_cents = 6540, '6 v 6: 6000 + 12 x 45 = 6540';
 end $$;
 
 -- 3. Refusals: a team, its captain, the window.
@@ -138,7 +138,7 @@ begin
     = 'credit_not_allowed', 'no venue credit';
 
   v_plan := public.plan_share_payment(v_share.id, v_captain, 'card', false);
-  assert (v_plan ->> 'amount_cents')::int = 6550, 'the card is held for 6550';
+  assert (v_plan ->> 'amount_cents')::int = 6450, 'the card is held for 6450';
   assert v_plan ->> 'capture_method' = 'manual', 'held, not taken';
 
   perform tests.hold_share(v_share.id, 'pi_gp1_hold');
@@ -195,11 +195,11 @@ begin
 
   perform tests.act_as(v_captain);
   q := public.booking_quote(v_venue, tests.cyprus_today() + 2, '12:00', '13:00', '5-a-side', 5);
-  assert (q -> 'gipedo_pano' ->> 'hold_cents')::int = 6550, format('the hold is 6550, got %s', q -> 'gipedo_pano');
+  assert (q -> 'gipedo_pano' ->> 'hold_cents')::int = 6450, format('the hold is 6450, got %s', q -> 'gipedo_pano');
   assert (q -> 'gipedo_pano' ->> 'available')::boolean, 'available to a captain';
   assert q -> 'gipedo_pano' -> 'unavailable_reason' = 'null'::jsonb, 'no reason';
   assert q -> 'captain_teams' = jsonb_build_array(jsonb_build_object('id', v_team, 'name', 'Eagles')), 'their teams';
-  assert (q -> 'pay_all' ->> 'card_cents')::int = 6550, 'the other modes are unchanged';
+  assert (q -> 'pay_all' ->> 'card_cents')::int = 6450, 'the other modes are unchanged';
 
   q := public.booking_quote(v_venue, tests.cyprus_today() + 7, '12:00', '13:00', '5-a-side', 5);
   assert not (q -> 'gipedo_pano' ->> 'available')::boolean
@@ -212,7 +212,7 @@ begin
 
   perform tests.act_as(v_premium);
   q := public.booking_quote(v_venue, tests.cyprus_today() + 2, '12:00', '13:00', '5-a-side', 5);
-  assert (q -> 'gipedo_pano' ->> 'hold_cents')::int = 6495, 'a Premium captain''s hold is 6495';
+  assert (q -> 'gipedo_pano' ->> 'hold_cents')::int = 6405, 'a Premium captain''s hold is 6405';
   perform tests.act_as_postgres();
 end $$;
 

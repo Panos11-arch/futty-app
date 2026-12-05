@@ -5,7 +5,7 @@
 # kickoff, so this is inside the free hour (spec 13, "Cancellations and
 # refunds": "Within 1 hour of paying ... the hold is cancelled"; "A booker
 # who paid for everyone can only cancel the whole booking"). The server's
-# quote releases the whole €65.50 hold, and the app words it as below
+# quote releases the whole €64.50 hold, and the app words it as below
 # (lib/booking-detail.ts describeQuote, cancelledMessage and
 # noticeUnderCancelledTitle). Run straight
 # after book-and-pay: an hour later the quote, and so this flow, differ.
@@ -47,7 +47,7 @@ env:
     text: 'The booking is cancelled and the pitch is released\.'
 - assertVisible:
     id: cancel-quote-line-1
-    text: 'You get €65\.50 back\. The hold on your card is released\.'
+    text: 'You get €64\.50 back\. The hold on your card is released\.'
 - assertNotVisible:
     id: cancel-quote-line-2
 

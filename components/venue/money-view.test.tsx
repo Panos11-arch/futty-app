@@ -93,6 +93,20 @@ describe('MoneyView: amounts', () => {
     for (const label of ['App card', 'App cash', 'Walk-in', 'Phone']) expect(screen.getByText(label)).toBeTruthy();
   });
 
+  it("F1: Futty's fee for the players booked in the app, as the server sent it", async () => {
+    await draw();
+    const fee = screen.getByTestId('revenue-app-fee');
+    expect(fee).toHaveTextContent(/Futty fee · 10 players/);
+    expect(fee).toHaveTextContent(/-€0\.50/);
+    expect(fee).toHaveTextContent(/Included in App card/);
+  });
+
+  it('no Futty fee in the period: no fee row', async () => {
+    mockReplies.venue_revenue = () => ({ data: revenueScreen({ app_fee: { cents: 0, players: 0 } }), error: null });
+    await draw();
+    expect(screen.queryByTestId('revenue-app-fee')).toBeNull();
+  });
+
   it("lists walk-in price overrides with the venue's price and what was charged", async () => {
     await draw();
     expect(screen.getByText('Maria Georgiou')).toBeTruthy();
@@ -163,19 +177,21 @@ describe('MoneyView: Export CSV', () => {
 
   it('calls venue_revenue_export once and shares a file with the totals on screen', async () => {
     await draw();
-    expect(screen.getByTestId('revenue-total-venue')).toHaveTextContent('€56.00');
+    expect(screen.getByTestId('revenue-total-venue')).toHaveTextContent('€55.65');
     await act(async () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Export CSV' }));
     });
     expect(calls('venue_revenue_export')).toEqual([{ p_venue_id: 'v1', p_period: 'day', p_day: '2026-11-17' }]);
     expect(mockShare).toHaveBeenCalledTimes(1);
     const total = mockWrites[0].split('\r\n').find((l) => l.startsWith('Total,'))!;
-    expect(total).toContain(',56.00,0.45,0.35,');
+    expect(total).toContain(',55.65,0.45,0.35,');
+    // F1: the fee is its own row, with its players.
+    expect(mockWrites[0]).toContain(',venue_payable,venue_app_fee,b1,2026-11-17,18:00,,-0.35,0.35,0.00,,,7\r\n');
   });
 
   it('money moved since the screen loaded: no file, a note, and the screen reloads', async () => {
     mockReplies.venue_revenue_export = () => ({
-      data: revenueExport({ totals: { venue_cents: 5600, futty_cents: 45, stripe_fee_cents: 35, rows: 3 } }),
+      data: revenueExport({ totals: { venue_cents: 5565, futty_cents: 45, stripe_fee_cents: 35, rows: 4 } }),
       error: null,
     });
     await draw();
@@ -198,6 +214,7 @@ describe('MoneyView: Export payouts CSV', () => {
       {
         payout_id: 'p1', sent_on: '2026-11-01', sent_at: '01:30', stripe_transfer_id: 'tr_1', status: 'sent',
         booking_id: 'b1', booking_day: '2026-11-03', start_time: '19:00:00', venue_cents: 1800,
+        app_fee_cents: 40, app_fee_players: 8,
       },
     ],
     payouts: [{ payout_id: 'p1', status: 'sent', amount_cents: 1800, rows: 1 }],
@@ -229,8 +246,8 @@ describe('MoneyView: Export payouts CSV', () => {
     expect(calls('venue_payouts_export')).toEqual([{ p_venue_id: 'v1', p_period: 'month', p_day: '2026-11-01' }]);
     expect(mockShare).toHaveBeenCalledTimes(1);
     expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-payouts-2026-11-01-2026-11-30.csv');
-    expect(mockWrites[0]).toContain('2026-11-01,01:30,p1,tr_1,Sent,b1,2026-11-03,19:00,18.00\r\n');
-    expect(mockWrites[0]).toContain('Total sent,,,,,,,,18.00\r\n');
+    expect(mockWrites[0]).toContain('2026-11-01,01:30,p1,tr_1,Sent,b1,2026-11-03,19:00,18.00,8,-0.40\r\n');
+    expect(mockWrites[0]).toContain('Total sent,,,,,,,,18.00,,\r\n');
     expect(calls('venue_revenue_export')).toEqual([]);
   });
 

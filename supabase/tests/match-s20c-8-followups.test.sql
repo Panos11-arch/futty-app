@@ -330,9 +330,9 @@ end $$;
 
 -- ---- 3. your_share_all: side B's pay-for-everyone figure -----------------------------------
 
--- €40 5-a-side half pitch. Side B's captain: €20.00 + 5 × €0.55 = €22.75
+-- €40 5-a-side half pitch. Side B's captain: €20.00 + 5 × €0.45 = €22.25
 -- (spec 13, example 4). Premium: "only the booker's own spot is fee-free;
--- the others still carry €0.55" (spec 13, Premium rule): €20.00 + 4 × €0.55
+-- the others still carry €0.45" (spec 13, Premium rule): €20.00 + 4 × €0.45
 -- = €22.20. Everyone else gets null; your_share is unchanged.
 do $$
 declare
@@ -347,27 +347,27 @@ begin
 
   perform tests.act_as(tests.s20c8('cap_b'));
   v := public.opponent_offer_detail(o.id);
-  assert v -> 'your_share_all' = '{"kind": "captain_total", "amount_cents": 2275}'::jsonb,
-    format('side B''s captain: 2275, got %s', v -> 'your_share_all');
-  assert v -> 'your_share' = '{"kind": "per_player", "amount_cents": 480}'::jsonb, 'your_share unchanged';
+  assert v -> 'your_share_all' = '{"kind": "captain_total", "amount_cents": 2225}'::jsonb,
+    format('side B''s captain: 2225, got %s', v -> 'your_share_all');
+  assert v -> 'your_share' = '{"kind": "per_player", "amount_cents": 445}'::jsonb, 'your_share unchanged';
 
   perform tests.act_as(tests.s20c8('player_b'));
   v := public.opponent_offer_detail(o.id);
   assert v ? 'your_share_all' and v -> 'your_share_all' = 'null'::jsonb, format('side B''s player: null, got %s', v);
-  assert v -> 'your_share' = '{"kind": "per_player", "amount_cents": 480}'::jsonb, 'his your_share unchanged';
+  assert v -> 'your_share' = '{"kind": "per_player", "amount_cents": 445}'::jsonb, 'his your_share unchanged';
 
   perform tests.act_as(tests.s20c8('cap_a'));
   v := public.opponent_offer_detail(o.id);
   assert v -> 'your_share_all' = 'null'::jsonb, format('side A''s captain: null, got %s', v -> 'your_share_all');
-  assert v -> 'your_share' = '{"kind": "captain_total", "amount_cents": 2275}'::jsonb, 'side A''s your_share unchanged';
+  assert v -> 'your_share' = '{"kind": "captain_total", "amount_cents": 2225}'::jsonb, 'side A''s your_share unchanged';
   perform tests.act_as_postgres();
 
   perform tests.make_premium(tests.s20c8('cap_b'));
   perform tests.act_as(tests.s20c8('cap_b'));
   v := public.opponent_offer_detail(o.id);
   perform tests.act_as_postgres();
-  assert v -> 'your_share_all' = '{"kind": "captain_total", "amount_cents": 2220}'::jsonb,
-    format('Premium side B captain: 2220, got %s', v -> 'your_share_all');
+  assert v -> 'your_share_all' = '{"kind": "captain_total", "amount_cents": 2180}'::jsonb,
+    format('Premium side B captain: 2000 + 4 × 45 = 2180, got %s', v -> 'your_share_all');
   assert (v -> 'your_share_all' ->> 'amount_cents')::integer
          = (select m.card_cents from public.money_share(2000, 5, 'pay_all', true, true, 'card') m),
     'the same as money_share';
@@ -375,7 +375,7 @@ begin
 end $$;
 
 -- Losers pay: side B's captain paying for everyone is held €40.00 + 10 ×
--- €0.55 = €45.50 (spec 13, example 7a); a Premium captain €44.95 (spec 13,
+-- €0.45 = €44.50 (spec 13, example 7a); a Premium captain €44.05 (spec 13,
 -- examples 7c and 11).
 do $$
 declare
@@ -391,16 +391,16 @@ begin
   perform tests.act_as(tests.s20c8('cap_b'));
   v := public.opponent_offer_detail(o.id);
   perform tests.act_as_postgres();
-  assert v -> 'your_share_all' = '{"kind": "losers_pay_hold", "amount_cents": 4550}'::jsonb,
-    format('Losers pay: 4550, got %s', v -> 'your_share_all');
-  assert v -> 'your_share' = '{"kind": "losers_pay_hold", "amount_cents": 960}'::jsonb, 'your_share unchanged';
+  assert v -> 'your_share_all' = '{"kind": "losers_pay_hold", "amount_cents": 4450}'::jsonb,
+    format('Losers pay: 4450, got %s', v -> 'your_share_all');
+  assert v -> 'your_share' = '{"kind": "losers_pay_hold", "amount_cents": 890}'::jsonb, 'your_share unchanged';
 
   perform tests.make_premium(tests.s20c8('cap_b'));
   perform tests.act_as(tests.s20c8('cap_b'));
   v := public.opponent_offer_detail(o.id);
   perform tests.act_as_postgres();
-  assert v -> 'your_share_all' = '{"kind": "losers_pay_hold", "amount_cents": 4495}'::jsonb,
-    format('Losers pay, Premium: 4495, got %s', v -> 'your_share_all');
+  assert v -> 'your_share_all' = '{"kind": "losers_pay_hold", "amount_cents": 4405}'::jsonb,
+    format('Losers pay, Premium: 4405, got %s', v -> 'your_share_all');
 end $$;
 
 -- ---- 4. Security ---------------------------------------------------------------------------

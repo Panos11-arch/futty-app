@@ -18,7 +18,7 @@ begin
   assert (select count(*) from public.app_rules) = 1, 'the row is still there';
 end $$;
 
--- The legacy flat service fee (a second copy of the 80) is gone.
+-- The legacy flat service fee (a second copy of the 45) is gone.
 do $$
 begin
   assert to_regprocedure('public.service_fee_cents()') is null, 'service_fee_cents() is dropped';
@@ -128,7 +128,7 @@ begin
   perform tests.pay_share(v_share.id, 'pi_rf_late');
   perform tests.set_kickoff(v_booking.id, now() + interval '3 hours 58 minutes');
   perform tests.act_as_service_role();
-  v_result := public.share_payment_held(v_share.id, 'pi_rf_late', 680, 'pm_rf_late', now());
+  v_result := public.share_payment_held(v_share.id, 'pi_rf_late', 645, 'pm_rf_late', now());
   perform tests.act_as_postgres();
   assert v_result ->> 'reason' = 'non_refundable_not_accepted', format('refused under 4 hours, got %s', v_result);
   assert exists (select 1 from public.notifications where profile_id = v_player and type = 'match_payment_due'

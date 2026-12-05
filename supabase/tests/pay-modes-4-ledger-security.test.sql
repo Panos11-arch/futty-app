@@ -11,9 +11,9 @@ declare
   v_booking uuid := gen_random_uuid();
 begin
   perform tests.act_as_service_role();
-  assert public.record_money_movement(v_booking, null, null, 'cancel', 680, 'pi_ledger', 'pi_ledger', 'booking_cancelled'),
+  assert public.record_money_movement(v_booking, null, null, 'cancel', 645, 'pi_ledger', 'pi_ledger', 'booking_cancelled'),
     'first time: recorded';
-  assert not public.record_money_movement(v_booking, null, null, 'cancel', 680, 'pi_ledger', 'pi_ledger', 'booking_cancelled'),
+  assert not public.record_money_movement(v_booking, null, null, 'cancel', 645, 'pi_ledger', 'pi_ledger', 'booking_cancelled'),
     'second time: already there';
   assert tests.error_of(format($q$ select public.record_money_movement(%L, null, null, 'gift', 1, 'pi_x', 'pi_x', 'x') $q$, v_booking))
          like '%money_ledger_kind_check%', 'only known kinds';
@@ -128,7 +128,7 @@ begin
   perform tests.hold_share((tests.share_of(v_booking.id, v_booker)).id, 'pi_c_booker', 'pm_c');
   perform tests.hold_share((tests.share_of(v_booking.id, v_held)).id, 'pi_c_held', 'pm_h');
   perform tests.hold_share((tests.share_of(v_booking.id, v_paid)).id, 'pi_c_paid', 'pm_p');
-  perform public.share_captured((tests.share_of(v_booking.id, v_paid)).id, 680, 35);
+  perform public.share_captured((tests.share_of(v_booking.id, v_paid)).id, 645, 35);
   perform public.guarantee_hold_placed(v_guarantee, 'pi_c_guarantee', 6000);
 
   select array_agg(kind || ':' || status || ':' || coalesce(stripe_payment_intent_id, '-') || ':' || amount_cents order by kind, stripe_payment_intent_id)
@@ -136,10 +136,10 @@ begin
   from public.booking_money_to_release(v_booking.id);
   assert v_kinds = array[
     'guarantee:held:pi_c_guarantee:6000',
-    'share:authorized:pi_c_booker:680',
-    'share:authorized:pi_c_held:680',
-    'share:paid:pi_c_paid:680',
-    'share:pending:-:680'
+    'share:authorized:pi_c_booker:645',
+    'share:authorized:pi_c_held:645',
+    'share:paid:pi_c_paid:645',
+    'share:pending:-:645'
   ], format('every hold, payment and unpaid share is listed, got %s', v_kinds);
 
   assert public.share_released((tests.share_of(v_booking.id, v_held)).id, 'cancelled'), 'released';

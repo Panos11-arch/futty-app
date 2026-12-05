@@ -396,12 +396,12 @@ begin
   perform tests.act_as(v_booker);
   v_quote := public.booking_quote_v2(v_venue, tests.cyprus_today() + 1, '12:00', '13:00', '5-a-side', 5);
   assert not coalesce((v_quote ->> 'demo')::boolean, false), 'not a demo';
-  assert (v_quote -> 'whole' -> 'cash' ->> 'card_cents')::integer = 80, 'the €0.80 fee by card, as before';
+  assert (v_quote -> 'whole' -> 'cash' ->> 'card_cents')::integer = 45, 'the €0.45 fee by card, as before';
   v_booking := public.book_slot(v_venue, tests.cyprus_today() + 1, '12:00', '13:00', 1, '5-a-side', 5,
                                 'each_pays_responsible', null, null, 'whole', false);
   perform tests.act_as_postgres();
   v_plan := public.plan_share_payment((tests.share_of(v_booking.id, v_booker)).id, v_booker, 'card', true);
-  assert (v_plan ->> 'amount_cents')::integer = 680, format('€6.00 + €0.80, as before, got %s', v_plan);
+  assert (v_plan ->> 'amount_cents')::integer = 645, format('€6.00 + €0.45, as before, got %s', v_plan);
   assert tests.error_as(v_booker, format('select public.pay_demo_share(%L)', (tests.share_of(v_booking.id, v_booker)).id)) = 'demo_not_available',
     'Pay at venue is the demo venue''s only';
 end $$;

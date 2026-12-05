@@ -146,7 +146,7 @@ describe('CheckoutView (Booking v2)', () => {
       const p = props(checkoutDataFixture(), { initialKind: 'half' });
       await render(<CheckoutView {...p} />);
       expect(selected('checkout-kind-half')).toBe(true);
-      expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€22.75')).toBeTruthy();
+      expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€22.25')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('checkout-kind-whole'));
       expect(selected('checkout-kind-whole')).toBe(true);
     });
@@ -161,50 +161,50 @@ describe('CheckoutView (Booking v2)', () => {
   });
 
   describe('the ways to pay, each with its server price', () => {
-    it('example 1: whole pitch, pay for everyone, €45.50', async () => {
+    it('example 1: whole pitch, pay for everyone, €44.50', async () => {
       const p = props();
       await render(<CheckoutView {...p} />);
       const all = within(screen.getByTestId('checkout-who-pay-all'));
       expect(all.getByText('Pay for everyone')).toBeTruthy();
-      expect(all.getByText('€45.50')).toBeTruthy();
+      expect(all.getByText('€44.50')).toBeTruthy();
       expect(all.getByText('You pay the whole pitch now.')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
       expect(within(screen.getByTestId('checkout-price')).getByText('€40.00')).toBeTruthy();
-      expect(within(screen.getByTestId('checkout-price')).getByText('€5.50')).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Pay €45.50' })).toBeTruthy();
+      expect(within(screen.getByTestId('checkout-price')).getByText('€4.50')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Pay €44.50' })).toBeTruthy();
       await fireEvent.press(payButton());
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p2'], pay: card });
     });
 
-    it('example 2: whole pitch, pay for myself, €4.80 each, and one line about the €40.00 hold', async () => {
+    it('example 2: whole pitch, pay for myself, €4.45 each, and one line about the €40.00 hold', async () => {
       const p = props();
       await render(<CheckoutView {...p} />);
       const mine = within(screen.getByTestId('checkout-who-each-pays'));
       expect(mine.getByText('Pay for myself')).toBeTruthy();
-      expect(mine.getByText('€4.80 each')).toBeTruthy();
+      expect(mine.getByText('€4.45 each')).toBeTruthy();
       expect(mine.getByText('You pay your share. You cover unpaid spots.')).toBeTruthy();
       expect(screen.queryByTestId('checkout-guarantee')).toBeNull();
       await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
       expect(within(screen.getByTestId('checkout-guarantee')).getByText(
         'We hold €40.00 on your card for unpaid spots, taken 2 hours after the game.',
       )).toBeTruthy();
-      await fireEvent.press(screen.getByRole('button', { name: 'Pay €4.80' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Pay €4.45' }));
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'each_pays_responsible', kind: 'whole', pitchIds: ['p2'], pay: card });
     });
 
-    it('example 4: half pitch, pay for everyone, €22.75 for your team’s half', async () => {
+    it('example 4: half pitch, pay for everyone, €22.25 for your team’s half', async () => {
       const p = props();
       await render(<CheckoutView {...p} />);
       await fireEvent.press(screen.getByTestId('checkout-kind-half'));
       const all = within(screen.getByTestId('checkout-who-pay-all'));
-      expect(all.getByText('€22.75')).toBeTruthy();
+      expect(all.getByText('€22.25')).toBeTruthy();
       expect(all.getByText("You pay your team's half now.")).toBeTruthy();
       await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
-      await fireEvent.press(screen.getByRole('button', { name: 'Pay €22.75' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Pay €22.25' }));
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'half', pitchIds: ['p2'], pay: card });
     });
 
-    it('example 5: half pitch, pay for myself, €4.80 each and his side’s €20.00 held', async () => {
+    it('example 5: half pitch, pay for myself, €4.45 each and his side’s €20.00 held', async () => {
       const p = props();
       await render(<CheckoutView {...p} />);
       await fireEvent.press(screen.getByTestId('checkout-kind-half'));
@@ -212,13 +212,13 @@ describe('CheckoutView (Booking v2)', () => {
       expect(within(screen.getByTestId('checkout-guarantee')).getByText(
         'We hold €20.00 on your card for unpaid spots, taken 2 hours after the game.',
       )).toBeTruthy();
-      await fireEvent.press(screen.getByRole('button', { name: 'Pay €4.80' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Pay €4.45' }));
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'each_pays_responsible', kind: 'half', pitchIds: ['p2'], pay: card });
     });
 
-    it('example 11: a Premium booker sees €44.95 for everyone and pays €4.00 for myself', async () => {
+    it('example 11: a Premium booker sees €44.05 for everyone and pays €4.00 for myself', async () => {
       await render(<CheckoutView {...props(checkoutDataFixture(premiumQuoteV2Fixture()))} />);
-      expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€44.95')).toBeTruthy();
+      expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€44.05')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
       expect(screen.getByRole('button', { name: 'Pay €4.00' })).toBeTruthy();
     });
@@ -240,13 +240,13 @@ describe('CheckoutView (Booking v2)', () => {
   });
 
   describe('cash', () => {
-    it('a switch on a whole pitch paying for myself: €0.80 now and €4.00 at the venue (example 3)', async () => {
+    it('a switch on a whole pitch paying for myself: €0.45 now and €4.00 at the venue (example 3)', async () => {
       const p = props();
       await render(<CheckoutView {...p} />);
       await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
       await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', true);
-      expect(screen.getByText('€0.80 fee by card now, €4.00 cash at the venue.')).toBeTruthy();
-      await fireEvent.press(screen.getByRole('button', { name: 'Pay €0.80' }));
+      expect(screen.getByText('€0.45 fee by card now, €4.00 cash at the venue.')).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Pay €0.45' }));
       expect(p.onPay).toHaveBeenCalledWith({
         mode: 'each_pays_responsible',
         kind: 'whole',
@@ -288,7 +288,7 @@ describe('CheckoutView (Booking v2)', () => {
         available_cents: 3000,
         expires_at: '2027-11-01T10:00:00Z',
         with_credit: {
-          pay_all: { credit_cents: 3000, fee_cents: 550, card_cents: 1550 },
+          pay_all: { credit_cents: 3000, fee_cents: 450, card_cents: 1450 },
           pay_for_myself: { credit_cents: 400, fee_cents: 0, card_cents: 0 },
         },
       });
@@ -299,7 +299,7 @@ describe('CheckoutView (Booking v2)', () => {
       await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
       await fireEvent.press(screen.getByTestId('checkout-credit'));
       expect(within(screen.getByTestId('checkout-price')).getByText('-€30.00')).toBeTruthy();
-      await fireEvent.press(screen.getByRole('button', { name: 'Pay €15.50' }));
+      await fireEvent.press(screen.getByRole('button', { name: 'Pay €14.50' }));
       expect(p.onPay).toHaveBeenCalledWith({
         mode: 'pay_all',
         kind: 'whole',
@@ -385,7 +385,7 @@ describe('CheckoutView (Booking v2)', () => {
       await fireEvent.press(screen.getByTestId('checkout-pitch-1'));
       expect(selected('checkout-who-each-pays')).toBe(true);
       expect(selected('checkout-pitch-2')).toBe(true);
-      expect(within(payButton()).getByText('Pay €4.80')).toBeTruthy();
+      expect(within(payButton()).getByText('Pay €4.45')).toBeTruthy();
       await fireEvent.press(payButton());
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'each_pays_responsible', kind: 'whole', pitchIds: ['p3'], pay: card });
     });
@@ -427,7 +427,7 @@ describe('CheckoutView (Booking v2)', () => {
       await render(<CheckoutView {...p} />);
       expect(screen.queryByTestId('checkout-pitch-gone')).toBeNull();
       expect(within(screen.getByTestId('checkout-facts')).getByText('Pitch 2')).toBeTruthy();
-      expect(within(screen.getByTestId('checkout-pay')).getByText('Pay €45.50')).toBeTruthy();
+      expect(within(screen.getByTestId('checkout-pay')).getByText('Pay €44.50')).toBeTruthy();
       await fireEvent.press(screen.getByTestId('checkout-pay'));
       expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p2'], pay: card });
     });
@@ -504,7 +504,7 @@ describe('CheckoutView: the payment sheet (S5)', () => {
     expect(screen.getByText('Who pays')).toBeTruthy();
     expect(sheetPay().props.accessibilityState?.disabled).toBe(true);
     await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
-    expect(within(sheetPay()).getByText('Pay €45.50')).toBeTruthy();
+    expect(within(sheetPay()).getByText('Pay €44.50')).toBeTruthy();
     await fireEvent.press(sheetPay());
     expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p3'], pay: card });
   });
@@ -525,14 +525,14 @@ describe('CheckoutView: the payment sheet (S5)', () => {
 
 // B1d (spec 13 "Losers pay"): a half pitch's Losers pay, with the server's holds.
 describe('CheckoutView: Losers pay', () => {
-  it('offered on a half pitch only; the ways to pay show the holds (7a €45.50, 8a €9.60 each)', async () => {
+  it('offered on a half pitch only; the ways to pay show the holds (7a €44.50, 8a €8.90 each)', async () => {
     const onPay = jest.fn();
     await render(<CheckoutView {...props(checkoutDataFixture(), { onPay })} />);
     expect(screen.queryByTestId('checkout-losers-pay')).toBeNull();
     await fireEvent.press(screen.getByTestId('checkout-kind-half'));
     await fireEvent(screen.getByTestId('checkout-losers-pay'), 'valueChange', true);
-    expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€45.50')).toBeTruthy();
-    expect(within(screen.getByTestId('checkout-who-each-pays')).getByText('€9.60 each')).toBeTruthy();
+    expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€44.50')).toBeTruthy();
+    expect(within(screen.getByTestId('checkout-who-each-pays')).getByText('€8.90 each')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
     expect(screen.getByTestId('checkout-losers-pay-line')).toBeTruthy();
     expect(screen.queryByTestId('checkout-guarantee')).toBeNull();
@@ -541,7 +541,7 @@ describe('CheckoutView: Losers pay', () => {
   });
 
   // QA 24 November, T1 and T2: a hold reads as a hold.
-  it('Pay for everyone: the whole pitch is held; Hold €45.50, held until the result', async () => {
+  it('Pay for everyone: the whole pitch is held; Hold €44.50, held until the result', async () => {
     await render(<CheckoutView {...props()} />);
     await fireEvent.press(screen.getByTestId('checkout-kind-half'));
     await fireEvent(screen.getByTestId('checkout-losers-pay'), 'valueChange', true);
@@ -550,19 +550,19 @@ describe('CheckoutView: Losers pay', () => {
     expect(pfe.getByText('The whole pitch is held until the result.')).toBeTruthy();
     expect(pfe.queryByText(/team's half/)).toBeNull();
     const bar = within(screen.getByTestId('sticky-action-bar'));
-    expect(bar.getByText('Hold €45.50')).toBeTruthy();
+    expect(bar.getByText('Hold €44.50')).toBeTruthy();
     expect(bar.getByText('Held until the result.')).toBeTruthy();
     expect(bar.queryByText('Total')).toBeNull();
     expect(bar.queryByText(/^Pay /)).toBeNull();
   });
 
-  it('Pay for myself: Hold €9.60, held until the result', async () => {
+  it('Pay for myself: Hold €8.90, held until the result', async () => {
     await render(<CheckoutView {...props()} />);
     await fireEvent.press(screen.getByTestId('checkout-kind-half'));
     await fireEvent(screen.getByTestId('checkout-losers-pay'), 'valueChange', true);
     await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
     const bar = within(screen.getByTestId('sticky-action-bar'));
-    expect(bar.getByText('Hold €9.60')).toBeTruthy();
+    expect(bar.getByText('Hold €8.90')).toBeTruthy();
     expect(bar.getByText('Held until the result.')).toBeTruthy();
   });
 
@@ -571,7 +571,7 @@ describe('CheckoutView: Losers pay', () => {
     await fireEvent.press(screen.getByTestId('checkout-kind-half'));
     await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
     const bar = within(screen.getByTestId('sticky-action-bar'));
-    expect(bar.getByText('Pay €22.75')).toBeTruthy();
+    expect(bar.getByText('Pay €22.25')).toBeTruthy();
     expect(bar.getByText('Total')).toBeTruthy();
   });
 
@@ -580,7 +580,7 @@ describe('CheckoutView: Losers pay', () => {
     await render(<CheckoutView {...props(checkoutDataFixture(), { onPay })} />);
     await fireEvent.press(screen.getByTestId('checkout-kind-half'));
     await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
-    expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€22.75')).toBeTruthy();
+    expect(within(screen.getByTestId('checkout-who-pay-all')).getByText('€22.25')).toBeTruthy();
     await fireEvent.press(payButton());
     expect(onPay.mock.calls[0][0].losersPay).toBeUndefined();
   });

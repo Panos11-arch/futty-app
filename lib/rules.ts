@@ -18,6 +18,9 @@ export type AppRules = {
   fee_pay_all_cents: number;
   fee_premium_cents: number;
   gipedo_fee_cents: number;
+  /** F1 (decided 4 December): what the venue pays Futty for each player
+   *  booked in the app, taken from that booking's payout. */
+  venue_fee_per_player_cents: number;
   window_standard_days: number;
   window_premium_days: number;
   free_cancel_minutes: number;
@@ -45,7 +48,7 @@ export type AppRules = {
 };
 
 const INTEGER_RULES = [
-  'fee_each_pays_cents', 'fee_pay_all_cents', 'fee_premium_cents', 'gipedo_fee_cents',
+  'fee_each_pays_cents', 'fee_pay_all_cents', 'fee_premium_cents', 'gipedo_fee_cents', 'venue_fee_per_player_cents',
   'window_standard_days', 'window_premium_days',
   'free_cancel_minutes', 'cancel_fee_cents', 'refund_cutoff_hours', 'refund_choice_hours',
   'capture_delay_minutes', 'payment_window_minutes', 'guarantee_hold_lead_hours', 'guarantee_retry_hours',

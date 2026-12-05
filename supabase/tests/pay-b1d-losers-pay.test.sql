@@ -2,10 +2,10 @@
 -- 11): Losers pay on a half pitch, each side with its own way to pay, up to
 -- 5 days ahead. Every amount below is the spec's, on its €40.00 5-a-side
 -- pitch (5 v 5).
---   * Pay for everyone: the captain is held for the whole pitch + €0.55 for
---     all 10 players (€45.50; Premium captain €44.95).
+--   * Pay for everyone: the captain is held for the whole pitch + €0.45 for
+--     all 10 players (€44.50; Premium captain €44.05).
 --   * Pay for myself: each player is held for twice his share with the fee
---     (€9.60; Premium €8.00). 24 hours before kickoff (or at once if later)
+--     (€8.90; Premium €8.00). 24 hours before kickoff (or at once if later)
 --     the side's captain gets a guarantee hold only for the side's spots
 --     still without a hold, at the same per-spot amount.
 --   * Nothing is taken before the result. The losing side's holds are taken
@@ -14,7 +14,7 @@
 --     down, Futty absorbs the cent). The venue always gets the full pitch.
 --   * Side B accepts Losers pay knowingly (no way to accept without it).
 --   * Pulling out (decided 23 November): a player leaving a pay-for-myself
---     side pays as today for his €4.80 share, the rest released; a whole
+--     side pays as today for his €4.45 share, the rest released; a whole
 --     pay-for-myself side pulling out more than 6 hours before kickoff pays
 --     €1 per player from each player's own hold, the rest released.
 --   * No opponent: "Cancel free" releases everything.
@@ -164,8 +164,8 @@ begin
 
   s := tests.lp_book('pay_all');
   v := tests.share_of(s.booking, s.booker);
-  assert (v.amount_cents, v.pitch_cents, v.fee_cents, v.gipedo_side, v.side, v.status) = (4550, 4000, 550, 'a'::text, 'a'::text, 'authorized'::text),
-    format('7a: the captain is held for €45.50 (%s)', row(v.amount_cents, v.pitch_cents, v.fee_cents, v.gipedo_side, v.status));
+  assert (v.amount_cents, v.pitch_cents, v.fee_cents, v.gipedo_side, v.side, v.status) = (4450, 4000, 450, 'a'::text, 'a'::text, 'authorized'::text),
+    format('7a: the captain is held for €44.50 (%s)', row(v.amount_cents, v.pitch_cents, v.fee_cents, v.gipedo_side, v.status));
   assert (select losers_pay from public.venue_bookings where id = s.booking), 'a Losers pay booking';
   assert (select status from public.venue_bookings where id = s.booking) = 'confirmed', 'confirmed once held';
   assert not exists (select 1 from public.booking_guarantees where booking_id = s.booking), 'no guarantee when paying for everyone';
@@ -173,13 +173,13 @@ begin
   assert not exists (select 1 from public.shares_due_for_capture() d where d.share_id = v.id), 'nothing is taken before the result';
 
   s := tests.lp_book('pay_all', p_premium => true);
-  assert (tests.share_of(s.booking, s.booker)).amount_cents = 4495, '11: a Premium captain is held €44.95';
+  assert (tests.share_of(s.booking, s.booker)).amount_cents = 4405, '11: a Premium captain is held €44.05';
 
   s := tests.lp_book('each_pays_responsible');
   v := tests.share_of(s.booking, s.booker);
-  assert (v.amount_cents, v.pitch_cents, v.fee_cents) = (960, 800, 160), format('8a: €9.60 (%s)', v.amount_cents);
+  assert (v.amount_cents, v.pitch_cents, v.fee_cents) = (890, 800, 90), format('8a: €8.90 (%s)', v.amount_cents);
   assert (select (amount_cents, counted) from public.booking_guarantees where booking_id = s.booking)
-         = (3840, false), 'the guarantee waits to be counted 24 hours before kickoff';
+         = (3560, false), 'the guarantee waits to be counted 24 hours before kickoff';
 
   s := tests.lp_book('each_pays_responsible', p_premium => true);
   assert (tests.share_of(s.booking, s.booker)).amount_cents = 800, '11: a Premium player is held €8.00';
@@ -202,16 +202,16 @@ begin
     'no way to accept without accepting Losers pay';
   r := public.accept_opposition_post(v_post.id, 'each_pays_responsible', p_losers_pay => true);
   perform tests.act_as_postgres();
-  assert (r ->> 'amount_cents')::integer = 960, 'side B''s captain: €9.60';
+  assert (r ->> 'amount_cents')::integer = 890, 'side B''s captain: €8.90';
   assert (select (gipedo_side, amount_cents) from public.booking_payment_shares where id = (r ->> 'share_id')::uuid)
-         = ('b'::text, 960), 'his hold';
+         = ('b'::text, 890), 'his hold';
   perform tests.hold_share((r ->> 'share_id')::uuid, 'pi_lp_b_' || gen_random_uuid());
 
   v_a_players := tests.lp_players(s.booking, s.booker, 'a', 1, p_hold => false);
   assert (tests.share_of(s.booking, v_a_players[1])).status = 'covered', 'side A paid for everyone: covered';
   v_b_players := tests.lp_players(s.booking, v_b, 'b', 1, p_hold => false);
   assert ((tests.share_of(s.booking, v_b_players[1])).amount_cents, (tests.share_of(s.booking, v_b_players[1])).gipedo_side)
-         = (960, 'b'::text), 'a side B joiner is held €9.60';
+         = (890, 'b'::text), 'a side B joiner is held €8.90';
   -- A joiner pays his hold whenever he joins: only side B's captain has the payment window.
   update public.booking_payment_shares set created_at = now() - interval '1 hour'
   where booking_id = s.booking and profile_id = v_b_players[1];
@@ -227,39 +227,39 @@ declare
   v_b uuid;
   t record;
 begin
-  -- 7a: side B loses: its €45.50 is taken, side A's released.
+  -- 7a: side B loses: its €44.50 is taken, side A's released.
   s := tests.lp_book('pay_all');
   v_b := tests.lp_side_b(s.booking, s.booker, 'pay_all');
   assert tests.lp_result(s.booking, 3, 1) = 2, 'both holds settle';
-  assert ((tests.lp_row(s.booking, v_b)).reason, (tests.lp_row(s.booking, v_b)).capture_cents) = ('lost'::text, 4550), '7a: €45.50 taken';
+  assert ((tests.lp_row(s.booking, v_b)).reason, (tests.lp_row(s.booking, v_b)).capture_cents) = ('lost'::text, 4450), '7a: €44.50 taken';
   assert ((tests.lp_row(s.booking, s.booker)).reason, (tests.lp_row(s.booking, s.booker)).capture_cents) = ('won'::text, 0), 'released';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4550, 4000, 550), format('7a: venue €40.00, Futty €5.50 (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('7a: venue €40.00, Futty €4.50 (%s)', t);
   assert public.losers_pay_settle_from_results() = 0, 'settled once';
 
-  -- 7b: a draw: €22.75 from each captain.
+  -- 7b: a draw: €22.25 from each captain.
   s := tests.lp_book('pay_all');
   v_b := tests.lp_side_b(s.booking, s.booker, 'pay_all');
   perform tests.lp_result(s.booking, 2, 2);
-  assert ((tests.lp_row(s.booking, s.booker)).capture_cents, (tests.lp_row(s.booking, v_b)).capture_cents) = (2275, 2275), '7b';
+  assert ((tests.lp_row(s.booking, s.booker)).capture_cents, (tests.lp_row(s.booking, v_b)).capture_cents) = (2225, 2225), '7b';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4550, 4000, 550), format('7b (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('7b (%s)', t);
 
-  -- 7c: the same draw with a Premium captain on side B (held €44.95).
+  -- 7c: the same draw with a Premium captain on side B (held €44.05).
   s := tests.lp_book('pay_all');
   v_b := tests.lp_side_b(s.booking, s.booker, 'pay_all', p_premium => true);
-  assert (tests.share_of(s.booking, v_b)).amount_cents = 4495, 'held €44.95';
+  assert (tests.share_of(s.booking, v_b)).amount_cents = 4405, 'held €44.05';
   perform tests.lp_result(s.booking, 1, 1);
-  assert ((tests.lp_row(s.booking, s.booker)).capture_cents, (tests.lp_row(s.booking, v_b)).capture_cents) = (2275, 2247),
-    '7c: €22.75 and €22.47';
+  assert ((tests.lp_row(s.booking, s.booker)).capture_cents, (tests.lp_row(s.booking, v_b)).capture_cents) = (2225, 2202),
+    '7c: €22.25 and €22.02';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4522, 4000, 522), format('7c: €45.22; venue €40.00, Futty €5.22 (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4427, 4000, 427), format('7c: €44.27; venue €40.00, Futty €4.27 (%s)', t);
 
   -- A dispute settles as a draw.
   s := tests.lp_book('pay_all');
   v_b := tests.lp_side_b(s.booking, s.booker, 'pay_all');
   perform tests.lp_result(s.booking, 3, 0, p_disputed => true);
-  assert ((tests.lp_row(s.booking, s.booker)).reason, (tests.lp_row(s.booking, v_b)).capture_cents) = ('split'::text, 2275), 'a dispute: half';
+  assert ((tests.lp_row(s.booking, s.booker)).reason, (tests.lp_row(s.booking, v_b)).capture_cents) = ('split'::text, 2225), 'a dispute: half';
 end $$;
 
 -- 4. Examples 8a, 8b: both sides pay for myself, every player held.
@@ -276,22 +276,22 @@ begin
   v_a_players := tests.lp_players(s.booking, s.booker, 'a', 4);
   v_b_players := tests.lp_players(s.booking, v_b, 'b', 4);
   perform tests.lp_result(s.booking, 2, 0);
-  assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and side = 'b' and capture_cents = 960) = 5,
-    '8a: side B''s five holds of €9.60';
+  assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and side = 'b' and capture_cents = 890) = 5,
+    '8a: side B''s five holds of €8.90';
   assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and side = 'a' and capture_cents = 0) = 5,
     'side A''s released';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4800, 4000, 800), format('8a: €48.00; venue €40.00, Futty €8.00 (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('8a: €44.50; venue €40.00, Futty €4.50 (%s)', t);
 
   s := tests.lp_book('each_pays_responsible');
   v_b := tests.lp_side_b(s.booking, s.booker, 'each_pays_responsible');
   v_a_players := tests.lp_players(s.booking, s.booker, 'a', 4);
   v_b_players := tests.lp_players(s.booking, v_b, 'b', 4);
   perform tests.lp_result(s.booking, 1, 1);
-  assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and capture_cents = 480) = 10,
-    '8b: €4.80 from each of the 10';
+  assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and capture_cents = 445) = 10,
+    '8b: €4.45 from each of the 10';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4800, 4000, 800), format('8b (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('8b (%s)', t);
 end $$;
 
 -- 5. Examples 9a, 9b, 9c: side A pays for everyone, side B for myself.
@@ -305,31 +305,31 @@ begin
   v_b := tests.lp_side_b(s.booking, s.booker, 'each_pays_responsible');
   perform tests.lp_players(s.booking, v_b, 'b', 4);
   perform tests.lp_result(s.booking, 0, 2);
-  assert (tests.lp_row(s.booking, s.booker)).capture_cents = 4550, '9a: side A''s €45.50 taken';
+  assert (tests.lp_row(s.booking, s.booker)).capture_cents = 4450, '9a: side A''s €44.50 taken';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4550, 4000, 550), format('9a (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('9a (%s)', t);
 
   s := tests.lp_book('pay_all');
   v_b := tests.lp_side_b(s.booking, s.booker, 'each_pays_responsible');
   perform tests.lp_players(s.booking, v_b, 'b', 4);
   perform tests.lp_result(s.booking, 2, 0);
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4800, 4000, 800), format('9b: side B''s €48.00 (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('9b: side B''s €44.50 (%s)', t);
   assert (tests.lp_row(s.booking, s.booker)).capture_cents = 0, 'side A released';
 
   s := tests.lp_book('pay_all');
   v_b := tests.lp_side_b(s.booking, s.booker, 'each_pays_responsible');
   perform tests.lp_players(s.booking, v_b, 'b', 4);
   perform tests.lp_result(s.booking, 0, 0);
-  assert (tests.lp_row(s.booking, s.booker)).capture_cents = 2275, '9c: side A''s captain €22.75';
-  assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and side = 'b' and capture_cents = 480) = 5,
-    'each side B player €4.80';
+  assert (tests.lp_row(s.booking, s.booker)).capture_cents = 2225, '9c: side A''s captain €22.25';
+  assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and side = 'b' and capture_cents = 445) = 5,
+    'each side B player €4.45';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4675, 4000, 675), format('9c: €46.75 (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('9c: €44.50 (%s)', t);
 end $$;
 
 -- 6. Examples 10a, 10b: 2 of side B's 5 players never held. 24 hours before
---    kickoff side B's captain gets a guarantee for those 2 spots: €19.20.
+--    kickoff side B's captain gets a guarantee for those 2 spots: €17.80.
 do $$
 declare
   s record;
@@ -346,16 +346,16 @@ begin
   perform tests.set_kickoff(s.booking, now() + interval '23 hours');
   assert public.losers_pay_count_guarantees() >= 1, 'counted';
   select * into g from public.booking_guarantees where booking_id = s.booking and profile_id = v_b;
-  assert (g.amount_cents, g.counted) = (1920, true), format('10a: 2 × €9.60 = €19.20 (%s)', g.amount_cents);
+  assert (g.amount_cents, g.counted) = (1780, true), format('10a: 2 × €8.90 = €17.80 (%s)', g.amount_cents);
   update public.booking_guarantees set stripe_customer_id = 'cus_lp' where id = g.id;  -- test users have no Stripe customer
   assert exists (select 1 from public.guarantees_due_for_hold() d where d.guarantee_id = g.id), 'then held';
   perform tests.hold_guarantee(s.booking);
   perform tests.lp_result(s.booking, 3, 0);
-  assert (tests.lp_row(s.booking, v_b, p_guarantee => true)).capture_cents = 1920, 'the captain''s guarantee: €19.20';
+  assert (tests.lp_row(s.booking, v_b, p_guarantee => true)).capture_cents = 1780, 'the captain''s guarantee: €17.80';
   assert (select count(*) from public.gipedo_settlements where booking_id = s.booking and side = 'b' and guarantee_id is null
-            and capture_cents = 960) = 3, 'the 3 players'' holds first: €28.80';
+            and capture_cents = 890) = 3, 'the 3 players'' holds first: €26.70';
   t := tests.lp_taken(s.booking);
-  assert (t.capture, t.venue, t.futty) = (4800, 4000, 800), format('10a: €48.00 (%s)', t);
+  assert (t.capture, t.venue, t.futty) = (4450, 4000, 450), format('10a: €44.50 (%s)', t);
 
   -- 10b: side B wins: nothing taken from side B; its holds and guarantee released.
   s := tests.lp_book('pay_all');
@@ -368,7 +368,7 @@ begin
   assert (select coalesce(sum(capture_cents), 0) from public.gipedo_settlements where booking_id = s.booking and side = 'b') = 0,
     '10b: nothing from side B';
   assert (tests.lp_row(s.booking, v_b, p_guarantee => true)).reason = 'won', 'the guarantee released';
-  assert (tests.lp_row(s.booking, s.booker)).capture_cents = 4550, 'side A pays';
+  assert (tests.lp_row(s.booking, s.booker)).capture_cents = 4450, 'side A pays';
 
   -- Every spot held by 24 hours before kickoff: no guarantee.
   s := tests.lp_book('each_pays_responsible');
@@ -391,15 +391,15 @@ begin
   perform tests.set_kickoff(s.booking, now() + interval '23 hours');
   perform public.losers_pay_count_guarantees();
   g := tests.hold_guarantee(s.booking);
-  assert g.amount_cents = 2880, '3 spots without a hold: €28.80';
+  assert g.amount_cents = 2670, '3 spots without a hold: €26.70';
   perform tests.lp_result(s.booking, 5, 0);
   r := tests.lp_row(s.booking, v_b, p_guarantee => true);
   -- Earlier examples' settlements are still due in this transaction: out of the way.
   update public.gipedo_settlements set claimed_at = now() where booking_id <> s.booking and status = 'due';
   assert exists (select 1 from public.gipedo_settlements_due() d where d.settlement_id = r.id and d.hold_live
-                   and d.stripe_payment_intent_id = g.stripe_payment_intent_id and d.capture_cents = 2880), 'due at Stripe';
-  perform public.gipedo_settlement_done(r.id, 'captured', 2880, 68);
-  assert exists (select 1 from public.money_ledger l where l.kind = 'capture' and l.guarantee_id = g.id and l.amount_cents = 2880
+                   and d.stripe_payment_intent_id = g.stripe_payment_intent_id and d.capture_cents = 2670), 'due at Stripe';
+  perform public.gipedo_settlement_done(r.id, 'captured', 2670, tests.stripe_fee(2670));
+  assert exists (select 1 from public.money_ledger l where l.kind = 'capture' and l.guarantee_id = g.id and l.amount_cents = 2670
                    and l.venue_cents = 2400), 'in the ledger against the guarantee';
   r := tests.lp_row(s.booking, s.booker);
   perform public.gipedo_settlement_done(r.id, 'released');
@@ -424,18 +424,18 @@ begin
   r := tests.lp_row(s.booking, v_players[1]);
   assert (r.reason, r.capture_cents) = ('left'::text, 0), format('free hour: everything back (%s)', row(r.reason, r.capture_cents));
 
-  -- After his free hour: his €4.80 share is taken, €1 kept and €3.80 becomes credit; the rest released.
+  -- After his free hour: his €4.45 share is taken, €1 kept and €3.45 becomes credit; the rest released.
   update public.booking_payment_shares set held_at = now() - interval '2 hours' where booking_id = s.booking and profile_id = v_players[2];
   perform tests.act_as(v_players[2]);
   perform public.losers_pay_leave(s.booking);
   perform tests.act_as_postgres();
   r := tests.lp_row(s.booking, v_players[2]);
-  assert (r.capture_cents, r.venue_cents, r.futty_cents, r.credit_cents) = (480, 400, 80, 380),
-    format('€4.80 taken, €3.80 credit (%s)', row(r.capture_cents, r.venue_cents, r.futty_cents, r.credit_cents));
-  perform public.gipedo_settlement_done(r.id, 'captured', 480, 32);
-  assert (select sum(amount_cents) from public.venue_credits where profile_id = v_players[2]) = 380, 'his €3.80 credit';
+  assert (r.capture_cents, r.venue_cents, r.futty_cents, r.credit_cents) = (445, 400, 45, 345),
+    format('€4.45 taken, €3.45 credit (%s)', row(r.capture_cents, r.venue_cents, r.futty_cents, r.credit_cents));
+  perform public.gipedo_settlement_done(r.id, 'captured', 445, 32);
+  assert (select sum(amount_cents) from public.venue_credits where profile_id = v_players[2]) = 345, 'his €3.45 credit';
 
-  -- Less than 6 hours before kickoff: his €4.80 share, nothing back.
+  -- Less than 6 hours before kickoff: his €4.45 share, nothing back.
   s := tests.lp_book('each_pays_responsible');
   v_players := tests.lp_players(s.booking, s.booker, 'a', 1);
   perform tests.set_kickoff(s.booking, now() + interval '5 hours');
@@ -443,7 +443,7 @@ begin
   perform public.losers_pay_leave(s.booking);
   perform tests.act_as_postgres();
   r := tests.lp_row(s.booking, v_players[1]);
-  assert (r.capture_cents, r.credit_cents) = (480, 0), 'under 6 hours: nothing back';
+  assert (r.capture_cents, r.credit_cents) = (445, 0), 'under 6 hours: nothing back';
   perform tests.act_as(s.booker);
   assert tests.error_of(format('select public.losers_pay_leave(%L)', s.booking)) = 'captain_pulls_out_side',
     'a captain pulls his whole side out instead';
@@ -521,9 +521,9 @@ begin
   q := public.booking_quote_v2(s.venue, tests.cyprus_today() + 3, '14:00', '15:00', '5-a-side');
   perform tests.act_as_postgres();
   assert (q #>> '{half,losers_pay,available}')::boolean, 'offered';
-  assert (q #>> '{half,losers_pay,pay_all,card_cents}')::integer = 4550, '7a at checkout';
-  assert (q #>> '{half,losers_pay,pay_for_myself,card_cents}')::integer = 960, '8a at checkout';
-  assert (q #>> '{half,losers_pay,pay_for_myself,spot_cents}')::integer = 960, 'per spot';
+  assert (q #>> '{half,losers_pay,pay_all,card_cents}')::integer = 4450, '7a at checkout';
+  assert (q #>> '{half,losers_pay,pay_for_myself,card_cents}')::integer = 890, '8a at checkout';
+  assert (q #>> '{half,losers_pay,pay_for_myself,spot_cents}')::integer = 890, 'per spot';
   perform tests.act_as(v_user);
   q := public.booking_quote_v2(s.venue, tests.cyprus_today() + 6, '14:00', '15:00', '5-a-side');
   perform tests.act_as_postgres();
@@ -535,9 +535,9 @@ begin
   select * into d from public.opposition_post_detail(v_post.id);
   select * into pq from public.booking_post_quotes(array[v_post.id]);
   perform tests.act_as_postgres();
-  assert (d.losers_pay, d.losers_pay_all_cents, d.losers_each_pays_cents, d.losers_spot_cents) = (true, 4550, 960, 960),
+  assert (d.losers_pay, d.losers_pay_all_cents, d.losers_each_pays_cents, d.losers_spot_cents) = (true, 4450, 890, 890),
     format('side B sees Losers pay and its holds (%s)', row(d.losers_pay, d.losers_pay_all_cents, d.losers_each_pays_cents));
-  assert (pq.pay_all_cents, pq.each_pays_cents) = (4550, 960), 'and on the card in Find a game';
+  assert (pq.pay_all_cents, pq.each_pays_cents) = (4450, 890), 'and on the card in Find a game';
 
   v_b := tests.lp_user();
   perform tests.act_as(v_b);
@@ -549,7 +549,7 @@ begin
   perform tests.act_as(v_user);
   select * into pq from public.booking_post_quotes(array[v_post.id]);
   perform tests.act_as_postgres();
-  assert (pq.join_cents, pq.join_pitch_cents, pq.join_fee_cents) = (960, 800, 160), 'a side B joiner is held €9.60';
+  assert (pq.join_cents, pq.join_pitch_cents, pq.join_fee_cents) = (890, 800, 90), 'a side B joiner is held €8.90';
 end $$;
 
 -- 12. After the match only the settlement takes money: no collection of a

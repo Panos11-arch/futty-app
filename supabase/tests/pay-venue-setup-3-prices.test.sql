@@ -19,12 +19,12 @@ declare
   v_booking public.venue_bookings;
   v_setup jsonb;
 begin
-  -- One price, €50 an hour: €50 at any hour, any day; €5.00 + €0.80 = €5.80 each.
+  -- One price, €50 an hour: €50 at any hour, any day; €5.00 + €0.45 = €5.45 each.
   perform tests.act_as(v_owner);
   perform public.set_price_rule(v_venue, '5-a-side', 5000);
   perform tests.act_as(v_booker);
-  perform tests.check_player_price(v_venue, v_wed, '20:00', '21:00', '5-a-side', 5, 5000, 500, 580, 'one price, weekday evening');
-  perform tests.check_player_price(v_venue, v_sat, '10:00', '11:00', '5-a-side', 5, 5000, 500, 580, 'one price, Saturday');
+  perform tests.check_player_price(v_venue, v_wed, '20:00', '21:00', '5-a-side', 5, 5000, 500, 545, 'one price, weekday evening');
+  perform tests.check_player_price(v_venue, v_sat, '10:00', '11:00', '5-a-side', 5, 5000, 500, 545, 'one price, Saturday');
   perform tests.act_as_postgres();
 
   -- A game already booked keeps its price, and so does a player who joins
@@ -39,9 +39,9 @@ begin
   perform tests.act_as_postgres();
   assert (select amount_cents from public.venue_bookings where id = v_booking.id) = 6000, 'the booking keeps €60';
   perform public.add_booking_share_internal(v_booking.id, v_joiner);
-  perform tests.assert_share(v_booking.id, v_joiner, 600, 680, 'a player joining after the change');
+  perform tests.assert_share(v_booking.id, v_joiner, 600, 645, 'a player joining after the change');
   perform tests.act_as(v_booker);
-  perform tests.check_player_price(v_venue, v_wed, '14:00', '15:00', '5-a-side', 5, 5000, 500, 580, 'a new booking pays €50');
+  perform tests.check_player_price(v_venue, v_wed, '14:00', '15:00', '5-a-side', 5, 5000, 500, 545, 'a new booking pays €50');
   perform tests.act_as_postgres();
 
   -- venue_setup shows the rule.

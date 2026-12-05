@@ -34,6 +34,15 @@ Deno.test('no guessing: missing or broken rules fail', async () => {
   strictEqual(parseRules(SPEC_RULES).premium_plus_price_label, '€7.99');
 });
 
+Deno.test('F1: the fees are €0.45 however you pay; the venue pays €0.05 per player, never guessed', () => {
+  const rules = parseRules(SPEC_RULES);
+  deepStrictEqual([rules.fee_each_pays_cents, rules.fee_pay_all_cents, rules.gipedo_fee_cents, rules.fee_premium_cents],
+                  [45, 45, 45, 0]);
+  strictEqual(rules.venue_fee_per_player_cents, 5);
+  throws(() => parseRules({ ...SPEC_RULES, venue_fee_per_player_cents: undefined }), /venue_fee_per_player_cents/);
+  throws(() => parseRules({ ...SPEC_RULES, venue_fee_per_player_cents: 5.5 }), /venue_fee_per_player_cents/);
+});
+
 Deno.test('S24: the ads switch and the games lives are rules too, never guessed', () => {
   strictEqual(parseRules(SPEC_RULES).ads_live, false);
   strictEqual(parseRules({ ...SPEC_RULES, ads_live: true }).ads_live, true);

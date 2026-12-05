@@ -23,7 +23,7 @@ begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'pay_all', 0, tests.cyprus_today() + 3, p_label => 'hc-card');
   v_share := tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_hc_card');
-  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('authorized', 6550, 0), 'held by card';
+  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('authorized', 6450, 0), 'held by card';
   assert (select status from public.venue_bookings where id = v_booking.id) = 'confirmed', 'confirmed';
 
   -- Stripe's payment_intent.canceled (the hold expired after 7 days).
@@ -35,11 +35,11 @@ begin
   assert v_booking.status = 'confirmed' and v_booking.payment_window_started_at is null,
     format('the booking stays as it is; got %s', row_to_json(v_booking));
   v_share := tests.share_of(v_booking.id, v_booker);
-  assert (v_share.status, v_share.held_at is null, v_share.amount_cents) = ('pending', true, 6550), 'the share is unpaid';
+  assert (v_share.status, v_share.held_at is null, v_share.amount_cents) = ('pending', true, 6450), 'the share is unpaid';
   assert exists (select 1 from public.money_ledger where stripe_id = 'pi_hc_card' and kind = 'cancel'), 'the release is recorded';
   select * into v_alert from public.admin_alerts where kind = 'hold_cancelled' and share_id = v_share.id;
   assert v_alert.id is not null and v_alert.booking_id = v_booking.id
-         and v_alert.details @> '{"intent_id": "pi_hc_card", "amount_cents": 6550, "credit_cents": 0, "is_booker": true}',
+         and v_alert.details @> '{"intent_id": "pi_hc_card", "amount_cents": 6450, "credit_cents": 0, "is_booker": true}',
     format('the founders are alerted; got %s', row_to_json(v_alert));
   assert not exists (select 1 from public.notifications where profile_id = v_booker and body like '%15 minutes%'),
     'no new payment window';
@@ -48,7 +48,7 @@ begin
   assert (select (count(*), min(body), min(data ->> 'bookingId'))
           from public.notifications where profile_id = v_booker and type = 'match_payment_due')
          = (1::bigint,
-            format('Your payment for %s, %s, 12:00 didn''t go through. Pay €65.50 to keep your spot.',
+            format('Your payment for %s, %s, 12:00 didn''t go through. Pay €64.50 to keep your spot.',
                    (select name from public.venues where id = v_venue), to_char(v_booking.booking_day, 'FMDay DD Mon')),
             v_booking.id::text),
     format('the booker is asked to pay again; got %s',
@@ -63,7 +63,7 @@ begin
   assert exists (select 1 from public.booking_pitches where booking_id = v_booking.id), 'the pitch stays booked';
 end $$;
 
--- The same for a player who paid with credit and card (500 + 180), held:
+-- The same for a player who paid with credit and card (500 + 145), held:
 -- the credit comes back, the booking stays confirmed, the founders are told.
 do $$
 declare
@@ -83,7 +83,7 @@ begin
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_hc_credit_b');
   v_share := tests.join_booking(v_booking.id, v_player);
   v_share := tests.pay_ago(v_share.id, 'pi_hc_credit', interval '0', 'card', true);
-  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('authorized', 180, 500), 'held: 180 + 500 credit';
+  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('authorized', 145, 500), 'held: 145 + 500 credit';
 
   -- Cancelled in the Stripe dashboard.
   perform tests.act_as_service_role();
@@ -92,15 +92,15 @@ begin
 
   assert (select status from public.venue_bookings where id = v_booking.id) = 'confirmed', 'the booking stays confirmed';
   v_share := tests.share_of(v_booking.id, v_player);
-  assert (v_share.status, v_share.credit_cents, v_share.amount_cents) = ('pending', 0, 680), 'unpaid, priced without credit';
+  assert (v_share.status, v_share.credit_cents, v_share.amount_cents) = ('pending', 0, 645), 'unpaid, priced without credit';
   assert (select (remaining_cents, expires_at) from public.venue_credits where id = v_old) = (500, v_old_expiry),
     'the 500 credit is back with its expiry';
   assert exists (select 1 from public.money_ledger where share_id = v_share.id and kind = 'credit_returned'), 'recorded';
   assert exists (select 1 from public.admin_alerts where kind = 'hold_cancelled' and share_id = v_share.id
                  and details @> '{"credit_cents": 500, "is_booker": false}'), 'the founders are alerted';
   assert exists (select 1 from public.notifications where profile_id = v_player and type = 'match_payment_due'
-                 and body like '%didn''t go through. Pay €6.80 to keep your spot.'),
-    'the player is asked to pay the full 680 by card, the credit no longer used';
+                 and body like '%didn''t go through. Pay €6.45 to keep your spot.'),
+    'the player is asked to pay the full 645 by card, the credit no longer used';
 end $$;
 
 -- After kickoff the player isn't asked to pay again: collection handles

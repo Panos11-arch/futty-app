@@ -22,20 +22,20 @@ export function quoteV2Fixture(overrides: Partial<BookingQuoteV2> = {}): Booking
     refunds_stop_at: '2026-11-26T12:00:00+00:00',
     non_refundable: false,
     whole: {
-      pay_all: { pitch_cents: 4000, fee_cents: 550, card_cents: 4550 },
-      pay_for_myself: { card_cents: 480, pitch_cents: 400, fee_cents: 80, player_cents: 480, guarantee_cents: 4000 },
-      cash: { card_cents: 80, cash_cents: 400, guarantee_cents: 4000 },
+      pay_all: { pitch_cents: 4000, fee_cents: 450, card_cents: 4450 },
+      pay_for_myself: { card_cents: 445, pitch_cents: 400, fee_cents: 45, player_cents: 445, guarantee_cents: 4000 },
+      cash: { card_cents: 45, cash_cents: 400, guarantee_cents: 4000 },
     },
     half: {
       available: true,
       side_pitch_cents: 2000,
-      pay_all: { pitch_cents: 2000, fee_cents: 275, card_cents: 2275 },
-      pay_for_myself: { card_cents: 480, pitch_cents: 400, fee_cents: 80, player_cents: 480, guarantee_cents: 2000 },
+      pay_all: { pitch_cents: 2000, fee_cents: 225, card_cents: 2225 },
+      pay_for_myself: { card_cents: 445, pitch_cents: 400, fee_cents: 45, player_cents: 445, guarantee_cents: 2000 },
       // B1d, examples 7a and 8a: Losers pay's holds.
       losers_pay: {
         available: true,
-        pay_all: { pitch_cents: 4000, fee_cents: 550, card_cents: 4550 },
-        pay_for_myself: { pitch_cents: 800, fee_cents: 160, card_cents: 960, spot_cents: 960 },
+        pay_all: { pitch_cents: 4000, fee_cents: 450, card_cents: 4450 },
+        pay_for_myself: { pitch_cents: 800, fee_cents: 90, card_cents: 890, spot_cents: 890 },
       },
     },
     in_debt: false,
@@ -63,14 +63,14 @@ export function demoQuoteV2Fixture(): BookingQuoteV2 {
 }
 
 /** Example 11: a Premium booker. Pay for myself €4.00 (no fee on their own
- *  spot); paying for everyone €40.00 + 9 × €0.55 = €44.95. */
+ *  spot); paying for everyone €40.00 + 9 × €0.45 = €44.05 (F1). */
 export function premiumQuoteV2Fixture(): BookingQuoteV2 {
   const q = quoteV2Fixture({ is_premium: true });
   return {
     ...q,
     whole: {
-      pay_all: { pitch_cents: 4000, fee_cents: 495, card_cents: 4495 },
-      pay_for_myself: { card_cents: 400, pitch_cents: 400, fee_cents: 0, player_cents: 480, guarantee_cents: 4000 },
+      pay_all: { pitch_cents: 4000, fee_cents: 405, card_cents: 4405 },
+      pay_for_myself: { card_cents: 400, pitch_cents: 400, fee_cents: 0, player_cents: 445, guarantee_cents: 4000 },
       cash: { card_cents: 0, cash_cents: 400, guarantee_cents: 4000 },
     },
   };

@@ -2,6 +2,7 @@
 // and the bookings range send, the 31-day cap (decided 14 November), and the
 // parameters each read and write sends. The app never computes an amount.
 import {
+  appFeeSummary,
   bookingStatusLabel,
   canStepForward,
   checkRange,
@@ -230,5 +231,17 @@ describe('words', () => {
     expect(describeMoneyError('debt_settled')).toBe('This debt is already settled.');
     expect(describeMoneyError('customer_not_found')).toBe('This customer isn’t one of yours.');
     expect(describeMoneyError('not_venue_staff')).toBe("You're not staff at this venue.");
+  });
+});
+
+describe('appFeeSummary (F1)', () => {
+  it("the server's fee and players, as words and a negative amount", () => {
+    expect(appFeeSummary({ cents: 50, players: 10 })).toEqual({ label: 'Futty fee · 10 players', amount: '-€0.50' });
+    expect(appFeeSummary({ cents: 5, players: 1 })).toEqual({ label: 'Futty fee · 1 player', amount: '-€0.05' });
+  });
+
+  it('none: nothing to show', () => {
+    expect(appFeeSummary(undefined)).toBeNull();
+    expect(appFeeSummary({ cents: 0, players: 0 })).toBeNull();
   });
 });

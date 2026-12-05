@@ -24,6 +24,8 @@ function row(over: Partial<PayoutExportRow>): PayoutExportRow {
     booking_day: '2026-11-20',
     start_time: '12:00:00',
     venue_cents: 0,
+    app_fee_cents: 0,
+    app_fee_players: null,
     ...over,
   };
 }
@@ -59,7 +61,7 @@ function exportOf(rows: PayoutExportRow[]): PayoutsExport {
 const NOVEMBER_EXPORT = exportOf(NOVEMBER);
 
 const BOM = '﻿';
-const HEADER = 'Sent date,Sent time,Payout,Stripe transfer,Status,Booking,Booking day,Kickoff,This payout (EUR)';
+const HEADER = 'Sent date,Sent time,Payout,Stripe transfer,Status,Booking,Booking day,Kickoff,This payout (EUR),Futty fee players,Futty fee (EUR)';
 
 function lines(csv: string) {
   expect(csv.startsWith(BOM)).toBe(true);
@@ -79,13 +81,13 @@ describe('buildPayoutsCsv', () => {
   it('writes the rows, each payout total, the total sent and the total reversed', () => {
     expect(lines(buildPayoutsCsv(NOVEMBER_EXPORT))).toEqual([
       HEADER,
-      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,12.00',
-      '2026-11-01,01:30,p1,tr_1,Sent,b-b,2026-11-20,18:00,6.00',
-      '2026-11-10,12:00,p2,tr_2,Reversed,b-a,2026-11-20,12:00,6.00',
-      'Payout total,,p1,tr_1,Sent,,,,18.00',
-      'Payout total,,p2,tr_2,Reversed,,,,6.00',
-      'Total sent,,,,,,,,18.00',
-      'Total reversed,,,,,,,,6.00',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,12.00,,',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-b,2026-11-20,18:00,6.00,,',
+      '2026-11-10,12:00,p2,tr_2,Reversed,b-a,2026-11-20,12:00,6.00,,',
+      'Payout total,,p1,tr_1,Sent,,,,18.00,,',
+      'Payout total,,p2,tr_2,Reversed,,,,6.00,,',
+      'Total sent,,,,,,,,18.00,,',
+      'Total reversed,,,,,,,,6.00,,',
     ]);
   });
 
@@ -102,17 +104,40 @@ describe('buildPayoutsCsv', () => {
 
   it('writes a negative amount for a booking a payout took money back on', () => {
     const csv = buildPayoutsCsv(exportOf([row({ venue_cents: 1000 }), row({ booking_id: 'b-old', venue_cents: -35 })]));
-    expect(lines(csv)[2]).toBe('2026-11-01,01:30,p1,tr_1,Sent,b-old,2026-11-20,12:00,-0.35');
-    expect(lines(csv)[3]).toBe('Payout total,,p1,tr_1,Sent,,,,9.65');
+    expect(lines(csv)[2]).toBe('2026-11-01,01:30,p1,tr_1,Sent,b-old,2026-11-20,12:00,-0.35,,');
+    expect(lines(csv)[3]).toBe('Payout total,,p1,tr_1,Sent,,,,9.65,,');
+  });
+
+  it("F1: a booking's Futty fee (players x rate, taken from the payout) has its own columns", () => {
+    const csv = buildPayoutsCsv(exportOf([
+      row({ venue_cents: 5950, app_fee_cents: 50, app_fee_players: 10 }),
+      row({ booking_id: 'b-cash', venue_cents: 3965, app_fee_cents: 35, app_fee_players: 7 }),
+      row({ booking_id: 'b-none', venue_cents: -35 }),
+    ]));
+    expect(lines(csv)).toEqual([
+      HEADER,
+      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,59.50,10,-0.50',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-cash,2026-11-20,12:00,39.65,7,-0.35',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-none,2026-11-20,12:00,-0.35,,',
+      'Payout total,,p1,tr_1,Sent,,,,98.80,,',
+      'Total sent,,,,,,,,98.80,,',
+      'Total reversed,,,,,,,,0.00,,',
+    ]);
+  });
+
+  it('refuses a fee without its players', () => {
+    expect(() => buildPayoutsCsv(exportOf([row({ venue_cents: 5950, app_fee_cents: 50 })]))).toThrow(
+      'payout row fee without players',
+    );
   });
 
   it('an empty period is the header and zero totals', () => {
-    expect(lines(buildPayoutsCsv(exportOf([])))).toEqual([HEADER, 'Total sent,,,,,,,,0.00', 'Total reversed,,,,,,,,0.00']);
+    expect(lines(buildPayoutsCsv(exportOf([])))).toEqual([HEADER, 'Total sent,,,,,,,,0.00,,', 'Total reversed,,,,,,,,0.00,,']);
   });
 
   it('never lets a spreadsheet run a cell as a formula, and quotes commas', () => {
     const csv = buildPayoutsCsv(exportOf([row({ stripe_transfer_id: '=HYPERLINK("x")', venue_cents: 100 })]));
-    expect(lines(csv)[1]).toBe(`2026-11-01,01:30,p1,"'=HYPERLINK(""x"")",Sent,b-a,2026-11-20,12:00,1.00`);
+    expect(lines(csv)[1]).toBe(`2026-11-01,01:30,p1,"'=HYPERLINK(""x"")",Sent,b-a,2026-11-20,12:00,1.00,,`);
     expect(lines(buildPayoutsCsv(exportOf([row({ stripe_transfer_id: 'tr_a,b', venue_cents: 100 })])))[1]).toContain(
       ',"tr_a,b",',
     );
