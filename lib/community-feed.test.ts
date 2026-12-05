@@ -173,9 +173,15 @@ describe('score', () => {
     expect(scoreLabel(result({ forfeit_side: 'b' }))).toBe('Kato United won by forfeit');
   });
 
-  it('a missing score reads as 0', () => {
-    expect(scoreText(result({ side_a_score: null, side_b_score: null }))).toBe('0 : 0');
-    expect(scoreLabel(result({ side_a_score: null, side_b_score: null }))).toBe('Kato United 0, Limassol Lions 0');
+  it('a side nobody logged shows "–", never 0 (decided by Panos, 4 December)', () => {
+    expect(scoreText(result({ side_a_score: null, side_b_score: null }))).toBe('– : –');
+    expect(scoreText(result({ side_b_score: null }))).toBe('3 : –');
+    expect(scoreText(result({ side_a_score: null }))).toBe('– : 2');
+  });
+
+  it('VoiceOver reads the names only when a side has no score', () => {
+    expect(scoreLabel(result({ side_a_score: null, side_b_score: null }))).toBe('Kato United, Limassol Lions');
+    expect(scoreLabel(result({ side_b_score: null }))).toBe('Kato United, Limassol Lions');
   });
 });
 

@@ -1,6 +1,6 @@
 // S10A: one tournament match in a list (SofaScore 12, 13): the Cyprus day
 // and its status (the kick-off time, FT, or AP after penalties), both teams
-// with their kit badges, the score, and the shootout ("AP 4–3") when there
+// with their kit badges, the score, and the shootout ("AP 4 : 3") when there
 // was one. The row opens the match once it has one. Futty Redesign 2 (R4b):
 // a match card (match-card.tsx) with the score or time in a night pill.
 import { router } from 'expo-router';
@@ -16,9 +16,8 @@ import {
   shootoutText,
   type TournamentFixture,
 } from '@/lib/match/tournament-api';
+import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { makeStyles } from '@/lib/theme';
-
-const scoreText = (n: number | null) => (n == null ? '' : String(n));
 
 export function FixtureRow({ fixture }: { fixture: TournamentFixture; first?: boolean }) {
   const styles = useStyles();
@@ -34,8 +33,7 @@ export function FixtureRow({ fixture }: { fixture: TournamentFixture; first?: bo
   const label = [
     fixtureDateLabel(fixture),
     status,
-    `${home} ${scoreText(fixture.homeScore)}`,
-    `${away} ${scoreText(fixture.awayScore)}`,
+    scored ? scoreSpeech(home, fixture.homeScore!, fixture.awayScore!, away) : `${home}, ${away}`,
     shootout ?? '',
   ]
     .filter((s) => s.trim())
@@ -47,7 +45,7 @@ export function FixtureRow({ fixture }: { fixture: TournamentFixture; first?: bo
         accessibilityLabel={label}
         onPress={open}
         facts={[fixtureDateLabel(fixture), scored ? status : '']}
-        score={scored ? `${fixture.homeScore} – ${fixture.awayScore}` : status}
+        score={scored ? formatScore(fixture.homeScore, fixture.awayScore) : status}
         under={
           shootout ? (
             <Text variant="caption" tone="inkMuted" tabular testID={`tournament-match-pens-${fixture.fixtureId}`}>

@@ -40,6 +40,7 @@ import {
   type Tournament,
   type TournamentFixture,
 } from '@/lib/match/tournament-api';
+import { formatScore } from '@/lib/match/score-format';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
 import {
   useAdminTournamentSquads,
@@ -68,7 +69,7 @@ export function needsResult(f: TournamentFixture, now: Date): boolean {
 }
 
 function fixtureSubtitle(f: TournamentFixture): string {
-  const score = f.homeScore != null && f.awayScore != null ? `${f.homeScore}–${f.awayScore}` : null;
+  const score = f.homeScore != null && f.awayScore != null ? formatScore(f.homeScore, f.awayScore) : null;
   return [fixtureDateLabel(f), fixtureStatusLabel(f), score, shootoutText(f), f.decidedBy === 'organiser' ? 'Organiser' : null]
     .filter(Boolean)
     .join(' · ') || 'No kick-off yet';

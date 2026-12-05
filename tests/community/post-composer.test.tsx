@@ -232,6 +232,15 @@ describe('shared result', () => {
     expect(mockCreatePost).toHaveBeenCalledWith(expect.objectContaining({ matchId: 'm1' }));
   });
 
+  it('a side nobody logged shows "–", not 0', async () => {
+    mockShareable.mockResolvedValue({ data: [{ ...match, side_b_score: null }], error: null });
+    await open();
+    await fireEvent.press(screen.getByTestId('post-share-result'));
+    await fireEvent.press(await screen.findByTestId('post-result-pick-m1'));
+    expect(within(screen.getByTestId('post-result-picked')).getByText('Kato 3 : – Lions')).toBeTruthy();
+    expect(screen.queryByText('Kato 3 : 0 Lions')).toBeNull();
+  });
+
   it('no matches yet: one line', async () => {
     await open();
     await fireEvent.press(screen.getByTestId('post-share-result'));

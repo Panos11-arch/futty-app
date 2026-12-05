@@ -72,9 +72,8 @@ export function postChips(
 /** The middle of the score panel: "3 : 2", or "Forfeit" when one side forfeited. */
 export function scoreText(item: Pick<MatchResultItem, 'side_a_score' | 'side_b_score' | 'forfeit_side'>): string {
   if (item.forfeit_side) return 'Forfeit';
-  // A missing score shows 0 : 0 here, as before (Panos to decide whether it
-  // should show the helper's "–").
-  return formatScore(item.side_a_score ?? 0, item.side_b_score ?? 0);
+  // A side nobody logged shows "–", never 0 (decided by Panos, 4 December).
+  return formatScore(item.side_a_score, item.side_b_score);
 }
 
 /** The longest pair of last words kept on one line: longer ones would split
@@ -107,7 +106,9 @@ export function scoreLabel(
     const winner = item.forfeit_side === 'a' ? item.side_b_label : item.side_a_label;
     return `${winner} won by forfeit`;
   }
-  return scoreSpeech(item.side_a_label, item.side_a_score ?? 0, item.side_b_score ?? 0, item.side_b_label);
+  // A side nobody logged: the names only, never a 0 the screen doesn't show (my call).
+  if (item.side_a_score === null || item.side_b_score === null) return `${item.side_a_label}, ${item.side_b_label}`;
+  return scoreSpeech(item.side_a_label, item.side_a_score, item.side_b_score, item.side_b_label);
 }
 
 export function feedKey(item: Pick<FeedItem, 'kind' | 'item_id'>): string {

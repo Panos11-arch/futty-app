@@ -236,7 +236,7 @@ describe('labels', () => {
 
   it('AP with the shootout score after penalties; FT otherwise; the Cyprus time before', () => {
     expect(fixtureStatusLabel(fixture({ status: 'completed', homeScore: 1, awayScore: 1, homePens: 4, awayPens: 3 }))).toBe('AP');
-    expect(shootoutText(fixture({ homePens: 4, awayPens: 3 }))).toBe('AP 4–3');
+    expect(shootoutText(fixture({ homePens: 4, awayPens: 3 }))).toBe('AP 4 : 3');
     expect(shootoutText(fixture())).toBeNull();
     expect(fixtureStatusLabel(fixture({ status: 'completed', homeScore: 2, awayScore: 0 }))).toBe('FT');
     // 17:00 UTC on 6 Dec is 19:00 in Cyprus (winter, UTC+2).

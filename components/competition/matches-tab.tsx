@@ -34,6 +34,7 @@ import {
   roundsOf,
   type CompetitionMatch,
 } from '@/lib/match/competition-api';
+import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { useCaptainContacts, useCompetitionMatches } from '@/lib/match/use-competition';
 import { chatHref, describeMessageError, openCaptainConversation, type CaptainContact } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
@@ -47,8 +48,6 @@ const MODES: { value: Mode; label: string }[] = [
 ];
 
 export type SeasonTeam = { id: string; name: string };
-
-const scoreText = (n: number | null) => (n == null ? '' : String(n));
 
 function MatchRow({
   match,
@@ -67,8 +66,9 @@ function MatchRow({
   const label = [
     matchDateLabel(match),
     status,
-    `${match.home_team_name} ${scoreText(match.home_score)}`,
-    `${match.away_team_name} ${scoreText(match.away_score)}`,
+    scored
+      ? scoreSpeech(match.home_team_name, match.home_score!, match.away_score!, match.away_team_name)
+      : `${match.home_team_name}, ${match.away_team_name}`,
   ]
     .filter((s) => s.trim())
     .join(', ');
@@ -79,7 +79,7 @@ function MatchRow({
       onPress={open}
       // The kick-off time sits in the pill until there is a score; then FT, FF or Cancelled is a fact.
       facts={[matchDateLabel(match), scored ? status : '']}
-      score={scored ? `${match.home_score} – ${match.away_score}` : status}
+      score={scored ? formatScore(match.home_score, match.away_score) : status}
       home={<TeamLink stacked teamId={match.home_team_id} name={match.home_team_name} bold={homeWon} tone={awayWon ? 'inkMuted' : 'ink'} />}
       away={<TeamLink stacked teamId={match.away_team_id} name={match.away_team_name} bold={awayWon} tone={homeWon ? 'inkMuted' : 'ink'} />}
       action={

@@ -625,8 +625,10 @@ describe('Matches', () => {
     expect(screen.getByTestId('tournament-matches-date')).toBeSelected();
     const row = screen.getByTestId('tournament-match-q1-card');
     expect(within(row).getByText('AP')).toBeTruthy();
-    expect(within(screen.getByTestId('tournament-match-q1-score')).getByText('1 – 1')).toBeTruthy();
-    expect(screen.getByTestId('tournament-match-pens-q1')).toHaveTextContent('AP 4–3');
+    expect(within(screen.getByTestId('tournament-match-q1-score')).getByText('1 : 1')).toBeTruthy();
+    expect(screen.getByTestId('tournament-match-pens-q1')).toHaveTextContent('AP 4 : 3');
+    // VoiceOver reads the score as Community does (scoreSpeech), then the shootout.
+    expect(screen.getByTestId('tournament-match-q1').props.accessibilityLabel).toContain('AP, Kato United 1, Paphos 5 1, AP 4 : 3');
   });
 
   it('By group and By round', async () => {
@@ -780,7 +782,7 @@ describe('Knockout', () => {
     mockState.tournament = { status: 'ready', tournament: tournament({ status: 'finished', championTeamId: 'ta' }) };
     await openPage();
     await tab('knockout');
-    expect(screen.getByTestId('tournament-knockout-F-status')).toHaveTextContent('AP 5–4');
+    expect(screen.getByTestId('tournament-knockout-F-status')).toHaveTextContent('AP 5 : 4');
     expect(within(screen.getByTestId('tournament-champion')).getByText('Kato United')).toBeTruthy();
     await fireEvent.press(within(screen.getByTestId('tournament-knockout-F')).getByRole('link', { name: 'Open Paphos 5' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'tb' } });
