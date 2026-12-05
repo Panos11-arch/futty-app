@@ -48,4 +48,23 @@ describe('ContactForm (S5: the venue page\'s Call and Website)', () => {
     expect(await screen.findByText('Saved.')).toBeTruthy();
     expect(screen.getByTestId('venue-contact-google-review').props.value).toBe('https://g.page/r/arena/review');
   });
+
+  it("N3 (Panos, 5 December): a link that isn't Google's shows one line under its field, and typing clears it", async () => {
+    const onSave = jest.fn().mockResolvedValue({
+      saved: null,
+      error: 'Only Google review links work. Copy yours from Google Maps.',
+      field: 'google_review_url',
+    });
+    await render(<ContactForm initial={{ phone: null, website: null, google_review_url: null }} onSave={onSave} />);
+    await fireEvent.changeText(screen.getByTestId('venue-contact-google-review'), 'https://example.com');
+    await fireEvent.press(screen.getByTestId('venue-contact-save'));
+    expect(await screen.findByText('Only Google review links work. Copy yours from Google Maps.')).toBeTruthy();
+    // Under the field (its error), not a banner; what was typed stays.
+    expect(screen.getByTestId('venue-contact-google-review').props.accessibilityHint).toBe('Only Google review links work. Copy yours from Google Maps.');
+    expect(screen.queryByText('Saved.')).toBeNull();
+    expect(screen.getAllByText('Only Google review links work. Copy yours from Google Maps.')).toHaveLength(1);
+    expect(screen.getByTestId('venue-contact-google-review').props.value).toBe('https://example.com');
+    await fireEvent.changeText(screen.getByTestId('venue-contact-google-review'), 'https://g.page/r/abc/review');
+    expect(screen.queryByText('Only Google review links work. Copy yours from Google Maps.')).toBeNull();
+  });
 });

@@ -45,11 +45,13 @@ export function ContactForm({
     phone: string,
     website: string,
     googleReviewUrl: string,
-  ) => Promise<{ saved: VenueContact | null; error: string | null }>;
+  ) => Promise<{ saved: VenueContact | null; error: string | null; field?: 'google_review_url' }>;
 }) {
   const [phone, setPhone] = useState(initial.phone ?? '');
   const [website, setWebsite] = useState(initial.website ?? '');
   const [review, setReview] = useState(initial.google_review_url ?? '');
+  // N3 (Panos, 5 December): a link that isn't Google's, as one line under its field.
+  const [reviewError, setReviewError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ tone: 'info' | 'danger'; message: string } | null>(null);
 
@@ -57,13 +59,16 @@ export function ContactForm({
     if (busy) return;
     setBusy(true);
     setResult(null);
-    const { saved, error } = await onSave(phone, website, review);
+    setReviewError(null);
+    const { saved, error, field } = await onSave(phone, website, review);
     setBusy(false);
     if (saved) {
       setPhone(saved.phone ?? '');
       setWebsite(saved.website ?? '');
       setReview(saved.google_review_url ?? '');
       setResult({ tone: 'info', message: 'Saved.' });
+    } else if (field === 'google_review_url' && error) {
+      setReviewError(error);
     } else {
       setResult({ tone: 'danger', message: error ?? 'Something went wrong. Try again.' });
     }
@@ -93,7 +98,11 @@ export function ContactForm({
         testID="venue-contact-google-review"
         label="Google review link"
         value={review}
-        onChangeText={setReview}
+        onChangeText={(text) => {
+          setReview(text);
+          setReviewError(null);
+        }}
+        error={reviewError ?? undefined}
         keyboardType="url"
         autoCapitalize="none"
         autoCorrect={false}

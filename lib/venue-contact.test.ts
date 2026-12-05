@@ -31,10 +31,30 @@ describe('saveVenueContact', () => {
   });
 });
 
+describe('a link that isn’t Google’s (Panos, 5 December)', () => {
+  it('comes back as the review field’s own line', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'invalid_review_link' } });
+    expect(await saveVenueContact('v1', '', '', 'https://example.com')).toEqual({
+      saved: null,
+      error: 'Only Google review links work. Copy yours from Google Maps.',
+      field: 'google_review_url',
+    });
+  });
+
+  it('other refusals have no field', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'invalid_website' } });
+    expect((await saveVenueContact('v1', '', 'x', '')).field).toBeUndefined();
+  });
+
+  it('the line is one sentence pair of at most 10 words', () => {
+    expect(contactError('invalid_review_link').split(' ').length).toBeLessThanOrEqual(10);
+  });
+});
+
 describe('contactError', () => {
   it('says what happened and what to do', () => {
     expect(contactError('invalid_website')).toBe('Check the website address and try again.');
-    expect(contactError('invalid_review_link')).toBe('Check the Google review link and try again.');
+    expect(contactError('invalid_review_link')).toBe('Only Google review links work. Copy yours from Google Maps.');
     expect(contactError('not_venue_staff')).toBe('Only this venue’s staff can change this.');
     expect(contactError('anything else')).toBe('Something went wrong. Try again.');
   });

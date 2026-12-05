@@ -9,7 +9,8 @@ export type VenueContact = { phone: string | null; website: string | null; googl
 const ERRORS: Record<string, string> = {
   invalid_phone: 'Check the phone number and try again.',
   invalid_website: 'Check the website address and try again.',
-  invalid_review_link: 'Check the Google review link and try again.',
+  // N3 (Panos, 5 December): only a Google review link (google.com, g.page, maps.app.goo.gl).
+  invalid_review_link: 'Only Google review links work. Copy yours from Google Maps.',
   not_venue_staff: 'Only this venue’s staff can change this.',
 };
 
@@ -24,13 +25,19 @@ export async function saveVenueContact(
   phone: string,
   website: string,
   googleReviewUrl: string,
-): Promise<{ saved: VenueContact | null; error: string | null }> {
+): Promise<{ saved: VenueContact | null; error: string | null; field?: 'google_review_url' }> {
   const { data, error } = await supabase.rpc('set_venue_contact', {
     p_venue_id: venueId,
     p_phone: phone,
     p_website: website,
     p_google_review_url: googleReviewUrl,
   });
-  if (error) return { saved: null, error: contactError(error.message) };
+  if (error) {
+    // A link that isn't Google's is shown under its own field.
+    if (error.message.includes('invalid_review_link')) {
+      return { saved: null, error: contactError(error.message), field: 'google_review_url' };
+    }
+    return { saved: null, error: contactError(error.message) };
+  }
   return { saved: data as VenueContact, error: null };
 }

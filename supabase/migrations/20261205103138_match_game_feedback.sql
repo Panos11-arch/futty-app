@@ -313,8 +313,10 @@ grant execute on function public.dismiss_game_feedback(uuid) to authenticated, s
 
 drop function public.set_venue_contact(uuid, text, text);
 
--- As 20261124200000, plus p_google_review_url: an http or https address up
--- to 200 characters, https:// added without a scheme (invalid_review_link).
+-- As 20261124200000, plus p_google_review_url: a Google review link (https;
+-- google.com or a subdomain, g.page or maps.app.goo.gl) up to 200
+-- characters, https:// added without a scheme (invalid_review_link). Blank
+-- clears it.
 create function public.set_venue_contact(p_venue_id uuid, p_phone text, p_website text, p_google_review_url text)
 returns jsonb
 language plpgsql
@@ -325,6 +327,7 @@ declare
   v_phone text := nullif(btrim(p_phone), '');
   v_website text := nullif(btrim(p_website), '');
   v_review text := nullif(btrim(p_google_review_url), '');
+  v_host text;
 begin
   if auth.uid() is null then
     raise exception 'not_authenticated';
@@ -348,12 +351,18 @@ begin
     end if;
   end if;
 
+  -- A Google review link only (Panos, 5 December): https, and the host,
+  -- lower-cased and compared exactly, is google.com or a subdomain of it,
+  -- g.page or maps.app.goo.gl. No user part, no port.
   if v_review is not null then
     if v_review !~* '^[a-z][a-z0-9+.-]*:' then
       v_review := 'https://' || v_review;
     end if;
+    v_host := lower(substring(v_review from '^[Hh][Tt][Tt][Pp][Ss]://([A-Za-z0-9.-]+)(/[^[:space:]]*)?$'));
     if char_length(v_review) > 200
-       or v_review !~* '^https?://[a-z0-9-]+(\.[a-z0-9-]+)+(:[0-9]+)?(/[^[:space:]]*)?$' then
+       or v_host is null
+       or not (v_host ~ '^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*google\.com$'
+               or v_host in ('g.page', 'maps.app.goo.gl')) then
       raise exception 'invalid_review_link';
     end if;
   end if;

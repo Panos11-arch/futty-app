@@ -46,6 +46,28 @@ begin
       format('website %s', v_bad);
   end loop;
 
+  -- N3 (Panos, 5 December): the review link is a Google one only: https, and
+  -- the host is google.com or a subdomain of it, g.page or maps.app.goo.gl.
+  foreach v_bad in array array['https://g.page/r/abc/review', 'https://maps.app.goo.gl/abc',
+                               'https://search.google.com/local/writereview?placeid=x',
+                               'https://www.google.com/maps/place/x', 'g.page/r/abc/review',
+                               'HTTPS://WWW.GOOGLE.COM/maps/place/x', 'https://google.com/x'] loop
+    r := public.set_venue_contact(v_venue, null, null, v_bad);
+    assert r ->> 'google_review_url' is not null, format('review link %s allowed', v_bad);
+  end loop;
+  assert (public.set_venue_contact(v_venue, null, null, 'g.page/r/abc/review') ->> 'google_review_url')
+         = 'https://g.page/r/abc/review', 'https added without a scheme';
+  foreach v_bad in array array['https://example.com', 'http://g.page/r/abc', 'https://google.com.evil.com/x',
+                               'https://evilgoogle.com/x', 'https://g.page.evil.com/x', 'https://maps.app.goo.gl.evil.com/x',
+                               'https://goo.gl/x', 'https://google.com@evil.com/x', 'https://evil.com/https://g.page/x',
+                               'https://g.page:8443/r/x', 'ftp://g.page/r/x', 'javascript:alert(1)', 'not a link',
+                               'https://g.page/' || repeat('a', 200)] loop
+    assert tests.error_of(format('select public.set_venue_contact(%L, null, null, %L)', v_venue, v_bad)) = 'invalid_review_link',
+      format('review link %s refused', v_bad);
+  end loop;
+  r := public.set_venue_contact(v_venue, null, null, '  ');
+  assert r ->> 'google_review_url' is null, 'blank clears the review link';
+
   -- Refused: staff of another venue, a player, signed out.
   perform tests.act_as(v_other_owner);
   assert tests.error_of(format('select public.set_venue_contact(%L, %L, null, null)', v_venue, '+357 99000000')) = 'not_venue_staff',
