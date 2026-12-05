@@ -561,7 +561,8 @@ describe('Matches', () => {
     const card = within(screen.getByTestId('competition-match-f1-card'));
     expect(card.getAllByTestId('competition-match-f1-fact').map((p) => p.props.accessibilityLabel)).toEqual(['07/12/26', 'FT']);
     const score = screen.getByTestId('competition-match-f1-score');
-    expect(within(score).getByText(/^\d+ – \d+$/)).toBeTruthy();
+    expect(within(score).getByText(/^\d+ : \d+$/)).toBeTruthy();
+    expect(screen.getByTestId('competition-match-f1').props.accessibilityLabel).toBe('07/12/26, FT, Tigers 3, Lions 1. Open the match');
     await fireEvent.press(screen.getByTestId('competition-match-f1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/match/[id]', params: { id: 'm1' } });
     await fireEvent.press(screen.getByTestId('league-page-fixtures'));

@@ -5,6 +5,7 @@
 // fee is the server's integer cents, only formatted.
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import type { CompetitionPlayer } from '@/lib/match/competition-api';
+import { formatScore } from '@/lib/match/score-format';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 
@@ -451,9 +452,9 @@ export function fixtureDateLabel(f: Pick<TournamentFixture, 'kickoffAt'>): strin
   return `${p.day}/${p.month}/${p.year}`;
 }
 
-/** "AP 4–3": the shootout, home first; null when there was none. */
+/** "AP 4 : 3": the shootout, home first (formatScore); null when there was none. */
 export function shootoutText(f: Pick<TournamentFixture, 'homePens' | 'awayPens'>): string | null {
-  return wentToPens(f) ? `AP ${f.homePens}–${f.awayPens}` : null;
+  return wentToPens(f) ? `AP ${formatScore(f.homePens, f.awayPens)}` : null;
 }
 
 export type FixtureSection = { key: string; title: string; data: TournamentFixture[] };

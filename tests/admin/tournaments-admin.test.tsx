@@ -361,9 +361,22 @@ describe('Run a tournament', () => {
       matches: [fixture({ fixtureId: 'fin', stage: 'final', group: null, slot: 'F', status: 'completed', homeScore: 2, awayScore: 1 })],
     };
     await render(<AdminTournamentScreen />);
-    expect(within(screen.getByTestId('admin-fixture-fin')).getByText(/F · .*2–1/)).toBeTruthy();
+    expect(within(screen.getByTestId('admin-fixture-fin')).getByText(/F · .*2 : 1/)).toBeTruthy();
+    expect(within(screen.getByTestId('admin-fixture-fin')).queryByText(/2–1/)).toBeNull();
     await pressAsync('admin-close');
     expect(mockApi.adminCloseTournament).toHaveBeenCalledWith('T1');
+  });
+
+  it('a match decided on penalties reads "1 : 1" and "AP 4 : 3"', async () => {
+    mockState.tournament = { status: 'ready', tournament: header({ status: 'knockout', comingSoon: false }) as Tournament };
+    mockState.matches = {
+      status: 'ready',
+      matches: [
+        fixture({ fixtureId: 'fin', stage: 'final', group: null, slot: 'F', status: 'completed', homeScore: 1, awayScore: 1, homePens: 4, awayPens: 3 }),
+      ],
+    };
+    await render(<AdminTournamentScreen />);
+    expect(within(screen.getByTestId('admin-fixture-fin')).getByText(/F · .*1 : 1 · AP 4 : 3/)).toBeTruthy();
   });
 
   it('loading and error', async () => {

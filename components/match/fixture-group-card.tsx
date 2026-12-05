@@ -16,6 +16,7 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
 import { competitionBadge } from '@/lib/match/league-directory';
 import { fixtureStatusLabel, type DayFixture, type FixtureGroup } from '@/lib/match/day-fixtures';
+import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const TEAM_CIRCLE = controlSize.circle.md;
@@ -64,17 +65,18 @@ function FixtureRow({
   const done = fixture.status === 'completed';
   const home = fixture.home_team?.name ?? 'TBC';
   const away = fixture.away_team?.name ?? 'TBC';
-  const score = done && fixture.home_score !== null && fixture.away_score !== null ? `, ${fixture.home_score} ${fixture.away_score}` : '';
-  const pill = done
-    ? `${fixture.home_score === null ? '–' : fixture.home_score} – ${fixture.away_score === null ? '–' : fixture.away_score}`
-    : status;
+  const teams =
+    done && fixture.home_score !== null && fixture.away_score !== null
+      ? scoreSpeech(home, fixture.home_score, fixture.away_score, away)
+      : `${home} v ${away}`;
+  const pill = done ? formatScore(fixture.home_score, fixture.away_score) : status;
   return (
     <View style={styles.fixture}>
       <TeamSide team={fixture.home_team} onOpenTeam={onOpenTeam} mine={!!fixture.home_team && myTeamIds.has(fixture.home_team.id)} />
       <Pressable
         testID={`matches-fixture-${fixture.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`${status === 'FT' ? 'Full time' : status}, ${home} v ${away}${score}`}
+        accessibilityLabel={`${status === 'FT' ? 'Full time' : status}, ${teams}`}
         onPress={() => onOpenFixture(fixture.id)}
         style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>
         <ScorePill text={pill} testID={`matches-score-${fixture.id}`} />

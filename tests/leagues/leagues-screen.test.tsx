@@ -456,11 +456,22 @@ describe('MATCHES tab', () => {
     const score = screen.getByTestId('matches-score-a');
     expect(flatStyle(score).backgroundColor).toBe(lightColors.night);
     expect(flatStyle(score).borderRadius).toBe(radius.pill);
-    expect(within(score).getByText('3 – 1')).toBeTruthy();
-    expect(flatStyle(within(score).getByText('3 – 1')).fontVariant).toEqual(['tabular-nums']);
+    expect(within(score).getByText('3 : 1')).toBeTruthy();
+    expect(flatStyle(within(score).getByText('3 : 1')).fontVariant).toEqual(['tabular-nums']);
     expect(within(screen.getByTestId('matches-score-b')).getByText('18:30')).toBeTruthy();
     expect(limassol.getByTestId('matches-area-league:limassol:5-a-side').props.accessibilityLabel).toBe('Limassol');
-    expect(screen.getByRole('button', { name: 'Full time, Lions v Tigers, 3 1' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Full time, Lions 3, Tigers 1' })).toBeTruthy();
+  });
+
+  it('a played fixture with one side not logged shows "–" for that side', async () => {
+    mockFixturesOnDay.mockResolvedValue({
+      fixtures: [fixture({ id: 'a', status: 'completed', home_score: 3, away_score: null })],
+      error: null,
+    });
+    await openMatches();
+    await screen.findByTestId('matches-list');
+    expect(within(screen.getByTestId('matches-score-a')).getByText('3 : –')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Full time, Lions v Tigers' })).toBeTruthy();
   });
 
   it('a team name opens the team; the row opens the fixture', async () => {
