@@ -92,6 +92,15 @@
       "expo-sqlite",
       "expo-notifications",
       "expo-iap",
+      [
+        "expo-localization",
+        {
+          "supportedLocales": {
+            "ios": ["en", "el"],
+            "android": ["en", "el"]
+          }
+        }
+      ],
       "expo-apple-authentication",
       [
         "expo-contacts",
