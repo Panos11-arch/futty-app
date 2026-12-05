@@ -78,7 +78,7 @@ let mockMyTeams: HookState;
 jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockMyTeams, reload: jest.fn() }) }));
 jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ status: 'loading', reload: jest.fn() }) }));
 jest.mock('@/lib/use-league-teams', () => ({ useLeagueTeams: () => ({ status: 'ready', rows: [], reload: jest.fn() }) }));
-jest.mock('@/lib/leagues', () => ({ registerTeamForLeague: jest.fn(), startLeagueSeason: jest.fn() }));
+jest.mock('@/lib/leagues', () => ({ registerTeamForLeague: jest.fn() }));
 // S22: the profile sheet records who it was opened for (its states: components/friends/profile-sheet.test.tsx).
 const mockProfileCard = jest.fn();
 jest.mock('@/lib/use-friends', () => ({

@@ -8,7 +8,8 @@ const mockCreate = jest.fn();
 const mockReload = jest.fn();
 let mockFriends: Record<string, unknown> = { status: 'loading' };
 
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockRpc = jest.fn();
+jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
@@ -41,6 +42,8 @@ const onClose = jest.fn();
 
 beforeEach(() => {
   jest.clearAllMocks();
+  // R4e: the live name check; every name is free unless a test says so.
+  mockRpc.mockResolvedValue({ data: { taken: false, my_team_id: null }, error: null });
   mockFriends = { status: 'ready', rows: [friend('p-ben', 'Ben Friend'), friend('p-cy', 'Cy Friend'), friend('p-req', 'Req Pending', 'request')] };
 });
 
@@ -166,5 +169,47 @@ describe('New team sheet', () => {
       expect(screen.getByRole('button', { name: colour })).toBeTruthy();
     }
     expect(screen.getByRole('checkbox', { name: 'Ben Friend' })).toBeTruthy();
+  });
+
+  // R4e: a team name exists once in all of Futty.
+  it('a taken name: the line under Team name, and Create is disabled', async () => {
+    jest.useFakeTimers();
+    try {
+      mockRpc.mockImplementation((_fn: string, args: { p_name: string }) =>
+        Promise.resolve({ data: { taken: args.p_name === 'Latsia FC', my_team_id: null }, error: null }),
+      );
+      await open();
+      await fireEvent.changeText(screen.getByLabelText('Team name'), 'Latsia FC');
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(mockRpc).toHaveBeenCalledWith('check_team_name', { p_name: 'Latsia FC' });
+      expect(screen.getByText('This team name already exists.')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
+
+      await fireEvent.changeText(screen.getByLabelText('Team name'), 'Latsia Rovers');
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(screen.queryByText('This team name already exists.')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Create team' })).not.toBeDisabled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('the server says team_name_taken: the same line, Create disabled until the name changes', async () => {
+    mockCreate.mockResolvedValue({ data: null, error: { message: 'team_name_taken' } });
+    await open();
+    await fireEvent.changeText(screen.getByLabelText('Team name'), 'Latsia FC');
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Create team' }));
+    });
+    expect(await screen.findByText('This team name already exists.')).toBeTruthy();
+    expect(screen.getAllByText('This team name already exists.')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Create team' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Team name'), 'Latsia FC 2');
+    expect(screen.queryByText('This team name already exists.')).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
   });
 });

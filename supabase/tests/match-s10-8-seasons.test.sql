@@ -39,7 +39,12 @@ begin
   end loop;
   assert (select count(*) from public.leagues where parent_league_id = v_hub and kind = 'season') = 1,
     'no second season while Season 1 is unfinished';
+  -- R4e: only service_role can call start_league_season; a captain is refused.
   v_error := tests.error_as(caps[1], format('select public.start_league_season(%L)', v_hub));
+  assert v_error like 'permission denied%', 'a captain can''t start a season, got ' || coalesce(v_error, 'no error');
+  perform tests.act_as_service_role();
+  v_error := tests.error_of(format('select public.start_league_season(%L)', v_hub));
+  perform tests.act_as_postgres();
   assert v_error = 'season_in_progress', 'starting one is refused, got ' || coalesce(v_error, 'no error');
 
   -- A season row never takes a registration.

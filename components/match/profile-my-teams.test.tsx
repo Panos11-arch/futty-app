@@ -12,6 +12,25 @@ jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
 
+// R4e: New team opens Community's New team sheet. A stand-in shows whether it
+// is open and hands back a created team.
+jest.mock('@/components/community/new-team-sheet', () => {
+  const { Pressable, Text } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    NewTeamSheet: ({ visible, onCreated, onClose }: { visible: boolean; onCreated?: (id: string) => void; onClose: () => void }) =>
+      visible ? (
+        <Pressable
+          testID="new-team-sheet"
+          onPress={() => {
+            onClose();
+            onCreated?.('tm-new');
+          }}>
+          <Text>New team sheet</Text>
+        </Pressable>
+      ) : null,
+  };
+});
+
 const team = (id: string, name: string, role: string, city: string | null): MyTeam =>
   ({ team: { id, name, city }, role }) as MyTeam;
 
@@ -35,18 +54,30 @@ describe('ProfileMyTeams', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
   });
 
-  it('New team opens the league sign-up', async () => {
-    await render(<ProfileMyTeams state={{ status: 'ready', teams: [team('t1', 'Kato', 'captain', null)] }} onRetry={jest.fn()} />);
+  it('New team opens the New team sheet, not the Leagues page; a new team reloads My teams', async () => {
+    const onRetry = jest.fn();
+    await render(<ProfileMyTeams state={{ status: 'ready', teams: [team('t1', 'Kato', 'captain', null)] }} onRetry={onRetry} />);
+    expect(screen.queryByTestId('new-team-sheet')).toBeNull();
     await fireEvent.press(screen.getByTestId('profile-new-team'));
-    expect(router.push).toHaveBeenCalledWith('/leagues');
+    expect(screen.getByTestId('new-team-sheet')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('new-team-sheet'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('new-team-sheet')).toBeNull();
+    // Profile stays where it is: the team shows in the reloaded list.
+    expect(router.push).not.toHaveBeenCalled();
   });
 
-  it('no team: one line and one button', async () => {
-    await render(<ProfileMyTeams state={{ status: 'ready', teams: [] }} onRetry={jest.fn()} />);
+  it('no team: one line and one button, which opens the New team sheet', async () => {
+    const onRetry = jest.fn();
+    await render(<ProfileMyTeams state={{ status: 'ready', teams: [] }} onRetry={onRetry} />);
     expect(screen.getByText('No team yet')).toBeTruthy();
     expect(screen.getAllByTestId('profile-new-team')).toHaveLength(1);
     await fireEvent.press(screen.getByTestId('profile-new-team'));
-    expect(router.push).toHaveBeenCalledWith('/leagues');
+    expect(screen.getByTestId('new-team-sheet')).toBeTruthy();
+    expect(router.push).not.toHaveBeenCalledWith('/leagues');
+    await fireEvent.press(screen.getByTestId('new-team-sheet'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('loading shows a skeleton; an error offers Try again', async () => {
