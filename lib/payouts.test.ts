@@ -10,6 +10,7 @@ import {
   openStripe,
   payoutRowWords,
   payoutStatus,
+  purchaseMoneyLines,
   STRIPE_RETURN_URL,
   type StripeDeps,
 } from '@/lib/payouts';
@@ -82,6 +83,22 @@ describe('payouts and bookings', () => {
     });
     expect(payoutRowWords(one).subtitle).toBe('Mon 16 Nov, 22:00');
     expect(payoutRowWords({ ...two, bookings: 3 }).subtitle).toContain('and 2 earlier bookings');
+  });
+
+  it('R7b: a credit purchase, line by line, as the server sent it (Stripe’s fee is the venue’s)', () => {
+    const lines = purchaseMoneyLines({
+      credit_purchase_id: 'cp1', name: 'Andreas', paid_at: null, amount_cents: 5000, stripe_fee_cents: 110,
+      venue_cents: 4890, this_payout_cents: 4890,
+    });
+    expect(lines).toEqual([
+      { label: 'Credit the player bought', amount: '€50.00' },
+      { label: "Stripe's fee", amount: '-€1.10' },
+      { label: 'Your money from the app', amount: '€48.90' },
+    ]);
+    // A purchase payout lists no "earlier bookings".
+    const [two] = overview().payouts;
+    expect(payoutRowWords({ ...two, booking_id: null, credit_purchase_id: 'cp1', bookings: 0, purchases: 1 }).subtitle)
+      .toBe('Tue 17 Nov, 23:05');
   });
 
   it('statuses', () => {

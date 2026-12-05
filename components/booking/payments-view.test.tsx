@@ -82,6 +82,11 @@ const items: ActivityItem[] = [
   item('a15', { kind: 'debt', method: null, reason: 'unpaid_share', status: 'owed', counts: false }),
   item('a16', { kind: 'other_half', amount_cents: -3000 }),
   item('a17', { kind: 'cancellation_fee', amount_cents: -680 }),
+  // R7b: credit the player bought at the venue (no booking).
+  item('a19', {
+    kind: 'credit_added', method: 'credit', source: 'purchased', status: 'added', amount_cents: 5000, booking_id: null,
+    booking_day: null, start_time: null, format: null,
+  }),
 ];
 
 const ready = (list: ActivityItem[], over: Partial<ActivityState> = {}): ActivityState => ({
@@ -127,6 +132,8 @@ function props(over: Partial<PaymentsViewProps> = {}): PaymentsViewProps {
     onCards: jest.fn(),
     onPayOwed: jest.fn(),
     onBook: jest.fn(),
+    addCredit: false,
+    onAddCredit: jest.fn(),
     now: NOW,
     ...over,
   };
@@ -138,7 +145,7 @@ async function show(ui: ReactElement, settings: Record<string, unknown> = {}) {
 }
 
 describe('PaymentsView: the hero', () => {
-  it('your credit, the venue count and Cards; no Add credit', async () => {
+  it('your credit, the venue count and Cards; no Add credit while the server has it off', async () => {
     const p = props();
     await show(<PaymentsView {...p} />);
     expect(screen.getByText('Your credit')).toBeTruthy();
@@ -148,7 +155,31 @@ describe('PaymentsView: the hero', () => {
     await fireEvent.press(screen.getByTestId('payments-cards'));
     expect(p.onCards).toHaveBeenCalled();
     expect(screen.queryByText(/Add credit/)).toBeNull();
+    expect(screen.queryByTestId('payments-add-credit')).toBeNull();
+    expect(screen.queryByTestId('payments-credit-v1-add')).toBeNull();
     expect(screen.queryByText(/this month/i)).toBeNull();
+  });
+
+  it('R7b: Add credit in the hero (a venue picker) and on each venue row (that venue), when on', async () => {
+    const p = props({ addCredit: true });
+    await show(<PaymentsView {...p} />);
+    const hero = screen.getByTestId('payments-add-credit');
+    expect(hero.props.accessibilityLabel).toBe('Add credit');
+    await fireEvent.press(hero);
+    expect(p.onAddCredit).toHaveBeenLastCalledWith(null);
+    await fireEvent.press(screen.getByTestId('payments-credit-v2-add'));
+    expect(p.onAddCredit).toHaveBeenLastCalledWith('v2');
+    expect(screen.getByTestId('payments-credit-v2-add').props.accessibilityLabel).toBe('Add credit at Nuevo Campo');
+    // The row still reads as one line for VoiceOver, its button apart.
+    expect(screen.getByTestId('payments-credit-v2-info').props.accessibilityLabel).toBe(
+      'Nuevo Campo, 4 euros 80, Expires 2 May 2027',
+    );
+  });
+
+  it('R7b: no credit yet, Add credit on: the hero button only', async () => {
+    await show(<PaymentsView {...props({ addCredit: true, overview: { status: 'ready', data: { total_credit_cents: 0, venue_count: 0, venues: [] } } })} />);
+    expect(screen.getByTestId('payments-add-credit')).toBeTruthy();
+    expect(screen.queryByTestId('payments-credit')).toBeNull();
   });
 
   it('no credit: €0.00 and no venue pill', async () => {
@@ -192,7 +223,7 @@ describe('PaymentsView: owed and credit by venue', () => {
     expect(screen.getByTestId('payments-credit-v1-expiry')).toHaveTextContent('€5.00 expires 14 Mar 2027');
     expect(screen.getByTestId('payments-credit-v2-expiry')).toHaveTextContent('Expires 2 May 2027');
     expect(within(screen.getByTestId('payments-credit-v1')).getByText('€18.60')).toBeTruthy();
-    expect(screen.getByTestId('payments-credit-v2').props.accessibilityLabel).toBe('Nuevo Campo, 4 euros 80, Expires 2 May 2027');
+    expect(screen.getByTestId('payments-credit-v2-info').props.accessibilityLabel).toBe('Nuevo Campo, 4 euros 80, Expires 2 May 2027');
   });
 });
 
@@ -215,6 +246,7 @@ describe('PaymentsView: activity', () => {
     ['a15', 'Your share was never paid', 'Owed', '€6.80'],
     ['a16', 'Paid the whole pitch', 'Card', '-€30.00'],
     ['a17', 'Charge for cancelling the whole team', 'Card', '-€6.80'],
+    ['a19', 'Credit added', 'Credit', '+€50.00'],
   ])('%s: %s, %s, %s', async (id, title, pill, amount) => {
     // One row at a time: FlatList draws only a first window.
     await show(<PaymentsView {...props({ activity: ready(items.filter((i) => i.id === id)) })} />);
@@ -222,6 +254,16 @@ describe('PaymentsView: activity', () => {
     expect(within(row).getByText(title)).toBeTruthy();
     expect(screen.getByTestId(`activity-${id}-pill`)).toHaveTextContent(pill);
     expect(screen.getByTestId(`activity-${id}-amount`)).toHaveTextContent(amount);
+  });
+
+  it('R7b: Credit added: the venue, a plus in a green circle, not a button, and VoiceOver reads it', async () => {
+    const added = items.find((i) => i.id === 'a19')!;
+    await show(<PaymentsView {...props({ activity: ready([added]) })} />);
+    const row = screen.getByTestId('activity-a19');
+    expect(within(row).getByText(/E2E Arena/)).toBeTruthy();
+    expect(row.props.accessibilityRole).toBeUndefined();
+    expect(row.props.accessibilityLabel).toMatch(/^Credit added, E2E Arena.*, Credit, plus 50 euros$/);
+    expect(screen.getByTestId('activity-a19-amount')).toHaveTextContent('+€50.00');
   });
 
   it('a debt paid at the venue: the pill, the signed amount, and VoiceOver reads both', async () => {
@@ -339,5 +381,26 @@ describe('PaymentsView: dark theme and 200% text', () => {
       const pill = within(screen.getAllByTestId(`activity-${id}-pill`).at(-1)!).getByText(/./);
       expect(pill.props.numberOfLines).toBeUndefined();
     }
+  });
+});
+
+describe('PaymentsView: Add credit at 200% text and in dark (R7b)', () => {
+  it('200%: the buttons keep their words whole and a long venue name wraps', async () => {
+    const long = {
+      ...overview,
+      venues: [{ ...overview.venues[0], venue_name: 'The Very Long Named Municipal Football Ground of Strovolos' }],
+    };
+    await show(<PaymentsView {...props({ addCredit: true, overview: { status: 'ready', data: long } })} />, { textScale: 2 });
+    expect(within(screen.getByTestId('payments-add-credit')).getByText('Add credit').props.numberOfLines).toBeUndefined();
+    const name = screen.getByText('The Very Long Named Municipal Football Ground of Strovolos');
+    expect(name.props.numberOfLines).toBeUndefined();
+    expect(flatStyle(screen.getByTestId('payments-credit-v1')).flexWrap).toBe('wrap');
+  });
+
+  it('dark: the hero button sits on the night panel', async () => {
+    const { darkPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await show(<PaymentsView {...props({ addCredit: true })} />, { appearance: 'dark' });
+    expect(flatStyle(screen.getByTestId('payments-add-credit')).backgroundColor).toBe(darkPalette.onNightPill);
+    expect(flatStyle(screen.getByTestId('payments-credit-v1')).backgroundColor).toBe(darkPalette.surface);
   });
 });

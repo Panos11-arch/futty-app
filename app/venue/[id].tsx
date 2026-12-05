@@ -19,13 +19,15 @@ import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sh
 import { Sheet } from '@/components/ui';
 import { VenuePageView } from '@/components/venue/venue-page-view';
 import { WeatherStrip } from '@/components/venue/weather-strip';
+import { useAuth } from '@/lib/auth';
 import { timeToMin } from '@/lib/booking';
 import type { PaymentSheet } from '@/lib/booking-checkout';
 import { initialKindFor, peekBookingPreselect } from '@/lib/booking-preselect';
 import { fetchSearchOptions, useLoad } from '@/lib/booking-search';
+import { useCreditOptions, venueCreditRow } from '@/lib/credit-purchase';
 import { futtyAiHref, NEW_CHAT } from '@/lib/futty-ai';
 import { teamHref } from '@/lib/messages';
-import { useDebtBlock } from '@/lib/use-owed';
+import { useDebtBlock, useReloadOnReturn } from '@/lib/use-owed';
 import { useRules } from '@/lib/use-rules';
 import { useSlotCheckout } from '@/lib/use-slot-checkout';
 import { useVenuePage } from '@/lib/use-venue-page';
@@ -73,6 +75,13 @@ function VenuePage() {
   const { id } = params;
   const [tab, setTab] = useState<VenueTab>(() => venueStartTab(params));
   const { state, reload } = useVenuePage(id);
+  // R7b: "Your credit here" and Add credit, for a signed-in player.
+  const { user } = useAuth();
+  const creditOptions = useCreditOptions(id ?? null, !!user && !!id);
+  useReloadOnReturn(() => {
+    if (user) void creditOptions.reload();
+  });
+  const creditRow = venueCreditRow(creditOptions.state.status === 'ready' ? creditOptions.state.data : null);
   const venue = state.status === 'ready' ? state.data.venue : null;
   const [choosingMaps, setChoosingMaps] = useState(false);
 
@@ -157,6 +166,12 @@ function VenuePage() {
           coordinates,
           weather: todayWeather,
           onMap: openDirections,
+          credit: creditRow
+            ? {
+                ...creditRow,
+                onAdd: () => router.push({ pathname: '/account/payments/add-credit', params: { venueId: id } }),
+              }
+            : null,
         }}
         book={{
           options: options.state,

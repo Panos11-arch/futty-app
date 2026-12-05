@@ -4,7 +4,8 @@
 // expiry as a Cyprus date. By name only. R5b (like 16 Payments): a row per
 // player with their circle in front and the credit at the end in the
 // positive colour, each credit's amount and expiry as a small pill. No total:
-// the server sends none, and the app adds nothing up.
+// the server sends none, and the app adds nothing up. R7b: credit a player
+// bought here says so ("bought").
 import { useCallback } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -62,7 +63,7 @@ export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (ki
                   <FactPill
                     key={c.credit_id}
                     testID={`credit-${c.credit_id}`}
-                    label={`${formatEuros(c.remaining_cents)} · expires ${formatDay(cyprusDateOf(c.expires_at))}`}
+                    label={creditPill(c)}
                   />
                 ))}
               </FactRow>
@@ -71,6 +72,14 @@ export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (ki
         : null}
     </ScrollView>
   );
+}
+
+/** "€3.00 · expires Fri 1 Jan 2027"; bought here: "€50.00 · bought · expires …". */
+export function creditPill(c: CreditListItem['credits'][number]): string {
+  const expires = `expires ${formatDay(cyprusDateOf(c.expires_at))}`;
+  return c.source === 'purchased'
+    ? `${formatEuros(c.remaining_cents)} · bought · ${expires}`
+    : `${formatEuros(c.remaining_cents)} · ${expires}`;
 }
 
 const useStyles = makeStyles(({ colors }) => ({

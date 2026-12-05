@@ -14,7 +14,9 @@ import { formatEurosPlain } from './format';
 
 export type PayoutExportStatus = 'sent' | 'reversed';
 
-/** One row of venue_payouts_export: what one payout sent for one booking.
+/** One row of venue_payouts_export: what one payout sent for one booking,
+ *  or (R7b) for one credit purchase (no booking: the amount bought and
+ *  Stripe's fee on it, which the venue pays).
  *  Dates are Cyprus dates (YYYY-MM-DD), times Cyprus HH:MM; amounts are
  *  integer cents. */
 export type PayoutExportRow = {
@@ -23,15 +25,20 @@ export type PayoutExportRow = {
   sent_at: string;
   stripe_transfer_id: string;
   status: PayoutExportStatus;
-  booking_id: string;
-  booking_day: string;
-  start_time: string;
+  booking_id: string | null;
+  booking_day: string | null;
+  start_time: string | null;
   venue_cents: number;
   /** F1 (decided 4 December): Futty's fee for the booking's players booked in
    *  the app, taken in this payout (0 when none), and how many players it is
    *  for (null when none). venue_cents is already net of it. */
   app_fee_cents: number;
   app_fee_players: number | null;
+  /** R7b: the credit purchase, what the player paid and Stripe's real fee on
+   *  it (null on a booking's row). venue_cents is the paid amount less the fee. */
+  credit_purchase_id: string | null;
+  purchase_cents: number | null;
+  stripe_fee_cents: number | null;
 };
 
 /** One payout's total, as venue_payouts has it. */
@@ -68,6 +75,9 @@ const HEADER = [
   'This payout (EUR)',
   'Futty fee players',
   'Futty fee (EUR)',
+  'Credit purchase',
+  'Credit bought (EUR)',
+  'Stripe fee (EUR)',
 ];
 
 // Excel opens a UTF-8 file without it as ANSI.
@@ -95,6 +105,16 @@ function appFee(r: PayoutExportRow): [string, string] {
   if (r.app_fee_cents === 0) return ['', ''];
   if (r.app_fee_players == null) throw new Error('payout row fee without players');
   return [String(r.app_fee_players), formatEurosPlain(-r.app_fee_cents)];
+}
+
+// R7b: a credit purchase's id, what was bought and Stripe's fee (money taken off).
+function purchase(r: PayoutExportRow): [string, string, string] {
+  if (r.credit_purchase_id == null) {
+    if (r.booking_id == null) throw new Error('payout row without a booking or a purchase');
+    return ['', '', ''];
+  }
+  if (r.purchase_cents == null || r.stripe_fee_cents == null) throw new Error('payout purchase row without its amounts');
+  return [r.credit_purchase_id, formatEurosPlain(r.purchase_cents), formatEurosPlain(-r.stripe_fee_cents)];
 }
 
 function line(cells: string[]): string {
@@ -140,20 +160,21 @@ export function buildPayoutsCsv(data: PayoutsExport): string {
         r.payout_id,
         text(r.stripe_transfer_id),
         STATUS_LABELS[r.status],
-        r.booking_id,
-        r.booking_day,
-        r.start_time.slice(0, 5),
+        r.booking_id ?? '',
+        r.booking_day ?? '',
+        r.start_time?.slice(0, 5) ?? '',
         formatEurosPlain(r.venue_cents),
         ...appFee(r),
+        ...purchase(r),
       ]),
     ),
     ...payouts.map((p) => {
       const first = rows.find((r) => r.payout_id === p.payout_id) as PayoutExportRow;
       return line(['Payout total', '', p.payout_id, text(first.stripe_transfer_id), STATUS_LABELS[p.status],
-        '', '', '', formatEurosPlain(p.amount_cents), '', '']);
+        '', '', '', formatEurosPlain(p.amount_cents), '', '', '', '', '']);
     }),
-    line(['Total sent', '', '', '', '', '', '', '', formatEurosPlain(totals.sent_cents), '', '']),
-    line(['Total reversed', '', '', '', '', '', '', '', formatEurosPlain(totals.reversed_cents), '', '']),
+    line(['Total sent', '', '', '', '', '', '', '', formatEurosPlain(totals.sent_cents), '', '', '', '', '']),
+    line(['Total reversed', '', '', '', '', '', '', '', formatEurosPlain(totals.reversed_cents), '', '', '', '', '']),
   ];
   return BOM + lines.map((l) => `${l}\r\n`).join('');
 }

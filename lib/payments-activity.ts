@@ -38,6 +38,7 @@ export type ActivityKind =
   | 'credit_spent'
   | 'credit_returned'
   | 'credit_issued'
+  | 'credit_added'
   | 'credit_expired'
   | 'top_up'
   | 'refund'
@@ -47,7 +48,7 @@ export type ActivityKind =
   | 'other_half'
   | 'cancellation_fee';
 
-export type CreditSource = 'player_cancelled' | 'booking_cancelled' | 'venue_cancelled' | 'format_switch';
+export type CreditSource = 'player_cancelled' | 'booking_cancelled' | 'venue_cancelled' | 'format_switch' | 'purchased';
 
 export type ActivityItem = {
   id: string;
@@ -300,6 +301,8 @@ const CREDIT_ISSUED: Record<CreditSource, string> = {
   venue_cancelled: 'Venue cancelled: became credit',
   // Decided by Panos, 3 December.
   format_switch: 'Switched to 6 v 6: became credit',
+  // R7b: listed as credit_added, never as credit_issued.
+  purchased: 'Credit added',
 };
 
 export function activityTitle(item: ActivityItem): string {
@@ -314,6 +317,9 @@ export function activityTitle(item: ActivityItem): string {
       return 'Credit returned';
     case 'credit_issued':
       return CREDIT_ISSUED[item.source ?? 'player_cancelled'];
+    case 'credit_added':
+      // R7b: credit the player bought at the venue.
+      return 'Credit added';
     case 'credit_expired':
       return 'Credit expired';
     case 'top_up':
@@ -351,6 +357,7 @@ export function activityPill(item: ActivityItem): { label: string; tone: PillTon
     case 'credit_spent':
     case 'credit_returned':
     case 'credit_issued':
+    case 'credit_added':
     case 'credit_expired':
       return { label: 'Credit', tone: 'info' };
     case 'top_up':
@@ -377,6 +384,8 @@ export function activityCircle(item: ActivityItem): CircleLook {
     case 'credit_issued':
       // Given back on a cancellation: a back arrow. A switch adds credit.
       return item.source === 'format_switch' ? { tone: 'positive', icon: 'plus' } : { tone: 'positive', icon: 'back' };
+    case 'credit_added':
+      return { tone: 'positive', icon: 'plus' };
     case 'credit_spent':
     case 'credit_expired':
       return { tone: 'neutral', icon: 'minus' };

@@ -18,6 +18,7 @@ const files = [
   'app/account/activity/matches.tsx',
   'app/account/activity/teams.tsx',
   'app/account/payments/index.tsx',
+  'app/account/payments/add-credit.tsx',
   'app/account/payments/methods.tsx',
   'app/account/payments/owed.tsx',
   'app/account/payments/transactions.tsx',

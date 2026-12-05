@@ -110,4 +110,9 @@ export const idempotencyKeys = {
   /** P4d: a venue's Stripe Express account, created once per venue in each
    *  Stripe mode (a test-mode account is replaced on live keys). */
   connectAccount: (venueId: string, livemode: boolean) => `connect-account-${venueId}-${livemode ? 'live' : 'test'}`,
+  /** R7b: a player adding credit, one payment per purchase row (a new try
+   *  is a new row). */
+  creditPurchase: (purchaseId: string) => `credit-purchase-${purchaseId}`,
+  /** R7b: the ephemeral key PaymentSheet needs for that purchase. */
+  creditPurchaseKey: (purchaseId: string) => `credit-purchase-key-${purchaseId}`,
 };

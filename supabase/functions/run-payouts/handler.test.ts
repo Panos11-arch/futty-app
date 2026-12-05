@@ -154,3 +154,26 @@ Deno.test('live keys pay only live accounts: the mode goes to the database', asy
   strictEqual(isLiveKey('sk_test_abc'), false);
   strictEqual(isLiveKey(''), false);
 });
+
+Deno.test('R7b: a credit purchase is its own payout: grouped and labelled by the purchase, keyed on the payout row', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('payouts_due', [
+    { payout_id: 'po9', venue_id: 'v1', booking_id: null, credit_purchase_id: 'cp1', amount_cents: 4900,
+      stripe_account_id: 'acct_v1', attempts: 0 },
+  ]);
+  const summary = await runPayouts(deps);
+  deepStrictEqual(summary, { sent: 1, waiting: 0, retry: 0 });
+  const [transfer] = stripe.callsTo('transfers.create');
+  deepStrictEqual(transfer.params, {
+    amount: 4900,
+    currency: 'eur',
+    destination: 'acct_v1',
+    transfer_group: 'credit-purchase-cp1',
+    description: 'Futty: credit a player bought at your venue',
+    metadata: { payout_id: 'po9', credit_purchase_id: 'cp1', venue_id: 'v1' },
+  });
+  // The payout row, not the purchase: a reversed payout's money goes again
+  // in a new payout row, which must be a new transfer.
+  strictEqual(transfer.idempotencyKey, 'payout-po9');
+  deepStrictEqual(db.callsTo('payout_sent')[0].args, { p_payout_id: 'po9', p_transfer_id: 'tr_fake_1', p_amount_cents: 4900 });
+});

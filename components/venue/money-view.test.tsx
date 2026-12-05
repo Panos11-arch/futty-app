@@ -214,7 +214,7 @@ describe('MoneyView: Export payouts CSV', () => {
       {
         payout_id: 'p1', sent_on: '2026-11-01', sent_at: '01:30', stripe_transfer_id: 'tr_1', status: 'sent',
         booking_id: 'b1', booking_day: '2026-11-03', start_time: '19:00:00', venue_cents: 1800,
-        app_fee_cents: 40, app_fee_players: 8,
+        app_fee_cents: 40, app_fee_players: 8, credit_purchase_id: null, purchase_cents: null, stripe_fee_cents: null,
       },
     ],
     payouts: [{ payout_id: 'p1', status: 'sent', amount_cents: 1800, rows: 1 }],
@@ -246,8 +246,8 @@ describe('MoneyView: Export payouts CSV', () => {
     expect(calls('venue_payouts_export')).toEqual([{ p_venue_id: 'v1', p_period: 'month', p_day: '2026-11-01' }]);
     expect(mockShare).toHaveBeenCalledTimes(1);
     expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-payouts-2026-11-01-2026-11-30.csv');
-    expect(mockWrites[0]).toContain('2026-11-01,01:30,p1,tr_1,Sent,b1,2026-11-03,19:00,18.00,8,-0.40\r\n');
-    expect(mockWrites[0]).toContain('Total sent,,,,,,,,18.00,,\r\n');
+    expect(mockWrites[0]).toContain('2026-11-01,01:30,p1,tr_1,Sent,b1,2026-11-03,19:00,18.00,8,-0.40,,,\r\n');
+    expect(mockWrites[0]).toContain('Total sent,,,,,,,,18.00,,,,,\r\n');
     expect(calls('venue_revenue_export')).toEqual([]);
   });
 

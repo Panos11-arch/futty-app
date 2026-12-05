@@ -5,7 +5,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Image } from 'expo-image';
 
-import { loadWithFile } from '@/components/ui/test-utils';
+import { flatStyle, loadWithFile } from '@/components/ui/test-utils';
 import { VenueHomeTab, type VenueHomeProps } from '@/components/venue/venue-home-tab';
 import type { GameWeather } from '@/lib/weather';
 import { ATTRIBUTION, CALM_FORECAST } from '@/lib/weather.fixtures';
@@ -180,5 +180,64 @@ describe('R5b D: one score format', () => {
     const result = screen.getByTestId('venue-result-m1');
     expect(result).toHaveTextContent(/2 : 1/);
     expect(result).not.toHaveTextContent(/2 – 1/);
+  });
+});
+
+describe('R7b: Your credit here', () => {
+  async function withTheme(props: VenueHomeProps, settings: Record<string, unknown>) {
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await render(
+      <TestThemeProvider settings={settings}>
+        <VenueHomeTab data={data} photoUrls={{}} home={props} onBookTab={jest.fn()} />
+      </TestThemeProvider>,
+    );
+  }
+
+  it('the player’s credit here (the server’s amount) and Add credit, which opens Add credit for this venue', async () => {
+    const onAdd = jest.fn();
+    await renderHome(home({ credit: { availableCents: 1860, canAdd: true, onAdd } }));
+    expect(screen.getByText('Your credit here')).toBeTruthy();
+    expect(screen.getByTestId('venue-credit-amount')).toHaveTextContent('€18.60');
+    await fireEvent.press(screen.getByRole('button', { name: 'Add credit' }));
+    expect(onAdd).toHaveBeenCalled();
+  });
+
+  it('no credit yet: €0.00', async () => {
+    await renderHome(home({ credit: { availableCents: 0, canAdd: true, onAdd: jest.fn() } }));
+    expect(screen.getByTestId('venue-credit-amount')).toHaveTextContent('€0.00');
+  });
+
+  it('a venue that doesn’t sell credit: the credit, no Add credit', async () => {
+    await renderHome(home({ credit: { availableCents: 480, canAdd: false, onAdd: jest.fn() } }));
+    expect(screen.getByTestId('venue-credit-amount')).toHaveTextContent('€4.80');
+    expect(screen.queryByTestId('venue-credit-add')).toBeNull();
+  });
+
+  it('signed out, off, or the demo venue (no credit given): no row', async () => {
+    await renderHome(home({ credit: null }));
+    expect(screen.queryByTestId('venue-credit')).toBeNull();
+    expect(screen.queryByText('Add credit')).toBeNull();
+  });
+
+  it('the row keeps the tab from being empty', async () => {
+    await renderHome(home({ coordinates: null, weather: undefined, credit: { availableCents: 0, canAdd: true, onAdd: jest.fn() } }));
+    expect(screen.queryByText('Nothing here yet.')).toBeNull();
+    expect(screen.getByTestId('venue-credit')).toBeTruthy();
+  });
+
+  it('200%: the words grow and are never cut; the row wraps', async () => {
+    const credit = { availableCents: 1860, canAdd: true, onAdd: jest.fn() };
+    await withTheme(home({ credit }), { textScale: 2 });
+    const big = screen.getByTestId('venue-credit-amount');
+    expect(big.props.numberOfLines).toBeUndefined();
+    const bigSize = Number(flatStyle(big).fontSize);
+    await withTheme(home({ credit }), { textScale: 1 });
+    expect(bigSize).toBeGreaterThan(Number(flatStyle(screen.getAllByTestId('venue-credit-amount').at(-1)!).fontSize));
+  });
+
+  it('dark: the card is the dark surface', async () => {
+    const { darkPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await withTheme(home({ credit: { availableCents: 0, canAdd: true, onAdd: jest.fn() } }), { appearance: 'dark' });
+    expect(flatStyle(screen.getByTestId('venue-credit')).backgroundColor).toBe(darkPalette.surface);
   });
 });

@@ -2,7 +2,8 @@
 // (Payments)"). The night hero with the total credit, the owed banner (Home's
 // words), credit by venue with its expiry, then one activity list of every
 // money movement with filter chips, paged from the server. Every amount is
-// the server's, formatted only. No Add credit here (R7b).
+// the server's, formatted only. R7b: Add credit in the hero (a venue picker)
+// and on each venue's row (that venue), only while the server has it on.
 import { FlatList, Pressable, View } from 'react-native';
 
 import { FactPill } from '@/components/booking/booking-pills';
@@ -64,6 +65,10 @@ export type PaymentsViewProps = {
   onCards: () => void;
   onPayOwed: () => void;
   onBook: () => void;
+  /** R7b: the server's credit_purchase_enabled; false hides Add credit. */
+  addCredit: boolean;
+  /** Add credit: null for the venue picker, or the venue whose row it was. */
+  onAddCredit: (venueId: string | null) => void;
   /** For tests: "Today" is worked out from this. */
   now?: Date;
 };
@@ -104,9 +109,16 @@ function Header(props: PaymentsViewProps) {
   const { overview, filter, onFilter } = props;
   return (
     <View style={styles.header}>
-      <Hero overview={overview} onCards={props.onCards} onRetry={props.onRetryOverview} />
+      <Hero
+        overview={overview}
+        onCards={props.onCards}
+        onRetry={props.onRetryOverview}
+        onAddCredit={props.addCredit ? () => props.onAddCredit(null) : undefined}
+      />
       {props.owed ? <OwedLine owed={props.owed} onPay={props.onPayOwed} /> : null}
-      {overview.status === 'ready' && overview.data.venues.length > 0 ? <CreditByVenue overview={overview.data} /> : null}
+      {overview.status === 'ready' && overview.data.venues.length > 0 ? (
+        <CreditByVenue overview={overview.data} onAddCredit={props.addCredit ? props.onAddCredit : undefined} />
+      ) : null}
       <View style={styles.section}>
         <SectionHeader title="Activity" />
         <View style={styles.chips} testID="payments-filters">
@@ -127,7 +139,17 @@ function Header(props: PaymentsViewProps) {
 
 // ---- The hero ----------------------------------------------------------------
 
-function Hero({ overview, onCards, onRetry }: { overview: LoadState<PaymentsOverview>; onCards: () => void; onRetry: () => void }) {
+function Hero({
+  overview,
+  onCards,
+  onRetry,
+  onAddCredit,
+}: {
+  overview: LoadState<PaymentsOverview>;
+  onCards: () => void;
+  onRetry: () => void;
+  onAddCredit?: () => void;
+}) {
   const styles = useStyles();
   if (overview.status === 'loading') {
     return (
@@ -166,6 +188,18 @@ function Hero({ overview, onCards, onRetry }: { overview: LoadState<PaymentsOver
             Cards
           </Text>
         </Pressable>
+        {onAddCredit ? (
+          <Pressable
+            testID="payments-add-credit"
+            accessibilityRole="button"
+            accessibilityLabel="Add credit"
+            onPress={onAddCredit}
+            style={styles.heroPill}>
+            <Text variant="headline" tone="onNight">
+              Add credit
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -201,7 +235,13 @@ function OwedLine({ owed, onPay }: { owed: Owed; onPay: () => void }) {
 
 // ---- Credit by venue ---------------------------------------------------------
 
-function CreditByVenue({ overview }: { overview: PaymentsOverview }) {
+function CreditByVenue({
+  overview,
+  onAddCredit,
+}: {
+  overview: PaymentsOverview;
+  onAddCredit?: (venueId: string) => void;
+}) {
   const styles = useStyles();
   return (
     <View style={styles.section} testID="payments-credit">
@@ -209,22 +249,33 @@ function CreditByVenue({ overview }: { overview: PaymentsOverview }) {
       {overview.venues.map((venue) => {
         const line = creditExpiryLine(venue);
         return (
-          <View
-            key={venue.venue_id}
-            testID={`payments-credit-${venue.venue_id}`}
-            accessible
-            accessibilityLabel={`${venue.venue_name}, ${spokenEuros(venue.available_cents)}, ${line}`}
-            style={styles.creditRow}>
-            <Avatar name={venue.venue_name} size={controlSize.circle.md} />
-            <View style={styles.grow}>
-              <Text variant="headline">{venue.venue_name}</Text>
-              <Text variant="callout" tone="inkMuted" testID={`payments-credit-${venue.venue_id}-expiry`}>
-                {line}
+          <View key={venue.venue_id} testID={`payments-credit-${venue.venue_id}`} style={styles.creditRow}>
+            <View
+              testID={`payments-credit-${venue.venue_id}-info`}
+              accessible
+              accessibilityLabel={`${venue.venue_name}, ${spokenEuros(venue.available_cents)}, ${line}`}
+              style={styles.creditInfo}>
+              <Avatar name={venue.venue_name} size={controlSize.circle.md} />
+              <View style={styles.grow}>
+                <Text variant="headline">{venue.venue_name}</Text>
+                <Text variant="callout" tone="inkMuted" testID={`payments-credit-${venue.venue_id}-expiry`}>
+                  {line}
+                </Text>
+              </View>
+              <Text variant="headline" tabular>
+                {formatEuros(venue.available_cents)}
               </Text>
             </View>
-            <Text variant="headline" tabular>
-              {formatEuros(venue.available_cents)}
-            </Text>
+            {onAddCredit ? (
+              <Button
+                testID={`payments-credit-${venue.venue_id}-add`}
+                label="Add credit"
+                accessibilityLabel={`Add credit at ${venue.venue_name}`}
+                variant="secondary"
+                size="sm"
+                onPress={() => onAddCredit(venue.venue_id)}
+              />
+            ) : null}
           </View>
         );
       })}
@@ -436,13 +487,17 @@ const useStyles = makeStyles(({ colors }) => ({
   owedText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
   creditRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: space.md,
+    justifyContent: 'flex-end',
+    gap: space.sm,
     padding: space.sm,
     paddingRight: space.lg,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
+  // Grows to the row's width, so at 200% text Add credit wraps below it.
+  creditInfo: { flexGrow: 1, flexBasis: 0, minWidth: '60%', flexDirection: 'row', alignItems: 'center', gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   // The activity rows read as one white card (radius 24).
   row: {

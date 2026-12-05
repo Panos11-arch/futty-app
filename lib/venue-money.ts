@@ -180,7 +180,16 @@ export type CreditListItem = {
   profile_id: string;
   name: string;
   available_cents: number;
-  credits: { credit_id: string; remaining_cents: number; expires_at: string }[];
+  credits: {
+    credit_id: string;
+    remaining_cents: number;
+    expires_at: string;
+    /** R7b: where it came from ('purchased': the player bought it here), how
+     *  much it was and when. */
+    source?: string;
+    amount_cents?: number;
+    issued_at?: string;
+  }[];
 };
 
 // ---- Calls ---------------------------------------------------------------
