@@ -52,6 +52,23 @@ async function open() {
 }
 
 describe('New team sheet', () => {
+  // Panos, 5 December: with the keyboard open the sheet is shorter than the
+  // form, and Create team was drawn over the kit chips and Add friends. The
+  // form scrolls above the keyboard instead (as Filters does), so nothing
+  // spills under the button, and a tap on a chip works with the keyboard up.
+  it('the form scrolls inside the sheet, above Create team', async () => {
+    await open();
+    const { within } = jest.requireActual<typeof import('@testing-library/react-native')>('@testing-library/react-native');
+    const scroll = screen.getByTestId('new-team-scroll');
+    expect(scroll.props.keyboardShouldPersistTaps).toBe('handled');
+    const inside = within(scroll);
+    expect(inside.getByTestId('new-team-name')).toBeTruthy();
+    expect(inside.getByTestId('new-team-kit-white')).toBeTruthy();
+    expect(inside.getByText('Add friends')).toBeTruthy();
+    expect(inside.queryByTestId('new-team-create')).toBeNull();
+    expect(screen.getByTestId('new-team-create')).toBeTruthy();
+  });
+
   it('shows a skeleton while friends load', async () => {
     mockFriends = { status: 'loading' };
     await open();
