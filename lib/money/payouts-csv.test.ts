@@ -26,6 +26,9 @@ function row(over: Partial<PayoutExportRow>): PayoutExportRow {
     venue_cents: 0,
     app_fee_cents: 0,
     app_fee_players: null,
+    credit_purchase_id: null,
+    purchase_cents: null,
+    stripe_fee_cents: null,
     ...over,
   };
 }
@@ -61,7 +64,7 @@ function exportOf(rows: PayoutExportRow[]): PayoutsExport {
 const NOVEMBER_EXPORT = exportOf(NOVEMBER);
 
 const BOM = '﻿';
-const HEADER = 'Sent date,Sent time,Payout,Stripe transfer,Status,Booking,Booking day,Kickoff,This payout (EUR),Futty fee players,Futty fee (EUR)';
+const HEADER = 'Sent date,Sent time,Payout,Stripe transfer,Status,Booking,Booking day,Kickoff,This payout (EUR),Futty fee players,Futty fee (EUR),Credit purchase,Credit bought (EUR),Stripe fee (EUR)';
 
 function lines(csv: string) {
   expect(csv.startsWith(BOM)).toBe(true);
@@ -81,13 +84,13 @@ describe('buildPayoutsCsv', () => {
   it('writes the rows, each payout total, the total sent and the total reversed', () => {
     expect(lines(buildPayoutsCsv(NOVEMBER_EXPORT))).toEqual([
       HEADER,
-      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,12.00,,',
-      '2026-11-01,01:30,p1,tr_1,Sent,b-b,2026-11-20,18:00,6.00,,',
-      '2026-11-10,12:00,p2,tr_2,Reversed,b-a,2026-11-20,12:00,6.00,,',
-      'Payout total,,p1,tr_1,Sent,,,,18.00,,',
-      'Payout total,,p2,tr_2,Reversed,,,,6.00,,',
-      'Total sent,,,,,,,,18.00,,',
-      'Total reversed,,,,,,,,6.00,,',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,12.00,,,,,',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-b,2026-11-20,18:00,6.00,,,,,',
+      '2026-11-10,12:00,p2,tr_2,Reversed,b-a,2026-11-20,12:00,6.00,,,,,',
+      'Payout total,,p1,tr_1,Sent,,,,18.00,,,,,',
+      'Payout total,,p2,tr_2,Reversed,,,,6.00,,,,,',
+      'Total sent,,,,,,,,18.00,,,,,',
+      'Total reversed,,,,,,,,6.00,,,,,',
     ]);
   });
 
@@ -104,8 +107,8 @@ describe('buildPayoutsCsv', () => {
 
   it('writes a negative amount for a booking a payout took money back on', () => {
     const csv = buildPayoutsCsv(exportOf([row({ venue_cents: 1000 }), row({ booking_id: 'b-old', venue_cents: -35 })]));
-    expect(lines(csv)[2]).toBe('2026-11-01,01:30,p1,tr_1,Sent,b-old,2026-11-20,12:00,-0.35,,');
-    expect(lines(csv)[3]).toBe('Payout total,,p1,tr_1,Sent,,,,9.65,,');
+    expect(lines(csv)[2]).toBe('2026-11-01,01:30,p1,tr_1,Sent,b-old,2026-11-20,12:00,-0.35,,,,,');
+    expect(lines(csv)[3]).toBe('Payout total,,p1,tr_1,Sent,,,,9.65,,,,,');
   });
 
   it("F1: a booking's Futty fee (players x rate, taken from the payout) has its own columns", () => {
@@ -116,13 +119,44 @@ describe('buildPayoutsCsv', () => {
     ]));
     expect(lines(csv)).toEqual([
       HEADER,
-      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,59.50,10,-0.50',
-      '2026-11-01,01:30,p1,tr_1,Sent,b-cash,2026-11-20,12:00,39.65,7,-0.35',
-      '2026-11-01,01:30,p1,tr_1,Sent,b-none,2026-11-20,12:00,-0.35,,',
-      'Payout total,,p1,tr_1,Sent,,,,98.80,,',
-      'Total sent,,,,,,,,98.80,,',
-      'Total reversed,,,,,,,,0.00,,',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,59.50,10,-0.50,,,',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-cash,2026-11-20,12:00,39.65,7,-0.35,,,',
+      '2026-11-01,01:30,p1,tr_1,Sent,b-none,2026-11-20,12:00,-0.35,,,,,',
+      'Payout total,,p1,tr_1,Sent,,,,98.80,,,,,',
+      'Total sent,,,,,,,,98.80,,,,,',
+      'Total reversed,,,,,,,,0.00,,,,,',
     ]);
+  });
+
+  it("R7b: a credit purchase's row: no booking, the amount bought and Stripe's fee, which the venue pays", () => {
+    const csv = buildPayoutsCsv(exportOf([
+      row({ venue_cents: 1200 }),
+      row({
+        booking_id: null, booking_day: null, start_time: null, venue_cents: 4900,
+        credit_purchase_id: 'cp1', purchase_cents: 5000, stripe_fee_cents: 100,
+      }),
+    ]));
+    expect(lines(csv)).toEqual([
+      HEADER,
+      '2026-11-01,01:30,p1,tr_1,Sent,b-a,2026-11-20,12:00,12.00,,,,,',
+      '2026-11-01,01:30,p1,tr_1,Sent,,,,49.00,,,cp1,50.00,-1.00',
+      'Payout total,,p1,tr_1,Sent,,,,61.00,,,,,',
+      'Total sent,,,,,,,,61.00,,,,,',
+      'Total reversed,,,,,,,,0.00,,,,,',
+    ]);
+  });
+
+  it('refuses a purchase row without its amount or fee, and a row with neither a booking nor a purchase', () => {
+    const bought = { booking_id: null, booking_day: null, start_time: null, venue_cents: 4900, credit_purchase_id: 'cp1' };
+    expect(() => buildPayoutsCsv(exportOf([row({ ...bought, stripe_fee_cents: 100 })]))).toThrow(
+      'payout purchase row without its amounts',
+    );
+    expect(() => buildPayoutsCsv(exportOf([row({ ...bought, purchase_cents: 5000 })]))).toThrow(
+      'payout purchase row without its amounts',
+    );
+    expect(() => buildPayoutsCsv(exportOf([row({ booking_id: null, venue_cents: 100 })]))).toThrow(
+      'payout row without a booking or a purchase',
+    );
   });
 
   it('refuses a fee without its players', () => {
@@ -132,12 +166,12 @@ describe('buildPayoutsCsv', () => {
   });
 
   it('an empty period is the header and zero totals', () => {
-    expect(lines(buildPayoutsCsv(exportOf([])))).toEqual([HEADER, 'Total sent,,,,,,,,0.00,,', 'Total reversed,,,,,,,,0.00,,']);
+    expect(lines(buildPayoutsCsv(exportOf([])))).toEqual([HEADER, 'Total sent,,,,,,,,0.00,,,,,', 'Total reversed,,,,,,,,0.00,,,,,']);
   });
 
   it('never lets a spreadsheet run a cell as a formula, and quotes commas', () => {
     const csv = buildPayoutsCsv(exportOf([row({ stripe_transfer_id: '=HYPERLINK("x")', venue_cents: 100 })]));
-    expect(lines(csv)[1]).toBe(`2026-11-01,01:30,p1,"'=HYPERLINK(""x"")",Sent,b-a,2026-11-20,12:00,1.00,,`);
+    expect(lines(csv)[1]).toBe(`2026-11-01,01:30,p1,"'=HYPERLINK(""x"")",Sent,b-a,2026-11-20,12:00,1.00,,,,,`);
     expect(lines(buildPayoutsCsv(exportOf([row({ stripe_transfer_id: 'tr_a,b', venue_cents: 100 })])))[1]).toContain(
       ',"tr_a,b",',
     );

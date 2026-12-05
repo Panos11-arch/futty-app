@@ -30,6 +30,13 @@ describe('CreditsView', () => {
     expect(screen.getByTestId('credit-cr3')).toHaveTextContent('€4.00 · expires Mon 1 Nov 2027');
   });
 
+  it('R7b: credit a player bought here says bought', async () => {
+    await render(<CreditsView venueId="v1" />);
+    await screen.findByText('Andreas');
+    expect(screen.getByTestId('credit-cr4')).toHaveTextContent('€1.88 · bought · expires Sun 5 Dec 2027');
+    expect(screen.getByTestId('credit-cr1')).not.toHaveTextContent(/bought/);
+  });
+
   it("never shows a player's email or phone", async () => {
     await render(<CreditsView venueId="v1" />);
     await screen.findByText('Andreas');

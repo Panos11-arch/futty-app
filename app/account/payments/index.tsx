@@ -1,11 +1,13 @@
 // R6: Payments (Futty Redesign 2, 16 Payments; spec 13 "Seeing your money
 // (Payments)"): the total credit and the credit at each venue, the owed
 // banner, and one activity list of every money movement. The server gives
-// every amount (my_payments_overview, my_payment_activity, my_owed).
+// every amount (my_payments_overview, my_payment_activity, my_owed). R7b:
+// Add credit shows only while the server has it on (credit_purchase_options).
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 
 import { PaymentsView } from '@/components/booking/payments-view';
+import { useCreditOptions } from '@/lib/credit-purchase';
 import { useActivity, usePaymentsOverview, type ActivityFilter } from '@/lib/payments-activity';
 import { useTheme } from '@/lib/theme';
 import { useOwed, useReloadOnReturn } from '@/lib/use-owed';
@@ -16,6 +18,7 @@ export default function PaymentsScreen() {
   const overview = usePaymentsOverview();
   const owed = useOwed();
   const activity = useActivity(filter);
+  const creditOptions = useCreditOptions(null);
   const [refreshing, setRefreshing] = useState(false);
 
   // Back from "Pay what I owe" or a booking: what's owed and the list again.
@@ -23,6 +26,7 @@ export default function PaymentsScreen() {
     void owed.reload();
     void overview.reload();
     void activity.reload({ keep: true });
+    void creditOptions.reload();
   });
 
   async function refresh() {
@@ -57,6 +61,10 @@ export default function PaymentsScreen() {
         onCards={() => router.push('/account/payments/methods')}
         onPayOwed={() => router.push('/account/payments/owed')}
         onBook={() => router.push('/book')}
+        addCredit={creditOptions.state.status === 'ready' && creditOptions.state.data.enabled}
+        onAddCredit={(venueId) =>
+          router.push({ pathname: '/account/payments/add-credit', params: venueId ? { venueId } : {} })
+        }
       />
     </>
   );

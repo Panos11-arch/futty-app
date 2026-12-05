@@ -16,13 +16,16 @@ export type PayoutStatus = 'pending' | 'sent' | 'reversed';
 
 export type PayoutRow = {
   id: string;
-  booking_id: string;
+  /** R7b: a payout is for one booking or one credit purchase. */
+  booking_id: string | null;
+  credit_purchase_id?: string | null;
   label: string;
   amount_cents: number;
   status: PayoutStatus;
   created_at: string;
   sent_at: string | null;
   bookings: number;
+  purchases?: number;
   /** Waiting for card payments to clear in Stripe (Futty's available balance). */
   waiting?: boolean;
 };
@@ -71,6 +74,18 @@ export type BookingMoney = {
   this_payout_cents?: number;
 };
 
+/** R7b: credit a player bought at the venue, in a payout: what they paid,
+ *  Stripe's fee (the venue's), and what's left for the venue. */
+export type PurchaseMoney = {
+  credit_purchase_id: string;
+  name: string;
+  paid_at: string | null;
+  amount_cents: number;
+  stripe_fee_cents: number;
+  venue_cents: number;
+  this_payout_cents: number;
+};
+
 export type PayoutDetail = {
   id: string;
   amount_cents: number;
@@ -78,6 +93,7 @@ export type PayoutDetail = {
   created_at: string;
   sent_at: string | null;
   bookings: BookingMoney[];
+  purchases?: PurchaseMoney[];
 };
 
 // ---- Loading ------------------------------------------------------------
@@ -281,6 +297,15 @@ export function appFeeLine(money: Pick<BookingMoney, 'app_fee_cents' | 'app_fee_
   if (cents <= 0 || money.app_fee_players == null || money.app_fee_per_player_cents == null) return [];
   const players = money.app_fee_players === 1 ? '1 player' : `${money.app_fee_players} players`;
   return [{ label: `Futty fee · ${players} × ${formatEuros(money.app_fee_per_player_cents)}`, amount: formatEuros(-cents) }];
+}
+
+/** R7b: what one credit purchase paid, from the server's amounts as they are. */
+export function purchaseMoneyLines(money: PurchaseMoney): MoneyLine[] {
+  return [
+    { label: 'Credit the player bought', amount: formatEuros(money.amount_cents) },
+    { label: "Stripe's fee", amount: formatEuros(-money.stripe_fee_cents) },
+    { label: 'Your money from the app', amount: formatEuros(money.venue_cents) },
+  ];
 }
 
 export function bookingMoneyLines(money: BookingMoney): MoneyLine[] {

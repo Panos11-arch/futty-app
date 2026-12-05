@@ -33,6 +33,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import Stripe from 'npm:stripe@^22';
 import { dbFromSupabase } from '../_shared/db.ts';
+import { handleCreditPurchaseEvent } from './credit-purchases.ts';
 import { handlePaymentModeEvent } from './modes.ts';
 import { handlePayoutEvent } from './payouts.ts';
 
@@ -200,6 +201,9 @@ async function processEvent(event: Stripe.Event, supabaseAdmin: SupabaseClient) 
   // old flow, kept for bookings made before P4a.
   // Venue payouts (P4d): Connect accounts and transfers. See payouts.ts.
   if (await handlePayoutEvent(event, { db: dbFromSupabase(supabaseAdmin) })) return;
+  // R7b: credit a player adds (issued here, once), and an alert for a
+  // refund or dispute of one. See credit-purchases.ts.
+  if (await handleCreditPurchaseEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
   if (await handlePaymentModeEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
 
   if (event.type === 'payment_intent.canceled') {
@@ -341,4 +345,8 @@ DEPLOYMENT:
      account.application.deauthorized, and set its signing secret:
        supabase secrets set STRIPE_CONNECT_WEBHOOK_SECRET=whsec_...
      (again separately for test and live mode).
+
+7. R7b (adding credit): add payment_intent.payment_failed, charge.refunded
+   and charge.dispute.created to the first endpoint's events. A purchase's
+   refund or dispute only raises an admin alert.
 */

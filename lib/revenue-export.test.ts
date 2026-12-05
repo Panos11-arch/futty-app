@@ -131,12 +131,12 @@ const payoutsExport = (): PayoutsExport => ({
     {
       payout_id: 'p1', sent_on: '2026-11-01', sent_at: '01:30', stripe_transfer_id: 'tr_1', status: 'sent',
       booking_id: 'b1', booking_day: '2026-11-03', start_time: '19:00:00', venue_cents: 1800,
-      app_fee_cents: 50, app_fee_players: 10,
+      app_fee_cents: 50, app_fee_players: 10, credit_purchase_id: null, purchase_cents: null, stripe_fee_cents: null,
     },
     {
       payout_id: 'p2', sent_on: '2026-11-10', sent_at: '12:00', stripe_transfer_id: 'tr_2', status: 'reversed',
       booking_id: 'b2', booking_day: '2026-11-12', start_time: '20:00:00', venue_cents: 600,
-      app_fee_cents: 0, app_fee_players: null,
+      app_fee_cents: 0, app_fee_players: null, credit_purchase_id: null, purchase_cents: null, stripe_fee_cents: null,
     },
   ],
   payouts: [

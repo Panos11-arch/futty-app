@@ -3,7 +3,8 @@
 //   1. the database works out each transfer (prepare_payouts): one per
 //      booking whose money is final (after its collection; a pay-all
 //      booking when its collection time comes; a cancelled one once its
-//      refunds are done), of what the ledger says the venue earned on it,
+//      refunds are done), and (R7b) one per paid credit purchase (what
+//      was bought less Stripe's fee); of what the ledger says the venue earned,
 //      less anything the venue owes; only for venues that are live, whose
 //      Futty payouts have started (payouts_from), and whose Express account
 //      is from this Stripe mode and has finished onboarding;
@@ -37,7 +38,9 @@ export type Deps = {
 type Due = {
   payout_id: string;
   venue_id: string;
-  booking_id: string;
+  /** The booking, or (R7b) the credit purchase, the payout is for: one of the two. */
+  booking_id: string | null;
+  credit_purchase_id?: string | null;
   amount_cents: number;
   stripe_account_id: string;
   attempts: number;
@@ -78,10 +81,7 @@ export async function runPayouts(deps: Deps) {
               amount: payout.amount_cents,
               currency: 'eur',
               destination: payout.stripe_account_id,
-              // Stripe's grouping for separate charges and transfers: the booking.
-              transfer_group: `booking-${payout.booking_id}`,
-              description: 'Futty: pitch money for a booking',
-              metadata: { payout_id: payout.payout_id, booking_id: payout.booking_id, venue_id: payout.venue_id },
+              ...transferFor(payout),
             },
             { idempotencyKey: idempotencyKeys.payout(payout.payout_id) },
           );
@@ -112,6 +112,23 @@ export async function runPayouts(deps: Deps) {
 
   await rpc(deps.db, 'finish_payout_run', { p_run_id: runId });
   return summary;
+}
+
+/** Stripe's grouping for separate charges and transfers (the booking, or
+ *  the credit purchase), its description and metadata. */
+function transferFor(payout: Due): { transfer_group: string; description: string; metadata: Record<string, string> } {
+  if (payout.credit_purchase_id) {
+    return {
+      transfer_group: `credit-purchase-${payout.credit_purchase_id}`,
+      description: 'Futty: credit a player bought at your venue',
+      metadata: { payout_id: payout.payout_id, credit_purchase_id: payout.credit_purchase_id, venue_id: payout.venue_id },
+    };
+  }
+  return {
+    transfer_group: `booking-${payout.booking_id}`,
+    description: 'Futty: pitch money for a booking',
+    metadata: { payout_id: payout.payout_id, booking_id: payout.booking_id as string, venue_id: payout.venue_id },
+  };
 }
 
 /** Waiting for card money to clear in Stripe: no attempt, no alert. */

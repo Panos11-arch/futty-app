@@ -83,6 +83,34 @@ describe('PayoutsView: payouts and what each booking paid', () => {
     expect(screen.getAllByText('Paid by players in the app').length).toBe(2);
   });
 
+  it('R7b: a payout for credit a player bought: who, what they paid, Stripe’s fee, and the venue’s money', async () => {
+    const bought = {
+      id: 'po9', booking_id: null, credit_purchase_id: 'cp1', label: 'Credit bought by Andreas', amount_cents: 4890,
+      status: 'sent' as const, created_at: '2026-12-05T10:00:00Z', sent_at: '2026-12-05T10:05:00Z', bookings: 0, purchases: 1,
+    };
+    const detail = payoutDetail({
+      id: 'po9', amount_cents: 4890, bookings: [],
+      purchases: [{
+        credit_purchase_id: 'cp1', name: 'Andreas', paid_at: '2026-12-05T09:00:00Z', amount_cents: 5000, stripe_fee_cents: 110,
+        venue_cents: 4890, this_payout_cents: 4890,
+      }],
+    });
+    const p = props({
+      state: { status: 'ready', data: overview({ payouts: [bought] }) },
+      onOpenPayout: jest.fn(async () => ({ detail })),
+    });
+    await render(<PayoutsView {...p} />);
+    expect(screen.getByText('Credit bought by Andreas')).toBeTruthy();
+    expect(screen.getByText('Sent to Stripe · Sat 5 Dec, 12:05')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('payout-po9'));
+    const row = await screen.findByTestId('payout-purchase-cp1');
+    expect(row).toHaveTextContent(/Credit bought by Andreas/);
+    expect(row).toHaveTextContent(/In this payout: €48\.90/);
+    expect(row).toHaveTextContent(/Credit the player bought€50\.00/);
+    expect(row).toHaveTextContent(/Stripe's fee-€1\.10/);
+    expect(row).toHaveTextContent(/Your money from the app€48\.90/);
+  });
+
   it("a payout that can't be loaded says so", async () => {
     await render(<PayoutsView {...props({ onOpenPayout: jest.fn(async () => ({ error: 'That payout could not be found.' })) })} />);
     await fireEvent.press(screen.getByTestId('payout-po1'));

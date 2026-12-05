@@ -1,9 +1,10 @@
 import { CustomerSheet } from '@stripe/stripe-react-native';
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack } from 'expo-router';
 
+import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ICON } from '@/components/ui/foundation';
@@ -11,30 +12,40 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { makeStyles, useTheme } from '@/lib/theme';
+import { useLoad } from '@/lib/booking-search';
 import { createSetupIntent } from '@/lib/payments';
+import { cardExpiry, cardTitle, fetchSavedCards, type SavedCard } from '@/lib/saved-cards';
+import { makeStyles, useTheme } from '@/lib/theme';
+import { useReloadOnReturn } from '@/lib/use-owed';
 
-/** Stripe's own CustomerSheet renders the actual list/add/remove-card UI —
- *  this screen just fetches the customer + ephemeral key + SetupIntent
- *  (create-setup-intent), initializes it, and opens it. Nothing here ever
- *  sees raw card data. Uses the imperative CustomerSheet.initialize/present
- *  API (there's no useCustomerSheet hook in the installed SDK version). */
+/** The player's saved cards come from list-payment-methods (R7b: cards
+ *  saved at checkout were never CustomerSheet's "selected" option, so the
+ *  screen said "No saved card yet" for players who had cards). Stripe's own
+ *  CustomerSheet adds and removes cards: this screen fetches the customer,
+ *  ephemeral key and SetupIntent (create-setup-intent), initializes it and
+ *  opens it, then lists the cards again. Nothing here sees raw card data. */
 export default function PaymentMethodsScreen() {
   const styles = useStyles();
   const { colors, type } = useTheme();
-  const [ready, setReady] = useState(false);
-  const [selectedLabel, setSelectedLabel] = useState<string | null>(null);
+  const [sheetReady, setSheetReady] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [sheetError, setSheetError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const result = await fetchSavedCards();
+    if ('error' in result) throw new Error(result.error);
+    return result.cards;
+  }, []);
+  const { state, reload } = useLoad('cards', load, { keepOnReload: true });
+  useReloadOnReturn(() => void reload());
 
   useEffect(() => {
     (async () => {
       const { data, error: fetchError } = await createSetupIntent();
       if (fetchError || !data) {
-        setError('Couldn’t load payment methods. Try again.');
+        setSheetError('Couldn’t open payment methods. Try again.');
         return;
       }
-
       const { error: initError } = await CustomerSheet.initialize({
         customerId: data.customerId,
         customerEphemeralKeySecret: data.ephemeralKey,
@@ -43,29 +54,25 @@ export default function PaymentMethodsScreen() {
         applePayEnabled: true,
         googlePayEnabled: true,
       });
-
       if (initError) {
-        setError(initError.message);
+        setSheetError(initError.message);
         return;
       }
-
-      setReady(true);
-      const selection = await CustomerSheet.retrievePaymentOptionSelection();
-      if (selection.paymentOption) setSelectedLabel(selection.paymentOption.label);
+      setSheetReady(true);
     })();
-    // Only ever runs once per screen visit — re-initing on every render would
+    // Only ever runs once per screen visit: re-initing on every render would
     // fight Stripe's own sheet state.
   }, []);
 
   async function openSheet() {
     setBusy(true);
-    setError(null);
-    const { error: presentError, paymentOption } = await CustomerSheet.present();
+    setSheetError(null);
+    const { error: presentError } = await CustomerSheet.present();
     setBusy(false);
-    if (presentError) {
-      setError(presentError.localizedMessage ?? 'Could not open payment methods.');
-    } else if (paymentOption) {
-      setSelectedLabel(paymentOption.label);
+    // A card may have been added or removed, whatever the sheet says.
+    void reload();
+    if (presentError && presentError.code !== 'Canceled') {
+      setSheetError(presentError.localizedMessage ?? 'Couldn’t open payment methods.');
     }
   }
 
@@ -80,34 +87,63 @@ export default function PaymentMethodsScreen() {
           headerBackButtonDisplayMode: 'minimal',
         }}
       />
-      <View style={styles.content}>
-        {!ready && !error ? (
+      <ScrollView contentContainerStyle={styles.content}>
+        {state.status === 'loading' ? (
           <Card testID="methods-skeleton">
             <SkeletonText lines={2} />
           </Card>
         ) : null}
 
-        {ready ? (
-          <Card style={styles.card}>
-            <View style={styles.row}>
-              <View style={styles.circle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-                <IconSymbol name="creditcard.fill" size={ICON.regular} color={colors.ink} />
-              </View>
-              <Text variant="headline" style={styles.grow}>
-                {selectedLabel ? `Default: ${selectedLabel}` : 'No saved card yet'}
-              </Text>
-            </View>
-            <Button label="Manage payment methods" onPress={openSheet} loading={busy} />
-          </Card>
+        {state.status === 'error' ? (
+          <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: () => void reload() }} />
         ) : null}
 
-        {error ? (
+        {state.status === 'ready' ? (
+          state.data.length === 0 ? (
+            <Card testID="methods-empty" style={styles.card}>
+              <CardRow title="No saved card yet" />
+            </Card>
+          ) : (
+            state.data.map((card) => (
+              <Card key={card.id} testID={`methods-card-${card.id}`} style={styles.card}>
+                <CardRow title={cardTitle(card)} subtitle={cardExpiry(card)} card={card} />
+              </Card>
+            ))
+          )
+        ) : null}
+
+        <Button label="Manage payment methods" onPress={openSheet} loading={busy} disabled={!sheetReady || busy} />
+
+        {sheetError ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
-            {error}
+            {sheetError}
+          </Text>
+        ) : null}
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+function CardRow({ title, subtitle, card }: { title: string; subtitle?: string | null; card?: SavedCard }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View
+      style={styles.row}
+      accessible
+      accessibilityLabel={card ? [title.replace('••••', 'ending'), subtitle].filter(Boolean).join(', ') : title}>
+      <View style={styles.circle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <IconSymbol name="creditcard.fill" size={ICON.regular} color={colors.ink} />
+      </View>
+      <View style={styles.grow}>
+        <Text variant="headline">{title}</Text>
+        {subtitle ? (
+          <Text variant="callout" tone="inkMuted">
+            {subtitle}
           </Text>
         ) : null}
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 

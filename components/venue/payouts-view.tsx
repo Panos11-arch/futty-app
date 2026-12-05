@@ -32,6 +32,7 @@ import {
   cyprusWhen,
   payoutRowWords,
   payoutStatus,
+  purchaseMoneyLines,
   type PayoutDetail,
   type PayoutsOverview,
   type StripeAction,
@@ -219,6 +220,27 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
             <Text variant="callout" tone="inkMuted">
               {`${payoutStatus(opened.detail.status).words} · ${cyprusWhen(opened.detail.sent_at ?? opened.detail.created_at)}`}
             </Text>
+            {(opened.detail.purchases ?? []).map((purchase) => (
+              <View
+                key={purchase.credit_purchase_id}
+                style={styles.booking}
+                testID={`payout-purchase-${purchase.credit_purchase_id}`}>
+                <Text variant="headline">{`Credit bought by ${purchase.name}`}</Text>
+                <Text variant="callout" tabular>
+                  {`In this payout: ${formatEuros(purchase.this_payout_cents)}`}
+                </Text>
+                {purchaseMoneyLines(purchase).map((line) => (
+                  <View key={line.label} style={styles.line}>
+                    <Text variant="callout" tone="inkMuted">
+                      {line.label}
+                    </Text>
+                    <Text variant="callout" tabular>
+                      {line.amount}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ))}
             {opened.detail.bookings.map((booking) => (
               <View key={booking.booking_id} style={styles.booking} testID={`payout-booking-${booking.booking_id}`}>
                 <Text variant="headline">{booking.label}</Text>

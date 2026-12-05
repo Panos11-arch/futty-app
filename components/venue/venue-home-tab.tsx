@@ -3,11 +3,12 @@
 // each hidden when empty (spec 15 section 0.6). R5b (Futty Redesign 2):
 // each section a white card; the hours as rows with a clock circle in front;
 // top players with their circle and the rating as a small pill; the score
-// as a pill between the two sides.
+// as a pill between the two sides. R7b: "Your credit here" for a signed-in
+// player while Add credit is on (never at the demo venue), first.
 import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
-import { Avatar, Banner, EmptyState, SkeletonBlock, Text } from '@/components/ui';
+import { Avatar, Banner, Button, EmptyState, SkeletonBlock, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { FactPill, IconCircle, SectionCard } from '@/components/venue/venue-parts';
 import { controlSize, radius, space } from '@/constants/futty-theme';
@@ -19,6 +20,7 @@ import type { Coordinates } from '@/lib/venue-location';
 import type { GameWeather } from '@/lib/weather';
 import { formatScore } from '@/lib/match/score-format';
 import { formatEuros } from '@/lib/money/format';
+import { spokenEuros } from '@/lib/payments-activity';
 import type { VenueHighlights, VenueResult } from '@/lib/venue-highlights';
 import { offerWhen, openingHours, type VenuePageData } from '@/lib/venue-page';
 
@@ -33,6 +35,9 @@ export type VenueHomeProps = {
   weather?: { weather: GameWeather | null; loading: boolean };
   /** S17: a tap on the map: Directions. */
   onMap?: () => void;
+  /** R7b: the player's credit here (the server's), and Add credit where the
+   *  venue sells it; no row when absent (signed out, off, the demo venue). */
+  credit?: { availableCents: number; canAdd: boolean; onAdd: () => void } | null;
 };
 
 export function VenueHomeTab({
@@ -55,7 +60,9 @@ export function VenueHomeTab({
   // The weather shows when it's loading or there's something to show (WeatherStrip).
   const weatherShown =
     home.weather?.loading === true || (status !== undefined && status !== 'unavailable' && status !== 'past');
+  const credit = home.credit ?? null;
   const empty =
+    !credit &&
     !at &&
     !weatherShown &&
     hours.length === 0 && data.offers.length === 0 && h !== null && h.topPlayers.length === 0 && h.results.length === 0;
@@ -66,6 +73,24 @@ export function VenueHomeTab({
 
   return (
     <View style={styles.tab}>
+      {credit ? (
+        <SectionCard title="Your credit here" testID="venue-credit">
+          <View style={styles.creditRow}>
+            <View
+              style={styles.creditInfo}
+              accessible
+              accessibilityLabel={`Your credit here, ${spokenEuros(credit.availableCents)}`}>
+              <IconCircle icon="creditcard.fill" />
+              <Text variant="headline" tabular testID="venue-credit-amount">
+                {formatEuros(credit.availableCents)}
+              </Text>
+            </View>
+            {credit.canAdd ? (
+              <Button testID="venue-credit-add" label="Add credit" variant="secondary" size="sm" onPress={credit.onAdd} />
+            ) : null}
+          </View>
+        </SectionCard>
+      ) : null}
       {at ? (
         <View style={styles.mapCard}>
           <VenueMiniMap name={data.venue.name} at={at} onPress={() => home.onMap?.()} />
@@ -218,6 +243,8 @@ const useStyles = makeStyles(({ colors }) => ({
   tab: { gap: space.lg },
   section: { gap: space.md },
   mapCard: { borderRadius: radius.card, overflow: 'hidden' },
+  creditRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  creditInfo: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   hoursRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   hour: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, minHeight: controlSize.chip },
   pillRow: {

@@ -55,6 +55,7 @@ function setup({ shares = [] as unknown[], guarantees = [] as unknown[], expirin
   db.respond('tournament_entry_refunds_due', []);
   db.respond('tournament_entry_refunded', true);
   db.respond('tournament_entry_refund_failed', null);
+  db.respond('credit_purchases_to_expire', []);
   db.respond('money_release_done', null);
   db.respond('queue_money_release', 'r1');
   const stripe = createStripeFake();
@@ -714,4 +715,16 @@ Deno.test('a capture refused on a share still held is a failure, backed off as b
 
   deepStrictEqual(db.callsTo('share_capture_failed').map((c) => c.args), [{ p_share_id: 's1', p_error: 'charge_expired_for_capture: Fake Stripe error' }]);
   strictEqual(db.callsTo('share_captured').length, 0);
+});
+
+Deno.test('R7b: a credit purchase not paid within 30 minutes expires; no credit is issued here', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('credit_purchases_to_expire', [{ purchase_id: 'cp1', intent_id: 'pi_cp1' }]);
+  db.respond('credit_purchase_expired', true);
+  stripe.respond('paymentIntents.retrieve', { id: 'pi_cp1', status: 'requires_payment_method' });
+  const summary = await runPaymentJobs(deps);
+  strictEqual(summary.creditPurchasesExpired, 1);
+  strictEqual(summary.creditPurchasesFailed, 0);
+  strictEqual(stripe.callsTo('paymentIntents.cancel').filter((c) => c.id === 'pi_cp1').length, 1, 'cancelled at Stripe first');
+  strictEqual(db.callsTo('credit_purchase_paid').length, 0);
 });

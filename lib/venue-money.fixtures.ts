@@ -229,6 +229,11 @@ export function creditsList(): CreditListItem[] {
         // Expires 22:30 UTC on 31 Dec 2026: already 1 Jan 2027 in Cyprus.
         { credit_id: 'cr1', remaining_cents: 300, expires_at: '2026-12-31T22:30:00Z' },
         { credit_id: 'cr3', remaining_cents: 400, expires_at: '2027-11-01T10:00:00Z' },
+        // R7b: bought at the venue.
+        {
+          credit_id: 'cr4', remaining_cents: 188, expires_at: '2027-12-05T10:00:00Z', source: 'purchased',
+          amount_cents: 2000, issued_at: '2026-12-05T10:00:00Z',
+        },
       ],
       ...leak,
     } as CreditListItem,

@@ -87,10 +87,12 @@ jest.mock('@/lib/use-slot-checkout', () => ({
   ),
 }));
 jest.mock('@/lib/venue-highlights', () => ({ fetchVenueHighlights: jest.fn(() => new Promise(() => undefined)) }));
-jest.mock('@/lib/use-owed', () => ({ useDebtBlock: () => ({ message: null, blocked: false }) }));
+jest.mock('@/lib/use-owed', () => ({ useDebtBlock: () => ({ message: null, blocked: false }), useReloadOnReturn: () => undefined }));
 jest.mock('@/lib/use-weather', () => ({ useGameWeather: (...a: unknown[]) => (mockWeather(...a), { weather: null, loading: false }) }));
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// R7b: signed out here; the credit row has its own tests (venue-home-tab, credit-purchase).
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: null }) }));
 const mockCoordinates = jest.fn((_id: string) => ({ latitude: 34.69, longitude: 33.09 }));
 jest.mock('@/lib/venue-location', () => ({
   ...jest.requireActual('@/lib/venue-location'),
