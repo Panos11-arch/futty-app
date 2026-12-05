@@ -163,7 +163,10 @@ describe('Venue dashboard: Today', () => {
     expect(within(hero).getByText('Today')).toBeTruthy();
     const board = mockRpcData.venue_day_board as { pitches: unknown[]; bookings: unknown[] };
     const facts = within(screen.getByTestId('dashboard-hero-facts'));
-    expect(facts.getByText(cyprusToday())).toBeTruthy();
+    // Panos, 5 December: the date in words ("Sat 5 Dec"), never "2026-12-05".
+    const { dayDatePill } = jest.requireActual<typeof import('@/lib/venue-today')>('@/lib/venue-today');
+    expect(facts.getByText(dayDatePill(cyprusToday(), cyprusToday()) as string)).toBeTruthy();
+    expect(facts.queryByText(cyprusToday())).toBeNull();
     expect(facts.getByText(`${board.pitches.length} ${board.pitches.length === 1 ? 'pitch' : 'pitches'}`)).toBeTruthy();
     expect(facts.getByText(`${board.bookings.length} ${board.bookings.length === 1 ? 'booking' : 'bookings'}`)).toBeTruthy();
     expect(within(hero).getByLabelText('Previous day')).toBeTruthy();

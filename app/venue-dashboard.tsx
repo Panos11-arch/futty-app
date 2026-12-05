@@ -77,6 +77,7 @@ import {
   confirmVenueCancel,
   cyprusNow,
   cyprusToday,
+  dayDatePill,
   dayTitle,
   describeAttendanceError,
   describeVenueError,
@@ -196,6 +197,7 @@ export default function VenueDashboardScreen() {
   const [venues, setVenues] = useState<DashboardVenue[] | null>(null);
   const [venueId, setVenueId] = useState<string | null>(null);
   const [day, setDay] = useState(today);
+  const datePill = dayDatePill(day, today);
   const { state: board, reload: reloadBoard } = useDayBoard(venueId, day);
 
   const [opened, setOpened] = useState<BoardBooking | null>(null);
@@ -456,7 +458,7 @@ export default function VenueDashboardScreen() {
                 />
               </View>
               <FactRow testID="dashboard-hero-facts">
-                <FactPill onNight label={day} />
+                {datePill ? <FactPill onNight label={datePill} /> : null}
                 {ready ? <FactPill onNight label={countLabel(ready.pitches.length, 'pitch', 'pitches')} /> : null}
                 {ready ? <FactPill onNight label={countLabel(ready.bookings.length, 'booking', 'bookings')} /> : null}
               </FactRow>

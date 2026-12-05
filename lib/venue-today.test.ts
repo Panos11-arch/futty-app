@@ -29,6 +29,7 @@ import {
   confirmVenueCancel,
   cyprusNow,
   cyprusToday,
+  dayDatePill,
   dayTitle,
   describeAttendanceError,
   describeVenueError,
@@ -508,6 +509,15 @@ describe('days in Cyprus time', () => {
     expect(dayTitle('2026-11-17', '2026-11-16')).toBe('Tomorrow');
     expect(dayTitle('2026-11-15', '2026-11-16')).toBe('Yesterday');
     expect(dayTitle('2026-11-21', '2026-11-16')).toBe('Sat 21 Nov');
+  });
+
+  it("the hero's date pill: the date in words, only when the title says Today, Tomorrow or Yesterday", () => {
+    expect(dayDatePill('2026-12-05', '2026-12-05')).toBe('Sat 5 Dec');
+    expect(dayDatePill('2026-12-06', '2026-12-05')).toBe('Sun 6 Dec');
+    expect(dayDatePill('2026-12-04', '2026-12-05')).toBe('Fri 4 Dec');
+    // The title already reads "Tue 8 Dec": no second date.
+    expect(dayDatePill('2026-12-08', '2026-12-05')).toBeNull();
+    expect(dayDatePill('2027-01-01', '2026-12-31')).toBe('Fri 1 Jan');
   });
 });
 
