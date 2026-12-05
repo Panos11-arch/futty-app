@@ -57,6 +57,13 @@ export function venueFacts(data: Pick<VenuePageData, 'venue' | 'pitches'>): stri
   return [data.venue.city, ...formats].filter((f): f is string => Boolean(f));
 }
 
+/** N3: the venue's rating as two facts, from the server once it has enough. */
+export function ratingFacts(rating: VenuePageData['rating']): { average: string; count: string } | null {
+  if (!rating) return null;
+  const average = rating.average.toFixed(1);
+  return { average, count: rating.count === 1 ? '1 rating' : `${rating.count} ratings` };
+}
+
 export function VenuePageView(props: VenuePageViewProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
@@ -82,6 +89,7 @@ export function VenuePageView(props: VenuePageViewProps) {
   const website = websiteUrl(venue.website);
   const call = phoneUrl(venue.phone);
   const facts = venueFacts(data);
+  const rating = ratingFacts(data.rating);
 
   return (
     <View style={styles.screen}>
@@ -114,11 +122,22 @@ export function VenuePageView(props: VenuePageViewProps) {
               <IconButton testID="venue-share" icon="square.and.arrow.up" accessibilityLabel="Share" onPress={props.onShare} variant="surface" />
             </View>
           </View>
-          {facts.length > 0 ? (
+          {facts.length > 0 || rating ? (
             <FactRow testID="venue-hero-facts">
               {facts.map((f) => (
                 <FactPill key={f} label={f} onNight />
               ))}
+              {rating ? (
+                <>
+                  <FactPill
+                    testID="venue-rating-average"
+                    label={`${rating.average} stars`}
+                    accessibilityLabel={`Rated ${rating.average} out of 5`}
+                    onNight
+                  />
+                  <FactPill testID="venue-rating-count" label={rating.count} onNight />
+                </>
+              ) : null}
             </FactRow>
           ) : null}
         </NightHero>

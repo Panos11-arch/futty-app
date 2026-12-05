@@ -1,0 +1,192 @@
+import { fireEvent, screen, within } from '@testing-library/react-native';
+import { Linking } from 'react-native';
+
+import { GameFeedbackCard } from '@/components/match/game-feedback-card';
+import { CASES, expectNotCut, palette, show } from '../../tests/r4c/scale';
+
+const mockSubmit = jest.fn();
+const mockDismiss = jest.fn();
+jest.mock('@/lib/match/game-feedback-api', () => ({
+  submitGameFeedback: (...a: unknown[]) => mockSubmit(...a),
+  dismissGameFeedback: (...a: unknown[]) => mockDismiss(...a),
+}));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../../tests/r4c/scale')>('../../tests/r4c/scale').windowDimensionsMock(),
+);
+
+const VENUE = 'Nuevo Campo Football Centre Strovolos';
+const LINK = 'https://g.page/r/nuevo/review';
+
+beforeEach(() => {
+  mockSubmit.mockReset();
+  mockDismiss.mockReset();
+});
+
+async function card(onDone = jest.fn(), framed = true) {
+  await show(<GameFeedbackCard matchId="m1" venueName={VENUE} onDone={onDone} framed={framed} testID="gf" />, 'light', 1, 1);
+  return onDone;
+}
+
+describe('GameFeedbackCard (N3, spec 05 section 17)', () => {
+  it('asks how the game was: the venue, five star circles, an optional comment with the public notice', async () => {
+    await card();
+    expect(screen.getByRole('header', { name: `How was the game at ${VENUE}?` })).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(5);
+    expect(screen.getByLabelText('1 star')).toBeTruthy();
+    expect(screen.getByLabelText('5 stars')).toBeTruthy();
+    expect(screen.getByText('Comment (optional)')).toBeTruthy();
+    expect(screen.getByText('May show on the venue page with your first name.')).toBeTruthy();
+    // Send waits for the stars.
+    expect(screen.getByTestId('gf-send').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('choosing stars fills that circle and the ones before it; only the chosen one reports selected', async () => {
+    await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-3'));
+    const p = palette('light');
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    for (const n of [1, 2, 3]) expect(flatStyle(screen.getByTestId(`gf-stars-${n}`)).backgroundColor).toBe(p.green);
+    for (const n of [4, 5]) expect(flatStyle(screen.getByTestId(`gf-stars-${n}`)).backgroundColor).toBe(p.surface);
+    expect(screen.getByTestId('gf-stars-3').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('gf-stars-2').props.accessibilityState).toMatchObject({ selected: false });
+    // Every circle is 44 pt.
+    expect(flatStyle(screen.getByTestId('gf-stars-1'))).toMatchObject({ width: 44, height: 44 });
+    await fireEvent.press(screen.getByTestId('gf-stars-5'));
+    expect(screen.getByTestId('gf-stars-5').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('gf-stars-3').props.accessibilityState).toMatchObject({ selected: false });
+  });
+
+  it('sends the stars and the comment, then thanks the player', async () => {
+    mockSubmit.mockResolvedValue({ googleReviewUrl: null, error: null });
+    const onDone = await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-4'));
+    await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Good pitch, cold showers');
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(mockSubmit).toHaveBeenCalledWith('m1', 4, 'Good pitch, cold showers');
+    expect(await screen.findByText('Thanks for rating the game')).toBeTruthy();
+    // No link from the venue: no Google pill.
+    expect(screen.queryByTestId('gf-google')).toBeNull();
+    await fireEvent.press(screen.getByTestId('gf-close'));
+    expect(onDone).toHaveBeenCalledWith('answered');
+  });
+
+  it.each([1, 2, 3, 4, 5])('"Review on Google" for every rater: %i stars', async (stars) => {
+    mockSubmit.mockResolvedValue({ googleReviewUrl: LINK, error: null });
+    const open = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await card();
+    await fireEvent.press(screen.getByTestId(`gf-stars-${stars}`));
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(mockSubmit).toHaveBeenCalledWith('m1', stars, '');
+    const google = await screen.findByTestId('gf-google');
+    expect(within(google).getByText('Review on Google')).toBeTruthy();
+    await fireEvent.press(google);
+    expect(open).toHaveBeenCalledWith(LINK);
+    open.mockRestore();
+  });
+
+  it('a failed send says so in words, keeps the answer, and Try again sends it again', async () => {
+    mockSubmit.mockResolvedValueOnce({ googleReviewUrl: null, error: { message: 'network down' } });
+    mockSubmit.mockResolvedValueOnce({ googleReviewUrl: LINK, error: null });
+    await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-2'));
+    await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Dark');
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(await screen.findByText("That didn't go through. Try again.")).toBeTruthy();
+    expect(screen.getByTestId('gf-stars-2').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('gf-comment').props.value).toBe('Dark');
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockSubmit).toHaveBeenLastCalledWith('m1', 2, 'Dark');
+    expect(await screen.findByTestId('gf-google')).toBeTruthy();
+  });
+
+  it('a refusal that ends the question has no Try again; Close hands it back', async () => {
+    mockSubmit.mockResolvedValue({ googleReviewUrl: null, error: { message: 'already_answered' } });
+    const onDone = await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-5'));
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(await screen.findByText("You've already answered for this game.")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onDone).toHaveBeenCalledWith('gone');
+  });
+
+  it('a comment the server finds too long can be shortened and sent again', async () => {
+    mockSubmit.mockResolvedValueOnce({ googleReviewUrl: null, error: { message: 'comment_too_long' } });
+    await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-3'));
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(await screen.findByText('Your comment is too long. Shorten it and send.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('Not now: not asked again about this game', async () => {
+    mockDismiss.mockResolvedValue({ error: null });
+    const onDone = await card();
+    await fireEvent.press(screen.getByTestId('gf-not-now'));
+    expect(mockDismiss).toHaveBeenCalledWith('m1');
+    expect(onDone).toHaveBeenCalledWith('dismissed');
+    expect(mockSubmit).not.toHaveBeenCalled();
+  });
+
+  it('a failed Not now says so and Try again tries it again', async () => {
+    mockDismiss.mockResolvedValueOnce({ error: { message: 'boom' } }).mockResolvedValueOnce({ error: null });
+    const onDone = await card();
+    await fireEvent.press(screen.getByTestId('gf-not-now'));
+    expect(await screen.findByText("That didn't go through. Try again.")).toBeTruthy();
+    expect(onDone).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(onDone).toHaveBeenCalledWith('dismissed');
+  });
+
+  it("bare under a title that already asks: the venue's name, no card", async () => {
+    await card(jest.fn(), false);
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    expect(flatStyle(screen.getByTestId('gf')).borderRadius).toBeUndefined();
+    expect(screen.getByRole('header', { name: VENUE })).toBeTruthy();
+    expectNotCut(VENUE);
+  });
+});
+
+describe('GameFeedbackCard opened from Home with stars chosen', () => {
+  it('starts on those stars, so Send is ready', async () => {
+    mockSubmit.mockResolvedValue({ googleReviewUrl: null, error: null });
+    await show(
+      <GameFeedbackCard matchId="m1" venueName={VENUE} onDone={jest.fn()} framed={false} initialStars={2} testID="gf" />,
+      'light',
+      1,
+      1,
+    );
+    expect(screen.getByTestId('gf-stars-2').props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(mockSubmit).toHaveBeenCalledWith('m1', 2, '');
+  });
+});
+
+describe('GameFeedbackCard at every size', () => {
+  it.each(CASES)('%s, %s: the venue is never cut and the buttons stack at large text', async (scheme, _l, slider, phone) => {
+    await show(<GameFeedbackCard matchId="m1" venueName={VENUE} onDone={jest.fn()} testID="gf" />, scheme, slider, phone);
+    expectNotCut(`How was the game at ${VENUE}?`);
+    const { flatStyle } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+    const p = palette(scheme);
+    expect(flatStyle(screen.getByTestId('gf')).backgroundColor).toBe(p.surface);
+    const large = slider * phone >= 1.2;
+    expect(flatStyle(screen.getByTestId('gf-actions')).flexDirection).toBe(large ? 'column' : 'row');
+    for (const label of ['Send', 'Not now']) {
+      expect(screen.getByText(label).props.numberOfLines ?? 1).toBe(1);
+    }
+  });
+
+  it.each(CASES)('%s, %s: the thank-you and the Google pill', async (scheme, _l, slider, phone) => {
+    mockSubmit.mockResolvedValue({ googleReviewUrl: LINK, error: null });
+    await show(<GameFeedbackCard matchId="m1" venueName={VENUE} onDone={jest.fn()} testID="gf" />, scheme, slider, phone);
+    await fireEvent.press(screen.getByTestId('gf-stars-1'));
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(await screen.findByTestId('gf-google')).toBeTruthy();
+    expectNotCut('Thanks for rating the game');
+  });
+});

@@ -11,7 +11,7 @@ declare
     'booking_pitch_moved', 'booking_slot', 'booking_spot_lapsed', 'booking_spot_released', 'booking_switched',
     'cancellation_fee_failed', 'cash_unpaid_prompt', 'content_hidden', 'content_removed', 'debt_created',
     'debt_settled', 'fixture_agreed', 'fixture_message', 'followed_team_match', 'followed_team_opponent_wanted',
-    'followed_team_result', 'friend_accepted', 'friend_request', 'futty_games', 'gipedo_no_opponent',
+    'followed_team_result', 'friend_accepted', 'friend_request', 'futty_games', 'game_feedback', 'gipedo_no_opponent',
     'gipedo_opponent_left', 'gipedo_pulled_out', 'gipedo_result_needed', 'gipedo_settled', 'guarantee_charged',
     'guarantee_hold_failed', 'match_after_game', 'match_payment_due', 'match_reminder_24h', 'match_reminder_2h',
     'match_result_confirmed', 'match_result_disputed', 'match_result_submitted', 'match_score_check',

@@ -10,11 +10,18 @@
 // button to the match. Logging opens at the end of the game (30 November):
 // before then a captain reads "Log the score from 17:00" (the server's
 // time). The server decides who may do what (get_match_log).
+//
+// N3 (spec 05 section 17, place 1): when a player finishes their part, the
+// captain logging the score (any status) or a player voting, "How was the
+// game?" opens as a sheet if the server says they're asked
+// (get_game_feedback_status, with no time limit). The screen moves on (to
+// the match, or reloads) once the sheet has closed.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { GameFeedbackSheet } from '@/components/match/game-feedback-sheet';
 import { LogScoreFlow } from '@/components/match/log-score/log-score-flow';
 import { MatchMotm } from '@/components/match/match-motm';
 import { Banner } from '@/components/ui/banner';
@@ -24,6 +31,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { getGameFeedbackStatus } from '@/lib/match/game-feedback-api';
 import { motmView } from '@/lib/match/page';
 import { useMatchLog } from '@/lib/match/use-match-log';
 import { useMatchPage, useMatchRoster } from '@/lib/match/use-match-page';
@@ -57,6 +65,32 @@ export default function AfterGameScreen() {
     if (matchId) router.replace({ pathname: '/match/[id]', params: { id: matchId } });
   }, [matchId]);
 
+  // "How was the game?": asked once the player's part is done, then `then`.
+  const [feedback, setFeedback] = useState<{ venueName: string; open: boolean; then: () => void } | null>(null);
+  const askFeedbackThen = useCallback(
+    async (then: () => void) => {
+      if (!matchId) return then();
+      const { status } = await getGameFeedbackStatus(matchId);
+      if (status?.due && status.venue_name) setFeedback({ venueName: status.venue_name, open: true, then });
+      else then();
+    },
+    [matchId]
+  );
+  const feedbackSheet =
+    feedback && matchId ? (
+      <GameFeedbackSheet
+        matchId={matchId}
+        venueName={feedback.venueName}
+        visible={feedback.open}
+        onClose={() => setFeedback((f) => (f ? { ...f, open: false } : f))}
+        onDismissed={() => {
+          const { then } = feedback;
+          setFeedback(null);
+          then();
+        }}
+      />
+    ) : null;
+
   let content: React.ReactNode;
   if (log.status === 'loading') {
     content = (
@@ -86,11 +120,14 @@ export default function AfterGameScreen() {
         <LogScoreFlow
           key={`${logData.tries}|${logData.myEntry?.a}|${logData.myEntry?.b}|${logData.status}`}
           log={logData}
-          onLogged={(status) => (status === 'confirmed' || status === 'corrected' ? openMatch() : reload())}
+          onLogged={(status) =>
+            void askFeedbackThen(status === 'confirmed' || status === 'corrected' ? openMatch : reload)
+          }
           onExit={() => (router.canGoBack() ? router.back() : openMatch())}
           onOpenMatch={openMatch}
           onStale={reload}
         />
+        {feedbackSheet}
       </SafeAreaView>
     );
   } else {
@@ -115,7 +152,7 @@ export default function AfterGameScreen() {
               roster={roster}
               onRetryRoster={reloadRoster}
               viewerId={viewerId}
-              onVoted={openMatch}
+              onVoted={() => void askFeedbackThen(openMatch)}
             />
           </Card>
         </View>
@@ -145,6 +182,7 @@ export default function AfterGameScreen() {
     <SafeAreaView style={styles.flex} edges={['bottom']}>
       <Stack.Screen options={{ title: 'After the game' }} />
       <ScrollView contentContainerStyle={styles.scroll}>{content}</ScrollView>
+      {feedbackSheet}
     </SafeAreaView>
   );
 }

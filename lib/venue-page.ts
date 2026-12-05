@@ -34,7 +34,14 @@ export type VenuePageData = {
     is_live: boolean;
     /** The venue allows 6 v 6 on its 5-a-side pitches ("Players per side"). */
     allows_6v6_on_5s?: boolean;
+    /** N3: set by the venue's staff in Venue › Contact. */
+    google_review_url?: string | null;
   };
+  /**
+   * N3 (spec 05 section 17): the players' average stars (1 decimal) and how
+   * many, from the server once the venue has enough of them; null before.
+   */
+  rating?: { average: number; count: number } | null;
   /** False when the venue isn't live or has no price: the Book bar is off. */
   bookable: boolean;
   /** The cancellation numbers, from the server (cancellation_terms). */
