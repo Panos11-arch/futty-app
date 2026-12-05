@@ -2,9 +2,11 @@
 --
 -- (a) A team name exists once in all of Futty. Two names are the same when
 --     their team_name_key is: trimmed, runs of white space made one space,
---     lower case ("Latsia FC", "latsia fc" and "Latsia  FC" are one name).
+--     lower case ("Latsia FC", "latsia fc" and "Latsia  FC" are one name),
+--     Greek accents dropped and final sigma read as sigma (Anghelo and Panos,
+--     5 December: "Λατσιά" = "Λατσια", "λευκωσιασ" = "λευκωσιας").
 --     A deleted team (deleted_at set) frees its name.
---     create_team (both overloads) and create_my_team refuse a taken name with
+--     create_team and create_my_team refuse a taken name with
 --     team_name_taken; check_team_name lets the app say so while typing. No
 --     other app-callable function creates or renames a team.
 --     There is deliberately no unique index: staging already has duplicate
@@ -18,8 +20,11 @@
 --     start_league_season).
 --
 -- Recreated word for word, adding only the name check after name_required:
--- create_team (both, from 20261108230317_baseline.sql) and create_my_team
--- (20261127140000_match_s20a_teams.sql). start_league_season
+-- create_team(text, text, integer, integer) (20261108230317_baseline.sql) and
+-- create_my_team (20261127140000_match_s20a_teams.sql). The two-argument
+-- create_team(text, text) is dropped (Panos, 5 December): nothing calls it, and
+-- it could not be called anyway, since the four-argument one with defaults
+-- made every two-argument call ambiguous. start_league_season
 -- (20261126230000_match_s10_league_seasons.sql) skips its captain check for
 -- service_role, the only role that can call it now.
 
@@ -31,11 +36,19 @@ language sql
 immutable
 set search_path = ''
 as $$
-  select lower(regexp_replace(btrim(p_name), '\s+', ' ', 'g'));
+  -- NFC first, so an accent typed as a separate combining mark folds too.
+  -- Then accented Greek vowels lose the accent (tonos and dialytika) and final
+  -- sigma becomes sigma. Upper-case accented letters are listed as well, so the
+  -- key never depends on how lower() treats them.
+  select translate(
+    lower(regexp_replace(btrim(normalize(p_name, NFC)), '\s+', ' ', 'g')),
+    'άέήίόύώΐΰϊϋςΆΈΉΊΌΎΏΪΫ',
+    'αεηιουωιυιυσαεηιουωιυ'
+  );
 $$;
 
 comment on function public.team_name_key(text) is
-  'R4e: the form of a team name two teams may not share: trimmed, white space runs as one space, lower case.';
+  'R4e: the form of a team name two teams may not share: trimmed, white space runs as one space, lower case, Greek accents dropped, final sigma as sigma.';
 
 -- Internal: raises team_name_taken when a live team other than p_except_team
 -- has the same key. Holds a transaction lock on the key, so a concurrent
@@ -96,35 +109,11 @@ begin
 end;
 $$;
 
--- ---- create_team (both overloads) ---------------------------------------------------------
+-- ---- create_team -----------------------------------------------------------------------------
 
-CREATE OR REPLACE FUNCTION "public"."create_team"("p_name" "text", "p_city" "text") RETURNS "public"."teams"
-    LANGUAGE "plpgsql" SECURITY DEFINER
-    SET "search_path" TO ''
-    AS $$
-declare
-  v_team public.teams;
-begin
-  if auth.uid() is null then
-    raise exception 'not_authenticated';
-  end if;
-
-  if nullif(trim(p_name), '') is null then
-    raise exception 'name_required';
-  end if;
-  perform public.assert_team_name_free(p_name);
-
-  insert into public.teams (name, city, created_by)
-  values (trim(p_name), nullif(trim(p_city), ''), auth.uid())
-  returning * into v_team;
-
-  insert into public.team_members (team_id, profile_id, role)
-  values (v_team.id, auth.uid(), 'captain');
-
-  return v_team;
-end;
-$$;
-
+-- The two-argument overload goes (Panos, 5 December). Nothing calls it: the
+-- app's createTeam (lib/teams.ts) sends all four arguments.
+drop function if exists public.create_team(text, text);
 
 CREATE OR REPLACE FUNCTION "public"."create_team"("p_name" "text", "p_city" "text", "p_roster_size" integer DEFAULT 11, "p_substitute_slots" integer DEFAULT 0) RETURNS "public"."teams"
     LANGUAGE "plpgsql" SECURITY DEFINER
@@ -299,8 +288,6 @@ revoke all on function public.check_team_name(text) from public, anon;
 grant execute on function public.check_team_name(text) to authenticated, service_role;
 
 -- Unchanged; create or replace keeps them, stated again so this file reads on its own.
-revoke all on function public.create_team(text, text) from public, anon;
-grant execute on function public.create_team(text, text) to authenticated, service_role;
 revoke all on function public.create_team(text, text, integer, integer) from public, anon;
 grant execute on function public.create_team(text, text, integer, integer) to authenticated, service_role;
 revoke all on function public.create_my_team(text, text, text, integer, integer, uuid[]) from public, anon;

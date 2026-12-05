@@ -10,11 +10,16 @@ begin
   assert public.team_name_key('Latsia  FC') = public.team_name_key('latsia fc'), 'double space folds';
   assert public.team_name_key(E'  Latsia\tFC ') = 'latsia fc', 'trim and tabs fold';
   assert public.team_name_key('ΛΑΤΣΙΑ FC') = public.team_name_key('λατσια fc'), 'Greek capitals fold';
-  -- Open question for Panos (final sigma, accents): shown, not asserted.
-  raise notice 'R4e Greek: ΛΕΥΚΩΣΙΑΣ vs λευκωσιας same key: %',
-    public.team_name_key('ΛΕΥΚΩΣΙΑΣ') = public.team_name_key('λευκωσιας');
-  raise notice 'R4e Greek: Λατσιά vs Λατσια same key: %',
-    public.team_name_key('Λατσιά') = public.team_name_key('Λατσια');
+  -- Anghelo and Panos, 5 December: Greek accents and final sigma fold too.
+  assert public.team_name_key('Λατσιά') = public.team_name_key('Λατσια'), 'Greek accent folds';
+  assert public.team_name_key('λευκωσιασ') = public.team_name_key('λευκωσιας'), 'final sigma folds';
+  assert public.team_name_key('ΛΕΥΚΩΣΙΑΣ') = public.team_name_key('λευκωσιας'), 'capital sigma at the end folds';
+  assert public.team_name_key('ΛΑΤΣΙΆ') = public.team_name_key('λατσια'), 'capital accented vowel folds';
+  assert public.team_name_key('Αγία Νάπα') = 'αγια ναπα', 'every accent goes';
+  assert public.team_name_key('Προϊόν') = public.team_name_key('προιον'), 'dialytika folds';
+  -- An accent typed as a separate combining mark (U+0301) folds the same way.
+  assert public.team_name_key('Λατσια' || chr(769)) = public.team_name_key('Λατσια'), 'combining accent folds';
+  assert public.team_name_key('Λατσια FC') <> public.team_name_key('Λατσια FC 2'), 'different names stay different';
 end $$;
 
 -- 2. create_team and create_my_team refuse a name that differs only in case
@@ -40,13 +45,21 @@ begin
   assert v_error = 'team_name_taken', 'the same captain is refused too, got ' || coalesce(v_error, 'no error');
   assert (select count(*) from public.teams where public.team_name_key(name) = 'r4e latsia fc') = 1, 'one team only';
 
-  -- The two-argument create_team can't be called on its own (the four-argument
-  -- one has defaults, so a two-argument call is "not unique"); its body has
-  -- the same check.
-  assert pg_get_functiondef('public.create_team(text, text)'::regprocedure)
-    like '%perform public.assert_team_name_free(p_name);%', 'create_team(text, text) checks the name';
-  assert pg_get_functiondef('public.create_team(text, text, integer, integer)'::regprocedure)
-    like '%perform public.assert_team_name_free(p_name);%', 'create_team(4) checks the name';
+  -- The two-argument create_team is gone (Panos, 5 December). A call with two
+  -- arguments now reaches the four-argument one through its defaults, and is
+  -- refused the same way.
+  assert to_regprocedure('public.create_team(text, text)') is null, 'create_team(text, text) is dropped';
+  v_error := tests.error_as(v_ben, 'select public.create_team(''R4E Latsia FC'', ''Nicosia'')');
+  assert v_error = 'team_name_taken', 'a two-argument call is refused too, got ' || coalesce(v_error, 'no error');
+
+  -- Greek: an accent or a final sigma doesn't make a new name.
+  v_error := tests.error_as(v_ana, 'select public.create_team(''R4e Λευκωσιάς'', ''Nicosia'', 5, 0)');
+  assert v_error is null, 'the Greek team is created, got ' || coalesce(v_error, '');
+  v_error := tests.error_as(v_ben, 'select public.create_team(''r4e ΛΕΥΚΩΣΙΑΣ'', ''Nicosia'', 5, 0)');
+  assert v_error = 'team_name_taken', 'no accent, capitals: refused, got ' || coalesce(v_error, 'no error');
+  v_error := tests.error_as(v_ben,
+    'select public.create_my_team(''R4e λευκωσιασ'', ''Nicosia'', ''kitRed'', 5, 0, ''{}'')');
+  assert v_error = 'team_name_taken', 'plain sigma at the end: refused, got ' || coalesce(v_error, 'no error');
 
   -- Deleted: the name is free again.
   update public.teams set deleted_at = now() where id = v_first;
