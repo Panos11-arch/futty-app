@@ -12,24 +12,30 @@
 // The sheet adds "View full profile"; anything that leaves the sheet waits
 // for it to slide away (onDismissed, note 5). From a list, the server
 // refusing the card reads "This player isn't available." with Back.
+//
+// R8 (Futty Redesign 2, R8.jpeg used as image 22): the top is one night
+// hero (profile-hero.tsx) with the friendship buttons as pills inside it;
+// "This season" stays the R4c rings; "Teams" are pill rows that open the
+// team. Same server calls, testIDs and states as before.
 import { router, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { FriendActions } from '@/components/friends/friend-actions';
+import { HERO_AVATAR, ProfileHero } from '@/components/friends/profile-hero';
 import { ReportSheet } from '@/components/messages/report-sheet';
 import { CardSheetFrame } from '@/components/navigation/card-sheet-frame';
-import { CARD_AVATAR, PlayerCardView } from '@/components/navigation/player-card-view';
 import { PlayerSeasonStatsView } from '@/components/match/season-stats';
-import { Button, SectionHeader, SkeletonBlock, Text } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { Avatar, Button, IconSymbol, SectionHeader, SkeletonBlock, Text } from '@/components/ui';
+import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import { radius, space } from '@/constants/futty-theme';
 import { type CardLookup, type ProfileCard } from '@/lib/friends';
 import { useAuth } from '@/lib/auth';
 import { cyprusYear } from '@/lib/match/stats-api';
 import { usePlayerSeasonStats } from '@/lib/match/use-stats';
 import { profileHref, teamHref } from '@/lib/messages';
 import { reportFavouritePlayer } from '@/lib/moderation';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { useProfileCard } from '@/lib/use-friends';
 
 export const PLAYER_NOT_FOUND = 'Player not found.';
@@ -80,7 +86,7 @@ export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: 
       closeLabel="Close player card">
       {state.status === 'loading' ? (
         <View testID="profile-sheet-skeleton" style={styles.stack}>
-          <SkeletonBlock width="100%" height={CARD_AVATAR + space.xxl * 2} />
+          <SkeletonBlock width="100%" height={HERO_AVATAR + space.xxl * 3} />
           <SkeletonBlock width="100%" height={space.xxl * 3} />
         </View>
       ) : null}
@@ -133,13 +139,14 @@ function Ready({
     return error ? 'Could not send. Try again.' : null;
   }
 
+  const moreTeams = card.team_count - card.teams.length;
+
   return (
     <>
-      <PlayerCardView
+      <ProfileHero
         card={card}
-        testIDPrefix="profile-card"
         onOpenProfile={openProfile}
-        onOpenTeam={(teamId) => onLeave(teamHref(teamId))}
+        actions={<FriendActions card={card} onCard={onCard} onChanged={onChanged} onLeave={onLeave} look="hero" />}
       />
 
       <View style={styles.stack} testID="profile-sheet-season">
@@ -151,15 +158,30 @@ function Ready({
         />
       </View>
 
-      <Button
-        testID="profile-sheet-full-profile"
-        label="View full profile"
-        variant="secondary"
-        onPress={openProfile}
-        fullWidth
-      />
+      {card.teams.length > 0 ? (
+        <View style={styles.stack} testID="profile-sheet-teams">
+          <SectionHeader title="Teams" />
+          {card.teams.map((team) => (
+            <TeamRow
+              key={team.id}
+              name={team.name}
+              id={`profile-card-team-${team.id}`}
+              onPress={() => onLeave(teamHref(team.id))}
+            />
+          ))}
+          {moreTeams > 0 ? (
+            <View style={styles.morePill}>
+              <Text variant="caption" tone="inkMuted">
+                {`+${moreTeams}`}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
 
-      <FriendActions card={card} onCard={onCard} onChanged={onChanged} onLeave={onLeave} />
+      <View style={styles.centre}>
+        <Button testID="profile-sheet-full-profile" label="View full profile" variant="secondary" onPress={openProfile} />
+      </View>
 
       {canReport ? (
         <>
@@ -174,6 +196,29 @@ function Ready({
         </>
       ) : null}
     </>
+  );
+}
+
+/** R8: a team as a pill row: its circle, the name (wrapping, never cut) and
+ *  a circle chevron. Opens the team once the sheet has gone. */
+function TeamRow({ name, id, onPress }: { name: string; id: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      testID={id}
+      accessibilityRole="button"
+      accessibilityLabel={`${name}, open team`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.teamRow, pressed && styles.pressed]}>
+      <Avatar name={name} size={space.xxl + space.md} />
+      <Text variant="headline" style={styles.teamName}>
+        {name}
+      </Text>
+      <View testID={`${id}-chevron`} style={styles.chevron}>
+        <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+      </View>
+    </Pressable>
   );
 }
 
@@ -216,6 +261,35 @@ export function ProfileSheetHost({ children }: { children: ReactNode }) {
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   stack: { gap: space.md },
+  centre: { alignItems: 'center' },
+  teamRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    minHeight: MIN_TOUCH + space.lg,
+    paddingVertical: space.sm,
+    paddingLeft: space.sm,
+    paddingRight: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
+  },
+  teamName: { flex: 1 },
+  chevron: {
+    width: MIN_TOUCH,
+    height: MIN_TOUCH,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.fill,
+  },
+  morePill: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.fill,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
+  pressed: { opacity: 0.8 },
 }));

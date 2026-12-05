@@ -4,12 +4,16 @@
 // "Message <first name>" for a friend, and Unfriend / Keep friend. The server
 // decides what's allowed (friend_status from player_profile_card): no button
 // for yourself or between an adult and a minor (A5).
+//
+// R8: look 'hero' (the profile sheet's night hero) draws the same buttons as
+// pills sized to their words, in a row that wraps; from 120% text they stack.
 import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useTextScale } from '@/components/games/use-text-scale';
 import { Button, Text } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import {
   acceptFriendRequest,
   cancelFriendRequest,
@@ -36,6 +40,8 @@ export type FriendActionsProps = {
   onLeave: (href: Href) => void;
   /** Whose testIDs: the sheet's (kept from S20) or the player page's (S22). */
   testIDPrefix?: 'profile-sheet' | 'player-profile';
+  /** R8: 'hero' for the profile sheet's night hero; 'block' (the player page) as before. */
+  look?: 'block' | 'hero';
 };
 
 const SHEET_IDS = {
@@ -56,8 +62,21 @@ const PLAYER_PAGE_IDS = {
   keepTestID: 'player-profile-keep',
 };
 
-export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: id = 'profile-sheet' }: FriendActionsProps) {
+export function FriendActions({
+  card,
+  onCard,
+  onChanged,
+  onLeave,
+  testIDPrefix: id = 'profile-sheet',
+  look = 'block',
+}: FriendActionsProps) {
   const styles = useStyles();
+  const { large } = useTextScale();
+  const hero = look === 'hero';
+  // The hero's pills fit their words; the player page's buttons share the row.
+  const wide = !hero;
+  const row = hero ? [styles.heroRow, large && styles.heroStack] : styles.actions;
+  const cell = hero ? undefined : styles.grow;
   const [busy, setBusy] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -137,14 +156,18 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
   return (
     <>
       {problem ? (
-        <Text testID={ids.problemTestID} tone="danger" accessibilityRole="alert">
+        <Text
+          testID={ids.problemTestID}
+          tone="danger"
+          accessibilityRole="alert"
+          style={hero ? styles.heroProblem : undefined}>
           {problem}
         </Text>
       ) : null}
 
       {action && !confirming ? (
-        <View style={styles.actions}>
-          <View style={styles.grow}>
+        <View style={row}>
+          <View style={cell}>
             <Button
               testID={ids.friendTestID}
               label={action.label}
@@ -154,29 +177,29 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
               accessibilityHint={
                 action.kind === 'cancel' ? 'Cancels your request' : action.kind === 'unfriend' ? 'Shows Unfriend' : undefined
               }
-              fullWidth
+              fullWidth={wide}
             />
           </View>
           {action.kind === 'accept' ? (
-            <View style={styles.grow}>
+            <View style={cell}>
               <Button
                 testID={ids.declineTestID}
                 label="Decline"
                 variant="secondary"
                 onPress={() => void decline()}
                 loading={busy === 'decline'}
-                fullWidth
+                fullWidth={wide}
               />
             </View>
           ) : null}
           {card.friend_status === 'friends' ? (
-            <View style={styles.grow}>
+            <View style={cell}>
               <Button
                 testID={ids.messageTestID}
                 label={messageLabel(card.first_name)}
                 onPress={() => void message()}
                 loading={busy === 'message'}
-                fullWidth
+                fullWidth={wide}
               />
             </View>
           ) : null}
@@ -184,19 +207,25 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
       ) : null}
 
       {confirming ? (
-        <View style={styles.actions}>
-          <View style={styles.grow}>
+        <View style={row}>
+          <View style={cell}>
             <Button
               testID={ids.unfriendTestID}
               label="Unfriend"
               variant="destructive"
               onPress={() => void remove()}
               loading={busy === 'unfriend'}
-              fullWidth
+              fullWidth={wide}
             />
           </View>
-          <View style={styles.grow}>
-            <Button testID={ids.keepTestID} label="Keep friend" variant="secondary" onPress={() => setConfirming(false)} fullWidth />
+          <View style={cell}>
+            <Button
+              testID={ids.keepTestID}
+              label="Keep friend"
+              variant="secondary"
+              onPress={() => setConfirming(false)}
+              fullWidth={wide}
+            />
           </View>
         </View>
       ) : null}
@@ -204,7 +233,19 @@ export function FriendActions({ card, onCard, onChanged, onLeave, testIDPrefix: 
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ colors }) => ({
   actions: { flexDirection: 'row', gap: space.sm },
   grow: { flex: 1 },
+  heroRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  heroStack: { flexDirection: 'column', alignItems: 'center' },
+  // On the night hero: danger text on its light pill, so it reads.
+  heroProblem: {
+    alignSelf: 'center',
+    textAlign: 'center',
+    overflow: 'hidden',
+    backgroundColor: colors.dangerLight,
+    borderRadius: radius.card,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
 }));

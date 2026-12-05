@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Modal, Text } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 
 import { ChatView, type ChatViewProps } from '@/components/messages/chat-view';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { colors } from '@/constants/futty-theme';
 import type { ChatMessage } from '@/lib/messages';
 
 loadWithFile(Modal);
@@ -173,6 +174,34 @@ describe('ChatView options (S13A)', () => {
 
   it('without canSendEmpty there is no send button until there is text', async () => {
     await view();
+    expect(screen.queryByTestId('chat-send')).toBeNull();
+  });
+});
+
+// R8: the look reaches every part; without it (Messages, Futty AI) nothing changes.
+describe("ChatView look='pills' (R8)", () => {
+  // Newest first: their run of two, then mine.
+  const run = [
+    msg('m3', { mine: true, sender_id: 'me', sender_name: 'Me', created_at: '2026-11-25T08:02:00Z' }),
+    msg('m2', { created_at: '2026-11-25T08:01:00Z' }),
+    msg('m1', { created_at: '2026-11-25T08:00:00Z' }),
+  ];
+
+  it("their name once on the first of the run, their circle once on the last; mine on night; Send always there", async () => {
+    await view({ messages: run, look: 'pills' });
+    expect(screen.getAllByTestId('bubble-sender', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getAllByTestId('bubble-sender-avatar', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getAllByTestId('bubble-sender-slot')).toHaveLength(2);
+    expect(StyleSheet.flatten(screen.getByTestId('bubble-mine').props.style).backgroundColor).toBe(colors.night);
+    expect(StyleSheet.flatten(screen.getByTestId('date-pill').props.style).backgroundColor).toBe(colors.fill);
+    expect(screen.getByTestId('chat-send').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('the default (classic): no names or circles, mine on green, no Send until there is text', async () => {
+    await view({ messages: run });
+    expect(screen.queryByTestId('bubble-sender', { includeHiddenElements: true })).toBeNull();
+    expect(screen.queryByTestId('bubble-sender-slot')).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('bubble-mine').props.style).backgroundColor).toBe(colors.green);
     expect(screen.queryByTestId('chat-send')).toBeNull();
   });
 });

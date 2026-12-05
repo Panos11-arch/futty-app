@@ -12,6 +12,7 @@ import {
   type Fixture,
   type FixtureMessage,
 } from '@/lib/fixtures';
+import { dateKeyToDate, dayLabel } from '@/lib/days';
 import { describeLeagueError } from '@/lib/league-errors';
 import { teamHref, type ChatMessage } from '@/lib/messages';
 import { submitReport } from '@/lib/moderation';
@@ -35,10 +36,26 @@ export function fixtureChatMessages(messages: FixtureMessage[], myTeamId: string
     .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
 }
 
+/** R8: the header's facts, one per grey pill: the day, the time and the
+ *  venue, each left out until the fixture has it. The same day and time
+ *  words as formatFixtureWhen (lib/fixtures.ts), never joined with "·". */
+export function fixtureChatFacts(fixture: Fixture, now: Date = new Date()): string[] {
+  const facts: string[] = [];
+  if (fixture.scheduled_day) facts.push(dayLabel(dateKeyToDate(fixture.scheduled_day), now));
+  const time = fixture.scheduled_time?.slice(0, 5);
+  if (time) facts.push(time);
+  if (fixture.venue?.name) facts.push(fixture.venue.name);
+  return facts;
+}
+
 /**
  * The fixture chat between the two captains of a league fixture (S13:
  * restyled with the messages components). Free text is refused when either
  * captain is a minor (A6); the server says so and the text stays.
+ *
+ * R8 (Futty Redesign 2): the chat parts' 'pills' look. Messages come from a
+ * team (fixture_messages stores only the sending team), so the other side's
+ * messages show the team's circle and name.
  */
 export default function FixtureChatScreen() {
   const { fixtureId } = useLocalSearchParams<{ fixtureId: string }>();
@@ -108,7 +125,7 @@ export default function FixtureChatScreen() {
       ? fixture.home_team_id
       : fixture.away_team_id
     : null;
-  const title = fixture ? `${fixture.home_team?.name ?? 'Unknown team'} vs ${fixture.away_team?.name ?? 'Unknown team'}` : '';
+  const title = fixture ? `${fixture.home_team?.name ?? 'Unknown team'} v ${fixture.away_team?.name ?? 'Unknown team'}` : '';
   // S22: the title opens the other captain's team (the one you're talking to).
   const otherTeamId = fixture ? (myTeamId === fixture.home_team_id ? fixture.away_team?.id : fixture.home_team?.id) : null;
 
@@ -118,6 +135,8 @@ export default function FixtureChatScreen() {
       <ChatView
         header={
           <ChatHeader
+            look="pills"
+            facts={fixture ? fixtureChatFacts(fixture) : []}
             title={title}
             onOpenTitle={otherTeamId ? () => router.push(teamHref(otherTeamId)) : undefined}
             onBack={() => (router.canGoBack() ? router.back() : router.replace('/upcoming-fixtures'))}
@@ -131,6 +150,7 @@ export default function FixtureChatScreen() {
         sendError={sendError}
         emptyLine="No messages yet."
         keepOnFailure
+        look="pills"
       />
       <ReportSheet visible={reportOpen} onClose={() => setReportOpen(false)} onSend={sendReport} />
     </>

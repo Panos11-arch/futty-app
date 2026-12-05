@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
+import type { ChatLook } from '@/components/messages/chat-look';
+import { DISABLED_OPACITY, ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
 import { draftState, INPUT_MAX_LINES, MESSAGE_MAX_LENGTH } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -22,6 +23,9 @@ export type ChatInputProps = {
   above?: ReactNode;
   /** Send with no text (Futty AI: photos alone). */
   canSendEmpty?: boolean;
+  /** R8: 'pills' (Fixture chat): a 48 pt pill field and a green circle Send
+   *  that always sits in its place, off until there is something to send. */
+  look?: ChatLook;
 };
 
 /**
@@ -37,6 +41,7 @@ export function ChatInput({
   leading,
   above,
   canSendEmpty = false,
+  look = 'classic',
 }: ChatInputProps) {
   const styles = useStyles();
   const { colors, type, maxFontSizeMultiplier } = useTheme();
@@ -44,6 +49,8 @@ export function ChatInput({
   const draft = draftState(text);
   const canSend = draft.canSend || (canSendEmpty && draft.body === '');
   const maxHeight = type.body.lineHeight * INPUT_MAX_LINES + space.sm * 2;
+  const pills = look === 'pills';
+  const ready = canSend && !disabled;
 
   function send() {
     if (!canSend || disabled) return;
@@ -57,7 +64,7 @@ export function ChatInput({
   }
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, pills && styles.wrapPills]}>
       {above}
       <View style={styles.bar}>
         {leading}
@@ -73,7 +80,7 @@ export function ChatInput({
             multiline
             editable={!disabled}
             maxLength={MESSAGE_MAX_LENGTH + 50}
-            style={[styles.input, type.body, { color: colors.ink, maxHeight }]}
+            style={[styles.input, pills && styles.inputPill, type.body, { color: colors.ink, maxHeight }]}
           />
           {draft.tooLong ? (
             <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">
@@ -81,7 +88,18 @@ export function ChatInput({
             </Text>
           ) : null}
         </View>
-        {canSend && !disabled ? (
+        {pills ? (
+          <Pressable
+            testID="chat-send"
+            accessibilityRole="button"
+            accessibilityLabel="Send"
+            accessibilityState={{ disabled: !ready }}
+            disabled={!ready}
+            onPress={send}
+            style={({ pressed }) => [styles.send, styles.sendPill, !ready && styles.off, pressed && styles.pressed]}>
+            <IconSymbol name="paperplane.fill" size={ICON.small} color={colors.greenInk} />
+          </Pressable>
+        ) : ready ? (
           <Pressable
             testID="chat-send"
             accessibilityRole="button"
@@ -129,4 +147,11 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.8 },
+  // R8: 48 pt, and a radius of half that: a pill at one line, the card
+  // radius once it grows (multi-line text uses the card radius).
+  inputPill: { minHeight: controlSize.input, borderRadius: radius.card, backgroundColor: colors.surface },
+  sendPill: { width: controlSize.input, height: controlSize.input },
+  off: { opacity: DISABLED_OPACITY },
+  // On the canvas, so the white pill field stands out.
+  wrapPills: { backgroundColor: colors.canvas, borderTopWidth: 0 },
 }));

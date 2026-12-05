@@ -4,6 +4,9 @@
 //
 // Not listed in app/_layout.tsx: like check-in.tsx, the route works on its
 // own, and guards a signed-out player itself.
+//
+// R8 (look only): signed out, the line and Sign in centred, Sign in as the
+// one main pill.
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
@@ -31,8 +34,8 @@ export default function PlayerLinkScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       {!user ? (
         <View style={styles.stack}>
-          <Text>Sign in to see this player.</Text>
-          <Button testID="player-link-sign-in" label="Sign in" onPress={() => router.replace('/sign-in')} />
+          <Text style={styles.centred}>Sign in to see this player.</Text>
+          <Button testID="player-link-sign-in" label="Sign in" size="lg" fullWidth onPress={() => router.replace('/sign-in')} />
         </View>
       ) : (
         <ProfileSheet
@@ -49,4 +52,5 @@ export default function PlayerLinkScreen() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas, justifyContent: 'center' },
   stack: { gap: space.md, padding: space.lg },
+  centred: { textAlign: 'center' },
 }));
