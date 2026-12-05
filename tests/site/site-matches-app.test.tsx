@@ -131,7 +131,7 @@ describe('futty.app says what the app says', () => {
   it('terms of use, with spec 13 amounts', async () => {
     await render(<TermsOfUseScreen />);
     const blocks = appBlocks();
-    expect(blocks).toContain('Futty adds a service fee for each player: €0.80 when each player pays their own share, €0.55 when the booker pays for everyone in one payment. It is the same whatever the payment method.');
+    expect(blocks).toContain('Futty adds a €0.45 service fee for each player, however you pay.');
     expect(siteBlocks('terms')).toEqual(blocks);
   });
 });
@@ -160,7 +160,7 @@ describe('futty.app/el says what the app says on a phone set to Greek', () => {
   it('terms of use (lib/terms-el.ts), with spec 13 amounts', async () => {
     await render(<TermsOfUseScreen />);
     const blocks = appBlocks();
-    expect(blocks).toContain('Το Futty προσθέτει χρέωση υπηρεσίας για κάθε παίκτη: €0.80 όταν κάθε παίκτης πληρώνει το δικό του μερίδιο, €0.55 όταν ο διοργανωτής πληρώνει για όλους με μία πληρωμή. Είναι η ίδια με όποιον τρόπο κι αν πληρώσετε.');
+    expect(blocks).toContain('Το Futty προσθέτει χρέωση υπηρεσίας €0.45 για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε.');
     expect(siteBlocks('el/terms')).toEqual(blocks);
   });
 });

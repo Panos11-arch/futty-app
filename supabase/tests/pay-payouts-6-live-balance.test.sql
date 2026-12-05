@@ -73,7 +73,7 @@ begin
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
 
   assert tests.run_payouts() = 1, 'one transfer: the booking after payouts started';
-  assert tests.transferred(v_after.id) = 6000, 'the later booking: 6000';
+  assert tests.transferred(v_after.id) = 5950, 'the later booking: 6000 less Futty''s 10 x 5 (F1)';
   assert tests.transferred(g.booking) = 0, 'the earlier booking: never';
   assert tests.run_payouts() = 0, 'and never later';
 
@@ -148,7 +148,7 @@ begin
   assert not exists (select 1 from public.venue_payouts where venue_id = g.venue), 'a test run sends nothing to the live account';
   assert tests.run_payouts(true) = 1, 'the live run sends it';
   assert (select (stripe_account_id, amount_cents) from public.venue_payouts where venue_id = g.venue)
-         = ('acct_pp6live'::text, 6000), 'to the live account, 6000';
+         = ('acct_pp6live'::text, 5950), 'to the live account, 5950';
 end $$;
 
 -- Waiting for Stripe's available balance: no attempt, no alert, due on the
@@ -181,18 +181,18 @@ begin
     'oldest first';
 
   v_result := public.reconcile_money();
-  assert (v_result ->> 'waiting_for_balance_cents')::integer = 12000, format('12000 waiting, got %s', v_result);
-  assert v_result -> 'oldest_waiting' @> jsonb_build_object('payout_id', v_old.id, 'amount_cents', 6000),
+  assert (v_result ->> 'waiting_for_balance_cents')::integer = 11900, format('2 x 5950 waiting, got %s', v_result);
+  assert v_result -> 'oldest_waiting' @> jsonb_build_object('payout_id', v_old.id, 'amount_cents', 5950),
     format('the oldest waiting payout, got %s', v_result -> 'oldest_waiting');
 
   perform tests.act_as(g.owner);
-  assert (public.venue_payouts_overview(g.venue) ->> 'waiting_for_balance_cents')::integer = 6000, 'the screen knows';
+  assert (public.venue_payouts_overview(g.venue) ->> 'waiting_for_balance_cents')::integer = 5950, 'the screen knows';
   perform tests.act_as_postgres();
 
-  assert public.payout_sent(v_old.id, 'tr_pp6wait', 6000) ->> 'result' = 'sent', 'sent once the balance allows';
+  assert public.payout_sent(v_old.id, 'tr_pp6wait', 5950) ->> 'result' = 'sent', 'sent once the balance allows';
   assert (select waiting_since from public.venue_payouts where id = v_old.id) is null, 'no longer waiting';
   v_result := public.reconcile_money();
-  assert (v_result ->> 'waiting_for_balance_cents')::integer = 6000 and v_result -> 'oldest_waiting' ->> 'payout_id' = v_new.id::text,
+  assert (v_result ->> 'waiting_for_balance_cents')::integer = 5950 and v_result -> 'oldest_waiting' ->> 'payout_id' = v_new.id::text,
     format('only the other waits, got %s', v_result);
 end $$;
 

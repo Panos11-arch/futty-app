@@ -41,7 +41,7 @@ as $$
   where l ->> 'kind' = p_kind and (p_method is null or l ->> 'method' = p_method)
 $$;
 
--- €6.80 share + €54.00 top-up = €60.80 (spec 13's own example: a 5 v 5
+-- €6.45 share + €54.00 top-up = €60.45 (spec 13's own example: a 5 v 5
 -- where only the booker played, 1 of 10).
 do $$
 declare
@@ -61,11 +61,11 @@ begin
   -- The top-up is due but not yet taken: listed, not counted.
   perform tests.act_as(v_booker);
   p := public.my_booking_payments(v_booking.id);
-  assert (p ->> 'total_paid_cents')::integer = 680, format('only the share counts yet, got %s', p);
+  assert (p ->> 'total_paid_cents')::integer = 645, format('only the share counts yet, got %s', p);
   assert tests.r6_line(p, 'top_up') @> jsonb_build_object('amount_cents', 5400, 'status', 'pending',
            'counts_in_total', false, 'joined_players', 1, 'capacity', 10), format('the pending top-up, got %s', p);
   assert (p ->> 'short_game')::boolean, 'a short game';
-  assert tests.r6_activity_paid(v_booking.id) = 680, 'the activity agrees';
+  assert tests.r6_activity_paid(v_booking.id) = 645, 'the activity agrees';
   perform tests.act_as_postgres();
 
   perform tests.charge_top_ups((v_start ->> 'collection_id')::uuid);
@@ -76,18 +76,18 @@ begin
     format('the booking, got %s', p);
   assert p ->> 'venue_name' like 'Test venue%', 'with the venue name';
   assert jsonb_array_length(p -> 'lines') = 2, format('two lines, got %s', p -> 'lines');
-  assert p -> 'lines' -> 0 @> jsonb_build_object('kind', 'share', 'method', 'card', 'amount_cents', 680, 'status', 'paid',
+  assert p -> 'lines' -> 0 @> jsonb_build_object('kind', 'share', 'method', 'card', 'amount_cents', 645, 'status', 'paid',
                                                  'counts_in_total', true, 'sign', 1),
     format('first the share, by card, got %s', p -> 'lines' -> 0);
   assert p -> 'lines' -> 1 @> jsonb_build_object('kind', 'top_up', 'amount_cents', 5400, 'status', 'paid',
                                                  'counts_in_total', true, 'sign', 1, 'joined_players', 1, 'capacity', 10),
     format('then the top-up, 1 of 10 played, got %s', p -> 'lines' -> 1);
-  assert (p ->> 'total_paid_cents')::integer = 6080, format('€6.80 + €54.00 = €60.80, got %s', p ->> 'total_paid_cents');
-  assert tests.r6_activity_paid(v_booking.id) = 6080, 'minus the activity''s counted amounts is the total';
+  assert (p ->> 'total_paid_cents')::integer = 6045, format('€6.45 + €54.00 = €60.45, got %s', p ->> 'total_paid_cents');
+  assert tests.r6_activity_paid(v_booking.id) = 6045, 'minus the activity''s counted amounts is the total';
   perform tests.act_as_postgres();
 end $$;
 
--- 4 v 4 on a 5 v 5: €8.30 each = €6.80 share + €1.50 top-up.
+-- 4 v 4 on a 5 v 5: €7.95 each = €6.45 share + €1.50 top-up.
 do $$
 declare
   v_booker uuid := tests.create_user('r6-four-booker@futty.test');
@@ -111,16 +111,16 @@ begin
   v_player := (tests.player(v_booking.id, 3)).profile_id;
   perform tests.act_as(v_player);
   p := public.my_booking_payments(v_booking.id);
-  assert tests.r6_line(p, 'share', 'card') ->> 'amount_cents' = '680', 'the €6.80 share';
+  assert tests.r6_line(p, 'share', 'card') ->> 'amount_cents' = '645', 'the €6.45 share';
   assert tests.r6_line(p, 'top_up') @> jsonb_build_object('amount_cents', 150, 'joined_players', 8, 'capacity', 10),
     format('the €1.50 top-up, 8 of 10 played, got %s', p);
-  assert (p ->> 'total_paid_cents')::integer = 830, format('€8.30 each, got %s', p ->> 'total_paid_cents');
+  assert (p ->> 'total_paid_cents')::integer = 795, format('€7.95 each, got %s', p ->> 'total_paid_cents');
   assert (p ->> 'short_game')::boolean, 'a short game';
-  assert tests.r6_activity_paid(v_booking.id) = 830, 'the activity agrees';
+  assert tests.r6_activity_paid(v_booking.id) = 795, 'the activity agrees';
   perform tests.act_as_postgres();
 end $$;
 
--- Paid fully with credit by a non-Premium player: €6.80, the fee included
+-- Paid fully with credit by a non-Premium player: €6.45, the fee included
 -- (fee_cents + credit_fee_cents); the activity shows credit_spent, never
 -- share_card.
 do $$
@@ -145,29 +145,29 @@ begin
   perform public.attach_share_setup(v_share.id, v_player, 'card', 'seti_r6_credit', null, true);
   perform public.share_card_saved(v_share.id, 'seti_r6_credit', 'pm_seti_r6_credit', now());
   v_share := tests.share_of(v_booking.id, v_player);
-  assert v_share.status = 'paid' and v_share.credit_cents = 680 and v_share.fee_cents + v_share.credit_fee_cents = 80,
+  assert v_share.status = 'paid' and v_share.credit_cents = 645 and v_share.fee_cents + v_share.credit_fee_cents = 45,
     format('paid with credit, the fee too: %s', row_to_json(v_share));
 
   perform tests.act_as(v_player);
   p := public.my_booking_payments(v_booking.id);
   assert jsonb_array_length(p -> 'lines') = 1
-         and p -> 'lines' -> 0 @> jsonb_build_object('kind', 'share', 'method', 'credit', 'amount_cents', 680,
+         and p -> 'lines' -> 0 @> jsonb_build_object('kind', 'share', 'method', 'credit', 'amount_cents', 645,
                                                      'counts_in_total', true),
-    format('one line: €6.80 by credit, the €0.80 fee included, got %s', p -> 'lines');
-  assert (p ->> 'total_paid_cents')::integer = 680, 'total €6.80';
+    format('one line: €6.45 by credit, the €0.45 fee included, got %s', p -> 'lines');
+  assert (p ->> 'total_paid_cents')::integer = 645, 'total €6.45';
   a := public.my_payment_activity();
   assert exists (select 1 from jsonb_array_elements(a) x
-                 where x ->> 'kind' = 'credit_spent' and (x ->> 'amount_cents')::integer = -680
+                 where x ->> 'kind' = 'credit_spent' and (x ->> 'amount_cents')::integer = -645
                    and (x ->> 'booking_id')::uuid = v_booking.id),
     format('the activity shows it as credit spent, got %s', a);
   assert not exists (select 1 from jsonb_array_elements(a) x
                      where x ->> 'kind' = 'share_card' and (x ->> 'booking_id')::uuid = v_booking.id),
     'and never as a card payment';
-  assert tests.r6_activity_paid(v_booking.id) = 680, 'the activity agrees';
+  assert tests.r6_activity_paid(v_booking.id) = 645, 'the activity agrees';
   perform tests.act_as_postgres();
 end $$;
 
--- A split share: €5.00 credit + €1.80 card: two lines, two activity rows,
+-- A split share: €5.00 credit + €1.45 card: two lines, two activity rows,
 -- adding up to the share.
 do $$
 declare
@@ -186,26 +186,26 @@ begin
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_r6_split_0');
   v_share := tests.join_booking(v_booking.id, v_player);
   v_share := tests.pay_ago(v_share.id, 'pi_r6_split_1', interval '2 hours', 'card', true);
-  assert v_share.status = 'paid' and v_share.amount_cents = 180 and v_share.credit_cents = 500, 'taken: 180 + 500 credit';
+  assert v_share.status = 'paid' and v_share.amount_cents = 145 and v_share.credit_cents = 500, 'taken: 145 + 500 credit';
 
   perform tests.act_as(v_player);
   p := public.my_booking_payments(v_booking.id);
   assert jsonb_array_length(p -> 'lines') = 2, format('two lines, got %s', p -> 'lines');
-  assert (tests.r6_line(p, 'share', 'card') ->> 'amount_cents')::integer = 180, 'card €1.80';
+  assert (tests.r6_line(p, 'share', 'card') ->> 'amount_cents')::integer = 145, 'card €1.45';
   assert (tests.r6_line(p, 'share', 'credit') ->> 'amount_cents')::integer = 500, 'credit €5.00';
-  assert (p ->> 'total_paid_cents')::integer = 680, 'the share, €6.80';
+  assert (p ->> 'total_paid_cents')::integer = 645, 'the share, €6.45';
   a := public.my_payment_activity();
   assert (select count(*) from jsonb_array_elements(a) x where (x ->> 'booking_id')::uuid = v_booking.id) = 2,
     format('two activity rows, got %s', a);
   assert (select sum((x ->> 'amount_cents')::integer) from jsonb_array_elements(a) x
-          where (x ->> 'booking_id')::uuid = v_booking.id and x ->> 'kind' in ('share_card', 'credit_spent')) = -680,
+          where (x ->> 'booking_id')::uuid = v_booking.id and x ->> 'kind' in ('share_card', 'credit_spent')) = -645,
     'adding up to the share';
-  assert tests.r6_activity_paid(v_booking.id) = 680, 'the activity agrees';
+  assert tests.r6_activity_paid(v_booking.id) = 645, 'the activity agrees';
   perform tests.act_as_postgres();
 end $$;
 
--- A middle-window cancellation: €4.80 paid, €3.80 back as credit, total
--- €1.00 (a €40 pitch: €4.00 + €0.80 fee; the €1 is kept).
+-- A middle-window cancellation: €4.45 paid, €3.45 back as credit, total
+-- €1.00 (a €40 pitch: €4.00 + €0.45 fee; the €1 is kept).
 do $$
 declare
   v_booker uuid := tests.create_user('r6-middle-booker@futty.test');
@@ -219,23 +219,23 @@ begin
                                           p_label => 'r6-middle');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_r6_middle_0', interval '2 hours');
   v_player := tests.pay_ago((tests.player(v_booking.id, 1)).id, 'pi_r6_middle_1', interval '2 hours');
-  assert v_player.status = 'paid' and v_player.amount_cents = 480, '€4.80 taken';
+  assert v_player.status = 'paid' and v_player.amount_cents = 445, '€4.45 taken';
   perform tests.cancel(v_booking.id, 'my_spot', v_player.profile_id);
 
   perform tests.act_as(v_player.profile_id);
   p := public.my_booking_payments(v_booking.id);
-  assert p -> 'lines' -> 0 @> jsonb_build_object('kind', 'share', 'method', 'card', 'amount_cents', 480, 'sign', 1),
-    format('€4.80 paid, got %s', p -> 'lines');
-  assert tests.r6_line(p, 'credit_issued') @> jsonb_build_object('amount_cents', 380, 'sign', -1, 'counts_in_total', true),
-    format('€3.80 back as credit, got %s', p -> 'lines');
+  assert p -> 'lines' -> 0 @> jsonb_build_object('kind', 'share', 'method', 'card', 'amount_cents', 445, 'sign', 1),
+    format('€4.45 paid, got %s', p -> 'lines');
+  assert tests.r6_line(p, 'credit_issued') @> jsonb_build_object('amount_cents', 345, 'sign', -1, 'counts_in_total', true),
+    format('€3.45 back as credit, got %s', p -> 'lines');
   assert (p ->> 'total_paid_cents')::integer = 100, format('total €1.00, got %s', p ->> 'total_paid_cents');
   assert tests.r6_activity_paid(v_booking.id) = 100, 'the activity agrees';
   perform tests.act_as_postgres();
 end $$;
 
--- Spec 13, "A debt settled at the venue": a €6.80 unpaid share became a
+-- Spec 13, "A debt settled at the venue": a €6.45 unpaid share became a
 -- debt, and staff mark it settled (settle_debt): the player paid the venue in
--- person, so it counts, +€6.80 on the total, under Owed and not Card.
+-- person, so it counts, +€6.45 on the total, under Owed and not Card.
 do $$
 declare
   v_owner uuid := tests.create_user('r6-settle-owner@futty.test');
@@ -252,27 +252,27 @@ begin
                                           p_label => 'r6-settle');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_r6_settle_0', interval '2 hours');
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_booker, 'venue', v_venue, v_booking.id, 680, 600, 80, 'unpaid_share') returning id into v_debt;
+  values (v_booker, 'venue', v_venue, v_booking.id, 645, 600, 45, 'unpaid_share') returning id into v_debt;
 
   perform tests.act_as(v_booker);
   p := public.my_booking_payments(v_booking.id);
   v_before := (p ->> 'total_paid_cents')::integer;
-  assert v_before = 680, format('the share only while the debt is owed, got %s', v_before);
+  assert v_before = 645, format('the share only while the debt is owed, got %s', v_before);
   l := tests.r6_line(p, 'debt');
-  assert l @> '{"status": "owed", "counts_in_total": false, "amount_cents": 680}', format('owed, got %s', l);
+  assert l @> '{"status": "owed", "counts_in_total": false, "amount_cents": 645}', format('owed, got %s', l);
 
   perform tests.act_as(v_owner);
   perform public.settle_debt(v_debt);
 
   perform tests.act_as(v_booker);
   p := public.my_booking_payments(v_booking.id);
-  assert (p ->> 'total_paid_cents')::integer = v_before + 680,
-    format('+€6.80 once paid at the venue: %s', p ->> 'total_paid_cents');
-  assert (p ->> 'total_paid_cents')::integer = 1360, 'share €6.80 + debt €6.80 = €13.60';
+  assert (p ->> 'total_paid_cents')::integer = v_before + 645,
+    format('+€6.45 once paid at the venue: %s', p ->> 'total_paid_cents');
+  assert (p ->> 'total_paid_cents')::integer = 1290, 'share €6.45 + debt €6.45 = €12.90';
   l := tests.r6_line(p, 'debt');
-  assert l @> '{"status": "paid_at_venue", "method": "cash", "counts_in_total": true, "amount_cents": 680, "sign": 1}',
+  assert l @> '{"status": "paid_at_venue", "method": "cash", "counts_in_total": true, "amount_cents": 645, "sign": 1}',
     format('paid at the venue, got %s', l);
-  assert tests.r6_activity_paid(v_booking.id) = 1360, 'the activity agrees';
+  assert tests.r6_activity_paid(v_booking.id) = 1290, 'the activity agrees';
   assert exists (select 1 from jsonb_array_elements(public.my_payment_activity('owed', null, null, 50)) e
                  where e ->> 'id' = 'debt:' || v_debt and e ->> 'status' = 'paid_at_venue'), 'under Owed';
   assert not exists (select 1 from jsonb_array_elements(public.my_payment_activity('card', null, null, 50)) e
@@ -300,7 +300,7 @@ begin
   assert tests.error_of(format('select public.my_booking_payments(%L)', gen_random_uuid())) = 'not_found',
     'a booking that doesn''t exist is not_found';
   perform tests.act_as(v_booker);
-  assert (public.my_booking_payments(v_booking.id) ->> 'total_paid_cents')::integer = 680, 'the booker sees theirs';
+  assert (public.my_booking_payments(v_booking.id) ->> 'total_paid_cents')::integer = 645, 'the booker sees theirs';
 
   perform tests.set_claims('authenticated', null);
   assert tests.error_of('select public.my_booking_payments(gen_random_uuid())') = 'not_authenticated', 'signed out';

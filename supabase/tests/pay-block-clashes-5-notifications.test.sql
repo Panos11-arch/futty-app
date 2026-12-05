@@ -60,7 +60,7 @@ begin
   end loop;
   select * into v_n from public.notifications
   where profile_id = (tests.player(v_cancelled.id, 1)).profile_id and type = 'booking_cancelled';
-  assert v_n.body like 'Nuevo Campo cancelled your game at Nuevo Campo on %. You get €6.80 back.%',
+  assert v_n.body like 'Nuevo Campo cancelled your game at Nuevo Campo on %. You get €6.45 back.%',
     format('the venue cancel''s words, got %s', v_n.body);
 
   -- Staff aren't told about their own cancel or move.

@@ -36,7 +36,7 @@ begin
   perform tests.act_as(v_owner);
   v_quote := public.cancellation_quote(v_booking.id, 'venue');
   perform tests.act_as_postgres();
-  assert (v_quote ->> 'venue_stripe_fee_cents')::integer = 3 * tests.stripe_fee(680),
+  assert (v_quote ->> 'venue_stripe_fee_cents')::integer = 3 * tests.stripe_fee(645),
     format('the quote shows Stripe''s fee on the 3 payments taken, got %s', v_quote -> 'venue_stripe_fee_cents');
   assert v_quote ->> 'quote' = tests.plan(v_booking.id, 'venue', v_owner) ->> 'quote', 'the quote hash is unchanged';
 
@@ -47,7 +47,7 @@ begin
   v_line := tests.line(v_done, v_refund.id);
   perform tests.act_as_service_role();
   perform public.choose_cancellation_refund(v_line.id, v_refund.profile_id, 'card');
-  perform public.record_intent_refund('pi_vsf_1', 're_vsf_1', 680, 'venue_cancelled');
+  perform public.record_intent_refund('pi_vsf_1', 're_vsf_1', 645, 'venue_cancelled');
   perform public.cancellation_line_refunded(v_line.id, 'refunded');
   v_line := tests.line(v_done, v_credit.id);
   perform public.choose_cancellation_refund(v_line.id, v_credit.profile_id, 'credit');
@@ -61,7 +61,7 @@ begin
   assert not exists (select 1 from public.venue_payables where share_id = v_held.id), 'nothing on the hold';
 end $$;
 
--- A mix of card and cash: a card player, a cash player who paid the 80 fee
+-- A mix of card and cash: a card player, a cash player who paid the 45 fee
 -- by card and whose 600 cash was ticked, and one who hasn't paid. Only the
 -- card payments carry a Stripe fee.
 do $$
@@ -82,12 +82,12 @@ begin
                                           'each_pays_own_spot', 2, tests.cyprus_today() + 3, p_label => 'vsf-mix');
   v_card := tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_vsfm_0', interval '2 hours');
   v_cash := tests.pay_ago((tests.player(v_booking.id, 1)).id, 'pi_vsfm_1', interval '2 hours', 'cash');
-  assert v_cash.amount_cents = 80 and v_cash.cash_cents = 600, 'a cash player paid the 80 fee by card';
+  assert v_cash.amount_cents = 45 and v_cash.cash_cents = 600, 'a cash player paid the 45 fee by card';
   perform tests.act_as(v_owner);
   perform public.mark_cash_received(v_cash.id);
   v_quote := public.cancellation_quote(v_booking.id, 'venue');
   perform tests.act_as_postgres();
-  assert (v_quote ->> 'venue_stripe_fee_cents')::integer = tests.stripe_fee(680) + tests.stripe_fee(80),
+  assert (v_quote ->> 'venue_stripe_fee_cents')::integer = tests.stripe_fee(645) + tests.stripe_fee(45),
     format('Stripe''s fee on the card parts only, got %s', v_quote -> 'venue_stripe_fee_cents');
 
   perform tests.act_as_service_role();
@@ -96,7 +96,7 @@ begin
   perform public.choose_cancellation_refund(v_line.id, v_card.profile_id, 'credit');
   v_line := tests.line(v_done, v_cash.id);
   perform public.choose_cancellation_refund(v_line.id, v_cash.profile_id, 'card');
-  perform public.record_intent_refund('pi_vsfm_1', 're_vsfm_1', 80, 'venue_cancelled');
+  perform public.record_intent_refund('pi_vsfm_1', 're_vsfm_1', 45, 'venue_cancelled');
   perform public.cancellation_line_refunded(v_line.id, 'refunded');
   perform tests.act_as_postgres();
 

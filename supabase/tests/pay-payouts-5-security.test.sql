@@ -77,12 +77,13 @@ begin
   assert (select count(*) from public.venue_payout_items) > 0, 'and what it covered';
   assert (select count(*) from public.venue_stripe_accounts) = 1, 'and only their own account';
   v_detail := public.venue_payout_bookings(v_venue, v_payout);
-  assert (v_detail ->> 'amount_cents')::integer = 6000 and jsonb_array_length(v_detail -> 'bookings') = 1
-         and v_detail -> 'bookings' -> 0 @> jsonb_build_object('booking_id', v_booking.id, 'this_payout_cents', 6000,
-                                                                'taken_cents', 6800, 'venue_cents', 6000,
-                                                                'transferred_cents', 6000, 'paid_at_venue_cents', 0),
+  -- 10 x 645 taken; the venue's 6000 less Futty's 10 x 5 (F1).
+  assert (v_detail ->> 'amount_cents')::integer = 5950 and jsonb_array_length(v_detail -> 'bookings') = 1
+         and v_detail -> 'bookings' -> 0 @> jsonb_build_object('booking_id', v_booking.id, 'this_payout_cents', 5950,
+                                                                'taken_cents', 6450, 'venue_cents', 5950,
+                                                                'transferred_cents', 5950, 'paid_at_venue_cents', 0),
     format('what the booking paid, got %s', v_detail);
-  assert public.venue_booking_money(v_venue, v_booking.id) ->> 'transferred_cents' = '6000', 'one booking';
+  assert public.venue_booking_money(v_venue, v_booking.id) ->> 'transferred_cents' = '5950', 'one booking';
   assert tests.error_of(format('select public.venue_booking_money(%L, %L)', v_other_venue, v_booking.id)) = 'not_venue_staff',
     'not as another venue';
 

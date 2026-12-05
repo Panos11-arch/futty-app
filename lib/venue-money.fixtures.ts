@@ -31,6 +31,8 @@ export function revenueScreen(overrides: Partial<RevenueScreen> = {}): RevenueSc
       { source: 'phone', venue_cents: 0, futty_cents: 0, stripe_fee_cents: 0, rows: 0 },
     ],
     totals: { venue_cents: 99999, futty_cents: 777, stripe_fee_cents: 333, rows: 42 },
+    // F1: Futty's €0.05 per player booked in the app (in App card above).
+    app_fee: { cents: 50, players: 10 },
     overrides: [
       {
         booking_id: 'cb1',
@@ -67,23 +69,30 @@ export function revenueExport(overrides: Partial<RevenueExport> = {}): RevenueEx
       {
         ledger_id: 'l1', moved_on: '2026-11-17', moved_at: '18:05', source: 'app_card', kind: 'capture',
         reason: 'share_captured', booking_id: 'b1', booking_day: '2026-11-17', start_time: '18:00:00',
-        who: 'Andreas', venue_cents: 600, futty_cents: 45, stripe_fee_cents: 35, venue_price_cents: null,
-        charged_cents: null,
+        who: 'Andreas', venue_cents: 600, futty_cents: 10, stripe_fee_cents: 35, venue_price_cents: null,
+        charged_cents: null, players: null,
+      },
+      {
+        ledger_id: 'l3', moved_on: '2026-11-17', moved_at: '20:05', source: 'app_card', kind: 'venue_payable',
+        reason: 'venue_app_fee', booking_id: 'b1', booking_day: '2026-11-17', start_time: '18:00:00',
+        who: null, venue_cents: -35, futty_cents: 35, stripe_fee_cents: 0, venue_price_cents: null,
+        charged_cents: null, players: 7,
       },
       {
         ledger_id: 'l2', moved_on: '2026-11-17', moved_at: '19:10', source: 'walk_in', kind: 'counter_paid',
         reason: 'counter_paid_cash', booking_id: 'cb1', booking_day: '2026-11-17', start_time: '19:00:00',
         who: 'Maria Georgiou', venue_cents: 5000, futty_cents: 0, stripe_fee_cents: 0, venue_price_cents: 6000,
-        charged_cents: 5000,
+        charged_cents: 5000, players: null,
       },
     ],
     sources: [
-      { source: 'app_card', venue_cents: 600, futty_cents: 45, stripe_fee_cents: 35, rows: 1 },
+      { source: 'app_card', venue_cents: 565, futty_cents: 45, stripe_fee_cents: 35, rows: 2 },
       { source: 'app_cash', venue_cents: 0, futty_cents: 0, stripe_fee_cents: 0, rows: 0 },
       { source: 'walk_in', venue_cents: 5000, futty_cents: 0, stripe_fee_cents: 0, rows: 1 },
       { source: 'phone', venue_cents: 0, futty_cents: 0, stripe_fee_cents: 0, rows: 0 },
     ],
-    totals: { venue_cents: 5600, futty_cents: 45, stripe_fee_cents: 35, rows: 2 },
+    totals: { venue_cents: 5565, futty_cents: 45, stripe_fee_cents: 35, rows: 3 },
+    app_fee: { cents: 35, players: 7 },
     ...overrides,
   };
 }
@@ -91,7 +100,10 @@ export function revenueExport(overrides: Partial<RevenueExport> = {}): RevenueEx
 /** The screen for the same day as revenueExport(): the same totals. */
 export function revenueScreenMatchingExport(): RevenueScreen {
   const data = revenueExport();
-  return { period: data.period, from: data.from, to: data.to, sources: data.sources, totals: data.totals, overrides: [] };
+  return {
+    period: data.period, from: data.from, to: data.to, sources: data.sources, totals: data.totals, app_fee: data.app_fee,
+    overrides: [],
+  };
 }
 
 export function bookingsList(): BookingListItem[] {

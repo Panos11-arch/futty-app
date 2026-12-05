@@ -79,11 +79,11 @@ begin
   assert r.slots -> 0 ->> 'start' = '18:00:00' and r.slots -> 0 ->> 'end' = '19:00:00'
      and (r.slots -> 0 ->> 'day')::date = v_day, format('the first time, got %s', r.slots -> 0);
   assert r.slots -> 7 ->> 'start' = '21:30:00', format('the eighth time, got %s', r.slots -> 7);
-  -- Spec 13: EUR 50 5-a-side, each paying their own spot by card: 580 per player.
-  assert r.from_player_cents = 580, format('from 580, got %s', r.from_player_cents);
-  assert (r.slots -> 0 ->> 'player_cents')::int = 580, 'each time carries its price';
+  -- Spec 13: EUR 50 5-a-side, each paying their own spot by card: 545 per player.
+  assert r.from_player_cents = 545, format('from 545, got %s', r.from_player_cents);
+  assert (r.slots -> 0 ->> 'player_cents')::int = 545, 'each time carries its price';
   select * into r from public.book_search(array[v_day], '18:00', '24:00', 60, '5-a-side', 5) s where s.venue_id = v_dear;
-  assert r.from_player_cents = 680 and r.town = 'Nicosia' and r.area is null, format('EUR 60: 680, got %s', row(r.*));
+  assert r.from_player_cents = 645 and r.town = 'Nicosia' and r.area is null, format('EUR 60: 645, got %s', row(r.*));
 
   -- The same slot gives the same player_cents as venues_free_at, venue by venue.
   for v_free in select * from public.venues_free_at(v_day, '19:00', 60, '5-a-side', 5) loop
@@ -99,11 +99,11 @@ begin
          = (select f.player_cents from public.venues_free_at(v_day, '18:00', 60, '5-a-side', 6) f),
     'and for 6 v 6';
 
-  -- 6 v 6 on a 5-a-side: only the venue that allows it, at 580 (spec 13).
+  -- 6 v 6 on a 5-a-side: only the venue that allows it, at 545 (spec 13).
   select array_agg(s.venue_id) into v_ids from public.book_search(array[v_day], '18:00', '24:00', 60, '5-a-side', 6) s;
   assert v_ids = array[v_six], format('6 v 6: only C six, got %s', v_ids);
-  assert (select s.from_player_cents from public.book_search(array[v_day], '18:00', '24:00', 60, '5-a-side', 6) s) = 580,
-    '6 v 6 on EUR 60: 580';
+  assert (select s.from_player_cents from public.book_search(array[v_day], '18:00', '24:00', 60, '5-a-side', 6) s) = 545,
+    '6 v 6 on EUR 60: 545';
 
   -- Two days, given in any order: times from both, in day order.
   select s.slots into v_slots from public.book_search(array[v_day2, v_day], '22:00', '24:00', 60, '5-a-side', 5) s

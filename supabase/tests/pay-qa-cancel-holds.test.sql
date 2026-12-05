@@ -1,5 +1,5 @@
 -- QA 24 November, T4 and T5 (spec 13 "Cancellations and refunds"; €60.00
--- 5-a-side pitch, each pays €6.80, the booker's guarantee €60.00):
+-- 5-a-side pitch, each pays €6.45, the booker's guarantee €60.00):
 --   T5. The cancel quote names every hold it releases with the server's
 --       amount, the captain's guarantee hold included (guarantee_hold_cents).
 --   T4. Once cancelled, the booking says what happened to the caller's own
@@ -24,7 +24,7 @@ begin
 end;
 $$;
 
--- T5 and T4 on the QA's booking: the booker pays cash (€0.80 by card, two
+-- T5 and T4 on the QA's booking: the booker pays cash (€0.45 by card, two
 -- hours ago, so outside his free hour) and his €60.00 guarantee is held.
 do $$
 declare
@@ -49,7 +49,7 @@ begin
   assert o ->> 'scope' = 'whole_team', format('T4: the whole team (%s)', o);
   assert jsonb_array_length(o -> 'lines') = 1, 'T4: his own share''s line only';
   assert (o #>> '{lines,0,action}', (o #>> '{lines,0,kept_cents}')::integer, (o #>> '{lines,0,refund_cents}')::integer)
-         = ('keep'::text, 80, 0), 'T4: €0.80 kept, nothing back';
+         = ('keep'::text, 45, 0), 'T4: €0.45 kept, nothing back';
   assert (o ->> 'guarantee_cents')::integer = 6000, 'T4: the €60.00 guarantee hold released';
 end $$;
 
@@ -73,7 +73,7 @@ begin
   perform tests.act_as_postgres();
 end $$;
 
--- Pay for everyone, cancelled in the free hour: €65.50 back, no guarantee.
+-- Pay for everyone, cancelled in the free hour: €64.50 back, no guarantee.
 -- Another player in the game sees only his own line; a stranger sees none.
 do $$
 declare
@@ -86,7 +86,7 @@ begin
   perform tests.act_as(s.booker);
   o := public.my_cancellation_outcome(s.booking);
   assert (o #>> '{lines,0,action}', (o #>> '{lines,0,refund_cents}')::integer, (o ->> 'guarantee_cents')::integer)
-         = ('release'::text, 6550, 0), format('€65.50 back, no guarantee (%s)', o);
+         = ('release'::text, 6450, 0), format('€64.50 back, no guarantee (%s)', o);
   perform tests.act_as(v_stranger);
   o := public.my_cancellation_outcome(s.booking);
   assert o is null, 'a stranger learns nothing';

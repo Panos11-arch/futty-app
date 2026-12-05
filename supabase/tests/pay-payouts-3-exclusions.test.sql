@@ -28,7 +28,8 @@ begin
 end $$;
 
 -- Ticked cash: 8 by card and 2 in cash at the venue. The transfer is the
--- 8 card players' 4800; the 1200 cash stays out.
+-- 8 card players' 4800 less Futty's 8 x 5 (F1) = 4760; the 1200 cash stays
+-- out, and the 2 cash players pay no 5.
 do $$
 declare
   v_owner uuid := tests.create_user('payout-cash-owner@futty.test');
@@ -54,7 +55,7 @@ begin
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
 
   assert tests.run_payouts() = 1, 'one transfer';
-  assert tests.payout_amounts(v_venue) = array[4800], format('4800, got %s', tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[4760], format('4760, got %s', tests.payout_amounts(v_venue));
   assert (select sum(venue_cents) from public.money_ledger where booking_id = v_booking.id and kind = 'cash_received') = 1200,
     'the 1200 cash on the ledger, the venue''s already';
   assert not exists (select 1 from public.venue_payout_items i join public.money_ledger l on l.id = i.ledger_id
@@ -62,9 +63,11 @@ begin
   assert tests.transferred(v_booking.id) = tests.venue_earned(v_booking.id), 'the ledger, cash left out';
 end $$;
 
--- A share never paid becomes a 680 debt (600 pitch + 80 fee); the player
--- pays it at the venue. The 680 cash never transfers; Futty's 80 in it
--- comes off the venue's next transfer.
+-- A share never paid becomes a 645 debt (600 pitch + 45 fee); the player
+-- pays it at the venue. The 645 cash never transfers; Futty's 45 in it
+-- comes off the venue's next transfer. Futty's 5 per player (F1) counts all
+-- 10 card players who joined, the one who never paid included (a joined
+-- card spot; to confirm with Panos).
 do $$
 declare
   v_owner uuid := tests.create_user('payout-settle-owner@futty.test');
@@ -88,16 +91,16 @@ begin
   v_start := public.start_collection(v_booking.id);
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   assert tests.run_payouts() = 1, 'collected';
-  assert tests.payout_amounts(v_venue) = array[5400], format('the 9 who paid: 5400, got %s', tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[5350], format('the 9 who paid, less 10 x 5: 5350, got %s', tests.payout_amounts(v_venue));
 
   select * into v_debt from public.venue_debts where profile_id = v_unpaid.profile_id;
-  assert v_debt.amount_cents = 680 and v_debt.futty_cents = 80, format('a 680 debt, got %s', row_to_json(v_debt));
+  assert v_debt.amount_cents = 645 and v_debt.futty_cents = 45, format('a 645 debt, got %s', row_to_json(v_debt));
   perform tests.act_as(v_owner);
   perform public.settle_debt(v_debt.id);
   perform tests.act_as_postgres();
-  assert (select amount_cents from public.money_ledger where kind = 'debt_cash_received' and debt_id = v_debt.id) = 680,
-    'the venue took 680 in person';
-  assert tests.run_payouts() = 0, 'nothing to send: the venue owes Futty 80';
+  assert (select amount_cents from public.money_ledger where kind = 'debt_cash_received' and debt_id = v_debt.id) = 645,
+    'the venue took 645 in person';
+  assert tests.run_payouts() = 0, 'nothing to send: the venue owes Futty 45';
 
   v_next := tests.booking_with_players(tests.create_user('payout-settle-next@futty.test'), v_venue,
                                        'each_pays_own_spot', 9, tests.cyprus_today() + 4, p_label => 'payout-settle-next');
@@ -108,14 +111,15 @@ begin
   v_start := public.start_collection(v_next.id);
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   assert tests.run_payouts() = 1, 'the next booking';
-  assert tests.payout_amounts(v_venue) = array[5400, 5920], format('then 6000 less the 80, got %s', tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[5350, 5905], format('then 6000 less 10 x 5 and the 45, got %s', tests.payout_amounts(v_venue));
   assert not exists (select 1 from public.venue_payout_items i join public.money_ledger l on l.id = i.ledger_id
                      where l.kind = 'debt_cash_received'), 'the cash never transfers';
   assert (select settled_at is not null from public.venue_payables where debt_id = v_debt.id), 'what it owed is settled';
 end $$;
 
--- Gipedo Pano, a win: the loser's 6550 hold is taken (6000 to the venue).
--- The same rules: final once settled, then 6000.
+-- Gipedo Pano, a win: the loser's 6450 hold is taken (6000 to the venue).
+-- The same rules: final once settled, then 6000 less Futty's 5 for each of
+-- the 10 spots (F1) = 5950.
 create function tests.pp_team(p_captain uuid, p_name text)
 returns uuid
 language plpgsql
@@ -167,14 +171,15 @@ begin
     end if;
   end loop;
   assert tests.run_payouts() = 1, 'settled: one transfer';
-  assert tests.payout_amounts(v_venue) = array[6000], format('6000, got %s', tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[5950], format('5950, got %s', tests.payout_amounts(v_venue));
   assert tests.transferred(v_booking.id) = tests.venue_earned(v_booking.id), 'the ledger';
 end $$;
 
 -- Switch credit (P12): 10 paid 600 each, switched to 6 v 6 (each gets 100
 -- credit at the venue), then 2 more join at 500. The venue's money is
 -- 10 x 600 + 2 x 500 = 7000, of which 1000 is credit it holds for players;
--- the credit rows move no venue money. Transferred: 7000, the ledger.
+-- the credit rows move no venue money. Transferred: 7000 less Futty's 5 for
+-- each of the 12 players (F1) = 6940, the ledger.
 do $$
 declare
   v_venue uuid := tests.create_venue(p_pitches => 1);
@@ -201,7 +206,7 @@ begin
   v_start := public.start_collection(v_booking.id);
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   assert tests.run_payouts() = 1, 'one transfer';
-  assert tests.payout_amounts(v_venue) = array[7000], format('7000, got %s', tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[6940], format('6940, got %s', tests.payout_amounts(v_venue));
   assert tests.transferred(v_booking.id) = tests.venue_earned(v_booking.id), 'the ledger';
   assert (select coalesce(sum(venue_cents), 0) from public.money_ledger where booking_id = v_booking.id and kind like 'credit%') = 0,
     'credit rows move no venue money';

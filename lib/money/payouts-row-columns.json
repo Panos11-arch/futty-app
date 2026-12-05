@@ -1,1 +1,1 @@
-["payout_id", "sent_on", "sent_at", "stripe_transfer_id", "status", "booking_id", "booking_day", "start_time", "venue_cents"]
+["payout_id", "sent_on", "sent_at", "stripe_transfer_id", "status", "booking_id", "booking_day", "start_time", "venue_cents", "app_fee_cents", "app_fee_players"]

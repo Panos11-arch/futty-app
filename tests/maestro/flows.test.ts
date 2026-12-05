@@ -523,7 +523,7 @@ describe("Stripe's payment sheet", () => {
   });
 
   // Android: Stripe's Pay was on screen but Maestro never matched
-  // "Pay €65\.50" (preview runs, 23 November). Scroll to the end of the
+  // "Pay €64\.50" (preview runs, 23 November). Scroll to the end of the
   // sheet, tap a looser match on the amount, and if even that isn't found,
   // tap the button under the card-use notice that sits right above it.
   it('Android: hides the keyboard, scrolls to the end and taps Pay by its amount, else under the notice', () => {
@@ -544,8 +544,8 @@ describe("Stripe's payment sheet", () => {
 
   it('book-and-pay passes the same amount as the label', () => {
     const text = read(path.join(maestroDir, 'flows', 'book-and-pay.yaml'));
-    expect(text).toContain("PAY_LABEL: 'Pay €65\\.50'");
-    expect(text).toContain("PAY_AMOUNT: '65\\.50'");
+    expect(text).toContain("PAY_LABEL: 'Pay €64\\.50'");
+    expect(text).toContain("PAY_AMOUNT: '64\\.50'");
   });
 });
 
@@ -596,12 +596,12 @@ describe('what the flows expect is what the app shows', () => {
   const expected = (file: string, pattern: RegExp) =>
     [...read(path.join(maestroDir, file)).matchAll(pattern)].map((m) => unescape(m[1]));
 
-  it('book-and-pay: Pay €65.50, spec 13’s €60 5-a-side with the booker paying for everyone', () => {
+  it('book-and-pay: Pay €64.50, spec 13’s €60 5-a-side with the booker paying for everyone', () => {
     expect(E2E_PRICE_CENTS).toBe(6000);
-    // Spec 13 "Prices and fees": 5 v 5, booker pays all, €65.50 in one payment.
-    expect(payLabel(6550)).toBe('Pay €65.50');
-    expect(expected('flows/book-and-pay.yaml', /text: '(Pay [^']+)'/g)).toEqual(['Pay €65.50']);
-    expect(expected('flows/book-and-pay.yaml', /PAY_LABEL: '([^']+)'/g)).toEqual(['Pay €65.50']);
+    // Spec 13 "Prices and fees": 5 v 5, booker pays all, €64.50 in one payment.
+    expect(payLabel(6450)).toBe('Pay €64.50');
+    expect(expected('flows/book-and-pay.yaml', /text: '(Pay [^']+)'/g)).toEqual(['Pay €64.50']);
+    expect(expected('flows/book-and-pay.yaml', /PAY_LABEL: '([^']+)'/g)).toEqual(['Pay €64.50']);
   });
 
   it('cancel: the free-hour quote for a booker who paid for everyone, as the server sends it', () => {
@@ -617,12 +617,12 @@ describe('what the flows expect is what the app shows', () => {
           is_booker: true,
           cash_cents: 0,
           kept_cents: 0,
-          paid_cents: 6550,
+          paid_cents: 6450,
           profile_id: 'p1',
-          value_cents: 6550,
+          value_cents: 6450,
           credit_cents: 0,
           guarantee_id: null,
-          refund_cents: 6550,
+          refund_cents: 6450,
           needs_capture: false,
           cash_back_cents: 0,
           stripe_intent_id: 'pi_1',
@@ -641,7 +641,7 @@ describe('what the flows expect is what the app shows', () => {
     } as unknown as CancellationQuote;
 
     const lines = describeQuote(quote, E2E_VENUE.name);
-    expect(lines).toEqual(['The booking is cancelled and the pitch is released.', 'You get €65.50 back. The hold on your card is released.']);
+    expect(lines).toEqual(['The booking is cancelled and the pitch is released.', 'You get €64.50 back. The hold on your card is released.']);
     // \r?\n: a Windows checkout (core.autocrlf=true) has CRLF line endings.
     expect(expected('flows/cancel.yaml', /id: cancel-quote-line-\d+\r?\n\s+text: '([^']+)'/g)).toEqual(lines);
     expect(read(path.join(maestroDir, 'flows/cancel.yaml'))).toContain(`id: cancel-quote-line-${lines.length}`);

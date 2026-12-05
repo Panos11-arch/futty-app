@@ -69,8 +69,8 @@ begin
   assert v_cancel.plan -> 'lines' = v_venue_quote -> 'lines', 'line for line what the venue quote said';
   assert (select count(*) from public.booking_cancellation_lines where cancellation_id = v_cancel.id) = 4, 'four lines';
   assert (select count(*) from public.booking_cancellation_lines
-          where cancellation_id = v_cancel.id and action = 'refund_choice' and refund_cents = 680
-            and choose_by is not null and work = 'pending') = 3, 'three €6.80 refunds, card or credit';
+          where cancellation_id = v_cancel.id and action = 'refund_choice' and refund_cents = 645
+            and choose_by is not null and work = 'pending') = 3, 'three €6.45 refunds, card or credit';
   select * into v_line from public.booking_cancellation_lines where cancellation_id = v_cancel.id and share_id = v_held.id;
   assert v_line.action = 'release' and v_line.work = 'pending' and v_line.stripe_intent_id = 'pi_bc3_3',
     'the hold is released by the payment jobs';

@@ -5,10 +5,13 @@ import type { AppRules } from './rules.ts';
 
 /** The defaults in the migration, which are spec 13's numbers. */
 export const SPEC_RULES: AppRules = {
-  fee_each_pays_cents: 80,
-  fee_pay_all_cents: 55,
+  // F1 (decided 4 December): €0.45 per player however you pay
+  // (20261205085622_pay_f1_fees.sql), and the venue's €0.05 per player.
+  fee_each_pays_cents: 45,
+  fee_pay_all_cents: 45,
   fee_premium_cents: 0,
-  gipedo_fee_cents: 55,
+  gipedo_fee_cents: 45,
+  venue_fee_per_player_cents: 5,
   window_standard_days: 7,
   window_premium_days: 14,
   free_cancel_minutes: 60,
@@ -45,6 +48,7 @@ export const CHANGED_RULES: AppRules = {
   fee_pay_all_cents: 60,
   fee_premium_cents: 10,
   gipedo_fee_cents: 70,
+  venue_fee_per_player_cents: 8,
   window_standard_days: 3,
   window_premium_days: 5,
   free_cancel_minutes: 30,

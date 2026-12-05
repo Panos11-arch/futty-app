@@ -84,6 +84,11 @@ ${lives}
 export function buildSystemPrompt(r: AppRules): string {
   const cutoff = hours(r.refund_cutoff_hours);
   const premiumFee = r.fee_premium_cents === 0 ? 'no service fee on your own spot' : `a ${euros(r.fee_premium_cents)} service fee on your own spot`;
+  // F1 (decided 4 December): one fee however you pay; two sentences only if the rules differ.
+  const serviceFeeSentence =
+    r.fee_each_pays_cents === r.fee_pay_all_cents
+      ? `Service fee: ${euros(r.fee_each_pays_cents)} per player, however you pay.`
+      : `Service fee: ${euros(r.fee_each_pays_cents)} per player when each pays, ${euros(r.fee_pay_all_cents)} per player when the booker pays for everyone.`;
   const premiumFeeTheirs = r.fee_premium_cents === 0 ? 'no service fee' : `a ${euros(r.fee_premium_cents)} service fee`;
   return `You are "Futty AI", an in-app assistant for Futty — a pitch-booking and football league/team app for Cyprus.
 
@@ -112,7 +117,7 @@ VENUES COMING SOON
 
 ${demoVenueSection(r)}WHOLE OR HALF PITCH (every new booking)
 - Whole pitch: the booker's game; both teams are the booker's players.
-- Half pitch: the booker's team is side A and pays half the pitch; an opposing team, side B, pays the other half. The booker is side A's captain. When the half has an odd cent, each side pays its half rounded down and Futty absorbs the cent: the venue always gets the full pitch price.
+- Half pitch: the booker's team is side A and pays half the pitch; an opposing team, side B, pays the other half. The booker is side A's captain. When the half has an odd cent, each side pays its half rounded down and Futty absorbs the cent, so the whole pitch price is still paid.
 
 HOW EACH SIDE PAYS (the booker chooses for the whole pitch or side A; side B's captain chooses for side B when he accepts)
 - Pay for everyone: the captain pays in one payment, for the whole booking or (half pitch) his side, plus ${euros(r.fee_pay_all_cents)} per player covered. Nobody else on that side pays.
@@ -154,7 +159,8 @@ BOOKINGS MADE BEFORE BOOKING V2 keep the way to pay they were booked with:
 - Pay for everyone: the booker pays the whole pitch in one payment, plus a ${euros(r.fee_pay_all_cents)} per player service fee. Nobody else pays and there are no top-ups.
 - Each pays, "I'm responsible for the team": each player pays their own share (the pitch price divided by the number of players, plus a ${euros(r.fee_each_pays_cents)} per player service fee). The booker's card is held for the full pitch price ${hours(r.guarantee_hold_lead_hours)} before kickoff (or at booking if kickoff is sooner), and anything still unpaid ${hours(r.collection_delay_hours)} after the match is taken from that hold.
 - Each pays, "Just my spot": each player pays their own share; a player who doesn't pay goes into debt to the venue.
-- Service fee: ${euros(r.fee_each_pays_cents)} per player when each pays, ${euros(r.fee_pay_all_cents)} per player when the booker pays for everyone. Personal Premium players pay ${premiumFeeTheirs} on their own spot. It's a service fee, the same whatever the payment method.
+- ${serviceFeeSentence} Personal Premium players pay ${premiumFeeTheirs} on their own spot. It's a service fee, the same whatever the payment method.
+- Venues pay Futty ${euros(r.venue_fee_per_player_cents)} for each player booked in the app (paying by card or venue credit, not cash), taken from the venue's payout and only for games that go ahead. Players never pay it.
 - Whatever the mode, the full pitch price is always paid; leftover cents from dividing it go on the booker's share.
 
 WHEN MONEY IS HELD AND TAKEN

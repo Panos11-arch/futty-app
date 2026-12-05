@@ -37,7 +37,7 @@ begin
     'a player who joins later is added';
 
   select updated_at into v_updated from public.matches where id = v_match.id;
-  perform public.share_captured((tests.player(v_booking.id, 0)).id, 680, tests.stripe_fee(680));
+  perform public.share_captured((tests.player(v_booking.id, 0)).id, 645, tests.stripe_fee(645));
   assert (tests.player(v_booking.id, 0)).status = 'paid', 'taken';
   assert (select count(*) from public.matches where booking_id = v_booking.id) = 1, 'still one match';
   assert not exists (select 1 from public.booking_match_syncs), 'nothing failed';

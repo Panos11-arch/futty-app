@@ -114,14 +114,14 @@ begin
 
   -- The quote shows the cash next to the card amounts.
   assert tests.quote_line(tests.plan(v_booking.id, 'my_spot', v_free.profile_id), v_free.id)
-         @> '{"window": "free", "cash_cents": 600, "cash_back_cents": 600, "cash_credit_cents": 0, "refund_cents": 80}',
+         @> '{"window": "free", "cash_cents": 600, "cash_back_cents": 600, "cash_credit_cents": 0, "refund_cents": 45}',
     format('free-hour quote, got %s', tests.quote_line(tests.plan(v_booking.id, 'my_spot', v_free.profile_id), v_free.id));
 
   -- In the free hour: a card player gets everything back, so the cash goes back.
   v_result := tests.cancel(v_booking.id, 'my_spot', v_free.profile_id);
   v_line := tests.line(v_result, v_free.id);
   assert v_line.cash_cents = 600 and v_line.cash_back_cents = 600 and v_line.cash_credit_cents = 0
-         and v_line.refund_cents = 80, format('free hour: the card part released, the cash back, got %s', to_jsonb(v_line));
+         and v_line.refund_cents = 45, format('free hour: the card part released, the cash back, got %s', to_jsonb(v_line));
   assert (select status from public.booking_payment_shares where id = v_free.id) = 'cancelled', 'free: cancelled';
   assert (select count(*) from public.money_ledger where ref = 'cash_reversal:' || v_free.id) = 1, 'free: cash back';
   assert (select amount_cents = 600 and venue_cents = -600 and share_id = v_free.id and booking_id = v_booking.id
@@ -129,22 +129,22 @@ begin
           from public.money_ledger where ref = 'cash_reversal:' || v_free.id), 'the cash back off the venue';
   assert not exists (select 1 from public.venue_credits where source_share_id = v_free.id), 'free: no credit';
 
-  -- In the middle window: a card player who paid 680 has 100 kept and gets
-  -- 580 as credit. The cash player paid 80 by card and 600 cash: the same
-  -- 100 is kept (all 80 of the card part, 20 of the cash), the other 580 of
+  -- In the middle window: a card player who paid 645 has 100 kept and gets
+  -- 545 as credit. The cash player paid 45 by card and 600 cash: the same
+  -- 100 is kept (all 45 of the card part, 20 of the cash), the other 545 of
   -- cash becomes credit at the venue, and the cash stays there.
   v_result := tests.cancel(v_booking.id, 'my_spot', v_middle.profile_id);
   v_line := tests.line(v_result, v_middle.id);
-  assert v_line."window" = 'middle' and v_line.action = 'keep_and_credit' and v_line.kept_cents = 80
+  assert v_line."window" = 'middle' and v_line.action = 'keep_and_credit' and v_line.kept_cents = 45
          and v_line.credit_cents = 0 and v_line.refund_cents = 0
-         and v_line.cash_cents = 600 and v_line.cash_back_cents = 0 and v_line.cash_credit_cents = 580,
+         and v_line.cash_cents = 600 and v_line.cash_back_cents = 0 and v_line.cash_credit_cents = 545,
     format('middle: like a card player, got %s', to_jsonb(v_line));
   assert (select status from public.booking_payment_shares where id = v_middle.id) = 'credited', 'middle: credited';
   assert not exists (select 1 from public.money_ledger where ref = 'cash_reversal:' || v_middle.id), 'middle: cash kept';
-  assert (select count(*) = 1 and sum(amount_cents) = 580 and min(source) = 'player_cancelled'
+  assert (select count(*) = 1 and sum(amount_cents) = 545 and min(source) = 'player_cancelled'
                  and min(venue_id::text) = v_venue::text
-          from public.venue_credits where source_share_id = v_middle.id), 'middle: 580 credit at the venue';
-  assert (select credit_cents = 580 and venue_cents = 0
+          from public.venue_credits where source_share_id = v_middle.id), 'middle: 545 credit at the venue';
+  assert (select credit_cents = 545 and venue_cents = 0
           from public.money_ledger where share_id = v_middle.id and kind = 'credit_issued'), 'the credit in the ledger';
 
   -- The venue cancels: a paid share still in the game is refund_due and its
@@ -152,7 +152,7 @@ begin
   -- player's would), so nothing more.
   v_result := tests.cancel(v_booking.id, 'venue', v_owner);
   v_line := tests.line(v_result, v_stays.id);
-  assert v_line.action = 'refund_choice' and v_line.refund_cents = 80 and v_line.cash_back_cents = 600,
+  assert v_line.action = 'refund_choice' and v_line.refund_cents = 45 and v_line.cash_back_cents = 600,
     format('venue: card part to choose, cash back, got %s', to_jsonb(v_line));
   assert (select status from public.booking_payment_shares where id = v_stays.id) = 'refund_due', 'refund_due';
   assert (select count(*) from public.money_ledger where ref = 'cash_reversal:' || v_stays.id) = 1, 'venue: cash back';
@@ -256,7 +256,7 @@ begin
                                    values (%L, 'cash_received', 600, 'x1', 'r', 600) $q$, v_booking))
          like '%money_ledger_split_check%', 'cash_received needs its share';
   assert tests.error_of(format($q$ insert into public.money_ledger (booking_id, share_id, kind, amount_cents, ref, reason, venue_cents, futty_cents)
-                                   values (%L, gen_random_uuid(), 'cash_received', 600, 'x2', 'r', 520, 80) $q$, v_booking))
+                                   values (%L, gen_random_uuid(), 'cash_received', 600, 'x2', 'r', 520, 45) $q$, v_booking))
          like '%money_ledger_split_check%', 'cash is all the venue''s';
   assert tests.error_of(format($q$ insert into public.money_ledger (booking_id, share_id, kind, amount_cents, ref, reason, venue_cents)
                                    values (%L, gen_random_uuid(), 'cash_received', 600, 'x2b', 'r', -600) $q$, v_booking)) is null,

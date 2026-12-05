@@ -60,7 +60,7 @@ begin
   assert not exists (select 1 from public.cancellation_work(null) w where w.line_id = v_line.id), 'nothing left to do';
   perform tests.act_as_postgres();
   assert (select (amount_cents, source) from public.venue_credits where profile_id = v_chooser.profile_id)
-         = (680, 'booking_cancelled'::text), 'their full 680 as credit';
+         = (645, 'booking_cancelled'::text), 'their full 645 as credit';
   assert not exists (select 1 from public.venue_payables where booking_id = v_booking.id),
     'the venue owes nothing when the booker cancelled';
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';

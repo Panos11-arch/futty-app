@@ -74,7 +74,7 @@ end;
 $$;
 
 -- 1. Before any pull-out, a joiner on a Losers pay side paying for myself
---    holds twice his share (€9.60): the allowed case the rest builds on.
+--    holds twice his share (€8.90): the allowed case the rest builds on.
 do $$
 declare
   s record;
@@ -85,8 +85,8 @@ begin
   perform tests.lf_side_b(s.booking, s.booker, 'pay_all');
   j := tests.lf_join(s.booking, s.booker);
   v_share := tests.share_of(s.booking, j.player);
-  assert (v_share.status, v_share.gipedo_side, v_share.amount_cents) = ('pending'::text, 'a'::text, 960),
-    format('before a pull-out a joiner holds €9.60 (%s)', row_to_json(v_share));
+  assert (v_share.status, v_share.gipedo_side, v_share.amount_cents) = ('pending'::text, 'a'::text, 890),
+    format('before a pull-out a joiner holds €8.90 (%s)', row_to_json(v_share));
 end $$;
 
 -- 2. (b, c) Side B pulls out less than 6 hours before kickoff and pays as
@@ -109,8 +109,8 @@ begin
   assert public.losers_pay_pull_out(s.booking) ->> 'result' = 'lost', 'side B pays as the losing side';
   perform tests.act_as_postgres();
 
-  assert (select sum(capture_cents) from public.gipedo_settlements where booking_id = s.booking and reason = 'lost') = 4550,
-    '14b: side B''s €45.50 is taken';
+  assert (select sum(capture_cents) from public.gipedo_settlements where booking_id = s.booking and reason = 'lost') = 4450,
+    '14b: side B''s €44.50 is taken';
   assert (select coalesce(sum(capture_cents), 0) from public.gipedo_settlements
           where booking_id = s.booking and profile_id = s.booker) = 0, 'side A''s hold is released';
 

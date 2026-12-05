@@ -37,6 +37,7 @@ import { formatEuros } from '@/lib/money/format';
 import type { RevenueSource, RevenueTotals } from '@/lib/money/revenue-csv';
 import { exportPayoutsCsv, exportRevenueCsv } from '@/lib/revenue-export';
 import {
+  appFeeSummary,
   canStepForward,
   describeMoneyError,
   fetchRevenue,
@@ -105,6 +106,27 @@ function SourceRow({ source, totals }: { source: RevenueSource; totals: RevenueT
         <FigurePill label="Futty" cents={totals.futty_cents} testID={`revenue-${source}-futty`} />
         <FigurePill label="Stripe fee" cents={totals.stripe_fee_cents} testID={`revenue-${source}-stripe`} />
       </FactRow>
+    </View>
+  );
+}
+
+/** F1: Futty's €0.05 per player booked in the app, taken from the payouts.
+ *  Already in App card's figures, so it's shown on its own, not added again. */
+function AppFeeRow({ fee }: { fee: RevenueScreen['app_fee'] }) {
+  const styles = useStyles();
+  const summary = appFeeSummary(fee);
+  if (!summary || !fee) return null;
+  return (
+    <View testID="revenue-app-fee" style={styles.card}>
+      <ListRow
+        title={summary.label}
+        subtitle="Included in App card above. Taken from your payouts."
+        trailing={
+          <Text variant="headline" tabular accessibilityLabel={`Futty fee, minus ${spokenEuros(fee.cents)}`}>
+            {summary.amount}
+          </Text>
+        }
+      />
     </View>
   );
 }
@@ -237,6 +259,8 @@ export function MoneyView({ venueId }: { venueId: string }) {
               <SourceRow key={s.source} source={s.source} totals={s} />
             ))}
           </View>
+
+          <AppFeeRow fee={ready.app_fee} />
 
           <View style={styles.exports}>
             <Button

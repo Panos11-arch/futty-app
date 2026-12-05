@@ -47,20 +47,20 @@ begin
   update public.venue_bookings set amount_cents = 6101
   where id = (select venue_booking_id from public.squad_posts where id = v_odd);
   -- A booking from before P4a, with its fee kept apart.
-  update public.venue_bookings set payment_mode = null, service_fee_cents_per_player = 80
+  update public.venue_bookings set payment_mode = null, service_fee_cents_per_player = 45
   where id = (select venue_booking_id from public.squad_posts where id = v_legacy);
 
   perform tests.act_as(v_joiner);
   select * into r from public.squad_post_price(v_each);
-  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (600, 80, 680), format('each pays: 6.00 + 0.80 = 6.80, got %s', r);
+  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (600, 45, 645), format('each pays: 6.00 + 0.45 = 6.45, got %s', r);
   select * into r from public.squad_post_price(v_resp);
-  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (600, 80, 680), format('booker responsible: the same, got %s', r);
+  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (600, 45, 645), format('booker responsible: the same, got %s', r);
   select * into r from public.squad_post_price(v_all);
   assert (r.pitch_cents, r.fee_cents, r.share_cents) = (0, 0, 0), format('paid for everyone: nothing, got %s', r);
   select * into r from public.squad_post_price(v_odd);
-  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (610, 80, 690), format('6.10 + 0.80 = 6.90, got %s', r);
+  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (610, 45, 655), format('6.10 + 0.45 = 6.55, got %s', r);
   select * into r from public.squad_post_price(v_legacy);
-  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (600, 80, 680), format('an older booking, got %s', r);
+  assert (r.pitch_cents, r.fee_cents, r.share_cents) = (600, 45, 645), format('an older booking, got %s', r);
 
   perform tests.act_as(v_premium);
   select * into r from public.squad_post_price(v_each);

@@ -45,7 +45,7 @@ begin
     assert v_share.switch_credit_cents = 100 and v_share.switch_credit_issued_at is not null
            and v_share.switch_credit_back_cents = 0,
       format('player %s: 100 credit given, got %s', i, row_to_json(v_share));
-    assert v_share.amount_cents = 680 and v_share.pitch_cents = 600, 'what they paid is unchanged';
+    assert v_share.amount_cents = 645 and v_share.pitch_cents = 600, 'what they paid is unchanged';
     assert (select amount_cents from public.venue_credits
             where source_share_id = v_share.id and source = 'format_switch' and venue_id = v_venue) = 100,
       format('player %s: a 100 credit at the venue', i);
@@ -65,11 +65,11 @@ begin
   assert (select count(*) from public.money_ledger where booking_id = v_booking.id and kind <> 'credit_issued') = v_moves,
     'no money moves in Stripe: only the credit rows are new';
 
-  -- Spots 11 and 12 pay the 6 v 6 price: 500 + 80.
+  -- Spots 11 and 12 pay the 6 v 6 price: 500 + 45.
   v_share := tests.join_booking(v_booking.id, v_new);
   v_plan := public.plan_share_payment(v_share.id, v_new, 'card', false);
-  assert (v_plan ->> 'amount_cents')::integer = 580 and (v_plan ->> 'pitch_cents')::integer = 500,
-    format('the 11th player pays 580, got %s', v_plan);
+  assert (v_plan ->> 'amount_cents')::integer = 545 and (v_plan ->> 'pitch_cents')::integer = 500,
+    format('the 11th player pays 545, got %s', v_plan);
 
   -- One switch per booking.
   assert tests.error_as(v_booker, format('select public.switch_players_per_side(%L, 5)', v_booking.id)) = 'already_switched',
@@ -96,7 +96,7 @@ begin
   v_held := tests.pay_ago((tests.player(v_booking.id, 1)).id, 'pi_swheld_1', interval '10 minutes');
   assert v_held.status = 'authorized', 'held, not taken yet';
   v_plan := tests.pay_share((tests.player(v_booking.id, 2)).id, 'pi_swheld_2');
-  assert (v_plan ->> 'amount_cents')::integer = 680, 'a payment started at the 5 v 5 price';
+  assert (v_plan ->> 'amount_cents')::integer = 645, 'a payment started at the 5 v 5 price';
 
   perform tests.switch(v_booking.id, 6);
 
@@ -105,10 +105,10 @@ begin
   assert not exists (select 1 from public.venue_credits where source_share_id = v_held.id), 'no credit while only held';
   -- Not yet paying: shown at the 6 v 6 price.
   v_unpaid := tests.player(v_booking.id, 3);
-  assert v_unpaid.amount_cents = 580 and v_unpaid.pitch_cents = 500, format('an unpaid share is now 580, got %s', v_unpaid.amount_cents);
+  assert v_unpaid.amount_cents = 545 and v_unpaid.pitch_cents = 500, format('an unpaid share is now 545, got %s', v_unpaid.amount_cents);
 
   -- Taken: the credit is given.
-  perform public.share_captured(v_held.id, 680, tests.stripe_fee(680));
+  perform public.share_captured(v_held.id, 645, tests.stripe_fee(645));
   v_held := tests.player(v_booking.id, 1);
   assert v_held.status = 'paid' and v_held.switch_credit_issued_at is not null, 'taken and given';
   assert (select amount_cents from public.venue_credits where source_share_id = v_held.id and source = 'format_switch') = 100,
@@ -116,10 +116,10 @@ begin
 
   -- The payment at the old price lands, is held, then taken.
   v_late := tests.player(v_booking.id, 2);
-  perform public.share_payment_held(v_late.id, 'pi_swheld_2', 680, 'pm_swheld_2', now());
+  perform public.share_payment_held(v_late.id, 'pi_swheld_2', 645, 'pm_swheld_2', now());
   v_late := tests.player(v_booking.id, 2);
   assert v_late.status = 'authorized' and v_late.switch_credit_cents = 100, format('owed 100 when held, got %s', row_to_json(v_late));
-  perform public.share_captured(v_late.id, 680, tests.stripe_fee(680));
+  perform public.share_captured(v_late.id, 645, tests.stripe_fee(645));
   assert (select amount_cents from public.venue_credits where source_share_id = v_late.id and source = 'format_switch') = 100,
     'the late payment gets 100 when taken';
 
@@ -148,17 +148,17 @@ begin
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 3, tests.cyprus_today() + 3,
                                           p_label => 'switch-credit');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_swcr_0', interval '2 hours');
-  -- €5.00 credit and €1.80 by card.
+  -- €5.00 credit and €1.45 by card.
   v_all := tests.player(v_booking.id, 1);
   v_old_credit := tests.give_credit(v_all.profile_id, v_venue, 500, interval '30 days');
   select expires_at into v_expires from public.venue_credits where id = v_old_credit;
   v_all := tests.pay_ago(v_all.id, 'pi_swcr_1', interval '2 hours', 'card', true);
-  assert v_all.credit_cents = 500 and v_all.amount_cents = 180, format('500 credit + 180 card, got %s', row_to_json(v_all));
-  -- €0.50 credit and €6.30 by card.
+  assert v_all.credit_cents = 500 and v_all.amount_cents = 145, format('500 credit + 145 card, got %s', row_to_json(v_all));
+  -- €0.50 credit and €5.95 by card.
   v_some := tests.player(v_booking.id, 2);
   v_small_credit := tests.give_credit(v_some.profile_id, v_venue, 50, interval '30 days');
   v_some := tests.pay_ago(v_some.id, 'pi_swcr_2', interval '2 hours', 'card', true);
-  assert v_some.credit_cents = 50 and v_some.amount_cents = 630, format('50 credit + 630 card, got %s', row_to_json(v_some));
+  assert v_some.credit_cents = 50 and v_some.amount_cents = 595, format('50 credit + 595 card, got %s', row_to_json(v_some));
   -- Premium: 600, no fee.
   v_premium := tests.player(v_booking.id, 3);
   perform tests.make_premium(v_premium.profile_id);
@@ -213,7 +213,7 @@ begin
   perform tests.switch(v_booking.id, 6);
 
   v_unticked := tests.player(v_booking.id, 1);
-  assert v_unticked.cash_cents = 500 and v_unticked.pitch_cents = 500 and v_unticked.amount_cents = 80,
+  assert v_unticked.cash_cents = 500 and v_unticked.pitch_cents = 500 and v_unticked.amount_cents = 45,
     format('an unticked cash player owes 500 at the venue, fee unchanged; got %s', row_to_json(v_unticked));
   assert v_unticked.switch_credit_cents = 0 and not exists (select 1 from public.venue_credits where source_share_id = v_unticked.id),
     'and gets no credit';
@@ -226,7 +226,7 @@ begin
     'as venue credit';
 end $$;
 
--- Leftover cents: €55 is 550 each at 5 v 5; at 6 v 6 458, and 462 for the
+-- Leftover cents: €45 is 450 each at 5 v 5; at 6 v 6 458, and 462 for the
 -- booker. So 92 credit each and 88 for the booker; when the booker gave up
 -- their spot, the first player who joined carries them.
 do $$
@@ -247,8 +247,8 @@ begin
     perform tests.pay_ago((tests.player(v_booking.id, i)).id, 'pi_swcents_' || i, interval '2 hours');
   end loop;
   perform tests.switch(v_booking.id, 6);
-  assert (tests.player(v_booking.id, 0)).switch_credit_cents = 88, 'the booker: 550 - 462 = 88';
-  assert (tests.player(v_booking.id, 1)).switch_credit_cents = 92, 'a player: 550 - 458 = 92';
+  assert (tests.player(v_booking.id, 0)).switch_credit_cents = 88, 'the booker: 450 - 462 = 88';
+  assert (tests.player(v_booking.id, 1)).switch_credit_cents = 92, 'a player: 450 - 458 = 92';
   assert (tests.player(v_booking.id, 2)).switch_credit_cents = 92, 'another player: 92';
 
   -- The booker gave up their spot: the first player who joined carries the
@@ -262,7 +262,7 @@ begin
   end loop;
   update public.booking_payment_shares set status = 'cancelled' where id = (tests.player(v_booking2.id, 0)).id;
   perform tests.switch(v_booking2.id, 6);
-  assert (tests.player(v_booking2.id, 1)).switch_credit_cents = 88, 'the first joiner: 550 - 462 = 88';
+  assert (tests.player(v_booking2.id, 1)).switch_credit_cents = 88, 'the first joiner: 450 - 462 = 88';
   assert (tests.player(v_booking2.id, 2)).switch_credit_cents = 92, 'the next: 92';
 end $$;
 

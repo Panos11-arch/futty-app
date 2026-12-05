@@ -43,6 +43,15 @@ function premiumOwnSpotEl(r: AppRules): string {
     : `πληρώνουν χρέωση υπηρεσίας ${eurosText(r.fee_premium_cents)} για τη δική τους θέση`;
 }
 
+/** F1 (decided 4 December): one sentence while the two fees are equal
+ *  (€0.45 however you pay); the two-part sentence if they ever differ. */
+function serviceFeeEl(r: AppRules): string {
+  if (r.fee_each_pays_cents === r.fee_pay_all_cents) {
+    return `Το Futty προσθέτει χρέωση υπηρεσίας ${eurosText(r.fee_each_pays_cents)} για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε.`;
+  }
+  return `Το Futty προσθέτει χρέωση υπηρεσίας για κάθε παίκτη: ${eurosText(r.fee_each_pays_cents)} όταν κάθε παίκτης πληρώνει το δικό του μερίδιο, ${eurosText(r.fee_pay_all_cents)} όταν ο διοργανωτής πληρώνει για όλους με μία πληρωμή. Είναι η ίδια με όποιον τρόπο κι αν πληρώσετε.`;
+}
+
 export function termsSectionsEl(r: AppRules, { teamPremium }: { teamPremium: boolean }): TermsSection[] {
   const cutoff = hoursTextEl(r.refund_cutoff_hours);
   const fee = eurosText(r.cancel_fee_cents);
@@ -61,7 +70,7 @@ export function termsSectionsEl(r: AppRules, { teamPremium }: { teamPremium: boo
       heading: 'Τιμές και χρέωση υπηρεσίας',
       bullets: [
         'Κάθε γήπεδο ορίζει τις τιμές του. Η τιμή του γηπέδου μοιράζεται εξίσου στους παίκτες για τους οποίους είναι η κράτηση (10 για 5 εναντίον 5)· τα σεντ που περισσεύουν από τη μοιρασιά πάνε στο μερίδιο αυτού που έκανε την κράτηση («ο διοργανωτής»).',
-        `Το Futty προσθέτει χρέωση υπηρεσίας για κάθε παίκτη: ${eurosText(r.fee_each_pays_cents)} όταν κάθε παίκτης πληρώνει το δικό του μερίδιο, ${eurosText(r.fee_pay_all_cents)} όταν ο διοργανωτής πληρώνει για όλους με μία πληρωμή. Είναι η ίδια με όποιον τρόπο κι αν πληρώσετε.`,
+        serviceFeeEl(r),
         `Οι παίκτες Premium ${premiumOwnSpotEl(r)}.`,
         'Η εφαρμογή σας δείχνει τι θα πληρώσετε, όπως το υπολογίζει το Futty από τις τιμές του γηπέδου, πριν πληρώσετε.',
       ],

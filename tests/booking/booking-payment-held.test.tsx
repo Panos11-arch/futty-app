@@ -83,7 +83,7 @@ it('the checkout remounted with a booking held: the same choice, locked, and Pay
   expect(selected('checkout-who-each-pays')).toBe(true);
   expect(screen.getByTestId('checkout-cash').props.value).toBe(true);
   const pay = within(screen.getByTestId('sticky-action-bar')).getByRole('button');
-  expect(within(pay).getByText('Pay €0.80')).toBeTruthy();
+  expect(within(pay).getByText('Pay €0.45')).toBeTruthy();
   await fireEvent.press(pay);
   expect(mockPay).toHaveBeenCalledWith({
     mode: 'each_pays_responsible',

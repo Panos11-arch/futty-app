@@ -87,6 +87,13 @@ describe('exportRevenueCsv', () => {
     expect(mockShare).not.toHaveBeenCalled();
   });
 
+  it("F1: a Futty fee on screen that isn't the export's: nothing is shared", async () => {
+    mockRpc.mockResolvedValue({ data: revenueExport({ app_fee: { cents: 40, players: 8 } }), error: null });
+    const result = await exportRevenueCsv('v1', 'day', '2026-11-17', screenData);
+    expect(result).toEqual({ status: 'changed' });
+    expect(mockShare).not.toHaveBeenCalled();
+  });
+
   it("the server's refusal, in words", async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'not_venue_staff' } });
     const result = await exportRevenueCsv('v1', 'day', '2026-11-17', screenData);
@@ -124,10 +131,12 @@ const payoutsExport = (): PayoutsExport => ({
     {
       payout_id: 'p1', sent_on: '2026-11-01', sent_at: '01:30', stripe_transfer_id: 'tr_1', status: 'sent',
       booking_id: 'b1', booking_day: '2026-11-03', start_time: '19:00:00', venue_cents: 1800,
+      app_fee_cents: 50, app_fee_players: 10,
     },
     {
       payout_id: 'p2', sent_on: '2026-11-10', sent_at: '12:00', stripe_transfer_id: 'tr_2', status: 'reversed',
       booking_id: 'b2', booking_day: '2026-11-12', start_time: '20:00:00', venue_cents: 600,
+      app_fee_cents: 0, app_fee_players: null,
     },
   ],
   payouts: [

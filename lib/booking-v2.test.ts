@@ -24,55 +24,55 @@ const whole = { kind: 'whole' as const, cash: false, credit: false };
 const half = { kind: 'half' as const, cash: false, credit: false };
 
 describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)', () => {
-  it('example 1: whole pitch, pay for everyone: €40.00 + 10 × €0.55 = €45.50 in one payment', () => {
+  it('example 1: whole pitch, pay for everyone: €40.00 + 10 × €0.45 = €44.50 in one payment', () => {
     const a = checkoutAmountsV2(checkoutDataFixture(), { ...whole, way: 'pay_all' });
     expect(a).toEqual({
       lines: [
         { label: 'Pitch', cents: 4000 },
-        { label: 'Service fee', cents: 550 },
+        { label: 'Service fee', cents: 450 },
       ],
-      totalCents: 4550,
+      totalCents: 4450,
       cashCents: null,
     });
   });
 
-  it('example 2: whole pitch, pay for myself: €4.80 each, €40.00 held for unpaid spots', () => {
+  it('example 2: whole pitch, pay for myself: €4.45 each, €40.00 held for unpaid spots', () => {
     const data = checkoutDataFixture();
     const choice = { ...whole, way: 'pay_for_myself' as const };
-    expect(checkoutAmountsV2(data, choice)?.totalCents).toBe(480);
-    expect(wayPriceLabel(data.quote, 'whole', 'pay_for_myself')).toBe('€4.80 each');
+    expect(checkoutAmountsV2(data, choice)?.totalCents).toBe(445);
+    expect(wayPriceLabel(data.quote, 'whole', 'pay_for_myself')).toBe('€4.45 each');
     expect(guaranteeCents(data.quote, choice)).toBe(4000);
     expect(guaranteeLine(4000)).toBe('We hold €40.00 on your card for unpaid spots, taken 2 hours after the game.');
   });
 
-  it('example 3: cash, whole pitch only: €0.80 now, €4.00 at the venue, the €40.00 guarantee', () => {
+  it('example 3: cash, whole pitch only: €0.45 now, €4.00 at the venue, the €40.00 guarantee', () => {
     const data = checkoutDataFixture();
     const choice = { ...whole, way: 'pay_for_myself' as const, cash: true };
     expect(checkoutAmountsV2(data, choice)).toEqual({
-      lines: [{ label: 'Service fee', cents: 80 }],
-      totalCents: 80,
+      lines: [{ label: 'Service fee', cents: 45 }],
+      totalCents: 45,
       cashCents: 400,
     });
     expect(guaranteeCents(data.quote, choice)).toBe(4000);
   });
 
-  it('example 4: half pitch, pay for everyone: €20.00 + 5 × €0.55 = €22.75', () => {
+  it('example 4: half pitch, pay for everyone: €20.00 + 5 × €0.45 = €22.25', () => {
     const a = checkoutAmountsV2(checkoutDataFixture(), { ...half, way: 'pay_all' });
     expect(a).toEqual({
       lines: [
         { label: "Your team's half", cents: 2000 },
-        { label: 'Service fee', cents: 275 },
+        { label: 'Service fee', cents: 225 },
       ],
-      totalCents: 2275,
+      totalCents: 2225,
       cashCents: null,
     });
-    expect(wayPriceLabel(quoteV2Fixture(), 'half', 'pay_all')).toBe('€22.75');
+    expect(wayPriceLabel(quoteV2Fixture(), 'half', 'pay_all')).toBe('€22.25');
   });
 
-  it('example 5: half pitch, pay for myself: €4.80 each, his side’s half (€20.00) held', () => {
+  it('example 5: half pitch, pay for myself: €4.45 each, his side’s half (€20.00) held', () => {
     const data = checkoutDataFixture();
     const choice = { ...half, way: 'pay_for_myself' as const };
-    expect(checkoutAmountsV2(data, choice)?.totalCents).toBe(480);
+    expect(checkoutAmountsV2(data, choice)?.totalCents).toBe(445);
     expect(guaranteeCents(data.quote, choice)).toBe(2000);
     expect(guaranteeLine(2000)).toBe('We hold €20.00 on your card for unpaid spots, taken 2 hours after the game.');
   });
@@ -80,10 +80,10 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
   it('cash is never priced on a half pitch', () => {
     const a = checkoutAmountsV2(checkoutDataFixture(), { ...half, way: 'pay_for_myself', cash: true });
     expect(a?.cashCents).toBeNull();
-    expect(a?.totalCents).toBe(480);
+    expect(a?.totalCents).toBe(445);
   });
 
-  it('example 11: a Premium booker pays €4.00 for myself and €44.95 for everyone', () => {
+  it('example 11: a Premium booker pays €4.00 for myself and €44.05 for everyone', () => {
     const data = checkoutDataFixture(premiumQuoteV2Fixture());
     expect(checkoutAmountsV2(data, { ...whole, way: 'pay_for_myself' })).toEqual({
       lines: [
@@ -93,8 +93,8 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
       totalCents: 400,
       cashCents: null,
     });
-    expect(checkoutAmountsV2(data, { ...whole, way: 'pay_all' })?.totalCents).toBe(4495);
-    expect(wayPriceLabel(data.quote, 'whole', 'pay_all')).toBe('€44.95');
+    expect(checkoutAmountsV2(data, { ...whole, way: 'pay_all' })?.totalCents).toBe(4405);
+    expect(wayPriceLabel(data.quote, 'whole', 'pay_all')).toBe('€44.05');
   });
 
   describe('credit: booking_quote’s split, on a whole pitch, as today', () => {
@@ -102,9 +102,9 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
       available_cents: 3000,
       expires_at: '2027-11-01T10:00:00Z',
       with_credit: {
-        pay_all: { credit_cents: 3000, fee_cents: 550, card_cents: 1550 },
-        // R7a: credit pays the share and its €0.80 fee (€4.00 + €0.80).
-        pay_for_myself: { credit_cents: 480, fee_cents: 80, card_cents: 0 },
+        pay_all: { credit_cents: 3000, fee_cents: 450, card_cents: 1450 },
+        // R7a: credit pays the share and its €0.45 fee (€4.00 + €0.45).
+        pay_for_myself: { credit_cents: 445, fee_cents: 45, card_cents: 0 },
       },
     });
 
@@ -113,9 +113,9 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
         lines: [
           { label: 'Pitch', cents: 4000 },
           { label: 'Your credit', cents: -3000 },
-          { label: 'Service fee', cents: 550 },
+          { label: 'Service fee', cents: 450 },
         ],
-        totalCents: 1550,
+        totalCents: 1450,
         cashCents: null,
       });
     });
@@ -124,8 +124,8 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
       expect(checkoutAmountsV2(data, { ...whole, way: 'pay_for_myself', credit: true })).toEqual({
         lines: [
           { label: 'Your part of the pitch', cents: 400 },
-          { label: 'Your credit', cents: -480 },
-          { label: 'Service fee', cents: 80 },
+          { label: 'Your credit', cents: -445 },
+          { label: 'Service fee', cents: 45 },
         ],
         totalCents: 0,
         cashCents: null,
@@ -135,14 +135,14 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
     it('a shortfall: the server’s split as it is, the card paying at least €0.50', () => {
       const short = checkoutDataFixture(quoteV2Fixture(), {
         ...data.credit!,
-        available_cents: 450,
-        with_credit: { ...data.credit!.with_credit, pay_for_myself: { credit_cents: 430, fee_cents: 80, card_cents: 50 } },
+        available_cents: 420,
+        with_credit: { ...data.credit!.with_credit, pay_for_myself: { credit_cents: 395, fee_cents: 45, card_cents: 50 } },
       });
       expect(checkoutAmountsV2(short, { ...whole, way: 'pay_for_myself', credit: true })).toEqual({
         lines: [
           { label: 'Your part of the pitch', cents: 400 },
-          { label: 'Your credit', cents: -430 },
-          { label: 'Service fee', cents: 80 },
+          { label: 'Your credit', cents: -395 },
+          { label: 'Service fee', cents: 45 },
         ],
         totalCents: 50,
         cashCents: null,
@@ -150,8 +150,8 @@ describe('Booking v2 checkout amounts (spec 13 worked examples, €40 5-a-side)'
     });
 
     it('never on a half pitch, and never when the server sent no split for that way', () => {
-      expect(checkoutAmountsV2(data, { ...half, way: 'pay_all', credit: true })?.totalCents).toBe(2275);
-      expect(checkoutAmountsV2(data, { ...half, way: 'pay_for_myself', credit: true })?.totalCents).toBe(480);
+      expect(checkoutAmountsV2(data, { ...half, way: 'pay_all', credit: true })?.totalCents).toBe(2225);
+      expect(checkoutAmountsV2(data, { ...half, way: 'pay_for_myself', credit: true })?.totalCents).toBe(445);
       const noSplit = checkoutDataFixture(quoteV2Fixture(), {
         ...data.credit!,
         with_credit: { pay_all: null, pay_for_myself: data.credit!.with_credit.pay_for_myself },
@@ -228,28 +228,28 @@ describe('Losers pay at checkout', () => {
     expect(losersPayOffered({ ...q, half: { ...q.half, losers_pay: { ...q.half.losers_pay, available: false } } }, 'half')).toBe(false);
   });
 
-  it('7a: paying for everyone holds €45.50; 8a: paying for myself holds €9.60', () => {
+  it('7a: paying for everyone holds €44.50; 8a: paying for myself holds €8.90', () => {
     expect(checkoutAmountsV2(checkoutDataFixture(), { ...half, way: 'pay_all' })).toEqual({
       lines: [
         { label: 'Whole pitch', cents: 4000 },
-        { label: 'Service fee', cents: 550 },
+        { label: 'Service fee', cents: 450 },
       ],
-      totalCents: 4550,
+      totalCents: 4450,
       cashCents: null,
     });
-    expect(checkoutAmountsV2(checkoutDataFixture(), { ...half, way: 'pay_for_myself' })?.totalCents).toBe(960);
-    expect(wayPriceLabel(quoteV2Fixture(), 'half', 'pay_all', true)).toBe('€45.50');
-    expect(wayPriceLabel(quoteV2Fixture(), 'half', 'pay_for_myself', true)).toBe('€9.60 each');
+    expect(checkoutAmountsV2(checkoutDataFixture(), { ...half, way: 'pay_for_myself' })?.totalCents).toBe(890);
+    expect(wayPriceLabel(quoteV2Fixture(), 'half', 'pay_all', true)).toBe('€44.50');
+    expect(wayPriceLabel(quoteV2Fixture(), 'half', 'pay_for_myself', true)).toBe('€8.90 each');
   });
 
   it('no "unpaid spots" guarantee line: the guarantee is counted 24 hours before kickoff', () => {
     expect(guaranteeCents(quoteV2Fixture(), { ...half, way: 'pay_for_myself' })).toBeNull();
     expect(losersPayLine(quoteV2Fixture(), 'pay_for_myself')).toBe(
-      "Each player's card is held for €9.60 until the result. If your team loses, it's taken; if you win, it's released; " +
-        "a draw or a dispute takes half. 24 hours before kickoff, we hold €9.60 on your card for each of your team's spots still without a hold.",
+      "Each player's card is held for €8.90 until the result. If your team loses, it's taken; if you win, it's released; " +
+        "a draw or a dispute takes half. 24 hours before kickoff, we hold €8.90 on your card for each of your team's spots still without a hold.",
     );
     expect(losersPayLine(quoteV2Fixture(), 'pay_all')).toBe(
-      "We hold €45.50 on your card until the result. If your team loses, it's taken; if you win, it's released; a draw or a dispute takes half.",
+      "We hold €44.50 on your card until the result. If your team loses, it's taken; if you win, it's released; a draw or a dispute takes half.",
     );
   });
 });

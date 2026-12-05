@@ -42,7 +42,7 @@ end;
 $$;
 
 -- Cash allowed, with the planner's amounts (EUR 60 pitch, 5 v 5: EUR 6.00
--- pitch part in cash, EUR 0.80 fee by card), only for the caller's own share.
+-- pitch part in cash, EUR 0.45 fee by card), only for the caller's own share.
 do $$
 declare
   v_booker uuid := tests.create_user('cashdetail-booker@futty.test');
@@ -59,8 +59,8 @@ begin
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_responsible', 0, v_day, '12:00', '13:00', 'cd-resp');
   d := tests.detail_as(v_booker, v_booking.id);
   assert (d ->> 'cash_allowed')::boolean, format('the booker may pay cash, got %s', d);
-  assert d -> 'me' -> 'cash' = jsonb_build_object('cash_cents', 600, 'card_cents', 80),
-    format('EUR 6.00 cash and EUR 0.80 by card, got %s', d -> 'me' -> 'cash');
+  assert d -> 'me' -> 'cash' = jsonb_build_object('cash_cents', 600, 'card_cents', 45),
+    format('EUR 6.00 cash and EUR 0.45 by card, got %s', d -> 'me' -> 'cash');
   assert d - 'cash_allowed' #- '{me,cash}' = tests.detail_before(v_booker, v_booking.id),
     'every other field as before';
 
@@ -70,8 +70,8 @@ begin
   v_one := tests.player(v_booking.id, 1);
   v_two := tests.player(v_booking.id, 2);
   d := tests.detail_as(v_one.profile_id, v_booking.id);
-  assert (d ->> 'cash_allowed')::boolean and d -> 'me' -> 'cash' = jsonb_build_object('cash_cents', 600, 'card_cents', 80),
-    format('a joiner may pay EUR 6.00 cash and EUR 0.80 by card, got %s', d);
+  assert (d ->> 'cash_allowed')::boolean and d -> 'me' -> 'cash' = jsonb_build_object('cash_cents', 600, 'card_cents', 45),
+    format('a joiner may pay EUR 6.00 cash and EUR 0.45 by card, got %s', d);
   assert d - 'cash_allowed' #- '{me,cash}' = tests.detail_before(v_one.profile_id, v_booking.id),
     'every other field as before';
   -- Nothing about anyone else's share: the roster still hides their amounts.
@@ -87,7 +87,7 @@ begin
 
   -- A player in debt can't choose cash (spec 13, "Debt").
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_two.profile_id, 'venue', v_venue, gen_random_uuid(), 680, 600, 80, 'unpaid_share');
+  values (v_two.profile_id, 'venue', v_venue, gen_random_uuid(), 645, 600, 45, 'unpaid_share');
   d := tests.detail_as(v_two.profile_id, v_booking.id);
   assert not (d ->> 'cash_allowed')::boolean and d -> 'me' -> 'cash' = 'null'::jsonb,
     format('no cash for a player in debt, got %s', d);
@@ -203,7 +203,7 @@ begin
     assert jsonb_array_length(p) = 1 and p -> 0 = jsonb_build_object(
              'kind', 'payment_due', 'booking_id', v_booking.id, 'share_id', v_other.id,
              'venue_name', p -> 0 ->> 'venue_name', 'booking_day', v_booking.booking_day,
-             'start_time', p -> 0 -> 'start_time', 'amount_cents', 680),
+             'start_time', p -> 0 -> 'start_time', 'amount_cents', 645),
       format('%s: payment_due as before, got %s', v_mode, p);
     perform tests.act_as_postgres();
 

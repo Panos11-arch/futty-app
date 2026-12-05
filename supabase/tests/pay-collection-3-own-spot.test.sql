@@ -90,7 +90,7 @@ begin
     'the ticked player''s top-up was taken; they owe nothing';
 end $$;
 
--- The booker's own payment failed: they owe only their own share, 680.
+-- The booker's own payment failed: they owe only their own share, 645.
 do $$
 declare
   v_booker uuid := tests.create_user('own-booker-booker@futty.test');
@@ -116,9 +116,9 @@ begin
   v_start := public.start_collection(v_booking.id);
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   select * into v_debt from public.venue_debts where profile_id = v_booker;
-  assert v_debt.amount_cents = 680 and v_debt.venue_cents = 600 and v_debt.futty_cents = 80
+  assert v_debt.amount_cents = 645 and v_debt.venue_cents = 600 and v_debt.futty_cents = 45
          and v_debt.reason = 'unpaid_share' and v_debt.venue_id = v_venue,
-    format('the booker owes their own 680, got %s', row_to_json(v_debt));
+    format('the booker owes their own 645, got %s', row_to_json(v_debt));
   assert (select count(*) from public.venue_debts where booking_id = v_booking.id) = 1, 'nobody else owes';
 end $$;
 

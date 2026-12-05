@@ -54,7 +54,7 @@ export async function exportRevenueCsv(
   venueId: string,
   period: Period,
   day: string,
-  onScreen: Pick<RevenueScreen, 'from' | 'to' | 'sources' | 'totals'>,
+  onScreen: Pick<RevenueScreen, 'from' | 'to' | 'sources' | 'totals' | 'app_fee'>,
 ): Promise<ExportResult> {
   const { data, error } = await fetchRevenueExport(venueId, period, day);
   if (error || !data) return { status: 'error', message: describeMoneyError(error?.message ?? '') };

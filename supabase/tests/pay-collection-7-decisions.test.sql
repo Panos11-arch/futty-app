@@ -68,12 +68,12 @@ begin
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   assert not exists (select 1 from public.notifications where type = 'guarantee_charged'), 'not before it''s taken';
 
-  perform public.collection_guarantee_done((v_start ->> 'collection_id')::uuid, 'captured', 1360, tests.stripe_fee(1360));
+  perform public.collection_guarantee_done((v_start ->> 'collection_id')::uuid, 'captured', 1290, tests.stripe_fee(1290));
   select * into v_note from public.notifications where type = 'guarantee_charged' and profile_id = v_booker;
-  assert v_note.body = '€13.60 was taken from your hold for unpaid spots: Andreas Georgiou, Eleni Pavlou.',
+  assert v_note.body = '€12.90 was taken from your hold for unpaid spots: Andreas Georgiou, Eleni Pavlou.',
     format('the decided words, got %s', v_note.body);
-  assert v_note.data @> jsonb_build_object('bookingId', v_booking.id, 'amountCents', 1360), format('got %s', v_note.data);
-  perform public.collection_guarantee_done((v_start ->> 'collection_id')::uuid, 'captured', 1360, tests.stripe_fee(1360));
+  assert v_note.data @> jsonb_build_object('bookingId', v_booking.id, 'amountCents', 1290), format('got %s', v_note.data);
+  perform public.collection_guarantee_done((v_start ->> 'collection_id')::uuid, 'captured', 1290, tests.stripe_fee(1290));
   assert (select count(*) from public.notifications where type = 'guarantee_charged') = 1, 'told once';
 end $$;
 
@@ -101,8 +101,8 @@ begin
     'nothing taken, nothing to tell';
 end $$;
 
--- 3. The venue marks settled a 680 debt (600 the venue's, 80 Futty's fee):
--- cleared for the player; the 80 comes off the venue's next payout.
+-- 3. The venue marks settled a 645 debt (600 the venue's, 45 Futty's fee):
+-- cleared for the player; the 45 comes off the venue's next payout.
 do $$
 declare
   v_owner uuid := tests.create_user('dec-payable-owner@futty.test');
@@ -114,7 +114,7 @@ declare
   v_entry public.money_ledger;
 begin
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_debtor, 'venue', v_venue, gen_random_uuid(), 680, 600, 80, 'unpaid_share')
+  values (v_debtor, 'venue', v_venue, gen_random_uuid(), 645, 600, 45, 'unpaid_share')
   returning * into v_with_fee;
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
   values (v_debtor, 'venue', v_venue, gen_random_uuid(), 600, 600, 0, 'cash_unpaid')
@@ -127,11 +127,11 @@ begin
 
   assert not public.player_in_debt(v_debtor), 'the player''s debt is fully cleared';
   select * into v_payable from public.venue_payables where debt_id = v_with_fee.id;
-  assert v_payable.venue_id = v_venue and v_payable.amount_cents = 80 and v_payable.reason = 'venue_settled_debt_fee'
+  assert v_payable.venue_id = v_venue and v_payable.amount_cents = 45 and v_payable.reason = 'venue_settled_debt_fee'
          and v_payable.booking_id = v_with_fee.booking_id and v_payable.settled_at is null,
-    format('the venue owes Futty its 80, got %s', row_to_json(v_payable));
+    format('the venue owes Futty its 45, got %s', row_to_json(v_payable));
   select * into v_entry from public.money_ledger where kind = 'venue_payable' and ref = 'venue-payable-debt-' || v_with_fee.id;
-  assert v_entry.amount_cents = 80 and v_entry.venue_cents = -80 and v_entry.futty_cents = 80,
+  assert v_entry.amount_cents = 45 and v_entry.venue_cents = -45 and v_entry.futty_cents = 45,
     format('in the ledger: from the venue to Futty, got %s', row_to_json(v_entry));
   assert (select balanced from public.money_balance(v_with_fee.booking_id)), 'the books balance';
   assert not exists (select 1 from public.venue_payables where debt_id = v_no_fee.id), 'no fee in it, nothing owed';
@@ -146,10 +146,10 @@ declare
   v_debt public.venue_debts;
 begin
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_debtor, 'venue', v_venue, gen_random_uuid(), 680, 600, 80, 'unpaid_share')
+  values (v_debtor, 'venue', v_venue, gen_random_uuid(), 645, 600, 45, 'unpaid_share')
   returning * into v_debt;
-  perform public.attach_debt_intent(v_debt.id, v_debtor, 'pi_dec_paid', 680, null);
-  perform public.debt_paid(v_debt.id, 'pi_dec_paid', 680, tests.stripe_fee(680));
+  perform public.attach_debt_intent(v_debt.id, v_debtor, 'pi_dec_paid', 645, null);
+  perform public.debt_paid(v_debt.id, 'pi_dec_paid', 645, tests.stripe_fee(645));
   assert not exists (select 1 from public.venue_payables where debt_id = v_debt.id), 'nothing off the payout';
 end $$;
 
@@ -191,7 +191,7 @@ end $$;
 
 -- 5. A late cancellation whose card part was never taken (the hold went
 -- before it could be): it still counts toward the pitch price, and its
--- 680 is collected. Just my spot: the player's debt.
+-- 645 is collected. Just my spot: the player's debt.
 do $$
 declare
   v_booker uuid := tests.create_user('dec-nottaken-booker@futty.test');
@@ -227,13 +227,13 @@ begin
   assert (select count(*) from public.booking_collection_items where booking_id = v_booking.id and kind = 'top_up') = 0,
     'it counts toward the pitch price: no top-ups for the other 9';
   v_item := tests.item(v_booking.id, v_late.id);
-  assert v_item.kind = 'unpaid_share' and v_item.amount_cents = 680 and v_item.pitch_cents = 600 and v_item.fee_cents = 80
+  assert v_item.kind = 'unpaid_share' and v_item.amount_cents = 645 and v_item.pitch_cents = 600 and v_item.fee_cents = 45
          and v_item.profile_id = v_late.profile_id,
-    format('the 680 never taken is collected, got %s', row_to_json(v_item));
+    format('the 645 never taken is collected, got %s', row_to_json(v_item));
 
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   select * into v_debt from public.venue_debts where profile_id = v_late.profile_id;
-  assert v_debt.amount_cents = 680 and v_debt.venue_cents = 600 and v_debt.reason = 'unpaid_share',
+  assert v_debt.amount_cents = 645 and v_debt.venue_cents = 600 and v_debt.reason = 'unpaid_share',
     format('the player''s debt to the venue, got %s', row_to_json(v_debt));
 end $$;
 
@@ -263,8 +263,8 @@ begin
   perform tests.end_match(v_booking.id);
   v_start := public.start_collection(v_booking.id);
   v_settle := public.settle_collection((v_start ->> 'collection_id')::uuid);
-  assert v_settle @> jsonb_build_object('action', 'capture', 'capture_cents', 680, 'futty_cents', 80),
-    format('680 from the booker''s hold, got %s', v_settle);
+  assert v_settle @> jsonb_build_object('action', 'capture', 'capture_cents', 645, 'futty_cents', 45),
+    format('645 from the booker''s hold, got %s', v_settle);
   assert tests.owed(v_late.profile_id) = 0, 'the player owes nothing in the app';
 end $$;
 

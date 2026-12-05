@@ -76,15 +76,15 @@ begin
   assert not exists (select 1 from public.booking_payment_shares where booking_id = v_booking.id and profile_id = v_player),
     'declining must not add a share';
 
-  -- A fresh invite, accepted, adds their share: EUR 60 / 10 + 80 = 680.
+  -- A fresh invite, accepted, adds their share: EUR 60 / 10 + 45 = 645.
   perform tests.act_as(v_captain);
   perform public.add_booking_player(v_booking.id, 'inviteplayer');
   perform tests.act_as(v_player);
   select * into v_invite from public.invites where booking_id = v_booking.id and invited_profile_id = v_player and status = 'pending';
   perform public.accept_invite(v_invite.id);
   select amount_cents into v_share from public.booking_payment_shares where booking_id = v_booking.id and profile_id = v_player;
-  assert v_share = 680, format('accepted player''s share should be 680 cents, got %s', v_share);
-  perform tests.assert_share(v_booking.id, v_player, 600, 680, 'accepted invite: 6000 / 10 = 600, + 80');
+  assert v_share = 645, format('accepted player''s share should be 645 cents, got %s', v_share);
+  perform tests.assert_share(v_booking.id, v_player, 600, 645, 'accepted invite: 6000 / 10 = 600, + 45');
 
   -- A booking invite at a venue that has gone offline can't be accepted.
   perform tests.act_as(v_captain);

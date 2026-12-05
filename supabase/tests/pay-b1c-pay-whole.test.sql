@@ -40,7 +40,7 @@ as $$
   where id = p_profile returning username;
 $$;
 
--- 1. The plan: €22.75 paying for everyone (6a), €24.00 paying for myself (6b),
+-- 1. The plan: €22.25 paying for everyone (6a), €22.25 paying for myself (6b),
 --    from the server; only the lone captain, only once due, before the cut-off.
 do $$
 declare
@@ -49,9 +49,9 @@ declare
   v jsonb;
 begin
   v := public.plan_other_half_payment(s.booking, s.booker);
-  assert (v ->> 'amount_cents', v ->> 'fee_cents', v ->> 'pitch_cents') = ('2275', '275', '2000'), format('6a: %s', v);
+  assert (v ->> 'amount_cents', v ->> 'fee_cents', v ->> 'pitch_cents') = ('2225', '225', '2000'), format('6a: %s', v);
   v := public.plan_other_half_payment(e.booking, e.booker);
-  assert (v ->> 'amount_cents', v ->> 'fee_cents') = ('2400', '400'), format('6b: %s', v);
+  assert (v ->> 'amount_cents', v ->> 'fee_cents') = ('2225', '225'), format('6b: %s', v);
   assert tests.error_of(format('select public.plan_other_half_payment(%L, %L)', s.booking, e.booker)) = 'not_your_booking',
     'only the captain';
   perform tests.set_kickoff(s.booking, now() + interval '5 hours');
@@ -81,9 +81,9 @@ declare
 begin
   assert tests.error_of(format('select public.attach_other_half_intent(%L, %L, ''pi_x'', 2000, null)', v_id, s.booker))
          = 'payment_changed', 'the wrong amount';
-  perform public.attach_other_half_intent(v_id, s.booker, 'pi_b1c3_1', 2275, null);
+  perform public.attach_other_half_intent(v_id, s.booker, 'pi_b1c3_1', 2225, null);
   assert (public.plan_other_half_payment(s.booking, s.booker) ->> 'stripe_payment_intent_id') = 'pi_b1c3_1', 'attached';
-  assert tests.error_of(format('select public.attach_other_half_intent(%L, %L, ''pi_b1c3_2'', 2275, null)', v_id, s.booker))
+  assert tests.error_of(format('select public.attach_other_half_intent(%L, %L, ''pi_b1c3_2'', 2225, null)', v_id, s.booker))
          = 'payment_changed', 'not over a payment it didn''t replace';
 end $$;
 
@@ -99,11 +99,11 @@ declare
   v_player uuid := tests.create_user('b1c3-p-' || gen_random_uuid() || '@futty.test');
   l record;
 begin
-  perform public.attach_other_half_intent(v_id, s.booker, 'pi_b1c3_paid', 2275, null);
-  r := public.other_half_paid(v_id, 'pi_b1c3_paid', 2275, 47);
+  perform public.attach_other_half_intent(v_id, s.booker, 'pi_b1c3_paid', 2225, null);
+  r := public.other_half_paid(v_id, 'pi_b1c3_paid', 2225, 47);
   assert r ->> 'result' = 'paid', format('paid: %s', r);
   select * into l from public.money_ledger where stripe_intent_id = 'pi_b1c3_paid' and kind = 'capture';
-  assert (l.booking_id, l.amount_cents, l.venue_cents, l.futty_cents, l.stripe_fee_cents) = (s.booking, 2275, 2000, 228, 47),
+  assert (l.booking_id, l.amount_cents, l.venue_cents, l.futty_cents, l.stripe_fee_cents) = (s.booking, 2225, 2000, 178, 47),
     format('ledger: %s', row(l.amount_cents, l.venue_cents, l.futty_cents, l.stripe_fee_cents));
   assert (select no_opponent_choice from public.venue_bookings where id = s.booking) = 'play_whole', 'the choice is made';
   select * into v_side from public.booking_sides where booking_id = s.booking and side = 'b';
@@ -112,7 +112,7 @@ begin
   perform tests.set_kickoff(s.booking, now() + interval '5 hours');
   perform public.booking_no_opponent_auto_cancel_due();
   assert (select status from public.venue_bookings where id = s.booking) = 'confirmed', 'never cancelled at the cut-off';
-  assert (public.other_half_paid(v_id, 'pi_b1c3_paid', 2275, 47)) ->> 'result' = 'duplicate', 'the same event twice';
+  assert (public.other_half_paid(v_id, 'pi_b1c3_paid', 2225, 47)) ->> 'result' = 'duplicate', 'the same event twice';
 
   -- His players fill side A first, then side B, all covered.
   for i in 1..5 loop
@@ -139,17 +139,17 @@ declare
   r jsonb;
 begin
   v_id := (public.plan_other_half_payment(s.booking, s.booker) ->> 'payment_id')::uuid;
-  perform public.attach_other_half_intent(v_id, s.booker, 'pi_b1c3_late', 2275, null);
+  perform public.attach_other_half_intent(v_id, s.booker, 'pi_b1c3_late', 2225, null);
   perform tests.act_as(s.booker);
   perform public.booking_no_opponent_choice(s.booking, 'cancel');
   perform tests.act_as_postgres();
-  r := public.other_half_paid(v_id, 'pi_b1c3_late', 2275, 47);
+  r := public.other_half_paid(v_id, 'pi_b1c3_late', 2225, 47);
   assert (r ->> 'result', r ->> 'reason') = ('refund', 'booking_cancelled'), format('cancelled: %s', r);
   assert exists (select 1 from public.money_ledger where stripe_intent_id = 'pi_b1c3_late' and kind = 'capture'),
     'recorded before it''s given back';
 
   v_id := (public.plan_other_half_payment(t.booking, t.booker) ->> 'payment_id')::uuid;
-  perform public.attach_other_half_intent(v_id, t.booker, 'pi_b1c3_short', 2275, null);
+  perform public.attach_other_half_intent(v_id, t.booker, 'pi_b1c3_short', 2225, null);
   r := public.other_half_paid(v_id, 'pi_b1c3_short', 2000, 40);
   assert (r ->> 'result', r ->> 'reason') = ('refund', 'amount_mismatch'), format('short: %s', r);
   assert (select no_opponent_choice from public.venue_bookings where id = t.booking) is null, 'no choice made';

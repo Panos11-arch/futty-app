@@ -12,7 +12,7 @@ declare
 begin
   select * into r from public.app_rules;
   assert (select count(*) from public.app_rules) = 1, 'one row';
-  assert (r.fee_each_pays_cents, r.fee_pay_all_cents, r.fee_premium_cents, r.gipedo_fee_cents) = (80, 55, 0, 55), 'fees';
+  assert (r.fee_each_pays_cents, r.fee_pay_all_cents, r.fee_premium_cents, r.gipedo_fee_cents) = (45, 45, 0, 45), 'fees';
   assert (r.window_standard_days, r.window_premium_days) = (7, 14), 'booking windows';
   assert (r.free_cancel_minutes, r.cancel_fee_cents, r.refund_cutoff_hours, r.refund_choice_hours) = (60, 100, 6, 48),
     'cancellations';
@@ -84,7 +84,7 @@ declare
   v_before bigint := (select count(*) from public.app_rules_history);
 begin
   perform tests.act_as_anon();
-  assert (select fee_each_pays_cents from public.app_rules) = 80, 'anon reads the rules';
+  assert (select fee_each_pays_cents from public.app_rules) = 45, 'anon reads the rules';
   perform tests.act_as(v_user);
   assert (select window_standard_days from public.app_rules) = 7, 'a player reads the rules';
   assert tests.error_of($q$ update public.app_rules set fee_each_pays_cents = 1 $q$) like 'permission denied%',

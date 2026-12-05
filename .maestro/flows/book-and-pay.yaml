@@ -3,7 +3,7 @@
 # booking, and find it in My bookings.
 #
 # The amount is spec 13's worked example: a €60 5-a-side, the booker paying
-# for everyone, is €60 + 10 x €0.55 = €65.50 ("Prices and fees").
+# for everyone, is €60 + 10 x €0.45 = €64.50 ("Prices and fees").
 # MAESTRO_E2E_DAY and MAESTRO_E2E_START come from the seed (the slot two
 # days ahead in Cyprus; 1900 on iOS, 2000 on Android).
 appId: com.panosalepis.futtyapp
@@ -144,15 +144,15 @@ env:
     direction: DOWN
 - assertVisible:
     id: checkout-pay
-    text: 'Pay €65\.50'
+    text: 'Pay €64\.50'
     enabled: true
 - tapOn:
     id: checkout-pay
 - runFlow:
     file: ../subflows/stripe-test-card.yaml
     env:
-      PAY_LABEL: 'Pay €65\.50'
-      PAY_AMOUNT: '65\.50'
+      PAY_LABEL: 'Pay €64\.50'
+      PAY_AMOUNT: '64\.50'
 
 # ---- The screen after paying (B3) ----------------------------------------
 # Invite friends and publish are there. S20A (b): Invite all friends invites

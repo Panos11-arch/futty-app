@@ -98,7 +98,7 @@ begin
 
   -- debt: owed, paid by card, settled by the venue.
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_me, 'venue', v_venue, v_short.id, 680, 600, 80, 'unpaid_share') returning id into v_debt_owed;
+  values (v_me, 'venue', v_venue, v_short.id, 645, 600, 45, 'unpaid_share') returning id into v_debt_owed;
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason,
                                   settled_at, settled_by, paid_intent_id)
   values (v_me, 'venue', v_venue, v_short.id, 150, 150, 0, 'top_up_failed', now(), 'payment', 'pi_r6_act_debt')
@@ -125,13 +125,13 @@ begin
 
   -- Each kind.
   select e into x from jsonb_array_elements(a) e where e ->> 'id' = 'share:' || (tests.player(v_held.id, 0)).id;
-  assert x @> jsonb_build_object('kind', 'share_card', 'status', 'held', 'amount_cents', -680, 'method', 'card',
+  assert x @> jsonb_build_object('kind', 'share_card', 'status', 'held', 'amount_cents', -645, 'method', 'card',
                                  'counts', false, 'booking_id', v_held.id, 'venue_id', v_venue, 'format', '5-a-side',
                                  'booking_day', v_held.booking_day),
     format('held on card, got %s', x);
   assert x ->> 'venue_name' like 'Test venue%' and x ->> 'start_time' like '10:00%', 'with the venue and time';
   select e into x from jsonb_array_elements(a) e where e ->> 'id' = 'share:' || (tests.player(v_paid.id, 0)).id;
-  assert x @> jsonb_build_object('kind', 'share_card', 'status', 'paid', 'amount_cents', -680, 'counts', true),
+  assert x @> jsonb_build_object('kind', 'share_card', 'status', 'paid', 'amount_cents', -645, 'counts', true),
     format('the share, taken, got %s', x);
   assert (select count(*) from jsonb_array_elements(a) e where e ->> 'kind' = 'cash_card'
           and (e ->> 'amount_cents')::integer = -600 and e ->> 'method' = 'card') = 1, 'cash paid by card';
@@ -170,7 +170,7 @@ begin
 
   select e into x from jsonb_array_elements(a) e where e ->> 'id' = 'debt:' || v_debt_owed;
   assert x @> jsonb_build_object('kind', 'debt', 'status', 'owed', 'counts', false, 'reason', 'unpaid_share',
-                                 'owed_to', 'venue', 'amount_cents', -680), format('owed, got %s', x);
+                                 'owed_to', 'venue', 'amount_cents', -645), format('owed, got %s', x);
   select e into x from jsonb_array_elements(a) e where e ->> 'id' = 'debt:' || v_debt_paid;
   assert x @> jsonb_build_object('status', 'paid', 'method', 'card', 'counts', true, 'amount_cents', -150),
     format('paid by card, got %s', x);

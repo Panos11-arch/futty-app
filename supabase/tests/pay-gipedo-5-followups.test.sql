@@ -1,5 +1,5 @@
 -- P8 follow-ups (PR #63 review). Gipedo Pano on a EUR 60 5 v 5 (each hold
--- 6550 = 6000 pitch + 550 fee):
+-- 6450 = 6000 pitch + 450 fee):
 --   1. booked at most 120 hours (5 days) ahead, so every hold is still
 --      alive at settlement (decided by Dimitris 13 November, to be confirmed);
 --   2. a capture Stripe made whose recording failed keeps its claim: a
@@ -112,7 +112,7 @@ begin
   perform tests.act_as_postgres();
 
   select * into v_claimed from public.gipedo_settlements_due() d where d.booking_id = g.booking;
-  assert v_claimed.settlement_id is not null and v_claimed.capture_cents = 6550, 'the job claims the 6550 capture';
+  assert v_claimed.settlement_id is not null and v_claimed.capture_cents = 6450, 'the job claims the 6450 capture';
 
   -- Stripe captured; gipedo_settlement_done failed, so the job reports the
   -- failure keeping the claim.
@@ -132,14 +132,14 @@ begin
   -- The next run picks it up again and records it.
   select * into v_again from public.gipedo_settlements_due() d where d.booking_id = g.booking;
   assert v_again.settlement_id = v_claimed.settlement_id, 'the next run retries it';
-  assert public.gipedo_settlement_done(v_again.settlement_id, 'captured', 6550, tests.stripe_fee(6550)) ->> 'result' = 'captured',
+  assert public.gipedo_settlement_done(v_again.settlement_id, 'captured', 6450, tests.stripe_fee(6450)) ->> 'result' = 'captured',
     'recorded';
-  assert public.gipedo_settlement_done(v_again.settlement_id, 'captured', 6550, tests.stripe_fee(6550)) ->> 'result' = 'duplicate',
+  assert public.gipedo_settlement_done(v_again.settlement_id, 'captured', 6450, tests.stripe_fee(6450)) ->> 'result' = 'duplicate',
     'a repeat changes nothing';
   assert (select count(*) from public.money_ledger where kind = 'capture' and stripe_id = 'pi_home_done-fails') = 1,
     'the capture is in money_ledger once';
-  assert (select amount_cents from public.money_ledger where kind = 'capture' and stripe_id = 'pi_home_done-fails') = 6550,
-    'for 6550';
+  assert (select amount_cents from public.money_ledger where kind = 'capture' and stripe_id = 'pi_home_done-fails') = 6450,
+    'for 6450';
   assert (tests.share_of(g.booking, g.home)).status = 'paid', 'the hold is paid';
 
   -- Now the cancel goes ahead, under the pay-for-everyone rules.
@@ -197,7 +197,7 @@ begin
   select * into g from tests.g5_game('under-six');
   perform tests.set_kickoff(g.booking, now() + interval '5 hours 59 minutes');
   v_quote := public.gipedo_pull_out_quote(g.booking, g.away);
-  assert v_quote ->> 'kind' = 'forfeit' and (v_quote ->> 'cents')::int = 6550, format('a forfeit, got %s', v_quote);
+  assert v_quote ->> 'kind' = 'forfeit' and (v_quote ->> 'cents')::int = 6450, format('a forfeit, got %s', v_quote);
   assert v_quote -> 'fee_per_player_cents' = 'null'::jsonb, 'no fee per player on a forfeit';
 end $$;
 

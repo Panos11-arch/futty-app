@@ -27,26 +27,26 @@ begin
                                           p_label => 'fix-q2');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_q2_booker');
   v_share := tests.join_booking(v_booking.id, v_player);
-  -- 500 credit + 180 by card (100 + 80), taken after its free hour.
+  -- 500 credit + 145 by card (100 + 45), taken after its free hour.
   v_share := tests.pay_ago(v_share.id, 'pi_q2', interval '2 hours', 'card', true);
-  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('paid', 180, 500), 'paid 180 + 500 credit';
+  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('paid', 145, 500), 'paid 145 + 500 credit';
 
   assert (tests.quote_line(tests.plan(v_booking.id, 'my_spot', v_player), v_share.id)) @> jsonb_build_object(
-    'window', 'middle', 'value_cents', 680, 'kept_cents', 100, 'credit_cents', 580), '€1 kept, 580 back';
+    'window', 'middle', 'value_cents', 645, 'kept_cents', 100, 'credit_cents', 545), '€1 kept, 545 back';
   perform tests.cancel(v_booking.id, 'my_spot', v_player);
 
   assert (select (remaining_cents, expires_at) from public.venue_credits where id = v_old) = (500, v_old_expiry),
     'the 500 credit is back with its original expiry';
   select * into v_new from public.venue_credits where profile_id = v_player and id <> v_old;
-  assert (v_new.amount_cents, v_new.source) = (80, 'player_cancelled'::text),
-    format('only the card part less the €1 is new credit (180 - 100 = 80), got %s', row_to_json(v_new));
+  assert (v_new.amount_cents, v_new.source) = (45, 'player_cancelled'::text),
+    format('only the card part less the €1 is new credit (145 - 100 = 45), got %s', row_to_json(v_new));
   assert v_new.expires_at = v_new.issued_at + interval '12 months', 'the new credit expires in 12 months';
 
-  -- Futty keeps 100 less Stripe's fee on the 180 (28) = 72. The venue holds
-  -- the 80 new credit from this booking (and the 500 it already held).
+  -- Futty keeps 100 less Stripe's fee on the 145 (27) = 73. The venue holds
+  -- the 45 new credit from this booking (and the 500 it already held).
   select * into v_books from tests.share_books(v_share.id);
-  assert (v_books.venue, v_books.futty, v_books.stripe) = (80, 72, 28),
-    format('venue 80, Futty 72, Stripe 28; got %s', row_to_json(v_books));
+  assert (v_books.venue, v_books.futty, v_books.stripe) = (45, 73, 27),
+    format('venue 45, Futty 73, Stripe 27; got %s', row_to_json(v_books));
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
 end $$;
 
@@ -116,8 +116,8 @@ begin
 
   v_quote := tests.plan(v_booking.id, 'venue', v_owner);
   assert tests.quote_line(v_quote, v_late.id) @> jsonb_build_object(
-    'window', 'venue', 'action', 'refund_choice', 'value_cents', 680, 'refund_cents', 680, 'kept_cents', 0),
-    format('the late canceller gets 680 back, got %s', v_quote);
+    'window', 'venue', 'action', 'refund_choice', 'value_cents', 645, 'refund_cents', 645, 'kept_cents', 0),
+    format('the late canceller gets 645 back, got %s', v_quote);
   assert tests.quote_line(v_quote, v_middle.id) is null, 'the middle-window canceller is not in it: the €1 stays with Futty';
 
   v_done := public.cancel_booking_internal(v_booking.id, 'venue', v_owner, v_quote ->> 'quote');
@@ -127,16 +127,16 @@ begin
   v_line := tests.line(v_done, v_late.id);
   assert (public.choose_cancellation_refund(v_line.id, v_late.profile_id, 'credit')) ->> 'result' = 'credited', 'credit';
   assert (select (amount_cents, source) from public.venue_credits where profile_id = v_late.profile_id)
-         = (680, 'venue_cancelled'::text), '680 credit';
+         = (645, 'venue_cancelled'::text), '645 credit';
   assert (select array_agg(amount_cents) from public.venue_payables where share_id = v_late.id) = array[35],
     'the venue owes Stripe''s 35';
   assert (select futty from tests.share_books(v_late.id)) = 0, 'Futty earns nothing on it';
   assert (select count(*) from public.venue_credits where profile_id = v_middle.profile_id) = 1,
-    'the middle-window canceller keeps just their 580';
+    'the middle-window canceller keeps just their 545';
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
 end $$;
 
--- Q1: a cash player's middle-window 80 (the €1 rule) is not given back.
+-- Q1: a cash player's middle-window 45 (the €1 rule) is not given back.
 do $$
 declare
   v_owner uuid := tests.create_user('fix-q1c-owner@futty.test');
@@ -152,7 +152,7 @@ begin
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_q1c_0', interval '2 hours');
   v_cash := tests.pay_ago((tests.player(v_booking.id, 1)).id, 'pi_q1c_cash', interval '2 hours', 'cash');
   perform tests.cancel(v_booking.id, 'my_spot', v_cash.profile_id);
-  assert (tests.share_of(v_booking.id, v_cash.profile_id)).status = 'forfeited', 'the 80 is kept';
+  assert (tests.share_of(v_booking.id, v_cash.profile_id)).status = 'forfeited', 'the 45 is kept';
   assert tests.quote_line(tests.plan(v_booking.id, 'venue', v_owner), v_cash.id) is null,
     'a middle-window keep is not given back when the venue cancels';
 end $$;
@@ -186,7 +186,7 @@ begin
 
   v_quote := tests.plan(v_booking.id, 'venue', v_owner);
   assert tests.quote_line(v_quote, v_late.id) @> jsonb_build_object(
-    'window', 'venue', 'action', 'release', 'value_cents', 680, 'refund_cents', 680, 'kept_cents', 0,
+    'window', 'venue', 'action', 'release', 'value_cents', 645, 'refund_cents', 645, 'kept_cents', 0,
     'stripe_intent_id', 'pi_q1n_late'), format('the hold is released, got %s', v_quote);
   v_done := public.cancel_booking_internal(v_booking.id, 'venue', v_owner, v_quote ->> 'quote');
 
@@ -203,10 +203,10 @@ begin
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
 end $$;
 
--- Q1: a late canceller who paid partly with credit (500 credit + 180 card,
--- taken). The venue cancels; they choose card: the 180 is refunded and the
+-- Q1: a late canceller who paid partly with credit (500 credit + 145 card,
+-- taken). The venue cancels; they choose card: the 145 is refunded and the
 -- 500 goes back to the credit it came from, keeping its expiry. The venue
--- owes Stripe's fee on the 180.
+-- owes Stripe's fee on the 145.
 do $$
 declare
   v_owner uuid := tests.create_user('fix-q1p-owner@futty.test');
@@ -230,7 +230,7 @@ begin
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_q1p_0', interval '2 hours');
   v_share := tests.join_booking(v_booking.id, v_player);
   v_share := tests.pay_ago(v_share.id, 'pi_q1p', interval '2 hours', 'card', true);
-  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('paid', 180, 500), 'paid 180 + 500 credit';
+  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('paid', 145, 500), 'paid 145 + 500 credit';
   perform tests.set_kickoff(v_booking.id, now() + interval '3 hours');
   perform tests.cancel(v_booking.id, 'my_spot', v_player);
   assert (tests.share_of(v_booking.id, v_player)).status = 'forfeited', 'late: forfeited';
@@ -238,16 +238,16 @@ begin
 
   v_quote := tests.plan(v_booking.id, 'venue', v_owner);
   assert tests.quote_line(v_quote, v_share.id) @> jsonb_build_object(
-    'window', 'venue', 'action', 'refund_choice', 'paid_cents', 180, 'credit_used_cents', 500,
-    'value_cents', 680, 'refund_cents', 680), format('all 680 comes back, got %s', v_quote);
+    'window', 'venue', 'action', 'refund_choice', 'paid_cents', 145, 'credit_used_cents', 500,
+    'value_cents', 645, 'refund_cents', 645), format('all 645 comes back, got %s', v_quote);
   v_done := public.cancel_booking_internal(v_booking.id, 'venue', v_owner, v_quote ->> 'quote');
   v_line := tests.line(v_done, v_share.id);
 
-  -- They choose card: the job claims it and refunds the 180 at Stripe.
+  -- They choose card: the job claims it and refunds the 145 at Stripe.
   assert (public.choose_cancellation_refund(v_line.id, v_player, 'card')) ->> 'result' = 'refund', 'card';
-  assert (select amount_cents from public.cancellation_line_work(v_line.id)) = 180, 'only the card part goes to Stripe';
+  assert (select amount_cents from public.cancellation_line_work(v_line.id)) = 145, 'only the card part goes to Stripe';
   assert public.cancellation_claim_refund(v_line.id), 'claimed';
-  perform public.record_intent_refund('pi_q1p', 're_q1p', 180, 'venue_refund_choice');
+  perform public.record_intent_refund('pi_q1p', 're_q1p', 145, 'venue_refund_choice');
   assert public.cancellation_line_refunded(v_line.id, 'refunded'), 'refunded';
 
   assert (tests.share_of(v_booking.id, v_player)).status = 'refunded', 'refunded';
@@ -255,7 +255,7 @@ begin
     'the 500 credit is back with its original expiry';
   assert (select count(*) from public.venue_credits where profile_id = v_player) = 1, 'no new credit';
   assert (select array_agg(amount_cents) from public.venue_payables where share_id = v_share.id)
-         = array[tests.stripe_fee(180)], 'the venue owes Stripe''s fee on the 180';
+         = array[tests.stripe_fee(145)], 'the venue owes Stripe''s fee on the 145';
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
 end $$;
 
@@ -408,7 +408,7 @@ begin
   assert public.release_share_credit_reservation(v_share.id, 'pi_m2', true), 'the job cancelled the hold: undone';
   assert not exists (select 1 from public.admin_alerts where share_id = v_share.id), 'the job''s own cancel: no alert';
   v_share := tests.share_of(v_booking.id, v_player);
-  assert (v_share.status, v_share.credit_cents, v_share.amount_cents, v_share.held_at is null) = ('pending', 0, 680, true),
+  assert (v_share.status, v_share.credit_cents, v_share.amount_cents, v_share.held_at is null) = ('pending', 0, 645, true),
     format('unpaid again, priced without credit; got %s', row_to_json(v_share));
   assert public.venue_credit_available_cents(v_player, v_venue) = 500, 'the 500 credit is back';
   assert exists (select 1 from public.money_ledger where share_id = v_share.id and kind = 'credit_returned'), 'recorded';
@@ -432,7 +432,7 @@ declare
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
   -- R7a: credit covering the whole share, its fee included.
-  perform tests.give_credit(v_player, v_venue, 680);
+  perform tests.give_credit(v_player, v_venue, 645);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 0, tests.cyprus_today() + 3,
                                           p_label => 'fix-m5');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_m5_booker');
@@ -445,7 +445,7 @@ begin
   assert v_result @> '{"result": "refused", "reason": "non_refundable_not_accepted"}', format('refused, got %s', v_result);
   v_share := tests.share_of(v_booking.id, v_player);
   assert (v_share.status, v_share.credit_cents) = ('pending', 0), 'still unpaid, no credit set aside';
-  assert public.venue_credit_available_cents(v_player, v_venue) = 680, 'the credit is back';
+  assert public.venue_credit_available_cents(v_player, v_venue) = 645, 'the credit is back';
   assert exists (select 1 from public.notifications where profile_id = v_player and type = 'match_payment_due'),
     'asked to pay again';
 
@@ -473,7 +473,7 @@ declare
   v_plan jsonb;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
-  perform tests.give_credit(v_player, v_venue, 680);  -- R7a: the whole share, its fee included
+  perform tests.give_credit(v_player, v_venue, 645);  -- R7a: the whole share, its fee included
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 0, tests.cyprus_today() + 3,
                                           p_label => 'fix-h1');
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_h1_booker');
@@ -483,7 +483,7 @@ begin
   -- 15 minutes pass; the job cancels the SetupIntent and releases the credit.
   assert public.release_share_credit_reservation(v_share.id, 'seti_h1_old'), 'released';
   v_plan := public.plan_share_payment(v_share.id, v_player, 'card', false, true);
-  assert v_plan @> '{"needs_saved_card": true, "credit_cents": 680, "stripe_setup_intent_id": "seti_h1_old"}',
+  assert v_plan @> '{"needs_saved_card": true, "credit_cents": 645, "stripe_setup_intent_id": "seti_h1_old"}',
     format('credit again, and the cancelled SetupIntent named; got %s', v_plan);
   perform public.attach_share_setup(v_share.id, v_player, 'card', 'seti_h1_new', null, true);
   assert (public.share_card_saved(v_share.id, 'seti_h1_old', 'pm_h1', now())) ->> 'result' = 'duplicate',
@@ -491,7 +491,7 @@ begin
   assert (public.share_card_saved(v_share.id, 'seti_h1_new', 'pm_h1', now())) ->> 'result' = 'saved', 'the new one pays it';
   perform tests.act_as_postgres();
   assert (tests.share_of(v_booking.id, v_player)).status = 'paid', 'paid with credit';
-  assert public.venue_credit_available_cents(v_player, v_venue) = 0, 'the 680 spent';
+  assert public.venue_credit_available_cents(v_player, v_venue) = 0, 'the 645 spent';
 end $$;
 
 -- Low: every player with a line in a cancellation can read it, not only the

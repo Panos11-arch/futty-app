@@ -6,7 +6,7 @@
 begin;
 
 -- 1. Invite and "need players" post: booked at €60, repriced to €50, the
--- day closed. Each joiner pays 6000 / 10 = 600 + 80 = 680, not 580.
+-- day closed. Each joiner pays 6000 / 10 = 600 + 45 = 645, not 545.
 do $$
 declare
   v_owner uuid := tests.create_user('setupjoin-owner@futty.test');
@@ -37,7 +37,7 @@ begin
   perform tests.act_as(v_joiner);
   perform public.join_squad_post(v_post.id);
   perform tests.act_as_postgres();
-  perform tests.assert_share(v_booking.id, v_joiner, 600, 680, 'joining from the post on a closed day, at the old price');
+  perform tests.assert_share(v_booking.id, v_joiner, 600, 645, 'joining from the post on a closed day, at the old price');
 
   -- By invite.
   perform tests.act_as(v_invited);
@@ -45,13 +45,13 @@ begin
   where booking_id = v_booking.id and invited_profile_id = v_invited and status = 'pending';
   perform public.accept_invite(v_invite.id);
   perform tests.act_as_postgres();
-  perform tests.assert_share(v_booking.id, v_invited, 600, 680, 'joining by invite on a closed day, at the old price');
+  perform tests.assert_share(v_booking.id, v_invited, 600, 645, 'joining by invite on a closed day, at the old price');
 
   assert (select amount_cents from public.venue_bookings where id = v_booking.id) = 6000, 'the booking keeps €60';
 end $$;
 
 -- 2. Gipedo Pano: the opposing captain offers after the price drops to €50
--- and the day closes, and gets the same 6550 hold (6000 pitch + 550 fee) the
+-- and the day closes, and gets the same 6450 hold (6000 pitch + 450 fee) the
 -- game was booked at, not 5550.
 create function tests.sj_team(p_captain uuid, p_name text)
 returns uuid
@@ -94,7 +94,7 @@ begin
   perform tests.act_as_postgres();
   v_share := tests.share_of(v_booking.id, v_away);
   assert v_share.status = 'pending' and v_share.gipedo_side = 'b', 'the offer is taken on a closed day';
-  assert v_share.amount_cents = 6550 and v_share.pitch_cents = 6000 and v_share.fee_cents = 550,
+  assert v_share.amount_cents = 6450 and v_share.pitch_cents = 6000 and v_share.fee_cents = 450,
     format('the opponent''s hold is at the old price: %s', to_jsonb(v_share));
 end $$;
 
