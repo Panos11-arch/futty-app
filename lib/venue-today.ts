@@ -583,12 +583,23 @@ export function weekdayDates(index: number, weeks: number, today: string): strin
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+function dayInWords(day: string): string {
+  const date = dayToUtc(day);
+  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+}
+
 export function dayTitle(day: string, today: string): string {
   if (day === today) return 'Today';
   if (day === addDays(today, 1)) return 'Tomorrow';
   if (day === addDays(today, -1)) return 'Yesterday';
-  const date = dayToUtc(day);
-  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  return dayInWords(day);
+}
+
+/** The hero's date pill ("Sat 5 Dec"), never the raw YYYY-MM-DD; null when
+ *  the title already shows the date. */
+export function dayDatePill(day: string, today: string): string | null {
+  const words = dayInWords(day);
+  return dayTitle(day, today) === words ? null : words;
 }
 
 // ---- Labels ------------------------------------------------------------
