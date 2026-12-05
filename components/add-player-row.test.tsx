@@ -12,6 +12,8 @@ jest.mock('@/lib/teams', () => ({
   findProfileByUsername: (...a: unknown[]) => mockFind(...a),
   inviteTeamMember: (...a: unknown[]) => mockInvite(...a),
 }));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/community', () => ({ searchPlayers: jest.fn(() => Promise.resolve({ data: [], error: null })) }));
 jest.mock('@/lib/invite', () => ({ shareTeamInvite: jest.fn() }));
 jest.mock('@/lib/invites', () => ({ describeInviteError: () => 'Couldn’t invite.' }));
 
