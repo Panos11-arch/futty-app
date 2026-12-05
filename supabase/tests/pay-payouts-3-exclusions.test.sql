@@ -65,9 +65,10 @@ end $$;
 
 -- A share never paid becomes a 645 debt (600 pitch + 45 fee); the player
 -- pays it at the venue. The 645 cash never transfers; Futty's 45 in it
--- comes off the venue's next transfer. Futty's 5 per player (F1) counts all
--- 10 card players who joined, the one who never paid included (a joined
--- card spot; to confirm with Panos).
+-- comes off the venue's next transfer. Futty's 5 per player (F1) counts the
+-- 9 who paid: the unpaid spot became the player's own debt, so its pitch
+-- money never comes through Futty, and it never counts, even once he pays
+-- (Panos, 5 December).
 do $$
 declare
   v_owner uuid := tests.create_user('payout-settle-owner@futty.test');
@@ -91,7 +92,7 @@ begin
   v_start := public.start_collection(v_booking.id);
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   assert tests.run_payouts() = 1, 'collected';
-  assert tests.payout_amounts(v_venue) = array[5350], format('the 9 who paid, less 10 x 5: 5350, got %s', tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[5355], format('the 9 who paid, less 9 x 5: 5355, got %s', tests.payout_amounts(v_venue));
 
   select * into v_debt from public.venue_debts where profile_id = v_unpaid.profile_id;
   assert v_debt.amount_cents = 645 and v_debt.futty_cents = 45, format('a 645 debt, got %s', row_to_json(v_debt));
@@ -111,7 +112,7 @@ begin
   v_start := public.start_collection(v_next.id);
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   assert tests.run_payouts() = 1, 'the next booking';
-  assert tests.payout_amounts(v_venue) = array[5350, 5905], format('then 6000 less 10 x 5 and the 45, got %s', tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[5355, 5905], format('then 6000 less 10 x 5 and the 45, got %s', tests.payout_amounts(v_venue));
   assert not exists (select 1 from public.venue_payout_items i join public.money_ledger l on l.id = i.ledger_id
                      where l.kind = 'debt_cash_received'), 'the cash never transfers';
   assert (select settled_at is not null from public.venue_payables where debt_id = v_debt.id), 'what it owed is settled';

@@ -87,6 +87,24 @@ create unique index venue_payables_app_fee_once on public.venue_payables (bookin
 
 -- How many of a booking's players the venue pays its fee for (0 when it
 -- pays none). Read when the booking's money is final.
+-- An unpaid spot the booker's guarantee paid for: its collection item was
+-- covered and the guarantee was collected. A spot owed as a debt never is.
+create or replace function public.venue_app_fee_covered(p_share_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.booking_collection_items i
+    join public.booking_collections c on c.id = i.collection_id
+    join public.booking_guarantees g on g.id = c.guarantee_id
+    where i.share_id = p_share_id and i.kind = 'unpaid_share' and i.status = 'covered'
+      and g.status = 'collected');
+$$;
+
 create or replace function public.venue_app_fee_players(p_booking public.venue_bookings)
 returns integer
 language plpgsql
@@ -95,12 +113,15 @@ security definer
 set search_path = ''
 as $$
 declare
-  -- Card players still in the game, a late drop-out whose share was kept
-  -- (forfeited) and a spot left unpaid that the guarantee covered
-  -- (pending): their pitch part reached the venue through Futty. Not cash
-  -- players (paid at the venue, or from the guarantee: Panos, "for cash,
-  -- don't take money from the venue"), nor drop-outs refunded or credited.
-  v_in_game constant text[] := array['pending', 'authorized', 'paid', 'forfeited'];
+  -- Only spots whose pitch money is in the venue's payout through Futty
+  -- (Panos, 5 December): card players who paid (by card or venue credit), a
+  -- late drop-out whose share was kept (forfeited), and a spot left unpaid
+  -- that the booker's guarantee covered (responsible mode: its collection
+  -- item 'covered' and the guarantee collected). Not a spot that became the
+  -- player's own debt to the venue (each pays own spot), even once he pays
+  -- it; not cash players (Panos, "for cash, don't take money from the
+  -- venue"); not drop-outs refunded or credited.
+  v_paid constant text[] := array['authorized', 'paid', 'forfeited'];
 begin
   if p_booking.id is null or p_booking.booking_type <> 'user_booking' or p_booking.status <> 'confirmed'
      or p_booking.venue_fee_per_player_cents = 0 then
@@ -120,7 +141,8 @@ begin
                    when sd.payment_mode in ('pay_all', 'gipedo_pano') then sd.players
                    else (select count(*) from public.booking_payment_shares s
                          where s.booking_id = p_booking.id and s.side = sd.side
-                           and s.payment_method = 'card' and s.status = any (v_in_game))
+                           and s.payment_method = 'card'
+                           and (s.status = any (v_paid) or public.venue_app_fee_covered(s.id)))
                  end)
       from public.booking_sides sd
       where sd.booking_id = p_booking.id and sd.left_at is null), 0)::integer;
@@ -133,7 +155,8 @@ begin
   end if;
 
   return (select count(*) from public.booking_payment_shares s
-          where s.booking_id = p_booking.id and s.payment_method = 'card' and s.status = any (v_in_game))::integer;
+          where s.booking_id = p_booking.id and s.payment_method = 'card'
+            and (s.status = any (v_paid) or public.venue_app_fee_covered(s.id)))::integer;
 end;
 $$;
 
@@ -609,7 +632,9 @@ $$;
 
 -- Internal: the server only.
 revoke all on function public.venue_bookings_set_venue_fee() from public, anon, authenticated;
+revoke all on function public.venue_app_fee_covered(uuid) from public, anon, authenticated;
 revoke all on function public.venue_app_fee_players(public.venue_bookings) from public, anon, authenticated;
 revoke all on function public.record_venue_app_fee(uuid) from public, anon, authenticated;
+grant execute on function public.venue_app_fee_covered(uuid) to service_role;
 grant execute on function public.venue_app_fee_players(public.venue_bookings) to service_role;
 grant execute on function public.record_venue_app_fee(uuid) to service_role;
