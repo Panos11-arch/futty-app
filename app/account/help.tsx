@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { DocEmailLink, DocFAQ, DocHeading, DocParagraph, DocScreen } from '@/components/doc-screen';
+import { FollowFutty } from '@/components/follow-futty';
 import { MenuRow, MenuSection } from '@/components/menu-row';
 import { space } from '@/constants/futty-theme';
 import { FUTTY_AI_HREF } from '@/lib/futty-ai';
@@ -11,7 +12,8 @@ import { CHILD_SAFETY_HREF, GUIDELINES_READ_HREF } from '@/lib/posts/links';
  *  works, Terms and Privacy policy live here, then the support email and the
  *  FAQ. Explanations taken off other screens by the Words rules (S23c) live
  *  in the FAQ. The FAQ is also on the website, site/support/index.html: keep
- *  the two in sync (S23c leaves the site alone; it follows in its own PR). */
+ *  the two in sync (S23c leaves the site alone; it follows in its own PR).
+ *  R5c: Follow Futty (spec 05 section 17) after Contact us. */
 export default function HelpScreen() {
   return (
     <DocScreen>
@@ -49,6 +51,8 @@ export default function HelpScreen() {
       <DocHeading>Contact us</DocHeading>
       <DocParagraph>Help, a bug or feedback: email us and we&apos;ll reply soon.</DocParagraph>
       <DocEmailLink email="support@futty.app" subject="Futty Support" />
+
+      <FollowFutty />
 
       <DocHeading>Common questions</DocHeading>
       <View style={styles.faqs}>

@@ -2,7 +2,7 @@ import './mocks';
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
-import { Alert, type AlertButton, Modal, Share } from 'react-native';
+import { Alert, type AlertButton, Linking, Modal, Share } from 'react-native';
 
 import AccountMenuScreen from '@/app/account/index';
 import PrivacySettingsScreen from '@/app/account/settings/privacy';
@@ -44,6 +44,9 @@ jest.mock('@/lib/player-card', () => ({ fetchMyPlayerCard: () => Promise.resolve
 // S10A: the admin screen's row, for Futty admins only.
 let mockAdmin = false;
 jest.mock('@/lib/match/use-tournament', () => ({ useIsAppAdmin: () => ({ admin: mockAdmin, reload: jest.fn() }) }));
+// R5c: Rate Futty shows only with a store link (app.json, Panos's own PR).
+let mockStoreUrl: string | null = null;
+jest.mock('expo-store-review', () => ({ storeUrl: () => mockStoreUrl }));
 
 beforeAll(() => {
   jest.useFakeTimers({ now: new Date('2026-11-17T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
@@ -193,6 +196,43 @@ describe('Account menu (S2: the header menu opens it)', () => {
 });
 
 // S20A (c): Reset invite link (reset_invite_links): every old futty.app/i link stops working.
+describe('Account menu: Follow Futty and Rate Futty (R5c, spec 05 section 17)', () => {
+  beforeEach(() => {
+    mockProfile = { status: 'ready', profile: { username: 'ann', role: 'player', is_premium: false } };
+    mockStoreUrl = null;
+  });
+
+  it('Follow Futty is at the bottom of the menu, before Log out, with Instagram and Facebook', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await render(<AccountMenuScreen />);
+    const ids = screen.getAllByTestId(/^(account-|follow-futty-|tab-play)/).map((n) => n.props.testID);
+    expect(ids.slice(-3)).toEqual(['follow-futty-instagram', 'follow-futty-facebook', 'account-log-out']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Follow Futty on Instagram, @app.futty' }));
+    expect(openURL).toHaveBeenLastCalledWith('https://www.instagram.com/app.futty');
+    await fireEvent.press(screen.getByRole('button', { name: 'Follow Futty on Facebook' }));
+    expect(openURL).toHaveBeenLastCalledWith('https://www.facebook.com/people/Futty-App/61596716099743/');
+    openURL.mockRestore();
+  });
+
+  it('Rate Futty is hidden with no store link yet', async () => {
+    await render(<AccountMenuScreen />);
+    expect(screen.queryByTestId('account-rate-futty')).toBeNull();
+    expect(screen.queryByText('Rate Futty')).toBeNull();
+  });
+
+  it("Rate Futty opens the store's page when there is a link", async () => {
+    mockStoreUrl = 'https://apps.apple.com/app/id123';
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await render(<AccountMenuScreen />);
+    await fireEvent.press(screen.getByRole('button', { name: 'Rate Futty' }));
+    expect(openURL).toHaveBeenCalledWith('https://apps.apple.com/app/id123');
+    // The last row of More, so it sits just above Follow Futty.
+    const ids = screen.getAllByTestId(/^(account-|follow-futty-|tab-play)/).map((n) => n.props.testID);
+    expect(ids.slice(-4)).toEqual(['account-rate-futty', 'follow-futty-instagram', 'follow-futty-facebook', 'account-log-out']);
+    openURL.mockRestore();
+  });
+});
+
 describe('Account menu: Reset invite link', () => {
   const mockedSupabase = jest.requireMock<{ supabase: { rpc?: unknown } }>('@/lib/supabase').supabase;
   const rpc = jest.fn();
@@ -261,6 +301,17 @@ describe('Help (S2: Futty AI, How Futty works, Terms and Privacy live here)', ()
     expect(screen.getByRole('button', { name: label })).toBeTruthy();
     await fireEvent.press(screen.getByTestId(testID));
     expect(router.push).toHaveBeenLastCalledWith(target);
+  });
+
+  it('R5c: has the Follow Futty links', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    await render(<HelpScreen />);
+    expect(screen.getByRole('header', { name: 'Follow Futty' })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Follow Futty on Instagram, @app.futty' }));
+    expect(openURL).toHaveBeenLastCalledWith('https://www.instagram.com/app.futty');
+    await fireEvent.press(screen.getByRole('button', { name: 'Follow Futty on Facebook' }));
+    expect(openURL).toHaveBeenLastCalledWith('https://www.facebook.com/people/Futty-App/61596716099743/');
+    openURL.mockRestore();
   });
 
   it('tells you to book from Home, not the old Book tab', async () => {
