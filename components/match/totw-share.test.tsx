@@ -1,6 +1,6 @@
 // A6b: Share on Rankings → Team of the Week. Anyone shares the team card; a
 // player the server picked also gets "I made Team of the Week". Names are as
-// the server sent them. Our sheet closes before the phone's share sheet opens.
+// the server sent them. The phone's share sheet opens over ours; ours closes after.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { TotwShare } from '@/components/match/totw-share';
@@ -119,30 +119,32 @@ describe('TotwShare', () => {
     expect(screen.getByTestId('card-player').props.children).toBe('Nikos');
   });
 
-  it("shares the team card once our sheet has closed", async () => {
+  it("shares the team card over our sheet, then closes ours", async () => {
     await open();
     await fireEvent.press(screen.getByTestId('share-totw-team'));
     expect(haptic.tap).toHaveBeenCalled();
     expect(mockToDataURL.mock.calls[0][1]).toEqual({ width: 1080, height: 1920 });
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
     expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-totw-team-t1.png');
-    expect(sheetUpAtShare).toEqual([false]);
+    expect(sheetUpAtShare).toEqual([true]);
+    await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
   });
 
-  it("shares the player's card once our sheet has closed", async () => {
+  it("shares the player's card over our sheet", async () => {
     mockUser.current = { id: 'p5' };
     await open();
     await fireEvent.press(screen.getByTestId('share-totw-player'));
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
     expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-totw-player-t1.png');
-    expect(sheetUpAtShare).toEqual([false]);
+    expect(sheetUpAtShare).toEqual([true]);
   });
 
-  it('a failed share says so under Share, and Try again shares again', async () => {
+  it('a failed share says so in our sheet, and Try again shares again', async () => {
     mockShare.mockImplementationOnce(() => Promise.reject(new Error('share')));
     await open();
     await fireEvent.press(screen.getByTestId('share-totw-team'));
     expect(await screen.findByText("The card couldn't be shared. Try again.")).toBeTruthy();
+    expect(screen.getByText(TITLE)).toBeTruthy();
     expect(haptic.error).toHaveBeenCalled();
     await fireEvent.press(screen.getByText('Try again'));
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(2));

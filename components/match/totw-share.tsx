@@ -4,7 +4,7 @@
 // "I made Team of the Week". The team_of_the_week notification opens this
 // team, so that is where the picked player finds his card. Every name is as
 // the server sent it (A5: first name only for under-18s). Shared as a
-// 1080 x 1920 PNG once our sheet has closed (components/match/use-card-share.ts).
+// 1080 x 1920 PNG through the phone's share sheet, over ours (components/match/use-card-share.ts).
 import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import type Svg from 'react-native-svg';
@@ -54,10 +54,7 @@ export function TotwShare({ team, players }: TotwShareProps) {
   return (
     <>
       <Button label="Share" variant="secondary" onPress={() => setOpen(true)} testID="totw-share" />
-      {cards.shareError ? (
-        <Banner tone="danger" message={cards.shareError.message} action={{ label: 'Try again', onPress: cards.shareError.retry }} />
-      ) : null}
-      <Sheet visible={open} onClose={close} onDismissed={cards.onDismissed} title="Share card">
+      <Sheet visible={open} onClose={close} title="Share card">
         <View style={styles.cards}>
           {kinds.map((kind) => (
             <View key={kind} style={styles.card} accessible={false}>
@@ -85,6 +82,9 @@ export function TotwShare({ team, players }: TotwShareProps) {
             message={cards.writeError.message}
             action={{ label: 'Try again', onPress: () => share(cards.writeError!.kind) }}
           />
+        ) : null}
+        {cards.shareError ? (
+          <Banner tone="danger" message={cards.shareError.message} action={{ label: 'Try again', onPress: cards.shareError.retry }} />
         ) : null}
       </Sheet>
     </>

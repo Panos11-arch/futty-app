@@ -3,8 +3,8 @@
 // shown otherwise). Share opens a sheet with the result card, the
 // man-of-the-match card once voting has closed, and (A6b) the viewer's own
 // hat-trick card when the server counted 3+ goals for him. Each shares as a
-// 1080 x 1920 PNG through the phone's share sheet, opened once our sheet has
-// closed (components/match/use-card-share.ts). Every card carries the Book on
+// 1080 x 1920 PNG through the phone's share sheet, opened over ours; ours
+// closes after (components/match/use-card-share.ts). Every card carries the Book on
 // Futty QR and the venue's @handle when it has one.
 import { useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -46,7 +46,7 @@ export function MatchShare({ page }: MatchShareProps) {
   );
 }
 
-/** The sheet with the cards to share (S7: the feed's result card opens it too), and a failed share's line under it. */
+/** The sheet with the cards to share (S7: the feed's result card opens it too); a failed write or share shows in it. */
 export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { visible: boolean; onClose: () => void }) {
   const data = useMemo(() => shareCardData(page), [page]);
   const hatTrick = useHatTrickCard(page, visible);
@@ -72,10 +72,7 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
 
   return (
     <>
-      {cards.shareError ? (
-        <Banner tone="danger" message={cards.shareError.message} action={{ label: 'Try again', onPress: cards.shareError.retry }} />
-      ) : null}
-      <Sheet visible={visible} onClose={close} onDismissed={cards.onDismissed} title="Share the match">
+      <Sheet visible={visible} onClose={close} title="Share the match">
         <View style={styles.cards}>
           {kinds.map((kind) => (
             <View key={kind} style={styles.card} accessible={false}>
@@ -105,6 +102,9 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
             message={cards.writeError.message}
             action={{ label: 'Try again', onPress: () => share(cards.writeError!.kind) }}
           />
+        ) : null}
+        {cards.shareError ? (
+          <Banner tone="danger" message={cards.shareError.message} action={{ label: 'Try again', onPress: cards.shareError.retry }} />
         ) : null}
       </Sheet>
     </>
