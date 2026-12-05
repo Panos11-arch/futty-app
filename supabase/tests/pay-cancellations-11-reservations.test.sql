@@ -27,7 +27,7 @@ begin
   -- The player starts paying with credit and never finishes.
   perform tests.pay_share(v_share.id, 'pi_resv_unfinished', 'card');
   perform tests.act_as_service_role();
-  perform public.attach_share_intent(v_share.id, v_player, 'card', false, 'pi_resv_unfinished_credit', 180, 'manual',
+  perform public.attach_share_intent(v_share.id, v_player, 'card', false, 'pi_resv_unfinished_credit', 145, 'manual',
                                      'pi_resv_unfinished', true);
   perform tests.act_as_postgres();
   assert (select remaining_cents from public.venue_credits where id = v_credit) = 0, 'the credit is set aside';
@@ -52,8 +52,8 @@ begin
 
   assert (select remaining_cents from public.venue_credits where id = v_credit) = 500, 'the player has their 500 again';
   v_share := tests.share_of(v_booking.id, v_player);
-  assert (v_share.credit_cents, v_share.amount_cents, v_share.fee_cents, v_share.status) = (0, 680, 80, 'pending'),
-    format('the share is back to 680 without credit, got %s', row_to_json(v_share));
+  assert (v_share.credit_cents, v_share.amount_cents, v_share.fee_cents, v_share.status) = (0, 645, 45, 'pending'),
+    format('the share is back to 645 without credit, got %s', row_to_json(v_share));
   assert not exists (select 1 from public.money_ledger where share_id = v_share.id and kind like 'credit%'),
     'credit set aside and never spent moves nothing in the ledger';
 
@@ -105,7 +105,7 @@ begin
   v_share := tests.join_booking(v_booking.id, v_player);
   perform tests.pay_share(v_share.id, 'pi_resv_x', 'card');
   perform tests.act_as_service_role();
-  perform public.attach_share_intent(v_share.id, v_player, 'card', false, 'pi_resv_cancelled', 180, 'manual', 'pi_resv_x', true);
+  perform public.attach_share_intent(v_share.id, v_player, 'card', false, 'pi_resv_cancelled', 145, 'manual', 'pi_resv_x', true);
   assert public.release_share_credit_reservation(v_share.id, 'pi_resv_cancelled'), 'released when cancelled';
   perform tests.act_as_postgres();
   assert public.venue_credit_available_cents(v_player, v_venue) = 500, 'available again';
@@ -140,7 +140,7 @@ begin
   -- The SetupIntent stays named on the share, so the next one is keyed on it
   -- (a new SetupIntent, not Stripe replaying the cancelled one).
   assert (tests.share_of(v_booking.id, v_player)).stripe_setup_intent_id = 'seti_resv', 'the last SetupIntent is kept';
-  assert (tests.share_of(v_booking.id, v_player)).amount_cents = 680, 'priced again without credit';
+  assert (tests.share_of(v_booking.id, v_player)).amount_cents = 645, 'priced again without credit';
 end $$;
 
 -- The booking expires (the booker didn't pay within 15 minutes): credit
@@ -158,7 +158,7 @@ begin
                                           p_label => 'resv-expire');
   v_share := tests.player(v_booking.id, 0);
   perform tests.act_as_service_role();
-  perform public.attach_share_intent(v_share.id, v_booker, 'card', false, 'pi_resv_booker', 380, 'manual', null, true);
+  perform public.attach_share_intent(v_share.id, v_booker, 'card', false, 'pi_resv_booker', 345, 'manual', null, true);
   perform tests.act_as_postgres();
   assert public.venue_credit_available_cents(v_booker, v_venue) = 0, 'set aside';
   update public.venue_bookings set created_at = now() - interval '16 minutes' where id = v_booking.id;

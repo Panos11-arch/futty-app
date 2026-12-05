@@ -61,6 +61,12 @@ export type BookingMoney = {
   venue_cents: number;
   transferred_cents: number;
   credit_held_cents: number;
+  /** F1 (decided 4 December): Futty's fee for the players booked in the app,
+   *  taken from the payout once the booking's money is ready (0 and nulls
+   *  until then, and on a cancelled booking). venue_cents is already net of it. */
+  app_fee_cents?: number;
+  app_fee_players?: number | null;
+  app_fee_per_player_cents?: number | null;
   /** Only in a payout's detail: what that payout sent for the booking. */
   this_payout_cents?: number;
 };
@@ -269,6 +275,14 @@ export type MoneyLine = { label: string; amount: string };
  *  are. Each part is a plain fact (left out when there's nothing in it);
  *  only the venue's own money, and what has been sent of it, carry a sign
  *  (below zero: the venue owes it, and it comes off the next payout). */
+/** "Futty fee · 10 players × €0.05  -€0.50": the server's recorded fee, as it is. */
+export function appFeeLine(money: Pick<BookingMoney, 'app_fee_cents' | 'app_fee_players' | 'app_fee_per_player_cents'>): MoneyLine[] {
+  const cents = money.app_fee_cents ?? 0;
+  if (cents <= 0 || money.app_fee_players == null || money.app_fee_per_player_cents == null) return [];
+  const players = money.app_fee_players === 1 ? '1 player' : `${money.app_fee_players} players`;
+  return [{ label: `Futty fee · ${players} × ${formatEuros(money.app_fee_per_player_cents)}`, amount: formatEuros(-cents) }];
+}
+
 export function bookingMoneyLines(money: BookingMoney): MoneyLine[] {
   const facts: [string, number][] = [
     ['Paid by players in the app', money.taken_cents],
@@ -284,6 +298,7 @@ export function bookingMoneyLines(money: BookingMoney): MoneyLine[] {
   ];
   return [
     ...facts.filter(([, cents]) => cents > 0).map(([label, cents]) => ({ label, amount: formatEuros(cents) })),
+    ...appFeeLine(money),
     { label: 'Your money from the app', amount: formatEuros(money.venue_cents) },
     { label: 'Sent to you so far', amount: formatEuros(money.transferred_cents) },
   ];

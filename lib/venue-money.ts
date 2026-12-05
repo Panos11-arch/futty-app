@@ -7,7 +7,8 @@
 // This file only sends ids, Cyprus dates and filter choices, and puts what
 // comes back into words. It never adds, subtracts or works out an amount.
 
-import type { RevenueExport, RevenueSource, RevenueSourceTotals, RevenueTotals } from '@/lib/money/revenue-csv';
+import type { RevenueAppFee, RevenueExport, RevenueSource, RevenueSourceTotals, RevenueTotals } from '@/lib/money/revenue-csv';
+import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { addDays, cyprusToday, describeVenueError } from '@/lib/venue-today';
 
@@ -34,6 +35,8 @@ export type RevenueScreen = {
   to: string;
   sources: RevenueSourceTotals[];
   totals: RevenueTotals;
+  /** F1: Futty's fee for the players booked in the app (in App card above). */
+  app_fee?: RevenueAppFee;
   overrides: PriceOverride[];
 };
 
@@ -253,14 +256,26 @@ function sameTotals(a: RevenueTotals, b: RevenueTotals) {
 
 /** Does the export say exactly what the screen shows: the same period, each
  *  source's figures and the totals? Compares the server's numbers; adds none. */
-export function sameRevenue(onScreen: Pick<RevenueScreen, 'from' | 'to' | 'sources' | 'totals'>, exported: RevenueExport) {
+export function sameRevenue(
+  onScreen: Pick<RevenueScreen, 'from' | 'to' | 'sources' | 'totals' | 'app_fee'>,
+  exported: RevenueExport,
+) {
   if (onScreen.from !== exported.from || onScreen.to !== exported.to) return false;
   if (!sameTotals(onScreen.totals, exported.totals)) return false;
+  if ((onScreen.app_fee?.cents ?? 0) !== (exported.app_fee?.cents ?? 0)) return false;
   if (onScreen.sources.length !== exported.sources.length) return false;
   return onScreen.sources.every((s) => {
     const other = exported.sources.find((e) => e.source === s.source);
     return other !== undefined && sameTotals(s, other);
   });
+}
+
+/** F1: "Futty fee · 10 players" and "-€0.50" for the period, as the server
+ *  sent it; null when there is none. */
+export function appFeeSummary(fee: RevenueAppFee | undefined): { label: string; amount: string } | null {
+  if (!fee || fee.cents <= 0) return null;
+  const players = fee.players === 1 ? '1 player' : `${fee.players} players`;
+  return { label: `Futty fee · ${players}`, amount: formatEuros(-fee.cents) };
 }
 
 // ---- Cyprus dates ----------------------------------------------------------

@@ -4,9 +4,9 @@
 -- once, and the booking itself is cancelled once; the same side can't cancel
 -- twice, even after side B was relabelled side A.
 -- Spec 13, "Cancellations (Booking v2)": today's rules apply per side.
--- €40.00 5-a-side pitch: a side paying for everyone pays €22.75; cancelled in
+-- €40.00 5-a-side pitch: a side paying for everyone pays €22.25; cancelled in
 -- the middle window, €1 for each of his 5 players (€5.00) is kept and
--- €17.75 becomes credit; under 6 hours nothing comes back (€22.75 kept).
+-- €17.25 becomes credit; under 6 hours nothing comes back (€22.25 kept).
 begin;
 
 update public.booking_v2_settings set half_pitch_enabled = true;
@@ -63,7 +63,7 @@ as $$
 $$;
 
 -- 1. Side B cancels, then side A: each side's money follows today's rules
---    (€5.00 kept, €17.75 credit each), and only the second cancel ends the
+--    (€5.00 kept, €17.25 credit each), and only the second cancel ends the
 --    booking.
 do $$
 declare
@@ -75,14 +75,14 @@ begin
   cb := tests.cancel(s.booking, 'whole_team', s.b);
   assert not (cb ->> 'cancels_booking')::boolean, 'side B: his side only';
   l := tests.line(cb, s.b_share);
-  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1775),
+  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1725),
     format('side B: %s', row(l.action, l.kept_cents, l.credit_cents));
   assert (select status from public.venue_bookings where id = s.booking) = 'confirmed', 'the booking stays';
 
   ca := tests.cancel(s.booking, 'whole_team', s.a);
   assert (ca ->> 'cancels_booking')::boolean, 'side A is the last side: the booking goes';
   l := tests.line(ca, s.a_share);
-  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1775),
+  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1725),
     format('side A: %s', row(l.action, l.kept_cents, l.credit_cents));
   assert (select status from public.venue_bookings where id = s.booking) = 'cancelled', 'cancelled';
   assert (select array_agg(ends_booking order by cancelled_at, ends_booking)
@@ -101,7 +101,7 @@ declare
 begin
   ca := tests.cancel(s.booking, 'whole_team', s.a);
   l := tests.line(ca, s.a_share);
-  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1775),
+  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1725),
     format('side A: %s', row(l.action, l.kept_cents, l.credit_cents));
   assert (select (side, captain_id) from public.booking_sides where booking_id = s.booking) = ('a'::text, s.b),
     'side B is side A now';
@@ -109,12 +109,12 @@ begin
   cb := tests.cancel(s.booking, 'whole_team', s.b);
   assert (cb ->> 'cancels_booking')::boolean, 'the last side: the booking goes';
   l := tests.line(cb, s.b_share);
-  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1775),
+  assert (l.action, l.kept_cents, l.credit_cents) = ('keep_and_credit', 500, 1725),
     format('the former side B: %s', row(l.action, l.kept_cents, l.credit_cents));
   assert (select status from public.venue_bookings where id = s.booking) = 'cancelled', 'cancelled';
 end $$;
 
--- 3. Under 6 hours: side B pulls out (nothing back, €22.75 kept; his side
+-- 3. Under 6 hours: side B pulls out (nothing back, €22.25 kept; his side
 --    is marked as left and stays), then side A cancels (nothing back either)
 --    and the booking goes.
 do $$
@@ -125,11 +125,11 @@ declare
 begin
   perform tests.set_kickoff(s.booking, now() + interval '5 hours');
   cb := tests.cancel(s.booking, 'whole_team', s.b);
-  assert ((tests.line(cb, s.b_share)).action, (tests.line(cb, s.b_share)).kept_cents) = ('keep', 2275), 'side B: nothing back';
+  assert ((tests.line(cb, s.b_share)).action, (tests.line(cb, s.b_share)).kept_cents) = ('keep', 2225), 'side B: nothing back';
   assert (select left_at is not null from public.booking_sides where booking_id = s.booking and side = 'b'), 'side B left';
   ca := tests.cancel(s.booking, 'whole_team', s.a);
   assert (ca ->> 'cancels_booking')::boolean, 'the booking goes';
-  assert ((tests.line(ca, s.a_share)).action, (tests.line(ca, s.a_share)).kept_cents) = ('keep', 2275), 'side A: nothing back';
+  assert ((tests.line(ca, s.a_share)).action, (tests.line(ca, s.a_share)).kept_cents) = ('keep', 2225), 'side A: nothing back';
   assert (select status from public.venue_bookings where id = s.booking) = 'cancelled', 'cancelled';
 end $$;
 
@@ -213,7 +213,7 @@ begin
   v_share := (r ->> 'share_id')::uuid;
   perform tests.pay_ago(v_share, 'pi_b1c6_n_' || gen_random_uuid(), interval '2 hours');
   c := tests.cancel(s.booking, 'whole_team', v_new);
-  assert ((tests.line(c, v_share)).kept_cents, (tests.line(c, v_share)).credit_cents) = (500, 1775), 'the new side B: today''s rules';
+  assert ((tests.line(c, v_share)).kept_cents, (tests.line(c, v_share)).credit_cents) = (500, 1725), 'the new side B: today''s rules';
   assert (select status from public.venue_bookings where id = s.booking) = 'confirmed', 'side A still plays';
 end $$;
 
@@ -232,7 +232,7 @@ begin
   perform tests.act_as_postgres();
   assert o is not null, 'side B sees his outcome';
   assert (o -> 'lines' -> 0 ->> 'share_id')::uuid = s.b_share
-         and (o -> 'lines' -> 0 ->> 'credit_cents')::integer = 1775, format('his own line: %s', o);
+         and (o -> 'lines' -> 0 ->> 'credit_cents')::integer = 1725, format('his own line: %s', o);
   perform tests.act_as(s.a);
   o := public.my_cancellation_outcome(s.booking);
   perform tests.act_as_postgres();

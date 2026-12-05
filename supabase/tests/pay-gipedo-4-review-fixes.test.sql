@@ -1,8 +1,8 @@
--- P8 review fixes (PR #63). Gipedo Pano on a EUR 60 5 v 5 (each hold 6550
--- = 6000 pitch + 550 fee; a Premium captain's 6495):
+-- P8 review fixes (PR #63). Gipedo Pano on a EUR 60 5 v 5 (each hold 6450
+-- = 6000 pitch + 450 fee; a Premium captain's 6405):
 --   1. a hold Stripe cancels (expiry) before its settlement exists is marked
---      expired, and settlement treats it as gone: the loser owes 6550, a
---      draw or no result 3275, the winner nothing (decision 3);
+--      expired, and settlement treats it as gone: the loser owes 6450, a
+--      draw or no result 3225, the winner nothing (decision 3);
 --   2. an offer that lapses has its open payment released; offering again
 --      is a new attempt (a new Stripe key), the old intent is kept, and a
 --      late authorization of the old hold is released on its own, never
@@ -11,7 +11,7 @@
 --      while a pull-out fee waits) stands the waiting settlement down and
 --      the normal cancellation rules apply; a settlement already being
 --      carried out at Stripe makes the cancel wait (payment_in_progress);
---   7. a Premium opponent's odd cent goes on the booking team (3276 / 3247);
+--   7. a Premium opponent's odd cent goes on the booking team (3226 / 3202);
 --      play_normal_cents only for the booker; the opponent-left wording
 --      says whether they withdrew or the offer lapsed; a cancel is in the
 --      ledger once per intent; a pull-out less than 6 hours before kickoff
@@ -159,7 +159,7 @@ begin
 end;
 $$;
 
--- 1a. The loser's hold expires (webhook first), then the result: 6550 owed
+-- 1a. The loser's hold expires (webhook first), then the result: 6450 owed
 -- to the venue.
 do $$
 declare
@@ -180,21 +180,21 @@ begin
 
   perform tests.g4_result(v_match, g.home, 0, 2, g.away);
   assert public.gipedo_settle_from_results() = 2, 'both holds settle, the expired one too';
-  assert (tests.g4_row(g.booking, g.home)).reason = 'lost' and (tests.g4_row(g.booking, g.home)).capture_cents = 6550,
-    'the booking team lost: 6550';
+  assert (tests.g4_row(g.booking, g.home)).reason = 'lost' and (tests.g4_row(g.booking, g.home)).capture_cents = 6450,
+    'the booking team lost: 6450';
   perform tests.g4_carry_out(g.booking);
   assert (tests.g4_row(g.booking, g.home)).status = 'debt' and (tests.g4_row(g.booking, g.home)).outcome = 'gone',
     'the expired hold is gone: a debt';
   select * into v_debt from public.venue_debts where id = (tests.g4_row(g.booking, g.home)).debt_id;
-  assert v_debt.owed_to = 'venue' and v_debt.amount_cents = 6550 and v_debt.venue_cents = 6000 and v_debt.futty_cents = 550,
-    format('6550 owed to the venue, got %s', row_to_json(v_debt));
+  assert v_debt.owed_to = 'venue' and v_debt.amount_cents = 6450 and v_debt.venue_cents = 6000 and v_debt.futty_cents = 450,
+    format('6450 owed to the venue, got %s', row_to_json(v_debt));
   assert (select count(*) from public.money_ledger where kind = 'cancel' and stripe_id = 'pi_home_lose') = 1,
     'the expired hold is in the ledger once';
   assert (tests.g4_row(g.booking, g.away)).status = 'done' and (tests.share_of(g.booking, g.away)).status = 'cancelled',
     'the winner is released';
 end $$;
 
--- 1b. A draw with the opponent's hold expired first: they owe 3275.
+-- 1b. A draw with the opponent's hold expired first: they owe 3225.
 do $$
 declare
   g record;
@@ -207,13 +207,13 @@ begin
   assert public.gipedo_settle_from_results() = 2, 'both settle';
   perform tests.g4_carry_out(g.booking);
   assert (tests.g4_row(g.booking, g.away)).status = 'debt'
-         and (select amount_cents from public.venue_debts where id = (tests.g4_row(g.booking, g.away)).debt_id) = 3275,
-    'the expired half: 3275 owed';
-  assert (tests.g4_row(g.booking, g.home)).outcome = 'captured' and (tests.g4_row(g.booking, g.home)).capture_cents = 3275,
+         and (select amount_cents from public.venue_debts where id = (tests.g4_row(g.booking, g.away)).debt_id) = 3225,
+    'the expired half: 3225 owed';
+  assert (tests.g4_row(g.booking, g.home)).outcome = 'captured' and (tests.g4_row(g.booking, g.home)).capture_cents = 3225,
     'the booking team pays its half';
 end $$;
 
--- 1c. No result, the booking captain's hold expired first: 3275 owed.
+-- 1c. No result, the booking captain's hold expired first: 3225 owed.
 do $$
 declare
   g record;
@@ -229,8 +229,8 @@ begin
   assert public.gipedo_settle_from_results() = 2, 'no result settles both';
   perform tests.g4_carry_out(g.booking);
   assert (tests.g4_row(g.booking, g.home)).reason = 'split' and (tests.g4_row(g.booking, g.home)).status = 'debt'
-         and (select amount_cents from public.venue_debts where id = (tests.g4_row(g.booking, g.home)).debt_id) = 3275,
-    'no result: 3275 owed for the expired hold';
+         and (select amount_cents from public.venue_debts where id = (tests.g4_row(g.booking, g.home)).debt_id) = 3225,
+    'no result: 3225 owed for the expired hold';
 end $$;
 
 -- 1d. The winner's hold expired: nothing owed.
@@ -248,7 +248,7 @@ begin
   assert (tests.g4_row(g.booking, g.home)).reason = 'won' and (tests.g4_row(g.booking, g.home)).status = 'done'
          and (tests.g4_row(g.booking, g.home)).debt_id is null, 'the winner owes nothing';
   assert not public.profile_has_debt(g.home), 'and has no debt';
-  assert (tests.g4_row(g.booking, g.away)).capture_cents = 6550, 'the loser pays 6550';
+  assert (tests.g4_row(g.booking, g.away)).capture_cents = 6450, 'the loser pays 6450';
 end $$;
 
 -- 2a. An offer lapses with its payment open: that payment is released.
@@ -281,7 +281,7 @@ begin
   assert (tests.share_of(g.booking, g.away)).status = 'authorized'
          and (tests.share_of(g.booking, g.away)).stripe_payment_intent_id = 'pi_new', 'the new hold is placed';
 
-  v_result := public.share_payment_held(v_share.id, 'pi_old', 6550, 'pm_test', now());
+  v_result := public.share_payment_held(v_share.id, 'pi_old', 6450, 'pm_test', now());
   assert v_result ->> 'result' = 'release' and v_result ->> 'reason' = 'replaced_intent',
     format('the old hold is released, got %s', v_result);
   assert exists (select 1 from public.money_ledger where kind = 'hold' and stripe_id = 'pi_old'), 'and in the ledger';
@@ -302,7 +302,7 @@ begin
   perform tests.pay_share(v_share.id, 'pi_late');
   update public.booking_payment_shares set created_at = now() - interval '16 minutes' where id = v_share.id;
   perform public.gipedo_lapse_offers();
-  v_result := public.share_payment_held(v_share.id, 'pi_late', 6550, 'pm_test', now());
+  v_result := public.share_payment_held(v_share.id, 'pi_late', 6450, 'pm_test', now());
   assert v_result ->> 'result' = 'release' and v_result ->> 'reason' = 'share_cancelled',
     format('released as a cancelled share, never as a cancelled booking (which releases everything): %s', v_result);
   assert exists (select 1 from public.money_ledger where kind = 'hold' and stripe_id = 'pi_late'), 'in the ledger';
@@ -311,7 +311,7 @@ end $$;
 
 -- 4a. "Play as normal", then the booker cancels the whole team before the
 -- settlement runs: it is stood down and the pay-for-everyone middle window
--- applies (EUR 1 x 10 kept, 5550 credit).
+-- applies (EUR 1 x 10 kept, 5450 credit).
 do $$
 declare
   g record;
@@ -335,8 +335,8 @@ begin
   assert not exists (select 1 from public.gipedo_settlements_due() d where d.booking_id = g.booking), 'nothing left to take';
   v_line := tests.line(v_cancel, (tests.share_of(g.booking, g.home)).id);
   assert v_line."window" = 'middle' and v_line.action = 'keep_and_credit' and v_line.kept_cents = 1000
-         and v_line.credit_cents = 5550 and v_line.work = 'pending',
-    format('the pay-for-everyone rules: 1000 kept, 5550 credit, got %s', row_to_json(v_line));
+         and v_line.credit_cents = 5450 and v_line.work = 'pending',
+    format('the pay-for-everyone rules: 1000 kept, 5450 credit, got %s', row_to_json(v_line));
 
   -- A settlement the job is already carrying out: the cancel waits.
   select * into g from tests.g4_game('normal-busy', p_away => false);
@@ -372,30 +372,30 @@ begin
   v_cancel := tests.cancel(g.booking, 'venue', g.owner);
   assert (tests.g4_row(g.booking, g.away)).status = 'cancelled', 'the venue''s cancel stands the fee down';
   v_line := tests.line(v_cancel, (tests.share_of(g.booking, g.away)).id);
-  assert v_line.action = 'release' and v_line.refund_cents = 6550,
+  assert v_line.action = 'release' and v_line.refund_cents = 6450,
     format('the opponent''s hold is released in full, got %s', row_to_json(v_line));
   v_line := tests.line(v_cancel, (tests.share_of(g.booking, g.home)).id);
-  assert v_line.action = 'release' and v_line.refund_cents = 6550, 'and the booking team''s';
+  assert v_line.action = 'release' and v_line.refund_cents = 6450, 'and the booking team''s';
 end $$;
 
--- 7a. A Premium opponent (6495) in a draw: the odd cent goes on the booking
--- team, 3276 / 3247.
+-- 7a. A Premium opponent (6405) in a draw: the odd cent goes on the booking
+-- team, 3226 / 3202.
 do $$
 declare
   g record;
   v_match uuid;
 begin
   select * into g from tests.g4_game('premium', p_away_premium => true);
-  assert (tests.share_of(g.booking, g.away)).amount_cents = 6495, 'a Premium opponent''s hold is 6495';
+  assert (tests.share_of(g.booking, g.away)).amount_cents = 6405, 'a Premium opponent''s hold is 6405';
   v_match := tests.g4_played(g.booking);
   perform tests.g4_result(v_match, g.home, 2, 2, g.away);
   perform public.gipedo_settle_from_results();
-  assert (tests.g4_row(g.booking, g.home)).capture_cents = 3276 and (tests.g4_row(g.booking, g.away)).capture_cents = 3247,
-    format('3276 / 3247, got %s / %s', (tests.g4_row(g.booking, g.home)).capture_cents, (tests.g4_row(g.booking, g.away)).capture_cents);
+  assert (tests.g4_row(g.booking, g.home)).capture_cents = 3226 and (tests.g4_row(g.booking, g.away)).capture_cents = 3202,
+    format('3226 / 3202, got %s / %s', (tests.g4_row(g.booking, g.home)).capture_cents, (tests.g4_row(g.booking, g.away)).capture_cents);
   assert (tests.g4_row(g.booking, g.home)).venue_cents = 3000 and (tests.g4_row(g.booking, g.away)).venue_cents = 3000,
     'the venue gets 6000';
-  assert (tests.g4_row(g.booking, g.home)).futty_cents + (tests.g4_row(g.booking, g.away)).futty_cents = 523,
-    'half of the 1045 fee, rounded up: 523';
+  assert (tests.g4_row(g.booking, g.home)).futty_cents + (tests.g4_row(g.booking, g.away)).futty_cents = 428,
+    'half of the 855 fee (450 + 405), rounded up: 428';
 end $$;
 
 -- 7b. play_normal_cents only for the booker.
@@ -407,7 +407,7 @@ begin
   perform tests.act_as(g.away);
   assert public.booking_detail(g.booking) -> 'gipedo' ->> 'play_normal_cents' is null, 'the opponent doesn''t see the booker''s hold';
   perform tests.act_as(g.home);
-  assert (public.booking_detail(g.booking) -> 'gipedo' ->> 'play_normal_cents')::integer = 6550, 'the booker does';
+  assert (public.booking_detail(g.booking) -> 'gipedo' ->> 'play_normal_cents')::integer = 6450, 'the booker does';
   perform tests.act_as_postgres();
 end $$;
 

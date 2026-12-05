@@ -3,8 +3,8 @@
 -- kickoff, every player on the remaining side who hasn't placed a hold yet is
 -- covered: no hold is asked and a hold request already started is cancelled.
 -- Players who already hold are released, as before. On the €40.00 5-a-side
--- pitch: a Losers pay hold paying for myself is €9.60, paying for everyone
--- €45.50 (examples 7a, 8a, 14b).
+-- pitch: a Losers pay hold paying for myself is €8.90, paying for everyone
+-- €44.50 (examples 7a, 8a, 14b).
 begin;
 
 update public.booking_v2_settings set half_pitch_enabled = true;
@@ -14,8 +14,8 @@ returns uuid
 language sql
 as $$ select tests.create_user('cj-' || gen_random_uuid() || '@futty.test') $$;
 
--- Side A pays for myself (the booker holds €9.60); side B's captain pays for
--- everyone and holds €45.50. Side A's post: p1 holds, p2 joins and asks for
+-- Side A pays for myself (the booker holds €8.90); side B's captain pays for
+-- everyone and holds €44.50. Side A's post: p1 holds, p2 joins and asks for
 -- nothing yet, p3 starts paying (an intent, not confirmed).
 create function tests.cj_book(out booking uuid, out booker uuid, out side_b uuid, out p1 uuid, out p2 uuid, out p3 uuid,
                                out p3_intent text)
@@ -64,18 +64,18 @@ end;
 $$;
 
 -- 1. The allowed case before any pull-out: each unheld player is asked for
---    a €9.60 hold; p3's request is open.
+--    a €8.90 hold; p3's request is open.
 do $$
 declare
   s record := tests.cj_book();
 begin
-  assert ((tests.share_of(s.booking, s.p2)).status, (tests.share_of(s.booking, s.p2)).amount_cents) = ('pending'::text, 960),
-    'p2 is asked for €9.60';
+  assert ((tests.share_of(s.booking, s.p2)).status, (tests.share_of(s.booking, s.p2)).amount_cents) = ('pending'::text, 890),
+    'p2 is asked for €8.90';
   assert (tests.share_of(s.booking, s.p3)).stripe_payment_intent_id = s.p3_intent, 'p3 started paying';
 end $$;
 
 -- 2. Side B pulls out 5 hours before kickoff and pays as the losing side
---    (14b: €45.50 taken, venue €40.00). Side A's unheld players are covered,
+--    (14b: €44.50 taken, venue €40.00). Side A's unheld players are covered,
 --    p3's hold request is cancelled; the booker and p1 are released.
 do $$
 declare
@@ -89,7 +89,7 @@ begin
   perform tests.act_as_postgres();
 
   assert (select (sum(capture_cents), sum(venue_cents)) from public.gipedo_settlements
-          where booking_id = s.booking and reason = 'lost') = (4550::bigint, 4000::bigint), '14b: €45.50 taken, venue €40.00';
+          where booking_id = s.booking and reason = 'lost') = (4450::bigint, 4000::bigint), '14b: €44.50 taken, venue €40.00';
 
   for v_share in select * from public.booking_payment_shares where booking_id = s.booking and profile_id in (s.p2, s.p3) loop
     assert (v_share.status, v_share.amount_cents, v_share.pitch_cents, v_share.fee_cents) = ('covered'::text, 0, 0, 0)
@@ -103,7 +103,7 @@ begin
   -- Held players are released as before: a won settlement, nothing taken.
   assert (select count(*) from public.gipedo_settlements
           where booking_id = s.booking and reason = 'won' and capture_cents = 0 and share_id is not null
-            and profile_id in (s.booker, s.p1)) = 2, 'the booker''s and p1''s €9.60 holds are released';
+            and profile_id in (s.booker, s.p1)) = 2, 'the booker''s and p1''s €8.90 holds are released';
   assert not exists (select 1 from public.gipedo_settlements
                      where booking_id = s.booking and profile_id <> s.side_b and capture_cents > 0),
     'nothing is taken from side A, its captain''s guarantee included';
@@ -114,7 +114,7 @@ begin
                                (tests.share_of(s.booking, s.p2)).id, s.p2)) = 'share_not_pending', 'no hold asked';
 
   -- If p3 confirms the old request anyway, it's released, never taken.
-  r := public.share_payment_held((tests.share_of(s.booking, s.p3)).id, s.p3_intent, 960, 'pm_cj', now());
+  r := public.share_payment_held((tests.share_of(s.booking, s.p3)).id, s.p3_intent, 890, 'pm_cj', now());
   assert r ->> 'result' = 'release', format('a late hold is released (%s)', r);
   assert (tests.share_of(s.booking, s.p3)).status = 'covered', 'p3 stays covered';
 end $$;
@@ -128,8 +128,8 @@ begin
   perform tests.act_as(s.side_b);
   assert public.losers_pay_pull_out(s.booking) ->> 'result' = 'pulled_out', 'an early pull-out';
   perform tests.act_as_postgres();
-  assert ((tests.share_of(s.booking, s.p2)).status, (tests.share_of(s.booking, s.p2)).amount_cents) = ('pending'::text, 960),
-    'p2 is still asked for €9.60';
+  assert ((tests.share_of(s.booking, s.p2)).status, (tests.share_of(s.booking, s.p2)).amount_cents) = ('pending'::text, 890),
+    'p2 is still asked for €8.90';
   assert not exists (select 1 from public.money_releases where booking_id = s.booking and stripe_intent_id = s.p3_intent),
     'p3''s request stands';
 end $$;

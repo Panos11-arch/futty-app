@@ -1,7 +1,7 @@
 -- R6 follow-up (pay_r6_payments_held): my_booking_payments' held_cents, what
 -- is only held on the caller's card for the booking (status held, not
--- counted). A held €6.80 share: total_paid_cents 0 and held_cents 680; once
--- taken, total 680 and held 0.
+-- counted). A held €6.45 share: total_paid_cents 0 and held_cents 645; once
+-- taken, total 645 and held 0.
 begin;
 
 do $$
@@ -22,9 +22,9 @@ begin
   perform tests.act_as(v_me);
   p := public.my_booking_payments(v_booking.id);
   assert (p ->> 'total_paid_cents')::integer = 0, format('nothing taken yet: %s', p ->> 'total_paid_cents');
-  assert (p ->> 'held_cents')::integer = 680, format('€6.80 held: %s', p ->> 'held_cents');
+  assert (p ->> 'held_cents')::integer = 645, format('€6.45 held: %s', p ->> 'held_cents');
   assert exists (select 1 from jsonb_array_elements(p -> 'lines') l
-                 where l @> '{"kind": "share", "status": "held", "counts_in_total": false, "amount_cents": 680}'),
+                 where l @> '{"kind": "share", "status": "held", "counts_in_total": false, "amount_cents": 645}'),
     'the held line';
 
   -- The hold is taken.
@@ -33,7 +33,7 @@ begin
 
   perform tests.act_as(v_me);
   p := public.my_booking_payments(v_booking.id);
-  assert (p ->> 'total_paid_cents')::integer = 680, format('taken: %s', p ->> 'total_paid_cents');
+  assert (p ->> 'total_paid_cents')::integer = 645, format('taken: %s', p ->> 'total_paid_cents');
   assert (p ->> 'held_cents')::integer = 0, format('nothing held: %s', p ->> 'held_cents');
   perform tests.act_as_postgres();
 end $$;
@@ -55,7 +55,7 @@ begin
 
   perform tests.act_as(v_me);
   p := public.my_booking_payments(v_booking.id);
-  assert (p ->> 'total_paid_cents')::integer = 680, 'my share, taken';
+  assert (p ->> 'total_paid_cents')::integer = 645, 'my share, taken';
   assert (p ->> 'held_cents')::integer = 0, format('not the other player''s hold: %s', p ->> 'held_cents');
   perform tests.act_as_postgres();
 end $$;

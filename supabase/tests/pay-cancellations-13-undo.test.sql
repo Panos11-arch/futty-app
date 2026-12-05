@@ -9,7 +9,7 @@
 --           doesn't leave the share "held" with no hold.
 begin;
 
--- High, pay for everyone: the booker pays €45.50 by card + €20 credit, the
+-- High, pay for everyone: the booker pays €44.50 by card + €20 credit, the
 -- release job cancels the intent just as it was held. The booking goes back
 -- to pending_payment with a new window; paying again inside it confirms it.
 do $$
@@ -24,7 +24,7 @@ begin
   perform tests.give_credit(v_booker, v_venue, 2000);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'pay_all', 0, tests.cyprus_today() + 3, p_label => 'undo-all');
   v_share := tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_undo_all', interval '0', 'card', true);
-  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('authorized', 4550, 2000), 'held: 45.50 + 20.00 credit';
+  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('authorized', 4450, 2000), 'held: 44.50 + 20.00 credit';
   assert (select status from public.venue_bookings where id = v_booking.id) = 'confirmed', 'the hold confirmed it';
   -- The release job runs at least 15 minutes after the payment started, so
   -- the booking's own window is long over.
@@ -37,7 +37,7 @@ begin
   perform tests.act_as_postgres();
 
   v_share := tests.share_of(v_booking.id, v_booker);
-  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('pending', 6550, 0), 'unpaid again, priced without credit';
+  assert (v_share.status, v_share.amount_cents, v_share.credit_cents) = ('pending', 6450, 0), 'unpaid again, priced without credit';
   assert public.venue_credit_available_cents(v_booker, v_venue) = 2000, 'the €20 credit is back';
   select * into v_booking from public.venue_bookings where id = v_booking.id;
   assert (v_booking.status, v_booking.payment_window_started_at) = ('pending_payment', v_undone_at),
@@ -55,7 +55,7 @@ begin
 
   -- Pays again inside the new window (by card this time): confirmed.
   v_share := tests.pay_ago(v_share.id, 'pi_undo_all_2');
-  assert (v_share.status, v_share.amount_cents) = ('authorized', 6550), 'paid again';
+  assert (v_share.status, v_share.amount_cents) = ('authorized', 6450), 'paid again';
   assert (select status from public.venue_bookings where id = v_booking.id) = 'confirmed', 'confirmed again';
 end $$;
 
@@ -86,7 +86,7 @@ begin
          = 'payment_window_closed', 'too late to start paying';
   assert exists (select 1 from public.bookings_past_payment_window() where booking_id = v_booking.id), 'the job finds it';
   -- A hold that lands after the new window is refused, as for any booker.
-  v_result := public.share_payment_held(v_share.id, 'pi_undo_exp', 6550, 'pm_late', now());
+  v_result := public.share_payment_held(v_share.id, 'pi_undo_exp', 6450, 'pm_late', now());
   assert v_result ->> 'result' = 'expired', format('a late payment expires it, got %s', v_result);
   assert not public.expire_unpaid_booking(v_booking.id), 'once';
   perform tests.act_as_postgres();
@@ -198,7 +198,7 @@ begin
   assert public.release_share_credit_reservation(v_share.id, 'pi_undo_wh', true), 'the webhook undoes it';
   perform tests.act_as_postgres();
   v_share := tests.share_of(v_booking.id, v_player);
-  assert (v_share.status, v_share.credit_cents, v_share.amount_cents) = ('pending', 0, 680), 'unpaid again';
+  assert (v_share.status, v_share.credit_cents, v_share.amount_cents) = ('pending', 0, 645), 'unpaid again';
   assert public.venue_credit_available_cents(v_player, v_venue) = 500, 'the credit is back';
   assert exists (select 1 from public.money_ledger where stripe_id = 'pi_undo_wh' and kind = 'cancel'), 'the release recorded';
 

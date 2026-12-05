@@ -5,7 +5,7 @@
 begin;
 
 -- The same format costs the same at 10:00 on a Tuesday, 18:00 on a Thursday
--- and 12:00 on a Saturday: a EUR 60 5-a-side, 6000 / 10 = 600 + 80 = 680 each.
+-- and 12:00 on a Saturday: a EUR 60 5-a-side, 6000 / 10 = 600 + 45 = 645 each.
 do $$
 declare
   v_owner uuid := tests.create_user('one-price-owner@futty.test');
@@ -30,9 +30,9 @@ begin
   loop
     q := public.booking_quote(v_venue, v_case.day, v_case.start_at, v_case.end_at, '5-a-side', 5);
     assert (q ->> 'pitch_cents')::int = 6000, format('%s: pitch 6000, got %s', v_case.label, q ->> 'pitch_cents');
-    assert (q -> 'each_pays' ->> 'player_cents')::int = 680, format('%s: 680 each, got %s', v_case.label, q -> 'each_pays');
+    assert (q -> 'each_pays' ->> 'player_cents')::int = 645, format('%s: 645 each, got %s', v_case.label, q -> 'each_pays');
     perform tests.check_player_price(v_venue, v_case.day, v_case.start_at, v_case.end_at, '5-a-side', 5,
-                                     6000, 600, 680, v_case.label);
+                                     6000, 600, 645, v_case.label);
   end loop;
   perform tests.act_as_postgres();
 end $$;

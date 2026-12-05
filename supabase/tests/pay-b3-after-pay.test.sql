@@ -136,7 +136,7 @@ begin
 end $$;
 
 -- 4. No side B 24 hours before kickoff: the lone captain's choice, with the
---    server's amount (example 6a, €22.75), in the booking and on Home; no
+--    server's amount (example 6a, €22.25), in the booking and on Home; no
 --    one else sees it.
 do $$
 declare
@@ -155,8 +155,8 @@ begin
   v := tests.b3_detail(s.booking, s.booker);
   assert (v -> 'no_opponent' ->> 'due')::boolean, format('due: %s', v);
   assert (v -> 'no_opponent' ->> 'amount_cents', v -> 'no_opponent' ->> 'pitch_cents', v -> 'no_opponent' ->> 'fee_cents')
-         = ('2275', '2000', '275'), format('6a: %s', v -> 'no_opponent');
-  assert (tests.b3_detail(e.booking, e.booker) -> 'no_opponent' ->> 'amount_cents') = '2400', '6b: €24.00';
+         = ('2225', '2000', '225'), format('6a: %s', v -> 'no_opponent');
+  assert (tests.b3_detail(e.booking, e.booker) -> 'no_opponent' ->> 'amount_cents') = '2225', '6b: €22.25';
   assert (select array_agg(c) from tests.b3_choices(s.booker) c) = array[s.booking], 'on Home';
   assert not exists (select 1 from tests.b3_choices(v_other)), 'not for anyone else';
 
@@ -190,7 +190,7 @@ begin
   perform tests.set_kickoff(l.booking, now() + interval '5 hours');
   assert public.booking_no_opponent_reminder_due() = 1, 'only the one still to choose, before the cut-off';
   assert tests.notified(s.booker, 'no_opponent_reminder') = 1, 'the captain is reminded';
-  assert (tests.last_notification(s.booker, 'no_opponent_reminder')).body like '%€22.75%', 'with the amount';
+  assert (tests.last_notification(s.booker, 'no_opponent_reminder')).body like '%€22.25%', 'with the amount';
   assert (tests.last_notification(s.booker, 'no_opponent_reminder')).body like '%6 hours before kickoff%', 'and the cut-off';
   assert tests.notified(c.booker, 'no_opponent_reminder') = 0, 'not once chosen';
   assert tests.notified(l.booker, 'no_opponent_reminder') = 0, 'not after the cut-off';

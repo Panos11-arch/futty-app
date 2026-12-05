@@ -184,7 +184,7 @@ end;
 $$;
 
 -- What a player pays, checked in full: their share is p_pays, the booking's
--- service fee is 80, and the pitch part of the share (share - fee) is
+-- service fee is 45 (F1, 4 December), and the pitch part of the share (share - fee) is
 -- p_pitch_share. Reads as postgres, so RLS doesn't hide the rows.
 create or replace function tests.assert_share(
   p_booking uuid,
@@ -205,7 +205,7 @@ begin
   select amount_cents into v_share from public.booking_payment_shares where booking_id = p_booking and profile_id = p_profile;
   select service_fee_cents_per_player into v_fee from public.venue_bookings where id = p_booking;
   assert v_share is not null, format('%s: the player has no share', p_label);
-  assert v_fee = 80, format('%s: service fee should be 80, got %s', p_label, v_fee);
+  assert v_fee = 45, format('%s: service fee should be 45, got %s', p_label, v_fee);
   assert v_share - v_fee = p_pitch_share,
     format('%s: pitch share should be %s, got %s', p_label, p_pitch_share, v_share - v_fee);
   assert v_share = p_pays, format('%s: player pays should be %s, got %s', p_label, p_pays, v_share);
@@ -214,7 +214,7 @@ $$;
 
 -- Books the slot as the current user and checks every amount: the pitch
 -- price (slot_price_cents and the booking), the booker's pitch share and
--- what they pay (pitch share + 80). The booking is then undone, so many
+-- what they pay (pitch share + 45). The booking is then undone, so many
 -- cases can be checked on the same pitch and day. A failed check still
 -- fails the test: only the undo is caught.
 create or replace function tests.check_player_price(
@@ -405,7 +405,7 @@ $$;
 -- P4b: cancellations and venue credit.
 
 -- Stripe's fee on a standard European card: 1.5% + 25 cents, rounded half
--- up (35 on 6.80, 123 on 65.50, 34 on 6.00).
+-- up (35 on 6.80 or 6.45, 123 on 65.50, 122 on 64.50, 34 on 6.00).
 create or replace function tests.stripe_fee(p_amount integer)
 returns integer language sql immutable as $$ select (p_amount * 15 + 500) / 1000 + 25 $$;
 

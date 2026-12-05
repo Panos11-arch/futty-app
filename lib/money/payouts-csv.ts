@@ -27,6 +27,11 @@ export type PayoutExportRow = {
   booking_day: string;
   start_time: string;
   venue_cents: number;
+  /** F1 (decided 4 December): Futty's fee for the booking's players booked in
+   *  the app, taken in this payout (0 when none), and how many players it is
+   *  for (null when none). venue_cents is already net of it. */
+  app_fee_cents: number;
+  app_fee_players: number | null;
 };
 
 /** One payout's total, as venue_payouts has it. */
@@ -61,6 +66,8 @@ const HEADER = [
   'Booking day',
   'Kickoff',
   'This payout (EUR)',
+  'Futty fee players',
+  'Futty fee (EUR)',
 ];
 
 // Excel opens a UTF-8 file without it as ANSI.
@@ -81,6 +88,13 @@ function sum(values: number[]): number {
 
 function disagree(): never {
   throw new Error('payouts rows and totals disagree');
+}
+
+// "10", "-0.50": the fee as the server recorded it, shown as money taken off.
+function appFee(r: PayoutExportRow): [string, string] {
+  if (r.app_fee_cents === 0) return ['', ''];
+  if (r.app_fee_players == null) throw new Error('payout row fee without players');
+  return [String(r.app_fee_players), formatEurosPlain(-r.app_fee_cents)];
 }
 
 function line(cells: string[]): string {
@@ -130,15 +144,16 @@ export function buildPayoutsCsv(data: PayoutsExport): string {
         r.booking_day,
         r.start_time.slice(0, 5),
         formatEurosPlain(r.venue_cents),
+        ...appFee(r),
       ]),
     ),
     ...payouts.map((p) => {
       const first = rows.find((r) => r.payout_id === p.payout_id) as PayoutExportRow;
       return line(['Payout total', '', p.payout_id, text(first.stripe_transfer_id), STATUS_LABELS[p.status],
-        '', '', '', formatEurosPlain(p.amount_cents)]);
+        '', '', '', formatEurosPlain(p.amount_cents), '', '']);
     }),
-    line(['Total sent', '', '', '', '', '', '', '', formatEurosPlain(totals.sent_cents)]),
-    line(['Total reversed', '', '', '', '', '', '', '', formatEurosPlain(totals.reversed_cents)]),
+    line(['Total sent', '', '', '', '', '', '', '', formatEurosPlain(totals.sent_cents), '', '']),
+    line(['Total reversed', '', '', '', '', '', '', '', formatEurosPlain(totals.reversed_cents), '', '']),
   ];
   return BOM + lines.map((l) => `${l}\r\n`).join('');
 }

@@ -136,9 +136,9 @@ begin
   assert (select jsonb_agg(p ->> 'payment_method' order by ord) from jsonb_array_elements(v_roster -> 'players') with ordinality as t(p, ord))
          = '["card", "cash", "cash", "card", "card"]'::jsonb, 'their payment choice';
   assert (v_roster -> 'players' -> 1 ->> 'cash_cents')::integer = 600
-         and (v_roster -> 'players' -> 0 ->> 'amount_cents')::integer = 680
+         and (v_roster -> 'players' -> 0 ->> 'amount_cents')::integer = 645
          and (v_roster -> 'players' -> 0 ->> 'pitch_cents')::integer = 600
-         and (v_roster -> 'players' -> 0 ->> 'fee_cents')::integer = 80, 'the amounts, from the server';
+         and (v_roster -> 'players' -> 0 ->> 'fee_cents')::integer = 45, 'the amounts, from the server';
   assert (v_roster -> 'players' -> 0 ->> 'is_booker')::boolean
          and v_roster -> 'players' -> 0 ->> 'name' = public.profile_display_name(v_booker), 'the booker first, by name';
   assert (select jsonb_agg((p ->> 'checked_in')::boolean order by ord) from jsonb_array_elements(v_roster -> 'players') with ordinality as t(p, ord))

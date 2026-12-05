@@ -163,7 +163,7 @@ end $$;
 
 -- ---- 2. Cash (section 1, decided by Panos 27 November) --------------------------------------
 -- A whole pitch, Pay for myself: accepting asks Card or Cash. Both have the 15
--- minutes: cash pays the €0.80 by card and saves the card (Premium: saves
+-- minutes: cash pays the €0.45 by card and saves the card (Premium: saves
 -- the card, €0). Once that's done the spot never lapses; until then it does.
 do $$
 declare
@@ -176,11 +176,11 @@ begin
   v := tests.share_of(b.booking, p);
   assert v.payment_method = 'cash' and v.status = 'pending', 'cash: saved on his share';
   assert v.pay_by between now() + interval '14 minutes 59 seconds' and now() + interval '15 minutes 1 second',
-    'cash: 15 minutes to do his €0.80 step too, got ' || coalesce(v.pay_by::text, 'none');
-  -- €0.80 in the app, €4.00 in cash at the venue (spec 13 example 3).
-  assert v.amount_cents = 80 and v.cash_cents = 400, format('cash amounts 80 / 400, got %s / %s', v.amount_cents, v.cash_cents);
+    'cash: 15 minutes to do his €0.45 step too, got ' || coalesce(v.pay_by::text, 'none');
+  -- €0.45 in the app, €4.00 in cash at the venue (spec 13 example 3).
+  assert v.amount_cents = 45 and v.cash_cents = 400, format('cash amounts 45 / 400, got %s / %s', v.amount_cents, v.cash_cents);
 
-  -- He pays the €0.80 (held): the step is done, pay_by clears, he never lapses.
+  -- He pays the €0.45 (held): the step is done, pay_by clears, he never lapses.
   perform tests.hold_share(v.id, 'pi_s20b_cash_' || gen_random_uuid(), 'pm_cash', 'cash');
   v := tests.share_of(b.booking, p);
   assert v.status = 'authorized' and v.pay_by is null, format('done: %s, pay_by %s', v.status, coalesce(v.pay_by::text, 'cleared'));
@@ -190,7 +190,7 @@ begin
 
   -- Another cash player who doesn't do his step lapses, like a card player.
   perform tests.s20b_accept(tests.s20b_invite(b.booking, b.booker, q), q, 'cash');
-  assert tests.s20b_lapse_now((tests.share_of(b.booking, q)).id) = 1, 'cash without the €0.80 step lapses';
+  assert tests.s20b_lapse_now((tests.share_of(b.booking, q)).id) = 1, 'cash without the €0.45 step lapses';
   assert (tests.share_of(b.booking, q)).status = 'cancelled', 'his spot reopens';
 end $$;
 
@@ -214,7 +214,7 @@ begin
 end $$;
 
 -- A cash player who finishes his step within the 15 minutes is never lapsed,
--- even at 16 minutes: the €0.80 held (authorized), the €0.80 taken at once
+-- even at 16 minutes: the €0.45 held (authorized), the €0.45 taken at once
 -- less than 6 hours before kickoff (paid), or a Premium card saved (paid).
 -- The step moves his share out of pending, so pay_by clears
 -- (booking_shares_clear_pay_by); then pay_by is forced into the past, as if 16
@@ -230,7 +230,7 @@ declare
   v public.booking_payment_shares;
   v_plan jsonb;
 begin
-  -- 1. The €0.80 held.
+  -- 1. The €0.45 held.
   perform tests.s20b_accept(tests.s20b_invite(b.booking, b.booker, held), held, 'cash');
   v := tests.share_of(b.booking, held);
   assert v.pay_by is not null, 'held: 15 minutes to start with';
@@ -241,15 +241,15 @@ begin
   v := tests.share_of(b.booking, held);
   assert v.status = 'authorized', 'held: still in, got ' || v.status;
 
-  -- 2. The €0.80 taken at once (kickoff in 5 hours).
+  -- 2. The €0.45 taken at once (kickoff in 5 hours).
   perform tests.set_kickoff(soon.booking, now() + interval '5 hours');
   perform tests.s20b_accept(tests.s20b_invite(soon.booking, soon.booker, taken), taken, 'cash');
   v := tests.share_of(soon.booking, taken);
   assert v.pay_by is not null, 'taken: 15 minutes to start with';
   v_plan := tests.pay_share(v.id, 'pi_s20b_c16t_' || v.id, 'cash', true);
-  assert v_plan ->> 'capture_method' = 'immediate' and (v_plan ->> 'amount_cents')::integer = 80,
-    'taken at once: the €0.80, got ' || v_plan::text;
-  perform public.share_payment_captured(v.id, 'pi_s20b_c16t_' || v.id, 80, 'pm_c16t', 80, 26, now());
+  assert v_plan ->> 'capture_method' = 'immediate' and (v_plan ->> 'amount_cents')::integer = 45,
+    'taken at once: the €0.45, got ' || v_plan::text;
+  perform public.share_payment_captured(v.id, 'pi_s20b_c16t_' || v.id, 45, 'pm_c16t', 45, 26, now());
   v := tests.share_of(soon.booking, taken);
   assert v.status = 'paid' and v.pay_by is null, format('taken: %s, pay_by %s', v.status, coalesce(v.pay_by::text, 'cleared'));
   assert tests.s20b_lapse_now(v.id) = 0, 'taken: not lapsed at 16 minutes';
@@ -278,7 +278,7 @@ declare
   v_invite uuid;
 begin
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (p, 'venue', (select venue_id from public.venue_bookings where id = b.booking), gen_random_uuid(), 680, 600, 80,
+  values (p, 'venue', (select venue_id from public.venue_bookings where id = b.booking), gen_random_uuid(), 645, 600, 45,
           'unpaid_share');
   v_invite := tests.s20b_invite(b.booking, b.booker, p);
   perform tests.s20b_invite(b.booking, b.booker, q);
@@ -475,8 +475,8 @@ declare
 begin
   perform tests.s20b_accept(tests.s20b_invite(b.booking, b.booker, p), p);
   v := tests.share_of(b.booking, p);
-  -- Spec 13 example 8a: 2 × €4.80 = €9.60.
-  assert v.amount_cents = 960 and v.gipedo_side = 'a', format('his hold is €9.60, got %s', v.amount_cents);
+  -- Spec 13 example 8a: 2 × €4.45 = €8.90.
+  assert v.amount_cents = 890 and v.gipedo_side = 'a', format('his hold is €8.90, got %s', v.amount_cents);
   assert v.pay_by between now() + interval '14 minutes 59 seconds' and now() + interval '15 minutes 1 second',
     'Losers pay: 15 minutes too';
   select string_agg(format('%s:%s:%s', id, status, amount_cents), ',' order by id) into v_guarantees
@@ -595,7 +595,7 @@ begin
   assert x ->> 'result' = 'release' and x ->> 'reason' = 'replaced_intent', 'old hold: released alone, got ' || x::text;
   assert exists (select 1 from public.money_ledger where stripe_id = r.old_intent and reason = 'replaced_intent_held'),
     'the old hold has its ledger row';
-  x := public.share_payment_captured(r.share, r.old_intent, r.old_amount, 'pm_old', 80, 30, now());
+  x := public.share_payment_captured(r.share, r.old_intent, r.old_amount, 'pm_old', 45, 30, now());
   assert x ->> 'result' = 'refund' and x ->> 'reason' = 'replaced_intent', 'old charge: refunded alone, got ' || x::text;
   assert exists (select 1 from public.money_ledger where stripe_id = r.old_intent and kind = 'capture'
                    and reason = 'replaced_intent_taken'), 'the old charge has its ledger row';
@@ -617,7 +617,7 @@ begin
                                      (v_plan ->> 'fee_cents')::integer, 30, now());
   assert (select status from public.booking_payment_shares where id = r.share) = 'paid', 'the new payment is taken';
 
-  x := public.share_payment_captured(r.share, r.old_intent, r.old_amount, 'pm_old', 80, 30, now());
+  x := public.share_payment_captured(r.share, r.old_intent, r.old_amount, 'pm_old', 45, 30, now());
   assert x ->> 'result' = 'refund' and x ->> 'reason' = 'replaced_intent', 'old charge after: refunded, got ' || x::text;
   x := public.share_payment_held(r.share, r.old_intent, r.old_amount, 'pm_old', now());
   assert x ->> 'result' = 'release' and x ->> 'reason' = 'replaced_intent', 'old hold after: released, got ' || x::text;
@@ -787,7 +787,7 @@ begin
   assert tests.s20b_lapse_now(v_share) = 1, 'lapsed';
   v_attempt := (select offer_attempt from public.booking_payment_shares where id = v_share);
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (p, 'venue', (select venue_id from public.venue_bookings where id = b.booking), gen_random_uuid(), 680, 600, 80,
+  values (p, 'venue', (select venue_id from public.venue_bookings where id = b.booking), gen_random_uuid(), 645, 600, 45,
           'unpaid_share');
   v_invite := tests.s20b_invite(b.booking, b.booker, p);
   assert tests.error_as(p, format('select public.accept_invite(%L)', v_invite)) = 'player_in_debt',

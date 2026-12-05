@@ -171,8 +171,8 @@ begin
   assert public.losers_pay_settle_from_results() = 2, 'both holds settle';
   assert (select array_agg(g.reason order by g.profile_id = v_a) from public.gipedo_settlements g
           where g.booking_id = v.id and g.guarantee_id is null) = array['split', 'split'], 'a dispute: half each';
-  assert (select array_agg(g.capture_cents) from public.gipedo_settlements g where g.booking_id = v.id) = array[2275, 2275],
-    'half of each €45.50 hold';
+  assert (select array_agg(g.capture_cents) from public.gipedo_settlements g where g.booking_id = v.id) = array[2225, 2225],
+    'half of each €44.50 hold';
 end $$;
 
 -- The number of tries is a rule.

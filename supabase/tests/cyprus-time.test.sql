@@ -69,7 +69,7 @@ begin
     end;
 
     -- Tomorrow is accepted, and the booker's share is unchanged:
-    -- a EUR 60 5-a-side = 6000 / 10 = 600 + 80 fee = 680 cents.
+    -- a EUR 60 5-a-side = 6000 / 10 = 600 + 45 fee = 645 cents.
     v_day := (now() at time zone 'Asia/Nicosia')::date + 1;
     v_booking := public.book_slot(
       v_venue, v_day,
@@ -81,8 +81,8 @@ begin
     select amount_cents into v_share
     from public.booking_payment_shares
     where booking_id = v_booking.id and is_booker;
-    assert v_share = 680, format('expected the booker''s share to be 680 cents, got %s', v_share);
-    perform tests.assert_share(v_booking.id, v_booking.created_by, 600, 680, 'cyprus-time booking');
+    assert v_share = 645, format('expected the booker''s share to be 645 cents, got %s', v_share);
+    perform tests.assert_share(v_booking.id, v_booking.created_by, 600, 645, 'cyprus-time booking');
   end loop;
 end $$;
 

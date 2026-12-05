@@ -3,7 +3,7 @@
 -- 5 v 5 where each pays 680:
 --   within 1 hour of paying (booked more than 6 hours ahead): the hold is
 --     cancelled, nothing charged;
---   from 1 hour after paying until 6 hours before kickoff: 100 kept, 580
+--   from 1 hour after paying until 6 hours before kickoff: 100 kept, 545
 --     becomes credit at that venue;
 --   less than 6 hours before kickoff: nothing back;
 --   paid less than 6 hours before kickoff, at any time: nothing back.
@@ -34,7 +34,7 @@ begin
   perform tests.act_as_postgres();
   assert jsonb_array_length(v_quote -> 'lines') = 1, 'my spot only';
   assert (v_quote -> 'lines' -> 0) @> jsonb_build_object(
-    'share_id', v_share.id, 'window', 'free', 'action', 'release', 'value_cents', 680, 'refund_cents', 680,
+    'share_id', v_share.id, 'window', 'free', 'action', 'release', 'value_cents', 645, 'refund_cents', 645,
     'kept_cents', 0, 'credit_cents', 0, 'stripe_intent_id', 'pi_free_p1'), format('free hour, got %s', v_quote);
   assert v_quote -> 'booker_fee' = 'null'::jsonb, 'no extra charge';
   assert not (v_quote ->> 'cancels_booking')::boolean, 'the booking stays on';
@@ -62,7 +62,7 @@ begin
   perform tests.act_as_postgres();
 end $$;
 
--- From 1 hour after paying until 6 hours before kickoff: 580 credit.
+-- From 1 hour after paying until 6 hours before kickoff: 545 credit.
 do $$
 declare
   v_booker uuid := tests.create_user('spot-middle-booker@futty.test');
@@ -83,24 +83,24 @@ begin
 
   v_quote := tests.plan(v_booking.id, 'my_spot', v_share.profile_id);
   assert (v_quote -> 'lines' -> 0) @> jsonb_build_object(
-    'window', 'middle', 'action', 'keep_and_credit', 'value_cents', 680, 'kept_cents', 100, 'credit_cents', 580,
+    'window', 'middle', 'action', 'keep_and_credit', 'value_cents', 645, 'kept_cents', 100, 'credit_cents', 545,
     'refund_cents', 0, 'needs_capture', false), format('middle window, got %s', v_quote);
 
   v_done := tests.cancel(v_booking.id, 'my_spot', v_share.profile_id);
   assert (tests.share_of(v_booking.id, v_share.profile_id)).status = 'credited', 'the spot is released as credit';
   select * into v_credit from public.venue_credits where profile_id = v_share.profile_id;
-  assert v_credit.venue_id = v_venue and v_credit.amount_cents = 580 and v_credit.remaining_cents = 580,
-    format('580 credit at that venue, got %s', row_to_json(v_credit));
+  assert v_credit.venue_id = v_venue and v_credit.amount_cents = 545 and v_credit.remaining_cents = 545,
+    format('545 credit at that venue, got %s', row_to_json(v_credit));
   assert v_credit.source = 'player_cancelled' and v_credit.source_booking_id = v_booking.id
          and v_credit.source_share_id = v_share.id, 'its source is recorded';
   assert v_credit.expires_at = v_credit.issued_at + interval '12 months', 'expires 12 months after it was issued';
   assert (tests.line(v_done, v_share.id)).work = 'none', 'nothing to do at Stripe';
 
-  -- Futty keeps 100 minus Stripe's 35 = 65; the venue holds the 580 for the
+  -- Futty keeps 100 minus Stripe's 35 = 65; the venue holds the 545 for the
   -- player (credit money stays with the venue, decided 10 November).
   select * into v_books from tests.share_books(v_share.id);
-  assert (v_books.venue, v_books.futty, v_books.stripe, v_books.credit) = (580, 65, 35, 580),
-    format('venue 580, Futty 65, Stripe 35, credit 580; got %s', row_to_json(v_books));
+  assert (v_books.venue, v_books.futty, v_books.stripe, v_books.credit) = (545, 65, 35, 545),
+    format('venue 545, Futty 65, Stripe 35, credit 545; got %s', row_to_json(v_books));
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
 end $$;
 
@@ -123,15 +123,15 @@ begin
 
   v_quote := tests.plan(v_booking.id, 'my_spot', v_share.profile_id);
   assert (v_quote -> 'lines' -> 0) @> jsonb_build_object(
-    'window', 'late', 'action', 'keep', 'value_cents', 680, 'kept_cents', 680, 'credit_cents', 0, 'refund_cents', 0),
+    'window', 'late', 'action', 'keep', 'value_cents', 645, 'kept_cents', 645, 'credit_cents', 0, 'refund_cents', 0),
     format('late, got %s', v_quote);
 
   perform tests.cancel(v_booking.id, 'my_spot', v_share.profile_id);
   assert (tests.share_of(v_booking.id, v_share.profile_id)).status = 'forfeited', 'the spot is released, the money kept';
   assert not exists (select 1 from public.venue_credits where profile_id = v_share.profile_id), 'no credit';
   select * into v_books from tests.share_books(v_share.id);
-  assert (v_books.venue, v_books.futty, v_books.stripe, v_books.refunded) = (600, 45, 35, 0),
-    format('the venue keeps 600, Futty 45; got %s', row_to_json(v_books));
+  assert (v_books.venue, v_books.futty, v_books.stripe, v_books.refunded) = (600, 10, 35, 0),
+    format('the venue keeps 600, Futty 10 (45 less Stripe''s 35); got %s', row_to_json(v_books));
 
   -- Exactly 6 hours before is no longer "until 6 hours before".
   perform tests.set_kickoff(v_booking.id, now() + interval '6 hours');
@@ -152,17 +152,17 @@ begin
                                           v_slot.end_time, 'spot-nonref');
   v_share := tests.player(v_booking.id, 1);
   perform tests.pay_share(v_share.id, 'pi_nonref_p1', 'card', true);
-  perform public.share_payment_captured(v_share.id, 'pi_nonref_p1', 680, 'pm_nonref', 80, 35, now() - interval '1 minute');
+  perform public.share_payment_captured(v_share.id, 'pi_nonref_p1', 645, 'pm_nonref', 45, 35, now() - interval '1 minute');
   assert (tests.share_of(v_booking.id, v_share.profile_id)).status = 'paid', 'taken at once';
 
   v_quote := tests.plan(v_booking.id, 'my_spot', v_share.profile_id);
-  assert (v_quote -> 'lines' -> 0) @> jsonb_build_object('window', 'late', 'action', 'keep', 'kept_cents', 680),
+  assert (v_quote -> 'lines' -> 0) @> jsonb_build_object('window', 'late', 'action', 'keep', 'kept_cents', 645),
     format('non-refundable from the start, got %s', v_quote);
 
   -- Even with kickoff moved more than 6 hours away: no free hour.
   perform tests.set_kickoff(v_booking.id, now() + interval '2 days');
   v_quote := tests.plan(v_booking.id, 'my_spot', v_share.profile_id);
-  assert (v_quote -> 'lines' -> 0) @> jsonb_build_object('window', 'late', 'action', 'keep', 'kept_cents', 680),
+  assert (v_quote -> 'lines' -> 0) @> jsonb_build_object('window', 'late', 'action', 'keep', 'kept_cents', 645),
     format('a share paid under 6 hours never gets a free hour, got %s', v_quote);
 end $$;
 
@@ -200,10 +200,10 @@ begin
 
   -- Stripe takes it (cancel-booking's capture): then the credit is issued, once.
   perform tests.act_as_service_role();
-  perform public.cancellation_line_captured(v_line.id, 680, 35);
-  perform public.cancellation_line_captured(v_line.id, 680, 35);
+  perform public.cancellation_line_captured(v_line.id, 645, 35);
+  perform public.cancellation_line_captured(v_line.id, 645, 35);
   perform tests.act_as_postgres();
-  assert (select amount_cents from public.venue_credits where profile_id = v_share.profile_id) = 580, '580 credit, once';
+  assert (select amount_cents from public.venue_credits where profile_id = v_share.profile_id) = 545, '545 credit, once';
   assert (tests.line(v_done, v_share.id)).work = 'done', 'done';
   assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
 end $$;
@@ -233,9 +233,9 @@ begin
   perform tests.cancel(v_booking.id, 'my_spot', v_late.profile_id);
 
   v_new_share := tests.join_booking(v_booking.id, v_new);
-  assert v_new_share.status = 'pending' and v_new_share.amount_cents = 680, 'the released spot can be filled';
+  assert v_new_share.status = 'pending' and v_new_share.amount_cents = 645, 'the released spot can be filled';
   perform tests.pay_share(v_new_share.id, 'pi_filled_new', 'card', true);
-  perform public.share_payment_captured(v_new_share.id, 'pi_filled_new', 680, 'pm_new', 80, 35, now());
+  perform public.share_payment_captured(v_new_share.id, 'pi_filled_new', 645, 'pm_new', 45, 35, now());
   assert (select sum(venue_cents) from public.money_ledger where booking_id = v_booking.id) = 11 * 600,
     'the venue keeps the late canceller''s 600 and the new player''s 600';
   assert not exists (select 1 from public.money_ledger where share_id = v_late.id and kind = 'refund'),

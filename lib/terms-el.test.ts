@@ -38,14 +38,16 @@ describe('Greek Terms of use', () => {
 
   it('gives spec 13’s fees and windows', () => {
     const terms = text();
-    expect(terms).toContain('€0.80 όταν κάθε παίκτης πληρώνει το δικό του μερίδιο, €0.55 όταν ο διοργανωτής πληρώνει για όλους');
+    // F1 (decided 4 December): the two fees are equal, so one sentence.
+    expect(terms).toContain('Το Futty προσθέτει χρέωση υπηρεσίας €0.45 για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε.');
+    expect(terms).not.toContain('όταν κάθε παίκτης πληρώνει το δικό του μερίδιο');
     expect(terms).toContain('Οι παίκτες Premium δεν πληρώνουν χρέωση υπηρεσίας για τη δική τους θέση.');
     expect(terms).toContain('Μέσα σε 1 ώρα από την πληρωμή, για αγώνα σε περισσότερες από 6 ώρες');
     expect(terms).toContain('κρατούνται €1.00 και το υπόλοιπο γίνεται πίστωση');
     expect(terms).toContain('Έχετε 48 ώρες για να επιλέξετε πίστωση');
     expect(terms).toContain('μέσα σε 15 λεπτά από την κράτηση');
     expect(terms).toContain('ολόκληρη η τιμή του γηπέδου 3 ημέρες πριν από την έναρξη');
-    expect(terms).toContain('συν €0.55 για κάθε παίκτη της κράτησης');
+    expect(terms).toContain('συν €0.45 για κάθε παίκτη της κράτησης');
     expect(terms).toContain('Το Gipedo Pano κλείνεται το πολύ 5 ημέρες νωρίτερα.');
     expect(terms).toContain('κοστίζει €4.99 τον μήνα');
     expect(terms).toContain('έως 14 ημέρες νωρίτερα αντί για 7 ημέρες');
@@ -54,12 +56,13 @@ describe('Greek Terms of use', () => {
 
   it('follows the rules with no code change', () => {
     const terms = text(CHANGED_RULES);
-    expect(terms).toContain('€0.90 όταν κάθε παίκτης πληρώνει');
+    expect(terms).toContain('€0.90 όταν κάθε παίκτης πληρώνει το δικό του μερίδιο, €0.60 όταν ο διοργανωτής πληρώνει για όλους');
+    expect(terms).not.toContain('για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε');
     expect(terms).toContain('πληρώνουν χρέωση υπηρεσίας €0.10 για τη δική τους θέση');
     expect(terms).toContain('Μέσα σε 30 λεπτά από την πληρωμή, για αγώνα σε περισσότερες από 4 ώρες');
     expect(terms).toContain('Η πίστωση λήγει 6 μήνες');
     expect(terms).toContain('η διαφορά χρεώνεται 3 ώρες μετά τον αγώνα');
-    expect(terms).not.toContain('€0.80');
+    expect(terms).not.toContain('€0.45');
     expect(terms).not.toContain('€4.99');
     expect(terms).not.toContain('6 ώρες');
   });

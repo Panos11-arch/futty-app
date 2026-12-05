@@ -3,7 +3,7 @@
 -- come from the server only.
 --
 -- Every case checks the pitch price, the booker's pitch share (price / 10)
--- and what they pay (pitch share + the 80 service fee).
+-- and what they pay (pitch share + the 45 service fee).
 begin;
 
 do $$
@@ -19,7 +19,7 @@ begin
   -- The venue's free slots carry the same pitch price.
   assert (select price_cents from public.venue_free_slots(v_venue, v_weekday, '5-a-side', 60) where start_time = '20:00') = 6000,
     'free slot at 20:00: pitch price 6000';
-  perform tests.check_player_price(v_venue, v_weekday, '20:00', '21:00', '5-a-side', 5, 6000, 600, 680, 'booking the 20:00 free slot');
+  perform tests.check_player_price(v_venue, v_weekday, '20:00', '21:00', '5-a-side', 5, 6000, 600, 645, 'booking the 20:00 free slot');
 end $$;
 
 

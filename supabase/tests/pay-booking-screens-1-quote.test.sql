@@ -1,10 +1,10 @@
 -- P5: booking_quote, what checkout shows before booking
 -- (docs/specs/13-payments-bookings.md, "Prices and fees", "Booking modes",
 -- "Venue credit"). Every worked example, with its exact amount:
---   EUR 60 5 v 5: each pays 680; pay for everyone 6550
---   6 v 6 on a 5-a-side pitch: each pays 580; pay for everyone 6660
---   Premium: own share 600; paying for everyone 6495
---   one price EUR 50: 580
+--   EUR 60 5 v 5: each pays 645; pay for everyone 6450
+--   6 v 6 on a 5-a-side pitch: each pays 545; pay for everyone 6540
+--   Premium: own share 600; paying for everyone 6405
+--   one price EUR 50: 545
 --   EUR 50 credit on a EUR 60 pitch, paying for everyone: 1550 by card
 -- Plus: the non-refundable notice at 5h59m and not at 6h01m, cash refused
 -- to a player in debt, and the same refusals as book_slot.
@@ -29,15 +29,15 @@ begin
   q := public.booking_quote(v_venue, v_day, '12:00', '13:00', '5-a-side', 5);
   assert (q ->> 'pitch_cents')::int = 6000, 'the pitch price';
   assert (q ->> 'players')::int = 10, '5 v 5 is 10 players';
-  assert (q -> 'each_pays' ->> 'player_cents')::int = 680, format('each pays 680, got %s', q -> 'each_pays');
-  assert (q -> 'each_pays' ->> 'player_pitch_cents')::int = 600 and (q -> 'each_pays' ->> 'player_fee_cents')::int = 80,
-    'each pays: pitch 600 + service fee 80';
-  assert (q -> 'each_pays' -> 'mine' ->> 'card_cents')::int = 680, 'the booker pays 680 too';
-  assert (q -> 'pay_all' ->> 'card_cents')::int = 6550, format('pay for everyone 6550, got %s', q -> 'pay_all');
-  assert (q -> 'pay_all' ->> 'pitch_cents')::int = 6000 and (q -> 'pay_all' ->> 'fee_cents')::int = 550,
-    'pay for everyone: pitch 6000 + 10 x 55';
-  assert (q -> 'each_pays' -> 'cash' ->> 'card_cents')::int = 80 and (q -> 'each_pays' -> 'cash' ->> 'cash_cents')::int = 600,
-    'cash: 80 by card now, 600 at the venue';
+  assert (q -> 'each_pays' ->> 'player_cents')::int = 645, format('each pays 645, got %s', q -> 'each_pays');
+  assert (q -> 'each_pays' ->> 'player_pitch_cents')::int = 600 and (q -> 'each_pays' ->> 'player_fee_cents')::int = 45,
+    'each pays: pitch 600 + service fee 45';
+  assert (q -> 'each_pays' -> 'mine' ->> 'card_cents')::int = 645, 'the booker pays 645 too';
+  assert (q -> 'pay_all' ->> 'card_cents')::int = 6450, format('pay for everyone 6450, got %s', q -> 'pay_all');
+  assert (q -> 'pay_all' ->> 'pitch_cents')::int = 6000 and (q -> 'pay_all' ->> 'fee_cents')::int = 450,
+    'pay for everyone: pitch 6000 + 10 x 45';
+  assert (q -> 'each_pays' -> 'cash' ->> 'card_cents')::int = 45 and (q -> 'each_pays' -> 'cash' ->> 'cash_cents')::int = 600,
+    'cash: 45 by card now, 600 at the venue';
   assert (q -> 'credit' ->> 'available_cents')::int = 0 and q -> 'pay_all' -> 'with_credit' = 'null'::jsonb,
     'no credit, nothing with credit';
   assert (q ->> 'cash_allowed')::boolean and not (q ->> 'in_debt')::boolean, 'cash allowed when not in debt';
@@ -47,8 +47,8 @@ begin
 
   q := public.booking_quote(v_six, v_day, '12:00', '13:00', '5-a-side', 6);
   assert (q ->> 'players')::int = 12, '6 v 6 is 12 players';
-  assert (q -> 'each_pays' ->> 'player_cents')::int = 580, format('6 v 6 each pays 580, got %s', q -> 'each_pays');
-  assert (q -> 'pay_all' ->> 'card_cents')::int = 6660, format('6 v 6 pay for everyone 6660, got %s', q -> 'pay_all');
+  assert (q -> 'each_pays' ->> 'player_cents')::int = 545, format('6 v 6 each pays 545, got %s', q -> 'each_pays');
+  assert (q -> 'pay_all' ->> 'card_cents')::int = 6540, format('6 v 6 pay for everyone 6540, got %s', q -> 'pay_all');
 
   assert tests.error_of(format($q$ select public.booking_quote(%L, %L, '12:00', '13:00', '5-a-side', 6) $q$,
                                v_venue, v_day)) = 'six_a_side_not_allowed',
@@ -57,8 +57,8 @@ begin
   perform tests.act_as(v_premium);
   q := public.booking_quote(v_venue, v_day, '12:00', '13:00', '5-a-side', 5);
   assert (q -> 'each_pays' -> 'mine' ->> 'card_cents')::int = 600, 'a Premium player pays 600 for their own share';
-  assert (q -> 'each_pays' ->> 'player_cents')::int = 680, 'the other players still pay 680';
-  assert (q -> 'pay_all' ->> 'card_cents')::int = 6495, format('Premium booker pays for everyone: 6495, got %s', q -> 'pay_all');
+  assert (q -> 'each_pays' ->> 'player_cents')::int = 645, 'the other players still pay 645';
+  assert (q -> 'pay_all' ->> 'card_cents')::int = 6405, format('Premium booker pays for everyone: 6405, got %s', q -> 'pay_all');
   perform tests.act_as_postgres();
 end $$;
 
@@ -73,7 +73,7 @@ begin
   perform tests.set_price(v_one, '5-a-side', 5000);
   perform tests.act_as(v_player);
   q := public.booking_quote(v_one, v_weekday, '19:00', '20:00', '5-a-side', 5);
-  assert (q -> 'each_pays' ->> 'player_cents')::int = 580, format('one price EUR 50: 580 each, got %s', q -> 'each_pays');
+  assert (q -> 'each_pays' ->> 'player_cents')::int = 545, format('one price EUR 50: 545 each, got %s', q -> 'each_pays');
   perform tests.act_as_postgres();
 end $$;
 
@@ -94,12 +94,12 @@ begin
   q := public.booking_quote(v_venue, v_day, '12:00', '13:00', '5-a-side', 5);
   assert (q -> 'credit' ->> 'available_cents')::int = 5000, 'only the credit at this venue counts';
   assert (q -> 'credit' ->> 'expires_at') is not null, 'with its expiry';
-  assert q -> 'pay_all' -> 'with_credit' = jsonb_build_object('credit_cents', 5000, 'fee_cents', 550, 'card_cents', 1550),
-    format('EUR 50 credit, paying for everyone: 50.00 credit + 15.50 by card, got %s', q -> 'pay_all' -> 'with_credit');
+  assert q -> 'pay_all' -> 'with_credit' = jsonb_build_object('credit_cents', 5000, 'fee_cents', 450, 'card_cents', 1450),
+    format('EUR 50 credit, paying for everyone: 50.00 credit + 14.50 by card, got %s', q -> 'pay_all' -> 'with_credit');
   -- R7a: credit pays the share and its fee; the quote shows the whole fee.
-  assert q -> 'each_pays' -> 'mine' -> 'with_credit' = jsonb_build_object('credit_cents', 680, 'fee_cents', 80, 'card_cents', 0),
-    format('credit covering the share and its fee: 6.80 from credit, nothing by card, got %s', q -> 'each_pays' -> 'mine' -> 'with_credit');
-  assert (q -> 'each_pays' -> 'mine' ->> 'card_cents')::int = 680, 'without credit the share is unchanged';
+  assert q -> 'each_pays' -> 'mine' -> 'with_credit' = jsonb_build_object('credit_cents', 645, 'fee_cents', 45, 'card_cents', 0),
+    format('credit covering the share and its fee: 6.45 from credit, nothing by card, got %s', q -> 'each_pays' -> 'mine' -> 'with_credit');
+  assert (q -> 'each_pays' -> 'mine' ->> 'card_cents')::int = 645, 'without credit the share is unchanged';
   perform tests.act_as_postgres();
 end $$;
 
@@ -146,7 +146,7 @@ begin
   delete from public.price_rules where venue_id = v_unpriced;
   update public.venues set is_live = false where id = v_hidden;
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_player, 'venue', v_venue, gen_random_uuid(), 680, 600, 80, 'unpaid_share');
+  values (v_player, 'venue', v_venue, gen_random_uuid(), 645, 600, 45, 'unpaid_share');
 
   perform tests.act_as(v_player);
   q := public.booking_quote(v_venue, v_day, '12:00', '13:00', '5-a-side', 5);

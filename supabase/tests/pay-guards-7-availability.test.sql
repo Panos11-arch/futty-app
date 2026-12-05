@@ -36,8 +36,8 @@ begin
 
   -- ...and the price of joining the post, without the booking's total.
   select share_cents, fee_cents into v_price, v_count from public.squad_post_price(v_post.id);
-  assert v_price = 680, format('joining should cost 680 cents, got %s', v_price);
-  assert v_count = 80, format('of which the service fee is 80 cents, got %s', v_count);
+  assert v_price = 645, format('joining should cost 645 cents, got %s', v_price);
+  assert v_count = 45, format('of which the service fee is 45 cents, got %s', v_count);
 
   -- The venue's owner still sees bookings at their venue.
   perform tests.act_as(v_owner);

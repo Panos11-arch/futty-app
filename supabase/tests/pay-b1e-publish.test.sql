@@ -77,7 +77,7 @@ begin
   assert (select status from public.venue_bookings where id = s.booking) = 'confirmed', 'the slot stays booked';
 end $$;
 
--- 2. Pay for myself: a joiner pays his own €4.80 share.
+-- 2. Pay for myself: a joiner pays his own €4.45 share.
 do $$
 declare
   s record := tests.b1e_book('whole', 'each_pays_responsible');
@@ -86,7 +86,7 @@ declare
 begin
   perform tests.b1e_join(p.id, v_joiner);
   assert (select (status, amount_cents) from public.booking_payment_shares where booking_id = s.booking and profile_id = v_joiner)
-         = ('pending'::text, 480), 'his own share';
+         = ('pending'::text, 445), 'his own share';
 end $$;
 
 -- 3. Only the booker publishes; unpublishing closes the post; a full post closes.
@@ -129,7 +129,7 @@ begin
   perform tests.act_as(v_one);
   r := public.accept_opposition_post(p.id, 'pay_all');
   perform tests.act_as_postgres();
-  assert (r ->> 'amount_cents')::integer = 2275, 'side B pays €22.75';
+  assert (r ->> 'amount_cents')::integer = 2225, 'side B pays €22.25';
   assert (select captain_id from public.booking_sides where booking_id = s.booking and side = 'b') = v_one, 'he''s side B''s captain';
   assert (select status from public.squad_posts where id = p.id) = 'matched', 'matched';
   perform tests.act_as(v_two);
@@ -190,7 +190,7 @@ begin
   assert (p.side, p.players_needed) = ('b'::text, 4), 'side B''s spots';
   perform tests.b1e_join(p.id, v_joiner);
   assert (select (side, amount_cents) from public.booking_payment_shares where booking_id = s.booking and profile_id = v_joiner)
-         = ('b'::text, 480), 'joins side B and pays his share';
+         = ('b'::text, 445), 'joins side B and pays his share';
 end $$;
 
 rollback;

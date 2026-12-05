@@ -31,6 +31,9 @@ export type RevenueRow = {
   stripe_fee_cents: number;
   venue_price_cents: number | null;
   charged_cents: number | null;
+  /** F1: on the venue's Futty fee row (venue_payable, venue_app_fee), how
+   *  many players it is for; null on every other row. */
+  players: number | null;
 };
 
 export type RevenueTotals = {
@@ -42,6 +45,10 @@ export type RevenueTotals = {
 
 export type RevenueSourceTotals = RevenueTotals & { source: RevenueSource };
 
+/** F1: Futty's fee for the venue's players booked in the app in the period
+ *  (already in App card's figures), and how many players it is for. */
+export type RevenueAppFee = { cents: number; players: number };
+
 /** venue_revenue_export's response. */
 export type RevenueExport = {
   period: 'day' | 'week' | 'month';
@@ -50,6 +57,7 @@ export type RevenueExport = {
   rows: RevenueRow[];
   sources: RevenueSourceTotals[];
   totals: RevenueTotals;
+  app_fee?: RevenueAppFee;
 };
 
 const SOURCES: RevenueSource[] = ['app_card', 'app_cash', 'walk_in', 'phone'];
@@ -76,6 +84,7 @@ const HEADER = [
   'Stripe fee (EUR)',
   'Venue price (EUR)',
   'Charged (EUR)',
+  'Players',
 ];
 
 // Excel opens a UTF-8 file without it as ANSI, garbling Greek names.
@@ -116,7 +125,7 @@ function same(a: RevenueTotals, b: RevenueTotals) {
 
 function totalLine(label: string, t: RevenueTotals) {
   return [label, '', '', '', '', '', '', '', '', amount(t.venue_cents), amount(t.futty_cents),
-    amount(t.stripe_fee_cents), '', ''].join(',');
+    amount(t.stripe_fee_cents), '', '', ''].join(',');
 }
 
 /** The CSV for one period, from one venue_revenue_export response: a UTF-8
@@ -155,6 +164,7 @@ export function buildRevenueCsv(data: RevenueExport): string {
         amount(r.stripe_fee_cents),
         amount(r.venue_price_cents),
         amount(r.charged_cents),
+        r.players === null ? '' : String(r.players),
       ].join(','),
     ),
     ...SOURCES.map((source, i) => totalLine(`Total ${SOURCE_LABELS[source]}`, bySource[i] as RevenueTotals)),

@@ -237,8 +237,8 @@ begin
 end $$;
 
 -- 7. Both accept: side B joins under Booking v2 for B's captain. The pop-up's
--- amounts are the server's: side B each player's pay-for-myself share (€4.80
--- on a €40 pitch), side A paying for everyone its half (€22.75, example 4).
+-- amounts are the server's: side B each player's pay-for-myself share (€4.45
+-- on a €40 pitch), side A paying for everyone its half (€22.25, example 4).
 -- Paid or held: the offer completes and the teams are free.
 do $$
 declare
@@ -253,14 +253,14 @@ begin
   o := tests.s20c_offer(bk);
   perform tests.act_as(tests.s20c3('cap_b'));
   v := public.opponent_offer_detail(o.id);
-  assert v -> 'your_share' = '{"kind": "per_player", "amount_cents": 480}'::jsonb, format('side B: 480 a player, got %s', v -> 'your_share');
+  assert v -> 'your_share' = '{"kind": "per_player", "amount_cents": 445}'::jsonb, format('side B: 445 a player, got %s', v -> 'your_share');
   assert v ->> 'my_side' = 'b' and (v ->> 'can_answer')::boolean, 'B answers';
   assert v -> 'team_b' ->> 'level' = '6.2' and v -> 'team_a' ->> 'name' = 'S20c3 A', 'both teams';
   assert jsonb_array_length(v -> 'other_members') = 1, 'side A''s members';
   assert v ->> 'venue_name' is not null and v ->> 'format' = '5-a-side' and v -> 'pitch_names' = '["Pitch 1"]', 'the game';
   perform tests.act_as(tests.s20c3('cap_a'));
   v := public.opponent_offer_detail(o.id);
-  assert v -> 'your_share' = '{"kind": "captain_total", "amount_cents": 2275}'::jsonb, format('side A: 2275, got %s', v -> 'your_share');
+  assert v -> 'your_share' = '{"kind": "captain_total", "amount_cents": 2225}'::jsonb, format('side A: 2225, got %s', v -> 'your_share');
   perform tests.act_as_postgres();
 
   -- B first (with its way to pay), then A: side B joins at A's accept.
@@ -274,7 +274,7 @@ begin
   assert s.captain_id = tests.s20c3('cap_b') and s.team_id = tests.s20c3('b') and s.payment_mode = 'each_pays_responsible'
          and s.paid_at is null, 'side B is B, captained by B''s captain, paying for myself';
   sh := tests.share_of(bk, tests.s20c3('cap_b'));
-  assert sh.amount_cents = 480 and sh.status = 'pending' and sh.side = 'b', format('his share 480, got %s', sh.amount_cents);
+  assert sh.amount_cents = 445 and sh.status = 'pending' and sh.side = 'b', format('his share 445, got %s', sh.amount_cents);
   assert (select amount_cents from public.booking_guarantees where booking_id = bk and profile_id = tests.s20c3('cap_b')) = 2000,
     'his guarantee: his side''s half';
   assert tests.notified(tests.s20c3('cap_b'), 'opponent_pay_now') = 1, 'B''s captain is told to pay';
@@ -311,14 +311,14 @@ begin
   v := public.answer_opponent_offer(o.id, true, 'pay_all');
   perform tests.act_as_postgres();
   assert v ->> 'status' = 'agreed' and (v ->> 'share_id') is not null, 'B joins with his share';
-  assert (v ->> 'amount_cents')::integer = 2275, 'paying for everyone: 2275 (example 4)';
+  assert (v ->> 'amount_cents')::integer = 2225, 'paying for everyone: 2225 (example 4)';
   assert (v ->> 'pay_by')::timestamptz = tests.kickoff_of(bk) - interval '24 hours',
     format('pay by the deadline (10 minutes away), not 15 minutes: %s', v ->> 'pay_by');
   assert tests.notified(tests.s20c3('cap_b'), 'opponent_pay_now') = pushed, 'he''s on the screen: no push';
 end $$;
 
 -- 9. Losers pay: side B must accept Losers pay; the amounts are its hold
--- (twice the share: €9.60 a player; €45.50 paying for everyone).
+-- (twice the share: €8.90 a player; €44.50 paying for everyone).
 do $$
 declare
   bk uuid := tests.s20c3_booking(true, '16:00');  -- B plays case 8's game at 12:00
@@ -330,16 +330,16 @@ begin
   o := tests.s20c_offer(bk);
   perform tests.act_as(tests.s20c3('cap_b'));
   v := public.opponent_offer_detail(o.id);
-  assert v -> 'your_share' = '{"kind": "losers_pay_hold", "amount_cents": 960}'::jsonb, format('B: 960 held, got %s', v -> 'your_share');
+  assert v -> 'your_share' = '{"kind": "losers_pay_hold", "amount_cents": 890}'::jsonb, format('B: 890 held, got %s', v -> 'your_share');
   assert (v ->> 'losers_pay')::boolean, 'shown as Losers pay';
   perform tests.act_as(tests.s20c3('cap_a'));
   v := public.opponent_offer_detail(o.id);
-  assert v -> 'your_share' = '{"kind": "losers_pay_hold", "amount_cents": 4550}'::jsonb, format('A: 4550 held, got %s', v -> 'your_share');
+  assert v -> 'your_share' = '{"kind": "losers_pay_hold", "amount_cents": 4450}'::jsonb, format('A: 4450 held, got %s', v -> 'your_share');
   perform tests.act_as_postgres();
   assert tests.s20c_answer(tests.s20c3('cap_b'), o.id, true, 'pay_all', false) = 'accept_losers_pay', 'must accept Losers pay';
   assert tests.s20c_answer(tests.s20c3('cap_b'), o.id, true, 'each_pays_responsible', true) is null, 'Accept Losers pay';
   assert tests.s20c_answer(tests.s20c3('cap_a'), o.id, true) is null, 'A accepts';
-  assert (tests.share_of(bk, tests.s20c3('cap_b'))).amount_cents = 960, 'his hold: 960';
+  assert (tests.share_of(bk, tests.s20c3('cap_b'))).amount_cents = 890, 'his hold: 890';
 end $$;
 
 rollback;

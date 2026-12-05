@@ -113,7 +113,9 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
   {
     question: "What's the service fee?",
     facts: (r) => [
-      `Service fee: ${euros(r.fee_each_pays_cents)} per player when each pays, ${euros(r.fee_pay_all_cents)} per player when the booker pays for everyone.`,
+      r.fee_each_pays_cents === r.fee_pay_all_cents
+        ? `Service fee: ${euros(r.fee_each_pays_cents)} per player, however you pay.`
+        : `Service fee: ${euros(r.fee_each_pays_cents)} per player when each pays, ${euros(r.fee_pay_all_cents)} per player when the booker pays for everyone.`,
       r.fee_premium_cents === 0 ? 'no service fee on their own spot' : `a ${euros(r.fee_premium_cents)} service fee on their own spot`,
     ],
   },
@@ -242,7 +244,7 @@ Deno.test('24 player questions: each reaches the model with the facts it needs, 
 Deno.test("spec 13's numbers as they are today, written out", () => {
   const prompt = buildSystemPrompt(SPEC_RULES);
   for (const fact of [
-    '€0.80 per player when each pays, €0.55 per player when the booker pays for everyone',
+    'Service fee: €0.45 per player, however you pay.',
     'Standard accounts book up to 7 days ahead; Personal Premium books up to 14 days ahead.',
     'within 15 minutes of booking',
     'Within 1 hour of paying (booked more than 6 hours before kickoff)',
@@ -252,7 +254,8 @@ Deno.test("spec 13's numbers as they are today, written out", () => {
     'It expires 12 months after it\'s issued.',
     'held for the full pitch price 72 hours before kickoff',
     '2 hours after the match',
-    'plus €0.55 per player',
+    'plus €0.45 per player',
+    'Venues pay Futty €0.05 for each player booked in the app',
     'at most 5 days ahead and at least 24 hours before kickoff',
     '€4.99 a month',
     'no service fee on your own spot',
@@ -271,6 +274,7 @@ Deno.test('changing a rule changes the prompt, with no code change', () => {
     'or venue credit within 24 hours',
     '€4.49 a month',
     'a €0.10 service fee on your own spot',
+    'Venues pay Futty €0.08 for each player booked in the app',
   ]) ok(after.includes(fact), fact);
   ok(!after.includes('Less than 6 hours'), 'no trace of the old cutoff');
 });
@@ -293,6 +297,18 @@ Deno.test('weather (P11): the thresholds follow app_rules, and forecasts are no 
   ok(spec.includes('heavy rain, '), 'heavy rain counts under spec 13');
   ok(spec.includes('thunderstorms, '), 'thunderstorms count under spec 13');
   ok(!spec.includes('coming soon; they aren\'t in the app yet'), 'weather has shipped');
+});
+
+Deno.test("F1: equal fees are one sentence; the venue fee is the venue's, never the players'", () => {
+  const prompt = buildSystemPrompt(SPEC_RULES);
+  ok(prompt.includes('Service fee: €0.45 per player, however you pay.'), 'one sentence when the fees are equal');
+  ok(!prompt.includes('per player when each pays'), 'not the two-part sentence');
+  ok(prompt.includes('Players never pay it.'), 'players never pay the venue fee');
+  ok(!prompt.includes('the venue always gets the full pitch price'), 'no promise of the full pitch price to venues');
+  for (const stale of ['€0.80', '€0.55', '€6.80', '€65.50']) ok(!prompt.includes(stale), `no old amount ${stale}`);
+  // Different fees still get the two-part sentence.
+  const changed = buildSystemPrompt(CHANGED_RULES);
+  ok(changed.includes('Service fee: €0.90 per player when each pays, €0.60 per player when the booker pays for everyone.'));
 });
 
 Deno.test('the old, wrong facts are gone', () => {
@@ -319,7 +335,7 @@ Deno.test("switching's €60 example is an example, never a rule or the cancella
   // Without the example, nothing is left of spec 13's numbers when the
   // rules change: no €1.00 fee and no 6-hour cutoff.
   const rest = prompt.replace(example, '').replace(sameExample, '');
-  for (const stale of ['€1.00', '6 hours', '€0.80', '€0.55']) ok(!rest.includes(stale), `no "${stale}" outside the example`);
+  for (const stale of ['€1.00', '6 hours', '€0.45', '€0.05']) ok(!rest.includes(stale), `no "${stale}" outside the example`);
   ok(rest.includes('until 4 hours before kickoff (exactly 4 hours before is still allowed)'), 'the cutoff is the rule');
 });
 
@@ -500,8 +516,8 @@ Deno.test('Booking v2 (B5): each question reaches the model with the facts it ne
 Deno.test("Booking v2 (B5): spec 13's numbers as they are today", () => {
   const prompt = buildSystemPrompt(SPEC_RULES);
   for (const fact of [
-    'plus €0.55 per player covered',
-    'their part of the pitch plus €0.80',
+    'plus €0.45 per player covered',
+    'their part of the pitch plus €0.45',
     'within 15 minutes; otherwise his acceptance lapses',
     'Opposition invites close 24 hours before kickoff.',
     "No choice by 6 hours before kickoff: it's cancelled free.",

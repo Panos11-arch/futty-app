@@ -67,7 +67,7 @@ language sql
 as $$ select tests.create_user('b4-u-' || gen_random_uuid() || '@futty.test') $$;
 
 -- 1. Joining a whole pitch: nothing when the booker paid for everyone,
---    €4.80 when each pays for myself (€4.00 for a Premium player).
+--    €4.45 when each pays for myself (€4.00 for a Premium player).
 do $$
 declare
   a record := tests.b4_book('whole', 'pay_all');
@@ -83,8 +83,8 @@ begin
   assert (q.kind, q.open, q.mine, q.join_cents, q.join_fee_cents) = ('players'::text, true, false, 0, 0),
     format('pay for everyone: nothing to pay (%s)', q);
   q := tests.b4_quote(pb, v_player);
-  assert (q.join_cents, q.join_pitch_cents, q.join_fee_cents) = (480, 400, 80),
-    format('pay for myself: €4.80 (%s)', q);
+  assert (q.join_cents, q.join_pitch_cents, q.join_fee_cents) = (445, 400, 45),
+    format('pay for myself: €4.45 (%s)', q);
   q := tests.b4_quote(pb, v_premium);
   assert (q.join_cents, q.join_fee_cents) = (400, 0), format('Premium: €4.00 (%s)', q);
   assert q.closes_at = public.booking_kickoff_at(tests.cyprus_today() + 3, '12:00'), 'a players post closes at kickoff';
@@ -96,7 +96,7 @@ begin
   perform tests.act_as(v_player);
   perform public.join_squad_post(pb);
   perform tests.act_as_postgres();
-  assert (select amount_cents from public.booking_payment_shares where booking_id = b.booking and profile_id = v_player) = 480,
+  assert (select amount_cents from public.booking_payment_shares where booking_id = b.booking and profile_id = v_player) = 445,
     'the share he joins with is the quote';
 end $$;
 
@@ -122,8 +122,8 @@ begin
   perform tests.hold_share((r ->> 'share_id')::uuid, 'pi_b4_b_' || gen_random_uuid());
   pb := tests.b4_publish(s.booking, v_b, 'players');
   q := tests.b4_quote(pb, v_player);
-  assert (q.side, q.join_cents, q.join_pitch_cents, q.join_fee_cents) = ('b'::text, 480, 400, 80),
-    format('side B pays for myself: €4.80 (%s)', q);
+  assert (q.side, q.join_cents, q.join_pitch_cents, q.join_fee_cents) = ('b'::text, 445, 400, 45),
+    format('side B pays for myself: €4.45 (%s)', q);
   assert (tests.b4_quote(pb, v_b)).mine, 'side B''s captain unpublishes side B''s post';
   assert not (tests.b4_quote(pb, s.booker)).mine, 'not side A''s captain';
 end $$;
@@ -142,18 +142,18 @@ begin
   perform tests.make_premium(v_premium);
   q := tests.b4_quote(p, v_captain);
   assert (q.kind, q.side, q.open, q.mine) = ('opposition'::text, 'b'::text, true, false), format('open (%s)', q);
-  assert (q.pay_all_cents, q.each_pays_cents, q.guarantee_cents) = (2275, 480, 2000),
-    format('pay for everyone €22.75; pay for myself €4.80 and a €20.00 guarantee (%s)', q);
+  assert (q.pay_all_cents, q.each_pays_cents, q.guarantee_cents) = (2225, 445, 2000),
+    format('pay for everyone €22.25; pay for myself €4.45 and a €20.00 guarantee (%s)', q);
   assert q.closes_at = public.booking_kickoff_at(tests.cyprus_today() + 3, '12:00') - interval '24 hours',
     'closes 24 hours before kickoff';
-  assert (tests.b4_quote(p, v_premium)).pay_all_cents = 2220, 'Premium: €20.00 + 4 × €0.55';
+  assert (tests.b4_quote(p, v_premium)).pay_all_cents = 2180, 'Premium: €20.00 + 4 × €0.45';
   assert (tests.b4_quote(p, s.booker)).mine, 'side A''s captain unpublishes it';
 
   perform tests.act_as(v_captain);
   select * into d from public.opposition_post_detail(p);
   perform tests.act_as_postgres();
   assert (d.post_id, d.side_pitch_cents, d.side_players, d.pay_all_cents, d.each_pays_cents, d.guarantee_cents, d.found)
-         = (p, 2000, 5, 2275, 480, 2000, false), format('the accept screen (%s)', d);
+         = (p, 2000, 5, 2225, 445, 2000, false), format('the accept screen (%s)', d);
   assert d.pitch_label = 'Pitch 1', format('the pitch (%s)', d.pitch_label);
 end $$;
 

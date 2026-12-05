@@ -13,7 +13,7 @@
 --   charge, and the slot is released for others to book.
 begin;
 
--- 9 other players paid and taken: 900 extra; the booker's own 680 -> 580 credit.
+-- 9 other players paid and taken: 900 extra; the booker's own 645 -> 545 credit.
 do $$
 declare
   v_booker uuid := tests.create_user('team-nine-booker@futty.test');
@@ -38,12 +38,12 @@ begin
   assert v_quote -> 'booker_fee' @> jsonb_build_object('players', 9, 'amount_cents', 900, 'profile_id', v_booker),
     format('9 x 100 = 900, got %s', v_quote -> 'booker_fee');
   assert tests.quote_line(v_quote, (tests.player(v_booking.id, 0)).id) @> jsonb_build_object(
-    'is_booker', true, 'window', 'middle', 'action', 'keep_and_credit', 'kept_cents', 100, 'credit_cents', 580),
+    'is_booker', true, 'window', 'middle', 'action', 'keep_and_credit', 'kept_cents', 100, 'credit_cents', 545),
     'the booker''s own share follows the table';
   for i in 1 .. 9 loop
     assert tests.quote_line(v_quote, (tests.player(v_booking.id, i)).id) @> jsonb_build_object(
-      'action', 'refund_choice', 'value_cents', 680, 'refund_cents', 680, 'kept_cents', 0),
-      format('player %s gets 680 back', i);
+      'action', 'refund_choice', 'value_cents', 645, 'refund_cents', 645, 'kept_cents', 0),
+      format('player %s gets 645 back', i);
   end loop;
   assert (v_quote ->> 'cancels_booking')::boolean, 'the booking is cancelled';
 
@@ -64,7 +64,7 @@ begin
       format('48 hours to choose, then a card refund; got %s', row_to_json(v_line));
     assert (tests.player(v_booking.id, i)).status = 'refund_due', 'waiting for the player''s choice';
   end loop;
-  assert (select amount_cents from public.venue_credits where profile_id = v_booker) = 580, 'the booker''s 580 credit';
+  assert (select amount_cents from public.venue_credits where profile_id = v_booker) = 545, 'the booker''s 545 credit';
 
   -- Every other player is told what they get back and how to choose.
   assert (select count(*) from public.notifications n where n.type = 'booking_cancelled'
@@ -102,7 +102,7 @@ begin
     format('6 x 100 = 600, got %s', v_quote -> 'booker_fee');
   for i in 7 .. 9 loop
     assert tests.quote_line(v_quote, (tests.player(v_booking.id, i)).id) @> jsonb_build_object(
-      'action', 'release', 'refund_cents', 680, 'stripe_intent_id', 'pi_six_' || i), format('player %s: hold released', i);
+      'action', 'release', 'refund_cents', 645, 'stripe_intent_id', 'pi_six_' || i), format('player %s: hold released', i);
   end loop;
 end $$;
 
@@ -129,7 +129,7 @@ begin
 
   v_quote := tests.plan(v_booking.id, 'whole_team', v_booker);
   assert tests.quote_line(v_quote, (tests.player(v_booking.id, 0)).id) @> jsonb_build_object(
-    'window', 'free', 'action', 'release', 'refund_cents', 680), 'the booker''s own hold is released';
+    'window', 'free', 'action', 'release', 'refund_cents', 645), 'the booker''s own hold is released';
   assert v_quote -> 'booker_fee' @> jsonb_build_object('players', 4, 'amount_cents', 400),
     format('4 taken x 100 = 400, got %s', v_quote -> 'booker_fee');
 end $$;
@@ -184,7 +184,7 @@ begin
   for i in 0 .. 3 loop
     v_share := tests.player(v_booking.id, i);
     perform tests.pay_share(v_share.id, 'pi_tlate_' || i, 'card', true);
-    perform public.share_payment_captured(v_share.id, 'pi_tlate_' || i, 680, 'pm_tlate_' || i, 80, 35, now());
+    perform public.share_payment_captured(v_share.id, 'pi_tlate_' || i, 645, 'pm_tlate_' || i, 45, 35, now());
   end loop;
 
   v_quote := tests.plan(v_booking.id, 'whole_team', v_booker);

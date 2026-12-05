@@ -11,25 +11,26 @@ These are the money and booking rules Panos and Anghelo agreed on 7 November 202
 
 ## Prices and fees
 
-The venue always gets its full pitch price; Futty adds a service fee per player and pays Stripe out of it. **Agreed.**
+The venue gets its full pitch price, less **€0.05 for each player booked in the app** (not cash players), only for games that go ahead (decided by Panos, 4 December); Futty adds a service fee per player and pays Stripe out of it. **Agreed.**
 - **Each player's part of the pitch** = pitch price ÷ the number of players the booking is for (10 for 5 v 5, 12 for 6 v 6, 14 / 18 / 22 for 7s / 9s / 11s). Leftover cents from dividing go on the booker's share.
-- **Service fee:** €0.80 per player when each player pays their own share; €0.55 per player when the booker pays for everyone in one payment.
+- **Service fee:** **€0.45 per player however you pay** (decided by Panos, 4 December): each player paying their own share, the booker paying for everyone, a half pitch, Losers pay and cash. It replaced €0.80 (each pays) and €0.55 (the booker pays for everyone).
+- **The venue's fee (decided by Panos, 4 December):** the venue pays Futty **€0.05 for each player booked in the app**, taken from that booking's payout, only when the game goes ahead (see "Answered on 4 December (Panos): fees").
 - **Premium players** pay no service fee.
 - **Paying with venue credit:** ~~no service fee. If the credit doesn't cover the whole share, the rest is paid by card **plus the normal €0.80**.~~ **Replaced 2 December:** credit pays the share and its service fee, like a card (see "Credit pays the service fee; adding credit").
 - **It's a service fee, not a card fee.** It's charged the same whatever the payment method; card surcharges on consumer cards are banned in the EU.
 - **Pitch prices (decided 19 November, Panos):** a venue has **one price per format, the same on every day and at every hour**. There are no peak, off-peak or weekend prices.
   - **A game costs that hourly price for its length,** half hour by half hour: a 90-minute game is one and a half times the price.
-  - **Example, one price:** a 5-a-side at €50 an hour costs €50 at any hour, any day: €50 ÷ 10 = €5.00 + €0.80 = **€5.80 each**.
+  - **Example, one price:** a 5-a-side at €50 an hour costs €50 at any hour, any day: €50 ÷ 10 = €5.00 + €0.45 = **€5.45 each**.
 
-| Booking                                        | Each player pays | Stripe takes                | Futty keeps per player     |
-|------------------------------------------------|------------------|-----------------------------|----------------------------|
-| 5 v 5, each pays own share                     | €6.80            | €0.35                       | €0.45                      |
-| 6 v 6 on a 5-a-side pitch, each pays own share | €5.80            | €0.34                       | €0.46                      |
-| 5 v 5, booker pays all (€65.50 in one payment) | €6.55            | €1.23 for the whole payment | €0.43                      |
-| 6 v 6, booker pays all (€66.60 in one payment) | €5.55            | €1.25 for the whole payment | €0.45                      |
-| Premium player, own share                      | €6.00            | €0.34                       | −€0.34 (Futty pays Stripe) |
+| Booking                                        | Each player pays | Stripe takes                | Venue pays Futty                | Futty keeps per player     |
+|------------------------------------------------|------------------|-----------------------------|---------------------------------|----------------------------|
+| 5 v 5, each pays own share                     | €6.45            | €0.35                       | €0.05                           | €0.15                      |
+| 6 v 6 on a 5-a-side pitch, each pays own share | €5.45            | €0.33                       | €0.05                           | €0.17                      |
+| 5 v 5, booker pays all (€64.50 in one payment) | €6.45            | €1.22 for the whole payment | €0.05 per player (€0.50)        | €0.38                      |
+| 6 v 6, booker pays all (€65.40 in one payment) | €5.45            | €1.23 for the whole payment | €0.05 per player (€0.60)        | €0.40                      |
+| Premium player, own share                      | €6.00            | €0.34                       | €0.05                           | −€0.29 (Futty pays Stripe) |
 
-Futty's figures are before Stripe Connect payout costs. UK and non-European cards cost about €0.07–€0.12 more per payment.
+Futty keeps the service fee less Stripe's cost, plus the venue's €0.05 for each player; a booking paid in one payment shares Stripe's cost and the fees across its players, rounded to the cent. Stripe takes 1.5% + €0.25 of the card payment (`cardChargeCents` in `supabase/functions/_shared/money.ts`), rounded to the cent. Futty's figures are before Stripe Connect payout costs. UK and non-European cards cost about €0.07–€0.12 more per payment.
 
 **Premium (agreed):** €4.99 a month (decided by Panos on 22 November; €3.99 from 7 November until then). Premium players book **14 days ahead**; standard accounts book **7**. The app shows the store's own price once it has loaded, and `app_rules.premium_price_label` only while it loads; the App Store and Google Play products must be €4.99 too.
 
@@ -41,7 +42,7 @@ Futty's figures are before Stripe Connect payout costs. UK and non-European card
 - **Server:** `profiles.premium_tier` is `basic`, `premium` or `premium_plus`, set only by verified purchases (`verify-purchase`) and Apple's server notifications (renewal, upgrade, downgrade, expiry, refund, revocation), through `apply_premium_subscription` (service role). The tier is the best active personal subscription on file. `is_premium` stays true for both paid tiers, so every Premium rule keeps working. `ads_allowed(profile)` is false only on Premium Plus; G4 uses it. Never trusted from the app.
 - **The Card button (S2)** uses the Premium colours for both paid tiers.
 
-**Confirmed:** when a Premium booker pays for everyone, only the booker's own spot is fee-free; the other players' spots still carry €0.55. For example, 5 v 5 = €60 + 9 × €0.55 = €64.95.
+**Confirmed:** when a Premium booker pays for everyone, only the booker's own spot is fee-free; the other players' spots still carry €0.45. For example, 5 v 5 = €60 + 9 × €0.45 = €64.05.
 
 ## Booking modes (Booking v2, decided by Panos on 20 November)
 
@@ -67,10 +68,10 @@ Chosen by the booker for side A (or the whole pitch), and by side B's captain fo
 
 | Way to pay | Who pays | Fee per player | Who covers an unpaid spot |
 | :-- | :-- | :-- | :-- |
-| **Pay for everyone** | The captain, one payment for the booking (whole) or for his side (half) | €0.55 per player covered | Nobody needs to: the venue is already paid |
-| **Pay for myself** | Each player their own share, by card | €0.80 | That side's captain: his guarantee hold, taken 2 hours after the match (today's "Each pays, booker responsible"). The hold is the pitch price on a whole pitch, and **his side's half on a half pitch, capped there** (decided 23 November) |
+| **Pay for everyone** | The captain, one payment for the booking (whole) or for his side (half) | €0.45 per player covered | Nobody needs to: the venue is already paid |
+| **Pay for myself** | Each player their own share, by card | €0.45 | That side's captain: his guarantee hold, taken 2 hours after the match (today's "Each pays, booker responsible"). The hold is the pitch price on a whole pitch, and **his side's half on a half pitch, capped there** (decided 23 November) |
 | **Losers pay** (half pitch only, chosen by the booker) | See "Losers pay" below | | |
-| **Cash at the venue** (whole pitch only) | Each player, as today (decided 23 November): €0.80 in the app and their pitch part in cash at the venue | €0.80 | The booker's guarantee: unticked cash is taken from it 2 hours after the match |
+| **Cash at the venue** (whole pitch only) | Each player, as today (decided 23 November): €0.45 in the app and their pitch part in cash at the venue | €0.45 | The booker's guarantee: unticked cash is taken from it 2 hours after the match |
 
 - **"Just my spot" is removed for new bookings.** The server refuses it.
 - **Premium:** no service fee on the player's own spot, as today.
@@ -88,7 +89,7 @@ Chosen by the booker for side A (or the whole pitch), and by side B's captain fo
 - **No side B by 24 hours before kickoff:** the booker chooses **"Pay the whole pitch and play"** (side A pays the other half too, at the same per-player fee as its way to pay) or **"Cancel free"** (everything refunded, holds released). **No choice by 6 hours before kickoff = cancelled free.** Same timing as Gipedo Pano's decision 1.
   - **Like Playtomic's open matches that don't fill: cancelled and refunded in full (decided by Panos, 23 November).**
   - **A reminder (decided by Panos, 23 November):** a captain who hasn't chosen is reminded once, **2 hours before the 6-hour cut-off** (8 hours before kickoff), with the amount. The 2 hours is `app_rules.no_opponent_reminder_hours`. The choice also shows as a card on Home and in the booking, with its two buttons.
-  - **"Pay the whole pitch and play" is one card payment by the booker, at once** (decided 23 November): the other half plus 5 × that way to pay's fee. Paying for everyone: €20.00 + 5 × €0.55 = €22.75. Paying for myself: €20.00 + 5 × €0.80 = €24.00.
+  - **"Pay the whole pitch and play" is one card payment by the booker, at once** (decided 23 November): the other half plus 5 × that way to pay's fee. Paying for everyone: €20.00 + 5 × €0.45 = €22.25. Paying for myself: €20.00 + 5 × €0.45 = €22.25 (the same since 4 December).
   - **He pays in the app, in Stripe's payment sheet (decided 23 November).** The choice counts only when the payment goes through; until then "Cancel free" and the 6-hour cut-off still apply. The other half's spots are then his: his players fill side A, then side B, for nothing.
   - **If he cancels afterwards, both payments count as one "pay for everyone" booking (decided 23 November):** between 24 and 6 hours before kickoff, €1 per player is kept (€10 on a 5 v 5) and the rest becomes credit at that venue.
   - **The other half is the half rounded down,** as every Booking v2 split (Futty absorbs an odd cent): on a €45.55 pitch, €22.77 plus the fees. "Cancel free" gives everything back to the card it came from, as Gipedo Pano's free cancel.
@@ -100,11 +101,11 @@ Invites to join a side: "Invite friends", "Invite a team", "Invite all friends",
 - **Card or cash (decided 27 November):** cash is picked when a player pays, not per booking. On a whole pitch whose way to pay is Pay for myself, accepting asks **Card or Cash**. Cash is never offered to a player in debt, and never with venue credit. Half pitch and Losers pay are card only, so accepting there asks nothing. On Pay for everyone there is nothing to pay, so accepting is joining.
 - **Every player who accepts has 15 minutes,** card or cash, the same window as the booker's and side B's captain's:
   - **Card:** he pays or holds his share.
-  - **Cash:** he pays the €0.80 service fee by card and saves his card, as every cash player does when joining (see "Cash at the venue"). A Premium player pays no fee but still saves his card.
+  - **Cash:** he pays the €0.45 service fee by card and saves his card, as every cash player does when joining (see "Cash at the venue"). A Premium player pays no fee but still saves his card.
   - Otherwise his acceptance lapses, his share is cancelled and the spot reopens for the others.
   - **Accepting less than 15 minutes before kickoff:** the acceptance lapses at kickoff instead (Anghelo).
   - **Losers pay too:** a card player who accepts a Losers pay game has the same 15 minutes to place his hold (twice his share, see "Losers pay"); otherwise his acceptance lapses and the spot reopens. Losers pay has no cash, so every player is a card player here.
-- **Once a cash player has paid the €0.80 (or saved his card, if Premium), his spot never lapses.** An unticked cash spot is covered as in "Cash at the venue": by the booker's guarantee 2 hours after the match.
+- **Once a cash player has paid the €0.45 (or saved his card, if Premium), his spot never lapses.** An unticked cash spot is covered as in "Cash at the venue": by the booker's guarantee 2 hours after the match.
 - **The money rules don't change for late joiners:** a share paid less than 6 hours before kickoff is taken straight away after the "This booking is non-refundable" notice (step 2 of "When money is held and taken"), and in Losers pay a late joiner is held at once.
 - **futty.app/i links:** opening a link sends a friend request to its owner; nobody becomes a friend until the owner accepts. **A game invite carried in the link only appears after the owner accepts** (Anghelo). Blocks and the adult↔minor rules apply as for any friend request.
 
@@ -124,50 +125,50 @@ Invites to join a side: "Invite friends", "Invite a team", "Invite all friends",
 - **Side B cancelling less than 6 hours before kickoff (decided 23 November):** no refund, as today; the venue keeps its half and side A still plays. Nothing reopens.
 
 ### Worked examples (Booking v2)
-Every example is a **€40.00 5-a-side pitch, 10 players (5 v 5), one hour**: each player's part of the pitch is €4.00. Amounts are what the player or captain pays in the app; Stripe's cost comes out of Futty's fee as everywhere in this spec. Each example becomes a test with exactly this amount.
+Every example is a **€40.00 5-a-side pitch, 10 players (5 v 5), one hour**: each player's part of the pitch is €4.00. Amounts are what the player or captain pays in the app; Stripe's cost comes out of Futty's fee as everywhere in this spec. **Since 4 December** the fee is €0.45 per player however you pay, and the venue pays Futty €0.05 for each player booked in the app (not cash players) when the game goes ahead: "Venue gets" is net of that €0.05, and "Futty's fees" includes it. Each example becomes a test with exactly this amount.
 
 | # | Booking | Who pays what | Venue gets | Futty's fees |
 | :-- | :-- | :-- | :-- | :-- |
-| 1 | Whole pitch, **pay for everyone** | Booker: €40.00 + 10 × €0.55 = **€45.50**, one payment | €40.00 | €5.50 |
-| 2 | Whole pitch, **pay for myself** | Each player **€4.80** (€4.00 + €0.80). Booker's guarantee: **€40.00** held for unpaid spots. 8 of 10 pay: **€9.60** (2 × €4.80) is taken from the hold 2 hours after the match, pitch money first (€8.00), then fees (€1.60) | €40.00 | €8.00 |
-| 3 | Whole pitch, **cash** | Each player pays **€0.80** in the app and **€4.00** in cash at the venue. Unticked cash is taken from the booker's **€40.00** guarantee 2 hours after the match: 2 players don't pay their cash, so **€8.00** is taken | €40.00 (in cash, or from the guarantee) | €8.00 |
-| 4 | Half pitch, **both sides pay for everyone** | Side A's captain: €20.00 + 5 × €0.55 = **€22.75**. Side B's captain: **€22.75** | €40.00 | €5.50 |
-| 5 | Half pitch, **side A pays for everyone, side B pays for myself** | Side A's captain **€22.75**. Each side B player **€4.80**. Side B's captain: guarantee of **€20.00** (his side's half) for side B's unpaid spots | €40.00 | €2.75 + €4.00 = €6.75 |
-| 6a | Half pitch, **no opponent, "pay the whole pitch"**, side A paid for everyone | The booker pays the other half at once: €20.00 + 5 × €0.55 = **€22.75** more, **€45.50** in all, the same as example 1 | €40.00 | €5.50 |
-| 6b | Same, side A **paid for myself** | Side A's players paid **€4.80** each. The booker pays the other half at once: €20.00 + 5 × €0.80 = **€24.00** | €40.00 | €8.00 |
-| 7a | **Losers pay, both sides pay for everyone**, side B loses | Each captain's card held for €40.00 + 10 × €0.55 = **€45.50** (today's Gipedo Pano hold). Side B's **€45.50** taken; side A's released | €40.00 | €5.50 |
-| 7b | Same, **draw or dispute** | Half of every hold: **€22.75** from each captain; the rest released | €40.00 | €5.50 |
-| 7c | Same draw, **Premium captain on side B** (held €44.95) | Half of each hold rounded down: side A **€22.75**, side B **€22.47**; together **€45.22**. Futty absorbs the odd cent | €40.00 | €5.22 |
-| 8a | **Losers pay, both sides pay for myself**, side B loses | Each player's card held for twice their share with the fee: 2 × €4.80 = **€9.60**. Side B's five holds taken: **€48.00**; side A's released | €40.00 | €8.00 |
-| 8b | Same, **draw or dispute** | Half of every hold: **€4.80** from each of the 10 players (**€48.00** in all) | €40.00 | €8.00 |
-| 9a | **Losers pay, mixed:** side A pays for everyone, side B pays for myself; **side A loses** | Side A's captain held **€45.50**, side B's players **€9.60** each. Side A's **€45.50** taken; side B's released | €40.00 | €5.50 |
-| 9b | Same, **side B loses** | Side B's five holds taken: **€48.00**; side A's released | €40.00 | €8.00 |
-| 9c | Same, **draw or dispute** | Half of every hold: side A's captain **€22.75**, each side B player **€4.80** (€24.00); **€46.75** in all | €40.00 | €6.75 |
-| 10a | **Losers pay, pay for myself, 2 of side B's 5 players never held**; side B loses | 24 hours before kickoff side B's captain gets a guarantee hold for the 2 spots without one: 2 × €9.60 = **€19.20**. Taken: the 3 players' holds first (**€28.80**), then the captain's guarantee (**€19.20**): **€48.00** | €40.00 | €8.00 |
-| 10b | Same, **side B wins** | Nothing taken from side B: its 3 players' holds and the captain's **€19.20** guarantee are released | (side A pays €48.00) | |
-| 11 | **Premium player** | Whole pitch, pay for myself: **€4.00** (no fee on their own spot). A Premium booker paying for everyone: €40.00 + 9 × €0.55 = **€44.95**. Losers pay, pay for myself: held **€8.00** (2 × €4.00). A Premium captain paying for everyone in Losers pay: held **€44.95** | | |
-| 12a | **Losers pay, no opponent, "Pay the whole pitch and play"**, side A paid for everyone | The captain's **€45.50** hold is taken as the whole pitch's payment; nothing more to pay. It's now an ordinary whole-pitch booking, paid for everyone (example 1) | €40.00 | €5.50 |
-| 12b | Same, side A **paid for myself**, the captain and 4 players held | Each player's normal **€4.80** is taken from his €9.60 hold (**€24.00** from the 5), and the other €4.80 of each hold is released. It's now an ordinary whole-pitch booking, paid for myself (example 2): the captain's guarantee is **€40.00**, for the unpaid spots, as on any whole pitch | €40.00 (the players and the guarantee) | €8.00 |
-| 13 | **Losers pay, a side paying for everyone pulls out** more than 6 hours before kickoff | **€5.00** (€1 × 5 players of his side) is taken from the captain's €45.50 hold; **€40.50** released. The other side keeps the slot | €0.00 | €5.00 |
-| 14a | **Losers pay, side B (pay for myself, 5 held) pulls out** less than 6 hours before kickoff | Side B pays as the losing side: its five **€9.60** holds are taken (**€48.00**); side A's holds are released | €40.00 | €8.00 |
-| 14b | Same, **side B paid for everyone** | Side B's **€45.50** is taken; side A's released | €40.00 | €5.50 |
-| 15a | **Losers pay, a side on its own (no opponent yet) pulls out**, paying for everyone, more than 24 hours before kickoff | **€5.00** (€1 × 5) is taken from the captain's €45.50 hold; **€40.50** released. The booking is cancelled | €0.00 | €5.00 |
-| 15b | Same, the side **pays for myself**, the captain and 2 players held | **€1.00** from each of the 3 holds (**€3.00**), the rest released. The booking is cancelled | €0.00 | €3.00 |
-| 16 | **Losers pay, pay for myself: a player leaves after the captain's guarantee was counted.** Side B: the captain and 2 players held, 2 spots never held (guarantee **€19.20**); one held player leaves | His €4.80 share goes as today (after his free hour: €1 kept, €3.80 venue credit), the rest of his hold is released. **At once** the captain's guarantee goes up by **€9.60**, to **€28.80**. Side B loses: the 2 players' holds (**€19.20**) and the guarantee (**€28.80**): **€48.00** | €40.00 | €8.00 |
+| 1 | Whole pitch, **pay for everyone** | Booker: €40.00 + 10 × €0.45 = **€44.50**, one payment | €39.50 | €4.50 + €0.50 = €5.00 |
+| 2 | Whole pitch, **pay for myself** | Each player **€4.45** (€4.00 + €0.45). Booker's guarantee: **€40.00** held for unpaid spots. 8 of 10 pay: **€8.90** (2 × €4.45) is taken from the hold 2 hours after the match, pitch money first (€8.00), then fees (€0.90) | €39.50 | €4.50 + €0.50 = €5.00 |
+| 3 | Whole pitch, **cash** | Each player pays **€0.45** in the app and **€4.00** in cash at the venue. Unticked cash is taken from the booker's **€40.00** guarantee 2 hours after the match: 2 players don't pay their cash, so **€8.00** is taken | €40.00 (in cash, or from the guarantee; no venue fee for cash players) | €4.50 |
+| 4 | Half pitch, **both sides pay for everyone** | Side A's captain: €20.00 + 5 × €0.45 = **€22.25**. Side B's captain: **€22.25** | €39.50 | €4.50 + €0.50 = €5.00 |
+| 5 | Half pitch, **side A pays for everyone, side B pays for myself** | Side A's captain **€22.25**. Each side B player **€4.45**. Side B's captain: guarantee of **€20.00** (his side's half) for side B's unpaid spots | €39.50 | €2.25 + €2.25 + €0.50 = €5.00 |
+| 6a | Half pitch, **no opponent, "pay the whole pitch"**, side A paid for everyone | The booker pays the other half at once: €20.00 + 5 × €0.45 = **€22.25** more, **€44.50** in all, the same as example 1 | €39.50 | €5.00 |
+| 6b | Same, side A **paid for myself** | Side A's players paid **€4.45** each. The booker pays the other half at once: €20.00 + 5 × €0.45 = **€22.25** | €39.50 | €5.00 |
+| 7a | **Losers pay, both sides pay for everyone**, side B loses | Each captain's card held for €40.00 + 10 × €0.45 = **€44.50** (today's Gipedo Pano hold). Side B's **€44.50** taken; side A's released | €39.50 | €5.00 |
+| 7b | Same, **draw or dispute** | Half of every hold: **€22.25** from each captain; the rest released | €39.50 | €5.00 |
+| 7c | Same draw, **Premium captain on side B** (held €44.05) | Half of each hold rounded down: side A **€22.25**, side B **€22.02**; together **€44.27**. Futty absorbs the odd cent | €39.50 | €4.27 + €0.50 = €4.77 |
+| 8a | **Losers pay, both sides pay for myself**, side B loses | Each player's card held for twice their share with the fee: 2 × €4.45 = **€8.90**. Side B's five holds taken: **€44.50**; side A's released | €39.50 | €5.00 |
+| 8b | Same, **draw or dispute** | Half of every hold: **€4.45** from each of the 10 players (**€44.50** in all) | €39.50 | €5.00 |
+| 9a | **Losers pay, mixed:** side A pays for everyone, side B pays for myself; **side A loses** | Side A's captain held **€44.50**, side B's players **€8.90** each. Side A's **€44.50** taken; side B's released | €39.50 | €5.00 |
+| 9b | Same, **side B loses** | Side B's five holds taken: **€44.50**; side A's released | €39.50 | €5.00 |
+| 9c | Same, **draw or dispute** | Half of every hold: side A's captain **€22.25**, each side B player **€4.45** (€22.25); **€44.50** in all | €39.50 | €5.00 |
+| 10a | **Losers pay, pay for myself, 2 of side B's 5 players never held**; side B loses | 24 hours before kickoff side B's captain gets a guarantee hold for the 2 spots without one: 2 × €8.90 = **€17.80**. Taken: the 3 players' holds first (**€26.70**), then the captain's guarantee (**€17.80**): **€44.50** | €39.50 | €5.00 |
+| 10b | Same, **side B wins** | Nothing taken from side B: its 3 players' holds and the captain's **€17.80** guarantee are released | (side A pays €44.50) | |
+| 11 | **Premium player** | Whole pitch, pay for myself: **€4.00** (no fee on their own spot; the venue still pays its €0.05 for him). A Premium booker paying for everyone: €40.00 + 9 × €0.45 = **€44.05**. Losers pay, pay for myself: held **€8.00** (2 × €4.00). A Premium captain paying for everyone in Losers pay: held **€44.05** | | |
+| 12a | **Losers pay, no opponent, "Pay the whole pitch and play"**, side A paid for everyone | The captain's **€44.50** hold is taken as the whole pitch's payment; nothing more to pay. It's now an ordinary whole-pitch booking, paid for everyone (example 1) | €39.50 | €5.00 |
+| 12b | Same, side A **paid for myself**, the captain and 4 players held | Each player's normal **€4.45** is taken from his €8.90 hold (**€22.25** from the 5), and the other €4.45 of each hold is released. It's now an ordinary whole-pitch booking, paid for myself (example 2): the captain's guarantee is **€40.00**, for the unpaid spots, as on any whole pitch | €39.50 (the players and the guarantee, 10 players) | €5.00 |
+| 13 | **Losers pay, a side paying for everyone pulls out** more than 6 hours before kickoff | **€5.00** (€1 × 5 players of his side) is taken from the captain's €44.50 hold; **€39.50** released. The other side keeps the slot | €0.00 | €5.00 |
+| 14a | **Losers pay, side B (pay for myself, 5 held) pulls out** less than 6 hours before kickoff | Side B pays as the losing side: its five **€8.90** holds are taken (**€44.50**); side A's holds are released | €39.50 | €5.00 |
+| 14b | Same, **side B paid for everyone** | Side B's **€44.50** is taken; side A's released | €39.50 | €5.00 |
+| 15a | **Losers pay, a side on its own (no opponent yet) pulls out**, paying for everyone, more than 24 hours before kickoff | **€5.00** (€1 × 5) is taken from the captain's €44.50 hold; **€39.50** released. The booking is cancelled (no venue fee) | €0.00 | €5.00 |
+| 15b | Same, the side **pays for myself**, the captain and 2 players held | **€1.00** from each of the 3 holds (**€3.00**), the rest released. The booking is cancelled (no venue fee) | €0.00 | €3.00 |
+| 16 | **Losers pay, pay for myself: a player leaves after the captain's guarantee was counted.** Side B: the captain and 2 players held, 2 spots never held (guarantee **€17.80**); one held player leaves | His €4.45 share goes as today (after his free hour: €1 kept, €3.45 venue credit), the rest of his hold is released. **At once** the captain's guarantee goes up by **€8.90**, to **€26.70**. Side B loses: the 2 players' holds (**€17.80**) and the guarantee (**€26.70**): **€44.50** | €39.50 | €5.00 |
 
-- **Losers pay always gives the venue the full pitch price.** With "pay for myself" the hold is twice the share, so a losing side of 5 pays for all 10 spots (example 8a), and in a draw each half pays half (8b).
+- **Losers pay always gives the venue the full pitch price,** less the venue's €0.05 for each of the booking's players. With "pay for myself" the hold is twice the share, so a losing side of 5 pays for all 10 spots (example 8a), and in a draw each half pays half (8b).
 - **From 24 hours to 5 days ahead (decided by Panos, 24 November),** as today's Gipedo Pano: holds expire, and a game less than 24 hours away can't be booked as Losers pay.
 
 ### Losers pay (Gipedo Pano in Booking v2)
 - **Both sides are held for double their half, and every card stays held until the result is settled** (confirmed by Panos, 23 November): a side paying for everyone holds the whole pitch with all 10 players' fees; a side paying for myself holds twice each player's share. Nothing is taken before the result, except a pull-out or forfeit as today. The odd-cent rule (Futty absorbs it) applies to Losers pay draws and disputes too.
 - **Half pitch only**, chosen by the booker. **Each side keeps its own way to pay:**
-  - **Pay for everyone:** the captain's card is held for the whole pitch plus €0.55 per player for all 10 players (€45.50 on a €40 pitch).
-  - **Pay for myself:** each player's card is held for **twice** their normal each-pays share including the fee (€9.60 on a €40 5-a-side pitch; €8.00 for a Premium player's own spot). **24 hours before kickoff** (or at once if booked or accepted later), the side's captain gets a guarantee hold only for that side's spots still without a hold, at the same per-spot amount.
-- **Settlement as today:** the losing side's holds are taken in full (players' holds first, then the captain's guarantee for missing spots); the winning side's are released; a draw or dispute takes half of every hold and releases the rest. The venue always receives the full pitch price.
+  - **Pay for everyone:** the captain's card is held for the whole pitch plus €0.45 per player for all 10 players (€44.50 on a €40 pitch).
+  - **Pay for myself:** each player's card is held for **twice** their normal each-pays share including the fee (€8.90 on a €40 5-a-side pitch; €8.00 for a Premium player's own spot). **24 hours before kickoff** (or at once if booked or accepted later), the side's captain gets a guarantee hold only for that side's spots still without a hold, at the same per-spot amount.
+- **Settlement as today:** the losing side's holds are taken in full (players' holds first, then the captain's guarantee for missing spots); the winning side's are released; a draw or dispute takes half of every hold and releases the rest. The venue always receives the full pitch price, less its €0.05 for each player.
 - **Side B sees "Losers pay" and its hold amount before accepting.** The button reads **"Accept Losers pay"**; there's no way to accept without it.
 - **Pulling out (decided by Panos, 23 and 24 November):**
-  1. **A player on a "pay for myself" side who leaves before the match:** today's rules apply to his €4.80 share (free in the first hour, then €1 kept, less than 6 hours before kickoff nothing back); the rest of his hold is released.
-     - **If he leaves after his captain's guarantee was counted (24 November),** the captain gets a hold for that spot **at once**, at the same per-spot amount (**€9.60**): his guarantee goes up by that much (example 16). A player who never held changes nothing: his spot was already counted.
+  1. **A player on a "pay for myself" side who leaves before the match:** today's rules apply to his €4.45 share (free in the first hour, then €1 kept, less than 6 hours before kickoff nothing back); the rest of his hold is released.
+     - **If he leaves after his captain's guarantee was counted (24 November),** the captain gets a hold for that spot **at once**, at the same per-spot amount (**€8.90**): his guarantee goes up by that much (example 16). A player who never held changes nothing: his spot was already counted.
   2. **A whole "pay for myself" side pulling out more than 6 hours before kickoff:** the €1 per player is taken from each player's own hold; the rest of each hold is released.
   3. **A "pay for everyone" side pulling out more than 6 hours before kickoff (24 November):** **€1 per player of his side** (€5 on 5 v 5) is taken from the captain's hold; the rest is released (example 13).
   4. **Any side pulling out less than 6 hours before kickoff (24 November) pays as the losing side:** its holds are taken in full as if it lost (players' holds, then the captain's guarantee for spots without one); the other side's holds are released. The venue gets the full pitch (examples 14a and 14b). The other side's game goes ahead and nothing reopens.
@@ -178,33 +179,42 @@ Every example is a **€40.00 5-a-side pitch, 10 players (5 v 5), one hour**: ea
   - After a side pulls out more than 6 hours before kickoff, the other side keeps the slot and its opposition invite reopens, as when a side cancels.
 - **No opponent 24 hours before kickoff (decided by Panos, 23 November):** the same choice as a normal half pitch: **"Pay the whole pitch and play"** or **"Cancel free"** (everything refunded, holds released). No choice by 6 hours before kickoff = cancelled free.
   - **"Pay the whole pitch and play" on Losers pay (decided by Panos, 24 November):** it becomes an **ordinary whole-pitch booking with the same way to pay, no Losers pay**, and there's no payment sheet: the holds pay for it.
-    - **Paying for everyone:** the captain's **€45.50** hold is taken as the whole pitch's payment (example 12a).
-    - **Paying for myself:** each player's normal **€4.80** is taken from his hold and the rest released; unpaid spots are covered by the captain's guarantee as on any whole pitch (**€40.00**, example 12b).
+    - **Paying for everyone:** the captain's **€44.50** hold is taken as the whole pitch's payment (example 12a).
+    - **Paying for myself:** each player's normal **€4.45** is taken from his hold and the rest released; unpaid spots are covered by the captain's guarantee as on any whole pitch (**€40.00**, example 12b).
 
 ### Answered on 23 November (Panos)
-1. **Cash:** each player, as today: €0.80 in the app and their pitch part in cash; unticked cash comes from the booker's guarantee (example 3).
+1. **Cash:** each player, as today: €0.45 in the app and their pitch part in cash; unticked cash comes from the booker's guarantee (example 3).
 2. **Pay for myself on half a pitch:** the captain's guarantee is his side's half, capped there (example 5).
 3. **No opponent, "Pay the whole pitch and play":** one card payment by the booker, at once (examples 6a and 6b).
 4. **Odd cents:** each side pays its half rounded down and Futty absorbs the cent, for every Booking v2 booking (example 7c).
-5. **Venue credit (assumed, Panos to confirm):** a "Pay for myself" share can still be paid with venue credit as today ~~(credit first, the rest by card plus €0.80)~~ (**2 December:** credit pays the share and its €0.80 fee, the rest by card with no second fee and at least €0.50: €5.00 credit + **€1.80** by card; €6.50 credit → €6.30 credit + **€0.50** by card); never for Losers pay holds or cash.
+5. **Venue credit (assumed, Panos to confirm):** a "Pay for myself" share can still be paid with venue credit as today ~~(credit first, the rest by card plus €0.80)~~ (**2 December:** credit pays the share and its fee, the rest by card with no second fee and at least €0.50: on a €6.45 share (4 December), €5.00 credit + **€1.45** by card; €6.50 credit → €5.95 credit + **€0.50** by card); never for Losers pay holds or cash.
 6. **Side B's payment window:** 15 minutes, as the booker's; then his acceptance lapses and the invite reopens.
 7. **Who accepts the opposition invite:** an invited friend, or an invited team's captain.
 8. **Each captain is the booker of his own half:** if side A cancels, side B keeps the slot, the invite reopens on its behalf and the 24-hour choice is side B's captain's.
 9. **Side B cancelling under 6 hours before kickoff:** no refund, the game stays, nothing reopens.
 
 ### Answered on 24 November (Panos): Losers pay
-1. **"Pay the whole pitch and play" on Losers pay:** an ordinary whole-pitch booking with the same way to pay. Paying for everyone: the captain's €45.50 hold is the payment. Paying for myself: each player's €4.80 from his hold, the rest released, the captain's guarantee for unpaid spots (examples 12a and 12b).
+1. **"Pay the whole pitch and play" on Losers pay:** an ordinary whole-pitch booking with the same way to pay. Paying for everyone: the captain's €44.50 hold is the payment. Paying for myself: each player's €4.45 from his hold, the rest released, the captain's guarantee for unpaid spots (examples 12a and 12b).
 2. **A pay-for-everyone side pulling out more than 6 hours before kickoff:** €1 per player of his side from the captain's hold (example 13).
 3. **Any side pulling out less than 6 hours before kickoff:** pays as the losing side; the other side's holds are released (examples 14a and 14b).
 4. **A side on its own pulling out:** the same as a pull-out; once the 24-hour choice is open, "Cancel free" instead (examples 15a and 15b).
 5. **Losers pay needs booking at least 24 hours before kickoff** (24 hours to 5 days ahead), as today's Gipedo Pano.
-6. **A player leaving a pay-for-myself side after the guarantee was counted:** the captain gets a €9.60 hold for that spot at once (example 16).
+6. **A player leaving a pay-for-myself side after the guarantee was counted:** the captain gets a €8.90 hold for that spot at once (example 16).
 
 ### Answered on 24 November (Panos): questions from #181
 1. **A side on its own, paying for myself, pulling out:** €1 from each player who holds, as built; spots never held pay nothing (example 15b).
 2. **After a side pulls out less than 6 hours before kickoff,** the remaining side plays for nothing: new joiners are covered (no hold) and no opposition post can open.
 4. **(Question 1 from #185) Players already on the remaining side who haven't placed a hold yet** are covered too: no hold is asked and any hold request they started is cancelled. Players who already hold are released, as before.
 3. **The remaining side's notification:** "The other team pulled out. They pay for the pitch, and your hold is released."
+
+### Answered on 4 December (Panos): fees
+1. **The players' service fee is €0.45 per player for every way to pay:** each pays own share, booker pays for everyone, half pitch, Losers pay (Gipedo Pano), and cash (where the €0.45 is paid by card in the app, as before). It replaces €0.80 and €0.55. `app_rules.fee_each_pays_cents`, `fee_pay_all_cents` and `gipedo_fee_cents` are all 45.
+2. **Unchanged:** a Premium player's own spot has no service fee (`fee_premium_cents` stays 0), the €1 cancellation fee, and every refund, credit and time rule.
+3. **New: the venue pays Futty €0.05 for each player booked in the app,** taken from that booking's payout, only for bookings that go ahead.
+   - **Counts:** each spot in a booking that went ahead whose part of the pitch reaches the venue through Futty, paid by card or venue credit, whether by the player, by the booker, or from the booker's card guarantee for an unpaid spot. That includes Premium players and a no-show who paid. Answered the same day: **pay for myself** counts the players who joined (8 of 10 joined: 8), not empty spots; a card player who **drops out late and gets nothing back** (his share kept for the venue) counts; **pay for everyone** counts the spots the captain's payment covers (10 on a whole pitch, 5 for a side), and **Losers pay** all the booking's spots.
+   - **Doesn't count:** a player who pays their part of the pitch in cash at the venue, including when that unpaid cash is later taken from the booker's guarantee ("for cash, don't take money from the venue"). Nor a booking cancelled by the booker or the venue, a player who dropped out and got a refund or credit while the game went ahead, or counter (walk-in) bookings and blocks.
+   - **Its rate** is `app_rules.venue_fee_per_player_cents` (5, between 0 and 100), kept in `app_rules_history` like every rule. **A booking keeps the rates it was made with:** the venue fee per player is stored on the booking when it's made (`venue_bookings.venue_fee_per_player_cents`); bookings made before 4 December store 0 and never pay it.
+   - **Recorded once per booking,** when the booking's money is final (`payout_ready_at`) and before its transfer is built: a `venue_payables` row with reason `venue_app_fee`, and a `venue_payable` ledger entry (the venue −the fee, Futty +the fee). The venue sees it on the booking as "Futty fee · 10 players × €0.05  −€0.50".
 
 ### Where the old modes are still used (to change in B1–B5)
 - **App:** ~~`components/booking/checkout-view.tsx` (including the "Just my spot" text), `lib/booking-actions.ts`, `lib/booking-search.ts`~~ (done in B2: the checkout uses `booking_quote_v2`, `venue_free_pitches` and `book_slot` with the chosen pitch and kind; `lib/booking-search.ts` keeps the old `booking_quote` only for venue credit; its unused `checkoutAmounts` was removed in B5), `lib/booking-detail.ts`, `lib/use-owed.ts`, `lib/rules.ts`, `lib/terms.ts`, `lib/terms-el.ts`, `lib/squads.ts`, `app/squads.tsx`.
@@ -217,9 +227,9 @@ The booker picks one of three ways to pay when booking. **Agreed.** The choice d
 
 | Mode                              | Who pays                                          | Fee per player | Who covers an unpaid or no-show spot                       |
 |-----------------------------------|---------------------------------------------------|----------------|------------------------------------------------------------|
-| **Booker pays for everyone**      | The booker, one payment for the whole pitch       | €0.55          | Nobody needs to: the venue is already paid                 |
-| **Each pays, booker responsible** | Each player pays their own share, by card or cash | €0.80          | The booker's guarantee hold, taken 2 hours after the match |
-| **Each pays, just my spot**       | Each player pays their own share, by card or cash | €0.80          | The player who didn't pay goes into debt to the venue      |
+| **Booker pays for everyone**      | The booker, one payment for the whole pitch       | €0.45          | Nobody needs to: the venue is already paid                 |
+| **Each pays, booker responsible** | Each player pays their own share, by card or cash | €0.45          | The booker's guarantee hold, taken 2 hours after the match |
+| **Each pays, just my spot**       | Each player pays their own share, by card or cash | €0.45          | The player who didn't pay goes into debt to the venue      |
 - **Whatever the mode, the full pitch price is paid.** If fewer people play, the players who play pay more (see Short games).
 - **The booker sends invites** to their players from the booking. Empty spots can be filled three ways:
   - ask the venue for a player;
@@ -341,7 +351,7 @@ Step 3 applies only when the booker is responsible.
     - in **responsible** mode, anything still unpaid is taken from the booker's hold, and the rest of the hold is released;
     - in **just my spot** mode, anything still unpaid becomes that player's debt to the venue.
     - **Decided 10 November (collection):**
-      - **The booker's hold covers a share that was never paid in full, service fee included:** €6.80 for an unpaid €6.80 share, the same as that player would owe in just-my-spot mode. The total taken is capped at the hold (the pitch price, €60), pitch money first, then fees.
+      - **The booker's hold covers a share that was never paid in full, service fee included:** €6.45 for an unpaid €6.45 share, the same as that player would owe in just-my-spot mode. The total taken is capped at the hold (the pitch price, €60), pitch money first, then fees.
       - **The venue can run collection early only once the match has ended**, so late joiners can still make the top-ups smaller.
       - **The booker is told when money is taken from their hold:** "€X was taken from your hold for unpaid spots: \[names\]." (always sent, type `guarantee_charged`). Nothing is sent when the whole hold is released.
       - **A late cancellation whose card payment was never taken** (the hold went before it could be taken) still counts toward the pitch price, and that card payment is collected like any unpaid amount: from the booker's hold in responsible mode, or as that player's debt in just-my-spot mode.
@@ -362,10 +372,10 @@ A player who cancels in the first hour gets everything back. After that €1 is 
 
 | A player cancels their own spot…                                  | Player gets back              | Venue gets                             | Futty keeps             | Stripe                               |
 |-------------------------------------------------------------------|-------------------------------|----------------------------------------|-------------------------|--------------------------------------|
-| Within 1 hour of paying (booked more than 6 hours before kickoff) | €6.80, the hold is cancelled  | €0                                     | €0                      | €0                                   |
-| From 1 hour after paying until 6 hours before kickoff             | €5.80 as credit at that venue | Holds the €5.80 until it's spent there | €0.65 (€1 minus Stripe) | €0.35, paid when the money was taken |
-| Less than 6 hours before kickoff                                  | Nothing                       | €6.00                                  | €0.45                   | €0.35                                |
-| Booked less than 6 hours before kickoff, at any time              | Nothing (no free hour)        | €6.00                                  | €0.45                   | €0.35                                |
+| Within 1 hour of paying (booked more than 6 hours before kickoff) | €6.45, the hold is cancelled  | €0                                     | €0                      | €0                                   |
+| From 1 hour after paying until 6 hours before kickoff             | €5.45 as credit at that venue | Holds the €5.45 until it's spent there | €0.65 (€1 minus Stripe) | €0.35, paid when the money was taken |
+| Less than 6 hours before kickoff                                  | Nothing                       | €5.95 (€6.00 less the venue's €0.05, when the game goes ahead) | €0.15 (€0.45 − €0.35 + €0.05) | €0.35                                |
+| Booked less than 6 hours before kickoff, at any time              | Nothing (no free hour)        | €5.95 (€6.00 less the venue's €0.05, when the game goes ahead) | €0.15 (€0.45 − €0.35 + €0.05) | €0.35                                |
 
 **Agreed rules around the table:**
 - **Cancelling releases the spot**, and the remaining players are told so they can fill it.
@@ -383,7 +393,7 @@ A player who cancels in the first hour gets everything back. After that €1 is 
 - **The booker cancels a booking they paid for everyone:** in the middle window, €1 per player is kept (€10 on a 5 v 5). The rest becomes credit at that venue.
 - **The whole team can be cancelled less than 6 hours before kickoff, but nobody gets money back, and the slot is released for others to book (agreed 7 Nov).** It's the same no-refund rule as every other late cancellation.
 - **Decided 10 November (cancellations):**
-  - **The booker's €1 charge counts only payments already taken.** When the booker cancels the whole team, they pay €1 for each other player whose payment (their share, or a cash player's €0.80 fee) was already taken. A payment that is only held is released, at no charge. For example, 10 players: 6 taken and 3 still held, so the booker pays 6 × €1 = **€6**.
+  - **The booker's €1 charge counts only payments already taken.** When the booker cancels the whole team, they pay €1 for each other player whose payment (their share, or a cash player's €0.45 fee) was already taken. A payment that is only held is released, at no charge. For example, 10 players: 6 taken and 3 still held, so the booker pays 6 × €1 = **€6**.
   - **The €1 charge applies only when the team is cancelled more than 6 hours before kickoff.** Less than 6 hours before kickoff nobody gets money back, so there is no €1 charge. Inside the booker's own free hour the charge still applies: other players' payments that were taken count, held ones don't.
   - **Futty receives the €1 charge.**
   - **It is taken on-session when the booker confirms the cancellation, with the amount shown first:** "Cancelling the whole team costs €6: 6 players × €1".
@@ -392,7 +402,7 @@ A player who cancels in the first hour gets everything back. After that €1 is 
     - Anything still unpaid becomes the booker's debt, owed to Futty (built in P4c).
   - **Card refund or credit:** when the booker or the venue cancels, a player whose payment was taken has **48 hours** to choose venue credit. With no choice, it goes back to their card.
   - **The venue cancels:** the venue owes Stripe's real fee on every payment that was taken, whether the player takes a card refund or credit, so Futty neither earns nor loses on that booking. Before staff confirm, the venue's cancel quote shows that amount: "Stripe's fees on these payments: €X.XX. This comes off your next payout." The server adds up the fee recorded for each card payment this cancel refunds or turns into credit, the same amount the cancel then records as owed. Nothing is shown when it is €0.
-  - **€1 kept, the rest as credit, applies to whatever the share paid.** A Premium player's €6.00 gives €5.00 credit. A cash player's €0.80 fee is all kept, with no credit, because the pitch part was never paid. A 6 v 6 the booker paid for everyone (€66.60) keeps €12.00 (€1 × 12 players) and gives €54.60 credit.
+  - **€1 kept, the rest as credit, applies to whatever the share paid.** A Premium player's €6.00 gives €5.00 credit. A cash player's €0.45 fee is all kept, with no credit, because the pitch part was never paid. A 6 v 6 the booker paid for everyone (€65.40) keeps €12.00 (€1 × 12 players) and gives €53.40 credit.
   - **A share paid with credit is treated the same way:** the €1 is kept even from credit. A Premium share paid fully with €6.00 credit gives €5.00 credit back.
   - **A booker who paid for everyone can only cancel the whole booking,** not "my spot".
   - **A booker who cancels only their own spot in responsible mode stays responsible:** their guarantee hold is unchanged.
@@ -400,10 +410,10 @@ A player who cancels in the first hour gets everything back. After that €1 is 
   - **Nothing can be cancelled once the game has started,** by anyone, the venue included.
   - **The venue can cancel up to kickoff,** and every player gets their full share back even less than 6 hours before kickoff.
   - **The venue cancels after a player cancelled late (decided 10 November):** a player who forfeited their share by cancelling less than 6 hours before kickoff gets it back too, card refund or credit, their choice within 48 hours, and the venue owes Stripe's fee on it. Futty's €1 from an earlier middle-window cancellation stays with Futty.
-  - **Credit that paid for a share goes back to the credit it came from,** keeping its original expiry, in every case, the middle window included (decided 10 November). Only the card-paid part becomes new 12-month credit. In the middle window the €1 is kept from the card-paid part first, then from the credit. For example, €5.00 credit + €1.80 by card: the €5.00 goes back with its old expiry and €0.80 becomes new credit. The card-or-credit choice covers only the card part.
+  - **Credit that paid for a share goes back to the credit it came from,** keeping its original expiry, in every case, the middle window included (decided 10 November). Only the card-paid part becomes new 12-month credit. In the middle window the €1 is kept from the card-paid part first, then from the credit. For example, on a €6.45 share, €5.00 credit + €1.45 by card: the €5.00 goes back with its old expiry and €0.45 becomes new credit. The card-or-credit choice covers only the card part.
   - **When credit comes back, the latest-expiring credit is returned first (decided 10 November),** so when part of the credit is kept (the €1), what's kept is the credit that expires soonest.
   - **A kept share whose card part is never taken** (the hold expired before it could be taken): the €1 applies only to what was actually paid, so in the middle window up to €1 of the credit that paid for it is kept and the rest goes back; less than 6 hours before kickoff it is all kept.
-  - **Choosing credit turns the whole card payment into credit,** the service fee included (€6.80 gives €6.80 credit).
+  - **Choosing credit turns the whole card payment into credit,** the service fee included (€6.45 gives €6.45 credit).
   - **Only payments taken by card count toward the booker's €1 charge.** A share paid entirely with credit doesn't count.
   - **The free hour of a share paid entirely with credit** is the 60 minutes after the player's card was saved.
   - **An unpaid share's open payment is cancelled when the player cancels,** so it can't be paid afterwards.
@@ -429,7 +439,7 @@ A player who cancels in the first hour gets everything back. After that €1 is 
 
 If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match. **Agreed.**
 
-**Example:** a 5 v 5 played 4 v 4 = €60 ÷ 8 = €7.50 + €0.80 = **€8.30 each**, so each player gets a **€1.50 top-up**.
+**Example:** a 5 v 5 played 4 v 4 = €60 ÷ 8 = €7.50 + €0.45 = **€7.95 each**, so each player gets a **€1.50 top-up**.
 - **6 hours before kickoff:** everyone in the booking gets "You're 8 of 10. If nobody else joins, each player pays €1.50 extra after the match." The notice has the buttons to request a player.
 - **2 hours after the match**, top-ups are charged to each player's saved card. Someone who joins at the last minute just makes the top-up smaller, with no refunds.
 - **Futty absorbs Stripe's fee on top-ups.** That's about €0.27 on €1.50, leaving Futty about €0.18 per player in that game.
@@ -444,11 +454,11 @@ If fewer players join than the booking is for, the players who joined split the 
 ### 6 v 6 on a 5-a-side pitch
 - A venue with a real 6-a-side pitch (English School Central Park) lists it as its own pitch type with its own price. Nothing below applies to it.
 - A venue that allows it (Nuevo Campo) turns on **"Allow 6 v 6 on 5-a-side pitches"** in its dashboard. Only then does the booking form show **Players per side: 5 v 5 / 6 v 6**.
-- 6 v 6 splits the same €60 between 12 players: **€5.80 each**, or €66.60 when the booker pays for everyone.
-- A 6 v 6 game where only 10 players join becomes €6.80 each, through the normal top-up.
+- 6 v 6 splits the same €60 between 12 players: **€5.45 each**, or €65.40 when the booker pays for everyone.
+- A 6 v 6 game where only 10 players join becomes €6.45 each, through the normal top-up.
 
 **Switching after booking (agreed):** allowed until 6 hours before kickoff.
-- **5 v 5 → 6 v 6:** each player who paid €6.80 gets **€1.00 as venue credit**, which costs nothing in Stripe. The booking now has 12 spots.
+- **5 v 5 → 6 v 6:** each player who paid €6.45 gets **€1.00 as venue credit**, which costs nothing in Stripe. The booking now has 12 spots.
 - **6 v 6 → 5 v 5:** allowed only while 10 or fewer players have joined. Each player then owes €1.00 more, charged with the after-match top-ups.
 - **Confirmed:** only the booker can switch, and every player is notified. When the booker paid for everyone, switching moves no money: the fee stays as it was at booking.
 - **Decided 16 November (switching):**
@@ -457,7 +467,7 @@ If fewer players join than the booking is for, the players who joined split the 
   - **A share paid with credit:** the €1.00 goes back to the credit that paid for it first (latest-expiring first, keeping its expiry), as in cancellations; only a card-paid part becomes new 12-month credit.
   - **A cash player not yet ticked as paid** gets no credit: the cash they owe drops from €6.00 to €5.00. A cash player already ticked as paid is treated like a card payment: €1.00 credit.
   - **Premium players** get the pitch-part difference too.
-  - **Cancelling after a 5 v 5 → 6 v 6 switch** works from what's left after the credit: the venue cancels, €5.80 goes back to the card and the €1.00 credit stays; the player cancels in the middle window, €4.80 credit; the player cancels late, €5.00 counts toward the pitch price.
+  - **Cancelling after a 5 v 5 → 6 v 6 switch** works from what's left after the credit: the venue cancels, €5.45 goes back to the card and the €1.00 credit stays; the player cancels in the middle window, €4.45 credit; the player cancels late, €5.00 counts toward the pitch price.
   - **A booker who paid for everyone and cancels after a switch** keeps €1 per player counted on the number of players they paid for at booking, since switching never changes what they paid.
   - **One switch per booking,** either direction. A second switch is refused, so credit can't be issued and spent before the top-up is collected.
   - **6 v 6 only on 5-a-side pitches:** a 5 v 5 booked on a bigger pitch can't switch to 6 v 6. Gipedo Pano bookings can't switch.
@@ -469,8 +479,8 @@ If fewer players join than the booking is for, the players who joined split the 
 Debt and credit are between the player and the venue, and the venue manages them in its dashboard. Futty records them and enforces the rules. **Agreed.**
 
 ### Cash at the venue
-- **Booking v2 (20 November; answered 23 November):** cash is offered on a whole-pitch booking only, as a "Pay the pitch in cash" switch. It works per player, as today: each player pays the €0.80 service fee in the app and their pitch part in cash at the venue, and unticked cash is taken from the booker's guarantee 2 hours after the match. The rules below are today's, and still apply to bookings made before Booking v2.
-- A player who picks cash still **pays the €0.80 service fee by card** when joining.
+- **Booking v2 (20 November; answered 23 November):** cash is offered on a whole-pitch booking only, as a "Pay the pitch in cash" switch. It works per player, as today: each player pays the €0.45 service fee in the app and their pitch part in cash at the venue, and unticked cash is taken from the booker's guarantee 2 hours after the match. The rules below are today's, and still apply to bookings made before Booking v2.
+- A player who picks cash still **pays the €0.45 service fee by card** when joining.
 - The venue dashboard lists every player in each booking with their payment choice and status: *paid in app*, *cash – not yet paid*, *cash – paid*. Staff tick cash players as they pay in person.
 - After the match, an unticked cash player gets: **"Pay €6.00 by card now, or remain in debt to \[venue\]."**
   - **Decided 10 November:** that wording is for just-my-spot mode. When the booker is responsible, it's **"Pay €6.00 by card now, or \[booker name\] will be charged for your spot."**
@@ -479,11 +489,11 @@ Debt and credit are between the player and the venue, and the venue manages them
 ### Debt
 - **A player in debt to any venue can't book, join a booking or choose cash anywhere on Futty** until it's cleared. Paying off the debt is always allowed.
 - Debt is cleared by paying it in the app by card, or by the venue marking it settled in its dashboard.
-  - **Decided 10 November:** when the venue marks settled a debt that includes Futty's service fee (for example €6.80 = €6.00 pitch + €0.80 fee), the player's debt is fully cleared and Futty's part is owed by the venue: it comes off the venue's next payout.
+  - **Decided 10 November:** when the venue marks settled a debt that includes Futty's service fee (for example €6.45 = €6.00 pitch + €0.45 fee), the player's debt is fully cleared and Futty's part is owed by the venue: it comes off the venue's next payout.
 - The player sees how much they owe and to which venue. The venue sees everyone who owes it.
 - **Decided 10 November:** a debt can be owed to a venue or to Futty (for example the booker's unpaid €1-per-player charge for cancelling the whole team). Both block booking everywhere on Futty, and both are paid with "Pay what I owe".
 - **Confirmed:** paying a debt adds no new fee. Futty absorbs Stripe's cost, about €0.34 on €6.00, because the fee was already paid at booking.
-- **Confirmed:** a cash player who cancels follows the normal timings, but only the €0.80 fee is at stake: the hold is cancelled in the first hour; after that the fee is kept.
+- **Confirmed:** a cash player who cancels follows the normal timings, but only the €0.45 fee is at stake: the hold is cancelled in the first hour; after that the fee is kept.
 
 ### Deleting an account (decided 19 November)
 A player can delete their account from Settings, except while either of these is true. The server checks them in this order, before anything is deleted (and, for a Sign in with Apple account, before Apple is asked to revoke anything):
@@ -498,9 +508,9 @@ A player can delete their account from Settings, except while either of these is
 - **Expiry:** credit expires 12 months after it's issued (agreed 7 Nov), subject to the legal advice in decisions doc \#16.
 - **Decided 10 November (credit):**
   - Credit is used only with a card payment, never with cash.
-  - **The booker paying for everyone can pay with credit too.** ~~If credit covers the whole pitch price, no service fee is charged. Otherwise the card pays the rest plus the normal €0.55 per player (a Premium booker's own spot stays fee-free). For example, €50 credit on a €60 pitch: €10.00 + €5.50 = **€15.50** by card.~~ **Replaced 2 December:** credit pays the €0.55 per player too (a Premium booker's own spot stays fee-free). €50 credit on a €60 pitch: €50.00 credit + **€15.50** by card; credit of **€65.50** or more pays it all (a Premium booker: €64.95).
+  - **The booker paying for everyone can pay with credit too.** ~~If credit covers the whole pitch price, no service fee is charged. Otherwise the card pays the rest plus the normal €0.55 per player (a Premium booker's own spot stays fee-free). For example, €50 credit on a €60 pitch: €10.00 + €5.50 = **€15.50** by card.~~ **Replaced 2 December:** credit pays the per-player fee too (a Premium booker's own spot stays fee-free). €50 credit on a €60 pitch: €50.00 credit + **€14.50** by card; credit of **€64.50** or more pays it all (a Premium booker: €64.05; amounts at the €0.45 fee of 4 December).
   - A Premium player paying a shortfall pays no service fee. **(2 December:** the card still pays at least €0.50: €5.90 credit on a €6.00 share is €5.50 credit + **€0.50** by card.**)**
-  - ~~When credit covers the whole pitch part, nothing is charged and the player's card is saved instead (every player paying in the app saves a card).~~ **Replaced 2 December:** when credit covers the whole share, its fee included (**€6.80**; €6.00 for a Premium player), nothing is charged and the player's card is saved instead (every player paying in the app saves a card).
+  - ~~When credit covers the whole pitch part, nothing is charged and the player's card is saved instead (every player paying in the app saves a card).~~ **Replaced 2 December:** when credit covers the whole share, its fee included (**€6.45**; €6.00 for a Premium player), nothing is charged and the player's card is saved instead (every player paying in the app saves a card).
   - **Credit set aside for a payment that's never finished goes back:** when that payment is cancelled, when the booking expires, or when it isn't completed within 15 minutes. A player's credit never stays locked.
   - **A payment undone after it was held (decided 10 November):** when the payment is cancelled at Stripe just as the player confirmed it, the hold is undone, the credit comes back and the player is asked to pay again. If it was the booker's payment, the booking goes back to waiting for payment with a new 15-minute payment window from that moment, and the booker is told to pay again within it. If they don't, the booking is cancelled and its pitches released, as for any unpaid booking.
   - **Only the 15-minute release can reopen a booking (decided 10 November).** Undoing a payment as above, and reopening the booking, happens only when Futty cancelled the payment because it wasn't finished within 15 minutes. Any other cancellation of a held payment, such as a hold expiring after 7 days or a cancel in the Stripe dashboard, never reopens or cancels a confirmed booking: the money for that share is released or returned (credit goes back as above), the booking stays as it is, and the founders get an admin alert. The same whether the share was paid by card, credit or both.
@@ -513,12 +523,12 @@ A player can delete their account from Settings, except while either of these is
 ### Credit pays the service fee; adding credit (decided by Panos, 2 December)
 Replaces "Credit pays the pitch part with no service fee" and the credit bullets of 10 November that follow from it (the booker's €0.55 per player, a Premium shortfall, credit covering the whole pitch part). Everything else about credit stays.
 
-- **Paying with credit costs the same as paying by card.** Credit pays the share **and its service fee**: €0.80 per share, €0.55 per player when the booker pays for everyone, nothing for a Premium player. It applies to all credit, bought or from a cancellation or a switch.
-  - **Example:** €20.00 credit, a €6.80 share: €6.80 comes off the credit, **€13.20** is left.
-  - **A shortfall:** the card pays the rest of the same total, with no second fee. €5.00 credit on a €6.80 share: €5.00 credit + **€1.80** by card.
-  - **The booker paying for everyone:** €50 credit on a €60 pitch (€60 + €5.50 = €65.50): €50.00 credit + **€15.50** by card. Credit of €65.50 or more pays it all.
-  - **The card pays at least €0.50** (Stripe's minimum; decided by Panos, 2 December): as much credit is used as leaves €0.50 for the card, unless credit pays it all. €6.50 credit on a €6.80 share: €6.30 credit + **€0.50** by card, and **€0.20** credit stays. The same for a Premium shortfall (€5.90 credit on €6.00: €5.50 + €0.50). The €0.50 is in `app_rules`.
-  - **Which part is the fee (decided by Panos, 2 December):** credit pays the pitch part first, the card pays the fee first. So the fee part paid from credit is whatever credit pays above the pitch part: €5.00 credit + €1.80 card → none (the card paid the €0.80); €6.30 credit + €0.50 card → **€0.30**; €6.80 all from credit → **€0.80**.
+- **Paying with credit costs the same as paying by card.** Credit pays the share **and its service fee**: €0.45 per share, €0.45 per player when the booker pays for everyone, nothing for a Premium player. It applies to all credit, bought or from a cancellation or a switch.
+  - **Example:** €20.00 credit, a €6.45 share: €6.45 comes off the credit, **€13.55** is left.
+  - **A shortfall:** the card pays the rest of the same total, with no second fee. €5.00 credit on a €6.45 share: €5.00 credit + **€1.45** by card.
+  - **The booker paying for everyone:** €50 credit on a €60 pitch (€60 + €4.50 = €64.50): €50.00 credit + **€14.50** by card. Credit of €64.50 or more pays it all.
+  - **The card pays at least €0.50** (Stripe's minimum; decided by Panos, 2 December): as much credit is used as leaves €0.50 for the card, unless credit pays it all. €6.50 credit on a €6.45 share: €5.95 credit + **€0.50** by card, and **€0.55** credit stays. The same for a Premium shortfall (€5.90 credit on €6.00: €5.50 + €0.50). The €0.50 is in `app_rules`.
+  - **Which part is the fee (decided by Panos, 2 December):** credit pays the pitch part first, the card pays the fee first. So the fee part paid from credit is whatever credit pays above the pitch part. On a €6.45 share (€6.00 + €0.45): €5.00 credit + €1.45 card → none (the card paid the €0.45); €5.95 credit + €0.50 card → none (credit paid only pitch); €6.45 all from credit → **€0.45**.
   - **Futty's fee out of credit:** credit money is the venue's from the moment it's issued (10 November), so the fee part of a credit payment is Futty's money held by the venue. The ledger records it with its reason and it comes off the venue's next payout. Every booking still balances.
     - **When the credit goes back (decided by Panos, 2 December),** whatever the reason (the free hour, a payment undone or released after 15 minutes, the venue cancelling, a refund-or-credit choice), the fee part goes back with it and what the venue owed for it is cancelled.
     - **Middle window:** the owed fee is cancelled and the €1 is kept as today, so for a share paid fully with credit the venue owes Futty exactly **€1** in total.
@@ -532,7 +542,7 @@ Replaces "Credit pays the pitch part with no service fee" and the credit bullets
   - Card, Apple Pay or Google Pay; no cash; no Premium discount.
   - **Expiry:** 12 months after it's bought, like all credit.
   - **Off for real money until the legal check** (decisions doc #16): the terms, and whether unused bought credit must be refundable under EU consumer law, are checked by the lawyer before buying credit is switched on in production.
-- **Seeing your money (Payments).** The player sees their total credit and the credit at each venue with its expiry, and one activity list of every movement: shares paid, top-ups after a short game, credit added, spent, returned or expired, and debts paid. A booking shows what the player paid for it in total (for example a €6.80 share + a €54.00 top-up = €60.80).
+- **Seeing your money (Payments).** The player sees their total credit and the credit at each venue with its expiry, and one activity list of every movement: shares paid, top-ups after a short game, credit added, spent, returned or expired, and debts paid. A booking shows what the player paid for it in total (for example a €6.45 share + a €54.00 top-up = €60.45).
 
 ## Gipedo Pano
 
@@ -547,7 +557,7 @@ In Gipedo Pano, the losing team pays for the pitch. **Agreed.**
 - A cost for disputing is left to the venue's and player's discretion. The risk: a losing team pays less by disputing. We accept that at launch and watch the dispute rate.
 
 **Confirmed:**
-- **Fee:** each hold is the pitch price plus €0.55 for each of the 10 players (€65.50 on a €60 pitch). The loser pays €65.50; in a draw, each team pays €32.75.
+- **Fee:** each hold is the pitch price plus €0.45 for each of the 10 players (€64.50 on a €60 pitch). The loser pays €64.50; in a draw, each team pays €32.25.
 - **Confirming the result:**
   - each team's captain enters it within 24 hours of the match;
   - the captains agree = settled; they disagree = dispute (50/50);
@@ -561,10 +571,10 @@ In Gipedo Pano, the losing team pays for the pitch. **Agreed.**
 **Decided by Dimitris 12–13 November, to be confirmed by Panos and Anghelo (P8).** These are not yet agreed by the founders or in the Google Doc. P8 is built to them; any that changes on review changes the code with it.
 
 12 November:
-1. **No opponent, "play as normal"** means the booker pays for everyone, taken from the hold already placed (a Premium captain €64.95, the rest released). If the captain hasn't chosen by 6 hours before kickoff, the booking is cancelled free and the hold released. The opposition post closes 24 hours before kickoff.
+1. **No opponent, "play as normal"** means the booker pays for everyone, taken from the hold already placed (a Premium captain €64.05, the rest released). If the captain hasn't chosen by 6 hours before kickoff, the booking is cancelled free and the hold released. The opposition post closes 24 hours before kickoff.
 2. **Pull-out more than 6 hours before kickoff:** the €1 per player goes to Futty, and the matched game is called off. If the opponent pulls out, the post reopens (it stays closed from 24 hours before kickoff), the booking team keeps its hold and gets the same choice at 24 hours. If the booking team pulls out, the booking is cancelled, the slot freed and the opponent's hold released free.
 3. **An expired hold:** whatever should have been taken from it becomes that captain's debt to the venue, as with the guarantee hold. A winner's expired hold owes nothing.
-4. **All formats:** the fee is €0.55 × the players in the booking. An odd cent in a 50/50 split goes on the booking team: the pitch price is split exactly, and the two holds' fees together are halved, rounded up, with the opponent paying half its own fee rounded down (a Premium opponent's €64.95 hold: the booking team pays €32.76, the opponent €32.47). A Premium captain's own spot is fee-free, as when the booker pays for everyone.
+4. **All formats:** the fee is €0.45 × the players in the booking. An odd cent in a 50/50 split goes on the booking team: the pitch price is split exactly, and the two holds' fees together are halved, rounded up, with the opponent paying half its own fee rounded down (a Premium opponent's €64.05 hold: the booking team pays €32.26, the opponent €32.02). A Premium captain's own spot is fee-free, as when the booker pays for everyone.
 
 13 November:
 5. **5 days, not 6:** kickoff is at most 120 hours away when it is booked (changed from 144 hours on 13 November). A hold is placed at booking and Stripe keeps it for about 7 days (168 hours). With 144 hours, a game of up to 2 hours and the 24-hour result window, settlement could come 170 hours after the hold, so the loser's hold had often expired and the venue got a debt instead of the money. With 120 hours it comes at most 146 hours after, so every hold is still there. A hold that expires anyway still becomes a debt (decision 3), as the fallback.
@@ -615,7 +625,7 @@ The forecast only reaches about 10 days ahead. Further out, the app shows "Forec
 
 ### Venue condition warning
 - The venue flags a day or time slot as **"conditions may be unsuitable"** (waterlogged, storm coming). Every player booked then is notified.
-- Normal cancellation rules apply. The point is that players hear in time to cancel before the 6-hour cutoff and keep €5.80 as credit.
+- Normal cancellation rules apply. The point is that players hear in time to cancel before the 6-hour cutoff and keep €5.45 as credit.
 - **Confirmed:** the dashboard nudges the venue when the forecast for one of its booked slots is bad, at least 12 hours before kickoff, so warnings come early enough to use.
 
 ### Blocking pitches
@@ -718,15 +728,15 @@ The dashboard (P6) records the money a venue takes in person, so revenue by sour
 - **Ticking cash:** when staff tick an app player's cash as paid, the share's pitch part at that moment (e.g. €6.00) is recorded once as a `cash_received` ledger row.
   - **Ticked cash in a cancellation (decided 13 November, Dimitris; corrected the same day; for Panos to confirm):** ticked cash follows the cancellation rules exactly as if the player had paid it by card. The card part alone goes through Stripe; the cash is worked out beside it, in the same quote.
     - **Handed back** only when a card player would get money back: the venue cancels (including a share already forfeited by a late cancel, as for a card player), a player cancels in the free hour, or the booker cancels the whole team more than 6 hours before kickoff. One reversing `cash_received` row takes it back off the venue's revenue.
-    - **Middle window** (after the free hour, more than 6 hours before kickoff): as for a card player, €1 is kept over card and cash together and the rest becomes credit at the venue. Example: a cash player paid €0.80 by card and €6.00 cash; €0.80 of card and €0.20 of cash are kept, and €5.80 becomes credit. The venue keeps the cash (credit money is the venue's from the moment it's issued) and the share is credited.
+    - **Middle window** (after the free hour, more than 6 hours before kickoff): as for a card player, €1 is kept over card and cash together and the rest becomes credit at the venue. Example: a cash player paid €0.45 by card and €6.00 cash; €0.45 of card and €0.55 of cash are kept, and €5.45 becomes credit. The venue keeps the cash (credit money is the venue's from the moment it's issued) and the share is credited.
     - **Late** (inside 6 hours, by the player or the whole team): nothing comes back, so the venue keeps the cash.
-- **A debt settled at the venue (decided 13 November, Dimitris; for Panos to confirm):** when staff mark a debt settled, the player paid the venue in person, so the whole debt is recorded once as a `debt_cash_received` ledger row (`venue_cents` = the debt, e.g. €6.80). Futty's part is still owed by the venue (the `venue_payable` row), so revenue nets €6.00. A debt paid by card in the app stays a Stripe payment.
+- **A debt settled at the venue (decided 13 November, Dimitris; for Panos to confirm):** when staff mark a debt settled, the player paid the venue in person, so the whole debt is recorded once as a `debt_cash_received` ledger row (`venue_cents` = the debt, e.g. €6.45). Futty's part is still owed by the venue (the `venue_payable` row), so revenue nets €6.00. A debt paid by card in the app stays a Stripe payment.
 - **`cash_received`, `counter_paid` and `debt_cash_received` are excluded by name** from P4d's payouts and from the daily balance check.
 - **Condition warning words:** "[Venue] says conditions may be unsuitable on [day, time]. Normal cancellation rules apply: cancel at least 6 hours before kickoff to keep your money as credit at [venue]." Sent as `venue_condition_warning` to every player still in each game the flag covers that hasn't ended, the booker included only while still in (a free game has no shares, so its booker is told). Each player is warned once per game, however many flags overlap it.
 - **Still in a game** (everywhere on the dashboard: warnings, the roster, the joined count): a share that is pending, authorized, paid or covered, as the cancellation rules count it. A player who left with credit, by forfeit or for a refund isn't.
 - **Revenue (P6b):** dated by when the money moved, as a Cyprus date; weeks run Monday to Sunday. Revenue sums the ledger's `venue_cents`, never `amount_cents`: a reversal (a cancelled paid walk-in, cash handed back) has a positive `amount_cents` and a negative `venue_cents`.
-  - **Sources (decided 13 November, Dimitris; for Panos to confirm):** *app card* is every row that went through Stripe or moves money between Futty and the venue (captures, refunds, transfers, venue payables). *App cash* is ticked cash (`cash_received`, with its reversal) and debts settled at the venue (`debt_cash_received`), with Futty's part of that debt (the `venue_payable` for it), so a settled €6.80 debt shows €6.00. *Walk-in* and *phone* are `counter_paid`, by the walk-in's source. Rows that move no money (holds, credit and debt records) aren't revenue.
-  - **Fees:** Futty's fee and Stripe's fee are shown separately, as the ledger has them (`futty_cents`, `stripe_fee_cents`). On a €6.80 share that is €6.00 venue, €0.45 Futty and €0.35 Stripe.
+  - **Sources (decided 13 November, Dimitris; for Panos to confirm):** *app card* is every row that went through Stripe or moves money between Futty and the venue (captures, refunds, transfers, venue payables). *App cash* is ticked cash (`cash_received`, with its reversal) and debts settled at the venue (`debt_cash_received`), with Futty's part of that debt (the `venue_payable` for it), so a settled €6.45 debt shows €6.00. *Walk-in* and *phone* are `counter_paid`, by the walk-in's source. Rows that move no money (holds, credit and debt records) aren't revenue.
+  - **Fees:** Futty's fee and Stripe's fee are shown separately, as the ledger has them (`futty_cents`, `stripe_fee_cents`). On a €6.45 share that is €6.00 venue, €0.10 Futty and €0.35 Stripe. **The venue's fee (4 December)** is its own row: a `venue_payable` with reason `venue_app_fee`, the venue's −€0.05 for each player and Futty's +€0.05, so a 10-player booking's revenue nets €39.50 on a €40 pitch.
   - **The CSV** has the same rows and totals as the screen: Cyprus dates, amounts in euros with two decimals. Walk-in and phone rows show the venue's price and the amount charged. It is built from one server response (the rows, each source's total and the total, read at the same moment), ends with each source's total and the total, and starts with a UTF-8 byte order mark so Excel reads Greek names (commas separate the columns). The Futty column is the ledger's `futty_cents`, so it is headed "Futty", not "Futty fee": it also holds what the venue owes Futty and what Futty keeps from a cancellation. **(Decided 17 November, Dimitris; for Panos to confirm)** Before sharing, the app checks the export's period, each source's figures and the totals against the screen's; if anything differs (money moved since the screen loaded), it shares nothing, says so and reloads the screen, so staff never get a file that disagrees with what they saw.
     - **The payouts CSV (decided 17 November, Dimitris; for Panos to confirm)** sits next to it on the Money screen ("Export payouts CSV", for the same day, week or month), so the venue's owner can match Futty's transfers against their Stripe Express dashboard. A payout belongs to the period by when it was sent (`sent_at`, as a Cyprus date). It has one line per payout and booking: the sent date and time (Cyprus), the payout, its Stripe transfer id, its status (sent or reversed), the booking, its day and kickoff, and what that payout sent for the booking (its `venue_payout_items.venue_cents`, which can be below zero when the payout took back money the venue owed). Then each payout's total (`venue_payouts.amount_cents`), the total sent and the total reversed. Every amount is read from `venue_payouts` and `venue_payout_items` in one server response; the app refuses a file whose totals aren't its lines. Payouts not sent yet are left out (the Payouts screen shows them). A reversed payout stays in the period it was sent in. A partially reversed payout is still "sent" there, as on the Payouts screen; only a payout reversed in full counts in the total reversed. Above the button: "Stripe pays your bank on its own schedule, so one bank deposit can hold several transfers. Your Stripe dashboard shows which."
   - **Who** is the player whose share, debt or guarantee the money is, or the walk-in's contact. Money that is the venue's own (no player behind it) has no name.
@@ -839,10 +849,10 @@ A player saves a search from the booking search and hears when it comes up. **Fr
 
 ## Rules in one place (decided 15 November)
 
-Every number in this document lives once, in `public.app_rules`: the service fees (€0.80, €0.55, Premium €0, Gipedo Pano €0.55), the booking windows (7 and 14 days), the free hour (60 minutes, which is also when a share is taken), the €1 kept, the 6-hour refund cutoff, the 48 hours to choose venue credit after the booker or the venue cancels, the 15-minute payment window, the guarantee hold (72 hours before kickoff, retried every 6 hours), collection (2 hours after the match), credit expiry (12 months), the least a card pays beside credit (€0.50), Gipedo Pano's limits (at most 5 days ahead, at least 24 hours before kickoff), the Premium price labels (Premium €4.99, Premium Plus €7.99), the weather thresholds, the number of saved searches a player can keep (5) and the no-opponent reminder (2 hours before the 6-hour cut-off). The database, the Edge Functions, the app and the Futty AI all read it; none keeps its own copy.
+Every number in this document lives once, in `public.app_rules`: the service fees (€0.45 however you pay, Premium €0, Gipedo Pano and Losers pay €0.45; 4 December), the venue's fee per player booked in the app (€0.05, `venue_fee_per_player_cents`), the booking windows (7 and 14 days), the free hour (60 minutes, which is also when a share is taken), the €1 kept, the 6-hour refund cutoff, the 48 hours to choose venue credit after the booker or the venue cancels, the 15-minute payment window, the guarantee hold (72 hours before kickoff, retried every 6 hours), collection (2 hours after the match), credit expiry (12 months), the least a card pays beside credit (€0.50), Gipedo Pano's limits (at most 5 days ahead, at least 24 hours before kickoff), the Premium price labels (Premium €4.99, Premium Plus €7.99), the weather thresholds, the number of saved searches a player can keep (5) and the no-opponent reminder (2 hours before the 6-hour cut-off). The database, the Edge Functions, the app and the Futty AI all read it; none keeps its own copy.
 
 - **Only Futty changes a rule** (service role), and every change is kept with what it was before.
-- **A change applies at once.** Rules are read when they're used, so a new cutoff also applies to bookings already made. What a booking already stored (its pitch price and its service fee per player) doesn't change, and neither does a deadline already set: when a held share is taken, when the guarantee hold is placed, the deadline to choose venue credit, and when credit expires keep the value in force when they were set. A quote the player saw is checked again when they confirm, so nobody is charged on an old rule.
+- **A change applies at once.** Rules are read when they're used, so a new cutoff also applies to bookings already made. What a booking already stored (its pitch price, its service fee per player and its venue fee per player) doesn't change, and neither does a deadline already set: when a held share is taken, when the guarantee hold is placed, the deadline to choose venue credit, and when credit expires keep the value in force when they were set. A quote the player saw is checked again when they confirm, so nobody is charged on an old rule.
 - **The app keeps the last rules it fetched** for when it's offline; a phone that has never fetched them shows a placeholder, never a guessed number.
 - **The Futty AI's answers come from the same rules (decided 16 November).** It describes only what players can do in the app today: 6 v 6 switching and weather forecasts are "coming soon" until P12 and P11 ship, and each adds its own lines to the prompt then.
 
@@ -882,16 +892,16 @@ Every rule below was ticked by the founders on 7 November 2026.
 - ✓ "Joined" means holding a spot, not turning up
 - ✓ Only the booker can switch 5 v 5 / 6 v 6; no money moves when the booker paid for everyone
 - ✓ Debt payments add no new fee
-- ✓ Cash player cancelling: the €0.80 fee is kept after the first hour
+- ✓ Cash player cancelling: the €0.45 fee is kept after the first hour
 - ✓ Credit expires after 12 months (pending legal advice)
-- ✓ Gipedo Pano: €0.55 per player fee, result confirmation, no-opponent and pull-out rules
+- ✓ Gipedo Pano: €0.45 per player fee (€0.55 until 4 December), result confirmation, no-opponent and pull-out rules
 - ✓ Weather thresholds, and the venue nudge at least 12 hours before kickoff
 
 ### Build order
 
 Each step is one pull request with its tests. The safety base comes first because everything else depends on it. The step-by-step Claude Code prompts are in 14 Futty – Claude Code Prompts.
 1.  **Test setup in CI, plus the server checks:** player numbers, 7/14-day windows, Cyprus time, slot checks, the live/not-live switch.
-2.  **The three booking modes and fees:** €0.55 / €0.80 / Premium €0; taking money at +1 hour; non-refundable late bookings; the booker's guarantee hold.
+2.  **The three booking modes and fees:** €0.55 / €0.80 / Premium €0 (since 4 December €0.45 however you pay); taking money at +1 hour; non-refundable late bookings; the booker's guarantee hold.
 3.  **Cancellations:** the timings, the venue-credit record, venue cancellations, and the record of what Futty owes each venue.
 4.  **Collection 2 hours after the match:** top-ups, the booker's hold, debt and the debt block. The 3-hour auto-cancel is removed.
 5.  **The venue dashboard:**

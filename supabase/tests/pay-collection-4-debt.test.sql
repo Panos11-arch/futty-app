@@ -31,7 +31,7 @@ begin
   v_earlier := tests.join_booking(v_other.id, v_debtor);
 
   insert into public.venue_debts (profile_id, owed_to, venue_id, booking_id, amount_cents, venue_cents, futty_cents, reason)
-  values (v_debtor, 'venue', v_venue, gen_random_uuid(), 680, 600, 80, 'unpaid_share')
+  values (v_debtor, 'venue', v_venue, gen_random_uuid(), 645, 600, 45, 'unpaid_share')
   returning * into v_debt;
   assert public.player_in_debt(v_debtor), 'in debt';
 
@@ -48,24 +48,24 @@ begin
   -- Can't choose cash; card is fine.
   assert tests.error_of(format($q$ select public.plan_share_payment(%L, %L, 'cash', false) $q$, v_earlier.id, v_debtor))
          = 'player_in_debt', 'can''t choose cash';
-  assert public.plan_share_payment(v_earlier.id, v_debtor, 'card', false) ->> 'amount_cents' = '680', 'card is allowed';
+  assert public.plan_share_payment(v_earlier.id, v_debtor, 'card', false) ->> 'amount_cents' = '645', 'card is allowed';
 
   -- Paying the debt: exactly what's owed, no fee.
   v_plan := public.plan_debt_payment(v_debt.id, v_debtor);
-  assert v_plan @> jsonb_build_object('debt_id', v_debt.id, 'amount_cents', 680, 'venue_cents', 600, 'futty_cents', 80),
-    format('680, no fee added, got %s', v_plan);
+  assert v_plan @> jsonb_build_object('debt_id', v_debt.id, 'amount_cents', 645, 'venue_cents', 600, 'futty_cents', 45),
+    format('645, no fee added, got %s', v_plan);
   assert tests.error_of(format('select public.plan_debt_payment(%L, %L)', v_debt.id, v_booker)) = 'not_your_debt',
     'only the debtor pays it';
-  perform public.attach_debt_intent(v_debt.id, v_debtor, 'pi_debt_1', 680, null);
-  v_paid := public.debt_paid(v_debt.id, 'pi_debt_1', 680, tests.stripe_fee(680));
+  perform public.attach_debt_intent(v_debt.id, v_debtor, 'pi_debt_1', 645, null);
+  v_paid := public.debt_paid(v_debt.id, 'pi_debt_1', 645, tests.stripe_fee(645));
   assert v_paid ->> 'result' = 'settled', format('settled, got %s', v_paid);
   select * into v_debt from public.venue_debts where id = v_debt.id;
   assert v_debt.settled_by = 'payment' and v_debt.settled_at is not null and v_debt.paid_intent_id = 'pi_debt_1',
     format('settled by payment, got %s', row_to_json(v_debt));
   select * into v_capture from public.money_ledger where kind = 'capture' and stripe_id = 'pi_debt_1';
-  assert v_capture.amount_cents = 680 and v_capture.venue_cents = 600 and v_capture.futty_cents = 80 - tests.stripe_fee(680)
+  assert v_capture.amount_cents = 645 and v_capture.venue_cents = 600 and v_capture.futty_cents = 45 - tests.stripe_fee(645)
          and v_capture.booking_id = v_debt.booking_id,
-    format('the venue gets its 600, Futty its 80 less Stripe''s fee; got %s', row_to_json(v_capture));
+    format('the venue gets its 600, Futty its 45 less Stripe''s fee; got %s', row_to_json(v_capture));
   assert exists (select 1 from public.money_ledger where kind = 'debt_settled' and ref = 'debt-settled-' || v_debt.id),
     'the settlement is in the ledger';
   assert exists (select 1 from public.notifications where type = 'debt_settled' and profile_id = v_debtor), 'told';
@@ -77,8 +77,8 @@ begin
   perform tests.act_as_postgres();
 
   -- The same payment reported twice changes nothing; a second payment is given back.
-  assert public.debt_paid(v_debt.id, 'pi_debt_1', 680, tests.stripe_fee(680)) ->> 'result' = 'duplicate', 'duplicate';
-  assert public.debt_paid(v_debt.id, 'pi_debt_2', 680, tests.stripe_fee(680)) @> '{"result": "refund"}', 'refunded';
+  assert public.debt_paid(v_debt.id, 'pi_debt_1', 645, tests.stripe_fee(645)) ->> 'result' = 'duplicate', 'duplicate';
+  assert public.debt_paid(v_debt.id, 'pi_debt_2', 645, tests.stripe_fee(645)) @> '{"result": "refund"}', 'refunded';
   assert tests.error_of(format('select public.plan_debt_payment(%L, %L)', v_debt.id, v_debtor)) = 'debt_settled',
     'nothing left to pay';
 end $$;

@@ -33,8 +33,8 @@ begin
   v_booking := public.book_slot(v.plain_venue, v_day, '10:00', '11:00', 1, '5-a-side', 5, 'each_pays_own_spot');
   assert v_booking.capacity = 10, format('5 v 5 should be 10 players, got %s', v_booking.capacity);
   select amount_cents into v_share from public.booking_payment_shares where booking_id = v_booking.id and is_booker;
-  assert v_share = 680, format('EUR 60 / 10 players + 80 fee = 680 cents, got %s', v_share);
-  perform tests.assert_share(v_booking.id, v.booker, 600, 680, '6000 / 10 = 600, + 80');
+  assert v_share = 645, format('EUR 60 / 10 players + 45 fee = 645 cents, got %s', v_share);
+  perform tests.assert_share(v_booking.id, v.booker, 600, 645, '6000 / 10 = 600, + 45');
 
   -- The new signature has no capacity at all; players per side is 5 or 6.
   v_error := tests.error_of(format(
@@ -62,12 +62,12 @@ begin
     'select public.book_slot(%L::uuid, %L::date, ''16:00'', ''17:00'', 1, ''7-a-side'', 6, ''each_pays_own_spot'')', v.six_venue, v_day));
   assert v_error = 'six_a_side_not_allowed', format('6 v 6 on a 7-a-side: got %s', coalesce(v_error, 'success'));
 
-  -- ...and accepted with it: EUR 60 -> 12 players -> 500 + 80 = 580 cents each.
+  -- ...and accepted with it: EUR 60 -> 12 players -> 500 + 45 = 545 cents each.
   v_booking := public.book_slot(v.six_venue, v_day, '16:00', '17:00', 1, '5-a-side', 6, 'each_pays_own_spot');
   assert v_booking.capacity = 12, format('6 v 6 should hold 12 players, got %s', v_booking.capacity);
   select amount_cents into v_share from public.booking_payment_shares where booking_id = v_booking.id and is_booker;
-  assert v_share = 580, format('EUR 60 / 12 players + 80 fee = 580 cents, got %s', v_share);
-  perform tests.assert_share(v_booking.id, v.booker, 500, 580, '6 v 6: 6000 / 12 = 500, + 80');
+  assert v_share = 545, format('EUR 60 / 12 players + 45 fee = 545 cents, got %s', v_share);
+  perform tests.assert_share(v_booking.id, v.booker, 500, 545, '6 v 6: 6000 / 12 = 500, + 45');
 end $$;
 
 select 'pay-guards rule 2 (player numbers) passed' as result;

@@ -44,18 +44,19 @@ begin
     v_line := tests.line(v_done, v_share.id);
     perform tests.act_as_service_role();
     perform public.choose_cancellation_refund(v_line.id, v_share.profile_id, 'card');
-    perform public.record_intent_refund('pi_pvc_' || i, 're_pvc_' || i, 680, 'venue_cancelled');
+    perform public.record_intent_refund('pi_pvc_' || i, 're_pvc_' || i, 645, 'venue_cancelled');
     perform public.cancellation_line_refunded(v_line.id, 'refunded');
     perform tests.act_as_postgres();
   end loop;
   select sum(amount_cents) into v_fees from public.venue_payables where booking_id = v_cancelled.id;
-  assert v_fees = 3 * tests.stripe_fee(680), format('the venue owes Stripe''s fee on each of the 3, got %s', v_fees);
+  assert v_fees = 3 * tests.stripe_fee(645), format('the venue owes Stripe''s fee on each of the 3, got %s', v_fees);
   assert tests.venue_earned(v_cancelled.id) = -v_fees, 'on the ledger: the venue owes the fees';
 
   assert tests.run_payouts() = 0, 'nothing to send: nothing is pulled back from the venue';
   assert not exists (select 1 from public.venue_payouts where venue_id = v_venue), 'no transfer';
 
-  -- The venue's next booking, 10 at €60: 6000 less the fees.
+  -- The venue's next booking, 10 at €60: 6000 less Futty's 10 x 5 (F1) and
+  -- the fees. The cancelled booking pays no 5 per player.
   v_next := tests.booking_with_players(tests.create_user('payout-vc-next@futty.test'), v_venue,
                                        'each_pays_own_spot', 9, tests.cyprus_today() + 4, p_label => 'payout-vc-next');
   for i in 0 .. 9 loop
@@ -65,13 +66,15 @@ begin
   v_start := public.start_collection(v_next.id);
   perform public.settle_collection((v_start ->> 'collection_id')::uuid);
   assert tests.run_payouts() = 1, 'one transfer';
-  assert tests.payout_amounts(v_venue) = array[6000 - v_fees],
-    format('6000 less the recorded fees (%s), got %s', v_fees, tests.payout_amounts(v_venue));
+  assert tests.payout_amounts(v_venue) = array[6000 - 50 - v_fees],
+    format('6000 less 50 and the recorded fees (%s), got %s', v_fees, tests.payout_amounts(v_venue));
   assert (select booking_id from public.venue_payouts where venue_id = v_venue) = v_next.id, 'for the next booking';
   assert (select count(*) from public.venue_payout_items i join public.venue_payouts p on p.id = i.payout_id
           where p.venue_id = v_venue and i.booking_id = v_cancelled.id) > 0, 'it covered the cancelled booking''s fees';
   assert not exists (select 1 from public.venue_payables where booking_id = v_cancelled.id and settled_at is null),
     'what the venue owed is settled';
+  assert not exists (select 1 from public.venue_payables where booking_id = v_cancelled.id and reason = 'venue_app_fee'),
+    'no 5 per player on the cancelled booking';
   assert tests.transferred(v_cancelled.id) + tests.transferred(v_next.id)
          = tests.venue_earned(v_cancelled.id) + tests.venue_earned(v_next.id), 'the ledger, both bookings';
 end $$;
@@ -141,9 +144,10 @@ begin
           join public.money_ledger l on l.id = i.ledger_id where l.share_id = v_spender.id)
          = (select coalesce(sum(venue_cents), 0) from public.money_ledger where share_id = v_spender.id and kind = 'capture'),
     'the spender''s share sends only its card part';
-  assert tests.transferred(v_second.id) = 9 * 600
+  -- Less Futty's 5 for each of the 10 players, the credit spender included (F1).
+  assert tests.transferred(v_second.id) = 9 * 600 - 10 * 5
          + (select coalesce(sum(venue_cents), 0) from public.money_ledger where share_id = v_spender.id and kind = 'capture'),
-    format('9 x 600 and the card part: %s', tests.transferred(v_second.id));
+    format('9 x 600 and the card part, less 50: %s', tests.transferred(v_second.id));
   assert (select coalesce(sum(venue_cents), 0) from public.money_ledger where share_id = v_spender.id and kind = 'capture')
          = 600 - v_credit,
     format('the card part is the pitch part less the credit spent (600 - %s), got %s', v_credit,
