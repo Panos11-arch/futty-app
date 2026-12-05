@@ -19,46 +19,47 @@ begin
 
   -- The allowed case: the venue's own staff.
   perform tests.act_as(v_owner);
-  r := public.set_venue_contact(v_venue, ' +357 25 123456 ', 'futty.app/arena');
-  assert r = jsonb_build_object('phone', '+357 25 123456', 'website', 'https://futty.app/arena'),
+  r := public.set_venue_contact(v_venue, ' +357 25 123456 ', 'futty.app/arena', null);
+  assert r = jsonb_build_object('phone', '+357 25 123456', 'website', 'https://futty.app/arena',
+                                'google_review_url', null),
     format('saved and returned (%s)', r);
   r := public.venue_page(v_venue) -> 'venue';
   assert (r ->> 'phone', r ->> 'website') = ('+357 25 123456', 'https://futty.app/arena'), 'the venue page shows them';
 
-  r := public.set_venue_contact(v_venue, '(25) 123-456', 'http://arena.example.com');
-  assert r = jsonb_build_object('phone', '(25) 123-456', 'website', 'http://arena.example.com'), 'brackets, dashes, http';
+  r := public.set_venue_contact(v_venue, '(25) 123-456', 'http://arena.example.com', null);
+  assert r = jsonb_build_object('phone', '(25) 123-456', 'website', 'http://arena.example.com', 'google_review_url', null), 'brackets, dashes, http';
 
   -- Blank clears.
-  r := public.set_venue_contact(v_venue, '  ', null);
-  assert r = jsonb_build_object('phone', null, 'website', null), 'blank clears both';
+  r := public.set_venue_contact(v_venue, '  ', null, null);
+  assert r = jsonb_build_object('phone', null, 'website', null, 'google_review_url', null), 'blank clears both';
   assert (select (phone, website) from public.venues where id = v_venue) is not distinct from (null::text, null::text),
     'cleared in the table';
 
   -- Refused: a bad phone or website.
   foreach v_bad in array array['abc', '12', '+357 99 12 34 56 78 90 12 34', '99-12-ab', '++357 99123456'] loop
-    assert tests.error_of(format('select public.set_venue_contact(%L, %L, null)', v_venue, v_bad)) = 'invalid_phone',
+    assert tests.error_of(format('select public.set_venue_contact(%L, %L, null, null)', v_venue, v_bad)) = 'invalid_phone',
       format('phone %s', v_bad);
   end loop;
   foreach v_bad in array array['ftp://arena.example.com', 'not a site', 'https://', 'javascript:alert(1)',
                                'https://' || repeat('a', 200) || '.com'] loop
-    assert tests.error_of(format('select public.set_venue_contact(%L, null, %L)', v_venue, v_bad)) = 'invalid_website',
+    assert tests.error_of(format('select public.set_venue_contact(%L, null, %L, null)', v_venue, v_bad)) = 'invalid_website',
       format('website %s', v_bad);
   end loop;
 
   -- Refused: staff of another venue, a player, signed out.
   perform tests.act_as(v_other_owner);
-  assert tests.error_of(format('select public.set_venue_contact(%L, %L, null)', v_venue, '+357 99000000')) = 'not_venue_staff',
+  assert tests.error_of(format('select public.set_venue_contact(%L, %L, null, null)', v_venue, '+357 99000000')) = 'not_venue_staff',
     'another venue''s staff';
   perform tests.act_as(v_player);
-  assert tests.error_of(format('select public.set_venue_contact(%L, %L, null)', v_venue, '+357 99000000')) = 'not_venue_staff',
+  assert tests.error_of(format('select public.set_venue_contact(%L, %L, null, null)', v_venue, '+357 99000000')) = 'not_venue_staff',
     'a player';
   perform tests.act_as_anon();
-  assert tests.error_of(format('select public.set_venue_contact(%L, %L, null)', v_venue, '+357 99000000')) is not null,
+  assert tests.error_of(format('select public.set_venue_contact(%L, %L, null, null)', v_venue, '+357 99000000')) is not null,
     'signed out';
 
   perform tests.act_as_postgres();
   assert (select phone from public.venues where id = v_venue) is null, 'nothing changed by the refused calls';
-  assert not has_function_privilege('anon', 'public.set_venue_contact(uuid, text, text)', 'execute'), 'anon can''t call it';
+  assert not has_function_privilege('anon', 'public.set_venue_contact(uuid, text, text, text)', 'execute'), 'anon can''t call it';
 
   -- Players still can't write the venues table directly.
   perform tests.act_as(v_player);

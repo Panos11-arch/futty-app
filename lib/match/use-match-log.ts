@@ -2,6 +2,12 @@
 // ready, like the other match hooks.
 import { useAuth } from '@/lib/auth';
 import type { MatchLog } from '@/lib/match/log-score';
+import {
+  getGameFeedbackStatus,
+  getMyGameFeedbackDue,
+  type GameFeedbackDue,
+  type GameFeedbackStatus,
+} from '@/lib/match/game-feedback-api';
 import { getMatchLog, getMyMatchesToLog, type MatchToLog } from '@/lib/match/log-score-api';
 import { getMyMotmVotes, type MotmVoteToCast } from '@/lib/match/page-api';
 import type { ScoreToCheck } from '@/lib/match/score-check';
@@ -66,6 +72,36 @@ export function useMyScoresToCheck() {
         }
       : null,
     viewerId ?? ''
+  );
+  return { ...state, reload };
+}
+
+/** Home's "How was the game?" (N3, spec 05 section 17): games that ended within the rule's hours. */
+export function useMyGameFeedbackDue() {
+  const { user } = useAuth();
+  const viewerId = user?.id ?? null;
+  const { state, reload } = useLoad<{ due: GameFeedbackDue[] }>(
+    viewerId
+      ? async () => {
+          const { due, error } = await getMyGameFeedbackDue();
+          return error ? { error: error.message } : { value: { due } };
+        }
+      : null,
+    viewerId ?? ''
+  );
+  return { ...state, reload };
+}
+
+/** One game's "How was the game?", with no time limit; `feedback` is null for someone else's game. */
+export function useGameFeedbackStatus(matchId: string | undefined) {
+  const { state, reload } = useLoad<{ feedback: GameFeedbackStatus | null }>(
+    matchId
+      ? async () => {
+          const { status, error } = await getGameFeedbackStatus(matchId);
+          return error ? { error: error.message } : { value: { feedback: status } };
+        }
+      : null,
+    matchId ?? ''
   );
   return { ...state, reload };
 }

@@ -169,6 +169,7 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   guarantee_charged: F,
   guarantee_hold_failed: F,
   match_after_game: F,
+  game_feedback: F,
   match_payment_due: F,
   match_reminder_24h: F,
   match_reminder_2h: F,
@@ -272,6 +273,7 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   tournament_entry_refunded: look('creditcard.fill', 'positive'),
   // Games and results.
   match_after_game: look('star', 'info'),
+  game_feedback: look('star.fill', 'info'),
   match_reminder_24h: look('clock.fill', 'info'),
   match_reminder_2h: look('clock.fill', 'info'),
   gipedo_result_needed: look('pencil', 'warning'),

@@ -28,6 +28,7 @@ export const NOTIFICATION_TYPES = [
   'friend_accepted',
   'friend_request',
   'futty_games',
+  'game_feedback',
   'gipedo_no_opponent',
   'gipedo_opponent_left',
   'gipedo_pulled_out',
@@ -166,6 +167,8 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
       // S20B: the Live Activity (iPhone) or ongoing notification (Android).
       'next_game_lock_screen',
       'match_after_game',
+      // N3: How was the game? (a game with nothing to log).
+      'game_feedback',
       'match_result_submitted',
       'match_result_confirmed',
       'match_result_disputed',
@@ -208,6 +211,7 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   match_reminder_2h: '2 hours before a game',
   next_game_lock_screen: 'Next game on the lock screen',
   match_after_game: 'After a game: score and vote',
+  game_feedback: 'How was the game?',
   match_result_submitted: 'A result is entered',
   match_result_confirmed: 'A result is confirmed',
   match_result_disputed: 'A result is disputed',

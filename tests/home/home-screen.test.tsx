@@ -105,7 +105,10 @@ jest.mock('@/lib/match/use-match-log', () => ({
       : { status: 'error', message: 'boom', reload: mockReloadCheck },
   // 30 November: Vote for man of the match (its own test: components/home/log-score-section.test.tsx).
   useMyMotmVotes: () => ({ status: 'ready', votes: [], reload: jest.fn() }),
+  // N3: How was the game? (its own test: components/home/game-feedback-section.test.tsx).
+  useMyGameFeedbackDue: () => ({ status: 'ready', due: mockFeedbackDue, reload: jest.fn() }),
 }));
+let mockFeedbackDue: { match_id: string; venue_id: string; venue_name: string; ends_at: string }[] = [];
 // 30 November: Recent results under Upcoming matches (its own test: components/home/recent-results.test.tsx).
 let mockRecent: Record<string, unknown> = { status: 'ready', results: [] };
 jest.mock('@/lib/use-recent-results', () => ({
@@ -382,6 +385,7 @@ describe('Home (S3, image 01)', () => {
       event: { id: 'l1', kind: 'league', name: 'Limassol League', format: '5-a-side', startDate: '2026-12-05' },
     };
     mockOwedState = { status: 'ready', data: { ...nothingOwed, payments: [owedPayment] } };
+    mockFeedbackDue = [{ match_id: 'm8', venue_id: 'v1', venue_name: 'Nuevo Campo', ends_at: '2026-12-04T19:00:00Z' }];
     mockRecent = {
       status: 'ready',
       results: [
@@ -406,6 +410,7 @@ describe('Home (S3, image 01)', () => {
       '"tab-book"',
       '"owed-banner"',
       '"home-log-score-section"',
+      '"home-game-feedback-section"',
       '"home-upcoming"',
       '"home-recent-results"',
       '"home-games-row"',
@@ -416,6 +421,7 @@ describe('Home (S3, image 01)', () => {
     expect(order.every((i) => i > -1)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     mockOpenMatches = [];
+    mockFeedbackDue = [];
     mockRecent = { status: 'ready', results: [] };
   });
 

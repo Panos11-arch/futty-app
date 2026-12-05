@@ -374,6 +374,7 @@ describe('the type icon', () => {
     ['no_opponent', 'magnifyingglass', 'warning'],
     ['top_up_charged', 'creditcard.fill', 'danger'],
     ['match_after_game', 'star', 'info'],
+    ['game_feedback', 'star.fill', 'info'],
     ['motm_vote_open', 'trophy', 'warning'],
     ['booking_cancelled', 'xmark', 'neutral'],
     ['booking_slot', 'calendar', 'positive'],

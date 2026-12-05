@@ -106,7 +106,7 @@ begin
   -- S14b the power ranking, S20C opponent matching:
   -- also nothing the second time.)
   assert v_second = jsonb_build_object('played', 0, 'confirmed', 0, 'disputed', 0, 'no_result', 0, 'voided', 0,
-                                       'reminder_24h', 0, 'reminder_2h', 0, 'followed_team_match', 0, 'after_game', 0,
+                                       'reminder_24h', 0, 'reminder_2h', 0, 'followed_team_match', 0, 'after_game', 0, 'game_feedback', 0,
                                        'ratings', 0, 'levels', 0, 'power_ranking', 0, 'team_of_the_week', 0,
                                        'streak_badges', 0,
                                        'opponent_matching', jsonb_build_object('expired', 0, 'completed', 0, 'lapsed', 0,
