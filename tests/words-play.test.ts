@@ -68,6 +68,9 @@ const SCREEN_BUTTONS: Record<string, string> = {
   'New team': '19-profile.jpg',
   // Spec 15 names this button ("Buttons say what happens", and "Debt and credit").
   'Pay what I owe': 'spec 15',
+  // N3: spec 05 section 17 names "Not now"; the Google pill is the N3 step's (Anghelo, 5 December).
+  'Not now': 'spec 05 section 17',
+  'Review on Google': 'N3 step, 5 December',
 };
 
 /** Lines whose words are the agreed screens' own. Image 17's "Check back here" line was
@@ -79,7 +82,10 @@ const SCREEN_LINES: Record<string, string> = {};
 const STATE_BUTTONS = new Set(['Following', 'Sent', 'Full', 'Invited']);
 
 /** Headings whose words are the agreed screens' own. */
-const SCREEN_HEADINGS: Record<string, string> = {};
+const SCREEN_HEADINGS: Record<string, string> = {
+  // N3: the question's own words (spec 05 section 17).
+  'How was the game?': 'spec 05 section 17',
+};
 
 describe('S23b words', () => {
   it('reads every S23b file', () => {

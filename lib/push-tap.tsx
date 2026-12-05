@@ -101,6 +101,8 @@ export function routeForPushData(raw: unknown): Href {
   if (matchId && data.type === 'match_score_rejected') {
     return { pathname: '/match/after-game', params: { id: matchId, correct: '1' } };
   }
+  // N3 (spec 05 section 17): "How was the game at <venue>?" for one game.
+  if (matchId && data.type === 'game_feedback') return { pathname: '/match/game-feedback', params: { id: matchId } };
   if (matchId && typeof data.type === 'string' && POST_MATCH_FLOW_TYPES.has(data.type)) {
     return { pathname: '/match/after-game', params: { id: matchId } };
   }

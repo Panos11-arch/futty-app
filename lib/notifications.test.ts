@@ -406,3 +406,15 @@ describe('next game on the lock screen', () => {
     expect(notificationLabel('next_game_lock_screen')).toBe('Next game on the lock screen');
   });
 });
+
+// N3 (spec 05 section 17): "How was the game at <venue>?" for a game with nothing to log.
+describe('How was the game?', () => {
+  it('goes under Your games, after the after-game push, with its words', () => {
+    const sections = groupSwitchableTypes([
+      { type: 'match_after_game', always_sent: false },
+      { type: 'game_feedback', always_sent: false },
+    ]);
+    expect(sections).toEqual([{ key: 'games', title: 'Your games', types: ['match_after_game', 'game_feedback'] }]);
+    expect(notificationLabel('game_feedback')).toBe('How was the game?');
+  });
+});

@@ -75,6 +75,23 @@ env:
 - tapOn:
     id: post-match-done
 
+# N3 (spec 05 section 17): his part is done, so "How was the game?" opens.
+# 5 stars, Send, then Close; the match page opens once the sheet has closed.
+- extendedWaitUntil:
+    visible:
+      id: game-feedback-sheet-stars-5
+    timeout: 20000
+- tapOn:
+    id: game-feedback-sheet-stars-5
+- tapOn:
+    id: game-feedback-sheet-send
+- extendedWaitUntil:
+    visible:
+      id: game-feedback-sheet-close
+    timeout: 20000
+- tapOn:
+    id: game-feedback-sheet-close
+
 # The match page shows the confirmed score.
 - extendedWaitUntil:
     visible:

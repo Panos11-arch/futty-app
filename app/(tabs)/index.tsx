@@ -1,7 +1,7 @@
 // Home (S3; spec 15 section 0.6; images 01 and 26; Playtomic's home). Under
 // the fixed header (S2) everything scrolls as one page, in the agreed order:
 // greeting, quick actions, Log the score (with Vote for man of the match),
-// Upcoming matches, Recent results (30 November), Games needing players,
+// How was the game? (N3, spec 05 section 17), Upcoming matches, Recent results (30 November), Games needing players,
 // Featured event, the rotating banner, Futty Games (G1). Every section
 // hides itself when it has nothing to show.
 //
@@ -20,6 +20,7 @@ import { AdBanner } from '@/components/ads/ad-banner';
 import { NoOpponentChoices } from '@/components/booking/no-opponent-choices';
 import { FeaturedEvent } from '@/components/home/featured-event';
 import { FuttyGamesSection } from '@/components/home/futty-games-section';
+import { GameFeedbackSection } from '@/components/home/game-feedback-section';
 import { GamesNeedingPlayers } from '@/components/home/games-needing-players';
 import { HomeBanner } from '@/components/home/home-banner';
 import { HomeGreeting } from '@/components/home/home-greeting';
@@ -80,6 +81,8 @@ const HomeSections = memo(function HomeSections({ refreshSignal }: { refreshSign
       <InviteLinkBanner />
       <NoOpponentChoices />
       <LogScoreSection refreshSignal={refreshSignal} />
+      {/* N3: "How was the game at <venue>?" for a while after a game (app_rules.game_feedback_hours). */}
+      <GameFeedbackSection refreshSignal={refreshSignal} />
       <UpcomingMatches refreshSignal={refreshSignal} />
       <RecentResults refreshSignal={refreshSignal} />
       <GamesNeedingPlayers refreshSignal={refreshSignal} />

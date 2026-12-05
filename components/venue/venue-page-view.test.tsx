@@ -573,3 +573,30 @@ describe('VenuePageView: R5b, Futty Redesign 2', () => {
     expect(screen.getByRole('button', { name: 'Not taking bookings yet' }).props.accessibilityState).toMatchObject({ disabled: true });
   });
 });
+
+describe("VenuePageView: N3, the venue's rating (spec 05 section 17)", () => {
+  it("shows the server's average and count as two facts, one per pill", async () => {
+    await render(<VenuePageView {...props(ready({ ...full, rating: { average: 4.6, count: 12 } }))} />);
+    const facts = within(screen.getByTestId('venue-hero-facts'));
+    expect(facts.getByTestId('venue-rating-average')).toBeTruthy();
+    expect(facts.getByText('4.6 stars')).toBeTruthy();
+    expect(facts.getByText('12 ratings')).toBeTruthy();
+    expect(facts.getByLabelText('Rated 4.6 out of 5')).toBeTruthy();
+    expect(screen.queryByText(/·/)).toBeNull();
+  });
+
+  it('a whole average keeps its decimal', async () => {
+    await render(<VenuePageView {...props(ready({ ...full, rating: { average: 5, count: 5 } }))} />);
+    expect(screen.getByText('5.0 stars')).toBeTruthy();
+    expect(screen.getByText('5 ratings')).toBeTruthy();
+  });
+
+  it('no rating until the server sends one (fewer than 5 ratings)', async () => {
+    await render(<VenuePageView {...props(ready({ ...full, rating: null }))} />);
+    expect(screen.queryByTestId('venue-rating-average')).toBeNull();
+    expect(screen.queryByTestId('venue-rating-count')).toBeNull();
+    await render(<VenuePageView {...props(ready(full))} />);
+    expect(screen.queryByTestId('venue-rating-average')).toBeNull();
+  });
+});
+

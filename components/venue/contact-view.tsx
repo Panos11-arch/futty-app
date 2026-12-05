@@ -1,5 +1,6 @@
-// The venue's phone and website (S5), behind Call and Website on its page.
-// Staff of that venue only; the server checks the caller and both values
+// The venue's phone and website (S5), behind Call and Website on its page,
+// and its Google review link (N3), offered to players after they rate a game.
+// Staff of that venue only; the server checks the caller and every value
 // (set_venue_contact). Blank clears a field.
 import { useState } from 'react';
 
@@ -12,13 +13,25 @@ export function ContactView({ venueId }: { venueId: string }) {
   const { state, reload } = useVenuePage(venueId);
   const frame: FrameState<VenueContact> =
     state.status === 'ready'
-      ? { status: 'ready', setup: { phone: state.data.venue.phone, website: state.data.venue.website } }
+      ? {
+          status: 'ready',
+          setup: {
+            phone: state.data.venue.phone,
+            website: state.data.venue.website,
+            google_review_url: state.data.venue.google_review_url ?? null,
+          },
+        }
       : state.status === 'loading'
         ? { status: 'loading' }
         : { status: 'error', message: 'Could not load your venue. Try again.' };
   return (
     <SetupFrame state={frame} retry={reload}>
-      {(setup) => <ContactForm initial={setup} onSave={(phone, website) => saveVenueContact(venueId, phone, website)} />}
+      {(setup) => (
+        <ContactForm
+          initial={setup}
+          onSave={(phone, website, review) => saveVenueContact(venueId, phone, website, review)}
+        />
+      )}
     </SetupFrame>
   );
 }
@@ -28,10 +41,15 @@ export function ContactForm({
   onSave,
 }: {
   initial: VenueContact;
-  onSave: (phone: string, website: string) => Promise<{ saved: VenueContact | null; error: string | null }>;
+  onSave: (
+    phone: string,
+    website: string,
+    googleReviewUrl: string,
+  ) => Promise<{ saved: VenueContact | null; error: string | null }>;
 }) {
   const [phone, setPhone] = useState(initial.phone ?? '');
   const [website, setWebsite] = useState(initial.website ?? '');
+  const [review, setReview] = useState(initial.google_review_url ?? '');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ tone: 'info' | 'danger'; message: string } | null>(null);
 
@@ -39,11 +57,12 @@ export function ContactForm({
     if (busy) return;
     setBusy(true);
     setResult(null);
-    const { saved, error } = await onSave(phone, website);
+    const { saved, error } = await onSave(phone, website, review);
     setBusy(false);
     if (saved) {
       setPhone(saved.phone ?? '');
       setWebsite(saved.website ?? '');
+      setReview(saved.google_review_url ?? '');
       setResult({ tone: 'info', message: 'Saved.' });
     } else {
       setResult({ tone: 'danger', message: error ?? 'Something went wrong. Try again.' });
@@ -66,6 +85,15 @@ export function ContactForm({
         label="Website"
         value={website}
         onChangeText={setWebsite}
+        keyboardType="url"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+      <TextField
+        testID="venue-contact-google-review"
+        label="Google review link"
+        value={review}
+        onChangeText={setReview}
         keyboardType="url"
         autoCapitalize="none"
         autoCorrect={false}

@@ -70,6 +70,15 @@ describe('routeForPushData', () => {
     expect(routeForPushData({ type, matchId: 'm1' })).toEqual({ pathname: '/match/after-game', params: { id: 'm1' } });
   });
 
+  // N3 (spec 05 section 17): a game with nothing to log gets one "How was
+  // the game at <venue>?", which opens that game's question.
+  it('game_feedback opens How was the game?', () => {
+    expect(routeForPushData({ type: 'game_feedback', matchId: 'm1' })).toEqual({
+      pathname: '/match/game-feedback',
+      params: { id: 'm1' },
+    });
+  });
+
   // Levels like Playtomic (25 November): a rejected score opens the
   // booker's correction; "Check the score" opens the match page, where the
   // card is.

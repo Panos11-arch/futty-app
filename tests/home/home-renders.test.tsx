@@ -25,6 +25,7 @@ jest.mock('@/components/ads/ad-banner', () => ({ AdBanner: mockSection('AdBanner
 jest.mock('@/components/booking/no-opponent-choices', () => ({ NoOpponentChoices: mockSection('NoOpponentChoices') }));
 jest.mock('@/components/home/featured-event', () => ({ FeaturedEvent: mockSection('FeaturedEvent') }));
 jest.mock('@/components/home/futty-games-section', () => ({ FuttyGamesSection: mockSection('FuttyGamesSection') }));
+jest.mock('@/components/home/game-feedback-section', () => ({ GameFeedbackSection: mockSection('GameFeedbackSection') }));
 jest.mock('@/components/home/games-needing-players', () => ({ GamesNeedingPlayers: mockSection('GamesNeedingPlayers') }));
 jest.mock('@/components/home/home-banner', () => ({ HomeBanner: mockSection('HomeBanner') }));
 jest.mock('@/components/home/home-greeting', () => ({ HomeGreeting: mockSection('HomeGreeting') }));
@@ -57,6 +58,7 @@ const SECTIONS = [
   'InviteLinkBanner',
   'NoOpponentChoices',
   'LogScoreSection',
+  'GameFeedbackSection',
   'UpcomingMatches',
   'RecentResults',
   'GamesNeedingPlayers',
@@ -91,7 +93,7 @@ describe('Home renders (S24)', () => {
     await act(async () => refreshControl.props.onRefresh());
     for (const name of SECTIONS) expect([name, mockRenders[name]]).toEqual([name, 2]);
     // The sections that reload their data get the new signal.
-    for (const name of ['OwedBanner', 'LogScoreSection', 'UpcomingMatches', 'RecentResults', 'GamesNeedingPlayers', 'FeaturedEvent', 'FuttyGamesSection']) {
+    for (const name of ['OwedBanner', 'LogScoreSection', 'GameFeedbackSection', 'UpcomingMatches', 'RecentResults', 'GamesNeedingPlayers', 'FeaturedEvent', 'FuttyGamesSection']) {
       expect([name, mockSignals[name]]).toEqual([name, [0, 1]]);
     }
   });
