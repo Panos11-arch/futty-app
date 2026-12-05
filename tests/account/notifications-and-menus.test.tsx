@@ -302,6 +302,12 @@ describe('How Futty works (S23c: tidied, true to spec 13)', () => {
     expect(screen.queryByText(/€|\d+ days/)).toBeNull();
   });
 
+  it('no longer promises the venue its full pitch price (F1, 4 December: the venue pays €0.05 per app player)', async () => {
+    await render(<HowFuttyWorksScreen />);
+    expect(screen.queryByText(/full pitch price/)).toBeNull();
+    expect(screen.getByText(/Futty adds a service fee per player\. You see every amount before you pay\./)).toBeTruthy();
+  });
+
   it('a score is confirmed when both captains log the same one', async () => {
     await render(<HowFuttyWorksScreen />);
     expect(screen.getByText(/Each captain logs the score/)).toBeTruthy();
