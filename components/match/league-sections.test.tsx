@@ -2,9 +2,17 @@
 // your own teams that can join as suggestions under it, the live "This team
 // name already exists." check, and no "Start season" button.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import fs from 'node:fs';
+import path from 'node:path';
 import type { ReactElement } from 'react';
 
-import { CompetitionJoin, suggestOwnTeams } from '@/components/match/league-sections';
+import {
+  CompetitionJoin,
+  suggestOwnTeams,
+  TEAM_NAME_ACCENTS,
+  TEAM_NAME_LOOKALIKES,
+  teamNameKey,
+} from '@/components/match/league-sections';
 import { flatStyle } from '@/components/ui/test-utils';
 import { darkPalette } from '@/constants/futty-theme';
 import type { League } from '@/lib/leagues';
@@ -125,6 +133,58 @@ async function typeName(text: string) {
   });
 }
 
+// R4e (Panos, 5 December): the app folds team names exactly as the server's
+// team_name_key does. The pairs are the SQL test's own table, read from it.
+const ROOT = path.join(__dirname, '..', '..');
+const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const SQL_LITERAL = "'((?:[^']|'')*)'";
+
+function sharedPairs() {
+  const sql = read('supabase/tests/match-team-names.test.sql');
+  const block = sql.slice(sql.indexOf('-- pairs:start'), sql.indexOf('-- pairs:end'));
+  const row = new RegExp(`\\(${SQL_LITERAL}, ${SQL_LITERAL}, (true|false)\\)`, 'g');
+  return Array.from(block.matchAll(row), (m) => ({
+    a: m[1].replace(/''/g, "'"),
+    b: m[2].replace(/''/g, "'"),
+    same: m[3] === 'true',
+  }));
+}
+
+describe('teamNameKey', () => {
+  const pairs = sharedPairs();
+
+  it('reads the shared pairs from the SQL test', () => {
+    expect(pairs.length).toBeGreaterThanOrEqual(20);
+    expect(pairs).toContainEqual({ a: 'Café FC', b: 'Cafe FC', same: true });
+    expect(pairs).toContainEqual({ a: 'ΑΕΚ', b: 'AEK', same: true });
+    expect(pairs).toContainEqual({ a: 'ΝΙΚΗ', b: 'NIKH', same: true });
+    expect(pairs).toContainEqual({ a: 'Λατσιά', b: 'Λατσια', same: true });
+    expect(pairs).toContainEqual({ a: 'Λατσια FC', b: 'Latsia FC', same: false });
+  });
+
+  it.each(sharedPairs())('$a vs $b: same key is $same, as on the server', ({ a, b, same }) => {
+    expect(teamNameKey(a) === teamNameKey(b)).toBe(same);
+  });
+
+  it('folds in the server order, and λ, σ, γ, π stay Greek', () => {
+    expect(teamNameKey('Ά')).toBe('a');
+    expect(teamNameKey('\tLatsia\tFC\n')).toBe('latsia fc');
+    expect(teamNameKey('Λατσιά')).toBe(teamNameKey('Λατσια'));
+    expect(teamNameKey('Αγία Νάπα')).toBe('aγia naπa');
+    expect(teamNameKey('Λατσια FC')).toBe('λatσia fc');
+  });
+
+  it('uses the migration\'s two tables, letter for letter', () => {
+    const dir = path.join(ROOT, 'supabase', 'migrations');
+    const file = fs.readdirSync(dir).find((f) => f.endsWith('_match_team_names_and_seasons.sql'));
+    const sql = read(`supabase/migrations/${file}`);
+    const body = sql.slice(sql.indexOf('function public.team_name_key'), sql.indexOf('comment on function public.team_name_key'));
+    // translate's tables: the lines that hold only a quoted string.
+    const literals = Array.from(body.matchAll(/^\s*'([^']+)',?\s*$/gm), (m) => m[1]);
+    expect(literals).toEqual([...TEAM_NAME_ACCENTS, ...TEAM_NAME_LOOKALIKES]);
+  });
+});
+
 describe('suggestOwnTeams', () => {
   const teams = [
     mine(team('t1', 'Old Latsia')),
@@ -137,6 +197,13 @@ describe('suggestOwnTeams', () => {
   it('your captained teams whose name contains the text, starts-with first', () => {
     expect(suggestOwnTeams(teams, 'la').map((t) => t.id)).toEqual(['t2', 't4', 't1', 't3']);
     expect(suggestOwnTeams(teams, 'LATSIA').map((t) => t.id)).toEqual(['t2', 't4', 't1']);
+  });
+
+  it('matches the way the server folds names: accents and Greek look-alikes', () => {
+    const greek = [mine(team('g1', 'ΑΕΚ Λάρνακας')), mine(team('g2', 'Café Kato'))];
+    expect(suggestOwnTeams(greek, 'aek').map((t) => t.id)).toEqual(['g1']);
+    expect(suggestOwnTeams(greek, 'αεκ λαρνακασ').map((t) => t.id)).toEqual(['g1']);
+    expect(suggestOwnTeams(greek, 'cafe').map((t) => t.id)).toEqual(['g2']);
   });
 
   it('nothing for a blank name; at most 5', () => {

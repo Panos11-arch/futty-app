@@ -1,25 +1,53 @@
--- R4e (Panos, 4 December): a team name exists once in all of Futty. Case and
--- spacing don't make a new name; a deleted team frees its name. Seasons start
--- automatically, never by hand.
+-- R4e (Panos, 4 and 5 December): a team name exists once in all of Futty.
+-- Case, spacing, accents and Greek look-alike letters don't make a new name;
+-- a deleted team frees its name. Seasons start automatically, never by hand.
 begin;
 
--- 1. The key folds case and spacing, Greek too.
+-- 1. The key folds case, spacing, accents and Greek look-alike letters.
+-- The pairs between "pairs:start" and "pairs:end" are shared: the app's Jest
+-- test (components/match/league-sections.test.tsx) reads them from this file
+-- and checks teamNameKey gives the same answer. One pair per line:
+-- (name, other name, same key?). Write a quote in a name as ''.
 do $$
+declare
+  v_pair record;
 begin
-  assert public.team_name_key('Latsia FC') = public.team_name_key('latsia fc'), 'case folds';
-  assert public.team_name_key('Latsia  FC') = public.team_name_key('latsia fc'), 'double space folds';
-  assert public.team_name_key(E'  Latsia\tFC ') = 'latsia fc', 'trim and tabs fold';
-  assert public.team_name_key('ΛΑΤΣΙΑ FC') = public.team_name_key('λατσια fc'), 'Greek capitals fold';
-  -- Anghelo and Panos, 5 December: Greek accents and final sigma fold too.
-  assert public.team_name_key('Λατσιά') = public.team_name_key('Λατσια'), 'Greek accent folds';
-  assert public.team_name_key('λευκωσιασ') = public.team_name_key('λευκωσιας'), 'final sigma folds';
-  assert public.team_name_key('ΛΕΥΚΩΣΙΑΣ') = public.team_name_key('λευκωσιας'), 'capital sigma at the end folds';
-  assert public.team_name_key('ΛΑΤΣΙΆ') = public.team_name_key('λατσια'), 'capital accented vowel folds';
-  assert public.team_name_key('Αγία Νάπα') = 'αγια ναπα', 'every accent goes';
-  assert public.team_name_key('Προϊόν') = public.team_name_key('προιον'), 'dialytika folds';
+  for v_pair in
+    select * from (values
+      -- pairs:start
+      ('Latsia FC', 'latsia fc', true),
+      ('Latsia  FC', 'latsia fc', true),
+      ('  Latsia FC ', 'latsia fc', true),
+      ('ΛΑΤΣΙΑ FC', 'λατσια fc', true),
+      ('Λατσιά', 'Λατσια', true),
+      ('λευκωσιασ', 'λευκωσιας', true),
+      ('ΛΕΥΚΩΣΙΑΣ', 'λευκωσιας', true),
+      ('ΛΑΤΣΙΆ', 'λατσια', true),
+      ('Προϊόν', 'προιον', true),
+      ('Café FC', 'Cafe FC', true),
+      ('Ñandú Çà', 'nandu ca', true),
+      ('Àlvaro Müller', 'alvaro muller', true),
+      ('ΑΕΚ', 'AEK', true),
+      ('ΝΙΚΗ', 'NIKH', true),
+      ('Ά', 'a', true),
+      ('Ομόνοια', 'Omonoia', true),
+      ('Λατσια FC', 'Latsia FC', false),
+      ('Λατσια FC', 'Λατσια FC 2', false),
+      ('Omega', 'Ωmega', false),
+      ('Pafos', 'Πafos', false)
+      -- pairs:end
+    ) as p(a, b, same)
+  loop
+    assert (public.team_name_key(v_pair.a) = public.team_name_key(v_pair.b)) = v_pair.same,
+      format('%s vs %s: expected same key %s, got %s and %s', v_pair.a, v_pair.b, v_pair.same,
+        public.team_name_key(v_pair.a), public.team_name_key(v_pair.b));
+  end loop;
+
+  assert public.team_name_key(E'\tLatsia\tFC\n') = 'latsia fc', 'tabs and new lines fold and trim';
   -- An accent typed as a separate combining mark (U+0301) folds the same way.
   assert public.team_name_key('Λατσια' || chr(769)) = public.team_name_key('Λατσια'), 'combining accent folds';
-  assert public.team_name_key('Λατσια FC') <> public.team_name_key('Λατσια FC 2'), 'different names stay different';
+  -- Order: lower(), accents, final sigma, look-alikes ("Ά" -> "ά" -> "α" -> "a").
+  assert public.team_name_key('Αγία Νάπα') = 'aγia naπa', 'γ and π stay Greek';
 end $$;
 
 -- 2. create_team and create_my_team refuse a name that differs only in case

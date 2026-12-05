@@ -68,10 +68,28 @@ function Note({ children }: { children: string }) {
   );
 }
 
-/** Team names compared as the server does (team_name_key): trimmed, white
- *  space runs as one space, lower case. */
-function nameKey(name: string) {
-  return name.trim().replace(/\s+/g, ' ').toLowerCase();
+/** The server's team_name_key, letter for letter (the migration
+ *  match_team_names_and_seasons has the same two tables): accents and final
+ *  sigma first, then Greek letters that look like Latin ones. */
+export const TEAM_NAME_ACCENTS: readonly [string, string] = [
+  'άέήίόύώΐΰϊϋΆΈΉΊΌΎΏΪΫàáâäãåèéêëìíîïòóôöõùúûüñçς',
+  'αεηιουωιυιυαεηιουωιυaaaaaaeeeeiiiiooooouuuuncσ',
+];
+export const TEAM_NAME_LOOKALIKES: readonly [string, string] = ['αβεζηικμνορτυχ', 'abezhikmnoptyx'];
+
+function translate(text: string, [from, to]: readonly [string, string]) {
+  return Array.from(text, (c) => {
+    const i = from.indexOf(c);
+    return i < 0 ? c : to[i];
+  }).join('');
+}
+
+/** Team names compared as the server does (team_name_key): white space runs
+ *  as one space, trimmed, lower case; Greek and Latin accents dropped, final
+ *  sigma as sigma; then Greek look-alike letters as Latin ("ΑΕΚ" = "AEK"). */
+export function teamNameKey(name: string) {
+  const lower = name.normalize('NFC').replace(/\s+/g, ' ').trim().toLowerCase();
+  return translate(translate(lower, TEAM_NAME_ACCENTS), TEAM_NAME_LOOKALIKES);
 }
 
 /** At most this many of your teams under Team name. */
@@ -81,11 +99,11 @@ const MAX_SUGGESTIONS = 5;
  *  names that start with it first, at most 5. Pass the teams that can join
  *  this league (eligibleTeams). */
 export function suggestOwnTeams(teams: MyTeam[], typed: string): Team[] {
-  const key = nameKey(typed);
+  const key = teamNameKey(typed);
   if (!key) return [];
-  const hits = teams.filter(({ team, role }) => role === 'captain' && nameKey(team.name).includes(key)).map(({ team }) => team);
-  const startsWith = hits.filter((t) => nameKey(t.name).startsWith(key));
-  const rest = hits.filter((t) => !nameKey(t.name).startsWith(key));
+  const hits = teams.filter(({ team, role }) => role === 'captain' && teamNameKey(team.name).includes(key)).map(({ team }) => team);
+  const startsWith = hits.filter((t) => teamNameKey(t.name).startsWith(key));
+  const rest = hits.filter((t) => !teamNameKey(t.name).startsWith(key));
   return [...startsWith, ...rest].slice(0, MAX_SUGGESTIONS);
 }
 

@@ -3,8 +3,11 @@
 -- (a) A team name exists once in all of Futty. Two names are the same when
 --     their team_name_key is: trimmed, runs of white space made one space,
 --     lower case ("Latsia FC", "latsia fc" and "Latsia  FC" are one name),
---     Greek accents dropped and final sigma read as sigma (Anghelo and Panos,
---     5 December: "Λατσιά" = "Λατσια", "λευκωσιασ" = "λευκωσιας").
+--     Greek and Latin accents dropped, final sigma read as sigma, and Greek
+--     letters that look like Latin ones read as those (Anghelo and Panos,
+--     5 December: "Λατσιά" = "Λατσια", "λευκωσιασ" = "λευκωσιας",
+--     "Café FC" = "Cafe FC", "ΑΕΚ" = "AEK"). The app folds names the same
+--     way for its suggestions (teamNameKey in components/match/league-sections.tsx).
 --     A deleted team (deleted_at set) frees its name.
 --     create_team and create_my_team refuse a taken name with
 --     team_name_taken; check_team_name lets the app say so while typing. No
@@ -36,19 +39,28 @@ language sql
 immutable
 set search_path = ''
 as $$
-  -- NFC first, so an accent typed as a separate combining mark folds too.
-  -- Then accented Greek vowels lose the accent (tonos and dialytika) and final
-  -- sigma becomes sigma. Upper-case accented letters are listed as well, so the
-  -- key never depends on how lower() treats them.
+  -- In this order (Panos, 5 December):
+  -- 1. NFC, so an accent typed as a separate combining mark folds too; white
+  --    space runs as one space, trimmed; then lower().
+  -- 2. Greek accents (tonos, dialytika) and Latin accents dropped, final sigma
+  --    as sigma. Upper-case accented Greek letters are listed as well, so the
+  --    key never depends on how lower() treats them.
+  -- 3. Greek letters that look like Latin ones become those: "Ά" -> "ά" -> "α" -> "a".
+  -- λ, σ, π, γ and the other Greek letters stay, so "Λατσια FC" and
+  -- "Latsia FC" are different names.
   select translate(
-    lower(regexp_replace(btrim(normalize(p_name, NFC)), '\s+', ' ', 'g')),
-    'άέήίόύώΐΰϊϋςΆΈΉΊΌΎΏΪΫ',
-    'αεηιουωιυιυσαεηιουωιυ'
+    translate(
+      lower(btrim(regexp_replace(normalize(p_name, NFC), '\s+', ' ', 'g'))),
+      'άέήίόύώΐΰϊϋΆΈΉΊΌΎΏΪΫàáâäãåèéêëìíîïòóôöõùúûüñçς',
+      'αεηιουωιυιυαεηιουωιυaaaaaaeeeeiiiiooooouuuuncσ'
+    ),
+    'αβεζηικμνορτυχ',
+    'abezhikmnoptyx'
   );
 $$;
 
 comment on function public.team_name_key(text) is
-  'R4e: the form of a team name two teams may not share: trimmed, white space runs as one space, lower case, Greek accents dropped, final sigma as sigma.';
+  'R4e: the form of a team name two teams may not share: trimmed, white space runs as one space, lower case, Greek and Latin accents dropped, final sigma as sigma, Greek look-alike letters as Latin.';
 
 -- Internal: raises team_name_taken when a live team other than p_except_team
 -- has the same key. Holds a transaction lock on the key, so a concurrent
