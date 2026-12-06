@@ -252,13 +252,19 @@ Decided by Panos, 21 and 27 November, and his answers on #254 (28 November). Thi
   - While sign-up is open, the admin can move the deadline later only, never earlier, to a time still in the future and before the first match.
   - Every registered and waiting team is told the new deadline.
   - Payments made so far stay as they are.
-- **A free tournament (€0.00):** nothing to pay. A team is confirmed when it registers, and nobody is dropped at the deadline.
+- **A free tournament (€0.00):** nothing to pay, and nobody is dropped at the deadline. Changed (Panos, 6 December): a team is confirmed only with the format's number of starters at the deadline; one with fewer is released.
 
-**Registration** (unchanged from S10A, match-record.md 1o item 3)
+**Registration** (S10A, match-record.md 1o item 3; changed by Panos, 6 December)
 - The captain registers one of his teams, or makes a new one with S20A's New team sheet and invites players to it.
-- The squad is the format's starters plus up to 2 subs, all members of the team. The captain changes it until the registration deadline.
+- **Register now, fill the squad later** (Panos, 6 December).
+  - The squad is 1 up to the maximum: the format's starters plus up to 2 subs, all members of the team. The captain doesn't need a full squad to register.
+  - Until the registration deadline he adds players to the squad as they join the team, and changes starters and subs.
+  - A tournament without a registration deadline (a free one may have none) still needs the format's starters to register.
+  - An incomplete team takes its spot or waiting place in registration order, as any registered team does.
+  - Under "Squad n/min–max", while there are fewer starters than needed: "{n} of {min} starters. Add players before {deadline}.", with the deadline in Cyprus time as the app writes it elsewhere. With enough starters, nothing. ("1 starter", "1 sub".)
 - **Starters and subs** (decided by Panos, 28 November).
   - The captain marks each squad member as a starter or a sub, and can change it until the deadline. An admin changing a squad marks them too.
+  - The first picked are starters until the format's number (5 in 5-a-side), then subs. A sub can only exist once there are that many starters (Panos, 6 December).
   - The squad screen shows "Starter" or "Sub" next to each name.
   - "Its starters have paid" means the members marked as starters: in T2, 5 people paid (4 starters and a sub) and the team is still released.
 
@@ -272,10 +278,11 @@ Decided by Panos, 21 and 27 November, and his answers on #254 (28 November). Thi
 - **Money owed** (decided by Panos, 28 November) blocks paying an entry, as it blocks booking ("You owe €X.XX. Pay it from Payments, then try again.").
 
 **Confirmation and the waiting list**
-- **Confirmed:** a team is confirmed when its starters (5 in 5-a-side) have paid by the registration deadline.
+- **Confirmed:** a team is confirmed when its starters (5 in 5-a-side) have paid by the registration deadline: the format's number of starters, all paid.
 - **At the deadline:**
   - A sub who hasn't paid is dropped from the squad and told; the team stays confirmed.
   - A team whose starters haven't all paid is released, and everyone in it who paid is refunded in full automatically.
+  - A team with fewer starters than the format's number is released the same way, and everyone in it who paid is refunded in full automatically (Panos, 6 December). Waiting teams are treated the same.
 - **Waiting list:**
   - Teams beyond the maximum wait in registration order.
   - When a spot frees before the deadline, the first waiting team moves up at once and is told. It still has to pay by the deadline.

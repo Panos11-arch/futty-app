@@ -7,7 +7,12 @@
 // every rule again (captain, deadline, squad size, starters, members, one
 // squad per player). Make a team (Panos, 1 December) closes this sheet; the
 // page opens New team once it has gone (onDismissed), and brings this sheet
-// back with the new team picked (preferTeamId).
+// back with the new team picked (preferTeamId). T1 (Panos, 6 December): the
+// captain registers with 1 up to the maximum and adds players until the
+// deadline; the first picked are starters up to the format's number, then
+// subs, and a sub only once the starters are full. While starters are
+// missing, "{n} of {min} starters. Add players before {deadline}." A
+// tournament without a deadline still needs the full starters.
 import { useEffect, useMemo, useState } from 'react';
 import { Dimensions, ScrollView, View } from 'react-native';
 
@@ -26,6 +31,7 @@ import { avatarLook } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
 import { registerTeam, setSquad, type Tournament } from '@/lib/match/tournament-api';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
+import { rolesLine, squadRolesOk, startersShortLine } from '@/lib/tournament-entry';
 import { getTeamRoster, KIT_COLOURS, teamKit, type RosterMember } from '@/lib/teams';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { MyTeam } from '@/lib/use-my-teams';
@@ -78,6 +84,8 @@ export function RegistrationSheet({
   const [error, setError] = useState<string | null>(null);
   const min = tournament.squadMin ?? 0;
   const max = tournament.squadMax ?? 0;
+  // T1: 1 or more before the deadline; the full starters without one.
+  const least = tournament.registrationDeadline ? 1 : min;
 
   const selectedTeam = editing ? null : choices.find((c) => c.team.id === teamId) ?? null;
   const activeTeamId = editing ? editing.teamId : selectedTeam?.team.id ?? null;
@@ -133,8 +141,12 @@ export function RegistrationSheet({
   function toggle(profileId: string) {
     haptic.tap();
     if (squad.includes(profileId)) {
-      setSquadIds(squad.filter((id) => id !== profileId));
-      setSubs(subs.filter((id) => id !== profileId));
+      const left = squad.filter((id) => id !== profileId);
+      const leftSubs = subs.filter((id) => id !== profileId);
+      setSquadIds(left);
+      // A starter out: the first sub picked takes his place (T1: starters
+      // first, then subs; my call).
+      setSubs(subs.includes(profileId) ? leftSubs : left.filter((id) => leftSubs.includes(id)).slice(1));
       return;
     }
     setSquadIds([...squad, profileId]);
@@ -166,7 +178,10 @@ export function RegistrationSheet({
   }
 
   const starters = squad.length - subs.length;
-  const sizeOk = squad.length >= min && squad.length <= max && starters === min;
+  const rolesOk = squadRolesOk(squad.length, subs.length, min);
+  const sizeOk = squad.length >= least && squad.length <= max && rolesOk;
+  // Only when the roles are right, so it never says "Add players" to fix a swap.
+  const short = rolesOk ? startersShortLine(starters, min, tournament.registrationDeadline) : null;
 
   if (!editing && choices.length === 0) {
     return (
@@ -225,9 +240,14 @@ export function RegistrationSheet({
         </View>
       ) : null}
       <SectionHeader title={`Squad ${squad.length}/${min}–${max}`} />
-      {squad.length > 0 && starters !== min ? (
+      {short ? (
+        <Text variant="callout" tone="inkMuted" testID="tournament-register-short">
+          {short}
+        </Text>
+      ) : null}
+      {squad.length > 0 && !rolesOk ? (
         <Text variant="callout" tone="danger" testID="tournament-register-roles">
-          {`${starters} starters, ${subs.length} subs`}
+          {rolesLine(starters, subs.length)}
         </Text>
       ) : null}
       {roster.status === 'loading' ? (
@@ -255,6 +275,8 @@ export function RegistrationSheet({
                       <Chip
                         label={subs.includes(p.profile_id) ? 'Sub' : 'Starter'}
                         selected={!subs.includes(p.profile_id)}
+                        // No sub while starters are missing (T1).
+                        disabled={squad.length <= min}
                         onPress={() => toggleRole(p.profile_id)}
                         testID={`tournament-register-role-${p.profile_id}`}
                       />

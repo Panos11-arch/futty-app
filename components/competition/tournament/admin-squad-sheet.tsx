@@ -8,7 +8,8 @@
 // S10B: each member is a Starter or a Sub (spec 13 "Tournament entry"); a
 // tap on the role swaps it, and Save needs exactly the format's starters
 // (min). An added player is a starter while starters are missing, else a
-// sub. Saved with admin_set_squad's p_subs.
+// sub. Saved with admin_set_squad's p_subs. T1 (Panos, 6 December): "1
+// starter", "1 sub".
 import { useEffect, useMemo, useState } from 'react';
 import { Dimensions, ScrollView, View } from 'react-native';
 
@@ -31,7 +32,7 @@ import {
 } from '@/lib/match/tournament-api';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
 import { makeStyles, useTheme } from '@/lib/theme';
-import { roleLabel } from '@/lib/tournament-entry';
+import { countLabel, roleLabel, rolesLine } from '@/lib/tournament-entry';
 
 /** The subs of a squad as the server gave it; a squad from before roles
  *  (none marked): the members after the starters (min), in order. */
@@ -141,7 +142,7 @@ export function AdminSquadSheet({
         <SectionHeader title={`Squad ${squadCountLabel(draft.length, min, max)}`} />
         {!readOnly && draft.length > 0 && starters !== min ? (
           <Text variant="callout" tone="danger" testID="admin-squad-roles">
-            {`${starters} starters, ${subs.length} subs: pick ${min} starters`}
+            {`${rolesLine(starters, subs.length)}: pick ${countLabel(min, 'starter')}`}
           </Text>
         ) : null}
         <View>

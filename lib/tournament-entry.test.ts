@@ -12,10 +12,15 @@ jest.mock('@/lib/supabase', () => ({
 }));
 
 import {
+  countLabel,
+  deadlineText,
   entryErrorMessage,
   payDeadlineLine,
   payLabel,
   roleLabel,
+  rolesLine,
+  squadRolesOk,
+  startersShortLine,
   startEntryPayment,
   withdrawTeam,
 } from '@/lib/tournament-entry';
@@ -87,6 +92,43 @@ describe('labels', () => {
     expect(payDeadlineLine('2026-12-05T16:00:00Z')).toBe('By Sat 5 Dec, 18:00');
     // 10 Jul 2027, 15:30 UTC = 18:30 in Cyprus (summer, UTC+3).
     expect(payDeadlineLine('2027-07-10T15:30:00Z')).toBe('By Sat 10 Jul, 18:30');
+  });
+
+  it('the deadline alone, as the pay line writes it', () => {
+    expect(deadlineText('2026-12-05T16:00:00Z')).toBe('Sat 5 Dec, 18:00');
+  });
+});
+
+// T1 (Panos, 6 December): register now, fill the squad before the deadline.
+describe('squad lines', () => {
+  it('"1 starter", "2 starters", "1 sub", "0 subs"', () => {
+    expect(countLabel(1, 'starter')).toBe('1 starter');
+    expect(countLabel(2, 'starter')).toBe('2 starters');
+    expect(countLabel(1, 'sub')).toBe('1 sub');
+    expect(countLabel(0, 'sub')).toBe('0 subs');
+    expect(rolesLine(1, 1)).toBe('1 starter, 1 sub');
+    expect(rolesLine(4, 2)).toBe('4 starters, 2 subs');
+  });
+
+  it('fewer starters than needed: "{n} of {min} starters. Add players before {deadline}."', () => {
+    expect(startersShortLine(1, 5, '2026-12-05T16:00:00Z')).toBe('1 of 5 starters. Add players before Sat 5 Dec, 18:00.');
+    expect(startersShortLine(4, 5, '2026-12-05T16:00:00Z')).toBe('4 of 5 starters. Add players before Sat 5 Dec, 18:00.');
+  });
+
+  it('enough starters, or no deadline: nothing', () => {
+    expect(startersShortLine(5, 5, '2026-12-05T16:00:00Z')).toBeNull();
+    expect(startersShortLine(1, 5, null)).toBeNull();
+  });
+
+  it('the first picked are starters up to the format, then subs', () => {
+    expect(squadRolesOk(1, 0, 5)).toBe(true);
+    expect(squadRolesOk(4, 0, 5)).toBe(true);
+    expect(squadRolesOk(5, 0, 5)).toBe(true);
+    expect(squadRolesOk(7, 2, 5)).toBe(true);
+    // A sub while starters are missing; too many starters.
+    expect(squadRolesOk(4, 1, 5)).toBe(false);
+    expect(squadRolesOk(6, 0, 5)).toBe(false);
+    expect(squadRolesOk(6, 2, 5)).toBe(false);
   });
 });
 

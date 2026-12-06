@@ -71,9 +71,41 @@ const deadlineFormat = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
 });
 
-/** "By Sat 5 Dec, 18:00": the deadline in Cyprus time. */
-export function payDeadlineLine(iso: string): string {
+/** "Sat 5 Dec, 18:00": the deadline in Cyprus time. */
+export function deadlineText(iso: string): string {
   const p: Record<string, string> = {};
   for (const part of deadlineFormat.formatToParts(new Date(iso))) p[part.type] = part.value;
-  return `By ${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`;
+  return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`;
+}
+
+/** "By Sat 5 Dec, 18:00": the deadline in Cyprus time. */
+export function payDeadlineLine(iso: string): string {
+  return `By ${deadlineText(iso)}`;
+}
+
+// T1 (Panos, 6 December): a captain registers with 1 up to the maximum and
+// adds players until the deadline. The first picked are starters up to the
+// format's number (min), then subs.
+
+/** "1 starter", "2 starters", "1 sub", "0 subs". */
+export function countLabel(n: number, word: 'starter' | 'sub'): string {
+  return `${n} ${word}${n === 1 ? '' : 's'}`;
+}
+
+/** "4 starters, 2 subs". */
+export function rolesLine(starters: number, subs: number): string {
+  return `${countLabel(starters, 'starter')}, ${countLabel(subs, 'sub')}`;
+}
+
+/** Starters are min(squad, format's starters); a sub only once they're full. */
+export function squadRolesOk(size: number, subs: number, min: number): boolean {
+  return size - subs === Math.min(size, min);
+}
+
+/** Under "Squad n/min–max" while starters are missing: "1 of 5 starters. Add
+ *  players before Sat 5 Dec, 18:00." With enough starters (or no deadline,
+ *  when the full starters are needed to register at all), nothing. */
+export function startersShortLine(starters: number, min: number, deadline: string | null | undefined): string | null {
+  if (starters >= min || !deadline) return null;
+  return `${starters} of ${min} starters. Add players before ${deadlineText(deadline)}.`;
 }
