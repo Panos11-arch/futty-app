@@ -7,7 +7,7 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
-import { IconCircle, type CircleTone } from '@/components/venue/venue-parts';
+import { IconCircle, type CircleTone } from '@/components/venue/icon-circle';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 
