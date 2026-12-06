@@ -280,6 +280,8 @@ const ERRORS: Record<string, string> = {
   collection_started: 'Collection for this game has already run, so this can no longer be paid here.',
   match_not_over: 'This can be paid once the match has ended.',
   share_changed: 'This payment just changed. Try again.',
+  // D1: spec 13 "Demo venue", in the words checkout uses (lib/booking-errors.ts).
+  demo_not_available: 'Not available at the demo venue.',
   // update-guarantee-card
   invalid_request: 'This booking could not be found.',
   not_found: 'This booking could not be found.',
