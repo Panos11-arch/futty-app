@@ -56,6 +56,7 @@ import { SetupChecklist } from '@/components/venue/setup-checklist';
 import { TrainingSlotsSection } from '@/components/venue/training-slots-section';
 import { WalkInSheet } from '@/components/venue/walk-in-sheet';
 import { WeatherNudgesList } from '@/components/venue/weather-nudges';
+import { InsightsCard } from '@/components/venue/insights-card';
 import { FactPill, FactRow, NightHero, VenueCircle } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
@@ -490,6 +491,13 @@ export default function VenueDashboardScreen() {
                 />
               ))}
             </View>
+
+            {/* N1: this week so far against last week; Open shows the Insights screen. */}
+            <InsightsCard
+              key={venue.id}
+              venueId={venue.id}
+              onOpen={() => router.push({ pathname: '/venue-insights', params: { venueId: venue.id } })}
+            />
 
             <NightHero testID="dashboard-hero">
               <View style={styles.heroVenue}>

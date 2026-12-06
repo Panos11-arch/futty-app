@@ -1,0 +1,58 @@
+# Journey (N1, venue Insights): venue staff see the Insights card on the
+# dashboard, open Insights, switch between Last week and 4 weeks, and find
+# the Contact and weekly email row. The
+# numbers depend on the seed and the week, so the flow checks only that each
+# part is there (the numbers are covered by Jest and the SQL tests).
+appId: com.panosalepis.futtyapp
+name: venue-insights
+tags:
+  - e2e
+  - venue
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-staff@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- The dashboard's Insights card -----------------------------------------
+- tapOn:
+    id: header-menu
+- scrollUntilVisible:
+    element:
+      id: account-venue-dashboard
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-venue-dashboard
+- extendedWaitUntil:
+    visible:
+      id: insights-card
+    timeout: 20000
+- tapOn:
+    id: insights-open
+
+# ---- The Insights screen ------------------------------------------------------
+- extendedWaitUntil:
+    visible:
+      id: insights-screen
+    timeout: 20000
+- assertVisible:
+    id: insights-segment
+- tapOn:
+    id: insights-segment-four
+- tapOn:
+    id: insights-segment-last
+# Decision 7: where the Monday report goes, with its switch (not toggled here).
+- scrollUntilVisible:
+    element:
+      id: insights-email-row
+    direction: DOWN
+    timeout: 10000
+- takeScreenshot: venue-insights-${PLATFORM}

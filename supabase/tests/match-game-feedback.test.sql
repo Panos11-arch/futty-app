@@ -415,7 +415,7 @@ declare
 begin
   foreach fn in array array['get_my_game_feedback_due()', 'get_game_feedback_status(uuid)',
                             'submit_game_feedback(uuid,integer,text)', 'dismiss_game_feedback(uuid)',
-                            'set_venue_contact(uuid,text,text,text)'] loop
+                            'set_venue_contact(uuid,text,text,text,text)'] loop
     assert has_function_privilege('authenticated', 'public.' || fn, 'execute'), fn || ': players call it';
     assert not has_function_privilege('anon', 'public.' || fn, 'execute'), fn || ': anon can''t';
   end loop;
@@ -425,7 +425,7 @@ begin
     assert not has_function_privilege('anon', 'public.' || fn, 'execute'), fn || ': internal (anon)';
     assert has_function_privilege('service_role', 'public.' || fn, 'execute'), fn || ': service_role';
   end loop;
-  assert not exists (select 1 from pg_proc where proname = 'set_venue_contact' and pronargs = 3), 'no 3-argument overload';
+  assert not exists (select 1 from pg_proc where proname = 'set_venue_contact' and pronargs <> 5), 'no older overload';
   assert not has_table_privilege('anon', 'public.game_feedback', 'select'), 'anon reads nothing';
 end $$;
 

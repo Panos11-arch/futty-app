@@ -636,3 +636,26 @@ describe('Venue dashboard: player requests (N2)', () => {
     expect(screen.queryByLabelText("Player's name")).toBeNull();
   });
 });
+
+describe('Venue dashboard: Insights (N1)', () => {
+  it('the Insights card sits above the day hero, reads this venue, and Open shows the Insights screen', async () => {
+    mockRpcHandlers.venue_weekly_kpis = async (args) => ({
+      data: jest.requireActual<typeof import('@/lib/venue-insights.fixtures')>('@/lib/venue-insights.fixtures').weeklyKpis(
+        args.p_week_start as string,
+      ),
+      error: null,
+    });
+    await open();
+    const card = await screen.findByTestId('insights-card');
+    const order = (id: string) => JSON.stringify(screen.toJSON()).indexOf(`"testID":"${id}"`);
+    expect(order('dashboard-sections')).toBeLessThan(order('insights-card'));
+    expect(order('insights-card')).toBeLessThan(order('dashboard-hero'));
+    expect(within(card).getByText('Insights')).toBeTruthy();
+    await waitFor(() => expect(rpcCalls('venue_weekly_kpis')).toContainEqual(expect.objectContaining({ p_venue_id: 'v1' })));
+    await act(() => fireEvent.press(screen.getByTestId('insights-open')));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/venue-insights', params: { venueId: 'v1' } });
+    // N2's parts stay where they were.
+    expect(screen.getByTestId('offers-players-switch')).toBeTruthy();
+    expect(order('offers-players-row')).toBeGreaterThan(order('dashboard-hero'));
+  });
+});
