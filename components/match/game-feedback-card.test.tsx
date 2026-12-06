@@ -12,6 +12,16 @@ jest.mock('@/lib/match/game-feedback-api', () => ({
   submitGameFeedback: (...a: unknown[]) => mockSubmit(...a),
   dismissGameFeedback: (...a: unknown[]) => mockDismiss(...a),
 }));
+// N3b: a comment goes through review-text (the text check); the line under
+// the comment field comes from the server (an under-18: without the name).
+const mockSendComment = jest.fn();
+const mockShowsName = jest.fn();
+jest.mock('@/lib/venue-reviews', () => ({
+  sendFeedbackComment: (...a: unknown[]) => mockSendComment(...a),
+  fetchMyReviewShowsName: () => mockShowsName(),
+}));
+const mockRequestGuidelines = jest.fn();
+jest.mock('@/lib/posts/guidelines-gate', () => ({ requestGuidelines: () => mockRequestGuidelines() }));
 jest.mock('@/lib/supabase', () => ({
   supabase: { auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'me' } } }, error: null }) } },
 }));
@@ -41,6 +51,9 @@ const LINK = 'https://g.page/r/nuevo/review';
 beforeEach(async () => {
   mockSubmit.mockReset();
   mockDismiss.mockReset();
+  mockSendComment.mockReset();
+  mockShowsName.mockReset().mockResolvedValue(true);
+  mockRequestGuidelines.mockReset();
   requestReview.mockClear();
   mockPlayed = 3;
   await AsyncStorage.clear();
@@ -80,13 +93,14 @@ describe('GameFeedbackCard (N3, spec 05 section 17)', () => {
     expect(screen.getByTestId('gf-stars-3').props.accessibilityState).toMatchObject({ selected: false });
   });
 
-  it('sends the stars and the comment, then thanks the player', async () => {
-    mockSubmit.mockResolvedValue({ googleReviewUrl: null, error: null });
+  it('sends the stars and the comment through the text check, then thanks the player', async () => {
+    mockSendComment.mockResolvedValue({ googleReviewUrl: null, error: null });
     const onDone = await card();
     await fireEvent.press(screen.getByTestId('gf-stars-4'));
     await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Good pitch, cold showers');
     await fireEvent.press(screen.getByTestId('gf-send'));
-    expect(mockSubmit).toHaveBeenCalledWith('m1', 4, 'Good pitch, cold showers');
+    expect(mockSendComment).toHaveBeenCalledWith('m1', 4, 'Good pitch, cold showers');
+    expect(mockSubmit).not.toHaveBeenCalled();
     expect(await screen.findByText('Thanks for rating the game')).toBeTruthy();
     // No link from the venue: no Google pill.
     expect(screen.queryByTestId('gf-google')).toBeNull();
@@ -100,7 +114,8 @@ describe('GameFeedbackCard (N3, spec 05 section 17)', () => {
     await card();
     await fireEvent.press(screen.getByTestId(`gf-stars-${stars}`));
     await fireEvent.press(screen.getByTestId('gf-send'));
-    expect(mockSubmit).toHaveBeenCalledWith('m1', stars, '');
+    expect(mockSubmit).toHaveBeenCalledWith('m1', stars, null);
+    expect(mockSendComment).not.toHaveBeenCalled();
     const google = await screen.findByTestId('gf-google');
     expect(within(google).getByText('Review on Google')).toBeTruthy();
     await fireEvent.press(google);
@@ -109,8 +124,11 @@ describe('GameFeedbackCard (N3, spec 05 section 17)', () => {
   });
 
   it('a failed send says so in words, keeps the answer, and Try again sends it again', async () => {
-    mockSubmit.mockResolvedValueOnce({ googleReviewUrl: null, error: { message: 'network down' } });
-    mockSubmit.mockResolvedValueOnce({ googleReviewUrl: LINK, error: null });
+    mockSendComment.mockResolvedValueOnce({
+      googleReviewUrl: null,
+      error: { code: 'unknown', message: "That didn't go through. Try again." },
+    });
+    mockSendComment.mockResolvedValueOnce({ googleReviewUrl: LINK, error: null });
     await card();
     await fireEvent.press(screen.getByTestId('gf-stars-2'));
     await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Dark');
@@ -119,7 +137,7 @@ describe('GameFeedbackCard (N3, spec 05 section 17)', () => {
     expect(screen.getByTestId('gf-stars-2').props.accessibilityState).toMatchObject({ selected: true });
     expect(screen.getByTestId('gf-comment').props.value).toBe('Dark');
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    expect(mockSubmit).toHaveBeenLastCalledWith('m1', 2, 'Dark');
+    expect(mockSendComment).toHaveBeenLastCalledWith('m1', 2, 'Dark');
     expect(await screen.findByTestId('gf-google')).toBeTruthy();
   });
 
@@ -141,6 +159,83 @@ describe('GameFeedbackCard (N3, spec 05 section 17)', () => {
     await fireEvent.press(screen.getByTestId('gf-send'));
     expect(await screen.findByText('Your comment is too long. Shorten it and send.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('N3b: flagged text is refused with Community\'s line, nothing is saved, and it can be edited and sent again', async () => {
+    mockSendComment.mockResolvedValueOnce({
+      googleReviewUrl: null,
+      error: { code: 'text_flagged', message: "This comment can't be published: it looks like harassment" },
+    });
+    mockSendComment.mockResolvedValueOnce({ googleReviewUrl: null, error: null });
+    await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-1'));
+    await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Rude words');
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(await screen.findByText("This comment can't be published: it looks like harassment")).toBeTruthy();
+    expect(screen.queryByText('Thanks for rating the game')).toBeNull();
+    expect(screen.getByTestId('gf-comment').props.value).toBe('Rude words');
+    await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Kind words');
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(mockSendComment).toHaveBeenLastCalledWith('m1', 1, 'Kind words');
+    expect(await screen.findByText('Thanks for rating the game')).toBeTruthy();
+  });
+
+  it("N3b: the check isn't available: Community's line and Try again", async () => {
+    mockSendComment.mockResolvedValue({
+      googleReviewUrl: null,
+      error: { code: 'check_unavailable', message: "Couldn't post right now, try again." },
+    });
+    await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-3'));
+    await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Fine');
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(await screen.findByText("Couldn't post right now, try again.")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('N3b: guidelines not agreed: the guidelines first, then the answer is sent', async () => {
+    mockSendComment
+      .mockResolvedValueOnce({ googleReviewUrl: null, error: { code: 'guidelines_required', message: 'Agree to the guidelines to post.' } })
+      .mockResolvedValueOnce({ googleReviewUrl: null, error: null });
+    mockRequestGuidelines.mockResolvedValue(true);
+    await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-5'));
+    await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Great');
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    expect(await screen.findByText('Thanks for rating the game')).toBeTruthy();
+    expect(mockRequestGuidelines).toHaveBeenCalledTimes(1);
+    expect(mockSendComment).toHaveBeenCalledTimes(2);
+  });
+
+  it('N3b: leaving the guidelines sends nothing and keeps the answer', async () => {
+    mockSendComment.mockResolvedValue({
+      googleReviewUrl: null,
+      error: { code: 'guidelines_required', message: 'Agree to the guidelines to post.' },
+    });
+    mockRequestGuidelines.mockResolvedValue(false);
+    await card();
+    await fireEvent.press(screen.getByTestId('gf-stars-4'));
+    await fireEvent.changeText(screen.getByTestId('gf-comment'), 'Good');
+    await fireEvent.press(screen.getByTestId('gf-send'));
+    await waitFor(() => expect(mockRequestGuidelines).toHaveBeenCalled());
+    expect(mockSendComment).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Thanks for rating the game')).toBeNull();
+    expect(screen.getByTestId('gf-comment').props.value).toBe('Good');
+    expect(screen.getByTestId('gf-send').props.accessibilityState).toMatchObject({ disabled: false });
+  });
+
+  it('N3b: an under-18 is told their review shows without their name (the server decides)', async () => {
+    mockShowsName.mockResolvedValue(false);
+    await card();
+    expect(await screen.findByText('May show on the venue page without your name.')).toBeTruthy();
+    expect(screen.queryByText('May show on the venue page with your first name.')).toBeNull();
+  });
+
+  it('N3b: until the server answers, the line says "with your first name"', async () => {
+    mockShowsName.mockResolvedValue(null);
+    await card();
+    await waitFor(() => expect(mockShowsName).toHaveBeenCalled());
+    expect(screen.getByText('May show on the venue page with your first name.')).toBeTruthy();
   });
 
   it('Not now: not asked again about this game', async () => {
@@ -182,7 +277,7 @@ describe('GameFeedbackCard opened from Home with stars chosen', () => {
     );
     expect(screen.getByTestId('gf-stars-2').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(screen.getByTestId('gf-send'));
-    expect(mockSubmit).toHaveBeenCalledWith('m1', 2, '');
+    expect(mockSubmit).toHaveBeenCalledWith('m1', 2, null);
   });
 });
 

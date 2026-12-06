@@ -118,6 +118,52 @@ describe('Venue Home tab: map and today\'s weather (S17)', () => {
   });
 });
 
+describe("N3b: the venue's reviews on the Home tab", () => {
+  const empty = { coordinates: null, weather: { weather: { attribution: null, window: { ...NOW, status: 'unavailable' as const } }, loading: false } };
+  const oneReview = {
+    id: 'r1',
+    name: 'Ann',
+    avatar: null,
+    stars: 5,
+    created_at: '2026-12-05T18:30:00Z',
+    comment: 'Great pitch',
+    can_report: false,
+    reply: null,
+  };
+
+  it('the Reviews section after the recent results', async () => {
+    await renderHome(
+      home({ reviews: { state: { status: 'ready', data: { can_reply: false, reviews: [oneReview], has_more: false } }, onRetry: jest.fn() } }),
+    );
+    expect(screen.getByTestId('venue-reviews')).toBeTruthy();
+    expect(screen.getByText('Great pitch')).toBeTruthy();
+  });
+
+  it('a review keeps the tab from being empty', async () => {
+    await renderHome(
+      home({
+        ...empty,
+        reviews: { state: { status: 'ready', data: { can_reply: false, reviews: [oneReview], has_more: false } }, onRetry: jest.fn() },
+      }),
+    );
+    expect(screen.queryByText('Nothing here yet.')).toBeNull();
+    expect(screen.getByTestId('venue-reviews')).toBeTruthy();
+  });
+
+  it('no reviews and nothing else: still the empty state', async () => {
+    await renderHome(
+      home({ ...empty, reviews: { state: { status: 'ready', data: { can_reply: false, reviews: [], has_more: false } }, onRetry: jest.fn() } }),
+    );
+    expect(screen.getByText('Nothing here yet.')).toBeTruthy();
+  });
+
+  it('while they load, the tab waits (not empty)', async () => {
+    await renderHome(home({ ...empty, reviews: { state: { status: 'loading' }, onRetry: jest.fn() } }));
+    expect(screen.queryByText('Nothing here yet.')).toBeNull();
+    expect(screen.getByTestId('venue-reviews-loading')).toBeTruthy();
+  });
+});
+
 describe('S22 (b): players and teams on the Home tab', () => {
   it('a top player opens through onPlayer with their id', async () => {
     const onPlayer = jest.fn();

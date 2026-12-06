@@ -102,7 +102,7 @@ function appTestIds(): RegExp[] {
 }
 
 describe('.maestro', () => {
-  it('has the thirty-five journeys, the local posts and opponent journeys and their subflows', () => {
+  it('has the thirty-six journeys, the local posts and opponent journeys and their subflows', () => {
     const names = flowFiles.map((f) => path.relative(maestroDir, f).replace(/\\/g, '/')).sort();
     expect(names).toEqual([
       'flows/appearance.yaml',
@@ -147,6 +147,7 @@ describe('.maestro', () => {
       'flows/venue-book-and-pay.yaml',
       'flows/venue-insights.yaml',
       'flows/venue-player-request.yaml',
+      'flows/venue-reviews.yaml',
       'local/browse-teams.yaml',
       'local/find-opponent.yaml',
       'local/post-invite.yaml',

@@ -35,6 +35,7 @@ import { useVenueFormats, useVenueSlots } from '@/lib/use-venue-slots';
 import { useGameWeather } from '@/lib/use-weather';
 import { venueSlot, type BookSelection } from '@/lib/venue-book';
 import { fetchVenueHighlights } from '@/lib/venue-highlights';
+import { fetchVenueReviews, reportReview, REVIEWS_ON_HOME } from '@/lib/venue-reviews';
 import { useVenueCoordinates } from '@/lib/venue-location';
 import { nowWindow } from '@/lib/weather';
 import { appleMapsUrl, googleMapsUrl, venueShareMessage, venueStartTab, type VenueTab } from '@/lib/venue-page';
@@ -88,6 +89,9 @@ function VenuePage() {
   // Home: top players and recent results.
   const loadHighlights = useCallback(() => fetchVenueHighlights(id), [id]);
   const highlights = useLoad(id ? `highlights:${id}` : null, loadHighlights);
+  // Home (N3b): the venue's newest reviews.
+  const loadReviews = useCallback(() => fetchVenueReviews(id ?? '', null, REVIEWS_ON_HOME), [id]);
+  const reviews = useLoad(id ? `venue-reviews:${id}` : null, loadReviews);
 
   // Home (S17): the venue on a map, and the weather there this hour. Asked
   // only while Home is open, for the hour the page was opened in.
@@ -167,6 +171,11 @@ function VenuePage() {
         home={{
           highlights: highlights.state,
           onRetry: highlights.reload,
+          reviews: {
+            state: reviews.state,
+            onRetry: reviews.reload,
+            onReport: user ? (kind, reviewId, reason) => reportReview(user.id, kind, reviewId, reason) : undefined,
+          },
           onPlayer: openPlayer,
           onTeam: (teamId) => router.push(teamHref(teamId)),
           coordinates,

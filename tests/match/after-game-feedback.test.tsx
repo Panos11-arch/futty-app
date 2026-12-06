@@ -97,7 +97,8 @@ describe('After the game: "How was the game?"', () => {
     await fireEvent.press(screen.getByTestId('fake-log'));
     await fireEvent.press(await screen.findByTestId('game-feedback-sheet-stars-4'));
     await fireEvent.press(screen.getByTestId('game-feedback-sheet-send'));
-    expect(mockSubmit).toHaveBeenCalledWith('m1', 4, '');
+    // N3b: stars only go straight to submit_game_feedback, with no comment.
+    expect(mockSubmit).toHaveBeenCalledWith('m1', 4, null);
     await fireEvent.press(await screen.findByTestId('game-feedback-sheet-close'));
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith(openMatch));
   });

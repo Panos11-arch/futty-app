@@ -122,6 +122,21 @@ describe('the queue', () => {
     expect(within(screen.getByTestId('moderation-queue-row-h')).getByText('Hidden')).toBeTruthy();
   });
 
+  it('N3b: a venue review and a reply say what they are, with their text', async () => {
+    mockQueue.mockResolvedValue({
+      data: [
+        row({ target_kind: 'venue_review', target_id: 'r1', preview: 'Rude staff', hidden: true }),
+        row({ target_kind: 'venue_review_reply', target_id: 'rr1', preview: 'Rude reply' }),
+      ],
+      error: null,
+    });
+    await render(<ModerationQueueScreen />);
+    expect(await screen.findByText('Venue review')).toBeTruthy();
+    expect(screen.getByText('Venue review reply')).toBeTruthy();
+    expect(screen.getByText('Rude staff')).toBeTruthy();
+    expect(screen.getByText('Rude reply')).toBeTruthy();
+  });
+
   it('a row opens the item', async () => {
     mockQueue.mockResolvedValue({ data: [row({ target_id: 'p9', target_kind: 'comment' })], error: null });
     await render(<ModerationQueueScreen />);
@@ -207,6 +222,53 @@ describe('an item', () => {
       p_target_kind: 'post', p_target_id: 'p1', p_action: action, p_reason: 'Spam', p_until: null,
     });
     expect(router.back).toHaveBeenCalled();
+  });
+
+  it('N3b: a venue review shows its venue, stars and comment, and can be hidden', async () => {
+    (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams = { kind: 'venue_review', id: 'r1' };
+    mockItem.mockResolvedValue({
+      data: {
+        ...ITEM,
+        post: null,
+        review: { id: 'r1', profile_id: 's1', stars: 2, comment: 'Rude staff', venueName: 'Nuevo Campo' },
+        reply: null,
+      },
+      error: null,
+    });
+    await render(<ModerationItemScreen />);
+    expect(await screen.findByText('Rude staff')).toBeTruthy();
+    expect(screen.getByTestId('moderation-venue')).toHaveTextContent('Nuevo Campo');
+    expect(within(screen.getByTestId('moderation-review-stars')).getByText('2')).toBeTruthy();
+    expect(screen.getByText('Venue review')).toBeTruthy();
+    for (const a of ['remove', 'restore']) expect(screen.getByTestId(`moderation-action-${a}`)).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('moderation-action-remove'));
+    await fireEvent.changeText(screen.getByTestId('moderation-reason'), 'Hate');
+    await fireEvent.press(screen.getByTestId('moderation-submit'));
+    expect(mockModerate).toHaveBeenCalledWith('admin_moderate', {
+      p_target_kind: 'venue_review', p_target_id: 'r1', p_action: 'remove', p_reason: 'Hate', p_until: null,
+    });
+  });
+
+  it("N3b: a venue's reply shows the review it answers, and can be restored", async () => {
+    (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams = { kind: 'venue_review_reply', id: 'rr1' };
+    mockItem.mockResolvedValue({
+      data: {
+        ...ITEM,
+        post: null,
+        review: null,
+        reply: { id: 'rr1', written_by: 'staff1', body: 'Rude reply', venueName: 'Nuevo Campo', reviewComment: 'Cold showers' },
+      },
+      error: null,
+    });
+    await render(<ModerationItemScreen />);
+    expect(await screen.findByText('Rude reply')).toBeTruthy();
+    expect(within(screen.getByTestId('moderation-reply-review')).getByText('Cold showers')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('moderation-action-restore'));
+    await fireEvent.changeText(screen.getByTestId('moderation-reason'), 'Fine');
+    await fireEvent.press(screen.getByTestId('moderation-submit'));
+    expect(mockModerate).toHaveBeenCalledWith('admin_moderate', {
+      p_target_kind: 'venue_review_reply', p_target_id: 'rr1', p_action: 'restore', p_reason: 'Fine', p_until: null,
+    });
   });
 
   it('lift acts on the player', async () => {

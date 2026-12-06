@@ -5,6 +5,7 @@
 // top players with their circle and the rating as a small pill; the score
 // as a pill between the two sides. R7b: "Your credit here" for a signed-in
 // player while Add credit is on (never at the demo venue), first.
+// N3b: the venue's public reviews after the recent results, with "See all".
 import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
@@ -16,6 +17,9 @@ import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import { VenueMiniMap } from '@/components/venue/venue-mini-map';
 import { WeatherStrip } from '@/components/venue/weather-strip';
+import type { ReviewReport } from '@/components/venue/review-item';
+import { VenueReviewsSection } from '@/components/venue/venue-reviews-section';
+import type { VenueReviewsPage } from '@/lib/venue-reviews';
 import type { Coordinates } from '@/lib/venue-location';
 import type { GameWeather } from '@/lib/weather';
 import { formatScore } from '@/lib/match/score-format';
@@ -38,6 +42,8 @@ export type VenueHomeProps = {
   /** R7b: the player's credit here (the server's), and Add credit where the
    *  venue sells it; no row when absent (signed out, off, the demo venue). */
   credit?: { availableCents: number; canAdd: boolean; onAdd: () => void } | null;
+  /** N3b: the venue's newest reviews (venue_reviews); no section without it. */
+  reviews?: { state: LoadState<VenueReviewsPage>; onRetry: () => void; onReport?: ReviewReport };
 };
 
 export function VenueHomeTab({
@@ -61,8 +67,11 @@ export function VenueHomeTab({
   const weatherShown =
     home.weather?.loading === true || (status !== undefined && status !== 'unavailable' && status !== 'past');
   const credit = home.credit ?? null;
+  const reviews = home.reviews ?? null;
+  const noReviews = !reviews || (reviews.state.status === 'ready' && reviews.state.data.reviews.length === 0);
   const empty =
     !credit &&
+    noReviews &&
     !at &&
     !weatherShown &&
     hours.length === 0 && data.offers.length === 0 && h !== null && h.topPlayers.length === 0 && h.results.length === 0;
@@ -163,6 +172,10 @@ export function VenueHomeTab({
             <ResultRow key={r.matchId} result={r} onTeam={home.onTeam} />
           ))}
         </SectionCard>
+      ) : null}
+
+      {reviews ? (
+        <VenueReviewsSection venueId={data.venue.id} state={reviews.state} onRetry={reviews.onRetry} onReport={reviews.onReport} />
       ) : null}
     </View>
   );

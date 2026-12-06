@@ -3,6 +3,8 @@
 // by item and open check flags, urgent first then oldest; admin_moderate acts
 // and logs who, when, what and why. We act within 24 hours, so anything over
 // 12 hours is highlighted.
+// N3b: venue reviews and the venue's replies (venue_review,
+// venue_review_reply) are hidden and restored like posts and comments.
 import { supabase } from '@/lib/supabase';
 
 /** Under the reason field (#256, Panos's wording). */
@@ -30,6 +32,12 @@ export type ModerationItem = {
   post: (Record<string, unknown> & { body?: string | null; photoPaths?: string[] }) | null;
   comment: (Record<string, unknown> & { body?: string }) | null;
   flag: (Record<string, unknown> & { kind?: string; details?: Record<string, unknown> }) | null;
+  /** N3b: a venue review, with the venue's name. */
+  review?: (Record<string, unknown> & { comment?: string | null; stars?: number; venueName?: string }) | null;
+  /** N3b: a venue's reply, with the review it answers. */
+  reply?:
+    | (Record<string, unknown> & { body?: string; venueName?: string; reviewComment?: string | null; reviewStars?: number })
+    | null;
   reports: { id: string; reporterId: string; reason: string; urgent: boolean; createdAt: string; resolvedAt: string | null }[];
   actions: { adminId: string | null; action: string; reason: string; until: string | null; createdAt: string }[];
 };
@@ -46,17 +54,20 @@ export const ACTION_LABEL: Record<ModerationAction, string> = {
   lift: 'Lift',
 };
 
-type ModerateKind = 'post' | 'comment' | 'profile' | 'flag' | 'report';
+type ModerateKind = 'post' | 'comment' | 'profile' | 'flag' | 'report' | 'venue_review' | 'venue_review_reply';
+
+/** Items that can be hidden and shown again. */
+const CONTENT_KINDS = new Set(['post', 'comment', 'venue_review', 'venue_review_reply']);
 
 /** What admin_moderate takes for a queue item's kind. */
 export function moderateTarget(kind: string): ModerateKind {
-  if (kind === 'post' || kind === 'comment' || kind === 'flag') return kind;
+  if (CONTENT_KINDS.has(kind) || kind === 'flag') return kind as ModerateKind;
   return 'report';
 }
 
-/** The actions an item allows (remove and restore only on a post or comment; lift is on the player). */
+/** The actions an item allows (remove and restore only on content; lift is on the player). */
 export function actionsFor(kind: string): ModerationAction[] {
-  const content = kind === 'post' || kind === 'comment';
+  const content = CONTENT_KINDS.has(kind);
   return [...(content ? (['remove', 'restore'] as const) : []), 'dismiss', 'warn', 'suspend', 'ban', 'lift'];
 }
 

@@ -213,5 +213,48 @@
       "resetQ": "Why doesn’t my reset link open the app?",
       "resetA": "Open the link on the phone that has Futty installed. Links expire, so request a new one if it's old."
     }
+  },
+  "venueReviews": {
+    "title": "Reviews",
+    "seeAll": "See all",
+    "seeAllLabel": "See all reviews",
+    "empty": "No reviews yet.",
+    "loadError": "Couldn't load reviews. Try again.",
+    "tryAgain": "Try again",
+    "showMore": "Show more",
+    "aPlayer": "A player",
+    "stars_one": "{count} star",
+    "stars_other": "{count} stars",
+    "starsLabel": "Rated {stars} out of 5",
+    "reportReview": "Report review",
+    "reportReply": "Report reply",
+    "replyFrom": "Reply from {venue}",
+    "dashboard": {
+      "title": "Reviews",
+      "reply": "Reply",
+      "edit": "Edit",
+      "delete": "Delete",
+      "replyLabel": "Reply to {name}",
+      "replyLabelAnonymous": "Reply to a player",
+      "replyTitle": "Reply to review",
+      "editTitle": "Edit reply",
+      "save": "Save",
+      "field": "Your reply",
+      "helper": "Shows under the review with the venue's name.",
+      "deleteConfirm": "Delete this reply?",
+      "cancel": "Cancel"
+    },
+    "feedback": {
+      "withName": "May show on the venue page with your first name.",
+      "withoutName": "May show on the venue page without your name."
+    },
+    "errors": {
+      "replyEmpty": "Write a reply first.",
+      "replyTooLong": "Your reply is too long. Shorten it and save.",
+      "reviewGone": "This review isn't available.",
+      "deleteFailed": "Couldn't delete. Try again.",
+      "reportOwn": "You can't report this.",
+      "reportFailed": "Couldn't send the report. Try again."
+    }
   }
 }

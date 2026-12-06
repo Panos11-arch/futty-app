@@ -38,6 +38,13 @@ export const PILOT_FILES = [
   'app/account/help.tsx',
   'components/notifications/whatsapp-section.tsx',
   'components/follow-futty.tsx',
+  // N3b: the venue's public reviews.
+  'components/venue/review-item.tsx',
+  'components/venue/venue-reviews-section.tsx',
+  'components/venue/venue-reviews-card.tsx',
+  'components/venue/review-reply-sheet.tsx',
+  'components/venue/review-staff-actions.tsx',
+  'app/venue-reviews/[id].tsx',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -95,7 +102,8 @@ describe('the pilot screens keep no words in their code', () => {
 
   it.each(PILOT_FILES)('%s: every t() key it names exists', (file) => {
     const keys = [...source(file).matchAll(/\bt\(\s*'([\w.]+)'/g)].map((m) => m[1]);
-    expect(keys.filter((key) => !(key in EN))).toEqual([]);
+    // A plural key is named without its count form (t('venueReviews.stars', { count })).
+    expect(keys.filter((key) => !(key in EN) && !(`${key}_other` in EN))).toEqual([]);
   });
 
   it('every key built from a list exists', () => {

@@ -22,7 +22,9 @@ export async function listMyBlocks(blockerId: string) {
  *  reported player to its author and drops a repeat report.
  *  S13: 'conversation' reports a whole chat, 'message' one message (context_id
  *  is its id); S19: 'favourite_player' a player card's favourite player. The
- *  reported player makes it urgent when they are a minor (A7). */
+ *  reported player makes it urgent when they are a minor (A7). N3b:
+ *  'venue_review' and 'venue_review_reply' (context_id is the review's or the
+ *  reply's id; the server binds the reviewer or the reply's writer). */
 export type ReportContext =
   | 'player'
   | 'team'
@@ -31,7 +33,9 @@ export type ReportContext =
   | 'message'
   | 'favourite_player'
   | 'post'
-  | 'comment';
+  | 'comment'
+  | 'venue_review'
+  | 'venue_review_reply';
 
 /** Insert-only by design (see supabase/moderation.sql) — there's nothing to
  *  read back, just a confirmation that the write succeeded. */
@@ -59,6 +63,11 @@ export async function reportFavouritePlayer(reporterId: string, reportedUserId: 
 
 /** S7b: reports a post or a comment. The server binds the reported player
  *  (reports_bind_target), so only the item's id is sent. */
-export async function reportContent(reporterId: string, kind: 'post' | 'comment', id: string, reason: string) {
+export async function reportContent(
+  reporterId: string,
+  kind: 'post' | 'comment' | 'venue_review' | 'venue_review_reply',
+  id: string,
+  reason: string,
+) {
   return submitReport({ reporterId, context: kind, contextId: id, reason });
 }

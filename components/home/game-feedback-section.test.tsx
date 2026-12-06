@@ -16,6 +16,12 @@ jest.mock('@/lib/match/game-feedback-api', () => ({
   dismissGameFeedback: (...a: unknown[]) => mockDismiss(...a),
   submitGameFeedback: (...a: unknown[]) => mockSubmit(...a),
 }));
+// N3b: a comment goes through the text check (review-text).
+const mockSendComment = jest.fn();
+jest.mock('@/lib/venue-reviews', () => ({
+  sendFeedbackComment: (...a: unknown[]) => mockSendComment(...a),
+  fetchMyReviewShowsName: () => Promise.resolve(true),
+}));
 jest.mock('expo-router', () => ({ useFocusEffect: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
@@ -36,6 +42,7 @@ beforeEach(() => {
   mockReload.mockReset();
   mockDismiss.mockReset();
   mockSubmit.mockReset();
+  mockSendComment.mockReset();
 });
 
 describe('GameFeedbackSection', () => {
@@ -73,14 +80,14 @@ describe('GameFeedbackSection', () => {
 
   it('choosing stars opens the sheet with them chosen; sending reloads Home\'s list', async () => {
     mockDue = { status: 'ready', due: [GAME] };
-    mockSubmit.mockResolvedValue({ googleReviewUrl: 'https://g.page/r/x', error: null });
+    mockSendComment.mockResolvedValue({ googleReviewUrl: 'https://g.page/r/x', error: null });
     await render(<GameFeedbackSection refreshSignal={0} />);
     await fireEvent.press(screen.getByTestId('home-game-feedback-m1-stars-4'));
     expect(screen.getByText('How was the game?')).toBeTruthy();
     expect(screen.getByTestId('game-feedback-sheet-stars-4').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.changeText(screen.getByTestId('game-feedback-sheet-comment'), 'Great lights');
     await fireEvent.press(screen.getByTestId('game-feedback-sheet-send'));
-    expect(mockSubmit).toHaveBeenCalledWith('m1', 4, 'Great lights');
+    expect(mockSendComment).toHaveBeenCalledWith('m1', 4, 'Great lights');
     expect(await screen.findByTestId('game-feedback-sheet-google')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('game-feedback-sheet-close'));
     await waitFor(() => expect(mockReload).toHaveBeenCalled());
