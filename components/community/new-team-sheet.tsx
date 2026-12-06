@@ -4,6 +4,8 @@
 // A4); each friend gets an invite and joins when they accept.
 // R4e: a team name exists once in all of Futty, so a taken name says so under
 // Team name (the live check, or the server's team_name_taken) and Create waits.
+// The form scrolls inside the sheet (Panos, 5 December): with the keyboard up
+// the sheet is shorter than the form, which spilled under Create team.
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Dimensions, ScrollView, View } from 'react-native';
@@ -121,43 +123,50 @@ export function NewTeamSheet({
         disabled: !name.trim() || nameTaken,
         testID: 'new-team-create',
       }}>
-      <View style={styles.preview}>
-        <TeamBadge name={name.trim() || 'New team'} kitColour={kit} size={space.xxl + space.lg} />
-      </View>
-      <TextField
-        testID="new-team-name"
-        label="Team name"
-        value={name}
-        onChangeText={setName}
-        maxLength={40}
-        error={nameTaken ? TEAM_NAME_TAKEN : undefined}
-      />
-      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Town">
-        {TEAM_CITIES.map((c) => (
-          <Chip key={c} testID={`new-team-city-${c.toLowerCase()}`} label={c} selected={city === c} onPress={() => setCity(c)} />
-        ))}
-      </View>
-      <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Kit">
-        {KIT_COLOURS.map((k) => (
-          <Chip
-            key={k}
-            testID={`new-team-kit-${kitLabel(k).toLowerCase()}`}
-            label={kitLabel(k)}
-            selected={kit === k}
-            onPress={() => setKit(k)}
-          />
-        ))}
-      </View>
-      <SectionHeader title="Add friends" />
-      <FriendPicker selected={members} onToggle={toggle} onFindFriends={() => {
-        close();
-        router.push(FRIENDS_HREF);
-      }} />
-      {error ? (
-        <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
-          {error}
-        </Text>
-      ) : null}
+      <ScrollView
+        testID="new-team-scroll"
+        style={styles.scroll}
+        contentContainerStyle={styles.form}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag">
+        <View style={styles.preview}>
+          <TeamBadge name={name.trim() || 'New team'} kitColour={kit} size={space.xxl + space.lg} />
+        </View>
+        <TextField
+          testID="new-team-name"
+          label="Team name"
+          value={name}
+          onChangeText={setName}
+          maxLength={40}
+          error={nameTaken ? TEAM_NAME_TAKEN : undefined}
+        />
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Town">
+          {TEAM_CITIES.map((c) => (
+            <Chip key={c} testID={`new-team-city-${c.toLowerCase()}`} label={c} selected={city === c} onPress={() => setCity(c)} />
+          ))}
+        </View>
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Kit">
+          {KIT_COLOURS.map((k) => (
+            <Chip
+              key={k}
+              testID={`new-team-kit-${kitLabel(k).toLowerCase()}`}
+              label={kitLabel(k)}
+              selected={kit === k}
+              onPress={() => setKit(k)}
+            />
+          ))}
+        </View>
+        <SectionHeader title="Add friends" />
+        <FriendPicker selected={members} onToggle={toggle} onFindFriends={() => {
+          close();
+          router.push(FRIENDS_HREF);
+        }} />
+        {error ? (
+          <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
+            {error}
+          </Text>
+        ) : null}
+      </ScrollView>
     </Sheet>
   );
 }
@@ -231,9 +240,12 @@ function FriendPicker({
 }
 
 const useStyles = makeStyles(() => ({
+  // Shrinks to what's left above the keyboard and scrolls (as Filters does).
+  scroll: { flexShrink: 1 },
+  form: { gap: space.md },
   preview: { alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   inline: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
-  // The sheet doesn't scroll; the list does, within a third of the screen.
+  // The friends list scrolls on its own, within a third of the screen.
   friends: { maxHeight: Dimensions.get('window').height / 3 },
 }));
