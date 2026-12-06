@@ -145,6 +145,7 @@ describe('.maestro', () => {
       'flows/tournament-admin.yaml',
       'flows/tournaments.yaml',
       'flows/venue-book-and-pay.yaml',
+      'flows/venue-insights.yaml',
       'flows/venue-player-request.yaml',
       'local/browse-teams.yaml',
       'local/find-opponent.yaml',
@@ -221,7 +222,7 @@ describe('.maestro', () => {
   });
 
   it('each journey ends with a screenshot', () => {
-    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'book-coming-soon', 'book-demo-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications']) {
+    for (const name of ['sign-in', 'book-and-pay', 'cancel', 'appearance', 'navigation', 'home', 'messages', 'book-missing-venue', 'book-coming-soon', 'book-demo-venue', 'around-me', 'find-match', 'log-score', 'edit-avatar', 'player-card', 'block-clashes', 'community', 'teams', 'dream-team', 'career-path', 'grid', 'quiz', 'games-leaderboard', 'invite-link', 'next-game', 'notifications', 'venue-insights']) {
       const steps = loadAll(read(path.join(maestroDir, 'flows', `${name}.yaml`)))[1] as unknown[];
       expect(steps[steps.length - 1]).toEqual({ takeScreenshot: `${name}-\${PLATFORM}` });
     }

@@ -21,17 +21,19 @@ begin
   perform tests.act_as(v_owner);
   r := public.set_venue_contact(v_venue, ' +357 25 123456 ', 'futty.app/arena', null);
   assert r = jsonb_build_object('phone', '+357 25 123456', 'website', 'https://futty.app/arena',
-                                'google_review_url', null),
+                                'google_review_url', null, 'email', null),
     format('saved and returned (%s)', r);
   r := public.venue_page(v_venue) -> 'venue';
   assert (r ->> 'phone', r ->> 'website') = ('+357 25 123456', 'https://futty.app/arena'), 'the venue page shows them';
 
   r := public.set_venue_contact(v_venue, '(25) 123-456', 'http://arena.example.com', null);
-  assert r = jsonb_build_object('phone', '(25) 123-456', 'website', 'http://arena.example.com', 'google_review_url', null), 'brackets, dashes, http';
+  assert r = jsonb_build_object('phone', '(25) 123-456', 'website', 'http://arena.example.com', 'google_review_url', null,
+                                'email', null), 'brackets, dashes, http';
 
   -- Blank clears.
   r := public.set_venue_contact(v_venue, '  ', null, null);
-  assert r = jsonb_build_object('phone', null, 'website', null, 'google_review_url', null), 'blank clears both';
+  assert r = jsonb_build_object('phone', null, 'website', null, 'google_review_url', null, 'email', null),
+    'blank clears both';
   assert (select (phone, website) from public.venues where id = v_venue) is not distinct from (null::text, null::text),
     'cleared in the table';
 
@@ -81,7 +83,7 @@ begin
 
   perform tests.act_as_postgres();
   assert (select phone from public.venues where id = v_venue) is null, 'nothing changed by the refused calls';
-  assert not has_function_privilege('anon', 'public.set_venue_contact(uuid, text, text, text)', 'execute'), 'anon can''t call it';
+  assert not has_function_privilege('anon', 'public.set_venue_contact(uuid, text, text, text, text)', 'execute'), 'anon can''t call it';
 
   -- Players still can't write the venues table directly.
   perform tests.act_as(v_player);
