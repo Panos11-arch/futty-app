@@ -14,6 +14,8 @@ jest.mock('@/lib/account', () => ({ deleteMyAccount: () => mockDelete() }));
 
 const mockSignOut = jest.fn(() => Promise.resolve());
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ signOut: mockSignOut }) }));
+// R5c: the menu rows' icon circle comes through components/ui, which loads the Supabase client.
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),

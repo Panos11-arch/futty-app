@@ -4,6 +4,9 @@ import { StyleSheet, View } from 'react-native';
 import { DocEmailLink, DocFAQ, DocHeading, DocParagraph, DocScreen } from '@/components/doc-screen';
 import { FollowFutty } from '@/components/follow-futty';
 import { MenuRow, MenuSection } from '@/components/menu-row';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import { NightHero, SectionCard } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
 import { FUTTY_AI_HREF } from '@/lib/futty-ai';
 import { CHILD_SAFETY_HREF, GUIDELINES_READ_HREF } from '@/lib/posts/links';
@@ -17,8 +20,24 @@ import { CHILD_SAFETY_HREF, GUIDELINES_READ_HREF } from '@/lib/posts/links';
 export default function HelpScreen() {
   return (
     <DocScreen>
+      {/* R5c part 2 (image 23, look only): the one night hero holds the line
+          and Ask Futty AI; the reading screens are pill rows; Contact us is a
+          card with the email as a small pill. */}
+      <NightHero testID="help-hero">
+        <Text variant="body" tone="onNight">
+          Book pitches, fill games and play leagues in Cyprus.
+        </Text>
+        <Button
+          testID="help-futty-ai"
+          label="Ask Futty AI"
+          icon="bubble.left.fill"
+          size="lg"
+          fullWidth
+          onPress={() => router.push(FUTTY_AI_HREF)}
+        />
+      </NightHero>
+
       <MenuSection>
-        <MenuRow testID="help-futty-ai" icon="bubble.left.fill" label="Ask Futty AI" onPress={() => router.push(FUTTY_AI_HREF)} />
         <MenuRow
           testID="help-how-it-works"
           icon="info.circle.fill"
@@ -46,11 +65,10 @@ export default function HelpScreen() {
         />
       </MenuSection>
 
-      <DocParagraph>Book pitches, fill games and play leagues in Cyprus.</DocParagraph>
-
-      <DocHeading>Contact us</DocHeading>
-      <DocParagraph>Help, a bug or feedback: email us and we&apos;ll reply soon.</DocParagraph>
-      <DocEmailLink email="support@futty.app" subject="Futty Support" />
+      <SectionCard title="Contact us" testID="help-contact">
+        <DocParagraph>Help, a bug or feedback: email us and we&apos;ll reply soon.</DocParagraph>
+        <DocEmailLink email="support@futty.app" subject="Futty Support" />
+      </SectionCard>
 
       <FollowFutty />
 

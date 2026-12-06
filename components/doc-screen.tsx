@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** Shared layout for the plain-text screens under the account menu's Support
@@ -60,13 +60,21 @@ export function DocBullet({ children }: PropsWithChildren) {
   );
 }
 
+/** The email address as a small pill (R5c part 2, image 23); it opens the mail app. */
 export function DocEmailLink({ email, subject }: { email: string; subject?: string }) {
+  const styles = useStyles();
   const url = `mailto:${email}${subject ? `?subject=${encodeURIComponent(subject)}` : ''}`;
-  return <Button label={email} variant="plain" onPress={() => Linking.openURL(url)} />;
+  return (
+    <View style={styles.emailLink}>
+      <Button label={email} variant="secondary" size="sm" icon="envelope.fill" onPress={() => Linking.openURL(url)} />
+    </View>
+  );
 }
 
 /** Tap-to-expand question, matching the <details>/<summary> pairs on the
- *  website's support page (site/support/index.html). */
+ *  website's support page (site/support/index.html). R5c part 2 (image 23):
+ *  a white pill that opens in place; open, it takes the card's corners so
+ *  the answer's lines fit. */
 export function DocFAQ({ question, children }: PropsWithChildren<{ question: string }>) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -76,12 +84,14 @@ export function DocFAQ({ question, children }: PropsWithChildren<{ question: str
       accessibilityRole="button"
       accessibilityState={{ expanded: open }}
       onPress={() => setOpen((v) => !v)}
-      style={styles.faqCard}>
+      style={[styles.faqCard, open && styles.faqOpen]}>
       <View style={styles.faqQuestionRow}>
         <Text variant="headline" style={styles.flex}>
           {question}
         </Text>
-        <IconSymbol name={open ? 'chevron.down' : 'chevron.right'} size={ICON.small} color={colors.inkMuted} />
+        <View style={styles.faqChevron}>
+          <IconSymbol name={open ? 'chevron.down' : 'chevron.right'} size={ICON.small} color={colors.ink} />
+        </View>
       </View>
       {open ? (
         <Text variant="body" tone="inkMuted">
@@ -108,11 +118,21 @@ const useStyles = makeStyles(({ colors }) => ({
   faqCard: {
     minHeight: MIN_TOUCH,
     backgroundColor: colors.surface,
-    borderWidth: hairline,
-    borderColor: colors.border,
-    borderRadius: radius.card,
-    padding: space.lg,
+    borderRadius: radius.pill,
+    paddingVertical: space.sm,
+    paddingLeft: space.lg,
+    paddingRight: space.sm,
     gap: space.sm,
   },
+  faqOpen: { borderRadius: radius.card, paddingBottom: space.lg },
+  faqChevron: {
+    width: controlSize.pill.sm,
+    height: controlSize.pill.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emailLink: { alignSelf: 'flex-start' },
   faqQuestionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
 }));

@@ -54,6 +54,7 @@ export default function DateOfBirthScreen() {
         onPress={save}
         disabled={!dateOfBirth}
         loading={busy}
+        size="lg"
         fullWidth
       />
       <AuthLink label="Sign out" onPress={() => signOut().catch(() => {})} disabled={busy} />

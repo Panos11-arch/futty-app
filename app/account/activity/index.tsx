@@ -43,8 +43,20 @@ export default function ActivityScreen() {
         </View>
 
         <MenuSection>
-          <MenuRow icon="calendar" label="Matches" onPress={() => router.push('/account/activity/matches')} />
-          <MenuRow icon="shield.fill" label="Teams" onPress={() => router.push('/account/activity/teams')} />
+          <MenuRow
+            testID="activity-matches"
+            tone="night"
+            icon="calendar"
+            label="Matches"
+            onPress={() => router.push('/account/activity/matches')}
+          />
+          <MenuRow
+            testID="activity-teams"
+            tone="night"
+            icon="shield.fill"
+            label="Teams"
+            onPress={() => router.push('/account/activity/teams')}
+          />
         </MenuSection>
       </ScrollView>
     </SafeAreaView>

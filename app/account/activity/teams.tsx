@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { Fragment } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,8 +7,8 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { FactPill, IconCircle } from '@/components/venue/venue-parts';
+import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { useMyTeams } from '@/lib/use-my-teams';
 
@@ -36,26 +35,25 @@ export default function TeamsScreen() {
           <EmptyState icon="shield.fill" message="You’re not on a team yet." />
         ) : null}
         {myTeams.status === 'ready' && myTeams.teams.length > 0 ? (
-          <Card padded={false}>
-            {myTeams.teams.map(({ team, role }, i) => (
-              <Fragment key={team.id}>
-                {i > 0 ? <View style={styles.divider} /> : null}
-                <ListRow
-                  title={team.name}
-                  accessibilityLabel={`${team.name}, ${role === 'captain' ? 'Captain' : role === 'substitute' ? 'Substitute' : 'Player'}${team.city ? `, ${team.city}` : ''}, ${team.played} played, ${team.won} won, ${team.drawn} drawn, ${team.lost} lost`}
-                  subtitle={`${role === 'captain' ? 'Captain' : role === 'substitute' ? 'Substitute' : 'Player'}${team.city ? ` · ${team.city}` : ''}`}
-                  leading={{ icon: 'shield.fill' }}
-                  trailing={
-                    <Text variant="caption" tone="inkMuted" tabular>
-                      {team.played}P {team.won}W {team.drawn}D {team.lost}L
-                    </Text>
-                  }
-                  chevron
-                  onPress={() => router.push({ pathname: '/(tabs)/team', params: { teamId: team.id } })}
-                />
-              </Fragment>
+          // R5c part 2 (image 25, look only): a pill row per team, the record
+          // in a grey pill with the same words.
+          <View style={styles.rows}>
+            {myTeams.teams.map(({ team, role }) => (
+              <ListRow
+                key={team.id}
+                variant="pill"
+                title={team.name}
+                accessibilityLabel={`${team.name}, ${role === 'captain' ? 'Captain' : role === 'substitute' ? 'Substitute' : 'Player'}${team.city ? `, ${team.city}` : ''}, ${team.played} played, ${team.won} won, ${team.drawn} drawn, ${team.lost} lost`}
+                subtitle={`${role === 'captain' ? 'Captain' : role === 'substitute' ? 'Substitute' : 'Player'}${team.city ? ` · ${team.city}` : ''}`}
+                leading={{ circle: <IconCircle icon="shield.fill" tone="night" testID={`team-${team.id}-circle`} /> }}
+                trailing={
+                  <FactPill testID={`team-${team.id}-record`} label={`${team.played}P ${team.won}W ${team.drawn}D ${team.lost}L`} />
+                }
+                chevron
+                onPress={() => router.push({ pathname: '/(tabs)/team', params: { teamId: team.id } })}
+              />
             ))}
-          </Card>
+          </View>
         ) : null}
       </ScrollView>
     </SafeAreaView>
@@ -65,5 +63,5 @@ export default function TeamsScreen() {
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   content: { gap: space.md, padding: space.lg, paddingBottom: space.xxl },
-  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
+  rows: { gap: space.sm },
 }));

@@ -29,6 +29,8 @@ import { makeStyles } from '@/lib/theme';
  * (Teams, Matches, Leagues) until S6–S9, Leaderboards until S15, and Your
  * activity until S8. Terms, Privacy policy and How Futty works are in Help.
  * Every row is one tap from here.
+ * R5c part 2 (image 23, look only): the main items have night circles, Go
+ * Premium a light green one, More grey ones; Log out stays alone at the end.
  * R5c (spec 05 section 17): "Rate Futty" ends More and opens the store's
  * rating page (hidden until app.json has the store links), then Follow Futty
  * (Instagram and Facebook) at the bottom, above Log out.
@@ -84,18 +86,21 @@ export default function AccountMenuScreen() {
         <MenuSection>
           <MenuRow
             testID="account-my-bookings"
+            tone="night"
             icon="sportscourt.fill"
             label="My bookings"
             onPress={() => router.push('/my-bookings')}
           />
           <MenuRow
             testID="account-payments"
+            tone="night"
             icon="creditcard.fill"
             label="Payments"
             onPress={() => router.push('/account/payments')}
           />
           <MenuRow
             testID="account-messages"
+            tone="night"
             icon="bubble.left.fill"
             label="Messages"
             badge={unread}
@@ -103,24 +108,28 @@ export default function AccountMenuScreen() {
           />
           <MenuRow
             testID="account-saved-searches"
+            tone="night"
             icon="magnifyingglass"
             label="Saved searches"
             onPress={() => router.push('/account/saved-searches')}
           />
           <MenuRow
             testID="account-premium"
+            tone="positive"
             icon="crown.fill"
             label={premium ? 'Manage Premium' : 'Go Premium'}
             onPress={() => router.push('/account/premium')}
           />
           <MenuRow
             testID="account-settings"
+            tone="night"
             icon="gearshape.fill"
             label="Settings"
             onPress={() => router.push('/account/settings')}
           />
           <MenuRow
             testID="account-help"
+            tone="night"
             icon="questionmark.circle.fill"
             label="Help"
             onPress={() => router.push('/account/help')}
@@ -128,6 +137,7 @@ export default function AccountMenuScreen() {
           {isVenueStaff(profile) ? (
             <MenuRow
               testID="account-venue-dashboard"
+              tone="night"
               icon="building.columns.fill"
               label="Venue dashboard"
               onPress={() => router.push('/venue-dashboard')}
@@ -136,6 +146,7 @@ export default function AccountMenuScreen() {
           {admin ? (
             <MenuRow
               testID="account-tournaments-admin"
+              tone="night"
               icon="trophy.fill"
               label="Tournaments"
               onPress={() => router.push('/admin/tournaments')}
@@ -144,6 +155,7 @@ export default function AccountMenuScreen() {
           {admin ? (
             <MenuRow
               testID="account-moderation-admin"
+              tone="night"
               icon="shield.fill"
               label="Moderation"
               onPress={() => router.push(MODERATION_HREF)}

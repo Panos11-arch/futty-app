@@ -11,6 +11,9 @@ import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 
+/** Settings. R5c part 2 (image 23, look only): the three groups are stacks
+ *  of pill rows with night circles; Delete account in the danger tone, with
+ *  the same confirmation. */
 export default function SettingsScreen() {
   const styles = useStyles();
   const { signOut } = useAuth();
@@ -46,20 +49,40 @@ export default function SettingsScreen() {
     <SafeAreaView style={styles.flex} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <MenuSection>
-          <MenuRow icon="lock.shield.fill" label="Privacy" onPress={() => router.push('/account/settings/privacy')} />
-          <MenuRow icon="bell.fill" label="Notifications" onPress={() => router.push('/account/settings/notifications')} />
-          <MenuRow icon="key.fill" label="Security" onPress={() => router.push('/account/settings/security')} />
+          <MenuRow
+            testID="settings-privacy"
+            tone="night"
+            icon="lock.shield.fill"
+            label="Privacy"
+            onPress={() => router.push('/account/settings/privacy')}
+          />
+          <MenuRow
+            testID="settings-notifications"
+            tone="night"
+            icon="bell.fill"
+            label="Notifications"
+            onPress={() => router.push('/account/settings/notifications')}
+          />
+          <MenuRow
+            testID="settings-security"
+            tone="night"
+            icon="key.fill"
+            label="Security"
+            onPress={() => router.push('/account/settings/security')}
+          />
         </MenuSection>
 
         <MenuSection>
           <MenuRow
             testID="settings-appearance"
+            tone="night"
             icon="circle.lefthalf.filled"
             label="Appearance"
             onPress={() => router.push('/account/settings/appearance')}
           />
           <MenuRow
             testID="settings-accessibility"
+            tone="night"
             icon="accessibility"
             label="Accessibility"
             onPress={() => router.push('/account/settings/accessibility')}
@@ -68,6 +91,7 @@ export default function SettingsScreen() {
 
         <MenuSection>
           <MenuRow
+            testID="settings-delete-account"
             icon="trash.fill"
             label="Delete account"
             destructive

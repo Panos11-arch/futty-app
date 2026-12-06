@@ -8,8 +8,9 @@ import { FuttyLogo } from '@/components/ui/futty-logo';
 import type { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { StatusPill } from '@/components/ui/status-pill';
+import { IconCircle } from '@/components/venue/venue-parts';
+import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { isPremiumPlayer, personalPremiumPriceLabel, TEAM_PREMIUM_ENABLED } from '@/lib/premium';
 import { usePremiumStorePrice } from '@/lib/use-premium-store-price';
@@ -92,37 +93,38 @@ export default function GoPremiumScreen() {
         <View style={styles.logo}>
           <FuttyLogo size={space.xxl * 2} />
         </View>
-        <Card padded={false}>
-          {rows.map((row, i) => {
-            const status = (
-              <Text variant="callout" tone={row.active ? 'success' : 'inkMuted'}>
-                {row.active ? 'Active' : 'Off'}
-              </Text>
-            );
-            return (
-              <View key={row.plan} testID={`plan-${row.plan}`} style={row.disabledNote ? styles.disabled : undefined}>
-                {i > 0 ? <View style={styles.divider} /> : null}
-                <ListRow
-                  title={row.title}
-                  accessibilityLabel={`${row.title}, ${row.disabledNote ?? row.priceLabel}, ${row.active ? 'Active' : 'Off'}`}
-                  subtitle={row.disabledNote ?? row.priceLabel}
-                  leading={{ icon: row.icon }}
-                  trailing={status}
-                  chevron={!row.disabledNote}
-                  onPress={
-                    row.disabledNote
-                      ? undefined
-                      : () =>
-                          router.push({
-                            pathname: '/premium-plan',
-                            params: { plan: row.plan, teamId: myCaptainedTeam?.id ?? '' },
-                          })
-                  }
-                />
-              </View>
-            );
-          })}
-        </Card>
+        {/* R5c part 2 (image 25, look only): one pill row per plan, a light
+            green circle in front, Active / Off as a pill. */}
+        <View style={styles.rows}>
+          {rows.map((row) => (
+            <View key={row.plan} testID={`plan-${row.plan}`} style={row.disabledNote ? styles.disabled : undefined}>
+              <ListRow
+                variant="pill"
+                title={row.title}
+                accessibilityLabel={`${row.title}, ${row.disabledNote ?? row.priceLabel}, ${row.active ? 'Active' : 'Off'}`}
+                subtitle={row.disabledNote ?? row.priceLabel}
+                leading={{ circle: <IconCircle icon={row.icon} tone="positive" testID={`plan-${row.plan}-circle`} /> }}
+                trailing={
+                  <StatusPill
+                    testID={`plan-${row.plan}-status`}
+                    label={row.active ? 'Active' : 'Off'}
+                    tone={row.active ? 'positive' : 'neutral'}
+                  />
+                }
+                chevron={!row.disabledNote}
+                onPress={
+                  row.disabledNote
+                    ? undefined
+                    : () =>
+                        router.push({
+                          pathname: '/premium-plan',
+                          params: { plan: row.plan, teamId: myCaptainedTeam?.id ?? '' },
+                        })
+                }
+              />
+            </View>
+          ))}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -133,5 +135,5 @@ const useStyles = makeStyles(({ colors }) => ({
   content: { gap: space.md, padding: space.lg },
   logo: { alignItems: 'center', paddingVertical: space.sm },
   disabled: { opacity: DISABLED_OPACITY },
-  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg },
+  rows: { gap: space.sm },
 }));

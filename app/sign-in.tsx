@@ -13,10 +13,9 @@ import {
 } from '@/components/auth-form';
 import { DateOfBirthField } from '@/components/date-of-birth-field';
 import { Button } from '@/components/ui/button';
-import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { useTheme } from '@/lib/theme';
 import { isDateOfBirthAllowed, TOO_YOUNG_MESSAGE } from '@/lib/age';
 import { clearHandedOffEmail, handedOffEmail, useAuth } from '@/lib/auth';
@@ -254,14 +253,16 @@ export default function SignInScreen() {
 
       {isSignUp ? <PasswordStrengthMeter password={password} /> : null}
 
-      <View style={styles.toggleRow}>
-        <Text variant="body">Remember my email</Text>
+      <View testID="sign-in-remember" style={[styles.toggleRow, { backgroundColor: colors.surface }]}>
+        <Text variant="body" style={styles.toggleLabel}>
+          Remember my email
+        </Text>
         <Switch
           accessibilityLabel="Remember my email"
           value={rememberEmail}
           onValueChange={setRememberEmail}
           disabled={busy}
-          trackColor={{ false: colors.border, true: colors.brand }}
+          trackColor={{ false: colors.border, true: colors.green }}
           thumbColor={colors.surface}
           ios_backgroundColor={colors.border}
         />
@@ -283,6 +284,7 @@ export default function SignInScreen() {
         onPress={submit}
         disabled={!canSubmit}
         loading={busy}
+        size="lg"
         fullWidth
       />
 
@@ -293,7 +295,7 @@ export default function SignInScreen() {
         <AppleAuthentication.AppleAuthenticationButton
           buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
           buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-          cornerRadius={radius.control}
+          cornerRadius={controlSize.pill.md / 2}
           style={styles.appleButton}
           onPress={() => continueWith(signInWithApple)}
         />
@@ -306,31 +308,41 @@ export default function SignInScreen() {
         fullWidth
       />
 
-      <AuthLink
-        label={isSignUp ? 'Sign in instead' : 'Create account'}
-        onPress={switchMode}
-        disabled={busy}
-      />
-
-      {isSignUp ? null : (
+      {/* R5c part 2 (image 24): the two small pills share a row. */}
+      <View style={styles.links}>
         <AuthLink
-          label="Reset password"
-          onPress={() => router.push('/forgot-password')}
+          label={isSignUp ? 'Sign in instead' : 'Create account'}
+          onPress={switchMode}
           disabled={busy}
         />
-      )}
+
+        {isSignUp ? null : (
+          <AuthLink
+            label="Reset password"
+            onPress={() => router.push('/forgot-password')}
+            disabled={busy}
+          />
+        )}
+      </View>
     </AuthScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  // R5c part 2 (image 24): Remember my email is a pill row with its switch.
   toggleRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: space.md,
-    minHeight: MIN_TOUCH,
+    minHeight: controlSize.input,
+    paddingLeft: space.lg,
+    paddingRight: space.sm,
+    paddingVertical: space.xs,
+    borderRadius: radius.pill,
   },
+  toggleLabel: { flex: 1 },
   or: { textAlign: 'center' },
-  appleButton: { width: '100%', height: MIN_TOUCH },
+  appleButton: { width: '100%', height: controlSize.pill.md },
+  links: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
 });

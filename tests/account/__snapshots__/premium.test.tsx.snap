@@ -76,20 +76,9 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
       </View>
       <View
         style={
-          [
-            {
-              "backgroundColor": "#FFFFFF",
-              "borderColor": "#E4E7EB",
-              "borderRadius": 24,
-              "borderWidth": 1,
-            },
-            false,
-            false,
-            {
-              "overflow": "hidden",
-            },
-            undefined,
-          ]
+          {
+            "gap": 8,
+          }
         }
       >
         <View
@@ -138,14 +127,34 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
                   "paddingHorizontal": 16,
                   "paddingVertical": 12,
                 },
-                false,
+                {
+                  "borderRadius": 999,
+                  "paddingLeft": 8,
+                  "paddingRight": 12,
+                  "paddingVertical": 8,
+                },
                 false,
               ]
             }
           >
             <View
-              style={false}
-              testID="list-row-leading-icon"
+              accessibilityElementsHidden={true}
+              importantForAccessibility="no-hide-descendants"
+              style={
+                [
+                  {
+                    "alignItems": "center",
+                    "borderRadius": 999,
+                    "height": 44,
+                    "justifyContent": "center",
+                    "width": 44,
+                  },
+                  {
+                    "backgroundColor": "rgba(0, 255, 156, 0.12)",
+                  },
+                ]
+              }
+              testID="plan-personal-circle"
             >
               <View
                 testID="icon-star.fill"
@@ -198,27 +207,63 @@ exports[`Go Premium list lists Personal Premium with its rules price and opens t
                 €3.99/mo
               </Text>
             </View>
-            <Text
-              maxFontSizeMultiplier={2}
+            <View
+              accessibilityLabel="Off"
+              accessible={true}
               style={
                 [
                   {
-                    "fontFamily": "Inter_500Medium",
-                    "fontSize": 14,
-                    "lineHeight": 20,
+                    "alignItems": "center",
+                    "alignSelf": "flex-start",
+                    "borderRadius": 999,
+                    "flexDirection": "row",
+                    "gap": 4,
+                    "maxWidth": "100%",
                   },
                   {
-                    "color": "#5B6470",
+                    "paddingHorizontal": 12,
+                    "paddingVertical": 6,
                   },
-                  false,
-                  undefined,
+                  {
+                    "backgroundColor": "#F1F3F5",
+                  },
                 ]
               }
+              testID="plan-personal-status"
             >
-              Off
-            </Text>
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  [
+                    {
+                      "fontFamily": "Inter_500Medium",
+                      "fontSize": 14,
+                      "lineHeight": 20,
+                    },
+                    {
+                      "color": "#5B6470",
+                    },
+                    false,
+                    {
+                      "flexShrink": 1,
+                    },
+                  ]
+                }
+              >
+                Off
+              </Text>
+            </View>
             <View
-              style={false}
+              style={
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#F1F3F5",
+                  "borderRadius": 999,
+                  "height": 36,
+                  "justifyContent": "center",
+                  "width": 36,
+                }
+              }
               testID="list-row-chevron"
             >
               <View

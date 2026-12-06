@@ -12,6 +12,12 @@ const FILES = [
   'components/auth-form.tsx',
   'components/phone-field.tsx',
   'components/lock-screen.tsx',
+  // R5c part 2: the rest of the sign-up steps.
+  'app/date-of-birth.tsx',
+  'app/age-locked.tsx',
+  'app/starting-level.tsx',
+  'components/date-of-birth-field.tsx',
+  'components/match/starting-level-form.tsx',
 ];
 
 describe.each(FILES)('%s uses tokens only', (file) => {

@@ -78,14 +78,13 @@ export function WhatsAppSection() {
       {error ? <Banner tone="danger" message={error} /> : null}
       {state.phone ? (
         <>
-          <Card padded={false}>
-            <ListRow
-              title={state.phone}
-              subtitle="Your WhatsApp number"
-              leading={{ icon: 'bubble.left.fill' }}
-              trailing={<Button label="Stop" variant="plain" onPress={() => run(stopWhatsApp)} disabled={busy} />}
-            />
-          </Card>
+          <ListRow
+            variant="pill"
+            title={state.phone}
+            subtitle="Your WhatsApp number"
+            leading={{ icon: 'bubble.left.fill' }}
+            trailing={<Button label="Stop" variant="plain" onPress={() => run(stopWhatsApp)} disabled={busy} />}
+          />
           {state.types.map((type) => (
             <View key={type} style={styles.choice} testID={`whatsapp-channel-${type}`}>
               <Text variant="body">{notificationLabel(type)}</Text>

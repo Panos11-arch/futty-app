@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PillStack } from '@/components/menu-row';
 import { WhatsAppSection } from '@/components/notifications/whatsapp-section';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
@@ -25,6 +25,7 @@ import { NEXT_GAME_SETTING } from '@/lib/next-game';
 import { syncNextGame } from '@/lib/next-game-sync';
 import { preferences } from '@/lib/preferences';
 import { registerForPushNotifications, unregisterPushNotifications } from '@/lib/push-notifications';
+import { useTheme } from '@/lib/theme';
 import { useNotificationSettings } from '@/lib/use-notification-settings';
 import { useProfile } from '@/lib/use-profile';
 import { isVenueStaff } from '@/lib/venue-staff';
@@ -46,6 +47,7 @@ function describePushFailure(reason: string) {
 
 /** This phone's push token: registering it is what lets any push arrive. */
 function DevicePushRow() {
+  const { colors } = useTheme();
   const profile = useProfile();
   const [enabled, setEnabled] = useState(preferences.isPushNotificationsEnabled());
   const [busy, setBusy] = useState(false);
@@ -73,8 +75,9 @@ function DevicePushRow() {
 
   return (
     <View style={styles.section}>
-      <Card padded={false}>
+      <PillStack>
         <ListRow
+          variant="pill"
           title="Push notifications"
           leading={{ icon: 'bell.fill' }}
           trailing={
@@ -83,10 +86,11 @@ function DevicePushRow() {
               value={enabled}
               onValueChange={toggle}
               disabled={busy || profile.status !== 'ready'}
+              trackColor={{ true: colors.green, false: colors.border }}
             />
           }
         />
-      </Card>
+      </PillStack>
       {error ? <Banner tone="danger" message={error} /> : null}
     </View>
   );
@@ -121,6 +125,7 @@ function TimeRow({ label, value, onChange }: { label: string; value: string | un
   return (
     <View>
       <ListRow
+        variant="pill"
         testID={`quiet-${label.toLowerCase()}`}
         title={label}
         accessibilityLabel={`${label}: ${value ?? 'not set'}`}
@@ -155,6 +160,7 @@ function QuietHoursSection({
   saved: QuietHours | null;
   onSave: (q: QuietHours | null) => Promise<{ error: unknown }>;
 }) {
+  const { colors } = useTheme();
   const [on, setOn] = useState(saved !== null);
   const [draft, setDraft] = useState<Partial<QuietHours>>(saved ?? {});
   const [busy, setBusy] = useState(false);
@@ -200,11 +206,18 @@ function QuietHoursSection({
 
   return (
     <View style={styles.section}>
-      <Card padded={false}>
+      <PillStack>
         <ListRow
+          variant="pill"
           title="Quiet hours"
           trailing={
-            <Switch accessibilityLabel="Quiet hours" value={on} onValueChange={toggle} disabled={busy} />
+            <Switch
+              accessibilityLabel="Quiet hours"
+              value={on}
+              onValueChange={toggle}
+              disabled={busy}
+              trackColor={{ true: colors.green, false: colors.border }}
+            />
           }
         />
         {on ? (
@@ -213,7 +226,7 @@ function QuietHoursSection({
             <TimeRow label="End" value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
           </>
         ) : null}
-      </Card>
+      </PillStack>
       {on ? (
         <View style={styles.quietFooter}>
           <Text variant="caption" tone="inkMuted">
@@ -241,6 +254,7 @@ function QuietHoursSection({
  *  notification_quiet_hours rows. Which types exist, and which are always
  *  sent, comes from the server. */
 export default function NotificationSettingsScreen() {
+  const { colors } = useTheme();
   const s = useNotificationSettings();
   const profile = useProfile();
   // Venue staff, decided as Profile decides whether to show the Venue dashboard entry.
@@ -283,11 +297,12 @@ export default function NotificationSettingsScreen() {
             {sections.map((section) => (
               <View key={section.key} style={styles.section}>
                 <SectionHeader title={section.title} />
-                <Card padded={false}>
+                <PillStack>
                   {section.types.map((type) => {
                     const label = notificationLabel(type);
                     return (
                       <ListRow
+                        variant="pill"
                         key={type}
                         testID={`notification-${type}`}
                         title={label}
@@ -297,12 +312,13 @@ export default function NotificationSettingsScreen() {
                             accessibilityLabel={label}
                             value={s.settings[type] ?? true}
                             onValueChange={(v) => toggle(type, v)}
+                            trackColor={{ true: colors.green, false: colors.border }}
                           />
                         }
                       />
                     );
                   })}
-                </Card>
+                </PillStack>
               </View>
             ))}
 
@@ -310,11 +326,11 @@ export default function NotificationSettingsScreen() {
               <View style={styles.section}>
                 {/* Why these can't be turned off is in Help. */}
                 <SectionHeader title="Always sent" />
-                <Card padded={false}>
+                <PillStack>
                   {alwaysSent.map((type) => (
-                    <ListRow key={type} testID={`notification-${type}`} title={notificationLabel(type)} />
+                    <ListRow variant="pill" key={type} testID={`notification-${type}`} title={notificationLabel(type)} />
                   ))}
-                </Card>
+                </PillStack>
               </View>
             ) : null}
 

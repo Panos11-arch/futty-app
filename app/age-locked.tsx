@@ -22,6 +22,7 @@ export default function AgeLockedScreen() {
         testID="age-locked-support"
         label="Contact support"
         onPress={() => Linking.openURL(SUPPORT_MAIL_URL).catch(() => {})}
+        size="lg"
         fullWidth
       />
       <AuthLink label="Sign out" onPress={() => signOut().catch(() => {})} />

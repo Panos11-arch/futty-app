@@ -7,11 +7,12 @@ import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 import { updateProfile, useProfile } from '@/lib/use-profile';
 
 export default function PrivacySettingsScreen() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const profile = useProfile();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -42,20 +43,22 @@ export default function PrivacySettingsScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <Card padded={false}>
-          {/* Who sees it is in Help ("Who sees my phone number?"). */}
-          <ListRow
-            title="Show phone on profile"
-            trailing={
-              <Switch
-                accessibilityLabel="Show phone on profile"
-                value={profile.profile.show_phone_publicly}
-                onValueChange={toggle}
-                disabled={busy}
-              />
-            }
-          />
-        </Card>
+        {/* Who sees it is in Help ("Who sees my phone number?").
+            R5c part 2 (image 23, look only): the switch in a pill row. */}
+        <ListRow
+          variant="pill"
+          testID="privacy-show-phone"
+          title="Show phone on profile"
+          trailing={
+            <Switch
+              accessibilityLabel="Show phone on profile"
+              value={profile.profile.show_phone_publicly}
+              onValueChange={toggle}
+              disabled={busy}
+              trackColor={{ true: colors.green, false: colors.border }}
+            />
+          }
+        />
         {error ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
             {error}
