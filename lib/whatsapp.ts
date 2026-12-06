@@ -2,6 +2,7 @@
 // reads whether WhatsApp is on, the player's own number and channel choices,
 // and writes them only through the server's functions, which check
 // everything. Sending happens on the server.
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type Channel = 'push' | 'whatsapp' | 'both';
@@ -55,17 +56,18 @@ export function normalisePhone(input: string): string {
   return trimmed;
 }
 
+/** The server's error codes and their words in lib/i18n (N4). */
 const ERRORS: Record<string, string> = {
-  invalid_phone: 'Add your country code, like +357 99 123456.',
-  phone_in_use: 'Another Futty account already uses that WhatsApp number.',
-  whatsapp_unavailable: 'WhatsApp reminders aren’t available yet.',
-  whatsapp_not_set_up: 'Add your WhatsApp number first.',
+  invalid_phone: 'whatsapp.invalidPhone',
+  phone_in_use: 'whatsapp.phoneInUse',
+  whatsapp_unavailable: 'whatsapp.unavailable',
+  whatsapp_not_set_up: 'whatsapp.notSetUp',
 };
 
 /** Plain words for a server error. */
 export function describeWhatsAppError(message: string | undefined): string {
   const code = Object.keys(ERRORS).find((k) => message?.includes(k));
-  return code ? ERRORS[code] : 'Something went wrong. Try again.';
+  return t(code ? ERRORS[code] : 'whatsapp.somethingWrong');
 }
 
 export async function setWhatsAppNumber(phone: string) {

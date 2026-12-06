@@ -30,7 +30,23 @@ const EXEMPT = [
 const SOURCES = [...new Set(['app', 'components', 'lib'].flatMap(expand))].filter(
   (f) => !EXEMPT.some((e) => f.startsWith(e)),
 );
-const ALL = SOURCES.flatMap(stringsIn);
+/** N4: the words moved into lib/i18n/en.json are checked as if still in the
+ *  code. help.* is where explanations live, as help.tsx is exempt. The rule
+ *  reads the English; the Greek says the same in its own words. */
+type Tree = { [key: string]: string | Tree };
+function i18nWords(tree: Tree, prefix = ''): Found[] {
+  return Object.entries(tree).flatMap(([key, value]) => {
+    const full = prefix ? `${prefix}.${key}` : key;
+    if (typeof value !== 'string') return i18nWords(value, full);
+    if (full.startsWith('help.')) return [];
+    // {method} and the like are one value on screen: words-source writes them "x".
+    return [{ where: `lib/i18n/en.json ${full}`, text: value.replace(/\{\w+\}/g, 'x'), prop: 'i18n', element: 'i18n' }];
+  });
+}
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const I18N = i18nWords(require('../lib/i18n/en.json') as Tree);
+
+const ALL = [...SOURCES.flatMap(stringsIn), ...I18N];
 
 /** Messages a player sends to someone else through the share sheet: never on a Futty screen. */
 const SHARED = new Set([
@@ -197,6 +213,11 @@ describe('no long sentences', () => {
     expect(SOURCES).not.toContain('app/account/help.tsx');
     expect(SOURCES).not.toContain('lib/terms.ts');
     expect(ALL.length).toBeGreaterThan(2000);
+  });
+
+  it('reads the English words file too (N4), without Help', () => {
+    expect(I18N.map((f) => f.text)).toEqual(expect.arrayContaining(['Show phone on profile', 'Lock with x']));
+    expect(I18N.some((f) => f.where.includes(' help.'))).toBe(false);
   });
 
   it('counts sentences', () => {

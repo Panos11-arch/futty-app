@@ -1,5 +1,6 @@
 // Settings → Appearance (docs/specs/15-design.md section 0.2): System,
 // Light or Dark, stored on this phone. The whole app switches at once.
+import { Stack } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -8,26 +9,30 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useDisplaySettings, useTheme, type Appearance } from '@/lib/theme';
 
-const APPEARANCE_OPTIONS: { value: Appearance; label: string }[] = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+const APPEARANCE_OPTIONS: { value: Appearance; labelKey: string }[] = [
+  { value: 'system', labelKey: 'appearance.system' },
+  { value: 'light', labelKey: 'appearance.light' },
+  { value: 'dark', labelKey: 'appearance.dark' },
 ];
 
 export default function AppearanceScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { settings, updateSettings } = useDisplaySettings();
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
+      <Stack.Screen options={{ title: t('appearance.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         {/* R5c part 2 (image 23, look only): the choices are pills, the picked
             one filled night with a green check; still one radio group. */}
-        <View accessibilityRole="radiogroup" accessibilityLabel="Appearance" style={styles.choices}>
-          {APPEARANCE_OPTIONS.map(({ value, label }) => {
+        <View accessibilityRole="radiogroup" accessibilityLabel={t('appearance.title')} style={styles.choices}>
+          {APPEARANCE_OPTIONS.map(({ value, labelKey }) => {
+            const label = t(labelKey);
             const selected = settings.appearance === value;
             return (
               <Pressable

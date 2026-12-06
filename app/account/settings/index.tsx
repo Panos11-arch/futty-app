@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,13 +9,15 @@ import { type DeleteFailure, deleteMyAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** Settings. R5c part 2 (image 23, look only): the three groups are stacks
  *  of pill rows with night circles; Delete account in the danger tone, with
- *  the same confirmation. */
+ *  the same confirmation. N4: every word is in lib/i18n (English and Greek). */
 export default function SettingsScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { signOut } = useAuth();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<DeleteFailure | null>(null);
@@ -36,38 +38,42 @@ export default function SettingsScreen() {
   function confirmDelete() {
     // What is deleted and what stays is in Help ("How do I delete my account?").
     Alert.alert(
-      'Delete your account?',
-      'This can’t be undone.',
+      t('settings.deleteTitle'),
+      t('settings.deleteBody'),
       [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Delete account', style: 'destructive', onPress: runDelete },
+        { text: t('settings.cancel'), style: 'cancel' },
+        { text: t('settings.deleteAccount'), style: 'destructive', onPress: runDelete },
       ]
     );
   }
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
+      {/* N4: the title is set here, in Futty's language (app/_layout.tsx is
+          shared and keeps the English). expo-router applies it in a layout
+          effect, replacing the layout's title in the same pass. */}
+      <Stack.Screen options={{ title: t('settings.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <MenuSection>
           <MenuRow
             testID="settings-privacy"
             tone="night"
             icon="lock.shield.fill"
-            label="Privacy"
+            label={t('settings.privacy')}
             onPress={() => router.push('/account/settings/privacy')}
           />
           <MenuRow
             testID="settings-notifications"
             tone="night"
             icon="bell.fill"
-            label="Notifications"
+            label={t('settings.notifications')}
             onPress={() => router.push('/account/settings/notifications')}
           />
           <MenuRow
             testID="settings-security"
             tone="night"
             icon="key.fill"
-            label="Security"
+            label={t('settings.security')}
             onPress={() => router.push('/account/settings/security')}
           />
         </MenuSection>
@@ -77,14 +83,14 @@ export default function SettingsScreen() {
             testID="settings-appearance"
             tone="night"
             icon="circle.lefthalf.filled"
-            label="Appearance"
+            label={t('settings.appearance')}
             onPress={() => router.push('/account/settings/appearance')}
           />
           <MenuRow
             testID="settings-accessibility"
             tone="night"
             icon="accessibility"
-            label="Accessibility"
+            label={t('settings.accessibility')}
             onPress={() => router.push('/account/settings/accessibility')}
           />
         </MenuSection>
@@ -93,7 +99,7 @@ export default function SettingsScreen() {
           <MenuRow
             testID="settings-delete-account"
             icon="trash.fill"
-            label="Delete account"
+            label={t('settings.deleteAccount')}
             destructive
             onPress={deleting ? () => {} : confirmDelete}
           />
@@ -108,7 +114,7 @@ export default function SettingsScreen() {
           <Button
             variant="secondary"
             testID="settings-delete-fix"
-            label={error.fix === 'payments' ? 'Open Payments' : 'Open My bookings'}
+            label={error.fix === 'payments' ? t('settings.openPayments') : t('settings.openMyBookings')}
             onPress={() => router.push(error.fix === 'payments' ? '/account/payments/owed' : '/my-bookings')}
           />
         ) : null}

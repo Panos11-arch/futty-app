@@ -35,6 +35,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
 import { AuthLink, AuthScreen, AuthWordmark } from '@/components/auth-form';
+import { LanguageSync } from '@/components/language-sync';
 import { LockScreen } from '@/components/lock-screen';
 import { PremiumIconSync } from '@/components/premium-icon-sync';
 import { AppLockProvider, useAppLock } from '@/lib/app-lock';
@@ -292,6 +293,7 @@ export function RootNavigator() {
       {inApp ? <PushTapHandler /> : null}
       {/* The Premium home-screen icon, checked once per launch. */}
       {inApp ? <PremiumIconSync /> : null}
+      {inApp ? <LanguageSync /> : null}
     </View>
   );
 }

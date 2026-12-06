@@ -7,13 +7,15 @@ import { Button } from '@/components/ui/button';
 import { SectionHeader } from '@/components/ui/section-header';
 import { space } from '@/constants/futty-theme';
 import { FOLLOW_LINKS, openFollowLink } from '@/lib/follow-futty';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export function FollowFutty() {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.section} testID="follow-futty">
-      <SectionHeader title="Follow Futty" />
+      <SectionHeader title={t('followFutty.title')} />
       <View style={styles.pills}>
         {FOLLOW_LINKS.map((link) => (
           <Button
@@ -21,7 +23,11 @@ export function FollowFutty() {
             testID={`follow-futty-${link.site.toLowerCase()}`}
             label={link.site}
             variant="secondary"
-            accessibilityLabel={['Follow Futty on ' + link.site, link.handle].filter(Boolean).join(', ')}
+            accessibilityLabel={
+              link.handle
+                ? t('followFutty.a11yHandle', { site: link.site, handle: link.handle })
+                : t('followFutty.a11y', { site: link.site })
+            }
             onPress={() => openFollowLink(link)}
           />
         ))}

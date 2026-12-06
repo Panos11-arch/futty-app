@@ -16,38 +16,40 @@ import { Slider } from '@/components/ui/slider';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { MAX_TEXT_SCALE, makeStyles, useDisplaySettings, useTheme, type DisplaySettings } from '@/lib/theme';
 
 type Toggle = Exclude<keyof DisplaySettings, 'appearance' | 'textScale'>;
 
-const TOGGLES: { key: Toggle; label: string; testID: string }[] = [
-  { key: 'dyslexiaFont', label: 'Dyslexia-friendly font', testID: 'accessibility-dyslexia' },
-  { key: 'boldText', label: 'Bold text', testID: 'accessibility-bold' },
-  { key: 'highContrast', label: 'High contrast', testID: 'accessibility-contrast' },
-  { key: 'reduceMotion', label: 'Reduce motion', testID: 'accessibility-motion' },
-  { key: 'colourBlind', label: 'Colour-blind friendly', testID: 'accessibility-colour-blind' },
-  { key: 'haptics', label: 'Haptics', testID: 'accessibility-haptics' },
+const TOGGLES: { key: Toggle; labelKey: string; testID: string }[] = [
+  { key: 'dyslexiaFont', labelKey: 'accessibility.dyslexiaFont', testID: 'accessibility-dyslexia' },
+  { key: 'boldText', labelKey: 'accessibility.boldText', testID: 'accessibility-bold' },
+  { key: 'highContrast', labelKey: 'accessibility.highContrast', testID: 'accessibility-contrast' },
+  { key: 'reduceMotion', labelKey: 'accessibility.reduceMotion', testID: 'accessibility-motion' },
+  { key: 'colourBlind', labelKey: 'accessibility.colourBlind', testID: 'accessibility-colour-blind' },
+  { key: 'haptics', labelKey: 'accessibility.haptics', testID: 'accessibility-haptics' },
 ];
 
 const percent = (scale: number) => `${Math.round(scale * 100)}%`;
 
 export default function AccessibilityScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { settings, updateSettings } = useDisplaySettings();
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
-      <Stack.Screen options={{ gestureEnabled: false }} />
+      <Stack.Screen options={{ gestureEnabled: false, title: t('accessibility.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.section}>
-          <SectionHeader title="Text size" />
+          <SectionHeader title={t('accessibility.textSize')} />
           <Card>
             <View style={styles.sizeRow}>
               <View style={styles.slider}>
                 <Slider
                   testID="accessibility-text-size"
-                  accessibilityLabel="Text size"
+                  accessibilityLabel={t('accessibility.textSize')}
                   value={settings.textScale}
                   min={1}
                   max={MAX_TEXT_SCALE}
@@ -65,16 +67,16 @@ export default function AccessibilityScreen() {
 
         {/* R5c part 2 (image 23, look only): each switch in its own pill row. */}
         <PillStack>
-          {TOGGLES.map(({ key, label, testID }) => (
+          {TOGGLES.map(({ key, labelKey, testID }) => (
             <ListRow
               key={key}
               variant="pill"
               testID={testID}
-              title={label}
+              title={t(labelKey)}
               trailing={
                 <Switch
                   testID={`${testID}-switch`}
-                  accessibilityLabel={label}
+                  accessibilityLabel={t(labelKey)}
                   value={settings[key]}
                   trackColor={{ true: colors.green, false: colors.border }}
                   onValueChange={(value) => {
