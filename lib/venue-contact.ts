@@ -1,7 +1,7 @@
 // A venue's phone, website (S5), Google review link (N3) and contact email
 // (N1: where the Monday report goes), set by its own staff from the
 // dashboard. The server checks the caller and every value (set_venue_contact,
-// supabase/migrations/20261206172715_pay_venue_weekly_report.sql). The email
+// supabase/migrations/20261206194053_pay_venue_weekly_report.sql). The email
 // and the weekly email switch are read from venue_weekly_email_settings,
 // never from the public venue page.
 import { SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';

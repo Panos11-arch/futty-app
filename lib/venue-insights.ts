@@ -1,5 +1,5 @@
 // N1: the venue dashboard's Insights. Every number comes from
-// venue_weekly_kpis (supabase/migrations/20261206172715_pay_venue_weekly_report.sql),
+// venue_weekly_kpis (supabase/migrations/20261206194053_pay_venue_weekly_report.sql),
 // shown as it came; this file only picks the weeks, words and change pills.
 // A week runs Monday to Sunday, Cyprus time (decision 2).
 import { SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
