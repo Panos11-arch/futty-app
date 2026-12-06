@@ -64,12 +64,13 @@ begin
   v_phone_again := public.add_counter_booking(v_venue_a, v_day + 1, '16:00', '17:00', '5-a-side', 'phone', 'Phoebe P',
                                               '+357 99111222');
   perform public.cancel_counter_booking(v_phone_again);
+  -- An old training row (V1: the app no longer inserts them): set up directly.
+  perform tests.act_as_postgres();
   insert into public.venue_bookings (venue_id, booking_day, start_time, end_time, pitches, capacity, format,
                                      booking_type, created_by, amount_cents, note)
   values (v_venue_a, v_day, '08:00', '09:00', 1, 0, '5-a-side', 'owner_block', v_owner_a, 0, 'Academy')
   returning id into v_block;
   -- A free game (no price, so no shares): its booker is still a customer.
-  perform tests.act_as_postgres();
   insert into public.venue_bookings (venue_id, booking_day, start_time, end_time, pitches, capacity, format,
                                      booking_type, created_by, amount_cents, status)
   values (v_venue_a, v_day + 1, '18:00', '19:00', 1, 10, '5-a-side', 'user_booking', v_free_booker, 0, 'confirmed')

@@ -121,7 +121,7 @@ begin
                                                                      'each_pays_own_spot') $q$, v_venue, v_day))
          = 'duplicate_booking', 'a player''s second booking at the same start';
 
-  perform tests.act_as(v_owner);
+  -- Old training rows (V1: the app no longer inserts them): set up directly.
   insert into public.venue_bookings (venue_id, booking_day, start_time, end_time, pitches, capacity, format, status,
                                      created_by, amount_cents, booking_type)
   values (v_venue, v_day, '15:00', '16:00', 1, 0, 'Training', 'confirmed', v_owner, 0, 'owner_block');
@@ -129,6 +129,7 @@ begin
                                      pitches, capacity, format, status, created_by, amount_cents, booking_type)
                                    values (%L, %L, '15:00', '16:00', 1, 0, 'Training', 'confirmed', %L, 0, 'owner_block') $q$,
                                v_venue, v_day, v_owner)) like 'duplicate key%', 'a second owner block at the same start';
+  perform tests.act_as(v_owner);
   -- Counter bookings at that start, and alongside it, are fine.
   perform public.add_counter_booking(v_venue, v_day, '15:00', '16:00', '5-a-side', 'walk_in', 'A', null);
   perform public.add_counter_booking(v_venue, v_day, '15:00', '16:00', '5-a-side', 'phone', 'B', '99123456');
