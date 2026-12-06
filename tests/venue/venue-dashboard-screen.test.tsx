@@ -288,10 +288,10 @@ describe('Venue dashboard: Today', () => {
     ]);
   });
 
-  it('lists training slots from the Cyprus today', async () => {
+  it('lists training slots from the server (V1), never from the bookings table', async () => {
     await open();
-    const gte = mockCalls.filter((c) => c.table === 'venue_bookings' && c.method === 'gte');
-    expect(gte.map((c) => c.args)).toEqual([['booking_day', cyprusToday()]]);
+    expect(rpcCalls('venue_training_series')).toEqual([{ p_venue_id: 'v1' }]);
+    expect(mockCalls.filter((c) => c.table === 'venue_bookings')).toEqual([]);
   });
 
   it('adds a walk-in at a free slot with no price unless staff change it', async () => {
