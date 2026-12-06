@@ -214,11 +214,13 @@ describe('suggestOwnTeams', () => {
 });
 
 describe('Register new team sheet', () => {
-  it('opens a sheet with Team name first, focused', async () => {
+  it('opens a sheet with Team name first; the keyboard waits for a tap', async () => {
     await show();
     const sheet = await openSheet();
     const field = within(sheet).getByLabelText('Team name');
-    expect(field.props.autoFocus).toBe(true);
+    // Panos, 5 December: focusing on open brought the keyboard up mid-slide
+    // and the sheet never arrived. It opens when Team name is tapped.
+    expect(field.props.autoFocus).toBeFalsy();
     const texts = within(sheet).getAllByText(/Team name|Squad size|Substitutes|City/).map((t) => t.props.children);
     expect(texts[0]).toBe('Team name');
     expect(within(sheet).getByRole('button', { name: 'Create team' })).toBeDisabled();

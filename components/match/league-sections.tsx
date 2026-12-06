@@ -7,6 +7,9 @@
 // team name already exists." from the live check (a name exists once in all
 // of Futty). Seasons start by themselves when sign-up fills; there is no
 // Start season button.
+// Team name is not focused on open (Panos, 5 December): the keyboard opening
+// while the sheet slid in left the sheet off screen behind the scrim. The
+// keyboard opens when Team name is tapped, once the sheet is in place.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
@@ -407,7 +410,6 @@ function JoinLeagueControl({
             }}
             placeholder="Team name"
             editable={!busy}
-            autoFocus
             maxLength={40}
             error={nameTaken ? TEAM_NAME_TAKEN : undefined}
           />
