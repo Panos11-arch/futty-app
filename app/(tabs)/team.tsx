@@ -1,8 +1,9 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 
 import { AddPlayerRow } from '@/components/add-player-row';
+import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { LookingForGamesSection } from '@/components/match/opponent/looking-for-games-section';
 import { TeamBadge } from '@/components/match/team-badge';
@@ -45,7 +46,7 @@ import { playHref } from '@/lib/play-segments';
 import { useMyTeams } from '@/lib/use-my-teams';
 import { useProfile } from '@/lib/use-profile';
 import { avatarLook } from '@/lib/avatar';
-import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
+import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 type PremiumFormat = '9-a-side' | '11-a-side';
 
@@ -263,7 +264,27 @@ function PendingInvites({ state, onRetry, onCancel }: {
   );
 }
 
-function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain: boolean; onTeamChanged: () => void }) {
+/** Panos, 6 December: the Add a player boxes scroll up with their names above
+ *  the keyboard, and dragging the names keeps the keyboard and the list, as
+ *  the booking page's boxes do (components/booking/suggestion-scroll.ts). */
+type AddBoxes = {
+  place: (key: string) => (e: LayoutChangeEvent) => void;
+  showBox: (...keys: string[]) => void;
+  leaveBox: () => void;
+  setListOpen: (key: string, open: boolean) => void;
+};
+
+function TeamDetail({
+  team,
+  isCaptain,
+  onTeamChanged,
+  boxes,
+}: {
+  team: Team;
+  isCaptain: boolean;
+  onTeamChanged: () => void;
+  boxes?: AddBoxes;
+}) {
   const styles = useStyles();
   const openPlayer = useOpenPlayer();
   const myProfile = useProfile();
@@ -361,6 +382,10 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
     onTeamChanged();
   }
 
+  const setListOpen = boxes?.setListOpen;
+  const addPlayerOpen = useCallback((open: boolean) => setListOpen?.('player', open), [setListOpen]);
+  const addSubstituteOpen = useCallback((open: boolean) => setListOpen?.('substitute', open), [setListOpen]);
+
   return (
     <View style={styles.sections}>
       <Card style={styles.teamCard}>
@@ -405,24 +430,34 @@ function TeamDetail({ team, isCaptain, onTeamChanged }: { team: Team; isCaptain:
         ) : null}
 
         {isCaptain && roster && (mainRemaining > 0 || subRemaining > 0) ? (
-          <Card style={styles.section}>
-            <AddPlayerRow
-              teamId={team.id}
-              teamName={team.name}
-              inviterUsername={inviterUsername}
-              role="player"
-              remaining={mainRemaining}
-              onAdded={memberAdded}
-            />
-            <AddPlayerRow
-              teamId={team.id}
-              teamName={team.name}
-              inviterUsername={inviterUsername}
-              role="substitute"
-              remaining={subRemaining}
-              onAdded={memberAdded}
-            />
-          </Card>
+          <View onLayout={boxes?.place('add-card')}>
+            <Card style={styles.section}>
+              <AddPlayerRow
+                teamId={team.id}
+                teamName={team.name}
+                inviterUsername={inviterUsername}
+                role="player"
+                remaining={mainRemaining}
+                onAdded={memberAdded}
+                onLayout={boxes?.place('add-player')}
+                onShowBox={boxes ? () => boxes.showBox('detail', 'add-card', 'add-player') : undefined}
+                onLeaveBox={boxes?.leaveBox}
+                onListOpenChange={addPlayerOpen}
+              />
+              <AddPlayerRow
+                teamId={team.id}
+                teamName={team.name}
+                inviterUsername={inviterUsername}
+                role="substitute"
+                remaining={subRemaining}
+                onAdded={memberAdded}
+                onLayout={boxes?.place('add-substitute')}
+                onShowBox={boxes ? () => boxes.showBox('detail', 'add-card', 'add-substitute') : undefined}
+                onLeaveBox={boxes?.leaveBox}
+                onListOpenChange={addSubstituteOpen}
+              />
+            </Card>
+          </View>
         ) : null}
 
         {roster ? (
@@ -556,11 +591,22 @@ function TeamContentInner({ teamId }: { teamId?: string }) {
   const teams = myTeams.status === 'ready' ? myTeams.teams : [];
   const selected = teams.find((t) => t.team.id === selectedId) ?? teams[0] ?? null;
 
+  const scroll = useSuggestionScroll();
+  const [openLists, setOpenLists] = useState<Record<string, boolean>>({});
+  const setListOpen = useCallback(
+    (key: string, open: boolean) => setOpenLists((was) => (was[key] === open ? was : { ...was, [key]: open })),
+    [],
+  );
+  const listOpen = Object.values(openLists).some(Boolean);
+  const boxes: AddBoxes = { place: scroll.place, showBox: scroll.showBox, leaveBox: scroll.leaveBox, setListOpen };
+
   return (
     <ScrollView
+      testID="team-content-scroll"
+      ref={scroll.scrollRef}
       style={[styles.flex, { marginBottom: keyboardInset }]}
       contentContainerStyle={styles.content}
-      {...keyboardListProps}
+      {...suggestionScrollProps(listOpen)}
       {...keyboardScrollProps}>
       {myTeams.status === 'loading' ? (
         <Card testID="teams-skeleton" style={styles.teamCard}>
@@ -604,11 +650,14 @@ function TeamContentInner({ teamId }: { teamId?: string }) {
       ) : null}
 
       {selected ? (
-        <TeamDetail
-          team={selected.team}
-          isCaptain={selected.role === 'captain'}
-          onTeamChanged={myTeams.reload}
-        />
+        <View onLayout={scroll.place('detail')}>
+          <TeamDetail
+            team={selected.team}
+            isCaptain={selected.role === 'captain'}
+            onTeamChanged={myTeams.reload}
+            boxes={boxes}
+          />
+        </View>
       ) : null}
     </ScrollView>
   );
