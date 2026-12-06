@@ -12,7 +12,7 @@
 // keyboard opens when Team name is tapped, once the sheet is in place.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, useWindowDimensions, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 
 import { AddPlayerRow } from '@/components/add-player-row';
 import { FactPill } from '@/components/booking/booking-pills';
@@ -114,6 +114,18 @@ export function suggestOwnTeams(teams: MyTeam[], typed: string): Team[] {
  *  suggestion's button goes under its name instead of beside it. */
 const SIDE_BY_SIDE_HEADLINE = 26;
 
+/** Panos, 6 December: the just-created card's Add a player boxes scroll up
+ *  with their names above the keyboard, and dragging the names keeps the
+ *  keyboard and the list, as the Team tab's do since PR 377 (the screen's
+ *  ScrollView owns the scroll: components/booking/suggestion-scroll.ts). Keys
+ *  given to showBox are the card's, from the outside in; the screen adds its own. */
+export type JoinBoxes = {
+  place: (key: string) => (e: LayoutChangeEvent) => void;
+  showBox: (...keys: string[]) => void;
+  leaveBox: () => void;
+  setListOpen: (key: string, open: boolean) => void;
+};
+
 /**
  * Registers a team for a league — the one place team creation happens now,
  * rather than as a standalone "Team" feature. Lets the captain pick any of
@@ -127,6 +139,7 @@ function JoinLeagueControl({
   registeredTeamIds,
   defaultCity,
   onJoined,
+  boxes,
 }: {
   leagueId: string;
   format: string;
@@ -134,6 +147,7 @@ function JoinLeagueControl({
   registeredTeamIds: Set<string>;
   defaultCity?: string;
   onJoined: () => void;
+  boxes?: JoinBoxes;
 }) {
   const styles = useStyles();
   const { colors, type } = useTheme();
@@ -177,6 +191,19 @@ function JoinLeagueControl({
     }
     loadJustCreatedRoster(justCreated.id);
   }, [justCreated?.id, loadJustCreatedRoster]);
+
+  const setListOpen = boxes?.setListOpen;
+  const addPlayerOpen = useCallback((open: boolean) => setListOpen?.('player', open), [setListOpen]);
+  const addSubstituteOpen = useCallback((open: boolean) => setListOpen?.('substitute', open), [setListOpen]);
+  // (my call) AddPlayerRow reports its list opening and closing, not going
+  // away: once the card closes (Register, Finish later), its lists are closed,
+  // so a drag closes the keyboard again.
+  const cardOpen = justCreated !== null;
+  useEffect(() => {
+    if (cardOpen) return;
+    setListOpen?.('player', false);
+    setListOpen?.('substitute', false);
+  }, [cardOpen, setListOpen]);
 
   if (myTeams.status === 'loading') return <SkeletonText lines={2} />;
   if (myTeams.status === 'error') {
@@ -251,59 +278,69 @@ function JoinLeagueControl({
     }
 
     return (
-      <Card style={styles.section}>
-        <Note>
-          {!justCreatedRoster
-            ? 'Loading roster…'
-            : !rosterReady
-              ? `${mainRemaining} more player${mainRemaining === 1 ? '' : 's'} needed.`
-              : needsPremium
-                ? `Squad ready. ${format} needs Team Premium (€${PREMIUM_FORMAT_PRICES[format]}/season) first.`
-                : 'Squad ready.'}
-        </Note>
+      <View onLayout={boxes?.place('add-card')} testID="register-team-roster">
+        <Card style={styles.section}>
+          <Note>
+            {!justCreatedRoster
+              ? 'Loading roster…'
+              : !rosterReady
+                ? `${mainRemaining} more player${mainRemaining === 1 ? '' : 's'} needed.`
+                : needsPremium
+                  ? `Squad ready. ${format} needs Team Premium (€${PREMIUM_FORMAT_PRICES[format]}/season) first.`
+                  : 'Squad ready.'}
+          </Note>
 
-        {needsPremium ? (
-          <Button label="Buy Team Premium" variant="secondary" onPress={() => router.push('/team')} disabled={busy} />
-        ) : null}
+          {needsPremium ? (
+            <Button label="Buy Team Premium" variant="secondary" onPress={() => router.push('/team')} disabled={busy} />
+          ) : null}
 
-        {justCreatedRoster ? (
-          <>
-            <AddPlayerRow
-              teamId={justCreated.id}
-              teamName={justCreated.name}
-              inviterUsername={inviterUsername}
-              role="player"
-              remaining={mainRemaining}
-              onAdded={onMemberAdded}
-            />
-            <AddPlayerRow
-              teamId={justCreated.id}
-              teamName={justCreated.name}
-              inviterUsername={inviterUsername}
-              role="substitute"
-              remaining={subRemaining}
-              onAdded={onMemberAdded}
-            />
-          </>
-        ) : (
-          <SkeletonText lines={2} />
-        )}
+          {justCreatedRoster ? (
+            <>
+              <AddPlayerRow
+                teamId={justCreated.id}
+                teamName={justCreated.name}
+                inviterUsername={inviterUsername}
+                role="player"
+                remaining={mainRemaining}
+                onAdded={onMemberAdded}
+                onLayout={boxes?.place('add-player')}
+                onShowBox={boxes ? () => boxes.showBox('add-card', 'add-player') : undefined}
+                onLeaveBox={boxes?.leaveBox}
+                onListOpenChange={addPlayerOpen}
+              />
+              <AddPlayerRow
+                teamId={justCreated.id}
+                teamName={justCreated.name}
+                inviterUsername={inviterUsername}
+                role="substitute"
+                remaining={subRemaining}
+                onAdded={onMemberAdded}
+                onLayout={boxes?.place('add-substitute')}
+                onShowBox={boxes ? () => boxes.showBox('add-card', 'add-substitute') : undefined}
+                onLeaveBox={boxes?.leaveBox}
+                onListOpenChange={addSubstituteOpen}
+              />
+            </>
+          ) : (
+            <SkeletonText lines={2} />
+          )}
 
-        {error ? <ErrorText>{error}</ErrorText> : null}
+          {error ? <ErrorText>{error}</ErrorText> : null}
 
-        <Button label={joinLabel} fullWidth onPress={finishRegistration} disabled={!canRegister} loading={busy} />
-        <Button
-          label="Finish later"
-          variant="secondary"
-          fullWidth
-          onPress={() => {
-            setJustCreated(null);
-            setCreating(false);
-            myTeams.reload();
-          }}
-          disabled={busy}
-        />
-      </Card>
+          <Button label={joinLabel} fullWidth onPress={finishRegistration} disabled={!canRegister} loading={busy} />
+          <Button
+            label="Finish later"
+            variant="secondary"
+            fullWidth
+            onPress={() => {
+              setJustCreated(null);
+              setCreating(false);
+              myTeams.reload();
+            }}
+            disabled={busy}
+          />
+        </Card>
+      </View>
     );
   }
 
@@ -505,10 +542,13 @@ export function CompetitionJoin({
   hub,
   leagues,
   onChanged,
+  boxes,
 }: {
   hub: League;
   leagues: League[];
   onChanged: () => void;
+  /** The screen's scroll for the Add a player boxes (JoinBoxes). */
+  boxes?: JoinBoxes;
 }) {
   const styles = useStyles();
   const [treeTeamIds, setTreeTeamIds] = useState<Set<string>>(new Set());
@@ -530,10 +570,13 @@ export function CompetitionJoin({
     onChanged();
   }, [onChanged]);
 
+  // The join flow's place in the screen's scroll, before the card's own keys.
+  const joinBoxes: JoinBoxes | undefined = boxes && { ...boxes, showBox: (...keys) => boxes.showBox('join', ...keys) };
+
   if (!standard && hub.stage === 'season') return null;
 
   return (
-    <View style={styles.section}>
+    <View style={styles.section} onLayout={boxes?.place('join')} testID="competition-join-wrap">
       <JoinLeagueControl
         leagueId={hub.id}
         format={hub.format}
@@ -541,6 +584,7 @@ export function CompetitionJoin({
         registeredTeamIds={treeTeamIds}
         defaultCity={standard ? undefined : hub.scope.trim()}
         onJoined={changed}
+        boxes={joinBoxes}
       />
     </View>
   );

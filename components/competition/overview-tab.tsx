@@ -7,18 +7,23 @@
 // matches. Futty Redesign 2 (R4b): statuses and facts are pills, ranks sit in
 // circles, the featured match uses the night score pill, links are small
 // pills, and no name is cut.
+// Panos, 6 December: Register new team's Add a player boxes (in the season
+// card) scroll up with their names above the keyboard, and while names are
+// shown a drag scrolls them and keeps the keyboard, as on the Team tab since
+// PR 377 (components/booking/suggestion-scroll.ts).
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
+import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { DropdownButton } from '@/components/competition/dropdown-button';
 import { ScorePill } from '@/components/competition/score-pill';
 import { InfoLine } from '@/components/competition/info-line';
 import { OptionSheet } from '@/components/competition/option-sheet';
 import { TeamLink } from '@/components/competition/team-link';
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
-import { CompetitionJoin } from '@/components/match/league-sections';
+import { CompetitionJoin, type JoinBoxes } from '@/components/match/league-sections';
 import { RatingBadge } from '@/components/match/rating-badge';
 import { TotwPitch } from '@/components/match/totw-pitch';
 import { Avatar } from '@/components/ui/avatar';
@@ -46,7 +51,7 @@ import {
 import { formatPoints, rankMove } from '@/lib/match/power-ranking-api';
 import { useCompetitionAwards, useCompetitionPowerRanking } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
-import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
+import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 /** Player of the season needs this many matches (match-record.md 1n item 5,
  *  app_rules.competition_player_min_matches; the server applies it). */
@@ -68,46 +73,50 @@ function SeasonCard({
   hub,
   leagues,
   onChanged,
+  boxes,
 }: {
   competition: Competition;
   hub: League | null;
   leagues: League[];
   onChanged: () => void;
+  boxes: JoinBoxes;
 }) {
   const styles = useStyles();
   const today = cyprusDateKey(new Date());
   const { season } = competition;
   const progress = seasonProgress(season.startDate, season.endDate, today);
   return (
-    <Card testID="competition-season-card">
-      <View style={styles.cardHead}>
-        <Text variant="title" style={styles.flex}>
-          {season.name}
-        </Text>
-        <StatusPill label={seasonStatus(season, today)} size="sm" testID="competition-season-status" />
-      </View>
-      {progress != null ? (
-        <View
-          testID="competition-progress"
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel="Season progress"
-          accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
-          <View style={styles.track}>
-            <View style={[styles.fill, { width: `${Math.max(progress, 0.04) * 100}%` }]} />
-          </View>
-          <View style={styles.dates}>
-            <Text variant="caption" tone="inkMuted">
-              {progressDateLabel(season.startDate!)}
-            </Text>
-            <Text variant="caption" tone="inkMuted">
-              {progressDateLabel(season.endDate!)}
-            </Text>
-          </View>
+    <View onLayout={boxes.place('season-card')} testID="competition-season-wrap">
+      <Card testID="competition-season-card">
+        <View style={styles.cardHead}>
+          <Text variant="title" style={styles.flex}>
+            {season.name}
+          </Text>
+          <StatusPill label={seasonStatus(season, today)} size="sm" testID="competition-season-status" />
         </View>
-      ) : null}
-      {hub ? <CompetitionJoin hub={hub} leagues={leagues} onChanged={onChanged} /> : null}
-    </Card>
+        {progress != null ? (
+          <View
+            testID="competition-progress"
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityLabel="Season progress"
+            accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
+            <View style={styles.track}>
+              <View style={[styles.fill, { width: `${Math.max(progress, 0.04) * 100}%` }]} />
+            </View>
+            <View style={styles.dates}>
+              <Text variant="caption" tone="inkMuted">
+                {progressDateLabel(season.startDate!)}
+              </Text>
+              <Text variant="caption" tone="inkMuted">
+                {progressDateLabel(season.endDate!)}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+        {hub ? <CompetitionJoin hub={hub} leagues={leagues} onChanged={onChanged} boxes={boxes} /> : null}
+      </Card>
+    </View>
   );
 }
 
@@ -343,15 +352,30 @@ export function OverviewTab({
     setRefreshing(false);
   };
 
+  const scroll = useSuggestionScroll();
+  const [openLists, setOpenLists] = useState<Record<string, boolean>>({});
+  const setListOpen = useCallback(
+    (key: string, open: boolean) => setOpenLists((was) => (was[key] === open ? was : { ...was, [key]: open })),
+    [],
+  );
+  const listOpen = Object.values(openLists).some(Boolean);
+  const boxes: JoinBoxes = {
+    place: scroll.place,
+    showBox: (...keys) => scroll.showBox('season-card', ...keys),
+    leaveBox: scroll.leaveBox,
+    setListOpen,
+  };
+
   return (
     <ScrollView
       testID="competition-overview"
+      ref={scroll.scrollRef}
       contentContainerStyle={styles.content}
       style={{ marginBottom: keyboardInset }}
-      {...keyboardListProps}
+      {...suggestionScrollProps(listOpen)}
       {...keyboardScrollProps}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-      <SeasonCard competition={competition} hub={hub} leagues={leagues} onChanged={onChanged} />
+      <SeasonCard competition={competition} hub={hub} leagues={leagues} onChanged={onChanged} boxes={boxes} />
       <PlayerOfTheSeason awards={awards} onSeeMore={() => onGoTab('stats')} />
       <PowerTop seasonId={seasonId} onGo={() => onGoTab('power')} />
       <AdBanner testID="competition-overview-ad" />
