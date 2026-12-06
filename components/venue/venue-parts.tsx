@@ -10,7 +10,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { IconButton, IconSymbol, Text, type IconSymbolName } from '@/components/ui';
 import { initials } from '@/components/ui/avatar';
 import { ICON } from '@/components/ui/foundation';
-import { controlSize, radius, space, type ColorName } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** The screen's one night panel (radius 28). */
@@ -103,39 +103,9 @@ export function CircleAction({
   );
 }
 
-export type CircleTone = 'neutral' | 'positive' | 'warning' | 'danger' | 'info' | 'night';
-
-const CIRCLE_FILL: Record<CircleTone, ColorName> = {
-  neutral: 'fill',
-  positive: 'greenSoft',
-  warning: 'warningLight',
-  danger: 'dangerLight',
-  info: 'infoLight',
-  night: 'night',
-};
-const CIRCLE_INK: Record<CircleTone, ColorName> = {
-  neutral: 'ink',
-  positive: 'positive',
-  warning: 'warning',
-  danger: 'danger',
-  info: 'info',
-  night: 'green',
-};
-
-/** The 44pt circle in front of a row: an icon on a light tone. */
-export function IconCircle({ icon, tone = 'neutral', testID }: { icon: IconSymbolName; tone?: CircleTone; testID?: string }) {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View
-      testID={testID}
-      style={[styles.iconCircle, { backgroundColor: colors[CIRCLE_FILL[tone]] }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants">
-      <IconSymbol name={icon} size={ICON.regular} color={colors[CIRCLE_INK[tone]]} />
-    </View>
-  );
-}
+// The row's leading circle lives in its own file (no data imports) so the
+// menu rows can use it too; it is still exported from here.
+export { IconCircle, type CircleTone } from '@/components/venue/icon-circle';
 
 /** A white card (radius 24, padding 16) holding one section, its title first. */
 export function SectionCard({
@@ -215,13 +185,6 @@ const useStyles = makeStyles(({ colors }) => ({
   },
   action: { flex: 1, alignItems: 'center', gap: space.xs },
   center: { textAlign: 'center' },
-  iconCircle: {
-    width: controlSize.circle.md,
-    height: controlSize.circle.md,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg, gap: space.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grow: { flex: 1 },

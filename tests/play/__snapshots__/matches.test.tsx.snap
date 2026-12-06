@@ -688,6 +688,7 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
           {
             "alignItems": "center",
             "flexDirection": "row",
+            "flexWrap": "wrap",
             "gap": 8,
           }
         }
@@ -704,24 +705,29 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
               {
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#E4E7EB",
-                "borderRadius": 12,
+                "borderRadius": 999,
                 "borderWidth": 1,
                 "color": "#0B1215",
                 "fontFamily": "Inter_400Regular",
                 "fontSize": 16,
                 "lineHeight": 22,
-                "minHeight": 44,
-                "paddingHorizontal": 12,
+                "minHeight": 48,
+                "paddingHorizontal": 16,
                 "paddingVertical": 8,
               },
-              {
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "paddingHorizontal": 8,
-                "textAlign": "center",
-                "width": 48,
-              },
+              undefined,
+              [
+                {
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "paddingHorizontal": 8,
+                  "textAlign": "center",
+                },
+                {
+                  "width": 48,
+                },
+              ],
             ]
           }
           value=""
@@ -757,24 +763,29 @@ exports[`Previous games populated: a match opens the match screen, the rest keep
               {
                 "backgroundColor": "#FFFFFF",
                 "borderColor": "#E4E7EB",
-                "borderRadius": 12,
+                "borderRadius": 999,
                 "borderWidth": 1,
                 "color": "#0B1215",
                 "fontFamily": "Inter_400Regular",
                 "fontSize": 16,
                 "lineHeight": 22,
-                "minHeight": 44,
-                "paddingHorizontal": 12,
+                "minHeight": 48,
+                "paddingHorizontal": 16,
                 "paddingVertical": 8,
               },
-              {
-                "fontVariant": [
-                  "tabular-nums",
-                ],
-                "paddingHorizontal": 8,
-                "textAlign": "center",
-                "width": 48,
-              },
+              undefined,
+              [
+                {
+                  "fontVariant": [
+                    "tabular-nums",
+                  ],
+                  "paddingHorizontal": 8,
+                  "textAlign": "center",
+                },
+                {
+                  "width": 48,
+                },
+              ],
             ]
           }
           value=""

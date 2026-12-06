@@ -78,6 +78,7 @@ export default function ConfirmEmailScreen() {
         onPress={resend}
         disabled={!email}
         loading={busy}
+        size="lg"
         fullWidth
       />
 

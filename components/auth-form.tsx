@@ -14,11 +14,13 @@ import {
   View,
   type TextInputProps,
 } from 'react-native';
+import { Image } from 'expo-image';
 
-import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
+import { DISABLED_OPACITY, slopTo44 } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { StatusPill } from '@/components/ui/status-pill';
 import { Text, type TextTone } from '@/components/ui/text';
-import { radius, space } from '@/constants/futty-theme';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { getPasswordStrength } from '@/lib/password';
 
@@ -38,15 +40,29 @@ export function AuthScreen({ children }: PropsWithChildren) {
   );
 }
 
-/** The Futty wordmark, in ink. No illustration. */
+/** The app's Futty logo and the wordmark, in ink (R5c part 2, image 24).
+ *  The basic logo: no one is signed in yet on most of these screens, so
+ *  there is no Premium to show. */
 export function AuthWordmark() {
   const styles = useStyles();
   return (
-    <Text variant="display" accessibilityRole="header" style={styles.wordmark}>
-      Futty
-    </Text>
+    <View style={styles.wordmark}>
+      <Image
+        testID="auth-logo"
+        source={LOGO}
+        contentFit="cover"
+        style={styles.logo}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      />
+      <Text variant="display" accessibilityRole="header">
+        Futty
+      </Text>
+    </View>
   );
 }
+
+const LOGO = require('@/assets/images/icon.png');
 
 export function AuthTitle({ children }: PropsWithChildren) {
   return <Text variant="title">{children}</Text>;
@@ -69,7 +85,7 @@ export function AuthField(props: TextInputProps) {
       placeholderTextColor={colors.inkMuted}
       maxFontSizeMultiplier={maxFontSizeMultiplier}
       {...props}
-      style={[styles.input, props.style]}
+      style={[styles.input, props.multiline && styles.multiline, props.style]}
     />
   );
 }
@@ -137,12 +153,13 @@ export function AuthNotice({ children }: PropsWithChildren) {
 }
 
 const STRENGTH_CONFIG = {
-  weak: { label: 'Weak', tone: 'danger', filled: 1 },
-  medium: { label: 'Medium', tone: 'warning', filled: 2 },
-  strong: { label: 'Strong', tone: 'success', filled: 3 },
+  weak: { label: 'Weak', tone: 'danger', pill: 'danger', filled: 1 },
+  medium: { label: 'Medium', tone: 'warning', pill: 'warning', filled: 2 },
+  strong: { label: 'Strong', tone: 'success', pill: 'positive', filled: 3 },
 } as const;
 
-/** Live weak/medium/strong indicator, based on length + character variety. */
+/** Live weak/medium/strong indicator, based on length + character variety:
+ *  a three-step bar and its word in a pill (R5c part 2, image 24). */
 export function PasswordStrengthMeter({ password }: { password: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -156,18 +173,18 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
         {[0, 1, 2].map((i) => (
           <View
             key={i}
+            testID={`strength-step-${i}`}
             style={[styles.strengthBar, { backgroundColor: i < config.filled ? colors[config.tone] : colors.border }]}
           />
         ))}
       </View>
-      <Text variant="caption" tone={config.tone}>
-        {config.label}
-      </Text>
+      <StatusPill testID="strength-pill" label={config.label} tone={config.pill} />
     </View>
   );
 }
 
-/** A plain text link, at least 44 points tall. */
+/** A small pill (R5c part 2, image 24: Create account, Reset password, Sign
+ *  out), its touch area at least 44 points tall. */
 export function AuthLink({ label, onPress, disabled }: Omit<AuthButtonProps, 'variant' | 'busy'>) {
   const styles = useStyles();
   return (
@@ -177,8 +194,9 @@ export function AuthLink({ label, onPress, disabled }: Omit<AuthButtonProps, 'va
       accessibilityState={{ disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
+      hitSlop={slopTo44(controlSize.pill.sm)}
       style={[styles.link, disabled && styles.inactive]}>
-      <Text variant="body" tone="brand" style={styles.linkText}>
+      <Text variant="callout" style={styles.linkText}>
         {label}
       </Text>
     </Pressable>
@@ -195,24 +213,26 @@ const useStyles = makeStyles(({ colors, type }) => ({
     paddingHorizontal: space.lg,
     paddingVertical: space.xl,
   },
-  wordmark: { marginBottom: space.lg },
+  wordmark: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.lg },
+  logo: { width: controlSize.circle.md, height: controlSize.circle.md, borderRadius: radius.pill },
   input: {
     ...type.body,
     color: colors.ink,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderRadius: radius.control,
-    minHeight: MIN_TOUCH,
-    paddingHorizontal: space.md,
+    borderRadius: radius.pill,
+    minHeight: controlSize.input,
+    paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
+  multiline: { borderRadius: radius.card },
   button: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     marginTop: space.sm,
-    minHeight: MIN_TOUCH,
+    minHeight: controlSize.pill.lg,
     paddingHorizontal: space.lg,
   },
   buttonPrimary: { backgroundColor: colors.brand },
@@ -220,9 +240,18 @@ const useStyles = makeStyles(({ colors, type }) => ({
   buttonCompact: { alignSelf: 'flex-start', paddingHorizontal: space.xl },
   inactive: { opacity: DISABLED_OPACITY },
   buttonLabelRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  link: { minHeight: MIN_TOUCH, justifyContent: 'center' },
+  link: {
+    alignSelf: 'center',
+    minHeight: controlSize.pill.sm,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   linkText: { textAlign: 'center' },
-  strengthWrap: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  strengthWrap: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   strengthBars: { flex: 1, flexDirection: 'row', gap: space.xs },
   strengthBar: { flex: 1, height: space.xs, borderRadius: radius.pill },
 }));

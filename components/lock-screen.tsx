@@ -39,7 +39,7 @@ export function LockScreen() {
 
       {failed ? <AuthError>Not recognised. Try again, or sign out.</AuthError> : null}
 
-      <Button label={`Use ${label}`} onPress={attempt} loading={busy} fullWidth />
+      <Button label={`Use ${label}`} onPress={attempt} loading={busy} size="lg" fullWidth />
 
       <AuthLink label="Sign out" onPress={signOut} disabled={busy} />
     </AuthScreen>

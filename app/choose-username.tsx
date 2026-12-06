@@ -80,7 +80,7 @@ export default function ChooseUsernameScreen() {
 
       {error ? <AuthError>{error}</AuthError> : null}
 
-      <Button label="Continue" onPress={submit} disabled={!canSubmit} loading={busy} fullWidth />
+      <Button label="Continue" onPress={submit} disabled={!canSubmit} loading={busy} size="lg" fullWidth />
 
       <AuthLink label="Sign out" onPress={() => signOut().catch(() => {})} disabled={busy} />
     </AuthScreen>

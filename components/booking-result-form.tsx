@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthField } from '@/components/auth-form';
+import { useTextScale } from '@/components/games/use-text-scale';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { space, tabular } from '@/constants/futty-theme';
@@ -36,6 +37,10 @@ export function BookingResultForm({
   const [goalsAgainst, setGoalsAgainst] = useState('');
   const [action, setAction] = useState<'log' | 'cancel' | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // R5c part 2: the score boxes are pills that widen with the text size, as
+  // on the fixture score form, and the row wraps when it has to.
+  const { scale } = useTextScale();
+  const inputWidth = { width: Math.ceil(SCORE_WIDTH * Math.max(1, scale)) };
 
   async function submit() {
     if (!goalsFor.trim() || !goalsAgainst.trim() || action) return;
@@ -84,7 +89,7 @@ export function BookingResultForm({
           placeholder="0"
           keyboardType="number-pad"
           accessibilityLabel="Your goals"
-          style={styles.scoreInput}
+          style={[styles.scoreInput, inputWidth]}
         />
         <Text variant="body" tone="inkMuted">
           –
@@ -95,7 +100,7 @@ export function BookingResultForm({
           placeholder="0"
           keyboardType="number-pad"
           accessibilityLabel="Their goals"
-          style={styles.scoreInput}
+          style={[styles.scoreInput, inputWidth]}
         />
         <Button
           label="Log result"
@@ -120,8 +125,11 @@ export function BookingResultForm({
   );
 }
 
+/** A score box's width at 100% text, as before. */
+const SCORE_WIDTH = space.xxl + space.lg;
+
 const styles = StyleSheet.create({
   form: { gap: space.sm },
-  inputsRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  scoreInput: { width: space.xxl + space.lg, textAlign: 'center', paddingHorizontal: space.sm, ...tabular },
+  inputsRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm },
+  scoreInput: { textAlign: 'center', paddingHorizontal: space.sm, ...tabular },
 });

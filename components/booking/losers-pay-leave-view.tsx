@@ -7,7 +7,7 @@ import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Banner, Button, EmptyState, SkeletonText, Text } from '@/components/ui';
-import { space } from '@/constants/futty-theme';
+import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import {
@@ -102,7 +102,8 @@ function Ready({ action, initial, onConfirm, onKeep, onDone }: LosersPayLeaveVie
           </View>
         ) : null}
 
-        <View testID="losers-pay-leave-quote" style={styles.group}>
+        {/* R5c part 2 (look only): the server's money lines on one white card. */}
+        <View testID="losers-pay-leave-quote" style={[styles.group, styles.card]}>
           {quoteLines(quote).map((line, i) => (
             <Text key={line} testID={`losers-pay-leave-line-${i}`} variant="body">
               {line}
@@ -129,6 +130,7 @@ function Ready({ action, initial, onConfirm, onKeep, onDone }: LosersPayLeaveVie
               testID="losers-pay-leave-confirm"
               label={confirmLabel(action, quote)}
               variant="destructive"
+              size="lg"
               loading={busy}
               disabled={busy}
               onPress={confirm}
@@ -147,4 +149,5 @@ const useStyles = makeStyles(({ colors }) => ({
   content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl },
   section: { gap: space.md },
   group: { gap: space.xs },
+  card: { backgroundColor: colors.surface, borderRadius: radius.card, padding: space.lg },
 }));

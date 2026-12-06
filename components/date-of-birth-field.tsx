@@ -2,9 +2,8 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
-import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { dateKeyToDate, toDateKey } from '@/lib/days';
 import { makeStyles } from '@/lib/theme';
 
@@ -58,7 +57,7 @@ export function DateOfBirthField({ value, onChange, testID = 'dob-field', disabl
         accessibilityLabel={value ? `Date of birth ${value}` : 'Date of birth'}
         accessibilityState={{ disabled }}
         onPress={open}>
-        <View style={styles.input} pointerEvents="none">
+        <View testID={`${testID}-box`} style={styles.input} pointerEvents="none">
           <Text variant="body" tone={value ? 'ink' : 'inkMuted'} tabular>
             {value || 'Pick a date'}
           </Text>
@@ -82,13 +81,15 @@ export function DateOfBirthField({ value, onChange, testID = 'dob-field', disabl
 
 const useStyles = makeStyles(({ colors }) => ({
   wrap: { gap: space.xs },
+  // R5c part 2 (image 24): a pill like the other fields. Still one field
+  // that opens the phone's date picker, as before.
   input: {
     justifyContent: 'center',
-    minHeight: MIN_TOUCH,
-    paddingHorizontal: space.md,
-    borderWidth: hairline,
+    minHeight: controlSize.input,
+    paddingHorizontal: space.lg,
+    borderWidth: hairline * 2,
     borderColor: colors.border,
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
 }));

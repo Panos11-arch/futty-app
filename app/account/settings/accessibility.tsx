@@ -8,6 +8,7 @@ import { Stack } from 'expo-router';
 import { ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { PillStack } from '@/components/menu-row';
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -62,10 +63,12 @@ export default function AccessibilityScreen() {
           </Card>
         </View>
 
-        <Card padded={false}>
+        {/* R5c part 2 (image 23, look only): each switch in its own pill row. */}
+        <PillStack>
           {TOGGLES.map(({ key, label, testID }) => (
             <ListRow
               key={key}
+              variant="pill"
               testID={testID}
               title={label}
               trailing={
@@ -83,7 +86,7 @@ export default function AccessibilityScreen() {
               }
             />
           ))}
-        </Card>
+        </PillStack>
       </ScrollView>
     </SafeAreaView>
   );

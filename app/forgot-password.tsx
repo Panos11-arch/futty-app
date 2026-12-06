@@ -115,6 +115,7 @@ export default function ForgotPasswordScreen() {
             onPress={submit}
             disabled={email.trim().length === 0 || cooldown > 0}
             loading={busy}
+            size="lg"
             fullWidth
           />
         </>

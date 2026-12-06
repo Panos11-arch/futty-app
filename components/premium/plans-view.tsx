@@ -4,14 +4,15 @@
 // subscription settings, for the current or a lower plan). Restore purchases
 // at the top. Prices are the store's own (F6); the plans come from
 // premiumPlans (lib/premium.ts), which leaves Premium Plus out until the
-// store returns it.
+// store returns it. R5c part 2 (image 25, look only): a light screen with
+// white plan cards; the picked plan is the one night card.
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, IconButton, IconSymbol, SkeletonBlock, Text } from '@/components/ui';
-import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { DISABLED_OPACITY, ICON, MIN_TOUCH, slopTo44 } from '@/components/ui/foundation';
+import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { defaultPlan, planAction, type PremiumPlanCard, type PremiumTier } from '@/lib/premium';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -43,9 +44,9 @@ export function PlansView(props: PlansViewProps) {
   const action = tier && selected ? planAction(selected, tier) : null;
 
   return (
-    <SafeAreaView style={styles.screen} edges={['top', 'bottom']}>
+    <SafeAreaView testID="premium-plans-screen" style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <IconButton icon="xmark" accessibilityLabel="Close" onPress={props.onClose} />
+        <IconButton icon="xmark" variant="surface" accessibilityLabel="Close" onPress={props.onClose} />
         {props.purchasable ? (
           <Pressable
             testID="premium-restore"
@@ -53,17 +54,16 @@ export function PlansView(props: PlansViewProps) {
             accessibilityLabel="Restore purchases"
             accessibilityState={{ disabled: props.busy || !props.connected }}
             disabled={props.busy || !props.connected}
+            hitSlop={slopTo44(controlSize.pill.sm)}
             onPress={props.onRestore}
-            style={styles.restore}>
-            <Text variant="callout" tone="onNightMuted">
-              Restore purchases
-            </Text>
+            style={[styles.restore, (props.busy || !props.connected) && styles.inactive]}>
+            <Text variant="callout">Restore purchases</Text>
           </Pressable>
         ) : null}
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text variant="display" tone="onNight" accessibilityRole="header">
+        <Text variant="display" accessibilityRole="header">
           Choose your plan
         </Text>
         {tier === null ? (
@@ -80,12 +80,12 @@ export function PlansView(props: PlansViewProps) {
           </View>
         )}
         {props.error ? (
-          <Text variant="callout" tone="onNight" accessibilityLiveRegion="polite">
+          <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
             {props.error}
           </Text>
         ) : null}
         {!props.purchasable ? (
-          <Text variant="callout" tone="onNightMuted">
+          <Text variant="callout" tone="inkMuted">
             Purchasing is available on iOS only for now.
           </Text>
         ) : null}
@@ -96,6 +96,7 @@ export function PlansView(props: PlansViewProps) {
           <Button
             testID="premium-action"
             label={action === 'upgrade' ? 'Upgrade' : 'Manage'}
+            size="lg"
             fullWidth
             loading={props.busy && action === 'upgrade'}
             disabled={action === 'upgrade' && (!props.connected || props.busy)}
@@ -110,9 +111,12 @@ export function PlansView(props: PlansViewProps) {
   );
 }
 
+/** A plan: a white card, or the one night card when picked, with its radio
+ *  at the top right (R5c part 2, image 25). */
 function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected: boolean; onPress: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const ink = selected ? 'onNight' : 'ink';
   return (
     <Pressable
       testID={`premium-plan-${plan.id}`}
@@ -123,26 +127,30 @@ function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected
       style={[styles.card, selected && styles.cardSelected]}>
       <View style={styles.titleRow}>
         <View style={styles.title}>
-          <Text variant="title" tone="onNight">
+          <Text variant="title" tone={ink}>
             {plan.title}
           </Text>
           {plan.current ? (
-            <View style={styles.tag}>
-              <Text variant="caption" tone="greenInk">
+            <View testID={`premium-plan-${plan.id}-current`} style={[styles.tag, selected && styles.tagOnNight]}>
+              <Text variant="caption" tone={selected ? 'greenInk' : 'onNight'}>
                 Current
               </Text>
             </View>
           ) : null}
         </View>
-        <Text variant="headline" tone="onNight" tabular testID={plan.id === 'premium' ? 'premium-price' : undefined}>
-          {plan.price}
-        </Text>
+        <View style={[styles.radio, selected && styles.radioSelected]}>
+          {selected ? <View testID={`premium-plan-${plan.id}-radio-dot`} style={styles.radioDot} /> : null}
+        </View>
       </View>
+      <Text variant="headline" tone={ink} tabular testID={plan.id === 'premium' ? 'premium-price' : undefined}>
+        {plan.price}
+      </Text>
       {plan.perks.map((perk) => (
         <View key={perk} style={styles.perk}>
-          {/* Green on night only, never on white (S1). */}
-          <IconSymbol name="checkmark" size={ICON.small} color={colors.green} />
-          <Text variant="body" tone="onNight" style={styles.flex}>
+          <View testID={`perk-check-${perk}`} style={styles.check}>
+            <IconSymbol name="checkmark" size={space.md} color={colors.greenInk} />
+          </View>
+          <Text variant="body" tone={selected ? 'onNight' : 'inkMuted'} style={styles.flex}>
             {perk}
           </Text>
         </View>
@@ -152,28 +160,52 @@ function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected
 }
 
 const useStyles = makeStyles(({ colors }) => ({
-  screen: { flex: 1, backgroundColor: colors.night },
+  screen: { flex: 1, backgroundColor: colors.canvas },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: space.sm,
+    paddingHorizontal: space.lg,
+    paddingTop: space.sm,
   },
-  restore: { minHeight: MIN_TOUCH, justifyContent: 'center', paddingHorizontal: space.md },
+  restore: {
+    minHeight: controlSize.pill.sm,
+    justifyContent: 'center',
+    paddingHorizontal: space.lg,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  inactive: { opacity: DISABLED_OPACITY },
   content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl },
   cards: { gap: space.md },
-  card: {
-    padding: space.lg,
-    gap: space.sm,
-    borderRadius: radius.card,
-    borderWidth: hairline,
-    borderColor: colors.onNightMuted,
-  },
-  cardSelected: { borderWidth: 2, borderColor: colors.green, backgroundColor: colors.greenSoft },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  card: { padding: space.lg, gap: space.sm, borderRadius: radius.card, backgroundColor: colors.surface },
+  cardSelected: { backgroundColor: colors.night },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md },
   title: { flex: 1, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space.sm },
-  tag: { paddingHorizontal: space.sm, paddingVertical: space.xs / 2, borderRadius: radius.pill, backgroundColor: colors.green },
-  perk: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  tag: { paddingHorizontal: space.sm, paddingVertical: space.xs / 2, borderRadius: radius.pill, backgroundColor: colors.night },
+  tagOnNight: { backgroundColor: colors.green },
+  radio: {
+    width: ICON.regular,
+    height: ICON.regular,
+    borderRadius: radius.pill,
+    borderWidth: hairline * 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioSelected: { borderColor: colors.green, borderWidth: 2 },
+  radioDot: { width: space.md, height: space.md, borderRadius: radius.pill, backgroundColor: colors.green },
+  perk: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  check: {
+    width: ICON.small,
+    height: ICON.small,
+    borderRadius: radius.pill,
+    backgroundColor: colors.green,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   flex: { flex: 1 },
   footer: { paddingHorizontal: space.lg, paddingBottom: space.lg },
 }));

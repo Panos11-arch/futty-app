@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { Children, Fragment } from 'react';
+import { Children } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { UnreadBadge, unreadLabel } from '@/components/messages/unread-badge';
@@ -7,7 +7,8 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
-import { hairline, radius, space } from '@/constants/futty-theme';
+import { IconCircle, type CircleTone } from '@/components/venue/icon-circle';
+import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 type IconName = ComponentProps<typeof IconSymbol>['name'];
@@ -15,15 +16,17 @@ type IconName = ComponentProps<typeof IconSymbol>['name'];
 /** One tappable row in the account menu hierarchy (app/account/*) — an
  *  icon, a label, and a chevron. Shared so every menu/section page looks
  *  and behaves the same rather than each screen rolling its own row.
- *  Grouped iOS-style list (docs/specs/15-design.md): monochrome icons, body
- *  text, chevron; destructive rows in danger. */
+ *  R5c (Futty Redesign 2, image 23): each row is its own white pill, its
+ *  icon in a circle in front and its chevron in a small circle at the end.
+ *  The circle's tone is the screen's choice; destructive rows (Log out,
+ *  Delete account) have the danger tone and no chevron. */
 export function MenuRow({
   icon,
   label,
   sublabel,
   onPress,
   destructive,
-  iconColor,
+  tone = 'neutral',
   badge = 0,
   testID,
 }: {
@@ -31,9 +34,10 @@ export function MenuRow({
   label: string;
   sublabel?: string;
   onPress: () => void;
-  /** Danger label/icon — used only for Log out. */
+  /** Danger label and circle — Log out and Delete account. */
   destructive?: boolean;
-  iconColor?: string;
+  /** The circle in front (image 23): night for the main items, neutral grey for the rest. */
+  tone?: CircleTone;
   /** S13: an unread count before the chevron (Messages). */
   badge?: number;
   /** For the Maestro tests (.maestro). */
@@ -41,7 +45,6 @@ export function MenuRow({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const tint = destructive ? colors.danger : (iconColor ?? colors.inkMuted);
 
   return (
     <Pressable
@@ -50,7 +53,7 @@ export function MenuRow({
       accessibilityLabel={[label, sublabel, unreadLabel(badge)].filter(Boolean).join(', ')}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <IconSymbol name={icon} size={ICON.small} color={tint} />
+      <IconCircle icon={icon} tone={destructive ? 'danger' : tone} testID={testID ? `${testID}-circle` : undefined} />
       <View style={styles.textBlock}>
         <Text variant="body" tone={destructive ? 'danger' : 'ink'}>
           {label}
@@ -62,48 +65,59 @@ export function MenuRow({
         ) : null}
       </View>
       <UnreadBadge count={badge} testID={testID ? `${testID}-badge` : undefined} />
-      {!destructive ? <IconSymbol name="chevron.right" size={ICON.small} color={colors.inkMuted} /> : null}
+      {!destructive ? (
+        <View
+          testID={testID ? `${testID}-chevron` : undefined}
+          style={styles.chevron}
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants">
+          <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
+        </View>
+      ) : null}
     </Pressable>
   );
 }
 
-/** A titled group of rows on one card, separated by inset hairlines. */
+/** A titled group of pill rows, stacked with a gap: no box, no dividers (image 23). */
 export function MenuSection({ title, children }: { title?: string; children: ReactNode }) {
   const styles = useStyles();
   const rows = Children.toArray(children).filter(Boolean);
   return (
     <View style={styles.section}>
       {title ? <SectionHeader title={title} /> : null}
-      <View style={styles.sectionCard}>
-        {rows.map((row, i) => (
-          <Fragment key={i}>
-            {i > 0 ? <View style={styles.divider} /> : null}
-            {row}
-          </Fragment>
-        ))}
-      </View>
+      <PillStack>{rows}</PillStack>
     </View>
   );
 }
 
+/** Pill rows stacked with a gap, for the settings screens' switches and rows. */
+export function PillStack({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return <View style={styles.stack}>{children}</View>;
+}
+
 const useStyles = makeStyles(({ colors }) => ({
   section: { gap: space.sm },
-  sectionCard: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.card,
-    borderWidth: hairline,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
+  stack: { gap: space.sm },
   row: {
     minHeight: MIN_TOUCH,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
+    paddingLeft: space.sm,
+    paddingRight: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.surface,
   },
-  pressed: { backgroundColor: colors.canvas },
+  pressed: { backgroundColor: colors.fill },
   textBlock: { flex: 1, gap: 2 },
-  divider: { height: hairline, backgroundColor: colors.border, marginLeft: space.lg + ICON.small + space.md },
+  chevron: {
+    width: controlSize.pill.sm,
+    height: controlSize.pill.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.fill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 }));

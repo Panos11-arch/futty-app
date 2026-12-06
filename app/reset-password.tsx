@@ -61,7 +61,7 @@ export default function ResetPasswordScreen() {
         <AuthWordmark />
         <AuthTitle>Link expired</AuthTitle>
         <AuthSubtitle>{linkError}</AuthSubtitle>
-        <Button label="Request new link" onPress={() => router.replace('/forgot-password')} fullWidth />
+        <Button label="Request new link" onPress={() => router.replace('/forgot-password')} size="lg" fullWidth />
       </AuthScreen>
     );
   }
@@ -123,6 +123,7 @@ export default function ResetPasswordScreen() {
         onPress={submit}
         disabled={password.length === 0 || confirmation.length === 0 || !!passwordLengthError}
         loading={busy}
+        size="lg"
         fullWidth
       />
     </AuthScreen>
