@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { acceptInvite, declineInvite, describeInviteError, type InviteStatus } from '@/lib/invites';
+import { answerInvite, type InviteStatus } from '@/lib/invites';
 import { markNotificationRead, type AppNotification } from '@/lib/notifications';
 import { makeStyles } from '@/lib/theme';
 
@@ -61,16 +61,12 @@ export function InviteActions({
     working.current = true;
     setBusy(method ?? choice);
     setError(null);
-    const { error: answerError } =
-      choice === 'accept'
-        ? method
-          ? await acceptInvite(inviteId, method)
-          : await acceptInvite(inviteId)
-        : await declineInvite(inviteId);
+    // I1: the same answer as the invite pop-up's (lib/invites.ts).
+    const { error: answerError } = await answerInvite(inviteId, choice, method);
     working.current = false;
     setBusy(null);
     if (answerError) {
-      setError(describeInviteError(answerError));
+      setError(answerError);
       return;
     }
     onAnswered(choice === 'accept' ? 'accepted' : 'declined');

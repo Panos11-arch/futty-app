@@ -1,5 +1,14 @@
 // Team and booking invites (lib/invites.ts): server calls and one-line errors.
-import { acceptInvite, declineInvite, describeInviteError, inviteStatuses, myPayBy, payByLine } from '@/lib/invites';
+import {
+  acceptInvite,
+  answerInvite,
+  declineInvite,
+  describeInviteError,
+  inviteStatuses,
+  myPayBy,
+  myWaitingInvites,
+  payByLine,
+} from '@/lib/invites';
 
 const mockRpc = jest.fn();
 const mockIn = jest.fn();
@@ -93,5 +102,39 @@ describe('describeInviteError', () => {
 
   it('passes anything else through', () => {
     expect(describeInviteError(err('boom'))).toBe('boom');
+  });
+});
+
+// I1: Notifications and the pop-up answer through one call.
+describe('I1: answerInvite and myWaitingInvites', () => {
+  it('answerInvite: accept (card, cash or neither) and decline; null when it worked', async () => {
+    await expect(answerInvite('i1', 'accept')).resolves.toEqual({ error: null });
+    await answerInvite('i2', 'accept', 'cash');
+    await answerInvite('i3', 'decline');
+    expect(mockRpc.mock.calls).toEqual([
+      ['accept_invite', { p_invite_id: 'i1' }],
+      ['accept_invite', { p_invite_id: 'i2', p_method: 'cash' }],
+      ['decline_invite', { p_invite_id: 'i3' }],
+    ]);
+  });
+
+  it('answerInvite: a refusal is its line; a thrown call is one line too', async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: err('booking_full') });
+    await expect(answerInvite('i1', 'accept')).resolves.toEqual({ error: 'This game is full.' });
+    mockRpc.mockRejectedValueOnce(new Error('offline'));
+    await expect(answerInvite('i1', 'decline')).resolves.toEqual({ error: 'Couldn’t send your answer. Try again.' });
+  });
+
+  it('myWaitingInvites: the server’s list in its order; an error; nothing', async () => {
+    const list = [{ inviteId: 'i1', kind: 'team', from: { id: null, firstName: null, username: null }, team: { id: 't', name: 'FC' } }];
+    mockRpc.mockResolvedValueOnce({ data: list, error: null });
+    await expect(myWaitingInvites()).resolves.toEqual(list);
+    expect(mockRpc).toHaveBeenLastCalledWith('my_waiting_invites');
+    mockRpc.mockResolvedValueOnce({ data: null, error: err('not_authenticated') });
+    await expect(myWaitingInvites()).resolves.toEqual({ error: 'not_authenticated' });
+    mockRpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(myWaitingInvites()).resolves.toEqual([]);
+    mockRpc.mockRejectedValueOnce(new Error('offline'));
+    await expect(myWaitingInvites()).resolves.toEqual({ error: 'network' });
   });
 });

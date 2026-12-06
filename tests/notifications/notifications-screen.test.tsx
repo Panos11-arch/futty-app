@@ -42,6 +42,11 @@ jest.mock('@/lib/invites', () => ({
   acceptInvite: (...args: unknown[]) => mockAccept(...args),
   declineInvite: (...args: unknown[]) => mockDecline(...args),
   describeInviteError: (e: { message: string }) => e.message,
+  // I1: Notifications answers through the same call as the invite pop-up.
+  answerInvite: async (id: string, choice: 'accept' | 'decline', method?: 'card' | 'cash') => {
+    const { error } = choice === 'decline' ? await mockDecline(id) : method ? await mockAccept(id, method) : await mockAccept(id);
+    return { error: error ? (error as { message: string }).message : null };
+  },
   inviteStatuses: () => Promise.resolve(mockInviteStatuses),
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
@@ -442,6 +447,35 @@ describe('invite buttons stay as they are', () => {
     invite();
     await render(<NotificationsScreen />);
     expect(await screen.findByText(words)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+  });
+
+  // I1 decision 9: an answer given in the invite pop-up shows here (the
+  // status is read from the server), with no buttons left.
+  it.each([
+    ['accepted', 'Accepted'],
+    ['declined', 'Declined'],
+  ])('answered in the pop-up (%s): says so here', async (status, words) => {
+    mockInviteStatuses = new Map([['inv1', status]]);
+    invite();
+    await render(<NotificationsScreen />);
+    expect(await screen.findByText(words)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Decline' })).toBeNull();
+  });
+
+  // I1 decision 8: the sender's notice of a decline is an ordinary row.
+  it('a declined game invite notice shows its words', async () => {
+    ready(
+      note('d1', '2026-11-30T09:00:00Z', {
+        type: 'booking_invite_declined',
+        title: 'Game invite',
+        body: 'Andreas declined your game invite for Fri 11 Dec at 20:00.',
+        data: { bookingId: 'b9', profileId: 'p1', inviteId: 'inv1' },
+      }),
+    );
+    await render(<NotificationsScreen />);
+    expect(await screen.findByText('Andreas declined your game invite for Fri 11 Dec at 20:00.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull();
   });
 });

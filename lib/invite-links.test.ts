@@ -6,12 +6,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share } from 'react-native';
 
 import {
+  acceptInviteLink,
   clearPendingInviteCode,
   CODE_PATTERN,
+  describeLinkError,
   describeRedeem,
   futtyInviteMessage,
   inviteLinkUrl,
   myInviteLink,
+  peekPendingInviteCode,
+  previewInviteLink,
   redeemInviteLink,
   resetInviteLinks,
   savePendingInviteCode,
@@ -230,5 +234,81 @@ describe('after a reset', () => {
     await shareFuttyInvite();
     expect(share).toHaveBeenLastCalledWith({ message: futtyInviteMessage(inviteLinkUrl('Code000001')) });
     expect((await redeemInviteLink('Code000000')) as { result: string }).toMatchObject({ result: 'link_not_found' });
+  });
+});
+
+// I1: the pop-up's calls. preview_invite_link changes nothing; accept_invite_link
+// makes friends (plain link) or joins the game (game link).
+describe('I1: preview and accept a link', () => {
+  const owner = { id: 'p1', firstName: 'Ann', username: 'ann' };
+  const game = {
+    bookingId: 'b1',
+    day: '2026-12-11',
+    startTime: '20:00',
+    venueName: 'E2E Arena',
+    format: '5-a-side',
+    shareCents: 445,
+    cashOk: true,
+  };
+
+  it('previewInviteLink: a plain link, a game link, a refusal naming nobody', async () => {
+    mockRpc.mockResolvedValueOnce({ data: { kind: 'friend', owner, game: null }, error: null });
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ kind: 'friend', owner });
+    expect(mockRpc).toHaveBeenLastCalledWith('preview_invite_link', { p_code: CODE });
+    mockRpc.mockResolvedValueOnce({ data: { kind: 'game', owner, game }, error: null });
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ kind: 'game', owner, game });
+    mockRpc.mockResolvedValueOnce({ data: { error: 'blocked' }, error: null });
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ refusal: 'blocked' });
+    mockRpc.mockResolvedValueOnce({ data: null, error: null });
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ refusal: 'unknown' });
+  });
+
+  it('previewInviteLink: a malformed code is link_not_found without the server; failures are errors', async () => {
+    await expect(previewInviteLink('nope')).resolves.toEqual({ refusal: 'link_not_found' });
+    expect(mockRpc).not.toHaveBeenCalled();
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'boom' } });
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ error: 'boom' });
+    mockRpc.mockRejectedValueOnce(new Error('offline'));
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ error: 'network' });
+  });
+
+  it('acceptInviteLink: friends, or the game with its booking; card or cash', async () => {
+    mockRpc.mockResolvedValueOnce({ data: { kind: 'friend', ownerId: 'p1' }, error: null });
+    await expect(acceptInviteLink(CODE)).resolves.toEqual({ kind: 'friend' });
+    expect(mockRpc).toHaveBeenLastCalledWith('accept_invite_link', { p_code: CODE });
+    mockRpc.mockResolvedValueOnce({ data: { kind: 'game', bookingId: 'b1' }, error: null });
+    await expect(acceptInviteLink(CODE, 'cash')).resolves.toEqual({ kind: 'game', bookingId: 'b1' });
+    expect(mockRpc).toHaveBeenLastCalledWith('accept_invite_link', { p_code: CODE, p_method: 'cash' });
+  });
+
+  it('acceptInviteLink: a refusal is its name; a thrown call is network', async () => {
+    mockRpc.mockResolvedValueOnce({ data: null, error: { message: 'booking_full' } });
+    await expect(acceptInviteLink(CODE)).resolves.toEqual({ error: 'booking_full' });
+    mockRpc.mockRejectedValueOnce(new Error('offline'));
+    await expect(acceptInviteLink(CODE)).resolves.toEqual({ error: 'network' });
+  });
+
+  it.each([
+    ['blocked', 'You can’t add this player.'],
+    ['already_friends', 'You’re already friends.'],
+    ['link_not_found', 'This link no longer works. Ask for a new one.'],
+    ['booking_full', 'This game is full.'],
+    ['cash_whole_pitch_only', 'Cash is for a whole pitch only. Pay by card.'],
+    ['player_in_debt', 'Settle what you owe first.'],
+    ['network', 'Couldn’t open this link. Try again.'],
+    ['duplicate key value violates unique constraint', 'Couldn’t open this link. Try again.'],
+  ])('describeLinkError(%s): one line, never the server’s words', (key, line) => {
+    expect(describeLinkError(key)).toBe(line);
+  });
+
+  it('peekPendingInviteCode: reads the kept code and leaves it kept', async () => {
+    await expect(peekPendingInviteCode()).resolves.toBeNull();
+    await savePendingInviteCode(CODE);
+    await expect(peekPendingInviteCode()).resolves.toBe(CODE);
+    await expect(peekPendingInviteCode()).resolves.toBe(CODE);
+    await AsyncStorage.setItem('futty.pendingInviteCode', 'nope');
+    await expect(peekPendingInviteCode()).resolves.toBeNull();
+    jest.spyOn(AsyncStorage, 'getItem').mockRejectedValueOnce(new Error('x'));
+    await expect(peekPendingInviteCode()).resolves.toBeNull();
   });
 });

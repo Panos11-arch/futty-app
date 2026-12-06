@@ -1,9 +1,9 @@
-# Journey (S20A (c)): an invite link. The seed gives each staff login a plain
+# Journey (S20A (c), I1): an invite link. The seed gives each staff login a plain
 # futty.app/i link with a fixed code (scripts/e2e-seed/seed.ts, 6c;
-# E2E_INVITE_LINK_CODES) and clears the platform's first player's request to
-# that login, so every run starts fresh. Signed in as that player, opening the
-# link sends the staff login a friend request and the screen says so; Done
-# goes back to Home.
+# E2E_INVITE_LINK_CODES) and clears the platform's first player's friendship
+# with that login, so every run starts fresh. Signed in as that player, opening
+# the link shows "Add <first name>?" and nothing happens until he answers (I1);
+# Accept makes them friends at once and goes back to Home.
 appId: com.panosalepis.futtyapp
 name: invite-link
 tags:
@@ -28,16 +28,20 @@ env:
 - runFlow: ../subflows/accept-open-link.yaml
 - extendedWaitUntil:
     visible:
-      id: invite-link-done
+      id: invite-link-accept
     timeout: 30000
 - assertVisible:
     id: invite-link-screen
-- assertVisible: 'Friend request sent.'
+- assertVisible:
+    id: invite-link-card
 - assertVisible:
     id: invite-link-owner
-- takeScreenshot: invite-link-sent-${PLATFORM}
+- assertVisible:
+    id: invite-link-decline
+- takeScreenshot: invite-link-card-${PLATFORM}
+# I1: Accept makes them friends at once (no request for the owner to accept).
 - tapOn:
-    id: invite-link-done
+    id: invite-link-accept
 - extendedWaitUntil:
     visible:
       id: home-screen

@@ -4,7 +4,7 @@
 // for the Modal to go on iOS, which can't push under a Modal.
 import { usePaymentSheet } from '@stripe/stripe-react-native';
 import { router, type Href } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,8 +18,15 @@ import { makeStyles } from '@/lib/theme';
 
 import { OpponentOfferCard } from './opponent-offer-card';
 
-export function OpponentOfferPopup() {
-  const { offerId, dismiss } = useOpponentOfferPopup();
+/** I1: onBusyChange(true) while it checks for an offer or shows one, and
+ *  false once its Modal has gone (onClosed), so Home's invite pop-up waits:
+ *  iOS shows one Modal at a time. */
+export function OpponentOfferPopup({ onBusyChange }: { onBusyChange?: (busy: boolean) => void } = {}) {
+  const { offerId, checking, dismiss } = useOpponentOfferPopup();
+  const busy = checking || offerId !== null;
+  useEffect(() => {
+    onBusyChange?.(busy);
+  }, [busy, onBusyChange]);
   if (!offerId) return null;
   return <OfferModal offerId={offerId} onClosed={dismiss} />;
 }

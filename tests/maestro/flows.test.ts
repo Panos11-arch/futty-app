@@ -368,7 +368,8 @@ describe('.maestro', () => {
       `CODE: "\${MAESTRO_E2E_PLATFORM == 'ios' ? '${E2E_INVITE_LINK_CODES.ios}' : '${E2E_INVITE_LINK_CODES.android}'}"`,
     );
     expect(flow).toContain('- openLink: futtyapp://i/${CODE}');
-    expect(flow).toContain("- assertVisible: 'Friend request sent.'");
+    // I1: the card shows first; Accept makes the two players friends.
+    expect(flow).toMatch(/- tapOn:\r?\n {4}id: invite-link-accept/);
   });
 
   it('every id a flow uses is a testID the app has', () => {

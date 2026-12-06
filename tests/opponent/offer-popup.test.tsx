@@ -150,3 +150,47 @@ it('on iOS it moves on only once the Modal has gone', async () => {
   await act(async () => modal.props.onDismiss());
   expect(router.push).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b1' } });
 });
+
+// I1: Home's invite pop-up waits while this one checks for an offer or shows
+// one, and opens once it has closed (iOS shows one Modal at a time).
+describe('I1: tells Home when it is busy', () => {
+  it('busy while it checks and while an offer shows; free once it has closed', async () => {
+    let finish: (rows: unknown[]) => void = () => {};
+    mockOpen.mockReturnValue(new Promise((r) => (finish = r)));
+    mockAnswer.mockResolvedValue({ answer: { status: 'declined', offer_id: 'o1' } });
+    const busy: boolean[] = [];
+    await render(<OpponentOfferPopup onBusyChange={(b) => busy.push(b)} />);
+    expect(busy.at(-1)).toBe(true);
+    await act(async () => finish([row('o1')]));
+    await screen.findByTestId('opponent-offer-card');
+    expect(busy.at(-1)).toBe(true);
+    await fireEvent.press(screen.getByTestId('opponent-offer-decline'));
+    await waitFor(() => expect(screen.queryByTestId('opponent-offer-card')).toBeNull());
+    expect(busy.at(-1)).toBe(false);
+  });
+
+  it('on iOS it stays busy until the Modal has gone (onClosed)', async () => {
+    Platform.OS = 'ios';
+    mockOpen.mockResolvedValue([row('o1')]);
+    mockAnswer.mockResolvedValue({ answer: { status: 'declined', offer_id: 'o1' } });
+    const busy: boolean[] = [];
+    await render(<OpponentOfferPopup onBusyChange={(b) => busy.push(b)} />);
+    const decline = await screen.findByTestId('opponent-offer-decline');
+    const modal = screen.getByTestId('opponent-offer-popup');
+    await fireEvent.press(decline);
+    expect(busy.at(-1)).toBe(true);
+    await act(async () => modal.props.onDismiss());
+    expect(busy.at(-1)).toBe(false);
+  });
+
+  it('nothing waiting, or the server fails: free once it has asked', async () => {
+    mockOpen.mockResolvedValueOnce([]);
+    const busy: boolean[] = [];
+    await render(<OpponentOfferPopup onBusyChange={(b) => busy.push(b)} />);
+    await waitFor(() => expect(busy.at(-1)).toBe(false));
+    mockOpen.mockRejectedValueOnce(new Error('x'));
+    await act(async () => mockFocus());
+    await waitFor(() => expect(busy.at(-1)).toBe(false));
+    expect(busy).toContain(true);
+  });
+});

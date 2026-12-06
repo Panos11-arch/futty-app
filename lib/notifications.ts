@@ -9,6 +9,7 @@ export const NOTIFICATION_TYPES = [
   'booking_cancelled',
   'booking_cancelled_by_venue',
   'booking_invite',
+  'booking_invite_declined',
   'booking_pitch_moved',
   'booking_slot',
   'booking_spot_lapsed',
@@ -70,6 +71,7 @@ export const NOTIFICATION_TYPES = [
   'streak_badge',
   'team_captain',
   'team_invite',
+  'team_invite_declined',
   'team_member_removed',
   'team_of_the_week',
   'top_up_charged',
@@ -199,7 +201,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
     title: 'Teams you follow',
     types: ['followed_team_match', 'followed_team_result', 'followed_team_opponent_wanted'],
   },
-  { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented', 'post_invite'] },
+  { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'booking_invite_declined', 'team_invite_declined', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented', 'post_invite'] },
   // G5: off until the player switches it on (Apple guideline 4.5.4).
   { key: 'futty_games', title: 'Futty Games', types: ['futty_games'] },
   // S14: off until the player switches it on (Apple guideline 4.5.4).
@@ -237,6 +239,9 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   booking_slot: 'Open spots in games',
   saved_search_match: 'Your saved searches',
   team_invite: 'Invites to a team',
+  // I1: whoever sent the invite hears a decline (Panos, 6 December).
+  booking_invite_declined: 'Declined game invites',
+  team_invite_declined: 'Declined team invites',
   team_captain: 'You become captain',
   team_member_removed: 'Removed from a team',
   message_new: 'New messages',

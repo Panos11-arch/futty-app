@@ -1,13 +1,16 @@
 // S20A (c): futty.app/i invite links (spec 13 "Player invites", the
 // futty.app/i line; supabase/migrations/20261129130000_match_s20a_invite_links.sql).
-// Opening a link sends a friend request to its owner; a game it carries
-// appears only after the owner accepts. The server makes, resets and
-// redeems the links and decides every rule; the app builds the URL and the
-// share messages, keeps a code opened while signed out, and says each
-// result in one line.
+// I1: the app no longer redeems a link on its own. It asks what the link
+// would do (previewInviteLink) and the player answers in the invite card:
+// Accept on a plain link makes friends at once, on a game link joins the
+// game. redeemInviteLink stays for older app builds. The server decides
+// every rule; the app builds the URL and the share messages, keeps a code
+// opened while signed out (until it's answered), and says each result in
+// one line.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share } from 'react-native';
 
+import { describeInviteError, type InviteGame, type InvitePerson } from '@/lib/invites';
 import { supabase } from '@/lib/supabase';
 
 /** A link code: 10 base62 characters (my_invite_link). */
@@ -80,6 +83,66 @@ const LINES: Record<string, string> = {
 /** One line for a result or error of redeem_invite_link. */
 export function describeRedeem(key: string): string {
   return LINES[key] ?? 'Couldn’t open this link. Try again.';
+}
+
+/** I1: what opening a link would do, nothing done yet (preview_invite_link).
+ *  A refusal names nobody. */
+export type LinkPreview =
+  | { kind: 'friend'; owner: InvitePerson }
+  | { kind: 'game'; owner: InvitePerson; game: InviteGame }
+  | { refusal: string }
+  | { error: string };
+
+export async function previewInviteLink(code: string): Promise<LinkPreview> {
+  if (!CODE_PATTERN.test(code)) return { refusal: 'link_not_found' };
+  try {
+    const { data, error } = await supabase.rpc('preview_invite_link', { p_code: code });
+    if (error) return { error: error.message };
+    const row = (data ?? {}) as { kind?: string; error?: string; owner?: InvitePerson; game?: InviteGame | null };
+    if (row.kind === 'friend' && row.owner) return { kind: 'friend', owner: row.owner };
+    if (row.kind === 'game' && row.owner && row.game) return { kind: 'game', owner: row.owner, game: row.game };
+    return { refusal: row.error ?? 'unknown' };
+  } catch {
+    return { error: 'network' };
+  }
+}
+
+/** I1: Accept on a link. A plain link makes friends at once; a game link
+ *  joins the game (card or cash, as a game invite) and gives its booking. */
+export async function acceptInviteLink(
+  code: string,
+  method?: 'card' | 'cash',
+): Promise<{ kind: 'friend' } | { kind: 'game'; bookingId: string } | { error: string }> {
+  try {
+    const { data, error } = await supabase.rpc(
+      'accept_invite_link',
+      method ? { p_code: code, p_method: method } : { p_code: code },
+    );
+    if (error) return { error: error.message };
+    const row = (data ?? {}) as { kind?: string; bookingId?: string };
+    if (row.kind === 'game' && typeof row.bookingId === 'string') return { kind: 'game', bookingId: row.bookingId };
+    return { kind: 'friend' };
+  } catch {
+    return { error: 'network' };
+  }
+}
+
+/** I1: one line for a refusal of a link: redeem's line, or a game invite's
+ *  (booking_full, cash_whole_pitch_only...), never the server's own words. */
+export function describeLinkError(key: string): string {
+  if (LINES[key]) return LINES[key];
+  const line = describeInviteError({ message: key } as Parameters<typeof describeInviteError>[0]);
+  return line === key ? describeRedeem('error') : line;
+}
+
+/** The kept code, left kept (I1: it goes once answered, or refused). */
+export async function peekPendingInviteCode(): Promise<string | null> {
+  try {
+    const code = await AsyncStorage.getItem(PENDING_KEY);
+    return code !== null && CODE_PATTERN.test(code) ? code : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Keeps a code opened while signed out, or before the date of birth is
