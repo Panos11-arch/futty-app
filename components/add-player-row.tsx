@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { inviteSuggestions } from '@/components/booking/invite-username';
 import { playerSuggestion, SearchSuggestions, useSuggestionsOpen } from '@/components/booking/search-suggestions';
@@ -27,6 +27,10 @@ export function AddPlayerRow({
   role,
   remaining,
   onAdded,
+  onShowBox,
+  onLeaveBox,
+  onListOpenChange,
+  onLayout,
 }: {
   teamId: string;
   teamName: string;
@@ -34,6 +38,15 @@ export function AddPlayerRow({
   role: 'player' | 'substitute';
   remaining: number;
   onAdded: (username: string) => void;
+  /** As the booking page's boxes (components/booking/suggestion-scroll.ts):
+   *  the box was focused or typed in, and it lost focus, so the screen can
+   *  scroll it up with its names above the keyboard. */
+  onShowBox?: () => void;
+  onLeaveBox?: () => void;
+  /** Whether the suggestion list is on screen, so a drag scrolls the names
+   *  instead of closing the keyboard (and the list with it). */
+  onListOpenChange?: (open: boolean) => void;
+  onLayout?: (e: LayoutChangeEvent) => void;
 }) {
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
@@ -43,6 +56,10 @@ export function AddPlayerRow({
   const list = useSuggestionsOpen();
   const query = username.trim();
   const result = useSearchSuggestions(list.open ? query : '', { players: true });
+  const listOpen = remaining > 0 && list.open && result.active;
+  useEffect(() => {
+    onListOpenChange?.(listOpen);
+  }, [listOpen, onListOpenChange]);
 
   if (remaining <= 0) return null;
 
@@ -109,16 +126,21 @@ export function AddPlayerRow({
   const label = `${role === 'substitute' ? 'Add a substitute' : 'Add a player'} (${remaining} slot${remaining === 1 ? '' : 's'} left)`;
 
   return (
-    <View style={styles.addRow}>
+    <View style={styles.addRow} onLayout={onLayout}>
       <TextField
         label={label}
         value={username}
         onChangeText={(text) => {
           list.show();
+          onShowBox?.();
           setUsername(text);
           setNotFound(null);
         }}
-        onFocus={list.show}
+        onFocus={() => {
+          list.show();
+          onShowBox?.();
+        }}
+        onBlur={onLeaveBox}
         placeholder="Their username"
         autoCapitalize="none"
         editable={!busy}

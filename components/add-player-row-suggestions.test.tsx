@@ -96,6 +96,37 @@ describe('AddPlayerRow suggestions', () => {
     expect(screen.getByTestId('add-player-suggestions-none')).toBeTruthy();
   });
 
+  // Panos, 6 December: the screen scrolls the box up and keeps the keyboard
+  // while names are listed (components/booking/suggestion-scroll.ts).
+  it('tells the screen when the box is used, left, and when names are listed', async () => {
+    const onShowBox = jest.fn();
+    const onLeaveBox = jest.fn();
+    const onListOpenChange = jest.fn();
+    await render(
+      <AddPlayerRow
+        teamId="t1"
+        teamName="Lions"
+        inviterUsername="me"
+        role="player"
+        remaining={10}
+        onAdded={onAdded}
+        onShowBox={onShowBox}
+        onLeaveBox={onLeaveBox}
+        onListOpenChange={onListOpenChange}
+      />,
+    );
+    const field = screen.getByPlaceholderText('Their username');
+    await fireEvent(field, 'focus');
+    expect(onShowBox).toHaveBeenCalledTimes(1);
+    await typeAndWait('S');
+    expect(onShowBox).toHaveBeenCalledTimes(2);
+    expect(onListOpenChange).toHaveBeenLastCalledWith(true);
+    await fireEvent.press(screen.getByTestId('add-player-suggestion-u-stavros'));
+    expect(onListOpenChange).toHaveBeenLastCalledWith(false);
+    await fireEvent(field, 'blur');
+    expect(onLeaveBox).toHaveBeenCalledTimes(1);
+  });
+
   it('nothing typed: no search, no list', async () => {
     await setup();
     await typeAndWait('');

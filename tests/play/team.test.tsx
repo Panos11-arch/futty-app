@@ -47,6 +47,11 @@ const mockLeave = jest.fn();
 const mockDelete = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockSearchPlayers = jest.fn((..._a: unknown[]) => Promise.resolve({ data: [] as unknown[], error: null }));
+jest.mock('@/lib/community', () => ({
+  ...jest.requireActual('@/lib/community'),
+  searchPlayers: (...a: unknown[]) => mockSearchPlayers(...a),
+}));
 jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockTeams, reload: mockReload }) }));
 jest.mock('@/lib/use-profile', () => ({
   useProfile: () => ({ status: 'ready', profile: { username: 'cap' }, reload: jest.fn() }),
@@ -315,6 +320,28 @@ describe('Teams segment', () => {
     await waitFor(() => expect(mockInvite).toHaveBeenCalledWith('t1', 'p9', 'player'));
     expect(mockFind).toHaveBeenCalledWith('ann');
     expect(screen.getByText('Invite sent to ann.')).toBeTruthy();
+  });
+
+  // Panos, 6 December: typing "s" showed the names, but dragging them
+  // dragged the screen, which closed the keyboard and the list with it.
+  it('captain: while names are suggested, a drag scrolls them and keeps the keyboard', async () => {
+    const { clearSearchSuggestionsCache } = jest.requireActual<typeof import('@/lib/search-suggestions')>('@/lib/search-suggestions');
+    clearSearchSuggestionsCache();
+    mockSearchPlayers.mockResolvedValue({
+      data: [{ id: 'u-st', username: 'stavros', full_name: 'Stavros Charalambous' }],
+      error: null,
+    });
+    mockTeams = { status: 'ready', teams: [{ team, role: 'captain' }] };
+    await render(<TeamContent />);
+    const scrollView = screen.getByTestId('team-content-scroll');
+    expect(scrollView.props.keyboardDismissMode).toBe('on-drag');
+    const field = await screen.findByLabelText('Add a player (2 slots left)');
+    await fireEvent(field, 'focus');
+    await fireEvent.changeText(field, 's');
+    expect(await screen.findByText('Stavros Charalambous')).toBeTruthy();
+    expect(screen.getByTestId('team-content-scroll').props.keyboardDismissMode).toBe('none');
+    expect(screen.getByTestId('team-content-scroll').props.keyboardShouldPersistTaps).toBe('handled');
+    mockSearchPlayers.mockResolvedValue({ data: [], error: null });
   });
 
   it('captain on iOS: Team Premium Buy opens the same plan screen; active shows a refund link', async () => {
