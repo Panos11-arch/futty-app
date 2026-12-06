@@ -26,7 +26,7 @@ function sheet(props: Partial<Parameters<typeof RequestPlayerSheet>[0]> = {}) {
 describe('RequestPlayerSheet', () => {
   it('starts at one player, minus disabled', async () => {
     await show(sheet(), 'light', 1, 1);
-    expect(screen.getByText('Request a player')).toBeTruthy();
+    expect(screen.getByText('Ask the venue')).toBeTruthy();
     expect(screen.getByText('How many players?')).toBeTruthy();
     expect(screen.getByTestId('request-player-count')).toHaveTextContent('1');
     expect(screen.getByTestId('request-player-minus')).toBeDisabled();
@@ -81,7 +81,7 @@ describe('RequestPlayerSheet', () => {
 
   it.each(CASES)('%s at %s: nothing cut', async (scheme, _label, slider, phone) => {
     await show(sheet(), scheme, slider, phone);
-    expectNotCut('Request a player');
+    expectNotCut('Ask the venue');
     expectNotCut('How many players?');
     expect(screen.getByTestId('request-player-count')).toHaveTextContent('1');
   });
