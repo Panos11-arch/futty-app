@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
 import {
+  Animated,
   AccessibilityInfo,
   Dimensions,
   Keyboard,
@@ -266,6 +267,35 @@ describe.each([false, true])('Sheet (Reduce Motion %s)', (reduceMotion) => {
     await settle();
     expect(screen.queryByText('New team')).toBeNull();
     expect(onDismissed).toHaveBeenCalledTimes(1);
+  });
+
+  // Panos, 6 December: a slide-out interrupted on the phone left the sheet up
+  // and nothing closed it. It still ends closed, unless it was opened again.
+  it('a slide-out that is interrupted still closes it; one reopened stays open', async () => {
+    if (reduceMotion) return; // no slide with Reduce Motion
+    const timing = jest.spyOn(Animated, 'timing');
+    const onDismissed = jest.fn();
+    function Closer({ open }: { open: boolean }) {
+      return (
+        <Sheet visible={open} onClose={() => {}} onDismissed={onDismissed} title="Create">
+          <Text>New team</Text>
+        </Sheet>
+      );
+    }
+    const view = await render(<Closer open />);
+    await settle();
+    timing.mockImplementation(
+      (() => ({ start: (cb?: (r: { finished: boolean }) => void) => cb?.({ finished: false }), stop: () => {}, reset: () => {} })) as never,
+    );
+    await view.rerender(<Closer open={false} />);
+    await settle();
+    expect(screen.queryByText('New team')).toBeNull();
+    expect(onDismissed).toHaveBeenCalledTimes(1);
+
+    await view.rerender(<Closer open />);
+    await settle();
+    expect(screen.getByText('New team')).toBeTruthy();
+    timing.mockRestore();
   });
 
   it('never calls onDismissed for a sheet that was never open', async () => {
