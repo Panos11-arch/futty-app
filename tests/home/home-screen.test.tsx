@@ -137,9 +137,23 @@ jest.mock('@/components/fixture-score-form', () => ({ FixtureScoreForm: () => nu
 const mockStartingLevelOffer = jest.fn();
 jest.mock('@/lib/match/use-levels', () => ({ useStartingLevelOffer: () => mockStartingLevelOffer() }));
 // S20C: the opponent pop-up (its own test: tests/opponent/offer-popup.test.tsx).
+// I1: it tells Home when it's busy; mockOfferDue makes it show an offer,
+// which its stand-in Close button closes (its onClosed).
+let mockOfferDue = false;
 jest.mock('@/components/match/opponent/opponent-offer-popup', () => {
-  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
-  return { OpponentOfferPopup: () => <View testID="opponent-offer-popup-slot" /> };
+  const { useEffect, useState } = jest.requireActual<typeof import('react')>('react');
+  const { Pressable, View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    OpponentOfferPopup: ({ onBusyChange }: { onBusyChange?: (busy: boolean) => void }) => {
+      const [shown, setShown] = useState(mockOfferDue);
+      useEffect(() => onBusyChange?.(shown), [shown, onBusyChange]);
+      return (
+        <View testID="opponent-offer-popup-slot">
+          {shown ? <Pressable testID="stub-offer-close" onPress={() => setShown(false)} /> : null}
+        </View>
+      );
+    },
+  };
 });
 // Only the hook is faked: the banner's words come from the real helpers.
 // S7b: the age backup (its own rules: lib/declared-age-range.test.ts).
@@ -314,7 +328,9 @@ describe('Home (S3, image 01)', () => {
     await render(<HomeScreen />);
     expect(screen.getByTestId('opponent-offer-popup-slot')).toBeTruthy();
     const source = fs.readFileSync(path.join(__dirname, '..', '..', 'app', '(tabs)', 'index.tsx'), 'utf8');
-    expect(source.indexOf('<OpponentOfferPopup />')).toBeGreaterThan(source.indexOf('</ScrollView>'));
+    expect(source.indexOf('<OpponentOfferPopup ')).toBeGreaterThan(source.indexOf('</ScrollView>'));
+    // I1: the invite pop-up sits beside it, also outside the page.
+    expect(source.indexOf('<InvitePopup ')).toBeGreaterThan(source.indexOf('</ScrollView>'));
   });
 
   it('shows skeletons while the upcoming matches load', async () => {
@@ -448,7 +464,7 @@ describe('Home (S3, image 01)', () => {
   // I1: an invite link opened while signed out shows in the invite pop-up
   // (components/home/invite-popup.test.tsx): Home asks what it would do and
   // never redeems it on its own.
-  it('a stored invite code opens the invite pop-up, and nothing is redeemed', async () => {
+  it('only an invite due (no opponent offer): the invite pop-up opens as before, and nothing is redeemed', async () => {
     await AsyncStorage.setItem('futty.pendingInviteCode', 'Ab3dE6gH9k');
     mockRedeemInvite.mockClear();
     mockPreviewInvite.mockResolvedValue({ kind: 'friend', owner: { id: 'p1', firstName: 'Ann', username: 'ann' } });
@@ -460,6 +476,38 @@ describe('Home (S3, image 01)', () => {
     // A sheet: it takes no room between the sections.
     const tree = treeText();
     expect(tree).not.toContain('home-invite-link-banner');
+  });
+
+  // I1: iOS shows one Modal at a time: the opponent offer first, then the invites.
+  it('an opponent offer and an invite both due: the offer first, the invite pop-up once it has closed', async () => {
+    await AsyncStorage.setItem('futty.pendingInviteCode', 'Ab3dE6gH9k');
+    mockPreviewInvite.mockResolvedValue({ kind: 'friend', owner: { id: 'p1', firstName: 'Ann', username: 'ann' } });
+    mockOfferDue = true;
+    try {
+      await render(<HomeScreen />);
+      await act(async () => undefined);
+      expect(screen.getByTestId('stub-offer-close')).toBeTruthy();
+      expect(mockPreviewInvite).toHaveBeenCalled();
+      expect(screen.queryByTestId('invite-popup')).toBeNull();
+      await fireEvent.press(screen.getByTestId('stub-offer-close'));
+      expect(await screen.findByTestId('invite-popup')).toBeTruthy();
+    } finally {
+      mockOfferDue = false;
+      await AsyncStorage.clear();
+    }
+  });
+
+  it('only an opponent offer due: it shows, and no invite pop-up', async () => {
+    await AsyncStorage.clear();
+    mockOfferDue = true;
+    try {
+      await render(<HomeScreen />);
+      await act(async () => undefined);
+      expect(screen.getByTestId('stub-offer-close')).toBeTruthy();
+      expect(screen.queryByTestId('invite-popup')).toBeNull();
+    } finally {
+      mockOfferDue = false;
+    }
   });
 
   it('no stored invite code and nothing waiting: no pop-up', async () => {

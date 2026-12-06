@@ -47,6 +47,9 @@ export default function HomeScreen() {
   // Pull to refresh: each section reloads its own data and shows its own
   // skeleton, so the spinner only marks the pull.
   const [refreshSignal, setRefreshSignal] = useState(0);
+  // I1: the invite pop-up waits while the opponent pop-up checks for an offer
+  // or shows one, and opens once that has closed (iOS: one Modal at a time).
+  const [offerBusy, setOfferBusy] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const refresh = () => {
     setRefreshing(true);
@@ -65,7 +68,10 @@ export default function HomeScreen() {
         <HomeSections refreshSignal={refreshSignal} />
       </ScrollView>
       {/* S20C: an open opponent offer's card, once per offer, over Home. */}
-      <OpponentOfferPopup />
+      <OpponentOfferPopup onBusyChange={setOfferBusy} />
+      {/* I1: every invite waiting for him (a kept link, games, teams) in one pop-up,
+          after the opponent offer if both are due. */}
+      <InvitePopup held={offerBusy} />
     </View>
   );
 }
@@ -77,9 +83,6 @@ const HomeSections = memo(function HomeSections({ refreshSignal }: { refreshSign
       <HomeGreeting />
       <QuickActions />
       <OwedBanner refreshSignal={refreshSignal} />
-      {/* I1: every invite waiting for him (a kept link, games, teams) in one pop-up. A
-          sheet, so it takes no room here. */}
-      <InvitePopup />
       <NoOpponentChoices />
       <LogScoreSection refreshSignal={refreshSignal} />
       {/* N3: "How was the game at <venue>?" for a while after a game (app_rules.game_feedback_hours). */}

@@ -425,18 +425,21 @@ declare
   i_game uuid;
   i_team uuid;
   v_body text;
+  -- A game on the 5th of a month: the day has no leading zero ("Sat 5 Dec").
+  v_day date := (date_trunc('month', tests.cyprus_today() + 40) + interval '4 days')::date;
 begin
   insert into public.push_tokens (profile_id, token, platform) values (b.booker, 'ExponentPushToken[i1-booker]', 'ios');
   insert into public.push_tokens (profile_id, token, platform) values (captain, 'ExponentPushToken[i1-captain]', 'ios');
 
   i_game := tests.i1_game_invite(b.booking, b.booker, me);
+  update public.venue_bookings set booking_day = v_day where id = b.booking;
   perform tests.act_as(me);
   perform public.decline_invite(i_game);
   perform tests.act_as_postgres();
   assert tests.i1_notified(b.booker, 'booking_invite_declined') = 1, 'the inviter is told once about the game';
   select body into v_body from public.notifications where profile_id = b.booker and type = 'booking_invite_declined';
-  assert v_body = format('Andreas declined your game invite for %s at 12:00.', to_char(tests.cyprus_today() + 3, 'Dy DD Mon')),
-    'the words, got ' || v_body;
+  assert v_body = format('Andreas declined your game invite for %s 5 %s at 12:00.', to_char(v_day, 'Dy'), to_char(v_day, 'Mon')),
+    'the words, "5" with no leading zero, got ' || v_body;
   assert exists (select 1 from public.notification_deliveries d join public.notifications n on n.id = d.notification_id
                  where n.profile_id = b.booker and n.type = 'booking_invite_declined'), 'and pushed';
 

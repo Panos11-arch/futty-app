@@ -37,6 +37,9 @@ export function useOpponentOfferPopup() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [offerId, setOfferId] = useState<string | null>(null);
+  // I1: true while it asks the server, so Home's invite pop-up waits for the
+  // answer (iOS shows one Modal at a time).
+  const [checking, setChecking] = useState(false);
   const showing = useRef(false);
   showing.current = offerId !== null;
 
@@ -44,6 +47,7 @@ export function useOpponentOfferPopup() {
     useCallback(() => {
       if (!userId) return;
       let active = true;
+      setChecking(true);
       (async () => {
         let offers: OpenOpponentOffer[];
         try {
@@ -59,12 +63,15 @@ export function useOpponentOfferPopup() {
           setOfferId(o.offer_id);
           return;
         }
-      })();
+      })().finally(() => {
+        if (active) setChecking(false);
+      });
       return () => {
         active = false;
+        setChecking(false);
       };
     }, [userId]),
   );
 
-  return { offerId, dismiss: useCallback(() => setOfferId(null), []) };
+  return { offerId, checking, dismiss: useCallback(() => setOfferId(null), []) };
 }

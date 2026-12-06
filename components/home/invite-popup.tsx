@@ -248,7 +248,9 @@ export async function loadWaiting(onCode?: (code: string | null) => void): Promi
   return items;
 }
 
-export function InvitePopup() {
+/** held: another pop-up is up (or may be about to be), so this one waits
+ *  and opens once it has closed. */
+export function InvitePopup({ held = false }: { held?: boolean } = {}) {
   const styles = useStyles();
   // Shown only while Home is in front (never over the starting-level questions).
   const [focused, setFocused] = useState(false);
@@ -397,7 +399,7 @@ export function InvitePopup() {
 
   if (!mountSheet) return null;
   return (
-    <Sheet visible={open && focused && !!item} onClose={close} title={heading} onDismissed={onDismissed}>
+    <Sheet visible={open && focused && !held && !!item} onClose={close} title={heading} onDismissed={onDismissed}>
       {item ? (
         <View testID="invite-popup" style={styles.body}>
           {item.source === 'link-refused' ? (

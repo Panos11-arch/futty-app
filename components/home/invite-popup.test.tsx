@@ -121,6 +121,12 @@ async function show(settings = {}) {
   await act(async () => undefined);
 }
 
+async function showHeld(held: boolean) {
+  const view = await render(withTheme(<InvitePopup held={held} />));
+  await act(async () => undefined);
+  return view;
+}
+
 /** Everything on screen, as text. */
 function words() {
   return JSON.stringify(screen.toJSON());
@@ -144,6 +150,15 @@ describe('Invite pop-up', () => {
     expect(mockPreview).not.toHaveBeenCalled();
     expect(screen.queryByTestId('invite-popup')).toBeNull();
     expect(mockSheetVisible.every((v) => !v)).toBe(true);
+  });
+
+  it('held by another pop-up: waits, then opens once released', async () => {
+    mockWaiting.mockResolvedValue([teamInvite('t1', 'Latsia FC')]);
+    const view = await showHeld(true);
+    expect(mockWaiting).toHaveBeenCalled();
+    expect(screen.queryByTestId('invite-popup')).toBeNull();
+    await view.rerender(withTheme(<InvitePopup held={false} />));
+    expect(screen.getByText('Join Latsia FC?')).toBeTruthy();
   });
 
   it('while it loads: nothing shown', async () => {

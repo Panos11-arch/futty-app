@@ -399,7 +399,7 @@ begin
       perform public.send_notification(v_invite.invited_by, 'booking_invite_declined', jsonb_build_object(
         'title', 'Game invite',
         'body', format('%s declined your game invite for %s at %s.', v_name,
-                       to_char(v_booking.booking_day, 'Dy DD Mon'), to_char(v_booking.start_time, 'HH24:MI')),
+                       to_char(v_booking.booking_day, 'Dy FMDD Mon'), to_char(v_booking.start_time, 'HH24:MI')),
         'inviteId', v_invite.id, 'bookingId', v_invite.booking_id, 'profileId', auth.uid()));
     else
       select * into v_team from public.teams where id = v_invite.team_id;
