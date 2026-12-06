@@ -137,3 +137,18 @@ Deno.test('a first-time payer gets a Stripe customer, created once', async () =>
   strictEqual(stripe.callsTo('customers.create')[0].idempotencyKey, 'customer-p1');
   deepStrictEqual(db.callsTo('set_stripe_customer')[0].args, { p_profile_id: 'p1', p_customer_id: 'cus_new' });
 });
+
+// D1 (spec 13 "Demo venue": no Stripe call of any kind there). The planners
+// refuse a demo-venue booking (plan_cash_payment, plan_debt_payment), so
+// nothing reaches Stripe and the app gets demo_not_available to put into words.
+Deno.test('the demo venue: refused with demo_not_available, and no Stripe call at all', async () => {
+  for (const body of [{ shareId: 's1' }, { debtId: 'd1' }]) {
+    const { db, stripe, deps } = setup();
+    db.fail('plan_cash_payment', 'demo_not_available');
+    db.fail('plan_debt_payment', 'demo_not_available');
+    deepStrictEqual(await payOwed(deps, caller, body), { status: 409, body: { error: 'demo_not_available' } });
+    strictEqual(stripe.calls.length, 0);
+    strictEqual(db.callsTo('attach_cash_intent').length + db.callsTo('attach_debt_intent').length, 0);
+    strictEqual(db.callsTo('set_stripe_customer').length, 0);
+  }
+});

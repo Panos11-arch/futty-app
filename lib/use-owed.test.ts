@@ -357,6 +357,7 @@ describe('describeOwedError: no raw code reaches the player', () => {
     'collection_started',
     'match_not_over',
     'share_changed',
+    'demo_not_available',
   ];
   const guaranteeCardCodes = [
     'invalid_request',
@@ -374,6 +375,10 @@ describe('describeOwedError: no raw code reaches the player', () => {
     expect(words).not.toBe(code);
     expect(words).not.toMatch(/_/);
     expect(words).toMatch(/^[A-Z].*\.$/);
+  });
+
+  it('demo_not_available reads as it does at checkout', () => {
+    expect(describeOwedError('demo_not_available')).toBe('Not available at the demo venue.');
   });
 
   it('an unknown code becomes a generic sentence, not the code', () => {
@@ -460,6 +465,20 @@ describe('what tapping an item does', () => {
   });
 
   describe('usePayOwed', () => {
+    // D1 (spec 13 "Demo venue"): pay-owed refuses a demo-venue booking; Debt
+    // and credit says so in the demo venue's own words, never "Something went wrong".
+    it('the demo venue: "Not available at the demo venue." on Debt and credit', async () => {
+      const response = new Response(JSON.stringify({ error: 'demo_not_available' }), { status: 409 });
+      mockInvoke.mockResolvedValue({ data: null, error: new FunctionsHttpError(response) });
+      const s = sheet();
+      const { result } = await renderHook(() => usePayOwed({ sheet: s, openPayShare: jest.fn(), reload: jest.fn() }));
+      await act(async () => {
+        await result.current.pay(cashItem);
+      });
+      expect(result.current.message).toEqual({ tone: 'danger', text: 'Not available at the demo venue.' });
+      expect(s.init).not.toHaveBeenCalled();
+    });
+
     it('marks the item paying, then shows the message and reloads my_owed', async () => {
       let resolve!: (v: unknown) => void;
       mockInvoke.mockReturnValue(new Promise((r) => (resolve = r)));
