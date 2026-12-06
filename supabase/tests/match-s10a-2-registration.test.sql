@@ -1,7 +1,8 @@
--- S10A: a captain registers his team with a squad of 5 to 7 (starters plus
--- up to 2 subs); he changes it until the registration deadline, then only
--- an admin can, and every change is logged (Anghelo, 27 November;
--- match-record.md decision 1o).
+-- S10A: a captain registers his team with a squad of up to 7 (starters plus
+-- up to 2 subs; from T1, Panos 6 December, 1 to 7 before the deadline:
+-- pay-t1-register-then-fill.test.sql); he changes it until the registration
+-- deadline, then only an admin can, and every change is logged (Anghelo,
+-- 27 November; match-record.md decision 1o).
 begin;
 
 do $$
@@ -27,19 +28,17 @@ begin
   v_error := tests.s10a_register(v_soon, v_big);
   assert v_error = 'registration_closed', 'coming soon refuses, got ' || coalesce(v_error, 'no error');
 
-  -- Squad size 5 to 7, members only, a known kit colour.
-  v_error := tests.s10a_register(v_t, v_big, v_m[1:4]);
-  assert v_error = 'squad_size', '4 refused, got ' || coalesce(v_error, 'no error');
+  -- Squad size 1 to 7 (T1), members only, a known kit colour.
+  v_error := tests.s10a_register(v_t, v_big, '{}'::uuid[]);
+  assert v_error = 'squad_size', 'none refused, got ' || coalesce(v_error, 'no error');
   v_error := tests.s10a_register(v_t, v_big, v_m[1:8]);
   assert v_error = 'squad_size', '8 refused, got ' || coalesce(v_error, 'no error');
   v_error := tests.s10a_register(v_t, v_big, v_m[1:4] || v_stranger);
   assert v_error = 'not_team_member', 'a stranger refused, got ' || coalesce(v_error, 'no error');
   v_error := tests.s10a_register(v_t, v_big, v_m[1:5], 'kitPink');
   assert v_error = 'invalid_kit_colour', 'unknown colour refused, got ' || coalesce(v_error, 'no error');
-  v_error := tests.s10a_register(v_t, v_big, v_m[1:4] || v_m[1]);
-  assert v_error = 'squad_size', 'a repeated player does not count twice, got ' || coalesce(v_error, 'no error');
-
-  v_error := tests.s10a_register(v_t, v_big, v_m[1:7], 'kitBlue');
+  -- A repeated player counts once: 7.
+  v_error := tests.s10a_register(v_t, v_big, v_m[1:7] || v_m[1], 'kitBlue');
   assert v_error is null, '7 registered, got ' || coalesce(v_error, '');
   assert (select kit_colour from public.tournament_teams where tournament_id = v_t and team_id = v_big) = 'kitBlue', 'kit';
   assert (select count(*) from public.tournament_squads where tournament_id = v_t and team_id = v_big) = 7, 'squad of 7';
@@ -75,8 +74,8 @@ begin
   v_error := tests.error_as(v_m[2], format('select public.set_tournament_squad(%L, %L, %L)', v_t, v_big, v_m[1:5]));
   assert v_error = 'not_captain', 'a player cannot, got ' || coalesce(v_error, 'no error');
   v_error := tests.error_as(tests.s10a_captain(v_big), format('select public.set_tournament_squad(%L, %L, %L)',
-                                                            v_t, v_big, v_m[1:3]));
-  assert v_error = 'squad_size', 'still 5 to 7, got ' || coalesce(v_error, 'no error');
+                                                            v_t, v_big, v_m[1:8]));
+  assert v_error = 'squad_size', 'still at most 7, got ' || coalesce(v_error, 'no error');
 
   -- After the deadline: the captain can't, nor can a new team register; an admin can (an injury).
   update public.tournaments set registration_deadline = now() - interval '1 minute' where id = v_t;

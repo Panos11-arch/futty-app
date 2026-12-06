@@ -398,6 +398,48 @@ describe('Overview', () => {
     expect(screen.queryByTestId('tournament-register')).toBeNull();
   });
 
+  it('T1: registered short, my team shows the starters line until it has enough', async () => {
+    const mine = (squad: ReturnType<typeof player>[]) => ({
+      teamId: 'c1',
+      teamName: 'Kato United',
+      kitColour: 'kitGreen',
+      isCaptain: true,
+      canEditSquad: true,
+      place: 'spot' as const,
+      squad: squad.map((p) => ({ ...p, role: 'starter' as const })),
+    });
+    mockState.tournament = {
+      status: 'ready',
+      tournament: tournament({ registrationDeadline: '2026-12-05T16:00:00Z', myTeams: [mine([player('p1', 'Andreas')])] }),
+    };
+    await openPage();
+    expect(screen.getByTestId('tournament-my-squad-short')).toHaveTextContent(
+      '1 of 5 starters. Add players before Sat 5 Dec, 18:00.',
+    );
+    expect(screen.getByTestId('tournament-edit-squad')).toBeTruthy();
+  });
+
+  it('T1: enough starters, or sign-up closed: no starters line', async () => {
+    const five = ['p1', 'p2', 'p3', 'p4', 'p5'].map((id) => ({ ...player(id, id), role: 'starter' as const }));
+    const team = { teamId: 'c1', teamName: 'Kato United', kitColour: 'kitGreen', isCaptain: true, canEditSquad: true, squad: five };
+    mockState.tournament = {
+      status: 'ready',
+      tournament: tournament({ registrationDeadline: '2026-12-05T16:00:00Z', myTeams: [team] }),
+    };
+    await openPage();
+    expect(screen.queryByTestId('tournament-my-squad-short')).toBeNull();
+    mockState.tournament = {
+      status: 'ready',
+      tournament: tournament({
+        signUp: 'closed',
+        registrationDeadline: '2026-12-05T16:00:00Z',
+        myTeams: [{ ...team, canEditSquad: false, squad: five.slice(0, 1) }],
+      }),
+    };
+    await openPage();
+    expect(screen.queryByTestId('tournament-my-squad-short')).toBeNull();
+  });
+
   it('in the group stage: progress, the awards as "of the tournament", read with the tournament id', async () => {
     mockState.tournament = {
       status: 'ready',

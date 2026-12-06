@@ -4,7 +4,10 @@
 // Register team or Edit squad, and my team's squad), Player of the tournament, Power rankings top 4, the
 // banner ad, and Team of the tournament. Empty sections are hidden. S10B:
 // each squad member shows Starter or Sub and a paid tick, then Pay (with the
-// deadline), the waiting place and Withdraw team (entry-pay.tsx).
+// deadline), the waiting place and Withdraw team (entry-pay.tsx). T1
+// (Panos, 6 December): a team registered short shows "{n} of {min}
+// starters. Add players before {deadline}." under its squad while sign-up
+// is open.
 import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -31,7 +34,7 @@ import {
 } from '@/lib/match/tournament-api';
 import { useCompetitionAwards } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
-import { roleLabel } from '@/lib/tournament-entry';
+import { roleLabel, startersShortLine } from '@/lib/tournament-entry';
 
 /** The stage card's right-hand state. Before the groups the stage is still
  *  to come (image 13): "Upcoming", never "Coming soon", which is the sign-up
@@ -97,6 +100,14 @@ function RegistrationCard({
   const openPlayer = useOpenPlayer();
   const mine = (tournament.myTeams ?? [])[0] ?? null;
   const dates = datesFacts(tournament);
+  const short =
+    mine && tournament.signUp === 'open'
+      ? startersShortLine(
+          mine.squad.filter((p) => p.role !== 'sub').length,
+          tournament.squadMin ?? 0,
+          tournament.registrationDeadline,
+        )
+      : null;
   return (
     <Card testID="tournament-registration">
       <View style={styles.cardHead}>
@@ -148,6 +159,11 @@ function RegistrationCard({
               ) : null}
             </Pressable>
           ))}
+          {short ? (
+            <Text variant="callout" tone="inkMuted" testID="tournament-my-squad-short">
+              {short}
+            </Text>
+          ) : null}
         </View>
       ) : null}
       <EntryPay tournamentId={tournament.id} team={mine} entry={tournament.myEntry} onChanged={onChanged} />

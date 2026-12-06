@@ -546,6 +546,26 @@ describe('Squads', () => {
     expect(mockApi.adminSetSquad).toHaveBeenCalledWith('T1', 'ta', ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'], ['p1', 'p7']);
   });
 
+  it('T1: the roles line in the right grammar: "0 subs", "1 sub"', async () => {
+    running();
+    const marked = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'].map((id, i) => ({
+      ...player(id, `Player ${i + 1}`),
+      role: id === 'p6' ? ('sub' as const) : ('starter' as const),
+    }));
+    mockState.squads = {
+      status: 'ready',
+      squads: squads([lions({ squad: marked, candidates: [player('p7', 'Player 7')] })]),
+    };
+    await render(<AdminTournamentScreen />);
+    await press('admin-squad-team-ta');
+    // p6 to Starter: 6 starters, no sub.
+    await press('admin-squad-role-p6');
+    expect(screen.getByTestId('admin-squad-roles')).toHaveTextContent('6 starters, 0 subs: pick 5 starters');
+    // p7 joins as a sub: 6 starters, 1 sub.
+    await press('admin-squad-candidate-p7');
+    expect(screen.getByTestId('admin-squad-roles')).toHaveTextContent('6 starters, 1 sub: pick 5 starters');
+  });
+
   it('S10B: a squad from before roles has its members after the starters as subs; swapping roles back is no change', async () => {
     running();
     const seven = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'].map((id, i) => player(id, `Player ${i + 1}`));
