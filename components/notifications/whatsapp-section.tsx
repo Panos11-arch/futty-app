@@ -15,6 +15,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { notificationLabel } from '@/lib/notifications';
 import {
   type Channel,
@@ -26,15 +27,13 @@ import {
   type WhatsAppState,
 } from '@/lib/whatsapp';
 
-const CHANNELS: { value: Channel; label: string }[] = [
-  { value: 'push', label: 'Push' },
-  { value: 'whatsapp', label: 'WhatsApp' },
-  { value: 'both', label: 'Both' },
-];
+const CHANNELS: Channel[] = ['push', 'whatsapp', 'both'];
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; state: WhatsAppState };
 
 export function WhatsAppSection() {
+  const { t } = useTranslation();
+  const channels = CHANNELS.map((value) => ({ value, label: t(`whatsapp.${value}`) }));
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
@@ -57,7 +56,7 @@ export function WhatsAppSection() {
     );
   }
   if (load.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load your WhatsApp settings." action={{ label: 'Try again', onPress: reload }} />;
+    return <Banner tone="danger" message={t('whatsapp.loadFailed')} action={{ label: t('whatsapp.tryAgain'), onPress: reload }} />;
   }
   const { state } = load;
   if (!state.enabled) return null;
@@ -74,23 +73,23 @@ export function WhatsAppSection() {
   return (
     <View style={styles.section} testID="whatsapp-section">
       {/* How it works, and Reply STOP, is in Help ("How do WhatsApp reminders work?"). */}
-      <SectionHeader title="WhatsApp reminders" />
+      <SectionHeader title={t('whatsapp.title')} />
       {error ? <Banner tone="danger" message={error} /> : null}
       {state.phone ? (
         <>
           <ListRow
             variant="pill"
             title={state.phone}
-            subtitle="Your WhatsApp number"
+            subtitle={t('whatsapp.yourNumber')}
             leading={{ icon: 'bubble.left.fill' }}
-            trailing={<Button label="Stop" variant="plain" onPress={() => run(stopWhatsApp)} disabled={busy} />}
+            trailing={<Button label={t('whatsapp.stop')} variant="plain" onPress={() => run(stopWhatsApp)} disabled={busy} />}
           />
           {state.types.map((type) => (
             <View key={type} style={styles.choice} testID={`whatsapp-channel-${type}`}>
               <Text variant="body">{notificationLabel(type)}</Text>
               <SegmentedControl
-                accessibilityLabel={`${notificationLabel(type)} by`}
-                options={CHANNELS}
+                accessibilityLabel={t('whatsapp.channelA11y', { label: notificationLabel(type) })}
+                options={channels}
                 value={state.channels[type] ?? 'push'}
                 onChange={(channel) => run(() => setNotificationChannel(type, channel))}
               />
@@ -101,7 +100,7 @@ export function WhatsAppSection() {
         <Card>
           <View style={styles.form}>
             <TextField
-              label="WhatsApp number"
+              label={t('whatsapp.number')}
               placeholder="+357 99 123456"
               value={phone}
               onChangeText={setPhone}
@@ -110,7 +109,7 @@ export function WhatsAppSection() {
               textContentType="telephoneNumber"
             />
             <Button
-              label="Turn on WhatsApp"
+              label={t('whatsapp.turnOn')}
               onPress={() => run(() => setWhatsAppNumber(phone))}
               disabled={busy || phone.trim() === ''}
             />

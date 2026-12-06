@@ -115,7 +115,7 @@ describe('Accessibility', () => {
   it('turns off the swipe back, so dragging the Text size slider never drags the screen (Panos, 3 December)', async () => {
     (globalThis as { mockScreenOptions?: Record<string, unknown> }).mockScreenOptions = undefined;
     await show(<AccessibilityScreen />);
-    expect((globalThis as { mockScreenOptions?: Record<string, unknown> }).mockScreenOptions).toEqual({ gestureEnabled: false });
+    expect((globalThis as { mockScreenOptions?: Record<string, unknown> }).mockScreenOptions).toEqual({ gestureEnabled: false, title: 'Accessibility' });
   });
 
   it('lists text size and every switch, labels only', async () => {

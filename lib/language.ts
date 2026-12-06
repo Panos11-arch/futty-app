@@ -1,9 +1,15 @@
-// Which language the phone is set to, for the few texts Futty has in Greek
-// (today only the Terms of use, lib/terms-el.ts). The app has no i18n
-// library: everything else is English. This reads the locale through Intl
-// (Hermes asks the phone), so it needs no new native module and no new
-// development build. If it ever reads wrong on a device, expo-localization's
-// getLocales() is the replacement, in its own PR with a new build.
+// Which language Futty is in (N4, decision 2): Greek when the phone, or
+// Futty's own language in the phone's settings (iPhone: Settings › Futty ›
+// Language; Android 13 and later: per-app language), is Greek; English
+// otherwise. There is no language switch in the app. lib/i18n uses this for
+// every translated word, and Terms and Privacy policy (lib/terms-el.ts) read
+// it too, so they always agree.
+//
+// It reads expo-localization's getLocales() (added in PR 363, which lists
+// English and Greek in app.json): the first locale is the app's language
+// when one is set for Futty, otherwise the phone's. Intl is the fallback if
+// the native module can't be read.
+import { getLocales } from 'expo-localization';
 
 export type Language = 'en' | 'el';
 
@@ -12,11 +18,23 @@ export function languageOf(locale: string | null | undefined): Language {
   return /^el(?:$|[-_])/i.test((locale ?? '').trim()) ? 'el' : 'en';
 }
 
-/** The phone's language, or English when it can't be read. */
+type LocaleLike = { languageTag?: string | null; languageCode?: string | null };
+
+/** The first locale decides: Futty's own language, or the phone's. */
+export function languageFromLocales(locales: readonly LocaleLike[]): Language {
+  const first = locales[0];
+  return languageOf(first?.languageTag || first?.languageCode);
+}
+
+/** The language Futty uses now, or English when it can't be read. */
 export function deviceLanguage(): Language {
   try {
-    return languageOf(Intl.DateTimeFormat().resolvedOptions().locale);
+    return languageFromLocales(getLocales());
   } catch {
-    return 'en';
+    try {
+      return languageOf(Intl.DateTimeFormat().resolvedOptions().locale);
+    } catch {
+      return 'en';
+    }
   }
 }

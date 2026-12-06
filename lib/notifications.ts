@@ -1,3 +1,4 @@
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 /** Every type the server has (public.notification_types), so every row in
@@ -163,11 +164,11 @@ export async function markAllNotificationsRead(ids: string[]) {
 
 export type NotificationGroupKey = 'games' | 'follows' | 'community' | 'futty_games' | 'premium' | 'venue';
 
-/** Decision 1d.1: the switchable types, grouped. A type the server adds later lands in "Other". */
-export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; types: string[] }[] = [
+/** Decision 1d.1: the switchable types, grouped. A type the server adds later lands in "Other".
+ *  Each group's heading is notifications.groups.<key> in lib/i18n (N4). */
+export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; types: string[] }[] = [
   {
     key: 'games',
-    title: 'Your games',
     types: [
       'match_reminder_24h',
       'match_reminder_2h',
@@ -198,112 +199,32 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; title: string; ty
   },
   {
     key: 'follows',
-    title: 'Teams you follow',
     types: ['followed_team_match', 'followed_team_result', 'followed_team_opponent_wanted'],
   },
-  { key: 'community', title: 'Community', types: ['squad_post', 'booking_slot', 'team_invite', 'booking_invite_declined', 'team_invite_declined', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented', 'post_invite'] },
+  { key: 'community', types: ['squad_post', 'booking_slot', 'team_invite', 'booking_invite_declined', 'team_invite_declined', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented', 'post_invite'] },
   // G5: off until the player switches it on (Apple guideline 4.5.4).
-  { key: 'futty_games', title: 'Futty Games', types: ['futty_games'] },
+  { key: 'futty_games', types: ['futty_games'] },
   // S14: off until the player switches it on (Apple guideline 4.5.4).
-  { key: 'premium', title: 'Premium', types: ['premium_offers'] },
-  { key: 'venue', title: 'Venue', types: [...VENUE_NOTIFICATION_TYPES] },
+  { key: 'premium', types: ['premium_offers'] },
+  { key: 'venue', types: [...VENUE_NOTIFICATION_TYPES] },
 ];
 
 /** Decision 1d.2: one reason for every always-sent type. */
 export const ALWAYS_SENT_REASON = 'About money or a cancelled game, so always sent.';
 
-export const NOTIFICATION_LABELS: Record<string, string> = {
-  futty_games: 'Futty Games reminders',
-  match_reminder_24h: 'A day before a game',
-  match_reminder_2h: '2 hours before a game',
-  next_game_lock_screen: 'Next game on the lock screen',
-  match_after_game: 'After a game: score and vote',
-  game_feedback: 'How was the game?',
-  match_result_submitted: 'A result is entered',
-  match_result_confirmed: 'A result is confirmed',
-  match_result_disputed: 'A result is disputed',
-  match_score_mismatch: 'Captains’ scores don’t match',
-  match_score_check: 'Check a captain’s score',
-  match_score_rejected: 'Your score was rejected',
-  motm_vote_open: 'Man of the match voting',
-  team_of_the_week: 'You’re in the team of the week',
-  premium_offers: 'Premium and offers',
-  streak_badge: 'Streak badges',
-  fixture_agreed: 'A fixture is agreed',
-  fixture_message: 'Fixture messages',
-  booking_invite: 'Invites to a booking',
-  followed_team_match: 'They play today',
-  followed_team_result: 'Their results',
-  followed_team_opponent_wanted: 'They want an opponent',
-  squad_post: 'New squad posts',
-  booking_slot: 'Open spots in games',
-  saved_search_match: 'Your saved searches',
-  team_invite: 'Invites to a team',
-  // I1: whoever sent the invite hears a decline (Panos, 6 December).
-  booking_invite_declined: 'Declined game invites',
-  team_invite_declined: 'Declined team invites',
-  team_captain: 'You become captain',
-  team_member_removed: 'Removed from a team',
-  message_new: 'New messages',
-  friend_request: 'Friend requests',
-  friend_accepted: 'Accepted friend requests',
-  booking_cancelled: 'A booking is cancelled',
-  match_payment_due: 'Payment due for a game',
-  venue_closed_new_bookings: 'A venue stops taking bookings',
-  guarantee_hold_failed: 'A card hold didn’t work',
-  booking_spot_released: 'Your spot is released',
-  booking_spot_lapsed: 'Your game spot lapses',
-  opponent_matched: 'You’re matched with a team',
-  opponent_pay_now: 'Pay to play a matched game',
-  opponent_none_left: 'No opponent at your level yet',
-  opponent_search_resumed: 'Your opponent search restarts',
-  opponent_search_stopped: 'Your opponent search was stopped',
-  cancellation_fee_failed: 'A cancellation fee didn’t go through',
-  short_game_warning: 'A game is short of players',
-  top_up_charged: 'A top-up is charged',
-  debt_created: 'You owe money',
-  debt_settled: 'A debt is settled',
-  cash_unpaid_prompt: 'Cash not yet paid',
-  booking_cancelled_by_venue: 'The venue cancels a booking',
-  booking_pitch_moved: 'Your game moves pitch',
-  venue_condition_warning: 'Pitch condition warnings',
-  gipedo_result_needed: 'A result is needed for a payout',
-  guarantee_charged: 'Money taken from your hold',
-  venue_new_booking: 'A new booking at your venue',
-  venue_booking_cancelled: 'A booking at your venue is cancelled',
-  venue_short_game: 'A game at your venue is short of players',
-  venue_daily_summary: 'Tomorrow’s summary, at 20:00',
-  venue_player_offered: 'A venue offers your game a player',
-  venue_player_withdrawn: 'A venue withdraws its player',
-  venue_player_accepted: 'A booker accepts your player',
-  venue_player_declined: 'A booker declines your player',
-  venue_player_removed: 'A booker removes your player',
-  venue_player_requested: 'A team asks your venue for a player',
-  venue_player_added: 'A venue adds a player to your game',
-  // S7b: likes and comments can be switched off; the moderation notices
-  // (the DSA statement of reasons) are always sent.
-  post_liked: 'Likes on your posts',
-  post_commented: 'Comments on your posts',
-  // Panos, 1 December: a friend invites you to their post.
-  post_invite: 'Invites to posts',
-  content_removed: 'Removed posts and comments',
-  content_hidden: 'Posts hidden for review',
-  account_warned: 'Warnings',
-  account_restricted: 'Suspensions and bans',
-};
+// The words for each type are in lib/i18n (notifications.types.<type>), in
+// English and Greek (N4).
 
 /** A type's words on screen; an unknown type shows its name in words rather than nothing. */
 export function notificationLabel(type: string): string {
-  const known = NOTIFICATION_LABELS[type];
-  if (known) return known;
   const words = type.replace(/_/g, ' ');
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  return t(`notifications.types.${type}`, { defaultValue: words.charAt(0).toUpperCase() + words.slice(1) });
 }
 
 /** default_enabled false: off until the player switches it on (S14 premium_offers). */
 export type NotificationTypeRow = { type: string; always_sent: boolean; default_enabled?: boolean };
 
-export type NotificationSection = { key: NotificationGroupKey | 'other'; title: string; types: string[] };
+export type NotificationSection = { key: NotificationGroupKey | 'other'; types: string[] };
 
 /** The switchable types in their groups, in the order above; unknown switchable ones under "Other". */
 export function groupSwitchableTypes(rows: NotificationTypeRow[]): NotificationSection[] {
@@ -311,11 +232,10 @@ export function groupSwitchableTypes(rows: NotificationTypeRow[]): NotificationS
   const grouped = new Set(NOTIFICATION_GROUPS.flatMap((g) => g.types));
   const sections: NotificationSection[] = NOTIFICATION_GROUPS.map((g) => ({
     key: g.key,
-    title: g.title,
     types: g.types.filter((t) => switchable.has(t)),
   })).filter((s) => s.types.length > 0);
   const other = rows.filter((r) => !r.always_sent && !grouped.has(r.type)).map((r) => r.type);
-  if (other.length > 0) sections.push({ key: 'other', title: 'Other', types: other });
+  if (other.length > 0) sections.push({ key: 'other', types: other });
   return sections;
 }
 
@@ -371,8 +291,8 @@ export async function getMyQuietHours() {
 
 /** Start after end is a span past midnight (23:00 to 07:00). The same start and end isn't allowed. */
 export function quietHoursError(q: Partial<QuietHours>): string | null {
-  if (!q.starts || !q.ends) return 'Pick a start and an end time.';
-  if (q.starts === q.ends) return 'Start and end can’t be the same time.';
+  if (!q.starts || !q.ends) return t('notifications.quietPickBoth');
+  if (q.starts === q.ends) return t('notifications.quietSameTime');
   return null;
 }
 

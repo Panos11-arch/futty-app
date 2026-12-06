@@ -1,4 +1,5 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,6 +22,7 @@ import {
   type QuietHours,
 } from '@/lib/notifications';
 import { useAuth } from '@/lib/auth';
+import { t as translate, useTranslation } from '@/lib/i18n';
 import { NEXT_GAME_SETTING } from '@/lib/next-game';
 import { syncNextGame } from '@/lib/next-game-sync';
 import { preferences } from '@/lib/preferences';
@@ -33,13 +35,13 @@ import { isVenueStaff } from '@/lib/venue-staff';
 function describePushFailure(reason: string) {
   switch (reason) {
     case 'not_supported_on_web':
-      return 'Push needs iOS or Android.';
+      return translate('notificationSettings.pushNeedsPhoneOs');
     case 'not_a_physical_device':
-      return 'Push needs a real phone, not a simulator.';
+      return translate('notificationSettings.pushNeedsRealPhone');
     case 'permission_denied':
-      return 'Notifications are off for Futty. Allow them in Settings.';
+      return translate('notificationSettings.pushDenied');
     case 'no_project_id':
-      return "Push isn't set up in this build.";
+      return translate('notificationSettings.pushNotSetUp');
     default:
       return reason;
   }
@@ -47,6 +49,7 @@ function describePushFailure(reason: string) {
 
 /** This phone's push token: registering it is what lets any push arrive. */
 function DevicePushRow() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const profile = useProfile();
   const [enabled, setEnabled] = useState(preferences.isPushNotificationsEnabled());
@@ -78,11 +81,11 @@ function DevicePushRow() {
       <PillStack>
         <ListRow
           variant="pill"
-          title="Push notifications"
+          title={t('notificationSettings.push')}
           leading={{ icon: 'bell.fill' }}
           trailing={
             <Switch
-              accessibilityLabel="Push notifications"
+              accessibilityLabel={t('notificationSettings.push')}
               value={enabled}
               onValueChange={toggle}
               disabled={busy || profile.status !== 'ready'}
@@ -105,8 +108,19 @@ function dateFor(hhmm: string | undefined) {
   return d;
 }
 
-/** One time row; the picker gives a wall-clock time, read as Cyprus time. */
-function TimeRow({ label, value, onChange }: { label: string; value: string | undefined; onChange: (v: string) => void }) {
+/** One time row; the picker gives a wall-clock time, read as Cyprus time.
+ *  id keeps the testIDs (quiet-start, quiet-end) in every language. */
+function TimeRow({
+  id,
+  value,
+  onChange,
+}: {
+  id: 'start' | 'end';
+  value: string | undefined;
+  onChange: (v: string) => void;
+}) {
+  const { t } = useTranslation();
+  const label = t(`notificationSettings.${id}`);
   const [showIOS, setShowIOS] = useState(false);
   function open() {
     if (Platform.OS === 'android') {
@@ -126,12 +140,12 @@ function TimeRow({ label, value, onChange }: { label: string; value: string | un
     <View>
       <ListRow
         variant="pill"
-        testID={`quiet-${label.toLowerCase()}`}
+        testID={`quiet-${id}`}
         title={label}
-        accessibilityLabel={`${label}: ${value ?? 'not set'}`}
+        accessibilityLabel={t('notificationSettings.timeA11y', { label, time: value ?? t('notificationSettings.notSet') })}
         trailing={
           <Text variant="body" tone={value ? 'ink' : 'inkMuted'} tabular>
-            {value ?? 'Pick a time'}
+            {value ?? t('notificationSettings.pickTime')}
           </Text>
         }
         chevron
@@ -139,7 +153,7 @@ function TimeRow({ label, value, onChange }: { label: string; value: string | un
       />
       {Platform.OS === 'ios' && showIOS ? (
         <DateTimePicker
-          testID={`quiet-${label.toLowerCase()}-picker`}
+          testID={`quiet-${id}-picker`}
           value={dateFor(value)}
           mode="time"
           display="spinner"
@@ -160,6 +174,7 @@ function QuietHoursSection({
   saved: QuietHours | null;
   onSave: (q: QuietHours | null) => Promise<{ error: unknown }>;
 }) {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const [on, setOn] = useState(saved !== null);
   const [draft, setDraft] = useState<Partial<QuietHours>>(saved ?? {});
@@ -190,7 +205,7 @@ function QuietHoursSection({
       if (e) {
         setOn(true);
         setDraft(saved);
-        setError('Couldn’t turn off quiet hours. Try again.');
+        setError(t('notificationSettings.quietOffFailed'));
       }
     }
   }
@@ -201,7 +216,7 @@ function QuietHoursSection({
     setError(null);
     const { error: e } = await onSave({ starts: draft.starts, ends: draft.ends });
     setBusy(false);
-    if (e) setError('Couldn’t save quiet hours. Try again.');
+    if (e) setError(t('notificationSettings.quietSaveFailed'));
   }
 
   return (
@@ -209,10 +224,10 @@ function QuietHoursSection({
       <PillStack>
         <ListRow
           variant="pill"
-          title="Quiet hours"
+          title={t('notificationSettings.quietHours')}
           trailing={
             <Switch
-              accessibilityLabel="Quiet hours"
+              accessibilityLabel={t('notificationSettings.quietHours')}
               value={on}
               onValueChange={toggle}
               disabled={busy}
@@ -222,8 +237,8 @@ function QuietHoursSection({
         />
         {on ? (
           <>
-            <TimeRow label="Start" value={draft.starts} onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
-            <TimeRow label="End" value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
+            <TimeRow id="start" value={draft.starts} onChange={(v) => setDraft((d) => ({ ...d, starts: v }))} />
+            <TimeRow id="end" value={draft.ends} onChange={(v) => setDraft((d) => ({ ...d, ends: v }))} />
           </>
         ) : null}
       </PillStack>
@@ -231,8 +246,8 @@ function QuietHoursSection({
         <View style={styles.quietFooter}>
           <Text variant="caption" tone="inkMuted">
             {draft.starts && draft.ends && !invalid && quietHoursCrossMidnight({ starts: draft.starts, ends: draft.ends })
-              ? 'Cyprus time · ends the next day'
-              : 'Cyprus time'}
+              ? t('notificationSettings.cyprusTimeNextDay')
+              : t('notificationSettings.cyprusTime')}
           </Text>
           {draft.starts && draft.ends && invalid ? (
             <Text variant="callout" tone="danger">
@@ -240,7 +255,7 @@ function QuietHoursSection({
             </Text>
           ) : null}
           {changed ? (
-            <Button label="Save quiet hours" onPress={save} loading={busy} disabled={invalid !== null} />
+            <Button label={t('notificationSettings.saveQuietHours')} onPress={save} loading={busy} disabled={invalid !== null} />
           ) : null}
         </View>
       ) : null}
@@ -254,6 +269,7 @@ function QuietHoursSection({
  *  notification_quiet_hours rows. Which types exist, and which are always
  *  sent, comes from the server. */
 export default function NotificationSettingsScreen() {
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const s = useNotificationSettings();
   const profile = useProfile();
@@ -267,13 +283,14 @@ export default function NotificationSettingsScreen() {
   async function toggle(type: string, enabled: boolean) {
     setWriteError(null);
     const { error } = await s.setEnabled(type, enabled);
-    if (error) setWriteError(`Couldn’t change “${notificationLabel(type)}”. Try again.`);
+    if (error) setWriteError(t('notificationSettings.changeFailed', { label: notificationLabel(type) }));
     // S20B: the lock screen's next game shows or goes at once on this phone.
     else if (type === NEXT_GAME_SETTING && user) void syncNextGame(user.id);
   }
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
+      <Stack.Screen options={{ title: t('notificationSettings.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <DevicePushRow />
 
@@ -286,8 +303,8 @@ export default function NotificationSettingsScreen() {
         {s.status === 'error' ? (
           <Banner
             tone="danger"
-            message="Couldn’t load your notification settings."
-            action={{ label: 'Try again', onPress: s.reload }}
+            message={t('notificationSettings.loadFailed')}
+            action={{ label: t('notificationSettings.tryAgain'), onPress: s.reload }}
           />
         ) : null}
 
@@ -296,7 +313,7 @@ export default function NotificationSettingsScreen() {
             {writeError ? <Banner tone="danger" message={writeError} /> : null}
             {sections.map((section) => (
               <View key={section.key} style={styles.section}>
-                <SectionHeader title={section.title} />
+                <SectionHeader title={t(`notifications.groups.${section.key}`)} />
                 <PillStack>
                   {section.types.map((type) => {
                     const label = notificationLabel(type);
@@ -325,7 +342,7 @@ export default function NotificationSettingsScreen() {
             {alwaysSent.length > 0 ? (
               <View style={styles.section}>
                 {/* Why these can't be turned off is in Help. */}
-                <SectionHeader title="Always sent" />
+                <SectionHeader title={t('notificationSettings.alwaysSent')} />
                 <PillStack>
                   {alwaysSent.map((type) => (
                     <ListRow variant="pill" key={type} testID={`notification-${type}`} title={notificationLabel(type)} />

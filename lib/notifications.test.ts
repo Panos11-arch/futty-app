@@ -95,10 +95,10 @@ describe('groupSwitchableTypes', () => {
       { type: 'brand_new_thing', always_sent: false },
     ]);
     expect(sections).toEqual([
-      { key: 'games', title: 'Your games', types: ['match_reminder_2h'] },
-      { key: 'follows', title: 'Teams you follow', types: ['followed_team_result'] },
-      { key: 'community', title: 'Community', types: ['squad_post'] },
-      { key: 'other', title: 'Other', types: ['brand_new_thing'] },
+      { key: 'games', types: ['match_reminder_2h'] },
+      { key: 'follows', types: ['followed_team_result'] },
+      { key: 'community', types: ['squad_post'] },
+      { key: 'other', types: ['brand_new_thing'] },
     ]);
   });
 
@@ -119,10 +119,10 @@ describe('venue notification types', () => {
   it('go under Venue, not Other', () => {
     const sections = groupSwitchableTypes([{ type: 'squad_post', always_sent: false }, ...venueRows]);
     expect(sections).toEqual([
-      { key: 'community', title: 'Community', types: ['squad_post'] },
+      { key: 'community', types: ['squad_post'] },
       {
         key: 'venue',
-        title: 'Venue',
+       
         types: ['venue_new_booking', 'venue_booking_cancelled', 'venue_short_game', 'venue_daily_summary'],
       },
     ]);
@@ -171,12 +171,12 @@ describe('venue player notification types', () => {
     expect(groupSwitchableTypes(rows)).toEqual([
       {
         key: 'games',
-        title: 'Your games',
+       
         types: ['venue_player_offered', 'venue_player_withdrawn', 'venue_player_added'],
       },
       {
         key: 'venue',
-        title: 'Venue',
+       
         types: ['venue_player_accepted', 'venue_player_declined', 'venue_player_removed', 'venue_player_requested'],
       },
     ]);
@@ -206,7 +206,7 @@ describe('team of the week notification type', () => {
       { type: 'motm_vote_open', always_sent: false },
       { type: 'team_of_the_week', always_sent: false },
     ]);
-    expect(sections).toEqual([{ key: 'games', title: 'Your games', types: ['motm_vote_open', 'team_of_the_week'] }]);
+    expect(sections).toEqual([{ key: 'games', types: ['motm_vote_open', 'team_of_the_week'] }]);
     expect(notificationLabel('team_of_the_week')).toBe('You’re in the team of the week');
   });
 });
@@ -219,7 +219,7 @@ describe('saved search notification type', () => {
       { type: 'team_invite', always_sent: false },
     ]);
     expect(sections).toEqual([
-      { key: 'community', title: 'Community', types: ['squad_post', 'team_invite', 'saved_search_match'] },
+      { key: 'community', types: ['squad_post', 'team_invite', 'saved_search_match'] },
     ]);
     expect(notificationLabel('saved_search_match')).toBe('Your saved searches');
   });
@@ -232,7 +232,7 @@ describe('streak badge notification type', () => {
       { type: 'team_of_the_week', always_sent: false },
       { type: 'streak_badge', always_sent: false },
     ]);
-    expect(sections).toEqual([{ key: 'games', title: 'Your games', types: ['team_of_the_week', 'streak_badge'] }]);
+    expect(sections).toEqual([{ key: 'games', types: ['team_of_the_week', 'streak_badge'] }]);
     expect(notificationLabel('streak_badge')).toBe('Streak badges');
   });
 });
@@ -246,8 +246,8 @@ describe('Premium and offers notification type', () => {
       { type: 'premium_offers', always_sent: false, default_enabled: false },
     ]);
     expect(sections).toEqual([
-      { key: 'games', title: 'Your games', types: ['team_of_the_week'] },
-      { key: 'premium', title: 'Premium', types: ['premium_offers'] },
+      { key: 'games', types: ['team_of_the_week'] },
+      { key: 'premium', types: ['premium_offers'] },
     ]);
     expect(notificationLabel('premium_offers')).toBe('Premium and offers');
   });
@@ -318,9 +318,9 @@ describe('Futty Games notification type', () => {
       { type: 'squad_post', always_sent: false },
     ]);
     expect(sections).toEqual([
-      { key: 'community', title: 'Community', types: ['squad_post'] },
-      { key: 'futty_games', title: 'Futty Games', types: ['futty_games'] },
-      { key: 'premium', title: 'Premium', types: ['premium_offers'] },
+      { key: 'community', types: ['squad_post'] },
+      { key: 'futty_games', types: ['futty_games'] },
+      { key: 'premium', types: ['premium_offers'] },
     ]);
     expect(notificationLabel('futty_games')).toBe('Futty Games reminders');
   });
@@ -410,7 +410,7 @@ describe('next game on the lock screen', () => {
       { type: 'match_after_game', always_sent: false },
     ]);
     expect(sections).toEqual([
-      { key: 'games', title: 'Your games', types: ['match_reminder_2h', 'next_game_lock_screen', 'match_after_game'] },
+      { key: 'games', types: ['match_reminder_2h', 'next_game_lock_screen', 'match_after_game'] },
     ]);
     expect(notificationLabel('next_game_lock_screen')).toBe('Next game on the lock screen');
   });
@@ -423,7 +423,7 @@ describe('How was the game?', () => {
       { type: 'match_after_game', always_sent: false },
       { type: 'game_feedback', always_sent: false },
     ]);
-    expect(sections).toEqual([{ key: 'games', title: 'Your games', types: ['match_after_game', 'game_feedback'] }]);
+    expect(sections).toEqual([{ key: 'games', types: ['match_after_game', 'game_feedback'] }]);
     expect(notificationLabel('game_feedback')).toBe('How was the game?');
   });
 });

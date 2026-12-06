@@ -14,6 +14,8 @@ let mockRole: 'player' | 'venue_owner' = 'player';
 const mockWrites: unknown[][] = [];
 
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+// N4: the screen sets its own (translated) title; no navigator here.
+jest.mock('expo-router', () => ({ Stack: { Screen: () => null } }));
 // A9's WhatsApp section has its own tests (components/notifications/whatsapp-section.test.tsx).
 jest.mock('@/components/notifications/whatsapp-section', () => ({ WhatsAppSection: () => null }));
 jest.mock('@/lib/use-profile', () => ({

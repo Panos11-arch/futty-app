@@ -2,6 +2,7 @@ import { Platform } from 'react-native';
 
 import { getAppleDeletionCode } from '@/lib/auth-providers';
 import { readFunctionError } from '@/lib/edge-functions';
+import { t } from '@/lib/i18n';
 import { clearHasUsername } from '@/lib/profile-setup-flag';
 import { supabase } from '@/lib/supabase';
 
@@ -41,10 +42,10 @@ export async function deleteMyAccount(): Promise<DeleteFailure | null> {
   if (usesApple && Platform.OS === 'ios') {
     try {
       const code = await getAppleDeletionCode();
-      if (!code) return failure('Confirm with Apple to delete your account.');
+      if (!code) return failure(t('settings.appleConfirm'));
       body.appleAuthorizationCode = code;
     } catch (cause) {
-      return failure(cause instanceof Error ? cause.message : 'Could not confirm with Apple. Try again.');
+      return failure(cause instanceof Error ? cause.message : t('settings.appleFailed'));
     }
   }
 

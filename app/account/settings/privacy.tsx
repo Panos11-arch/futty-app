@@ -1,3 +1,4 @@
+import { Stack } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,11 +8,13 @@ import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { updateProfile, useProfile } from '@/lib/use-profile';
 
 export default function PrivacySettingsScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const profile = useProfile();
   const [busy, setBusy] = useState(false);
@@ -20,6 +23,7 @@ export default function PrivacySettingsScreen() {
   if (profile.status !== 'ready') {
     return (
       <SafeAreaView style={styles.screen} edges={['top']}>
+        <Stack.Screen options={{ title: t('privacySettings.title') }} />
         <View style={styles.content}>
           <Card testID="privacy-skeleton">
             <SkeletonText lines={2} />
@@ -36,22 +40,23 @@ export default function PrivacySettingsScreen() {
     setError(null);
     const { error: updateError } = await updateProfile(profileId, { show_phone_publicly: next });
     setBusy(false);
-    if (updateError) setError('Couldn’t save. Try again.');
+    if (updateError) setError(t('privacySettings.saveFailed'));
     else profile.reload();
   }
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
+      <Stack.Screen options={{ title: t('privacySettings.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         {/* Who sees it is in Help ("Who sees my phone number?").
             R5c part 2 (image 23, look only): the switch in a pill row. */}
         <ListRow
           variant="pill"
           testID="privacy-show-phone"
-          title="Show phone on profile"
+          title={t('privacySettings.showPhone')}
           trailing={
             <Switch
-              accessibilityLabel="Show phone on profile"
+              accessibilityLabel={t('privacySettings.showPhone')}
               value={profile.profile.show_phone_publicly}
               onValueChange={toggle}
               disabled={busy}

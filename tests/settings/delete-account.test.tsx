@@ -7,7 +7,11 @@ import SettingsScreen from '@/app/account/settings/index';
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a) } }));
+jest.mock('expo-router', () => ({
+  router: { push: (...a: unknown[]) => mockPush(...a), replace: (...a: unknown[]) => mockReplace(...a) },
+  // N4: the screen sets its own (translated) title.
+  Stack: { Screen: () => null },
+}));
 
 const mockDelete = jest.fn();
 jest.mock('@/lib/account', () => ({ deleteMyAccount: () => mockDelete() }));

@@ -1,0 +1,147 @@
+// N4 words guard. en.json and el.json must hold the same keys, no Greek word
+// may be empty, and every {placeholder} must be in both languages. The pilot
+// screens (Account › Settings and Help) keep no word in their code: each one
+// is a key that exists. Plurals use i18next count forms (key_one/key_other),
+// never a plural built in code, since Greek has its own forms.
+import fs from 'node:fs';
+import path from 'node:path';
+
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+
+import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
+import { stringsIn } from '@/tests/words-source';
+
+import el from './el.json';
+import en from './en.json';
+
+type Tree = { [key: string]: string | Tree };
+
+function flatten(tree: Tree, prefix = ''): Record<string, string> {
+  return Object.entries(tree).reduce<Record<string, string>>((all, [key, value]) => {
+    const full = prefix ? `${prefix}.${key}` : key;
+    return typeof value === 'string' ? { ...all, [full]: value } : { ...all, ...flatten(value, full) };
+  }, {});
+}
+
+const EN = flatten(en as Tree);
+const EL = flatten(el as Tree);
+const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+/** The screens N4 moved into the words files, and the shared code they show. */
+export const PILOT_FILES = [
+  'app/account/settings/index.tsx',
+  'app/account/settings/privacy.tsx',
+  'app/account/settings/security.tsx',
+  'app/account/settings/appearance.tsx',
+  'app/account/settings/accessibility.tsx',
+  'app/account/settings/notifications.tsx',
+  'app/account/help.tsx',
+  'components/notifications/whatsapp-section.tsx',
+  'components/follow-futty.tsx',
+];
+
+/** A key built from a list, like `whatsapp.${channel}`: not a word. */
+const KEY_TEMPLATE = /^[a-z][A-Za-z]*(\.[A-Za-z_]+)*\.\s?x(\s?[A-Z])?$/;
+/** Never on screen: the support email's subject stays English so support can
+ *  sort it (my call). */
+const NOT_ON_SCREEN = new Set(['Futty Support']);
+
+const ROOT = path.resolve(__dirname, '..', '..');
+const source = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+
+describe('the words files', () => {
+  it('English and Greek hold exactly the same keys', () => {
+    expect(Object.keys(EL).sort()).toEqual(Object.keys(EN).sort());
+  });
+
+  it('no word is empty, in either language', () => {
+    expect(Object.entries(EL).filter(([, v]) => v.trim() === '').map(([k]) => k)).toEqual([]);
+    expect(Object.entries(EN).filter(([, v]) => v.trim() === '').map(([k]) => k)).toEqual([]);
+  });
+
+  it('every {placeholder} is in both languages', () => {
+    const mismatched = Object.keys(EN).filter(
+      (key) => key in EL && placeholders(EN[key]).join() !== placeholders(EL[key]).join(),
+    );
+    expect(mismatched).toEqual([]);
+  });
+
+  it('uses {name} placeholders, never i18next’s {{name}}', () => {
+    expect([...Object.values(EN), ...Object.values(EL)].filter((v) => v.includes('{{'))).toEqual([]);
+  });
+
+  it('names every notification type the server has, and nothing else', () => {
+    const types = Object.keys(EN).filter((k) => k.startsWith('notifications.types.')).map((k) => k.slice(20));
+    expect(types.filter((t) => !(NOTIFICATION_TYPES as readonly string[]).includes(t))).toEqual([]);
+    expect(NOTIFICATION_GROUPS.map((g) => `notifications.groups.${g.key}`).filter((k) => !(k in EN))).toEqual([]);
+    expect('notifications.groups.other' in EN).toBe(true);
+  });
+
+  it('every type a player can switch has its words in both languages', () => {
+    const grouped = NOTIFICATION_GROUPS.flatMap((g) => g.types);
+    expect(grouped).toEqual(expect.arrayContaining(['booking_invite_declined', 'team_invite_declined']));
+    expect(grouped.filter((t) => !(`notifications.types.${t}` in EN) || !(`notifications.types.${t}` in EL))).toEqual([]);
+  });
+});
+
+describe('the pilot screens keep no words in their code', () => {
+  it.each(PILOT_FILES)('%s: no word on screen is written in the code', (file) => {
+    const words = stringsIn(file)
+      .map((f) => f.text)
+      // "x" stands for a ${...} value in words-source: a number or a time is not a word.
+      .filter((text) => /\p{L}/u.test(text.replace(/\bx\b/g, '')) && !KEY_TEMPLATE.test(text) && !NOT_ON_SCREEN.has(text));
+    expect(words).toEqual([]);
+  });
+
+  it.each(PILOT_FILES)('%s: every t() key it names exists', (file) => {
+    const keys = [...source(file).matchAll(/\bt\(\s*'([\w.]+)'/g)].map((m) => m[1]);
+    expect(keys.filter((key) => !(key in EN))).toEqual([]);
+  });
+
+  it('every key built from a list exists', () => {
+    const built = [
+      ...['push', 'whatsapp', 'both'].map((c) => `whatsapp.${c}`),
+      ...['start', 'end'].map((id) => `notificationSettings.${id}`),
+      ...['system', 'light', 'dark'].map((a) => `appearance.${a}`),
+      ...['book', 'players', 'leagues', 'report', 'delete', 'always', 'quiet', 'whatsapp', 'phone', 'reset'].flatMap((id) => [
+        `help.faq.${id}Q`,
+        `help.faq.${id}A`,
+      ]),
+    ];
+    expect(built.filter((key) => !(key in EN))).toEqual([]);
+    // And the files that build them still name the same lists.
+    expect(source('app/account/help.tsx')).toContain("['book', 'players', 'leagues', 'report', 'delete', 'always', 'quiet', 'whatsapp', 'phone', 'reset']");
+  });
+});
+
+describe('plurals', () => {
+  const PLURAL = /_(zero|one|two|few|many|other)$/;
+
+  it('a word with a {count} is an i18next plural, with every form each language needs', () => {
+    for (const [file, words, lang] of [['en', EN, 'en'], ['el', EL, 'el']] as const) {
+      const needed = new Intl.PluralRules(lang).resolvedOptions().pluralCategories;
+      const counted = Object.keys(words).filter((k) => placeholders(words[k]).includes('count'));
+      expect({ file, notPlural: counted.filter((k) => !PLURAL.test(k)) }).toEqual({ file, notPlural: [] });
+      const bases = new Set(Object.keys(words).filter((k) => PLURAL.test(k)).map((k) => k.replace(PLURAL, '')));
+      const missing = [...bases].flatMap((base) => needed.filter((c) => !(`${base}_${c}` in words)).map((c) => `${base}_${c}`));
+      expect({ file, missing }).toEqual({ file, missing: [] });
+    }
+  });
+
+  it.each(PILOT_FILES)('%s: builds no plural in code', (file) => {
+    const code = source(file);
+    const builtPlurals = [
+      /[=!]==?\s*1\s*\?/, // n === 1 ? 'game' : 'games'
+      /\bplural\(/, // lib/notification-inbox's English plural()
+      /\$\{[^}]+\}\s*\w+s\b.*\$\{[^}]+\s*===?\s*1/, // `${n} games` chosen by n
+      /\(s\)/, // "game(s)"
+      /\?\s*'s'\s*:\s*''/, // n > 1 ? 's' : ''
+    ];
+    expect(builtPlurals.filter((p) => p.test(code)).map(String)).toEqual([]);
+  });
+
+  it('the guard catches a plural built in code', () => {
+    expect(/[=!]==?\s*1\s*\?/.test("n === 1 ? 'game' : 'games'")).toBe(true);
+    expect(/\?\s*'s'\s*:\s*''/.test("n > 1 ? 's' : ''")).toBe(true);
+  });
+});
