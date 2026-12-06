@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { inviteSuggestions } from '@/components/booking/invite-username';
+import { playerSuggestion, SearchSuggestions, useSuggestionsOpen } from '@/components/booking/search-suggestions';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -9,10 +11,13 @@ import { shareTeamInvite } from '@/lib/invite';
 import { describeInviteError } from '@/lib/invites';
 import { findProfileByUsername, inviteTeamMember } from '@/lib/teams';
 import { searchInputProps } from '@/lib/keyboard';
+import { useSearchSuggestions } from '@/lib/search-suggestions';
 
 /** One "add a player" or "add a substitute" row — looks a username up and
  *  sends them a team invite if found (they join once they accept), or offers
- *  to invite them by link if not. Shared by the
+ *  to invite them by link if not. Players are suggested from the first letter
+ *  (by name or username, search_players), as on the booking page: tapping a
+ *  player fills the box, a row's Invite pill invites them at once. Shared by the
  *  League tab's register-a-new-team flow and the Team tab's "fill your
  *  roster" flow for an already-registered team. */
 export function AddPlayerRow({
@@ -35,8 +40,27 @@ export function AddPlayerRow({
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState<string | null>(null);
   const [invited, setInvited] = useState<string | null>(null);
+  const list = useSuggestionsOpen();
+  const query = username.trim();
+  const result = useSearchSuggestions(list.open ? query : '', { players: true });
 
   if (remaining <= 0) return null;
+
+  async function invite(profileId: string, name: string) {
+    setBusy(true);
+    setError(null);
+    setNotFound(null);
+    setInvited(null);
+    const { error: inviteError } = await inviteTeamMember(teamId, profileId, role);
+    setBusy(false);
+    if (inviteError) {
+      setError(describeInviteError(inviteError));
+    } else {
+      setUsername('');
+      setInvited(name);
+      onAdded(name);
+    }
+  }
 
   async function submit() {
     const trimmed = username.trim();
@@ -60,18 +84,27 @@ export function AddPlayerRow({
       return;
     }
 
-    const { error: inviteError } = await inviteTeamMember(teamId, matches[0].id, role);
-    setBusy(false);
-
-    if (inviteError) {
-      setError(describeInviteError(inviteError));
-    } else {
-      const name = matches[0].username ?? trimmed;
-      setUsername('');
-      setInvited(name);
-      onAdded(name);
-    }
+    await invite(matches[0].id, matches[0].username ?? trimmed);
   }
+
+  const rows = inviteSuggestions(result.players, query).map((p) =>
+    playerSuggestion(p, {
+      testID: `add-player-suggestion-${p.id}`,
+      onPress: () => {
+        list.hide();
+        setUsername(p.username);
+        setNotFound(null);
+      },
+      action: {
+        label: 'Invite',
+        testID: `add-player-suggestion-${p.id}-invite`,
+        onPress: () => {
+          list.hide();
+          if (!busy) void invite(p.id, p.username);
+        },
+      },
+    }),
+  );
 
   const label = `${role === 'substitute' ? 'Add a substitute' : 'Add a player'} (${remaining} slot${remaining === 1 ? '' : 's'} left)`;
 
@@ -81,17 +114,26 @@ export function AddPlayerRow({
         label={label}
         value={username}
         onChangeText={(text) => {
+          list.show();
           setUsername(text);
           setNotFound(null);
         }}
+        onFocus={list.show}
         placeholder="Their username"
         autoCapitalize="none"
         editable={!busy}
         {...searchInputProps}
         onSubmitEditing={() => {
           searchInputProps.onSubmitEditing();
+          list.hide();
           void submit();
         }}
+      />
+      <SearchSuggestions
+        testID={`add-${role}-suggestions`}
+        result={result}
+        open={list.open}
+        players={rows}
       />
       {error ? (
         <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
