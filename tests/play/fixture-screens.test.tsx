@@ -9,7 +9,8 @@ import FixtureConfirmedScreen from '@/app/fixture-confirmed';
 import { colors } from '@/constants/futty-theme';
 
 import { CYPRUS_LATE_KICKOFF, onPhoneIn, restorePhoneZone, ZONES_AND_SEASONS } from '../phone-time-zone';
-import { CASES, expectNotCut, show } from '../r4c/scale';
+import { CASES, expectNotCut, palette, show } from '../r4c/scale';
+import { A11Y_CASES, expectFontFollows, showWith } from '../r8/a11y';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
   jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
@@ -271,14 +272,14 @@ describe('Fixture chat (S13: the messages components)', () => {
     mockListMessages.mockResolvedValue({ data: [], error: null });
     await render(<FixtureChatScreen />);
     expect(await screen.findByText('No messages yet.')).toBeTruthy();
-    expect(screen.getByText('Tigers vs Lions')).toBeTruthy();
+    expect(screen.getByText('Tigers v Lions')).toBeTruthy();
   });
 
   // S22: the header opens the other captain's team (you captain the home side here).
   it('the header opens the other team', async () => {
     mockListMessages.mockResolvedValue({ data: [], error: null });
     await render(<FixtureChatScreen />);
-    await fireEvent.press(await screen.findByRole('button', { name: 'Tigers vs Lions' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Tigers v Lions' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 'away' } });
   });
 
@@ -291,7 +292,7 @@ describe('Fixture chat (S13: the messages components)', () => {
     expect(await screen.findByText('No messages yet.')).toBeTruthy();
   });
 
-  it('populated: my team on the right on green, theirs on the left on surface', async () => {
+  it('populated: my team on the right on night (R8), theirs on the left on surface', async () => {
     mockListMessages.mockResolvedValue({
       data: [
         { id: 'm1', message: 'Hi', sender_team_id: 'away', sender_team: { name: 'Lions' }, created_at: '2026-11-17T10:00:00Z' },
@@ -301,7 +302,7 @@ describe('Fixture chat (S13: the messages components)', () => {
     });
     await render(<FixtureChatScreen />);
     await screen.findByText('Hello');
-    expect(StyleSheet.flatten(screen.getByTestId('bubble-mine').props.style).backgroundColor).toBe(colors.green);
+    expect(StyleSheet.flatten(screen.getByTestId('bubble-mine').props.style).backgroundColor).toBe(colors.night);
     expect(StyleSheet.flatten(screen.getByTestId('bubble-theirs').props.style).backgroundColor).toBe(colors.surface);
     // More than a week ago: the date pill shows the date.
     expect(screen.getByText('17 Nov 2026')).toBeTruthy();
@@ -311,7 +312,7 @@ describe('Fixture chat (S13: the messages components)', () => {
     mockListMessages.mockResolvedValue({ data: [], error: null });
     mockSendMessage.mockResolvedValue({ error: null });
     await render(<FixtureChatScreen />);
-    await screen.findByText('Tigers vs Lions');
+    await screen.findByText('Tigers v Lions');
     await fireEvent.changeText(screen.getByLabelText('Message'), '  see you there ');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     await waitFor(() => expect(mockSendMessage).toHaveBeenCalledWith('f1', 'see you there'));
@@ -343,7 +344,7 @@ describe('Fixture chat (S13: the messages components)', () => {
     mockListMessages.mockResolvedValue({ data: [], error: null });
     mockSendMessage.mockResolvedValue({ error: { message: 'minor_chat_blocked' } });
     await render(<FixtureChatScreen />);
-    await screen.findByText('Tigers vs Lions');
+    await screen.findByText('Tigers v Lions');
     await fireEvent.changeText(screen.getByLabelText('Message'), 'hi');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     const line = await screen.findByText('Chat is off for this fixture. Propose a date instead.');
@@ -355,7 +356,7 @@ describe('Fixture chat (S13: the messages components)', () => {
     mockListMessages.mockResolvedValue({ data: [], error: null });
     mockSendMessage.mockResolvedValue({ error: { message: 'too_young' } });
     await render(<FixtureChatScreen />);
-    await screen.findByText('Tigers vs Lions');
+    await screen.findByText('Tigers v Lions');
     await fireEvent.changeText(screen.getByLabelText('Message'), 'hi');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('You must be 14 or older to use Futty.')).toBeTruthy();
@@ -366,10 +367,123 @@ describe('Fixture chat (S13: the messages components)', () => {
     mockListMessages.mockResolvedValue({ data: [], error: null });
     mockSendMessage.mockResolvedValue({ error: { message: 'rate_limited' } });
     await render(<FixtureChatScreen />);
-    await screen.findByText('Tigers vs Lions');
+    await screen.findByText('Tigers v Lions');
     await fireEvent.changeText(screen.getByLabelText('Message'), 'hi');
     await fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     expect(await screen.findByText('Too many messages. Try again in a minute.')).toBeTruthy();
+  });
+});
+
+// R8 (Futty Redesign 2, R8.jpeg used as image 22): the header's facts as
+// pills, team circles and names on the other side, night bubbles for mine,
+// a 48 pt pill field and a green circle Send that is there but off when empty.
+describe('Fixture chat, R8 look', () => {
+  const scheduled = { ...fixture, scheduled_day: '2026-11-21', scheduled_time: '19:30:00' };
+  const twoRuns = [
+    { id: 'm1', message: 'Can we move it?', sender_team_id: 'away', sender_team: { name: 'Lions' }, created_at: '2026-11-17T10:00:00Z' },
+    { id: 'm2', message: 'Works for us.', sender_team_id: 'away', sender_team: { name: 'Lions' }, created_at: '2026-11-17T10:00:30Z' },
+    { id: 'm3', message: 'Same here.', sender_team_id: 'home', sender_team: { name: 'Tigers' }, created_at: '2026-11-17T10:01:00Z' },
+  ];
+
+  beforeEach(() => {
+    params.mockSearchParams = { fixtureId: 'f1' };
+    mockGetFixture.mockResolvedValue({ data: scheduled, error: null });
+  });
+
+  it('the title "Home v Away" wraps, never cut', async () => {
+    mockListMessages.mockResolvedValue({ data: [], error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Tigers v Lions');
+    expectNotCut('Tigers v Lions');
+  });
+
+  it('day, time and venue each in its own grey pill, never joined with "·"', async () => {
+    mockListMessages.mockResolvedValue({ data: [], error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Tigers v Lions');
+    const pills = screen.getAllByTestId(/^fixture-chat-fact-/);
+    const words = pills.map((p) => p.props.accessibilityLabel as string);
+    expect(words).toEqual(['Sat 21 Nov', '19:30', 'Arena']);
+    for (const w of words) expect(w).not.toMatch(/·/);
+    expect(StyleSheet.flatten(pills[0].props.style).backgroundColor).toBe(colors.fill);
+  });
+
+  it('no day, time or venue yet: no pills', async () => {
+    mockGetFixture.mockResolvedValue({ data: { ...fixture, venue: null }, error: null });
+    mockListMessages.mockResolvedValue({ data: [], error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Tigers v Lions');
+    expect(screen.queryAllByTestId(/^fixture-chat-fact-/)).toHaveLength(0);
+  });
+
+  it("the other side: the team's circle and name once per run, never Captain; mine on night", async () => {
+    mockListMessages.mockResolvedValue({ data: twoRuns, error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Same here.');
+    // The server stores the sending team, not the person, so the team's name shows.
+    expect(screen.getAllByTestId('bubble-sender', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.getByTestId('bubble-sender', { includeHiddenElements: true }).props.children).toBe('Lions');
+    expect(screen.getAllByTestId('bubble-sender-avatar', { includeHiddenElements: true })).toHaveLength(1);
+    expect(screen.queryByText(/Captain/)).toBeNull();
+    expect(StyleSheet.flatten(screen.getByTestId('bubble-mine').props.style).backgroundColor).toBe(colors.night);
+    expect(StyleSheet.flatten(screen.getByText('Same here.').props.style).color).toBe(colors.onNight);
+    for (const theirs of screen.getAllByTestId('bubble-theirs')) {
+      expect(StyleSheet.flatten(theirs.props.style).backgroundColor).toBe(colors.surface);
+    }
+    expect(screen.getByLabelText('Lions, Can we move it?, 12:00')).toBeTruthy();
+  });
+
+  it('no read receipts in fixture chat today, so no "Seen"', async () => {
+    mockListMessages.mockResolvedValue({ data: twoRuns, error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Same here.');
+    expect(screen.queryByText('Seen')).toBeNull();
+    expect(screen.queryByTestId(/^tick-/)).toBeNull();
+  });
+
+  it('the day pill between days is a grey pill', async () => {
+    mockListMessages.mockResolvedValue({ data: twoRuns, error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Same here.');
+    expect(StyleSheet.flatten(screen.getByTestId('date-pill').props.style).backgroundColor).toBe(colors.fill);
+  });
+
+  it('Send: a 48 pt green circle, there but off when empty (you still cannot send nothing)', async () => {
+    mockListMessages.mockResolvedValue({ data: [], error: null });
+    mockSendMessage.mockResolvedValue({ error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Tigers v Lions');
+    const send = screen.getByTestId('chat-send');
+    expect(send.props.accessibilityState).toMatchObject({ disabled: true });
+    expect(StyleSheet.flatten(send.props.style)).toMatchObject({ width: 48, height: 48, backgroundColor: colors.green });
+    await fireEvent.press(send);
+    expect(mockSendMessage).not.toHaveBeenCalled();
+    expect(StyleSheet.flatten(screen.getByLabelText('Message').props.style)).toMatchObject({ minHeight: 48, borderRadius: 24 });
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'hi');
+    expect(screen.getByTestId('chat-send').props.accessibilityState).toMatchObject({ disabled: false });
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    await waitFor(() => expect(mockSendMessage).toHaveBeenCalledWith('f1', 'hi'));
+  });
+
+  it.each(CASES)('%s, %s: title, team names, times and pills never cut; mine on night', async (scheme, _l, slider, phone) => {
+    mockListMessages.mockResolvedValue({ data: twoRuns, error: null });
+    await show(<FixtureChatScreen />, scheme, slider, phone);
+    await screen.findByText('Same here.');
+    for (const t of ['Tigers v Lions', 'Sat 21 Nov', '19:30', 'Arena', '12:00']) expectNotCut(t);
+    expect(screen.getByTestId('bubble-sender', { includeHiddenElements: true }).props.numberOfLines ?? 0).toBe(0);
+    expect(StyleSheet.flatten(screen.getByTestId('bubble-mine').props.style).backgroundColor).toBe(palette(scheme).night);
+  });
+
+  it.each(A11Y_CASES)('%s: the chat follows it and still sends', async (name, settings) => {
+    mockListMessages.mockResolvedValue({ data: twoRuns, error: null });
+    mockSendMessage.mockResolvedValue({ error: null });
+    await showWith(<FixtureChatScreen />, settings);
+    await screen.findByText('Same here.');
+    for (const t of ['Tigers v Lions', 'Can we move it?', 'Same here.']) expectFontFollows(t, name);
+    expectNotCut('Tigers v Lions');
+    await fireEvent.changeText(screen.getByLabelText('Message'), 'ok');
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    await waitFor(() => expect(mockSendMessage).toHaveBeenCalledWith('f1', 'ok'));
   });
 });
 

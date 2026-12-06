@@ -4,13 +4,21 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 import FriendsScreen, { friendSections } from '@/app/friends';
 import PlayerLinkScreen from '@/app/p/[username]';
 import ScanScreen, { CAMERA_DENIED, NOT_A_CARD } from '@/app/scan';
 import { withTheme } from '@/components/ui/test-utils';
+import { radius } from '@/constants/futty-theme';
 import type { FriendRow } from '@/lib/friends';
+
+import { CASES, expectNotCut, palette, show } from '../r4c/scale';
+import { A11Y_CASES, expectFontFollows, showWith } from '../r8/a11y';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../r4c/scale')>('../r4c/scale').windowDimensionsMock(),
+);
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/components/ui/icon-symbol', () =>
@@ -363,3 +371,66 @@ describe('futty.app/p/<username>', () => {
   });
 });
 
+
+// R8 (Futty Redesign 2, look only): Scan's camera in an inset frame with
+// the hero radius and its buttons as pills sized to their words; the
+// signed-out link screen's Sign in as the one main pill. Words, testIDs and
+// what each does are unchanged (above).
+describe('R8 look: Scan and the player link', () => {
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+  it('Scan: the camera frame is inset with the hero radius; Scan again is a pill sized to its words', async () => {
+    mockPermission = { granted: true, status: 'granted', canAskAgain: true };
+    await render(withTheme(<ScanScreen />));
+    expect(flat('scan-camera')).toMatchObject({ borderRadius: radius.hero, overflow: 'hidden' });
+    await act(async () => mockScan?.({ data: 'https://example.com' }));
+    const again = flat('scan-again');
+    expect(again.borderRadius).toBe(radius.pill);
+    expect(again.alignSelf).not.toBe('stretch');
+  });
+
+  it.each(['Allow camera', 'Open settings'])('Scan: %s is a pill sized to its words', async (label) => {
+    mockPermission = label === 'Allow camera' ? null : { granted: false, status: 'denied', canAskAgain: false };
+    await render(withTheme(<ScanScreen />));
+    const style = StyleSheet.flatten(screen.getByRole('button', { name: label }).props.style);
+    expect(style.borderRadius).toBe(radius.pill);
+    expect(style.alignSelf).not.toBe('stretch');
+  });
+
+  it.each(CASES)('Scan, %s, %s: the refusal line is never cut', async (scheme, _l, slider, phone) => {
+    mockPermission = { granted: false, status: 'denied', canAskAgain: false };
+    await show(<ScanScreen />, scheme, slider, phone);
+    expectNotCut(CAMERA_DENIED);
+    expect(StyleSheet.flatten(screen.getByTestId('scan-screen').props.style).backgroundColor).toBe(palette(scheme).canvas);
+  });
+
+  it.each(A11Y_CASES)('Scan, %s: follows it and still scans again', async (name, settings) => {
+    mockPermission = { granted: true, status: 'granted', canAskAgain: true };
+    await showWith(<ScanScreen />, settings);
+    await act(async () => mockScan?.({ data: 'https://example.com' }));
+    expectFontFollows(NOT_A_CARD, name);
+    expectNotCut(NOT_A_CARD);
+    await fireEvent.press(screen.getByRole('button', { name: 'Scan again' }));
+    expect(mockScan).toBeDefined();
+  });
+
+  it.each(CASES)('signed out, %s, %s: Sign in is the one main 52 pt pill; the line never cut', async (scheme, _l, slider, phone) => {
+    mockUser = null;
+    (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams = { username: 'ben_7' };
+    await show(<PlayerLinkScreen />, scheme, slider, phone);
+    const signIn = StyleSheet.flatten(screen.getByRole('button', { name: 'Sign in' }).props.style);
+    expect(signIn).toMatchObject({ minHeight: 52, borderRadius: radius.pill });
+    expectNotCut('Sign in to see this player.');
+    mockUser = { id: 'me' };
+  });
+
+  it.each(A11Y_CASES)('signed out, %s: follows it', async (name, settings) => {
+    mockUser = null;
+    (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams = { username: 'ben_7' };
+    await showWith(<PlayerLinkScreen />, settings);
+    expectFontFollows('Sign in to see this player.', name);
+    await fireEvent.press(screen.getByRole('button', { name: 'Sign in' }));
+    expect(router.replace).toHaveBeenCalledWith('/sign-in');
+    mockUser = { id: 'me' };
+  });
+});

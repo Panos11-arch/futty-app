@@ -2,12 +2,20 @@
 // Edit, this season's stats, then Add friend / Requested / Accept / Friends
 // and Message <first name>. Loading, not found, error and data states; every
 // button; the words rules.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Modal, Pressable, Text } from 'react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { Modal, Pressable, StyleSheet, Text } from 'react-native';
 
 import { ProfileSheet, ProfileSheetHost, PLAYER_UNAVAILABLE, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { loadWithFile, withTheme } from '@/components/ui/test-utils';
+import { colors, radius } from '@/constants/futty-theme';
 import type { FriendStatus, ProfileCard } from '@/lib/friends';
+
+import { CASES, expectNotCut, palette, show } from '../../tests/r4c/scale';
+import { A11Y_CASES, expectFontFollows, showWith } from '../../tests/r8/a11y';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../../tests/r4c/scale')>('../../tests/r4c/scale').windowDimensionsMock(),
+);
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/use-premium-player', () => ({ usePremiumPlayer: () => false }));
@@ -457,5 +465,154 @@ describe('ProfileSheetHost and useOpenPlayer', () => {
     expect(screen.queryByTestId('profile-sheet-sheet')).toBeNull();
     expect(mockApi.fetchProfileCard).not.toHaveBeenCalled();
     expect(mockPush).not.toHaveBeenCalled();
+  });
+});
+
+// R8 (Futty Redesign 2, R8.jpeg used as image 22): one night hero with the
+// circle in a green ring, the name, the facts as translucent pills and the
+// friendship buttons as pills; "This season" as rings; "Teams" as pill rows.
+// No Follow and no city: the sheet doesn't offer Follow today and the card
+// has no city for players or teams.
+describe('R8 look', () => {
+  const LONG = 'Konstantinos Papadopoulos-Christodoulides the Third';
+  const STATS = {
+    appearances: 24,
+    won: 15,
+    drawn: 3,
+    lost: 6,
+    win_pct: 63,
+    goals: 31,
+    assists: 7,
+    motm: 6,
+    average_rating: 7.94,
+    rated_matches: 20,
+    level_start: null,
+    level_end: null,
+  };
+
+  it('one night hero (radius 28): the circle in a green ring, the name, a pill per fact', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { favourite_player: 'Iniesta' }));
+    await open();
+    const hero = await screen.findByTestId('profile-card');
+    expect(StyleSheet.flatten(hero.props.style)).toMatchObject({ backgroundColor: colors.night, borderRadius: radius.hero });
+    expect(StyleSheet.flatten(screen.getByTestId('profile-card-ring').props.style)).toMatchObject({ borderColor: colors.green });
+    const pills = screen.getAllByTestId(/^profile-card-fact-/).map((p) => p.props.accessibilityLabel as string);
+    expect(pills).toEqual(['@ben', 'Forward', 'Strong foot, Left', 'Favourite player, Iniesta', 'Member since, March 2026']);
+    for (const pill of screen.getAllByTestId(/^profile-card-fact-/)) {
+      expect(StyleSheet.flatten(pill.props.style).backgroundColor).toBe(colors.onNightPill);
+    }
+    const level = screen.getByTestId('profile-card-level');
+    expect(level.props.accessibilityLabel).toBe('Level 6.4');
+    expect(StyleSheet.flatten(level.props.style).backgroundColor).toBe(colors.onNightPill);
+    expect(StyleSheet.flatten(screen.getByText('Level 6.4').props.style).color).toBe(colors.green);
+    // No Follow and no city (not offered on the sheet today; no city on the card).
+    expect(screen.queryByRole('button', { name: /Follow/ })).toBeNull();
+  });
+
+  it('no level yet (or one the server keeps from this viewer): no Level pill', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { level: null }));
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.queryByTestId('profile-card-level')).toBeNull();
+    expect(screen.queryByText(/^Level /)).toBeNull();
+  });
+
+  it('only the facts the card has', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(
+      cardWith('none', { username: null, position: null, preferred_foot: null, member_since: null, level: null }),
+    );
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.queryAllByTestId(/^profile-card-fact-/)).toHaveLength(0);
+  });
+
+  it.each([
+    ['none', ['Add friend'], 'green'],
+    ['requested', ['Requested'], 'surface'],
+    ['incoming', ['Accept', 'Decline'], 'green'],
+    ['friends', ['Friends', 'Message Ben'], 'surface'],
+  ] as const)('%s: the buttons are pills in the hero, sized to their words', async (status, labels, mainFill) => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith(status, { request_id: 'r1' }));
+    await open();
+    await screen.findByTestId('profile-sheet-friend');
+    for (const label of labels) {
+      const style = StyleSheet.flatten(screen.getByRole('button', { name: label }).props.style);
+      expect(style.borderRadius).toBe(radius.pill);
+      expect(style.alignSelf).not.toBe('stretch');
+    }
+    const main = StyleSheet.flatten(screen.getByTestId('profile-sheet-friend').props.style);
+    expect(main.backgroundColor).toBe(mainFill === 'green' ? colors.green : colors.surface);
+    expect(within(screen.getByTestId('profile-card')).getByTestId('profile-sheet-friend')).toBeTruthy();
+  });
+
+  it.each(['self', 'unavailable'] as const)('%s: no friendship buttons in the hero', async (status) => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith(status));
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.queryByTestId('profile-sheet-friend')).toBeNull();
+  });
+
+  it('This season: rings only for the stats the app has (all of today’s), none when there are none', async () => {
+    mockStats.mockReturnValue({ status: 'ready', stats: STATS, reload: jest.fn() });
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.getAllByTestId('stat-ring-circle')).toHaveLength(7);
+    for (const label of ['Games 24', 'Goals 31', 'Assists 7', 'Avg rating 7.9']) expect(screen.getByLabelText(label)).toBeTruthy();
+    mockStats.mockReturnValue({ status: 'ready', stats: null, reload: jest.fn() });
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.queryAllByTestId('stat-ring-circle')).toHaveLength(0);
+    expect(screen.getByText('No confirmed matches this season yet')).toBeTruthy();
+  });
+
+  it('Teams: a pill row per team with a circle and a circle chevron; it opens the team after the sheet has gone', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(
+      cardWith('none', { teams: [{ id: 't1', name: 'Kato United' }, { id: 't2', name: 'Lions' }], team_count: 4 }),
+    );
+    const { onClose, dismiss } = await open();
+    expect(await screen.findByText('Teams')).toBeTruthy();
+    const row = screen.getByTestId('profile-card-team-t2');
+    expect(row.props.accessibilityLabel).toBe('Lions, open team');
+    expect(StyleSheet.flatten(row.props.style)).toMatchObject({ borderRadius: radius.pill, backgroundColor: colors.surface });
+    expect(screen.getByTestId('profile-card-team-t2-chevron')).toBeTruthy();
+    expect(screen.getByText('+2')).toBeTruthy();
+    await fireEvent.press(row);
+    expect(onClose).toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    await dismiss();
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't2' } });
+  });
+
+  it('no teams: no Teams section', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { teams: [], team_count: 0 }));
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.queryByText('Teams')).toBeNull();
+  });
+
+  it.each(CASES)('%s, %s: the name, pills and teams wrap, never cut; the hero is night', async (scheme, _l, slider, phone) => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('friends', { full_name: LONG, teams: [{ id: 't1', name: LONG }], team_count: 1 }));
+    await show(<ProfileSheet visible who={{ username: 'ben' }} onClose={jest.fn()} />, scheme, slider, phone);
+    await screen.findByTestId('profile-card');
+    for (const t of ['@ben', 'Forward', 'Level 6.4']) expectNotCut(t);
+    expectNotCut(LONG);
+    expect(screen.getByTestId('profile-card-name').props.adjustsFontSizeToFit).toBeFalsy();
+    expect(StyleSheet.flatten(screen.getByTestId('profile-card').props.style).backgroundColor).toBe(palette(scheme).night);
+    // A button label stays on one line.
+    expect(screen.getByRole('button', { name: 'Message Ben' })).toBeTruthy();
+  });
+
+  it.each(A11Y_CASES)('%s: the hero follows it, and a team still opens once the sheet has gone', async (name, settings) => {
+    const onClose = jest.fn();
+    const sheet = (visible: boolean) => <ProfileSheet visible={visible} who={{ username: 'ben' }} onClose={onClose} />;
+    const utils = await showWith(sheet(true), settings);
+    await screen.findByTestId('profile-card');
+    for (const t of ['Ben Adult', '@ben', 'Kato United']) expectFontFollows(t, name);
+    expectNotCut('Ben Adult');
+    await fireEvent.press(screen.getByTestId('profile-card-team-t1'));
+    expect(onClose).toHaveBeenCalled();
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await utils.rerender(<TestThemeProvider settings={settings}>{sheet(false)}</TestThemeProvider>);
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't1' } }));
   });
 });

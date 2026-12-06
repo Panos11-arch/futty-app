@@ -1,10 +1,11 @@
 import { Pressable, View } from 'react-native';
 
+import type { ChatLook } from '@/components/messages/chat-look';
 import { Avatar } from '@/components/ui/avatar';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
-import { hairline, space } from '@/constants/futty-theme';
+import { hairline, radius, space } from '@/constants/futty-theme';
 import type { AvatarLook } from '@/lib/avatar';
 import { makeStyles } from '@/lib/theme';
 
@@ -19,14 +20,36 @@ export type ChatHeaderProps = {
   onOpenSubtitle?: () => void;
   /** The ⋯ menu: Report, Block. */
   onMore?: () => void;
+  /** R8: 'pills' (Fixture chat) is a circle Back, no avatar, a title that
+   *  wraps and the facts as grey pills. 'classic' (the default) is as before. */
+  look?: ChatLook;
+  /** 'pills' only: one fact per pill (day, time, venue). */
+  facts?: string[];
 };
 
 /** Back, avatar, name with the team under it, and ⋯. */
-export function ChatHeader({ title, subtitle, kit, onBack, onOpenTitle, onOpenSubtitle, onMore }: ChatHeaderProps) {
+export function ChatHeader({
+  title,
+  subtitle,
+  kit,
+  onBack,
+  onOpenTitle,
+  onOpenSubtitle,
+  onMore,
+  look = 'classic',
+  facts = [],
+}: ChatHeaderProps) {
   const styles = useStyles();
+  const pills = look === 'pills';
   return (
-    <View style={styles.bar}>
-      <IconButton testID="chat-back" icon="chevron.left" accessibilityLabel="Back" onPress={onBack} />
+    <View style={[styles.bar, pills && styles.barPills]}>
+      <IconButton
+        testID="chat-back"
+        icon="chevron.left"
+        accessibilityLabel="Back"
+        onPress={onBack}
+        {...(pills ? { variant: 'surface' as const } : {})}
+      />
       <Pressable
         testID="chat-header-name"
         accessibilityRole={onOpenTitle ? 'button' : 'header'}
@@ -34,9 +57,13 @@ export function ChatHeader({ title, subtitle, kit, onBack, onOpenTitle, onOpenSu
         onPress={onOpenTitle}
         disabled={!onOpenTitle}
         style={({ pressed }) => [styles.who, pressed && styles.pressed]}>
-        <Avatar name={title} kit={kit} size={space.xxl + space.xs} />
+        {pills ? null : (
+          <View testID="chat-header-avatar">
+            <Avatar name={title} kit={kit} size={space.xxl + space.xs} />
+          </View>
+        )}
         <View style={styles.names}>
-          <Text variant="headline" numberOfLines={1}>
+          <Text variant="headline" numberOfLines={pills ? undefined : 1}>
             {title}
           </Text>
           {subtitle ? (
@@ -53,6 +80,17 @@ export function ChatHeader({ title, subtitle, kit, onBack, onOpenTitle, onOpenSu
         </View>
       </Pressable>
       {onMore ? <IconButton testID="chat-more" icon="ellipsis" accessibilityLabel="More" onPress={onMore} /> : null}
+      {pills && facts.length > 0 ? (
+        <View style={styles.facts}>
+          {facts.map((fact, i) => (
+            <View key={`${i}-${fact}`} testID={`fixture-chat-fact-${i}`} accessible accessibilityLabel={fact} style={styles.fact}>
+              <Text variant="caption" tabular>
+                {fact}
+              </Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -68,7 +106,30 @@ const useStyles = makeStyles(({ colors }) => ({
     borderBottomWidth: hairline,
     borderBottomColor: colors.border,
   },
+  // R8: on the canvas, the pills wrap onto their own line under the title.
+  barPills: {
+    flexWrap: 'wrap',
+    columnGap: space.sm,
+    rowGap: space.xs,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    backgroundColor: colors.canvas,
+  },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: MIN_TOUCH },
   names: { flex: 1 },
   pressed: { opacity: 0.8 },
+  // Lines up under the title: the Back circle's width plus the gap.
+  facts: {
+    width: '100%',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.xs,
+    paddingLeft: MIN_TOUCH + space.sm,
+  },
+  fact: {
+    backgroundColor: colors.fill,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.md,
+    paddingVertical: space.xs,
+  },
 }));

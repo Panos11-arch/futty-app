@@ -272,3 +272,70 @@ describe('ReportSheet', () => {
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });
 });
+
+// R8: Fixture chat's opt-in look. DMs and Futty AI keep the classic one
+// (the default), so switching them later is only a change of default.
+describe("look='pills' (R8, Fixture chat only)", () => {
+  it('header: a circle Back, no avatar, the title wraps, one grey pill per fact', async () => {
+    await render(<ChatHeader look="pills" title="Tigers v Lions" facts={['Sat 21 Nov', '19:30', 'Arena']} onBack={jest.fn()} onMore={jest.fn()} />);
+    expect(screen.getByText('Tigers v Lions').props.numberOfLines ?? 0).toBe(0);
+    expect(flatStyle(screen.getByRole('button', { name: 'Back' }))).toMatchObject({ width: 44, height: 44 });
+    expect(screen.queryByTestId('chat-header-avatar')).toBeNull();
+    const pills = screen.getAllByTestId(/^fixture-chat-fact-/);
+    expect(pills.map((p) => p.props.accessibilityLabel)).toEqual(['Sat 21 Nov', '19:30', 'Arena']);
+    for (const p of pills) expect(flatStyle(p).backgroundColor).toBe(colors.fill);
+    expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
+  });
+
+  it('classic header unchanged: the avatar and one line', async () => {
+    await render(<ChatHeader title="Ben" onBack={jest.fn()} />);
+    expect(screen.getByTestId('chat-header-avatar')).toBeTruthy();
+    expect(screen.getByText('Ben').props.numberOfLines).toBe(1);
+  });
+
+  it('bubble: mine on night with onNight text', async () => {
+    await render(<ChatBubble look="pills" body="Hello" createdAt={AT} mine firstInGroup lastInGroup />);
+    expect(flatStyle(screen.getByTestId('bubble-mine')).backgroundColor).toBe(colors.night);
+    expect(flatStyle(screen.getByText('Hello')).color).toBe(colors.onNight);
+    expect(screen.queryByTestId('bubble-sender', { includeHiddenElements: true })).toBeNull();
+  });
+
+  it("bubble: theirs with the sender's name on the first of a run and the circle on the last", async () => {
+    await render(<ChatBubble look="pills" body="Hi" senderName="Lions" createdAt={AT} mine={false} firstInGroup lastInGroup={false} />);
+    expect(screen.getByTestId('bubble-sender', { includeHiddenElements: true }).props.children).toBe('Lions');
+    expect(screen.queryByTestId('bubble-sender-avatar', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('bubble-sender-slot')).toBeTruthy();
+    expect(screen.getByLabelText('Lions, Hi, 10:05')).toBeTruthy();
+    await render(<ChatBubble look="pills" body="Hi" senderName="Lions" createdAt={AT} mine={false} firstInGroup={false} lastInGroup />);
+    expect(screen.queryByTestId('bubble-sender', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('bubble-sender-avatar', { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('classic bubble unchanged: mine on green, no sender name', async () => {
+    await render(<ChatBubble body="Hello" senderName="Lions" createdAt={AT} mine={false} firstInGroup lastInGroup />);
+    expect(screen.queryByTestId('bubble-sender', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByLabelText('Them, Hello, 10:05')).toBeTruthy();
+  });
+
+  it('input: a 48 pt pill field; Send always there, off when empty or disabled', async () => {
+    const onSend = jest.fn().mockResolvedValue(true);
+    await render(<ChatInput look="pills" onSend={onSend} />);
+    expect(flatStyle(screen.getByLabelText('Message'))).toMatchObject({ minHeight: 48, borderRadius: 24 });
+    const send = screen.getByTestId('chat-send');
+    expect(flatStyle(send)).toMatchObject({ width: 48, height: 48, borderRadius: 999, backgroundColor: colors.green });
+    expect(send.props.accessibilityState).toMatchObject({ disabled: true });
+    await fireEvent.press(send);
+    expect(onSend).not.toHaveBeenCalled();
+    await fireEvent.changeText(screen.getByLabelText('Message'), '  hi ');
+    expect(screen.getByTestId('chat-send').props.accessibilityState).toMatchObject({ disabled: false });
+    await fireEvent.press(screen.getByTestId('chat-send'));
+    expect(onSend).toHaveBeenCalledWith('hi');
+    await render(<ChatInput look="pills" onSend={onSend} disabled />);
+    expect(screen.getByTestId('chat-send').props.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('date pill: a grey filled pill without a border', async () => {
+    await render(<DatePill look="pills" label="Today" />);
+    expect(flatStyle(screen.getByTestId('date-pill'))).toMatchObject({ backgroundColor: colors.fill, borderWidth: 0 });
+  });
+});

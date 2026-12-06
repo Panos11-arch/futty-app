@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ChatBubble } from '@/components/messages/chat-bubble';
 import { ChatInput } from '@/components/messages/chat-input';
+import type { ChatLook } from '@/components/messages/chat-look';
 import { DatePill } from '@/components/messages/date-pill';
 import { NewMessagesPill } from '@/components/messages/new-messages-pill';
 import { Banner } from '@/components/ui/banner';
@@ -65,6 +66,8 @@ export type ChatViewProps = {
   onReport?: (message: ChatMessage) => void;
   placeholder?: string;
   keepOnFailure?: boolean;
+  /** R8: 'pills' for Fixture chat; 'classic' (the default) for the rest. */
+  look?: ChatLook;
 };
 
 /** What a bubble does, kept in a ref so each bubble stays memoised. */
@@ -87,6 +90,7 @@ const MessageRow = memo(function MessageRow({
   canSelect,
   canRetry,
   handlers,
+  look,
 }: {
   message: ChatMessage;
   firstInGroup: boolean;
@@ -95,6 +99,7 @@ const MessageRow = memo(function MessageRow({
   canSelect: boolean;
   canRetry: boolean;
   handlers: RefObject<BubbleHandlers | null>;
+  look: ChatLook;
 }) {
   return (
     <ChatBubble
@@ -104,6 +109,8 @@ const MessageRow = memo(function MessageRow({
       tick={tick}
       firstInGroup={firstInGroup}
       lastInGroup={lastInGroup}
+      look={look}
+      senderName={message.sender_name}
       onLongPress={canSelect ? () => handlers.current?.select(message) : undefined}
       onRetry={canRetry ? () => handlers.current?.retry(message.client_id as string) : undefined}
     />
@@ -144,6 +151,7 @@ export function ChatView({
   onReport,
   placeholder,
   keepOnFailure,
+  look = 'classic',
 }: ChatViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -219,7 +227,7 @@ export function ChatView({
               keyExtractor={(item) => item.key}
               renderItem={({ item }) =>
                 item.type === 'date' ? (
-                  <DatePill label={item.label} />
+                  <DatePill label={item.label} look={look} />
                 ) : renderMessage ? (
                   renderMessage(item)
                 ) : (
@@ -231,6 +239,7 @@ export function ChatView({
                     canSelect={actions.length > 0 && !item.message.pending}
                     canRetry={Boolean(item.message.pending === 'failed' && item.message.client_id && onRetrySend)}
                     handlers={bubbleHandlers}
+                    look={look}
                   />
                 )
               }
@@ -299,6 +308,7 @@ export function ChatView({
             leading={inputLeading}
             above={inputAbove}
             canSendEmpty={canSendEmpty}
+            look={look}
           />
         )}
       </KeyboardAvoidingView>

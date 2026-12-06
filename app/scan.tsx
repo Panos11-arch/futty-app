@@ -9,6 +9,9 @@
 // venue's old check-in link is "Not a Futty player card" like anything else.
 //
 // Not listed in app/_layout.tsx: the route works on its own.
+//
+// R8 (look only): the camera in an inset frame with the hero radius; the
+// buttons are pills sized to their words.
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
 import { router, Stack } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -112,6 +115,6 @@ export default function ScanScreen() {
 
 const useStyles = makeStyles(({ colors }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas, padding: space.lg, gap: space.lg },
-  stack: { gap: space.md },
-  camera: { aspectRatio: 1, borderRadius: radius.card, overflow: 'hidden', backgroundColor: colors.night },
+  stack: { gap: space.md, alignItems: 'center' },
+  camera: { alignSelf: 'stretch', aspectRatio: 1, borderRadius: radius.hero, overflow: 'hidden', backgroundColor: colors.night },
 }));

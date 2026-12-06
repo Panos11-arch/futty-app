@@ -1,5 +1,7 @@
 import { Pressable, View } from 'react-native';
 
+import type { ChatLook } from '@/components/messages/chat-look';
+import { Avatar } from '@/components/ui/avatar';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
@@ -15,6 +17,9 @@ const TICK_ICONS: Record<Tick, IconSymbolName[]> = {
   read: ['checkmark.circle.fill'],
 };
 
+/** R8: the sender's circle beside their messages (and the room it keeps). */
+const SENDER_CIRCLE = space.xxl;
+
 export type ChatBubbleProps = {
   body: string;
   createdAt: string;
@@ -28,6 +33,11 @@ export type ChatBubbleProps = {
   /** A failed one of mine: tap to send again. */
   onRetry?: () => void;
   testID?: string;
+  /** R8: 'pills' (Fixture chat): mine on night; theirs with the sender's
+   *  name above the first of a run and their circle beside the last. */
+  look?: ChatLook;
+  /** 'pills' only: who sent theirs (in Fixture chat, the team). */
+  senderName?: string;
 };
 
 /**
@@ -46,61 +56,105 @@ export function ChatBubble({
   onLongPress,
   onRetry,
   testID,
+  look = 'classic',
+  senderName,
 }: ChatBubbleProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const pills = look === 'pills';
+  const sender = pills && !mine ? senderName?.trim() || null : null;
   const time = clockTime(createdAt);
   const failed = tick === 'failed';
-  const metaTone = mine ? 'greenInk' : 'inkMuted';
-  const label = [mine ? 'You' : 'Them', body, time, tick ? TICK_LABELS[tick] : null].filter(Boolean).join(', ');
+  const bodyTone = mine ? (pills ? 'onNight' : 'greenInk') : 'ink';
+  const metaTone = mine ? (pills ? 'onNightMuted' : 'greenInk') : 'inkMuted';
+  const tickColour = failed ? colors.danger : pills ? colors.onNight : colors.greenInk;
+  const who = mine ? 'You' : (sender ?? 'Them');
+  const label = [who, body, time, tick ? TICK_LABELS[tick] : null].filter(Boolean).join(', ');
 
-  return (
-    <View style={[styles.row, mine && styles.rowMine, firstInGroup && styles.groupStart]}>
-      <Pressable
-        testID={testID ?? (mine ? 'bubble-mine' : 'bubble-theirs')}
-        accessibilityRole={failed ? 'button' : undefined}
-        accessibilityLabel={label}
-        accessibilityHint={failed ? 'Tap to send again' : undefined}
-        accessibilityActions={onLongPress ? [{ name: 'longpress', label: 'Copy or report' }] : undefined}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'longpress') onLongPress?.();
-        }}
-        onPress={failed ? onRetry : undefined}
-        onLongPress={onLongPress}
-        delayLongPress={350}
-        style={[
-          styles.bubble,
-          mine ? styles.mine : styles.theirs,
-          lastInGroup && (mine ? styles.tailMine : styles.tailTheirs),
-          tick === 'sending' && styles.sending,
-        ]}>
-        <Text variant="body" tone={mine ? 'greenInk' : 'ink'} selectable={false}>
-          {body}
+  const bubble = (
+    <Pressable
+      testID={testID ?? (mine ? 'bubble-mine' : 'bubble-theirs')}
+      accessibilityRole={failed ? 'button' : undefined}
+      accessibilityLabel={label}
+      accessibilityHint={failed ? 'Tap to send again' : undefined}
+      accessibilityActions={onLongPress ? [{ name: 'longpress', label: 'Copy or report' }] : undefined}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'longpress') onLongPress?.();
+      }}
+      onPress={failed ? onRetry : undefined}
+      onLongPress={onLongPress}
+      delayLongPress={350}
+      style={[
+        styles.bubble,
+        mine ? (pills ? styles.mineNight : styles.mine) : styles.theirs,
+        pills && !mine && styles.theirsPills,
+        lastInGroup && (mine ? styles.tailMine : styles.tailTheirs),
+        tick === 'sending' && styles.sending,
+      ]}>
+      <Text variant="body" tone={bodyTone} selectable={false}>
+        {body}
+      </Text>
+      <View style={styles.meta}>
+        <Text variant="caption" tone={metaTone} tabular>
+          {time}
         </Text>
-        <View style={styles.meta}>
-          <Text variant="caption" tone={metaTone} tabular>
-            {time}
-          </Text>
-          {mine && tick ? (
-            <View testID={`tick-${tick}`} style={styles.ticks}>
-              {TICK_ICONS[tick].map((icon, i) => (
-                <IconSymbol
-                  key={i}
-                  name={icon}
-                  size={ICON.small * 0.7}
-                  color={failed ? colors.danger : colors.greenInk}
-                  style={i > 0 ? styles.secondTick : undefined}
-                />
-              ))}
+        {mine && tick ? (
+          <View testID={`tick-${tick}`} style={styles.ticks}>
+            {TICK_ICONS[tick].map((icon, i) => (
+              <IconSymbol
+                key={i}
+                name={icon}
+                size={ICON.small * 0.7}
+                color={tickColour}
+                style={i > 0 ? styles.secondTick : undefined}
+              />
+            ))}
+          </View>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+
+  const failedLine = failed ? (
+    <Text variant="caption" tone="danger" style={styles.failedLine}>
+      Not sent. Tap to retry.
+    </Text>
+  ) : null;
+
+  if (pills && !mine) {
+    return (
+      <View style={[styles.theirsRow, firstInGroup && styles.groupStart]}>
+        {/* A fixed slot, so every bubble of a run lines up. */}
+        <View testID="bubble-sender-slot" style={styles.senderSlot}>
+          {lastInGroup && sender ? (
+            <View testID="bubble-sender-avatar" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Avatar name={sender} size={SENDER_CIRCLE} />
             </View>
           ) : null}
         </View>
-      </Pressable>
-      {failed ? (
-        <Text variant="caption" tone="danger" style={styles.failedLine}>
-          Not sent. Tap to retry.
-        </Text>
-      ) : null}
+        <View style={styles.theirsColumn}>
+          {firstInGroup && sender ? (
+            <Text
+              testID="bubble-sender"
+              variant="caption"
+              tone="inkMuted"
+              style={styles.senderName}
+              accessibilityElementsHidden
+              importantForAccessibility="no">
+              {sender}
+            </Text>
+          ) : null}
+          {bubble}
+          {failedLine}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={[styles.row, mine && styles.rowMine, firstInGroup && styles.groupStart]}>
+      {bubble}
+      {failedLine}
     </View>
   );
 }
@@ -118,7 +172,10 @@ const useStyles = makeStyles(({ colors }) => ({
     gap: space.xs / 2,
   },
   mine: { backgroundColor: colors.green },
+  mineNight: { backgroundColor: colors.night },
   theirs: { backgroundColor: colors.surface, borderWidth: hairline, borderColor: colors.border },
+  // R8: no heavy borders; the white bubble sits on the canvas.
+  theirsPills: { borderWidth: 0, maxWidth: '100%' },
   // The tail: the corner on the sender's side goes almost square.
   tailMine: { borderBottomRightRadius: space.xs },
   tailTheirs: { borderBottomLeftRadius: space.xs },
@@ -127,4 +184,15 @@ const useStyles = makeStyles(({ colors }) => ({
   ticks: { flexDirection: 'row', alignItems: 'center' },
   secondTick: { marginLeft: -space.sm },
   failedLine: { paddingTop: space.xs / 2 },
+  theirsRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: space.sm,
+    paddingHorizontal: space.md,
+    paddingTop: space.xs / 2,
+    paddingRight: '20%',
+  },
+  senderSlot: { width: SENDER_CIRCLE, alignItems: 'center', justifyContent: 'flex-end' },
+  theirsColumn: { flexShrink: 1, alignItems: 'flex-start' },
+  senderName: { paddingLeft: space.sm, paddingBottom: space.xs / 2 },
 }));
