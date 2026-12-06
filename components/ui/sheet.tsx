@@ -56,6 +56,9 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
   const keyboard = useKeyboardHeight({ follow: !reduceMotion });
   const translateY = useRef(new Animated.Value(offscreen)).current;
   const [mounted, setMounted] = useState(visible);
+  // Whether the owner wants it shown now (read when a slide ends).
+  const wanted = useRef(visible);
+  wanted.current = visible;
 
   // Latest values for the long-lived PanResponder callbacks.
   const latest = useRef({ onClose, reduceMotion, onDismissed });
@@ -75,7 +78,13 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
       easing: MOTION.easing,
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (finished) done?.();
+      // A slide-out that something interrupted (a re-render of the content,
+      // Panos 6 December) still ends closed while the owner wants it closed:
+      // a closed sheet never stays on screen.
+      if (finished || (toValue !== 0 && !wanted.current)) {
+        if (!finished) translateY.setValue(toValue);
+        done?.();
+      }
     });
   };
   const slideRef = useRef(slideTo);
