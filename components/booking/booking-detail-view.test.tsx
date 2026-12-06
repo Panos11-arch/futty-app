@@ -576,6 +576,116 @@ describe('BookingDetailView: venue players', () => {
   });
 });
 
+// N2: the booker asks the venue for a player (spec 13 "Booking modes").
+// The server says whether he can and how many; while a request is open the
+// slot reads "Player requested" with Cancel; a player the venue adds is in
+// the lineup by name with spec 13's line under him.
+describe('BookingDetailView: request a player (N2)', () => {
+  const canAsk = { can_request: true, max_players: 3, request: null };
+  const openRequest = {
+    can_request: false,
+    max_players: 0,
+    request: { id: 'r1', players: 2, players_added: 0, status: 'open' as const, created_at: at(-10) },
+  };
+
+  it('the booker sees "Request a player" next to the spots, and it opens the sheet', async () => {
+    const onRequestPlayer = jest.fn(async () => null);
+    await render(<BookingDetailView {...props(bookerDetail(), { playerRequest: canAsk, onRequestPlayer })} />);
+    const pill = screen.getByTestId('request-player');
+    expect(pill).toHaveTextContent('Request a player');
+    expect(screen.queryByTestId('request-player-sheet')).toBeNull();
+    await fireEvent.press(pill);
+    expect(screen.getByTestId('request-player-sheet')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('request-player-plus'));
+    await act(() => fireEvent.press(screen.getByTestId('request-player-send')));
+    expect(onRequestPlayer).toHaveBeenCalledWith(2);
+  });
+
+  it('opens the sheet at once when asked to (the 6-hour warning)', async () => {
+    await render(
+      <BookingDetailView
+        {...props(bookerDetail(), { playerRequest: canAsk, onRequestPlayer: jest.fn(async () => null), openRequestSheet: true })}
+      />,
+    );
+    expect(screen.getByTestId('request-player-sheet')).toBeTruthy();
+  });
+
+  it('never opens the sheet for someone who can’t ask', async () => {
+    await render(
+      <BookingDetailView
+        {...props(playerDetail(), { playerRequest: null, onRequestPlayer: jest.fn(async () => null), openRequestSheet: true })}
+      />,
+    );
+    expect(screen.queryByTestId('request-player-sheet')).toBeNull();
+    expect(screen.queryByTestId('request-player')).toBeNull();
+  });
+
+  it.each([
+    ['the venue doesn’t offer players (or it’s a half pitch, or full)', { can_request: false, max_players: 0, request: null }],
+    ['not the booker', null],
+  ])('hidden when %s', async (_why, playerRequest) => {
+    await render(
+      <BookingDetailView {...props(bookerDetail(), { playerRequest, onRequestPlayer: jest.fn(async () => null) })} />,
+    );
+    expect(screen.queryByTestId('request-player')).toBeNull();
+    expect(screen.queryByText('Player requested')).toBeNull();
+  });
+
+  it('hidden once the game has started', async () => {
+    await render(
+      <BookingDetailView
+        {...props(bookerDetail(), {
+          playerRequest: canAsk,
+          onRequestPlayer: jest.fn(async () => null),
+          now: new Date(Date.parse(bookerDetail().booking.kickoff_at) + 60_000),
+        })}
+      />,
+    );
+    expect(screen.queryByTestId('request-player')).toBeNull();
+  });
+
+  it('while open: "Player requested", and Cancel sends the request id', async () => {
+    const onCancelPlayerRequest = jest.fn(async () => null);
+    await render(
+      <BookingDetailView {...props(bookerDetail(), { playerRequest: openRequest, onCancelPlayerRequest })} />,
+    );
+    expect(screen.queryByTestId('request-player')).toBeNull();
+    expect(screen.getByTestId('player-requested')).toHaveTextContent('Player requested');
+    await act(() => fireEvent.press(screen.getByTestId('cancel-player-request')));
+    expect(onCancelPlayerRequest).toHaveBeenCalledWith('r1');
+  });
+
+  it('a refused cancel shows its line', async () => {
+    await render(
+      <BookingDetailView
+        {...props(bookerDetail(), {
+          playerRequest: openRequest,
+          onCancelPlayerRequest: jest.fn(async () => 'This request has already closed.'),
+        })}
+      />,
+    );
+    await act(() => fireEvent.press(screen.getByTestId('cancel-player-request')));
+    expect(screen.getByText('This request has already closed.')).toBeTruthy();
+  });
+
+  it.each(['answered', 'cancelled', 'lapsed'] as const)('a %s request shows no "Player requested"', async (status) => {
+    await render(
+      <BookingDetailView
+        {...props(bookerDetail(), {
+          playerRequest: { ...openRequest, request: { ...openRequest.request, status } },
+        })}
+      />,
+    );
+    expect(screen.queryByText('Player requested')).toBeNull();
+  });
+
+  it('the player the venue added is in the lineup by name, with spec 13’s line, for every player', async () => {
+    await render(<BookingDetailView {...props(playerDetail({ venue_players: [{ name: 'Andreas', state: 'accepted' }] }))} />);
+    expect(screen.getByText('Andreas')).toBeTruthy();
+    expect(screen.getByText("Andreas plays free; the team's amounts don't change.")).toBeTruthy();
+  });
+});
+
 describe('BookingDetailView: testIDs for the Maestro tests (.maestro)', () => {
   it('names the booking status, the cancel buttons, the quote lines and the confirm', async () => {
     const p = props(bookerDetail());

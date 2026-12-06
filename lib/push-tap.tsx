@@ -129,6 +129,17 @@ export function routeForPushData(raw: unknown): Href {
   if (bookingId && typeof data.type === 'string' && BOOKING_V2_TYPES.has(data.type)) {
     return { pathname: '/booking/[id]', params: { id: bookingId } };
   }
+  // N2: the 6-hour warning's request_venue_player action (spec 13 "Short
+  // games") opens the booking with the Request a player sheet; the booking
+  // shows it only to a booker who can ask.
+  if (
+    bookingId &&
+    data.type === 'short_game_warning' &&
+    Array.isArray(data.actions) &&
+    data.actions.includes('request_venue_player')
+  ) {
+    return { pathname: '/booking/[id]', params: { id: bookingId, request: '1' } };
+  }
   // P6e: the venue's offered player opens the booking, where the booker answers.
   if (bookingId && isVenuePlayerBookerType(data.type)) return { pathname: '/booking/[id]', params: { id: bookingId } };
   // My Bookings doesn't pick out one booking from the param yet (Panos's screen).

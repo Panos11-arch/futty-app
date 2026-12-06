@@ -207,6 +207,37 @@ export function withdrawVenuePlayer(offerId: string) {
   return supabase.rpc('withdraw_venue_player', { p_offer_id: offerId });
 }
 
+/** N2: "We offer players", off until staff turn it on. Teams can ask the
+ *  venue for a player only while it's on. */
+export function setOffersVenuePlayers(venueId: string, on: boolean) {
+  return supabase.rpc('set_venue_offers_players', { p_venue_id: venueId, p_on: on });
+}
+
+/** N2: a team's open request for venue players (venue_open_player_requests). */
+export type OpenPlayerRequest = {
+  id: string;
+  booking_id: string;
+  booking_day: string;
+  start_time: string;
+  end_time: string;
+  /** The team's name, or the booker's. */
+  requested_by: string;
+  players: number;
+  players_added: number;
+};
+
+/** N2: the venue's open requests, games not yet started, soonest first. */
+export function fetchOpenPlayerRequests(venueId: string) {
+  return supabase.rpc('venue_open_player_requests', { p_venue_id: venueId });
+}
+
+/** N2: a request's facts, one per pill: how many, and how many added so far. */
+export function playerRequestFacts(request: Pick<OpenPlayerRequest, 'players' | 'players_added'>): string[] {
+  const facts = [request.players === 1 ? '1 player' : `${request.players} players`];
+  if (request.players_added > 0) facts.push(`${request.players_added} added`);
+  return facts;
+}
+
 /** P6e no-shows: staff tick a player who came but didn't scan. Counts as a
  *  check-in like any other; no money moves. */
 export function markArrived(matchId: string, profileId: string) {

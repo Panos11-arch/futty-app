@@ -559,3 +559,80 @@ describe('Venue dashboard: weather nudge (P11)', () => {
     expect(screen.queryByText('Bad forecast for a booked game')).toBeNull();
   });
 });
+
+// N2: teams ask the venue for a player. "We offer players" sits next to the
+// 6 v 6 control (off until staff turn it on); open requests show under
+// "Player requests", and "Offer a player" opens that booking's sheet with
+// the name field open. Only ids and on/off are sent.
+describe('Venue dashboard: player requests (N2)', () => {
+  const request = {
+    id: 'r1',
+    booking_id: 'b-app',
+    booking_day: cyprusToday(),
+    start_time: '19:00',
+    end_time: '20:00',
+    requested_by: 'Andreas',
+    players: 2,
+    players_added: 0,
+  };
+
+  beforeEach(() => {
+    delete mockRpcData.venue_open_player_requests;
+  });
+
+  it('"We offer players" is off until staff turn it on, and sends the venue id and on', async () => {
+    await open();
+    const toggle = screen.getByTestId('offers-players-switch');
+    expect(toggle.props.value).toBe(false);
+    await act(() => fireEvent(toggle, 'valueChange', true));
+    expect(rpcCalls('set_venue_offers_players')).toEqual([{ p_venue_id: 'v1', p_on: true }]);
+  });
+
+  it('"We offer players" shows on when the venue has it on', async () => {
+    mockTables.venues = [{ id: 'v1', name: 'Nuevo Campo', base_pitches: 2, allows_6v6_on_5s: false, offers_venue_players: true }];
+    await open();
+    expect(screen.getByTestId('offers-players-switch').props.value).toBe(true);
+    expect(mockCalls).toContainEqual({
+      table: 'venues',
+      method: 'select',
+      args: ['id, name, base_pitches, allows_6v6_on_5s, offers_venue_players'],
+    });
+  });
+
+  it('reads the venue’s open requests and lists them', async () => {
+    mockRpcData.venue_open_player_requests = [request];
+    await open();
+    expect(rpcCalls('venue_open_player_requests')).toEqual([{ p_venue_id: 'v1' }]);
+    expect(await screen.findByText('Player requests')).toBeTruthy();
+    expect(screen.getByTestId('player-request-r1')).toHaveTextContent(/Andreas/);
+  });
+
+  it('no requests: no section', async () => {
+    await open();
+    expect(screen.queryByText('Player requests')).toBeNull();
+  });
+
+  it('"Offer a player" opens the booking’s sheet with the name field open and the request shown', async () => {
+    mockRpcData.venue_open_player_requests = [request];
+    mockRpcData.venue_booking_roster = appRoster({ can_offer_player: true });
+    await open();
+    await act(() => fireEvent.press(screen.getByTestId('offer-for-request-r1')));
+    await waitFor(() => expect(rpcCalls('venue_booking_roster')).toEqual([{ p_booking_id: 'b-app' }]));
+    expect(await screen.findByLabelText("Player's name")).toBeTruthy();
+    expect(screen.getByTestId('sheet-player-requested')).toBeTruthy();
+
+    await act(() => fireEvent.changeText(screen.getByLabelText("Player's name"), 'Loizos'));
+    await act(() => fireEvent.press(screen.getByRole('button', { name: 'Offer Loizos' })));
+    expect(rpcCalls('offer_venue_player')).toEqual([{ p_booking_id: 'b-app', p_name: 'Loizos' }]);
+    // The request list is read again: the offer may have answered it.
+    await waitFor(() => expect(rpcCalls('venue_open_player_requests').length).toBe(2));
+  });
+
+  it('opening a booking from the calendar keeps the name field closed', async () => {
+    mockRpcData.venue_booking_roster = appRoster({ can_offer_player: true });
+    await open();
+    await act(() => fireEvent.press(screen.getByTestId('booking-b-app')));
+    await screen.findByRole('button', { name: 'Offer a player' });
+    expect(screen.queryByLabelText("Player's name")).toBeNull();
+  });
+});

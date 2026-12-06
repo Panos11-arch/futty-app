@@ -28,6 +28,7 @@ import { InviteUsername } from '@/components/booking/invite-username';
 import { YourPaymentsRow } from '@/components/booking/booking-payments-view';
 import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { NoOpponentPanel } from '@/components/booking/no-opponent-panel';
+import { RequestPlayerSheet } from '@/components/booking/request-player-sheet';
 import { TeamNameLink } from '@/components/match/name-links';
 import { SwitchFormat } from '@/components/booking/switch-format';
 import { controlSize, radius, space } from '@/constants/futty-theme';
@@ -51,6 +52,7 @@ import {
   type QuoteResult,
 } from '@/lib/booking-detail';
 import { rosterBySide, sideRow } from '@/lib/booking-opposition';
+import { playerRequestOpen, type PlayerRequestState } from '@/lib/booking-player-request';
 import { slotLabel, useNow, type LoadState, type RosterEntry } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
@@ -98,6 +100,16 @@ export type BookingDetailViewProps = {
    *  removes an accepted one. Each resolves to an error message, or null. */
   onAnswerVenuePlayer?: (offerId: string, accept: boolean) => Promise<string | null>;
   onRemoveVenuePlayer?: (offerId: string) => Promise<string | null>;
+  /** N2: the booker's request for venue players (booking_venue_player_request);
+   *  null or left out: not the booker, so nothing shows. */
+  playerRequest?: PlayerRequestState | null;
+  /** N2: asks for that many players; resolves to an error message, or null. */
+  onRequestPlayer?: (players: number) => Promise<string | null>;
+  /** N2: cancels the open request; resolves to an error message, or null. */
+  onCancelPlayerRequest?: (requestId: string) => Promise<string | null>;
+  /** N2: open the Request a player sheet at once (the 6-hour warning's
+   *  request_venue_player action), when the booker can ask. */
+  openRequestSheet?: boolean;
   /** B3 (Booking v2, a half pitch): side A's captain opens Invite opposition. */
   onInviteOpposition?: () => void;
   /** S20C: Find me an opponent and Browse teams for this booking (side A's captain). */
@@ -171,6 +183,10 @@ function BookingDetailReady({
   weather,
   onAnswerVenuePlayer,
   onRemoveVenuePlayer,
+  playerRequest,
+  onRequestPlayer,
+  onCancelPlayerRequest,
+  openRequestSheet,
   onInviteOpposition,
   onFindOpponent,
   onBrowseTeams,
@@ -285,6 +301,30 @@ function BookingDetailReady({
     const error = await work();
     setVenueBusy(null);
     if (error) setVenueError({ id, message: error });
+  }
+
+  // ---- Request a player (N2) -------------------------------------------
+  const openRequest = playerRequestOpen(playerRequest ?? null);
+  const canRequest = live && playerRequest?.can_request === true && !!onRequestPlayer;
+  const [requestSheet, setRequestSheet] = useState(false);
+  const [requestBusy, setRequestBusy] = useState(false);
+  const [requestError, setRequestError] = useState<string | null>(null);
+  // The 6-hour warning opens the sheet once, only when he can ask.
+  const openedFromNotice = useRef(false);
+  useEffect(() => {
+    if (openRequestSheet && canRequest && !openedFromNotice.current) {
+      openedFromNotice.current = true;
+      setRequestSheet(true);
+    }
+  }, [openRequestSheet, canRequest]);
+
+  async function cancelRequest(requestId: string) {
+    if (!onCancelPlayerRequest || requestBusy) return;
+    setRequestBusy(true);
+    setRequestError(null);
+    const error = await onCancelPlayerRequest(requestId);
+    setRequestBusy(false);
+    if (error) setRequestError(error);
   }
 
   const sheetTitle = asking?.scope === 'whole_team' ? 'Cancel the whole team?' : 'Cancel my spot?';
@@ -517,6 +557,41 @@ function BookingDetailReady({
               <SectionHeader title="Who's playing" />
               <FactPill label={`${spotsTaken(detail)} of ${booking.capacity} spots taken`} />
             </View>
+            {/* N2: one slot, so asking and cancelling swap in place. */}
+            {live && (canRequest || openRequest) ? (
+              <View style={styles.row} testID="player-request-slot">
+                {openRequest ? (
+                  <>
+                    <View testID="player-requested">
+                      <FactPill label="Player requested" />
+                    </View>
+                    <Button
+                      testID="cancel-player-request"
+                      label="Cancel"
+                      variant="secondary"
+                      size="sm"
+                      accessibilityLabel="Cancel player request"
+                      loading={requestBusy}
+                      disabled={requestBusy}
+                      onPress={() => void cancelRequest(openRequest.id)}
+                    />
+                  </>
+                ) : (
+                  <Button
+                    testID="request-player"
+                    label="Request a player"
+                    variant="secondary"
+                    size="sm"
+                    icon="person.fill"
+                    onPress={() => {
+                      setRequestError(null);
+                      setRequestSheet(true);
+                    }}
+                  />
+                )}
+              </View>
+            ) : null}
+            {requestError ? <Banner tone="danger" message={requestError} /> : null}
             <View style={styles.list}>
               {groups ? (
                 <>
@@ -556,6 +631,10 @@ function BookingDetailReady({
                       ) : undefined
                     }
                   />
+                  {/* N2: spec 13's line, once he is named (Anghelo, 6 December). */}
+                  <Text variant="callout" tone="inkMuted" style={styles.venuePlayerLine}>
+                    {`${player.name} plays free; the team's amounts don't change.`}
+                  </Text>
                   {player.id && venueError && venueError.id === player.id ? <Banner tone="danger" message={venueError.message} /> : null}
                 </View>
               ))}
@@ -716,6 +795,14 @@ function BookingDetailReady({
           </View>
         ) : null}
       </Sheet>
+      {onRequestPlayer && playerRequest ? (
+        <RequestPlayerSheet
+          visible={requestSheet}
+          maxPlayers={playerRequest.max_players}
+          onClose={() => setRequestSheet(false)}
+          onRequest={onRequestPlayer}
+        />
+      ) : null}
     </View>
   );
 }
@@ -752,6 +839,7 @@ const useStyles = makeStyles(({ colors }) => ({
   sideTeam: { paddingHorizontal: space.lg, alignItems: 'flex-start' },
   trailing: { alignItems: 'flex-end', gap: space.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  venuePlayerLine: { paddingHorizontal: space.lg, paddingTop: space.xs },
   exits: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
   // The quote's lines share one View (for its testID), spaced as the sheet
   // spaces its content (components/ui/sheet.tsx, content).

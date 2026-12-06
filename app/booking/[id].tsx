@@ -31,6 +31,12 @@ import {
   type QuoteResult,
 } from '@/lib/booking-detail';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
+import {
+  cancelVenuePlayerRequest,
+  fetchPlayerRequest,
+  requestVenuePlayer,
+  type PlayerRequestState,
+} from '@/lib/booking-player-request';
 import { chooseNoOpponent, pullOutOfGipedo } from '@/lib/booking-gipedo';
 import { cancelFree, payOtherHalf, playWholeFromHolds } from '@/lib/booking-opposition';
 import { useLoad } from '@/lib/booking-search';
@@ -59,7 +65,8 @@ function BookingDetail() {
   // Spec 13's rules for the numbers in this screen's text (P10): loads them
   // and re-renders when they arrive.
   useRules();
-  const { id = '' } = useLocalSearchParams<{ id: string }>();
+  // N2: request=1 comes from the 6-hour warning's request_venue_player action.
+  const { id = '', request: requestParam } = useLocalSearchParams<{ id: string; request?: string }>();
   const load = useCallback(() => fetchBookingDetail(id), [id]);
   const { state, reload } = useLoad(id || null, load);
   const inviteMany = useInviteMany(id);
@@ -91,6 +98,24 @@ function BookingDetail() {
       focusedOnce.current = true;
     }, [reload]),
   );
+  // N2: the booker's request for venue players, read again each time the
+  // booking loads (so it follows what the server confirmed).
+  const [playerRequest, setPlayerRequest] = useState<PlayerRequestState | null>(null);
+  const isBooker = detail?.is_booker === true;
+  useEffect(() => {
+    if (!detail || !isBooker) {
+      setPlayerRequest(null);
+      return;
+    }
+    let live = true;
+    void fetchPlayerRequest(detail.booking.id).then((r) => {
+      if (live) setPlayerRequest(r);
+    });
+    return () => {
+      live = false;
+    };
+  }, [detail, isBooker]);
+
   // P11: the forecast for the game's hours.
   const weather = useGameWeather(
     detail?.venue.id,
@@ -158,6 +183,18 @@ function BookingDetail() {
   // P6e: the booker answers a venue's offered player, or removes one; the
   // server tells the venue, and the screen reloads.
   async function venuePlayerAction(action: () => Promise<string | null>): Promise<string | null> {
+    const error = await action();
+    if (error) {
+      haptic.error();
+      return error;
+    }
+    haptic.success();
+    reload();
+    return null;
+  }
+
+  // N2: ask the venue for players, or cancel; then load the booking again.
+  async function playerRequestAction(action: () => Promise<string | null>): Promise<string | null> {
     const error = await action();
     if (error) {
       haptic.error();
@@ -237,6 +274,10 @@ function BookingDetail() {
         onSwitch={switchFormat}
         onAnswerVenuePlayer={(offerId, accept) => venuePlayerAction(() => answerVenuePlayer(offerId, accept))}
         onRemoveVenuePlayer={(offerId) => venuePlayerAction(() => removeVenuePlayer(offerId))}
+        playerRequest={playerRequest}
+        onRequestPlayer={(players) => playerRequestAction(() => requestVenuePlayer(id, players))}
+        onCancelPlayerRequest={(requestId) => playerRequestAction(() => cancelVenuePlayerRequest(requestId))}
+        openRequestSheet={requestParam === '1'}
         onInviteOpposition={() => router.push({ pathname: '/booking-after-pay', params: { bookingId: id } })}
         onFindOpponent={() => router.push({ pathname: '/find-opponent', params: { bookingId: id } })}
         onOpenPlayer={openPlayer}

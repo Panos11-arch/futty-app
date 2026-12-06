@@ -13,6 +13,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
+import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Banner, Button, Sheet, SkeletonText, Text, TextField } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
@@ -25,9 +26,11 @@ import {
   noShowsCaption,
   quoteMovesMoney,
   rosterStateLabel,
+  playerRequestFacts,
   venuePlayerStateLabel,
   venueQuoteWords,
   type AppRoster,
+  type OpenPlayerRequest,
   type BoardBooking,
   type CounterRoster,
   type Roster,
@@ -69,9 +72,23 @@ export type BookingSheetProps = {
   state: RosterLoad;
   onRetry: () => void;
   actions: BookingSheetActions;
+  /** N2: the team's open request for venue players on this booking, if any. */
+  playerRequest?: Pick<OpenPlayerRequest, 'players' | 'players_added'> | null;
+  /** N2: opened from Player requests: the name field starts open. */
+  initialOffering?: boolean;
 };
 
-export function BookingSheet({ visible, onClose, onOpenCustomer, booking, state, onRetry, actions }: BookingSheetProps) {
+export function BookingSheet({
+  visible,
+  onClose,
+  onOpenCustomer,
+  booking,
+  state,
+  onRetry,
+  actions,
+  playerRequest = null,
+  initialOffering = false,
+}: BookingSheetProps) {
   const { height } = useWindowDimensions();
   const title = booking ? `${kindLabel(booking)} · ${hhmm(booking.start_time)}–${hhmm(booking.end_time)}` : '';
   // Close first; open the customer only once the sheet has gone (PR 283).
@@ -95,7 +112,13 @@ export function BookingSheet({ visible, onClose, onOpenCustomer, booking, state,
           <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: onRetry }} />
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'app' ? (
-          <AppGame roster={state.roster} actions={actions} openCustomer={openCustomer} />
+          <AppGame
+            roster={state.roster}
+            actions={actions}
+            openCustomer={openCustomer}
+            playerRequest={playerRequest}
+            initialOffering={initialOffering}
+          />
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'counter' ? (
           <CounterBooking roster={state.roster} actions={actions} openCustomer={openCustomer} />
@@ -147,7 +170,18 @@ function CustomerName({
   );
 }
 
-function AppGame({ roster, actions, openCustomer }: { roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer }) {
+type RequestProps = {
+  playerRequest: Pick<OpenPlayerRequest, 'players' | 'players_added'> | null;
+  initialOffering: boolean;
+};
+
+function AppGame({
+  roster,
+  actions,
+  openCustomer,
+  playerRequest,
+  initialOffering,
+}: { roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer } & RequestProps) {
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -216,7 +250,7 @@ function AppGame({ roster, actions, openCustomer }: { roster: AppRoster; actions
           {error}
         </Text>
       ) : null}
-      <VenuePlayers roster={roster} actions={actions} />
+      <VenuePlayers roster={roster} actions={actions} playerRequest={playerRequest} initialOffering={initialOffering} />
       {roster.collection_started ? <Text tone="inkMuted">Collection has run for this game.</Text> : null}
       {roster.can_run_collection ? (
         <Button
@@ -345,13 +379,18 @@ function PlayerRow({
 /** Spec 13 "Venue-offered players": staff offer a name to a short game; the
  *  booker answers. He plays free and the team's amounts don't change, so
  *  nothing here shows or sends an amount. */
-function VenuePlayers({ roster, actions }: { roster: AppRoster; actions: BookingSheetActions }) {
-  const [offering, setOffering] = useState(false);
+function VenuePlayers({
+  roster,
+  actions,
+  playerRequest,
+  initialOffering,
+}: { roster: AppRoster; actions: BookingSheetActions } & RequestProps) {
+  const [offering, setOffering] = useState(initialOffering);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const players = roster.venue_players ?? [];
-  if (players.length === 0 && !roster.can_offer_player) return null;
+  if (players.length === 0 && !roster.can_offer_player && !playerRequest) return null;
 
   const trimmed = name.trim();
   const who = trimmed || 'The player';
@@ -376,6 +415,17 @@ function VenuePlayers({ roster, actions }: { roster: AppRoster; actions: Booking
   return (
     <View style={styles.quote}>
       <Text variant="headline">Venue players</Text>
+      {/* N2: the team asked; an offer now is accepted at once. */}
+      {playerRequest ? (
+        <View testID="sheet-player-requested" style={styles.player}>
+          <Text>Player requested</Text>
+          <FactRow>
+            {playerRequestFacts(playerRequest).map((fact) => (
+              <FactPill key={fact} label={fact} />
+            ))}
+          </FactRow>
+        </View>
+      ) : null}
       {players.map((player) => {
         const { label, tone } = venuePlayerStateLabel(player.state);
         return (

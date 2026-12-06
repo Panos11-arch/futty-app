@@ -28,7 +28,7 @@
 // the setup list as pill rows with an icon circle.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, Switch, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -51,6 +51,7 @@ import { DayMarks } from '@/components/venue/day-marks';
 import { MarkSheet, type MarkMode } from '@/components/venue/mark-sheet';
 import { NeedPlayersSection } from '@/components/venue/need-players-section';
 import { OfferRedeemSection } from '@/components/venue/offer-redeem-section';
+import { PlayerRequestsSection } from '@/components/venue/player-requests-section';
 import { SetupChecklist } from '@/components/venue/setup-checklist';
 import { TrainingSlotsSection } from '@/components/venue/training-slots-section';
 import { WalkInSheet } from '@/components/venue/walk-in-sheet';
@@ -84,6 +85,7 @@ import {
   describeVenuePlayerError,
   fetchBlockClashes,
   fetchDayBoard,
+  fetchOpenPlayerRequests,
   fetchRoster,
   fetchSlotPrice,
   fetchVenueQuote,
@@ -100,6 +102,7 @@ import {
   removeBlock,
   requestCollection,
   setAllows6v6,
+  setOffersVenuePlayers,
   slotIsPast,
   startBlock,
   unassignedBookings,
@@ -107,6 +110,7 @@ import {
   withdrawVenuePlayer,
   type BlockClashes,
   type BlockInput,
+  type OpenPlayerRequest,
   type BoardBlock,
   type BoardBooking,
   type BoardFlag,
@@ -144,7 +148,14 @@ function countLabel(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-type DashboardVenue ={ id: string; name: string; base_pitches: number | null; allows_6v6_on_5s: boolean };
+type DashboardVenue = {
+  id: string;
+  name: string;
+  base_pitches: number | null;
+  allows_6v6_on_5s: boolean;
+  /** N2: "We offer players", off until staff turn it on. */
+  offers_venue_players: boolean;
+};
 
 type BoardState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; board: DayBoard };
 
@@ -201,6 +212,8 @@ export default function VenueDashboardScreen() {
   const { state: board, reload: reloadBoard } = useDayBoard(venueId, day);
 
   const [opened, setOpened] = useState<BoardBooking | null>(null);
+  // N2: the sheet was opened from Player requests, so its name field starts open.
+  const [offeringFromRequest, setOfferingFromRequest] = useState(false);
   // S22 (b): the booking the sheet shows, kept while it slides away so its
   // onDismissed can fire; a new key on each open starts the sheet afresh.
   const [sheet, setSheet] = useState<{ booking: BoardBooking; key: number } | null>(null);
@@ -222,7 +235,7 @@ export default function VenueDashboardScreen() {
     if (!user) return;
     supabase
       .from('venues')
-      .select('id, name, base_pitches, allows_6v6_on_5s')
+      .select('id, name, base_pitches, allows_6v6_on_5s, offers_venue_players')
       .eq('owner_profile_id', user.id)
       .then(({ data }) => {
         setVenues(data ?? []);
@@ -247,11 +260,46 @@ export default function VenueDashboardScreen() {
     );
   }, []);
 
-  function openBooking(booking: BoardBooking) {
+  function openBooking(booking: BoardBooking, fromRequest = false) {
+    setOfferingFromRequest(fromRequest);
     setOpened(booking);
     setSheet((was) => ({ booking, key: (was?.key ?? 0) + 1 }));
     loadRoster(booking.id);
   }
+
+  // N2: the teams' open requests for venue players.
+  const [requests, setRequests] = useState<OpenPlayerRequest[]>([]);
+  const requestsCall = useRef(0);
+  const loadRequests = useCallback(async () => {
+    const call = ++requestsCall.current;
+    if (!venueId) {
+      setRequests([]);
+      return;
+    }
+    const { data, error } = await fetchOpenPlayerRequests(venueId);
+    if (call !== requestsCall.current) return;
+    setRequests(error || !Array.isArray(data) ? [] : (data as OpenPlayerRequest[]));
+  }, [venueId]);
+  useEffect(() => {
+    void loadRequests();
+  }, [loadRequests]);
+
+  // "Offer a player" on a request: go to its day, then open its booking once
+  // that day's board has it.
+  const [offerFor, setOfferFor] = useState<string | null>(null);
+  function offerForRequest(request: OpenPlayerRequest) {
+    setDay(request.booking_day);
+    setOfferFor(request.booking_id);
+  }
+  useEffect(() => {
+    if (!offerFor || board.status !== 'ready') return;
+    const booking = board.board.bookings.find((b) => b.id === offerFor);
+    if (!booking) return;
+    setOfferFor(null);
+    openBooking(booking, true);
+    // openBooking is the same function each render in effect; only these matter.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [offerFor, board]);
 
   /** A write from the booking sheet: on success, reload the roster and the day. */
   async function bookingWrite(result: Result): Promise<string | null> {
@@ -300,6 +348,8 @@ export default function VenueDashboardScreen() {
       loadRoster(opened.id);
       reloadBoard();
     }
+    // N2: an offer may have answered a request.
+    void loadRequests();
     return null;
   }
 
@@ -372,6 +422,17 @@ export default function VenueDashboardScreen() {
     setBusy(null);
     if (refusal) setNotice(refusal);
     else setVenues((list) => list?.map((v) => (v.id === venue.id ? { ...v, allows_6v6_on_5s: allowed } : v)) ?? null);
+  }
+
+  // N2: "We offer players".
+  async function changeOffersPlayers(on: boolean) {
+    if (!venue || venue.offers_venue_players === on) return;
+    setBusy('offers');
+    setNotice(null);
+    const refusal = await refusalOf(setOffersVenuePlayers(venue.id, on));
+    setBusy(null);
+    if (refusal) setNotice(refusal);
+    else setVenues((list) => list?.map((v) => (v.id === venue.id ? { ...v, offers_venue_players: on } : v)) ?? null);
   }
 
   if (profile.status === 'loading') {
@@ -487,6 +548,8 @@ export default function VenueDashboardScreen() {
 
             <WeatherNudgesList nudges={nudges} today={today} busy={busy} onFlag={flagNudge} />
 
+            <PlayerRequestsSection requests={requests} today={today} onOffer={offerForRequest} />
+
             {board.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
             {board.status === 'error' ? (
               <Banner tone="danger" message={board.message} action={{ label: 'Try again', onPress: reloadBoard }} />
@@ -547,6 +610,25 @@ export default function VenueDashboardScreen() {
               />
             </View>
 
+            {/* N2: next to the 6 v 6 control, as the venue has no settings screen (Panos to confirm). */}
+            <View style={styles.section}>
+              <SectionHeader title="Venue players" />
+              <ListRow
+                variant="pill"
+                testID="offers-players-row"
+                title="We offer players"
+                trailing={
+                  <Switch
+                    testID="offers-players-switch"
+                    accessibilityLabel="We offer players"
+                    value={venue.offers_venue_players === true}
+                    disabled={busy === 'offers'}
+                    onValueChange={(on) => void changeOffersPlayers(on)}
+                  />
+                }
+              />
+            </View>
+
             <View style={styles.section} testID="venue-setup">
               <SectionHeader title="Venue setup" />
               {SETUP.map((s) => (
@@ -591,6 +673,8 @@ export default function VenueDashboardScreen() {
         state={roster}
         onRetry={() => opened && loadRoster(opened.id)}
         actions={actions}
+        playerRequest={requests.find((r) => r.booking_id === (opened ?? sheet?.booking)?.id) ?? null}
+        initialOffering={offeringFromRequest}
       />
       {venue && walkIn ? (
         <WalkInSheet

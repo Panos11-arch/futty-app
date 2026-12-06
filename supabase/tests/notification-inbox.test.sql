@@ -23,8 +23,9 @@ declare
     'team_of_the_week', 'top_up_charged', 'tournament_cancelled', 'tournament_deadline_moved',
     'tournament_entry_refunded', 'tournament_moved_up', 'tournament_sub_dropped', 'tournament_team_released',
     'venue_booking_cancelled', 'venue_closed_new_bookings', 'venue_condition_warning', 'venue_daily_summary',
-    'venue_new_booking', 'venue_player_accepted', 'venue_player_declined', 'venue_player_offered',
-    'venue_player_removed', 'venue_player_withdrawn', 'venue_short_game'
+    'venue_new_booking', 'venue_player_accepted', 'venue_player_added', 'venue_player_declined',
+    'venue_player_offered', 'venue_player_removed', 'venue_player_requested', 'venue_player_withdrawn',
+    'venue_short_game'
   ];
   v_missing text[];
   v_gone text[];

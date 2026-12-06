@@ -196,9 +196,11 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   venue_daily_summary: F,
   venue_new_booking: F,
   venue_player_accepted: F,
+  venue_player_added: F,
   venue_player_declined: F,
   venue_player_offered: F,
   venue_player_removed: F,
+  venue_player_requested: F,
   venue_player_withdrawn: F,
   venue_short_game: F,
 };
@@ -302,9 +304,11 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   venue_daily_summary: look('list.clipboard.fill', 'info'),
   venue_new_booking: look('calendar', 'positive'),
   venue_player_accepted: look('checkmark', 'positive'),
+  venue_player_added: look('person.fill', 'positive'),
   venue_player_declined: look('xmark', 'neutral'),
   venue_player_offered: look('person.fill', 'info'),
   venue_player_removed: look('xmark', 'neutral'),
+  venue_player_requested: look('person.fill', 'info'),
   venue_player_withdrawn: look('xmark', 'neutral'),
   venue_short_game: look('person.2.fill', 'warning'),
 };

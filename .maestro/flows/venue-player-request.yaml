@@ -1,0 +1,55 @@
+# Journey (N2, request a player): venue staff turn "We offer players" on
+# and off on the venue dashboard (next to the 6 v 6 control). The seed
+# starts it off on every run (scripts/e2e-seed/seed.ts e2eStaffVenue). The
+# booker's side (Request a player, Player requested, Cancel) needs a
+# confirmed "pay for myself" booking at a venue that offers players; the
+# seed has none yet, so it is covered by Jest
+# (components/booking/booking-detail-view.test.tsx) until Panos adds one.
+appId: com.panosalepis.futtyapp
+name: venue-player-request
+tags:
+  - e2e
+  - venue
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-staff@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- assertVisible:
+    id: home-screen
+
+# ---- The dashboard ---------------------------------------------------------
+- tapOn:
+    id: header-menu
+- scrollUntilVisible:
+    element:
+      id: account-venue-dashboard
+    direction: DOWN
+    timeout: 10000
+- tapOn:
+    id: account-venue-dashboard
+- extendedWaitUntil:
+    visible:
+      id: venue-dashboard-next-day
+    timeout: 20000
+
+# ---- "We offer players": on, then off again ---------------------------------
+- scrollUntilVisible:
+    element:
+      id: offers-players-row
+    direction: DOWN
+    timeout: 10000
+- assertVisible:
+    id: offers-players-row
+    text: '.*We offer players.*'
+- tapOn:
+    id: offers-players-switch
+- tapOn:
+    id: offers-players-switch
+- assertVisible:
+    id: offers-players-switch
