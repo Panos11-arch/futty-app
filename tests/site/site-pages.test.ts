@@ -14,6 +14,8 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { FOLLOW_LINKS } from '@/lib/follow-futty';
+
 const ROOT = join(__dirname, '..', '..');
 const SITE = join(ROOT, 'site');
 
@@ -192,9 +194,10 @@ describe('the invite link page (/i/)', () => {
     for (const img of images) expect(img).toMatch(/^img\/(logo\.png|favicon[^/]*|apple-touch-icon[^/]*)$/);
   });
 
-  it('links nothing else outside the site, and the site by path', () => {
+  it('links nothing else outside the site (but Follow Futty), and the site by path', () => {
+    const follow = FOLLOW_LINKS.map((l) => l.url);
     for (const href of hrefs(invitePage)) {
-      if (STORES.includes(href) || href.startsWith('mailto:')) continue;
+      if (STORES.includes(href) || follow.includes(href) || href.startsWith('mailto:')) continue;
       expect(href).toMatch(/^\//);
     }
     for (const link of ['/privacy/', '/terms/', '/cookies/', '/support/', 'mailto:support@futty.app']) {

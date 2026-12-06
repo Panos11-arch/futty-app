@@ -1,12 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, ScrollView, Share, View } from 'react-native';
+import { Alert, Linking, ScrollView, Share, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { FollowFutty } from '@/components/follow-futty';
 import { MenuRow, MenuSection } from '@/components/menu-row';
 import { useAuth } from '@/lib/auth';
 import { resetInviteLinks } from '@/lib/invite-links';
 import { fetchMyPlayerCard } from '@/lib/player-card';
+import { rateFuttyUrl } from '@/lib/match/store-review';
 import { useIsAppAdmin } from '@/lib/match/use-tournament';
 import { MODERATION_HREF } from '@/lib/posts/links';
 import { isPremiumPlayer } from '@/lib/premium';
@@ -27,6 +29,9 @@ import { makeStyles } from '@/lib/theme';
  * (Teams, Matches, Leagues) until S6–S9, Leaderboards until S15, and Your
  * activity until S8. Terms, Privacy policy and How Futty works are in Help.
  * Every row is one tap from here.
+ * R5c (spec 05 section 17): "Rate Futty" ends More and opens the store's
+ * rating page (hidden until app.json has the store links), then Follow Futty
+ * (Instagram and Facebook) at the bottom, above Log out.
  */
 export default function AccountMenuScreen() {
   const styles = useStyles();
@@ -35,6 +40,7 @@ export default function AccountMenuScreen() {
   const premium = isPremiumPlayer(profile) === true;
   const unread = useUnreadMessages();
   const { admin } = useIsAppAdmin();
+  const storeUrl = rateFuttyUrl();
   // Share follows the player card (S8): no Share for a minor or a player
   // without a username (my_player_card's show_qr). Hidden until it's known.
   const [canShare, setCanShare] = useState(false);
@@ -196,7 +202,17 @@ export default function AccountMenuScreen() {
             label="Reset invite link"
             onPress={confirmResetInviteLink}
           />
+          {storeUrl ? (
+            <MenuRow
+              testID="account-rate-futty"
+              icon="star.fill"
+              label="Rate Futty"
+              onPress={() => Linking.openURL(storeUrl).catch(() => {})}
+            />
+          ) : null}
         </MenuSection>
+
+        <FollowFutty />
 
         <View style={styles.logoutSection}>
           <MenuSection>

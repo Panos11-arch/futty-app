@@ -1,4 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import * as StoreReview from 'expo-store-review';
 import { Linking } from 'react-native';
 
 import { GameFeedbackCard } from '@/components/match/game-feedback-card';
@@ -10,7 +12,21 @@ jest.mock('@/lib/match/game-feedback-api', () => ({
   submitGameFeedback: (...a: unknown[]) => mockSubmit(...a),
   dismissGameFeedback: (...a: unknown[]) => mockDismiss(...a),
 }));
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/supabase', () => ({
+  supabase: { auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'me' } } }, error: null }) } },
+}));
+// R5c: the store's rating pop-up after the answer, for players with 3 played
+// games (the server's all-time count).
+let mockPlayed = 3;
+jest.mock('@/lib/match/stats-api', () => ({
+  getPlayerSeasonStats: () => Promise.resolve({ stats: { appearances: mockPlayed }, error: null }),
+}));
+jest.mock('expo-store-review', () => ({
+  isAvailableAsync: jest.fn(() => Promise.resolve(true)),
+  requestReview: jest.fn(() => Promise.resolve()),
+  storeUrl: jest.fn(() => null),
+}));
+const requestReview = StoreReview.requestReview as jest.Mock;
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
@@ -22,9 +38,12 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
 const VENUE = 'Nuevo Campo Football Centre Strovolos';
 const LINK = 'https://g.page/r/nuevo/review';
 
-beforeEach(() => {
+beforeEach(async () => {
   mockSubmit.mockReset();
   mockDismiss.mockReset();
+  requestReview.mockClear();
+  mockPlayed = 3;
+  await AsyncStorage.clear();
 });
 
 async function card(onDone = jest.fn(), framed = true) {
@@ -188,5 +207,62 @@ describe('GameFeedbackCard at every size', () => {
     await fireEvent.press(screen.getByTestId('gf-send'));
     expect(await screen.findByTestId('gf-google')).toBeTruthy();
     expectNotCut('Thanks for rating the game');
+  });
+
+  describe("R5c: the store's rating pop-up (spec 05 section 17)", () => {
+    async function answer(stars: number) {
+      await fireEvent.press(screen.getByTestId(`gf-stars-${stars}`));
+      await fireEvent.press(screen.getByTestId('gf-send'));
+      await screen.findByText('Thanks for rating the game');
+    }
+
+    it.each([1, 3, 5])('asks the phone right after the answer, with 3 played games, whatever the stars: %i', async (stars) => {
+      mockSubmit.mockResolvedValue({ googleReviewUrl: null, error: null });
+      await card();
+      expect(requestReview).not.toHaveBeenCalled();
+      await answer(stars);
+      await waitFor(() => expect(requestReview).toHaveBeenCalledTimes(1));
+    });
+
+    it('not with 2 played games', async () => {
+      mockPlayed = 2;
+      mockSubmit.mockResolvedValue({ googleReviewUrl: null, error: null });
+      await card();
+      await answer(5);
+      await new Promise((r) => setImmediate(r));
+      expect(requestReview).not.toHaveBeenCalled();
+    });
+
+    it('not before the answer: choosing stars, a failed send or Not now never asks', async () => {
+      mockSubmit.mockResolvedValueOnce({ googleReviewUrl: null, error: { message: 'network down' } });
+      mockDismiss.mockResolvedValue({ error: null });
+      await card();
+      await fireEvent.press(screen.getByTestId('gf-stars-5'));
+      await fireEvent.press(screen.getByTestId('gf-send'));
+      await screen.findByText('Try again');
+      await new Promise((r) => setImmediate(r));
+      expect(requestReview).not.toHaveBeenCalled();
+    });
+
+    it('Not now never asks', async () => {
+      mockDismiss.mockResolvedValue({ error: null });
+      const onDone = await card();
+      await fireEvent.press(screen.getByTestId('gf-not-now'));
+      expect(onDone).toHaveBeenCalledWith('dismissed');
+      await new Promise((r) => setImmediate(r));
+      expect(requestReview).not.toHaveBeenCalled();
+    });
+
+    it('not a second time the same day, from another game', async () => {
+      mockSubmit.mockResolvedValue({ googleReviewUrl: null, error: null });
+      await card();
+      await answer(4);
+      await waitFor(() => expect(requestReview).toHaveBeenCalledTimes(1));
+      await screen.unmount();
+      await show(<GameFeedbackCard matchId="m2" venueName={VENUE} onDone={jest.fn()} testID="gf" />, 'light', 1, 1);
+      await answer(2);
+      await new Promise((r) => setImmediate(r));
+      expect(requestReview).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -6,6 +6,10 @@
 // <venue>?"; in the after-game sheet and the notification's screen, whose
 // title already asks "How was the game?", it sits bare under the venue's name
 // (`framed` false).
+// R5c: once the answer is saved, whatever the stars, the app asks the phone
+// for the store's own rating pop-up (lib/match/store-review.ts decides: 3
+// played games, once a day, if the phone can). Never before the answer and
+// never on Not now.
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -20,6 +24,7 @@ import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
 import { dismissGameFeedback, submitGameFeedback } from '@/lib/match/game-feedback-api';
 import { describeGameFeedbackError, STALE_GAME_FEEDBACK_ERRORS } from '@/lib/match/game-feedback-errors';
+import { maybeAskForStoreReview } from '@/lib/match/store-review';
 import { makeStyles } from '@/lib/theme';
 
 export type GameFeedbackOutcome = 'answered' | 'dismissed' | 'gone';
@@ -68,6 +73,7 @@ export function GameFeedbackCard({
     const { googleReviewUrl, error } = await submitGameFeedback(matchId, stars, comment);
     if (error) return failed(error, 'send');
     setPhase({ kind: 'thanks', googleReviewUrl });
+    void maybeAskForStoreReview();
   }
 
   async function notNow() {
