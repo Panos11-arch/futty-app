@@ -1,8 +1,10 @@
 // A6 "Share" on the match page: confirmed matches with a score only; each
 // card is exported as a PNG and its file path handed to the share sheet; a
 // failed export says so inline, with "Try again".
-// A6b: the viewer's own hat-trick card at 3+ goals (the server's count); our
-// sheet closes before the phone's share sheet opens; haptics; @handle.
+// A6b: the viewer's own hat-trick card at 3+ goals (the server's count);
+// haptics; @handle. 5 December: the phone's share sheet opens over ours
+// (opening it once ours had closed never showed it on Panos's iPhone), and
+// ours closes after.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { MatchShare } from '@/components/match/match-share';
@@ -148,12 +150,12 @@ describe('MatchShare', () => {
     expect(screen.queryByText("The card couldn't be shared. Try again.")).toBeNull();
   });
 
-  it("closes our sheet first: the phone's share sheet opens only once ours has gone", async () => {
+  it("opens the phone's share sheet while ours is still up, then closes ours", async () => {
     await openSheet();
     await fireEvent.press(screen.getByTestId('share-result'));
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
-    expect(sheetUpAtShare).toEqual([false]);
-    expect(screen.queryByText('Share the match')).toBeNull();
+    expect(sheetUpAtShare).toEqual([true]);
+    await waitFor(() => expect(screen.queryByText('Share the match')).toBeNull());
   });
 
   it('a light haptic on share; an error haptic when it fails', async () => {
@@ -164,11 +166,12 @@ describe('MatchShare', () => {
     expect(haptic.error).not.toHaveBeenCalled();
   });
 
-  it("a failed share says so under Share, and Try again shares the same file", async () => {
+  it("a failed share says so in our sheet, which stays, and Try again shares the same file", async () => {
     mockShare.mockImplementationOnce(() => Promise.reject(new Error('share')));
     await openSheet();
     await fireEvent.press(screen.getByTestId('share-result'));
     expect(await screen.findByText("The card couldn't be shared. Try again.")).toBeTruthy();
+    expect(screen.getByText('Share the match')).toBeTruthy();
     expect(haptic.error).toHaveBeenCalled();
     await fireEvent.press(screen.getByText('Try again'));
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(2));
@@ -202,7 +205,7 @@ describe('MatchShare: hat-trick', () => {
     expect(mockGetMatchLog).toHaveBeenCalledWith('m1');
     await fireEvent.press(screen.getByTestId('share-hattrick'));
     await waitFor(() => expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-hattrick-m1.png'));
-    expect(sheetUpAtShare).toEqual([false]);
+    expect(sheetUpAtShare).toEqual([true]);
   });
 
   it('hides it at 2 goals', async () => {

@@ -1,33 +1,41 @@
-// A6b: sharing a card from one of our sheets. iOS can't show the phone's
-// share sheet over our Modal (PRs 283 and 285), so a share first writes the PNG
-// while the card is still on screen, then closes our sheet, and opens the
-// share sheet from Sheet's onDismissed, once ours has left the screen.
-// A failed write shows in our sheet; a failed share shows under the button
-// that opened it, with "Try again" sharing the same file.
-import { useRef, useState } from 'react';
+// A6b: sharing a card from one of our sheets. The PNG is written while the
+// card is on screen, then the phone's share sheet opens over ours.
+//
+// Panos, 5 December: it used to close our sheet first and open the share
+// sheet from Sheet's onDismissed, and on his iPhone the share sheet never
+// appeared. expo-sharing presents from the top view controller, which at that
+// moment was our Modal while iOS was still taking it away, and iOS doesn't
+// present over a controller that is being dismissed. Our sheet is a normal
+// presented controller while it is up, so the share sheet opens over it; ours
+// closes once the share sheet has (shared, saved or cancelled).
+//
+// A failed write or share shows in our sheet; "Try again" on a failed share
+// shares the same file again.
+import { useState } from 'react';
 import type Svg from 'react-native-svg';
 
 import { haptic } from '@/lib/haptics';
 import { SHARE_CARD_FAILED, shareCardFile, writeCardPng, type CardSvg } from '@/lib/match/share-export';
 
-type Pending = { uri: string; title: string };
-
 export function useCardShare<K extends string>(onClose: () => void) {
-  const pending = useRef<Pending | null>(null);
   const [busy, setBusy] = useState<K | null>(null);
   const [writeError, setWriteError] = useState<{ kind: K; message: string } | null>(null);
-  const [shareError, setShareError] = useState<(Pending & { message: string }) | null>(null);
+  const [shareError, setShareError] = useState<{ kind: K; uri: string; title: string; message: string } | null>(null);
 
-  const send = async (item: Pending) => {
+  const send = async (kind: K, uri: string, title: string) => {
     setShareError(null);
-    const result = await shareCardFile(item.uri, item.title);
+    setBusy(kind);
+    const result = await shareCardFile(uri, title);
+    setBusy(null);
     if (result.status === 'error') {
       haptic.error();
-      setShareError({ ...item, message: result.message });
+      setShareError({ kind, uri, title, message: result.message });
+      return;
     }
+    onClose();
   };
 
-  /** Writes the card, then closes the sheet; the share opens once it has gone. */
+  /** Writes the card, then opens the phone's share sheet over ours. */
   const share = async (kind: K, svg: Svg | null, fileName: string, title: string) => {
     haptic.tap();
     setWriteError(null);
@@ -45,23 +53,20 @@ export function useCardShare<K extends string>(onClose: () => void) {
       setWriteError({ kind, message: file.message });
       return;
     }
-    pending.current = { uri: file.uri, title };
-    onClose();
-  };
-
-  /** For the sheet's onDismissed. */
-  const onDismissed = () => {
-    const item = pending.current;
-    pending.current = null;
-    if (item) void send(item);
+    await send(kind, file.uri, title);
   };
 
   return {
     share,
-    onDismissed,
     busy,
     writeError,
-    clearWriteError: () => setWriteError(null),
-    shareError: shareError ? { message: shareError.message, retry: () => send(shareError) } : null,
+    /** Our sheet is closing: forget a failed write or share. */
+    clearWriteError: () => {
+      setWriteError(null);
+      setShareError(null);
+    },
+    shareError: shareError
+      ? { message: shareError.message, retry: () => void send(shareError.kind, shareError.uri, shareError.title) }
+      : null,
   };
 }
