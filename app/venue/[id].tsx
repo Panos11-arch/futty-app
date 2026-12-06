@@ -134,7 +134,13 @@ function VenuePage() {
   // S20, Team vs team (from a friend chat through Book a pitch): the
   // checkout starts on half pitch, where the server offers it.
   const [initialKind] = useState(() => initialKindFor(peekBookingPreselect()));
+  // The payment sheet: open or not, and the pitch it was opened on. The pitch
+  // is kept while the sheet slides away (Panos, 6 December): clearing it on
+  // close made the checkout show "This pitch was just taken" mid-close, and
+  // the sheet stayed on screen with that line and wouldn't close.
+  const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetPitch, setSheetPitch] = useState<string | null>(null);
+  const closeSheet = () => setSheetOpen(false);
 
   const openDirections = () => {
     if (!venue) return;
@@ -188,7 +194,10 @@ function VenuePage() {
           onPitch: (key) => {
             if (!checkout.bookingHeld) setPitchKey(key);
           },
-          onContinue: setSheetPitch,
+          onContinue: (key) => {
+            setSheetPitch(key);
+            setSheetOpen(true);
+          },
           onRetry: () => {
             options.reload();
             slots.reload();
@@ -200,7 +209,7 @@ function VenuePage() {
         }}
       />
       {slot ? (
-        <Sheet visible={sheetPitch !== null} onClose={() => setSheetPitch(null)} title={dayTimeLabel(slot.day, slot.start)}>
+        <Sheet visible={sheetOpen} onClose={closeSheet} title={dayTimeLabel(slot.day, slot.start)}>
           <CheckoutView
             variant="sheet"
             pitchKey={sheetPitch}
@@ -216,7 +225,7 @@ function VenuePage() {
               checkout.errorLink === 'my-bookings'
                 ? () => {
                     // The sheet closes first so My bookings isn't behind it.
-                    setSheetPitch(null);
+                    closeSheet();
                     router.push('/my-bookings');
                   }
                 : undefined
@@ -224,12 +233,12 @@ function VenuePage() {
             bookingHeld={checkout.bookingHeld}
             heldChoice={checkout.heldChoice}
             onPayOwed={() => {
-              setSheetPitch(null);
+              closeSheet();
               openPayOwed();
             }}
             onHelp={() => {
               // The sheet closes first so the chat isn't behind it; the pitch stays chosen.
-              setSheetPitch(null);
+              closeSheet();
               router.push(futtyAiHref(NEW_CHAT));
             }}
           />
