@@ -61,10 +61,17 @@ jest.mock('expo-router', () => {
   };
 });
 jest.mock('@/lib/use-notifications', () => ({ useNotifications: () => ({ unreadCount: 0 }) }));
+// I1: the invite pop-up's sheet reads the safe area.
+jest.mock('react-native-safe-area-context', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
+});
 const mockRedeemInvite = jest.fn();
+const mockPreviewInvite = jest.fn();
 jest.mock('@/lib/invite-links', () => ({
   ...jest.requireActual('@/lib/invite-links'),
   redeemInviteLink: (...a: unknown[]) => mockRedeemInvite(...a),
+  previewInviteLink: (...a: unknown[]) => mockPreviewInvite(...a),
 }));
 jest.mock('@/lib/use-my-bookings', () => ({
   useMyBookings: () => ({ ...mockBookings, reload: mockReloads.bookings }),
@@ -438,24 +445,32 @@ describe('Home (S3, image 01)', () => {
     expect(tree.indexOf('"owed-banner"')).toBeLessThan(tree.indexOf('"next-game-skeleton"'));
   });
 
-  // S20A (c): an invite link opened while signed out is redeemed here, once.
-  it('a stored invite code is redeemed once and its banner sits under the quick actions', async () => {
+  // I1: an invite link opened while signed out shows in the invite pop-up
+  // (components/home/invite-popup.test.tsx): Home asks what it would do and
+  // never redeems it on its own.
+  it('a stored invite code opens the invite pop-up, and nothing is redeemed', async () => {
     await AsyncStorage.setItem('futty.pendingInviteCode', 'Ab3dE6gH9k');
-    mockRedeemInvite.mockResolvedValue({ result: 'request_sent', ownerId: 'p1', ownerUsername: 'ann' });
+    mockRedeemInvite.mockClear();
+    mockPreviewInvite.mockResolvedValue({ kind: 'friend', owner: { id: 'p1', firstName: 'Ann', username: 'ann' } });
     await render(<HomeScreen />);
-    await screen.findByTestId('home-invite-link-banner');
-    expect(mockRedeemInvite).toHaveBeenCalledTimes(1);
-    expect(mockRedeemInvite).toHaveBeenCalledWith('Ab3dE6gH9k');
+    await screen.findByTestId('invite-popup');
+    expect(screen.getAllByText('Add Ann?').length).toBeGreaterThan(0);
+    expect(mockPreviewInvite).toHaveBeenCalledWith('Ab3dE6gH9k');
+    expect(mockRedeemInvite).not.toHaveBeenCalled();
+    // A sheet: it takes no room between the sections.
     const tree = treeText();
-    expect(tree.indexOf('"Book a pitch"')).toBeLessThan(tree.indexOf('"home-invite-link-banner"'));
+    expect(tree).not.toContain('home-invite-link-banner');
   });
 
-  it('no stored invite code: no call, no banner', async () => {
+  it('no stored invite code and nothing waiting: no pop-up', async () => {
+    await AsyncStorage.clear();
     mockRedeemInvite.mockClear();
+    mockPreviewInvite.mockClear();
     await render(<HomeScreen />);
     await act(async () => undefined);
+    expect(mockPreviewInvite).not.toHaveBeenCalled();
     expect(mockRedeemInvite).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('home-invite-link-banner')).toBeNull();
+    expect(screen.queryByTestId('invite-popup')).toBeNull();
   });
 
   it('pull to refresh reloads the sections', async () => {

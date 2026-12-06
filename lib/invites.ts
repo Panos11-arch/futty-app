@@ -39,6 +39,56 @@ export async function declineInvite(inviteId: string) {
   return supabase.rpc('decline_invite', { p_invite_id: inviteId });
 }
 
+/** I1: Accept (card, cash or neither) or Decline on a game or team invite,
+ *  from Notifications or the pop-up. Returns its one error line, or null.
+ *  I1 decision 8: declining tells whoever sent it (the server does). */
+export async function answerInvite(
+  inviteId: string,
+  choice: 'accept' | 'decline',
+  method?: 'card' | 'cash',
+): Promise<{ error: string | null }> {
+  try {
+    const { error } =
+      choice === 'decline' ? await declineInvite(inviteId) : method ? await acceptInvite(inviteId, method) : await acceptInvite(inviteId);
+    return { error: error ? describeInviteError(error) : null };
+  } catch {
+    return { error: 'Couldn’t send your answer. Try again.' };
+  }
+}
+
+/** I1: who sent an invite, or who owns a link, as get_public_profile names
+ *  them (a hidden minor: first name only; blocked: nobody, all null). */
+export type InvitePerson = { id: string | null; firstName: string | null; username: string | null };
+
+/** I1: a game's card. day is the Cyprus "YYYY-MM-DD", startTime "HH:MM";
+ *  shareCents is what accepting costs by card, priced by the server (0:
+ *  nothing to pay). */
+export type InviteGame = {
+  bookingId: string;
+  day: string;
+  startTime: string;
+  venueName: string | null;
+  format: string;
+  shareCents: number;
+  cashOk: boolean;
+};
+
+export type WaitingInvite =
+  | { inviteId: string; kind: 'booking'; from: InvitePerson; game: InviteGame }
+  | { inviteId: string; kind: 'team'; from: InvitePerson; team: { id: string; name: string } };
+
+/** I1: the pending game and team invites waiting for me, in the server's
+ *  order (games by kickoff, then teams oldest first). */
+export async function myWaitingInvites(): Promise<WaitingInvite[] | { error: string }> {
+  try {
+    const { data, error } = await supabase.rpc('my_waiting_invites');
+    if (error) return { error: error.message };
+    return Array.isArray(data) ? (data as WaitingInvite[]) : [];
+  } catch {
+    return { error: 'network' };
+  }
+}
+
 /** Current status of each invite, keyed by id (RLS returns only your own). */
 export async function inviteStatuses(inviteIds: string[]) {
   if (inviteIds.length === 0) return new Map<string, InviteStatus>();

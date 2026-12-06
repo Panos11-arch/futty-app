@@ -120,6 +120,9 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   post_invite: P,
   message_new: P,
   booking_invite: P,
+  // I1: the player who declined.
+  booking_invite_declined: P,
+  team_invite_declined: P,
   squad_post: P,
   // About a team: invites, captaincy, opponents, fixtures, teams you follow, tournament places.
   team_invite: T,
@@ -224,6 +227,8 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   post_invite: look('paperplane.fill', 'info'),
   message_new: look('bubble.left.fill', 'info'),
   booking_invite: look('soccerball', 'positive'),
+  booking_invite_declined: look('xmark', 'neutral'),
+  team_invite_declined: look('xmark', 'neutral'),
   squad_post: look('person.2.fill', 'info'),
   // Teams and opponents.
   team_invite: look('shield.fill', 'info'),

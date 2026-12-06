@@ -29,7 +29,7 @@ jest.mock('@/components/home/game-feedback-section', () => ({ GameFeedbackSectio
 jest.mock('@/components/home/games-needing-players', () => ({ GamesNeedingPlayers: mockSection('GamesNeedingPlayers') }));
 jest.mock('@/components/home/home-banner', () => ({ HomeBanner: mockSection('HomeBanner') }));
 jest.mock('@/components/home/home-greeting', () => ({ HomeGreeting: mockSection('HomeGreeting') }));
-jest.mock('@/components/home/invite-link-banner', () => ({ InviteLinkBanner: mockSection('InviteLinkBanner') }));
+jest.mock('@/components/home/invite-popup', () => ({ InvitePopup: mockSection('InvitePopup') }));
 jest.mock('@/components/home/log-score-section', () => ({ LogScoreSection: mockSection('LogScoreSection') }));
 jest.mock('@/components/home/owed-banner', () => ({ OwedBanner: mockSection('OwedBanner') }));
 jest.mock('@/components/home/quick-actions', () => ({ QuickActions: mockSection('QuickActions') }));
@@ -55,7 +55,7 @@ const SECTIONS = [
   'HomeGreeting',
   'QuickActions',
   'OwedBanner',
-  'InviteLinkBanner',
+  'InvitePopup',
   'NoOpponentChoices',
   'LogScoreSection',
   'GameFeedbackSection',

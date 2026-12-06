@@ -5,7 +5,7 @@
 // Featured event, the rotating banner, Futty Games (G1). Every section
 // hides itself when it has nothing to show.
 //
-// The owed banner, an invite link's result (S20A (c)) and a half pitch's
+// The owed banner, the invite pop-up (I1) and a half pitch's
 // no-opponent choice (B3) aren't in the agreed image; they sit right under the quick actions so money owed always
 // shows. Nothing that loads sits above the quick actions: a button moving
 // under a finger drops the tap.
@@ -24,7 +24,7 @@ import { GameFeedbackSection } from '@/components/home/game-feedback-section';
 import { GamesNeedingPlayers } from '@/components/home/games-needing-players';
 import { HomeBanner } from '@/components/home/home-banner';
 import { HomeGreeting } from '@/components/home/home-greeting';
-import { InviteLinkBanner } from '@/components/home/invite-link-banner';
+import { InvitePopup } from '@/components/home/invite-popup';
 import { LogScoreSection } from '@/components/home/log-score-section';
 import { OwedBanner } from '@/components/home/owed-banner';
 import { QuickActions } from '@/components/home/quick-actions';
@@ -77,8 +77,9 @@ const HomeSections = memo(function HomeSections({ refreshSignal }: { refreshSign
       <HomeGreeting />
       <QuickActions />
       <OwedBanner refreshSignal={refreshSignal} />
-      {/* S20A (c): an invite link opened while signed out, redeemed once he's in. */}
-      <InviteLinkBanner />
+      {/* I1: every invite waiting for him (a kept link, games, teams) in one pop-up. A
+          sheet, so it takes no room here. */}
+      <InvitePopup />
       <NoOpponentChoices />
       <LogScoreSection refreshSignal={refreshSignal} />
       {/* N3: "How was the game at <venue>?" for a while after a game (app_rules.game_feedback_hours). */}
