@@ -203,12 +203,11 @@ declare
   v_block uuid;
   v_legacy uuid;
 begin
-  perform tests.act_as(v_owner);
+  -- An old training row (V1: the app no longer inserts them): set up directly.
   insert into public.venue_bookings (venue_id, booking_day, start_time, end_time, pitches, capacity, format, status,
                                      created_by, amount_cents, booking_type)
   values (v_venue, tests.cyprus_today() + 3, '09:00', '10:00', 1, 0, 'Training', 'confirmed', v_owner, 0, 'owner_block')
   returning id into v_block;
-  perform tests.act_as_postgres();
   assert (tests.match_of(v_block)).id is null, 'an owner block is not a game';
 
   insert into public.venue_bookings (venue_id, booking_day, start_time, end_time, pitches, capacity, format, status,

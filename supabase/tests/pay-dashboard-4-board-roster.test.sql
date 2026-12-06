@@ -38,12 +38,13 @@ begin
   perform tests.act_as(v_owner);
   v_counter := public.add_counter_booking(v_venue, v_day, '18:00', '19:00', '5-a-side', 'phone', 'Maria',
                                           '+35799000002', p_charged_cents => 5500);
+  -- An old training row (V1: the app no longer inserts them): set up directly.
+  perform tests.act_as_postgres();
   insert into public.venue_bookings (venue_id, booking_day, start_time, end_time, pitches, capacity, format,
                                      booking_type, created_by, amount_cents, note)
   values (v_venue, v_day, '08:00', '10:00', 1, 0, '5-a-side', 'owner_block', v_owner, 0, 'Academy')
   returning id into v_block_booking;
   -- Set up directly: staff save blocks only through venue_add_block now.
-  perform tests.act_as_postgres();
   insert into public.venue_blocks (venue_id, block_day, starts_at, ends_at, reason, created_by)
   values (v_venue, v_day, '21:00', '23:00', 'Maintenance', v_owner);
   perform tests.act_as(v_owner);

@@ -18,11 +18,13 @@ begin
   perform tests.act_as(v_player);
   perform public.book_slot(v_venue, v_day, '12:00', '13:00', 2, '7-a-side', 5, 'each_pays_own_spot');
 
-  -- The owner blocks one pitch at 14:00.
-  perform tests.act_as(v_owner);
+  -- An old owner block on one pitch at 14:00 (V1: the app no longer inserts
+  -- them, so it's set up directly; the owner still updates their old rows).
+  perform tests.act_as_postgres();
   insert into public.venue_bookings (venue_id, booking_day, start_time, end_time, pitches, capacity, format, status, created_by, amount_cents, booking_type)
   values (v_venue, v_day, '14:00', '15:00', 1, 0, 'Training', 'confirmed', v_owner, 0, 'owner_block')
   returning id into v_block;
+  perform tests.act_as(v_owner);
 
   -- Moving the block onto the full 12:00 slot is refused.
   v_error := tests.error_of(format(
