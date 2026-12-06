@@ -579,7 +579,7 @@ function BookingDetailReady({
                 ) : (
                   <Button
                     testID="request-player"
-                    label="Request a player"
+                    label="Ask the venue"
                     variant="secondary"
                     size="sm"
                     icon="person.fill"

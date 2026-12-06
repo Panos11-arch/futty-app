@@ -588,11 +588,12 @@ describe('BookingDetailView: request a player (N2)', () => {
     request: { id: 'r1', players: 2, players_added: 0, status: 'open' as const, created_at: at(-10) },
   };
 
-  it('the booker sees "Request a player" next to the spots, and it opens the sheet', async () => {
+  // Panos, 6 December: the pill says who it goes to (spec 13: "ask the venue for a player").
+  it('the booker sees "Ask the venue" next to the spots, and it opens the sheet', async () => {
     const onRequestPlayer = jest.fn(async () => null);
     await render(<BookingDetailView {...props(bookerDetail(), { playerRequest: canAsk, onRequestPlayer })} />);
     const pill = screen.getByTestId('request-player');
-    expect(pill).toHaveTextContent('Request a player');
+    expect(pill).toHaveTextContent('Ask the venue');
     expect(screen.queryByTestId('request-player-sheet')).toBeNull();
     await fireEvent.press(pill);
     expect(screen.getByTestId('request-player-sheet')).toBeTruthy();

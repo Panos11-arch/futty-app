@@ -51,7 +51,7 @@ export function RequestPlayerSheet({ visible, maxPlayers, onClose, onRequest }: 
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Request a player"
+      title="Ask the venue"
       primaryAction={{
         label: 'Send request',
         onPress: () => void send(),
