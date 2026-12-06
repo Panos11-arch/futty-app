@@ -34,13 +34,18 @@ jest.mock('@/components/booking/checkout-view', () => ({
   CheckoutView: (p: CheckoutViewProps) => ((mockCheckout = p), null),
   dayTimeLabel: () => 'Thu 26 Nov · 20:00',
 }));
+// Like the real Sheet, its content stays mounted while it slides away once
+// it has been open (the title stands for "on screen").
 jest.mock('@/components/ui', () => ({
   ...jest.requireActual('@/components/ui'),
   Sheet: ({ visible, children, title }: { visible: boolean; children: unknown; title: string }) => {
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
-    return visible ? (
+    const { useRef } = jest.requireActual<typeof import('react')>('react');
+    const shown = useRef(false);
+    if (visible) shown.current = true;
+    return shown.current ? (
       <>
-        <Text>{title}</Text>
+        {visible ? <Text>{title}</Text> : null}
         {children as never}
       </>
     ) : null;
@@ -161,6 +166,20 @@ describe('the venue page screen', () => {
     await act(async () => view().book.onContinue('p2'));
     expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
     expect(mockCheckout).toMatchObject({ variant: 'sheet', pitchKey: 'p2', venueName: 'Nuevo Campo' });
+  });
+
+  // Panos, 6 December: closing the sheet cleared its pitch while it slid away,
+  // so the checkout showed "This pitch was just taken" and the sheet stuck.
+  it('closing the sheet keeps its pitch while it slides away; Continue again opens it on the new pitch', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '20:00', end: '21:00' };
+    await render(<VenueScreen />);
+    await act(async () => view().book.onContinue('p2'));
+    await act(async () => mockCheckout!.onHelp!());
+    expect(screen.queryByText('Thu 26 Nov · 20:00')).toBeNull();
+    expect(mockCheckout?.pitchKey).toBe('p2');
+    await act(async () => view().book.onContinue('p3'));
+    expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
+    expect(mockCheckout?.pitchKey).toBe('p3');
   });
 
   // Pay fails without a word (30 November).
