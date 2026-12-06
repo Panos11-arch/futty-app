@@ -343,6 +343,60 @@ describe('BookingSheet: venue players', () => {
   });
 });
 
+// N2: a team asked for players. The sheet says so, with how many and how
+// many added; opened from Player requests, the name field is already open.
+describe('BookingSheet: player requested (N2)', () => {
+  async function openWith(roster: Roster, extra: { playerRequest?: { players: number; players_added: number } | null; initialOffering?: boolean }) {
+    const a = actions();
+    await render(
+      <BookingSheet
+        visible
+        onClose={jest.fn()}
+        booking={appBooking()}
+        state={{ status: 'ready', roster }}
+        onRetry={jest.fn()}
+        actions={a}
+        {...extra}
+      />,
+    );
+    return a;
+  }
+
+  it('shows the request with its facts, one per pill', async () => {
+    await openWith(appRoster({ can_offer_player: true }), { playerRequest: { players: 2, players_added: 1 } });
+    expect(screen.getByTestId('sheet-player-requested')).toHaveTextContent(/Player requested/);
+    expect(screen.getByText('2 players')).toBeTruthy();
+    expect(screen.getByText('1 added')).toBeTruthy();
+  });
+
+  it('shows the request even when no spot is left to offer', async () => {
+    await openWith(appRoster({ can_offer_player: false }), { playerRequest: { players: 1, players_added: 0 } });
+    expect(screen.getByText('Player requested')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Offer a player' })).toBeNull();
+  });
+
+  it('no request: nothing about one', async () => {
+    await openWith(appRoster({ can_offer_player: true }), {});
+    expect(screen.queryByText('Player requested')).toBeNull();
+  });
+
+  it('opened from Player requests: the name field is open, and the offer sends the booking id and name', async () => {
+    const a = await openWith(appRoster({ can_offer_player: true }), {
+      playerRequest: { players: 1, players_added: 0 },
+      initialOffering: true,
+    });
+    expect(screen.getByLabelText("Player's name")).toBeTruthy();
+    await act(() => fireEvent.changeText(screen.getByLabelText("Player's name"), 'Andreas'));
+    await act(() => fireEvent.press(screen.getByRole('button', { name: 'Offer Andreas' })));
+    expect(a.offerPlayer).toHaveBeenCalledWith('b-app', 'Andreas');
+  });
+
+  it('opened from Player requests but no spot left: no name field', async () => {
+    await openWith(appRoster({ can_offer_player: false }), { initialOffering: true });
+    expect(screen.queryByLabelText("Player's name")).toBeNull();
+  });
+});
+
 // P6e no-shows (spec 13 "No-shows"): each player's attendance as the server
 // named it, their final no-shows at this venue, and staff's tick for a spot
 // holder who came but didn't scan. What staff can do is the server's

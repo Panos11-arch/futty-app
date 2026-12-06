@@ -297,6 +297,10 @@ export function e2eStaffVenue(staff: E2eStaff, ownerId: string) {
       owner_profile_id: ownerId,
       is_live: false,
       allows_6v6_on_5s: false,
+      // N2 (venue-player-request.yaml): "We offer players" starts off on every
+      // run, so the flow can turn it on and off again. Needs the
+      // pay_venue_player_requests migration on staging first.
+      offers_venue_players: false,
     },
     pitch: {
       id: staff.pitchId,

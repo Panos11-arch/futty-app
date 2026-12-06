@@ -162,15 +162,22 @@ describe('venue player notification types', () => {
     'venue_player_accepted',
     'venue_player_declined',
     'venue_player_removed',
+    // N2: the team asks the venue for a player; the venue adds one.
+    'venue_player_requested',
+    'venue_player_added',
   ].map((type) => ({ type, always_sent: false }));
 
-  it('staff types under Venue, the booker’s under Your games, none under Other', () => {
+  it('staff types under Venue, the team’s under Your games, none under Other', () => {
     expect(groupSwitchableTypes(rows)).toEqual([
-      { key: 'games', title: 'Your games', types: ['venue_player_offered', 'venue_player_withdrawn'] },
+      {
+        key: 'games',
+        title: 'Your games',
+        types: ['venue_player_offered', 'venue_player_withdrawn', 'venue_player_added'],
+      },
       {
         key: 'venue',
         title: 'Venue',
-        types: ['venue_player_accepted', 'venue_player_declined', 'venue_player_removed'],
+        types: ['venue_player_accepted', 'venue_player_declined', 'venue_player_removed', 'venue_player_requested'],
       },
     ]);
   });
@@ -185,6 +192,8 @@ describe('venue player notification types', () => {
     ['venue_player_accepted', 'A booker accepts your player'],
     ['venue_player_declined', 'A booker declines your player'],
     ['venue_player_removed', 'A booker removes your player'],
+    ['venue_player_requested', 'A team asks your venue for a player'],
+    ['venue_player_added', 'A venue adds a player to your game'],
   ])('%s has a plain-word label', (type, label) => {
     expect(notificationLabel(type)).toBe(label);
   });

@@ -48,6 +48,9 @@ import {
   markLabel,
   noShowsCaption,
   offerVenuePlayer,
+  fetchOpenPlayerRequests,
+  playerRequestFacts,
+  setOffersVenuePlayers,
   pitchColumn,
   quoteMovesMoney,
   removeBlock,
@@ -735,6 +738,25 @@ describe('venue players', () => {
   it('offer sends the booking id and the name only, trimmed', async () => {
     await offerVenuePlayer('b-app', '  Andreas  ');
     expect(mockRpc.mock.calls).toEqual([['offer_venue_player', { p_booking_id: 'b-app', p_name: 'Andreas' }]]);
+  });
+
+  // N2: "We offer players" and the teams' open requests.
+  it('the switch sends the venue id and on or off only', async () => {
+    await setOffersVenuePlayers('v1', true);
+    expect(mockRpc.mock.calls).toEqual([['set_venue_offers_players', { p_venue_id: 'v1', p_on: true }]]);
+  });
+
+  it('open requests are read for the venue', async () => {
+    await fetchOpenPlayerRequests('v1');
+    expect(mockRpc.mock.calls).toEqual([['venue_open_player_requests', { p_venue_id: 'v1' }]]);
+  });
+
+  it.each([
+    [{ players: 1, players_added: 0 }, ['1 player']],
+    [{ players: 3, players_added: 0 }, ['3 players']],
+    [{ players: 3, players_added: 1 }, ['3 players', '1 added']],
+  ])('a request of %j reads %j, one fact each', (request, facts) => {
+    expect(playerRequestFacts(request)).toEqual(facts);
   });
 
   it('withdraw sends the offer id only', async () => {

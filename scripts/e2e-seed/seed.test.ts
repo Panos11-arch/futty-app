@@ -268,6 +268,8 @@ describe('the venue staff’s test venue and its phone booking', () => {
       name: 'E2E Staff Arena iOS',
       owner_profile_id: 'staff-id',
       is_live: false,
+      // N2: "We offer players" starts off on every run (venue-player-request.yaml).
+      offers_venue_players: false,
     });
     expect(rows.pitch).toMatchObject({ id: E2E_STAFF[0].pitchId, venue_id: E2E_STAFF[0].venue.id, size: '5-a-side', is_open: true });
     expect(rows.hours).toHaveLength(7);

@@ -27,6 +27,7 @@ executionOrder:
     - log-score
     - edit-avatar
     - block-clashes
+    - venue-player-request
     - profile
     - dream-team
     - leagues

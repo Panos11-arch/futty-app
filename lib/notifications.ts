@@ -85,9 +85,11 @@ export const NOTIFICATION_TYPES = [
   'venue_daily_summary',
   'venue_new_booking',
   'venue_player_accepted',
+  'venue_player_added',
   'venue_player_declined',
   'venue_player_offered',
   'venue_player_removed',
+  'venue_player_requested',
   'venue_player_withdrawn',
   'venue_short_game',
 ] as const;
@@ -105,11 +107,14 @@ export const VENUE_NOTIFICATION_TYPES = [
   'venue_player_accepted',
   'venue_player_declined',
   'venue_player_removed',
+  // N2: a team asks the venue for a player.
+  'venue_player_requested',
 ] as const;
 
 /** P6e: sent to the booker about the venue's offered player. They open the
- *  booking, where the booker answers. */
-export const VENUE_PLAYER_BOOKER_TYPES = ['venue_player_offered', 'venue_player_withdrawn'] as const;
+ *  booking, where the booker answers. N2: venue_player_added goes to everyone
+ *  in the booking when the venue adds a player the team asked for. */
+export const VENUE_PLAYER_BOOKER_TYPES = ['venue_player_offered', 'venue_player_withdrawn', 'venue_player_added'] as const;
 
 export function isVenuePlayerBookerType(type: unknown): boolean {
   return typeof type === 'string' && (VENUE_PLAYER_BOOKER_TYPES as readonly string[]).includes(type);
@@ -268,6 +273,8 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   venue_player_accepted: 'A booker accepts your player',
   venue_player_declined: 'A booker declines your player',
   venue_player_removed: 'A booker removes your player',
+  venue_player_requested: 'A team asks your venue for a player',
+  venue_player_added: 'A venue adds a player to your game',
   // S7b: likes and comments can be switched off; the moderation notices
   // (the DSA statement of reasons) are always sent.
   post_liked: 'Likes on your posts',

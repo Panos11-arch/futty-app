@@ -337,19 +337,42 @@ describe('PushTapHandler', () => {
 // P6e: venue-offered players. The booker's open their booking; the staff's
 // open the venue dashboard, like every venue notice.
 describe('routeForPushData: venue players', () => {
-  it.each(['venue_player_offered', 'venue_player_withdrawn'])('%s opens the booking itself', (type) => {
+  it.each(['venue_player_offered', 'venue_player_withdrawn', 'venue_player_added'])('%s opens the booking itself', (type) => {
     expect(routeForPushData({ type, bookingId: 'b1', offerId: 'o1', venueId: 'v1' })).toEqual({
       pathname: '/booking/[id]',
       params: { id: 'b1' },
     });
   });
 
-  it.each(['venue_player_accepted', 'venue_player_declined', 'venue_player_removed'])(
+  it.each(['venue_player_accepted', 'venue_player_declined', 'venue_player_removed', 'venue_player_requested'])(
     '%s opens the venue dashboard',
     (type) => {
       expect(routeForPushData({ type, bookingId: 'b1', offerId: 'o1', venueId: 'v1' })).toBe('/venue-dashboard');
     },
   );
+});
+
+// N2: the 6-hour warning's request_venue_player action (spec 13 "Short
+// games": "The notice has the buttons to request a player") opens the booking
+// with the Request a player sheet; the screen shows it only to a booker who
+// can ask.
+describe('routeForPushData: short game warning', () => {
+  it('opens the booking, asking it to open the request sheet', () => {
+    expect(
+      routeForPushData({
+        type: 'short_game_warning',
+        bookingId: 'b1',
+        actions: ['request_venue_player', 'post_public_request'],
+      }),
+    ).toEqual({ pathname: '/booking/[id]', params: { id: 'b1', request: '1' } });
+  });
+
+  it('without the action it opens My bookings, as before', () => {
+    expect(routeForPushData({ type: 'short_game_warning', bookingId: 'b1' })).toEqual({
+      pathname: '/my-bookings',
+      params: { bookingId: 'b1' },
+    });
+  });
 });
 
 describe('routeForPushData: S7b posts', () => {
