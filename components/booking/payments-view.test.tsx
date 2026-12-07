@@ -459,8 +459,8 @@ describe('PaymentsView: credit on hold and taken back (C1)', () => {
     await i18n.changeLanguage('el');
     await show(<PaymentsView {...props({ overview: { status: 'ready', data: held }, activity: ready(taken) })} />);
     // N4b-0: the Greek amount, "40,00 €".
-    expect(screen.getByTestId('payments-credit-v1-on-hold')).toHaveTextContent('40,00 € σε αναμονή');
-    expect(within(screen.getByTestId('activity-r1')).getByText('-20,00 €')).toBeTruthy();
+    expect(screen.getByTestId('payments-credit-v1-on-hold')).toHaveTextContent('40,00\u00A0€ σε αναμονή');
+    expect(within(screen.getByTestId('activity-r1')).getByText('-20,00\u00A0€')).toBeTruthy();
     expect(screen.getByTestId('activity-r2-pill')).toHaveTextContent('Πίστωση');
     expect(screen.getByTestId('payments-credit-v1-expiry')).toHaveTextContent('Όλη σε αναμονή');
     expect(within(screen.getByTestId('activity-r1')).getByText('Επιστροφή πίστωσης')).toBeTruthy();

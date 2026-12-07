@@ -14,7 +14,7 @@
 // formatEurosPlain, with no separator (N4b decision 2).
 import { currentLanguage } from '@/lib/i18n';
 
-const NBSP = ' ';
+const NBSP = '\u00A0';
 
 // Sign, whole euros and two cent digits, worked out on whole cents (no
 // floating point).

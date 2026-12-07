@@ -241,7 +241,7 @@ describe('owedRowWords (C1)', () => {
     expect(owedRowWords({ ...row, reason: 'credit_purchase_refunded', amount_cents: 2000 }).title).toBe('Επιστροφή πίστωσης');
     // N4b-0: the amount and the date the Greek way.
     const words = owedRowWords({ ...row, reason: 'credit_dispute_lost', amount_cents: 123450 });
-    expect(words.amount).toBe('-1.234,50 €');
+    expect(words.amount).toBe('-1.234,50\u00A0€');
     expect(words.subtitle).toBe('Credit bought by Andreas K. · Δευ 7 Δεκ, 12:00');
   });
 });

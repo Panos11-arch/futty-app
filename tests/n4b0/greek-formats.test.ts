@@ -18,7 +18,7 @@ import { dayTimeLabel } from '@/lib/next-game';
 import { formatDay, periodLabel } from '@/lib/venue-money';
 import { dayTitle as venueDayTitle } from '@/lib/venue-today';
 
-const NBSP = ' ';
+const NBSP = '\u00A0';
 
 afterEach(async () => {
   await i18n.changeLanguage('en');

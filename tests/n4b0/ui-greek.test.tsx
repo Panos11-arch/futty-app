@@ -25,7 +25,7 @@ jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
   jest.requireActual<typeof import('@/tests/r4c/scale')>('@/tests/r4c/scale').windowDimensionsMock(),
 );
 
-const NBSP = ' ';
+const NBSP = '\u00A0';
 
 beforeEach(async () => {
   await act(() => i18n.changeLanguage('el'));

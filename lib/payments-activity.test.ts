@@ -481,8 +481,8 @@ describe('credit on hold and taken back (C1)', () => {
   it('Greek', async () => {
     await i18n.changeLanguage('el');
     // N4b-0: amounts the Greek way, with a thousands dot (Panos, 7 December).
-    expect(onHoldLabel({ on_hold_cents: 4000 })).toBe('40,00 € σε αναμονή');
-    expect(onHoldLabel({ on_hold_cents: 123450 })).toBe('1.234,50 € σε αναμονή');
+    expect(onHoldLabel({ on_hold_cents: 4000 })).toBe('40,00\u00A0€ σε αναμονή');
+    expect(onHoldLabel({ on_hold_cents: 123450 })).toBe('1.234,50\u00A0€ σε αναμονή');
     expect(activityTitle({ kind: 'credit_refunded', status: 'removed' } as ActivityItem)).toBe('Αφαίρεση πίστωσης');
   });
 
@@ -492,8 +492,8 @@ describe('credit on hold and taken back (C1)', () => {
     expect(activityTitle(refunded)).toBe('Επιστροφή πίστωσης');
     expect(activitySubtitle(refunded, NOW)).toBe('E2E Arena · Σήμερα 17:40');
     expect(activityPill(refunded)).toEqual({ label: 'Πίστωση', tone: 'info' });
-    expect(activityAmount(refunded)).toBe('-20,00 €');
-    expect(activityAmount({ amount_cents: -123450, counts: true })).toBe('-1.234,50 €');
+    expect(activityAmount(refunded)).toBe('-20,00\u00A0€');
+    expect(activityAmount({ amount_cents: -123450, counts: true })).toBe('-1.234,50\u00A0€');
   });
 
   it('English keeps Today and the Credit pill word for word', () => {

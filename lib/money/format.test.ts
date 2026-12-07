@@ -73,7 +73,7 @@ describe('formatEuros', () => {
 // dot every three digits from 1.000 up (Panos, 7 December). English has no
 // thousands separator. A non-breaking space keeps the amount on one line.
 describe('formatEuros on a Greek phone', () => {
-  const NBSP = ' ';
+  const NBSP = '\u00A0';
   afterEach(async () => {
     await i18n.changeLanguage('en');
   });
@@ -82,6 +82,7 @@ describe('formatEuros on a Greek phone', () => {
     [0, '€0.00', `0,00${NBSP}€`],
     [5, '€0.05', `0,05${NBSP}€`],
     [645, '€6.45', `6,45${NBSP}€`],
+    [99950, '€999.50', `999,50${NBSP}€`],
     [99999, '€999.99', `999,99${NBSP}€`],
     [100000, '€1000.00', `1.000,00${NBSP}€`],
     [123450, '€1234.50', `1.234,50${NBSP}€`],
@@ -93,6 +94,11 @@ describe('formatEuros on a Greek phone', () => {
     expect(formatEuros(cents)).toBe(en);
     await i18n.changeLanguage('el');
     expect(formatEuros(cents)).toBe(el);
+  });
+
+  it('the Greek separator is a non-breaking space (0xA0)', async () => {
+    await i18n.changeLanguage('el');
+    expect(formatEuros(645).charCodeAt(4)).toBe(0xa0);
   });
 
   it('the CSV amounts stay as they are, with no separator (N4b decision 2)', async () => {
@@ -113,13 +119,13 @@ describe('formatEurosShort', () => {
   });
 
   it.each([
-    [1200, '€12', '12 €'],
-    [1250, '€12.50', '12,50 €'],
-    [0, '€0', '0 €'],
-    [-500, '-€5', '-5 €'],
-    [123400, '€1234', '1.234 €'],
-    [123450, '€1234.50', '1.234,50 €'],
-    [-100000, '-€1000', '-1.000 €'],
+    [1200, '€12', '12\u00A0€'],
+    [1250, '€12.50', '12,50\u00A0€'],
+    [0, '€0', '0\u00A0€'],
+    [-500, '-€5', '-5\u00A0€'],
+    [123400, '€1234', '1.234\u00A0€'],
+    [123450, '€1234.50', '1.234,50\u00A0€'],
+    [-100000, '-€1000', '-1.000\u00A0€'],
   ])('%i cents: whole euros drop the cents', async (cents, en, el) => {
     expect(formatEurosShort(cents)).toBe(en);
     await i18n.changeLanguage('el');
