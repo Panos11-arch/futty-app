@@ -38,11 +38,13 @@ const card: ProfileCard = {
   preferred_foot: 'Left',
   favourite_player: null,
   member_since: '2026-03-01',
-  teams: [{ id: 't1', name: 'Kato United' }],
+  teams: [{ id: 't1', name: 'Kato United', city: 'Limassol', can_follow: true }],
   team_count: 1,
   show_qr: false,
   friend_status: 'none',
   request_id: null,
+  city: 'Larnaca',
+  can_follow: true,
 };
 
 function single(result: { data: unknown; error: unknown }) {
@@ -68,6 +70,17 @@ describe('fetchProfileCard', () => {
     mockRpc.mockReturnValue(single({ data: { ...card, show_qr: true, level: '6.40', teams: null, team_count: null }, error: null }));
     const { card: got } = await fetchProfileCard({ username: 'ben' });
     expect(got).toMatchObject({ show_qr: false, level: 6.4, teams: [], team_count: 0, request_id: null });
+  });
+
+  it('R8 core: the city and Follow as the server sends them; anything else is none and no Follow', async () => {
+    mockRpc.mockReturnValue(
+      single({
+        data: { ...card, city: '  ', can_follow: null, teams: [{ id: 't1', name: 'Kato United', city: null }] },
+        error: null,
+      }),
+    );
+    const { card: got } = await fetchProfileCard({ username: 'ben' });
+    expect(got).toMatchObject({ city: null, can_follow: false, teams: [{ id: 't1', name: 'Kato United', city: null, can_follow: false }] });
   });
 
   it('keeps a null level null', async () => {

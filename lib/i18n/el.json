@@ -360,5 +360,9 @@
       "efek_sign_up_only": "Οι ομάδες ΕΦΕΚ δηλώνονται από τα Πρωταθλήματα."
     },
     "openTeamName": "Άνοιγμα {team}"
+  },
+  "profileSheet": {
+    "openTeam": "{name}, άνοιγμα ομάδας",
+    "openTeamWithCity": "{name}, {city}, άνοιγμα ομάδας"
   }
 }

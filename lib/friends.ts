@@ -13,14 +13,23 @@ type RpcError = { message: string } | null;
 /** Where the caller stands with a player (player_profile_card). */
 export type FriendStatus = 'self' | 'friends' | 'requested' | 'incoming' | 'unavailable' | 'none';
 
+/** R8 core: one of the card's teams, with its city and whether Follow shows. */
+export type ProfileCardTeam = { id: string; name: string; city: string | null; can_follow: boolean };
+
 /** Another player's card: the S19 card fields, never a QR, plus the friendship. */
-export type ProfileCard = PlayerCard & {
+export type ProfileCard = Omit<PlayerCard, 'teams'> & {
   profile_id: string;
   /** For "Message <first name>". */
   first_name: string;
   friend_status: FriendStatus;
   /** The pending request, when requested or incoming. */
   request_id: string | null;
+  /** R8 core: their city; null when unset, or an under-18 seen by someone else. */
+  city: string | null;
+  /** R8 core: the server says whether Follow shows (never for yourself, nor
+   *  between an adult and an under-18). */
+  can_follow: boolean;
+  teams: ProfileCardTeam[];
 };
 
 export type FriendRow = {
@@ -56,9 +65,16 @@ export async function fetchProfileCard(
       ...card,
       show_qr: false,
       level: card.level === null || card.level === undefined ? null : Number(card.level),
-      teams: card.teams ?? [],
+      teams: (card.teams ?? []).map((team) => ({
+        id: team.id,
+        name: team.name,
+        city: team.city?.trim() || null,
+        can_follow: team.can_follow === true,
+      })),
       team_count: card.team_count ?? 0,
       request_id: card.request_id ?? null,
+      city: card.city?.trim() || null,
+      can_follow: card.can_follow === true,
     },
     error: null,
   };

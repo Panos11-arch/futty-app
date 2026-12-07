@@ -128,21 +128,27 @@ export async function proposeFixtureSchedule(
   });
 }
 
+/** R8 core (fixture_chat_messages, 20261207102633_match_r8_core.sql). */
 export type FixtureMessage = {
   id: string;
   fixture_id: string;
   sender_team_id: string;
+  sender_team_name: string | null;
+  /** Who sent it, named as get_public_profile names him; null for a message
+   *  without a sender, or one the viewer may not see (a block, a hidden
+   *  minor, a deleted account): the chat shows the team. */
+  sender_name: string | null;
+  /** Groups a run of messages: the sender when the viewer may see him,
+   *  otherwise the team. */
+  sender_key: string;
   message: string;
   created_at: string;
-  sender_team: { id: string; name: string } | null;
 };
 
+/** The fixture's messages, oldest first. The app can't read who sent them
+ *  from the table; the server names the sender. */
 export async function listFixtureMessages(fixtureId: string) {
-  return supabase
-    .from('fixture_messages')
-    .select('id, fixture_id, sender_team_id, message, created_at, sender_team:teams!fixture_messages_sender_team_id_fkey(id, name)')
-    .eq('fixture_id', fixtureId)
-    .order('created_at', { ascending: true });
+  return supabase.rpc('fixture_chat_messages', { p_fixture_id: fixtureId });
 }
 
 export async function sendFixtureMessage(fixtureId: string, message: string) {

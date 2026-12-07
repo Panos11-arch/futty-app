@@ -7,6 +7,7 @@ import { StyleSheet } from 'react-native';
 import FixtureChatScreen, { fixtureChatMessages } from '@/app/fixture-chat';
 import FixtureConfirmedScreen from '@/app/fixture-confirmed';
 import { colors } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
 
 import { CYPRUS_LATE_KICKOFF, onPhoneIn, restorePhoneZone, ZONES_AND_SEASONS } from '../phone-time-zone';
 import { CASES, expectNotCut, palette, show } from '../r4c/scale';
@@ -295,8 +296,8 @@ describe('Fixture chat (S13: the messages components)', () => {
   it('populated: my team on the right on night (R8), theirs on the left on surface', async () => {
     mockListMessages.mockResolvedValue({
       data: [
-        { id: 'm1', message: 'Hi', sender_team_id: 'away', sender_team: { name: 'Lions' }, created_at: '2026-11-17T10:00:00Z' },
-        { id: 'm2', message: 'Hello', sender_team_id: 'home', sender_team: { name: 'Tigers' }, created_at: '2026-11-17T10:01:00Z' },
+        { id: 'm1', message: 'Hi', sender_team_id: 'away', sender_team_name: 'Lions', sender_name: null, sender_key: 'away', created_at: '2026-11-17T10:00:00Z' },
+        { id: 'm2', message: 'Hello', sender_team_id: 'home', sender_team_name: 'Tigers', sender_name: null, sender_key: 'home', created_at: '2026-11-17T10:01:00Z' },
       ],
       error: null,
     });
@@ -380,9 +381,9 @@ describe('Fixture chat (S13: the messages components)', () => {
 describe('Fixture chat, R8 look', () => {
   const scheduled = { ...fixture, scheduled_day: '2026-11-21', scheduled_time: '19:30:00' };
   const twoRuns = [
-    { id: 'm1', message: 'Can we move it?', sender_team_id: 'away', sender_team: { name: 'Lions' }, created_at: '2026-11-17T10:00:00Z' },
-    { id: 'm2', message: 'Works for us.', sender_team_id: 'away', sender_team: { name: 'Lions' }, created_at: '2026-11-17T10:00:30Z' },
-    { id: 'm3', message: 'Same here.', sender_team_id: 'home', sender_team: { name: 'Tigers' }, created_at: '2026-11-17T10:01:00Z' },
+    { id: 'm1', message: 'Can we move it?', sender_team_id: 'away', sender_team_name: 'Lions', sender_name: null, sender_key: 'away', created_at: '2026-11-17T10:00:00Z' },
+    { id: 'm2', message: 'Works for us.', sender_team_id: 'away', sender_team_name: 'Lions', sender_name: null, sender_key: 'away', created_at: '2026-11-17T10:00:30Z' },
+    { id: 'm3', message: 'Same here.', sender_team_id: 'home', sender_team_name: 'Tigers', sender_name: null, sender_key: 'home', created_at: '2026-11-17T10:01:00Z' },
   ];
 
   beforeEach(() => {
@@ -420,7 +421,7 @@ describe('Fixture chat, R8 look', () => {
     mockListMessages.mockResolvedValue({ data: twoRuns, error: null });
     await render(<FixtureChatScreen />);
     await screen.findByText('Same here.');
-    // The server stores the sending team, not the person, so the team's name shows.
+    // Messages without a sender (before S13) show the team's name, as before.
     expect(screen.getAllByTestId('bubble-sender', { includeHiddenElements: true })).toHaveLength(1);
     expect(screen.getByTestId('bubble-sender', { includeHiddenElements: true }).props.children).toBe('Lions');
     expect(screen.getAllByTestId('bubble-sender-avatar', { includeHiddenElements: true })).toHaveLength(1);
@@ -487,7 +488,111 @@ describe('Fixture chat, R8 look', () => {
   });
 });
 
+// R8 core (Panos, 7 December 2026): who sent it, as fixture_chat_messages
+// names him; no Captain pill (only captains can send).
+describe('Fixture chat, R8 core: who sent it', () => {
+  const LONG = 'Konstantinos Papadopoulos-Christodoulides the Third';
+  const scheduled = { ...fixture, scheduled_day: '2026-11-21', scheduled_time: '19:30:00' };
+  const msg = (id: string, message: string, team: 'home' | 'away', sender: string | null, key: string, at: string) => ({
+    id,
+    message,
+    sender_team_id: team,
+    sender_team_name: team === 'home' ? 'Tigers' : 'Lions',
+    sender_name: sender,
+    sender_key: key,
+    created_at: at,
+  });
+  const named = [
+    msg('m1', 'Older one.', 'away', null, 'away', '2026-11-17T09:00:00Z'),
+    msg('m2', 'Can we move it?', 'away', 'Andreas Ellinas', 'p-andreas', '2026-11-17T10:00:00Z'),
+    msg('m3', 'Works for us.', 'away', 'Andreas Ellinas', 'p-andreas', '2026-11-17T10:00:30Z'),
+    msg('m4', 'Same here.', 'home', 'Me Myself', 'p-me', '2026-11-17T10:01:00Z'),
+  ];
+
+  beforeEach(() => {
+    params.mockSearchParams = { fixtureId: 'f1' };
+    mockGetFixture.mockResolvedValue({ data: scheduled, error: null });
+  });
+
+  afterEach(async () => {
+    await screen.unmount();
+    await i18n.changeLanguage('en');
+  });
+
+  it("with a sender: his name and circle once per run; without one: the team's, as before; never Captain", async () => {
+    mockListMessages.mockResolvedValue({ data: named, error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Same here.');
+    const names = screen.getAllByTestId('bubble-sender', { includeHiddenElements: true }).map((n) => n.props.children);
+    expect(names.sort()).toEqual(['Andreas Ellinas', 'Lions']);
+    expect(screen.getAllByTestId('bubble-sender-avatar', { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.queryByText(/Captain/)).toBeNull();
+    expect(screen.getByLabelText('Andreas Ellinas, Can we move it?, 12:00')).toBeTruthy();
+    expect(screen.getByLabelText('Lions, Older one., 11:00')).toBeTruthy();
+    // Mine stays mine (by my team), with no name.
+    expect(screen.getByLabelText(/^You, Same here\./)).toBeTruthy();
+  });
+
+  it('two senders from one team in a row: two runs, each with its name', async () => {
+    mockListMessages.mockResolvedValue({
+      data: [
+        msg('m1', 'First.', 'away', 'Andreas Ellinas', 'p-andreas', '2026-11-17T10:00:00Z'),
+        msg('m2', 'Second.', 'away', 'Sotiris Kyriakou', 'p-sotiris', '2026-11-17T10:00:10Z'),
+      ],
+      error: null,
+    });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Second.');
+    const names = screen.getAllByTestId('bubble-sender', { includeHiddenElements: true }).map((n) => n.props.children);
+    expect(names.sort()).toEqual(['Andreas Ellinas', 'Sotiris Kyriakou']);
+  });
+
+  it('in Greek: the same names (the server\u2019s), no new words', async () => {
+    await i18n.changeLanguage('el');
+    mockListMessages.mockResolvedValue({ data: named, error: null });
+    await render(<FixtureChatScreen />);
+    await screen.findByText('Same here.');
+    expect(screen.getByLabelText('Andreas Ellinas, Can we move it?, 12:00')).toBeTruthy();
+  });
+
+  it('reads through the server, which names the sender', async () => {
+    mockListMessages.mockResolvedValue({ data: [], error: null });
+    await render(<FixtureChatScreen />);
+    await waitFor(() => expect(mockListMessages).toHaveBeenCalledWith('f1'));
+  });
+
+  it.each(CASES)('%s, %s: a long sender name wraps, never cut', async (scheme, _l, slider, phone) => {
+    mockListMessages.mockResolvedValue({
+      data: [msg('m1', 'Hi.', 'away', LONG, 'p-long', '2026-11-17T10:00:00Z'), msg('m2', 'Yes.', 'home', 'Me', 'p-me', '2026-11-17T10:01:00Z')],
+      error: null,
+    });
+    await show(<FixtureChatScreen />, scheme, slider, phone);
+    await screen.findByText('Yes.');
+    const sender = screen.getByTestId('bubble-sender', { includeHiddenElements: true });
+    expect(sender.props.children).toBe(LONG);
+    expect(sender.props.numberOfLines ?? 0).toBe(0);
+    expect(sender.props.ellipsizeMode).toBeUndefined();
+    expect(StyleSheet.flatten(screen.getByTestId('bubble-mine').props.style).backgroundColor).toBe(palette(scheme).night);
+  });
+});
+
 describe('fixtureChatMessages', () => {
+  it('R8 core: the sender\u2019s name and key when the server gives them, else the team\u2019s', () => {
+    const rows = fixtureChatMessages(
+      [
+        { id: 'a', fixture_id: 'f1', message: 'x', sender_team_id: 'away', sender_team_name: 'Lions', sender_name: 'Andreas', sender_key: 'p-a', created_at: '2026-11-17T10:00:00Z' },
+        { id: 'b', fixture_id: 'f1', message: 'y', sender_team_id: 'away', sender_team_name: 'Lions', sender_name: null, sender_key: 'away', created_at: '2026-11-17T11:00:00Z' },
+        { id: 'c', fixture_id: 'f1', message: 'z', sender_team_id: 'away', sender_team_name: 'Lions', sender_name: '  ', sender_key: 'away', created_at: '2026-11-17T12:00:00Z' },
+      ],
+      'home'
+    );
+    expect(rows.map((r) => [r.id, r.sender_id, r.sender_name])).toEqual([
+      ['c', 'away', 'Lions'],
+      ['b', 'away', 'Lions'],
+      ['a', 'p-a', 'Andreas'],
+    ]);
+  });
+
   it('newest first, mine by my team, with the body', () => {
     const rows = fixtureChatMessages(
       [
@@ -516,7 +621,7 @@ describe.each(ZONES_AND_SEASONS)('Fixture chat times, phone on %s in %s', (zone,
 
   it('each message shows the Cyprus time it was sent', async () => {
     mockListMessages.mockResolvedValue({
-      data: [{ id: 'm1', message: 'Hi', sender_team_id: 'away', sender_team: { name: 'Lions' }, created_at: sent.iso }],
+      data: [{ id: 'm1', message: 'Hi', sender_team_id: 'away', sender_team_name: 'Lions', sender_name: null, sender_key: 'away', created_at: sent.iso }],
       error: null,
     });
     await render(<FixtureChatScreen />);

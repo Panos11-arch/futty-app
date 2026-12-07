@@ -137,9 +137,10 @@ declare
 begin
   for v_fn in
     select * from (values
-      -- S18 added avatar_illustration and S18b (match_s18b_avatar_player) avatar_player.
+      -- S18 added avatar_illustration and S18b (match_s18b_avatar_player) avatar_player;
+      -- R8 core (match_r8_core) can_follow.
       ('public.get_public_profile(uuid)',
-       'TABLE(id uuid, username text, full_name text, city text, "position" text, preferred_foot text, xp integer, played integer, won integer, drawn integer, lost integer, goals integer, avatar_style text, avatar_kit_colour text, avatar_number smallint, avatar_illustration text, avatar_player jsonb)'),
+       'TABLE(id uuid, username text, full_name text, city text, "position" text, preferred_foot text, xp integer, played integer, won integer, drawn integer, lost integer, goals integer, avatar_style text, avatar_kit_colour text, avatar_number smallint, avatar_illustration text, avatar_player jsonb, can_follow boolean)'),
       ('public.get_public_profiles(uuid[])',
        'TABLE(id uuid, username text, full_name text, xp integer, avatar_style text, avatar_kit_colour text, avatar_number smallint, avatar_illustration text, avatar_player jsonb)'),
       ('public.get_team_roster(uuid)',
