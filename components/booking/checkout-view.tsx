@@ -59,6 +59,7 @@ import {
 } from '@/lib/booking-v2';
 import { formatEuros } from '@/lib/money/format';
 import { minutesText, ruleText } from '@/lib/rules';
+import { formatDate } from '@/lib/i18n/format';
 
 export type CheckoutPayChoice = {
   mode: PaymentMode;
@@ -114,7 +115,7 @@ export type CheckoutViewProps = {
 /** "Thu 26 Nov · 20:00" (a Cyprus calendar day, read as such). */
 export function dayTimeLabel(day: string, start: string): string {
   const [y, m, d] = day.split('-').map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', {
+  const date = formatDate(new Date(Date.UTC(y, m - 1, d)), {
     weekday: 'short',
     day: 'numeric',
     month: 'short',

@@ -21,6 +21,7 @@ import { signUpLabel, tournamentStatusLabel, type TournamentHeader } from '@/lib
 import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
+import { formatDate } from '@/lib/i18n/format';
 
 type Open = 'format' | 'day' | 'type' | null;
 
@@ -39,7 +40,7 @@ export function canJoin(t: Pick<TournamentHeader, 'status' | 'signUp'>): boolean
 }
 
 const dayLabel = (day: string) =>
-  new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+  formatDate(new Date(`${day}T12:00:00Z`), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 
 export default function EventsScreen() {
   const keyboardInset = useKeyboardInset();

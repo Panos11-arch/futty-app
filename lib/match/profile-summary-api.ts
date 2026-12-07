@@ -7,6 +7,7 @@ import type { FormBadgeResult } from '@/components/ui/form-badge';
 import { formatLevel } from '@/lib/match/levels';
 import { formatMatchRating } from '@/lib/match/rating';
 import { supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/i18n/format';
 
 export type ProfileSummary = {
   followers: number;
@@ -165,7 +166,7 @@ export function goalsAssistsLabel(goals: number, assists: number): string {
 
 /** "Nuevo Campo · Sun": the venue and the weekday in Cyprus. */
 export function recentGameWhere(g: Pick<ProfileRecentGame, 'venue_name' | 'kickoff_at'>): string {
-  const day = new Date(g.kickoff_at).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Nicosia' });
+  const day = formatDate(new Date(g.kickoff_at), { weekday: 'short', timeZone: 'Asia/Nicosia' });
   return [g.venue_name, day].filter(Boolean).join(' · ');
 }
 

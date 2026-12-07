@@ -5,6 +5,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 /**
  * pill: a 48 single-line pill (the default). search: the pill with a
@@ -37,6 +38,7 @@ export function TextField({
   ...rest
 }: TextFieldProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, maxFontSizeMultiplier } = useTheme();
   const variant: TextFieldVariant = asked ?? (rest.multiline ? 'multiline' : 'pill');
   const note = error ?? helper;
@@ -72,7 +74,7 @@ export function TextField({
           {rest.value ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Clear search"
+              accessibilityLabel={t('ui.clearSearch')}
               testID={rest.testID ? `${rest.testID}-clear` : undefined}
               hitSlop={slopTo44(CLEAR)}
               onPress={() => {

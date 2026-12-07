@@ -385,5 +385,60 @@
       "credit_dispute_lost": "Πίστωση χαμένη σε αμφισβήτηση",
       "credit_dispute_fee": "Χρέωση αμφισβήτησης Stripe"
     }
+  },
+  "dates": {
+    "today": "Σήμερα",
+    "tomorrow": "Αύριο",
+    "yesterday": "Χθες"
+  },
+  "ui": {
+    "loading": "Φόρτωση",
+    "close": "Κλείσιμο",
+    "clearSearch": "Καθαρισμός αναζήτησης",
+    "total": "Σύνολο",
+    "flagOf": "Σημαία: {country}",
+    "unknownCountry": "Άγνωστη χώρα",
+    "status": {
+      "paid": "Πληρώθηκε",
+      "cash": "Μετρητά",
+      "unpaid": "Απλήρωτο",
+      "debt": "Οφειλή",
+      "confirmed": "Επιβεβαιώθηκε",
+      "pending": "Σε αναμονή",
+      "held": "Σε δέσμευση",
+      "charged": "Χρεώθηκε",
+      "released": "Αποδεσμεύτηκε",
+      "refunded": "Επιστράφηκε"
+    },
+    "icons": {
+      "filter": "Φίλτρο",
+      "bell": "Ειδοποιήσεις",
+      "star": "Αγαπημένο",
+      "search": "Αναζήτηση",
+      "chevronLeft": "Πίσω",
+      "chevronRight": "Επόμενο",
+      "chevronUp": "Δες λιγότερα",
+      "chevronDown": "Δες περισσότερα",
+      "play": "Παίξε",
+      "trophy": "Τρόπαια",
+      "share": "Κοινοποίηση",
+      "settings": "Ρυθμίσεις"
+    },
+    "perPlayer": "{price} ανά παίκτη",
+    "photoOf": "Φωτογραφία: {name}",
+    "rating": "βαθμολογία {rating}",
+    "right": "Σωστό",
+    "wrong": "Λάθος"
+  },
+  "countries": {
+    "GB-ENG": "Αγγλία",
+    "GB-SCT": "Σκωτία",
+    "GB-WLS": "Ουαλία",
+    "GB-NIR": "Βόρεια Ιρλανδία",
+    "FRG": "Δυτική Γερμανία",
+    "DD": "Ανατολική Γερμανία",
+    "SU": "Σοβιετική Ένωση",
+    "YU": "Γιουγκοσλαβία",
+    "TCH": "Τσεχοσλοβακία"
   }
 }

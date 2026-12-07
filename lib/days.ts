@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
 import { CYPRUS_TIME_ZONE, cyprusWallTime } from '@/lib/calendar/cyprus-time';
+import { t } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 
 export const DAY_PICKER_LENGTH = 21;
 
@@ -57,9 +59,6 @@ export function useDays(count: number = DAY_PICKER_LENGTH) {
   return days;
 }
 
-const cyprusWeekday = new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone: CYPRUS_TIME_ZONE });
-const cyprusMonth = new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: CYPRUS_TIME_ZONE });
-
 /**
  * Noon UTC on the Cyprus date `date` stands for (its toDateKey()). Cyprus is
  * UTC+2 or +3, so this instant is that same date in Cyprus, and formatting it
@@ -70,9 +69,9 @@ function cyprusNoon(date: Date) {
   return new Date(Date.UTC(year, month - 1, day, 12));
 }
 
-/** "Fri": the weekday of the Cyprus date `date` stands for. */
+/** "Fri" ("Παρ" in Greek, N4b-0): the weekday of the Cyprus date `date` stands for. */
 export function weekdayLabel(date: Date) {
-  return cyprusWeekday.format(cyprusNoon(date));
+  return formatDate(cyprusNoon(date), { weekday: 'short', timeZone: CYPRUS_TIME_ZONE });
 }
 
 /** "20": the day of the month of the Cyprus date `date` stands for. */
@@ -80,9 +79,10 @@ export function dayNumberLabel(date: Date) {
   return String(Number(toDateKey(date).slice(8)));
 }
 
-/** "Nov": the month of the Cyprus date `date` stands for. */
+/** "Nov" ("Νοε" in Greek, the form used next to a day): the month of the
+ *  Cyprus date `date` stands for. */
 export function monthLabel(date: Date) {
-  return cyprusMonth.format(cyprusNoon(date));
+  return formatDate(cyprusNoon(date), { day: 'numeric', month: 'short', timeZone: CYPRUS_TIME_ZONE }).replace(/^\d+\s*/, '');
 }
 
 /**
@@ -95,6 +95,7 @@ export function isToday(date: Date, now: Date = new Date()) {
   return toDateKey(date) === cyprusDateKey(now);
 }
 
+// Reads digits, not words: stays en-GB in every language (N4b-0).
 const cyprusDate = new Intl.DateTimeFormat('en-GB', {
   timeZone: CYPRUS_TIME_ZONE,
   year: 'numeric',
@@ -128,7 +129,7 @@ export function dateKeyAndTimeToDate(dateKey: string, time: string) {
   return cyprusWallTime(dateKey, time);
 }
 
-/** "Today" when `date` is today in Cyprus, otherwise "Mon 3 Aug". */
+/** "Today" ("Σήμερα") when `date` is today in Cyprus, otherwise "Mon 3 Aug" ("Δευ 3 Αυγ"). */
 export function dayLabel(date: Date, now: Date = new Date()) {
-  return isToday(date, now) ? 'Today' : `${weekdayLabel(date)} ${dayNumberLabel(date)} ${monthLabel(date)}`;
+  return isToday(date, now) ? t('dates.today') : `${weekdayLabel(date)} ${dayNumberLabel(date)} ${monthLabel(date)}`;
 }

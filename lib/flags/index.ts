@@ -18,6 +18,7 @@ import * as RECT from 'country-flag-icons/string/3x2';
 import * as SQUARE from 'country-flag-icons/string/1x1';
 
 import { HISTORICAL_FLAGS } from '@/lib/flags/historical';
+import { currentLanguage, t } from '@/lib/i18n';
 
 export type FlagShape = 'round' | 'rect';
 
@@ -42,17 +43,9 @@ const ALIASES: Record<string, string> = {
 /** Old countries that flew a flag a country flies today. */
 const SAME_FLAG_AS: Record<string, keyof typeof RECT> = { FRG: 'DE', TCH: 'CZ' };
 
-const NAMES: Record<string, string> = {
-  'GB-ENG': 'England',
-  'GB-SCT': 'Scotland',
-  'GB-WLS': 'Wales',
-  'GB-NIR': 'Northern Ireland',
-  FRG: 'West Germany',
-  DD: 'East Germany',
-  SU: 'Soviet Union',
-  YU: 'Yugoslavia',
-  TCH: 'Czechoslovakia',
-};
+/** Countries Intl doesn't name (or names differently): their names are in
+ *  lib/i18n's words files under countries.<code> (N4b-0). */
+const NAMED = new Set(['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR', 'FRG', 'DD', 'SU', 'YU', 'TCH']);
 
 const flagSets = { rect: RECT as Record<string, string>, round: SQUARE as Record<string, string> };
 
@@ -83,19 +76,20 @@ export function flagSvg(code: string | null | undefined, shape: FlagShape): stri
   return flagSets[shape][libraryKey(SAME_FLAG_AS[known] ?? known)] ?? null;
 }
 
-let displayNames: { of: (code: string) => string | undefined } | null | undefined;
+const displayNames = new Map<string, { of: (code: string) => string | undefined } | null>();
 
-/** The country's name in English, for screen readers. */
+/** The country's name in the app's language (N4b-0), for screen readers. */
 export function flagName(code: string | null | undefined): string {
   const known = normalizeFlagCode(code);
-  if (!known) return 'Unknown country';
-  if (NAMES[known]) return NAMES[known];
-  if (displayNames === undefined) {
+  if (!known) return t('ui.unknownCountry');
+  if (NAMED.has(known)) return t(`countries.${known}`);
+  const language = currentLanguage();
+  if (!displayNames.has(language)) {
     try {
-      displayNames = new Intl.DisplayNames(['en'], { type: 'region' });
+      displayNames.set(language, new Intl.DisplayNames([language], { type: 'region' }));
     } catch {
-      displayNames = null;
+      displayNames.set(language, null);
     }
   }
-  return displayNames?.of(known) ?? known;
+  return displayNames.get(language)?.of(known) ?? known;
 }

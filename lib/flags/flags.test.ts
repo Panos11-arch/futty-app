@@ -5,6 +5,7 @@ import * as RECT_SET from 'country-flag-icons/string/3x2';
 import * as SQUARE_SET from 'country-flag-icons/string/1x1';
 
 import { flagName, flagSvg, normalizeFlagCode } from '@/lib/flags';
+import { i18n } from '@/lib/i18n';
 
 const SQUARE: Record<string, string> = SQUARE_SET;
 const RECT: Record<string, string> = RECT_SET;
@@ -126,5 +127,24 @@ describe('flagName', () => {
 
   it('a country: its English name where the phone knows it, else its code', () => {
     expect(['Cyprus', 'CY']).toContain(flagName('cy'));
+  });
+});
+
+// N4b-0: on a Greek phone, VoiceOver reads the country in Greek.
+describe('flagName on a Greek phone', () => {
+  beforeEach(() => i18n.changeLanguage('el'));
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it.each([
+    ['ENG', 'Αγγλία'],
+    ['GDR', 'Ανατολική Γερμανία'],
+    ['ZZ', 'Άγνωστη χώρα'],
+  ])('%s: %s', (code, name) => {
+    expect(flagName(code)).toBe(name);
+  });
+
+  it('a country Intl knows: its Greek name', () => {
+    expect(['Κύπρος', 'CY']).toContain(flagName('cy'));
+    expect(flagName('gr')).not.toBe('Greece');
   });
 });

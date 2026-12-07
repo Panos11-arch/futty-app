@@ -10,6 +10,7 @@ import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
 import { controlSize, space } from '@/constants/futty-theme';
 import { calendarMonths, toggleDay } from '@/lib/booking-search';
 import { makeStyles } from '@/lib/theme';
+import { formatDate } from '@/lib/i18n/format';
 
 const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
@@ -25,8 +26,7 @@ export type ChooseDaysSheetProps = {
 
 function dayLabel(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d))
-    .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return formatDate(new Date(Date.UTC(y, m - 1, d)), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
     .replace(',', '');
 }
 

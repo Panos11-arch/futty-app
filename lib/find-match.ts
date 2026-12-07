@@ -25,6 +25,7 @@ import { formatLevel } from '@/lib/match/levels';
 import { formatEuros } from '@/lib/money/format';
 import { getSquadPostPrices, type SquadPostPrice } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
+import { formatDate, relativeDayLabel } from '@/lib/i18n/format';
 
 // ---- Filters ------------------------------------------------------------
 
@@ -203,13 +204,12 @@ export function cyprusDayTime(iso: string): { day: string; time: string } {
 
 /** A day heading: "Today", "Tomorrow", or "Friday 27 Nov". */
 export function dayTitle(day: string, today: string): string {
-  if (day === today) return 'Today';
+  // Today or Tomorrow; a past day shows its date, as before.
+  const relative = day >= today ? relativeDayLabel(day, today) : null;
+  if (relative) return relative;
   const [y, m, d] = day.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
-  const [ty, tm, td] = today.split('-').map(Number);
-  if (date.getTime() - Date.UTC(ty, tm - 1, td) === 86_400_000) return 'Tomorrow';
-  return date
-    .toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return formatDate(date, { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' })
     .replace(',', '');
 }
 

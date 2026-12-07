@@ -1,4 +1,6 @@
-import { describeSharePayment, formatEuros, formatEurosPlain, parseEurosInput } from './format';
+import { i18n } from '@/lib/i18n';
+
+import { describeSharePayment, formatEuros, formatEurosPlain, formatEurosShort, parseEurosInput } from './format';
 
 // What staff type as a walk-in's price (docs/specs/13-payments-bookings.md
 // "Venue dashboard"): read as whole cents from the digits, never through a
@@ -64,6 +66,61 @@ describe('formatEuros', () => {
   it('only takes whole cents', () => {
     expect(() => formatEuros(6.8)).toThrow('formatEuros takes integer cents');
     expect(() => formatEuros(Number.NaN)).toThrow('formatEuros takes integer cents');
+  });
+});
+
+// N4b decision A (Panos, 7 December): Greek style on a Greek phone. No
+// thousands separator in either language (Anghelo's call, 7 December, for
+// Panos's review: the Greek standard would be "1.234,50 €"). A non-breaking
+// space keeps the amount on one line.
+describe('formatEuros on a Greek phone', () => {
+  const NBSP = ' ';
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    [0, '€0.00', `0,00${NBSP}€`],
+    [5, '€0.05', `0,05${NBSP}€`],
+    [645, '€6.45', `6,45${NBSP}€`],
+    [99999, '€999.99', `999,99${NBSP}€`],
+    [123450, '€1234.50', `1234,50${NBSP}€`],
+    [-680, '-€6.80', `-6,80${NBSP}€`],
+  ])('%i cents: %s in English, %s in Greek', async (cents, en, el) => {
+    expect(formatEuros(cents)).toBe(en);
+    await i18n.changeLanguage('el');
+    expect(formatEuros(cents)).toBe(el);
+  });
+
+  it('the CSV amounts stay as they are (N4b decision 2)', async () => {
+    await i18n.changeLanguage('el');
+    expect(formatEurosPlain(123450)).toBe('1234.50');
+  });
+
+  it('describeSharePayment follows the language', async () => {
+    await i18n.changeLanguage('el');
+    expect(describeSharePayment({ amountCents: 80, cashCents: 600 })).toEqual({ byCard: `0,80${NBSP}€`, inCash: `6,00${NBSP}€` });
+  });
+});
+
+describe('formatEurosShort', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    [1200, '€12', '12 €'],
+    [1250, '€12.50', '12,50 €'],
+    [0, '€0', '0 €'],
+    [-500, '-€5', '-5 €'],
+  ])('%i cents: whole euros drop the cents', async (cents, en, el) => {
+    expect(formatEurosShort(cents)).toBe(en);
+    await i18n.changeLanguage('el');
+    expect(formatEurosShort(cents)).toBe(el);
+  });
+
+  it('only takes whole cents', () => {
+    expect(() => formatEurosShort(1.5)).toThrow('formatEuros takes integer cents');
   });
 });
 

@@ -6,8 +6,9 @@
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import type { CompetitionPlayer } from '@/lib/match/competition-api';
 import { formatScore } from '@/lib/match/score-format';
-import { formatEuros } from '@/lib/money/format';
+import { formatEurosShort } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
+import { greekDayLabel } from '@/lib/i18n/format';
 
 type RpcError = { message: string } | null;
 
@@ -352,7 +353,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /** "6 Dec" for a date key. */
 function dayLabel(key: string): string {
-  return `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
+  return greekDayLabel(key, { day: 'numeric', month: 'short' }) ?? `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
 }
 
 /** "6–14 Dec", "6 Dec", or "Coming soon" when the dates aren't set yet. */
@@ -368,8 +369,7 @@ export function tournamentDates(t: Pick<TournamentHeader, 'startDate' | 'endDate
 /** "€12 per player" (Home's featured card, S10B): the server's cents, shown
  *  only. Whole euros drop the cents. */
 export function entryFeeAmount(entryFeeCents: number): string {
-  const euros = formatEuros(entryFeeCents);
-  return `${entryFeeCents % 100 === 0 ? euros.replace(/\.00$/, '') : euros} per player`;
+  return `${formatEurosShort(entryFeeCents)} per player`;
 }
 
 /** "€12 per player" (S10B: collected in the app, spec 13 "Tournament
@@ -477,7 +477,12 @@ export function groupFixturesByDate(rows: TournamentFixture[]): FixtureSection[]
     const key = `20${p.year}-${p.month}-${p.day}`;
     const last = sections[sections.length - 1];
     if (last && last.key === key) last.data.push(f);
-    else sections.push({ key, title: `${p.weekday} ${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`, data: [f] });
+    else {
+      const title =
+        greekDayLabel(key, { weekday: 'short', day: 'numeric', month: 'short' }) ??
+        `${p.weekday} ${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`;
+      sections.push({ key, title, data: [f] });
+    }
   }
   const undated = rows.filter((f) => !f.kickoffAt);
   if (undated.length > 0) sections.push({ key: 'none', title: NOT_SCHEDULED, data: undated });

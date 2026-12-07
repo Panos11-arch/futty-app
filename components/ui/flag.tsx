@@ -10,6 +10,7 @@ import { SvgXml } from 'react-native-svg';
 import { hairline, radius } from '@/constants/futty-theme';
 import { flagName, flagSvg, type FlagShape } from '@/lib/flags';
 import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 /** A rectangle flag is 3:2. */
 export const FLAG_RECT_RATIO = 1.5;
@@ -27,8 +28,9 @@ export type FlagProps = {
 
 export function Flag({ code, size, shape = 'round', accessibilityLabel, testID }: FlagProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const svg = flagSvg(code, shape);
-  const label = accessibilityLabel ?? (svg ? `Flag of ${flagName(code)}` : 'Unknown country');
+  const label = accessibilityLabel ?? (svg ? t('ui.flagOf', { country: flagName(code) }) : t('ui.unknownCountry'));
 
   if (!svg) {
     return (

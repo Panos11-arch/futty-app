@@ -19,6 +19,7 @@ import type { AvatarLook } from '@/lib/avatar';
 import { formatMatchRating, RATING_BAND_COLOURS, ratingBand } from '@/lib/match/rating';
 import { normalizeFlagCode } from '@/lib/flags';
 import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 /** A head and shoulders, in a 100 x 100 box. */
 const SILHOUETTE = 'M50 22a15 15 0 1 1 0 30a15 15 0 1 1 0-30zM22 92c0-18 12.5-30 28-30s28 12 28 30z';
@@ -99,6 +100,7 @@ export function PlayerDisc({
   testID,
 }: PlayerDiscProps) {
   const { colors, fonts } = useTheme();
+  const { t } = useTranslation();
   const size = playerDiscSize(players);
   const badgeSize = Math.round(size * pitchDisc.badgeShare);
   const hasRating = !empty && rating !== null && rating !== undefined && Number.isFinite(rating);
@@ -109,7 +111,7 @@ export function PlayerDisc({
   const id = (part: string) => (testID ? `${testID}-${part}` : `player-disc-${part}`);
 
   const label =
-    accessibilityLabel ?? [name, shown ? `rating ${shown}` : null, empty ? null : (club?.name ?? null)].filter(Boolean).join(', ');
+    accessibilityLabel ?? [name, shown ? t('ui.rating', { rating: shown }) : null, empty ? null : (club?.name ?? null)].filter(Boolean).join(', ');
   const nameColour = empty ? (onNight ? colors.onNightMuted : colors.inkMuted) : onNight ? colors.onNight : colors.ink;
 
   const content = (

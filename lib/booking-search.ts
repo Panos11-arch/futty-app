@@ -15,6 +15,8 @@ import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { supabase } from '@/lib/supabase';
 import { VENUE_PHOTOS_BUCKET, type AmenityKind, type CancellationTerms } from '@/lib/venue-page';
+import { formatDate } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
 
 // ---- Server responses -------------------------------------------------
 
@@ -262,20 +264,20 @@ function dayDate(day: string): Date {
 /** A strip day's label: "Today", or "Fri 13". The day is already a Cyprus
  *  date, so it is read as a calendar date (UTC), never in the phone's zone. */
 export function dayChipLabel(day: string, today: string): string {
-  if (day === today) return 'Today';
+  if (day === today) return t('dates.today');
   const date = dayDate(day);
-  return `${date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })} ${date.getUTCDate()}`;
+  return `${formatDate(date, { weekday: 'short', timeZone: 'UTC' })} ${date.getUTCDate()}`;
 }
 
 /** "Mon 16 Nov · 19:00–20:00" (Cyprus times, as the server returns them). */
 export function slotLabel(day: string, start: string, end: string): string {
-  const date = dayDate(day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const date = formatDate(dayDate(day), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
   return `${date.replace(',', '')} · ${start.slice(0, 5)}–${end.slice(0, 5)}`;
 }
 
 /** "1 Nov 2027", in Cyprus. */
 export function cyprusDateLabel(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Nicosia' });
+  return formatDate(new Date(iso), { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Nicosia' });
 }
 
 /** "Players per side" shows only after 5-a-side, where 6 v 6 is allowed. */
@@ -584,7 +586,7 @@ export function calendarMonths(today: string, windowDays: number): CalendarMonth
     for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
     months.push({
       key: isoDay(m).slice(0, 7),
-      title: m.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' }),
+      title: formatDate(m, { month: 'long', year: 'numeric', timeZone: 'UTC' }),
       weeks,
     });
   }
@@ -599,14 +601,13 @@ export function toggleDay(days: string[], day: string): string[] {
 }
 
 function shortDate(day: string): string {
-  return dayDate(day)
-    .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
+  return formatDate(dayDate(day), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })
     .replace(',', '');
 }
 
 /** The Date chip: "Today", "Thu 26 Nov", or "Thu 26 Nov +2". */
 export function daysChipLabel(days: string[], today: string): string {
-  const first = days[0] === today ? 'Today' : shortDate(days[0]);
+  const first = days[0] === today ? t('dates.today') : shortDate(days[0]);
   return days.length > 1 ? `${first} +${days.length - 1}` : first;
 }
 
@@ -615,7 +616,7 @@ export type BookSlot = { day: string; start: string; end: string; player_cents: 
 /** A time chip: "18:00", with the weekday when several days are searched. */
 export function slotChipLabel(slot: BookSlot, severalDays: boolean): string {
   if (!severalDays) return slot.start;
-  return `${dayDate(slot.day).toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' })} ${slot.start}`;
+  return `${formatDate(dayDate(slot.day), { weekday: 'short', timeZone: 'UTC' })} ${slot.start}`;
 }
 
 // ---- Places ----------------------------------------------------------------

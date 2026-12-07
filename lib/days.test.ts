@@ -14,6 +14,7 @@ import {
   useDays,
   weekdayLabel,
 } from '@/lib/days';
+import { i18n } from '@/lib/i18n';
 
 // "Today" is the Cyprus date (Asia/Nicosia), whatever zone the phone is set to.
 // Each test sets the phone's zone, then labels a Cyprus day as the screens do:
@@ -275,4 +276,33 @@ describe.each([
     onPhoneIn(zone);
     expect(dateKeyAndTimeToDate(day, '23:30:00').toISOString()).toBe(instant);
   });
+});
+
+// N4b-0 (decision B, Panos, 7 December): on a Greek phone the same labels are
+// Greek short forms, still the Cyprus date.
+describe('day labels on a Greek phone', () => {
+  beforeEach(() => i18n.changeLanguage('el'));
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it.each(['America/New_York', 'Asia/Tokyo'])('phone on %s: Greek names of the Cyprus day', (zone) => {
+    onPhoneIn(zone);
+    const date = dateKeyToDate('2026-12-05');
+    expect(weekdayLabel(date)).toBe('Σάβ');
+    expect(dayNumberLabel(date)).toBe('5');
+    expect(monthLabel(date)).toBe('Δεκ');
+    expect(dayLabel(date, new Date('2026-01-01T12:00:00Z'))).toBe('Σάβ 5 Δεκ');
+  });
+
+  it('"Σήμερα" at 00:30 in Cyprus, while a London phone is still on the day before', () => {
+    onPhoneIn('Europe/London');
+    expect(label('2026-11-17', '2026-11-16T22:30:00Z')).toBe('Σήμερα');
+    expect(label('2026-11-16', '2026-11-16T22:30:00Z')).toBe('Δευ 16 Νοε');
+  });
+});
+
+it('monthLabel in English is the same as the month alone in en-GB, every month', () => {
+  for (let m = 1; m <= 12; m += 1) {
+    const date = dateKeyToDate(`2026-${String(m).padStart(2, '0')}-15`);
+    expect(monthLabel(date)).toBe(new Intl.DateTimeFormat('en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m - 1, 15, 12))));
+  }
 });

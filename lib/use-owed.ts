@@ -24,6 +24,7 @@ import { formatMatchWhen } from '@/lib/match/format';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { walletPayOptions } from '@/lib/wallet-pay';
+import { dateFormat } from '@/lib/i18n/format';
 
 // ---- What the server returns -----------------------------------------------
 
@@ -213,7 +214,7 @@ export function paymentActionLabel(payment: Pick<OwedPayment, 'kind' | 'amount_c
   return payment.amount_cents !== null ? `Pay ${formatEuros(payment.amount_cents)} by card` : 'Pay by card';
 }
 
-const expiryFormat = new Intl.DateTimeFormat('en-GB', {
+const expiryFormat = () => dateFormat({
   timeZone: CYPRUS_TIME_ZONE,
   day: 'numeric',
   month: 'short',
@@ -222,7 +223,7 @@ const expiryFormat = new Intl.DateTimeFormat('en-GB', {
 
 /** "Expires 12 Nov 2027", the Cyprus date. */
 export function expiryLabel(expiresAt: string): string {
-  return `Expires ${expiryFormat.format(new Date(expiresAt))}`;
+  return `Expires ${expiryFormat().format(new Date(expiresAt))}`;
 }
 
 /** Book's banner: only when my_owed says the player is blocked by debt

@@ -5,6 +5,7 @@
 import type { AvatarLook } from '@/lib/avatar';
 import { getPublicNames } from '@/lib/match/profile-api';
 import { supabase } from '@/lib/supabase';
+import { formatDate, formatDecimal } from '@/lib/i18n/format';
 
 type ServerHighlights = {
   top_players: { profile_id: string; rating: number; matches: number }[];
@@ -21,13 +22,12 @@ export type VenueHighlights = { topPlayers: TopPlayer[]; results: VenueResult[] 
 
 /** A match rating with one decimal, as the match page shows it. */
 export function ratingText(rating: number): string {
-  return (Math.round(rating * 10) / 10).toFixed(1);
+  return formatDecimal(Math.round(rating * 10) / 10, 1);
 }
 
 /** "Sat 21 Nov": the match's day in Cyprus. */
 export function resultDay(kickoffAt: string): string {
-  return new Date(kickoffAt)
-    .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' })
+  return formatDate(new Date(kickoffAt), { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' })
     .replace(',', '');
 }
 

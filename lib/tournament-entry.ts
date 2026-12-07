@@ -8,6 +8,7 @@
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
+import { dateFormat } from '@/lib/i18n/format';
 
 const TRY_AGAIN = 'Couldn’t start the payment. Try again.';
 
@@ -61,7 +62,7 @@ export function roleLabel(role: 'starter' | 'sub'): string {
   return role === 'sub' ? 'Sub' : 'Starter';
 }
 
-const deadlineFormat = new Intl.DateTimeFormat('en-GB', {
+const deadlineFormat = () => dateFormat({
   timeZone: CYPRUS_TIME_ZONE,
   weekday: 'short',
   day: 'numeric',
@@ -74,7 +75,7 @@ const deadlineFormat = new Intl.DateTimeFormat('en-GB', {
 /** "Sat 5 Dec, 18:00": the deadline in Cyprus time. */
 export function deadlineText(iso: string): string {
   const p: Record<string, string> = {};
-  for (const part of deadlineFormat.formatToParts(new Date(iso))) p[part.type] = part.value;
+  for (const part of deadlineFormat().formatToParts(new Date(iso))) p[part.type] = part.value;
   return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute}`;
 }
 

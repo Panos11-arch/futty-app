@@ -26,6 +26,7 @@ import { formatEuros } from '@/lib/money/format';
 import { hoursText, ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import type { CancellationTerms } from '@/lib/venue-page';
+import { formatDate } from '@/lib/i18n/format';
 
 /** A booking's detail, with the cancellation numbers the countdown uses,
  *  and whether its venue is taking new players (P7): the server's
@@ -202,7 +203,7 @@ export function countdownLabel(detail: BookingDetailData, now: Date): string | n
 
 /** "19:15", in Cyprus. */
 export function cyprusTimeLabel(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Nicosia' });
+  return formatDate(new Date(iso), { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Nicosia' });
 }
 
 /** The booker's deadline on a booking still waiting for payment (spec 13,

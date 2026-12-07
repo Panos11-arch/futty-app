@@ -10,6 +10,7 @@ import { describeFunctionError } from '@/lib/edge-functions';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { walletPayOptions } from '@/lib/wallet-pay';
+import { formatDate } from '@/lib/i18n/format';
 
 // ---- Server responses -------------------------------------------------
 
@@ -153,8 +154,8 @@ export function rosterBySide<T extends { share_id: string }>(roster: T[], sides:
 /** "Thu 26 Nov, 14:00", in Cyprus. */
 export function cyprusDayTime(iso: string): string {
   const d = new Date(iso);
-  const day = d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' });
-  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Nicosia' });
+  const day = formatDate(d, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' });
+  const time = formatDate(d, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Nicosia' });
   return `${day.replace(',', '')}, ${time}`;
 }
 

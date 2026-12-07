@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 /** Drag further than this, in points, to close. */
 const SWIPE_CLOSE_DISTANCE = 80;
@@ -49,6 +50,7 @@ export type SheetProps = {
  *  content's own ScrollView or FlatList). */
 export function Sheet({ visible, onClose, title, children, primaryAction, secondaryAction, closeOnSwipe = 'anywhere', onDismissed }: SheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
   const offscreen = Dimensions.get('window').height;
@@ -136,7 +138,7 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
       <View testID="sheet-keyboard" style={[styles.root, { paddingBottom: keyboard }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Close"
+          accessibilityLabel={t('ui.close')}
           testID="sheet-scrim"
           importantForAccessibility="no"
           accessibilityElementsHidden
@@ -166,7 +168,7 @@ export function Sheet({ visible, onClose, title, children, primaryAction, second
               <Text variant="title" accessibilityRole="header" style={styles.title}>
                 {title}
               </Text>
-              <IconButton icon="xmark" accessibilityLabel="Close" tone="inkMuted" onPress={onClose} />
+              <IconButton icon="xmark" accessibilityLabel={t('ui.close')} tone="inkMuted" onPress={onClose} />
             </View>
           </View>
           {children ? (

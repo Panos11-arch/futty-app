@@ -5,6 +5,7 @@
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
 import { entryFeeLine } from '@/lib/match/tournament-api';
+import { dateFormat } from '@/lib/i18n/format';
 
 export type EventType = 'tournament';
 
@@ -22,13 +23,13 @@ export type EventCard = {
 
 export type EventFilters = { query: string; format: string | null; day: string | null; type: EventType | null };
 
-const dayFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
-const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const dayFormat = () => dateFormat({ timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
+const timeFormat = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** "Sun 6 Dec" for a Cyprus day (YYYY-MM-DD). */
 function dayLabel(day: string): string {
   const p: Record<string, string> = {};
-  for (const part of dayFormat.formatToParts(new Date(`${day}T12:00:00Z`))) p[part.type] = part.value;
+  for (const part of dayFormat().formatToParts(new Date(`${day}T12:00:00Z`))) p[part.type] = part.value;
   return `${p.weekday} ${p.day} ${p.month}`;
 }
 
@@ -36,7 +37,7 @@ export function eventCard(t: TournamentHeader): EventCard {
   const when = !t.startDate
     ? 'Coming soon'
     : t.firstKickoffAt
-      ? `${dayLabel(t.startDate)} | ${timeFormat.format(new Date(t.firstKickoffAt))}`
+      ? `${dayLabel(t.startDate)} | ${timeFormat().format(new Date(t.firstKickoffAt))}`
       : dayLabel(t.startDate);
   return {
     id: t.id,

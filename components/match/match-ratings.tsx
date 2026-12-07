@@ -11,6 +11,7 @@ import { RatingBadge } from '@/components/match/rating-badge';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { playerName, sideOf, type MatchPage } from '@/lib/match/page';
+import { formatDecimal } from '@/lib/i18n/format';
 
 export function MatchRatingsList({ page }: { page: Pick<MatchPage, 'ratings' | 'sides'> }) {
   const openPlayer = useOpenPlayer();
@@ -34,7 +35,7 @@ export function MatchRatingsList({ page }: { page: Pick<MatchPage, 'ratings' | '
             trailing={<RatingBadge rating={Number(r.rating)} />}
             testID={`rating-${r.playerId}`}
             accessibilityRole="link"
-            accessibilityLabel={`${name}, ${side}, rating ${Number(r.rating).toFixed(1)}`}
+            accessibilityLabel={`${name}, ${side}, rating ${formatDecimal(Number(r.rating), 1)}`}
             disabled={!r.profileId}
             onPress={() => openPlayer(r.profileId)}
           />

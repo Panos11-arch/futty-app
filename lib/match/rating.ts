@@ -3,6 +3,7 @@
 // design-system PR can swap them in). The number is always shown, so colour
 // is never the only signal.
 import type { ColorName } from '@/constants/futty-theme';
+import { formatDecimal } from '@/lib/i18n/format';
 
 export type RatingBand = 'top' | 'great' | 'good' | 'fair' | 'low' | 'poor';
 
@@ -29,5 +30,5 @@ export function ratingBand(rating: number): RatingBand {
 
 /** "8.4": one decimal. */
 export function formatMatchRating(rating: number): string {
-  return (Math.round(Number(rating) * 10) / 10).toFixed(1);
+  return formatDecimal(Math.round(Number(rating) * 10) / 10, 1);
 }

@@ -7,6 +7,7 @@ import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import type { PowerResult, PowerRankingRow } from '@/lib/match/power-ranking-api';
 import type { TeamOfTheWeekPlayer, TeamShape, TeamSlot } from '@/lib/match/stats-api';
 import { supabase } from '@/lib/supabase';
+import { greekDayLabel } from '@/lib/i18n/format';
 
 type RpcError = { message: string } | null;
 
@@ -241,7 +242,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /** "1 Dec" for a date key. */
 export function progressDateLabel(key: string): string {
-  return `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
+  return greekDayLabel(key, { day: 'numeric', month: 'short' }) ?? `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
 }
 
 // ---- Matches -------------------------------------------------------------
@@ -292,7 +293,9 @@ function dayTitle(iso: string): { key: string; title: string } {
   const p = parts(iso);
   return {
     key: `20${p.year}-${p.month}-${p.day}`,
-    title: `${p.weekday} ${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`,
+    title:
+      greekDayLabel(`20${p.year}-${p.month}-${p.day}`, { weekday: 'short', day: 'numeric', month: 'short' }) ??
+      `${p.weekday} ${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`,
   };
 }
 

@@ -14,6 +14,7 @@ import { useLoad } from '@/lib/booking-search';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
+import { dateFormat } from '@/lib/i18n/format';
 
 export type CreditOptions = {
   enabled: boolean;
@@ -92,8 +93,8 @@ export function limitsLine(options: Pick<CreditOptions, 'min_cents' | 'max_cents
   return `From ${formatEuros(options.min_cents)} to ${formatEuros(options.max_cents)}`;
 }
 
-const expiryDate = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
-const expiryInstant = new Intl.DateTimeFormat('en-GB', {
+const expiryDate = () => dateFormat({ timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+const expiryInstant = () => dateFormat({
   timeZone: CYPRUS_TIME_ZONE,
   day: 'numeric',
   month: 'short',
@@ -102,12 +103,12 @@ const expiryInstant = new Intl.DateTimeFormat('en-GB', {
 
 /** "Expires 5 Dec 2027": a Cyprus date from the server (YYYY-MM-DD). */
 export function expiresLine(day: string): string {
-  return `Expires ${expiryDate.format(new Date(`${day}T00:00:00Z`))}`;
+  return `Expires ${expiryDate().format(new Date(`${day}T00:00:00Z`))}`;
 }
 
 /** "Expires 5 Dec 2027": an instant from the server, as a Cyprus day. */
 export function expiresAtLine(at: string): string {
-  return `Expires ${expiryInstant.format(new Date(at))}`;
+  return `Expires ${expiryInstant().format(new Date(at))}`;
 }
 
 export function payLabel(cents: number): string {

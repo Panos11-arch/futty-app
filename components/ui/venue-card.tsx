@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { formatEuros } from '@/lib/money/format';
+import { useTranslation } from '@/lib/i18n';
 
 export type VenueCardProps = {
   name: string;
@@ -33,7 +34,8 @@ export function VenueCard({
   testID,
 }: VenueCardProps) {
   const styles = useStyles();
-  const price = `${formatEuros(pricePerPlayerCents)} per player`;
+  const { t } = useTranslation();
+  const price = t('ui.perPlayer', { price: formatEuros(pricePerPlayerCents) });
   return (
     <Card testID={testID} padded={false} onPress={onPress} accessibilityLabel={`${name}, ${area}, ${price}`}>
       {photoUrl ? (
@@ -41,7 +43,7 @@ export function VenueCard({
           testID="venue-card-photo"
           source={{ uri: photoUrl }}
           contentFit="cover"
-          accessibilityLabel={`Photo of ${name}`}
+          accessibilityLabel={t('ui.photoOf', { name })}
           style={styles.photo}
         />
       ) : (

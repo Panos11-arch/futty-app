@@ -11,6 +11,7 @@ import { describeFunctionError } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/i18n/format';
 
 export type AccountStatus = 'not_started' | 'in_progress' | 'needs_information' | 'ready' | 'disconnected';
 export type PayoutStatus = 'pending' | 'sent' | 'reversed';
@@ -289,8 +290,8 @@ export function beforePayoutsWords(row: BeforePayoutsRow): { title: string; subt
 /** "Mon 16 Nov, 12:00", in Cyprus. */
 export function cyprusWhen(iso: string): string {
   const date = new Date(iso);
-  const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' });
-  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Nicosia' });
+  const day = formatDate(date, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' });
+  const time = formatDate(date, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Nicosia' });
   return `${day}, ${time}`;
 }
 

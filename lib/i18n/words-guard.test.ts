@@ -55,6 +55,19 @@ export const PILOT_FILES = [
   'components/match/efek-row.tsx',
   'components/notifications/efek-declined-actions.tsx',
   'lib/match/efek-api.ts',
+  // N4b-0: components/ui's own words (shared folder, Panos's OK).
+  'components/ui/status-pill.tsx',
+  'components/ui/line-icon-button.tsx',
+  'components/ui/price-breakdown.tsx',
+  'components/ui/sticky-action-bar.tsx',
+  'components/ui/sheet.tsx',
+  'components/ui/skeleton.tsx',
+  'components/ui/text-field.tsx',
+  'components/ui/flag.tsx',
+  'components/ui/venue-card.tsx',
+  'components/ui/player-disc.tsx',
+  'components/ui/result-icon.tsx',
+  'lib/i18n/format.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -66,6 +79,10 @@ const NOT_ON_SCREEN = new Set([
   // E1: the WhatsApp and Messages share links, not words.
   'whatsapp://send?text= x',
   'sms:?&body= x',
+  // N4b-0: player-disc's testID prefix, not words.
+  'player-disc- x',
+  // N4b-0: a time zone for Intl.
+  'UTC',
 ]);
 
 const ROOT = path.resolve(__dirname, '..', '..');

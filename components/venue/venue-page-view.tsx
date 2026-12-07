@@ -28,6 +28,7 @@ import { makeStyles } from '@/lib/theme';
 import type { VenuePageState } from '@/lib/use-venue-page';
 import { continueLine } from '@/lib/venue-book';
 import { phoneUrl, websiteUrl, type VenuePageData, type VenueTab } from '@/lib/venue-page';
+import { formatDecimal } from '@/lib/i18n/format';
 
 export type VenuePageViewProps = {
   state: VenuePageState;
@@ -60,7 +61,7 @@ export function venueFacts(data: Pick<VenuePageData, 'venue' | 'pitches'>): stri
 /** N3: the venue's rating as two facts, from the server once it has enough. */
 export function ratingFacts(rating: VenuePageData['rating']): { average: string; count: string } | null {
   if (!rating) return null;
-  const average = rating.average.toFixed(1);
+  const average = formatDecimal(rating.average, 1);
   return { average, count: rating.count === 1 ? '1 rating' : `${rating.count} ratings` };
 }
 

@@ -4,6 +4,16 @@
 // and is only formatted for the screen. The money maths itself is in
 // supabase/migrations/*_pay_modes_money.sql and
 // supabase/functions/_shared/money.ts.
+//
+// N4b decision A (Panos, 7 December): on a Greek phone amounts are written
+// the Greek way, "6,45 €"; English stays "€6.45". No thousands separator in
+// either language (Anghelo's call, 7 December, for Panos's review). The space
+// before € is non-breaking, so an amount never wraps onto two lines. Only the
+// text changes: the cents are the server's, untouched. The CSV files keep
+// formatEurosPlain (N4b decision 2).
+import { currentLanguage } from '@/lib/i18n';
+
+const NBSP = ' ';
 
 // Sign and digits, worked out on whole cents (no floating point).
 function euroParts(cents: number) {
@@ -11,11 +21,25 @@ function euroParts(cents: number) {
   return { sign: cents < 0 ? '-' : '', digits: `${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}` };
 }
 
-/** 680 -> '€6.80'. Integer cents only. */
+/** The sign and digits ('6.80' or '6,80') with the euro sign placed for the
+ *  app's language. */
+function withEuroSign(sign: string, digits: string): string {
+  return currentLanguage() === 'el' ? `${sign}${digits.replace('.', ',')}${NBSP}€` : `${sign}€${digits}`;
+}
+
+/** 680 -> '€6.80' in English, '6,80 €' in Greek. Integer cents only. */
 export function formatEuros(cents: number): string {
   if (!Number.isInteger(cents)) throw new Error('formatEuros takes integer cents');
   const { sign, digits } = euroParts(cents);
-  return `${sign}€${digits}`;
+  return withEuroSign(sign, digits);
+}
+
+/** 1200 -> '€12' ('12 €'): whole euros drop the cents; 1250 -> '€12.50'
+ *  ('12,50 €'). Integer cents only. */
+export function formatEurosShort(cents: number): string {
+  if (!Number.isInteger(cents)) throw new Error('formatEuros takes integer cents');
+  const { sign, digits } = euroParts(cents);
+  return withEuroSign(sign, cents % 100 === 0 ? digits.slice(0, -3) : digits);
 }
 
 /** 680 -> '6.80', -600 -> '-6.00': euros with two decimals and no symbol,

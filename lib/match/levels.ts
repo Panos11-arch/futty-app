@@ -7,6 +7,7 @@
 import type { Loadable } from '@/lib/match/use-match-result';
 import type { ResultMatch } from '@/lib/match/result';
 import type { Side } from '@/lib/match/types';
+import { formatDecimal } from '@/lib/i18n/format';
 
 /** `public.player_levels` as the app shows it. */
 export type PlayerLevel = {
@@ -30,7 +31,7 @@ export type BalancedTeams = {
  */
 export function formatLevel(level: number | string): string {
   const hundredths = Math.round(Number(level) * 100);
-  return (Math.round(hundredths / 10) / 10).toFixed(1);
+  return formatDecimal(Math.round(hundredths / 10) / 10, 1);
 }
 
 /**

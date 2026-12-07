@@ -5,22 +5,24 @@
 // The star and the bell fill in when active (following, notifications on).
 import { IconButton, type IconButtonCircle, type IconButtonVariant } from '@/components/ui/icon-button';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
+import { useTranslation } from '@/lib/i18n';
 
+/** label: the key of its words for screen readers in lib/i18n's words files. */
 type LineIcon = { symbol: IconSymbolName; active?: IconSymbolName; label: string };
 
 export const LINE_ICONS = {
-  filter: { symbol: 'line.3.horizontal.decrease', label: 'Filter' },
-  bell: { symbol: 'bell', active: 'bell.fill', label: 'Notifications' },
-  star: { symbol: 'star', active: 'star.fill', label: 'Favourite' },
-  search: { symbol: 'magnifyingglass', label: 'Search' },
-  chevronLeft: { symbol: 'chevron.left', label: 'Back' },
-  chevronRight: { symbol: 'chevron.right', label: 'Next' },
-  chevronUp: { symbol: 'chevron.up', label: 'Show less' },
-  chevronDown: { symbol: 'chevron.down', label: 'Show more' },
-  play: { symbol: 'play', label: 'Play' },
-  trophy: { symbol: 'trophy', label: 'Trophies' },
-  share: { symbol: 'square.and.arrow.up', label: 'Share' },
-  settings: { symbol: 'gearshape', label: 'Settings' },
+  filter: { symbol: 'line.3.horizontal.decrease', label: 'ui.icons.filter' },
+  bell: { symbol: 'bell', active: 'bell.fill', label: 'ui.icons.bell' },
+  star: { symbol: 'star', active: 'star.fill', label: 'ui.icons.star' },
+  search: { symbol: 'magnifyingglass', label: 'ui.icons.search' },
+  chevronLeft: { symbol: 'chevron.left', label: 'ui.icons.chevronLeft' },
+  chevronRight: { symbol: 'chevron.right', label: 'ui.icons.chevronRight' },
+  chevronUp: { symbol: 'chevron.up', label: 'ui.icons.chevronUp' },
+  chevronDown: { symbol: 'chevron.down', label: 'ui.icons.chevronDown' },
+  play: { symbol: 'play', label: 'ui.icons.play' },
+  trophy: { symbol: 'trophy', label: 'ui.icons.trophy' },
+  share: { symbol: 'square.and.arrow.up', label: 'ui.icons.share' },
+  settings: { symbol: 'gearshape', label: 'ui.icons.settings' },
 } as const satisfies Record<string, LineIcon>;
 
 export type LineIconName = keyof typeof LINE_ICONS;
@@ -53,11 +55,12 @@ export function LineIconButton({
   badge,
   testID,
 }: LineIconButtonProps) {
+  const { t } = useTranslation();
   const spec: LineIcon = LINE_ICONS[icon];
   return (
     <IconButton
       icon={active && spec.active ? spec.active : spec.symbol}
-      accessibilityLabel={accessibilityLabel ?? spec.label}
+      accessibilityLabel={accessibilityLabel ?? t(spec.label)}
       onPress={onPress}
       variant={variant}
       circle={circle}

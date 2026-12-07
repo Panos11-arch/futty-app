@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { hairline, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { formatEuros } from '@/lib/money/format';
+import { useTranslation } from '@/lib/i18n';
 
 export type StickyActionBarProps = {
   /** The server's total, in integer cents. Omit when there's no amount. */
@@ -22,7 +23,7 @@ export type StickyActionBarProps = {
 /** Pinned to the bottom of a screen, above the home indicator. */
 export function StickyActionBar({
   totalCents,
-  totalLabel = 'Total',
+  totalLabel,
   actionLabel,
   onPress,
   loading,
@@ -30,13 +31,14 @@ export function StickyActionBar({
   actionTestID,
 }: StickyActionBarProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
     <View testID="sticky-action-bar" style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
       {totalCents !== undefined ? (
         <View style={styles.total}>
           <Text variant="caption" tone="inkMuted">
-            {totalLabel}
+            {totalLabel ?? t('ui.total')}
           </Text>
           <Text variant="headline" tabular>
             {formatEuros(totalCents)}

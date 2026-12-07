@@ -6,6 +6,7 @@ import { SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { addDays, cyprusToday, weekdayIndex } from '@/lib/venue-today';
+import { dateFormat } from '@/lib/i18n/format';
 
 export type DayOccupancy = { day: string; booked_h: number; open_h: number; pct: number | null };
 export type HourOccupancy = { isodow: number; hour: number; booked_h: number; open_h: number; pct: number | null };
@@ -90,9 +91,9 @@ export function isEmpty(weeks: WeeklyKpis[]): boolean {
 
 // ---- Words -----------------------------------------------------------------------------
 
-const MONTH = new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', month: 'long' });
+const MONTH = () => dateFormat({ timeZone: 'UTC', month: 'long' });
 const dayNumber = (day: string) => Number(day.slice(8, 10));
-const month = (day: string) => MONTH.format(new Date(`${day}T00:00:00Z`));
+const month = (day: string) => MONTH().format(new Date(`${day}T00:00:00Z`));
 
 /** "13 to 19 January", or "30 December to 5 January" across two months. */
 export function weekLabel(weekStart: string, weekEnd: string): string {
