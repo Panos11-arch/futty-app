@@ -858,6 +858,7 @@ Mockups: the "Futty new features" design canvas, row 3.
 - **Paying:** in the app, at the venue's own prices, plus **one service fee that covers Stripe's cost** (1.5% + €0.25 of the whole payment: €0.33 on €5.00). Futty takes nothing. It is a service fee, not a card fee: surcharges on consumer cards are banned in the EU (see "Prices and fees").
 - **The venue:** gets a notification and the order on its dashboard, and decides how it gets to the pitch.
 - **Cancelling:** an order follows the booking's cancellation policy (the venue's cutoff). A cancelled game refunds its orders.
+- **Stripe's fee on a full refund (Panos, 7 December):** when an order is refunded in full (in its free hour, or because the game was cancelled), the venue owes Stripe's fee, taken from its next payout.
 - **No alcohol in the app (Panos, 7 December):** staff mark an item as alcohol; it shows on the menu but can't be ordered in the app. The app has players under 18 and their ages are self-declared, so selling alcohol through it waits for legal advice.
 - **An order that never arrives (Panos, 7 December):** staff have "Refund order" on the dashboard. It refunds the player in full (items and service fee) to the card, and the venue owes Stripe's fee on it, taken from its next payout as for its own cancellations.
 - **Open, for the accountant:** who is the seller for VAT on food and drink paid through Futty's Stripe account and passed to the venue. The same question applies to pitch bookings and bought credit.
