@@ -15,6 +15,7 @@ import { StatRing, type StatRingTone } from '@/components/ui/stat-ring';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { formatRating, type PlayerSeasonStats, type TeamSeasonStats } from '@/lib/match/stats-api';
+import { formatDecimal } from '@/lib/i18n/format';
 
 export type SeasonPick = 'year' | 'all';
 
@@ -100,7 +101,7 @@ const RECORD_LABELS = new Set(['Played', 'W-D-L']);
 export function levelLine(s: PlayerSeasonStats, pick: SeasonPick): string | null {
   if (s.level_start == null || s.level_end == null) return null;
   const when = pick === 'year' ? 'this year' : 'so far';
-  return `Level ${Number(s.level_start).toFixed(1)} to ${Number(s.level_end).toFixed(1)} ${when}`;
+  return `Level ${formatDecimal(Number(s.level_start), 1)} to ${formatDecimal(Number(s.level_end), 1)} ${when}`;
 }
 
 export function SeasonPicker({ value, onChange }: { value: SeasonPick; onChange: (v: SeasonPick) => void }) {

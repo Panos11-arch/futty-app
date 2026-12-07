@@ -5,13 +5,14 @@
 import type { Slot as DaySlot } from '@/lib/booking';
 import { endTime, type Slot } from '@/lib/booking-search';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
+import { formatDate } from '@/lib/i18n/format';
 
 /** A day in the strip: "Thu" over "26"; the label is for screen readers and the bar. */
 export function dayCell(day: string): { weekday: string; date: string; label: string } {
   const [y, m, d] = day.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
-  const weekday = date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'UTC' });
-  const month = date.toLocaleDateString('en-GB', { month: 'short', timeZone: 'UTC' });
+  const weekday = formatDate(date, { weekday: 'short', timeZone: 'UTC' });
+  const month = formatDate(date, { month: 'short', timeZone: 'UTC' });
   return { weekday, date: String(d), label: `${weekday} ${d} ${month}` };
 }
 

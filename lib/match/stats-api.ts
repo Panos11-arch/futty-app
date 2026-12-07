@@ -6,6 +6,7 @@ import { getPublicNames } from '@/lib/match/profile-api';
 import type { PlayerRecentMatchRow } from '@/lib/match/types';
 import { supabase } from '@/lib/supabase';
 import type { AvatarLook } from '@/lib/avatar';
+import { formatDate, formatDecimal } from '@/lib/i18n/format';
 
 /** 'year' = a calendar year in Cyprus time; 'all' = all time (decision 1g.2). */
 export type SeasonChoice = { kind: 'year'; year: number } | { kind: 'all' };
@@ -317,7 +318,7 @@ export function scopeCaption(team: Pick<TeamOfTheWeek, 'kind' | 'format'>): stri
   return `${team.format} · ${team.kind === 'league' ? 'league games' : 'non-league games'}`;
 }
 
-const dayMonth = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const dayMonth = (d: Date) => formatDate(d, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 /** "16–22 Nov", or "30 Nov – 6 Dec" across a month: Monday to Sunday of a week_start (YYYY-MM-DD). */
 export function weekRangeLabel(weekStart: string): string {
@@ -406,5 +407,5 @@ export function playerOfTheWeekLine(p: Pick<TeamOfTheWeekPlayer, 'games' | 'goal
 
 /** "8.4": a rating with one decimal, as the match page shows it. */
 export function formatRating(rating: number | null | undefined): string {
-  return rating == null ? '–' : Number(rating).toFixed(1);
+  return rating == null ? '–' : formatDecimal(Number(rating), 1);
 }

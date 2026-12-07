@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/text';
 import { hairline, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import { formatEuros } from '@/lib/money/format';
+import { useTranslation } from '@/lib/i18n';
 
 export type PriceLine = { label: string; cents: number };
 
@@ -15,7 +16,8 @@ export type PriceBreakdownProps = {
   totalLabel?: string;
 };
 
-export function PriceBreakdown({ lines, totalCents, totalLabel = 'Total' }: PriceBreakdownProps) {
+export function PriceBreakdown({ lines, totalCents, totalLabel }: PriceBreakdownProps) {
+  const { t } = useTranslation();
   const styles = useStyles();
   return (
     <View style={styles.wrap}>
@@ -31,7 +33,7 @@ export function PriceBreakdown({ lines, totalCents, totalLabel = 'Total' }: Pric
       ))}
       <View style={[styles.row, lines.length > 0 && styles.totalRow]}>
         <Text variant="headline" style={styles.label}>
-          {totalLabel}
+          {totalLabel ?? t('ui.total')}
         </Text>
         <Text variant="headline" tabular>
           {formatEuros(totalCents)}

@@ -9,6 +9,7 @@ import { fetchPublishableBookings, type PublishableBooking } from '@/lib/booking
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import type { FormResult } from '@/lib/match/types';
+import { formatDecimal } from '@/lib/i18n/format';
 
 // ---- Types (the server's shapes) -------------------------------------------
 
@@ -173,7 +174,7 @@ export function shareText(share: OfferShare): string {
 
 export function levelText(level: number | null, provisional: boolean): string {
   if (level == null) return '–';
-  const shown = level.toFixed(1);
+  const shown = formatDecimal(level, 1);
   return provisional ? `${shown} provisional` : shown;
 }
 

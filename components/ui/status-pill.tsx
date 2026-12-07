@@ -4,6 +4,7 @@ import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text, useToneColour, type TextTone } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type Status =
   | 'paid'
@@ -36,18 +37,18 @@ const tones: Record<StatusTone, Look> = {
   danger: { tone: 'danger', fill: 'dangerLight' },
 };
 
-/** Sentence-case label, a tinted pill and darker text of the same tone. */
+/** Sentence-case label (its key in lib/i18n's words files), a tinted pill and darker text of the same tone. */
 const statuses: Record<Status, { label: string; tone: StatusTone }> = {
-  paid: { label: 'Paid', tone: 'positive' },
-  cash: { label: 'Cash', tone: 'neutral' },
-  unpaid: { label: 'Unpaid', tone: 'warning' },
-  debt: { label: 'Debt', tone: 'danger' },
-  confirmed: { label: 'Confirmed', tone: 'positive' },
-  pending: { label: 'Pending', tone: 'warning' },
-  held: { label: 'Held', tone: 'info' },
-  charged: { label: 'Charged', tone: 'positive' },
-  released: { label: 'Released', tone: 'neutral' },
-  refunded: { label: 'Refunded', tone: 'neutral' },
+  paid: { label: 'ui.status.paid', tone: 'positive' },
+  cash: { label: 'ui.status.cash', tone: 'neutral' },
+  unpaid: { label: 'ui.status.unpaid', tone: 'warning' },
+  debt: { label: 'ui.status.debt', tone: 'danger' },
+  confirmed: { label: 'ui.status.confirmed', tone: 'positive' },
+  pending: { label: 'ui.status.pending', tone: 'warning' },
+  held: { label: 'ui.status.held', tone: 'info' },
+  charged: { label: 'ui.status.charged', tone: 'positive' },
+  released: { label: 'ui.status.released', tone: 'neutral' },
+  refunded: { label: 'ui.status.refunded', tone: 'neutral' },
 };
 
 type Common = {
@@ -61,8 +62,11 @@ export type StatusPillProps = Common & ({ status: Status } | { label: string; to
 
 export function StatusPill(props: StatusPillProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { label, tone: toneName } =
-    'status' in props ? statuses[props.status] : { label: props.label, tone: props.tone ?? 'neutral' };
+    'status' in props
+      ? { label: t(statuses[props.status].label), tone: statuses[props.status].tone }
+      : { label: props.label, tone: props.tone ?? 'neutral' };
   const { size, icon, testID = 'status-pill' } = props;
   // The named statuses keep their original small size.
   const small = size === 'sm' || ('status' in props && size === undefined);

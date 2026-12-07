@@ -5,6 +5,7 @@
 // rounds them. Nothing here computes a ranking.
 import { formatScore } from '@/lib/match/score-format';
 import { supabase } from '@/lib/supabase';
+import { formatDecimal } from '@/lib/i18n/format';
 
 export type PowerResult = 'W' | 'D' | 'L';
 
@@ -78,7 +79,7 @@ export function formatPoints(points: number): string {
 export function formatChange(change: number): string {
   const rounded = Math.round(Number(change) * 10) / 10;
   if (rounded === 0) return '0';
-  const text = Math.abs(rounded).toFixed(1).replace(/\.0$/, '');
+  const text = formatDecimal(Math.abs(rounded), 1).replace(/[.,]0$/, '');
   return rounded > 0 ? `+${text}` : `−${text}`;
 }
 

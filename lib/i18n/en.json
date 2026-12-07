@@ -375,7 +375,8 @@
     "onHold": "{amount} on hold",
     "allOnHold": "All on hold",
     "creditRefunded": "Credit refunded",
-    "creditRemoved": "Credit removed"
+    "creditRemoved": "Credit removed",
+    "creditPill": "Credit"
   },
   "payouts": {
     "owedTitle": "Owed back",
@@ -385,5 +386,60 @@
       "credit_dispute_lost": "Credit lost in a dispute",
       "credit_dispute_fee": "Stripe dispute fee"
     }
+  },
+  "dates": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "yesterday": "Yesterday"
+  },
+  "ui": {
+    "loading": "Loading",
+    "close": "Close",
+    "clearSearch": "Clear search",
+    "total": "Total",
+    "flagOf": "Flag of {country}",
+    "unknownCountry": "Unknown country",
+    "status": {
+      "paid": "Paid",
+      "cash": "Cash",
+      "unpaid": "Unpaid",
+      "debt": "Debt",
+      "confirmed": "Confirmed",
+      "pending": "Pending",
+      "held": "Held",
+      "charged": "Charged",
+      "released": "Released",
+      "refunded": "Refunded"
+    },
+    "icons": {
+      "filter": "Filter",
+      "bell": "Notifications",
+      "star": "Favourite",
+      "search": "Search",
+      "chevronLeft": "Back",
+      "chevronRight": "Next",
+      "chevronUp": "Show less",
+      "chevronDown": "Show more",
+      "play": "Play",
+      "trophy": "Trophies",
+      "share": "Share",
+      "settings": "Settings"
+    },
+    "perPlayer": "{price} per player",
+    "photoOf": "Photo of {name}",
+    "rating": "rating {rating}",
+    "right": "Right",
+    "wrong": "Wrong"
+  },
+  "countries": {
+    "GB-ENG": "England",
+    "GB-SCT": "Scotland",
+    "GB-WLS": "Wales",
+    "GB-NIR": "Northern Ireland",
+    "FRG": "West Germany",
+    "DD": "East Germany",
+    "SU": "Soviet Union",
+    "YU": "Yugoslavia",
+    "TCH": "Czechoslovakia"
   }
 }

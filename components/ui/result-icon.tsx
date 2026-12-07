@@ -5,6 +5,7 @@ import { View } from 'react-native';
 
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 export type ResultIconProps = {
@@ -17,8 +18,9 @@ export type ResultIconProps = {
 
 export function ResultIcon({ correct, size = 'regular', accessibilityLabel, testID }: ResultIconProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
-    <View testID={testID} accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel ?? (correct ? 'Right' : 'Wrong')}>
+    <View testID={testID} accessible accessibilityRole="image" accessibilityLabel={accessibilityLabel ?? (correct ? t('ui.right') : t('ui.wrong'))}>
       <IconSymbol
         name={correct ? 'checkmark.circle.fill' : 'xmark.circle.fill'}
         size={ICON[size]}

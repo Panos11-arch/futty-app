@@ -9,6 +9,7 @@
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { type Footballer, type Position, yearsActive } from '@/lib/dream-teams';
 import { supabase } from '@/lib/supabase';
+import { dateFormat } from '@/lib/i18n/format';
 
 export type GameStatus = 'play' | 'playing' | 'won' | 'lost';
 
@@ -256,7 +257,7 @@ export function livesText(livesLeft: number | null, livesPerDay: number): string
 export function resetsText(resetsAt: string): string | null {
   const at = new Date(resetsAt);
   if (Number.isNaN(at.getTime())) return null;
-  const time = new Intl.DateTimeFormat('en-GB', {
+  const time = dateFormat({
     timeZone: CYPRUS_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',

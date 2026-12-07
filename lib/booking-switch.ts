@@ -9,6 +9,7 @@ import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from '@/lib/bookin
 import { formatEuros } from '@/lib/money/format';
 import { hoursText, ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/i18n/format';
 
 /** The side the booking can switch to, when the caller may switch it now. */
 export function switchTarget(info: SwitchInfo | null | undefined, isBooker: boolean): 5 | 6 | null {
@@ -23,8 +24,8 @@ export function switchButtonLabel(to: 5 | 6): string {
 /** "Sat 21 Nov at 12:00", in Cyprus. */
 export function cyprusDayTimeLabel(iso: string): string {
   const date = new Date(iso);
-  const day = date.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' });
-  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Nicosia' });
+  const day = formatDate(date, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' });
+  const time = formatDate(date, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Nicosia' });
   return `${day} at ${time}`;
 }
 

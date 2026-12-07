@@ -9,6 +9,7 @@ import { describeFunctionError } from '@/lib/edge-functions';
 import { cancelBooking, getCancellationQuote, type CancellationQuote } from '@/lib/booking-actions';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
+import { greekDayLabel, relativeDayLabel } from '@/lib/i18n/format';
 
 // ---- What the server returns -------------------------------------------
 
@@ -615,15 +616,14 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 function dayInWords(day: string): string {
+  const greek = greekDayLabel(day, { weekday: 'short', day: 'numeric', month: 'short' });
+  if (greek) return greek;
   const date = dayToUtc(day);
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
 }
 
 export function dayTitle(day: string, today: string): string {
-  if (day === today) return 'Today';
-  if (day === addDays(today, 1)) return 'Tomorrow';
-  if (day === addDays(today, -1)) return 'Yesterday';
-  return dayInWords(day);
+  return relativeDayLabel(day, today) ?? dayInWords(day);
 }
 
 /** The hero's date pill ("Sat 5 Dec"), never the raw YYYY-MM-DD; null when

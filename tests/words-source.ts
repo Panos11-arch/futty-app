@@ -100,8 +100,21 @@ function skipped(node: ts.Node): boolean {
   return false;
 }
 
+/** Words VoiceOver reads: skipped by the Words rules, but still words to
+ *  translate (N4b-0's English list asks for them with { spoken: true }). */
+const SPOKEN_PROPS = new Set(['accessibilityLabel', 'accessibilityHint']);
+
 /** Every piece of prose in one source file, with where it sits. */
 export function stringsIn(rel: string): Found[] {
+  return collect(rel, false);
+}
+
+/** stringsIn, plus the words VoiceOver reads (N4b-0's English list). */
+export function spokenStringsIn(rel: string): Found[] {
+  return collect(rel, true);
+}
+
+function collect(rel: string, spoken: boolean): Found[] {
   const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
   const file = ts.createSourceFile(rel, src, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const out: Found[] = [];
@@ -111,7 +124,8 @@ export function stringsIn(rel: string): Found[] {
       .replace(/\s+/g, ' ')
       .trim()
       .replace(/\bx ?[/–] ?(?=x\b)/g, '');
-    if (!isProse(t) || isColumnList(t) || isSelect(t) || isSvgPath(t) || SILENT_PROPS.has(prop)) return;
+    if (!isProse(t) || isColumnList(t) || isSelect(t) || isSvgPath(t)) return;
+    if (SILENT_PROPS.has(prop) && !(spoken && SPOKEN_PROPS.has(prop))) return;
     const line = file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
     out.push({ where: `${rel}:${line}`, text: t, prop, element });
   };

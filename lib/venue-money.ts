@@ -11,6 +11,7 @@ import type { RevenueAppFee, RevenueExport, RevenueSource, RevenueSourceTotals, 
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { addDays, cyprusToday, describeVenueError } from '@/lib/venue-today';
+import { greekDayLabel, relativeDayLabel } from '@/lib/i18n/format';
 
 // ---- Types: as the server returns them -----------------------------------
 
@@ -334,6 +335,8 @@ const MONTH_NAMES = [
 
 /** '2027-01-01' -> 'Fri 1 Jan 2027'. */
 export function formatDay(day: string): string {
+  const greek = greekDayLabel(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  if (greek) return greek;
   const date = dayToUtc(day);
   return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
@@ -341,11 +344,12 @@ export function formatDay(day: string): string {
 /** The period's title, from the dates the server says it covers. */
 export function periodLabel(period: Period, from: string, to: string, today: string): string {
   if (period === 'day') {
-    if (from === today) return 'Today';
-    if (from === addDays(today, -1)) return 'Yesterday';
-    return formatDay(from);
+    const relative = from <= today ? relativeDayLabel(from, today) : null;
+    return relative ?? formatDay(from);
   }
   if (period === 'week') return `${formatDay(from)} – ${formatDay(to)}`;
+  const greek = greekDayLabel(from, { month: 'long', year: 'numeric' });
+  if (greek) return greek;
   const date = dayToUtc(from);
   return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }

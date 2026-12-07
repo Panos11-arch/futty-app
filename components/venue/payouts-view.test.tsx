@@ -187,6 +187,9 @@ describe('PayoutsView: owed back for bought credit (C1)', () => {
     await render(<PayoutsView {...props({ state: { status: 'ready', data: overview({ owed }) } })} />);
     expect(screen.getByText('Προς επιστροφή')).toBeTruthy();
     expect(screen.getByTestId('payouts-owed-vp2')).toHaveTextContent(/Χρέωση αμφισβήτησης Stripe/);
+    // N4b-0: the Greek amounts, "-40,00 €".
+    expect(screen.getByText('-40,00\u00A0€')).toBeTruthy();
+    expect(screen.getByText('-20,00\u00A0€')).toBeTruthy();
   });
 
   it('200% text in dark: the amount and the reason stay whole', async () => {

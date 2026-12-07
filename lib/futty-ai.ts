@@ -8,6 +8,7 @@ import type { Href } from 'expo-router';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { supabase } from '@/lib/supabase';
+import { dateFormat } from '@/lib/i18n/format';
 
 export const AI_PHOTO_BUCKET = 'ai-chat-photos';
 export const MAX_AI_PHOTOS = 3;
@@ -136,21 +137,21 @@ export async function photoUrls(paths: string[]): Promise<Record<string, string>
 
 // ---- Cyprus dates and times -----------------------------------------------------------
 
-const dayMonth = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, day: 'numeric', month: 'short' });
-const dayMonthYear = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric' });
+const dayMonth = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, day: 'numeric', month: 'short' });
+const dayMonthYear = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric' });
 const year = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, year: 'numeric' });
-const clock = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+const clock = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** The chat header: "Started 20 Nov at 17:53". */
 export function startedLabel(iso: string): string {
   const at = new Date(iso);
-  return `Started ${dayMonth.format(at)} at ${clock.format(at)}`;
+  return `Started ${dayMonth().format(at)} at ${clock().format(at)}`;
 }
 
 /** A chat in the list: "20 Nov", or "30 Dec 2025" from another year. */
 export function chatDateLabel(iso: string, now: Date = new Date()): string {
   const at = new Date(iso);
-  return year.format(at) === year.format(now) ? dayMonth.format(at) : dayMonthYear.format(at);
+  return year.format(at) === year.format(now) ? dayMonth().format(at) : dayMonthYear().format(at);
 }
 
 /** Under my latest message: "Sent · Just now", "Sent · 5 min ago", then "Sent · 17:54". */
@@ -158,7 +159,7 @@ export function sentLabel(iso: string, now: Date = new Date()): string {
   const seconds = (now.getTime() - Date.parse(iso)) / 1000;
   if (seconds < 60) return 'Sent · Just now';
   if (seconds < 60 * 60) return `Sent · ${Math.floor(seconds / 60)} min ago`;
-  return `Sent · ${clock.format(new Date(iso))}`;
+  return `Sent · ${clock().format(new Date(iso))}`;
 }
 
 // ---- Contact support -------------------------------------------------------------------

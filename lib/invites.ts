@@ -3,6 +3,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/i18n/format';
 
 /** Team and booking invites (supabase/migrations/*_pay_guards_invites.sql).
  *  Each one arrives as a team_invite / booking_invite notification whose
@@ -20,7 +21,7 @@ export async function acceptInvite(inviteId: string, method?: 'card' | 'cash') {
 /** S20A (b): the card player's one line while his spot waits for payment. */
 export function payByLine(payBy: string | null): string | null {
   if (!payBy) return null;
-  const time = new Date(payBy).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: CYPRUS_TIME_ZONE });
+  const time = formatDate(new Date(payBy), { hour: '2-digit', minute: '2-digit', timeZone: CYPRUS_TIME_ZONE });
   return `Pay by ${time} or your spot is released.`;
 }
 

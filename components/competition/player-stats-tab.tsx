@@ -26,6 +26,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { competitionPlayerLook, sortPlayerStats, type PlayerStatKey, type PlayerStatRow } from '@/lib/match/competition-api';
 import { useCompetitionPlayerStats } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
+import { formatDecimal } from '@/lib/i18n/format';
 
 type Group = 'summary' | 'attack' | 'defence';
 
@@ -63,7 +64,7 @@ const GROUPS: Group[] = ['summary', 'attack', 'defence'];
 function cell(row: PlayerStatRow, key: PlayerStatKey): string {
   const v = row[key];
   if (v == null) return '–';
-  return key === 'goalsConcededPerMatch' ? Number(v).toFixed(2) : String(v);
+  return key === 'goalsConcededPerMatch' ? formatDecimal(Number(v), 2) : String(v);
 }
 
 /** The PRO card for anyone without Premium: no real rows are ever drawn. */

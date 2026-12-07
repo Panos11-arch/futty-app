@@ -4,26 +4,58 @@
 // and is only formatted for the screen. The money maths itself is in
 // supabase/migrations/*_pay_modes_money.sql and
 // supabase/functions/_shared/money.ts.
+//
+// N4b decision A (Panos, 7 December): on a Greek phone amounts are written
+// the Greek way, with a dot every three digits from 1.000 up: "6,45 €",
+// "1.234,50 €" (thousands: Panos, 7 December). English stays "€6.45" and
+// "€1234.50", with no thousands separator. The space before € is
+// non-breaking, so an amount never wraps onto two lines. Only the text
+// changes: the cents are the server's, untouched. The CSV files keep
+// formatEurosPlain, with no separator (N4b decision 2).
+import { currentLanguage } from '@/lib/i18n';
 
-// Sign and digits, worked out on whole cents (no floating point).
+const NBSP = '\u00A0';
+
+// Sign, whole euros and two cent digits, worked out on whole cents (no
+// floating point).
 function euroParts(cents: number) {
   const abs = Math.abs(cents);
-  return { sign: cents < 0 ? '-' : '', digits: `${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, '0')}` };
+  return { sign: cents < 0 ? '-' : '', euros: String(Math.floor(abs / 100)), cents: String(abs % 100).padStart(2, '0') };
 }
 
-/** 680 -> '€6.80'. Integer cents only. */
+/** The amount with the euro sign placed for the app's language; `withCents`
+ *  false leaves the cents off. Greek '1.234,50 €', English '€1234.50'. */
+function withEuroSign(cents: number, withCents: boolean): string {
+  const parts = euroParts(cents);
+  if (currentLanguage() === 'el') {
+    // A dot before every group of three digits, counted from the right.
+    const euros = parts.euros.replace(/\B(?=(\d{3})+$)/g, '.');
+    return `${parts.sign}${euros}${withCents ? `,${parts.cents}` : ''}${NBSP}€`;
+  }
+  return `${parts.sign}€${parts.euros}${withCents ? `.${parts.cents}` : ''}`;
+}
+
+/** 680 -> '€6.80' in English, '6,80 €' in Greek; 123450 -> '€1234.50',
+ *  '1.234,50 €'. Integer cents only. */
 export function formatEuros(cents: number): string {
   if (!Number.isInteger(cents)) throw new Error('formatEuros takes integer cents');
-  const { sign, digits } = euroParts(cents);
-  return `${sign}€${digits}`;
+  return withEuroSign(cents, true);
 }
 
-/** 680 -> '6.80', -600 -> '-6.00': euros with two decimals and no symbol,
- *  for a CSV a spreadsheet reads as numbers. Integer cents only. */
+/** 1200 -> '€12' ('12 €'): whole euros drop the cents; 1250 -> '€12.50'
+ *  ('12,50 €'); 123400 -> '€1234' ('1.234 €'). Integer cents only. */
+export function formatEurosShort(cents: number): string {
+  if (!Number.isInteger(cents)) throw new Error('formatEuros takes integer cents');
+  return withEuroSign(cents, cents % 100 !== 0);
+}
+
+/** 680 -> '6.80', -600 -> '-6.00': euros with two decimals, no symbol and no
+ *  thousands separator, for a CSV a spreadsheet reads as numbers. Integer
+ *  cents only. */
 export function formatEurosPlain(cents: number): string {
   if (!Number.isInteger(cents)) throw new Error('formatEurosPlain takes integer cents');
-  const { sign, digits } = euroParts(cents);
-  return `${sign}${digits}`;
+  const { sign, euros, cents: rest } = euroParts(cents);
+  return `${sign}${euros}.${rest}`;
 }
 
 // Up to 5 euro digits, then optionally a point or comma and 1-2 cent digits.

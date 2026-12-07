@@ -14,6 +14,7 @@ import { CYPRUS_TIME_ZONE, cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { cyprusDateKey } from '@/lib/days';
 import type { BookingDetail, RosterState } from '@/lib/booking-search';
 import { supabase } from '@/lib/supabase';
+import { dateFormat, relativeDayLabel } from '@/lib/i18n/format';
 
 /** The activity's name: the server's pushes use the same (live-activity-pushes/payload.ts). */
 export const NEXT_GAME_ACTIVITY = 'NextGame';
@@ -62,17 +63,17 @@ export function paidLine(paid: number, spots: number): string {
   return `${paid}/${spots} paid`;
 }
 
-const timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false });
-const weekdayFormat = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, weekday: 'short' });
+const timeFormat = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false });
+const weekdayFormat = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, weekday: 'short' });
 
 /** "Today 20:00", "Tomorrow 20:00", else "Wed 20:00" (Cyprus days). */
 export function dayTimeLabel(kickoffAt: string, now: Date): string {
   const kickoff = new Date(kickoffAt);
   const day = cyprusDateKey(kickoff);
-  const time = timeFormat.format(kickoff);
-  if (day === cyprusDateKey(now)) return `Today ${time}`;
-  if (day === cyprusDateKey(new Date(now.getTime() + 24 * 60 * 60 * 1000))) return `Tomorrow ${time}`;
-  return `${weekdayFormat.format(kickoff)} ${time}`;
+  const time = timeFormat().format(kickoff);
+  const today = cyprusDateKey(now);
+  const relative = day >= today ? relativeDayLabel(day, today) : null;
+  return `${relative ?? weekdayFormat().format(kickoff)} ${time}`;
 }
 
 /** Spots the venue roster counts as paid: in the app, held, cash received, covered. */
@@ -88,7 +89,7 @@ export function propsFromDetail(detail: BookingDetail, now: Date): NextGameProps
     format: detail.booking.format,
     kickoffAt: kickoff.toISOString(),
     endsAt: new Date(detail.booking.ends_at).toISOString(),
-    time: timeFormat.format(kickoff),
+    time: timeFormat().format(kickoff),
     paid: detail.roster.filter((r) => PAID_STATES.has(r.state)).length,
     spots: detail.roster.length,
     weather: null,

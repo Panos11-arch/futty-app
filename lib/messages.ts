@@ -10,6 +10,8 @@ import { avatarLook, type AvatarLook } from '@/lib/avatar';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { cyprusDateKey } from '@/lib/days';
 import { supabase } from '@/lib/supabase';
+import { dateFormat } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
 
 /** The server's limit (messages.body check). */
 export const MESSAGE_MAX_LENGTH = 1000;
@@ -246,20 +248,20 @@ export function draftState(text: string): { canSend: boolean; tooLong: boolean; 
 
 // ---- Times (Cyprus) ------------------------------------------------------------
 
-const clock = new Intl.DateTimeFormat('en-GB', {
+const clock = () => dateFormat({
   timeZone: CYPRUS_TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
 });
-const weekday = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, weekday: 'long' });
-const longDate = new Intl.DateTimeFormat('en-GB', {
+const weekday = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, weekday: 'long' });
+const longDate = () => dateFormat({
   timeZone: CYPRUS_TIME_ZONE,
   day: 'numeric',
   month: 'short',
   year: 'numeric',
 });
-const shortDate = new Intl.DateTimeFormat('en-GB', {
+const shortDate = () => dateFormat({
   timeZone: CYPRUS_TIME_ZONE,
   day: '2-digit',
   month: '2-digit',
@@ -268,7 +270,7 @@ const shortDate = new Intl.DateTimeFormat('en-GB', {
 
 /** "21:05", Cyprus time. */
 export function clockTime(iso: string): string {
-  return clock.format(new Date(iso));
+  return clock().format(new Date(iso));
 }
 
 /** Whole Cyprus days from `iso` to `now` (0 = same day). */
@@ -281,19 +283,19 @@ function cyprusDaysAgo(iso: string, now: Date): number {
 /** The date pill: "Today", "Yesterday", a weekday this week, else "24 Nov 2026". */
 export function datePillLabel(iso: string, now: Date = new Date()): string {
   const ago = cyprusDaysAgo(iso, now);
-  if (ago <= 0) return 'Today';
-  if (ago === 1) return 'Yesterday';
-  if (ago < 7) return weekday.format(new Date(iso));
-  return longDate.format(new Date(iso));
+  if (ago <= 0) return t('dates.today');
+  if (ago === 1) return t('dates.yesterday');
+  if (ago < 7) return weekday().format(new Date(iso));
+  return longDate().format(new Date(iso));
 }
 
 /** The inbox row's time: "21:05" today, "Yesterday", a weekday, else "24/11/26". */
 export function inboxTime(iso: string, now: Date = new Date()): string {
   const ago = cyprusDaysAgo(iso, now);
   if (ago <= 0) return clockTime(iso);
-  if (ago === 1) return 'Yesterday';
-  if (ago < 7) return weekday.format(new Date(iso));
-  return shortDate.format(new Date(iso));
+  if (ago === 1) return t('dates.yesterday');
+  if (ago < 7) return weekday().format(new Date(iso));
+  return shortDate().format(new Date(iso));
 }
 
 // ---- Ticks ---------------------------------------------------------------------
