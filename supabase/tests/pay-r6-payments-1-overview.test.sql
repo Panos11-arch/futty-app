@@ -40,8 +40,16 @@ begin
   c := public.my_credit();
   assert (o ->> 'total_credit_cents')::integer = 1480, format('500 + 300 + 200 + 480, got %s', o);
   assert (o ->> 'venue_count')::integer = 2, 'two venues';
-  assert (select jsonb_agg(v - 'soonest_expires_at' - 'soonest_expiring_cents') from jsonb_array_elements(o -> 'venues') v) = c,
+  -- C1 adds on_hold_cents (per venue) and on_hold (per credit) to the overview.
+  assert (select jsonb_agg((v - 'soonest_expires_at' - 'soonest_expiring_cents' - 'on_hold_cents')
+                           || jsonb_build_object('credits', (select jsonb_agg(x - 'on_hold' order by i)
+                                                             from jsonb_array_elements(v -> 'credits') with ordinality e(x, i))))
+          from jsonb_array_elements(o -> 'venues') v) = c,
     format('the same rows and order as my_credit: %s vs %s', o -> 'venues', c);
+  assert not exists (select 1 from jsonb_array_elements(o -> 'venues') v
+                     where (v ->> 'on_hold_cents')::integer <> 0
+                        or exists (select 1 from jsonb_array_elements(v -> 'credits') x where (x ->> 'on_hold')::boolean)),
+    'C1: nothing on hold';
   assert (o -> 'venues' -> 0 ->> 'venue_id')::uuid = v_b, 'the venue whose credit expires soonest first';
   assert o -> 'venues' -> 0 @> jsonb_build_object('available_cents', 480, 'soonest_expiring_cents', 480),
     'all of B''s credit expires on its soonest day';
