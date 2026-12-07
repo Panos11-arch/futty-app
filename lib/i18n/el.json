@@ -155,7 +155,13 @@
       "account_warned": "Προειδοποιήσεις",
       "account_restricted": "Αναστολές και αποκλεισμοί",
       "team_invite_accepted": "Αποδεκτές προσκλήσεις σε ομάδα",
-      "team_player_left": "Παίκτες που φεύγουν από την ομάδα σου"
+      "team_player_left": "Παίκτες που φεύγουν από την ομάδα σου",
+      "credit_refunded": "Επιστροφή πίστωσης στην κάρτα σου",
+      "credit_on_hold": "Πίστωση σε αναμονή",
+      "credit_released": "Πίστωση ξανά διαθέσιμη",
+      "credit_dispute_lost": "Αφαίρεση πίστωσης μετά από αμφισβήτηση",
+      "venue_credit_refunded": "Επιστροφή αγοράς πίστωσης",
+      "venue_credit_dispute_lost": "Αγορά πίστωσης χαμένη σε αμφισβήτηση"
     }
   },
   "whatsapp": {
@@ -364,5 +370,20 @@
   "profileSheet": {
     "openTeam": "{name}, άνοιγμα ομάδας",
     "openTeamWithCity": "{name}, {city}, άνοιγμα ομάδας"
+  },
+  "payments": {
+    "onHold": "{amount} σε αναμονή",
+    "allOnHold": "Όλη σε αναμονή",
+    "creditRefunded": "Επιστροφή πίστωσης",
+    "creditRemoved": "Αφαίρεση πίστωσης"
+  },
+  "payouts": {
+    "owedTitle": "Προς επιστροφή",
+    "owed": {
+      "credit_purchase_refunded": "Επιστροφή πίστωσης",
+      "credit_purchase_stripe_fee": "Χρέωση Stripe, επιστροφή πίστωσης",
+      "credit_dispute_lost": "Πίστωση χαμένη σε αμφισβήτηση",
+      "credit_dispute_fee": "Χρέωση αμφισβήτησης Stripe"
+    }
   }
 }

@@ -30,6 +30,7 @@ import {
   beforePayoutsWords,
   bookingMoneyLines,
   cyprusWhen,
+  owedRowWords,
   payoutRowWords,
   payoutStatus,
   purchaseMoneyLines,
@@ -37,6 +38,7 @@ import {
   type PayoutsOverview,
   type StripeAction,
 } from '@/lib/payouts';
+import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 
 export type PayoutsViewProps = {
@@ -139,6 +141,33 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
           ) : null}
           {stripeError ? <Banner tone="danger" message={stripeError} /> : null}
         </View>
+
+        {(overview.owed ?? []).length > 0 ? (
+          <View style={styles.section} testID="payouts-owed">
+            <SectionHeader title={t('payouts.owedTitle')} />
+            <View style={styles.list}>
+              {(overview.owed ?? []).map((row) => {
+                const words = owedRowWords(row);
+                return (
+                  <ListRow
+                    variant="pill"
+                    leading={{ circle: <IconCircle icon="creditcard.fill" tone="warning" /> }}
+                    key={row.id}
+                    testID={`payouts-owed-${row.id}`}
+                    title={words.title}
+                    subtitle={words.subtitle}
+                    trailing={
+                      <Text variant="headline" tabular>
+                        {words.amount}
+                      </Text>
+                    }
+                    accessibilityLabel={`${words.title}, ${words.subtitle}, ${words.amount}`}
+                  />
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
 
         <View style={styles.section}>
           <SectionHeader title="Payouts" />

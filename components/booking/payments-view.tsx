@@ -33,6 +33,7 @@ import {
   activitySubtitle,
   activityTitle,
   creditExpiryLine,
+  onHoldLabel,
   owedBannerVenue,
   spokenEuros,
   venueCountLabel,
@@ -248,12 +249,16 @@ function CreditByVenue({
       <SectionHeader title="Credit by venue" />
       {overview.venues.map((venue) => {
         const line = creditExpiryLine(venue);
+        // C1: credit frozen by a card dispute, not in the amount or the total.
+        const onHold = onHoldLabel(venue);
         return (
           <View key={venue.venue_id} testID={`payments-credit-${venue.venue_id}`} style={styles.creditRow}>
             <View
               testID={`payments-credit-${venue.venue_id}-info`}
               accessible
-              accessibilityLabel={`${venue.venue_name}, ${spokenEuros(venue.available_cents)}, ${line}`}
+              accessibilityLabel={[venue.venue_name, spokenEuros(venue.available_cents), line, onHold]
+                .filter(Boolean)
+                .join(', ')}
               style={styles.creditInfo}>
               <Avatar name={venue.venue_name} size={controlSize.circle.md} />
               <View style={styles.grow}>
@@ -261,6 +266,11 @@ function CreditByVenue({
                 <Text variant="callout" tone="inkMuted" testID={`payments-credit-${venue.venue_id}-expiry`}>
                   {line}
                 </Text>
+                {onHold ? (
+                  <View style={styles.pillRow}>
+                    <TonePill testID={`payments-credit-${venue.venue_id}-on-hold`} label={onHold} tone="warning" />
+                  </View>
+                ) : null}
               </View>
               <Text variant="headline" tabular>
                 {formatEuros(venue.available_cents)}
@@ -463,6 +473,7 @@ const useStyles = makeStyles(({ colors }) => ({
   header: { gap: space.lg, paddingBottom: space.md },
   section: { gap: space.md },
   grow: { flex: 1, gap: space.xs },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap' },
   // The one night hero (radius 28).
   hero: { backgroundColor: colors.night, borderRadius: radius.hero, padding: space.xl, gap: space.sm },
   heroPills: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.sm, marginTop: space.sm },

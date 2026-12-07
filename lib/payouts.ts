@@ -8,6 +8,7 @@ import * as WebBrowser from 'expo-web-browser';
 
 import type { Status } from '@/components/ui/status-pill';
 import { describeFunctionError } from '@/lib/edge-functions';
+import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 
@@ -30,6 +31,24 @@ export type PayoutRow = {
   waiting?: boolean;
 };
 
+/** C1: why the venue owes back for credit bought there (spec 13, "Refunds
+ *  and disputes on bought credit"). */
+export type OwedReason =
+  | 'credit_purchase_refunded'
+  | 'credit_purchase_stripe_fee'
+  | 'credit_dispute_lost'
+  | 'credit_dispute_fee';
+
+/** C1: an amount the venue owes back, until a payout takes it. */
+export type OwedRow = {
+  id: string;
+  reason: OwedReason;
+  amount_cents: number;
+  created_at: string;
+  credit_purchase_id: string;
+  label: string;
+};
+
 /** A booking from before Futty payouts started at the venue: never sent. */
 export type BeforePayoutsRow = { booking_id: string; label: string; venue_cents: number };
 
@@ -46,6 +65,8 @@ export type PayoutsOverview = {
   waiting_for_balance_cents: number;
   payouts: PayoutRow[];
   before_payouts: BeforePayoutsRow[];
+  /** C1: each amount owed back with its reason (absent before C1). */
+  owed?: OwedRow[];
 };
 
 export type BookingMoney = {
@@ -327,4 +348,16 @@ export function bookingMoneyLines(money: BookingMoney): MoneyLine[] {
     { label: 'Your money from the app', amount: formatEuros(money.venue_cents) },
     { label: 'Sent to you so far', amount: formatEuros(money.transferred_cents) },
   ];
+}
+
+// ---- C1: owed back for credit bought at the venue -----------------------
+
+/** An owed amount in words: its reason, who bought the credit and when, and
+ *  the amount as it comes off the next payout. The amount is the server's. */
+export function owedRowWords(row: OwedRow): { title: string; subtitle: string; amount: string } {
+  return {
+    title: t(`payouts.owed.${row.reason}`),
+    subtitle: `${row.label} · ${cyprusWhen(row.created_at)}`,
+    amount: formatEuros(-row.amount_cents),
+  };
 }

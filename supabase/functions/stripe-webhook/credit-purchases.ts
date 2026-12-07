@@ -1,6 +1,7 @@
 // Stripe events for credit a player adds (R7b; docs/specs/13-payments-
-// bookings.md, "Credit pays the service fee; adding credit"). Each state
-// change is made by a database function that also writes the money ledger:
+// bookings.md, "Credit pays the service fee; adding credit" and (C1)
+// "Refunds and disputes on bought credit"). Each state change is made by a
+// database function that also writes the money ledger and the notices:
 //   payment_intent.succeeded (credit_purchase)  the credit is issued, once,
 //                                    with Stripe's real fee charged to the
 //                                    venue (credit_purchase_paid). Found by
@@ -10,10 +11,20 @@
 //                                    Stripe sends the event again.
 //   payment_intent.payment_failed, payment_intent.canceled (credit_purchase)
 //                                    the purchase is failed; no credit
-//   charge.refunded, charge.dispute.created
-//                                    on a purchase's payment: out of scope
-//                                    for R7b, so an alert for the founders
-//                                    only (nothing else changes)
+//   charge.refunded                  C1: Stripe's total refunded so far;
+//                                    credit_purchase_refunded applies only
+//                                    what's new: unspent credit taken back,
+//                                    the venue pays it back
+//   charge.dispute.created           C1: the credit's unspent part is frozen
+//                                    (credit_purchase_dispute_opened)
+//   charge.dispute.closed            C1: won, unfrozen; lost, handled as a
+//                                    refund, and Stripe's dispute fee, read
+//                                    from the dispute's balance transactions,
+//                                    owed by the venue
+//                                    (credit_purchase_dispute_closed)
+// A charge or dispute that isn't a purchase's is left to the other handlers
+// (the database answers unknown). A purchase not yet paid in our books makes
+// the database refuse (purchase_not_paid), so Stripe sends the event again.
 // Returns true when it handled the event.
 import type Stripe from 'npm:stripe@^22';
 import { type Db, rpc } from '../_shared/db.ts';
@@ -28,33 +39,56 @@ function intentIdOf(value: string | { id: string } | null | undefined): string |
   return typeof value === 'string' ? value : value.id;
 }
 
+type Result = { result: string };
+
+/** Stripe's fee on a lost dispute: the sum of its balance transactions'
+ *  fees, from Stripe (never typed in). A fee Stripe gave back counts against. */
+export async function disputeFeeCents(stripe: Stripe, disputeId: string): Promise<number> {
+  // A dispute always carries its balance transactions in full (not expandable).
+  const dispute = await stripe.disputes.retrieve(disputeId);
+  const fee = (dispute.balance_transactions ?? []).reduce((sum, bt) => sum + (bt.fee ?? 0), 0);
+  if (!Number.isInteger(fee) || fee < 0) throw new Error(`stripe-webhook: dispute ${disputeId} fee ${fee}`);
+  return fee;
+}
+
 export async function handleCreditPurchaseEvent(event: Stripe.Event, deps: Deps): Promise<boolean> {
   if (event.type === 'charge.refunded') {
     const charge = event.data.object as Stripe.Charge;
     const intentId = intentIdOf(charge.payment_intent as string | { id: string } | null);
     if (!intentId) return false;
-    return await rpc<boolean>(deps.db, 'credit_purchase_money_alert', {
+    const done = await rpc<Result>(deps.db, 'credit_purchase_refunded', {
       p_intent_id: intentId,
-      p_what: 'refund',
-      p_details: { charge_id: charge.id, amount_cents: charge.amount, refunded_cents: charge.amount_refunded, event_id: event.id },
+      p_charge_id: charge.id,
+      p_refunded_total_cents: charge.amount_refunded,
     });
+    return done.result !== 'unknown';
   }
 
   if (event.type === 'charge.dispute.created') {
     const dispute = event.data.object as Stripe.Dispute;
     const intentId = intentIdOf(dispute.payment_intent as string | { id: string } | null);
     if (!intentId) return false;
-    return await rpc<boolean>(deps.db, 'credit_purchase_money_alert', {
+    const done = await rpc<Result>(deps.db, 'credit_purchase_dispute_opened', {
       p_intent_id: intentId,
-      p_what: 'dispute',
-      p_details: {
-        dispute_id: dispute.id,
-        charge_id: intentIdOf(dispute.charge as string | { id: string } | null),
-        amount_cents: dispute.amount,
-        reason: dispute.reason,
-        event_id: event.id,
-      },
+      p_dispute_id: dispute.id,
+      p_amount_cents: dispute.amount,
     });
+    return done.result !== 'unknown';
+  }
+
+  if (event.type === 'charge.dispute.closed') {
+    const dispute = event.data.object as Stripe.Dispute;
+    const intentId = intentIdOf(dispute.payment_intent as string | { id: string } | null);
+    if (!intentId) return false;
+    const lost = dispute.status === 'lost';
+    const done = await rpc<Result>(deps.db, 'credit_purchase_dispute_closed', {
+      p_intent_id: intentId,
+      p_dispute_id: dispute.id,
+      p_status: dispute.status,
+      p_amount_cents: dispute.amount,
+      p_fee_cents: lost ? await disputeFeeCents(deps.stripe, dispute.id) : null,
+    });
+    return done.result !== 'unknown';
   }
 
   if (!event.type.startsWith('payment_intent.')) return false;

@@ -177,3 +177,22 @@ Deno.test('R7b: a credit purchase is its own payout: grouped and labelled by the
   strictEqual(transfer.idempotencyKey, 'payout-po9');
   deepStrictEqual(db.callsTo('payout_sent')[0].args, { p_payout_id: 'po9', p_transfer_id: 'tr_fake_1', p_amount_cents: 4900 });
 });
+
+// C1, example F (spec 13, "Refunds and disputes on bought credit"): a
+// purchase refunded before its payout. The database (prepare_payouts) leaves
+// what's left after the refund: €29.00 for a €20.00 refund of €50.00, and
+// nothing at all for a full refund. The transfer is the database's amount.
+Deno.test('a purchase refunded before its payout: the reduced amount, or no transfer at all', async () => {
+  const partial = setup();
+  partial.db.respond('payouts_due', [
+    { payout_id: 'po10', venue_id: 'v1', booking_id: null, credit_purchase_id: 'cp2', amount_cents: 2900,
+      stripe_account_id: 'acct_v1', attempts: 0 },
+  ]);
+  deepStrictEqual(await runPayouts(partial.deps), { sent: 1, waiting: 0, retry: 0 });
+  strictEqual(partial.stripe.callsTo('transfers.create')[0].params?.amount, 2900, '€29.00');
+
+  const full = setup();
+  full.db.respond('payouts_due', []);
+  deepStrictEqual(await runPayouts(full.deps), { sent: 0, waiting: 0, retry: 0 });
+  strictEqual(full.stripe.callsTo('transfers.create').length, 0, '€0.00: no transfer');
+});

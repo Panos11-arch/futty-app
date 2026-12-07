@@ -9,7 +9,8 @@ declare
   v_app text[] := array[
     'account_restricted', 'account_warned', 'booking_cancelled', 'booking_cancelled_by_venue', 'booking_invite', 'booking_invite_declined',
     'booking_pitch_moved', 'booking_slot', 'booking_spot_lapsed', 'booking_spot_released', 'booking_switched',
-    'cancellation_fee_failed', 'cash_unpaid_prompt', 'content_hidden', 'content_removed', 'debt_created',
+    'cancellation_fee_failed', 'cash_unpaid_prompt', 'content_hidden', 'content_removed',
+    'credit_dispute_lost', 'credit_on_hold', 'credit_refunded', 'credit_released', 'debt_created',
     'debt_settled', 'fixture_agreed', 'fixture_message', 'followed_team_match', 'followed_team_opponent_wanted',
     'followed_team_result', 'friend_accepted', 'friend_request', 'futty_games', 'game_feedback', 'gipedo_no_opponent',
     'gipedo_opponent_left', 'gipedo_pulled_out', 'gipedo_result_needed', 'gipedo_settled', 'guarantee_charged',
@@ -22,7 +23,8 @@ declare
     'short_game_warning', 'squad_post', 'streak_badge', 'team_captain', 'team_invite', 'team_invite_accepted', 'team_invite_declined', 'team_member_removed', 'team_player_left',
     'team_of_the_week', 'top_up_charged', 'tournament_cancelled', 'tournament_deadline_moved',
     'tournament_entry_refunded', 'tournament_moved_up', 'tournament_sub_dropped', 'tournament_team_released',
-    'venue_booking_cancelled', 'venue_closed_new_bookings', 'venue_condition_warning', 'venue_daily_summary',
+    'venue_booking_cancelled', 'venue_closed_new_bookings', 'venue_condition_warning', 'venue_credit_dispute_lost',
+    'venue_credit_refunded', 'venue_daily_summary',
     'venue_new_booking', 'venue_player_accepted', 'venue_player_added', 'venue_player_declined',
     'venue_player_offered', 'venue_player_removed', 'venue_player_requested', 'venue_player_withdrawn',
     'venue_short_game'

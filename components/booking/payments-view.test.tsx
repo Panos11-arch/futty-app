@@ -6,6 +6,7 @@ import type { ReactElement } from 'react';
 
 import { PaymentsView, type PaymentsViewProps } from '@/components/booking/payments-view';
 import { flatStyle } from '@/components/ui/test-utils';
+import { i18n } from '@/lib/i18n';
 import type { ActivityItem, ActivityState, PaymentsOverview } from '@/lib/payments-activity';
 import type { Owed } from '@/lib/use-owed';
 import { primeRules } from '@/lib/rules.fixtures';
@@ -402,5 +403,76 @@ describe('PaymentsView: Add credit at 200% text and in dark (R7b)', () => {
     await show(<PaymentsView {...props({ addCredit: true })} />, { appearance: 'dark' });
     expect(flatStyle(screen.getByTestId('payments-add-credit')).backgroundColor).toBe(darkPalette.onNightPill);
     expect(flatStyle(screen.getByTestId('payments-credit-v1')).backgroundColor).toBe(darkPalette.surface);
+  });
+});
+
+// C1 (spec 13, "Refunds and disputes on bought credit"): credit frozen by a
+// card dispute shows an "on hold" pill with the server's amount and isn't in
+// the spendable amount or the total; credit taken back is its own line.
+describe('PaymentsView: credit on hold and taken back (C1)', () => {
+  const held: PaymentsOverview = {
+    total_credit_cents: 480,
+    venue_count: 2,
+    venues: [
+      {
+        venue_id: 'v1',
+        venue_name: 'E2E Arena',
+        available_cents: 0,
+        on_hold_cents: 4000,
+        soonest_expires_at: null,
+        soonest_expiring_cents: 0,
+        credits: [{ credit_id: 'c1', remaining_cents: 4000, expires_at: '2027-12-01T08:00:00Z', on_hold: true }],
+      },
+      { ...overview.venues[1], on_hold_cents: 0 },
+    ],
+  };
+  const taken = [
+    item('r1', { kind: 'credit_refunded', method: 'credit', status: 'refunded', amount_cents: -2000, booking_id: null }),
+    item('r2', { kind: 'credit_refunded', method: 'credit', status: 'removed', amount_cents: -4000, booking_id: null }),
+  ];
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('the on-hold pill with its amount; the total and the venue amount are only what can be spent', async () => {
+    await show(<PaymentsView {...props({ overview: { status: 'ready', data: held } })} />);
+    expect(screen.getByTestId('payments-total')).toHaveTextContent('€4.80');
+    expect(screen.getByTestId('payments-credit-v1-on-hold')).toHaveTextContent('€40.00 on hold');
+    expect(screen.getByTestId('payments-credit-v1-info')).toHaveTextContent(/€0\.00/);
+    expect(screen.getByTestId('payments-credit-v1-expiry')).toHaveTextContent('All on hold');
+    expect(screen.queryByTestId('payments-credit-v2-on-hold')).toBeNull();
+    expect(screen.getByTestId('payments-credit-v1-info').props.accessibilityLabel).toBe(
+      'E2E Arena, 0 cents, All on hold, €40.00 on hold',
+    );
+  });
+
+  it('taken-back credit: its own line, refunded or removed, under Credit', async () => {
+    await show(<PaymentsView {...props({ activity: ready(taken) })} />);
+    expect(within(screen.getByTestId('activity-r1')).getByText('Credit refunded')).toBeTruthy();
+    expect(within(screen.getByTestId('activity-r1')).getByText('-€20.00')).toBeTruthy();
+    expect(within(screen.getByTestId('activity-r2')).getByText('Credit removed')).toBeTruthy();
+    expect(screen.getByTestId('activity-r2-pill')).toHaveTextContent('Credit');
+  });
+
+  it('Greek: the pill and the lines in Greek, the amounts as the server gives them', async () => {
+    await i18n.changeLanguage('el');
+    await show(<PaymentsView {...props({ overview: { status: 'ready', data: held }, activity: ready(taken) })} />);
+    expect(screen.getByTestId('payments-credit-v1-on-hold')).toHaveTextContent('€40.00 σε αναμονή');
+    expect(screen.getByTestId('payments-credit-v1-expiry')).toHaveTextContent('Όλη σε αναμονή');
+    expect(within(screen.getByTestId('activity-r1')).getByText('Επιστροφή πίστωσης')).toBeTruthy();
+    expect(within(screen.getByTestId('activity-r2')).getByText('Αφαίρεση πίστωσης')).toBeTruthy();
+  });
+
+  it('200%: the pill keeps its amount whole and wraps', async () => {
+    await show(<PaymentsView {...props({ overview: { status: 'ready', data: held } })} />, { textScale: 2 });
+    const words = within(screen.getByTestId('payments-credit-v1-on-hold')).getByText('€40.00 on hold');
+    expect(words.props.numberOfLines).toBeUndefined();
+  });
+
+  it('dark: the pill is on the warning tone of the dark palette', async () => {
+    const { darkPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+    await show(<PaymentsView {...props({ overview: { status: 'ready', data: held } })} />, { appearance: 'dark' });
+    expect(flatStyle(screen.getByTestId('payments-credit-v1-on-hold')).backgroundColor).toBe(darkPalette.warningLight);
   });
 });

@@ -1,4 +1,5 @@
 // P4d: the Payouts screen's words. Every amount is the server's.
+import { i18n } from '@/lib/i18n';
 import { bookingMoney, overview } from '@/lib/payouts.fixtures';
 import {
   accountWords,
@@ -8,6 +9,7 @@ import {
   cyprusWhen,
   describePayoutError,
   openStripe,
+  owedRowWords,
   payoutRowWords,
   payoutStatus,
   purchaseMoneyLines,
@@ -205,4 +207,37 @@ describe('openStripe', () => {
     ['stripe_unavailable', "Stripe didn't answer. Try again in a minute."],
     ['anything', "Payouts couldn't be loaded. Try again."],
   ])('%s', (code, words) => expect(describePayoutError(code)).toBe(words));
+});
+
+// C1 (spec 13, "Refunds and disputes on bought credit"): each amount the
+// venue owes back, with its reason, as it comes off the next payout.
+describe('owedRowWords (C1)', () => {
+  const row = {
+    id: 'vp1',
+    credit_purchase_id: 'cp1',
+    label: 'Credit bought by Andreas K.',
+    created_at: '2026-12-07T10:00:00Z',
+  };
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['credit_purchase_refunded', 5000, 'Credit refunded', '-€50.00'],
+    ['credit_purchase_stripe_fee', 100, 'Stripe fee, refunded credit', '-€1.00'],
+    ['credit_dispute_lost', 4000, 'Credit lost in a dispute', '-€40.00'],
+    ['credit_dispute_fee', 2000, 'Stripe dispute fee', '-€20.00'],
+  ] as const)('%s: its reason and the server’s amount', (reason, cents, title, amount) => {
+    const words = owedRowWords({ ...row, reason, amount_cents: cents });
+    expect(words.title).toBe(title);
+    expect(words.amount).toBe(amount);
+    expect(words.subtitle).toBe(`Credit bought by Andreas K. · ${cyprusWhen('2026-12-07T10:00:00Z')}`);
+  });
+
+  it('Greek: the reasons in Greek', async () => {
+    await i18n.changeLanguage('el');
+    expect(owedRowWords({ ...row, reason: 'credit_dispute_fee', amount_cents: 2000 }).title).toBe('Χρέωση αμφισβήτησης Stripe');
+    expect(owedRowWords({ ...row, reason: 'credit_purchase_refunded', amount_cents: 2000 }).title).toBe('Επιστροφή πίστωσης');
+  });
 });

@@ -1,14 +1,14 @@
 // stripe-webhook, credit purchases (R7b; spec 13 "Credit pays the service
 // fee; adding credit"): the credit is issued only from the verified
 // payment_intent.succeeded, with Stripe's real fee (the venue's), once; a
-// failed or cancelled payment marks the purchase failed; a refund or a
-// dispute only alerts the founders. A duplicate event changes nothing.
+// failed or cancelled payment marks the purchase failed. C1: a refund or a
+// dispute goes to its database function. A duplicate event changes nothing.
 import { deepStrictEqual, rejects, strictEqual } from 'node:assert/strict';
 import type Stripe from 'npm:stripe@^22';
 import { createDbFake } from '../_shared/db-fake.ts';
 import { intent } from '../_shared/intent-fixtures.ts';
 import { createStripeFake } from '../_shared/stripe-fake.ts';
-import { handleCreditPurchaseEvent } from './credit-purchases.ts';
+import { disputeFeeCents, handleCreditPurchaseEvent } from './credit-purchases.ts';
 
 function event(type: string, object: Record<string, unknown>) {
   return { id: 'evt_1', type, created: 1794225600, data: { object } } as unknown as Stripe.Event;
@@ -75,33 +75,113 @@ Deno.test('held (never: it is charged at once): nothing to do', async () => {
   strictEqual(db.calls.length, 0);
 });
 
-Deno.test('a refund or a dispute of a purchase: an alert for the founders only', async () => {
-  const refunded = setup();
-  const charge = { id: 'ch_1', object: 'charge', payment_intent: 'pi_cp1', amount: 5000, amount_refunded: 5000 };
-  strictEqual(await handleCreditPurchaseEvent(event('charge.refunded', charge), refunded.deps), true);
-  deepStrictEqual(refunded.db.callsTo('credit_purchase_money_alert')[0].args, {
-    p_intent_id: 'pi_cp1', p_what: 'refund',
-    p_details: { charge_id: 'ch_1', amount_cents: 5000, refunded_cents: 5000, event_id: 'evt_1' },
-  });
-  strictEqual(refunded.stripe.calls.length, 0, 'nothing at Stripe');
+// ---- C1: refunds and disputes (spec 13, "Refunds and disputes on bought credit") ----
 
-  const disputed = setup();
-  const dispute = { id: 'dp_1', object: 'dispute', payment_intent: { id: 'pi_cp1' }, charge: 'ch_1', amount: 5000, reason: 'fraudulent' };
-  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.created', dispute), disputed.deps), true);
-  deepStrictEqual(disputed.db.callsTo('credit_purchase_money_alert')[0].args, {
-    p_intent_id: 'pi_cp1', p_what: 'dispute',
-    p_details: { dispute_id: 'dp_1', charge_id: 'ch_1', amount_cents: 5000, reason: 'fraudulent', event_id: 'evt_1' },
+const charge = (refunded: number, intentId: string | null = 'pi_cp1') =>
+  ({ id: 'ch_1', object: 'charge', payment_intent: intentId, amount: 5000, amount_refunded: refunded });
+const dispute = (status: string, intentId: string | null = 'pi_cp1') =>
+  ({ id: 'dp_1', object: 'dispute', payment_intent: { id: intentId }, charge: 'ch_1', amount: 5000, status, reason: 'fraudulent' });
+const lostDispute = {
+  id: 'dp_1', object: 'dispute', status: 'lost', amount: 5000,
+  // The withdrawal (Stripe's €20.00 fee), nothing given back.
+  balance_transactions: [{ id: 'txn_1', amount: -7000, fee: 2000 }],
+};
+
+Deno.test('charge.refunded: Stripe\'s total so far goes to the database, which applies only what is new', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('credit_purchase_refunded', { result: 'refunded', refunded_cents: 2000, taken_back_cents: 2000 });
+  strictEqual(await handleCreditPurchaseEvent(event('charge.refunded', charge(2000)), deps), true);
+  deepStrictEqual(db.callsTo('credit_purchase_refunded')[0].args, {
+    p_intent_id: 'pi_cp1', p_charge_id: 'ch_1', p_refunded_total_cents: 2000,
+  });
+  strictEqual(stripe.calls.length, 0, 'nothing at Stripe: the refund was made in the dashboard');
+  strictEqual(db.callsTo('credit_purchase_money_alert').length, 0, 'not only an alert any more');
+});
+
+Deno.test('charge.refunded twice, then an older one: each is passed on, the database answers duplicate', async () => {
+  const { db, deps } = setup();
+  db.respond('credit_purchase_refunded', { result: 'duplicate' });
+  for (const refunded of [3000, 3000, 1000]) {
+    strictEqual(await handleCreditPurchaseEvent(event('charge.refunded', charge(refunded)), deps), true, `${refunded}`);
+  }
+  deepStrictEqual(db.callsTo('credit_purchase_refunded').map((c) => c.args.p_refunded_total_cents), [3000, 3000, 1000]);
+  strictEqual(db.calls.length, 3, 'nothing else');
+});
+
+Deno.test('charge.dispute.created: the credit is frozen', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('credit_purchase_dispute_opened', { result: 'frozen', on_hold_cents: 4000 });
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.created', dispute('needs_response')), deps), true);
+  deepStrictEqual(db.callsTo('credit_purchase_dispute_opened')[0].args, {
+    p_intent_id: 'pi_cp1', p_dispute_id: 'dp_1', p_amount_cents: 5000,
+  });
+  strictEqual(stripe.calls.length, 0);
+
+  db.respond('credit_purchase_dispute_opened', { result: 'duplicate' });
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.created', dispute('needs_response')), deps), true,
+    'repeated: the database answers duplicate');
+});
+
+Deno.test('charge.dispute.closed, won: unfrozen; no fee is read', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('credit_purchase_dispute_closed', { result: 'won', released_cents: 4000 });
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.closed', dispute('won')), deps), true);
+  deepStrictEqual(db.callsTo('credit_purchase_dispute_closed')[0].args, {
+    p_intent_id: 'pi_cp1', p_dispute_id: 'dp_1', p_status: 'won', p_amount_cents: 5000, p_fee_cents: null,
+  });
+  strictEqual(stripe.calls.length, 0);
+});
+
+Deno.test("charge.dispute.closed, lost: Stripe's fee from the dispute's balance transactions", async () => {
+  const { db, stripe, deps } = setup();
+  stripe.respond('disputes.retrieve', lostDispute);
+  db.respond('credit_purchase_dispute_closed', { result: 'lost', taken_back_cents: 4000, dispute_fee_cents: 2000 });
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.closed', dispute('lost')), deps), true);
+  strictEqual(stripe.callsTo('disputes.retrieve')[0].id, 'dp_1', 'read from Stripe');
+  deepStrictEqual(db.callsTo('credit_purchase_dispute_closed')[0].args, {
+    p_intent_id: 'pi_cp1', p_dispute_id: 'dp_1', p_status: 'lost', p_amount_cents: 5000, p_fee_cents: 2000,
   });
 });
 
-Deno.test("a refund or dispute that isn't a purchase's: not handled here", async () => {
+Deno.test('a fee Stripe gave back counts against; a negative total is refused', async () => {
+  const { stripe } = setup();
+  stripe.respond('disputes.retrieve', { ...lostDispute, balance_transactions: [{ fee: 2000 }, { fee: -500 }] });
+  strictEqual(await disputeFeeCents(stripe.stripe, 'dp_1'), 1500);
+  stripe.respond('disputes.retrieve', { ...lostDispute, balance_transactions: [{ fee: -500 }] });
+  await rejects(() => disputeFeeCents(stripe.stripe, 'dp_1'));
+  stripe.respond('disputes.retrieve', { ...lostDispute, balance_transactions: [] });
+  strictEqual(await disputeFeeCents(stripe.stripe, 'dp_1'), 0);
+});
+
+Deno.test('out of order: closed before created, then created; each goes to the database, which keeps it right', async () => {
+  const { db, stripe, deps } = setup();
+  stripe.respond('disputes.retrieve', lostDispute);
+  db.respond('credit_purchase_dispute_closed', { result: 'lost', taken_back_cents: 4000, dispute_fee_cents: 2000 });
+  db.respond('credit_purchase_dispute_opened', { result: 'duplicate' });
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.closed', dispute('lost')), deps), true);
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.created', dispute('needs_response')), deps), true);
+  deepStrictEqual(db.calls.map((c) => c.fn), ['credit_purchase_dispute_closed', 'credit_purchase_dispute_opened']);
+});
+
+Deno.test('a purchase not paid in our books yet: the database refuses and the webhook fails, so Stripe retries', async () => {
   const { db, deps } = setup();
-  db.respond('credit_purchase_money_alert', false);
-  const charge = { id: 'ch_2', object: 'charge', payment_intent: 'pi_share', amount: 680, amount_refunded: 680 };
-  strictEqual(await handleCreditPurchaseEvent(event('charge.refunded', charge), deps), false);
-  const noIntent = { id: 'ch_3', object: 'charge', payment_intent: null, amount: 680, amount_refunded: 680 };
-  strictEqual(await handleCreditPurchaseEvent(event('charge.refunded', noIntent), deps), false);
-  strictEqual(db.callsTo('credit_purchase_money_alert').length, 1, 'no intent: nothing asked');
+  db.fail('credit_purchase_refunded', 'purchase_not_paid');
+  await rejects(() => handleCreditPurchaseEvent(event('charge.refunded', charge(5000)), deps));
+});
+
+Deno.test("a refund or dispute that isn't a purchase's: left to the existing handlers", async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('credit_purchase_refunded', { result: 'unknown' });
+  db.respond('credit_purchase_dispute_opened', { result: 'unknown' });
+  db.respond('credit_purchase_dispute_closed', { result: 'unknown' });
+  strictEqual(await handleCreditPurchaseEvent(event('charge.refunded', charge(680, 'pi_share')), deps), false);
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.created', dispute('needs_response', 'pi_share')), deps), false);
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.closed', dispute('won', 'pi_share')), deps), false);
+  strictEqual(await handleCreditPurchaseEvent(event('charge.refunded', charge(680, null)), deps), false);
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.created', { ...dispute('won'), payment_intent: null }), deps), false);
+  strictEqual(await handleCreditPurchaseEvent(event('charge.dispute.closed', { ...dispute('lost'), payment_intent: null }), deps), false);
+  strictEqual(db.calls.length, 3, 'no intent: nothing asked');
+  strictEqual(stripe.calls.length, 0);
 });
 
 Deno.test('any other payment or event: not handled here', async () => {
