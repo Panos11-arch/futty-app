@@ -30,7 +30,7 @@ type Item =
   | { type: 'entry'; key: string; entry: CompetitionEntry; place: 'pinned' | 'child' }
   | { type: 'tournaments'; key: string; label: string; subtitle: string }
   | { type: 'tournament'; key: string; entry: TournamentEntry; place: 'pinned' | 'child' }
-  /** E1: the EFEK card and Teams signed up, first in the opened Tournaments group. */
+  /** E1: the EFEK card and Teams signed up, at the top of the tab. */
   | { type: 'efek'; key: string }
   | { type: 'matchmaking'; key: string };
 
@@ -50,11 +50,12 @@ export type LeaguesTabProps = {
 /** The Tournaments group's key in `expanded`. */
 const TOURNAMENTS = 'tournaments';
 
-/** The LEAGUES tab (image 12, sofascore-06): Pinned, then the Cyprus Open
- *  League and every city, each opening to its five formats, then the
- *  Tournaments (S10A), the running EFEK tournament's card first (E1 decision
- *  11; my call, Panos 6 December: at the top of the Tournaments group). Its
- *  plain tournament row isn't listed twice. */
+/** The LEAGUES tab (image 12, sofascore-06): the running EFEK tournament's
+ *  card and Teams signed up first (E1 decision 11; Panos, 7 December: at the
+ *  very top, above Pinned, so every player sees it without opening a group),
+ *  then Pinned, then the Cyprus Open League and every city, each opening to
+ *  its five formats, then the Tournaments (S10A). The EFEK tournament's plain
+ *  row isn't listed there again. */
 export function LeaguesTab({
   directory,
   error,
@@ -72,10 +73,15 @@ export function LeaguesTab({
   const { t } = useTranslation();
   const efek = useEfekTournament(refreshing);
   const efekId = efek.state.status === 'ready' ? (efek.state.data?.id ?? null) : null;
+  const efekFailed = efek.state.status === 'error';
 
   const items = useMemo<Item[]>(() => {
     if (!directory) return [];
     const out: Item[] = [];
+    // E1 (Panos, 7 December): at the top while an EFEK tournament runs, and
+    // when its read failed (to say so). Nothing while it loads, so the list
+    // never jumps for the players of a season without EFEK.
+    if (efekId !== null || efekFailed) out.push({ type: 'efek', key: 'efek' });
     const pinnedCount = directory.pinned.length + directory.pinnedTournaments.length;
     if (pinnedCount > 0) {
       out.push({ type: 'label', key: 'label-pinned', label: `Pinned (${pinnedCount})`, collapsible: true });
@@ -97,7 +103,6 @@ export function LeaguesTab({
       const { label, subtitle, entries } = directory.tournaments;
       out.push({ type: 'tournaments', key: 'group-tournaments', label, subtitle });
       if (expanded.has(TOURNAMENTS)) {
-        out.push({ type: 'efek', key: 'efek' });
         for (const entry of entries) {
           if (entry.tournament.id === efekId) continue;
           out.push({ type: 'tournament', key: entry.key, entry, place: 'child' });
@@ -106,7 +111,7 @@ export function LeaguesTab({
     }
     out.push({ type: 'matchmaking', key: 'matchmaking' });
     return out;
-  }, [directory, expanded, pinnedOpen, efekId]);
+  }, [directory, expanded, pinnedOpen, efekId, efekFailed]);
 
   if (error) {
     return (
@@ -206,14 +211,10 @@ export function LeaguesTab({
       }
       case 'efek': {
         const state = efek.state;
-        if (state.status === 'ready' && !state.data) return null;
+        if (state.status === 'loading' || (state.status === 'ready' && !state.data)) return null;
         return (
           <View style={[styles.pad, styles.efek]} testID="leagues-efek">
-            {state.status === 'loading' ? (
-              <Card testID="efek-skeleton">
-                <SkeletonText lines={4} />
-              </Card>
-            ) : state.status === 'error' ? (
+            {state.status === 'error' ? (
               <Banner
                 tone="danger"
                 message={t('efek.loadFailed')}
