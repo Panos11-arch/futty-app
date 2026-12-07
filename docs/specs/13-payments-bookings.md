@@ -377,7 +377,7 @@ The trade-off: the venue's protection is now the debt block, not money already h
 **Replaces, for bookings made once it ships,** the fixed 6-hour cutoff, the €1 kept per player and every credit refund in "Cancellations and refunds" below. Bookings made before it keep the rules they were made with. Mockups: the "Futty new features" design canvas, row 1.
 
 - **Each venue picks when refunds stop:** 6, 12 or 24 hours before kickoff, in its dashboard. **Default 12 hours.** A change applies only to bookings made after it: each booking keeps the cutoff it was made with.
-- **It applies to every booking at the venue:** private bookings, public matches, Americano quick tournaments and Losers pay. Losers pay's free cancel follows the venue's cutoff instead of 6 hours; its other timings are unchanged. Tournament entry (S10B) keeps its own rules.
+- **It applies to every booking at the venue:** private bookings, public matches, La Rouleta quick tournaments and Losers pay. Losers pay's free cancel follows the venue's cutoff instead of 6 hours; its other timings are unchanged. Tournament entry (S10B) keeps its own rules.
 - **Three windows for each player:**
   1. **Free:** within 1 hour of paying, everything comes back. The free hour ends at the cutoff if that comes first; a player who books inside the cutoff has no free hour (as today).
   2. **From then until the cutoff:** **€0.50 is kept** (it replaces the €1) and the rest goes back to the card. On a €6.45 share: €5.95 back; Futty keeps €0.15 after Stripe's €0.35.
@@ -506,7 +506,8 @@ Works like 6 v 6 → 5 v 5 above: only the booker switches, until 6 hours before
 - **The extra players on the booker's side:** the booker removes them or puts them on the bench, and they sort it out between them. A removed player gets a **full refund** (card; a credit-paid part back to its credit). A benched player stays in the booking and **pays a full share**.
 - **Not decided yet:** whether a benched player's "full share" is the 5 v 5 share (so the pitch is paid more than once over) or the pitch split by everyone left in the booking; and whether the 6-hour limit should follow the venue's cutoff.
 
-## Americano quick tournaments (decided by Panos, 7 December)
+## La Rouleta quick tournaments (decided by Panos, 7 December)
+The name is "La Rouleta" (Panos, 7 December; first called Americano).
 - **What:** 4 teams, 2 hours, on **two pitches side by side** of the same format. Three rounds of 30 minutes (each team plays every other team once), then 30 minutes for the **final** (1st v 2nd, pitch 1) and the **third-place game** (3rd v 4th, pitch 2). Every team plays 4 games.
 - **Points and tie-breaks:** as in any league.
 - **Price:** like any booking. Each team pays half a pitch for each of its 4 games, so the 4 teams together pay both pitches for 2 hours. Each player pays their part plus the service fee (on a €60-an-hour 5-a-side: €6.45 each).
