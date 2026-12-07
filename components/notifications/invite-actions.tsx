@@ -4,12 +4,18 @@ import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { EfekDeclinedActions, efekDeclineOf } from '@/components/notifications/efek-declined-actions';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { answerInvite, type InviteStatus } from '@/lib/invites';
 import { markNotificationRead, type AppNotification } from '@/lib/notifications';
 import { makeStyles } from '@/lib/theme';
+
+/** E1: a row with buttons of its own: an invite to answer, or an EFEK decline. */
+export function hasInviteActions(notification: AppNotification) {
+  return inviteIdOf(notification) !== null || efekDeclineOf(notification) !== null;
+}
 
 export function inviteIdOf(notification: AppNotification) {
   const id = (notification.data as Record<string, unknown>).inviteId;
@@ -39,12 +45,15 @@ export function InviteActions({
 }) {
   const styles = useStyles();
   const inviteId = inviteIdOf(notification);
+  const efekDecline = efekDeclineOf(notification);
   // Which button is working ('card' and 'cash' are the two ways to accept).
   // The ref stops a second tap landing before the re-render disables them.
   const [busy, setBusy] = useState<'accept' | 'card' | 'cash' | 'decline' | null>(null);
   const working = useRef(false);
   const [error, setError] = useState<string | null>(null);
 
+  // E1 decision 9: Resend and Invite someone else on an EFEK decline.
+  if (efekDecline) return <EfekDeclinedActions notification={notification} />;
   if (!inviteId || !status) return null;
   if (status !== 'pending') {
     return (

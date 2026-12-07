@@ -19,7 +19,7 @@ declare
     'no_opponent', 'no_opponent_reminder', 'opponent_matched', 'opponent_none_left', 'opponent_pay_now',
     'opponent_search_resumed', 'opponent_search_stopped', 'opposition_found', 'opposition_invite',
     'opposition_lapsed', 'opposition_left', 'post_commented', 'post_invite', 'post_liked', 'premium_offers', 'saved_search_match',
-    'short_game_warning', 'squad_post', 'streak_badge', 'team_captain', 'team_invite', 'team_invite_declined', 'team_member_removed',
+    'short_game_warning', 'squad_post', 'streak_badge', 'team_captain', 'team_invite', 'team_invite_accepted', 'team_invite_declined', 'team_member_removed', 'team_player_left',
     'team_of_the_week', 'top_up_charged', 'tournament_cancelled', 'tournament_deadline_moved',
     'tournament_entry_refunded', 'tournament_moved_up', 'tournament_sub_dropped', 'tournament_team_released',
     'venue_booking_cancelled', 'venue_closed_new_bookings', 'venue_condition_warning', 'venue_daily_summary',

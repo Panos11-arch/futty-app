@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 
 import { CompetitionRow, DirectoryLabel, factsOf } from '@/components/match/competition-row';
+import { EfekCard } from '@/components/match/efek-card';
+import { EfekTeams } from '@/components/match/efek-teams';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
 import { ListRow } from '@/components/ui/list-row';
@@ -17,7 +19,9 @@ import {
   type TournamentEntry,
 } from '@/lib/match/league-directory';
 import { leagueHref, tournamentHref } from '@/lib/match/league-routes';
+import { useTranslation } from '@/lib/i18n';
 import { tournamentBadge, tournamentStatusLabel } from '@/lib/match/tournament-api';
+import { useEfekTournament } from '@/lib/match/use-efek';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 type Item =
@@ -26,6 +30,8 @@ type Item =
   | { type: 'entry'; key: string; entry: CompetitionEntry; place: 'pinned' | 'child' }
   | { type: 'tournaments'; key: string; label: string; subtitle: string }
   | { type: 'tournament'; key: string; entry: TournamentEntry; place: 'pinned' | 'child' }
+  /** E1: the EFEK card and Teams signed up, first in the opened Tournaments group. */
+  | { type: 'efek'; key: string }
   | { type: 'matchmaking'; key: string };
 
 export type LeaguesTabProps = {
@@ -46,7 +52,9 @@ const TOURNAMENTS = 'tournaments';
 
 /** The LEAGUES tab (image 12, sofascore-06): Pinned, then the Cyprus Open
  *  League and every city, each opening to its five formats, then the
- *  Tournaments (S10A). EFEK joins once there's data for it. */
+ *  Tournaments (S10A), the running EFEK tournament's card first (E1 decision
+ *  11; my call, Panos 6 December: at the top of the Tournaments group). Its
+ *  plain tournament row isn't listed twice. */
 export function LeaguesTab({
   directory,
   error,
@@ -61,6 +69,9 @@ export function LeaguesTab({
   const { colors } = useTheme();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [pinnedOpen, setPinnedOpen] = useState(true);
+  const { t } = useTranslation();
+  const efek = useEfekTournament(refreshing);
+  const efekId = efek.state.status === 'ready' ? (efek.state.data?.id ?? null) : null;
 
   const items = useMemo<Item[]>(() => {
     if (!directory) return [];
@@ -86,12 +97,16 @@ export function LeaguesTab({
       const { label, subtitle, entries } = directory.tournaments;
       out.push({ type: 'tournaments', key: 'group-tournaments', label, subtitle });
       if (expanded.has(TOURNAMENTS)) {
-        for (const entry of entries) out.push({ type: 'tournament', key: entry.key, entry, place: 'child' });
+        out.push({ type: 'efek', key: 'efek' });
+        for (const entry of entries) {
+          if (entry.tournament.id === efekId) continue;
+          out.push({ type: 'tournament', key: entry.key, entry, place: 'child' });
+        }
       }
     }
     out.push({ type: 'matchmaking', key: 'matchmaking' });
     return out;
-  }, [directory, expanded, pinnedOpen]);
+  }, [directory, expanded, pinnedOpen, efekId]);
 
   if (error) {
     return (
@@ -189,6 +204,30 @@ export function LeaguesTab({
           />
         );
       }
+      case 'efek': {
+        const state = efek.state;
+        if (state.status === 'ready' && !state.data) return null;
+        return (
+          <View style={[styles.pad, styles.efek]} testID="leagues-efek">
+            {state.status === 'loading' ? (
+              <Card testID="efek-skeleton">
+                <SkeletonText lines={4} />
+              </Card>
+            ) : state.status === 'error' ? (
+              <Banner
+                tone="danger"
+                message={t('efek.loadFailed')}
+                action={{ label: t('efek.tryAgain'), onPress: efek.reload }}
+              />
+            ) : state.data ? (
+              <>
+                <EfekCard tournament={state.data} />
+                <EfekTeams teams={state.data.teams} myTeamId={state.data.myTeamId} />
+              </>
+            ) : null}
+          </View>
+        );
+      }
       case 'matchmaking':
         return (
           <View style={styles.pad}>
@@ -226,6 +265,7 @@ export function LeaguesTab({
 
 const useStyles = makeStyles(() => ({
   pad: { padding: space.lg },
+  efek: { gap: space.md },
   // Room under the last row for the floating tab bar.
   content: { paddingTop: space.sm, paddingBottom: space.xxl * 3 },
 }));

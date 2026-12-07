@@ -72,9 +72,11 @@ export const NOTIFICATION_TYPES = [
   'streak_badge',
   'team_captain',
   'team_invite',
+  'team_invite_accepted',
   'team_invite_declined',
   'team_member_removed',
   'team_of_the_week',
+  'team_player_left',
   'top_up_charged',
   'tournament_cancelled',
   'tournament_deadline_moved',
@@ -201,7 +203,7 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; types: string[] }
     key: 'follows',
     types: ['followed_team_match', 'followed_team_result', 'followed_team_opponent_wanted'],
   },
-  { key: 'community', types: ['squad_post', 'booking_slot', 'team_invite', 'booking_invite_declined', 'team_invite_declined', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented', 'post_invite'] },
+  { key: 'community', types: ['squad_post', 'booking_slot', 'team_invite', 'booking_invite_declined', 'team_invite_declined', 'team_invite_accepted', 'team_player_left', 'saved_search_match', 'message_new', 'friend_request', 'friend_accepted', 'team_captain', 'team_member_removed', 'post_liked', 'post_commented', 'post_invite'] },
   // G5: off until the player switches it on (Apple guideline 4.5.4).
   { key: 'futty_games', types: ['futty_games'] },
   // S14: off until the player switches it on (Apple guideline 4.5.4).

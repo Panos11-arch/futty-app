@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { inviteIdOf, InviteActions } from '@/components/notifications/invite-actions';
+import { hasInviteActions, InviteActions } from '@/components/notifications/invite-actions';
 import { DISC_SIZE, NotificationDisc } from '@/components/notifications/notification-disc';
 import { UnreadDot } from '@/components/notifications/unread-dot';
 import { Button } from '@/components/ui/button';
@@ -241,7 +241,7 @@ function GroupItem({
           </Text>
         </Pressable>
       </View>
-      {inviteIdOf(item) ? (
+      {hasInviteActions(item) ? (
         <InviteActions notification={item} status={inviteStatus} onAnswered={onInviteAnswered} />
       ) : null}
     </View>

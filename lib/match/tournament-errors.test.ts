@@ -26,6 +26,14 @@ describe('describeTournamentError', () => {
     }
   });
 
+  it.each([
+    ['efek_running', 'An EFEK tournament is already running.'],
+    ['too_many_teams', 'More teams have signed up than that.'],
+    ['efek_sign_up_only', 'EFEK teams sign up from Leagues.'],
+  ])('E1: %s', (code, words) => {
+    expect(describeTournamentError({ message: code })).toBe(words);
+  });
+
   it('an unknown code falls back to one line', () => {
     expect(describeTournamentError({ message: 'boom' })).toBe('That didn’t go through. Try again.');
   });

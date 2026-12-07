@@ -9,6 +9,8 @@ import { formatEurosPlain, parseEurosInput } from '@/lib/money/format';
 
 export const TOURNAMENT_FORMATS = ['5-a-side', '6-a-side', '7-a-side', '9-a-side', '11-a-side'] as const;
 export const SQUAD_SUBS = [0, 1, 2] as const;
+/** E1 decision 1: the EFEK tournament takes up to 7 subs. */
+export const EFEK_SQUAD_SUBS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
 
 export type TournamentForm = {
   name: string;
@@ -26,6 +28,10 @@ export type TournamentForm = {
   entryFee: string;
   /** As typed. */
   matchMinutes: string;
+  /** E1: the EFEK tournament (chosen at creation only). */
+  efek: boolean;
+  /** E1: no team limit, EFEK only. */
+  noTeamLimit: boolean;
 };
 
 export const EMPTY_FORM: TournamentForm = {
@@ -40,6 +46,8 @@ export const EMPTY_FORM: TournamentForm = {
   squadSubs: 2,
   entryFee: '',
   matchMinutes: '',
+  efek: false,
+  noTeamLimit: false,
 };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -86,6 +94,8 @@ export function toTournamentInput(form: TournamentForm): { input: TournamentInpu
       squadSubs: form.squadSubs,
       entryFeeCents: fee,
       matchMinutes: minutes,
+      // E1: only the EFEK tournament sends these (the server's default is 16).
+      ...(form.efek ? { efek: true, maxTeams: form.noTeamLimit ? null : 16 } : null),
     },
   };
 }
@@ -149,5 +159,7 @@ export function formFromTournament(t: Tournament): TournamentForm {
     squadSubs: t.squadMax != null && t.squadMin != null ? t.squadMax - t.squadMin : 2,
     entryFee: formatEurosPlain(t.entryFeeCents),
     matchMinutes: t.matchMinutes != null ? String(t.matchMinutes) : '',
+    efek: t.efek === true,
+    noTeamLimit: t.efek === true && t.maxTeams == null,
   };
 }

@@ -118,6 +118,7 @@ describe('.maestro', () => {
       'flows/competition.yaml',
       'flows/dream-team.yaml',
       'flows/edit-avatar.yaml',
+      'flows/efek-sign-up.yaml',
       'flows/find-match.yaml',
       'flows/friends.yaml',
       'flows/futty-ai.yaml',

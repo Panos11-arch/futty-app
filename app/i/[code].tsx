@@ -3,7 +3,8 @@
 // its own: the screen shows the same card as Home's invite pop-up
 // (preview_invite_link), and Accept or Decline answers it. A plain link:
 // "Add [first name]?", friends at once. A game link: "Join [first name]'s
-// game?", which joins the game and opens its payment.
+// game?", which joins the game and opens its payment. E1 decision 7: an EFEK
+// team link: "Join [team]?" with no friend step, which opens the team.
 // Signed out, or without a date of birth yet (needs_dob), the code is kept as
 // before, for Home's pop-up once he's in. Leaving without answering keeps it
 // too. A refusal says its line and names nobody.
@@ -30,6 +31,7 @@ import {
   previewInviteLink,
   savePendingInviteCode,
 } from '@/lib/invite-links';
+import { efekTeamHref } from '@/lib/match/efek-api';
 import { makeStyles } from '@/lib/theme';
 
 type State =
@@ -95,7 +97,12 @@ function InviteLinkScreenContent() {
         void savePendingInviteCode(code);
         setState({
           status: 'card',
-          invite: p.kind === 'game' ? { kind: 'game', person: p.owner, game: p.game } : { kind: 'friend', person: p.owner },
+          invite:
+            p.kind === 'game'
+              ? { kind: 'game', person: p.owner, game: p.game }
+              : p.kind === 'team'
+                ? { kind: 'team', person: p.owner, team: p.team }
+                : { kind: 'friend', person: p.owner },
         });
       },
       () => live && setState({ status: 'error' }),
@@ -130,6 +137,8 @@ function InviteLinkScreenContent() {
       await clearPendingInviteCode();
       haptic.success();
       if (r.kind === 'game') router.replace({ pathname: '/booking-payment', params: { bookingId: r.bookingId } });
+      // E1: an EFEK team link opens the team he joined.
+      else if (r.kind === 'team') router.replace(efekTeamHref(r.teamId));
       else done();
     },
     [code, state.status],
