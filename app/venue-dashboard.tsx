@@ -26,6 +26,9 @@
 // the day between two circle arrows, the date and the day's counts (pitches
 // and bookings on the board) as translucent pills; the sections as chips;
 // the setup list as pill rows with an icon circle.
+//
+// N3b: a Reviews card (the venue's public reviews, with Reply, Edit and
+// Delete) above Venue setup, so it never moves the day board while it loads.
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
@@ -57,6 +60,7 @@ import { TrainingSlotsSection } from '@/components/venue/training-slots-section'
 import { WalkInSheet } from '@/components/venue/walk-in-sheet';
 import { WeatherNudgesList } from '@/components/venue/weather-nudges';
 import { InsightsCard } from '@/components/venue/insights-card';
+import { VenueReviewsCard } from '@/components/venue/venue-reviews-card';
 import { FactPill, FactRow, NightHero, VenueCircle } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
@@ -636,6 +640,9 @@ export default function VenueDashboardScreen() {
                 }
               />
             </View>
+
+            {/* N3b: the venue's reviews; staff reply, edit or delete their reply. */}
+            <VenueReviewsCard key={`reviews-${venue.id}`} venueId={venue.id} />
 
             <View style={styles.section} testID="venue-setup">
               <SectionHeader title="Venue setup" />

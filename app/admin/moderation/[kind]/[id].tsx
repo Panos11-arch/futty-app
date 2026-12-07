@@ -97,13 +97,40 @@ function Content({ item, kind }: { item: ModerationItem; kind: string }) {
   const text =
     (item.post?.body as string | null | undefined) ??
     (item.comment?.body as string | undefined) ??
+    (item.review?.comment as string | null | undefined) ??
+    (item.reply?.body as string | undefined) ??
     (typeof item.flag?.details?.text === 'string' ? (item.flag.details.text as string) : null);
   const photos = (item.post?.photoPaths as string[] | undefined) ?? [];
   const flagPath = typeof item.flag?.details?.path === 'string' ? [item.flag.details.path as string] : [];
   return (
     <Card style={styles.gap} testID="moderation-content">
       <Text variant="headline">{queueItemTitle({ target_kind: kind, source: (item.flag?.kind as string) ?? 'report' })}</Text>
+      {item.review?.venueName || item.reply?.venueName ? (
+        <Text variant="callout" tone="inkMuted" testID="moderation-venue">
+          {item.review?.venueName ?? item.reply?.venueName}
+        </Text>
+      ) : null}
+      {typeof item.review?.stars === 'number' ? (
+        <View style={styles.gap} testID="moderation-review-stars">
+          <Text variant="caption" tone="inkMuted">
+            Stars
+          </Text>
+          <Text variant="callout" tabular>
+            {String(item.review.stars)}
+          </Text>
+        </View>
+      ) : null}
       {text ? <Text variant="body">{text}</Text> : null}
+      {item.reply?.reviewComment ? (
+        <View style={styles.gap} testID="moderation-reply-review">
+          <Text variant="caption" tone="inkMuted">
+            In reply to
+          </Text>
+          <Text variant="callout" tone="inkMuted">
+            {item.reply.reviewComment}
+          </Text>
+        </View>
+      ) : null}
       {photos.length + flagPath.length > 0 ? <PostPhotos paths={[...photos, ...flagPath]} testID="moderation-photos" /> : null}
       {kind === 'flag' && item.flag?.details && !text ? (
         <Text variant="callout" tone="inkMuted">
@@ -152,6 +179,8 @@ export default function ModerationItemScreen() {
     (item?.post?.author_id as string | undefined) ??
     (item?.comment?.author_id as string | undefined) ??
     (item?.flag?.profile_id as string | undefined) ??
+    (item?.review?.profile_id as string | undefined) ??
+    (item?.reply?.written_by as string | undefined) ??
     null;
   const ready = !!action && !!reason.trim() && (action !== 'suspend' || !!until);
 

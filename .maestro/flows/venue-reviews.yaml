@@ -1,0 +1,33 @@
+# Journey (N3b): a venue's reviews. Opens E2E Arena's "See all" reviews
+# (futtyapp://venue-reviews/<id>, the screen the Reviews section's See all
+# opens) and waits for the list to settle: the reviews, or "No reviews yet."
+# when the venue has none (the e2e seed writes no review), never a spinner.
+appId: com.panosalepis.futtyapp
+name: venue-reviews
+tags:
+  - e2e
+  - venue
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+  VENUE_ID: e2e00000-0000-4000-8000-000000000001
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+- openLink: futtyapp://venue-reviews/${VENUE_ID}
+- runFlow: ../subflows/accept-open-link.yaml
+- extendedWaitUntil:
+    visible:
+      id: venue-reviews-screen
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible:
+      id: venue-reviews-screen-loading
+    timeout: 30000
+- assertVisible:
+    id: venue-reviews-list
+- takeScreenshot: venue-reviews-${PLATFORM}

@@ -62,6 +62,9 @@ it('the queue kind maps to what admin_moderate takes', () => {
   expect(moderateTarget('flag')).toBe('flag');
   expect(moderateTarget('player')).toBe('report');
   expect(moderateTarget('message')).toBe('report');
+  // N3b: reviews and the venue's replies are hidden and restored like posts.
+  expect(moderateTarget('venue_review')).toBe('venue_review');
+  expect(moderateTarget('venue_review_reply')).toBe('venue_review_reply');
 });
 
 it('the actions each kind allows', () => {
@@ -69,6 +72,8 @@ it('the actions each kind allows', () => {
   expect(actionsFor('comment')).toEqual(['remove', 'restore', 'dismiss', 'warn', 'suspend', 'ban', 'lift']);
   expect(actionsFor('flag')).toEqual(['dismiss', 'warn', 'suspend', 'ban', 'lift']);
   expect(actionsFor('player')).toEqual(['dismiss', 'warn', 'suspend', 'ban', 'lift']);
+  expect(actionsFor('venue_review')).toEqual(['remove', 'restore', 'dismiss', 'warn', 'suspend', 'ban', 'lift']);
+  expect(actionsFor('venue_review_reply')).toEqual(['remove', 'restore', 'dismiss', 'warn', 'suspend', 'ban', 'lift']);
 });
 
 describe('adminModerate', () => {
@@ -86,6 +91,18 @@ describe('adminModerate', () => {
     ).resolves.toEqual({ error: null });
     expect(mockRpc).toHaveBeenCalledWith('admin_moderate', {
       p_target_kind: 'post', p_target_id: 'p1', p_action: 'remove', p_reason: 'Spam', p_until: null,
+    });
+  });
+
+  it('N3b: hide a venue review and restore a reply', async () => {
+    mockRpc.mockResolvedValue({ data: 'a1', error: null });
+    await adminModerate({ kind: 'venue_review', id: 'r1', subjectId: 's1', action: 'remove', reason: 'Hate' });
+    expect(mockRpc).toHaveBeenLastCalledWith('admin_moderate', {
+      p_target_kind: 'venue_review', p_target_id: 'r1', p_action: 'remove', p_reason: 'Hate', p_until: null,
+    });
+    await adminModerate({ kind: 'venue_review_reply', id: 'rr1', subjectId: null, action: 'restore', reason: 'Fine' });
+    expect(mockRpc).toHaveBeenLastCalledWith('admin_moderate', {
+      p_target_kind: 'venue_review_reply', p_target_id: 'rr1', p_action: 'restore', p_reason: 'Fine', p_until: null,
     });
   });
 

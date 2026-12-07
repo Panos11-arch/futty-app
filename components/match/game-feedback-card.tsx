@@ -10,7 +10,16 @@
 // for the store's own rating pop-up (lib/match/store-review.ts decides: 3
 // played games, once a day, if the phone can). Never before the answer and
 // never on Not now.
-import { useState } from 'react';
+// N3b: a comment is a public review, so an answer with a comment goes
+// through the same text check as Community posts (review-text); stars only
+// still go straight to submit_game_feedback. Flagged text is refused with
+// Community's line and nothing is saved. Like a first post, a player who
+// hasn't agreed to the Community guidelines sees them first, then the answer
+// is sent. The line under the comment field comes from the server: an
+// under-18's review shows without their name (Panos, 6 December), and until
+// the server answers the card says "with your first name", which never
+// promises more privacy than the review gets.
+import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
 import { useTextScale } from '@/components/games/use-text-scale';
@@ -22,10 +31,13 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { dismissGameFeedback, submitGameFeedback } from '@/lib/match/game-feedback-api';
 import { describeGameFeedbackError, STALE_GAME_FEEDBACK_ERRORS } from '@/lib/match/game-feedback-errors';
 import { maybeAskForStoreReview } from '@/lib/match/store-review';
+import { requestGuidelines } from '@/lib/posts/guidelines-gate';
 import { makeStyles } from '@/lib/theme';
+import { fetchMyReviewShowsName, sendFeedbackComment } from '@/lib/venue-reviews';
 
 export type GameFeedbackOutcome = 'answered' | 'dismissed' | 'gone';
 
@@ -56,22 +68,49 @@ export function GameFeedbackCard({
   testID,
 }: GameFeedbackCardProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { large } = useTextScale();
+  const [showsName, setShowsName] = useState<boolean | null>(null);
   const [stars, setStars] = useState<number | null>(initialStars);
   const [comment, setComment] = useState('');
   const [phase, setPhase] = useState<Phase>({ kind: 'ask' });
   const busy = phase.kind === 'sending';
+
+  useEffect(() => {
+    let live = true;
+    void fetchMyReviewShowsName().then((shows) => {
+      if (live) setShowsName(shows);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   function failed(error: { message: string }, what: 'send' | 'dismiss') {
     const stale = STALE_GAME_FEEDBACK_ERRORS.has(error.message);
     setPhase({ kind: 'error', message: describeGameFeedbackError(error), retry: stale ? null : what });
   }
 
-  async function send() {
-    if (busy || stars === null) return;
+  async function send(agreedJustNow = false) {
+    if ((busy && !agreedJustNow) || stars === null) return;
     setPhase({ kind: 'sending', what: 'send' });
-    const { googleReviewUrl, error } = await submitGameFeedback(matchId, stars, comment);
-    if (error) return failed(error, 'send');
+    if (!comment.trim()) {
+      const { googleReviewUrl, error } = await submitGameFeedback(matchId, stars, null);
+      if (error) return failed(error, 'send');
+      return answered(googleReviewUrl);
+    }
+    const { googleReviewUrl, error } = await sendFeedbackComment(matchId, stars, comment);
+    if (!error) return answered(googleReviewUrl);
+    if (error.code === 'guidelines_required' && !agreedJustNow) {
+      // As before a first post: the guidelines, then the answer is sent.
+      if (await requestGuidelines()) return send(true);
+      return setPhase({ kind: 'ask' });
+    }
+    const stale = STALE_GAME_FEEDBACK_ERRORS.has(error.code);
+    setPhase({ kind: 'error', message: error.message, retry: stale ? null : 'send' });
+  }
+
+  function answered(googleReviewUrl: string | null) {
     setPhase({ kind: 'thanks', googleReviewUrl });
     void maybeAskForStoreReview();
   }
@@ -120,7 +159,7 @@ export function GameFeedbackCard({
           value={comment}
           onChangeText={setComment}
           editable={!busy}
-          helper="May show on the venue page with your first name."
+          helper={showsName === false ? t('venueReviews.feedback.withoutName') : t('venueReviews.feedback.withName')}
         />
         {phase.kind === 'error' ? (
           <Banner
