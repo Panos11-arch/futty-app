@@ -372,7 +372,26 @@ Step 3 applies only when the booker is responsible.
 
 The trade-off: the venue's protection is now the debt block, not money already held.
 
+## Venue cancellation policy (decided by Panos, 7 December)
+
+**Replaces, for bookings made once it ships,** the fixed 6-hour cutoff, the €1 kept per player and every credit refund in "Cancellations and refunds" below. Bookings made before it keep the rules they were made with. Mockups: the "Futty new features" design canvas, row 1.
+
+- **Each venue picks when refunds stop:** 6, 12 or 24 hours before kickoff, in its dashboard. **Default 12 hours.** A change applies only to bookings made after it: each booking keeps the cutoff it was made with.
+- **It applies to every booking at the venue:** private bookings, public matches, La Rouleta quick tournaments and Losers pay. Losers pay's free cancel follows the venue's cutoff instead of 6 hours; its other timings are unchanged. Tournament entry (S10B) keeps its own rules.
+- **Three windows for each player:**
+  1. **Free:** within 1 hour of paying, everything comes back. The free hour ends at the cutoff if that comes first; a player who books inside the cutoff has no free hour (as today).
+  2. **From then until the cutoff:** **€0.50 is kept** (it replaces the €1) and the rest goes back to the card. On a €6.45 share: €5.95 back; Futty keeps €0.15 after Stripe's €0.35.
+  3. **After the cutoff:** no refund, as today. Exactly at the cutoff is still window 2.
+- **No cancellation ever gives venue credit.** The card-paid part goes back to the card. A part paid with bought venue credit goes back to the credit it came from, keeping its expiry (latest-expiring first, as today), and never becomes cash. The €0.50 is kept from the card part first, then from the credit. Venue credit is only bought (Add credit) and spent.
+- **The booker cancels the whole team:** **€0.50** for each other player whose payment was taken (it replaces €1), with the same rules as today otherwise. A booker who paid for everyone keeps €0.50 per player paid for in window 2, and the rest goes back to the card.
+- **The venue cancels:** every player gets their whole share back to the card (a credit-paid part to its credit). The card-or-credit choice and its 48 hours are removed. The venue still owes Stripe's fee on every payment it cancels.
+- **5 v 5 → 6 v 6:** the €1.00 difference goes back to each player's card as a partial refund (a credit-paid part to its credit), instead of venue credit.
+- **What players see:** the booking and checkout show three moments in Cyprus time, worked out by the server for that player: "Free cancel until 18:42", "€0.50 fee until 06:00" (with "€5.95 back to your card"), "No refund after 06:00", with the day when it isn't today. Checkout shows them under "If you pay now". A player with no free hour sees only the lines that apply.
+- **Loading screen:** a rotating tip explains the policy in one line.
+
 ## Cancellations and refunds
+
+**Replaced on 7 December for new bookings** by "Venue cancellation policy" above: the venue's cutoff, €0.50, and no credit on any cancellation. The rules below stay for bookings made before it, and for everything that section doesn't change.
 
 **Booking v2 (20 November):** these rules apply per side. If side B cancels before kickoff, the opposition invite reopens and the 24-hour choice applies again (see "Booking modes").
 
@@ -481,6 +500,18 @@ If fewer players join than the booking is for, the players who joined split the 
   - **6 v 6 only on 5-a-side pitches:** a 5 v 5 booked on a bigger pitch can't switch to 6 v 6. Gipedo Pano bookings can't switch.
   - **Exactly 6 hours before kickoff is still allowed,** as for cancellations.
   - **6 v 6 → 5 v 5 with a cash player already ticked as paid (decided 16 November):** they are topped up by card like a card player, €1.00 on a €60 pitch (€5.00 paid in cash, €6.00 due), with the normal failed top-up path (see Short games).
+
+### 7 v 7 → 5 v 5 (decided by Panos, 7 December)
+Works like 6 v 6 → 5 v 5 above: only the booker switches, until 6 hours before kickoff, once per booking, and every player is told. Each player's part of the pitch becomes the pitch price ÷ 10, and the difference is charged with the after-match top-ups.
+- **The extra players on the booker's side:** the booker removes them or puts them on the bench, and they sort it out between them. A removed player gets a **full refund** (card; a credit-paid part back to its credit). A benched player stays in the booking and **pays a full share**.
+- **Not decided yet:** whether a benched player's "full share" is the 5 v 5 share (so the pitch is paid more than once over) or the pitch split by everyone left in the booking; and whether the 6-hour limit should follow the venue's cutoff.
+
+## La Rouleta quick tournaments (decided by Panos, 7 December)
+The name is "La Rouleta" (Panos, 7 December; first called Americano).
+- **What:** 4 teams, 2 hours, on **two pitches side by side** of the same format. Three rounds of 30 minutes (each team plays every other team once), then 30 minutes for the **final** (1st v 2nd, pitch 1) and the **third-place game** (3rd v 4th, pitch 2). Every team plays 4 games.
+- **Points and tie-breaks:** as in any league.
+- **Price:** like any booking. Each team pays half a pitch for each of its 4 games, so the 4 teams together pay both pitches for 2 hours. Each player pays their part plus the service fee (on a €60-an-hour 5-a-side: €6.45 each).
+- **Public or private,** like any booking, and it follows the venue's cancellation policy.
 
 ## Cash, debt and venue credit
 
@@ -819,6 +850,14 @@ A venue's staff (its owner today) are told about their own venue only, through `
 - **Once each:** every notice and each day's summary is sent once per staff member, however often the job runs. A summary missed at 20:00 is sent at the next run that evening, never after midnight. Nothing from before this feature is sent.
 - **Cyprus time:** every day and time in the text is Cyprus time, never UTC (a 19:00 game in winter reads 19:00).
 - **Venue players in staff counts (decided 18 November, Dimitris):** what staff see counts accepted venue players as joined: the summary reads "10 of 10 (1 venue player)", a game is short only when app players and venue players together are fewer than it's for, and no short-game notice is sent when venue players fill the gap. A booking cancelled before staff were told about it tells them nothing. Players' amounts, their 6-hour warning and collection still count a venue player as an empty spot ("Short games").
+
+## In-app orders from the venue's menu (decided by Panos, 7 December)
+Mockups: the "Futty new features" design canvas, row 3.
+- **The menu:** staff upload a photo or PDF of their menu; the app reads the items and prices and staff check every one before it is published. Items are `venue_menu_items`. A "Menu" button shows on the venue page and in the booking flow, and opens the menu as a vending-machine-style page.
+- **Who can order:** only a player with a booking at that venue that day. They pick "Before kickoff" or "After the match".
+- **Paying:** in the app, at the venue's own prices, plus **one service fee that covers Stripe's cost** (1.5% + €0.25 of the whole payment: €0.33 on €5.00). Futty takes nothing. It is a service fee, not a card fee: surcharges on consumer cards are banned in the EU (see "Prices and fees").
+- **The venue:** gets a notification and the order on its dashboard, and decides how it gets to the pitch.
+- **Cancelling:** an order follows the booking's cancellation policy (the venue's cutoff). A cancelled game refunds its orders.
 
 ## Post-match offers (decided 17 November, Dimitris; for Panos and Anghelo to confirm)
 
