@@ -54,30 +54,50 @@ export function useFollows() {
     [state]
   );
 
+  // Keys with a follow or unfollow on its way. A second tap on the same button
+  // meanwhile does nothing: a double tap used to send two follows, and the
+  // second one's "already following" put the button back to Follow with an
+  // error although the follow was saved (Panos, 7 December).
+  const pending = useRef(new Set<string>());
+
+  /** Sets one button's state, leaving every other button as it is. */
+  const setKey = useCallback((key: string, following: boolean) => {
+    setState((prev) => {
+      if (prev.status !== 'ready') return prev;
+      const keys = new Set(prev.keys);
+      if (following) keys.add(key);
+      else keys.delete(key);
+      return { status: 'ready', keys };
+    });
+  }, []);
+
   const toggle = useCallback(
     async (targetType: FollowTarget, targetId: string) => {
       if (!user || state.status !== 'ready') return { error: null };
 
       const key = followKey(targetType, targetId);
+      if (pending.current.has(key)) return { error: null };
+      pending.current.add(key);
       const wasFollowing = state.keys.has(key);
-      const priorKeys = state.keys;
 
-      // Optimistic — update in place instead of round-tripping through a
-      // 'loading' state, which briefly made every follow button in the list
-      // (not just the one tapped) flash back to "Follow" while it reloaded.
-      const nextKeys = new Set(priorKeys);
-      if (wasFollowing) nextKeys.delete(key);
-      else nextKeys.add(key);
-      setState({ status: 'ready', keys: nextKeys });
-
-      const { error } = wasFollowing
-        ? await unfollow(user.id, targetType, targetId)
-        : await follow(user.id, targetType, targetId);
-
-      if (error) setState({ status: 'ready', keys: priorKeys }); // revert
-      return { error };
+      // Optimistic, in place: only this button changes.
+      setKey(key, !wasFollowing);
+      try {
+        const { error } = wasFollowing
+          ? await unfollow(user.id, targetType, targetId)
+          : await follow(user.id, targetType, targetId);
+        // Already following (the unique index: 23505) is the state he asked for.
+        const alreadyFollowing = !wasFollowing && (error as { code?: string } | null)?.code === '23505';
+        if (error && !alreadyFollowing) {
+          setKey(key, wasFollowing); // revert this button only
+          return { error };
+        }
+        return { error: null };
+      } finally {
+        pending.current.delete(key);
+      }
     },
-    [user, state]
+    [user, state, setKey]
   );
 
   return { status: state.status, isFollowing, toggle, reload };
