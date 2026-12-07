@@ -9,6 +9,11 @@
 // front, so changing the phone's or Futty's language takes effect the next
 // time Futty opens or returns. There is no language switch in the app.
 // components/language-sync.tsx saves it on the player's profile.
+//
+// Plurals need Intl.PluralRules, which the phone's JavaScript engine (Hermes)
+// may not have. The polyfill below fills it in only when it's missing or
+// incomplete, before i18next starts (N4b decision C, Panos, 7 December).
+import 'intl-pluralrules';
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';
 import { AppState } from 'react-native';
