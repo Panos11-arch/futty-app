@@ -375,7 +375,8 @@
     "onHold": "{amount} on hold",
     "allOnHold": "All on hold",
     "creditRefunded": "Credit refunded",
-    "creditRemoved": "Credit removed"
+    "creditRemoved": "Credit removed",
+    "creditPill": "Credit"
   },
   "payouts": {
     "owedTitle": "Owed back",

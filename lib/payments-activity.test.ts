@@ -480,7 +480,25 @@ describe('credit on hold and taken back (C1)', () => {
 
   it('Greek', async () => {
     await i18n.changeLanguage('el');
-    expect(onHoldLabel({ on_hold_cents: 4000 })).toBe('€40.00 σε αναμονή');
+    // N4b-0: amounts the Greek way, with a thousands dot (Panos, 7 December).
+    expect(onHoldLabel({ on_hold_cents: 4000 })).toBe('40,00 € σε αναμονή');
+    expect(onHoldLabel({ on_hold_cents: 123450 })).toBe('1.234,50 € σε αναμονή');
     expect(activityTitle({ kind: 'credit_refunded', status: 'removed' } as ActivityItem)).toBe('Αφαίρεση πίστωσης');
+  });
+
+  it('Greek: the whole credit_refunded line (N4b-0)', async () => {
+    await i18n.changeLanguage('el');
+    const refunded = item({ kind: 'credit_refunded', status: 'refunded', amount_cents: -2000, counts: true });
+    expect(activityTitle(refunded)).toBe('Επιστροφή πίστωσης');
+    expect(activitySubtitle(refunded, NOW)).toBe('E2E Arena · Σήμερα 17:40');
+    expect(activityPill(refunded)).toEqual({ label: 'Πίστωση', tone: 'info' });
+    expect(activityAmount(refunded)).toBe('-20,00 €');
+    expect(activityAmount({ amount_cents: -123450, counts: true })).toBe('-1.234,50 €');
+  });
+
+  it('English keeps Today and the Credit pill word for word', () => {
+    const refunded = item({ kind: 'credit_refunded', status: 'refunded', amount_cents: -2000, counts: true });
+    expect(activitySubtitle(refunded, NOW)).toBe('E2E Arena · Today 17:40');
+    expect(activityPill(refunded)).toEqual({ label: 'Credit', tone: 'info' });
   });
 });

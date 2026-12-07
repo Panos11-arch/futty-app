@@ -289,7 +289,8 @@ function cyprusDay(iso: string | Date): string {
 
 /** When a movement happened, Cyprus time: "Today 17:40", else "Mon 30 Nov". */
 export function activityWhen(at: string, now: Date = new Date()): string {
-  return cyprusDay(at) === cyprusDay(now) ? `Today ${formatKickoff(at)}` : formatMatchDate(at);
+  // N4b-0: "Today" from the words files ("Σήμερα" on a Greek phone).
+  return cyprusDay(at) === cyprusDay(now) ? `${t('dates.today')} ${formatKickoff(at)}` : formatMatchDate(at);
 }
 
 /** "E2E Arena · Today 17:40"; a debt to Futty is Futty's. */
@@ -373,7 +374,8 @@ export function activityPill(item: ActivityItem): { label: string; tone: PillTon
     case 'credit_added':
     case 'credit_expired':
     case 'credit_refunded':
-      return { label: 'Credit', tone: 'info' };
+      // N4b-0: the pill on C1's credit_refunded line, shared by every credit kind.
+      return { label: t('payments.creditPill'), tone: 'info' };
     case 'top_up':
       return item.status === 'pending'
         ? { label: chargedAfterMatch(), tone: 'warning' }

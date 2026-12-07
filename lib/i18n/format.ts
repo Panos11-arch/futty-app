@@ -26,8 +26,14 @@ const cache = new Map<string, Intl.DateTimeFormat>();
  * options. Use it in place of a module-level `new Intl.DateTimeFormat('en-GB',
  * …)`, which would keep the language the app started in.
  */
-export function dateFormat(options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+export function dateFormat(requested: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const locale = appLocale();
+  // Decision B: 24-hour. en-GB already is; el-GR would say "12:00 μ.μ.", so
+  // Greek gets h23 unless the caller chose a clock. English is untouched.
+  const options =
+    locale === 'el-GR' && requested.hour && requested.hour12 === undefined && requested.hourCycle === undefined
+      ? { ...requested, hourCycle: 'h23' as const }
+      : requested;
   const key = `${locale}|${JSON.stringify(options)}`;
   let format = cache.get(key);
   if (!format) {
@@ -73,7 +79,7 @@ export function relativeDayLabel(day: string, today: string): string | null {
 /**
  * A number that isn't money with `digits` decimals: exactly toFixed() in
  * English ("4.8"), with a decimal comma in Greek ("4,8"). The comma in Greek
- * is Anghelo's call (7 December), for Panos's review. Not for scores or times.
+ * was approved by Panos (7 December). Not for scores or times.
  */
 export function formatDecimal(value: number, digits: number): string {
   const text = value.toFixed(digits);

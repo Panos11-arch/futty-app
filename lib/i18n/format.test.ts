@@ -1,7 +1,7 @@
 // N4b-0: dates, times, decimals and plurals in the app's language. English
 // output stays exactly as today (decision 1); a Greek phone gets Greek short
 // forms in Cyprus time (decision B, Panos, 7 December) and a decimal comma
-// (Anghelo's call, 7 December).
+// (approved by Panos, 7 December).
 import { i18n } from '@/lib/i18n';
 import { appLocale, dateFormat, formatDate, formatDecimal, relativeDayLabel, tCount } from '@/lib/i18n/format';
 
@@ -45,6 +45,39 @@ describe('dateFormat', () => {
 
   it('is cached per language and options', () => {
     expect(dateFormat({ ...opts })).toBe(dateFormat({ ...opts }));
+  });
+});
+
+// Decision B: 24-hour in both languages. el-GR's own default is 12-hour
+// ("12:00 μ.μ."), so a Greek phone gets h23 when the caller doesn't choose;
+// English keeps en-GB's exact output.
+describe('times are 24-hour', () => {
+  const noon = new Date('2026-12-07T10:00:00Z'); // 12:00 in Cyprus
+  const late = new Date('2026-12-07T22:05:00Z'); // 00:05 the next day in Cyprus
+  const clock = { hour: '2-digit', minute: '2-digit', timeZone: CYPRUS } as const;
+  const numeric = { hour: 'numeric', minute: '2-digit', timeZone: CYPRUS } as const;
+
+  it('English is exactly en-GB', () => {
+    for (const options of [clock, numeric]) {
+      for (const date of [noon, late]) {
+        expect(formatDate(date, options)).toBe(new Intl.DateTimeFormat('en-GB', options).format(date));
+      }
+    }
+    expect(formatDate(noon, clock)).toBe('12:00');
+  });
+
+  it('Greek: no μ.μ. or π.μ.', async () => {
+    await greek();
+    expect(formatDate(noon, clock)).toBe('12:00');
+    expect(formatDate(late, clock)).toBe('00:05');
+    expect(formatDate(late, numeric)).toBe('00:05');
+    expect(formatDate(noon, { weekday: 'short', day: 'numeric', month: 'short', ...clock })).toBe('Δευ 7 Δεκ, 12:00');
+  });
+
+  it("Greek: a caller's own choice stays", async () => {
+    await greek();
+    expect(formatDate(late, { ...clock, hourCycle: 'h23' })).toBe('00:05');
+    expect(formatDate(noon, { ...clock, hour12: true })).toMatch(/μ\.μ\./);
   });
 });
 

@@ -69,10 +69,9 @@ describe('formatEuros', () => {
   });
 });
 
-// N4b decision A (Panos, 7 December): Greek style on a Greek phone. No
-// thousands separator in either language (Anghelo's call, 7 December, for
-// Panos's review: the Greek standard would be "1.234,50 €"). A non-breaking
-// space keeps the amount on one line.
+// N4b decision A (Panos, 7 December): Greek style on a Greek phone, with a
+// dot every three digits from 1.000 up (Panos, 7 December). English has no
+// thousands separator. A non-breaking space keeps the amount on one line.
 describe('formatEuros on a Greek phone', () => {
   const NBSP = ' ';
   afterEach(async () => {
@@ -84,17 +83,22 @@ describe('formatEuros on a Greek phone', () => {
     [5, '€0.05', `0,05${NBSP}€`],
     [645, '€6.45', `6,45${NBSP}€`],
     [99999, '€999.99', `999,99${NBSP}€`],
-    [123450, '€1234.50', `1234,50${NBSP}€`],
+    [100000, '€1000.00', `1.000,00${NBSP}€`],
+    [123450, '€1234.50', `1.234,50${NBSP}€`],
+    [1234560, '€12345.60', `12.345,60${NBSP}€`],
+    [123456789, '€1234567.89', `1.234.567,89${NBSP}€`],
     [-680, '-€6.80', `-6,80${NBSP}€`],
+    [-100000, '-€1000.00', `-1.000,00${NBSP}€`],
   ])('%i cents: %s in English, %s in Greek', async (cents, en, el) => {
     expect(formatEuros(cents)).toBe(en);
     await i18n.changeLanguage('el');
     expect(formatEuros(cents)).toBe(el);
   });
 
-  it('the CSV amounts stay as they are (N4b decision 2)', async () => {
+  it('the CSV amounts stay as they are, with no separator (N4b decision 2)', async () => {
     await i18n.changeLanguage('el');
     expect(formatEurosPlain(123450)).toBe('1234.50');
+    expect(formatEurosPlain(-1234560)).toBe('-12345.60');
   });
 
   it('describeSharePayment follows the language', async () => {
@@ -113,6 +117,9 @@ describe('formatEurosShort', () => {
     [1250, '€12.50', '12,50 €'],
     [0, '€0', '0 €'],
     [-500, '-€5', '-5 €'],
+    [123400, '€1234', '1.234 €'],
+    [123450, '€1234.50', '1.234,50 €'],
+    [-100000, '-€1000', '-1.000 €'],
   ])('%i cents: whole euros drop the cents', async (cents, en, el) => {
     expect(formatEurosShort(cents)).toBe(en);
     await i18n.changeLanguage('el');

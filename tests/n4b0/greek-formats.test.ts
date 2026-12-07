@@ -1,6 +1,6 @@
 // N4b-0: the date, time, money and decimal helpers that screens call, on a
 // Greek phone (decision B: "Σάβ 5 Δεκ", "Σήμερα", "Αύριο", Cyprus time,
-// 24-hour; decision A: "6,45 €"; decimals "4,8", Anghelo's call). Each also
+// 24-hour; decision A: "6,45 €"; decimals "4,8", approved by Panos). Each also
 // keeps today's English, which the files' own tests already pin.
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'c0ffee00-0000-4000-8000-000000000001' }));

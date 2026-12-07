@@ -61,8 +61,8 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
   it('the Total line and its amount, the Greek way', async () => {
     await show(<PriceBreakdown lines={[{ label: 'x', cents: 645 }]} totalCents={123450} />, scheme, slider, phoneScale);
     expect(screen.getByText('Σύνολο')).toBeTruthy();
-    expect(screen.getByText(`1234,50${NBSP}€`)).toBeTruthy();
-    expectNotCut(`1234,50${NBSP}€`);
+    expect(screen.getByText(`1.234,50${NBSP}€`)).toBeTruthy();
+    expectNotCut(`1.234,50${NBSP}€`);
   });
 });
 

@@ -375,7 +375,8 @@
     "onHold": "{amount} σε αναμονή",
     "allOnHold": "Όλη σε αναμονή",
     "creditRefunded": "Επιστροφή πίστωσης",
-    "creditRemoved": "Αφαίρεση πίστωσης"
+    "creditRemoved": "Αφαίρεση πίστωσης",
+    "creditPill": "Πίστωση"
   },
   "payouts": {
     "owedTitle": "Προς επιστροφή",
