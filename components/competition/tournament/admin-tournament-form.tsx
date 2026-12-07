@@ -18,12 +18,14 @@ import { useTranslation } from '@/lib/i18n';
 import type { TournamentInput } from '@/lib/match/tournament-api';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
 import {
+  EFEK_AREA,
   EFEK_SQUAD_SUBS,
   SQUAD_SUBS,
   TOURNAMENT_FORMATS,
   toTournamentChanges,
   toTournamentInput,
   type TournamentForm,
+  withEfek,
 } from '@/lib/match/tournament-form';
 import { TEAM_CITIES } from '@/lib/teams';
 import { makeStyles } from '@/lib/theme';
@@ -48,7 +50,14 @@ export function AdminTournamentForm({
   const venues = useVenues();
   const { t } = useTranslation();
   const subs = form.efek ? EFEK_SQUAD_SUBS : SQUAD_SUBS;
-  const set = <K extends keyof TournamentForm>(key: K, value: TournamentForm[K]) => setForm((f) => ({ ...f, [key]: value }));
+  // E1 (Panos, 7 December): EFEK is in the UK, so its only area is the UK.
+  const areas: readonly string[] = form.efek ? [EFEK_AREA] : TEAM_CITIES;
+  // Any change clears the last error line, so an old one never stays on screen.
+  const change = (next: (f: TournamentForm) => TournamentForm) => {
+    setError(null);
+    setForm(next);
+  };
+  const set = <K extends keyof TournamentForm>(key: K, value: TournamentForm[K]) => change((f) => ({ ...f, [key]: value }));
 
   async function save() {
     const result = editing ? toTournamentChanges(initial, form) : toTournamentInput(form);
@@ -74,7 +83,7 @@ export function AdminTournamentForm({
       <TextField testID="admin-tournament-name" label="Name" value={form.name} onChangeText={(v) => set('name', v)} maxLength={60} />
       <SectionHeader title="Area" />
       <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Area">
-        {TEAM_CITIES.map((c) => (
+        {areas.map((c) => (
           <Chip key={c} label={c} selected={form.area === c} onPress={() => set('area', c)} testID={`admin-tournament-area-${c.toLowerCase()}`} />
         ))}
       </View>
@@ -103,13 +112,7 @@ export function AdminTournamentForm({
         <Chip
           label={t('efek.admin.efek')}
           selected={form.efek}
-          onPress={() =>
-            setForm((f) =>
-              f.efek
-                ? { ...f, efek: false, noTeamLimit: false, squadSubs: Math.min(f.squadSubs, 2) }
-                : { ...f, efek: true },
-            )
-          }
+          onPress={() => change((f) => withEfek(f, !f.efek))}
           testID="admin-tournament-efek"
         />
       )}

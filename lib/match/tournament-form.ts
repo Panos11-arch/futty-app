@@ -11,6 +11,23 @@ export const TOURNAMENT_FORMATS = ['5-a-side', '6-a-side', '7-a-side', '9-a-side
 export const SQUAD_SUBS = [0, 1, 2] as const;
 /** E1 decision 1: the EFEK tournament takes up to 7 subs. */
 export const EFEK_SQUAD_SUBS = [0, 1, 2, 3, 4, 5, 6, 7] as const;
+/** E1 (Panos, 7 December): EFEK is played in the UK, not a Cyprus city. */
+export const EFEK_AREA = 'UK';
+export const EFEK_COUNTRY = 'GB';
+
+/** Turning the EFEK switch on: the UK, 7 subs and no team limit, as decided
+ *  (E1 decision 1). Off: back to a Cyprus tournament's limits. */
+export function withEfek(form: TournamentForm, on: boolean): TournamentForm {
+  return on
+    ? { ...form, efek: true, area: EFEK_AREA, squadSubs: 7, noTeamLimit: true }
+    : {
+        ...form,
+        efek: false,
+        area: form.area === EFEK_AREA ? '' : form.area,
+        squadSubs: Math.min(form.squadSubs, 2),
+        noTeamLimit: false,
+      };
+}
 
 export type TournamentForm = {
   name: string;
@@ -94,8 +111,9 @@ export function toTournamentInput(form: TournamentForm): { input: TournamentInpu
       squadSubs: form.squadSubs,
       entryFeeCents: fee,
       matchMinutes: minutes,
-      // E1: only the EFEK tournament sends these (the server's default is 16).
-      ...(form.efek ? { efek: true, maxTeams: form.noTeamLimit ? null : 16 } : null),
+      // E1: only the EFEK tournament sends these (the server's defaults are
+      // 16 teams and Cyprus); it is played in the UK.
+      ...(form.efek ? { efek: true, maxTeams: form.noTeamLimit ? null : 16, country: EFEK_COUNTRY } : null),
     },
   };
 }
