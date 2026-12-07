@@ -28,6 +28,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { competitionPlayerLook } from '@/lib/match/competition-api';
 import {
   entryFeeLine,
+  teamsCountLabel,
   tournamentDates,
   tournamentStatusLabel,
   type Tournament,
@@ -116,7 +117,7 @@ function RegistrationCard({
         </Text>
       </View>
       <View style={styles.pills}>
-        <StatusPill label={`${tournament.teamsCount} of ${tournament.maxTeams} teams`} size="sm" testID="tournament-teams-count" />
+        <StatusPill label={teamsCountLabel(tournament)} size="sm" testID="tournament-teams-count" />
         <StatusPill label={entryFeeLine(tournament.entryFeeCents)} size="sm" testID="tournament-entry-fee" />
       </View>
       {dates.length > 0 ? (

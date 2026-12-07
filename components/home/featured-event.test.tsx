@@ -119,6 +119,10 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
     expect(screen.getByTestId('home-featured-event')).not.toHaveTextContent(/organiser/);
   });
 
+  it('no team limit (EFEK): no teams pill, never "null teams"', () => {
+    expect(featuredEventFacts({ ...cup, maxTeams: null, entryFeeCents: 0 })).toEqual(['5-a-side']);
+  });
+
   it('no fee: that part is left out', async () => {
     mockState = { status: 'ready', event: { ...cup, entryFeeCents: 0 } };
     await render(<FeaturedEvent refreshSignal={0} />);

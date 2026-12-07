@@ -29,7 +29,8 @@ export type FeaturedTournament = {
   name: string;
   area: string;
   format: string;
-  maxTeams: number;
+  /** null: no team limit (the EFEK tournament, E1). */
+  maxTeams: number | null;
   entryFeeCents: number;
   comingSoon: boolean;
   /** The server's sign-up status: not_open or open (closed is never featured). */

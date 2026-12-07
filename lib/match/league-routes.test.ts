@@ -49,6 +49,10 @@ describe('tournamentHref', () => {
     });
   });
 
+  it('no team limit (EFEK): Coming soon without a teams pill, never "null"', () => {
+    expect(tournamentHref({ ...cup, maxTeams: null, comingSoon: true }).params).toMatchObject({ teams: '' });
+  });
+
   it('opens the tournament page once sign-up opens', () => {
     expect(tournamentHref({ ...cup, comingSoon: false })).toEqual({ pathname: '/leagues/tournament/[id]', params: { id: 't1' } });
   });
