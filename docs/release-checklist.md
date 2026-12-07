@@ -1,6 +1,6 @@
 # Release checklist (P7)
 
-What has to happen before the first App Store submission, in order. Only Panos changes production; every step that touches production is his. The code part of P7 is in this repo: `supabase/migrations/20261116194830_pay_release.sql`, `scripts/release/`, the Team Premium flag (`lib/premium.ts`) and the terms (`lib/terms.ts`).
+What has to happen before the first App Store submission, in order. Only Panos changes production; every step that touches production is his. The code part of P7 is in this repo: `supabase/migrations/20261116194830_pay_release.sql`, `scripts/release/`, the 9-a-side and 11-a-side switches (`app_rules.league_9aside_open`, `league_11aside_open`) and the terms (`lib/terms.ts`). Team Premium was dropped on 7 December (#400).
 
 Decided 1 December (replacing 16 November's "no hidden test venue"): there is one demo venue (spec 13, "Demo venue"). The reviewer signs in with the demo account and completes a booking there with Pay at venue; no payment is taken. `release_check` proves that works before each submission: it passes with a signed live venue or the demo venue.
 
@@ -247,7 +247,7 @@ Both are set only as `service_role` or in the SQL editor; a signed-in session is
 - [ ] Features → **Subscriptions** (not In-App Purchases): the auto-renewable subscription `premium_monthly_v2`, in a subscription group, at the €4.99 price (Cyprus and the euro storefronts; decided 22 November), with its display name, description and review screenshot. `premium_monthly` is a stuck non-consumable: don't use it.
 - [ ] The first subscription is submitted together with the app version: add it under the version's "In-App Purchases and Subscriptions".
 - [ ] `app_rules.premium_price_label` is `€4.99` (migration 20261124190000). The app shows the store's own price and falls back to that label.
-- [ ] Team Premium (`team_premium_9aside`, `team_premium_11aside`) is **not** submitted: it is off in this build (`TEAM_PREMIUM_ENABLED = false`); 9-a-side and 11-a-side leagues say "coming soon".
+- [ ] Team Premium (`team_premium_9aside`, `team_premium_11aside`) is **not** submitted: it was dropped on 7 December (#400). In App Store Connect, remove both products from sale if they were ever created. 9-a-side and 11-a-side leagues say "coming soon" while `app_rules.league_9aside_open` / `league_11aside_open` are false.
 
 ## 8. Build and TestFlight
 
@@ -260,7 +260,7 @@ Both are set only as `service_role` or in the SQL editor; a signed-in session is
   - [ ] **Account deletion, again on this build**, for an email account, a Sign in with Apple account (afterwards Futty is gone from Settings → Apple ID → Sign in with Apple, so the token was revoked) and a Google account. The account can't sign in afterwards.
   - [ ] Sign in with Apple and with Google.
   - [ ] Premium shows the store's price (sandbox) and the 7 / 14-day windows; buy and restore in the sandbox.
-  - [ ] No Team Premium anywhere (Home, Premium, Team tab); 9-a-side and 11-a-side leagues say "coming soon".
+  - [ ] No Team Premium anywhere (Home, Premium, Team tab); leagues and tournaments (except EFEK) ask for Premium; 9-a-side and 11-a-side leagues say "coming soon" unless opened.
   - [ ] Terms of Use show spec 13's amounts.
   - [ ] As `review@futty.app`: book at a signed venue as far as the payment screen.
 
@@ -302,7 +302,7 @@ Both are set only as `service_role` or in the SQL editor; a signed-in session is
 - **User content (1.2):** squad posts and chat have reporting and blocking (Community tab; report in fixture chat). With posts on (S7b): community guidelines before a first post or comment, automatic text and photo checks before anything goes live, Report and Block on every post, comment and profile, a founders' queue (Account → Moderation, admins only) and a 24-hour response.
 - **Posts going live (2.5.19):** posts are never switched on by the server flag after approval. Either `posts_enabled` is on at submission, with `demo-posts` run and the posts part of the notes pasted, or we launch without posts and turn them on in a new app version.
 - **A demo account that can't book (2.1):** `release_check` (section 6) before every submission.
-- **Unfinished features (2.1, 2.3):** Team Premium is hidden; check no other "coming soon" sells something.
+- **Unfinished features (2.1, 2.3):** Team Premium is gone; check no "coming soon" (9-a-side, 11-a-side) sells something.
 
 ## 13. App Review notes
 

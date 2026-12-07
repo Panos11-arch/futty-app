@@ -6,8 +6,8 @@ import { daysTextEl, hoursTextEl, minutesTextEl, monthsTextEl, termsSectionsEl }
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
-const text = (rules = SPEC_RULES, teamPremium = false) =>
-  termsSectionsEl(rules, { teamPremium })
+const text = (rules = SPEC_RULES) =>
+  termsSectionsEl(rules)
     .flatMap((s) => [s.heading, ...(s.paragraphs ?? []), ...(s.bullets ?? [])])
     .join('\n');
 
@@ -15,15 +15,15 @@ const shape = (sections: ReturnType<typeof termsSections>) =>
   sections.map((s) => [s.paragraphs?.length ?? 0, s.bullets?.length ?? 0]);
 
 describe('Greek Terms of use', () => {
-  it.each([false, true])('has the English sections, in order, with as many paragraphs and bullets (Team Premium %s)', (teamPremium) => {
-    const en = termsSections(SPEC_RULES, { teamPremium });
-    const el = termsSectionsEl(SPEC_RULES, { teamPremium });
+  it('has the English sections, in order, with as many paragraphs and bullets', () => {
+    const en = termsSections(SPEC_RULES);
+    const el = termsSectionsEl(SPEC_RULES);
     expect(el).toHaveLength(en.length);
     expect(shape(el)).toEqual(shape(en));
   });
 
   it('has a Greek heading for every section, each once', () => {
-    const headings = termsSectionsEl(SPEC_RULES, { teamPremium: false }).map((s) => s.heading);
+    const headings = termsSectionsEl(SPEC_RULES).map((s) => s.heading);
     expect(new Set(headings).size).toBe(headings.length);
     expect(headings).toEqual(
       expect.arrayContaining(['Χρήματα που οφείλετε', 'Πίστωση στο γήπεδο', 'Check-in', 'Μη εμφάνιση', 'Παίκτες που προτείνει το γήπεδο', 'Βαθμολογίες και επίπεδα', 'Προσφορές μετά τον αγώνα']),
@@ -67,9 +67,9 @@ describe('Greek Terms of use', () => {
     expect(terms).not.toContain('6 ώρες');
   });
 
-  it('mentions Team Premium only when it is on', () => {
-    expect(text(SPEC_RULES, false)).not.toContain('Team Premium');
-    expect(text(SPEC_RULES, true)).toContain('Το Team Premium είναι εφάπαξ αγορά ανά ομάδα');
+  it('says Premium is needed for leagues and tournaments, not Team Premium (Panos, 7 December)', () => {
+    expect(text()).not.toContain('Team Premium');
+    expect(text()).toContain('Κάθε παίκτης σε ομάδα πρωταθλήματος ή τουρνουά χρειάζεται Premium, εκτός από τα τουρνουά EFEK.');
   });
 
   it('has the Greek units, singular and plural', () => {

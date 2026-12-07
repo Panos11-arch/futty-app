@@ -33,7 +33,7 @@ function serviceFee(r: AppRules): string {
   return `Futty adds a service fee for each player: ${eurosText(r.fee_each_pays_cents)} when each player pays their own share, ${eurosText(r.fee_pay_all_cents)} when the booker pays for everyone in one payment. It is the same whatever the payment method.`;
 }
 
-export function termsSections(r: AppRules, { teamPremium }: { teamPremium: boolean }): TermsSection[] {
+export function termsSections(r: AppRules): TermsSection[] {
   const cutoff = hoursText(r.refund_cutoff_hours);
   const fee = eurosText(r.cancel_fee_cents);
   const collection = hoursText(r.collection_delay_hours);
@@ -148,9 +148,8 @@ export function termsSections(r: AppRules, { teamPremium }: { teamPremium: boole
       heading: 'Premium',
       paragraphs: [
         `Personal Premium costs ${r.premium_price_label} a month, as an auto-renewing subscription through the App Store, under Apple’s terms as well as these. Premium players can book up to ${daysText(r.window_premium_days)} ahead instead of ${daysText(r.window_standard_days)}, and ${premiumOwnSpot(r)}. Cancel it in your Apple account’s subscription settings; Premium lasts until the end of the period you paid for.`,
-        ...(teamPremium
-          ? ['Team Premium is a one-time purchase per team, through the App Store, needed to register that team for 9-a-side or 11-a-side leagues.']
-          : []),
+        // Premium to play (Panos, 7 December); Team Premium is dropped.
+        'Every player in a league or tournament squad needs Premium, except in EFEK tournaments. If your Premium ends, you have 7 days to renew it before you can no longer play league and tournament games.',
       ],
     },
     {

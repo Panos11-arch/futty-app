@@ -5,13 +5,13 @@ import { termsSections } from '@/lib/terms';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
-const text = (rules = SPEC_RULES, teamPremium = false) =>
-  termsSections(rules, { teamPremium })
+const text = (rules = SPEC_RULES) =>
+  termsSections(rules)
     .flatMap((s) => [s.heading, ...(s.paragraphs ?? []), ...(s.bullets ?? [])])
     .join('\n');
 
 const section = (heading: string, rules = SPEC_RULES) => {
-  const found = termsSections(rules, { teamPremium: false }).find((s) => s.heading === heading);
+  const found = termsSections(rules).find((s) => s.heading === heading);
   if (!found) throw new Error(`no section ${heading}`);
   return [...(found.paragraphs ?? []), ...(found.bullets ?? [])];
 };
@@ -92,7 +92,7 @@ describe('Terms of Use', () => {
   });
 
   it('leaves the debt and credit sections where they were', () => {
-    const headings = termsSections(SPEC_RULES, { teamPremium: false }).map((s) => s.heading);
+    const headings = termsSections(SPEC_RULES).map((s) => s.heading);
     expect(headings.slice(0, 7)).toEqual([
       'Your account',
       'Prices and the service fee',
@@ -105,8 +105,10 @@ describe('Terms of Use', () => {
     expect(section('Money you owe')).toHaveLength(3);
   });
 
-  it('mentions Team Premium only when it is on', () => {
-    expect(text(SPEC_RULES, false)).not.toContain('Team Premium');
-    expect(text(SPEC_RULES, true)).toContain('Team Premium is a one-time purchase per team');
+  it('says Premium is needed for leagues and tournaments, not Team Premium (Panos, 7 December)', () => {
+    expect(text()).not.toContain('Team Premium');
+    expect(section('Premium')).toContain(
+      'Every player in a league or tournament squad needs Premium, except in EFEK tournaments. If your Premium ends, you have 7 days to renew it before you can no longer play league and tournament games.'
+    );
   });
 });

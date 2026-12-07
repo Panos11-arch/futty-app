@@ -49,7 +49,7 @@ export default function TermsOfUseScreen() {
         <Banner tone="danger" message={words.error} action={{ label: words.retry, onPress: reload }} />
       ) : null}
       {state.status === 'ready'
-        ? words.sections(state.rules, { teamPremium: false }).map((section) => (
+        ? words.sections(state.rules).map((section) => (
             <TermsSectionView key={section.heading} {...section} />
           ))
         : null}
