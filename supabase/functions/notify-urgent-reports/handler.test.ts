@@ -85,6 +85,19 @@ Deno.test('resendSender posts to Resend with the key and every founder', async (
   });
 });
 
+Deno.test('resendSender sends the HTML version when an email has one', async () => {
+  const bodies: Record<string, unknown>[] = [];
+  const fakeFetch = (_url: string | URL | Request, init?: RequestInit) => {
+    bodies.push(JSON.parse(init!.body as string));
+    return Promise.resolve(new Response('{"id":"e1"}', { status: 200 }));
+  };
+  const send = resendSender(fakeFetch as typeof fetch, 'key_123', 'Futty <no-reply@futty.app>', 'desk@x.test');
+  await send({ subject: 'S', text: 'T', html: '<p>T</p>' });
+  await send({ subject: 'S', text: 'T' });
+  deepStrictEqual(bodies[0], { from: 'Futty <no-reply@futty.app>', to: ['desk@x.test'], subject: 'S', text: 'T', html: '<p>T</p>' });
+  deepStrictEqual(bodies[1], { from: 'Futty <no-reply@futty.app>', to: ['desk@x.test'], subject: 'S', text: 'T' });
+});
+
 Deno.test('resendSender throws when Resend refuses, so the alert stays due', async () => {
   const fakeFetch = () => Promise.resolve(new Response('bad', { status: 422 }));
   const send = resendSender(fakeFetch as typeof fetch, 'key', 'from@x.test', 'a@x.test');

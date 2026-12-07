@@ -238,13 +238,13 @@ Deno.test('the email holds every number', () => {
   match(text, /^Bookings made\s+57\s+53\s+\+4$/m);
   match(text, /^Played\s+52\s+49\s+\+3$/m);
   match(text, /^Cancelled\s+5\s+4\s+\+1$/m);
-  match(text, /^Money: Total\s+€2060\.00\s+€1930\.00\s+\+7%$/m);
+  match(text, /^Total\s+€2060\.00\s+€1930\.00\s+\+7%$/m);
   match(text, /^ {2}App card\s+€1500\.00/m);
   match(text, /^ {2}Walk-in\s+€400\.00/m);
   match(text, /^Booked in Futty\s+33\s+28\s+\+5$/m);
   match(text, /^Walk-in\s+18\s+20\s+−2$/m);
   match(text, /^Phone\s+6\s+5\s+\+1$/m);
-  match(text, /^How full\s+52%\s+49%\s+\+3 pts$/m);
+  match(text, /^Whole week\s+52%\s+49%\s+\+3 pts$/m);
   match(text, /^No-shows\s+5\s+6\s+−1$/m);
   match(text, /^Rating: 4\.6 of 5 from 18 ratings$/m);
   // Decision 6: the busiest and quietest day, by how full.
@@ -256,6 +256,42 @@ Deno.test('the email holds every number', () => {
   match(text, /To stop these emails, turn off Weekly email in Venue dashboard, Insights\./);
   // Aggregates only.
   ok(!/@/.test(text), 'no email addresses');
+});
+
+Deno.test('the email is laid out in sections, in the text and in the HTML (Panos, 7 December)', () => {
+  const email = toEmail('Demo Arena', lastWeek, weekBefore);
+  // Text: each section has its heading and its own columns.
+  const text = email.text;
+  for (const title of ['Bookings', 'Money', 'How they booked', 'How full']) {
+    match(text, new RegExp(`^${title}$`, 'm'));
+  }
+  ok(text.indexOf('\nMoney\n') < text.indexOf('\nTotal'), 'Total sits under Money');
+  ok(text.indexOf('\nHow they booked\n') < text.indexOf('\nBooked in Futty'), 'Booked in Futty sits under How they booked');
+
+  // HTML: one table per section, every number in a cell of its own.
+  const html = email.html ?? '';
+  ok(html.startsWith('<div'), 'an HTML version is sent');
+  for (const title of ['Bookings', 'Money', 'How they booked', 'How full']) {
+    match(html, new RegExp(`<h2[^>]*>${title}</h2>`));
+  }
+  strictEqual((html.match(/<table/g) ?? []).length, 6, 'four sections, the busiest and quietest, and the days');
+  for (const value of ['57', '53', '+4', '€2060.00', '€1930.00', '+7%', '52%', '49%', '+3 pts', '−1']) {
+    ok(html.includes(`>${value}</td>`), `${value} has its own cell`);
+  }
+  match(html, />Mon</);
+  match(html, />41%</);
+  match(html, /Friday, 68% full/);
+  match(html, /4\.6 of 5 from 18 ratings/);
+  match(html, /Sent every Monday at 08:00, Cyprus time\./);
+  ok(!/@/.test(html), 'no email addresses');
+});
+
+Deno.test('the venue name is escaped in the HTML', () => {
+  const email = toEmail('Tom & Jerry <Arena>', lastWeek, weekBefore);
+  match(email.html ?? '', /Your week at Tom &amp; Jerry &lt;Arena&gt;/);
+  ok(!(email.html ?? '').includes('<Arena>'));
+  // The subject and the text are plain text: no escaping there.
+  match(email.subject, /^Your week at Tom & Jerry <Arena>:/);
 });
 
 Deno.test('no rating before the venue has enough; no fullness without open hours', () => {
@@ -271,10 +307,12 @@ Deno.test('no rating before the venue has enough; no fullness without open hours
     },
   }), weekBefore);
   ok(!/Rating/.test(email.text));
+  ok(!/Rating/.test(email.html ?? ''));
   // No bookings all week: neither line.
   ok(!/Busiest|Quietest/.test(email.text));
+  ok(!/Busiest|Quietest/.test(email.html ?? ''));
   strictEqual(email.subject, 'Your week at Demo Arena: 57 bookings');
-  match(email.text, /^How full\s+–\s+49%\s+–$/m);
+  match(email.text, /^Whole week\s+–\s+49%\s+–$/m);
 });
 
 Deno.test('changes: counts as a difference, money as a percentage, how full in points', () => {
