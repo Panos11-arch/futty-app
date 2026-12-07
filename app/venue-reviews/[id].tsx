@@ -1,8 +1,9 @@
 // N3b: "See all" from the venue page's Reviews (05-product.md section 17):
 // every review the server shows this player, newest first, REVIEWS_PAGE at a
 // time ("Show more" loads the next ones). Pull to refresh. Report on each
-// review and reply, as on the venue page. The venue's staff (the server's
-// can_reply, from the dashboard's "See all") also get Reply, Edit and Delete.
+// review and reply, as on the venue page. From the dashboard's "See all"
+// (view=dashboard) it is the staff's list instead (venue_dashboard_reviews):
+// every review, blocks or not, with Reply, Edit and Delete (Panos, 7 December).
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
@@ -15,7 +16,13 @@ import { radius, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
-import { fetchVenueReviews, reportReview, REVIEWS_PAGE, type VenueReview } from '@/lib/venue-reviews';
+import {
+  fetchVenueDashboardReviews,
+  fetchVenueReviews,
+  reportReview,
+  REVIEWS_PAGE,
+  type VenueReview,
+} from '@/lib/venue-reviews';
 
 type State =
   | { status: 'loading' }
@@ -27,7 +34,9 @@ export default function VenueReviewsScreen() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { user } = useAuth();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, view } = useLocalSearchParams<{ id: string; view?: string }>();
+  const dashboard = view === 'dashboard';
+  const fetchPage = dashboard ? fetchVenueDashboardReviews : fetchVenueReviews;
   const [state, setState] = useState<State>({ status: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [more, setMore] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null });
@@ -37,14 +46,14 @@ export default function VenueReviewsScreen() {
   const load = useCallback(async () => {
     const mine = ++request.current;
     try {
-      const page = await fetchVenueReviews(id ?? '', null, REVIEWS_PAGE);
+      const page = await fetchPage(id ?? '', null, REVIEWS_PAGE);
       if (mine === request.current) {
         setState({ status: 'ready', reviews: page.reviews, hasMore: page.has_more, canReply: page.can_reply });
       }
     } catch (e) {
       if (mine === request.current) setState({ status: 'error', message: e instanceof Error ? e.message : t('venueReviews.loadError') });
     }
-  }, [id, t]);
+  }, [id, t, fetchPage]);
 
   useEffect(() => {
     void load();
@@ -63,7 +72,7 @@ export default function VenueReviewsScreen() {
     const mine = request.current;
     try {
       const last = state.reviews[state.reviews.length - 1];
-      const page = await fetchVenueReviews(id ?? '', last.created_at, REVIEWS_PAGE);
+      const page = await fetchPage(id ?? '', last.created_at, REVIEWS_PAGE);
       if (mine !== request.current) return;
       setState({ ...state, reviews: [...state.reviews, ...page.reviews], hasMore: page.has_more });
       setMore({ busy: false, error: null });
@@ -118,7 +127,7 @@ export default function VenueReviewsScreen() {
               review={item}
               onReport={user ? (kind, reportId, reason) => reportReview(user.id, kind, reportId, reason) : undefined}
               footer={
-                state.status === 'ready' && state.canReply ? (
+                dashboard && state.status === 'ready' && state.canReply ? (
                   <ReviewStaffActions review={item} onReply={setReplying} onChanged={() => void load()} />
                 ) : null
               }

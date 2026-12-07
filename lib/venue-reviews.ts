@@ -42,12 +42,30 @@ export const REVIEWS_ON_HOME = 3;
 /** How many "See all" and the dashboard load at a time. */
 export const REVIEWS_PAGE = 20;
 
-/** "See all": every review of the venue. */
-export const venueReviewsHref = (venueId: string) => `/venue-reviews/${venueId}` as const;
+/** "See all": every review of the venue. From the dashboard, its staff view
+ *  (every review, blocks or not, with Reply, Edit and Delete). */
+export const venueReviewsHref = (venueId: string, view: 'page' | 'dashboard' = 'page') =>
+  view === 'dashboard'
+    ? ({ pathname: '/venue-reviews/[id]', params: { id: venueId, view: 'dashboard' } } as const)
+    : (`/venue-reviews/${venueId}` as const);
 
 /** Newest first, `limit` at a time before `before` (a review's created_at). Throws a line to show. */
 export async function fetchVenueReviews(venueId: string, before: string | null, limit: number): Promise<VenueReviewsPage> {
   const { data, error } = await supabase.rpc('venue_reviews', { p_venue_id: venueId, p_before: before, p_limit: limit });
+  if (error || !data) throw new Error(t('venueReviews.loadError'));
+  const page = data as VenueReviewsPage;
+  return { can_reply: page.can_reply === true, reviews: page.reviews ?? [], has_more: page.has_more === true };
+}
+
+/** The dashboard's reviews, for the venue's staff (Panos, 7 December): every
+ *  review, blocks or not; one between this staff member and a player who
+ *  blocked each other comes back as "A player" (no name, no avatar). Throws a line to show. */
+export async function fetchVenueDashboardReviews(
+  venueId: string,
+  before: string | null,
+  limit: number,
+): Promise<VenueReviewsPage> {
+  const { data, error } = await supabase.rpc('venue_dashboard_reviews', { p_venue_id: venueId, p_before: before, p_limit: limit });
   if (error || !data) throw new Error(t('venueReviews.loadError'));
   const page = data as VenueReviewsPage;
   return { can_reply: page.can_reply === true, reviews: page.reviews ?? [], has_more: page.has_more === true };

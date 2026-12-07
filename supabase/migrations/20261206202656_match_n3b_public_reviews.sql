@@ -8,9 +8,12 @@
 -- comment passed the check (text_checked_at), not hidden by the founders,
 -- written at or after app_rules.game_feedback_from, by a player who is
 -- game_feedback_eligible for that game right now and whose account isn't
--- deleted. Blocks hide reviews both ways (as get_public_profile does), on the
--- venue page and on the dashboard. Under-18s show as "A player": the server
--- sends no name and no avatar for them.
+-- deleted. On the venue page, blocks hide reviews both ways (as
+-- get_public_profile does). On the dashboard (venue_dashboard_reviews) the
+-- venue's staff see every review so the venue can read and reply to all its
+-- feedback; one between a staff member and a player who blocked each other
+-- (either way) shows as "A player" there (Panos, 7 December). Under-18s show
+-- as "A player": the server sends no name and no avatar for them.
 --
 -- Writes of checked text are made only by the review-text Edge Function as
 -- the service role, after the text check (supabase/functions/review-text).
@@ -115,8 +118,10 @@ $$;
 -- app when name is null, for under-18s), the avatar's look for adults only
 -- (the five avatar columns; avatar_player holds only six look choices, never
 -- a name or an id: profiles_avatar_player_check), never a profile id, birth
--- date or surname.
-create function public.venue_review_json(p_feedback public.game_feedback, p_viewer uuid)
+-- date or surname. p_anonymous: shown as "A player" whatever the age (the
+-- dashboard, for a review between players who blocked each other), and not
+-- reportable from there (a report needs the review to show to the reporter).
+create function public.venue_review_json(p_feedback public.game_feedback, p_viewer uuid, p_anonymous boolean)
 returns jsonb
 language sql
 stable
@@ -125,8 +130,9 @@ set search_path = ''
 as $$
   select jsonb_build_object(
     'id', p_feedback.id,
-    'name', case when public.is_minor(pr.id) then null else public.minor_first_name(pr.first_name, pr.full_name) end,
-    'avatar', case when public.is_minor(pr.id) then null else jsonb_build_object(
+    'name', case when p_anonymous or public.is_minor(pr.id) then null
+                 else public.minor_first_name(pr.first_name, pr.full_name) end,
+    'avatar', case when p_anonymous or public.is_minor(pr.id) then null else jsonb_build_object(
       'avatar_style', pr.avatar_style,
       'avatar_kit_colour', pr.avatar_kit_colour,
       'avatar_number', pr.avatar_number,
@@ -135,7 +141,7 @@ as $$
     'stars', p_feedback.stars,
     'created_at', p_feedback.created_at,
     'comment', p_feedback.comment,
-    'can_report', p_viewer is distinct from p_feedback.profile_id,
+    'can_report', p_viewer is distinct from p_feedback.profile_id and not p_anonymous,
     'reply', (
       select jsonb_build_object(
         'id', rr.id,
@@ -178,7 +184,8 @@ $$;
 -- The venue's reviews, newest first, p_limit at a time (1 to 50) before
 -- p_before. Signed-in only, for the venues venue_page shows.
 -- {can_reply, reviews: [...], has_more}; can_reply is true for the venue's
--- staff (the dashboard's Reviews card).
+-- staff. Blocks hide reviews both ways here; the dashboard reads
+-- venue_dashboard_reviews instead.
 create function public.venue_reviews(p_venue_id uuid, p_before timestamptz, p_limit integer)
 returns jsonb
 language plpgsql
@@ -210,7 +217,7 @@ begin
   numbered as (
     select s.f, row_number() over (order by (s.f).created_at desc, (s.f).id desc) as n from shown s
   )
-  select coalesce(jsonb_agg(public.venue_review_json(x.f, v_uid) order by x.n) filter (where x.n <= v_limit), '[]'),
+  select coalesce(jsonb_agg(public.venue_review_json(x.f, v_uid, false) order by x.n) filter (where x.n <= v_limit), '[]'),
          count(*)
   into v_rows, v_count
   from numbered x;
@@ -219,6 +226,54 @@ begin
     'can_reply', public.is_venue_staff(p_venue_id, v_uid),
     'reviews', v_rows,
     'has_more', v_count > v_limit);
+end;
+$$;
+
+-- The dashboard's reviews, for the venue's staff only (anyone else:
+-- not_found): every review of the venue, newest first, p_limit at a time
+-- (1 to 50) before p_before, blocks or not, so the venue can read and reply
+-- to all its feedback. A review between this staff member and a player who
+-- blocked each other (either way) shows as "A player", with no name and no
+-- avatar (Panos, 7 December). The same shape as venue_reviews.
+create function public.venue_dashboard_reviews(p_venue_id uuid, p_before timestamptz, p_limit integer)
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_limit integer := greatest(1, least(coalesce(p_limit, 20), 50));
+  v_rows jsonb;
+  v_count integer;
+begin
+  if v_uid is null then
+    raise exception 'not_authenticated';
+  end if;
+  if not public.is_venue_staff(p_venue_id, v_uid) then
+    raise exception 'not_found';
+  end if;
+
+  with shown as (
+    select f from public.game_feedback f
+    where f.venue_id = p_venue_id
+      and (p_before is null or f.created_at < p_before)
+      and public.venue_review_visible(f, null)
+    order by f.created_at desc, f.id desc
+    limit v_limit + 1
+  ),
+  numbered as (
+    select s.f, row_number() over (order by (s.f).created_at desc, (s.f).id desc) as n from shown s
+  )
+  select coalesce(jsonb_agg(
+           public.venue_review_json(x.f, v_uid, public.blocked_between(v_uid, (x.f).profile_id))
+           order by x.n) filter (where x.n <= v_limit), '[]'),
+         count(*)
+  into v_rows, v_count
+  from numbered x;
+
+  return jsonb_build_object('can_reply', true, 'reviews', v_rows, 'has_more', v_count > v_limit);
 end;
 $$;
 
@@ -317,9 +372,10 @@ begin
 end;
 $$;
 
--- Before a reply is checked: the review shows to the caller, the caller is
--- that venue's staff, and a reply the founders hid can't be edited ((my
--- call): not_found). The reply is at most game_feedback_comment_max long
+-- Before a reply is checked: the caller is that venue's staff, the review
+-- shows on the dashboard (blocks or not: the venue replies to all its
+-- feedback, Panos, 7 December), and a reply the founders hid can't be edited
+-- ((my call): not_found). The reply is at most game_feedback_comment_max long
 -- (Anghelo, 6 December: the same limit as comments).
 create function public.venue_review_reply_check_internal(p_profile_id uuid, p_review_id uuid, p_body text)
 returns void
@@ -338,7 +394,7 @@ begin
   select f.* into v_feedback from public.game_feedback f where f.id = p_review_id;
   if not found
      or not public.is_venue_staff(v_feedback.venue_id, p_profile_id)
-     or not public.venue_review_visible(v_feedback, p_profile_id)
+     or not public.venue_review_visible(v_feedback, null)
      or exists (select 1 from public.venue_review_replies rr
                 where rr.match_id = v_feedback.match_id and rr.profile_id = v_feedback.profile_id
                   and rr.hidden_at is not null) then
@@ -823,7 +879,7 @@ $$;
 -- ---- Grants -------------------------------------------------------------------------------
 
 revoke all on function public.venue_review_visible(public.game_feedback, uuid) from public, anon, authenticated;
-revoke all on function public.venue_review_json(public.game_feedback, uuid) from public, anon, authenticated;
+revoke all on function public.venue_review_json(public.game_feedback, uuid, boolean) from public, anon, authenticated;
 revoke all on function public.game_feedback_precheck_internal(uuid, uuid, integer, text) from public, anon, authenticated;
 revoke all on function public.submit_checked_game_feedback_internal(uuid, uuid, integer, text) from public, anon, authenticated;
 revoke all on function public.venue_review_reply_check_internal(uuid, uuid, text) from public, anon, authenticated;
@@ -832,7 +888,7 @@ revoke all on function public.unchecked_review_comments_internal(uuid, integer) 
 revoke all on function public.unchecked_review_comments_count_internal(uuid) from public, anon, authenticated;
 revoke all on function public.mark_review_comment_checked_internal(uuid, uuid, boolean, jsonb) from public, anon, authenticated;
 grant execute on function public.venue_review_visible(public.game_feedback, uuid) to service_role;
-grant execute on function public.venue_review_json(public.game_feedback, uuid) to service_role;
+grant execute on function public.venue_review_json(public.game_feedback, uuid, boolean) to service_role;
 grant execute on function public.game_feedback_precheck_internal(uuid, uuid, integer, text) to service_role;
 grant execute on function public.submit_checked_game_feedback_internal(uuid, uuid, integer, text) to service_role;
 grant execute on function public.venue_review_reply_check_internal(uuid, uuid, text) to service_role;
@@ -842,8 +898,10 @@ grant execute on function public.unchecked_review_comments_count_internal(uuid) 
 grant execute on function public.mark_review_comment_checked_internal(uuid, uuid, boolean, jsonb) to service_role;
 
 revoke all on function public.venue_reviews(uuid, timestamptz, integer) from public, anon;
+revoke all on function public.venue_dashboard_reviews(uuid, timestamptz, integer) from public, anon;
 revoke all on function public.my_review_shows_name() from public, anon;
 revoke all on function public.delete_venue_review_reply(uuid) from public, anon;
 grant execute on function public.venue_reviews(uuid, timestamptz, integer) to authenticated, service_role;
+grant execute on function public.venue_dashboard_reviews(uuid, timestamptz, integer) to authenticated, service_role;
 grant execute on function public.my_review_shows_name() to authenticated, service_role;
 grant execute on function public.delete_venue_review_reply(uuid) to authenticated, service_role;

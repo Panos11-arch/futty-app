@@ -1,8 +1,9 @@
 // N3b: the dashboard's Reviews card, for the venue's staff (05-product.md
 // section 17, decision 6): the newest reviews with Reply, or Edit and Delete
 // for a reply already written, and "See all" for the full list, where the
-// same actions show. Blocks apply here too (Anghelo, 6 December): a review
-// between a blocked staff member and its player isn't listed for them.
+// same actions show. The staff see every review of the venue, blocks or not
+// (Panos, 7 December): one between this staff member and a player who blocked
+// each other shows as "A player" (the server sends no name and no avatar).
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -16,12 +17,12 @@ import { space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
-import { fetchVenueReviews, REVIEWS_ON_HOME, venueReviewsHref, type VenueReview } from '@/lib/venue-reviews';
+import { fetchVenueDashboardReviews, REVIEWS_ON_HOME, venueReviewsHref, type VenueReview } from '@/lib/venue-reviews';
 
 export function VenueReviewsCard({ venueId }: { venueId: string }) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const { state, reload } = useLoad('venue-reviews-card|' + venueId, () => fetchVenueReviews(venueId, null, REVIEWS_ON_HOME), {
+  const { state, reload } = useLoad('venue-reviews-card|' + venueId, () => fetchVenueDashboardReviews(venueId, null, REVIEWS_ON_HOME), {
     keepOnReload: true,
   });
   const [replying, setReplying] = useState<VenueReview | null>(null);
@@ -39,7 +40,7 @@ export function VenueReviewsCard({ venueId }: { venueId: string }) {
             accessibilityLabel={t('venueReviews.seeAllLabel')}
             variant="secondary"
             size="sm"
-            onPress={() => router.push(venueReviewsHref(venueId))}
+            onPress={() => router.push(venueReviewsHref(venueId, 'dashboard'))}
           />
         ) : undefined
       }>

@@ -12,11 +12,12 @@ jest.mock('expo-router', () => {
   const { Text: RNText } = jest.requireActual<typeof import('react-native')>('react-native');
   const { createElement } = jest.requireActual<typeof import('react')>('react');
   return {
-    useLocalSearchParams: () => ({ id: 'v1' }),
+    useLocalSearchParams: () => mockParams,
     router: { push: jest.fn() },
     Stack: { Screen: ({ options }: { options: { title: string } }) => createElement(RNText, { testID: 'header' }, options.title) },
   };
 });
+let mockParams: Record<string, string> = { id: 'v1' };
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({
@@ -49,7 +50,10 @@ const review = (id: string, created: string, over: Partial<VenueReview> = {}): V
   ...over,
 });
 
-beforeEach(() => mockRpc.mockReset());
+beforeEach(() => {
+  mockRpc.mockReset();
+  mockParams = { id: 'v1' };
+});
 
 function pages(...answers: { can_reply?: boolean; reviews: VenueReview[]; has_more: boolean }[]) {
   for (const a of answers) mockRpc.mockResolvedValueOnce({ data: { can_reply: false, ...a }, error: null });
@@ -100,10 +104,28 @@ describe('See all reviews', () => {
     expect(await screen.findByTestId('venue-review-a')).toBeTruthy();
   });
 
-  it("the venue's staff get Reply (the server's can_reply)", async () => {
-    pages({ can_reply: true, reviews: [review('a', '2026-12-05T10:00:00Z')], has_more: false });
+  it("from the dashboard: the staff's list (every review, blocks or not) with Reply", async () => {
+    mockParams = { id: 'v1', view: 'dashboard' };
+    pages({
+      can_reply: true,
+      reviews: [review('a', '2026-12-05T10:00:00Z'), review('b', '2026-12-04T10:00:00Z', { name: null, avatar: null, can_report: false })],
+      has_more: false,
+    });
     await show(<VenueReviewsScreen />, 'light', 1, 1);
     expect(await screen.findByTestId('review-reply-a')).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledWith('venue_dashboard_reviews', { p_venue_id: 'v1', p_before: null, p_limit: 20 });
+    // A review between players who blocked each other: "A player", and still Reply.
+    expect(screen.getByTestId('venue-review-b-name')).toHaveTextContent('A player');
+    expect(screen.getByTestId('review-reply-b')).toBeTruthy();
+    expect(screen.queryByTestId('venue-review-report-b')).toBeNull();
+  });
+
+  it('from the venue page: no staff actions, even for the staff (blocks hide reviews there)', async () => {
+    pages({ can_reply: true, reviews: [review('a', '2026-12-05T10:00:00Z')], has_more: false });
+    await show(<VenueReviewsScreen />, 'light', 1, 1);
+    expect(await screen.findByTestId('venue-review-a')).toBeTruthy();
+    expect(screen.queryByTestId('review-reply-a')).toBeNull();
+    expect(mockRpc.mock.calls.map(([fn]) => fn)).toEqual(['venue_reviews']);
   });
 
   it.each(CASES)('%s, %s: the names and comments are never cut', async (scheme, _l, slider, phone) => {

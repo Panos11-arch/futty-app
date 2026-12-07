@@ -264,23 +264,103 @@ begin
   perform tests.act_as_postgres();
 end $$;
 
--- 3. Blocks hide reviews both ways (decision 7), on the dashboard too.
+-- 3. Blocks hide reviews both ways on the venue page (decision 7). On the
+-- dashboard the staff see every review; one between a staff member and a
+-- player who blocked each other, either way, shows as "A player" there, and
+-- the staff can still reply (Panos, 7 December).
+create function tests.n3b_dashboard(p_user uuid, p_venue uuid)
+returns jsonb
+language plpgsql
+as $$
+declare
+  v jsonb;
+begin
+  perform tests.act_as(p_user);
+  v := public.venue_dashboard_reviews(p_venue, null, 20);
+  perform tests.act_as_postgres();
+  return v;
+end;
+$$;
+
+create function tests.n3b_dashboard_review(p_user uuid, p_venue uuid, p_id uuid)
+returns jsonb
+language sql
+as $$
+  select r from jsonb_array_elements(tests.n3b_dashboard(p_user, p_venue) -> 'reviews') r where (r ->> 'id')::uuid = p_id;
+$$;
+
 do $$
 declare
   v_venue uuid := tests.n3b('venue');
   v_ann_review uuid := (select id from public.game_feedback where profile_id = tests.n3b('ann') and match_id = tests.n3b('match'));
+  v_kid_review uuid := (select id from public.game_feedback where profile_id = tests.n3b('kid') and match_id = tests.n3b('match'));
+  v_review jsonb;
+  v_text text;
+  v_blocker uuid;
+  v_blocked uuid;
 begin
+  -- The venue page: hidden both ways.
   insert into public.blocked_users (blocker_id, blocked_id) values (tests.n3b('ann'), tests.n3b('viewer'));
   assert not (v_ann_review = any (tests.n3b_ids(tests.n3b('viewer'), v_venue))), 'the blocked player doesn''t see it';
   delete from public.blocked_users;
   insert into public.blocked_users (blocker_id, blocked_id) values (tests.n3b('viewer'), tests.n3b('ann'));
   assert not (v_ann_review = any (tests.n3b_ids(tests.n3b('viewer'), v_venue))), 'nor the one who blocked';
   delete from public.blocked_users;
-  insert into public.blocked_users (blocker_id, blocked_id) values (tests.n3b('ann'), tests.n3b('staff'));
-  assert not (v_ann_review = any (tests.n3b_ids(tests.n3b('staff'), v_venue))), 'staff blocked: not on the dashboard';
-  assert tests.n3b_service(format('select public.venue_review_reply_check_internal(%L, %L, %L)',
-                                  tests.n3b('staff'), v_ann_review, 'Thanks')) = 'not_found', 'so no reply';
-  delete from public.blocked_users;
+
+  -- The dashboard, no block: the name and the avatar.
+  v_review := tests.n3b_dashboard_review(tests.n3b('staff'), v_venue, v_ann_review);
+  assert v_review ->> 'name' = 'Ann' and v_review -> 'avatar' <> 'null'::jsonb, 'named on the dashboard';
+  assert (tests.n3b_dashboard(tests.n3b('staff'), v_venue) ->> 'can_reply')::boolean, 'staff can reply';
+  assert v_kid_review = any (array(select (r ->> 'id')::uuid
+                                   from jsonb_array_elements(tests.n3b_dashboard(tests.n3b('staff'), v_venue) -> 'reviews') r)),
+    'the under-18''s review is there too';
+  assert tests.n3b_dashboard_review(tests.n3b('staff'), v_venue, v_kid_review) -> 'name' = 'null'::jsonb, 'still "A player"';
+
+  -- Both directions: the staff member blocked the reviewer, and the reviewer
+  -- blocked the staff member.
+  foreach v_blocker in array array[tests.n3b('staff'), tests.n3b('ann')] loop
+    v_blocked := case when v_blocker = tests.n3b('staff') then tests.n3b('ann') else tests.n3b('staff') end;
+    insert into public.blocked_users (blocker_id, blocked_id) values (v_blocker, v_blocked);
+
+    -- The venue page hides it from the staff member, as from anyone blocked.
+    assert not (v_ann_review = any (tests.n3b_ids(tests.n3b('staff'), v_venue))),
+      format('blocked by %s: not on the venue page', v_blocker);
+
+    -- The dashboard shows it, as "A player" with no avatar and no Report.
+    v_review := tests.n3b_dashboard_review(tests.n3b('staff'), v_venue, v_ann_review);
+    assert v_review is not null, format('blocked by %s: still on the dashboard', v_blocker);
+    assert v_review -> 'name' = 'null'::jsonb and v_review -> 'avatar' = 'null'::jsonb,
+      format('blocked by %s: "A player", no avatar: %s', v_blocker, v_review);
+    assert v_review ->> 'comment' = 'Great pitch' and (v_review ->> 'stars')::integer = 5, 'the stars and comment still show';
+    assert not (v_review ->> 'can_report')::boolean, 'no Report from the dashboard for a blocked review';
+    v_text := tests.n3b_dashboard(tests.n3b('staff'), v_venue)::text;
+    assert position('Ann' in v_text) = 0 and position(tests.n3b('ann')::text in v_text) = 0,
+      'no name or id anywhere';
+
+    -- The staff can still reply.
+    assert tests.n3b_service(format('select public.venue_review_reply_check_internal(%L, %L, %L)',
+                                    tests.n3b('staff'), v_ann_review, 'Thanks')) is null,
+      format('blocked by %s: the staff can reply', v_blocker);
+
+    delete from public.blocked_users;
+  end loop;
+
+  -- Only the venue's staff read the dashboard.
+  assert tests.error_as(tests.n3b('viewer'), format('select public.venue_dashboard_reviews(%L, null, 3)', v_venue)) = 'not_found',
+    'a player: not_found';
+  assert tests.error_as(tests.n3b('ann'), format('select public.venue_dashboard_reviews(%L, null, 3)', v_venue)) = 'not_found',
+    'the reviewer: not_found';
+  perform tests.act_as(null);
+  assert tests.error_of(format('select public.venue_dashboard_reviews(%L, null, 3)', v_venue)) = 'not_authenticated', 'no user';
+  perform tests.act_as_anon();
+  assert tests.error_of(format('select public.venue_dashboard_reviews(%L, null, 3)', v_venue)) is not null, 'anon can''t';
+  perform tests.act_as_postgres();
+
+  -- Hidden by the founders: not on the dashboard either.
+  update public.game_feedback set hidden_at = now() where id = v_ann_review;
+  assert tests.n3b_dashboard_review(tests.n3b('staff'), v_venue, v_ann_review) is null, 'a hidden review isn''t there';
+  update public.game_feedback set hidden_at = null where id = v_ann_review;
+
   assert v_ann_review = any (tests.n3b_ids(tests.n3b('viewer'), v_venue)), 'shown again';
 end $$;
 
@@ -573,7 +653,9 @@ end $$;
 do $$
 begin
   assert not has_function_privilege('authenticated', 'public.venue_review_visible(public.game_feedback, uuid)', 'execute'), 'visible';
-  assert not has_function_privilege('authenticated', 'public.venue_review_json(public.game_feedback, uuid)', 'execute'), 'json';
+  assert not has_function_privilege('authenticated', 'public.venue_review_json(public.game_feedback, uuid, boolean)', 'execute'), 'json';
+  assert has_function_privilege('authenticated', 'public.venue_dashboard_reviews(uuid, timestamptz, integer)', 'execute'), 'dashboard';
+  assert not has_function_privilege('anon', 'public.venue_dashboard_reviews(uuid, timestamptz, integer)', 'execute'), 'anon: dashboard';
   assert not has_function_privilege('authenticated', 'public.game_feedback_precheck_internal(uuid, uuid, integer, text)', 'execute'), 'precheck';
   assert not has_function_privilege('authenticated', 'public.submit_checked_game_feedback_internal(uuid, uuid, integer, text)', 'execute'), 'submit';
   assert not has_function_privilege('authenticated', 'public.venue_review_reply_check_internal(uuid, uuid, text)', 'execute'), 'reply check';

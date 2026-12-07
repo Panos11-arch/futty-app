@@ -248,7 +248,7 @@ describe('VenueReviewsCard (the dashboard)', () => {
   function serve(page: Partial<VenueReviewsPage>) {
     mockRpc.mockImplementation((fn: string) =>
       Promise.resolve(
-        fn === 'venue_reviews'
+        fn === 'venue_dashboard_reviews'
           ? { data: { can_reply: true, reviews: [], has_more: false, ...page }, error: null }
           : { data: null, error: null },
       ),
@@ -259,7 +259,7 @@ describe('VenueReviewsCard (the dashboard)', () => {
     serve({ reviews: [review({ id: 'a' }), review({ id: 'b', name: null, avatar: null, reply: reply() })] });
     await show(<VenueReviewsCard venueId="v1" />, 'light', 1, 1);
     expect(await screen.findByTestId('review-reply-a')).toBeTruthy();
-    expect(mockRpc).toHaveBeenCalledWith('venue_reviews', { p_venue_id: 'v1', p_before: null, p_limit: 3 });
+    expect(mockRpc).toHaveBeenCalledWith('venue_dashboard_reviews', { p_venue_id: 'v1', p_before: null, p_limit: 3 });
     expect(screen.getByTestId('review-reply-a').props.accessibilityLabel).toBe('Reply to Ann');
     expect(screen.queryByTestId('review-edit-a')).toBeNull();
     expect(screen.getByTestId('review-edit-b')).toBeTruthy();
@@ -277,7 +277,7 @@ describe('VenueReviewsCard (the dashboard)', () => {
     await fireEvent.changeText(screen.getByTestId('review-reply-field'), '  Thanks Ann!  ');
     await fireEvent.press(screen.getByTestId('review-reply-save'));
     expect(mockInvoke).toHaveBeenCalledWith('review-text', { body: { kind: 'reply', review_id: 'r1', body: 'Thanks Ann!' } });
-    await waitFor(() => expect(mockRpc.mock.calls.filter(([fn]) => fn === 'venue_reviews')).toHaveLength(2));
+    await waitFor(() => expect(mockRpc.mock.calls.filter(([fn]) => fn === 'venue_dashboard_reviews')).toHaveLength(2));
   });
 
   it('a flagged reply stays in the sheet with Community’s line; nothing is saved', async () => {
@@ -319,7 +319,7 @@ describe('VenueReviewsCard (the dashboard)', () => {
     expect(buttons.map((b) => b.text)).toEqual(['Cancel', 'Delete']);
     await buttons[1].onPress?.();
     expect(mockRpc).toHaveBeenCalledWith('delete_venue_review_reply', { p_review_id: 'r1' });
-    await waitFor(() => expect(mockRpc.mock.calls.filter(([fn]) => fn === 'venue_reviews')).toHaveLength(2));
+    await waitFor(() => expect(mockRpc.mock.calls.filter(([fn]) => fn === 'venue_dashboard_reviews')).toHaveLength(2));
     alert.mockRestore();
   });
 
@@ -337,7 +337,37 @@ describe('VenueReviewsCard (the dashboard)', () => {
     serve({ reviews: [review()], has_more: true });
     await show(<VenueReviewsCard venueId="v1" />, 'light', 1, 1);
     await fireEvent.press(await screen.findByTestId('venue-reviews-card-see-all'));
-    expect(mockPush).toHaveBeenCalledWith('/venue-reviews/v1');
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/venue-reviews/[id]', params: { id: 'v1', view: 'dashboard' } });
+  });
+
+  // Panos, 7 December: the staff see every review; one between this staff
+  // member and a player who blocked each other comes from the server as
+  // "A player" (no name, no avatar, no Report), and can still be answered.
+  // The server sends the same answer for both directions (SQL tests check it).
+  it.each(['the staff member blocked the reviewer', 'the reviewer blocked the staff member'])(
+    'a blocked review (%s): "A player" with a plain circle, and Reply still works',
+    async () => {
+      serve({ reviews: [review({ name: null, avatar: null, can_report: false })] });
+      mockInvoke.mockResolvedValue({ data: { reply_id: 'rr1' }, error: null });
+      await show(<VenueReviewsCard venueId="v1" />, 'light', 1, 1);
+      expect(await screen.findByTestId('venue-reviews-card-r1-name')).toHaveTextContent('A player');
+      expect(screen.getByTestId('venue-reviews-card-r1-plain-circle')).toBeTruthy();
+      expect(screen.queryByText('Ann')).toBeNull();
+      expect(screen.queryByTestId('venue-review-report-r1')).toBeNull();
+      const replyButton = screen.getByTestId('review-reply-r1');
+      expect(replyButton.props.accessibilityLabel).toBe('Reply to a player');
+      await fireEvent.press(replyButton);
+      await fireEvent.changeText(screen.getByTestId('review-reply-field'), 'Thanks for coming');
+      await fireEvent.press(screen.getByTestId('review-reply-save'));
+      expect(mockInvoke).toHaveBeenCalledWith('review-text', { body: { kind: 'reply', review_id: 'r1', body: 'Thanks for coming' } });
+    },
+  );
+
+  it('reads the staff list, never the venue page’s', async () => {
+    serve({ reviews: [review()] });
+    await show(<VenueReviewsCard venueId="v1" />, 'light', 1, 1);
+    await screen.findByTestId('venue-reviews-card-r1');
+    expect(mockRpc.mock.calls.map(([fn]) => fn)).toEqual(['venue_dashboard_reviews']);
   });
 
   it('only the venue’s staff get Reply (the server’s can_reply)', async () => {

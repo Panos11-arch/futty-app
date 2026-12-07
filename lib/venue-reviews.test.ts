@@ -17,12 +17,14 @@ jest.mock('@/lib/edge-functions', () => ({ readFunctionError: (e: unknown) => mo
 
 import {
   deleteReviewReply,
+  fetchVenueDashboardReviews,
   fetchMyReviewShowsName,
   fetchVenueReviews,
   reportReview,
   reviewTextErrorMessage,
   saveReviewReply,
   sendFeedbackComment,
+  venueReviewsHref,
 } from '@/lib/venue-reviews';
 
 beforeEach(() => {
@@ -56,6 +58,30 @@ describe('fetchVenueReviews', () => {
   it('a failed load throws one line', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'venue_not_found' } });
     await expect(fetchVenueReviews('v1', null, 3)).rejects.toThrow("Couldn't load reviews. Try again.");
+  });
+});
+
+describe('fetchVenueDashboardReviews (Panos, 7 December)', () => {
+  it('reads the staff list: every review, blocks or not', async () => {
+    mockRpc.mockResolvedValue({
+      data: { can_reply: true, reviews: [{ id: 'r1', name: null, avatar: null }], has_more: false },
+      error: null,
+    });
+    const page = await fetchVenueDashboardReviews('v1', null, 3);
+    expect(mockRpc).toHaveBeenCalledWith('venue_dashboard_reviews', { p_venue_id: 'v1', p_before: null, p_limit: 3 });
+    expect(page.reviews[0]).toEqual({ id: 'r1', name: null, avatar: null });
+  });
+
+  it('not staff (not_found) or a failed load throws one line', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'not_found' } });
+    await expect(fetchVenueDashboardReviews('v1', null, 3)).rejects.toThrow("Couldn't load reviews. Try again.");
+  });
+});
+
+describe('venueReviewsHref', () => {
+  it('the venue page’s See all, and the dashboard’s', () => {
+    expect(venueReviewsHref('v1')).toBe('/venue-reviews/v1');
+    expect(venueReviewsHref('v1', 'dashboard')).toEqual({ pathname: '/venue-reviews/[id]', params: { id: 'v1', view: 'dashboard' } });
   });
 });
 
