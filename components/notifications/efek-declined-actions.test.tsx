@@ -71,5 +71,5 @@ it('Invite someone else opens Invite players for the team', async () => {
 it('in Greek', async () => {
   await i18n.changeLanguage('el');
   await render(withTheme(<EfekDeclinedActions notification={efek} />));
-  expect(screen.getByText('Ξανά αποστολή')).toBeTruthy();
+  expect(screen.getByText('Επαναποστολή')).toBeTruthy();
 });

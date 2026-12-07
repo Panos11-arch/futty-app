@@ -398,7 +398,7 @@ describe('the team page', () => {
   it('in Greek', async () => {
     await i18n.changeLanguage('el');
     await show(<TeamScreen />, 'dark', 2, 1);
-    await waitFor(() => screen.getByText('Η δήλωσή σου έγινε'));
+    await waitFor(() => screen.getByText('Η δήλωσή σου ολοκληρώθηκε'));
     expect(screen.getByText('7 από 18 αποδέχτηκαν')).toBeTruthy();
     expect(screen.getByText('Ακόμη 4 για να φτάσετε τους 11')).toBeTruthy();
     expect(screen.getByText('5 προσκλήσεις σε αναμονή')).toBeTruthy();
