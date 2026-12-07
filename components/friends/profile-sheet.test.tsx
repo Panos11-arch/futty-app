@@ -9,6 +9,7 @@ import { ProfileSheet, ProfileSheetHost, PLAYER_UNAVAILABLE, useOpenPlayer } fro
 import { loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { colors, radius } from '@/constants/futty-theme';
 import type { FriendStatus, ProfileCard } from '@/lib/friends';
+import { i18n } from '@/lib/i18n';
 
 import { CASES, expectNotCut, palette, show } from '../../tests/r4c/scale';
 import { A11Y_CASES, expectFontFollows, showWith } from '../../tests/r8/a11y';
@@ -69,6 +70,16 @@ jest.mock('@/lib/messages', () => {
   return { ...actual, openFriendConversation: (...a: unknown[]) => mockApi.openFriendConversation(...a) };
 });
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+// R8 core: my own follows (lib/use-follows.ts), as the sheet reads them.
+const mockFollows = { keys: new Set<string>(), toggle: jest.fn() };
+jest.mock('@/lib/use-follows', () => ({
+  useFollows: () => ({
+    status: 'ready',
+    isFollowing: (type: string, id: string) => mockFollows.keys.has(`${type}:${id}`),
+    toggle: (...a: unknown[]) => mockFollows.toggle(...a),
+    reload: jest.fn(),
+  }),
+}));
 const mockReport = jest.fn();
 jest.mock('@/lib/moderation', () => ({ reportFavouritePlayer: (...a: unknown[]) => mockReport(...a) }));
 const mockStats = jest.fn();
@@ -90,11 +101,13 @@ const CARD: ProfileCard = {
   preferred_foot: 'Left',
   favourite_player: null,
   member_since: '2026-03-01',
-  teams: [{ id: 't1', name: 'Kato United' }],
+  teams: [{ id: 't1', name: 'Kato United', city: null, can_follow: false }],
   team_count: 1,
   show_qr: false,
   friend_status: 'none',
   request_id: null,
+  city: null,
+  can_follow: false,
 };
 
 function cardWith(status: FriendStatus, over: Partial<ProfileCard> = {}) {
@@ -125,6 +138,8 @@ beforeEach(() => {
   mockReport.mockReset();
   mockStats.mockReset().mockReturnValue({ status: 'ready', stats: null, reload: jest.fn() });
   mockApi.fetchProfileCard.mockResolvedValue(cardWith('none'));
+  mockFollows.keys = new Set();
+  mockFollows.toggle.mockReset().mockResolvedValue({ error: null });
 });
 
 describe('states', () => {
@@ -567,7 +582,7 @@ describe('R8 look', () => {
 
   it('Teams: a pill row per team with a circle and a circle chevron; it opens the team after the sheet has gone', async () => {
     mockApi.fetchProfileCard.mockResolvedValue(
-      cardWith('none', { teams: [{ id: 't1', name: 'Kato United' }, { id: 't2', name: 'Lions' }], team_count: 4 }),
+      cardWith('none', { teams: [{ id: 't1', name: 'Kato United', city: null, can_follow: false }, { id: 't2', name: 'Lions', city: null, can_follow: false }], team_count: 4 }),
     );
     const { onClose, dismiss } = await open();
     expect(await screen.findByText('Teams')).toBeTruthy();
@@ -591,7 +606,7 @@ describe('R8 look', () => {
   });
 
   it.each(CASES)('%s, %s: the name, pills and teams wrap, never cut; the hero is night', async (scheme, _l, slider, phone) => {
-    mockApi.fetchProfileCard.mockResolvedValue(cardWith('friends', { full_name: LONG, teams: [{ id: 't1', name: LONG }], team_count: 1 }));
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('friends', { full_name: LONG, teams: [{ id: 't1', name: LONG, city: null, can_follow: false }], team_count: 1 }));
     await show(<ProfileSheet visible who={{ username: 'ben' }} onClose={jest.fn()} />, scheme, slider, phone);
     await screen.findByTestId('profile-card');
     for (const t of ['@ben', 'Forward', 'Level 6.4']) expectNotCut(t);
@@ -614,5 +629,132 @@ describe('R8 look', () => {
     const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
     await utils.rerender(<TestThemeProvider settings={settings}>{sheet(false)}</TestThemeProvider>);
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith({ pathname: '/team-profile', params: { teamId: 't1' } }));
+  });
+});
+
+// R8 core (Panos, 7 December 2026): the city and Follow, as the server says.
+describe('R8 core: city and Follow', () => {
+  const LONG = 'Konstantinos Papadopoulos-Christodoulides the Third';
+  const TEAMS = [
+    { id: 't1', name: 'Kato United', city: null, can_follow: true },
+    { id: 't2', name: 'Lions', city: 'Nicosia', can_follow: true },
+  ];
+
+  afterEach(async () => {
+    // Back to English once the sheet has gone, so nothing re-renders outside act.
+    await screen.unmount();
+    await i18n.changeLanguage('en');
+  });
+
+  it('the city is one fact pill, after @username', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { city: 'Limassol' }));
+    await open();
+    await screen.findByTestId('profile-card');
+    const pill = screen.getByTestId('profile-card-fact-city');
+    expect(pill.props.accessibilityLabel).toBe('Limassol');
+    const keys = screen.getAllByTestId(/^profile-card-fact-/).map((n) => n.props.testID);
+    expect(keys.indexOf('profile-card-fact-city')).toBe(keys.indexOf('profile-card-fact-username') + 1);
+    expect(screen.queryByText(/·/)).toBeNull();
+  });
+
+  it('no city (unset, or an under-18 seen by someone else): no pill', async () => {
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.queryByTestId('profile-card-fact-city')).toBeNull();
+  });
+
+  it('Follow when the server allows it; a tap follows the player', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { can_follow: true }));
+    await open();
+    const follow = await screen.findByTestId('profile-sheet-follow');
+    expect(within(follow).getByText('Follow')).toBeTruthy();
+    expect(follow.props.accessibilityHint).toBe('Follow Ben Adult');
+    // Inside the night hero, with the friendship buttons.
+    expect(within(screen.getByTestId('profile-card')).getByTestId('profile-sheet-follow')).toBeTruthy();
+    await fireEvent.press(follow);
+    expect(mockFollows.toggle).toHaveBeenCalledWith('player', 'p-ben');
+  });
+
+  it('Following when I already follow them', async () => {
+    mockFollows.keys = new Set(['player:p-ben']);
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('friends', { can_follow: true }));
+    await open();
+    const follow = await screen.findByTestId('profile-sheet-follow');
+    expect(within(follow).getByText('Following')).toBeTruthy();
+    expect(follow.props.accessibilityHint).toBe('Stop following Ben Adult');
+  });
+
+  it('can_follow false (my own card, an adult and an under-18): no Follow', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('self', { can_follow: false, teams: TEAMS.map((t) => ({ ...t, can_follow: false })) }));
+    await open();
+    await screen.findByTestId('profile-card');
+    expect(screen.queryByTestId('profile-sheet-follow')).toBeNull();
+    expect(screen.queryByText('Follow')).toBeNull();
+    expect(screen.queryByTestId('profile-card-team-t2-follow')).toBeNull();
+  });
+
+  it('a refused follow: the existing line, on its light pill in the hero', async () => {
+    mockFollows.toggle.mockResolvedValue({ error: { message: 'age_pair_refused' } });
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { can_follow: true }));
+    await open();
+    await fireEvent.press(await screen.findByTestId('profile-sheet-follow'));
+    const line = await screen.findByTestId('profile-sheet-follow-error');
+    expect(line.props.children).toBe("You can't follow this player.");
+    expect(StyleSheet.flatten(line.props.style).backgroundColor).toBe(colors.dangerLight);
+    mockFollows.toggle.mockResolvedValue({ error: { message: 'boom' } });
+    await fireEvent.press(screen.getByTestId('profile-sheet-follow'));
+    expect(await screen.findByText("Couldn't follow. Try again.")).toBeTruthy();
+  });
+
+  it('a team: its city as a grey pill, and Follow that follows the team without opening it', async () => {
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { teams: TEAMS, team_count: 2 }));
+    const { onClose } = await open();
+    const row = await screen.findByTestId('profile-card-team-t2');
+    expect(row.props.accessibilityLabel).toBe('Lions, Nicosia, open team');
+    expect(screen.getByTestId('profile-card-team-t1').props.accessibilityLabel).toBe('Kato United, open team');
+    const pill = screen.getByTestId('profile-card-team-t2-city');
+    expect(within(pill).getByText('Nicosia')).toBeTruthy();
+    expect(StyleSheet.flatten(pill.props.style)).toMatchObject({ borderRadius: radius.pill, backgroundColor: colors.fill });
+    expect(screen.queryByTestId('profile-card-team-t1-city')).toBeNull();
+    await fireEvent.press(screen.getByTestId('profile-card-team-t2-follow'));
+    expect(mockFollows.toggle).toHaveBeenCalledWith('team', 't2');
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('a team I follow reads Following', async () => {
+    mockFollows.keys = new Set(['team:t2']);
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { teams: TEAMS, team_count: 2 }));
+    await open();
+    const follow = await screen.findByTestId('profile-card-team-t2-follow');
+    expect(within(follow).getByText('Following')).toBeTruthy();
+    expect(within(screen.getByTestId('profile-card-team-t1-follow')).getByText('Follow')).toBeTruthy();
+  });
+
+  it('in Greek: the team row says so', async () => {
+    await i18n.changeLanguage('el');
+    mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { teams: TEAMS, team_count: 2 }));
+    await open();
+    expect((await screen.findByTestId('profile-card-team-t2')).props.accessibilityLabel).toBe('Lions, Nicosia, άνοιγμα ομάδας');
+    expect(screen.getByTestId('profile-card-team-t1').props.accessibilityLabel).toBe('Kato United, άνοιγμα ομάδας');
+  });
+
+  it.each(CASES)('%s, %s: city and names never cut; a team’s Follow moves under its name at large text', async (scheme, _l, slider, phone) => {
+    mockApi.fetchProfileCard.mockResolvedValue(
+      cardWith('none', {
+        full_name: LONG,
+        city: 'Agios Athanasios',
+        can_follow: true,
+        teams: [{ id: 't1', name: LONG, city: 'Paralimni', can_follow: true }],
+        team_count: 1,
+      }),
+    );
+    await show(<ProfileSheet visible who={{ username: 'ben' }} onClose={jest.fn()} />, scheme, slider, phone);
+    await screen.findByTestId('profile-card');
+    for (const t of ['Agios Athanasios', 'Paralimni', LONG]) expectNotCut(t);
+    expect(screen.getByTestId('profile-sheet-follow')).toBeTruthy();
+    const large = slider * phone >= 1.2;
+    expect(!!screen.queryByTestId('profile-card-team-t1-follow-under')).toBe(large);
+    expect(screen.getByTestId('profile-card-team-t1-follow')).toBeTruthy();
+    expect(StyleSheet.flatten(screen.getByTestId('profile-card-team-t1-city').props.style).backgroundColor).toBe(palette(scheme).fill);
   });
 });

@@ -77,7 +77,7 @@ begin
           where r.routine_schema = 'public' and r.routine_name = 'get_public_profile' and p.parameter_mode = 'OUT')
        = array['id', 'username', 'full_name', 'city', 'position', 'preferred_foot', 'xp', 'played', 'won', 'drawn',
                'lost', 'goals', 'avatar_style', 'avatar_kit_colour', 'avatar_number', 'avatar_illustration',
-               'avatar_player'], 'the columns and their order';
+               'avatar_player', 'can_follow'], 'the columns and their order (R8 core adds can_follow)';
   perform tests.act_as(minor);
   select * into v_row from public.get_public_profile(minor2);
   perform tests.act_as_postgres();

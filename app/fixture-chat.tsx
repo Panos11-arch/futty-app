@@ -20,14 +20,15 @@ import { useRealtimeChannelName } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
 import { useMyCaptainTeamIds } from '@/lib/use-fixtures';
 
-/** A fixture message in the shared chat's shape: messages here are from a
- *  team, not a person, so "mine" is my team's. Newest first. */
+/** A fixture message in the shared chat's shape: "mine" is my team's.
+ *  R8 core: the sender's name when the server gives one (decision 1, Panos,
+ *  7 December), otherwise the team's, as before. Newest first. */
 export function fixtureChatMessages(messages: FixtureMessage[], myTeamId: string | null): ChatMessage[] {
   return [...messages]
     .map((m) => ({
       id: m.id,
-      sender_id: m.sender_team_id,
-      sender_name: m.sender_team?.name ?? '',
+      sender_id: m.sender_key || m.sender_team_id,
+      sender_name: m.sender_name?.trim() || m.sender_team_name || '',
       mine: !!myTeamId && m.sender_team_id === myTeamId,
       body: m.message,
       client_id: null,
@@ -53,9 +54,10 @@ export function fixtureChatFacts(fixture: Fixture, now: Date = new Date()): stri
  * restyled with the messages components). Free text is refused when either
  * captain is a minor (A6); the server says so and the text stays.
  *
- * R8 (Futty Redesign 2): the chat parts' 'pills' look. Messages come from a
- * team (fixture_messages stores only the sending team), so the other side's
- * messages show the team's circle and name.
+ * R8 (Futty Redesign 2): the chat parts' 'pills' look. R8 core: the other
+ * side's messages show the sender's circle and name (fixture_chat_messages
+ * names him); a message without one, or from someone hidden from me, shows
+ * the team's. No Captain pill: only captains can send (Panos, 7 December).
  */
 export default function FixtureChatScreen() {
   const { fixtureId } = useLocalSearchParams<{ fixtureId: string }>();
@@ -85,8 +87,9 @@ export default function FixtureChatScreen() {
     loadMessages();
   }, [fixtureId, loadMessages]);
 
-  // Live for both captains. A realtime row has no team name (no joins), so
-  // this reloads the list rather than append it.
+  // Live for both captains. A realtime row has no names (and never who sent
+  // it: the column isn't readable), so this reloads the list rather than
+  // append it.
   useEffect(() => {
     if (!fixtureId) return;
     const channel = supabase

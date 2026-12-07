@@ -5,9 +5,9 @@
 // player, member since and the level (only when the server sends one, the
 // same rule as the S19 card). The friendship buttons sit at the bottom.
 //
-// The same server data as before (player_profile_card); nothing new is read.
-// No city: the card has none for players or teams. No Follow: the sheet
-// doesn't offer it today.
+// The same server data as before (player_profile_card). R8 core: the city
+// is one more fact pill, after @username, when the server sends it. Follow
+// sits with the friendship buttons (profile-sheet.tsx passes it in actions).
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -29,6 +29,8 @@ type Fact = { key: string; value: string; label?: string; level?: boolean };
 export function heroFacts(card: ProfileCard): Fact[] {
   const facts: Fact[] = [];
   if (card.username) facts.push({ key: 'username', value: `@${card.username}` });
+  // R8 core: the city, when the server sends one (never an under-18's to others).
+  if (card.city) facts.push({ key: 'city', value: card.city });
   if (card.position) facts.push({ key: 'position', value: card.position });
   if (card.preferred_foot) facts.push({ key: 'foot', label: 'Strong foot', value: card.preferred_foot });
   if (card.favourite_player) facts.push({ key: 'favourite', label: 'Favourite player', value: card.favourite_player });

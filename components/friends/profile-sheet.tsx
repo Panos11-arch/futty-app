@@ -17,11 +17,19 @@
 // hero (profile-hero.tsx) with the friendship buttons as pills inside it;
 // "This season" stays the R4c rings; "Teams" are pill rows that open the
 // team. Same server calls, testIDs and states as before.
+//
+// R8 core (Panos, 7 December 2026): the city is a fact pill in the hero and a
+// grey pill on each team row, when the server sends it; Follow / Following
+// (FollowToggle) for the player and for each team, only where the server's
+// can_follow says so (never on your own profile, never between an adult and
+// an under-18). At large text a team's Follow moves under its name (my call).
 import { router, type Href } from 'expo-router';
 import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
+import { FollowToggle } from '@/components/community/follow-toggle';
 import { FriendActions } from '@/components/friends/friend-actions';
+import { useTextScale } from '@/components/games/use-text-scale';
 import { HERO_AVATAR, ProfileHero } from '@/components/friends/profile-hero';
 import { ReportSheet } from '@/components/messages/report-sheet';
 import { CardSheetFrame } from '@/components/navigation/card-sheet-frame';
@@ -29,13 +37,15 @@ import { PlayerSeasonStatsView } from '@/components/match/season-stats';
 import { Avatar, Button, IconSymbol, SectionHeader, SkeletonBlock, Text } from '@/components/ui';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
-import { type CardLookup, type ProfileCard } from '@/lib/friends';
+import { type CardLookup, type ProfileCard, type ProfileCardTeam } from '@/lib/friends';
 import { useAuth } from '@/lib/auth';
+import { useTranslation } from '@/lib/i18n';
 import { cyprusYear } from '@/lib/match/stats-api';
 import { usePlayerSeasonStats } from '@/lib/match/use-stats';
 import { profileHref, teamHref } from '@/lib/messages';
 import { reportFavouritePlayer } from '@/lib/moderation';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useFollows } from '@/lib/use-follows';
 import { useProfileCard } from '@/lib/use-friends';
 
 export const PLAYER_NOT_FOUND = 'Player not found.';
@@ -129,6 +139,7 @@ function Ready({
   const stats = usePlayerSeasonStats(card.profile_id, season);
   const [reporting, setReporting] = useState(false);
   const userId = useAuth().user?.id ?? null;
+  const follows = useFollows();
   // S19: the favourite player is free text, so another player's can be reported.
   const canReport = !!card.favourite_player && card.friend_status !== 'self' && !!userId;
   const openProfile = () => onLeave(profileHref(card.profile_id));
@@ -140,13 +151,28 @@ function Ready({
   }
 
   const moreTeams = card.team_count - card.teams.length;
+  const name = card.full_name?.trim() || card.username || 'Player';
 
   return (
     <>
       <ProfileHero
         card={card}
         onOpenProfile={openProfile}
-        actions={<FriendActions card={card} onCard={onCard} onChanged={onChanged} onLeave={onLeave} look="hero" />}
+        actions={
+          <>
+            {card.can_follow && userId ? (
+              <FollowToggle
+                look="hero"
+                targetType="player"
+                targetId={card.profile_id}
+                name={name}
+                follows={follows}
+                testID="profile-sheet-follow"
+              />
+            ) : null}
+            <FriendActions card={card} onCard={onCard} onChanged={onChanged} onLeave={onLeave} look="hero" />
+          </>
+        }
       />
 
       <View style={styles.stack} testID="profile-sheet-season">
@@ -164,9 +190,21 @@ function Ready({
           {card.teams.map((team) => (
             <TeamRow
               key={team.id}
-              name={team.name}
+              team={team}
               id={`profile-card-team-${team.id}`}
               onPress={() => onLeave(teamHref(team.id))}
+              follow={
+                team.can_follow && userId ? (
+                  <FollowToggle
+                    compact
+                    targetType="team"
+                    targetId={team.id}
+                    name={team.name}
+                    follows={follows}
+                    testID={`profile-card-team-${team.id}-follow`}
+                  />
+                ) : null
+              }
             />
           ))}
           {moreTeams > 0 ? (
@@ -200,21 +238,45 @@ function Ready({
 }
 
 /** R8: a team as a pill row: its circle, the name (wrapping, never cut) and
- *  a circle chevron. Opens the team once the sheet has gone. */
-function TeamRow({ name, id, onPress }: { name: string; id: string; onPress: () => void }) {
+ *  a circle chevron. Opens the team once the sheet has gone. R8 core: the
+ *  team's city as a grey pill under the name, and Follow before the chevron
+ *  (under the name at large text). */
+function TeamRow({
+  team,
+  id,
+  onPress,
+  follow,
+}: {
+  team: ProfileCardTeam;
+  id: string;
+  onPress: () => void;
+  follow: ReactNode;
+}) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
+  const { large } = useTextScale();
+  const { name, city } = team;
   return (
     <Pressable
       testID={id}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, open team`}
+      accessibilityLabel={city ? t('profileSheet.openTeamWithCity', { name, city }) : t('profileSheet.openTeam', { name })}
       onPress={onPress}
       style={({ pressed }) => [styles.teamRow, pressed && styles.pressed]}>
       <Avatar name={name} size={space.xxl + space.md} />
-      <Text variant="headline" style={styles.teamName}>
-        {name}
-      </Text>
+      <View style={styles.teamText}>
+        <Text variant="headline">{name}</Text>
+        {city ? (
+          <View testID={`${id}-city`} style={styles.cityPill}>
+            <Text variant="caption" tone="inkMuted">
+              {city}
+            </Text>
+          </View>
+        ) : null}
+        {large && follow ? <View testID={`${id}-follow-under`}>{follow}</View> : null}
+      </View>
+      {!large && follow ? follow : null}
       <View testID={`${id}-chevron`} style={styles.chevron}>
         <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
       </View>
@@ -275,7 +337,14 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
-  teamName: { flex: 1 },
+  teamText: { flex: 1, gap: space.xs, alignItems: 'flex-start' },
+  // One fact per grey pill (R8 core: the team's city).
+  cityPill: {
+    backgroundColor: colors.fill,
+    borderRadius: radius.pill,
+    paddingHorizontal: space.sm,
+    paddingVertical: space.xs / 2,
+  },
   chevron: {
     width: MIN_TOUCH,
     height: MIN_TOUCH,
