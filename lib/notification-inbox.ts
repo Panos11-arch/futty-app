@@ -123,6 +123,9 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   // I1: the player who declined.
   booking_invite_declined: P,
   team_invite_declined: P,
+  // E1: the player who accepted or left an EFEK team.
+  team_invite_accepted: P,
+  team_player_left: P,
   squad_post: P,
   // About a team: invites, captaincy, opponents, fixtures, teams you follow, tournament places.
   team_invite: T,
@@ -229,6 +232,8 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   booking_invite: look('soccerball', 'positive'),
   booking_invite_declined: look('xmark', 'neutral'),
   team_invite_declined: look('xmark', 'neutral'),
+  team_invite_accepted: look('checkmark', 'positive'),
+  team_player_left: look('xmark', 'neutral'),
   squad_post: look('person.2.fill', 'info'),
   // Teams and opponents.
   team_invite: look('shield.fill', 'info'),

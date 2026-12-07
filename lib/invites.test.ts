@@ -96,6 +96,8 @@ describe('describeInviteError', () => {
     ['cash_whole_pitch_only', 'Cash is for a whole pitch only. Pay by card.'],
     // Accepting: a debtor can't join by card either (refuse_debtor_share).
     ['player_in_debt', 'Settle what you owe first.'],
+    // E1 decision 5: one EFEK team per player.
+    ['already_in_efek_team', 'You’re already in an EFEK team.'],
   ])('%s', (code, words) => {
     expect(describeInviteError(err(code))).toBe(words);
   });

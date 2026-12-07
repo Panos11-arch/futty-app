@@ -45,13 +45,28 @@ export const PILOT_FILES = [
   'components/venue/review-reply-sheet.tsx',
   'components/venue/review-staff-actions.tsx',
   'app/venue-reviews/[id].tsx',
+  // E1: the EFEK screens and parts, in both languages from the start.
+  'app/(tabs)/leagues/efek/sign-up.tsx',
+  'app/(tabs)/leagues/efek/invite.tsx',
+  'app/(tabs)/leagues/efek/[teamId].tsx',
+  'components/match/efek-card.tsx',
+  'components/match/efek-teams.tsx',
+  'components/match/efek-header.tsx',
+  'components/match/efek-row.tsx',
+  'components/notifications/efek-declined-actions.tsx',
+  'lib/match/efek-api.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
 const KEY_TEMPLATE = /^[a-z][A-Za-z]*(\.[A-Za-z_]+)*\.\s?x(\s?[A-Z])?$/;
 /** Never on screen: the support email's subject stays English so support can
  *  sort it (my call). */
-const NOT_ON_SCREEN = new Set(['Futty Support']);
+const NOT_ON_SCREEN = new Set([
+  'Futty Support',
+  // E1: the WhatsApp and Messages share links, not words.
+  'whatsapp://send?text= x',
+  'sms:?&body= x',
+]);
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const source = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -111,6 +126,11 @@ describe('the pilot screens keep no words in their code', () => {
       ...['push', 'whatsapp', 'both'].map((c) => `whatsapp.${c}`),
       ...['start', 'end'].map((id) => `notificationSettings.${id}`),
       ...['system', 'light', 'dark'].map((a) => `appearance.${a}`),
+      // E1: Invite players' share circles; the EFEK refusals the server and links give.
+      ...['instagram', 'whatsapp', 'messages', 'more'].map((target) => `efek.${target}`),
+      ...['team_full', 'already_in_efek_team', 'already_on_team', 'efek_running', 'too_many_teams', 'efek_sign_up_only', 'generic'].map(
+        (code) => `efek.errors.${code}`,
+      ),
       ...['book', 'players', 'leagues', 'report', 'delete', 'always', 'quiet', 'whatsapp', 'phone', 'reset'].flatMap((id) => [
         `help.faq.${id}Q`,
         `help.faq.${id}A`,

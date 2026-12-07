@@ -2,6 +2,8 @@
 // none), format, dates (empty for "Coming soon"), the sign-up deadline,
 // subs, the entry fee (shown only, never collected) and match length. The
 // structure is fixed at 16 teams (4 groups of 4). The server checks it all.
+// E1 decision 1: at creation only, the EFEK tournament switch, which alone
+// unlocks up to 7 subs and No team limit (also on its edit screen).
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -12,9 +14,11 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import type { TournamentInput } from '@/lib/match/tournament-api';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
 import {
+  EFEK_SQUAD_SUBS,
   SQUAD_SUBS,
   TOURNAMENT_FORMATS,
   toTournamentChanges,
@@ -42,6 +46,8 @@ export function AdminTournamentForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const venues = useVenues();
+  const { t } = useTranslation();
+  const subs = form.efek ? EFEK_SQUAD_SUBS : SQUAD_SUBS;
   const set = <K extends keyof TournamentForm>(key: K, value: TournamentForm[K]) => setForm((f) => ({ ...f, [key]: value }));
 
   async function save() {
@@ -93,9 +99,31 @@ export function AdminTournamentForm({
           <Chip key={f} label={f} selected={form.format === f} onPress={() => set('format', f)} testID={`admin-tournament-format-${f}`} />
         ))}
       </View>
+      {editing ? null : (
+        <Chip
+          label={t('efek.admin.efek')}
+          selected={form.efek}
+          onPress={() =>
+            setForm((f) =>
+              f.efek
+                ? { ...f, efek: false, noTeamLimit: false, squadSubs: Math.min(f.squadSubs, 2) }
+                : { ...f, efek: true },
+            )
+          }
+          testID="admin-tournament-efek"
+        />
+      )}
+      {form.efek ? (
+        <Chip
+          label={t('efek.admin.noTeamLimit')}
+          selected={form.noTeamLimit}
+          onPress={() => set('noTeamLimit', !form.noTeamLimit)}
+          testID="admin-tournament-no-team-limit"
+        />
+      ) : null}
       <SectionHeader title="Subs" />
       <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Subs">
-        {SQUAD_SUBS.map((n) => (
+        {subs.map((n) => (
           <Chip key={n} label={String(n)} selected={form.squadSubs === n} onPress={() => set('squadSubs', n)} testID={`admin-tournament-subs-${n}`} />
         ))}
       </View>

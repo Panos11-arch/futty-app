@@ -201,6 +201,57 @@ describe('Create', () => {
   });
 });
 
+describe('Create the EFEK tournament (E1 decision 1)', () => {
+  it('no EFEK switch: 0 to 2 subs and no team limit option', async () => {
+    await render(<NewTournamentScreen />);
+    expect(screen.getByTestId('admin-tournament-subs-2')).toBeTruthy();
+    expect(screen.queryByTestId('admin-tournament-subs-3')).toBeNull();
+    expect(screen.queryByTestId('admin-tournament-no-team-limit')).toBeNull();
+  });
+
+  it('the switch unlocks up to 7 subs and No team limit, and sends efek', async () => {
+    await render(<NewTournamentScreen />);
+    await press('admin-tournament-efek');
+    await fireEvent.changeText(screen.getByTestId('admin-tournament-name'), 'EFEK tournament');
+    await press('admin-tournament-area-limassol');
+    await press('admin-tournament-format-11-a-side');
+    await press('admin-tournament-subs-7');
+    await press('admin-tournament-no-team-limit');
+    await fireEvent.changeText(screen.getByTestId('admin-tournament-fee'), '0');
+    await fireEvent.changeText(screen.getByTestId('admin-tournament-minutes'), '50');
+    await pressAsync('admin-tournament-save');
+    expect(mockApi.adminCreateTournament).toHaveBeenCalledWith(
+      expect.objectContaining({ efek: true, maxTeams: null, squadSubs: 7, format: '11-a-side', entryFeeCents: 0 }),
+    );
+  });
+
+  it('switched off again: back to at most 2 subs', async () => {
+    await render(<NewTournamentScreen />);
+    await press('admin-tournament-efek');
+    await press('admin-tournament-subs-6');
+    await press('admin-tournament-efek');
+    expect(screen.queryByTestId('admin-tournament-subs-6')).toBeNull();
+    expect(screen.getByTestId('admin-tournament-subs-2').props.accessibilityState).toMatchObject({ selected: true });
+  });
+
+  it('a second running EFEK tournament is refused in one line', async () => {
+    mockApi.adminCreateTournament.mockResolvedValue({ id: null, error: { message: 'efek_running' } });
+    await render(<NewTournamentScreen />);
+    await press('admin-tournament-efek');
+    await fireEvent.changeText(screen.getByTestId('admin-tournament-name'), 'EFEK 2');
+    await press('admin-tournament-area-limassol');
+    await fireEvent.changeText(screen.getByTestId('admin-tournament-fee'), '0');
+    await fireEvent.changeText(screen.getByTestId('admin-tournament-minutes'), '50');
+    await pressAsync('admin-tournament-save');
+    expect(screen.getByTestId('admin-tournament-error')).toHaveTextContent('An EFEK tournament is already running.');
+  });
+
+  it('editing: no EFEK switch', async () => {
+    await render(<EditTournamentScreen />);
+    expect(screen.queryByTestId('admin-tournament-efek')).toBeNull();
+  });
+});
+
 describe('Edit details', () => {
   it('sends only what changed, then goes back', async () => {
     await render(<EditTournamentScreen />);

@@ -17,7 +17,7 @@
 // (my call: components/ui is shared and isn't changed here).
 //
 // InviteCard is also app/i/[code].tsx's card.
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 
@@ -34,7 +34,9 @@ import {
   peekPendingInviteCode,
   previewInviteLink,
 } from '@/lib/invite-links';
-import { answerInvite, myWaitingInvites, type InviteGame, type InvitePerson } from '@/lib/invites';
+import { t } from '@/lib/i18n';
+import { answerInvite, myWaitingInvites, type InviteGame, type InvitePerson, type InviteTeam } from '@/lib/invites';
+import { efekTeamHref } from '@/lib/match/efek-api';
 import { formatEuros } from '@/lib/money/format';
 import { makeStyles } from '@/lib/theme';
 
@@ -42,7 +44,7 @@ import { makeStyles } from '@/lib/theme';
 export type CardInvite =
   | { kind: 'friend'; person: InvitePerson }
   | { kind: 'game'; person: InvitePerson; game: InviteGame }
-  | { kind: 'team'; person: InvitePerson; team: { id: string; name: string } };
+  | { kind: 'team'; person: InvitePerson; team: InviteTeam };
 
 export type AcceptMethod = 'card' | 'cash' | undefined;
 
@@ -59,6 +61,11 @@ export function inviteHeading(invite: CardInvite): string {
 export function inviteLine(invite: CardInvite): string | null {
   const first = invite.person.firstName;
   if (invite.kind === 'game') return invite.game.shareCents > 0 ? `Your share is ${formatEuros(invite.game.shareCents)}.` : null;
+  // E1 decision 7: an EFEK team says the one-team rule, even when the
+  // captain can't be named.
+  if (invite.kind === 'team' && invite.team.tournamentName) {
+    return first ? t('efek.popupLine', { name: first }) : t('efek.onlyOneTeam');
+  }
   if (!first) return null;
   if (invite.kind === 'team') return `${first} invited you to their team.`;
   return `${first} invited you to Futty with their link.`;
@@ -213,6 +220,7 @@ type Item =
 export async function loadWaiting(onCode?: (code: string | null) => void): Promise<Item[]> {
   const items: Item[] = [];
   let linkBooking: string | null = null;
+  let linkTeam: string | null = null;
   const code = await peekPendingInviteCode();
   onCode?.(code);
   if (code) {
@@ -221,8 +229,11 @@ export async function loadWaiting(onCode?: (code: string | null) => void): Promi
       const invite: CardInvite =
         preview.kind === 'game'
           ? { kind: 'game', person: preview.owner, game: preview.game }
-          : { kind: 'friend', person: preview.owner };
+          : preview.kind === 'team'
+            ? { kind: 'team', person: preview.owner, team: preview.team }
+            : { kind: 'friend', person: preview.owner };
       if (preview.kind === 'game') linkBooking = preview.game.bookingId;
+      if (preview.kind === 'team') linkTeam = preview.team.id;
       items.push({ source: 'link', code, invite });
     } else if ('refusal' in preview && preview.refusal !== 'needs_dob') {
       // It can't be answered: say why once (redeem's line), then it goes.
@@ -235,6 +246,8 @@ export async function loadWaiting(onCode?: (code: string | null) => void): Promi
     for (const w of waiting) {
       // The opened link's game is already first.
       if (w.kind === 'booking' && w.game.bookingId === linkBooking) continue;
+      // E1: the opened team link's own invite, already first.
+      if (w.kind === 'team' && w.team.id === linkTeam) continue;
       items.push({
         source: 'waiting',
         inviteId: w.inviteId,
@@ -276,7 +289,8 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
   // The kept code the last load looked at, so focus reloads only for a new one.
   const triedCode = useRef<string | null>(null);
   // Where to go once the sheet has gone (iOS shows one Modal at a time).
-  const next = useRef<string | null>(null);
+  // Where to go once the sheet has gone: a game's payment, or (E1) the EFEK team joined by its link.
+  const next = useRef<Href | null>(null);
   const mounted = useRef(true);
   useEffect(
     () => () => {
@@ -338,6 +352,7 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
       setError(null);
       let failed: string | null = null;
       let bookingId: string | null = null;
+      let teamId: string | null = null;
       if (item.source === 'link') {
         if (choice === 'decline') {
           // Decision 1: declining a link drops it; nothing is sent.
@@ -348,6 +363,7 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
           else {
             await clearPendingInviteCode();
             if (r.kind === 'game') bookingId = r.bookingId;
+            if (r.kind === 'team') teamId = r.teamId;
           }
         }
       } else {
@@ -363,9 +379,12 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
         return;
       }
       if (choice === 'accept') haptic.success();
-      if (bookingId) {
-        // A game means paying your share next: the sheet goes first.
-        next.current = bookingId;
+      if (bookingId || teamId) {
+        // A game means paying your share next; an EFEK team link opens the
+        // team (E1 decision 7). The sheet goes first.
+        next.current = bookingId
+          ? { pathname: '/booking-payment', params: { bookingId } }
+          : efekTeamHref(teamId as string);
         setOpen(false);
         return;
       }
@@ -390,9 +409,9 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
   }, []);
 
   const onDismissed = useCallback(() => {
-    const bookingId = next.current;
+    const to = next.current;
     next.current = null;
-    if (bookingId) router.push({ pathname: '/booking-payment', params: { bookingId } });
+    if (to) router.push(to);
   }, []);
 
   const heading = item && item.source !== 'link-refused' ? inviteHeading(item.invite) : 'Invite';

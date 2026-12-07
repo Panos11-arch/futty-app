@@ -10,7 +10,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Share } from 'react-native';
 
-import { describeInviteError, type InviteGame, type InvitePerson } from '@/lib/invites';
+import { t } from '@/lib/i18n';
+import { describeInviteError, type InviteGame, type InvitePerson, type InviteTeam } from '@/lib/invites';
 import { supabase } from '@/lib/supabase';
 
 /** A link code: 10 base62 characters (my_invite_link). */
@@ -80,8 +81,12 @@ const LINES: Record<string, string> = {
   player_not_found: 'You can’t add this player.',
 };
 
-/** One line for a result or error of redeem_invite_link. */
+/** E1 decision 7: an EFEK team link's refusals ("This team is full."). */
+const TEAM_LINK_REFUSALS = new Set(['team_full', 'already_in_efek_team', 'already_on_team']);
+
+/** One line for a result or error of redeem_invite_link, or an EFEK team link's refusal. */
 export function describeRedeem(key: string): string {
+  if (TEAM_LINK_REFUSALS.has(key)) return t(`efek.errors.${key}`);
   return LINES[key] ?? 'Couldn’t open this link. Try again.';
 }
 
@@ -90,6 +95,8 @@ export function describeRedeem(key: string): string {
 export type LinkPreview =
   | { kind: 'friend'; owner: InvitePerson }
   | { kind: 'game'; owner: InvitePerson; game: InviteGame }
+  /** E1 decision 7: an EFEK team's link, straight to "Join [team]?". */
+  | { kind: 'team'; owner: InvitePerson; team: InviteTeam }
   | { refusal: string }
   | { error: string };
 
@@ -98,9 +105,16 @@ export async function previewInviteLink(code: string): Promise<LinkPreview> {
   try {
     const { data, error } = await supabase.rpc('preview_invite_link', { p_code: code });
     if (error) return { error: error.message };
-    const row = (data ?? {}) as { kind?: string; error?: string; owner?: InvitePerson; game?: InviteGame | null };
+    const row = (data ?? {}) as {
+      kind?: string;
+      error?: string;
+      owner?: InvitePerson;
+      game?: InviteGame | null;
+      team?: InviteTeam | null;
+    };
     if (row.kind === 'friend' && row.owner) return { kind: 'friend', owner: row.owner };
     if (row.kind === 'game' && row.owner && row.game) return { kind: 'game', owner: row.owner, game: row.game };
+    if (row.kind === 'team' && row.owner && row.team) return { kind: 'team', owner: row.owner, team: row.team };
     return { refusal: row.error ?? 'unknown' };
   } catch {
     return { error: 'network' };
@@ -112,15 +126,16 @@ export async function previewInviteLink(code: string): Promise<LinkPreview> {
 export async function acceptInviteLink(
   code: string,
   method?: 'card' | 'cash',
-): Promise<{ kind: 'friend' } | { kind: 'game'; bookingId: string } | { error: string }> {
+): Promise<{ kind: 'friend' } | { kind: 'game'; bookingId: string } | { kind: 'team'; teamId: string } | { error: string }> {
   try {
     const { data, error } = await supabase.rpc(
       'accept_invite_link',
       method ? { p_code: code, p_method: method } : { p_code: code },
     );
     if (error) return { error: error.message };
-    const row = (data ?? {}) as { kind?: string; bookingId?: string };
+    const row = (data ?? {}) as { kind?: string; bookingId?: string; teamId?: string };
     if (row.kind === 'game' && typeof row.bookingId === 'string') return { kind: 'game', bookingId: row.bookingId };
+    if (row.kind === 'team' && typeof row.teamId === 'string') return { kind: 'team', teamId: row.teamId };
     return { kind: 'friend' };
   } catch {
     return { error: 'network' };

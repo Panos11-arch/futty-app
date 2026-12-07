@@ -1,6 +1,7 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 /** Team and booking invites (supabase/migrations/*_pay_guards_invites.sql).
@@ -75,7 +76,10 @@ export type InviteGame = {
 
 export type WaitingInvite =
   | { inviteId: string; kind: 'booking'; from: InvitePerson; game: InviteGame }
-  | { inviteId: string; kind: 'team'; from: InvitePerson; team: { id: string; name: string } };
+  | { inviteId: string; kind: 'team'; from: InvitePerson; team: InviteTeam };
+
+/** A team's card. tournamentName: an EFEK team's tournament (E1), else null. */
+export type InviteTeam = { id: string; name: string; tournamentName?: string | null };
 
 /** I1: the pending game and team invites waiting for me, in the server's
  *  order (games by kickoff, then teams oldest first). */
@@ -124,6 +128,9 @@ export function describeInviteError(error: PostgrestError) {
       return "You can't join this team.";
     case 'team_deleted':
       return 'This team was deleted.';
+    // E1 decision 5: one EFEK team per player.
+    case 'already_in_efek_team':
+      return t('efek.errors.already_in_efek_team');
     // S20A (b): player invites close when the side is full or at kickoff.
     case 'booking_full':
       return 'This game is full.';

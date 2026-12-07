@@ -295,6 +295,51 @@ describe('Invite pop-up', () => {
     expect(router.push).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b9' } });
   });
 
+  // E1 decision 7: an EFEK team's link and invites.
+  it('an EFEK team link: "Join [team]?", the one-team line; Accept opens the team', async () => {
+    mockPeek.mockResolvedValue(CODE);
+    mockPreview.mockResolvedValue({
+      kind: 'team',
+      owner: panos,
+      team: { id: 'team-9', name: 'Soton FC', tournamentName: 'EFEK tournament' },
+    });
+    mockWaiting.mockResolvedValue([
+      { inviteId: 'i9', kind: 'team', from: panos, team: { id: 'team-9', name: 'Soton FC', tournamentName: 'EFEK tournament' } },
+    ]);
+    mockAcceptLink.mockResolvedValue({ kind: 'team', teamId: 'team-9' });
+    await show();
+    // The link's own invite isn't shown twice.
+    expect(screen.queryByTestId('invite-popup-counter')).toBeNull();
+    expect(screen.getByText('Join Soton FC?')).toBeTruthy();
+    expect(screen.getByText('Panos invited you to their team in the EFEK tournament. You can be in only one EFEK team.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('invite-popup-accept'));
+    expect(mockAcceptLink).toHaveBeenCalledWith(CODE, undefined);
+    expect(router.push).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByTestId('stub-dismissed'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/efek/[teamId]', params: { teamId: 'team-9' } });
+  });
+
+  it('an EFEK invite from a captain nobody may see still says the one-team rule', async () => {
+    mockWaiting.mockResolvedValue([
+      { inviteId: 'i9', kind: 'team', from: nobody, team: { id: 'team-9', name: 'Soton FC', tournamentName: 'EFEK tournament' } },
+    ]);
+    await show();
+    expect(screen.getByText('You can be in only one EFEK team.')).toBeTruthy();
+  });
+
+  it('a full EFEK team link says so in one line', async () => {
+    mockPeek.mockResolvedValue(CODE);
+    mockPreview.mockResolvedValue({ refusal: 'team_full' });
+    await show();
+    expect(screen.getByText('This team is full.')).toBeTruthy();
+  });
+
+  it('a normal team invite keeps its line', async () => {
+    mockWaiting.mockResolvedValue([teamInvite('t1', 'Latsia FC')]);
+    await show();
+    expect(screen.getByText('Giorgos invited you to their team.')).toBeTruthy();
+  });
+
   it.each([
     ['card', 'invite-popup-card-pay'],
     ['cash', 'invite-popup-cash'],

@@ -73,6 +73,10 @@ jest.mock('@/lib/match/pins', () => ({
   pinTournament: (...a: unknown[]) => mockPinT(...a),
   unpinTournament: (...a: unknown[]) => mockUnpinT(...a),
 }));
+// E1: the EFEK card's read (none running unless a test says so).
+let mockEfek: Record<string, unknown> = { status: 'ready', data: null };
+const mockEfekReload = jest.fn();
+jest.mock('@/lib/match/use-efek', () => ({ useEfekTournament: () => ({ state: mockEfek, reload: mockEfekReload }) }));
 jest.mock('@/lib/match/use-tournament', () => ({
   useTournaments: () => ({ ...mockTournaments, reload: mockTournamentsReload }),
 }));
@@ -103,6 +107,7 @@ beforeEach(() => {
   mockPinT.mockResolvedValue({ error: null });
   mockUnpinT.mockResolvedValue({ error: null });
   mockTournaments = { status: 'ready', tournaments: [] };
+  mockEfek = { status: 'ready', data: null };
 });
 
 const tournament = (over: Record<string, unknown> = {}) => ({
@@ -323,6 +328,60 @@ describe('LEAGUES tab: tournaments (S10A)', () => {
     expect(screen.queryByTestId('leagues-row-child-tournament-t1')).toBeNull();
     await expand('tournaments');
     expect(facts('leagues-row-child-tournament-t1')).toEqual(['Tournament', 'Coming soon']);
+  });
+
+  // E1 decision 11: the EFEK card and Teams signed up, first in Tournaments.
+  it('EFEK: the card and its teams at the top of Tournaments, its own row not repeated', async () => {
+    mockTournaments = { status: 'ready', tournaments: [tournament(), tournament({ id: 'efek-1', name: 'EFEK tournament' })] };
+    mockEfek = {
+      status: 'ready',
+      data: {
+        id: 'efek-1',
+        name: 'EFEK tournament',
+        status: 'registration',
+        comingSoon: true,
+        signUpOpen: true,
+        minPlayers: 11,
+        maxPlayers: 18,
+        myTeamId: null,
+        teams: [
+          { id: 'team-1', name: 'Soton FC', kitColour: 'kitRed', captainName: 'Panos', accepted: 7, waiting: 5, minPlayers: 11, maxPlayers: 18, complete: false },
+        ],
+      },
+    };
+    await openLeagues();
+    expect(screen.queryByTestId('leagues-efek')).toBeNull();
+    await expand('tournaments');
+    expect(screen.getByTestId('leagues-efek')).toBeTruthy();
+    expect(screen.getByTestId('efek-card-sign-up')).toBeTruthy();
+    expect(screen.getByText('Soton FC')).toBeTruthy();
+    expect(screen.queryByTestId('leagues-row-child-tournament-efek-1')).toBeNull();
+    expect(screen.getByTestId('leagues-row-child-tournament-t1')).toBeTruthy();
+  });
+
+  it('EFEK: loading shows a skeleton', async () => {
+    mockTournaments = { status: 'ready', tournaments: [tournament()] };
+    mockEfek = { status: 'loading' };
+    await openLeagues();
+    await expand('tournaments');
+    expect(screen.getByTestId('efek-skeleton')).toBeTruthy();
+  });
+
+  it('EFEK: a failed load says so with Try again', async () => {
+    mockTournaments = { status: 'ready', tournaments: [tournament()] };
+    mockEfek = { status: 'error', error: 'network' };
+    await openLeagues();
+    await expand('tournaments');
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(mockEfekReload).toHaveBeenCalled();
+  });
+
+  it('no EFEK tournament running: no card', async () => {
+    mockTournaments = { status: 'ready', tournaments: [tournament()] };
+    await openLeagues();
+    await expand('tournaments');
+    expect(screen.queryByTestId('efek-card-sign-up')).toBeNull();
+    expect(screen.queryByTestId('efek-teams')).toBeNull();
   });
 
   it('a Coming soon tournament opens Coming soon with 16 teams', async () => {

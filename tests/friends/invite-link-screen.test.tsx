@@ -138,6 +138,21 @@ describe('Invite link screen', () => {
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/booking-payment', params: { bookingId: 'b1' } });
   });
 
+  it('an EFEK team link (E1): "Join [team]?", the one-team line; Accept opens the team', async () => {
+    mockPreview.mockResolvedValue({
+      kind: 'team',
+      owner: ann,
+      team: { id: 'team-9', name: 'Soton FC', tournamentName: 'EFEK tournament' },
+    });
+    mockAccept.mockResolvedValue({ kind: 'team', teamId: 'team-9' });
+    await open();
+    expect(await screen.findByText('Join Soton FC?')).toBeTruthy();
+    expect(screen.getByText('Ann invited you to their team in the EFEK tournament. You can be in only one EFEK team.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('invite-link-accept'));
+    expect(mockAccept).toHaveBeenCalledWith(CODE, undefined);
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/leagues/efek/[teamId]', params: { teamId: 'team-9' } });
+  });
+
   it('a game link where cash is allowed: Pay in cash', async () => {
     mockPreview.mockResolvedValue({ kind: 'game', owner: ann, game: { ...game, cashOk: true } });
     mockAccept.mockResolvedValue({ kind: 'game', bookingId: 'b1' });
@@ -186,6 +201,9 @@ describe('Invite link screen', () => {
     ['player_not_found', 'You can’t add this player.'],
     ['already_in_booking', 'You’re already in this game.'],
     ['player_left_game', 'You left this game.'],
+    // E1 decision 7: an EFEK team link.
+    ['team_full', 'This team is full.'],
+    ['already_in_efek_team', 'You’re already in an EFEK team.'],
   ])('a refusal (%s): its line, Done, and no name', async (refusal, line) => {
     mockPreview.mockResolvedValue({ refusal });
     await open();

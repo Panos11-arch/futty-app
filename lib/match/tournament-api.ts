@@ -36,7 +36,10 @@ export type TournamentHeader = {
   endDate: string | null;
   venueId: string | null;
   venueName: string | null;
+  /** 16; null only for the EFEK tournament with no team limit (E1). */
   maxTeams: number;
+  /** E1: the EFEK tournament. */
+  efek?: boolean;
   /** S10B: the teams with a spot. */
   teamsCount: number;
   /** S10B: teams waiting for a spot. */
@@ -217,10 +220,14 @@ export type TournamentInput = {
   startDate?: string | null;
   endDate?: string | null;
   registrationDeadline?: string | null;
+  /** E1 decision 1: 16, or null for no team limit (EFEK only). */
+  maxTeams?: number | null;
+  /** E1: chosen at creation only. */
+  efek?: boolean;
 };
 
 export async function adminCreateTournament(input: TournamentInput) {
-  const { data, error } = await supabase.rpc('admin_create_tournament', { p: { ...input, maxTeams: 16 } });
+  const { data, error } = await supabase.rpc('admin_create_tournament', { p: { maxTeams: 16, ...input } });
   return { id: (data as string | null) ?? null, error: error as RpcError };
 }
 

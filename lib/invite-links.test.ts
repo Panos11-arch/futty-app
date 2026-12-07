@@ -263,6 +263,27 @@ describe('I1: preview and accept a link', () => {
     await expect(previewInviteLink(CODE)).resolves.toEqual({ refusal: 'unknown' });
   });
 
+  it('previewInviteLink: an EFEK team link (E1) with its team', async () => {
+    const team = { id: 'team-9', name: 'Soton FC', tournamentName: 'EFEK tournament' };
+    mockRpc.mockResolvedValueOnce({ data: { kind: 'team', owner, team }, error: null });
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ kind: 'team', owner, team });
+    mockRpc.mockResolvedValueOnce({ data: { error: 'team_full' }, error: null });
+    await expect(previewInviteLink(CODE)).resolves.toEqual({ refusal: 'team_full' });
+  });
+
+  it('acceptInviteLink: an EFEK team link gives the team joined', async () => {
+    mockRpc.mockResolvedValueOnce({ data: { kind: 'team', teamId: 'team-9' }, error: null });
+    await expect(acceptInviteLink(CODE)).resolves.toEqual({ kind: 'team', teamId: 'team-9' });
+  });
+
+  it.each([
+    ['team_full', 'This team is full.'],
+    ['already_in_efek_team', 'You’re already in an EFEK team.'],
+    ['already_on_team', 'Already in this team.'],
+  ])('describeRedeem: an EFEK team link refusal (%s)', (code, line) => {
+    expect(describeRedeem(code)).toBe(line);
+  });
+
   it('previewInviteLink: a malformed code is link_not_found without the server; failures are errors', async () => {
     await expect(previewInviteLink('nope')).resolves.toEqual({ refusal: 'link_not_found' });
     expect(mockRpc).not.toHaveBeenCalled();

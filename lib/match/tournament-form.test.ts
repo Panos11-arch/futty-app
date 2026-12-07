@@ -60,6 +60,36 @@ describe('toTournamentInput', () => {
   });
 });
 
+describe('the EFEK tournament (E1 decision 1)', () => {
+  it('a normal tournament sends neither efek nor a team limit (the server keeps 16)', () => {
+    const r = toTournamentInput(form);
+    expect(r).not.toHaveProperty('input.efek');
+    expect(r).not.toHaveProperty('input.maxTeams');
+  });
+
+  it('EFEK: efek and 16 teams, or no team limit; up to 7 subs', () => {
+    expect(toTournamentInput({ ...form, efek: true, squadSubs: 7 })).toMatchObject({
+      input: { efek: true, maxTeams: 16, squadSubs: 7 },
+    });
+    expect(toTournamentInput({ ...form, efek: true, noTeamLimit: true })).toMatchObject({
+      input: { efek: true, maxTeams: null },
+    });
+  });
+
+  it('No team limit without EFEK is ignored', () => {
+    expect(toTournamentInput({ ...form, noTeamLimit: true })).not.toHaveProperty('input.maxTeams');
+  });
+
+  it('the edit screen reads it back, and only a changed limit is sent', () => {
+    const header = { id: 't1', name: 'EFEK', area: 'London', format: '11-a-side', entryFeeCents: 0, efek: true, maxTeams: null } as unknown as Tournament;
+    const initial = formFromTournament(header);
+    expect(initial).toMatchObject({ efek: true, noTeamLimit: true });
+    expect(toTournamentChanges(initial, { ...initial, noTeamLimit: false, matchMinutes: initial.matchMinutes })).toEqual({
+      input: { maxTeams: 16 },
+    });
+  });
+});
+
 describe('Cyprus times', () => {
   it('a Cyprus day and time is the right instant, winter and summer', () => {
     expect(cyprusInstant('2026-12-06', '19:00')).toBe('2026-12-06T17:00:00.000Z');
@@ -103,6 +133,8 @@ describe('formFromTournament', () => {
       squadSubs: 1,
       entryFee: '6.50',
       matchMinutes: '40',
+      efek: false,
+      noTeamLimit: false,
     });
   });
 

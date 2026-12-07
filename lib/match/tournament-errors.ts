@@ -2,6 +2,8 @@
 // (20261127130200_match_s10a_tournament_play.sql; match-record.md 1o). Each
 // is one line of at most 10 words: what happened, and what to do.
 
+import { t } from '@/lib/i18n';
+
 const WORDS: Record<string, string> = {
   // Captains: registration and squads.
   not_authenticated: 'Sign in to do this.',
@@ -42,8 +44,12 @@ const WORDS: Record<string, string> = {
   shootout_not_allowed: 'Penalties only count in a drawn knockout game.',
 };
 
-export const TOURNAMENT_ERROR_CODES = Object.keys(WORDS);
+/** E1: the EFEK tournament's options, in the words files (read when shown). */
+const EFEK_CODES = new Set(['efek_running', 'too_many_teams', 'efek_sign_up_only']);
+
+export const TOURNAMENT_ERROR_CODES = [...Object.keys(WORDS), ...EFEK_CODES];
 
 export function describeTournamentError(error: { message: string }): string {
+  if (EFEK_CODES.has(error.message)) return t(`efek.errors.${error.message}`);
   return WORDS[error.message] ?? 'That didn’t go through. Try again.';
 }

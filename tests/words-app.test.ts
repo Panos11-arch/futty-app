@@ -62,6 +62,8 @@ const SHARED = new Set([
  * Panos to shorten in the spec first.
  */
 const KEPT: Record<string, string> = {
+  // E1 decision 7: the EFEK pop-up's line, Panos's own sentence.
+  'x invited you to their team in the EFEK tournament. You can be in only one EFEK team.': 'E1 decision 7, the EFEK pop-up',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',
