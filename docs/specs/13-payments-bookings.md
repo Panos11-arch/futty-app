@@ -523,6 +523,7 @@ The name is "La Rouleta" (Panos, 7 December; first called Americano).
 - **Points and tie-breaks:** as in any league.
 - **Price:** like any booking. Each team pays half a pitch for each of its 4 games, so the 4 teams together pay both pitches for 2 hours. Each player pays their part plus the service fee (on a €60-an-hour 5-a-side: €6.45 each).
 - **Public or private,** like any booking, and it follows the venue's cancellation policy.
+- **Premium only (Panos, 7 December):** only Futty Premium players (Premium or Premium Plus) can book La Rouleta or join one, as for leagues and tournaments. The server checks every player when they book or join; a Basic player is offered Go Premium. Android players can't buy Premium yet (N5), so they can't take part until then.
 
 ## Cash, debt and venue credit
 
