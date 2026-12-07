@@ -44,7 +44,8 @@ const fixture = (over: Partial<DayFixture>): DayFixture => ({
 
 let mockLeagues: Record<string, unknown>;
 let mockMyTeams: Record<string, unknown>;
-let mockPremiumOn = false;
+// 9 and 11-a-side open by app_rules (Panos, 7 December), not a constant in the app.
+let mockNineOpen = false;
 const mockLeaguesReload = jest.fn();
 const mockListPins = jest.fn();
 const mockPin = jest.fn();
@@ -57,11 +58,12 @@ const mockTournamentsReload = jest.fn();
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/haptics', () => ({ haptic: { tap: jest.fn(), success: jest.fn(), error: jest.fn() } }));
-jest.mock('@/lib/premium', () => {
-  const actual = jest.requireActual<typeof import('@/lib/premium')>('@/lib/premium');
+jest.mock('@/lib/use-rules', () => {
+  const { SPEC_RULES } = jest.requireActual<typeof import('@/lib/rules.fixtures')>('@/lib/rules.fixtures');
   return {
-    ...actual,
-    leagueFormatOpen: (format: string, on: boolean = mockPremiumOn) => actual.leagueFormatOpen(format, on),
+    useRules: () => ({
+      state: { status: 'ready', rules: { ...SPEC_RULES, league_9aside_open: mockNineOpen }, fresh: true },
+    }),
   };
 });
 jest.mock('@/lib/use-leagues', () => ({ useLeagues: () => ({ ...mockLeagues, reload: mockLeaguesReload }) }));
@@ -90,7 +92,7 @@ const today = cyprusDateKey(new Date());
 beforeEach(() => {
   jest.clearAllMocks();
   g.mockSearchParams = {};
-  mockPremiumOn = false;
+  mockNineOpen = false;
   mockLeagues = {
     status: 'ready',
     leagues: [
@@ -217,7 +219,7 @@ describe('LEAGUES tab', () => {
     expect(screen.queryByTestId('leagues-row-child-limassol-5-a-side')).toBeNull();
   });
 
-  it('9 and 11-a-side show Coming soon while Team Premium is off, even with a league in sign-up', async () => {
+  it('9 and 11-a-side show Coming soon while the rules keep them closed, even with a league in sign-up', async () => {
     await openLeagues();
     await expand('limassol');
     expect(facts('leagues-row-child-limassol-9-a-side')).toEqual(['Limassol 9s', 'Coming soon']);
@@ -229,11 +231,12 @@ describe('LEAGUES tab', () => {
     });
   });
 
-  it('with Team Premium on, a 9-a-side league in sign-up opens its page', async () => {
-    mockPremiumOn = true;
+  it('once app_rules opens 9-a-side, its league in sign-up opens its page; 11-a-side stays Coming soon', async () => {
+    mockNineOpen = true;
     await openLeagues();
     await expand('limassol');
     expect(facts('leagues-row-child-limassol-9-a-side')).toEqual(['Limassol 9s', 'Sign-up open']);
+    expect(facts('leagues-row-child-limassol-11-a-side')).toEqual(['Limassol 11-a-side League', 'Coming soon']);
     await fireEvent.press(screen.getByTestId('leagues-row-child-limassol-9-a-side'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/[id]', params: { id: 'l9' } });
   });

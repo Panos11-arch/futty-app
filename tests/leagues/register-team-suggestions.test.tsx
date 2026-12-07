@@ -39,8 +39,6 @@ const team: Team = {
   goals: 0,
   roster_size: 5,
   substitute_slots: 1,
-  premium_9aside: false,
-  premium_11aside: false,
   created_at: '2026-12-01T10:00:00Z',
   kit_colour: 'kitBlue',
 };
@@ -52,7 +50,15 @@ jest.mock('@/lib/use-profile', () => ({
   useProfile: () => ({ status: 'ready', profile: { username: 'cap' }, reload: jest.fn() }),
 }));
 jest.mock('@/lib/use-league-teams', () => ({ useLeagueTeams: () => ({ status: 'ready', rows: [], reload: jest.fn() }) }));
-jest.mock('@/lib/leagues', () => ({ registerTeamForLeague: jest.fn() }));
+// Premium to play: every member has Premium here (registration-sheet and league-sections tests cover the list).
+jest.mock('@/lib/leagues', () => {
+  const recheck = jest.fn();
+  return {
+    ...jest.requireActual('@/lib/leagues'),
+    registerTeamForLeague: jest.fn(),
+    useSquadNotPremium: () => ({ players: [], recheck }),
+  };
+});
 jest.mock('@/lib/invite', () => ({ shareTeamInvite: jest.fn() }));
 jest.mock('@/lib/teams', () => ({
   ...jest.requireActual('@/lib/teams'),

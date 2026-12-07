@@ -11,9 +11,7 @@ import {
   fetchPlayerTeams,
   fetchTeamCompetitions,
   getTeamRoster,
-  hasTeamPremium,
   inviteTeamMember,
-  isPremiumFormat,
   KIT_COLOURS,
   leaveTeam,
   passCaptaincy,
@@ -54,9 +52,7 @@ const team = {
   city: 'Nicosia',
   kit_colour: 'kitRed',
   deleted_at: null,
-  premium_9aside: true,
-  premium_11aside: false,
-} as Team;
+} as unknown as Team;
 
 describe('server calls', () => {
   it('createMyTeam sends the trimmed name, kit, roster and the friends', async () => {
@@ -170,14 +166,6 @@ describe('kits and premium', () => {
     expect(teamKit({ kit_colour: null })).toBeNull();
     expect(teamKit({ kit_colour: 'kitPink' })).toBeNull();
     expect(teamKit({})).toBeNull();
-  });
-
-  it('Team Premium gates only 9 and 11 a side', () => {
-    expect(isPremiumFormat('9-a-side')).toBe(true);
-    expect(isPremiumFormat('5-a-side')).toBe(false);
-    expect(hasTeamPremium(team, '9-a-side')).toBe(true);
-    expect(hasTeamPremium(team, '11-a-side')).toBe(false);
-    expect(hasTeamPremium(team, '5-a-side')).toBe(true);
   });
 });
 

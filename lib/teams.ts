@@ -9,23 +9,6 @@ export const ROSTER_SIZE_PRESETS = [5, 7, 9, 11];
 /** The towns a team can be in (the same list as the Leagues create-team form). */
 export const TEAM_CITIES = ['Nicosia', 'Limassol', 'Larnaca', 'Paphos'] as const;
 
-/** Formats Team Premium gates, and what a season costs — supabase/team-premium.sql. */
-export const PREMIUM_FORMAT_PRICES: Record<string, number> = {
-  '9-a-side': 45,
-  '11-a-side': 59,
-};
-
-export function isPremiumFormat(format: string): format is keyof typeof PREMIUM_FORMAT_PRICES {
-  return format in PREMIUM_FORMAT_PRICES;
-}
-
-// Must match the non-consumable Product IDs created in App Store Connect,
-// and PRODUCT_FORMATS in supabase/functions/verify-team-purchase/index.ts.
-export const TEAM_PREMIUM_SKUS: Record<'9-a-side' | '11-a-side', string> = {
-  '9-a-side': 'team_premium_9aside',
-  '11-a-side': 'team_premium_11aside',
-};
-
 export type Team = {
   id: string;
   name: string;
@@ -39,8 +22,6 @@ export type Team = {
   goals: number;
   roster_size: number;
   substitute_slots: number;
-  premium_9aside: boolean;
-  premium_11aside: boolean;
   created_at: string;
   /** S20A: the team's kit token; null for teams made before S20A. */
   kit_colour?: string | null;
@@ -49,14 +30,6 @@ export type Team = {
 };
 
 export { KIT_COLOURS, teamKit } from '@/lib/team-kit';
-
-/** True when this team already has Team Premium for the given format —
- *  false (not an error) for any format Team Premium doesn't gate. */
-export function hasTeamPremium(team: Team, format: string) {
-  if (format === '9-a-side') return team.premium_9aside;
-  if (format === '11-a-side') return team.premium_11aside;
-  return true;
-}
 
 /** get_team_roster: avatar fields added by A12 (pay_profile_avatar). */
 export type RosterMember = {
@@ -254,15 +227,4 @@ const TEAM_ERRORS: Record<string, string> = {
 /** One line for a refused team action: what happened and what to do. */
 export function describeTeamError(error: { message: string } | null) {
   return (error && TEAM_ERRORS[error.message]) || 'Something went wrong. Try again.';
-}
-
-// There is deliberately no client-side setTeamPremium() here anymore.
-// premium_9aside/premium_11aside are now locked down (supabase/team-premium-
-// payments.sql revokes client execute on set_team_premium) and can only be
-// set by verify-team-purchase after confirming a real purchase directly with
-// Apple — this just calls that function.
-export async function verifyTeamPurchaseOnServer(transactionId: string, productId: string, teamId: string) {
-  return supabase.functions.invoke<{ active: boolean }>('verify-team-purchase', {
-    body: { transactionId, productId, teamId },
-  });
 }

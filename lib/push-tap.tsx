@@ -95,6 +95,8 @@ export function routeForPushData(raw: unknown): Href {
 
   // S14: "You'd have made Team of the Week" (and any Premium and offers notice) opens Premium.
   if (data.type === 'premium_offers') return '/account/premium';
+  // Premium to play: "Premium ended" opens the plans to renew.
+  if (data.type === 'premium_ended') return { pathname: '/premium-plan', params: { plan: 'personal' } };
 
   const matchId = stringId(data, 'matchId');
   // Levels like Playtomic: the booker's score was rejected, so he corrects it.

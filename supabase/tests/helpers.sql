@@ -1459,7 +1459,8 @@ $$;
 -- S10 (the competition page, match-record.md decision 1n).
 
 -- A team called p_name captained by p_captain, with p_players as players
--- (a roster of 1 is enough to register).
+-- (a roster of 1 is enough to register). Everyone in it has Premium, as
+-- leagues and tournaments need (match_premium_leagues).
 create or replace function tests.s10_team(p_name text, p_captain uuid, p_players uuid[] default '{}')
 returns uuid
 language plpgsql
@@ -1469,8 +1470,10 @@ declare
   v_player uuid;
 begin
   update public.teams set roster_size = 1 where id = v_team;
+  perform tests.make_premium(p_captain);
   perform tests.join_team(v_team, p_captain, 'captain');
   foreach v_player in array p_players loop
+    perform tests.make_premium(v_player);
     perform tests.join_team(v_team, v_player, 'player');
   end loop;
   return v_team;

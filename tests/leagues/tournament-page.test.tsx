@@ -138,6 +138,10 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// Premium to play: the registration sheet asks whether I have Premium (a Premium captain here).
+jest.mock('@/lib/use-profile', () => ({
+  useProfile: () => ({ status: 'ready', profile: { is_premium: true }, reload: jest.fn() }),
+}));
 
 // ---- Data -------------------------------------------------------------------
 

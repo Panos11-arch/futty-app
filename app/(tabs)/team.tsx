@@ -1,6 +1,6 @@
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 
 import { AddPlayerRow } from '@/components/add-player-row';
 import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
@@ -26,17 +26,14 @@ import { useAuth } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
 import { teamHref } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
-import { TEAM_PREMIUM_ENABLED } from '@/lib/premium';
 import {
   cancelTeamInvite,
   deleteTeam,
   describeTeamError,
   fetchPendingTeamInvites,
   getTeamRoster,
-  hasTeamPremium,
   leaveTeam,
   passCaptaincy,
-  PREMIUM_FORMAT_PRICES,
   removeTeamMember,
   type PendingTeamInvite,
   type RosterMember,
@@ -47,8 +44,6 @@ import { useMyTeams } from '@/lib/use-my-teams';
 import { useProfile } from '@/lib/use-profile';
 import { avatarLook } from '@/lib/avatar';
 import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
-
-type PremiumFormat = '9-a-side' | '11-a-side';
 
 function roleLabel(role: string) {
   if (role === 'captain') return 'Captain';
@@ -129,80 +124,6 @@ function TeamStatRings({ team, winRate }: { team: Team; winRate: number | null }
       <StatTile label="Goals" value={team.goals} tone="info" size={size} />
       <StatTile label="XP" value={team.xp} tone="warning" size={size} />
       {winRate !== null ? <StatTile label="Win rate" value={`${winRate}%`} tone="green" size={size} /> : null}
-    </View>
-  );
-}
-
-/** premium_9aside/premium_11aside are only ever set by verify-team-purchase
- *  after a real Apple purchase (supabase/team-premium-payments.sql). "Buy"
- *  navigates to the same /premium-plan popup every other Premium entry
- *  point uses (account/premium.tsx, the League tab's "Buy Team Premium"
- *  prompts) — this row used to open its own separate useIAP purchase
- *  directly, which was a second, divergent path to the exact same purchase
- *  and the actual bug report: it meant this was the one place in the app
- *  that didn't show the plan/price/bullets confirmation screen before
- *  charging anything. There is now exactly one place that ever calls
- *  requestPurchase() for Team Premium — app/premium-plan.tsx. */
-function TeamPremiumRow({ team, format }: { team: Team; format: PremiumFormat }) {
-  const styles = useStyles();
-  const enabled = hasTeamPremium(team, format);
-
-  return (
-    <ListRow
-      variant="pill"
-      leading={{ icon: 'crown.fill' }}
-      title={`${format} — €${PREMIUM_FORMAT_PRICES[format]}/season`}
-      trailing={
-        enabled ? (
-          <View style={styles.premiumActive}>
-            <Text variant="callout" tone="success">
-              Active
-            </Text>
-            {/* Team Premium is a one-time (non-consumable) purchase, so unlike
-                a subscription there's no "cancel" for Apple to manage — the
-                only way it ever comes off is a refund, which only Apple can
-                approve. This just opens their own refund-request flow;
-                apple-server-notifications already reacts correctly once/if
-                Apple grants one (see supabase/team-premium-forfeit.sql). */}
-            <Button
-              label="Request a refund"
-              variant="plain"
-              onPress={() => Linking.openURL('https://reportaproblem.apple.com/')}
-            />
-          </View>
-        ) : Platform.OS === 'ios' ? (
-          <Button
-            label="Buy"
-            variant="secondary"
-            onPress={() =>
-              router.push({
-                pathname: '/premium-plan',
-                params: { plan: `team-${format}`, teamId: team.id },
-              })
-            }
-          />
-        ) : (
-          <Text variant="callout" tone="inkMuted">
-            iOS only for now
-          </Text>
-        )
-      }
-    />
-  );
-}
-
-function TeamPremiumSection({ team }: { team: Team }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.section}>
-      <SectionHeader title="Team Premium" />
-      <Text variant="callout" tone="inkMuted">
-        Needed for 9-a-side and 11-a-side leagues.
-      </Text>
-      <View style={styles.rows}>
-        <TeamPremiumRow team={team} format="9-a-side" />
-        <TeamPremiumRow team={team} format="11-a-side" />
-      </View>
     </View>
   );
 }
@@ -405,8 +326,6 @@ function TeamDetail({
 
         <TeamStatRings team={team} winRate={winRate} />
       </Card>
-
-      {isCaptain && TEAM_PREMIUM_ENABLED ? <TeamPremiumSection team={team} /> : null}
 
       {/* S20C: captain only; the server checks the captain too. */}
       {isCaptain ? <LookingForGamesSection teamId={team.id} /> : null}
@@ -692,7 +611,6 @@ const useStyles = makeStyles(({ colors }) => ({
   // Drawn so it can be measured, never seen or read.
   probe: { position: 'absolute', opacity: 0, top: 0, left: 0 },
   rows: { gap: space.sm },
-  premiumActive: { alignItems: 'flex-end' },
   inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm, flexWrap: 'wrap' },
   sheetActions: { gap: space.sm },
 }));

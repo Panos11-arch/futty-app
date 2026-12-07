@@ -1,5 +1,6 @@
 import type { League } from '@/lib/leagues';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
+import { SPEC_RULES } from '@/lib/rules.fixtures';
 import {
   buildLeagueDirectory,
   competitionBadge,
@@ -86,14 +87,15 @@ describe('buildLeagueDirectory', () => {
     league({ id: 'n11', format: '11-a-side', scope: 'Nicosia', stage: 'signup', name: 'Nicosia 11s' }),
   ];
 
-  it('9 and 11-a-side show Coming soon while Team Premium is off, even with a season', () => {
-    const nicosia = buildLeagueDirectory(nineAndEleven, []).cities[0].entries;
+  it('9 and 11-a-side show Coming soon while the rules keep them closed, even with a season', () => {
+    const nicosia = buildLeagueDirectory(nineAndEleven, [], { rules: SPEC_RULES }).cities[0].entries;
     expect(nicosia.find((e) => e.format === '9-a-side')).toMatchObject({ state: 'coming_soon', stageLabel: 'Coming soon' });
     expect(nicosia.find((e) => e.format === '11-a-side')).toMatchObject({ state: 'coming_soon', stageLabel: 'Coming soon' });
   });
 
-  it('9 and 11-a-side open with Team Premium on', () => {
-    const nicosia = buildLeagueDirectory(nineAndEleven, [], { teamPremiumEnabled: true }).cities[0].entries;
+  it('9 and 11-a-side open when app_rules opens them (Panos, 7 December), not by a constant', () => {
+    const rules = { ...SPEC_RULES, league_9aside_open: true, league_11aside_open: true };
+    const nicosia = buildLeagueDirectory(nineAndEleven, [], { rules }).cities[0].entries;
     expect(nicosia.find((e) => e.format === '9-a-side')?.state).toBe('running');
     expect(nicosia.find((e) => e.format === '11-a-side')?.state).toBe('signup');
   });

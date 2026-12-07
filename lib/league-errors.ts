@@ -2,6 +2,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 
 import { TOO_YOUNG_MESSAGE } from '@/lib/age';
 import { FIXTURE_SCHEDULING_WINDOW_DAYS } from '@/lib/fixtures';
+import { t } from '@/lib/i18n';
 import { TEAM_NAME_TAKEN } from '@/lib/teams';
 
 /** Maps the plain-text exceptions raised by supabase/teams.sql and
@@ -45,14 +46,16 @@ export function describeLeagueError(error: PostgrestError) {
       return 'This league has no divisions to promote or relegate between.';
     case 'divisions_not_found':
       return 'This league’s divisions weren’t found. Try again.';
-    case 'team_premium_required':
-      return 'This format needs Team Premium. Get it for this team.';
+    // Premium to play (Panos, 7 December): Team Premium is dropped; every
+    // player needs his own Premium, and 9 and 11-a-side open by a rule.
+    case 'squad_not_premium':
+    case 'premium_required_to_join_team':
+    case 'league_format_closed':
+      return t(`premiumToPlay.errors.${error.message}`);
     case 'roster_incomplete':
       return 'Add your full squad before registering for a league.';
     case 'already_have_team_in_league':
       return 'You already have a team here. One per captain.';
-    case 'not_a_premium_format':
-      return 'Team Premium only applies to 9-a-side and 11-a-side.';
     case 'fixture_not_found':
       return 'That fixture no longer exists.';
     case 'date_out_of_range':

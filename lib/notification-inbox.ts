@@ -165,6 +165,8 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   booking_switched: F,
   cancellation_fee_failed: F,
   cash_unpaid_prompt: F,
+  // Premium to play: Premium ended, and a side short of Premium players.
+  competition_not_premium: F,
   content_hidden: F,
   content_removed: F,
   credit_dispute_lost: F,
@@ -191,6 +193,7 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   match_score_rejected: F,
   motm_vote_open: F,
   next_game_lock_screen: F,
+  premium_ended: F,
   premium_offers: F,
   saved_search_match: F,
   short_game_warning: F,
@@ -318,6 +321,9 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   content_hidden: look('flag.fill', 'warning'),
   content_removed: look('flag.fill', 'danger'),
   premium_offers: look('crown.fill', 'positive'),
+  // Premium to play (Panos, 7 December).
+  premium_ended: look('crown.fill', 'warning'),
+  competition_not_premium: look('exclamationmark.circle.fill', 'warning'),
   // Venues.
   venue_booking_cancelled: look('xmark', 'neutral'),
   venue_closed_new_bookings: look('building.2.fill', 'warning'),

@@ -1,10 +1,8 @@
-// P7: Team Premium is off for the first release. Nothing offers it, and the
-// leagues that need it say they're coming soon.
+// Premium to play (Panos, 7 December): Team Premium is dropped; Basic books
+// pitches, joins squads and plays EFEK; Premium plays leagues and tournaments.
 import {
   defaultPlan,
   isPremiumPlayer,
-  leagueFormatOpen,
-  openablePlan,
   PERSONAL_PREMIUM_SKU,
   PERSONAL_PREMIUM_SKUS,
   personalPremiumPerks,
@@ -12,37 +10,29 @@ import {
   PREMIUM_PLUS_SKU,
   premiumPlans,
   premiumTier,
-  TEAM_PREMIUM_ENABLED,
 } from '@/lib/premium';
 import { SPEC_RULES } from '@/lib/rules.fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
-describe('Team Premium flag', () => {
-  it('is off for the release', () => {
-    expect(TEAM_PREMIUM_ENABLED).toBe(false);
+describe('Premium to play: the plan cards', () => {
+  it('Basic: book pitches and join squads, and play in EFEK', () => {
+    const basic = premiumPlans({ adsLive: false, rules: SPEC_RULES, prices: {}, tier: 'basic' })[0];
+    expect(basic.perks).toEqual(['Book pitches and join squads', 'Play in EFEK']);
   });
 
-  it('closes only the leagues that need Team Premium while it is off', () => {
-    expect(leagueFormatOpen('5-a-side')).toBe(true);
-    expect(leagueFormatOpen('7-a-side')).toBe(true);
-    expect(leagueFormatOpen('9-a-side')).toBe(false);
-    expect(leagueFormatOpen('11-a-side')).toBe(false);
+  it('Premium: playing in leagues and tournaments comes first, then the booking perks', () => {
+    expect(personalPremiumPerks(SPEC_RULES)).toEqual([
+      'Play in leagues and tournaments',
+      'Book up to 14 days ahead, not just 7',
+      'No service fee on your own spot',
+    ]);
   });
 
-  it('opens them again when it is on', () => {
-    expect(leagueFormatOpen('9-a-side', true)).toBe(true);
-    expect(leagueFormatOpen('11-a-side', true)).toBe(true);
-  });
-
-  it('turns a Team Premium link into Personal Premium while it is off', () => {
-    expect(openablePlan('team-9-a-side')).toBe('personal');
-    expect(openablePlan('team-11-a-side')).toBe('personal');
-    expect(openablePlan('personal')).toBe('personal');
-    expect(openablePlan('team-9-a-side', true)).toBe('team-9-a-side');
+  it('Premium: no perks until the rules have loaded, as before', () => {
+    expect(personalPremiumPerks(null)).toEqual([]);
   });
 });
-
 
 describe('premiumPriceMismatch / warnIfPremiumPriceDiffers (F6)', () => {
   const { premiumPriceMismatch, warnIfPremiumPriceDiffers } = jest.requireActual<typeof import('@/lib/premium')>('@/lib/premium');

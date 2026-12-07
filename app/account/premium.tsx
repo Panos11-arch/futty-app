@@ -12,15 +12,13 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { IconCircle } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
-import { isPremiumPlayer, personalPremiumPriceLabel, TEAM_PREMIUM_ENABLED } from '@/lib/premium';
+import { isPremiumPlayer, personalPremiumPriceLabel } from '@/lib/premium';
 import { usePremiumStorePrice } from '@/lib/use-premium-store-price';
-import { hasTeamPremium, PREMIUM_FORMAT_PRICES } from '@/lib/teams';
-import { useMyTeams } from '@/lib/use-my-teams';
 import { useRules } from '@/lib/use-rules';
 import { useProfile } from '@/lib/use-profile';
 
 type PlanRow = {
-  plan: 'personal' | 'team-9-a-side' | 'team-11-a-side';
+  plan: 'personal';
   icon: React.ComponentProps<typeof IconSymbol>['name'];
   title: string;
   priceLabel: string;
@@ -28,20 +26,19 @@ type PlanRow = {
   disabledNote?: string;
 };
 
-/** Every premium option in one place, each showing its current status —
- *  tapping any row opens the full activation page (app/premium-plan.tsx,
- *  item 11) rather than doing anything inline here. */
+/** Premium in one place, with its current status — tapping the row opens
+ *  the full activation page (app/premium-plan.tsx, item 11) rather than doing
+ *  anything inline here. Team Premium is dropped (Panos, 7 December). */
 export default function GoPremiumScreen() {
   const styles = useStyles();
   const profile = useProfile();
-  const myTeams = useMyTeams();
   // The Premium price label is a rule (P10); blank until the rules are loaded.
   const rulesState = useRules().state;
   const rules = rulesState.status === 'ready' ? rulesState.rules : null;
   // The store's live price once it loads, as on the plan sheet (F6).
   const storePrice = usePremiumStorePrice(rules?.premium_price_label);
 
-  if (profile.status === 'loading' || myTeams.status === 'loading') {
+  if (profile.status === 'loading') {
     return (
       <SafeAreaView style={styles.screen} edges={['top']}>
         <View style={styles.content}>
@@ -53,13 +50,7 @@ export default function GoPremiumScreen() {
     );
   }
 
-  // Team Premium is per-team; a captain of more than one team manages the
-  // rest from that team's own screen (Team tab) — this list only surfaces
-  // the first, same simplification the Home screen's TeamPremiumBox makes.
-  const myCaptainedTeam =
-    myTeams.status === 'ready' ? myTeams.teams.find((t) => t.role === 'captain')?.team ?? null : null;
-
-  const allRows: PlanRow[] = [
+  const rows: PlanRow[] = [
     {
       plan: 'personal',
       icon: 'star.fill',
@@ -67,25 +58,7 @@ export default function GoPremiumScreen() {
       priceLabel: personalPremiumPriceLabel(rules, storePrice),
       active: isPremiumPlayer(profile) === true,
     },
-    {
-      plan: 'team-9-a-side',
-      icon: 'shield.fill',
-      title: 'Team Premium — 9-a-side',
-      priceLabel: `€${PREMIUM_FORMAT_PRICES['9-a-side']}/season`,
-      active: !!myCaptainedTeam && hasTeamPremium(myCaptainedTeam, '9-a-side'),
-      disabledNote: myCaptainedTeam ? undefined : 'Captain a team to unlock',
-    },
-    {
-      plan: 'team-11-a-side',
-      icon: 'shield.fill',
-      title: 'Team Premium — 11-a-side',
-      priceLabel: `€${PREMIUM_FORMAT_PRICES['11-a-side']}/season`,
-      active: !!myCaptainedTeam && hasTeamPremium(myCaptainedTeam, '11-a-side'),
-      disabledNote: myCaptainedTeam ? undefined : 'Captain a team to unlock',
-    },
   ];
-  // Team Premium is off for the release (lib/premium.ts).
-  const rows = allRows.filter((row) => row.plan === 'personal' || TEAM_PREMIUM_ENABLED);
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
@@ -118,7 +91,7 @@ export default function GoPremiumScreen() {
                     : () =>
                         router.push({
                           pathname: '/premium-plan',
-                          params: { plan: row.plan, teamId: myCaptainedTeam?.id ?? '' },
+                          params: { plan: row.plan },
                         })
                 }
               />

@@ -18,6 +18,10 @@ declare
   v_match uuid := tests.s10_schedule(v_fixture, now() + interval '2 days');
   v_side text := (select side from public.match_sides where match_id = tests.s10_match(v_fixture) and team_id = t_h);
 begin
+  -- Players in a league have Premium (match_premium_leagues).
+  perform tests.make_premium(early);
+  perform tests.make_premium(late);
+  perform tests.make_premium(new_cap);
   assert exists (select 1 from public.match_players where match_id = v_match and profile_id = leaver and left_at is null),
     'a member is on the match';
 

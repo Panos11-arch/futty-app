@@ -161,7 +161,9 @@
       "credit_released": "Credit you can use again",
       "credit_dispute_lost": "Credit removed after a dispute",
       "venue_credit_refunded": "A credit purchase is refunded",
-      "venue_credit_dispute_lost": "A credit purchase lost in a dispute"
+      "venue_credit_dispute_lost": "A credit purchase lost in a dispute",
+      "premium_ended": "Premium ended",
+      "competition_not_premium": "Not enough Premium players"
     }
   },
   "whatsapp": {
@@ -441,5 +443,19 @@
     "SU": "Soviet Union",
     "YU": "Yugoslavia",
     "TCH": "Czechoslovakia"
+  },
+  "premiumToPlay": {
+    "needPremium": "These players need Premium to play: {names}",
+    "goPremium": "Go Premium",
+    "inviteNeedsPremium": "This team plays in a league. You need Premium to join it.",
+    "comingSoon": "{format} leagues are coming soon.",
+    "basicBook": "Book pitches and join squads",
+    "basicEfek": "Play in EFEK",
+    "playLeagues": "Play in leagues and tournaments",
+    "errors": {
+      "squad_not_premium": "Every player in the squad needs Premium.",
+      "premium_required_to_join_team": "This team plays in a league. You need Premium to join it.",
+      "league_format_closed": "These leagues are coming soon."
+    }
   }
 }

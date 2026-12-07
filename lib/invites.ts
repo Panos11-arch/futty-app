@@ -132,6 +132,10 @@ export function describeInviteError(error: PostgrestError) {
     // E1 decision 5: one EFEK team per player.
     case 'already_in_efek_team':
       return t('efek.errors.already_in_efek_team');
+    // Premium to play (Panos, 7 December): a team in a league or tournament
+    // takes only players with Premium (the screens add Go Premium).
+    case 'premium_required_to_join_team':
+      return t('premiumToPlay.inviteNeedsPremium');
     // S20A (b): player invites close when the side is full or at kickoff.
     case 'booking_full':
       return 'This game is full.';

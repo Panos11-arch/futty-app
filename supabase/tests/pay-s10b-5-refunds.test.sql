@@ -89,6 +89,7 @@ begin
   assert tests.s10b_refund_all() = 0, 'nothing back at the deadline';
 
   -- An injury: the admin swaps the sub for a new member. No refund; the replacement pays nothing.
+  perform tests.make_premium(v_new);  -- a tournament squad needs Premium (match_premium_leagues)
   perform tests.join_team(v_team, v_new);
   v_error := tests.error_as(v_admin, format('select public.admin_set_squad(%L, %L, %L, %L)',
     v_t, v_team, v_m[1:5] || v_new, array[v_new]));

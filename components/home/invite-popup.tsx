@@ -81,6 +81,7 @@ export function InviteCard({
   error,
   onAnswer,
   onRetry,
+  onGoPremium,
   owner,
   inSheet = false,
   testID,
@@ -92,6 +93,8 @@ export function InviteCard({
   error: string | null;
   onAnswer: (choice: 'accept' | 'decline', method?: AcceptMethod) => void;
   onRetry: () => void;
+  /** Premium to play: a team in a league needs Premium to join; opens the plans. */
+  onGoPremium?: () => void;
   /** The link screen: the owner's @username, which opens his profile. */
   owner?: React.ReactNode;
   /** In the shared Sheet, whose title is already the heading. */
@@ -181,7 +184,18 @@ export function InviteCard({
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite" style={styles.centerText}>
             {error}
           </Text>
-          <Button testID={`${testID}-retry`} label="Try again" size="sm" variant="secondary" onPress={onRetry} />
+          {/* Premium to play: premium_required_to_join_team's line (lib/invites.ts). */}
+          {onGoPremium && error === t('premiumToPlay.inviteNeedsPremium') ? (
+            <Button
+              testID={`${testID}-go-premium`}
+              label={t('premiumToPlay.goPremium')}
+              size="sm"
+              variant="secondary"
+              onPress={onGoPremium}
+            />
+          ) : (
+            <Button testID={`${testID}-retry`} label="Try again" size="sm" variant="secondary" onPress={onRetry} />
+          )}
         </View>
       ) : null}
     </View>
@@ -408,6 +422,12 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
     setOpen(false);
   }, []);
 
+  // Premium to play: the plans open once the sheet has gone.
+  const goPremium = useCallback(() => {
+    next.current = { pathname: '/premium-plan', params: { plan: 'personal' } };
+    setOpen(false);
+  }, []);
+
   const onDismissed = useCallback(() => {
     const to = next.current;
     next.current = null;
@@ -436,6 +456,7 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
               error={error}
               onAnswer={(choice, method) => void answer(choice, method)}
               onRetry={retry}
+              onGoPremium={goPremium}
               inSheet
               testID="invite-popup"
             />

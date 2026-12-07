@@ -74,12 +74,14 @@ function SeasonCard({
   leagues,
   onChanged,
   boxes,
+  refreshRound,
 }: {
   competition: Competition;
   hub: League | null;
   leagues: League[];
   onChanged: () => void;
   boxes: JoinBoxes;
+  refreshRound: number;
 }) {
   const styles = useStyles();
   const today = cyprusDateKey(new Date());
@@ -114,7 +116,7 @@ function SeasonCard({
             </View>
           </View>
         ) : null}
-        {hub ? <CompetitionJoin hub={hub} leagues={leagues} onChanged={onChanged} boxes={boxes} /> : null}
+        {hub ? <CompetitionJoin hub={hub} leagues={leagues} onChanged={onChanged} boxes={boxes} refreshRound={refreshRound} /> : null}
       </Card>
     </View>
   );
@@ -345,9 +347,12 @@ export function OverviewTab({
   const [matchday, setMatchday] = useState<number | null>(null);
   const awards = useCompetitionAwards(seasonId, matchday);
   const [refreshing, setRefreshing] = useState(false);
+  // Premium to play: the join flow checks its squad again on each refresh.
+  const [refreshRound, setRefreshRound] = useState(0);
 
   const refresh = async () => {
     setRefreshing(true);
+    setRefreshRound((n) => n + 1);
     await Promise.all([onRefresh(), awards.reload()]);
     setRefreshing(false);
   };
@@ -375,7 +380,14 @@ export function OverviewTab({
       {...suggestionScrollProps(listOpen)}
       {...keyboardScrollProps}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-      <SeasonCard competition={competition} hub={hub} leagues={leagues} onChanged={onChanged} boxes={boxes} />
+      <SeasonCard
+        competition={competition}
+        hub={hub}
+        leagues={leagues}
+        onChanged={onChanged}
+        boxes={boxes}
+        refreshRound={refreshRound}
+      />
       <PlayerOfTheSeason awards={awards} onSeeMore={() => onGoTab('stats')} />
       <PowerTop seasonId={seasonId} onGo={() => onGoTab('power')} />
       <AdBanner testID="competition-overview-ad" />

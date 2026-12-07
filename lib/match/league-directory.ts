@@ -5,7 +5,8 @@
 // replace it, so pins and keys never name a row id.
 import type { League } from '@/lib/leagues';
 import { tournamentStatusLabel, type TournamentHeader } from '@/lib/match/tournament-api';
-import { leagueFormatOpen } from '@/lib/premium';
+import { leagueFormatOpen } from '@/lib/leagues';
+import { getCachedRules, type AppRules } from '@/lib/rules';
 
 /** Every format a league is listed in (decided 22 November). */
 export const LEAGUE_FORMATS = ['5-a-side', '6-a-side', '7-a-side', '9-a-side', '11-a-side'] as const;
@@ -109,11 +110,11 @@ export function competitionBadge(scope: string, format: string): string {
 }
 
 /** Coming soon: no top-level league row, a stage that isn't sign-up,
- *  season or divisions (an explicit 'coming_soon' included), or a format
- *  that needs Team Premium while it's off (lib/premium.ts). */
-function stateOf(league: League | null, format: string, teamPremiumEnabled: boolean | undefined): CompetitionState {
-  const open = teamPremiumEnabled === undefined ? leagueFormatOpen(format) : leagueFormatOpen(format, teamPremiumEnabled);
-  if (!league || !open) return 'coming_soon';
+ *  season or divisions (an explicit 'coming_soon' included), or a format the
+ *  rules keep closed (9-a-side and 11-a-side until a founder opens them in
+ *  app_rules; Panos, 7 December). */
+function stateOf(league: League | null, format: string, rules: AppRules | null): CompetitionState {
+  if (!league || !leagueFormatOpen(format, rules)) return 'coming_soon';
   if (league.stage === 'signup') return 'signup';
   if (league.stage === 'season' || league.stage === 'divisions') return 'running';
   return 'coming_soon';
@@ -134,10 +135,10 @@ function entryFor(
   format: LeagueFormat,
   league: League | null,
   pinnedKeys: Set<string>,
-  teamPremiumEnabled: boolean | undefined,
+  rules: AppRules | null,
 ): CompetitionEntry {
   const key = competitionKey(scope, format);
-  const state = stateOf(league, format, teamPremiumEnabled);
+  const state = stateOf(league, format, rules);
   const area = scope === ISLAND_WIDE ? 'Island-wide' : scopeLabel(scope);
   return {
     key,
@@ -162,9 +163,9 @@ function cityRank(scope: string) {
 export function buildLeagueDirectory(
   leagues: League[],
   pins: CompetitionPin[],
-  /** Team Premium's flag; lib/premium.ts's TEAM_PREMIUM_ENABLED when left out.
-   *  S10A: the tournaments (list_tournaments). */
-  { teamPremiumEnabled, tournaments = [] }: { teamPremiumEnabled?: boolean; tournaments?: TournamentHeader[] } = {},
+  /** The rules (which league formats are open); the loaded copy when left
+   *  out. S10A: the tournaments (list_tournaments). */
+  { rules = getCachedRules(), tournaments = [] }: { rules?: AppRules | null; tournaments?: TournamentHeader[] } = {},
 ): LeagueDirectory {
   const pinnedKeys = new Set(
     pins.flatMap((p) => (p.target_type === 'league' && isLeagueFormat(p.format) ? [competitionKey(p.scope, p.format)] : [])),
@@ -182,7 +183,7 @@ export function buildLeagueDirectory(
 
   const entriesFor = (scope: string) =>
     LEAGUE_FORMATS.map((format) =>
-      entryFor(scope, format, topLevel.get(competitionKey(scope, format)) ?? null, pinnedKeys, teamPremiumEnabled),
+      entryFor(scope, format, topLevel.get(competitionKey(scope, format)) ?? null, pinnedKeys, rules),
     );
 
   const openEntries = entriesFor(ISLAND_WIDE);
@@ -209,7 +210,7 @@ export function buildLeagueDirectory(
     const key = competitionKey(pin.scope, pin.format);
     if (pinned.some((e) => e.key === key)) continue;
     // Between seasons a pinned competition may have no row: still shown.
-    pinned.push(all.get(key) ?? entryFor(normaliseScope(pin.scope), pin.format, null, pinnedKeys, teamPremiumEnabled));
+    pinned.push(all.get(key) ?? entryFor(normaliseScope(pin.scope), pin.format, null, pinnedKeys, rules));
   }
 
   const pinnedIds = pins.flatMap((p) => (p.target_type === 'tournament' ? [p.tournament_id] : []));

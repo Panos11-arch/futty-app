@@ -23,6 +23,9 @@ begin
   assert r.premium_price_label = '€4.99', 'Premium (decided 22 November)';
   assert (r.weather_rain_chance_pct, r.weather_heavy_rain, r.weather_wind_kmh, r.weather_thunderstorms, r.weather_heat_c)
          = (60, true, 40, true, 38), 'weather thresholds';
+  assert (r.league_9aside_open, r.league_11aside_open) = (false, false),
+    '9-a-side and 11-a-side leagues closed until a founder opens them (Panos, 7 December)';
+  assert r.premium_competition_from is not null, 'Premium to play: when it went live';
   assert public.cancellation_terms() = jsonb_build_object('fee_cents', 100, 'free_minutes', 60, 'refund_cutoff_hours', 6),
     'cancellation_terms reads the rules';
   assert (public.rule_duration_words(interval '6 hours'), public.rule_duration_words(interval '1 hour'),

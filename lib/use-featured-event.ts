@@ -8,6 +8,7 @@ import { type FeaturedEvent, getFeaturedEvent } from '@/lib/featured-event';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
 import { useTournaments } from '@/lib/match/use-tournament';
 import { useLeagues } from '@/lib/use-leagues';
+import { useRules } from '@/lib/use-rules';
 
 export type FeaturedEventState =
   | { status: 'loading' }
@@ -17,6 +18,8 @@ export type FeaturedEventState =
 export function useFeaturedEvent(now: () => Date = () => new Date()): FeaturedEventState & { reload: () => void } {
   const leagues = useLeagues();
   const tournaments = useTournaments();
+  // Which league formats are open is a rule (app_rules; Panos, 7 December).
+  const rulesState = useRules().state;
 
   const reload = () => {
     void leagues.reload();
@@ -28,6 +31,7 @@ export function useFeaturedEvent(now: () => Date = () => new Date()): FeaturedEv
   const list: TournamentHeader[] = tournaments.status === 'ready' ? tournaments.tournaments : [];
   const event = getFeaturedEvent(leagues.status === 'ready' ? leagues.leagues : [], cyprusDateKey(now()), {
     tournaments: list,
+    rules: rulesState.status === 'ready' ? rulesState.rules : null,
   });
   // The league list failed and there's no tournament to show instead.
   if (leagues.status === 'error' && !event) return { status: 'error', message: leagues.message, reload };

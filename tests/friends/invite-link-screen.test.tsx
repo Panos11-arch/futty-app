@@ -185,6 +185,18 @@ describe('Invite link screen', () => {
     expect(router.replace).toHaveBeenCalledWith('/');
   });
 
+  // Premium to play (Panos, 7 December): a team in a league or tournament
+  // takes only players with Premium; Go Premium opens the plans.
+  it('Accept refused for Premium: the line, and Go Premium in place of Try again', async () => {
+    mockAccept.mockResolvedValueOnce({ error: 'premium_required_to_join_team' });
+    await open();
+    await fireEvent.press(await screen.findByTestId('invite-link-accept'));
+    expect(screen.getByText('This team plays in a league. You need Premium to join it.')).toBeTruthy();
+    expect(screen.queryByTestId('invite-link-retry')).toBeNull();
+    await fireEvent.press(screen.getByTestId('invite-link-go-premium'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/premium-plan', params: { plan: 'personal' } });
+  });
+
   it('an unknown refusal never shows the server’s words', async () => {
     mockAccept.mockResolvedValueOnce({ error: 'duplicate key value violates unique constraint' });
     await open();

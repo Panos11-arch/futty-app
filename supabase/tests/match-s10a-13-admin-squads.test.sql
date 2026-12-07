@@ -23,6 +23,9 @@ declare
   v_error text;
 begin
   -- The minor plays for Big; v_both is in both teams, and in Other's squad.
+  -- Both have Premium, as a tournament squad needs (match_premium_leagues).
+  perform tests.make_premium(v_minor);
+  perform tests.make_premium(v_both);
   perform tests.join_team(v_big, v_minor);
   perform tests.join_team(v_big, v_both);
   perform tests.join_team(v_other, v_both);

@@ -26,8 +26,6 @@ const team = {
   goals: 20,
   roster_size: 7,
   substitute_slots: 2,
-  premium_9aside: false,
-  premium_11aside: false,
   created_at: '',
 };
 const lions = { ...team, id: 'lions', name: 'Lions' };

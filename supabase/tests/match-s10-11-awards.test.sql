@@ -28,6 +28,9 @@ declare
   v_rows jsonb;
   i integer;
 begin
+  -- h4 has no Premium (tests.s10_team gives its members Premium, as leagues
+  -- need since match_premium_leagues: his ended after the season began).
+  update public.profiles set is_premium = false where id = h[4];
   update public.leagues set start_date = '2026-11-02', season_weeks = 6 where id = v_season;
   for i in 1 .. 3 loop
     v_fixture := tests.s10_fixture(v_season, t_h, t_o[i]);
