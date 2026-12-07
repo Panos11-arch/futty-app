@@ -1,9 +1,12 @@
+import { i18n } from '@/lib/i18n';
 import {
   alwaysSentForViewer,
   clearQuietHours,
   getMyQuietHours,
   groupSwitchableTypes,
+  isVenueNotificationType,
   NOTIFICATION_GROUPS,
+  NOTIFICATION_TYPES,
   notificationLabel,
   quietHoursCrossMidnight,
   quietHoursError,
@@ -425,5 +428,44 @@ describe('How was the game?', () => {
     ]);
     expect(sections).toEqual([{ key: 'games', types: ['match_after_game', 'game_feedback'] }]);
     expect(notificationLabel('game_feedback')).toBe('How was the game?');
+  });
+});
+
+// C1 (spec 13, "Refunds and disputes on bought credit"): the player's four
+// money notices and the staff's two, all always sent (Panos, 7 December), so
+// none has a switch; the staff's are hidden from everyone else and open the
+// venue dashboard.
+describe('bought credit refunded or disputed (C1)', () => {
+  const player = ['credit_refunded', 'credit_on_hold', 'credit_released', 'credit_dispute_lost'];
+  const staff = ['venue_credit_refunded', 'venue_credit_dispute_lost'];
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('are known types; always sent, so in no group', () => {
+    for (const type of [...player, ...staff]) expect(NOTIFICATION_TYPES).toContain(type);
+    const rows = [...player, ...staff].map((type) => ({ type, always_sent: true }));
+    expect(groupSwitchableTypes(rows)).toEqual([]);
+  });
+
+  it('the staff’s two are venue types: hidden from players, shown to staff', () => {
+    for (const type of staff) expect(isVenueNotificationType(type)).toBe(true);
+    for (const type of player) expect(isVenueNotificationType(type)).toBe(false);
+    expect(alwaysSentForViewer([...player, ...staff], false)).toEqual(player);
+    expect(alwaysSentForViewer([...player, ...staff], true)).toEqual([...player, ...staff]);
+  });
+
+  it.each([
+    ['credit_refunded', 'Credit refunded to your card', 'Επιστροφή πίστωσης στην κάρτα σου'],
+    ['credit_on_hold', 'Credit on hold', 'Πίστωση σε αναμονή'],
+    ['credit_released', 'Credit you can use again', 'Πίστωση ξανά διαθέσιμη'],
+    ['credit_dispute_lost', 'Credit removed after a dispute', 'Αφαίρεση πίστωσης μετά από αμφισβήτηση'],
+    ['venue_credit_refunded', 'A credit purchase is refunded', 'Επιστροφή αγοράς πίστωσης'],
+    ['venue_credit_dispute_lost', 'A credit purchase lost in a dispute', 'Αγορά πίστωσης χαμένη σε αμφισβήτηση'],
+  ])('%s: its words in English and Greek', async (type, en, el) => {
+    expect(notificationLabel(type)).toBe(en);
+    await i18n.changeLanguage('el');
+    expect(notificationLabel(type)).toBe(el);
   });
 });

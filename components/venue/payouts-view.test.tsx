@@ -3,6 +3,7 @@ import { Modal } from 'react-native';
 
 import { loadWithFile } from '@/components/ui/test-utils';
 import { PayoutsView, type PayoutsViewProps } from '@/components/venue/payouts-view';
+import { i18n } from '@/lib/i18n';
 import { overview, payoutDetail } from '@/lib/payouts.fixtures';
 
 // The payout sheet is a Modal: load it with the file, not in the first test.
@@ -154,5 +155,49 @@ describe('PayoutsView: payouts and what each booking paid', () => {
     expect(screen.getByText("Payouts couldn't be loaded. Try again.")).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(p.onRetry).toHaveBeenCalled();
+  });
+});
+
+// C1: what the venue owes back for credit bought there, each with its reason.
+describe('PayoutsView: owed back for bought credit (C1)', () => {
+  const owed = [
+    { id: 'vp1', reason: 'credit_dispute_lost' as const, amount_cents: 4000, created_at: '2026-12-07T10:00:00Z',
+      credit_purchase_id: 'cp1', label: 'Credit bought by Andreas K.' },
+    { id: 'vp2', reason: 'credit_dispute_fee' as const, amount_cents: 2000, created_at: '2026-12-07T10:00:00Z',
+      credit_purchase_id: 'cp1', label: 'Credit bought by Andreas K.' },
+  ];
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('each owed amount with its reason; none: no section', async () => {
+    await render(<PayoutsView {...props({ state: { status: 'ready', data: overview({ owed }) } })} />);
+    expect(screen.getByText('Owed back')).toBeTruthy();
+    expect(screen.getByTestId('payouts-owed-vp1')).toHaveTextContent(/Credit lost in a dispute/);
+    expect(screen.getByTestId('payouts-owed-vp1')).toHaveTextContent(/-€40\.00/);
+    expect(screen.getByTestId('payouts-owed-vp2')).toHaveTextContent(/Stripe dispute fee/);
+    expect(screen.getByTestId('payouts-owed-vp2')).toHaveTextContent(/-€20\.00/);
+    await render(<PayoutsView {...props()} />);
+    expect(screen.queryByTestId('payouts-owed')).toBeNull();
+  });
+
+  it('Greek', async () => {
+    await i18n.changeLanguage('el');
+    await render(<PayoutsView {...props({ state: { status: 'ready', data: overview({ owed }) } })} />);
+    expect(screen.getByText('Προς επιστροφή')).toBeTruthy();
+    expect(screen.getByTestId('payouts-owed-vp2')).toHaveTextContent(/Χρέωση αμφισβήτησης Stripe/);
+  });
+
+  it('200% text in dark: the amount and the reason stay whole', async () => {
+    const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+    await render(
+      <TestThemeProvider settings={{ textScale: 2, appearance: 'dark' }}>
+        <PayoutsView {...props({ state: { status: 'ready', data: overview({ owed }) } })} />
+      </TestThemeProvider>,
+    );
+    const amount = screen.getByText('-€40.00');
+    expect(amount.props.numberOfLines).toBeUndefined();
+    expect(screen.getByText('Credit lost in a dispute').props.numberOfLines).toBeUndefined();
   });
 });

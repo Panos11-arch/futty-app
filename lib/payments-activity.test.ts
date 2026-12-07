@@ -23,6 +23,7 @@ import {
   lineAmount,
   linePill,
   lineTitle,
+  onHoldLabel,
   NOT_FOUND,
   owedBannerVenue,
   receiptText,
@@ -35,6 +36,7 @@ import {
   type BookingPaymentLine,
   type BookingPayments,
 } from '@/lib/payments-activity';
+import { i18n } from '@/lib/i18n';
 import type { Owed } from '@/lib/use-owed';
 import { CHANGED_RULES, primeRules } from '@/lib/rules.fixtures';
 
@@ -447,5 +449,38 @@ describe('chargedAfterMatch: the hours are app_rules’', () => {
     expect(chargedAfterMatch()).toBe('Charged 3 hours after the match');
     primeRules(null);
     expect(chargedAfterMatch()).toBe('Charged after the match');
+  });
+});
+
+// C1 (spec 13, "Refunds and disputes on bought credit").
+describe('credit on hold and taken back (C1)', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('a venue with credit on hold: the pill with the server’s amount; none: no pill', () => {
+    expect(onHoldLabel({ on_hold_cents: 4000 })).toBe('€40.00 on hold');
+    expect(onHoldLabel({ on_hold_cents: 0 })).toBeNull();
+    expect(onHoldLabel({})).toBeNull();
+  });
+
+  it('only credit on hold: no expiry to show', () => {
+    expect(creditExpiryLine({ available_cents: 0, soonest_expiring_cents: 0, soonest_expires_at: null })).toBe('All on hold');
+  });
+
+  it('credit taken back: refunded or removed, a Credit pill, a minus circle', () => {
+    const refunded = { kind: 'credit_refunded', status: 'refunded', amount_cents: -2000, counts: true } as ActivityItem;
+    const removed = { ...refunded, status: 'removed' } as ActivityItem;
+    expect(activityTitle(refunded)).toBe('Credit refunded');
+    expect(activityTitle(removed)).toBe('Credit removed');
+    expect(activityPill(refunded)).toEqual({ label: 'Credit', tone: 'info' });
+    expect(activityCircle(refunded)).toEqual({ tone: 'neutral', icon: 'minus' });
+    expect(activityAmount(refunded)).toBe('-€20.00');
+  });
+
+  it('Greek', async () => {
+    await i18n.changeLanguage('el');
+    expect(onHoldLabel({ on_hold_cents: 4000 })).toBe('€40.00 σε αναμονή');
+    expect(activityTitle({ kind: 'credit_refunded', status: 'removed' } as ActivityItem)).toBe('Αφαίρεση πίστωσης');
   });
 });

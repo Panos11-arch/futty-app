@@ -155,7 +155,13 @@
       "account_warned": "Warnings",
       "account_restricted": "Suspensions and bans",
       "team_invite_accepted": "Accepted team invites",
-      "team_player_left": "Players leaving your team"
+      "team_player_left": "Players leaving your team",
+      "credit_refunded": "Credit refunded to your card",
+      "credit_on_hold": "Credit on hold",
+      "credit_released": "Credit you can use again",
+      "credit_dispute_lost": "Credit removed after a dispute",
+      "venue_credit_refunded": "A credit purchase is refunded",
+      "venue_credit_dispute_lost": "A credit purchase lost in a dispute"
     }
   },
   "whatsapp": {
@@ -364,5 +370,20 @@
   "profileSheet": {
     "openTeam": "{name}, open team",
     "openTeamWithCity": "{name}, {city}, open team"
+  },
+  "payments": {
+    "onHold": "{amount} on hold",
+    "allOnHold": "All on hold",
+    "creditRefunded": "Credit refunded",
+    "creditRemoved": "Credit removed"
+  },
+  "payouts": {
+    "owedTitle": "Owed back",
+    "owed": {
+      "credit_purchase_refunded": "Credit refunded",
+      "credit_purchase_stripe_fee": "Stripe fee, refunded credit",
+      "credit_dispute_lost": "Credit lost in a dispute",
+      "credit_dispute_fee": "Stripe dispute fee"
+    }
   }
 }

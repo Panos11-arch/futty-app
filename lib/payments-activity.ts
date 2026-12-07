@@ -11,6 +11,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { useLoad } from '@/lib/booking-search';
 import { cyprusWallTime, CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import { t } from '@/lib/i18n';
 import { formatKickoff, formatMatchDate, formatMatchWhen } from '@/lib/match/format';
 import { formatEuros } from '@/lib/money/format';
 import { hoursText, ruleText } from '@/lib/rules';
@@ -25,10 +26,14 @@ export type PaymentsOverview = {
   venues: {
     venue_id: string;
     venue_name: string;
+    /** Spendable only: credit on hold isn't in it (C1). */
     available_cents: number;
-    soonest_expires_at: string;
+    /** C1: frozen while a card dispute on a purchase is open (0 or absent: none). */
+    on_hold_cents?: number;
+    /** Null when the venue's only credit is on hold. */
+    soonest_expires_at: string | null;
     soonest_expiring_cents: number;
-    credits: { credit_id: string; remaining_cents: number; expires_at: string }[];
+    credits: { credit_id: string; remaining_cents: number; expires_at: string; on_hold?: boolean }[];
   }[];
 };
 
@@ -40,6 +45,8 @@ export type ActivityKind =
   | 'credit_issued'
   | 'credit_added'
   | 'credit_expired'
+  // C1: bought credit taken back; status refunded (a refund) or removed (a lost dispute).
+  | 'credit_refunded'
   | 'top_up'
   | 'refund'
   | 'unpaid_spots'
@@ -264,9 +271,11 @@ const expiryDay = new Intl.DateTimeFormat('en-GB', {
 
 /** A venue's credit line: "Expires 14 Mar 2027" when all of it shares the
  *  soonest expiry, otherwise "€5.00 expires 14 Mar 2027" (the server's
- *  soonest_expiring_cents). */
+ *  soonest_expiring_cents); C1: "All on hold" when none can be spent. */
 export function creditExpiryLine(venue: Pick<PaymentsOverview['venues'][number],
   'available_cents' | 'soonest_expires_at' | 'soonest_expiring_cents'>): string {
+  // C1: only credit on hold at the venue: nothing spendable to expire.
+  if (!venue.soonest_expires_at) return t('payments.allOnHold');
   const day = expiryDay.format(new Date(venue.soonest_expires_at));
   return venue.soonest_expiring_cents === venue.available_cents
     ? `Expires ${day}`
@@ -322,6 +331,9 @@ export function activityTitle(item: ActivityItem): string {
       return 'Credit added';
     case 'credit_expired':
       return 'Credit expired';
+    case 'credit_refunded':
+      // C1: bought credit taken back by a refund, or removed by a lost dispute.
+      return item.status === 'removed' ? t('payments.creditRemoved') : t('payments.creditRefunded');
     case 'top_up':
       return 'Top-up for a short game';
     case 'refund':
@@ -359,6 +371,7 @@ export function activityPill(item: ActivityItem): { label: string; tone: PillTon
     case 'credit_issued':
     case 'credit_added':
     case 'credit_expired':
+    case 'credit_refunded':
       return { label: 'Credit', tone: 'info' };
     case 'top_up':
       return item.status === 'pending'
@@ -388,6 +401,7 @@ export function activityCircle(item: ActivityItem): CircleLook {
       return { tone: 'positive', icon: 'plus' };
     case 'credit_spent':
     case 'credit_expired':
+    case 'credit_refunded':
       return { tone: 'neutral', icon: 'minus' };
     case 'top_up':
       return { tone: 'danger', icon: 'card' };
@@ -529,4 +543,10 @@ export function receiptText(p: BookingPayments): string {
     `Total paid: ${formatEuros(p.total_paid_cents)}`,
     ...(p.held_cents > 0 ? [heldOnCardLabel(p.held_cents)] : []),
   ].join('\n');
+}
+
+/** C1: "€40.00 on hold", the pill of a venue with credit frozen by a card
+ *  dispute; null when none is. The amount is the server's. */
+export function onHoldLabel(venue: Pick<PaymentsOverview['venues'][number], 'on_hold_cents'>): string | null {
+  return venue.on_hold_cents ? t('payments.onHold', { amount: formatEuros(venue.on_hold_cents) }) : null;
 }

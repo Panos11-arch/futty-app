@@ -20,6 +20,10 @@ export const NOTIFICATION_TYPES = [
   'cash_unpaid_prompt',
   'content_hidden',
   'content_removed',
+  'credit_dispute_lost',
+  'credit_on_hold',
+  'credit_refunded',
+  'credit_released',
   'debt_created',
   'debt_settled',
   'fixture_agreed',
@@ -87,6 +91,8 @@ export const NOTIFICATION_TYPES = [
   'venue_booking_cancelled',
   'venue_closed_new_bookings',
   'venue_condition_warning',
+  'venue_credit_dispute_lost',
+  'venue_credit_refunded',
   'venue_daily_summary',
   'venue_new_booking',
   'venue_player_accepted',
@@ -114,6 +120,10 @@ export const VENUE_NOTIFICATION_TYPES = [
   'venue_player_removed',
   // N2: a team asks the venue for a player.
   'venue_player_requested',
+  // C1: money off the venue's next payout for credit bought there. Always
+  // sent, so never under a switch; staff only.
+  'venue_credit_refunded',
+  'venue_credit_dispute_lost',
 ] as const;
 
 /** P6e: sent to the booker about the venue's offered player. They open the

@@ -201,8 +201,8 @@ async function processEvent(event: Stripe.Event, supabaseAdmin: SupabaseClient) 
   // old flow, kept for bookings made before P4a.
   // Venue payouts (P4d): Connect accounts and transfers. See payouts.ts.
   if (await handlePayoutEvent(event, { db: dbFromSupabase(supabaseAdmin) })) return;
-  // R7b: credit a player adds (issued here, once), and an alert for a
-  // refund or dispute of one. See credit-purchases.ts.
+  // R7b: credit a player adds (issued here, once); C1: a refund or dispute
+  // of one (credit taken back or frozen). See credit-purchases.ts.
   if (await handleCreditPurchaseEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
   if (await handlePaymentModeEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
 
@@ -347,6 +347,9 @@ DEPLOYMENT:
      (again separately for test and live mode).
 
 7. R7b (adding credit): add payment_intent.payment_failed, charge.refunded
-   and charge.dispute.created to the first endpoint's events. A purchase's
-   refund or dispute only raises an admin alert.
+   and charge.dispute.created to the first endpoint's events.
+
+8. C1 (refunds and disputes on bought credit): add charge.dispute.closed
+   to the first endpoint's events. A purchase's refund takes its unspent
+   credit back; a dispute freezes it until it closes.
 */

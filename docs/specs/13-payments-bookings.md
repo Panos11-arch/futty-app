@@ -552,6 +552,38 @@ Replaces "Credit pays the pitch part with no service fee" and the credit bullets
   - **Off for real money until the legal check** (decisions doc #16): the terms, and whether unused bought credit must be refundable under EU consumer law, are checked by the lawyer before buying credit is switched on in production.
 - **Seeing your money (Payments).** The player sees their total credit and the credit at each venue with its expiry, and one activity list of every movement: shares paid, top-ups after a short game, credit added, spent, returned or expired, and debts paid. A booking shows what the player paid for it in total (for example a €6.45 share + a €54.00 top-up = €60.45).
 
+### Refunds and disputes on bought credit (decided by Panos, 7 December)
+Closes the gap R7b left (a refund or dispute of a credit purchase only raised an admin alert) before buying credit is switched on. Whether unused bought credit must be refundable by law is still the lawyer's (above).
+
+1. **A refund** (Stripe's `charge.refunded` on a credit purchase, full or partial; Futty refunds in the Stripe dashboard). Stripe sends the total refunded so far: only what is new since the last refund applied is applied, so a repeated or out-of-order event never takes credit back twice.
+   - **Only unspent credit is taken back:** the purchase's credit loses the new refunded amount, up to what is left of it. Credit set aside for a payment still in progress counts as spent.
+   - **More than what's left:** what's left is taken back, and the founders get an admin alert with the amount that couldn't be taken back. Nothing else happens automatically for it: the founders settle it by hand. The ledger records the real Stripe refund; the part not taken back is on Futty's side, marked not recovered, until then.
+2. **The venue pays back what was taken back.** It was paid the purchase at its payout, less Stripe's fee (the venue's). What decision 1 took back is owed by the venue, with its own reason, and comes off its next payout like any venue payable. Stripe doesn't return its fee on the original purchase, so the fee stays the venue's. If the purchase hasn't been paid out yet, the payout still to come is reduced instead: credit taken back is never paid out. A purchase counts as paid out once its payout is made, even while it waits to be sent.
+   - **A full refund before the payout:** the purchase's payout is €0.00 with no transfer, and Stripe's fee is owed from the venue's next payout, with its own reason, so the venue ends at −€1.00 as when paid out.
+3. **A dispute opens** (`charge.dispute.created`): the unspent part of the purchase's credit is frozen. Frozen credit can't be spent anywhere and doesn't expire while frozen. Credit set aside for a payment in progress stays set aside; if it comes back, it comes back frozen. The player's Payments shows it with an "on hold" pill, outside the spendable total.
+4. **A dispute ends** (`charge.dispute.closed`):
+   - **won by Futty:** the credit is unfrozen, as it was, and its expiry moves later by exactly the time it was frozen;
+   - **lost:** handled as a refund of the disputed amount (decisions 1 and 2), and Stripe's dispute fee (from the dispute's balance transactions, never a typed amount) is also owed by the venue, with its own reason, from its next payout.
+5. **Ledger:** every step is a ledger row with its reason, and the purchase still balances: what the player paid = credit spent + credit taken back + credit expired + credit still held; the venue's side = what it was paid − what it owes back − the dispute fee if lost.
+6. **Notices,** through the usual notification and push path, the server writing the amounts. Each is sent once per Stripe event; a repeated or out-of-order event sends nothing new. All six are always sent. The amount is what was actually taken back (example C: €20.00 to the player and to the staff); when nothing can be taken back, nobody is told: only the admin alert.
+   - The player:
+     - a refund: "€20.00 of your credit at [venue] was refunded to your card."
+     - a dispute opens: "€40.00 of your credit at [venue] is on hold while your bank reviews a payment."
+     - won: "Your €40.00 credit at [venue] can be used again."
+     - lost: "€40.00 of your credit at [venue] was removed after your bank's decision."
+   - The venue's staff:
+     - a refund: "A €20.00 credit purchase was refunded. It comes off your next payout."
+     - lost: "A €50.00 credit purchase was lost in a card dispute. €40.00 and Stripe's €20.00 fee come off your next payout."
+   - The venue's Payouts screen shows each amount owed back with its reason.
+
+**Worked examples** (Stripe's fee on a €50.00 purchase is €1.00):
+- **A.** €50.00 bought, nothing spent, fully refunded after the payout: **€0.00** credit left; the venue owes **€50.00** from its next payout; across purchase and refund the venue is **−€1.00** (Stripe's fee). The player is told €50.00 was refunded; the staff get the refund notice for €50.00.
+- **B.** €50.00 bought, nothing spent, €20.00 refunded: **€30.00** left; the venue owes **€20.00**.
+- **C.** €50.00 bought, €30.00 spent, €50.00 refunded: **€20.00** taken back, €0.00 left; the venue owes **€20.00**; an admin alert for **€30.00** not taken back (on Futty's side, not recovered); the player's and the staff's notices say €20.00.
+- **D.** The same refund event twice, then an older one: nothing changes and nothing new is sent after the first.
+- **E.** €50.00 bought, €10.00 spent, a dispute opens: **€40.00** frozen (it can't pay a share), the on-hold notice for €40.00. Won after 10 days: €40.00 can be spent again, its expiry **10 days** later, the released notice. Lost with a €20.00 dispute fee: **€40.00** taken back, the venue owes **€40.00 + €20.00**, the player is told €40.00 was removed and the staff get the dispute-lost notice.
+- **F.** Refunded before the purchase's payout: €20.00 refunded, the payout is **€29.00**, nothing owed; fully refunded, the payout is **€0.00** (no transfer) and **€1.00** is owed from the next payout, so the venue ends at −€1.00 as in A.
+
 ## Gipedo Pano
 
 **Booking v2 (20 November):** for new bookings Gipedo Pano is **"Losers pay"**, a way to pay on a half-pitch booking where each side keeps its own way to pay (see "Losers pay" under "Booking modes"). Its timings (5 days ahead, the 24-hour result window, the no-opponent choice at 24 hours and the free cancel at 6 hours) are the ones below. The rest of this section is how Gipedo Pano works for bookings made before Booking v2.
