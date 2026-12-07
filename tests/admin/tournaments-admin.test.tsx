@@ -209,29 +209,50 @@ describe('Create the EFEK tournament (E1 decision 1)', () => {
     expect(screen.queryByTestId('admin-tournament-no-team-limit')).toBeNull();
   });
 
-  it('the switch unlocks up to 7 subs and No team limit, and sends efek', async () => {
+  it('the switch sets the UK, 7 subs and No team limit, and sends efek with country GB (Panos, 7 December)', async () => {
     await render(<NewTournamentScreen />);
     await press('admin-tournament-efek');
+    // The area is the UK: the Cyprus cities aren't offered for EFEK.
+    expect(screen.getByTestId('admin-tournament-area-uk').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.queryByTestId('admin-tournament-area-limassol')).toBeNull();
+    expect(screen.getByTestId('admin-tournament-subs-7').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByTestId('admin-tournament-no-team-limit').props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.changeText(screen.getByTestId('admin-tournament-name'), 'EFEK tournament');
-    await press('admin-tournament-area-limassol');
     await press('admin-tournament-format-11-a-side');
-    await press('admin-tournament-subs-7');
-    await press('admin-tournament-no-team-limit');
     await fireEvent.changeText(screen.getByTestId('admin-tournament-fee'), '0');
     await fireEvent.changeText(screen.getByTestId('admin-tournament-minutes'), '50');
     await pressAsync('admin-tournament-save');
     expect(mockApi.adminCreateTournament).toHaveBeenCalledWith(
-      expect.objectContaining({ efek: true, maxTeams: null, squadSubs: 7, format: '11-a-side', entryFeeCents: 0 }),
+      expect.objectContaining({
+        efek: true,
+        area: 'UK',
+        country: 'GB',
+        maxTeams: null,
+        squadSubs: 7,
+        format: '11-a-side',
+        entryFeeCents: 0,
+      }),
     );
   });
 
-  it('switched off again: back to at most 2 subs', async () => {
+  it('switched off again: the Cyprus areas, at most 2 subs and no team limit option', async () => {
     await render(<NewTournamentScreen />);
     await press('admin-tournament-efek');
     await press('admin-tournament-subs-6');
     await press('admin-tournament-efek');
     expect(screen.queryByTestId('admin-tournament-subs-6')).toBeNull();
     expect(screen.getByTestId('admin-tournament-subs-2').props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.queryByTestId('admin-tournament-area-uk')).toBeNull();
+    expect(screen.getByTestId('admin-tournament-area-limassol').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.queryByTestId('admin-tournament-no-team-limit')).toBeNull();
+  });
+
+  it('an error line goes away as soon as a field changes', async () => {
+    await render(<NewTournamentScreen />);
+    await pressAsync('admin-tournament-save');
+    expect(screen.getByTestId('admin-tournament-error')).toHaveTextContent('Add a name and an area.');
+    await fireEvent.changeText(screen.getByTestId('admin-tournament-name'), 'Nuevo Campo Cup');
+    expect(screen.queryByTestId('admin-tournament-error')).toBeNull();
   });
 
   it('a second running EFEK tournament is refused in one line', async () => {
@@ -239,7 +260,6 @@ describe('Create the EFEK tournament (E1 decision 1)', () => {
     await render(<NewTournamentScreen />);
     await press('admin-tournament-efek');
     await fireEvent.changeText(screen.getByTestId('admin-tournament-name'), 'EFEK 2');
-    await press('admin-tournament-area-limassol');
     await fireEvent.changeText(screen.getByTestId('admin-tournament-fee'), '0');
     await fireEvent.changeText(screen.getByTestId('admin-tournament-minutes'), '50');
     await pressAsync('admin-tournament-save');

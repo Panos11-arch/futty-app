@@ -1,4 +1,5 @@
 import {
+  EFEK_AREA,
   EMPTY_FORM,
   cyprusDayTime,
   cyprusInstant,
@@ -74,6 +75,11 @@ describe('the EFEK tournament (E1 decision 1)', () => {
     expect(toTournamentInput({ ...form, efek: true, noTeamLimit: true })).toMatchObject({
       input: { efek: true, maxTeams: null },
     });
+  });
+
+  it('EFEK is in the UK: it sends country GB; a normal tournament sends no country (the server keeps CY)', () => {
+    expect(toTournamentInput({ ...form, efek: true, area: EFEK_AREA })).toMatchObject({ input: { area: 'UK', country: 'GB' } });
+    expect(toTournamentInput(form)).not.toHaveProperty('input.country');
   });
 
   it('No team limit without EFEK is ignored', () => {
