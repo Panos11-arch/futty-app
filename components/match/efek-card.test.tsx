@@ -130,6 +130,7 @@ describe('Teams signed up', () => {
   it('only my own team opens', async () => {
     await show(<EfekTeams teams={[team(), team({ id: 'team-2', name: 'KCL Nikes' })]} myTeamId="team-1" />, 'light', 1, 1);
     expect(screen.queryByTestId('efek-team-team-2-open')).toBeNull();
+    expect(screen.getByLabelText('Open Soton FC')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('efek-team-team-1-open'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/efek/[teamId]', params: { teamId: 'team-1' } });
   });

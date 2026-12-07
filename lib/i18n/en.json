@@ -358,6 +358,7 @@
       "efek_running": "An EFEK tournament is already running.",
       "too_many_teams": "More teams have signed up than that.",
       "efek_sign_up_only": "EFEK teams sign up from Leagues."
-    }
+    },
+    "openTeamName": "Open {team}"
   }
 }

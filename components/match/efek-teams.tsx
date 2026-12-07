@@ -50,6 +50,7 @@ export function EfekTeams({ teams, myTeamId }: { teams: EfekTeamRow[]; myTeamId:
             <Pressable
               key={team.id}
               accessibilityRole="button"
+              accessibilityLabel={t('efek.openTeamName', { team: team.name })}
               testID={`efek-team-${team.id}-open`}
               onPress={() => router.push(efekTeamHref(team.id))}>
               {row}
