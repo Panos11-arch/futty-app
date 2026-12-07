@@ -52,7 +52,7 @@ function serviceFeeEl(r: AppRules): string {
   return `Το Futty προσθέτει χρέωση υπηρεσίας για κάθε παίκτη: ${eurosText(r.fee_each_pays_cents)} όταν κάθε παίκτης πληρώνει το δικό του μερίδιο, ${eurosText(r.fee_pay_all_cents)} όταν ο διοργανωτής πληρώνει για όλους με μία πληρωμή. Είναι η ίδια με όποιον τρόπο κι αν πληρώσετε.`;
 }
 
-export function termsSectionsEl(r: AppRules, { teamPremium }: { teamPremium: boolean }): TermsSection[] {
+export function termsSectionsEl(r: AppRules): TermsSection[] {
   const cutoff = hoursTextEl(r.refund_cutoff_hours);
   const fee = eurosText(r.cancel_fee_cents);
   const collection = hoursTextEl(r.collection_delay_hours);
@@ -167,9 +167,8 @@ export function termsSectionsEl(r: AppRules, { teamPremium }: { teamPremium: boo
       heading: 'Premium',
       paragraphs: [
         `Το προσωπικό Premium κοστίζει ${r.premium_price_label} τον μήνα, ως συνδρομή που ανανεώνεται αυτόματα μέσω του App Store, με τους όρους της Apple καθώς και με αυτούς. Οι παίκτες Premium μπορούν να κάνουν κράτηση έως ${daysTextEl(r.window_premium_days)} νωρίτερα αντί για ${daysTextEl(r.window_standard_days)}, και ${premiumOwnSpotEl(r)}. Ακυρώνετε τη συνδρομή από τις ρυθμίσεις συνδρομών του λογαριασμού σας στην Apple· το Premium διαρκεί μέχρι το τέλος της περιόδου που πληρώσατε.`,
-        ...(teamPremium
-          ? ['Το Team Premium είναι εφάπαξ αγορά ανά ομάδα, μέσω του App Store, που χρειάζεται για να δηλωθεί η ομάδα σε πρωταθλήματα 9x9 ή 11x11.']
-          : []),
+        // Premium to play (Panos, 7 December); Team Premium is dropped.
+        'Κάθε παίκτης σε ομάδα πρωταθλήματος ή τουρνουά χρειάζεται Premium, εκτός από τα τουρνουά EFEK. Αν λήξει το Premium σας, έχετε 7 ημέρες να το ανανεώσετε· μετά δεν μπορείτε να παίζετε σε αγώνες πρωταθλήματος και τουρνουά.',
       ],
     },
     {
