@@ -13,7 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
-import { tournamentDates, tournamentStatusLabel } from '@/lib/match/tournament-api';
+import { teamsCountLabel, tournamentDates, tournamentStatusLabel } from '@/lib/match/tournament-api';
 import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 
@@ -62,7 +62,7 @@ export default function AdminTournamentsScreen() {
               <ListRow
                 testID={`admin-tournament-${item.id}`}
                 title={item.name}
-                subtitle={`${tournamentStatusLabel(item)} · ${tournamentDates(item)} · ${item.teamsCount} of ${item.maxTeams} teams`}
+                subtitle={`${tournamentStatusLabel(item)} · ${tournamentDates(item)} · ${teamsCountLabel(item)}`}
                 chevron
                 onPress={() => router.push({ pathname: '/admin/tournaments/[id]', params: { id: item.id } })}
               />

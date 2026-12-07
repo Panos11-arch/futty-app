@@ -37,7 +37,7 @@ export type TournamentHeader = {
   venueId: string | null;
   venueName: string | null;
   /** 16; null only for the EFEK tournament with no team limit (E1). */
-  maxTeams: number;
+  maxTeams: number | null;
   /** E1: the EFEK tournament. */
   efek?: boolean;
   /** S10B: the teams with a spot. */
@@ -538,9 +538,16 @@ export function registrationAction(
   // Sign-up closed: no new teams (the server refuses them too).
   if (t.signUp !== 'open') return null;
   const registered = new Set(mine.map((m) => m.teamId));
-  if (t.teamsCount >= t.maxTeams) return null;
+  if (t.maxTeams !== null && t.teamsCount >= t.maxTeams) return null;
   if (captainTeamIds.length === 0 || captainTeamIds.some((id) => !registered.has(id))) return 'register';
   return null;
+}
+
+/** "3 of 16 teams"; with no team limit (the EFEK tournament, E1) just the
+ *  count: "1 team", "5 teams" (Panos, 7 December: it read "1 of null teams"). */
+export function teamsCountLabel(t: Pick<Tournament, 'teamsCount' | 'maxTeams'>): string {
+  if (t.maxTeams === null || t.maxTeams === undefined) return `${t.teamsCount} ${t.teamsCount === 1 ? 'team' : 'teams'}`;
+  return `${t.teamsCount} of ${t.maxTeams} teams`;
 }
 
 /** "6 of 5–7": the squad against the tournament's min and max. */

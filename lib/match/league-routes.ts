@@ -13,7 +13,15 @@ export function leagueHref(entry: Pick<CompetitionEntry, 'state' | 'scope' | 'fo
   return { pathname: '/leagues/[id]' as const, params: { id: entry.league.id } };
 }
 
-export type TournamentRef = { id: string; name: string; area: string; format: string; maxTeams: number; comingSoon: boolean };
+export type TournamentRef = {
+  id: string;
+  name: string;
+  area: string;
+  format: string;
+  /** null: no team limit (the EFEK tournament, E1). */
+  maxTeams: number | null;
+  comingSoon: boolean;
+};
 
 /** S10A: a tournament shows "Coming soon" (image 17) until its sign-up
  *  opens; then its page. */
@@ -26,7 +34,8 @@ export function tournamentHref(tournament: TournamentRef) {
         name: tournament.name,
         scope: normaliseScope(tournament.area),
         format: tournament.format,
-        teams: String(tournament.maxTeams),
+        // No team limit: no teams pill (it read "null teams").
+        teams: tournament.maxTeams === null ? '' : String(tournament.maxTeams),
       },
     };
   }

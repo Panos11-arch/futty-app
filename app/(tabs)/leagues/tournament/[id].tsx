@@ -6,7 +6,7 @@
 // from a link. ?tab= opens a tab.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { CompetitionHeader, TOURNAMENT_TABS, type CompetitionTab } from '@/components/competition/competition-header';
@@ -20,8 +20,12 @@ import { RegistrationSheet, type RegistrationMode } from '@/components/competiti
 import { TournamentMatchesTab } from '@/components/competition/tournament/tournament-matches-tab';
 import { TournamentOverview } from '@/components/competition/tournament/tournament-overview';
 import { NewTeamSheet } from '@/components/community/new-team-sheet';
+import { EfekCard } from '@/components/match/efek-card';
+import { EfekTeams } from '@/components/match/efek-teams';
 import { NightHeader } from '@/components/match/night-header';
 import { Banner } from '@/components/ui/banner';
+import { Card } from '@/components/ui/card';
+import { SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
@@ -29,6 +33,8 @@ import { ISLAND_WIDE, normaliseScope, scopeLabel } from '@/lib/match/league-dire
 import { tournamentHref } from '@/lib/match/league-routes';
 import { registrationAction, tournamentBadge, type Tournament } from '@/lib/match/tournament-api';
 import { useCompetitionPins } from '@/lib/match/use-competition-pins';
+import { useEfekTournament } from '@/lib/match/use-efek';
+import { useTranslation } from '@/lib/i18n';
 import { useTournament, useTournamentKnockout, useTournamentStandings } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 import { useMyTeams } from '@/lib/use-my-teams';
@@ -40,9 +46,16 @@ function backToLeagues() {
 
 const isTab = (t: unknown): t is CompetitionTab => TOURNAMENT_TABS.some((x) => x.value === t);
 
-/** The hero's facts, one per pill: ["Limassol", "5-a-side tournament"]. */
+/** The hero's facts, one per pill: ["Limassol", "5-a-side tournament"]. An
+ *  area typed in capitals keeps them: "UK" for EFEK, not "Uk" (Panos, 7 December). */
 export function tournamentFacts(t: Pick<Tournament, 'area' | 'format'>): string[] {
-  const area = normaliseScope(t.area) === ISLAND_WIDE ? 'Cyprus' : scopeLabel(t.area);
+  const typed = t.area.trim();
+  const area =
+    normaliseScope(t.area) === ISLAND_WIDE
+      ? 'Cyprus'
+      : /^[A-Z]{2,3}$/.test(typed)
+        ? typed
+        : scopeLabel(t.area);
   return [area, `${t.format} tournament`];
 }
 
@@ -170,6 +183,51 @@ function Body({
   );
 }
 
+/** E1 (Panos, 7 December): the running EFEK tournament has no structure yet
+ *  (no groups, knockout, fixtures or team limit) and its teams sign up through
+ *  the EFEK screens, so its page is its card and Teams signed up, as at the
+ *  top of Leagues, not the 16-team tabs with Edit squad and Withdraw team.
+ *  null when it isn't the running EFEK tournament: the normal page then. */
+function EfekBody({ tournament, fallback }: { tournament: Tournament; fallback: React.ReactNode }) {
+  const styles = useStyles();
+  const { t } = useTranslation();
+  const efek = useEfekTournament();
+  const [refreshing, setRefreshing] = useState(false);
+  const state = efek.state;
+  if (state.status === 'ready' && state.data?.id !== tournament.id) return <>{fallback}</>;
+  const refresh = () => {
+    setRefreshing(true);
+    efek.reload();
+    setRefreshing(false);
+  };
+  return (
+    <View style={styles.screen} testID="efek-tournament-page">
+      <NightHeader
+        title={tournament.name}
+        facts={tournamentFacts(tournament)}
+        badge={tournamentBadge(tournament.name)}
+        back={{ label: 'Leagues', onPress: backToLeagues, testID: 'league-page-back' }}
+      />
+      <ScrollView
+        contentContainerStyle={[styles.content, styles.efek]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+        {state.status === 'loading' ? (
+          <Card testID="efek-tournament-skeleton">
+            <SkeletonText lines={4} />
+          </Card>
+        ) : state.status === 'error' ? (
+          <Banner tone="danger" message={t('efek.loadFailed')} action={{ label: t('efek.tryAgain'), onPress: efek.reload }} />
+        ) : state.data ? (
+          <>
+            <EfekCard tournament={state.data} />
+            <EfekTeams teams={state.data.teams} myTeamId={state.data.myTeamId} />
+          </>
+        ) : null}
+      </ScrollView>
+    </View>
+  );
+}
+
 export default function TournamentPage() {
   return (
     <ProfileSheetHost>
@@ -197,7 +255,13 @@ function TournamentPageContent() {
 
   return (
     <View testID="tournament-page" style={styles.screen}>
-      {t && !t.comingSoon ? (
+      {t && !t.comingSoon && t.efek ? (
+        <EfekBody
+          key={t.id}
+          tournament={t}
+          fallback={<Body tournament={t} reload={tournament.reload} initialTab={initialTab} />}
+        />
+      ) : t && !t.comingSoon ? (
         <Body key={t.id} tournament={t} reload={tournament.reload} initialTab={initialTab} />
       ) : (
         <>
@@ -227,4 +291,5 @@ const useStyles = makeStyles(({ colors }) => ({
   panel: { flex: 1 },
   hidden: { display: 'none' },
   pinError: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  efek: { gap: space.md },
 }));

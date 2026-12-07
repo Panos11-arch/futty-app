@@ -11,7 +11,7 @@ import TournamentPage, { tournamentFacts } from '@/app/(tabs)/leagues/tournament
 import { stageState } from '@/components/competition/tournament/tournament-overview';
 import { teamsToRegister } from '@/components/competition/tournament/registration-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
-import type { KnockoutSlot, Tournament, TournamentFixture } from '@/lib/match/tournament-api';
+import { teamsCountLabel, type KnockoutSlot, type Tournament, type TournamentFixture } from '@/lib/match/tournament-api';
 
 jest.mock('@/components/ads/ad-banner', () => jest.requireActual('../ads/test-ids').adBannerMarker());
 
@@ -59,6 +59,10 @@ jest.mock('@/lib/match/tournament-api', () => ({
   registerTeam: (...a: unknown[]) => mockRegister(...a),
   setSquad: (...a: unknown[]) => mockSetSquad(...a),
 }));
+// E1: the EFEK tournament's own read (only its page uses it).
+let mockEfek: Record<string, unknown> = { status: 'ready', data: null };
+const mockEfekReload = jest.fn();
+jest.mock('@/lib/match/use-efek', () => ({ useEfekTournament: () => ({ state: mockEfek, reload: mockEfekReload }) }));
 const mockStartEntry = jest.fn();
 const mockWithdraw = jest.fn();
 jest.mock('@/lib/tournament-entry', () => ({
@@ -247,6 +251,7 @@ beforeEach(() => {
   mockAwardsArgs.length = 0;
   g.mockSearchParams = { id: 'T1' };
   mockPinned = false;
+  mockEfek = { status: 'ready', data: null };
   mockState.tournament = { status: 'ready', tournament: tournament() };
   mockState.standings = { status: 'ready', standings: { rules: RULES, groups: [] } };
   mockState.matches = { status: 'ready', matches: [] };
@@ -1009,5 +1014,75 @@ describe('S10B: marking subs when registering', () => {
     await fireEvent.press(screen.getByTestId('tournament-register-role-p1'));
     expect(screen.getByText('4 starters, 2 subs')).toBeTruthy();
     expect(screen.getByTestId('tournament-register-submit')).toBeDisabled();
+  });
+});
+
+// Panos, 7 December: the EFEK tournament has no structure yet (no groups,
+// knockout or team limit), so its page is its sign-up card and Teams signed
+// up, not the 16-team tabs; and its area reads "UK", not "Uk".
+describe('the EFEK tournament page', () => {
+  const efekHeader = () =>
+    tournament({ id: 'E1', name: 'EFEK UK', area: 'UK', format: '11-a-side', efek: true, maxTeams: null, teamsCount: 1 } as Partial<Tournament>);
+  const efekData = {
+    id: 'E1',
+    name: 'EFEK UK',
+    status: 'registration',
+    comingSoon: true,
+    signUpOpen: true,
+    minPlayers: 11,
+    maxPlayers: 18,
+    myTeamId: 'team-1',
+    teams: [
+      { id: 'team-1', name: 'Soton FC', kitColour: 'kitRed', captainName: 'Panos', accepted: 1, waiting: 0, minPlayers: 11, maxPlayers: 18, complete: false },
+    ],
+  };
+
+  it('shows the EFEK card and Teams signed up, with no 16-team tabs', async () => {
+    g.mockSearchParams = { id: 'E1' };
+    mockState.tournament = { status: 'ready', tournament: efekHeader() };
+    mockEfek = { status: 'ready', data: efekData };
+    await openPage();
+    expect(screen.getByTestId('efek-tournament-page')).toBeTruthy();
+    expect(screen.getByTestId('efek-card')).toBeTruthy();
+    expect(screen.getByText('Soton FC')).toBeTruthy();
+    expect(screen.queryAllByRole('tab')).toHaveLength(0);
+    expect(screen.queryByText(/null/)).toBeNull();
+    expect(screen.queryByText('Withdraw team')).toBeNull();
+    expect(screen.queryByText('Edit squad')).toBeNull();
+    expect(screen.getByText('UK')).toBeTruthy();
+    expect(screen.queryByText('Uk')).toBeNull();
+  });
+
+  it('loading and a failed read', async () => {
+    g.mockSearchParams = { id: 'E1' };
+    mockState.tournament = { status: 'ready', tournament: efekHeader() };
+    mockEfek = { status: 'loading' };
+    const view = await render(<TournamentPage />);
+    expect(screen.getByTestId('efek-tournament-skeleton')).toBeTruthy();
+    await act(async () => view.unmount());
+    mockEfek = { status: 'error', error: 'network' };
+    await render(<TournamentPage />);
+    await fireEvent.press(screen.getByText('Try again'));
+    expect(mockEfekReload).toHaveBeenCalled();
+  });
+
+  it('an EFEK tournament that is no longer running opens the normal page', async () => {
+    g.mockSearchParams = { id: 'E1' };
+    mockState.tournament = { status: 'ready', tournament: efekHeader() };
+    mockEfek = { status: 'ready', data: null };
+    await openPage();
+    expect(screen.queryByTestId('efek-tournament-page')).toBeNull();
+    expect(screen.getAllByRole('tab').length).toBeGreaterThan(0);
+  });
+
+  it('teams count: "of 16" with a limit, a plain count without one', () => {
+    expect(teamsCountLabel({ teamsCount: 3, maxTeams: 16 })).toBe('3 of 16 teams');
+    expect(teamsCountLabel({ teamsCount: 1, maxTeams: null })).toBe('1 team');
+    expect(teamsCountLabel({ teamsCount: 5, maxTeams: null })).toBe('5 teams');
+  });
+
+  it('an area in capitals keeps them; a Cyprus city is written as before', () => {
+    expect(tournamentFacts({ area: 'UK', format: '11-a-side' })).toEqual(['UK', '11-a-side tournament']);
+    expect(tournamentFacts({ area: 'limassol', format: '5-a-side' })).toEqual(['Limassol', '5-a-side tournament']);
   });
 });

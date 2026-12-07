@@ -33,7 +33,8 @@ function kindLabel(event: Event): string {
  *  the format and "€12 per player", without the fee when there is none. */
 export function featuredEventFacts(event: Event): string[] {
   if (event.kind === 'tournament') {
-    const parts = [`${event.maxTeams} teams`, event.format];
+    // No team limit (the EFEK tournament): no teams pill, never "null teams".
+    const parts = [...(event.maxTeams === null ? [] : [`${event.maxTeams} teams`]), event.format];
     if (event.entryFeeCents > 0) parts.push(entryFeeAmount(event.entryFeeCents));
     return parts;
   }
