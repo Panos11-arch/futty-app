@@ -161,7 +161,9 @@
       "credit_released": "Πίστωση ξανά διαθέσιμη",
       "credit_dispute_lost": "Αφαίρεση πίστωσης μετά από αμφισβήτηση",
       "venue_credit_refunded": "Επιστροφή αγοράς πίστωσης",
-      "venue_credit_dispute_lost": "Αγορά πίστωσης χαμένη σε αμφισβήτηση"
+      "venue_credit_dispute_lost": "Αγορά πίστωσης χαμένη σε αμφισβήτηση",
+      "premium_ended": "Τέλος του Premium",
+      "competition_not_premium": "Λίγοι παίκτες με Premium"
     }
   },
   "whatsapp": {
@@ -441,5 +443,19 @@
     "SU": "Σοβιετική Ένωση",
     "YU": "Γιουγκοσλαβία",
     "TCH": "Τσεχοσλοβακία"
+  },
+  "premiumToPlay": {
+    "needPremium": "Αυτοί οι παίκτες χρειάζονται Premium για να παίξουν: {names}",
+    "goPremium": "Γίνε Premium",
+    "inviteNeedsPremium": "Αυτή η ομάδα παίζει σε Πρωτάθλημα. Χρειάζεσαι Premium για να μπεις.",
+    "comingSoon": "Πρωτάθλημα {format}: έρχεται σύντομα.",
+    "basicBook": "Κλείσε γήπεδα και μπες σε ομάδες",
+    "basicEfek": "Παίξε στο EFEK",
+    "playLeagues": "Παίξε σε Πρωτάθλημα και Τουρνουά",
+    "errors": {
+      "squad_not_premium": "Όλοι οι παίκτες της ομάδας χρειάζονται Premium.",
+      "premium_required_to_join_team": "Αυτή η ομάδα παίζει σε Πρωτάθλημα. Χρειάζεσαι Premium για να μπεις.",
+      "league_format_closed": "Αυτό το Πρωτάθλημα έρχεται σύντομα."
+    }
   }
 }

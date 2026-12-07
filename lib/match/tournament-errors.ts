@@ -47,9 +47,13 @@ const WORDS: Record<string, string> = {
 /** E1: the EFEK tournament's options, in the words files (read when shown). */
 const EFEK_CODES = new Set(['efek_running', 'too_many_teams', 'efek_sign_up_only']);
 
-export const TOURNAMENT_ERROR_CODES = [...Object.keys(WORDS), ...EFEK_CODES];
+/** Premium to play (Panos, 7 December): every squad player needs Premium. */
+const PREMIUM_CODES = new Set(['squad_not_premium']);
+
+export const TOURNAMENT_ERROR_CODES = [...Object.keys(WORDS), ...EFEK_CODES, ...PREMIUM_CODES];
 
 export function describeTournamentError(error: { message: string }): string {
   if (EFEK_CODES.has(error.message)) return t(`efek.errors.${error.message}`);
+  if (PREMIUM_CODES.has(error.message)) return t(`premiumToPlay.errors.${error.message}`);
   return WORDS[error.message] ?? 'That didn’t go through. Try again.';
 }

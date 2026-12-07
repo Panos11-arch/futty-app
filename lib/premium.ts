@@ -1,24 +1,11 @@
+import { t } from '@/lib/i18n';
 import { type AppRules, daysText, eurosText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
-import { isPremiumFormat } from '@/lib/teams';
 
-/** Team Premium is switched off for the first App Store release (P7,
- *  decided 17 November): nothing offers it, and the leagues that need it
- *  (9-a-side, 11-a-side) say they're coming soon instead of selling it. A
- *  team that already has it keeps its league place. The server's checks
- *  (verify-team-purchase, league registration) are unchanged. */
-export const TEAM_PREMIUM_ENABLED = false;
-
-/** Whether a team can register for a league of this format in the app. */
-export function leagueFormatOpen(format: string, teamPremiumEnabled: boolean = TEAM_PREMIUM_ENABLED): boolean {
-  return teamPremiumEnabled || !isPremiumFormat(format);
-}
-
-/** The plan a /premium-plan link may open: a Team Premium link opens
- *  Personal Premium while Team Premium is off. */
-export function openablePlan<P extends string>(plan: P, teamPremiumEnabled: boolean = TEAM_PREMIUM_ENABLED): P | 'personal' {
-  return !teamPremiumEnabled && plan.startsWith('team-') ? 'personal' : plan;
-}
+// Team Premium is dropped (Panos, 7 December): every player needs his own
+// Premium to play in leagues and tournaments (EFEK stays free), so there is
+// no team plan any more. Which league formats are open is a server rule
+// (app_rules, read by leagueFormatOpen in lib/leagues.ts).
 
 type ProfileState = { status: string; profile?: { is_premium?: boolean | null; premium_tier?: string | null } };
 
@@ -100,7 +87,15 @@ export function premiumPlans({
   tier: PremiumTier | null;
 }): PremiumPlanCard[] {
   const plans: PremiumPlanCard[] = [
-    { id: 'basic', sku: null, title: 'Basic', price: 'Free', perks: ['Book pitches, join squads, leagues'], current: tier === 'basic' },
+    {
+      id: 'basic',
+      sku: null,
+      title: 'Basic',
+      price: 'Free',
+      // Premium to play (Panos, 7 December): leagues and tournaments need Premium; EFEK is free.
+      perks: [t('premiumToPlay.basicBook'), t('premiumToPlay.basicEfek')],
+      current: tier === 'basic',
+    },
     {
       id: 'premium',
       sku: PERSONAL_PREMIUM_SKU,
@@ -172,13 +167,15 @@ export function warnIfPremiumPriceDiffers(
   }
 }
 
-/** What Personal Premium gives, from the rules: the booking window and the
- *  service fee on the player's own spot (spec 13), and nothing else. Without
- *  rules yet, none: both perks carry a number from the rules. */
+/** What Personal Premium gives, from the rules: playing in leagues and
+ *  tournaments (Panos, 7 December), the booking window and the service fee on
+ *  the player's own spot (spec 13), and nothing else. Without rules yet,
+ *  none, as before: the booking perks carry a number from the rules. */
 export function personalPremiumPerks(rules: AppRules | null): string[] {
   // Only perks that exist: nothing "coming soon" is sold with the subscription (App Review 3.1.2, 2.3.1).
   return rules
     ? [
+        t('premiumToPlay.playLeagues'),
         `Book up to ${daysText(rules.window_premium_days)} ahead, not just ${rules.window_standard_days}`,
         rules.fee_premium_cents === 0
           ? 'No service fee on your own spot'

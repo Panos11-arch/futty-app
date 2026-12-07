@@ -223,6 +223,14 @@ describe('routeForPushData', () => {
     expect(routeForPushData({ type: 'premium_offers' })).toBe('/account/premium');
   });
 
+  it('Premium to play: Premium ended opens the plans; a side short of Premium players opens its match', () => {
+    expect(routeForPushData({ type: 'premium_ended' })).toEqual({ pathname: '/premium-plan', params: { plan: 'personal' } });
+    expect(routeForPushData({ type: 'competition_not_premium', matchId: 'm1' })).toEqual({
+      pathname: '/match/[id]',
+      params: { id: 'm1' },
+    });
+  });
+
   it.each([
     ['an unknown type with no ids', { type: 'something_new' }],
     ['empty data', {}],

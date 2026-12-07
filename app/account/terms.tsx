@@ -3,7 +3,6 @@ import { Banner } from '@/components/ui/banner';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { deviceLanguage, type Language } from '@/lib/language';
-import { TEAM_PREMIUM_ENABLED } from '@/lib/premium';
 import { TERMS_UPDATED, termsSections, type TermsSection } from '@/lib/terms';
 import { TERMS_UPDATED_EL, termsSectionsEl } from '@/lib/terms-el';
 import { useRules } from '@/lib/use-rules';
@@ -50,7 +49,7 @@ export default function TermsOfUseScreen() {
         <Banner tone="danger" message={words.error} action={{ label: words.retry, onPress: reload }} />
       ) : null}
       {state.status === 'ready'
-        ? words.sections(state.rules, { teamPremium: TEAM_PREMIUM_ENABLED }).map((section) => (
+        ? words.sections(state.rules, { teamPremium: false }).map((section) => (
             <TermsSectionView key={section.heading} {...section} />
           ))
         : null}

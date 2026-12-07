@@ -9,7 +9,7 @@ declare
   v_app text[] := array[
     'account_restricted', 'account_warned', 'booking_cancelled', 'booking_cancelled_by_venue', 'booking_invite', 'booking_invite_declined',
     'booking_pitch_moved', 'booking_slot', 'booking_spot_lapsed', 'booking_spot_released', 'booking_switched',
-    'cancellation_fee_failed', 'cash_unpaid_prompt', 'content_hidden', 'content_removed',
+    'cancellation_fee_failed', 'cash_unpaid_prompt', 'competition_not_premium', 'content_hidden', 'content_removed',
     'credit_dispute_lost', 'credit_on_hold', 'credit_refunded', 'credit_released', 'debt_created',
     'debt_settled', 'fixture_agreed', 'fixture_message', 'followed_team_match', 'followed_team_opponent_wanted',
     'followed_team_result', 'friend_accepted', 'friend_request', 'futty_games', 'game_feedback', 'gipedo_no_opponent',
@@ -19,7 +19,7 @@ declare
     'match_score_mismatch', 'match_score_rejected', 'message_new', 'motm_vote_open', 'next_game_lock_screen',
     'no_opponent', 'no_opponent_reminder', 'opponent_matched', 'opponent_none_left', 'opponent_pay_now',
     'opponent_search_resumed', 'opponent_search_stopped', 'opposition_found', 'opposition_invite',
-    'opposition_lapsed', 'opposition_left', 'post_commented', 'post_invite', 'post_liked', 'premium_offers', 'saved_search_match',
+    'opposition_lapsed', 'opposition_left', 'post_commented', 'post_invite', 'post_liked', 'premium_ended', 'premium_offers', 'saved_search_match',
     'short_game_warning', 'squad_post', 'streak_badge', 'team_captain', 'team_invite', 'team_invite_accepted', 'team_invite_declined', 'team_member_removed', 'team_player_left',
     'team_of_the_week', 'top_up_charged', 'tournament_cancelled', 'tournament_deadline_moved',
     'tournament_entry_refunded', 'tournament_moved_up', 'tournament_sub_dropped', 'tournament_team_released',

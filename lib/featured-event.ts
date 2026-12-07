@@ -7,10 +7,10 @@
 // shows. With no tournament to show, the league rule from S3 stays: the
 // soonest league in sign-up that starts today or later in Cyprus.
 // lib/use-featured-event.ts is the only source.
-import type { League } from '@/lib/leagues';
+import { leagueFormatOpen, type League } from '@/lib/leagues';
 import { tournamentHref } from '@/lib/match/league-routes';
 import type { SignUpStatus, TournamentHeader } from '@/lib/match/tournament-api';
-import { leagueFormatOpen } from '@/lib/premium';
+import { getCachedRules, type AppRules } from '@/lib/rules';
 
 export type FeaturedLeague = {
   id: string;
@@ -52,13 +52,13 @@ function pickTournament(tournaments: TournamentHeader[]) {
 }
 
 /** The event to feature, or null (Home then hides the section). `today` is
- *  the Cyprus date (lib/days.ts cyprusDateKey). A league format that needs
- *  Team Premium while it's off (9 and 11-a-side) is never featured: S9's
- *  Leagues screen shows it as Coming soon. */
+ *  the Cyprus date (lib/days.ts cyprusDateKey). A league format the rules
+ *  keep closed (9 and 11-a-side until a founder opens them) is never
+ *  featured: S9's Leagues screen shows it as Coming soon. */
 export function getFeaturedEvent(
   leagues: League[],
   today: string,
-  { teamPremiumEnabled, tournaments = [] }: { teamPremiumEnabled?: boolean; tournaments?: TournamentHeader[] } = {},
+  { rules = getCachedRules(), tournaments = [] }: { rules?: AppRules | null; tournaments?: TournamentHeader[] } = {},
 ): FeaturedEvent | null {
   const tournament = pickTournament(tournaments);
   if (tournament) {
@@ -76,8 +76,7 @@ export function getFeaturedEvent(
     };
   }
 
-  const formatOpen = (format: string) =>
-    teamPremiumEnabled === undefined ? leagueFormatOpen(format) : leagueFormatOpen(format, teamPremiumEnabled);
+  const formatOpen = (format: string) => leagueFormatOpen(format, rules);
   const open = leagues
     .filter((l) => l.stage === 'signup' && !l.parent_league_id && l.start_date !== null && l.start_date >= today)
     .filter((l) => formatOpen(l.format))

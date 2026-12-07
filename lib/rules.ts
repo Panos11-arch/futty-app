@@ -45,6 +45,10 @@ export type AppRules = {
   weather_heat_c: number;
   /** Saved searches a player can keep (decided 18 November). */
   saved_searches_max: number;
+  /** 9-a-side and 11-a-side city leagues take teams (Panos, 7 December:
+   *  "coming soon" until a founder opens them in app_rules). */
+  league_9aside_open: boolean;
+  league_11aside_open: boolean;
 };
 
 const INTEGER_RULES = [
@@ -56,7 +60,7 @@ const INTEGER_RULES = [
   'weather_rain_chance_pct', 'weather_wind_kmh', 'weather_heat_c', 'saved_searches_max',
 ] as const satisfies readonly (keyof AppRules)[];
 
-const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms'] as const satisfies readonly (keyof AppRules)[];
+const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms', 'league_9aside_open', 'league_11aside_open'] as const satisfies readonly (keyof AppRules)[];
 
 /** The price labels (P1: Premium and Premium Plus). */
 const LABEL_RULES = ['premium_price_label', 'premium_plus_price_label'] as const satisfies readonly (keyof AppRules)[];

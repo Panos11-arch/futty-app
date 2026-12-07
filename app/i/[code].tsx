@@ -185,6 +185,7 @@ function InviteLinkScreenContent() {
             error={answerError}
             onAnswer={(choice, method) => void answer(choice, method)}
             onRetry={retryAnswer}
+            onGoPremium={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
             testID="invite-link"
             owner={
               // Only when the server names him: a hidden minor has no username.

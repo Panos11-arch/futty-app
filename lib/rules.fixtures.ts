@@ -33,6 +33,9 @@ export const SPEC_RULES: AppRules = {
   weather_thunderstorms: true,
   weather_heat_c: 38,
   saved_searches_max: 5,
+  // Premium to play (Panos, 7 December): closed at deploy.
+  league_9aside_open: false,
+  league_11aside_open: false,
 };
 
 /** Every rule changed, to check text follows the rules with no code change. */

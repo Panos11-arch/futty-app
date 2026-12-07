@@ -12,9 +12,14 @@
 // deadline; the first picked are starters up to the format's number, then
 // subs, and a sub only once the starters are full. While starters are
 // missing, "{n} of {min} starters. Add players before {deadline}." A
-// tournament without a deadline still needs the full starters.
-import { useEffect, useMemo, useState } from 'react';
-import { Dimensions, ScrollView, View } from 'react-native';
+// tournament without a deadline still needs the full starters. Premium to
+// play (Panos, 7 December): every picked player needs Premium; the sheet
+// names those who don't and Register waits for them (Anghelo's call), with Go
+// Premium for a captain without it. The server refuses anyway
+// (squad_not_premium).
+import { router } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Dimensions, RefreshControl, ScrollView, View } from 'react-native';
 
 import { kitLabel } from '@/components/community/new-team-sheet';
 import { TeamBadge } from '@/components/match/team-badge';
@@ -29,12 +34,16 @@ import { Text } from '@/components/ui/text';
 import { space, type KitColourName } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
+import { useSquadNotPremium } from '@/lib/leagues';
 import { registerTeam, setSquad, type Tournament } from '@/lib/match/tournament-api';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
 import { rolesLine, squadRolesOk, startersShortLine } from '@/lib/tournament-entry';
 import { getTeamRoster, KIT_COLOURS, teamKit, type RosterMember } from '@/lib/teams';
+import { isPremiumPlayer } from '@/lib/premium';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { MyTeam } from '@/lib/use-my-teams';
+import { useProfile } from '@/lib/use-profile';
 
 export type RegistrationMode = 'register' | 'edit';
 
@@ -73,6 +82,8 @@ export function RegistrationSheet({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
+  const profile = useProfile();
   const editing = mode === 'edit' ? (tournament.myTeams ?? []).find((t) => t.isCaptain && t.canEditSquad) ?? null : null;
   const choices = useMemo(() => teamsToRegister(myTeams, tournament), [myTeams, tournament]);
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -90,6 +101,13 @@ export function RegistrationSheet({
   const selectedTeam = editing ? null : choices.find((c) => c.team.id === teamId) ?? null;
   const activeTeamId = editing ? editing.teamId : selectedTeam?.team.id ?? null;
   const activeName = editing ? editing.teamName : selectedTeam?.team.name ?? '';
+
+  // Premium to play: the picked players without Premium, checked on opening,
+  // on coming back to the app and on pull to refresh.
+  const notPremium = useSquadNotPremium(activeTeamId, visible);
+  const [refreshing, setRefreshing] = useState(false);
+  const needPremium = (notPremium.players ?? []).filter((p) => squad.includes(p.profileId));
+  const goPremium = useRef(false);
 
   // Opening: the first team (or the team being edited), its kit, its squad.
   useEffect(() => {
@@ -183,6 +201,26 @@ export function RegistrationSheet({
   // Only when the roles are right, so it never says "Add players" to fix a swap.
   const short = rolesOk ? startersShortLine(starters, min, tournament.registrationDeadline) : null;
 
+  function openPremium() {
+    // The plans open once this sheet has gone (a screen can't open over it).
+    goPremium.current = true;
+    onClose();
+  }
+
+  function dismissed() {
+    if (goPremium.current) {
+      goPremium.current = false;
+      router.push({ pathname: '/premium-plan', params: { plan: 'personal' } });
+    }
+    onDismissed?.();
+  }
+
+  function refresh() {
+    setRefreshing(true);
+    notPremium.recheck();
+    setRefreshing(false);
+  }
+
   if (!editing && choices.length === 0) {
     return (
       <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="Register team">
@@ -200,13 +238,13 @@ export function RegistrationSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      onDismissed={onDismissed}
+      onDismissed={dismissed}
       title={editing ? 'Edit squad' : 'Register team'}
       primaryAction={{
         label: editing ? 'Save squad' : 'Register',
         onPress: () => void save(),
         loading: busy,
-        disabled: !sizeOk || !activeTeamId,
+        disabled: !sizeOk || !activeTeamId || needPremium.length > 0,
         testID: 'tournament-register-submit',
       }}>
       <View style={styles.preview}>
@@ -259,7 +297,11 @@ export function RegistrationSheet({
           Couldn’t load the players. Try again.
         </Text>
       ) : (
-        <ScrollView style={styles.list} nestedScrollEnabled testID="tournament-register-roster">
+        <ScrollView
+          style={styles.list}
+          nestedScrollEnabled
+          testID="tournament-register-roster"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
           {roster.players.map((p) => {
             const name = p.full_name ?? p.username ?? 'Player';
             const checked = squad.includes(p.profile_id);
@@ -293,6 +335,22 @@ export function RegistrationSheet({
           })}
         </ScrollView>
       )}
+      {needPremium.length > 0 ? (
+        <View style={styles.needPremium} testID="tournament-register-need-premium">
+          <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
+            {t('premiumToPlay.needPremium', { names: needPremium.map((p) => p.name).join(', ') })}
+          </Text>
+          {isPremiumPlayer(profile) === false ? (
+            <Button
+              label={t('premiumToPlay.goPremium')}
+              variant="secondary"
+              onPress={openPremium}
+              testID="tournament-register-go-premium"
+              fullWidth
+            />
+          ) : null}
+        </View>
+      ) : null}
       {error ? (
         <Text variant="callout" tone="danger" accessibilityLiveRegion="polite" testID="tournament-register-error">
           {error}
@@ -308,4 +366,5 @@ const useStyles = makeStyles(() => ({
   empty: { alignItems: 'center', gap: space.lg, paddingVertical: space.lg },
   list: { maxHeight: Dimensions.get('window').height / 3 },
   role: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  needPremium: { gap: space.sm },
 }));

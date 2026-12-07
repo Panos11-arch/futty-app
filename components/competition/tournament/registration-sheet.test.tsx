@@ -4,7 +4,8 @@
 // are missing, "{n} of {min} starters. Add players before {deadline}.".
 // Light and dark, at 100% and 200% text; a name is never cut.
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { Modal } from 'react-native';
+import { router } from 'expo-router';
+import { AppState, Modal } from 'react-native';
 
 import { RegistrationSheet } from '@/components/competition/tournament/registration-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -13,7 +14,20 @@ import { CASES, expectNotCut, show } from '@/tests/r4c/scale';
 
 loadWithFile(Modal);
 
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// Premium to play: competition_squad_not_premium, as the server answers it.
+const mockNotPremium = jest.fn();
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    rpc: async (name: string, args: unknown) => {
+      if (name !== 'competition_squad_not_premium') return { data: null, error: { message: 'unexpected' } };
+      const { players } = await mockNotPremium(args);
+      return {
+        data: (players as { profileId: string; name: string }[]).map((p) => ({ profile_id: p.profileId, display_name: p.name })),
+        error: null,
+      };
+    },
+  },
+}));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
@@ -31,6 +45,11 @@ jest.mock('@/lib/match/tournament-api', () => ({
   ...jest.requireActual('@/lib/match/tournament-api'),
   registerTeam: (...a: unknown[]) => mockRegister(...a),
   setSquad: (...a: unknown[]) => mockSetSquad(...a),
+}));
+// Premium to play: whether I (the captain) have Premium.
+let mockIAmPremium = true;
+jest.mock('@/lib/use-profile', () => ({
+  useProfile: () => ({ status: 'ready', profile: { is_premium: mockIAmPremium }, reload: jest.fn() }),
 }));
 const mockRoster = jest.fn();
 jest.mock('@/lib/teams', () => ({
@@ -78,16 +97,18 @@ const tournament = (over: Partial<Tournament> = {}): Tournament =>
 
 const MY_TEAMS = [{ role: 'captain', team: { id: 'c1', name: 'Kato United', kit_colour: 'kitGreen', deleted_at: null } }];
 
-function sheet(t: Tournament = tournament(), mode: 'register' | 'edit' = 'register') {
+const mockClose = jest.fn();
+function sheet(t: Tournament = tournament(), mode: 'register' | 'edit' = 'register', onDismissed?: () => void) {
   return (
     <RegistrationSheet
       visible
       mode={mode}
       tournament={t}
       myTeams={MY_TEAMS as never}
-      onClose={jest.fn()}
+      onClose={mockClose}
       onDone={jest.fn()}
       onMakeTeam={jest.fn()}
+      onDismissed={onDismissed}
     />
   );
 }
@@ -100,6 +121,8 @@ async function open(n: number, t?: Tournament, scheme: 'light' | 'dark' = 'light
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIAmPremium = true;
+  mockNotPremium.mockResolvedValue({ players: [] });
   mockRegister.mockResolvedValue({ error: null });
   mockSetSquad.mockResolvedValue({ error: null });
 });
@@ -215,5 +238,71 @@ describe('T1: register now, fill the squad before the deadline', () => {
     expectNotCut('1 of 5 starters. Add players before Sat 5 Dec, 18:00.');
     expectNotCut(LONG);
     expect(screen.getByTestId('tournament-register-submit')).toBeEnabled();
+  });
+});
+
+// Premium to play (Panos, 7 December): every picked player needs Premium.
+// Register waits for them, and the list is checked again on coming back to
+// the app (Anghelo's call).
+describe('Premium to play', () => {
+  const BASIC = [
+    { profileId: 'p2', name: 'Player 2' },
+    { profileId: 'p9', name: 'Not Picked' },
+  ];
+
+  it('names the picked players without Premium and keeps Register off; Go Premium for a Basic captain', async () => {
+    mockIAmPremium = false;
+    mockNotPremium.mockResolvedValue({ players: [{ profileId: 'p1', name: LONG }, ...BASIC] });
+    await open(5);
+    expect(mockNotPremium).toHaveBeenCalledWith({ p_team_id: 'c1' });
+    expect(await screen.findByText(`These players need Premium to play: ${LONG}, Player 2`)).toBeTruthy();
+    expect(screen.getByTestId('tournament-register-submit')).toBeDisabled();
+    expect(screen.getByTestId('tournament-register-go-premium')).toBeTruthy();
+  });
+
+  it('a Premium captain sees the names but no Go Premium', async () => {
+    mockNotPremium.mockResolvedValue({ players: BASIC });
+    await open(5);
+    expect(await screen.findByText('These players need Premium to play: Player 2')).toBeTruthy();
+    expect(screen.queryByTestId('tournament-register-go-premium')).toBeNull();
+  });
+
+  it('a Basic player left out of the squad doesn’t stop Register', async () => {
+    mockNotPremium.mockResolvedValue({ players: BASIC });
+    await open(5);
+    await screen.findByTestId('tournament-register-need-premium');
+    await fireEvent.press(screen.getByTestId('tournament-register-player-p2'));
+    expect(screen.queryByTestId('tournament-register-need-premium')).toBeNull();
+    expect(screen.getByTestId('tournament-register-submit')).toBeEnabled();
+  });
+
+  it('a teammate who has just bought Premium unlocks Register when the app comes back', async () => {
+    const listeners: ((state: string) => void)[] = [];
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_type, fn) => {
+      listeners.push(fn as (state: string) => void);
+      return { remove: jest.fn() } as never;
+    });
+    mockNotPremium.mockResolvedValue({ players: BASIC });
+    await open(5);
+    expect(screen.getByTestId('tournament-register-submit')).toBeDisabled();
+    mockNotPremium.mockResolvedValue({ players: [] });
+    await act(async () => {
+      for (const listener of listeners) listener('active');
+    });
+    expect(screen.queryByTestId('tournament-register-need-premium')).toBeNull();
+    expect(screen.getByTestId('tournament-register-submit')).toBeEnabled();
+    expect(mockNotPremium).toHaveBeenCalledTimes(2);
+  });
+
+  it('Go Premium closes the sheet first (the plans open once it has gone)', async () => {
+    const push = jest.spyOn(router, 'push').mockImplementation(() => undefined);
+    mockIAmPremium = false;
+    mockNotPremium.mockResolvedValue({ players: [{ profileId: 'p1', name: LONG }] });
+    const dismissed = jest.fn();
+    mockRoster.mockResolvedValue({ data: roster(5), error: null });
+    await show(sheet(tournament(), 'register', dismissed), 'light', 1, 1);
+    await fireEvent.press(await screen.findByTestId('tournament-register-go-premium'));
+    expect(mockClose).toHaveBeenCalled();
+    expect(push).not.toHaveBeenCalled();
   });
 });

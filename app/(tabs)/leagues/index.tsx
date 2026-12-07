@@ -14,6 +14,7 @@ import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 import { useLeagues } from '@/lib/use-leagues';
 import { useMyTeams } from '@/lib/use-my-teams';
+import { useRules } from '@/lib/use-rules';
 
 type Tab = 'matches' | 'leagues';
 
@@ -42,6 +43,9 @@ export default function LeaguesScreen() {
   const pins = useCompetitionPins();
   const myTeams = useMyTeams();
   const tournaments = useTournaments();
+  // 9-a-side and 11-a-side open by a rule (app_rules; Panos, 7 December).
+  const rulesState = useRules().state;
+  const rules = rulesState.status === 'ready' ? rulesState.rules : null;
 
   // A pull to refresh keeps the last list on screen instead of a skeleton.
   const lastLeagues = useRef<League[] | null>(null);
@@ -56,9 +60,9 @@ export default function LeaguesScreen() {
   const directory = useMemo(
     () =>
       leagueRows && tournamentRows && pins.status === 'ready'
-        ? buildLeagueDirectory(leagueRows, pins.pins, { tournaments: tournamentRows })
+        ? buildLeagueDirectory(leagueRows, pins.pins, { tournaments: tournamentRows, rules })
         : null,
-    [leagueRows, tournamentRows, pins.status, pins.pins],
+    [leagueRows, tournamentRows, pins.status, pins.pins, rules],
   );
 
   const myTeamIds = useMemo(

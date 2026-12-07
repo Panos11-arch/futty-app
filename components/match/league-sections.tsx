@@ -23,25 +23,21 @@ import { TeamBadge } from '@/components/match/team-badge';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ICON } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { Sheet } from '@/components/ui/sheet';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { describeLeagueError } from '@/lib/league-errors';
-import { registerTeamForLeague, type League } from '@/lib/leagues';
+import { leagueFormatOpen, registerTeamForLeague, useSquadNotPremium, type League } from '@/lib/leagues';
 import { ISLAND_WIDE, normaliseScope } from '@/lib/match/league-directory';
-import { leagueFormatOpen } from '@/lib/premium';
+import { isPremiumPlayer } from '@/lib/premium';
 import { supabase } from '@/lib/supabase';
 import {
   createTeam,
   getTeamRoster,
-  hasTeamPremium,
-  isPremiumFormat,
-  PREMIUM_FORMAT_PRICES,
   ROSTER_SIZE_PRESETS,
   TEAM_NAME_TAKEN,
   useTeamNameCheck,
@@ -52,6 +48,7 @@ import { makeStyles, useTheme } from '@/lib/theme';
 import { useLeagueTeams } from '@/lib/use-league-teams';
 import { useMyTeams, type MyTeam } from '@/lib/use-my-teams';
 import { useProfile } from '@/lib/use-profile';
+import { useRules } from '@/lib/use-rules';
 
 const CITIES = ['Nicosia', 'Limassol', 'Larnaca', 'Paphos'];
 
@@ -140,6 +137,7 @@ function JoinLeagueControl({
   defaultCity,
   onJoined,
   boxes,
+  refreshRound = 0,
 }: {
   leagueId: string;
   format: string;
@@ -148,11 +146,17 @@ function JoinLeagueControl({
   defaultCity?: string;
   onJoined: () => void;
   boxes?: JoinBoxes;
+  /** Goes up on the screen's pull to refresh (Premium is checked again). */
+  refreshRound?: number;
 }) {
   const styles = useStyles();
-  const { colors, type } = useTheme();
+  const { type } = useTheme();
+  const { t } = useTranslation();
   const myTeams = useMyTeams();
   const myProfile = useProfile();
+  // 9-a-side and 11-a-side open by a server rule (app_rules), not a constant.
+  const rulesState = useRules().state;
+  const rules = rulesState.status === 'ready' ? rulesState.rules : null;
 
   // '7-a-side' -> 7. Not a real database constraint (roster_size is just a
   // number a team is created with), but it's the same mapping the roster
@@ -192,6 +196,15 @@ function JoinLeagueControl({
     loadJustCreatedRoster(justCreated.id);
   }, [justCreated?.id, loadJustCreatedRoster]);
 
+  // Premium to play (Panos, 7 December): the members without Premium, checked
+  // when the card opens, on coming back to the app, when a player is added
+  // and on pull to refresh; Register waits for them (Anghelo's call).
+  const notPremium = useSquadNotPremium(justCreated?.id ?? null, justCreated !== null);
+  const recheckPremium = notPremium.recheck;
+  useEffect(() => {
+    if (refreshRound > 0) recheckPremium();
+  }, [refreshRound, recheckPremium]);
+
   const setListOpen = boxes?.setListOpen;
   const addPlayerOpen = useCallback((open: boolean) => setListOpen?.('player', open), [setListOpen]);
   const addSubstituteOpen = useCallback((open: boolean) => setListOpen?.('substitute', open), [setListOpen]);
@@ -222,8 +235,6 @@ function JoinLeagueControl({
       !registeredTeamIds.has(team.id) &&
       (expectedRosterSize === null || team.roster_size === expectedRosterSize)
   );
-  const premiumGated = isPremiumFormat(format);
-  const price = premiumGated ? PREMIUM_FORMAT_PRICES[format] : 0;
 
   // One team per captain per league — enforced again server-side
   // (already_have_team_in_league), this just avoids offering an action
@@ -236,10 +247,10 @@ function JoinLeagueControl({
     return <Note>You’re already in this league.</Note>;
   }
 
-  // 9-a-side and 11-a-side need Team Premium, which is off for the release
-  // (lib/premium.ts): registration opens with it.
-  if (!leagueFormatOpen(format)) {
-    return <Note>{`${format} leagues are coming soon.`}</Note>;
+  // 9-a-side and 11-a-side: "coming soon" until a founder opens them
+  // (app_rules; Panos, 7 December). The server refuses them too.
+  if (!leagueFormatOpen(format, rules)) {
+    return <Note>{t('premiumToPlay.comingSoon', { format })}</Note>;
   }
 
   if (justCreated) {
@@ -251,12 +262,13 @@ function JoinLeagueControl({
     const mainRemaining = justCreated.roster_size - mainCount;
     const subRemaining = justCreated.substitute_slots - subCount;
     const rosterReady = justCreatedRoster !== null && mainRemaining <= 0;
-    const needsPremium = premiumGated && !hasTeamPremium(justCreated, format);
-    const canRegister = rosterReady && !needsPremium;
+    const needPremium = notPremium.players ?? [];
+    const canRegister = rosterReady && needPremium.length === 0;
 
     const justCreatedId = justCreated.id;
     function onMemberAdded() {
       loadJustCreatedRoster(justCreatedId);
+      recheckPremium();
     }
 
     async function finishRegistration() {
@@ -285,13 +297,24 @@ function JoinLeagueControl({
               ? 'Loading roster…'
               : !rosterReady
                 ? `${mainRemaining} more player${mainRemaining === 1 ? '' : 's'} needed.`
-                : needsPremium
-                  ? `Squad ready. ${format} needs Team Premium (€${PREMIUM_FORMAT_PRICES[format]}/season) first.`
-                  : 'Squad ready.'}
+                : 'Squad ready.'}
           </Note>
 
-          {needsPremium ? (
-            <Button label="Buy Team Premium" variant="secondary" onPress={() => router.push('/team')} disabled={busy} />
+          {needPremium.length > 0 ? (
+            <View style={styles.section} testID="register-team-need-premium">
+              <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
+                {t('premiumToPlay.needPremium', { names: needPremium.map((p) => p.name).join(', ') })}
+              </Text>
+              {isPremiumPlayer(myProfile) === false ? (
+                <Button
+                  label={t('premiumToPlay.goPremium')}
+                  variant="secondary"
+                  onPress={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
+                  disabled={busy}
+                  testID="register-team-go-premium"
+                />
+              ) : null}
+            </View>
           ) : null}
 
           {justCreatedRoster ? (
@@ -361,10 +384,9 @@ function JoinLeagueControl({
     next?.();
   }
 
-  /** The same step as "Finish register" (or Buy Team Premium when the format needs it). */
+  /** The same step as "Finish register". */
   function pickTeam(team: Team) {
-    if (premiumGated && !hasTeamPremium(team, format)) router.push('/team');
-    else setJustCreated(team);
+    setJustCreated(team);
   }
 
   async function createTeamOnly() {
@@ -401,24 +423,15 @@ function JoinLeagueControl({
        *  roster_incomplete for anything not already full. */}
       {eligibleTeams.length > 0 ? (
         <Card padded={false}>
-          {eligibleTeams.map(({ team }) => {
-            const needsPremium = premiumGated && !hasTeamPremium(team, format);
-            return (
-              <ListRow
-                key={team.id}
-                title={team.name}
-                leading={needsPremium ? { icon: 'lock.fill' } : undefined}
-                trailing={
-                  <Button
-                    label={needsPremium ? 'Buy Team Premium' : 'Finish register'}
-                    variant="secondary"
-                    onPress={() => (needsPremium ? router.push('/team') : setJustCreated(team))}
-                    disabled={busy}
-                  />
-                }
-              />
-            );
-          })}
+          {eligibleTeams.map(({ team }) => (
+            <ListRow
+              key={team.id}
+              title={team.name}
+              trailing={
+                <Button label="Finish register" variant="secondary" onPress={() => setJustCreated(team)} disabled={busy} />
+              }
+            />
+          ))}
         </Card>
       ) : null}
 
@@ -454,8 +467,7 @@ function JoinLeagueControl({
           {suggestions.length > 0 ? (
             <View style={styles.suggestions} accessibilityLabel="Your teams">
               {suggestions.map((team) => {
-                const needsPremium = premiumGated && !hasTeamPremium(team, format);
-                const action = needsPremium ? 'Buy Team Premium' : 'Finish register';
+                const action = 'Finish register';
                 return (
                   <View
                     key={team.id}
@@ -516,15 +528,6 @@ function JoinLeagueControl({
             ))}
           </View>
 
-          {premiumGated ? (
-            <View style={styles.iconRow}>
-              <IconSymbol name="lock.fill" size={ICON.small} color={colors.inkMuted} />
-              <Text variant="callout" tone="inkMuted" style={styles.flex}>
-                {format} needs Team Premium (€{price}/season). Buy it from Team.
-              </Text>
-            </View>
-          ) : null}
-
           {error ? <ErrorText>{error}</ErrorText> : null}
         </ScrollView>
       </Sheet>
@@ -543,12 +546,15 @@ export function CompetitionJoin({
   leagues,
   onChanged,
   boxes,
+  refreshRound,
 }: {
   hub: League;
   leagues: League[];
   onChanged: () => void;
   /** The screen's scroll for the Add a player boxes (JoinBoxes). */
   boxes?: JoinBoxes;
+  /** Goes up on the screen's pull to refresh. */
+  refreshRound?: number;
 }) {
   const styles = useStyles();
   const [treeTeamIds, setTreeTeamIds] = useState<Set<string>>(new Set());
@@ -585,6 +591,7 @@ export function CompetitionJoin({
         defaultCity={standard ? undefined : hub.scope.trim()}
         onJoined={changed}
         boxes={joinBoxes}
+        refreshRound={refreshRound}
       />
     </View>
   );
@@ -628,7 +635,6 @@ const useStyles = makeStyles(({ colors, type }) => ({
   // that tall would cut the corners off its words).
   suggestionStacked: { flexDirection: 'column', alignItems: 'stretch', borderRadius: radius.card, padding: space.md },
   suggestionTeam: { flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
-  iconRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   tableRow: {
     flexDirection: 'row',
     alignItems: 'center',

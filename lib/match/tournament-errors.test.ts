@@ -34,6 +34,10 @@ describe('describeTournamentError', () => {
     expect(describeTournamentError({ message: code })).toBe(words);
   });
 
+  it('Premium to play: squad_not_premium', () => {
+    expect(describeTournamentError({ message: 'squad_not_premium' })).toBe('Every player in the squad needs Premium.');
+  });
+
   it('an unknown code falls back to one line', () => {
     expect(describeTournamentError({ message: 'boom' })).toBe('That didn’t go through. Try again.');
   });

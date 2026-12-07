@@ -212,7 +212,7 @@ describe('Go Premium list', () => {
     expect(screen.getByText('Off')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Personal Premium, €3.99/mo, Off' }));
     await waitFor(() =>
-      expect(router.push).toHaveBeenCalledWith({ pathname: '/premium-plan', params: { plan: 'personal', teamId: '' } })
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/premium-plan', params: { plan: 'personal' } })
     );
   });
 

@@ -8,6 +8,7 @@ import { EfekDeclinedActions, efekDeclineOf } from '@/components/notifications/e
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { answerInvite, type InviteStatus } from '@/lib/invites';
 import { markNotificationRead, type AppNotification } from '@/lib/notifications';
 import { makeStyles } from '@/lib/theme';
@@ -44,6 +45,7 @@ export function InviteActions({
   onAnswered: (status: InviteStatus) => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const inviteId = inviteIdOf(notification);
   const efekDecline = efekDeclineOf(notification);
   // Which button is working ('card' and 'cash' are the two ways to accept).
@@ -112,6 +114,16 @@ export function InviteActions({
         <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
           {error}
         </Text>
+      ) : null}
+      {/* Premium to play: a team in a league or tournament needs Premium to join. */}
+      {error !== null && error === t('premiumToPlay.inviteNeedsPremium') ? (
+        <Button
+          testID={`notifications-invite-go-premium-${notification.id}`}
+          label={t('premiumToPlay.goPremium')}
+          size="sm"
+          variant="secondary"
+          onPress={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
+        />
       ) : null}
     </View>
   );

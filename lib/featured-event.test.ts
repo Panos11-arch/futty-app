@@ -1,6 +1,7 @@
 import { featuredEventRoute, getFeaturedEvent, type FeaturedTournament } from '@/lib/featured-event';
 import type { League } from '@/lib/leagues';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
+import { SPEC_RULES } from '@/lib/rules.fixtures';
 
 // lib/premium (Team Premium's flag) loads the Supabase client.
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -21,18 +22,22 @@ const league = (over: Partial<League> = {}): League => ({
 describe('getFeaturedEvent: leagues (S3; when no tournament is featured)', () => {
   const today = '2026-11-26';
 
-  // S9: 9 and 11-a-side show Coming soon while Team Premium is off, so Home
-  // never features them as "Sign-up open".
-  it('never features a 9 or 11-a-side league while Team Premium is off; the next open one instead', () => {
+  // 9 and 11-a-side show Coming soon until app_rules opens them (Panos,
+  // 7 December), so Home never features them as "Sign-up open".
+  it('never features a 9 or 11-a-side league while the rules keep it closed; the next open one instead', () => {
     const nine = league({ id: 'l9', format: '9-a-side', start_date: '2026-11-28' });
     const eleven = league({ id: 'l11', format: '11-a-side', start_date: '2026-11-29' });
     expect(getFeaturedEvent([nine, eleven, league()], today)?.id).toBe('l1');
     expect(getFeaturedEvent([nine, eleven], today)).toBeNull();
+    expect(getFeaturedEvent([nine, eleven], today, { rules: SPEC_RULES })).toBeNull();
   });
 
-  it('features them once Team Premium is on', () => {
+  it('features them once the rules open them, not by a constant in the app', () => {
     const nine = league({ id: 'l9', format: '9-a-side', start_date: '2026-11-28' });
-    expect(getFeaturedEvent([nine, league()], today, { teamPremiumEnabled: true })?.id).toBe('l9');
+    const eleven = league({ id: 'l11', format: '11-a-side', start_date: '2026-11-27' });
+    const nineOpen = { ...SPEC_RULES, league_9aside_open: true };
+    expect(getFeaturedEvent([nine, eleven, league()], today, { rules: nineOpen })?.id).toBe('l9');
+    expect(getFeaturedEvent([eleven], today, { rules: { ...nineOpen, league_11aside_open: true } })?.id).toBe('l11');
   });
 
   it('nothing in sign-up: no event, so Home hides the section', () => {

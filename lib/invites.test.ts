@@ -98,6 +98,8 @@ describe('describeInviteError', () => {
     ['player_in_debt', 'Settle what you owe first.'],
     // E1 decision 5: one EFEK team per player.
     ['already_in_efek_team', 'You’re already in an EFEK team.'],
+    // Premium to play (Panos, 7 December): a team in a league needs Premium to join.
+    ['premium_required_to_join_team', 'This team plays in a league. You need Premium to join it.'],
   ])('%s', (code, words) => {
     expect(describeInviteError(err(code))).toBe(words);
   });

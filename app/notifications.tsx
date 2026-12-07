@@ -75,11 +75,13 @@ async function openNotification(notification: AppNotification, openPlayer: OpenP
   // S20: a friend request opens Friends; an accepted one, the friend chat.
   // S20A: becoming captain opens the team.
   // G5: Futty Games opens the hub, or that game's leaderboard.
+  // Premium to play: Premium ended opens the plans.
   if (
     notification.type === 'friend_request' ||
     notification.type === 'friend_accepted' ||
     notification.type === 'team_captain' ||
-    notification.type === 'futty_games'
+    notification.type === 'futty_games' ||
+    notification.type === 'premium_ended'
   ) {
     router.push(routeForPushData({ ...data, type: notification.type }));
     return;

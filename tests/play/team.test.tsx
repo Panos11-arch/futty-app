@@ -29,8 +29,6 @@ const team = {
   goals: 20,
   roster_size: 3,
   substitute_slots: 1,
-  premium_9aside: false,
-  premium_11aside: true,
   created_at: '',
 };
 
@@ -56,7 +54,6 @@ jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockTeams, relo
 jest.mock('@/lib/use-profile', () => ({
   useProfile: () => ({ status: 'ready', profile: { username: 'cap' }, reload: jest.fn() }),
 }));
-jest.mock('@/lib/premium', () => ({ TEAM_PREMIUM_ENABLED: true }));
 jest.mock('@/lib/teams', () => ({
   ...jest.requireActual('@/lib/teams'),
   getTeamRoster: (...args: unknown[]) => mockGetRoster(...args),
@@ -344,18 +341,16 @@ describe('Teams segment', () => {
     mockSearchPlayers.mockResolvedValue({ data: [], error: null });
   });
 
-  it('captain on iOS: Team Premium Buy opens the same plan screen; active shows a refund link', async () => {
+  // Premium to play (Panos, 7 December): Team Premium is dropped, so a
+  // captain sees no Team Premium section, on iOS or anywhere.
+  it('captain on iOS: no Team Premium section, no Buy, no refund link', async () => {
     Platform.OS = 'ios';
     mockTeams = { status: 'ready', teams: [{ team, role: 'captain' }] };
     await render(<TeamContent />);
-    await screen.findByText('Team Premium');
-    expect(screen.getByText('Active')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Request a refund' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Buy' }));
-    expect(router.push).toHaveBeenCalledWith({
-      pathname: '/premium-plan',
-      params: { plan: 'team-9-a-side', teamId: 't1' },
-    });
+    await screen.findByRole('button', { name: 'View team' });
+    expect(screen.queryByText('Team Premium')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Buy' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Request a refund' })).toBeNull();
   });
 });
 

@@ -88,7 +88,7 @@ function TeamProfile() {
       const [{ data: team, error: teamError }, { data: roster, error: rosterError }] = await Promise.all([
         supabase
           .from('teams')
-          .select('id, name, city, created_by, xp, played, won, drawn, lost, goals, roster_size, substitute_slots, premium_9aside, premium_11aside, created_at, kit_colour, deleted_at')
+          .select('id, name, city, created_by, xp, played, won, drawn, lost, goals, roster_size, substitute_slots, created_at, kit_colour, deleted_at')
           .eq('id', teamId)
           .maybeSingle(),
         getTeamRoster(teamId),

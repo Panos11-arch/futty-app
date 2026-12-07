@@ -16,6 +16,7 @@ import {
 import { flatStyle } from '@/components/ui/test-utils';
 import { darkPalette } from '@/constants/futty-theme';
 import type { League } from '@/lib/leagues';
+import { primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 import type { Team } from '@/lib/teams';
 import type { MyTeam } from '@/lib/use-my-teams';
 
@@ -38,7 +39,8 @@ jest.mock('@/components/ui/icon-symbol', () =>
 );
 jest.mock('@/components/add-player-row', () => ({ AddPlayerRow: () => null }));
 jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockMyTeams, reload: jest.fn() }) }));
-jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ status: 'loading', reload: jest.fn() }) }));
+let mockProfile: Record<string, unknown> = { status: 'loading' };
+jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ ...mockProfile, reload: jest.fn() }) }));
 jest.mock('@/lib/use-league-teams', () => ({ useLeagueTeams: () => ({ status: 'ready', rows: [], reload: jest.fn() }) }));
 jest.mock('@/lib/supabase', () => ({
   supabase: {
@@ -79,8 +81,6 @@ function team(id: string, name: string, over: Partial<Team> = {}): Team {
     goals: 0,
     roster_size: 5,
     substitute_slots: 0,
-    premium_9aside: false,
-    premium_11aside: false,
     created_at: '2026-12-01T10:00:00Z',
     kit_colour: 'kitBlue',
     ...over,
@@ -98,6 +98,8 @@ beforeEach(() => {
   mockTreeTeamIds = [];
   mockTaken = {};
   mockMyTeams = { status: 'ready', teams: [] };
+  mockProfile = { status: 'loading' };
+  primeRules(SPEC_RULES);
   mockRpc.mockImplementation((fn: string, args: Record<string, unknown>) => {
     if (fn === 'check_team_name') {
       const name = args.p_name as string;
@@ -377,5 +379,78 @@ describe('Register new team sheet', () => {
     await typeName('La');
     expect(flatStyle(screen.getByTestId('sheet')).backgroundColor).toBe(darkPalette.surface);
     expect(flatStyle(screen.getByTestId('register-suggestion-t2')).borderColor).toBe(darkPalette.border);
+  });
+});
+
+// Premium to play (Panos, 7 December): 9 and 11-a-side are "coming soon" by a
+// server rule, and every member needs Premium before Register (Anghelo's call:
+// Register waits, the list is checked again when a player is added).
+describe('Premium to play', () => {
+  const FULL = ['cap', 'p2', 'p3', 'p4', 'p5'].map((id, i) => ({
+    profile_id: id,
+    username: id,
+    full_name: id,
+    role: i === 0 ? 'captain' : 'player',
+    joined_at: '',
+  }));
+  let basic: { profile_id: string; display_name: string }[] = [];
+  beforeEach(() => {
+    basic = [];
+    const base = mockRpc.getMockImplementation()!;
+    mockRpc.mockImplementation((fn: string, args: Record<string, unknown>) => {
+      if (fn === 'get_team_roster') return Promise.resolve({ data: FULL, error: null });
+      if (fn === 'competition_squad_not_premium') return Promise.resolve({ data: basic, error: null });
+      return base(fn, args);
+    });
+  });
+
+  async function finishRegister() {
+    mockMyTeams = { status: 'ready', teams: [mine(team('t2', 'Latsia FC'))] };
+    await show();
+    await fireEvent.press(await screen.findByRole('button', { name: 'Finish register' }));
+    await act(async () => {
+      jest.runAllTimers();
+    });
+  }
+
+  it('9-a-side: "coming soon" while app_rules keeps it closed, open once it opens', async () => {
+    await show(<CompetitionJoin hub={{ ...hub, format: '9-a-side' }} leagues={[]} onChanged={jest.fn()} />);
+    expect(await screen.findByText('9-a-side leagues are coming soon.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Register new team' })).toBeNull();
+  });
+
+  it('9-a-side opens from the setting, not a constant', async () => {
+    primeRules({ ...SPEC_RULES, league_9aside_open: true });
+    await show(<CompetitionJoin hub={{ ...hub, format: '9-a-side' }} leagues={[]} onChanged={jest.fn()} />);
+    expect(await screen.findByRole('button', { name: 'Register new team' })).toBeTruthy();
+    expect(screen.queryByText('9-a-side leagues are coming soon.')).toBeNull();
+  });
+
+  it('everyone on Premium: Register is on', async () => {
+    await finishRegister();
+    expect(mockRpc).toHaveBeenCalledWith('competition_squad_not_premium', { p_team_id: 't2' });
+    expect(await screen.findByRole('button', { name: 'Register' })).toBeEnabled();
+    expect(screen.queryByTestId('register-team-need-premium')).toBeNull();
+  });
+
+  it('names who needs Premium and keeps Register off; Go Premium for a Basic captain opens the plans', async () => {
+    basic = [
+      { profile_id: 'cap', display_name: 'Andreas Captain' },
+      { profile_id: 'p3', display_name: 'Basil Basic' },
+    ];
+    mockProfile = { status: 'ready', profile: { is_premium: false } };
+    await finishRegister();
+    expect(await screen.findByText('These players need Premium to play: Andreas Captain, Basil Basic')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Register' })).toBeDisabled();
+    await fireEvent.press(screen.getByTestId('register-team-go-premium'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/premium-plan', params: { plan: 'personal' } });
+  });
+
+  it('a Premium captain sees the names but no Go Premium', async () => {
+    basic = [{ profile_id: 'p3', display_name: 'Basil Basic' }];
+    mockProfile = { status: 'ready', profile: { is_premium: true } };
+    await finishRegister();
+    expect(await screen.findByText('These players need Premium to play: Basil Basic')).toBeTruthy();
+    expect(screen.queryByTestId('register-team-go-premium')).toBeNull();
   });
 });
