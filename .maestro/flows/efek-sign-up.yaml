@@ -1,8 +1,8 @@
-# E1 journey (EFEK sign-up, image 20): Leagues → Tournaments → the EFEK card
+# E1 journey (EFEK sign-up, image 20): Leagues → the EFEK card at the top
 # and Teams signed up → Sign up your team (the name field, the squad rules),
 # then back. Looks, never changes: it never signs a team up, so a run leaves
 # no team behind. The e2e seed has no EFEK tournament yet (Panos creates the
-# real one in admin), so every step after Tournaments runs only while an
+# real one in admin), so every step after the list runs only while an
 # EFEK card is shown. Signing up, inviting, accepting, removing and leaving
 # are covered by Jest (tests/efek) and SQL (supabase/tests/match-e1-efek-signup.test.sql).
 appId: com.panosalepis.futtyapp
@@ -28,15 +28,7 @@ env:
       id: leagues-list
     timeout: 30000
 
-# ---- Tournaments: the EFEK card first ---------------------------------------
-- scrollUntilVisible:
-    element:
-      id: leagues-group-tournaments
-    direction: DOWN
-    timeout: 20000
-- tapOn:
-    id: leagues-group-tournaments
-
+# ---- The EFEK card, at the top of Leagues (Panos, 7 December) ---------------
 - runFlow:
     when:
       visible:

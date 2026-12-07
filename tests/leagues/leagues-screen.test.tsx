@@ -330,55 +330,68 @@ describe('LEAGUES tab: tournaments (S10A)', () => {
     expect(facts('leagues-row-child-tournament-t1')).toEqual(['Tournament', 'Coming soon']);
   });
 
-  // E1 decision 11: the EFEK card and Teams signed up, first in Tournaments.
-  it('EFEK: the card and its teams at the top of Tournaments, its own row not repeated', async () => {
+  // E1 decision 11, moved by Panos (7 December): the EFEK card and Teams
+  // signed up at the very top of the Leagues tab, above Pinned, with no tap
+  // needed, whenever an EFEK tournament is running.
+  const efekRunning = () => ({
+    status: 'ready',
+    data: {
+      id: 'efek-1',
+      name: 'EFEK tournament',
+      status: 'registration',
+      comingSoon: true,
+      signUpOpen: true,
+      minPlayers: 11,
+      maxPlayers: 18,
+      myTeamId: null,
+      teams: [
+        { id: 'team-1', name: 'Soton FC', kitColour: 'kitRed', captainName: 'Panos', accepted: 7, waiting: 5, minPlayers: 11, maxPlayers: 18, complete: false },
+      ],
+    },
+  });
+
+  it('EFEK: the card and its teams at the top of Leagues, above Pinned, with nothing to open', async () => {
     mockTournaments = { status: 'ready', tournaments: [tournament(), tournament({ id: 'efek-1', name: 'EFEK tournament' })] };
-    mockEfek = {
-      status: 'ready',
-      data: {
-        id: 'efek-1',
-        name: 'EFEK tournament',
-        status: 'registration',
-        comingSoon: true,
-        signUpOpen: true,
-        minPlayers: 11,
-        maxPlayers: 18,
-        myTeamId: null,
-        teams: [
-          { id: 'team-1', name: 'Soton FC', kitColour: 'kitRed', captainName: 'Panos', accepted: 7, waiting: 5, minPlayers: 11, maxPlayers: 18, complete: false },
-        ],
-      },
-    };
+    mockListPins.mockResolvedValue({ pins: [{ scope: 'Limassol', format: '5-a-side' }], error: null });
+    mockEfek = efekRunning();
     await openLeagues();
-    expect(screen.queryByTestId('leagues-efek')).toBeNull();
-    await expand('tournaments');
+    // Visible straight away: Tournaments is still closed.
     expect(screen.getByTestId('leagues-efek')).toBeTruthy();
     expect(screen.getByTestId('efek-card-sign-up')).toBeTruthy();
     expect(screen.getByText('Soton FC')).toBeTruthy();
+    expect(screen.queryByTestId('leagues-row-child-tournament-t1')).toBeNull();
+    // First in the list, before Pinned and All.
+    const keys = (screen.getByTestId('leagues-list').props.data as { key: string }[]).map((i) => i.key);
+    expect(keys[0]).toBe('efek');
+    expect(keys.indexOf('efek')).toBeLessThan(keys.indexOf('label-all'));
+    // Opening Tournaments doesn't show it twice, nor its plain row.
+    await expand('tournaments');
+    expect(screen.getAllByTestId('leagues-efek')).toHaveLength(1);
     expect(screen.queryByTestId('leagues-row-child-tournament-efek-1')).toBeNull();
     expect(screen.getByTestId('leagues-row-child-tournament-t1')).toBeTruthy();
   });
 
-  it('EFEK: loading shows a skeleton', async () => {
+  it('EFEK: while it loads nothing shows at the top, so the list never jumps for players without EFEK', async () => {
     mockTournaments = { status: 'ready', tournaments: [tournament()] };
     mockEfek = { status: 'loading' };
     await openLeagues();
-    await expand('tournaments');
-    expect(screen.getByTestId('efek-skeleton')).toBeTruthy();
+    expect(screen.queryByTestId('leagues-efek')).toBeNull();
+    expect(screen.queryByTestId('efek-skeleton')).toBeNull();
   });
 
-  it('EFEK: a failed load says so with Try again', async () => {
+  it('EFEK: a failed load says so at the top with Try again', async () => {
     mockTournaments = { status: 'ready', tournaments: [tournament()] };
     mockEfek = { status: 'error', error: 'network' };
     await openLeagues();
-    await expand('tournaments');
+    expect(screen.getByTestId('leagues-efek')).toBeTruthy();
     await fireEvent.press(screen.getByText('Try again'));
     expect(mockEfekReload).toHaveBeenCalled();
   });
 
-  it('no EFEK tournament running: no card', async () => {
+  it('no EFEK tournament running: no card, at the top or in Tournaments', async () => {
     mockTournaments = { status: 'ready', tournaments: [tournament()] };
     await openLeagues();
+    expect(screen.queryByTestId('leagues-efek')).toBeNull();
     await expand('tournaments');
     expect(screen.queryByTestId('efek-card-sign-up')).toBeNull();
     expect(screen.queryByTestId('efek-teams')).toBeNull();
