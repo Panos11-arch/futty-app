@@ -15,7 +15,9 @@ import { type Db, rpc } from '../_shared/db.ts';
 
 export type DueAlert = { alert_id: string; report_id: string; context: string; created_at: string };
 
-export type Email = { subject: string; text: string };
+/** text is always sent; html, when given, is the formatted version mail apps
+ *  show instead (the weekly venue report's tables). */
+export type Email = { subject: string; text: string; html?: string };
 
 export type SendEmail = (email: Email) => Promise<void>;
 
@@ -77,7 +79,13 @@ export function resendSender(fetchFn: typeof fetch, apiKey: string, from: string
     const response = await fetchFn('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ from, to: recipients, subject: email.subject, text: email.text }),
+      body: JSON.stringify({
+        from,
+        to: recipients,
+        subject: email.subject,
+        text: email.text,
+        ...(email.html ? { html: email.html } : {}),
+      }),
     });
     if (!response.ok) {
       await response.body?.cancel();
