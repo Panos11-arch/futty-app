@@ -188,6 +188,9 @@ const KEPT: Record<string, string> = {
   'x goes in your next payout, once players\' card payments have cleared in Stripe.': 'spec 13, payouts',
   'You owe Futty x (for example Stripe\'s fee on a booking you cancelled). It comes off your next payout.':
     'spec 13, payouts',
+  // P1c: the loading screen's cancel tip, in the words the prompt gives.
+  "Plans changed? Cancel early. Within an hour of paying you get everything back. After that there's a small fee until the venue's cutoff, then no refund. Your booking shows the exact times.":
+    'spec 13, venue cancellation policy',
   // The venue's photo rights (S5A): the words the venue agrees to.
   'These are our photos and Futty may show them in the app.': 'venue photo rights',
   // When a squad game survives a block: which games stay on is the rule.

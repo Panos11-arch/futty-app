@@ -1534,5 +1534,14 @@
     "ads": {
       "advertisement": "Advertisement"
     }
+  },
+  "loadingTip": {
+    "label": "Tip",
+    "tips": {
+      "cancel": "Plans changed? Cancel early. Within an hour of paying you get everything back. After that there's a small fee until the venue's cutoff, then no refund. Your booking shows the exact times.",
+      "noCredit": "Card payments are refunded to your card, never as credit.",
+      "venueCancels": "If the venue cancels, you get your whole share back.",
+      "venueCutoff": "Each venue sets its own cutoff. Your booking shows it."
+    }
   }
 }
