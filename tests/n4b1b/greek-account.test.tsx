@@ -249,7 +249,7 @@ describe('Teams', () => {
     expect(screen.getByText('Αρχηγός · Λεμεσός')).toBeTruthy();
     expect(screen.getByText('Στον πάγκο')).toBeTruthy();
     expect(screen.getByText('Παίκτης · Λευκωσία')).toBeTruthy();
-    expect(screen.getAllByText('12Α 7Ν 2Ι 3Η')).toHaveLength(3);
+    expect(screen.getAllByText('12ΑΠ 7Ν 2Ι 3Η')).toHaveLength(3);
     // VoiceOver reads the record in full words.
     expect(
       screen.getByLabelText('Ομόνοια Λεμεσού Βετεράνοι, Αρχηγός, Λεμεσός, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3'),
@@ -306,7 +306,7 @@ describe('the reading screens', () => {
       expectNotCut(heading);
     }
     expect(
-      screen.getByText(/^Πάτησε Κλείσε γήπεδο στην Αρχική, πάτησε μια ώρα, διάλεξε γήπεδο και μετά Συνέχεια και Πληρωμή\./),
+      screen.getByText(/^Πάτησε Κλείσε γήπεδο στην Αρχική, διάλεξε ώρα και γήπεδο και μετά Συνέχεια και Πληρωμή\./),
     ).toBeTruthy();
     expect(englishLeft(['Futty', 'Premium'])).toEqual([]);
     await screen.unmount();

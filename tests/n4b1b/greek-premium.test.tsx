@@ -136,7 +136,7 @@ describe('Choose your plan', () => {
     expect(screen.getByText('Διαχείριση')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('premium-action'));
     await waitFor(() =>
-      expect(screen.getByText('Οι συνδρομές δεν άνοιξαν. Πήγαινε Ρυθμίσεις > Apple ID > Συνδρομές.')).toBeTruthy(),
+      expect(screen.getByText('Οι συνδρομές δεν άνοιξαν. Πήγαινε στις Ρυθμίσεις > το όνομά σου > Συνδρομές.')).toBeTruthy(),
     );
     expect(englishLeft(NAMES)).toEqual([]);
     await screen.unmount();
