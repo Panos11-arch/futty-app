@@ -137,6 +137,38 @@ export const PILOT_FILES = [
   'lib/home-banner.ts',
   'lib/calendar/event.ts',
   'lib/calendar/cyprus-time.ts',
+  // N4b-3a: Community and posts (lib/posts/guidelines.ts keeps the Terms'
+  // own English and Greek; lib/posts/moderation-admin.ts is founders' admin,
+  // English by decision E).
+  'app/(tabs)/community.tsx',
+  'app/post/new.tsx',
+  'app/post/[id].tsx',
+  'app/community-guidelines.tsx',
+  'components/community/community-band.tsx',
+  'components/community/contacts-section.tsx',
+  'components/community/content-menu.tsx',
+  'components/community/feed-list.tsx',
+  'components/community/find-players.tsx',
+  'components/community/follow-suggestions.tsx',
+  'components/community/follow-toggle.tsx',
+  'components/community/invite-friends-sheet.tsx',
+  'components/community/likers-sheet.tsx',
+  'components/community/match-result-card.tsx',
+  'components/community/new-sheet.tsx',
+  'components/community/new-team-sheet.tsx',
+  'components/community/post-card.tsx',
+  'components/community/post-photos.tsx',
+  'components/community/post-report-sheet.tsx',
+  'components/community/result-share.tsx',
+  'components/community/search-layer.tsx',
+  'components/community/shared-result.tsx',
+  'components/community/squad-post-card.tsx',
+  'components/community/suggestion-card.tsx',
+  'components/community/teams-list.tsx',
+  'lib/community-feed.ts',
+  'lib/posts/posts.ts',
+  'lib/posts/post-invites.ts',
+  'lib/posts/photos.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -181,6 +213,13 @@ const NOT_ON_SCREEN = new Set([
   'group- x',
   'item- x',
   'home-game-feedback- x',
+  // N4b-3a: a result card's testIDs and the posts' photo storage paths.
+  'feed-result-panel- x',
+  'feed-result-score- x',
+  'feed-result-name-a- x',
+  'feed-result-name-b- x',
+  'posts/ x .jpg',
+  'pending/ x .jpg',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

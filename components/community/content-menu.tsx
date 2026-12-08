@@ -13,6 +13,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useAuth } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { blockUser, reportContent, submitReport } from '@/lib/moderation';
 import { postErrorMessage } from '@/lib/posts/posts';
 import { markBlocked } from '@/lib/posts/use-posts';
@@ -26,13 +27,11 @@ export type MenuTarget = {
   mine: boolean;
 };
 
-const NOUN = { post: 'post', comment: 'comment', player: 'player' } as const;
-
 /** Asks first; runs onConfirm only on Delete. */
 export function confirmDelete(kind: 'post' | 'comment', onConfirm: () => void) {
-  Alert.alert(`Delete this ${kind}?`, undefined, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: onConfirm },
+  Alert.alert(word(`community.menu.confirmDelete.${kind}`), undefined, [
+    { text: word('community.cancel'), style: 'cancel' },
+    { text: word('community.menu.delete'), style: 'destructive', onPress: onConfirm },
   ]);
 }
 
@@ -48,13 +47,13 @@ export function ContentMenu({
   onBlocked?: (profileId: string) => void;
   testID: string;
 }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState(false);
   // The sheets are made on first use, not for every card in a feed.
   const [used, setUsed] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const noun = NOUN[target.kind];
   const canDelete = target.mine && target.kind !== 'player' && !!onDelete;
   const canAct = !target.mine && !!user && !!target.authorId && target.authorId !== user.id;
   if (!canDelete && !canAct) return null;
@@ -74,16 +73,16 @@ export function ContentMenu({
     const authorId = target.authorId;
     if (!user || !authorId) return;
     setOpen(false);
-    Alert.alert(`Block ${target.authorName}?`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('community.menu.confirmBlock', { name: target.authorName }), undefined, [
+      { text: t('community.cancel'), style: 'cancel' },
       {
-        text: 'Block',
+        text: t('community.menu.block'),
         style: 'destructive',
         onPress: async () => {
           const { error: refused } = await blockUser(user.id, authorId);
           // Already blocked counts as blocked.
           if (refused && (refused as { code?: string }).code !== '23505') {
-            setError("Couldn't block. Try again.");
+            setError(t('community.menu.blockFailed'));
             return;
           }
           haptic.success();
@@ -110,7 +109,11 @@ export function ContentMenu({
         testID={testID}
         icon="ellipsis"
         tone="inkMuted"
-        accessibilityLabel={target.mine ? `More for your ${noun}` : `More for ${target.authorName}'s ${noun}`}
+        accessibilityLabel={
+          target.mine
+            ? t(`community.menu.moreMine.${target.kind}`)
+            : t(`community.menu.moreOf.${target.kind}`, { name: target.authorName })
+        }
         onPress={() => {
           setError(null);
           setUsed(true);
@@ -124,12 +127,12 @@ export function ContentMenu({
       ) : null}
       {used ? (
         <>
-          <Sheet visible={open} onClose={() => setOpen(false)} title={target.kind === 'player' ? target.authorName : `This ${noun}`}>
+          <Sheet visible={open} onClose={() => setOpen(false)} title={target.kind === 'player' ? target.authorName : t(`community.menu.this.${target.kind}`)}>
             <Card padded={false}>
               {canDelete ? (
                 <ListRow
                   testID={`${testID}-delete`}
-                  title={`Delete ${noun}`}
+                  title={t(`community.menu.deleteItem.${target.kind}`)}
                   leading={{ icon: 'trash.fill' }}
                   onPress={remove}
                 />
@@ -138,7 +141,7 @@ export function ContentMenu({
                 <>
                   <ListRow
                     testID={`${testID}-report`}
-                    title={`Report ${noun}`}
+                    title={t(`community.menu.reportItem.${target.kind}`)}
                     leading={{ icon: 'flag.fill' }}
                     onPress={() => {
                       setOpen(false);
@@ -147,7 +150,7 @@ export function ContentMenu({
                   />
                   <ListRow
                     testID={`${testID}-block`}
-                    title={`Block ${target.authorName}`}
+                    title={t('community.menu.blockName', { name: target.authorName })}
                     leading={{ icon: 'hand.wave.fill' }}
                     onPress={block}
                   />

@@ -3,6 +3,7 @@
 // invites; the list holds only friends who can see the post (or, for a new
 // post, the audience being written); one invite per friend per post. The
 // server checks every rule again.
+import { t } from '@/lib/i18n';
 import type { Audience } from '@/lib/posts/posts';
 import { supabase } from '@/lib/supabase';
 
@@ -57,14 +58,16 @@ export async function sendPostInvites(postId: string, profileIds: string[]): Pro
   return { sent };
 }
 
+/** The server's refusal codes and their lines (community.invite.errors.*). */
 const MESSAGES: Record<string, string> = {
-  not_friends: 'You’re not friends any more.',
-  player_not_available: 'This player isn’t available.',
-  cant_see_post: 'They can’t see this post.',
-  not_author: 'Only the author can invite.',
-  post_not_found: 'This post is gone.',
+  not_friends: 'notFriends',
+  player_not_available: 'playerNotAvailable',
+  cant_see_post: 'cantSeePost',
+  not_author: 'notAuthor',
+  post_not_found: 'postNotFound',
 };
 
 export function postInviteErrorMessage(code: string): string {
-  return MESSAGES[code] ?? 'Couldn’t send the invite. Try again.';
+  const line = Object.prototype.hasOwnProperty.call(MESSAGES, code) ? MESSAGES[code] : 'failed';
+  return t(`community.invite.errors.${line}`);
 }

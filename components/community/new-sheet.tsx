@@ -4,6 +4,7 @@
 import { router } from 'expo-router';
 import { useRef } from 'react';
 
+import { useTranslation } from '@/lib/i18n';
 import { NEW_POST_HREF } from '@/lib/posts/links';
 
 import { Card } from '@/components/ui/card';
@@ -25,6 +26,7 @@ export function NewSheet({
   // Each row closes this sheet and acts once it has left the screen: iOS
   // can't show New team's Modal while this one is still up (29 November),
   // and nothing else runs mid-slide either.
+  const { t } = useTranslation();
   const next = useRef<(() => void) | null>(null);
   const closeThen = (action: () => void) => {
     next.current = action;
@@ -39,11 +41,11 @@ export function NewSheet({
         next.current = null;
         action?.();
       }}
-      title="Create">
+      title={t('community.newSheet.title')}>
       <Card padded={false}>
         <ListRow
           testID="community-new-post"
-          title="New post"
+          title={t('community.newSheet.newPost')}
           leading={{ icon: 'bubble.left' }}
           chevron
           onPress={() => closeThen(() => router.push(postsOn ? NEW_POST_HREF : '/my-bookings'))}
@@ -51,7 +53,7 @@ export function NewSheet({
         {postsOn ? (
           <ListRow
             testID="community-new-squad-post"
-            title="Squad post"
+            title={t('community.newSheet.squadPost')}
             leading={{ icon: 'sportscourt.fill' }}
             chevron
             onPress={() => closeThen(() => router.push('/my-bookings'))}
@@ -59,7 +61,7 @@ export function NewSheet({
         ) : null}
         <ListRow
           testID="community-new-team"
-          title="New team"
+          title={t('community.newSheet.newTeam')}
           leading={{ icon: 'person.2.fill' }}
           chevron
           onPress={() => closeThen(onNewTeam)}

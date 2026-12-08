@@ -17,6 +17,7 @@ import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { shareFuttyInvite } from '@/lib/invite-links';
 import { formatLevel } from '@/lib/match/levels';
 import { fetchInviteFriends, inviteToPost, postInviteErrorMessage, type InviteFriend } from '@/lib/posts/post-invites';
@@ -39,6 +40,7 @@ export function InviteFriendsSheet({
   target: InviteSheetTarget;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [list, setList] = useState<ListState>({ status: 'loading' });
   const [sending, setSending] = useState<string | null>(null);
@@ -85,17 +87,21 @@ export function InviteFriendsSheet({
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Invite friends">
+    <Sheet visible={visible} onClose={onClose} title={t('community.invite.title')}>
       <View style={styles.body} testID="post-invite-sheet">
         {list.status === 'loading' ? (
           <View testID="post-invite-skeleton">
             <SkeletonText lines={3} />
           </View>
         ) : list.status === 'error' ? (
-          <Banner tone="danger" message="Couldn’t load your friends." action={{ label: 'Try again', onPress: () => void load() }} />
+          <Banner
+            tone="danger"
+            message={t('community.invite.loadFailed')}
+            action={{ label: t('community.tryAgain'), onPress: () => void load() }}
+          />
         ) : list.friends.length === 0 ? (
           <Text variant="body" tone="inkMuted" testID="post-invite-empty">
-            No friends to invite
+            {t('community.invite.none')}
           </Text>
         ) : (
           <FlatList
@@ -108,12 +114,12 @@ export function InviteFriendsSheet({
                 <ListRow
                   testID={`post-invite-row-${item.profile_id}`}
                   title={item.name}
-                  subtitle={item.level != null ? `Level ${formatLevel(item.level)}` : undefined}
+                  subtitle={item.level != null ? t('community.invite.level', { level: formatLevel(item.level) }) : undefined}
                   leading={{ avatar: { name: item.name, kit: avatarLook(item) } }}
                   trailing={
                     <Button
                       testID={`post-invite-${item.profile_id}`}
-                      label={invited ? 'Invited' : 'Invite'}
+                      label={invited ? t('community.invite.invited') : t('community.invite.invite')}
                       variant={invited ? 'secondary' : 'primary'}
                       size="compact"
                       loading={sending === item.profile_id}
@@ -135,7 +141,7 @@ export function InviteFriendsSheet({
         ) : null}
         <Button
           testID="post-invite-share-link"
-          label="Share link"
+          label={t('community.invite.shareLink')}
           variant="secondary"
           fullWidth
           onPress={() => void shareFuttyInvite()}

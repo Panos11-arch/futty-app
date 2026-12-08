@@ -9,6 +9,7 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
 import { useFollowSuggestions } from '@/lib/use-follow-suggestions';
@@ -18,6 +19,7 @@ export const SUGGESTIONS_IN_ROW = 8;
 
 export function FollowSuggestions({ follows }: { follows: ReturnType<typeof useFollows> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const suggestions = useFollowSuggestions(SUGGESTIONS_IN_ROW);
 
   if (suggestions.status === 'loading') {
@@ -33,8 +35,8 @@ export function FollowSuggestions({ follows }: { follows: ReturnType<typeof useF
     return (
       <Banner
         tone="danger"
-        message="Couldn't load suggestions."
-        action={{ label: 'Try again', onPress: suggestions.reload }}
+        message={t('community.suggestions.loadFailed')}
+        action={{ label: t('community.tryAgain'), onPress: suggestions.reload }}
       />
     );
   }
@@ -43,14 +45,14 @@ export function FollowSuggestions({ follows }: { follows: ReturnType<typeof useF
   return (
     <View testID="community-suggestions" style={styles.section}>
       <SectionHeader
-        title="Who to follow"
-        action={{ label: 'See all', onPress: () => router.push('/follow-suggestions') }}
+        title={t('community.suggestions.title')}
+        action={{ label: t('community.suggestions.seeAll'), onPress: () => router.push('/follow-suggestions') }}
       />
       <FlatList
         horizontal
         showsHorizontalScrollIndicator={false}
         data={suggestions.items}
-        keyExtractor={(s) => s.id}
+        keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <SuggestionCard suggestion={item} follows={follows} onDismiss={(id) => void suggestions.dismiss(id)} />
         )}

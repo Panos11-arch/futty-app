@@ -15,6 +15,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
+import { useTranslation } from '@/lib/i18n';
 import { fetchPostLikers, type PostLiker } from '@/lib/posts/posts';
 import { makeStyles } from '@/lib/theme';
 
@@ -22,6 +23,7 @@ type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; ro
 
 export function LikersSheet({ postId, visible, onClose }: { postId: string; visible: boolean; onClose: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   const [state, setState] = useState<State>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -47,7 +49,7 @@ export function LikersSheet({ postId, visible, onClose }: { postId: string; visi
   }, [openPlayer]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="Likes">
+    <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title={t('community.likers.title')}>
       {state.status === 'loading' ? (
         <View testID="likers-skeleton">
           <SkeletonText lines={3} />
@@ -56,14 +58,14 @@ export function LikersSheet({ postId, visible, onClose }: { postId: string; visi
       {state.status === 'error' ? (
         <View style={styles.row}>
           <Text variant="callout" tone="danger" accessibilityRole="alert">
-            Couldn&apos;t load. Try again.
+            {t('community.likers.loadFailed')}
           </Text>
-          <Button label="Try again" variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="likers-retry" />
+          <Button label={t('community.tryAgain')} variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="likers-retry" />
         </View>
       ) : null}
       {state.status === 'ready' && state.rows.length === 0 ? (
         <Text variant="callout" tone="inkMuted">
-          No likes yet.
+          {t('community.likers.none')}
         </Text>
       ) : null}
       {state.status === 'ready' && state.rows.length > 0 ? (
@@ -73,7 +75,7 @@ export function LikersSheet({ postId, visible, onClose }: { postId: string; visi
               key={liker.profile_id}
               title={liker.name}
               leading={{ avatar: { name: liker.name, kit: avatarLook(liker as never) } }}
-              accessibilityLabel={`${liker.name}, open profile`}
+              accessibilityLabel={t('nav.card.openProfile', { name: liker.name })}
               onPress={() => {
                 pending.current = liker.profile_id;
                 onClose();

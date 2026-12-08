@@ -12,10 +12,12 @@ import { space } from '@/constants/futty-theme';
 import { winnerSide } from '@/lib/community-feed';
 import type { MatchPage } from '@/lib/match/page';
 import { getMatchPage } from '@/lib/match/page-api';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export function SharedResult({ matchId, testID }: { matchId: string; testID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [page, setPage] = useState<MatchPage | null | 'loading'>('loading');
 
   useEffect(() => {
@@ -33,9 +35,9 @@ export function SharedResult({ matchId, testID }: { matchId: string; testID: str
   if (!page) return null;
   const [a, b] = page.sides;
   if (!a || !b) return null;
-  const score = page.forfeit ? 'Forfeit' : `${a.score ?? 0} : ${b.score ?? 0}`;
+  const score = page.forfeit ? t('community.feed.forfeit') : `${a.score ?? 0} : ${b.score ?? 0}`;
   const label = page.forfeit
-    ? `${page.forfeit.side === 'a' ? b.label : a.label} won by forfeit`
+    ? t('community.feed.wonByForfeit', { name: page.forfeit.side === 'a' ? b.label : a.label })
     : `${a.label} ${a.score ?? 0}, ${b.label} ${b.score ?? 0}`;
 
   const winner = winnerSide({

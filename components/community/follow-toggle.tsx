@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import type { FollowTarget } from '@/lib/community';
 import { haptic } from '@/lib/haptics';
+import { t as word, useTranslation } from '@/lib/i18n';
 import type { useFollows } from '@/lib/use-follows';
 import { makeStyles } from '@/lib/theme';
 
@@ -13,7 +14,7 @@ import { makeStyles } from '@/lib/theme';
  *  following each other (age_pair_refused). */
 export function followErrorLine(error: { message?: string } | null): string | null {
   if (!error) return null;
-  return error.message?.includes('age_pair_refused') ? "You can't follow this player." : "Couldn't follow. Try again.";
+  return error.message?.includes('age_pair_refused') ? word('community.follow.agePair') : word('community.follow.failed');
 }
 
 /** Follow / Following for one player or team, from the caller's own follows.
@@ -37,6 +38,7 @@ export function FollowToggle({
   look?: 'plain' | 'hero';
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const following = follows.isFollowing(targetType, targetId);
@@ -54,10 +56,10 @@ export function FollowToggle({
     <View style={[styles.wrap, look === 'hero' && styles.heroWrap]}>
       <Button
         testID={testID}
-        label={following ? 'Following' : 'Follow'}
+        label={following ? t('community.follow.following') : t('community.follow.follow')}
         variant={following ? 'secondary' : 'primary'}
         size={compact ? 'compact' : 'regular'}
-        accessibilityHint={following ? `Stop following ${name}` : `Follow ${name}`}
+        accessibilityHint={following ? t('community.follow.stopHint', { name }) : t('community.follow.followHint', { name })}
         onPress={press}
         disabled={busy || follows.status !== 'ready'}
       />

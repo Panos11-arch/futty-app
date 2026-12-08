@@ -12,19 +12,29 @@ import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { CHILD_SAFETY_HREF } from '@/lib/posts/links';
+import { i18n, useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
-export const REPORT_REASONS = [
-  'Harassment',
-  'Hate',
-  'Sexual content',
-  'Threat',
-  'Self-harm',
-  'Child safety',
-  'Private information',
-  'Spam',
-  'Something else',
+/** The reasons, in order (community.report.reasons.*). */
+export const REPORT_REASON_IDS = [
+  'harassment',
+  'hate',
+  'sexualContent',
+  'threat',
+  'selfHarm',
+  'childSafety',
+  'privateInformation',
+  'spam',
+  'somethingElse',
 ] as const;
+
+export type ReportReasonId = (typeof REPORT_REASON_IDS)[number];
+
+/** What the report sends: the reason's English word, as before N4b-3a, on
+ *  any phone (my call: the server and the moderators read one language). */
+export function reportReasonSent(id: ReportReasonId): string {
+  return i18n.t(`community.report.reasons.${id}`, { lng: 'en' });
+}
 
 export function PostReportSheet({
   visible,
@@ -37,7 +47,8 @@ export function PostReportSheet({
   onSend: (reason: string) => Promise<string | null>;
 }) {
   const styles = useStyles();
-  const [reason, setReason] = useState<string | null>(null);
+  const { t } = useTranslation();
+  const [reason, setReason] = useState<ReportReasonId | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -51,7 +62,7 @@ export function PostReportSheet({
   async function send() {
     if (!reason || busy) return;
     setBusy(true);
-    const result = await onSend(reason);
+    const result = await onSend(reportReasonSent(reason));
     setBusy(false);
     if (result) setError(result);
     else onClose();
@@ -61,24 +72,30 @@ export function PostReportSheet({
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Report"
-      primaryAction={{ label: 'Send report', onPress: send, loading: busy, disabled: !reason, testID: 'report-sheet-submit' }}
-      secondaryAction={{ label: 'Cancel', testID: 'report-sheet-cancel' }}>
+      title={t('community.report.title')}
+      primaryAction={{
+        label: t('community.report.send'),
+        onPress: send,
+        loading: busy,
+        disabled: !reason,
+        testID: 'report-sheet-submit',
+      }}
+      secondaryAction={{ label: t('community.cancel'), testID: 'report-sheet-cancel' }}>
       <View style={styles.chips} accessibilityRole="radiogroup">
-        {REPORT_REASONS.map((r) => (
+        {REPORT_REASON_IDS.map((id) => (
           <Chip
-            key={r}
-            testID={`report-reason-${r.toLowerCase().replace(/[^a-z]+/g, '-')}`}
-            label={r}
-            selected={reason === r}
-            onPress={() => setReason(r)}
+            key={id}
+            testID={`report-reason-${reportReasonSent(id).toLowerCase().replace(/[^a-z]+/g, '-')}`}
+            label={t(`community.report.reasons.${id}`)}
+            selected={reason === id}
+            onPress={() => setReason(id)}
           />
         ))}
       </View>
       <Card padded={false}>
         <ListRow
           testID="report-sheet-child-safety"
-          title="Child safety"
+          title={t('community.report.childSafety')}
           leading={{ icon: 'shield.fill' }}
           chevron
           onPress={() => {

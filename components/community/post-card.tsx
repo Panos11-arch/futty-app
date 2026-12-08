@@ -18,6 +18,7 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { PostFeedItem } from '@/lib/community';
 import { timeAgo } from '@/lib/community-feed';
 import { haptic } from '@/lib/haptics';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { postHref } from '@/lib/posts/links';
 import { AUDIENCE_LABEL, type Post } from '@/lib/posts/posts';
 import { useLike } from '@/lib/posts/use-post';
@@ -50,7 +51,10 @@ export function postAsFeedItem(post: Post): PostFeedItem {
 }
 
 export function postSubtitle(item: Pick<PostFeedItem, 'post_audience' | 'sort_at'>, now?: Date): string {
-  return `${AUDIENCE_LABEL[item.post_audience] ?? 'Post'} · ${timeAgo(item.sort_at, now)}`;
+  return word('community.post.subtitle', {
+    audience: AUDIENCE_LABEL[item.post_audience] ?? word('community.post.fallback'),
+    time: timeAgo(item.sort_at, now),
+  });
 }
 
 function Action({
@@ -100,6 +104,7 @@ export function PostCard({
   linked?: boolean;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const like = useLike(item.item_id, { liked: item.liked, count: item.like_count });
   const [likers, setLikers] = useState(false);
   // Mounted from the first tap on, and kept so it can slide away before a profile opens.
@@ -143,7 +148,7 @@ export function PostCard({
         <Pressable
           testID={`post-open-${item.item_id}`}
           accessibilityRole="button"
-          accessibilityLabel={`Open post: ${item.post_body}`}
+          accessibilityLabel={t('community.post.open', { body: item.post_body })}
           onPress={open}>
           {body}
         </Pressable>
@@ -161,8 +166,12 @@ export function PostCard({
         <View style={styles.like}>
           <Action
             testID={`post-like-${item.item_id}`}
-            label={like.liked ? 'Liked' : 'Like'}
-            accessibilityLabel={like.liked ? `Unlike, ${like.count} likes` : `Like, ${like.count} likes`}
+            label={like.liked ? t('community.post.liked') : t('community.post.like')}
+            accessibilityLabel={
+              like.liked
+                ? t('community.post.unlikeA11y', { count: like.count })
+                : t('community.post.likeA11y', { count: like.count })
+            }
             selected={like.liked}
             onPress={() => {
               haptic.tap();
@@ -173,7 +182,7 @@ export function PostCard({
             <Pressable
               testID={`post-like-count-${item.item_id}`}
               accessibilityRole="button"
-              accessibilityLabel={`${like.count} ${like.count === 1 ? 'like' : 'likes'}. Show who liked`}
+              accessibilityLabel={t('community.post.showLikers', { count: like.count })}
               onPress={() => {
                 setLikersMounted(true);
                 setLikers(true);
@@ -187,8 +196,8 @@ export function PostCard({
         </View>
         <Action
           testID={`post-comment-${item.item_id}`}
-          label={`Comment ${item.comment_count}`}
-          accessibilityLabel={`Comments, ${item.comment_count}`}
+          label={t('community.post.comment', { n: item.comment_count })}
+          accessibilityLabel={t('community.post.comments', { n: item.comment_count })}
           onPress={open}
         />
       </View>

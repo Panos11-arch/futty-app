@@ -12,6 +12,7 @@ import { space } from '@/constants/futty-theme';
 import type { MatchResultItem } from '@/lib/community';
 import { resultSubtitle, scoreLabel, scoreText, winnerSide } from '@/lib/community-feed';
 import { teamHref } from '@/lib/messages';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 function side(label: string, teamId: string | null, winner: boolean): ScoreSide {
@@ -21,13 +22,14 @@ function side(label: string, teamId: string | null, winner: boolean): ScoreSide 
 
 export function MatchResultCard({ item, now }: { item: MatchResultItem; now?: Date }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const winner = winnerSide(item);
   return (
     <Card testID={`feed-result-${item.item_id}`} style={styles.card}>
       <ActorRow
         item={item}
         subtitle={resultSubtitle(item, now)}
-        pill={item.league ? <Pill label="League" testID={`feed-result-league-${item.item_id}`} /> : null}
+        pill={item.league ? <Pill label={t('community.result.league')} testID={`feed-result-league-${item.item_id}`} /> : null}
       />
       <ScorePanel
         a={side(item.side_a_label, item.side_a_team_id, winner === 'a')}

@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { settleGuidelines } from '@/lib/posts/guidelines-gate';
 import { GUIDELINES } from '@/lib/posts/guidelines';
 import { agreeGuidelines } from '@/lib/posts/posts';
@@ -18,6 +19,8 @@ import { makeStyles } from '@/lib/theme';
 
 export function GuidelinesList() {
   const styles = useStyles();
+  // Re-renders on a language change; the sections read their words then.
+  useTranslation();
   return (
     <>
       {GUIDELINES.map((section) => (
@@ -38,6 +41,7 @@ export function GuidelinesList() {
 
 export default function CommunityGuidelinesScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   // From Help: to read only, no "I agree".
   const readOnly = useLocalSearchParams<{ read?: string }>().read === '1';
   const [busy, setBusy] = useState(false);
@@ -70,7 +74,7 @@ export default function CommunityGuidelinesScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="community-guidelines">
-      <Stack.Screen options={{ title: 'Guidelines' }} />
+      <Stack.Screen options={{ title: t('community.guidelines.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <GuidelinesList />
       </ScrollView>
@@ -81,7 +85,7 @@ export default function CommunityGuidelinesScreen() {
               {error}
             </Text>
           ) : null}
-          <Button testID="community-guidelines-agree" label="I agree" onPress={agree} loading={busy} fullWidth />
+          <Button testID="community-guidelines-agree" label={t('community.guidelines.agree')} onPress={agree} loading={busy} fullWidth />
         </View>
       )}
     </SafeAreaView>

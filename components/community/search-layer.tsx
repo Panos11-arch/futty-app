@@ -13,6 +13,7 @@ import { fitSuggestions, suggestionRows } from '@/lib/community-suggestions';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { teamHref } from '@/lib/messages';
 import { useSearchSuggestions } from '@/lib/search-suggestions';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export function SearchLayer({
@@ -31,6 +32,7 @@ export function SearchLayer({
   onClose: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
@@ -52,7 +54,7 @@ export function SearchLayer({
       <Pressable
         testID="community-search-suggestions-close"
         accessibilityRole="button"
-        accessibilityLabel="Close suggestions"
+        accessibilityLabel={t('community.search.close')}
         onPress={close}
         style={[styles.backdrop, { top }]}
       />
@@ -70,12 +72,12 @@ export function SearchLayer({
               },
             }),
           )}
-          teams={teams.map((t) =>
-            teamSuggestion(t, {
-              testID: `community-suggestion-team-${t.id}`,
+          teams={teams.map((team) =>
+            teamSuggestion(team, {
+              testID: `community-suggestion-team-${team.id}`,
               onPress: () => {
                 close();
-                router.push(teamHref(t.id));
+                router.push(teamHref(team.id));
               },
             }),
           )}

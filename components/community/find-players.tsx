@@ -17,6 +17,7 @@ import { SegmentedControl } from '@/components/ui/segmented-control';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { SEARCH_MIN_LENGTH, searchPlayers, type CommunityPlayer } from '@/lib/community';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
 import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
@@ -30,6 +31,7 @@ type SearchState =
 
 function PlayerResults({ query, follows }: { query: string; follows: ReturnType<typeof useFollows> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   const [state, setState] = useState<SearchState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
@@ -49,10 +51,14 @@ function PlayerResults({ query, follows }: { query: string; follows: ReturnType<
   if (state.status === 'loading') return <RowsSkeleton testID="player-search-skeleton" />;
   if (state.status === 'error') {
     return (
-      <Banner tone="danger" message="Couldn't search." action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }} />
+      <Banner
+        tone="danger"
+        message={t('community.findPlayers.searchFailed')}
+        action={{ label: t('community.tryAgain'), onPress: () => setAttempt((n) => n + 1) }}
+      />
     );
   }
-  if (state.players.length === 0) return <EmptyState icon="magnifyingglass" message="No players found." />;
+  if (state.players.length === 0) return <EmptyState icon="magnifyingglass" message={t('community.findPlayers.none')} />;
 
   return (
     <View style={styles.list}>
@@ -92,6 +98,7 @@ export function FindPlayers({
 }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
+  const { t } = useTranslation();
   const [view, setView] = useState<FindView>('players');
   const searching = query.trim().length >= SEARCH_MIN_LENGTH;
 
@@ -103,10 +110,10 @@ export function FindPlayers({
       {...keyboardListProps}
       {...keyboardScrollProps}>
       <SegmentedControl
-        accessibilityLabel="Players or teams"
+        accessibilityLabel={t('community.findPlayers.playersOrTeams')}
         options={[
-          { value: 'players', label: 'Players', testID: 'community-find-players-tab' },
-          { value: 'teams', label: 'Teams', testID: 'community-find-teams-tab' },
+          { value: 'players', label: t('community.findPlayers.players'), testID: 'community-find-players-tab' },
+          { value: 'teams', label: t('community.findPlayers.teams'), testID: 'community-find-teams-tab' },
         ]}
         value={view}
         onChange={setView}

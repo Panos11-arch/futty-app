@@ -8,6 +8,7 @@ import { View } from 'react-native';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { radius, space } from '@/constants/futty-theme';
 import { signedPhotoUrls } from '@/lib/posts/photos';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** Where community-post puts photo n of a post. */
@@ -17,6 +18,7 @@ export function postPhotoPaths(postId: string, count: number): string[] {
 
 export function PostPhotos({ paths, testID }: { paths: string[]; testID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [urls, setUrls] = useState<(string | null)[] | null>(null);
   const key = paths.join('|');
 
@@ -48,7 +50,7 @@ export function PostPhotos({ paths, testID }: { paths: string[]; testID: string 
                 source={{ uri: url }}
                 style={styles.image}
                 contentFit="cover"
-                accessibilityLabel={`Photo ${i + 1} of ${paths.length}`}
+                accessibilityLabel={t('community.post.photoOf', { n: i + 1, total: paths.length })}
               />
             ) : null}
           </View>

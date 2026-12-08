@@ -25,8 +25,9 @@ import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { timeAgo } from '@/lib/community-feed';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { requestGuidelines } from '@/lib/posts/guidelines-gate';
-import { COMMENT_MAX, POST_UNAVAILABLE, commentProblem, type PostComment } from '@/lib/posts/posts';
+import { COMMENT_MAX, commentProblem, postUnavailable, type PostComment } from '@/lib/posts/posts';
 import { usePost } from '@/lib/posts/use-post';
 import { usePostDefaults } from '@/lib/posts/use-posts';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -85,6 +86,7 @@ function CommentRow({
 
 function CommentBox({ postId, send }: { postId: string; send: (body: string) => Promise<string | null> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const defaults = usePostDefaults(true);
   const [body, setBody] = useState('');
   const [busy, setBusy] = useState(false);
@@ -122,21 +124,21 @@ function CommentBox({ postId, send }: { postId: string; send: (body: string) => 
         <View style={styles.flex}>
           <TextField
             testID="post-comment-input"
-            label="Comment"
+            label={t('community.detail.comment')}
             value={body}
             onChangeText={setBody}
             multiline
             maxLength={COMMENT_MAX}
-            accessibilityHint={`Up to ${COMMENT_MAX} characters`}
+            accessibilityHint={t('community.composer.upTo', { max: COMMENT_MAX })}
           />
         </View>
         <Button
           testID="post-comment-send"
-          label="Send"
+          label={t('community.detail.send')}
           onPress={submit}
           loading={busy}
           disabled={!!problem || defaults.state.status !== 'ready'}
-          accessibilityHint={`Comments on post ${postId}`}
+          accessibilityHint={t('community.detail.commentsOn', { id: postId })}
         />
       </View>
     </View>
@@ -153,6 +155,7 @@ export default function PostScreen() {
 
 function PostScreenBody() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const post = usePost(id ?? '');
@@ -163,7 +166,11 @@ function PostScreenBody() {
   if (!id || state.status === 'unavailable') {
     content = (
       <View style={styles.content} testID="post-unavailable">
-        <EmptyState icon="info.circle.fill" message={POST_UNAVAILABLE} action={{ label: 'Back', onPress: () => router.back() }} />
+        <EmptyState
+          icon="info.circle.fill"
+          message={postUnavailable()}
+          action={{ label: t('community.detail.back'), onPress: () => router.back() }}
+        />
       </View>
     );
   } else if (state.status === 'loading') {
@@ -178,7 +185,11 @@ function PostScreenBody() {
   } else if (state.status === 'error') {
     content = (
       <View style={styles.content}>
-        <Banner tone="danger" message="Couldn't load the post." action={{ label: 'Try again', onPress: post.reload }} />
+        <Banner
+          tone="danger"
+          message={t('community.detail.loadFailed')}
+          action={{ label: t('community.tryAgain'), onPress: post.reload }}
+        />
       </View>
     );
   } else {
@@ -193,21 +204,25 @@ function PostScreenBody() {
           ListHeaderComponent={
             <View style={styles.header}>
               {state.post.hidden && state.post.mine ? (
-                <Banner tone="warning" message="Hidden while we review it." />
+                <Banner tone="warning" message={t('community.detail.hidden')} />
               ) : null}
               <PostCard item={item} linked={false} onOpen={() => {}} onDeleted={() => router.back()} />
               {/* Only the author invites (the server refuses anyone else). */}
               {state.post.mine ? (
                 <Button
                   testID="post-invite-friends"
-                  label="Invite friends"
+                  label={t('community.detail.inviteFriends')}
                   variant="secondary"
                   fullWidth
                   onPress={() => setInviting(true)}
                 />
               ) : null}
               {state.commentsError ? (
-                <Banner tone="danger" message="Couldn't load comments." action={{ label: 'Try again', onPress: post.reload }} />
+                <Banner
+                  tone="danger"
+                  message={t('community.detail.commentsFailed')}
+                  action={{ label: t('community.tryAgain'), onPress: post.reload }}
+                />
               ) : null}
             </View>
           }
@@ -217,12 +232,12 @@ function PostScreenBody() {
           ListEmptyComponent={
             state.commentsError ? null : (
               <Text variant="callout" tone="inkMuted" testID="post-comments-empty">
-                No comments yet.
+                {t('community.detail.noComments')}
               </Text>
             )
           }
           ListFooterComponent={
-            state.loadingMore ? <ActivityIndicator color={colors.inkMuted} accessibilityLabel="Loading more" /> : null
+            state.loadingMore ? <ActivityIndicator color={colors.inkMuted} accessibilityLabel={t('community.loadingMore')} /> : null
           }
           onEndReached={post.loadMore}
           onEndReachedThreshold={0.5}
@@ -234,7 +249,7 @@ function PostScreenBody() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="post-screen">
-      <Stack.Screen options={{ title: 'Post' }} />
+      <Stack.Screen options={{ title: t('community.detail.title') }} />
       {content}
       {id && state.status === 'ready' && state.post.mine ? (
         <InviteFriendsSheet visible={inviting} onClose={() => setInviting(false)} target={{ kind: 'post', postId: id }} />

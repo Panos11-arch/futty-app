@@ -6,7 +6,7 @@ import './mocks';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import { MatchResultCard } from '@/components/community/match-result-card';
-import { ResultShare, SHARE_OPEN_FAILED } from '@/components/community/result-share';
+import { ResultShare, shareOpenFailed } from '@/components/community/result-share';
 import { mockMatchPage, mockPagePlayer } from '@/lib/match/mock';
 
 import { result } from './fixtures';
@@ -120,7 +120,7 @@ describe('Share on the feed result card', () => {
     mockGetMatchPage.mockResolvedValue({ page: null, error: { message: 'match_not_found' } });
     await render(<ResultShare matchId="m1" />);
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    expect(await screen.findByText(SHARE_OPEN_FAILED)).toBeTruthy();
+    expect(await screen.findByText(shareOpenFailed())).toBeTruthy();
     expect(screen.queryByText('Share the match')).toBeNull();
   });
 
@@ -128,6 +128,6 @@ describe('Share on the feed result card', () => {
     mockGetMatchPage.mockResolvedValue({ page: mockMatchPage({ status: 'disputed' }), error: null });
     await render(<ResultShare matchId="m1" />);
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
-    expect(await screen.findByText(SHARE_OPEN_FAILED)).toBeTruthy();
+    expect(await screen.findByText(shareOpenFailed())).toBeTruthy();
   });
 });

@@ -24,6 +24,7 @@ import { space, type KitColourName } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { FRIENDS_HREF } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { teamHref } from '@/lib/messages';
 import {
   createMyTeam,
@@ -41,9 +42,14 @@ import { useFriends } from '@/lib/use-friends';
 export const NEW_TEAM_ROSTER_SIZE = ROSTER_SIZE_PRESETS[3];
 export const NEW_TEAM_SUBSTITUTES = 0;
 
-/** "kitSky" -> "Sky". */
+/** "kitSky" -> "Sky": the colour's English id (testIDs). */
 export function kitLabel(kit: KitColourName) {
   return kit.slice(3);
+}
+
+/** The colour's name on screen, in the app's language ("Sky", "Γαλάζιο"). */
+export function kitName(kit: KitColourName): string {
+  return word(`community.newTeam.kits.${kit}`);
 }
 
 export function NewTeamSheet({
@@ -60,6 +66,7 @@ export function NewTeamSheet({
   onCreated?: (teamId: string) => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [city, setCity] = useState<string>(TEAM_CITIES[0]);
   const [kit, setKit] = useState<KitColourName>(KIT_COLOURS[0]);
@@ -115,9 +122,9 @@ export function NewTeamSheet({
       visible={visible}
       onClose={close}
       onDismissed={onDismissed}
-      title="New team"
+      title={t('community.newTeam.title')}
       primaryAction={{
-        label: 'Create team',
+        label: t('community.newTeam.create'),
         onPress: create,
         loading: busy,
         disabled: !name.trim() || nameTaken,
@@ -130,33 +137,33 @@ export function NewTeamSheet({
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag">
         <View style={styles.preview}>
-          <TeamBadge name={name.trim() || 'New team'} kitColour={kit} size={space.xxl + space.lg} />
+          <TeamBadge name={name.trim() || t('community.newTeam.title')} kitColour={kit} size={space.xxl + space.lg} />
         </View>
         <TextField
           testID="new-team-name"
-          label="Team name"
+          label={t('community.newTeam.name')}
           value={name}
           onChangeText={setName}
           maxLength={40}
           error={nameTaken ? TEAM_NAME_TAKEN : undefined}
         />
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Town">
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('community.newTeam.town')}>
           {TEAM_CITIES.map((c) => (
             <Chip key={c} testID={`new-team-city-${c.toLowerCase()}`} label={c} selected={city === c} onPress={() => setCity(c)} />
           ))}
         </View>
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Kit">
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('community.newTeam.kit')}>
           {KIT_COLOURS.map((k) => (
             <Chip
               key={k}
               testID={`new-team-kit-${kitLabel(k).toLowerCase()}`}
-              label={kitLabel(k)}
+              label={kitName(k)}
               selected={kit === k}
               onPress={() => setKit(k)}
             />
           ))}
         </View>
-        <SectionHeader title="Add friends" />
+        <SectionHeader title={t('community.newTeam.addFriends')} />
         <FriendPicker selected={members} onToggle={toggle} onFindFriends={() => {
           close();
           router.push(FRIENDS_HREF);
@@ -181,6 +188,7 @@ function FriendPicker({
   onFindFriends: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { state, reload } = useFriends();
 
@@ -197,7 +205,7 @@ function FriendPicker({
         <Text variant="callout" tone="danger">
           {state.message}
         </Text>
-        <Button label="Try again" variant="plain" onPress={reload} />
+        <Button label={t('community.tryAgain')} variant="plain" onPress={reload} />
       </View>
     );
   }
@@ -206,9 +214,9 @@ function FriendPicker({
     return (
       <View style={styles.inline}>
         <Text variant="callout" tone="inkMuted">
-          No friends yet.
+          {t('community.newTeam.noFriends')}
         </Text>
-        <Button label="Find friends" variant="plain" onPress={onFindFriends} testID="new-team-find-friends" />
+        <Button label={t('community.newTeam.findFriends')} variant="plain" onPress={onFindFriends} testID="new-team-find-friends" />
       </View>
     );
   }

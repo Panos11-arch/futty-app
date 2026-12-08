@@ -18,6 +18,7 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import type { FeedItem, FeedScope } from '@/lib/community';
+import { useTranslation } from '@/lib/i18n';
 import { feedKey } from '@/lib/community-feed';
 import { useHiddenContent, useUnderAgeViewer } from '@/lib/posts/use-posts';
 import { useCommunityFeed } from '@/lib/use-community-feed';
@@ -58,6 +59,7 @@ export function FeedList({
   empty: { message: string; action: { label: string; onPress: () => void } };
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const feed = useCommunityFeed(scope);
   const hidden = useHiddenContent();
@@ -107,7 +109,11 @@ export function FeedList({
   if (feed.status === 'loading') emptyView = <FeedSkeleton testID={`${testID}-skeleton`} />;
   else if (feed.status === 'error')
     emptyView = (
-      <Banner tone="danger" message="Couldn't load posts." action={{ label: 'Try again', onPress: feed.reload }} />
+      <Banner
+        tone="danger"
+        message={t('community.feed.loadFailed')}
+        action={{ label: t('community.tryAgain'), onPress: feed.reload }}
+      />
     );
   else emptyView = <EmptyState icon="person.2.fill" message={empty.message} action={empty.action} />;
 
@@ -120,7 +126,7 @@ export function FeedList({
       ListHeaderComponent={header ?? null}
       ListEmptyComponent={emptyView}
       ListFooterComponent={
-        feed.loadingMore ? <ActivityIndicator color={colors.inkMuted} accessibilityLabel="Loading more" /> : null
+        feed.loadingMore ? <ActivityIndicator color={colors.inkMuted} accessibilityLabel={t('community.loadingMore')} /> : null
       }
       contentContainerStyle={styles.content}
       onEndReached={feed.loadMore}

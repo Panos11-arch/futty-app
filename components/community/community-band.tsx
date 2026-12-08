@@ -9,15 +9,35 @@ import { IconButton } from '@/components/ui/icon-button';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
+import { i18n, useTranslation } from '@/lib/i18n';
 import { searchInputProps } from '@/lib/keyboard';
 import { makeStyles } from '@/lib/theme';
 
 export type CommunityTab = 'for_you' | 'following' | 'find_players';
 
-export const COMMUNITY_TABS: { value: CommunityTab; label: string; testID: string }[] = [
-  { value: 'for_you', label: 'For you', testID: 'community-tab-for-you' },
-  { value: 'following', label: 'Following', testID: 'community-tab-following' },
-  { value: 'find_players', label: 'Find players', testID: 'community-tab-find-players' },
+/** The three tabs, in the app's language now (a getter: never frozen at import). */
+export const COMMUNITY_TABS: { value: CommunityTab; readonly label: string; testID: string }[] = [
+  {
+    value: 'for_you',
+    get label() {
+      return i18n.t('community.band.forYou');
+    },
+    testID: 'community-tab-for-you',
+  },
+  {
+    value: 'following',
+    get label() {
+      return i18n.t('community.band.following');
+    },
+    testID: 'community-tab-following',
+  },
+  {
+    value: 'find_players',
+    get label() {
+      return i18n.t('community.band.findPlayers');
+    },
+    testID: 'community-tab-find-players',
+  },
 ];
 
 export function CommunityBand({
@@ -45,8 +65,8 @@ export function CommunityBand({
   requests: number;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const unreadText = unreadLabel(unread);
-  const requestsText = requests > 0 ? `${requests} friend ${requests === 1 ? 'request' : 'requests'}` : null;
 
   return (
     <View testID="community-band" style={styles.band}>
@@ -55,11 +75,11 @@ export function CommunityBand({
           <TextField
             testID="community-search-input"
             variant="search"
-            label="Search players and teams"
+            label={t('community.band.search')}
             value={query}
             onChangeText={onQuery}
             onFocus={onFocus}
-            placeholder="Players and teams"
+            placeholder={t('community.band.searchPlaceholder')}
             autoCapitalize="none"
             autoCorrect={false}
             {...searchInputProps}
@@ -74,7 +94,7 @@ export function CommunityBand({
             testID="community-messages"
             icon="bubble.left"
             variant="night"
-            accessibilityLabel={unreadText ? `Messages, ${unreadText}` : 'Messages'}
+            accessibilityLabel={unreadText ? t('community.band.messagesUnread', { unread: unreadText }) : t('community.band.messages')}
             onPress={onMessages}
           />
           <View style={styles.badge} pointerEvents="none">
@@ -86,7 +106,7 @@ export function CommunityBand({
             testID="community-friends"
             icon="person.2.fill"
             variant="night"
-            accessibilityLabel={requestsText ? `Friends, ${requestsText}` : 'Friends'}
+            accessibilityLabel={requests > 0 ? t('community.band.friendsRequests', { count: requests }) : t('community.band.friends')}
             onPress={onFriends}
           />
           <View style={styles.badge} pointerEvents="none">
@@ -94,7 +114,7 @@ export function CommunityBand({
           </View>
         </View>
       </View>
-      <SegmentedControl accessibilityLabel="Community" options={COMMUNITY_TABS} value={tab} onChange={onTab} />
+      <SegmentedControl accessibilityLabel={t('community.band.tabs')} options={COMMUNITY_TABS} value={tab} onChange={onTab} />
     </View>
   );
 }
