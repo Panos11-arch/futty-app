@@ -30,7 +30,8 @@ env:
     visible:
       id: futty-ai-screen
     timeout: 15000
-- tapOn: 'New chat'
+# N4b-3b: the button's words in English or Greek (the phone's language).
+- tapOn: 'New chat|Νέα συνομιλία'
 - assertVisible:
     id: ai-chat-header
 - assertVisible:

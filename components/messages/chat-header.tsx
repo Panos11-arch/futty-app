@@ -7,6 +7,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import type { AvatarLook } from '@/lib/avatar';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export type ChatHeaderProps = {
@@ -40,20 +41,21 @@ export function ChatHeader({
   facts = [],
 }: ChatHeaderProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const pills = look === 'pills';
   return (
     <View style={[styles.bar, pills && styles.barPills]}>
       <IconButton
         testID="chat-back"
         icon="chevron.left"
-        accessibilityLabel="Back"
+        accessibilityLabel={t('profile.back')}
         onPress={onBack}
         {...(pills ? { variant: 'surface' as const } : {})}
       />
       <Pressable
         testID="chat-header-name"
         accessibilityRole={onOpenTitle ? 'button' : 'header'}
-        accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
+        accessibilityLabel={subtitle ? t('messages.titleWithTeam', { title, subtitle }) : title}
         onPress={onOpenTitle}
         disabled={!onOpenTitle}
         style={({ pressed }) => [styles.who, pressed && styles.pressed]}>
@@ -63,14 +65,13 @@ export function ChatHeader({
           </View>
         )}
         <View style={styles.names}>
-          <Text variant="headline" numberOfLines={pills ? undefined : 1}>
+          <Text variant="headline">
             {title}
           </Text>
           {subtitle ? (
             <Text
               variant="caption"
               tone="inkMuted"
-              numberOfLines={1}
               onPress={onOpenSubtitle}
               accessibilityRole={onOpenSubtitle ? 'link' : undefined}
               testID="chat-header-team">
@@ -79,7 +80,7 @@ export function ChatHeader({
           ) : null}
         </View>
       </Pressable>
-      {onMore ? <IconButton testID="chat-more" icon="ellipsis" accessibilityLabel="More" onPress={onMore} /> : null}
+      {onMore ? <IconButton testID="chat-more" icon="ellipsis" accessibilityLabel={t('messages.more')} onPress={onMore} /> : null}
       {pills && facts.length > 0 ? (
         <View style={styles.facts}>
           {facts.map((fact, i) => (

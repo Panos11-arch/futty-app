@@ -8,6 +8,7 @@ import { Share } from 'react-native';
 import { AppHeader } from '@/components/navigation/app-header';
 import { flatStyle } from '@/components/ui/test-utils';
 import ProfileScreen from '@/app/(tabs)/profile';
+import { i18n } from '@/lib/i18n';
 
 let mockProfile: Record<string, unknown>;
 const mockProfileReload = jest.fn();
@@ -339,5 +340,29 @@ describe('Profile tab', () => {
     expect(content.padding).toBe(16);
     expect(content.paddingTop).toBeUndefined();
     expect(flatStyle(screen.getByTestId(testID)).paddingTop).toBeUndefined();
+  });
+});
+
+// N4b-3b: the Profile tab's own words in Greek (its sections are N4b-5's).
+describe('Profile tab in Greek (N4b-3b)', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('el');
+  });
+  afterAll(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('Share sends the Greek line with the card link', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    await render(<ProfileScreen />);
+    await fireEvent.press(await screen.findByTestId('profile-share'));
+    expect(share).toHaveBeenCalledWith({ message: 'Παίξε μαζί μου στο Futty: @ann https://futty.app/p/ann' });
+  });
+
+  it('a profile that could not load: the Greek line and Try again', async () => {
+    mockProfile = { status: 'error', message: 'offline' };
+    await render(<ProfileScreen />);
+    expect(screen.getByText('Δεν ήταν δυνατή η φόρτωση του προφίλ σου.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Δοκίμασε ξανά' })).toBeTruthy();
   });
 });

@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
+import { i18n } from '@/lib/i18n';
+
 import PlayerProfileScreen from '@/app/player-profile';
 import { flatStyle } from '@/components/ui/test-utils';
 import { radius } from '@/constants/futty-theme';
@@ -433,5 +435,45 @@ describe('Player profile at every text size (R4c)', () => {
     const pill = screen.getByLabelText(label);
     expect(flatStyle(pill)).toMatchObject({ maxWidth: '100%', borderRadius: radius.pill });
     expect(flatStyle(screen.getByTestId('player-profile-card-details'))).toMatchObject({ flexDirection: 'row', flexWrap: 'wrap' });
+  });
+});
+
+// N4b-3b: the page in Greek. Position and foot are saved in English and shown
+// in Greek; team roles in Greek; the name and team names are the player's own.
+describe('Player profile in Greek (N4b-3b)', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('el');
+    mockFetchCard.mockImplementation(({ profileId }: { profileId: string }) =>
+      Promise.resolve(card(profileId, { position: 'Defender', preferred_foot: 'Both', favourite_player: 'Marta', member_since: '2026-05-04' })),
+    );
+  });
+  afterAll(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('the facts, the teams and their roles in Greek', async () => {
+    await render(<PlayerProfileScreen />);
+    await waitFor(() => expect(screen.getByTestId('player-profile-card')).toBeTruthy());
+    const facts = screen.getAllByTestId(/^player-profile-card-fact-\d+$/).map((p) => p.props.accessibilityLabel);
+    expect(facts).toEqual(['@bob', 'Άμυνα', 'Και τα δύο πόδια', expect.stringMatching(/^Επίπεδο 6[,.]4$/), 'Αγαπημένο ίνδαλμα: Marta', 'Μέλος από Μάιο 2026']);
+    expect(screen.getByTestId('player-profile-card-team-t1').props.accessibilityLabel).toBe('Kato United, άνοιγμα ομάδας');
+    expect(await screen.findByRole('button', { name: 'Kato United, Αρχηγός' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sunday Friends, Μέλος' })).toBeTruthy();
+    expect(screen.getByText('Ομάδες')).toBeTruthy();
+  });
+
+  it('one foot: «Αριστερό πόδι»', async () => {
+    mockFetchCard.mockImplementation(({ profileId }: { profileId: string }) => Promise.resolve(card(profileId, { position: 'Goalkeeper' })));
+    await render(<PlayerProfileScreen />);
+    await waitFor(() => expect(screen.getByTestId('player-profile-card')).toBeTruthy());
+    const facts = screen.getAllByTestId(/^player-profile-card-fact-\d+$/).map((p) => p.props.accessibilityLabel);
+    expect(facts.slice(0, 3)).toEqual(['@bob', 'Τέρμα', 'Αριστερό πόδι']);
+  });
+
+  it('a player the server refuses: the Greek line and Back', async () => {
+    mockFetchCard.mockResolvedValue({ card: null, error: { message: 'player_not_found' } });
+    await render(<PlayerProfileScreen />);
+    expect(await screen.findByText('Αυτό το προφίλ δεν είναι διαθέσιμο.')).toBeTruthy();
+    expect(screen.getByText('Πίσω')).toBeTruthy();
   });
 });

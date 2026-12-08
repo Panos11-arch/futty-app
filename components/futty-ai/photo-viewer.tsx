@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export const MIN_ZOOM = 1;
@@ -25,6 +26,7 @@ export function clampZoom(scale: number): number {
  */
 export function PhotoViewer({ uri, onClose }: { uri: string | null; onClose: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const scale = useRef(new Animated.Value(1)).current;
@@ -76,7 +78,7 @@ export function PhotoViewer({ uri, onClose }: { uri: string | null; onClose: () 
                   source={{ uri }}
                   contentFit="contain"
                   style={StyleSheet.absoluteFill}
-                  accessibilityLabel="Photo. Pinch to zoom."
+                  accessibilityLabel={t('ai.photoZoom')}
                   testID="ai-photo-full"
                 />
               </Animated.View>
@@ -86,7 +88,7 @@ export function PhotoViewer({ uri, onClose }: { uri: string | null; onClose: () 
         <Pressable
           testID="ai-photo-close"
           accessibilityRole="button"
-          accessibilityLabel="Close photo"
+          accessibilityLabel={t('ai.closePhoto')}
           onPress={onClose}
           style={[styles.close, { top: insets.top + space.sm }]}>
           <IconSymbol name="xmark" size={ICON.regular} color={colors.onNight} />

@@ -287,10 +287,10 @@ describe("look='pills' (R8, Fixture chat only)", () => {
     expect(screen.getByRole('button', { name: 'More' })).toBeTruthy();
   });
 
-  it('classic header unchanged: the avatar and one line', async () => {
+  it('classic header: the avatar, and the name wraps, never cut (N4b-3b)', async () => {
     await render(<ChatHeader title="Ben" onBack={jest.fn()} />);
     expect(screen.getByTestId('chat-header-avatar')).toBeTruthy();
-    expect(screen.getByText('Ben').props.numberOfLines).toBe(1);
+    expect(screen.getByText('Ben').props.numberOfLines).toBeUndefined();
   });
 
   it('bubble: mine on night with onNight text', async () => {

@@ -4,24 +4,26 @@ import { Chip } from '@/components/ui/chip';
 import { FuttyLogo } from '@/components/ui/futty-logo';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { QUICK_REPLIES } from '@/lib/futty-ai';
+import { useTranslation } from '@/lib/i18n';
+import { quickReplies } from '@/lib/futty-ai';
 import { makeStyles } from '@/lib/theme';
 
 /** An empty chat: the logo, one line, and the quick replies; tapping one sends it. */
 export function QuickReplies({ onPick, disabled = false }: { onPick: (text: string) => void; disabled?: boolean }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.wrap} testID="ai-quick-replies">
       <FuttyLogo size={space.xxl * 1.5} />
-      <Text variant="headline">Ask Futty AI</Text>
+      <Text variant="headline">{t('ai.ask')}</Text>
       <View style={styles.chips}>
-        {QUICK_REPLIES.map((q) => (
+        {quickReplies().map((q) => (
           <Chip
-            key={q}
-            testID={`ai-quick-${q.toLowerCase().replace(/[^a-z]+/g, '-').replace(/-$/, '')}`}
-            label={q}
+            key={q.id}
+            testID={`ai-quick-${q.id}`}
+            label={q.text}
             disabled={disabled}
-            onPress={() => onPick(q)}
+            onPress={() => onPick(q.text)}
           />
         ))}
       </View>

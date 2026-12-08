@@ -7,7 +7,7 @@ import { AdBanner } from '@/components/ads/ad-banner';
 import { ContentMenu } from '@/components/community/content-menu';
 import { DreamTeamsRow } from '@/components/dream-team/dream-teams-row';
 import { FriendActions } from '@/components/friends/friend-actions';
-import { PLAYER_UNAVAILABLE } from '@/components/friends/profile-sheet';
+import { playerUnavailable } from '@/components/friends/profile-sheet';
 import { PlayerMatchSections } from '@/components/match/player-match-sections';
 import { TOP_AVATAR } from '@/components/match/profile-top';
 import { StreakBadges } from '@/components/stats/streak-badges';
@@ -22,15 +22,22 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { avatarLook } from '@/lib/avatar';
-import { profileFacts } from '@/lib/match/profile-summary-api';
 import { teamHref } from '@/lib/messages';
-import { cardLevelLabel, memberSinceLabel, type PlayerCard } from '@/lib/player-card';
+import { t as word, useTranslation } from '@/lib/i18n';
+import { cardLevelLabel, footLabel, memberSinceLabel, positionLabel, type PlayerCard } from '@/lib/player-card';
 import { fetchPlayerTeams, type PlayerTeam } from '@/lib/teams';
 import { makeStyles } from '@/lib/theme';
 import { useDreamTeamSummary } from '@/lib/use-dream-team';
 import { useProfileCard } from '@/lib/use-friends';
 
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const ROLE_KEYS: Record<string, string> = {
+  captain: 'profile.roles.captain',
+  player: 'profile.roles.player',
+  substitute: 'profile.roles.substitute',
+};
+/** A team role in the player's language; an unknown one as the server sent it. */
+const roleLabel = (role: string) => (Object.prototype.hasOwnProperty.call(ROLE_KEYS, role) ? word(ROLE_KEYS[role]) : capitalise(role));
 
 /** Another player's page (S22), opened from "View full profile" on the
  *  profile sheet or from a link. The server decides first whether the viewer
@@ -42,6 +49,7 @@ const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
  *  the banner ad (G4a). */
 export default function PlayerProfileScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { profileId } = useLocalSearchParams<{ profileId: string }>();
   const { user } = useAuth();
   const who = useMemo(() => (profileId ? { profileId } : null), [profileId]);
@@ -51,19 +59,19 @@ export default function PlayerProfileScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        {!profileId ? <Banner tone="danger" message="Missing player." /> : null}
+        {!profileId ? <Banner tone="danger" message={t('profile.page.missing')} /> : null}
         {profileId && state.status === 'loading' ? (
           <View testID="player-profile-skeleton">
             <SkeletonText lines={4} />
           </View>
         ) : null}
         {state.status === 'error' ? (
-          <Banner tone="danger" message="Couldn’t load this player." action={{ label: 'Try again', onPress: reload }} />
+          <Banner tone="danger" message={t('profile.page.loadFailed')} action={{ label: t('profile.tryAgain'), onPress: reload }} />
         ) : null}
         {state.status === 'not_found' ? (
           <View style={styles.unavailable} testID="player-profile-unavailable">
-            <Text accessibilityRole="alert">{PLAYER_UNAVAILABLE}</Text>
-            <Button testID="player-profile-back" label="Back" variant="secondary" onPress={() => router.back()} />
+            <Text accessibilityRole="alert">{playerUnavailable()}</Text>
+            <Button testID="player-profile-back" label={t('profile.back')} variant="secondary" onPress={() => router.back()} />
           </View>
         ) : null}
         {state.status === 'ready' ? (
@@ -77,7 +85,7 @@ export default function PlayerProfileScreen() {
                     kind: 'player',
                     id: state.card.profile_id,
                     authorId: state.card.profile_id,
-                    authorName: state.card.full_name || state.card.username || 'Player',
+                    authorName: state.card.full_name || state.card.username || t('profile.player'),
                     mine: false,
                   }}
                   onBlocked={() => router.back()}
@@ -121,14 +129,20 @@ export default function PlayerProfileScreen() {
  *  QR stays on the player's own card only (S20). */
 function PlayerHero({ card, onOpenTeam }: { card: PlayerCard; onOpenTeam: (teamId: string) => void }) {
   const styles = useStyles();
-  const name = card.full_name?.trim() || card.username || 'Player';
+  const { t } = useTranslation();
+  const name = card.full_name?.trim() || card.username || t('profile.player');
   const level = cardLevelLabel(card.level);
   const since = memberSinceLabel(card.member_since);
+  // The same facts as profileFacts (lib/match/profile-summary-api.ts), with
+  // position and foot shown in the player's language (N4b-3b).
+  const foot = card.preferred_foot;
   const facts = [
-    ...profileFacts({ username: card.username, city: null, position: card.position, preferred_foot: card.preferred_foot }),
+    ...(card.username ? [`@${card.username}`] : []),
+    ...(card.position ? [positionLabel(card.position)] : []),
+    ...(foot ? [foot === 'Both' ? t('profile.facts.bothFeet') : t('profile.facts.foot', { foot: footLabel(foot) })] : []),
     ...(level ? [level] : []),
-    ...(card.favourite_player ? [`Favourite player ${card.favourite_player}`] : []),
-    ...(since ? [`Member since ${since}`] : []),
+    ...(card.favourite_player ? [t('profile.facts.favourite', { name: card.favourite_player })] : []),
+    ...(since ? [t('profile.facts.since', { since })] : []),
   ];
   const more = card.team_count - card.teams.length;
   return (
@@ -153,7 +167,7 @@ function PlayerHero({ card, onOpenTeam }: { card: PlayerCard; onOpenTeam: (teamI
               key={team.id}
               testID={`player-profile-card-team-${team.id}`}
               accessibilityRole="button"
-              accessibilityLabel={`${team.name}, open team`}
+              accessibilityLabel={t('profileSheet.openTeam', { name: team.name })}
               hitSlop={space.sm}
               onPress={() => onOpenTeam(team.id)}
               style={({ pressed }) => pressed && styles.pressed}>
@@ -178,6 +192,7 @@ type TeamsState = { status: 'loading' } | { status: 'error'; message: string } |
 /** S22: the teams they play for, each opening its team page. Hidden when none. */
 function PlayerTeams({ profileId }: { profileId: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [state, setState] = useState<TeamsState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -196,14 +211,14 @@ function PlayerTeams({ profileId }: { profileId: string }) {
   if (state.status === 'loading' || (state.status === 'ready' && state.teams.length === 0)) return null;
   return (
     <View style={styles.section} testID="player-profile-teams">
-      <SectionHeader title="Teams" />
+      <SectionHeader title={t('nav.card.teams')} />
       {state.status === 'error' ? (
         <View style={styles.row}>
           <Text variant="callout" tone="danger">
             {state.message}
           </Text>
           <Button
-            label="Try again"
+            label={t('profile.tryAgain')}
             variant="plain"
             onPress={() => setAttempt((n) => n + 1)}
             testID="player-profile-teams-retry"
@@ -216,10 +231,10 @@ function PlayerTeams({ profileId }: { profileId: string }) {
               key={team.id}
               variant="pill"
               title={team.name}
-              subtitle={capitalise(team.role)}
+              subtitle={roleLabel(team.role)}
               leading={{ avatar: { name: team.name } }}
               chevron
-              accessibilityLabel={`${team.name}, ${capitalise(team.role)}`}
+              accessibilityLabel={t('profile.page.teamRole', { name: team.name, role: roleLabel(team.role) })}
               onPress={() => router.push(teamHref(team.id))}
               testID={`player-profile-team-${team.id}`}
             />

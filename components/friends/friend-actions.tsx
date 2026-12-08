@@ -26,6 +26,7 @@ import {
   type ProfileCard,
 } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { chatHref, describeMessageError, openFriendConversation } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 
@@ -72,6 +73,7 @@ export function FriendActions({
 }: FriendActionsProps) {
   const styles = useStyles();
   const { large } = useTextScale();
+  const { t } = useTranslation();
   const hero = look === 'hero';
   // The hero's pills fit their words; the player page's buttons share the row.
   const wide = !hero;
@@ -175,7 +177,7 @@ export function FriendActions({
               onPress={main}
               loading={busy === 'add' || busy === 'main'}
               accessibilityHint={
-                action.kind === 'cancel' ? 'Cancels your request' : action.kind === 'unfriend' ? 'Shows Unfriend' : undefined
+                action.kind === 'cancel' ? t('friends.cancelHint') : action.kind === 'unfriend' ? t('friends.unfriendHint') : undefined
               }
               fullWidth={wide}
             />
@@ -184,7 +186,7 @@ export function FriendActions({
             <View style={cell}>
               <Button
                 testID={ids.declineTestID}
-                label="Decline"
+                label={t('friends.decline')}
                 variant="secondary"
                 onPress={() => void decline()}
                 loading={busy === 'decline'}
@@ -211,7 +213,7 @@ export function FriendActions({
           <View style={cell}>
             <Button
               testID={ids.unfriendTestID}
-              label="Unfriend"
+              label={t('friends.unfriend')}
               variant="destructive"
               onPress={() => void remove()}
               loading={busy === 'unfriend'}
@@ -221,7 +223,7 @@ export function FriendActions({
           <View style={cell}>
             <Button
               testID={ids.keepTestID}
-              label="Keep friend"
+              label={t('friends.keep')}
               variant="secondary"
               onPress={() => setConfirming(false)}
               fullWidth={wide}

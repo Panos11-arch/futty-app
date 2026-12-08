@@ -15,10 +15,11 @@ import {
   type AiMessage,
 } from '@/lib/futty-ai';
 import type { PickedPhoto } from '@/lib/futty-ai-photos';
+import { t } from '@/lib/i18n';
 
-const LOAD_ERROR = "Couldn't load your chats. Try again.";
-const CHAT_LOAD_ERROR = "Couldn't load this chat. Try again.";
-const GONE = 'This chat was deleted. Start a new chat.';
+const loadError = () => t('ai.errors.loadChats');
+const chatLoadError = () => t('ai.errors.loadChat');
+const gone = () => t('ai.errors.gone');
 
 export type AiChatsState =
   | { status: 'loading' }
@@ -34,7 +35,7 @@ export function useAiChats() {
     try {
       setState({ status: 'ready', chats: await fetchAiChats() });
     } catch {
-      setState((now) => (now.status === 'ready' ? now : { status: 'error', message: LOAD_ERROR }));
+      setState((now) => (now.status === 'ready' ? now : { status: 'error', message: loadError() }));
     }
   }, []);
 
@@ -92,7 +93,7 @@ export function useAiChat(routeId: string, onSaved?: (chatId: string) => void) {
       setMessages(result.messages);
       void addUrls(result.messages);
     } catch (err) {
-      setLoadError(err instanceof Error && err.message === 'chat_not_found' ? GONE : CHAT_LOAD_ERROR);
+      setLoadError(err instanceof Error && err.message === 'chat_not_found' ? gone() : chatLoadError());
     }
   }, [routeId, addUrls]);
 

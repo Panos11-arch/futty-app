@@ -310,7 +310,8 @@ describe('the player card sheet in Greek', () => {
     await render(withTheme(<MyCardSheet visible onClose={jest.fn()} onOpenProfile={jest.fn()} />));
     expect(await screen.findByText('Θέση')).toBeTruthy();
     expect(screen.getByText('Δυνατό πόδι')).toBeTruthy();
-    expect(screen.getByText('Αγαπημένος παίκτης')).toBeTruthy();
+    // N4b-3b (Dimitris, 8 December): the same words as the profile, «Αγαπημένο ίνδαλμα».
+    expect(screen.getByText('Αγαπημένο ίνδαλμα')).toBeTruthy();
     expect(screen.getByLabelText('Θέση, Midfielder')).toBeTruthy();
     expect(screen.getByLabelText('andreas, άνοιγμα προφίλ')).toBeTruthy();
     expect(screen.getByLabelText('Ο κωδικός QR της κάρτας σου. Δες τον σε πλήρη οθόνη')).toBeTruthy();

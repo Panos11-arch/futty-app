@@ -22,6 +22,7 @@ import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { FRIENDS_HREF } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import {
   acceptInviteLink,
   clearPendingInviteCode,
@@ -57,6 +58,7 @@ export default function InviteLinkScreen() {
 function InviteLinkScreenContent() {
   const openPlayer = useOpenPlayer();
   const styles = useStyles();
+  const { t } = useTranslation();
   const { code = '' } = useLocalSearchParams<{ code?: string }>();
   const { user } = useAuth();
   const [state, setState] = useState<State>({ status: 'loading' });
@@ -162,7 +164,7 @@ function InviteLinkScreenContent() {
         {user && state.status === 'error' ? (
           <>
             <Text accessibilityLiveRegion="polite">{describeRedeem('error')}</Text>
-            <Button testID="invite-link-retry" label="Try again" onPress={retry} />
+            <Button testID="invite-link-retry" label={t('profile.tryAgain')} onPress={retry} />
           </>
         ) : null}
 
@@ -171,9 +173,9 @@ function InviteLinkScreenContent() {
             {/* A refusal names nobody. */}
             <Text accessibilityLiveRegion="polite">{describeRedeem(state.refusal)}</Text>
             {state.refusal === 'already_friends' ? (
-              <Button testID="invite-link-open-friends" label="Open friends" onPress={() => router.replace(FRIENDS_HREF)} />
+              <Button testID="invite-link-open-friends" label={t('friends.openFriends')} onPress={() => router.replace(FRIENDS_HREF)} />
             ) : (
-              <Button testID="invite-link-done" label="Done" onPress={done} />
+              <Button testID="invite-link-done" label={t('efek.done')} onPress={done} />
             )}
           </>
         ) : null}
@@ -188,7 +190,7 @@ function InviteLinkScreenContent() {
             onGoPremium={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
             testID="invite-link"
             owner={
-              // Only when the server names him: a hidden minor has no username.
+              // Only when the server names them: a hidden minor has no username.
               state.invite.person.id && state.invite.person.username ? (
                 <Button
                   testID="invite-link-owner"

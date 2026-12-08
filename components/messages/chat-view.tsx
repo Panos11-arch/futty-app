@@ -21,6 +21,7 @@ import { Sheet } from '@/components/ui/sheet';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { buildChatItems, type ChatItem, type ChatMessage, type Tick } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -155,6 +156,7 @@ export function ChatView({
 }: ChatViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const list = useRef<FlatList<ChatItem>>(null);
   const atBottom = useRef(true);
   const [selected, setSelected] = useState<ChatMessage | null>(null);
@@ -182,8 +184,8 @@ export function ChatView({
   }
 
   const actions = [
-    onCopy ? { label: 'Copy', onPress: () => selected && onCopy(selected), testID: 'chat-action-copy' } : null,
-    onReport ? { label: 'Report', onPress: () => selected && onReport(selected), testID: 'chat-action-report' } : null,
+    onCopy ? { label: t('messages.copy'), onPress: () => selected && onCopy(selected), testID: 'chat-action-copy' } : null,
+    onReport ? { label: t('messages.report.title'), onPress: () => selected && onReport(selected), testID: 'chat-action-report' } : null,
   ].filter(Boolean) as { label: string; onPress: () => void; testID: string }[];
   const bubbleHandlers = useRef<BubbleHandlers | null>(null);
   useLayoutEffect(() => {
@@ -200,7 +202,7 @@ export function ChatView({
         <View style={styles.flex}>
           {loadError ? (
             <View style={styles.centre}>
-              <Banner tone="danger" message={loadError} action={onRetryLoad ? { label: 'Try again', onPress: onRetryLoad } : undefined} />
+              <Banner tone="danger" message={loadError} action={onRetryLoad ? { label: t('profile.tryAgain'), onPress: onRetryLoad } : undefined} />
             </View>
           ) : !messages ? (
             <View testID="chat-skeleton" style={styles.skeleton}>
@@ -313,7 +315,7 @@ export function ChatView({
         )}
       </KeyboardAvoidingView>
 
-      <Sheet visible={!!selected} onClose={() => setSelected(null)} title="Message">
+      <Sheet visible={!!selected} onClose={() => setSelected(null)} title={t('messages.input')}>
         <View style={styles.sheetActions}>
           {actions.map((a) => (
             <ListRow

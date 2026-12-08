@@ -7,7 +7,8 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
-import { draftState, INPUT_MAX_LINES, MESSAGE_MAX_LENGTH } from '@/lib/messages';
+import { useTranslation } from '@/lib/i18n';
+import { draftState, INPUT_MAX_LINES, MESSAGE_MAX_LENGTH, tooLongLine } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export type ChatInputProps = {
@@ -36,7 +37,7 @@ export type ChatInputProps = {
 export function ChatInput({
   onSend,
   disabled = false,
-  placeholder = 'Message',
+  placeholder,
   keepOnFailure = false,
   leading,
   above,
@@ -44,6 +45,7 @@ export function ChatInput({
   look = 'classic',
 }: ChatInputProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, type, maxFontSizeMultiplier } = useTheme();
   const [text, setText] = useState('');
   const draft = draftState(text);
@@ -71,10 +73,10 @@ export function ChatInput({
         <View style={styles.field}>
           <TextInput
             testID="chat-input"
-            accessibilityLabel="Message"
+            accessibilityLabel={t('messages.input')}
             value={text}
             onChangeText={setText}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t('messages.input')}
             placeholderTextColor={colors.muted}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             multiline
@@ -84,7 +86,7 @@ export function ChatInput({
           />
           {draft.tooLong ? (
             <Text variant="caption" tone="danger" accessibilityLiveRegion="polite">
-              {`Keep it to ${MESSAGE_MAX_LENGTH} characters or fewer.`}
+              {tooLongLine()}
             </Text>
           ) : null}
         </View>
@@ -92,7 +94,7 @@ export function ChatInput({
           <Pressable
             testID="chat-send"
             accessibilityRole="button"
-            accessibilityLabel="Send"
+            accessibilityLabel={t('messages.send')}
             accessibilityState={{ disabled: !ready }}
             disabled={!ready}
             onPress={send}
@@ -103,7 +105,7 @@ export function ChatInput({
           <Pressable
             testID="chat-send"
             accessibilityRole="button"
-            accessibilityLabel="Send"
+            accessibilityLabel={t('messages.send')}
             onPress={send}
             style={({ pressed }) => [styles.send, pressed && styles.pressed]}>
             <IconSymbol name="paperplane.fill" size={ICON.small} color={colors.greenInk} />

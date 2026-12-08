@@ -21,16 +21,19 @@ import { Button, Text } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
 import { parseFuttyQr, playerCardHref } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-export const NOT_A_CARD = 'Not a Futty player card. Scan another code.';
-export const CAMERA_DENIED = 'Camera is off for Futty. Allow it in Settings.';
+/** Read when shown, in the player's language (N4b-3b). */
+export const notACard = () => word('scan.notACard');
+export const cameraDenied = () => word('scan.cameraDenied');
 
 const QR_ONLY = { barcodeTypes: ['qr' as const] };
 
 export default function ScanScreen() {
   const styles = useStyles();
   const { colors, type } = useTheme();
+  const { t } = useTranslation();
   const [permission, requestPermission] = useCameraPermissions();
   const [problem, setProblem] = useState<string | null>(null);
   // One scan at a time: the camera reports the same QR many times a second.
@@ -48,7 +51,7 @@ export default function ScanScreen() {
     const username = parseFuttyQr(data);
     if (!username) {
       haptic.error();
-      setProblem(NOT_A_CARD);
+      setProblem(notACard());
       return;
     }
     haptic.tap();
@@ -65,18 +68,18 @@ export default function ScanScreen() {
     const askable = !permission || permission.canAskAgain;
     content = (
       <View style={styles.stack} testID="scan-permission">
-        {permission && !askable ? <Text accessibilityRole="alert">{CAMERA_DENIED}</Text> : null}
+        {permission && !askable ? <Text accessibilityRole="alert">{cameraDenied()}</Text> : null}
         {askable ? (
-          <Button testID="scan-allow-camera" label="Allow camera" onPress={() => void requestPermission()} />
+          <Button testID="scan-allow-camera" label={t('scan.allowCamera')} onPress={() => void requestPermission()} />
         ) : (
-          <Button testID="scan-open-settings" label="Open settings" variant="secondary" onPress={() => void Linking.openSettings()} />
+          <Button testID="scan-open-settings" label={t('inbox.openSettings')} variant="secondary" onPress={() => void Linking.openSettings()} />
         )}
       </View>
     );
   } else {
     content = (
       <View style={styles.stack}>
-        <View style={styles.camera} testID="scan-camera" accessibilityLabel="Camera. Point it at a Futty player card.">
+        <View style={styles.camera} testID="scan-camera" accessibilityLabel={t('scan.cameraLabel')}>
           <CameraView
             style={StyleSheet.absoluteFill}
             facing="back"
@@ -89,7 +92,7 @@ export default function ScanScreen() {
             <Text testID="scan-problem" tone="danger" accessibilityRole="alert">
               {problem}
             </Text>
-            <Button testID="scan-again" label="Scan again" onPress={scanAgain} />
+            <Button testID="scan-again" label={t('friends.sheet.scanAgain')} onPress={scanAgain} />
           </>
         ) : null}
       </View>
@@ -100,7 +103,7 @@ export default function ScanScreen() {
     <View style={styles.screen} testID="scan-screen">
       <Stack.Screen
         options={{
-          title: 'Scan',
+          title: t('nav.card.scan'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
@@ -108,7 +111,7 @@ export default function ScanScreen() {
         }}
       />
       {content}
-      <Button testID="scan-cancel" label="Cancel" variant="plain" onPress={() => router.back()} />
+      <Button testID="scan-cancel" label={t('profile.cancel')} variant="plain" onPress={() => router.back()} />
     </View>
   );
 }

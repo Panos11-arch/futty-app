@@ -17,11 +17,11 @@ import {
   PLAYER_HAIR_STYLES,
   PLAYER_SKIN_TONES,
   INITIALS_FIELDS,
-  KIT_PATTERN_LABELS,
-  PLAYER_FACIAL_HAIR_LABELS,
-  PLAYER_HAIR_COLOUR_LABELS,
-  PLAYER_HAIR_LABELS,
-  PLAYER_SKIN_LABELS,
+  facialHairLabel,
+  hairColourLabel,
+  hairLabel,
+  patternLabel,
+  skinLabel,
   defaultPlayerAvatar,
   parsePlayerAvatar,
   playerAvatarFields,
@@ -195,23 +195,22 @@ describe('parsePlayerAvatar', () => {
 
 describe('builder labels', () => {
   it.each([
-    ['skin tones', PLAYER_SKIN_LABELS, PLAYER_SKIN_TONES],
-    ['hair styles', PLAYER_HAIR_LABELS, PLAYER_HAIR_STYLES],
-    ['hair colours', PLAYER_HAIR_COLOUR_LABELS, PLAYER_HAIR_COLOURS],
-    ['facial hair', PLAYER_FACIAL_HAIR_LABELS, PLAYER_FACIAL_HAIR],
-    ['patterns', KIT_PATTERN_LABELS, KIT_PATTERNS],
-  ])('%s: one short, different label for every value', (_, labels, list) => {
-    expect(Object.keys(labels).sort()).toEqual([...list].sort());
-    const values = Object.values(labels) as string[];
+    ['skin tones', skinLabel as (v: string) => string, PLAYER_SKIN_TONES],
+    ['hair styles', hairLabel as (v: string) => string, PLAYER_HAIR_STYLES],
+    ['hair colours', hairColourLabel as (v: string) => string, PLAYER_HAIR_COLOURS],
+    ['facial hair', facialHairLabel as (v: string) => string, PLAYER_FACIAL_HAIR],
+    ['patterns', patternLabel as (v: string) => string, KIT_PATTERNS],
+  ] as const)('%s: one short, different label for every value', (_, label, list) => {
+    const values = (list as readonly string[]).map((v) => label(v));
     expect(new Set(values).size).toBe(values.length);
-    for (const label of values) {
-      expect(label.length).toBeGreaterThan(0);
-      expect(label.split(' ').length).toBeLessThanOrEqual(3);
+    for (const text of values) {
+      expect(text.length).toBeGreaterThan(0);
+      expect(text.split(' ').length).toBeLessThanOrEqual(3);
     }
   });
 
   it('names the patterns', () => {
-    expect(KIT_PATTERN_LABELS).toEqual({ plain: 'Plain', stripes: 'Stripes', hoops: 'Hoops', halves: 'Halves', sash: 'Sash' });
+    expect(KIT_PATTERNS.map(patternLabel)).toEqual(['Plain', 'Stripes', 'Hoops', 'Halves', 'Sash']);
   });
 });
 

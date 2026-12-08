@@ -4,6 +4,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const THUMB = space.xxl + space.lg;
@@ -15,12 +16,13 @@ const THUMB = space.xxl + space.lg;
  */
 export function AttachButton({ onPress, disabled }: { onPress: () => void; disabled: boolean }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <Pressable
       testID="ai-attach"
       accessibilityRole="button"
-      accessibilityLabel="Attach photos"
+      accessibilityLabel={t('ai.attach')}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
@@ -33,17 +35,18 @@ export function AttachButton({ onPress, disabled }: { onPress: () => void; disab
 /** The photos about to be sent, each with a remove button. */
 export function AttachmentStrip({ uris, onRemove }: { uris: string[]; onRemove: (index: number) => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   if (uris.length === 0) return null;
   return (
     <ScrollView horizontal contentContainerStyle={styles.strip} testID="ai-attachments" keyboardShouldPersistTaps="handled">
       {uris.map((uri, i) => (
         <View key={`${uri}-${i}`} style={styles.item}>
-          <Image source={{ uri }} contentFit="cover" style={styles.thumb} accessibilityLabel={`Photo ${i + 1}`} />
+          <Image source={{ uri }} contentFit="cover" style={styles.thumb} accessibilityLabel={t('ai.photo', { n: i + 1 })} />
           <Pressable
             testID="ai-attachment-remove"
             accessibilityRole="button"
-            accessibilityLabel={`Remove photo ${i + 1}`}
+            accessibilityLabel={t('ai.removePhoto', { n: i + 1 })}
             hitSlop={space.sm}
             onPress={() => onRemove(i)}
             style={styles.remove}>

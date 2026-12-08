@@ -140,13 +140,15 @@ describe('futty.app/p/<username>: city and Follow (R8 core)', () => {
     expect(mockFetchCard).not.toHaveBeenCalled();
   });
 
-  it('in Greek: the team row in Greek; the city and name are the player’s own', async () => {
+  // N4b-3b: Edit profile's four cities are saved in English and shown in the
+  // player's language; names stay the player's own.
+  it('in Greek: the team row and the city in Greek; the name is the player’s own', async () => {
     await i18n.changeLanguage('el');
     await render(withTheme(<PlayerLinkScreen />));
     expect((await screen.findByTestId('profile-card-team-t1')).props.accessibilityLabel).toBe(
-      'Kato United, Limassol, άνοιγμα ομάδας',
+      'Kato United, Λεμεσός, άνοιγμα ομάδας',
     );
-    expect(screen.getByTestId('profile-card-fact-city').props.accessibilityLabel).toBe('Larnaca');
+    expect(screen.getByTestId('profile-card-fact-city').props.accessibilityLabel).toBe('Λάρνακα');
   });
 
   it.each(CASES)('%s, %s: names and cities never cut; the pills are grey', async (scheme, _l, slider, phone) => {

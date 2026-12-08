@@ -30,36 +30,36 @@ import {
   DEFAULT_PLAYER_NUMBER,
   defaultPlayerAvatar,
   INITIALS_FIELDS,
-  KIT_PATTERN_LABELS,
+  facialHairLabel,
+  hairColourLabel,
+  hairLabel,
   KIT_PATTERNS,
+  patternLabel,
   PLAYER_FACIAL_HAIR,
-  PLAYER_FACIAL_HAIR_LABELS,
-  PLAYER_HAIR_COLOUR_LABELS,
   PLAYER_HAIR_COLOURS,
-  PLAYER_HAIR_LABELS,
   PLAYER_HAIR_STYLES,
-  PLAYER_SKIN_LABELS,
   PLAYER_SKIN_TONES,
   playerAvatarFields,
+  skinLabel,
   type PlayerAvatar,
 } from '@/lib/avatar-player';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { type Profile, updateProfile, useProfile } from '@/lib/use-profile';
 
 const PREVIEW_SIZE = space.xxl * 3;
 const SWATCH_SIZE = MIN_TOUCH;
-const NUMBER_ERROR = `Pick a number from ${SHIRT_NUMBER_MIN} to ${SHIRT_NUMBER_MAX}.`;
-
-const COLOUR_LABELS: Record<KitColourName, string> = {
-  kitRed: 'Red',
-  kitBlue: 'Blue',
-  kitSky: 'Sky blue',
-  kitGreen: 'Green',
-  kitYellow: 'Yellow',
-  kitOrange: 'Orange',
-  kitBlack: 'Black',
-  kitWhite: 'White',
+/** A kit colour's words key (profile.avatar.kit.*). */
+const COLOUR_KEYS: Record<KitColourName, string> = {
+  kitRed: 'profile.avatar.kit.red',
+  kitBlue: 'profile.avatar.kit.blue',
+  kitSky: 'profile.avatar.kit.sky',
+  kitGreen: 'profile.avatar.kit.green',
+  kitYellow: 'profile.avatar.kit.yellow',
+  kitOrange: 'profile.avatar.kit.orange',
+  kitBlack: 'profile.avatar.kit.black',
+  kitWhite: 'profile.avatar.kit.white',
 };
 
 /** The choices the builder edits; the number is typed, so it is kept apart. */
@@ -109,7 +109,8 @@ function Swatch({
 
 function Editor({ profile }: { profile: Profile }) {
   const styles = useStyles();
-  const name = profile.full_name || profile.username || 'Player';
+  const { t } = useTranslation();
+  const name = profile.full_name || profile.username || t('profile.player');
   const [start] = useState(() => defaultPlayerAvatar(profile));
   const [mode, setMode] = useState<'player' | 'initials'>('player');
   const [draft, setDraft] = useState<Draft>(() => {
@@ -177,10 +178,10 @@ function Editor({ profile }: { profile: Profile }) {
             <Pressable
               testID="edit-avatar-cancel"
               accessibilityRole="button"
-              accessibilityLabel="Cancel"
+              accessibilityLabel={t('profile.cancel')}
               onPress={() => router.back()}
               style={styles.headerButton}>
-              <Text variant="body">Cancel</Text>
+              <Text variant="body">{t('profile.cancel')}</Text>
             </Pressable>
           ),
         }}
@@ -191,12 +192,12 @@ function Editor({ profile }: { profile: Profile }) {
 
       <Card style={styles.card}>
         <View testID="edit-avatar-style-kit" style={styles.builder}>
-          <ChoiceRow title="Skin">
+          <ChoiceRow title={t('profile.avatar.skinTitle')}>
             {PLAYER_SKIN_TONES.map((v) => (
               <Swatch
                 key={v}
                 testID={`edit-avatar-skin-${v}`}
-                label={`Skin, ${PLAYER_SKIN_LABELS[v]}`}
+                label={t('profile.avatar.skinChoice', { name: skinLabel(v) })}
                 colour={PLAYER_SKIN_HEX[v]}
                 selected={draft.skin === v}
                 onPress={() => pick('skin', v)}
@@ -204,24 +205,24 @@ function Editor({ profile }: { profile: Profile }) {
             ))}
           </ChoiceRow>
 
-          <ChoiceRow title="Hair">
+          <ChoiceRow title={t('profile.avatar.hairTitle')}>
             {PLAYER_HAIR_STYLES.map((v) => (
               <Chip
                 key={v}
                 testID={`edit-avatar-hair-${v}`}
-                label={PLAYER_HAIR_LABELS[v]}
+                label={hairLabel(v)}
                 selected={draft.hair === v}
                 onPress={() => pick('hair', v)}
               />
             ))}
           </ChoiceRow>
 
-          <ChoiceRow title="Hair colour">
+          <ChoiceRow title={t('profile.avatar.hairColourTitle')}>
             {PLAYER_HAIR_COLOURS.map((v) => (
               <Swatch
                 key={v}
                 testID={`edit-avatar-hair-colour-${v}`}
-                label={`Hair colour, ${PLAYER_HAIR_COLOUR_LABELS[v]}`}
+                label={t('profile.avatar.hairColourChoice', { name: hairColourLabel(v) })}
                 colour={PLAYER_HAIR_HEX[v]}
                 selected={draft.hairColour === v}
                 onPress={() => pick('hairColour', v)}
@@ -230,12 +231,12 @@ function Editor({ profile }: { profile: Profile }) {
           </ChoiceRow>
 
           {adult === true ? (
-            <ChoiceRow title="Facial hair">
+            <ChoiceRow title={t('profile.avatar.facialHairTitle')}>
               {PLAYER_FACIAL_HAIR.map((v) => (
                 <Chip
                   key={v}
                   testID={`edit-avatar-facial-hair-${v}`}
-                  label={PLAYER_FACIAL_HAIR_LABELS[v]}
+                  label={facialHairLabel(v)}
                   selected={draft.facialHair === v}
                   onPress={() => pick('facialHair', v)}
                 />
@@ -243,12 +244,12 @@ function Editor({ profile }: { profile: Profile }) {
             </ChoiceRow>
           ) : null}
 
-          <ChoiceRow title="Shirt">
+          <ChoiceRow title={t('profile.avatar.shirtTitle')}>
             {KIT_COLOUR_NAMES.map((c) => (
               <Swatch
                 key={c}
                 testID={`edit-avatar-primary-${c}`}
-                label={`Shirt, ${COLOUR_LABELS[c]}`}
+                label={t('profile.avatar.shirtChoice', { name: t(COLOUR_KEYS[c]) })}
                 colour={kitColours[c].shirt}
                 selected={draft.primary === c}
                 onPress={() => pick('primary', c)}
@@ -256,12 +257,12 @@ function Editor({ profile }: { profile: Profile }) {
             ))}
           </ChoiceRow>
 
-          <ChoiceRow title="Second colour">
+          <ChoiceRow title={t('profile.avatar.secondTitle')}>
             {KIT_COLOUR_NAMES.map((c) => (
               <Swatch
                 key={c}
                 testID={`edit-avatar-secondary-${c}`}
-                label={`Second colour, ${COLOUR_LABELS[c]}`}
+                label={t('profile.avatar.secondChoice', { name: t(COLOUR_KEYS[c]) })}
                 colour={kitColours[c].shirt}
                 selected={draft.secondary === c}
                 onPress={() => pick('secondary', c)}
@@ -269,12 +270,12 @@ function Editor({ profile }: { profile: Profile }) {
             ))}
           </ChoiceRow>
 
-          <ChoiceRow title="Pattern">
+          <ChoiceRow title={t('profile.avatar.patternTitle')}>
             {KIT_PATTERNS.map((v) => (
               <Chip
                 key={v}
                 testID={`edit-avatar-pattern-${v}`}
-                label={KIT_PATTERN_LABELS[v]}
+                label={patternLabel(v)}
                 selected={draft.pattern === v}
                 onPress={() => pick('pattern', v)}
               />
@@ -285,36 +286,36 @@ function Editor({ profile }: { profile: Profile }) {
             <IconButton
               testID="edit-avatar-number-down"
               icon="minus"
-              accessibilityLabel="Lower number"
+              accessibilityLabel={t('profile.avatar.lowerNumber')}
               onPress={() => step(-1)}
             />
             <View style={styles.numberField}>
               <TextField
                 testID="edit-avatar-number"
-                label="Shirt number"
+                label={t('profile.avatar.shirtNumber')}
                 value={numberText}
-                onChangeText={(t) => {
-                  setNumberText(t.replace(/\D/g, '').slice(0, 3));
+                onChangeText={(text) => {
+                  setNumberText(text.replace(/\D/g, '').slice(0, 3));
                   setMode('player');
                 }}
                 keyboardType="number-pad"
                 maxLength={3}
-                error={numberValid ? undefined : NUMBER_ERROR}
+                error={numberValid ? undefined : t('profile.avatar.numberRange', { min: SHIRT_NUMBER_MIN, max: SHIRT_NUMBER_MAX })}
               />
             </View>
-            <IconButton testID="edit-avatar-number-up" icon="plus" accessibilityLabel="Higher number" onPress={() => step(1)} />
+            <IconButton testID="edit-avatar-number-up" icon="plus" accessibilityLabel={t('profile.avatar.higherNumber')} onPress={() => step(1)} />
           </View>
         </View>
       </Card>
 
-      {error ? <Banner tone="danger" message={error} action={{ label: 'Try again', onPress: save }} /> : null}
+      {error ? <Banner tone="danger" message={error} action={{ label: t('profile.tryAgain'), onPress: save }} /> : null}
 
-      <Button testID="edit-avatar-save" label="Save avatar" onPress={save} loading={saving} disabled={!canSave} fullWidth />
+      <Button testID="edit-avatar-save" label={t('profile.avatar.save')} onPress={save} loading={saving} disabled={!canSave} fullWidth />
       {mode === 'player' ? (
         <View testID="edit-avatar-initials">
           <Button
             testID="avatar-sheet-use-initials"
-            label="Use my initials"
+            label={t('profile.avatar.useInitials')}
             variant="secondary"
             onPress={() => setMode('initials')}
             fullWidth
@@ -327,6 +328,7 @@ function Editor({ profile }: { profile: Profile }) {
 
 export default function EditAvatarScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const profile = useProfile();
 
   let body;
@@ -347,7 +349,7 @@ export default function EditAvatarScreen() {
     case 'missing':
       body = (
         <View style={styles.content}>
-          <Banner tone="warning" message="Profile not found. Try signing up again." />
+          <Banner tone="warning" message={t('profile.notFound')} />
         </View>
       );
       break;
@@ -356,8 +358,8 @@ export default function EditAvatarScreen() {
         <View style={styles.content}>
           <Banner
             tone="danger"
-            message="Couldn’t load your profile."
-            action={{ label: 'Try again', onPress: profile.reload }}
+            message={t('profile.loadFailed')}
+            action={{ label: t('profile.tryAgain'), onPress: profile.reload }}
           />
         </View>
       );
@@ -366,7 +368,7 @@ export default function EditAvatarScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Edit avatar' }} />
+      <Stack.Screen options={{ title: t('profile.avatar.title') }} />
       {body}
     </SafeAreaView>
   );

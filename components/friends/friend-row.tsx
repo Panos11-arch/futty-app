@@ -6,6 +6,7 @@ import { Pressable, View } from 'react-native';
 import { Avatar, Button, IconButton, SkeletonBlock, SkeletonText, StatusPill, Text } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
 import { friendSubtitle, messageLabel, type FriendRow as Row } from '@/lib/friends';
+import { useTranslation } from '@/lib/i18n';
 import { kitOf } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 
@@ -25,6 +26,7 @@ export type FriendRowProps = {
 
 export function FriendRow({ row, busy = null, problem, onOpen, onAccept, onDecline, onMessage }: FriendRowProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const level = friendSubtitle(row);
   const request = row.kind === 'request';
   return (
@@ -33,12 +35,12 @@ export function FriendRow({ row, busy = null, problem, onOpen, onAccept, onDecli
         <Pressable
           testID={`friends-open-${row.profile_id}`}
           accessibilityRole="button"
-          accessibilityLabel={level ? `${row.name}, ${level}` : row.name}
+          accessibilityLabel={level ? t('friends.rowLabel', { name: row.name, level }) : row.name}
           onPress={onOpen}
           style={({ pressed }) => [styles.main, pressed && styles.pressed]}>
           <Avatar name={row.name} kit={kitOf(row)} size={AVATAR} />
           <View style={styles.text}>
-            <Text variant="headline" numberOfLines={1}>
+            <Text variant="headline">
               {row.name}
             </Text>
             {level ? <StatusPill label={level} tone="positive" size="sm" /> : null}
@@ -59,14 +61,14 @@ export function FriendRow({ row, busy = null, problem, onOpen, onAccept, onDecli
         <View style={styles.under}>
           <Button
             testID={`friends-accept-${row.profile_id}`}
-            label="Accept"
+            label={t('friends.accept')}
             size="sm"
             onPress={onAccept}
             loading={busy === 'accept'}
           />
           <Button
             testID={`friends-decline-${row.profile_id}`}
-            label="Decline"
+            label={t('friends.decline')}
             size="sm"
             variant="secondary"
             onPress={onDecline}

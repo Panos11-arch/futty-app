@@ -3,13 +3,15 @@ import { Pressable } from 'react-native';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { radius, shadow, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** Floats above the input while the player is scrolled up and new ones came in. */
 export function NewMessagesPill({ count, onPress }: { count: number; onPress: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (count <= 0) return null;
-  const label = count === 1 ? '1 new message' : `${count} new messages`;
+  const label = t('messages.newMessages', { count });
   return (
     <Pressable
       testID="chat-new-messages"

@@ -12,6 +12,7 @@ import { ProfileSheetHost } from '@/components/friends/profile-sheet';
 import { TeammatesList } from '@/components/match/teammates-list';
 import { space } from '@/constants/futty-theme';
 import { useMyTeammates } from '@/lib/match/use-profile-matches';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** Up to 20 players. */
@@ -28,6 +29,7 @@ export default function MyTeammatesScreen() {
 /** S22: the screen inside its profile sheet host. */
 function MyTeammatesScreenContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const teammates = useMyTeammates(TEAMMATES);
   const { reload } = teammates;
   useFocusEffect(
@@ -37,7 +39,7 @@ function MyTeammatesScreenContent() {
   );
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="teammates-screen">
-      <Stack.Screen options={{ title: 'Teammates' }} />
+      <Stack.Screen options={{ title: t('profile.teammatesTitle') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <TeammatesList state={teammates} onRetry={reload} />
       </ScrollView>

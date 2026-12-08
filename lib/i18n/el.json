@@ -561,7 +561,7 @@
       "detail": "{label}, {value}",
       "position": "Θέση",
       "strongFoot": "Δυνατό πόδι",
-      "favouritePlayer": "Αγαπημένος παίκτης",
+      "favouritePlayer": "Αγαπημένο ίνδαλμα",
       "teams": "Ομάδες",
       "memberSince": "Μέλος από",
       "qr": "Ο κωδικός QR της κάρτας σου. Δες τον σε πλήρη οθόνη"
@@ -1818,5 +1818,386 @@
       "notConfirmed": "Ολοκλήρωσε πρώτα την πληρωμή της κράτησης και μετά μπορείς να την αλλάξεις.",
       "failed": "Η κράτηση δεν άλλαξε. Δοκίμασε ξανά."
     }
+  },
+  "profile": {
+    "avatar": {
+      "skin": {
+        "tone1": "Απόχρωση 1",
+        "tone2": "Απόχρωση 2",
+        "tone3": "Απόχρωση 3",
+        "tone4": "Απόχρωση 4",
+        "tone5": "Απόχρωση 5"
+      },
+      "hair": {
+        "none": "Χωρίς μαλλιά",
+        "shortFlat": "Κοντά ίσια",
+        "shortRound": "Κοντά στρογγυλά",
+        "shortWaved": "Κοντά κυματιστά",
+        "shortCurly": "Κοντά σγουρά",
+        "theCaesar": "Καίσαρας",
+        "theCaesarAndSidePart": "Χωρίστρα στο πλάι",
+        "sides": "Πλαϊνά",
+        "shavedSides": "Ξυρισμένα πλαϊνά",
+        "frizzle": "Φριζαρισμένα",
+        "fro": "Άφρο",
+        "froBand": "Άφρο με κορδέλα",
+        "dreads": "Ράστα",
+        "dreads01": "Κοντά ράστα",
+        "dreads02": "Μακριά ράστα",
+        "shaggy": "Ατημέλητα",
+        "shaggyMullet": "Μαλέτ",
+        "curly": "Σγουρά",
+        "curvy": "Κυματιστά",
+        "bob": "Καρέ",
+        "bun": "Κότσος",
+        "bigHair": "Φουσκωτά",
+        "frida": "Πλεξούδες",
+        "longButNotTooLong": "Μακριά",
+        "miaWallace": "Αφέλειες",
+        "straight01": "Ίσια",
+        "straight02": "Μακριά ίσια",
+        "straightAndStrand": "Τούφα στο πλάι"
+      },
+      "hairColour": {
+        "black": "Μαύρα",
+        "brownDark": "Σκούρα καστανά",
+        "brown": "Καστανά",
+        "auburn": "Πυρόξανθα",
+        "blonde": "Ξανθά",
+        "blondeGolden": "Χρυσαφένια",
+        "red": "Κόκκινα",
+        "platinum": "Πλατινέ",
+        "silverGray": "Ασημί",
+        "pastelPink": "Ροζ"
+      },
+      "facialHair": {
+        "none": "Κανένα",
+        "beardLight": "Λίγα γένια",
+        "beardMedium": "Γένια",
+        "beardMajestic": "Πλούσια γένια",
+        "moustacheFancy": "Μουστάκι",
+        "moustacheMagnum": "Μεγάλο μουστάκι"
+      },
+      "pattern": {
+        "plain": "Μονόχρωμη",
+        "stripes": "Ρίγες",
+        "hoops": "Οριζόντιες ρίγες",
+        "halves": "Μισή-μισή",
+        "sash": "Διαγώνια ταινία"
+      },
+      "title": "Επεξεργασία άβαταρ",
+      "skinTitle": "Επιδερμίδα",
+      "skinChoice": "Επιδερμίδα, {name}",
+      "hairTitle": "Μαλλιά",
+      "hairColourTitle": "Χρώμα μαλλιών",
+      "hairColourChoice": "Χρώμα μαλλιών, {name}",
+      "facialHairTitle": "Γένια",
+      "shirtTitle": "Φανέλα",
+      "shirtChoice": "Φανέλα, {name}",
+      "secondTitle": "Δεύτερο χρώμα",
+      "secondChoice": "Δεύτερο χρώμα, {name}",
+      "patternTitle": "Σχέδιο",
+      "lowerNumber": "Μικρότερος αριθμός",
+      "higherNumber": "Μεγαλύτερος αριθμός",
+      "shirtNumber": "Αριθμός φανέλας",
+      "numberRange": "Διάλεξε αριθμό από {min} έως {max}.",
+      "save": "Αποθήκευση άβαταρ",
+      "useInitials": "Χρήση αρχικών",
+      "kit": {
+        "red": "Κόκκινο",
+        "blue": "Μπλε",
+        "sky": "Γαλάζιο",
+        "green": "Πράσινο",
+        "yellow": "Κίτρινο",
+        "orange": "Πορτοκαλί",
+        "black": "Μαύρο",
+        "white": "Λευκό"
+      },
+      "facialHairAdults": "Τα γένια είναι μόνο για 18+. Διάλεξε «Κανένα» και αποθήκευσε.",
+      "saveFailed": "Δεν ήταν δυνατή η αποθήκευση του άβαταρ σου: {message}",
+      "illustration": "Άβαταρ {n}"
+    },
+    "player": "Μέλος Futty",
+    "cancel": "Άκυρο",
+    "tryAgain": "Δοκίμασε ξανά",
+    "notFound": "Το προφίλ δεν βρέθηκε. Δοκίμασε να εγγραφείς ξανά.",
+    "loadFailed": "Δεν ήταν δυνατή η φόρτωση του προφίλ σου.",
+    "editAvatar": "Επεξεργασία άβαταρ",
+    "edit": {
+      "genders": {
+        "male": "Άνδρας",
+        "female": "Γυναίκα",
+        "other": "Άλλο",
+        "notSay": "Προτιμώ να μην πω"
+      },
+      "days": {
+        "title": "Προτιμώμενες μέρες",
+        "mon": "Δε",
+        "tue": "Τρ",
+        "wed": "Τε",
+        "thu": "Πε",
+        "fri": "Πα",
+        "sat": "Σα",
+        "sun": "Κυ"
+      },
+      "times": {
+        "title": "Προτιμώμενες ώρες",
+        "morning": "Πρωί",
+        "afternoon": "Απόγευμα",
+        "evening": "Βράδυ"
+      },
+      "discardTitle": "Απόρριψη αλλαγών;",
+      "keepEditing": "Συνέχισε",
+      "discard": "Απόρριψη",
+      "usernameTaken": "Το «{username}» χρησιμοποιείται ήδη.",
+      "username": "Όνομα χρήστη",
+      "fullName": "Ονοματεπώνυμο",
+      "phone": "Αριθμός τηλεφώνου",
+      "showNumber": "Δείξε τον αριθμό μου",
+      "showNumberA11y": "Δείξε τον αριθμό μου σε άλλους παίκτες",
+      "gender": "Φύλο",
+      "description": "Περιγραφή",
+      "aboutYou": "Για σένα",
+      "city": "Πόλη",
+      "save": "Αποθήκευση αλλαγών"
+    },
+    "back": "Πίσω",
+    "page": {
+      "missing": "Λείπει το προφίλ.",
+      "loadFailed": "Δεν ήταν δυνατή η φόρτωση αυτού του προφίλ.",
+      "teamRole": "{name}, {role}"
+    },
+    "roles": {
+      "captain": "Αρχηγός",
+      "player": "Μέλος",
+      "substitute": "Αναπληρωματικός/ή"
+    },
+    "facts": {
+      "foot": "{foot} πόδι",
+      "bothFeet": "Και τα δύο πόδια",
+      "favourite": "Αγαπημένο ίνδαλμα: {name}",
+      "since": "Μέλος από {since}"
+    },
+    "stats": {
+      "games": "Αγώνες",
+      "winRate": "Ποσοστό νικών",
+      "goals": "Γκολ"
+    },
+    "shareMessage": "Παίξε μαζί μου στο Futty: @{username} {link}",
+    "tabLoadFailed": "Δεν ήταν δυνατή η φόρτωση του προφίλ σου.",
+    "teammatesTitle": "Συμπαίκτες",
+    "signInToSee": "Συνδέσου για να δεις αυτό το προφίλ.",
+    "favourite": "Αγαπημένο ίνδαλμα",
+    "positions": {
+      "goalkeeper": "Τέρμα",
+      "defender": "Άμυνα",
+      "midfielder": "Κέντρο",
+      "forward": "Επίθεση"
+    },
+    "feet": {
+      "left": "Αριστερό",
+      "right": "Δεξί",
+      "both": "Και τα δύο"
+    },
+    "cities": {
+      "nicosia": "Λευκωσία",
+      "limassol": "Λεμεσός",
+      "larnaca": "Λάρνακα",
+      "paphos": "Πάφος"
+    },
+    "memberSince": "{month} {year}",
+    "monthsSince": {
+      "jan": "Ιανουάριο",
+      "feb": "Φεβρουάριο",
+      "mar": "Μάρτιο",
+      "apr": "Απρίλιο",
+      "may": "Μάιο",
+      "jun": "Ιούνιο",
+      "jul": "Ιούλιο",
+      "aug": "Αύγουστο",
+      "sep": "Σεπτέμβριο",
+      "oct": "Οκτώβριο",
+      "nov": "Νοέμβριο",
+      "dec": "Δεκέμβριο"
+    },
+    "level": "Επίπεδο {level}",
+    "shareFailed": "Δεν ήταν δυνατή η κοινοποίηση της κάρτας σου. Δοκίμασε ξανά.",
+    "shareDialog": "Κοινοποίηση κάρτας"
+  },
+  "friends": {
+    "errors": {
+      "notFound": "Το προφίλ δεν βρέθηκε.",
+      "cantAdd": "Δεν μπορείς να προσθέσεις αυτό το προφίλ.",
+      "alreadyFriends": "Είστε ήδη φίλοι.",
+      "alreadyRequested": "Το αίτημα έχει ήδη σταλεί.",
+      "incoming": "Σου έχει ήδη στείλει αίτημα. Αποδέξου το.",
+      "requestGone": "Το αίτημα δεν υπάρχει πια. Σύρε για ανανέωση.",
+      "notFriends": "Δεν είστε πια φίλοι.",
+      "tooYoung": "Ο λογαριασμός σου δεν μπορεί να το κάνει ακόμα.",
+      "generic": "Κάτι πήγε στραβά. Δοκίμασε ξανά."
+    },
+    "action": {
+      "add": "Αίτημα φιλίας",
+      "requested": "Στάλθηκε αίτημα",
+      "accept": "Αποδοχή",
+      "friends": "Φίλοι"
+    },
+    "messageName": "Μήνυμα: {name}",
+    "message": "Μήνυμα",
+    "level": "Επίπεδο {level}",
+    "loadFailed": "Δεν ήταν δυνατή η φόρτωση των φίλων.",
+    "cardLoadFailed": "Δεν ήταν δυνατή η φόρτωση αυτής της κάρτας.",
+    "sheet": {
+      "unavailable": "Αυτό το προφίλ δεν είναι διαθέσιμο.",
+      "close": "Κλείσιμο κάρτας",
+      "scanAgain": "Σάρωσε ξανά",
+      "reportFailed": "Δεν ήταν δυνατή η αποστολή. Δοκίμασε ξανά.",
+      "thisSeason": "Αυτή η σεζόν",
+      "fullProfile": "Δες όλο το προφίλ",
+      "report": "Αναφορά",
+      "reportHint": "Αναφέρει το κείμενο στο «Αγαπημένο ίνδαλμα»"
+    },
+    "cancelHint": "Ακυρώνει το αίτημά σου",
+    "unfriendHint": "Δείχνει την αφαίρεση από φίλους",
+    "decline": "Απόρριψη",
+    "accept": "Αποδοχή",
+    "unfriend": "Αφαίρεση από φίλους",
+    "keep": "Κράτα τη φιλία",
+    "rowLabel": "{name}, {level}",
+    "sections": {
+      "requests": "Αιτήματα",
+      "friends": "Φίλοι",
+      "count": "{title} · {n}"
+    },
+    "empty": "Δεν έχεις φίλους ακόμα.",
+    "scanCard": "Σάρωσε κάρτα",
+    "noSuggestions": "Δεν υπάρχουν προτάσεις ακόμα.",
+    "suggestionsTitle": "Προτάσεις",
+    "openFriends": "Άνοιξε φίλους",
+    "suggestionsLoadFailed": "Δεν ήταν δυνατή η φόρτωση των προτάσεων."
+  },
+  "messages": {
+    "errors": {
+      "cantMessage": "Δεν μπορείς να στείλεις μήνυμα σε αυτό το προφίλ.",
+      "notFriends": "Στείλε αίτημα φιλίας για να στείλεις μήνυμα.",
+      "notInChat": "Δεν είσαι πια σε αυτή τη συνομιλία.",
+      "notCaptain": "Μόνο αρχηγοί ομάδας μπορούν να το κάνουν.",
+      "notSameLeague": "Μόνο αρχηγοί στο ίδιο πρωτάθλημα στέλνουν μηνύματα.",
+      "noCaptain": "Η ομάδα δεν έχει αρχηγό αυτή τη στιγμή.",
+      "required": "Γράψε πρώτα ένα μήνυμα.",
+      "tooLong": "Μέχρι {max} χαρακτήρες.",
+      "rateLimited": "Πάρα πολλά μηνύματα. Δοκίμασε ξανά σε ένα λεπτό.",
+      "generic": "Κάτι πήγε στραβά. Δοκίμασε ξανά.",
+      "youBlocked": "Έχεις αποκλείσει αυτό το προφίλ. Πάτα «Άρση αποκλεισμού» για μηνύματα."
+    },
+    "ticks": {
+      "sending": "Αποστέλλεται",
+      "failed": "Δεν στάλθηκε",
+      "sent": "Στάλθηκε",
+      "delivered": "Παραδόθηκε",
+      "read": "Διαβάστηκε"
+    },
+    "you": "Εσύ",
+    "them": "Η άλλη πλευρά",
+    "retryHint": "Πάτα για να σταλεί ξανά",
+    "copyOrReport": "Αντιγραφή ή αναφορά",
+    "notSentRetry": "Δεν στάλθηκε. Πάτα για νέα προσπάθεια.",
+    "input": "Μήνυμα",
+    "send": "Αποστολή",
+    "newMessages_one": "{count} νέο μήνυμα",
+    "newMessages_other": "{count} νέα μηνύματα",
+    "unread_one": "{count} αδιάβαστο",
+    "unread_other": "{count} αδιάβαστα",
+    "report": {
+      "title": "Αναφορά",
+      "send": "Στείλε αναφορά",
+      "reason": "Λόγος"
+    },
+    "titleWithTeam": "{title}, {subtitle}",
+    "more": "Περισσότερα",
+    "youSaid": "Εσύ: {body}",
+    "profileOf": "{name}, προφίλ",
+    "open": "Άνοιγμα: {name}",
+    "copy": "Αντιγραφή",
+    "updateFailed": "Δεν ήταν δυνατή η ενημέρωση. Δοκίμασε ξανά.",
+    "bookTogether": "Κλείστε μαζί",
+    "challengeTeam": "Προκάλεσε την ομάδα τους",
+    "empty": "Δεν υπάρχουν μηνύματα ακόμα.",
+    "title": "Μηνύματα",
+    "openLeagues": "Άνοιξε πρωταθλήματα"
+  },
+  "ai": {
+    "quick": {
+      "book": "Κλείσε γήπεδο",
+      "cancel": "Ακύρωσε κράτηση",
+      "payments": "Πώς γίνονται οι πληρωμές;",
+      "premium": "Premium"
+    },
+    "actions": {
+      "book": "Κλείσε γήπεδο",
+      "myBookings": "Δες κρατήσεις",
+      "payments": "Δες πληρωμές",
+      "premium": "Πάρε Premium",
+      "findGame": "Βρες αγώνα",
+      "leagues": "Δες πρωταθλήματα",
+      "settings": "Άνοιξε ρυθμίσεις",
+      "support": "Email στην υποστήριξη"
+    },
+    "errors": {
+      "rateLimited": "Πάρα πολλά μηνύματα. Δοκίμασε ξανά αργότερα.",
+      "tooLong": "Πολύ μεγάλο. Στείλε πιο σύντομο μήνυμα.",
+      "tooManyPhotos": "Έως {max} φωτογραφίες ανά μήνυμα.",
+      "badPhoto": "Αυτή η φωτογραφία δεν δούλεψε. Δοκίμασε άλλη.",
+      "chatNotFound": "Η συνομιλία δεν βρέθηκε. Ξεκίνα νέα.",
+      "unreachable": "Δεν ήταν δυνατή η σύνδεση με το Futty AI. Δοκίμασε ξανά.",
+      "loadChats": "Δεν ήταν δυνατή η φόρτωση των συνομιλιών σου. Δοκίμασε ξανά.",
+      "loadChat": "Δεν ήταν δυνατή η φόρτωση αυτής της συνομιλίας. Δοκίμασε ξανά.",
+      "gone": "Αυτή η συνομιλία διαγράφηκε. Ξεκίνα νέα."
+    },
+    "started": "Ξεκίνησε {date} στις {time}",
+    "sentJustNow": "Στάλθηκε · Μόλις τώρα",
+    "sentMinutesAgo": "Στάλθηκε · πριν από {minutes} λεπ.",
+    "sentAt": "Στάλθηκε · {time}",
+    "ask": "Ρώτα το Futty AI",
+    "name": "Futty AI",
+    "cameraOff": "Η κάμερα είναι κλειστή. Επίτρεψέ την στις Ρυθμίσεις.",
+    "placeholder": "Γράψε ένα μήνυμα",
+    "addPhotos": "Πρόσθεσε φωτογραφίες",
+    "takePhoto": "Τράβηξε φωτογραφία",
+    "choosePhotos": "Διάλεξε φωτογραφίες",
+    "newChat": "Νέα συνομιλία",
+    "noChats": "Δεν υπάρχουν συνομιλίες ακόμα.",
+    "answerLabel": "Futty AI: {body}",
+    "photoOf": "Φωτογραφία {n} από {total}",
+    "attach": "Επισύναψη φωτογραφιών",
+    "photo": "Φωτογραφία {n}",
+    "removePhoto": "Αφαίρεση φωτογραφίας {n}",
+    "photoZoom": "Φωτογραφία. Τσίμπησε για ζουμ.",
+    "closePhoto": "Κλείσιμο φωτογραφίας",
+    "typing": "Το Futty AI γράφει",
+    "supportEmail": {
+      "me": "Me",
+      "photos_one": "[{count} photo]",
+      "photos_other": "[{count} photos]",
+      "line": "{who}: {body}",
+      "subject": "Futty AI: {title}"
+    }
+  },
+  "scan": {
+    "notACard": "Δεν είναι κάρτα Futty. Σάρωσε άλλον κωδικό.",
+    "cameraDenied": "Η κάμερα είναι κλειστή για το Futty. Επίτρεψέ την στις Ρυθμίσεις.",
+    "allowCamera": "Επίτρεψε κάμερα",
+    "cameraLabel": "Κάμερα. Στρέψε την σε κάρτα Futty."
+  },
+  "addPlayer": {
+    "invite": "Πρόσκληση",
+    "addSubstitute_one": "Πρόσθεσε αναπληρωματικό/ή ({count} θέση ακόμα)",
+    "addSubstitute_other": "Πρόσθεσε αναπληρωματικό/ή ({count} θέσεις ακόμα)",
+    "addPlayer_one": "Πρόσθεσε μέλος ({count} θέση ακόμα)",
+    "addPlayer_other": "Πρόσθεσε μέλος ({count} θέσεις ακόμα)",
+    "username": "Όνομα χρήστη",
+    "sent": "Η πρόσκληση στάλθηκε: {name}.",
+    "notOnFutty": "Το «{username}» δεν είναι ακόμα στο Futty.",
+    "inviteByMessage": "Πρόσκληση με μήνυμα"
   }
 }

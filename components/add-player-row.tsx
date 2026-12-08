@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { shareTeamInvite } from '@/lib/invite';
 import { describeInviteError } from '@/lib/invites';
 import { findProfileByUsername, inviteTeamMember } from '@/lib/teams';
@@ -48,6 +49,7 @@ export function AddPlayerRow({
   onListOpenChange?: (open: boolean) => void;
   onLayout?: (e: LayoutChangeEvent) => void;
 }) {
+  const { t } = useTranslation();
   const [username, setUsername] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -113,7 +115,7 @@ export function AddPlayerRow({
         setNotFound(null);
       },
       action: {
-        label: 'Invite',
+        label: t('addPlayer.invite'),
         testID: `add-player-suggestion-${p.id}-invite`,
         onPress: () => {
           list.hide();
@@ -123,7 +125,7 @@ export function AddPlayerRow({
     }),
   );
 
-  const label = `${role === 'substitute' ? 'Add a substitute' : 'Add a player'} (${remaining} slot${remaining === 1 ? '' : 's'} left)`;
+  const label = t(role === 'substitute' ? 'addPlayer.addSubstitute' : 'addPlayer.addPlayer', { count: remaining });
 
   return (
     <View style={styles.addRow} onLayout={onLayout}>
@@ -141,7 +143,7 @@ export function AddPlayerRow({
           onShowBox?.();
         }}
         onBlur={onLeaveBox}
-        placeholder="Their username"
+        placeholder={t('addPlayer.username')}
         autoCapitalize="none"
         editable={!busy}
         {...searchInputProps}
@@ -164,22 +166,22 @@ export function AddPlayerRow({
       ) : null}
       {invited ? (
         <Text variant="callout" tone="inkMuted">
-          Invite sent to {invited}.
+          {t('addPlayer.sent', { name: invited })}
         </Text>
       ) : null}
       {notFound ? (
         <>
           <Text variant="callout" tone="inkMuted">
-            &quot;{notFound}&quot; isn&apos;t on Futty yet.
+            {t('addPlayer.notOnFutty', { username: notFound })}
           </Text>
           <Button
-            label="Invite by message"
+            label={t('addPlayer.inviteByMessage')}
             variant="secondary"
             onPress={() => shareTeamInvite({ teamName, inviterUsername })}
           />
         </>
       ) : (
-        <Button label="Invite" onPress={submit} disabled={!username.trim()} loading={busy} />
+        <Button label={t('addPlayer.invite')} onPress={submit} disabled={!username.trim()} loading={busy} />
       )}
     </View>
   );

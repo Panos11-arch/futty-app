@@ -3,6 +3,8 @@
 // (pay_avatar_illustration). The drawings live apart, in
 // assets/avatars/illustrations.ts, so the set can be redrawn without
 // changing an id.
+import { t } from '@/lib/i18n';
+
 export const AVATAR_ILLUSTRATION_IDS = [
   'avatar-01', 'avatar-02', 'avatar-03', 'avatar-04', 'avatar-05', 'avatar-06', 'avatar-07', 'avatar-08',
   'avatar-09', 'avatar-10', 'avatar-11', 'avatar-12', 'avatar-13', 'avatar-14', 'avatar-15', 'avatar-16',
@@ -22,5 +24,5 @@ export function isAvatarIllustrationId(value: unknown): value is AvatarIllustrat
 
 /** "avatar-07" -> "Avatar 7", for screen readers in the picker. */
 export function avatarIllustrationLabel(id: AvatarIllustrationId): string {
-  return `Avatar ${Number(id.slice('avatar-'.length))}`;
+  return t('profile.avatar.illustration', { n: Number(id.slice('avatar-'.length)) });
 }

@@ -5,6 +5,7 @@
 // player without a username. The app only formats what it's given.
 import type { Href } from 'expo-router';
 
+import { t } from '@/lib/i18n';
 import { formatLevel } from '@/lib/match/levels';
 import { supabase } from '@/lib/supabase';
 
@@ -12,6 +13,48 @@ import { supabase } from '@/lib/supabase';
 export const POSITIONS = ['Goalkeeper', 'Defender', 'Midfielder', 'Forward'] as const;
 /** The strong foot values profiles_preferred_foot_check accepts. */
 export const FEET = ['Left', 'Right', 'Both'] as const;
+/** The cities Edit profile offers, saved as these English names. */
+export const CITIES = ['Nicosia', 'Limassol', 'Larnaca', 'Paphos'] as const;
+
+// N4b-3b: position, strong foot and city are saved in English (the checks
+// above). These only show them in the player's language: the saved value is
+// never translated, and Edit profile still sends the English value.
+const POSITION_KEYS: Record<(typeof POSITIONS)[number], string> = {
+  Goalkeeper: 'profile.positions.goalkeeper',
+  Defender: 'profile.positions.defender',
+  Midfielder: 'profile.positions.midfielder',
+  Forward: 'profile.positions.forward',
+};
+const FOOT_KEYS: Record<(typeof FEET)[number], string> = {
+  Left: 'profile.feet.left',
+  Right: 'profile.feet.right',
+  Both: 'profile.feet.both',
+};
+const CITY_KEYS: Record<(typeof CITIES)[number], string> = {
+  Nicosia: 'profile.cities.nicosia',
+  Limassol: 'profile.cities.limassol',
+  Larnaca: 'profile.cities.larnaca',
+  Paphos: 'profile.cities.paphos',
+};
+
+const shown = (keys: Record<string, string>, value: string) =>
+  Object.prototype.hasOwnProperty.call(keys, value) ? t(keys[value]) : value;
+
+/** "Goalkeeper" shown in the player's language; an unknown value as it is. */
+export function positionLabel(value: string): string {
+  return shown(POSITION_KEYS, value);
+}
+
+/** "Left" shown in the player's language; an unknown value as it is. */
+export function footLabel(value: string): string {
+  return shown(FOOT_KEYS, value);
+}
+
+/** "Nicosia" shown in the player's language; another town as it is. */
+export function cityLabel(value: string): string {
+  return shown(CITY_KEYS, value);
+}
+
 /** profiles_favourite_player_check: 1 to 40 characters. */
 export const FAVOURITE_PLAYER_MAX = 40;
 
@@ -70,32 +113,22 @@ export function teamsLabel(teams: CardTeam[], count: number): string | null {
   return more > 0 ? `${names} +${more}` : names;
 }
 
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
+/** The month keys under profile.monthsSince: in Greek the form that follows
+ *  «Μέλος από» (accusative: «Νοέμβριο»), never the plain month name. */
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-/** "November 2026" from the server's Cyprus date; null if unreadable. */
+/** "November 2026" from the server's Cyprus date, shown after "Member since";
+ *  null if unreadable. */
 export function memberSinceLabel(date: string | null): string | null {
   const found = /^(\d{4})-(\d{2})-\d{2}$/.exec(date ?? '');
   if (!found) return null;
   const month = MONTHS[Number(found[2]) - 1];
-  return month ? `${month} ${found[1]}` : null;
+  return month ? t('profile.memberSince', { month: t(`profile.monthsSince.${month}`), year: found[1] }) : null;
 }
 
 /** "Level 4.3"; null before the first level. */
 export function cardLevelLabel(level: number | null): string | null {
-  return level === null ? null : `Level ${formatLevel(level)}`;
+  return level === null ? null : t('profile.level', { level: formatLevel(level) });
 }
 
 /** The link the QR holds: futty.app/p/<username> (S16 opens it in the app). */

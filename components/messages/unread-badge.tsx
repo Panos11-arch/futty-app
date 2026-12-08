@@ -2,6 +2,7 @@ import { View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { tCount } from '@/lib/i18n/format';
 import { makeStyles } from '@/lib/theme';
 
 /** The unread count on green; nothing at 0. */
@@ -18,7 +19,7 @@ export function UnreadBadge({ count, testID }: { count: number; testID?: string 
 }
 
 export function unreadLabel(count: number): string | null {
-  return count > 0 ? `${count} unread` : null;
+  return count > 0 ? tCount('messages.unread', count) : null;
 }
 
 const useStyles = makeStyles(({ colors }) => ({

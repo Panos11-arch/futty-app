@@ -3,7 +3,7 @@
 // AirDrop...).
 import { Platform, Share } from 'react-native';
 
-import { SHARE_FAILED, shareMyCard } from '@/lib/player-card-share';
+import { shareFailed, shareMyCard } from '@/lib/player-card-share';
 
 const mockCapture = jest.fn();
 jest.mock('react-native-view-shot', () => ({ captureRef: (...args: unknown[]) => mockCapture(...args) }));
@@ -77,15 +77,15 @@ describe('shareMyCard', () => {
   it('a failed capture or share gives one line to show', async () => {
     setOS('ios');
     mockCapture.mockRejectedValue(new Error('no view'));
-    await expect(shareMyCard(view, LINK)).resolves.toEqual({ status: 'error', message: SHARE_FAILED });
+    await expect(shareMyCard(view, LINK)).resolves.toEqual({ status: 'error', message: shareFailed() });
 
     mockCapture.mockResolvedValue(URI);
     shareSpy.mockRejectedValue(new Error('denied'));
-    await expect(shareMyCard(view, LINK)).resolves.toEqual({ status: 'error', message: SHARE_FAILED });
+    await expect(shareMyCard(view, LINK)).resolves.toEqual({ status: 'error', message: shareFailed() });
   });
 
   it('the error line follows the words rules', () => {
-    expect(SHARE_FAILED).toBe("Your card couldn't be shared. Try again.");
-    expect(SHARE_FAILED.split(/\s+/).length).toBeLessThanOrEqual(10);
+    expect(shareFailed()).toBe("Your card couldn't be shared. Try again.");
+    expect(shareFailed().split(/\s+/).length).toBeLessThanOrEqual(10);
   });
 });

@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Modal, Pressable, StyleSheet, Text } from 'react-native';
 
-import { ProfileSheet, ProfileSheetHost, PLAYER_UNAVAILABLE, useOpenPlayer } from '@/components/friends/profile-sheet';
+import { playerUnavailable, ProfileSheet, ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { colors, radius } from '@/constants/futty-theme';
 import type { FriendStatus, ProfileCard } from '@/lib/friends';
@@ -161,8 +161,8 @@ describe('states', () => {
   it('not found from a list: "This player isn\u2019t available." and Back', async () => {
     mockApi.fetchProfileCard.mockResolvedValue({ card: null, error: { message: 'player_not_found' } });
     const { onClose } = await open({ who: { profileId: 'p-ben' } });
-    expect(await screen.findByText(PLAYER_UNAVAILABLE)).toBeTruthy();
-    expect(PLAYER_UNAVAILABLE).toBe('This player isn\u2019t available.');
+    expect(await screen.findByText(playerUnavailable())).toBeTruthy();
+    expect(playerUnavailable()).toBe('This player isn\u2019t available.');
     expect(screen.queryByText('Player not found.')).toBeNull();
     expect(screen.getByRole('button', { name: 'Back' }).props.testID).toBe('profile-sheet-done');
     await fireEvent.press(screen.getByTestId('profile-sheet-done'));
@@ -454,7 +454,7 @@ describe('ProfileSheetHost and useOpenPlayer', () => {
     mockApi.fetchProfileCard.mockResolvedValue({ card: null, error: { message: 'player_not_found' } });
     await render(withTheme(<ProfileSheetHost><Opener id="p-gone" /></ProfileSheetHost>));
     await fireEvent.press(screen.getByTestId('opener'));
-    expect(await screen.findByText(PLAYER_UNAVAILABLE)).toBeTruthy();
+    expect(await screen.findByText(playerUnavailable())).toBeTruthy();
     await fireEvent.press(screen.getByTestId('profile-sheet-done'));
     await waitFor(() => expect(screen.queryByTestId('profile-sheet-sheet')).toBeNull());
     expect(mockPush).not.toHaveBeenCalled();
@@ -734,7 +734,7 @@ describe('R8 core: city and Follow', () => {
     await i18n.changeLanguage('el');
     mockApi.fetchProfileCard.mockResolvedValue(cardWith('none', { teams: TEAMS, team_count: 2 }));
     await open();
-    expect((await screen.findByTestId('profile-card-team-t2')).props.accessibilityLabel).toBe('Lions, Nicosia, άνοιγμα ομάδας');
+    expect((await screen.findByTestId('profile-card-team-t2')).props.accessibilityLabel).toBe('Lions, Λευκωσία, άνοιγμα ομάδας');
     expect(screen.getByTestId('profile-card-team-t1').props.accessibilityLabel).toBe('Kato United, άνοιγμα ομάδας');
   });
 

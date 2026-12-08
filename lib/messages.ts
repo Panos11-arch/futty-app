@@ -203,38 +203,43 @@ export function newClientId(): string {
 export function describeMessageError(error: { message?: string } | null | undefined): string {
   switch (error?.message) {
     case 'blocked':
-      return "You can't message this player.";
+      return t('messages.errors.cantMessage');
     case 'age_pair_refused':
-      return "You can't message this player.";
+      return t('messages.errors.cantMessage');
     case 'not_friends':
-      return 'Add them as a friend to message them.';
+      return t('messages.errors.notFriends');
     case 'not_in_conversation':
     case 'conversation_not_found':
-      return "You're no longer in this chat.";
+      return t('messages.errors.notInChat');
     case 'not_captain':
-      return 'Only the team captain can do that.';
+      return t('messages.errors.notCaptain');
     case 'teams_not_in_league':
-      return 'Only captains in the same league can message.';
+      return t('messages.errors.notSameLeague');
     case 'no_captain':
-      return 'This team has no captain right now.';
+      return t('messages.errors.noCaptain');
     case 'message_required':
-      return 'Write a message first.';
+      return t('messages.errors.required');
     case 'message_too_long':
-      return `Keep it to ${MESSAGE_MAX_LENGTH} characters or fewer.`;
+      return tooLongLine();
     case 'rate_limited':
-      return 'Too many messages. Try again in a minute.';
+      return t('messages.errors.rateLimited');
     case 'too_young':
       return tooYoungMessage();
     default:
-      return 'Something went wrong. Try again.';
+      return t('messages.errors.generic');
   }
 }
 
 /** The line under the input when the caller can't write. */
 export function refusalLine(refusal: SendRefusal, blockedByMe: boolean): string | null {
   if (!refusal) return null;
-  if (refusal === 'blocked' && blockedByMe) return 'You blocked this player. Unblock to message.';
+  if (refusal === 'blocked' && blockedByMe) return t('messages.errors.youBlocked');
   return describeMessageError({ message: refusal });
+}
+
+/** "Keep it to 1000 characters or fewer." (the server's limit). */
+export function tooLongLine(): string {
+  return t('messages.errors.tooLong', { max: MESSAGE_MAX_LENGTH });
 }
 
 // ---- The draft ----------------------------------------------------------------
@@ -315,13 +320,10 @@ export function tickFor(
   return 'sent';
 }
 
-export const TICK_LABELS: Record<Tick, string> = {
-  sending: 'Sending',
-  failed: 'Not sent',
-  sent: 'Sent',
-  delivered: 'Delivered',
-  read: 'Read',
-};
+/** What VoiceOver says for my message's ticks, read when shown (N4b-3b). */
+export function tickLabel(tick: Tick): string {
+  return t(`messages.ticks.${tick}`);
+}
 
 // ---- The list ------------------------------------------------------------------
 
@@ -419,7 +421,9 @@ export function teamHref(teamId: string): Href {
   return { pathname: '/team-profile', params: { teamId } };
 }
 
-/** "Former player" (a deleted account) has no profile to open. */
+/** "Former player" (a deleted account) has no profile to open. The server
+ *  writes this title in English; showing it in the player's language is N4c's
+ *  (server messages), so this marker stays English. */
 export const FORMER_PLAYER = 'Former player';
 
 /**
