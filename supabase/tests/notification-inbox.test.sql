@@ -25,7 +25,7 @@ declare
     'tournament_entry_refunded', 'tournament_moved_up', 'tournament_sub_dropped', 'tournament_team_released',
     'venue_booking_cancelled', 'venue_closed_new_bookings', 'venue_condition_warning', 'venue_credit_dispute_lost',
     'venue_credit_refunded', 'venue_daily_summary',
-    'venue_new_booking', 'venue_player_accepted', 'venue_player_added', 'venue_player_declined',
+    'venue_new_booking', 'venue_pitch_freed', 'venue_player_accepted', 'venue_player_added', 'venue_player_declined',
     'venue_player_offered', 'venue_player_removed', 'venue_player_requested', 'venue_player_withdrawn',
     'venue_short_game'
   ];

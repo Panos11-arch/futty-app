@@ -152,7 +152,7 @@ const KEPT: Record<string, string> = {
   'Your x hold is taken as the whole pitch\'s payment. Nothing more to pay.': 'spec 13, opposition',
   'Your hold pays for the whole pitch. Nothing more to pay.': 'spec 13, opposition',
   // Switching 5 v 5 and 7 v 7.
-  'Each player who has paid gets x back as credit at x . A payment that\'s still held gets it when it\'s taken.':
+  'Each player who has paid gets x back as credit at x. A payment that\'s still held gets it when it\'s taken.':
     'spec 13, switch',
   // P1a (decided 7 December): the same for a booking under the no-credit policy.
   'Each player who has paid gets x back: to their card, to the credit they paid with, or in cash from the venue. A payment that\'s still held gets it when it\'s taken.':

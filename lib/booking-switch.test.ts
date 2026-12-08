@@ -2,7 +2,17 @@
 // refusals are switch_refusal's codes in plain words.
 import { switchInfo } from '@/lib/booking-detail.fixtures';
 import {
+  allMarked,
   cyprusDayTimeLabel,
+  isSevenSwitch,
+  moneyRowFor,
+  sevenFreedLine,
+  sevenMoneyLine,
+  sevenNotice,
+  sevenPlayerLine,
+  type SevenSwitchInfo,
+  type SevenSwitchPlayer,
+  type SevenSwitchRow,
   switchButtonLabel,
   switchClosesLabel,
   switchErrorMessage,
@@ -12,6 +22,7 @@ import {
 } from '@/lib/booking-switch';
 import { CHANGED_RULES, primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 import { setCachedRules } from '@/lib/rules';
+import { i18n } from '@/lib/i18n';
 
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
@@ -128,5 +139,158 @@ describe('switchPlayersPerSide', () => {
   it("the server's refusal, in words", async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'too_many_players' } });
     await expect(switchPlayersPerSide('b1', 5)).resolves.toBe("More than 10 players have joined, so it can't go back to 5 v 5.");
+  });
+});
+
+// P2 (spec 13 "7 v 7 -> 5 v 5", Panos 8 December): what booking_switch_info
+// sends for spec 13's worked example: 7-a-side €100.00 on Pitch 1 + 2,
+// 5-a-side €60.00, 14 players at €7.14 (the booker €7.18) + €0.45.
+// supabase/tests/pay-switching-6-seven-to-five.test.sql checks the server
+// sends exactly these rows.
+const ROWS: SevenSwitchRow[] = [
+  { benched: 0, players: 10, money: 'refund', each_cents: 114, booker_money: 'refund', booker_cents: 118 },
+  { benched: 1, players: 11, money: 'refund', each_cents: 169, booker_money: 'refund', booker_cents: 168 },
+  { benched: 2, players: 12, money: 'refund', each_cents: 214, booker_money: 'refund', booker_cents: 218 },
+  { benched: 3, players: 13, money: 'refund', each_cents: 253, booker_money: 'refund', booker_cents: 250 },
+  { benched: 4, players: 14, money: 'refund', each_cents: 286, booker_money: 'refund', booker_cents: 282 },
+];
+
+function player(n: number, overrides: Partial<SevenSwitchPlayer> = {}): SevenSwitchPlayer {
+  return { share_id: `s${n}`, name: `Player ${n}`, refund_cents: 759, held_cents: 0, cash_back_cents: 0, ...overrides };
+}
+
+function sevenInfo(overrides: Partial<SevenSwitchInfo> = {}): SevenSwitchInfo {
+  return {
+    ...switchInfo({ money: 'refund', each_cents: 114, booker_cents: 118 }),
+    from_players_per_side: 7,
+    to_players_per_side: 5,
+    pay_all: false,
+    extras_needed: 4,
+    extra_players: [player(13), player(12), player(11), player(10)],
+    money_by_benched: ROWS,
+    new_price_cents: 6000,
+    kept_pitch: 'Pitch 1',
+    freed_pitch: 'Pitch 2',
+    ...overrides,
+  };
+}
+
+describe('P2: 7 v 7 -> 5 v 5', () => {
+  it('is told apart from a 5 v 5 / 6 v 6 switch', () => {
+    expect(isSevenSwitch(sevenInfo())).toBe(true);
+    expect(isSevenSwitch(switchInfo())).toBe(false);
+    expect(isSevenSwitch(null)).toBe(false);
+  });
+
+  it("looks up the server's row for the number benched, once every player above 10 is marked", () => {
+    const info = sevenInfo();
+    expect(moneyRowFor(info, { s10: 'remove', s11: 'remove', s12: 'remove' })).toBeNull();
+    expect(allMarked(info, { s10: 'remove', s11: 'remove', s12: 'remove' })).toBe(false);
+    expect(moneyRowFor(info, { s10: 'remove', s11: 'remove', s12: 'remove', s13: 'remove' })).toBe(ROWS[0]);
+    expect(moneyRowFor(info, { s10: 'bench', s11: 'bench', s12: 'remove', s13: 'remove' })).toBe(ROWS[2]);
+    expect(moneyRowFor(info, { s10: 'bench', s11: 'remove', s12: 'remove', s13: 'remove' })).toBe(ROWS[1]);
+  });
+
+  it('the money line: spec 13 worked examples, the exact amounts', () => {
+    const info = sevenInfo();
+    expect(sevenMoneyLine(info, {}, true)).toBe('Mark the players to see the money.');
+    // 4 removed: 10 at €6.00, €1.14 back each, the booker €1.18.
+    expect(sevenMoneyLine(info, { s10: 'remove', s11: 'remove', s12: 'remove', s13: 'remove' }, true)).toBe(
+      '10 players share €60.00: each gets €1.14 back, you €1.18.',
+    );
+    // 2 benched + 2 removed: 12 at €5.00, €2.14 back each, the booker €2.18.
+    expect(sevenMoneyLine(info, { s10: 'bench', s11: 'bench', s12: 'remove', s13: 'remove' }, true)).toBe(
+      '12 players share €60.00: each gets €2.14 back, you €2.18.',
+    );
+    // 1 benched + 3 removed: 11 at €5.45 (the booker €5.50): €1.69 back, the booker €1.68.
+    expect(sevenMoneyLine(info, { s10: 'bench', s11: 'remove', s12: 'remove', s13: 'remove' }, true)).toBe(
+      '11 players share €60.00: each gets €1.69 back, you €1.68.',
+    );
+    expect(sevenMoneyLine(info, { s10: 'remove', s11: 'remove', s12: 'remove', s13: 'remove' }, false)).toBe(
+      '10 players share €60.00: each gets €1.14 back.',
+    );
+  });
+
+  it('the money line: more after the match, no change, and pay-all', () => {
+    const extra = sevenInfo({
+      extras_needed: 0,
+      extra_players: [],
+      money_by_benched: [{ benched: 0, players: 10, money: 'extra', each_cents: 30, booker_money: 'extra', booker_cents: 30 }],
+    });
+    expect(sevenMoneyLine(extra, {}, true)).toBe('10 players share €60.00: each pays €0.30 more afterwards.');
+    const none = sevenInfo({
+      extras_needed: 0,
+      money_by_benched: [{ benched: 0, players: 10, money: 'none', each_cents: 0, booker_money: 'none', booker_cents: 0 }],
+    });
+    expect(sevenMoneyLine(none, {}, true)).toBe('10 players share €60.00: no money changes.');
+    const payAll = sevenInfo({
+      pay_all: true,
+      money_by_benched: [{ benched: 0, players: 10, money: 'none', each_cents: 0, booker_money: 'refund', booker_cents: 4000 }],
+    });
+    expect(sevenMoneyLine(payAll, { s10: 'remove', s11: 'remove', s12: 'remove', s13: 'remove' }, true)).toBe(
+      'Now €60.00: €40.00 back to your card.',
+    );
+  });
+
+  it("the line under each player, from the server's amounts", () => {
+    const info = sevenInfo();
+    expect(sevenPlayerLine(info, player(10), undefined)).toBe('Plays.');
+    expect(sevenPlayerLine(info, player(10), 'bench')).toBe('Bench: stays and pays an equal share.');
+    expect(sevenPlayerLine(info, player(10), 'remove')).toBe('Removed: gets €7.59 back.');
+    // A Premium player paid no fee on his own spot: €7.14.
+    expect(sevenPlayerLine(info, player(10, { refund_cents: 714 }), 'remove')).toBe('Removed: gets €7.14 back.');
+    expect(sevenPlayerLine(info, player(10, { refund_cents: 45, cash_back_cents: 714 }), 'remove')).toBe(
+      'Removed: the venue hands back €7.14, plus €0.45 back.',
+    );
+    expect(sevenPlayerLine(info, player(10, { refund_cents: 0, cash_back_cents: 714 }), 'remove')).toBe(
+      'Removed: the venue hands back €7.14 in cash.',
+    );
+    expect(sevenPlayerLine(info, player(10, { refund_cents: 0, held_cents: 759 }), 'remove')).toBe(
+      'Removed: their held payment is let go.',
+    );
+    expect(sevenPlayerLine(info, player(10, { refund_cents: 0 }), 'remove')).toBe(
+      "Removed: hasn't paid, so nothing goes back.",
+    );
+    expect(sevenPlayerLine(sevenInfo({ pay_all: true }), player(10, { refund_cents: 0 }), 'remove')).toBe(
+      'Removed: you paid for everyone, so the spot goes.',
+    );
+  });
+
+  it('the notice, how many to mark, and the pitch freed', () => {
+    expect(sevenNotice(sevenInfo())).toEqual([
+      'You can switch once.',
+      'Benched players stay and pay an equal share.',
+      'Removed players leave the game and get their money back.',
+      'Mark 4 players Bench or Remove.',
+    ]);
+    expect(sevenNotice(sevenInfo({ extras_needed: 1 }))[3]).toBe('Mark 1 player Bench or Remove.');
+    expect(sevenNotice(sevenInfo({ extras_needed: 0 }))).toHaveLength(3);
+    expect(sevenFreedLine(sevenInfo())).toBe('Pitch 2 will be free for others.');
+    expect(sevenFreedLine(sevenInfo({ freed_pitch: null }))).toBeNull();
+  });
+
+  it('the new refusals in words', () => {
+    expect(switchErrorMessage('choices_needed')).toBe('Mark every player above 10 Bench or Remove first.');
+    expect(switchErrorMessage('invalid_choices')).toBe('The players have changed. Close this and try again.');
+  });
+
+  it('sends the marks with the booking id and the side, nothing else', async () => {
+    mockRpc.mockResolvedValue({ data: {}, error: null });
+    await expect(switchPlayersPerSide('b1', 5, { s10: 'bench', s11: 'remove' })).resolves.toBeNull();
+    expect(mockRpc).toHaveBeenCalledWith('switch_players_per_side', {
+      p_booking_id: 'b1',
+      p_players_per_side: 5,
+      p_choices: { s10: 'bench', s11: 'remove' },
+    });
+  });
+
+  it('in Greek too', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      expect(sevenFreedLine(sevenInfo())).toBe('Το Pitch 2 θα είναι ελεύθερο για άλλους.');
+      expect(switchButtonLabel(5)).toBe('Αλλαγή σε 5x5');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

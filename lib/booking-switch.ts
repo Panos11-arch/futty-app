@@ -1,15 +1,65 @@
-// Switching 5 v 5 / 6 v 6 after booking (P12; spec 13 "Switching after
-// booking" and its decisions of 16 November). Everything shown comes from
-// booking_detail's 'switch' (booking_switch_info on the server): this file
-// only puts the server's amounts into words and the server's refusals into
-// plain language. It never adds, divides or works out an amount, and sends
-// only the booking id and the players per side the server offered.
+// Switching after booking (P12; spec 13 "Switching after booking"): 5 v 5 /
+// 6 v 6, and (P2, Panos 8 December) a 7 v 7 on two 5-a-side pitches to 5 v 5
+// on one of them. Everything shown comes from booking_detail's 'switch'
+// (booking_switch_info on the server): this file only puts the server's
+// amounts into words and the server's refusals into plain language. It never
+// adds, divides or works out an amount: the 7 v 7 money for each number of
+// benched players is a row the server sends, looked up here. It sends only
+// the booking id, the players per side the server offered and, for a 7 v 7,
+// which of the server's players the booker marked Bench or Remove.
 import type { SwitchInfo } from '@/lib/booking-search';
 import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
-import { formatEuros } from '@/lib/money/format';
-import { hoursText, ruleText } from '@/lib/rules';
-import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
+import { formatEuros } from '@/lib/money/format';
+import { ruleText } from '@/lib/rules';
+import { supabase } from '@/lib/supabase';
+
+/** P2: a player the booker can mark when a 7 v 7 has more than 10 players.
+ *  The amounts are what that player would get if removed. */
+export type SevenSwitchPlayer = {
+  share_id: string;
+  name: string;
+  /** Paid: everything back (card and credit). */
+  refund_cents: number;
+  /** A payment still held: let go. */
+  held_cents: number;
+  /** Cash the venue ticked as received: handed back. */
+  cash_back_cents: number;
+};
+
+/** P2: the money for one number of benched players, worked out by the server. */
+export type SevenSwitchRow = {
+  benched: number;
+  players: number;
+  money: 'refund' | 'extra' | 'none';
+  each_cents: number;
+  booker_money: 'refund' | 'extra' | 'none';
+  booker_cents: number;
+};
+
+/** P2: booking_detail's 'switch' for a 7 v 7 on a pitch combination. */
+export type SevenSwitchInfo = SwitchInfo & {
+  from_players_per_side: 7;
+  pay_all: boolean;
+  /** How many players the booker must mark (players above 10). */
+  extras_needed: number;
+  /** The players the booker can mark: only the booker gets them. */
+  extra_players: SevenSwitchPlayer[];
+  money_by_benched: SevenSwitchRow[];
+  /** The venue's 5-a-side price for the slot. */
+  new_price_cents: number | null;
+  kept_pitch: string | null;
+  freed_pitch: string | null;
+};
+
+export type SwitchChoice = 'bench' | 'remove';
+/** share id -> the booker's mark. */
+export type SwitchChoices = Record<string, SwitchChoice>;
+
+export function isSevenSwitch(info: SwitchInfo | null | undefined): info is SevenSwitchInfo {
+  return !!info && (info as Partial<SevenSwitchInfo>).from_players_per_side === 7;
+}
 
 /** The side the booking can switch to, when the caller may switch it now. */
 export function switchTarget(info: SwitchInfo | null | undefined, isBooker: boolean): 5 | 6 | null {
@@ -18,7 +68,7 @@ export function switchTarget(info: SwitchInfo | null | undefined, isBooker: bool
 }
 
 export function switchButtonLabel(to: 5 | 6): string {
-  return `Switch to ${to} v ${to}`;
+  return t('bookingSwitch.button', { to });
 }
 
 /** "Sat 21 Nov at 12:00", in Cyprus. */
@@ -26,14 +76,14 @@ export function cyprusDayTimeLabel(iso: string): string {
   const date = new Date(iso);
   const day = formatDate(date, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Nicosia' });
   const time = formatDate(date, { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Nicosia' });
-  return `${day} at ${time}`;
+  return t('bookingSwitch.dayTime', { day, time });
 }
 
 /** Under the button: once only, until the server's cutoff. */
 export function switchClosesLabel(info: SwitchInfo): string {
   return info.closes_at
-    ? `You can switch once, until ${cyprusDayTimeLabel(info.closes_at)}.`
-    : 'You can switch once.';
+    ? t('bookingSwitch.closesAt', { when: cyprusDayTimeLabel(info.closes_at) })
+    : t('bookingSwitch.closes');
 }
 
 /** What the switch means for the players' money, with the server's amounts.
@@ -42,35 +92,108 @@ export function switchClosesLabel(info: SwitchInfo): string {
 export function switchMoneyWords(info: SwitchInfo, venueName: string, callerInGame: boolean): string[] {
   const to = info.to_players_per_side;
   const words: string[] = [];
-  if (to) words.push(`The booking becomes ${to} v ${to}.`);
-  const each = formatEuros(info.each_cents ?? 0);
+  if (to) words.push(t('bookingSwitch.becomes', { to }));
+  const amount = formatEuros(info.each_cents ?? 0);
   const own = info.booker_cents !== undefined && info.booker_cents !== info.each_cents && callerInGame
     ? formatEuros(info.booker_cents)
     : null;
   if (info.money === 'refund') {
     // P1a: a booking under the 7 December policy: no credit.
-    words.push(
-      `Each player who has paid gets ${each} back: to their card, to the credit they paid with, or in cash from the venue. A payment that's still held gets it when it's taken.`,
-    );
-    words.push(`A player paying cash who hasn't paid yet pays ${each} less at the venue instead.`);
-    if (own) words.push(`You get ${own}.`);
+    words.push(t('bookingSwitch.refundEach', { amount }));
+    words.push(t('bookingSwitch.cashLess', { amount }));
+    if (own) words.push(t('bookingSwitch.youGet', { amount: own }));
   } else if (info.money === 'credit') {
-    words.push(
-      `Each player who has paid gets ${each} back as credit at ${venueName}. A payment that's still held gets it when it's taken.`,
-    );
-    words.push(`A player paying cash who hasn't paid yet pays ${each} less at the venue instead.`);
-    if (own) words.push(`You get ${own}.`);
+    words.push(t('bookingSwitch.creditEach', { amount, venue: venueName }));
+    words.push(t('bookingSwitch.cashLess', { amount }));
+    if (own) words.push(t('bookingSwitch.youGet', { amount: own }));
   } else if (info.money === 'extra') {
-    words.push(
-      `Each player who has paid, in the app or in cash at the venue, pays ${each} more after the match, charged to their card with the top-ups.`,
-    );
-    words.push(`A player paying cash who hasn't paid yet pays ${each} more at the venue instead.`);
-    if (own) words.push(`You pay ${own} more.`);
+    words.push(t('bookingSwitch.extraEach', { amount }));
+    words.push(t('bookingSwitch.cashMore', { amount }));
+    if (own) words.push(t('bookingSwitch.youPayMore', { amount: own }));
   } else {
-    words.push('You paid for everyone, so no money changes.');
+    words.push(t('bookingSwitch.noMoney'));
   }
-  words.push('Every player is told.');
+  words.push(t('bookingSwitch.everyoneTold'));
   return words;
+}
+
+// ---- P2: 7 v 7 -> 5 v 5 -------------------------------------------------------
+
+/** How many players the booker has marked. */
+export function markedCount(choices: SwitchChoices): number {
+  return Object.keys(choices).length;
+}
+
+/** Every player above 10 is marked, and nobody else: the switch can go. */
+export function allMarked(info: SevenSwitchInfo, choices: SwitchChoices): boolean {
+  return markedCount(choices) === info.extras_needed;
+}
+
+/** The server's money row for the players the booker benched; null until
+ *  every extra player is marked, or when the server sent no rows. */
+export function moneyRowFor(info: SevenSwitchInfo, choices: SwitchChoices): SevenSwitchRow | null {
+  if (!allMarked(info, choices)) return null;
+  const benched = Object.values(choices).filter((choice) => choice === 'bench').length;
+  return info.money_by_benched.find((row) => row.benched === benched) ?? null;
+}
+
+/** The notice under the header: what marking means, and how many to mark. */
+export function sevenNotice(info: SevenSwitchInfo): string[] {
+  const words = [
+    t('bookingSwitch.seven.noticeOnce'),
+    t('bookingSwitch.seven.noticeBench'),
+    t('bookingSwitch.seven.noticeRemove'),
+  ];
+  if (info.extras_needed > 0) words.push(t('bookingSwitch.seven.mark', { count: info.extras_needed }));
+  return words;
+}
+
+/** The line under a player: what their mark means for them. */
+export function sevenPlayerLine(info: SevenSwitchInfo, player: SevenSwitchPlayer, choice: SwitchChoice | undefined): string {
+  if (choice === 'bench') return t('bookingSwitch.seven.lineBench');
+  if (choice !== 'remove') return t('bookingSwitch.seven.linePlays');
+  if (info.pay_all) return t('bookingSwitch.seven.lineRemovePayAll');
+  if (player.held_cents > 0) return t('bookingSwitch.seven.lineRemoveHeld');
+  if (player.cash_back_cents > 0) {
+    return player.refund_cents > 0
+      ? t('bookingSwitch.seven.lineRemoveCash', {
+          cash: formatEuros(player.cash_back_cents),
+          amount: formatEuros(player.refund_cents),
+        })
+      : t('bookingSwitch.seven.lineRemoveCashOnly', { cash: formatEuros(player.cash_back_cents) });
+  }
+  if (player.refund_cents > 0) {
+    return t('bookingSwitch.seven.lineRemovePaid', { amount: formatEuros(player.refund_cents) });
+  }
+  return t('bookingSwitch.seven.lineRemoveNothing');
+}
+
+/** The one money line, from the server's row for the players benched. */
+export function sevenMoneyLine(info: SevenSwitchInfo, choices: SwitchChoices, callerInGame: boolean): string {
+  const row = moneyRowFor(info, choices);
+  if (!row || info.new_price_cents === null) return t('bookingSwitch.seven.moneyMarkFirst');
+  const price = formatEuros(info.new_price_cents);
+  const own = formatEuros(row.booker_cents);
+  if (info.pay_all) {
+    if (row.booker_money === 'refund') return t('bookingSwitch.seven.moneyPayAllBack', { price, own });
+    if (row.booker_money === 'extra') return t('bookingSwitch.seven.moneyPayAllMore', { price, own });
+    return t('bookingSwitch.seven.moneyPayAllNone', { price });
+  }
+  const values = { players: row.players, price, each: formatEuros(row.each_cents), own };
+  const showOwn = callerInGame && (row.booker_cents !== row.each_cents || row.booker_money !== row.money);
+  if (row.money === 'refund') {
+    return t(showOwn ? 'bookingSwitch.seven.moneyRefundOwn' : 'bookingSwitch.seven.moneyRefund', values);
+  }
+  if (row.money === 'extra') {
+    return t(showOwn ? 'bookingSwitch.seven.moneyExtraOwn' : 'bookingSwitch.seven.moneyExtra', values);
+  }
+  return t('bookingSwitch.seven.moneyNone', values);
+}
+
+/** The line above the button: the pitch the game keeps and the one freed,
+ *  by the server's names. */
+export function sevenFreedLine(info: SevenSwitchInfo): string | null {
+  return info.freed_pitch ? t('bookingSwitch.seven.freed', { pitch: info.freed_pitch }) : null;
 }
 
 /** switch_players_per_side's refusals (switch_refusal on the server) in
@@ -78,36 +201,46 @@ export function switchMoneyWords(info: SwitchInfo, venueName: string, callerInGa
 export function switchErrorMessage(code: string): string {
   switch (code) {
     case 'not_booker':
-      return 'Only the booker can switch this booking.';
+      return t('bookingSwitch.errors.notBooker');
     case 'switch_closed':
       return ruleText(
-        (r) => `Switching closes ${hoursText(r.refund_cutoff_hours)} before kickoff, so this booking can't be switched now.`,
-        "Kickoff is too close, so this booking can't be switched now.",
+        (r) => t('bookingSwitch.errors.closedHours', { hours: t('cancel.hours', { count: r.refund_cutoff_hours }) }),
+        t('bookingSwitch.errors.closed'),
       );
     case 'already_switched':
-      return 'This booking has already been switched. A booking can only be switched once.';
+      return t('bookingSwitch.errors.alreadySwitched');
     case 'already_that_format':
-      return 'The booking is already that format.';
+      return t('bookingSwitch.errors.alreadyThatFormat');
     case 'too_many_players':
-      return "More than 10 players have joined, so it can't go back to 5 v 5.";
+      return t('bookingSwitch.errors.tooManyPlayers');
     case 'six_a_side_not_allowed':
-      return "This venue doesn't allow 6 v 6 on this pitch.";
+      return t('bookingSwitch.errors.sixNotAllowed');
+    case 'choices_needed':
+      return t('bookingSwitch.errors.choicesNeeded');
+    case 'invalid_choices':
+      return t('bookingSwitch.errors.invalidChoices');
     case 'not_switchable':
     case 'invalid_players_per_side':
-      return "This booking can't be switched.";
+      return t('bookingSwitch.errors.notSwitchable');
     case 'booking_cancelled':
-      return 'This booking has been cancelled.';
+      return t('bookingSwitch.errors.cancelled');
     case 'booking_not_confirmed':
-      return 'Finish paying for the booking first, then you can switch it.';
+      return t('bookingSwitch.errors.notConfirmed');
     default: {
       const words = describeBookingErrorMessage(code);
-      return words === SERVER_ERROR_FALLBACK ? "The booking couldn't be switched. Try again." : words;
+      return words === SERVER_ERROR_FALLBACK ? t('bookingSwitch.errors.failed') : words;
     }
   }
 }
 
-/** The second tap: resolves to null once switched, or the message to show. */
-export async function switchPlayersPerSide(bookingId: string, to: 5 | 6): Promise<string | null> {
-  const { error } = await supabase.rpc('switch_players_per_side', { p_booking_id: bookingId, p_players_per_side: to });
+/** The second tap: resolves to null once switched, or the message to show.
+ *  choices: a 7 v 7's marks, share ids from the server's extra_players. */
+export async function switchPlayersPerSide(bookingId: string, to: 5 | 6, choices?: SwitchChoices): Promise<string | null> {
+  const { error } = await supabase.rpc(
+    'switch_players_per_side',
+    choices
+      ? { p_booking_id: bookingId, p_players_per_side: to, p_choices: choices }
+      : { p_booking_id: bookingId, p_players_per_side: to },
+  );
   return error ? switchErrorMessage(error.message) : null;
 }

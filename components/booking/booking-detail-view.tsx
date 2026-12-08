@@ -59,6 +59,7 @@ import {
 import { rosterBySide, sideRow } from '@/lib/booking-opposition';
 import { playerRequestOpen, type PlayerRequestState } from '@/lib/booking-player-request';
 import { slotLabel, useNow, type LoadState, type RosterEntry } from '@/lib/booking-search';
+import type { SwitchChoices } from '@/lib/booking-switch';
 import { formatEuros } from '@/lib/money/format';
 import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
@@ -97,7 +98,7 @@ export type BookingDetailViewProps = {
   squadNeed?: ReactNode;
   /** P12: switches 5 v 5 / 6 v 6; resolves to an error message, or null
    *  once switched. */
-  onSwitch?: (to: 5 | 6) => Promise<string | null>;
+  onSwitch?: (to: 5 | 6, choices?: SwitchChoices) => Promise<string | null>;
   /** The weather strip for the game's hours (P11). Shown while the game is
    *  still to come; nothing renders until one is passed in. */
   weather?: ReactNode;
