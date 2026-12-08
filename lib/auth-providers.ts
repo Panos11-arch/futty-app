@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { OAUTH_CALLBACK_PATH } from '@/lib/auth';
+import { t } from '@/lib/i18n';
 import { clearHasUsername, hasStoredUsername, storeHasUsername } from '@/lib/profile-setup-flag';
 import { supabase } from '@/lib/supabase';
 
@@ -95,7 +96,7 @@ export async function signInWithApple(): Promise<ProviderSignInResult> {
   }
 
   if (!credential.identityToken) {
-    throw new Error('Apple did not return a sign-in token. Try again.');
+    throw new Error(t('auth.errors.appleNoToken'));
   }
 
   const { data, error } = await supabase.auth.signInWithIdToken({
@@ -118,7 +119,7 @@ export async function getAppleDeletionCode(): Promise<string | null> {
   try {
     const credential = await AppleAuthentication.signInAsync({ requestedScopes: [] });
     if (!credential.authorizationCode) {
-      throw new Error('Apple did not return a confirmation code. Try again.');
+      throw new Error(t('auth.errors.appleNoCode'));
     }
     return credential.authorizationCode;
   } catch (cause) {
@@ -196,7 +197,7 @@ export function parseOAuthRedirect(url: string): OAuthRedirect {
     query.error_description || query.error || fragment.error_description || fragment.error;
   if (error) return { error };
   if (query.code) return { code: query.code };
-  return { error: 'Google sign-in did not finish. Try again.' };
+  return { error: t('auth.errors.googleUnfinished') };
 }
 
 export async function signInWithGoogle(): Promise<ProviderSignInResult> {
@@ -217,7 +218,7 @@ export async function signInWithGoogle(): Promise<ProviderSignInResult> {
 
   const { data: exchanged, error: exchangeError } = await flow.auth.exchangeCodeForSession(redirect.code);
   if (exchangeError) throw exchangeError;
-  if (!exchanged.session) throw new Error('Google sign-in did not finish. Try again.');
+  if (!exchanged.session) throw new Error(t('auth.errors.googleUnfinished'));
 
   const { error: sessionError } = await supabase.auth.setSession({
     access_token: exchanged.session.access_token,
@@ -256,7 +257,7 @@ export async function saveProfileSetup(
     .eq('id', userId);
 
   // profiles_username_lower_key: someone took it since the availability check.
-  if (error?.code === '23505') return `"${username}" is already taken.`;
+  if (error?.code === '23505') return t('auth.common.usernameTaken', { username });
   if (error) return error.message;
 
   markProfileSetupDone();

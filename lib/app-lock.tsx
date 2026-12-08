@@ -12,6 +12,7 @@ import { AppState, Platform } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { authenticate, getBiometricSupport } from '@/lib/biometrics';
+import { t } from '@/lib/i18n';
 import { preferences } from '@/lib/preferences';
 
 /** Grace period so switching apps briefly — or the biometric sheet itself
@@ -82,7 +83,7 @@ export function AppLockProvider({ children }: PropsWithChildren) {
   }, [enabled, supported]);
 
   const unlock = useCallback(async () => {
-    const ok = await authenticate('Unlock futty');
+    const ok = await authenticate(t('auth.lock.unlockPrompt'));
     if (ok) setLocked(false);
     return ok;
   }, []);
@@ -92,7 +93,7 @@ export function AppLockProvider({ children }: PropsWithChildren) {
       if (next) {
         // Make the user pass the check once before switching it on, so a broken
         // or unfamiliar scanner surfaces now rather than at next launch.
-        const ok = await authenticate('Confirm to turn on app lock');
+        const ok = await authenticate(t('auth.lock.confirmPrompt'));
         if (!ok) return false;
       }
 

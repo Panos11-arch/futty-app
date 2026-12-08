@@ -18,7 +18,7 @@ import * as RECT from 'country-flag-icons/string/3x2';
 import * as SQUARE from 'country-flag-icons/string/1x1';
 
 import { HISTORICAL_FLAGS } from '@/lib/flags/historical';
-import { currentLanguage, t } from '@/lib/i18n';
+import { currentLanguage, i18n, t } from '@/lib/i18n';
 
 export type FlagShape = 'round' | 'rect';
 
@@ -42,10 +42,6 @@ const ALIASES: Record<string, string> = {
 
 /** Old countries that flew a flag a country flies today. */
 const SAME_FLAG_AS: Record<string, keyof typeof RECT> = { FRG: 'DE', TCH: 'CZ' };
-
-/** Countries Intl doesn't name (or names differently): their names are in
- *  lib/i18n's words files under countries.<code> (N4b-0). */
-const NAMED = new Set(['GB-ENG', 'GB-SCT', 'GB-WLS', 'GB-NIR', 'FRG', 'DD', 'SU', 'YU', 'TCH']);
 
 const flagSets = { rect: RECT as Record<string, string>, round: SQUARE as Record<string, string> };
 
@@ -78,11 +74,15 @@ export function flagSvg(code: string | null | undefined, shape: FlagShape): stri
 
 const displayNames = new Map<string, { of: (code: string) => string | undefined } | null>();
 
-/** The country's name in the app's language (N4b-0), for screen readers. */
+/** The country's name in the app's language (N4b-0), for screen readers and
+ *  the phone field's country list. The words files name it first, under
+ *  countries.<code>: the countries Intl doesn't name (or names differently),
+ *  and the phone field's countries, so they show on a phone whose engine has
+ *  no Intl.DisplayNames (N4b-1a). Then Intl, then the code. */
 export function flagName(code: string | null | undefined): string {
   const known = normalizeFlagCode(code);
   if (!known) return t('ui.unknownCountry');
-  if (NAMED.has(known)) return t(`countries.${known}`);
+  if (i18n.exists(`countries.${known}`)) return t(`countries.${known}`);
   const language = currentLanguage();
   if (!displayNames.has(language)) {
     try {

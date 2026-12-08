@@ -445,7 +445,38 @@
     "DD": "East Germany",
     "SU": "Soviet Union",
     "YU": "Yugoslavia",
-    "TCH": "Czechoslovakia"
+    "TCH": "Czechoslovakia",
+    "CY": "Cyprus",
+    "GR": "Greece",
+    "GB": "United Kingdom",
+    "IE": "Ireland",
+    "US": "United States",
+    "CA": "Canada",
+    "DE": "Germany",
+    "FR": "France",
+    "IT": "Italy",
+    "ES": "Spain",
+    "PT": "Portugal",
+    "NL": "Netherlands",
+    "BE": "Belgium",
+    "CH": "Switzerland",
+    "AT": "Austria",
+    "SE": "Sweden",
+    "NO": "Norway",
+    "DK": "Denmark",
+    "FI": "Finland",
+    "PL": "Poland",
+    "RO": "Romania",
+    "BG": "Bulgaria",
+    "TR": "Turkey",
+    "IL": "Israel",
+    "AE": "United Arab Emirates",
+    "EG": "Egypt",
+    "IN": "India",
+    "AU": "Australia",
+    "NZ": "New Zealand",
+    "ZA": "South Africa",
+    "BR": "Brazil"
   },
   "premiumToPlay": {
     "needPremium": "These players need Premium to play: {names}",
@@ -647,5 +678,136 @@
       "already": "Already marked as handed back.",
       "loadFailed": "Couldn’t load cash to hand back."
     }
+  },
+  "auth": {
+    "common": {
+      "email": "Email",
+      "password": "Password",
+      "username": "Username",
+      "fullName": "Full name (optional)",
+      "dateOfBirth": "Date of birth",
+      "signIn": "Sign in",
+      "signOut": "Sign out",
+      "createAccount": "Create account",
+      "checkInbox": "Check your inbox",
+      "resetPassword": "Reset password",
+      "resendEmail": "Resend email",
+      "continue": "Continue",
+      "save": "Save",
+      "usernameTaken": "\"{username}\" is already taken."
+    },
+    "signIn": {
+      "welcomeBack": "Welcome back",
+      "rememberEmail": "Remember my email",
+      "signUp": "Sign up",
+      "or": "or",
+      "continueWithGoogle": "Continue with Google",
+      "signInInstead": "Sign in instead",
+      "createAccountLink": "Create account"
+    },
+    "forgot": {
+      "sentBody": "If it's registered, open the link on this phone.",
+      "resendIn": "Resend in {seconds}s",
+      "resendLink": "Resend link",
+      "sendLink": "Send reset link"
+    },
+    "reset": {
+      "passwordsDontMatch": "Passwords don't match. Try again.",
+      "linkExpired": "Link expired",
+      "requestNewLink": "Request new link",
+      "openLinkTitle": "Open reset link",
+      "openLinkBody": "Open the link from your reset email on this phone.",
+      "newPassword": "New password",
+      "confirmNewPassword": "Confirm new password",
+      "enterAgain": "Enter the password again.",
+      "update": "Update password"
+    },
+    "confirm": {
+      "signingIn": "Signing you in",
+      "body": "Open the link sent to <b>{email}</b> on this phone.",
+      "yourEmail": "your email",
+      "resent_one": "Sent. Check your spam folder too.",
+      "resent_other": "Sent {count} times. Check your spam folder too.",
+      "changeEmail": "Change email"
+    },
+    "username": {
+      "title": "Pick a username"
+    },
+    "dob": {
+      "pickDate": "Pick a date",
+      "withDate": "Date of birth {date}"
+    },
+    "ageLocked": {
+      "contactSupport": "Contact support"
+    },
+    "lock": {
+      "title": "Locked",
+      "failed": "Not recognised. Try again, or sign out.",
+      "use": {
+        "faceId": "Use Face ID",
+        "touchId": "Use Touch ID",
+        "faceUnlock": "Use face unlock",
+        "fingerprint": "Use fingerprint",
+        "biometrics": "Use biometrics"
+      },
+      "unlockPrompt": "Unlock futty",
+      "confirmPrompt": "Confirm to turn on app lock",
+      "cancel": "Cancel"
+    },
+    "age": {
+      "tooYoung": "You must be 14 or older to use Futty.",
+      "dobInvalid": "Check your date of birth and try again.",
+      "dobLocked": "Date of birth already set. Contact support to change it."
+    },
+    "fields": {
+      "enterEmail": "Enter your email.",
+      "validEmail": "Enter a valid email address.",
+      "enterUsername": "Enter a username.",
+      "usernameRules": "Usernames are 3–24 characters, letters, numbers and underscores only.",
+      "choosePassword": "Choose a password.",
+      "enterPassword": "Enter your password.",
+      "passwordMin": "Password must be at least {min} characters.",
+      "passwordMax": "Password must be at most {max} characters."
+    },
+    "strength": {
+      "weak": "Weak",
+      "medium": "Medium",
+      "strong": "Strong",
+      "label": "Password strength: {level}"
+    },
+    "errors": {
+      "emailTaken": "This email already has an account. Sign in instead.",
+      "linkExpired": "This link has expired. Request a new one.",
+      "linkFailed": "This link didn't work. Request a new one.",
+      "resendNeedsEmail": "Enter your email, then tap Resend email.",
+      "offline": "Can't reach Futty. Check your connection and try again.",
+      "server": "Something went wrong on our side. Try again soon.",
+      "emailRateLimit": "Couldn't send the email. Try again in a few minutes.",
+      "requestRateLimit": "Too many attempts. Wait a moment and try again.",
+      "emailNotConfirmed": "Confirm your email first. Open the link we sent.",
+      "invalidCredentials": "Wrong email or password. Try again.",
+      "weakPassword": "Password too weak. Choose a stronger one.",
+      "emailInvalid": "That email can't get mail. Use another one.",
+      "samePassword": "That's your current password. Choose a new one.",
+      "generic": "Something went wrong. Try again.",
+      "appleNoToken": "Apple did not return a sign-in token. Try again.",
+      "appleNoCode": "Apple did not return a confirmation code. Try again.",
+      "googleUnfinished": "Google sign-in did not finish. Try again."
+    }
+  },
+  "modal": {
+    "back": "Back",
+    "close": "Close",
+    "continue": "Continue",
+    "step": "Step {step} of {total}",
+    "stepNamed": "Step {step} of {total} · {name}",
+    "demoTitle": "This is a modal",
+    "goHome": "Go to home screen"
+  },
+  "phone": {
+    "countryCode": "Country code, {country} {dialCode}",
+    "number": "Phone number",
+    "selectCountry": "Select country",
+    "wrongLength": "{country} numbers should be {digits} digits."
   }
 }

@@ -6,10 +6,10 @@ jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockR
 
 // eslint-disable-next-line import/first
 import {
-  AGE_ERROR_FALLBACK,
-  DOB_INVALID_MESSAGE,
-  DOB_LOCKED_MESSAGE,
-  TOO_YOUNG_MESSAGE,
+  ageErrorFallback,
+  dobInvalidMessage,
+  dobLockedMessage,
+  tooYoungMessage,
   describeAgeError,
   isDateOfBirthAllowed,
   markAgeStatus,
@@ -24,16 +24,16 @@ beforeEach(async () => {
 
 describe('describeAgeError', () => {
   it('maps every server code to one line', () => {
-    expect(describeAgeError('too_young')).toBe(TOO_YOUNG_MESSAGE);
-    expect(TOO_YOUNG_MESSAGE).toBe('You must be 14 or older to use Futty.');
-    expect(describeAgeError('invalid_date')).toBe(DOB_INVALID_MESSAGE);
-    expect(describeAgeError('date_of_birth_locked')).toBe(DOB_LOCKED_MESSAGE);
-    expect(describeAgeError('something else')).toBe(AGE_ERROR_FALLBACK);
-    expect(describeAgeError(undefined)).toBe(AGE_ERROR_FALLBACK);
+    expect(describeAgeError('too_young')).toBe(tooYoungMessage());
+    expect(tooYoungMessage()).toBe('You must be 14 or older to use Futty.');
+    expect(describeAgeError('invalid_date')).toBe(dobInvalidMessage());
+    expect(describeAgeError('date_of_birth_locked')).toBe(dobLockedMessage());
+    expect(describeAgeError('something else')).toBe(ageErrorFallback());
+    expect(describeAgeError(undefined)).toBe(ageErrorFallback());
   });
 
   it('every line is one line of at most 10 words', () => {
-    for (const line of [TOO_YOUNG_MESSAGE, DOB_INVALID_MESSAGE, DOB_LOCKED_MESSAGE, AGE_ERROR_FALLBACK]) {
+    for (const line of [tooYoungMessage(), dobInvalidMessage(), dobLockedMessage(), ageErrorFallback()]) {
       expect(line.split(/\s+/).length).toBeLessThanOrEqual(10);
       expect(line).not.toContain('\n');
     }
@@ -72,12 +72,12 @@ describe('saveDateOfBirth', () => {
 
   it('a server refusal: the one-line error', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'invalid_date' } });
-    await expect(saveDateOfBirth('2999-01-01')).resolves.toEqual({ error: DOB_INVALID_MESSAGE });
+    await expect(saveDateOfBirth('2999-01-01')).resolves.toEqual({ error: dobInvalidMessage() });
   });
 
   it('a network failure: the fallback', async () => {
     mockRpc.mockRejectedValue(new Error('network'));
-    await expect(saveDateOfBirth('2000-01-01')).resolves.toEqual({ error: AGE_ERROR_FALLBACK });
+    await expect(saveDateOfBirth('2000-01-01')).resolves.toEqual({ error: ageErrorFallback() });
   });
 });
 

@@ -83,6 +83,34 @@ export const PILOT_FILES = [
   'components/navigation/card-qr-full-screen.tsx',
   'components/navigation/my-card-sheet.tsx',
   'components/navigation/player-card-view.tsx',
+  // N4b-1a: sign in and sign-up (Panos's and Dimitris's area).
+  'app/sign-in.tsx',
+  'app/auth/callback.tsx',
+  'app/forgot-password.tsx',
+  'app/reset-password.tsx',
+  'app/confirm-email.tsx',
+  'app/choose-username.tsx',
+  'app/date-of-birth.tsx',
+  'app/age-locked.tsx',
+  'app/modal.tsx',
+  'components/auth-form.tsx',
+  'components/date-of-birth-field.tsx',
+  'components/phone-field.tsx',
+  'components/lock-screen.tsx',
+  'components/popup-modal.tsx',
+  'components/wizard-modal.tsx',
+  'lib/auth.tsx',
+  'lib/auth-errors.ts',
+  'lib/auth-fields.ts',
+  'lib/auth-providers.ts',
+  'lib/age.ts',
+  'lib/declared-age-range.ts',
+  'lib/username.ts',
+  'lib/password.ts',
+  'lib/biometrics.ts',
+  'lib/app-lock.tsx',
+  'lib/countries.ts',
+  'lib/profile-setup-flag.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -102,7 +130,27 @@ const NOT_ON_SCREEN = new Set([
   // it) and an invite link's address.
   'Futty',
   'https://futty.app/i/ x',
+  // N4b-1a (my call): a developer's error, never shown to a player.
+  'useAuth must be used inside an <AuthProvider>.',
+  'useAppLock must be used inside an <AppLockProvider>.',
+  // N4b-1a: the age-locked support email's subject stays English, like
+  // Futty Support above, so support can sort it (my call).
+  'Futty account',
+  // N4b-1a: lib/biometrics' method names are ids the screens map to words
+  // (lock-screen, settings/security); Face ID and Touch ID are Apple's
+  // names in every language.
+  'Face ID',
+  'Touch ID',
+  'face unlock',
+  // N4b-1a: a storage key, not words.
+  'futty.age-range.asked. x',
+  // N4b-1a: the support email's address (its subject is above), and a class name.
+  'mailto: x ?subject= x',
+  'EmailTakenError',
 ]);
+/** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
+ *  field's countries are codes; their names are in the words files). */
+const CODE = /^[A-Z]{1,4}(-[A-Z]{2,3})?$/;
 
 const ROOT = path.resolve(__dirname, '..', '..');
 const source = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8');
@@ -147,7 +195,10 @@ describe('the pilot screens keep no words in their code', () => {
     const words = stringsIn(file)
       .map((f) => f.text)
       // "x" stands for a ${...} value in words-source: a number or a time is not a word.
-      .filter((text) => /\p{L}/u.test(text.replace(/\bx\b/g, '')) && !KEY_TEMPLATE.test(text) && !NOT_ON_SCREEN.has(text));
+      .filter(
+        (text) =>
+          /\p{L}/u.test(text.replace(/\bx\b/g, '')) && !KEY_TEMPLATE.test(text) && !CODE.test(text) && !NOT_ON_SCREEN.has(text),
+      );
     expect(words).toEqual([]);
   });
 

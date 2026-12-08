@@ -17,19 +17,21 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { useTheme } from '@/lib/theme';
-import { isDateOfBirthAllowed, TOO_YOUNG_MESSAGE } from '@/lib/age';
+import { isDateOfBirthAllowed, tooYoungMessage } from '@/lib/age';
 import { clearHandedOffEmail, handedOffEmail, useAuth } from '@/lib/auth';
-import { describeAuthError, EmailTakenError, RESEND_NEEDS_EMAIL_MESSAGE } from '@/lib/auth-errors';
+import { describeAuthError, EmailTakenError, resendNeedsEmailMessage } from '@/lib/auth-errors';
 import { signInWithApple, signInWithGoogle, useAppleSignInAvailable } from '@/lib/auth-providers';
 import { emailError, passwordError, usernameError, useTouched } from '@/lib/auth-fields';
+import { useTranslation } from '@/lib/i18n';
 import { getPasswordLengthError } from '@/lib/password';
 import { preferences } from '@/lib/preferences';
-import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE } from '@/lib/username';
+import { USERNAME_PATTERN, usernameRulesMessage } from '@/lib/username';
 
 type Mode = 'sign-in' | 'sign-up';
 
 export default function SignInScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { signIn, signUp, isUsernameAvailable, resendConfirmation, linkError, clearLinkError } =
     useAuth();
   // Set by confirm-email (lib/auth.tsx signInHref). On web the email comes
@@ -76,7 +78,7 @@ export default function SignInScreen() {
     if (busy) return;
     const address = email.trim();
     if (emailError(address)) {
-      setError(RESEND_NEEDS_EMAIL_MESSAGE);
+      setError(resendNeedsEmailMessage());
       return;
     }
 
@@ -109,7 +111,7 @@ export default function SignInScreen() {
         const trimmedUsername = username.trim();
 
         if (!USERNAME_PATTERN.test(trimmedUsername)) {
-          setError(USERNAME_RULES_MESSAGE);
+          setError(usernameRulesMessage());
           return;
         }
 
@@ -120,14 +122,14 @@ export default function SignInScreen() {
 
         // S12, A2: the server decides; under 14 never gets an account.
         if (!(await isDateOfBirthAllowed(dateOfBirth))) {
-          setError(TOO_YOUNG_MESSAGE);
+          setError(tooYoungMessage());
           return;
         }
 
         // Checked up front for a clear message. The unique index is the real
         // guard — see the race handling in supabase/schema.sql.
         if (!(await isUsernameAvailable(trimmedUsername))) {
-          setError(`"${trimmedUsername}" is already taken.`);
+          setError(t('auth.common.usernameTaken', { username: trimmedUsername }));
           return;
         }
 
@@ -184,11 +186,11 @@ export default function SignInScreen() {
   return (
     <AuthScreen>
       <AuthWordmark />
-      <AuthTitle>{isSignUp ? 'Create account' : 'Welcome back'}</AuthTitle>
+      <AuthTitle>{isSignUp ? t('auth.common.createAccount') : t('auth.signIn.welcomeBack')}</AuthTitle>
 
       <TextField
         testID="sign-in-email"
-        label="Email"
+        label={t('auth.common.email')}
         value={email}
         onChangeText={setEmail}
         onBlur={touch('email')}
@@ -205,7 +207,7 @@ export default function SignInScreen() {
       {isSignUp ? (
         <>
           <TextField
-            label="Username"
+            label={t('auth.common.username')}
             value={username}
             onChangeText={setUsername}
             onBlur={touch('username')}
@@ -216,7 +218,7 @@ export default function SignInScreen() {
             editable={!busy}
           />
           <TextField
-            label="Full name (optional)"
+            label={t('auth.common.fullName')}
             value={fullName}
             onChangeText={setFullName}
             autoCapitalize="words"
@@ -226,7 +228,7 @@ export default function SignInScreen() {
           />
           <DateOfBirthField
             testID="sign-in-dob"
-            label="Date of birth"
+            label={t('auth.common.dateOfBirth')}
             value={dateOfBirth}
             onChange={setDateOfBirth}
             disabled={busy}
@@ -236,7 +238,7 @@ export default function SignInScreen() {
 
       <TextField
         testID="sign-in-password"
-        label="Password"
+        label={t('auth.common.password')}
         value={password}
         onChangeText={setPassword}
         onBlur={touch('password')}
@@ -255,10 +257,10 @@ export default function SignInScreen() {
 
       <View testID="sign-in-remember" style={[styles.toggleRow, { backgroundColor: colors.surface }]}>
         <Text variant="body" style={styles.toggleLabel}>
-          Remember my email
+          {t('auth.signIn.rememberEmail')}
         </Text>
         <Switch
-          accessibilityLabel="Remember my email"
+          accessibilityLabel={t('auth.signIn.rememberEmail')}
           value={rememberEmail}
           onValueChange={setRememberEmail}
           disabled={busy}
@@ -275,12 +277,12 @@ export default function SignInScreen() {
       ) : null}
 
       {linkError ? (
-        <AuthLink label="Resend email" onPress={resendLink} disabled={busy} />
+        <AuthLink label={t('auth.common.resendEmail')} onPress={resendLink} disabled={busy} />
       ) : null}
 
       <Button
         testID="sign-in-submit"
-        label={isSignUp ? 'Sign up' : 'Sign in'}
+        label={isSignUp ? t('auth.signIn.signUp') : t('auth.common.signIn')}
         onPress={submit}
         disabled={!canSubmit}
         loading={busy}
@@ -289,7 +291,7 @@ export default function SignInScreen() {
       />
 
       <Text variant="callout" tone="inkMuted" style={styles.or}>
-        or
+        {t('auth.signIn.or')}
       </Text>
       {appleAvailable ? (
         <AppleAuthentication.AppleAuthenticationButton
@@ -301,7 +303,7 @@ export default function SignInScreen() {
         />
       ) : null}
       <Button
-        label="Continue with Google"
+        label={t('auth.signIn.continueWithGoogle')}
         variant="secondary"
         onPress={() => continueWith(signInWithGoogle)}
         disabled={busy}
@@ -311,14 +313,14 @@ export default function SignInScreen() {
       {/* R5c part 2 (image 24): the two small pills share a row. */}
       <View style={styles.links}>
         <AuthLink
-          label={isSignUp ? 'Sign in instead' : 'Create account'}
+          label={isSignUp ? t('auth.signIn.signInInstead') : t('auth.signIn.createAccountLink')}
           onPress={switchMode}
           disabled={busy}
         />
 
         {isSignUp ? null : (
           <AuthLink
-            label="Reset password"
+            label={t('auth.common.resetPassword')}
             onPress={() => router.push('/forgot-password')}
             disabled={busy}
           />

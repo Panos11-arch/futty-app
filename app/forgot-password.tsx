@@ -15,6 +15,7 @@ import { TextField } from '@/components/ui/text-field';
 import { useAuth } from '@/lib/auth';
 import { describeAuthError } from '@/lib/auth-errors';
 import { emailError, useTouched } from '@/lib/auth-fields';
+import { useTranslation } from '@/lib/i18n';
 
 const RESEND_COOLDOWN_SECONDS = 60;
 
@@ -30,6 +31,7 @@ function secondsRemaining() {
 
 export default function ForgotPasswordScreen() {
   const { requestPasswordReset } = useAuth();
+  const { t } = useTranslation();
 
   const [email, setEmail] = useState('');
   const [busy, setBusy] = useState(false);
@@ -78,21 +80,21 @@ export default function ForgotPasswordScreen() {
     <AuthScreen>
       <AuthWordmark />
       {/* Sent: never says whether the address has an account. */}
-      <AuthTitle>{sent ? 'Check your inbox' : 'Reset password'}</AuthTitle>
+      <AuthTitle>{sent ? t('auth.common.checkInbox') : t('auth.common.resetPassword')}</AuthTitle>
 
       {sent ? (
         <>
-          <AuthNotice>If it&apos;s registered, open the link on this phone.</AuthNotice>
+          <AuthNotice>{t('auth.forgot.sentBody')}</AuthNotice>
           {cooldown > 0 ? (
-            <AuthNotice>Resend in {cooldown}s</AuthNotice>
+            <AuthNotice>{t('auth.forgot.resendIn', { seconds: cooldown })}</AuthNotice>
           ) : (
-            <AuthLink label="Resend link" onPress={submit} />
+            <AuthLink label={t('auth.forgot.resendLink')} onPress={submit} />
           )}
         </>
       ) : (
         <>
           <TextField
-            label="Email"
+            label={t('auth.common.email')}
             value={email}
             onChangeText={setEmail}
             onBlur={touch('email')}
@@ -111,7 +113,7 @@ export default function ForgotPasswordScreen() {
           {error ? <AuthErrorText>{error}</AuthErrorText> : null}
 
           <Button
-            label={cooldown > 0 ? `Resend in ${cooldown}s` : 'Send reset link'}
+            label={cooldown > 0 ? t('auth.forgot.resendIn', { seconds: cooldown }) : t('auth.forgot.sendLink')}
             onPress={submit}
             disabled={email.trim().length === 0 || cooldown > 0}
             loading={busy}
@@ -121,7 +123,7 @@ export default function ForgotPasswordScreen() {
         </>
       )}
 
-      <AuthLink label="Sign in" onPress={() => router.replace('/sign-in')} />
+      <AuthLink label={t('auth.common.signIn')} onPress={() => router.replace('/sign-in')} />
     </AuthScreen>
   );
 }

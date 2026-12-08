@@ -12,10 +12,12 @@ import { Button } from '@/components/ui/button';
 import { markAgeStatus, saveDateOfBirth } from '@/lib/age';
 import { useAuth } from '@/lib/auth';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { clearPendingInviteCode } from '@/lib/invite-links';
 
 export default function DateOfBirthScreen() {
   const { signOut } = useAuth();
+  const { t } = useTranslation();
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +43,7 @@ export default function DateOfBirthScreen() {
     <AuthScreen>
       <View testID="dob-screen" />
       <AuthWordmark />
-      <AuthTitle>Date of birth</AuthTitle>
+      <AuthTitle>{t('auth.common.dateOfBirth')}</AuthTitle>
       <DateOfBirthField value={dateOfBirth} onChange={setDateOfBirth} disabled={busy} />
       {error ? (
         <View testID="dob-error">
@@ -50,14 +52,14 @@ export default function DateOfBirthScreen() {
       ) : null}
       <Button
         testID="dob-save"
-        label="Save"
+        label={t('auth.common.save')}
         onPress={save}
         disabled={!dateOfBirth}
         loading={busy}
         size="lg"
         fullWidth
       />
-      <AuthLink label="Sign out" onPress={() => signOut().catch(() => {})} disabled={busy} />
+      <AuthLink label={t('auth.common.signOut')} onPress={() => signOut().catch(() => {})} disabled={busy} />
     </AuthScreen>
   );
 }

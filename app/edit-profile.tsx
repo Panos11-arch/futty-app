@@ -30,7 +30,7 @@ import {
   type PreferredTime,
 } from '@/lib/use-profile';
 import { FAVOURITE_PLAYER_MAX, FEET, normaliseFavouritePlayer, POSITIONS } from '@/lib/player-card';
-import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE } from '@/lib/username';
+import { USERNAME_PATTERN, usernameRulesMessage } from '@/lib/username';
 
 const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
 const CITIES = ['Nicosia', 'Limassol', 'Larnaca', 'Paphos'];
@@ -261,7 +261,7 @@ export default function EditProfileScreen() {
     const trimmedUsername = form.username.trim();
     setUsernameError(null);
     if (!USERNAME_PATTERN.test(trimmedUsername)) {
-      showUsernameError(USERNAME_RULES_MESSAGE);
+      showUsernameError(usernameRulesMessage());
       return;
     }
 

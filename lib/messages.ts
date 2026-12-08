@@ -5,7 +5,7 @@
 import type { Href } from 'expo-router';
 import * as Crypto from 'expo-crypto';
 
-import { TOO_YOUNG_MESSAGE } from '@/lib/age';
+import { tooYoungMessage } from '@/lib/age';
 import { avatarLook, type AvatarLook } from '@/lib/avatar';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { cyprusDateKey } from '@/lib/days';
@@ -224,7 +224,7 @@ export function describeMessageError(error: { message?: string } | null | undefi
     case 'rate_limited':
       return 'Too many messages. Try again in a minute.';
     case 'too_young':
-      return TOO_YOUNG_MESSAGE;
+      return tooYoungMessage();
     default:
       return 'Something went wrong. Try again.';
   }

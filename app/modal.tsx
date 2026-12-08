@@ -4,18 +4,20 @@ import { View } from 'react-native';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export default function ModalScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.container}>
       <Text variant="title" accessibilityRole="header">
-        This is a modal
+        {t('modal.demoTitle')}
       </Text>
       <Link href="/" dismissTo style={styles.link}>
         <Text variant="body" tone="brand">
-          Go to home screen
+          {t('modal.goHome')}
         </Text>
       </Link>
     </View>

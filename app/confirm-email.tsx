@@ -1,5 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Trans } from 'react-i18next';
 import { ActivityIndicator } from 'react-native';
 
 import {
@@ -16,15 +17,19 @@ import { Text } from '@/components/ui/text';
 import { useTheme } from '@/lib/theme';
 import { signInHref, useAuth } from '@/lib/auth';
 import { describeAuthError } from '@/lib/auth-errors';
+import { i18n, useTranslation } from '@/lib/i18n';
 
 export default function ConfirmEmailScreen() {
   const { colors } = useTheme();
   const { email } = useLocalSearchParams<{ email?: string }>();
   const { session, resendConfirmation } = useAuth();
+  const { t } = useTranslation();
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  // How many times it was sent again: "Sent." or "Sent 2 times.", with the
+  // spam line, as one sentence in each language (N4b-1a).
+  const [noticeShown, setNoticeShown] = useState(false);
   const [sendCount, setSendCount] = useState(0);
 
   // The link in the email signs the user in (lib/auth.tsx). Once the session
@@ -34,7 +39,7 @@ export default function ConfirmEmailScreen() {
     return (
       <AuthScreen>
         <AuthWordmark />
-        <ActivityIndicator color={colors.positive} accessibilityLabel="Signing you in" />
+        <ActivityIndicator color={colors.positive} accessibilityLabel={t('auth.confirm.signingIn')} />
       </AuthScreen>
     );
   }
@@ -47,12 +52,12 @@ export default function ConfirmEmailScreen() {
 
     setBusy(true);
     setError(null);
-    setNotice(null);
+    setNoticeShown(false);
 
     try {
       await resendConfirmation(email);
       setSendCount((count) => count + 1);
-      setNotice('Check your spam folder too.');
+      setNoticeShown(true);
     } catch (cause) {
       setError(describeAuthError(cause));
     } finally {
@@ -63,18 +68,22 @@ export default function ConfirmEmailScreen() {
   return (
     <AuthScreen>
       <AuthWordmark />
-      <AuthTitle>Check your inbox</AuthTitle>
+      <AuthTitle>{t('auth.common.checkInbox')}</AuthTitle>
       <AuthSubtitle>
-        Open the link sent to <Text variant="headline">{email ?? 'your email'}</Text> on this phone.
+        {/* The address in bold inside the sentence; each language places it. */}
+        <Trans
+          i18n={i18n}
+          i18nKey="auth.confirm.body"
+          values={{ email: email ?? t('auth.confirm.yourEmail') }}
+          components={{ b: <Text variant="headline" /> }}
+        />
       </AuthSubtitle>
 
       {error ? <AuthError>{error}</AuthError> : null}
-      {notice ? (
-        <AuthNotice>{`${sendCount > 1 ? `Sent ${sendCount} times.` : 'Sent.'} ${notice}`}</AuthNotice>
-      ) : null}
+      {noticeShown ? <AuthNotice>{t('auth.confirm.resent', { count: sendCount })}</AuthNotice> : null}
 
       <Button
-        label="Resend email"
+        label={t('auth.common.resendEmail')}
         onPress={resend}
         disabled={!email}
         loading={busy}
@@ -83,13 +92,13 @@ export default function ConfirmEmailScreen() {
       />
 
       <AuthLink
-        label="Change email"
+        label={t('auth.confirm.changeEmail')}
         onPress={() => router.replace(signInHref('sign-up', email))}
         disabled={busy}
       />
 
       <AuthLink
-        label="Sign in"
+        label={t('auth.common.signIn')}
         onPress={() => router.replace(signInHref('sign-in', email))}
         disabled={busy}
       />

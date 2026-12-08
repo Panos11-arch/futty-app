@@ -1,9 +1,12 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform } from 'react-native';
 
+import { t } from '@/lib/i18n';
+
 export type BiometricSupport = {
   available: boolean;
-  /** What the OS calls it, for use in prompts — "Face ID", "fingerprint", … */
+  /** What the OS calls it — "Face ID", "fingerprint", … — an id the screens
+   *  map to their words (lock-screen, settings/security), N4b-1a. */
   label: string;
 };
 
@@ -45,7 +48,7 @@ export async function authenticate(promptMessage: string) {
 
   const result = await LocalAuthentication.authenticateAsync({
     promptMessage,
-    cancelLabel: 'Cancel',
+    cancelLabel: t('auth.lock.cancel'),
     // Leave the device passcode available. Disabling it means a scanner that
     // cannot read your face locks you out of your own session entirely.
     disableDeviceFallback: false,

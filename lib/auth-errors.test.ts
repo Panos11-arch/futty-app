@@ -2,11 +2,11 @@ import { AuthApiError, AuthRetryableFetchError } from '@supabase/supabase-js';
 
 import {
   describeAuthError,
-  EMAIL_TAKEN_MESSAGE,
+  emailTakenMessage,
   EmailTakenError,
-  LINK_EXPIRED_MESSAGE,
-  LINK_FAILED_MESSAGE,
-  RESEND_NEEDS_EMAIL_MESSAGE,
+  linkExpiredMessage,
+  linkFailedMessage,
+  resendNeedsEmailMessage,
 } from '@/lib/auth-errors';
 
 const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
@@ -33,9 +33,9 @@ describe('describeAuthError', () => {
     ['over_request_rate_limit', 'Too many attempts. Wait a moment and try again.'],
     ['email_not_confirmed', 'Confirm your email first. Open the link we sent.'],
     ['invalid_credentials', 'Wrong email or password. Try again.'],
-    ['user_already_exists', EMAIL_TAKEN_MESSAGE],
-    ['email_exists', EMAIL_TAKEN_MESSAGE],
-    ['otp_expired', LINK_EXPIRED_MESSAGE],
+    ['user_already_exists', emailTakenMessage()],
+    ['email_exists', emailTakenMessage()],
+    ['otp_expired', linkExpiredMessage()],
     // The app asks for more than the server's minimum, so no number here.
     ['weak_password', 'Password too weak. Choose a stronger one.'],
     ['email_address_invalid', "That email can't get mail. Use another one."],
@@ -49,17 +49,17 @@ describe('describeAuthError', () => {
   });
 
   it('the email taken error, a plain error and anything else', () => {
-    expect(describeAuthError(new EmailTakenError())).toBe(EMAIL_TAKEN_MESSAGE);
+    expect(describeAuthError(new EmailTakenError())).toBe(emailTakenMessage());
     expect(describeAuthError(new Error('Plain'))).toBe('Plain');
     expect(describeAuthError('nope')).toBe('Something went wrong. Try again.');
   });
 
   it('every fixed line is at most 10 words', () => {
     const lines = [
-      EMAIL_TAKEN_MESSAGE,
-      LINK_EXPIRED_MESSAGE,
-      LINK_FAILED_MESSAGE,
-      RESEND_NEEDS_EMAIL_MESSAGE,
+      emailTakenMessage(),
+      linkExpiredMessage(),
+      linkFailedMessage(),
+      resendNeedsEmailMessage(),
       ...['over_email_send_rate_limit', 'over_request_rate_limit', 'email_not_confirmed', 'invalid_credentials',
         'weak_password', 'email_address_invalid', 'same_password'].map((code) =>
         describeAuthError(new AuthApiError('raw', 400, code)),
@@ -69,7 +69,7 @@ describe('describeAuthError', () => {
   });
 
   it('the email taken line sends the player to sign in, and resend names the button', () => {
-    expect(EMAIL_TAKEN_MESSAGE).toBe('This email already has an account. Sign in instead.');
-    expect(RESEND_NEEDS_EMAIL_MESSAGE).toBe('Enter your email, then tap Resend email.');
+    expect(emailTakenMessage()).toBe('This email already has an account. Sign in instead.');
+    expect(resendNeedsEmailMessage()).toBe('Enter your email, then tap Resend email.');
   });
 });

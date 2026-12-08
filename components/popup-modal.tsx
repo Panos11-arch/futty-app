@@ -6,6 +6,7 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /**
@@ -66,6 +67,7 @@ export function PopupModal({
   subHeader?: ReactNode;
 }>) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const plain = !backgroundImage;
 
@@ -77,7 +79,7 @@ export function PopupModal({
           <View style={[styles.header, !dark && styles.headerSurface]}>
             {onBack ? (
               <View style={dark && styles.onImage}>
-                <IconButton icon="chevron.left" accessibilityLabel="Back" onPress={onBack} />
+                <IconButton icon="chevron.left" accessibilityLabel={t('modal.back')} onPress={onBack} />
               </View>
             ) : (
               <View style={styles.placeholder} />
@@ -92,7 +94,7 @@ export function PopupModal({
             )}
 
             <View style={dark && styles.onImage}>
-              <IconButton icon="xmark" accessibilityLabel="Close" onPress={onClose} />
+              <IconButton icon="xmark" accessibilityLabel={t('modal.close')} onPress={onClose} />
             </View>
           </View>
 

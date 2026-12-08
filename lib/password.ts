@@ -1,3 +1,5 @@
+import { t } from '@/lib/i18n';
+
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 50;
 
@@ -5,10 +7,10 @@ export const PASSWORD_MAX_LENGTH = 50;
 export function getPasswordLengthError(password: string): string | null {
   if (password.length === 0) return null;
   if (password.length < PASSWORD_MIN_LENGTH) {
-    return `Password must be at least ${PASSWORD_MIN_LENGTH} characters.`;
+    return t('auth.fields.passwordMin', { min: PASSWORD_MIN_LENGTH });
   }
   if (password.length > PASSWORD_MAX_LENGTH) {
-    return `Password must be at most ${PASSWORD_MAX_LENGTH} characters.`;
+    return t('auth.fields.passwordMax', { max: PASSWORD_MAX_LENGTH });
   }
   return null;
 }

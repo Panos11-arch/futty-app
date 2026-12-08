@@ -1,9 +1,13 @@
 import { AuthError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 
-export const EMAIL_TAKEN_MESSAGE = 'This email already has an account. Sign in instead.';
-export const LINK_EXPIRED_MESSAGE = 'This link has expired. Request a new one.';
-export const LINK_FAILED_MESSAGE = "This link didn't work. Request a new one.";
-export const RESEND_NEEDS_EMAIL_MESSAGE = 'Enter your email, then tap Resend email.';
+import { t } from '@/lib/i18n';
+
+// N4b-1a: functions, not constants, so each line is read in the phone's
+// language when it's shown, never frozen when this file is imported.
+export const emailTakenMessage = () => t('auth.errors.emailTaken');
+export const linkExpiredMessage = () => t('auth.errors.linkExpired');
+export const linkFailedMessage = () => t('auth.errors.linkFailed');
+export const resendNeedsEmailMessage = () => t('auth.errors.resendNeedsEmail');
 
 /**
  * Supabase's signUp for an email that already has a confirmed account returns
@@ -14,7 +18,7 @@ export class EmailTakenError extends Error {
   readonly code = 'email_taken';
 
   constructor() {
-    super(EMAIL_TAKEN_MESSAGE);
+    super(emailTakenMessage());
     this.name = 'EmailTakenError';
   }
 }
@@ -26,7 +30,7 @@ export class EmailTakenError extends Error {
  * one line of at most 10 words (the Words rules, S23c).
  */
 export function describeAuthError(cause: unknown) {
-  if (cause instanceof EmailTakenError) return EMAIL_TAKEN_MESSAGE;
+  if (cause instanceof EmailTakenError) return emailTakenMessage();
 
   if (cause instanceof AuthError) {
     // Thrown for 500-range responses before the body is even parsed, so
@@ -36,41 +40,40 @@ export function describeAuthError(cause: unknown) {
     // (commonly a paused free-tier project, or broken SMTP settings), not
     // something the client can retry its way out of.
     if (isAuthRetryableFetchError(cause)) {
-      return cause.status === 0
-        ? "Can't reach Futty. Check your connection and try again."
-        : 'Something went wrong on our side. Try again soon.';
+      return cause.status === 0 ? t('auth.errors.offline') : t('auth.errors.server');
     }
 
     switch (cause.code) {
       case 'over_email_send_rate_limit':
         // Forgot password treats this code as sent-with-a-cooldown, so this
         // shows on sign-up and resend only.
-        return "Couldn't send the email. Try again in a few minutes.";
+        return t('auth.errors.emailRateLimit');
       case 'over_request_rate_limit':
-        return 'Too many attempts. Wait a moment and try again.';
+        return t('auth.errors.requestRateLimit');
       case 'email_not_confirmed':
-        return 'Confirm your email first. Open the link we sent.';
+        return t('auth.errors.emailNotConfirmed');
       case 'invalid_credentials':
-        return 'Wrong email or password. Try again.';
+        return t('auth.errors.invalidCredentials');
       case 'user_already_exists':
       case 'email_exists':
-        return EMAIL_TAKEN_MESSAGE;
+        return emailTakenMessage();
       case 'otp_expired':
-        return LINK_EXPIRED_MESSAGE;
+        return linkExpiredMessage();
       case 'weak_password':
         // No number: the app asks for more than the server's minimum (lib/password.ts).
-        return 'Password too weak. Choose a stronger one.';
+        return t('auth.errors.weakPassword');
       case 'email_address_invalid':
-        return "That email can't get mail. Use another one.";
+        return t('auth.errors.emailInvalid');
       case 'same_password':
-        return "That's your current password. Choose a new one.";
+        return t('auth.errors.samePassword');
       default:
         break;
     }
 
+    // Not one the app knows: Supabase's own words, as they come (N4b-1a).
     return cause.message;
   }
 
   if (cause instanceof Error) return cause.message;
-  return 'Something went wrong. Try again.';
+  return t('auth.errors.generic');
 }
