@@ -15,7 +15,7 @@ export function usePremiumStorePrice(rulesLabel: string | null | undefined): str
     if (connected) fetchProducts({ skus: [PERSONAL_PREMIUM_SKU], type: 'subs' });
   }, [connected, fetchProducts]);
 
-  const livePrice = subscriptions.find((s) => s.id === PERSONAL_PREMIUM_SKU)?.displayPrice ?? null;
+  const livePrice = subscriptions.find((product) => product.id === PERSONAL_PREMIUM_SKU)?.displayPrice ?? null;
 
   useEffect(() => {
     warnIfPremiumPriceDiffers(livePrice, rulesLabel);

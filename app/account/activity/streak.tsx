@@ -6,13 +6,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StreakCard } from '@/components/stats/streak-card';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export default function StreakScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="streak-screen">
-      <Stack.Screen options={{ title: 'Streak' }} />
+      <Stack.Screen options={{ title: t('account.menu.streak') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <StreakCard />
       </ScrollView>

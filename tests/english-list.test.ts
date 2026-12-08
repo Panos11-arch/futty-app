@@ -4,9 +4,13 @@
 // them, with a count. It doesn't fail on the counts yet: each later N4b step
 // brings its own area to 0. Run it on its own to print the list:
 //   npx jest tests/english-list --silent=false
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
+import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
-import { expand, spokenStringsIn, type Found } from '@/tests/words-source';
+import { expand, ROOT, spokenStringsIn, type Found } from '@/tests/words-source';
 
 /** N4b-1a: never words on screen, as in lib/i18n/words-guard.test.ts's
  *  NOT_ON_SCREEN: a developer's error, a class name, the support email's
@@ -20,6 +24,14 @@ const NOT_WORDS = new Set([
   'Touch ID',
   'face unlock',
   'futty.age-range.asked. x',
+  // N4b-1b: the child safety email's subject (English for support, my
+  // call), the Premium app icon's id, a development build's console warning.
+  'Child safety',
+  // N4b-1b: DocEmailLink's mailto link, not words.
+  'mailto: x x',
+  '?subject= x',
+  'Premium',
+  "Personal Premium: the store's price ( x ) differs from app_rules.premium_price_label ( x ). Fix App Store Connect or the rule.",
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -50,6 +62,8 @@ function englishList(): Row[] {
     .flatMap((dir) => expand(dir))
     .map((file) => file.replace(/\\/g, '/'))
     .filter((file) => !NOT_LISTED.some((p) => p.test(file)))
+    // N4b-1b: bilingual legal document, checked against futty.app by tests/site/site-matches-app.test.tsx.
+    .filter((file) => !LEGAL_DOCUMENTS.some((doc) => doc.file === file))
     .map((file) => ({ file, area: areaOf(file), count: spokenStringsIn(file).filter(isWord).length }))
     .filter((row) => row.count > 0);
 }
@@ -153,6 +167,34 @@ describe('the English list', () => {
     ];
     expect(rows.filter((r) => done.includes(r.file))).toEqual([]);
     expect(rows.filter((r) => r.file.startsWith('components/community/'))).toEqual([]);
+  });
+
+  it('N4b-1 (sign in and Account) is done: no English left', () => {
+    expect(rows.filter((r) => r.area === 'N4b-1 Sign in and Account')).toEqual([]);
+    expect(rows.filter((r) => N4B_1B_FILES.includes(r.file))).toEqual([]);
+  });
+
+  // N4b-1b: the legal documents are left out of the list by name only, each
+  // with its Greek; a new reading screen (one that shows DocScreen) must have
+  // its words in the words files or be one of them.
+  it('every legal document left out has its Greek, and only those are left out', () => {
+    for (const { file, greek } of LEGAL_DOCUMENTS) {
+      expect(expand(file)).toEqual([file]);
+      if (greek.includes('/')) expect(expand(greek)).toEqual([greek]);
+      else expect(readFileSync(join(ROOT, file), 'utf8')).toContain(greek);
+    }
+    expect(LEGAL_DOCUMENTS.map((d) => d.file).sort()).toEqual(['app/account/privacy-policy.tsx', 'lib/terms-el.ts', 'lib/terms.ts']);
+  });
+
+  it('every reading screen is translated or a legal document with its Greek', () => {
+    const readingScreens = ['app', 'components']
+      .flatMap((dir) => expand(dir))
+      .map((file) => file.replace(/\\/g, '/'))
+      .filter((file) => file !== 'components/doc-screen.tsx' && !NOT_LISTED.some((p) => p.test(file)))
+      .filter((file) => /\bDocScreen\b/.test(readFileSync(join(ROOT, file), 'utf8')));
+    expect(readingScreens.sort()).toEqual(expect.arrayContaining(['app/account/help.tsx', 'app/account/terms.tsx']));
+    // A reading screen still showing English that isn't a legal document with its Greek fails here.
+    expect(readingScreens.filter((file) => rows.some((r) => r.file === file))).toEqual([]);
   });
 
   it('N4b-shared is done: only the e2e guard (test-only, stays English) is Unassigned', () => {

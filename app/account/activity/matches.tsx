@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { formatMatchDate } from '@/lib/match/format';
@@ -26,6 +27,7 @@ function formatResultDate(iso: string) {
 
 export default function MatchesScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const results = useRecentResults(FULL_HISTORY_LIMIT);
 
   return (
@@ -39,12 +41,12 @@ export default function MatchesScreen() {
         {results.status === 'error' ? (
           <Banner
             tone="danger"
-            message="Could not load your matches."
-            action={{ label: 'Try again', onPress: results.reload }}
+            message={t('account.activity.matchesFailed')}
+            action={{ label: t('account.activity.tryAgain'), onPress: results.reload }}
           />
         ) : null}
         {results.status === 'ready' && results.results.length === 0 ? (
-          <EmptyState icon="sportscourt.fill" message="No matches logged yet." />
+          <EmptyState icon="sportscourt.fill" message={t('account.activity.noMatches')} />
         ) : null}
         {results.status === 'ready' && results.results.length > 0 ? (
           <RecentResultRows results={results.results} testIDPrefix="activity-result" formatDay={formatResultDate} />

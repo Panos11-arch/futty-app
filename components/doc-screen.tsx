@@ -8,6 +8,7 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** Shared layout for the plain-text screens under the account menu's Support
@@ -17,16 +18,17 @@ import { makeStyles, useTheme } from '@/lib/theme';
  *  page, and don't need react-native-webview added as a new dependency. */
 export function DocScreen({
   updated,
-  updatedLabel = 'Last updated',
+  updatedLabel,
   children,
 }: PropsWithChildren<{ updated?: string; updatedLabel?: string }>) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         {updated ? (
           <Text variant="caption" tone="inkMuted">
-            {updatedLabel}: {updated}
+            {updatedLabel ?? t('account.docs.lastUpdated')}: {updated}
           </Text>
         ) : null}
         {children}

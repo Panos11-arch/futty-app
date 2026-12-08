@@ -41,11 +41,17 @@ const VOICE_OVER_KEY = /(Hint|Label)$/;
 function isVoiceOverKey(full: string): boolean {
   return VOICE_OVER_KEY.test(full.split('.').pop() ?? '');
 }
+/** Where explanations live: Help (help.*) and, N4b-1b, the reading pages'
+ *  own words (account.docs.*: How Futty works, the Terms intro), as their
+ *  .tsx files are in EXEMPT. Every other account.* key keeps the limit. */
+function isExplanationKey(full: string): boolean {
+  return full.startsWith('help.') || full.startsWith('account.docs.');
+}
 function i18nWords(tree: Tree, prefix = ''): Found[] {
   return Object.entries(tree).flatMap(([key, value]) => {
     const full = prefix ? `${prefix}.${key}` : key;
     if (typeof value !== 'string') return i18nWords(value, full);
-    if (full.startsWith('help.') || isVoiceOverKey(full)) return [];
+    if (isExplanationKey(full) || isVoiceOverKey(full)) return [];
     // {method} and the like are one value on screen: words-source writes them "x".
     return [{ where: `lib/i18n/en.json ${full}`, text: value.replace(/\{\w+\}/g, 'x'), prop: 'i18n', element: 'i18n' }];
   });
@@ -262,6 +268,18 @@ describe('no long sentences', () => {
     const read = i18nWords({ games: { line: long, lineHint: long } });
     expect(read.map((f) => f.where)).toEqual(['lib/i18n/en.json games.line']);
     expect(read.filter((f) => wordCount(f.text) > 10)).toHaveLength(1);
+  });
+
+  it('skips only account.docs.* in Account (N4b-1b): a long account.* line elsewhere is still checked', () => {
+    expect(isExplanationKey('account.docs.howItWorks.bookBody')).toBe(true);
+    expect(isExplanationKey('account.menu.logOut')).toBe(false);
+    expect(isExplanationKey('account.documents')).toBe(false);
+    const long = 'One two three four five six seven eight nine ten eleven';
+    const read = i18nWords({ account: { docs: { line: long }, menu: { line: long } } });
+    expect(read.map((f) => f.where)).toEqual(['lib/i18n/en.json account.menu.line']);
+    expect(read.filter((f) => wordCount(f.text) > 10)).toHaveLength(1);
+    expect(I18N.some((f) => f.where.includes(' account.docs.'))).toBe(false);
+    expect(I18N.some((f) => f.where.includes(' account.menu.'))).toBe(true);
   });
 
   it('counts sentences', () => {
