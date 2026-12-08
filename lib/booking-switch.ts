@@ -47,7 +47,14 @@ export function switchMoneyWords(info: SwitchInfo, venueName: string, callerInGa
   const own = info.booker_cents !== undefined && info.booker_cents !== info.each_cents && callerInGame
     ? formatEuros(info.booker_cents)
     : null;
-  if (info.money === 'credit') {
+  if (info.money === 'refund') {
+    // P1a: a booking under the 7 December policy: no credit.
+    words.push(
+      `Each player who has paid gets ${each} back: to their card, to the credit they paid with, or in cash from the venue. A payment that's still held gets it when it's taken.`,
+    );
+    words.push(`A player paying cash who hasn't paid yet pays ${each} less at the venue instead.`);
+    if (own) words.push(`You get ${own}.`);
+  } else if (info.money === 'credit') {
     words.push(
       `Each player who has paid gets ${each} back as credit at ${venueName}. A payment that's still held gets it when it's taken.`,
     );

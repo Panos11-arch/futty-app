@@ -41,8 +41,10 @@ begin
   assert (q -> 'credit' ->> 'available_cents')::int = 0 and q -> 'pay_all' -> 'with_credit' = 'null'::jsonb,
     'no credit, nothing with credit';
   assert (q ->> 'cash_allowed')::boolean and not (q ->> 'in_debt')::boolean, 'cash allowed when not in debt';
-  assert q -> 'cancellation' = jsonb_build_object('fee_cents', 100, 'free_minutes', 60, 'refund_cutoff_hours', 6),
-    'the cancellation terms come with the quote';
+  -- P1a: the venue's cutoff (12 by default), €0.50, no credit.
+  assert q -> 'cancellation' = jsonb_build_object('fee_cents', 50, 'free_minutes', 60, 'refund_cutoff_hours', 12,
+                                           'refund_cutoff_choices', jsonb_build_array(6, 12, 24), 'no_credit_refunds', true),
+    format('the cancellation terms come with the quote, got %s', q -> 'cancellation');
   assert not (q ->> 'non_refundable')::boolean, 'three days ahead is refundable';
 
   q := public.booking_quote(v_six, v_day, '12:00', '13:00', '5-a-side', 6);
@@ -104,6 +106,7 @@ begin
 end $$;
 
 -- The non-refundable notice: kickoff 5h59m away yes, 6h01m away no.
+-- P1a: at a venue whose cutoff is 6 hours (its choice).
 do $$
 declare
   v_player uuid := tests.create_user('quote-late@futty.test');
@@ -113,6 +116,7 @@ declare
   q jsonb;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
+  update public.venues set refund_cutoff_hours = 6 where id = v_venue;
   perform tests.act_as(v_player);
   select * into v_slot from tests.slot_starting_in(interval '7 hours');
   q := public.booking_quote(v_venue, v_slot.day, v_slot.start_time, v_slot.end_time, '5-a-side', 5);
@@ -122,8 +126,8 @@ begin
   assert not (q ->> 'non_refundable')::boolean, 'more than 6 hours away: refundable';
   perform tests.act_as_postgres();
   -- The rule itself, at the edges the app also tests.
-  assert public.money_is_non_refundable(v_kickoff - interval '5 hours 59 minutes', v_kickoff), '5h59m: non-refundable';
-  assert not public.money_is_non_refundable(v_kickoff - interval '6 hours 1 minute', v_kickoff), '6h01m: refundable';
+  assert public.money_is_non_refundable(v_kickoff - interval '5 hours 59 minutes', v_kickoff, interval '6 hours'), '5h59m: non-refundable';
+  assert not public.money_is_non_refundable(v_kickoff - interval '6 hours 1 minute', v_kickoff, interval '6 hours'), '6h01m: refundable';
 
   perform tests.act_as(v_player);
   select * into v_slot from tests.slot_starting_in(interval '3 hours');

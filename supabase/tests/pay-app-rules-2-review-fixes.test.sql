@@ -65,6 +65,7 @@ update public.app_rules set
   refund_cutoff_hours = 4, cancel_fee_cents = 150, payment_window_minutes = 30, gipedo_opponent_hours = 12;
 
 -- The quote's refunds_stop_at follows the cutoff (booking_quote_modes).
+-- P1a: the venue's cutoff now, not app_rules.refund_cutoff_hours.
 do $$
 declare
   v_player uuid := tests.create_user('rf-quote@futty.test');
@@ -72,6 +73,7 @@ declare
   q jsonb;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
+  update public.venues set refund_cutoff_hours = 4 where id = v_venue;
   perform tests.act_as(v_player);
   q := public.booking_quote(v_venue, tests.cyprus_today() + 2, '12:00', '13:00', '5-a-side', 5);
   perform tests.act_as_postgres();
@@ -91,8 +93,9 @@ declare
   i integer;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
+  -- P1a: a booking takes the fee in the rules when it is made.
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 3, tests.cyprus_today() + 3,
-                                          p_label => 'rf-fee');
+                                          p_label => 'rf-fee', p_policy => 'new');
   for i in 0 .. 3 loop
     perform tests.pay_ago((tests.player(v_booking.id, i)).id, 'pi_rf_fee_' || i, interval '2 hours');
   end loop;
@@ -109,6 +112,7 @@ begin
 end $$;
 
 -- Paid under the new 4-hour cutoff without accepting the notice (share_payment_held_modes).
+-- P1a: the booking's cutoff, the venue's when it was booked.
 do $$
 declare
   v_booker uuid := tests.create_user('rf-late-booker@futty.test');
@@ -119,6 +123,7 @@ declare
   v_result jsonb;
 begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
+  update public.venues set refund_cutoff_hours = 4 where id = v_venue;
   perform tests.act_as(v_booker);
   v_booking := public.book_slot(v_venue, tests.cyprus_today() + 2, '12:00', '13:00', 1, '5-a-side', 5, 'each_pays_own_spot');
   perform tests.act_as_postgres();

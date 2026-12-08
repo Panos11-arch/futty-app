@@ -50,8 +50,19 @@ export async function fetchBookingDetail(bookingId: string): Promise<BookingDeta
   const live = (venue.data as { is_live?: unknown } | null)?.is_live;
   return {
     ...data,
-    cancellation: terms.data as CancellationTerms,
+    cancellation: bookingTerms(terms.data as CancellationTerms, data.booking),
     venueTakingPlayers: typeof live === 'boolean' ? live : null,
+  };
+}
+
+/** P1a: a booking keeps the cancellation rules it was made with: its own
+ *  cutoff, fee and policy over today's terms (the free minutes are today's). */
+export function bookingTerms(terms: CancellationTerms, booking: BookingDetail['booking']): CancellationTerms {
+  return {
+    ...terms,
+    ...(booking.refund_cutoff_hours !== undefined ? { refund_cutoff_hours: booking.refund_cutoff_hours } : {}),
+    ...(booking.cancel_fee_cents !== undefined ? { fee_cents: booking.cancel_fee_cents } : {}),
+    ...(booking.no_credit_refunds !== undefined ? { no_credit_refunds: booking.no_credit_refunds } : {}),
   };
 }
 
@@ -169,8 +180,9 @@ const PAID_STATUSES = new Set(['authorized', 'paid']);
  *  Null when there's nothing to show, or once the cutoff has passed (the
  *  screen reloads for the next one).
  *    - in the free hour: everything back;
- *    - after it, until refunds stop: credit at the venue, minus the
- *      cancellation fee (for each player when the booker paid for everyone);
+ *    - after it, until refunds stop: credit at the venue (a booking under
+ *      the 7 December policy: a card refund), minus the cancellation fee
+ *      (for each player when the booker paid for everyone);
  *      a cash player has only the service fee at stake, which is kept either
  *      way, so there's no countdown;
  *    - once refunds have stopped: nothing back. */
@@ -188,6 +200,15 @@ export function countdownLabel(detail: BookingDetailData, now: Date): string | n
   if (next.kind === 'free_hour_ends' || me.free_until !== null) return `Free cancellation ends in ${words}`;
   if (me.payment_method === 'cash') return null;
   const fee = formatEuros(detail.cancellation.fee_cents);
+  if (detail.cancellation.no_credit_refunds) {
+    if (detail.is_booker && detail.booking.payment_mode === 'pay_all') {
+      return `Cancel in the next ${words} and you get your money back, minus ${fee} for each player.`;
+    }
+    if (me.amount_cents === 0) {
+      return `Cancel in the next ${words} and your credit at ${venue.name} comes back, minus up to ${fee}.`;
+    }
+    return `Cancel in the next ${words} and you get your money back, minus ${fee}.`;
+  }
   if (detail.is_booker && detail.booking.payment_mode === 'pay_all') {
     return `Cancel in the next ${words} and you get credit at ${venue.name}, minus ${fee} for each player.`;
   }
@@ -229,8 +250,24 @@ function releaseWords(own: CancellationLine, venueName: string): string {
   return `${back}.`;
 }
 
+/** P1a: where money goes back under the 7 December policy: the card, the
+ *  credit that paid, and ticked cash the venue hands back. */
+function backWords(card: number, credit: number, cash: number, venueName: string): string {
+  const parts: string[] = [];
+  if (card > 0) parts.push(`${formatEuros(card)} goes back to your card`);
+  if (credit > 0) parts.push(`${formatEuros(credit)} goes back to your credit at ${venueName}`);
+  if (cash > 0) parts.push(`${venueName} hands back ${formatEuros(cash)} in cash`);
+  return parts.length > 0 ? `${parts.join(', and ')}.` : '';
+}
+
 function ownLineWords(own: CancellationLine, venueName: string): string {
   switch (own.action) {
+    case 'keep_and_refund':
+      return [`${formatEuros(own.kept_cents + (own.cash_kept_cents ?? 0))} is kept.`,
+        backWords(own.refund_cents, own.credit_cents, own.cash_back_cents ?? 0, venueName)].filter(Boolean).join(' ');
+    case 'refund':
+      return `You get ${formatEuros(own.paid_cents + own.credit_used_cents + (own.cash_back_cents ?? 0))} back: `
+        + backWords(own.paid_cents, own.credit_used_cents, own.cash_back_cents ?? 0, venueName);
     case 'release':
       return own.value_cents > 0 ? releaseWords(own, venueName) : "You haven't paid for this spot, so nothing is charged.";
     case 'keep_and_credit':
@@ -262,7 +299,8 @@ export function describeQuote(quote: CancellationQuote, venueName: string): stri
   ];
   if (own) words.push(ownLineWords(own, venueName));
 
-  const back = others.filter((l) => (l.action === 'release' || l.action === 'refund_choice') && l.refund_cents > 0);
+  const back = others.filter((l) => (l.action === 'release' || l.action === 'refund_choice' || l.action === 'refund')
+    && l.refund_cents > 0);
   if (back.length > 0) {
     let sentence = `${plural(back.length, 'other player gets', 'other players get')} their money back in full.`;
     if (back.some((l) => l.action === 'refund_choice')) {

@@ -13,6 +13,9 @@
 -- €40.00 5-a-side pitch: a side paying for everyone pays €22.25.
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 update public.booking_v2_settings set half_pitch_enabled = true;
 
 -- A half pitch made p_days ahead; side A (p_mode_a) paid 2 hours ago;

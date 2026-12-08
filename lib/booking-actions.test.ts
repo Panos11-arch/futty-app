@@ -1,4 +1,4 @@
-import { bookSlot, cancelBooking, chooseCancellationRefund, getCancellationQuote } from './booking-actions';
+import { bookSlot, cancelBooking, chooseCancellationRefund, getCancellationMoments, getCancellationQuote } from './booking-actions';
 
 // jest.mock is hoisted above the import; the factory reads the mocks lazily.
 const mockRpc = jest.fn();
@@ -83,6 +83,14 @@ describe('getCancellationQuote', () => {
     mockRpc.mockResolvedValue({ data: { quote: 'q1' }, error: null });
     await getCancellationQuote('b1', 'my_spot');
     expect(mockRpc).toHaveBeenCalledWith('cancellation_quote', { p_booking_id: 'b1', p_scope: 'my_spot' });
+  });
+});
+
+describe('getCancellationMoments', () => {
+  it('asks the server for the three moments on this booking: only the booking id, never an amount', async () => {
+    mockRpc.mockResolvedValue({ data: { fee_cents: 50 }, error: null });
+    await getCancellationMoments('b1');
+    expect(mockRpc).toHaveBeenCalledWith('booking_cancellation_moments', { p_booking_id: 'b1' });
   });
 });
 

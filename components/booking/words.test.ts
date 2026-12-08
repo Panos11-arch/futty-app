@@ -57,6 +57,8 @@ const ALL = SOURCES.flatMap(stringsIn);
 const RULES_SHEET: string[] = [
   'Cancel for a full refund until x after paying or x before kickoff, whichever comes first.',
   'After that, until x before kickoff, x is kept for each player paid for and the rest becomes credit at this venue. Paying the pitch in cash, only the service fee is at stake.',
+  // P1a (decided 7 December): the same rule for a booking under the no-credit policy.
+  'After that, until x before kickoff, x is kept for each player paid for and the rest goes back to your card (credit you paid with goes back to your credit). Paying the pitch in cash, at most x is kept and the venue hands back the rest.',
 ];
 
 /** Buttons whose words are the agreed screens' own (README, "Futty App Screens"). */

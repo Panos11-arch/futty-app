@@ -14,8 +14,12 @@ export const SPEC_RULES: AppRules = {
   window_standard_days: 7,
   window_premium_days: 14,
   free_cancel_minutes: 60,
-  cancel_fee_cents: 100,
+  // P1a (decided 7 December): €0.50 kept; the venue chooses 6, 12 or 24
+  // hours (12 by default); 6 hours stays for older bookings.
+  cancel_fee_cents: 50,
   refund_cutoff_hours: 6,
+  refund_cutoff_choices: [6, 12, 24],
+  refund_cutoff_default_hours: 12,
   refund_choice_hours: 48,
   capture_delay_minutes: 60,
   payment_window_minutes: 15,
@@ -52,6 +56,8 @@ export const CHANGED_RULES: AppRules = {
   capture_delay_minutes: 30,
   cancel_fee_cents: 150,
   refund_cutoff_hours: 4,
+  refund_cutoff_choices: [4, 8],
+  refund_cutoff_default_hours: 8,
   refund_choice_hours: 24,
   payment_window_minutes: 30,
   collection_delay_hours: 3,

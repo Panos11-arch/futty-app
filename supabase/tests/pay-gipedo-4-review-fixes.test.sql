@@ -18,6 +18,9 @@
 --      works when the booking's match doesn't exist yet.
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 create function tests.g4_team(p_captain uuid, p_name text)
 returns uuid
 language plpgsql

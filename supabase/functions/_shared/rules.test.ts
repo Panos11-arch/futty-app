@@ -27,6 +27,10 @@ Deno.test('no guessing: missing or broken rules fail', async () => {
   throws(() => parseRules(null), /app_rules_missing/);
   throws(() => parseRules({ ...SPEC_RULES, fee_each_pays_cents: undefined }), /fee_each_pays_cents/);
   throws(() => parseRules({ ...SPEC_RULES, refund_cutoff_hours: 6.5 }), /refund_cutoff_hours/);
+  // P1a: the cutoffs a venue may choose, a list of whole hours.
+  throws(() => parseRules({ ...SPEC_RULES, refund_cutoff_choices: [] }), /refund_cutoff_choices/);
+  throws(() => parseRules({ ...SPEC_RULES, refund_cutoff_choices: [6, 'x'] }), /refund_cutoff_choices/);
+  throws(() => parseRules({ ...SPEC_RULES, refund_cutoff_default_hours: 12.5 }), /refund_cutoff_default_hours/);
   throws(() => parseRules({ ...SPEC_RULES, weather_thunderstorms: 'yes' }), /weather_thunderstorms/);
   throws(() => parseRules({ ...SPEC_RULES, premium_price_label: '' }), /premium_price_label/);
   // P1: Premium Plus's label is a rule too.

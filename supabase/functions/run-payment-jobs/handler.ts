@@ -18,7 +18,10 @@
 //      (a hold to release, a kept share to take), sends the card refund to
 //      every player who didn't choose credit within 48 hours, retries the
 //      booker's whole-team charge every 6 hours until the original
-//      kickoff, and expires venue credit 12 months after it was issued;
+//      kickoff, and expires venue credit 12 months after it was issued.
+//      P1a (the 7 December policy): card refunds go out at once
+//      (refund_part), and the card part a 5 v 5 -> 6 v 6 switch gives back
+//      is refunded (switch_refunds_due);
 //   7. gives back venue credit set aside for a payment not completed within
 //      15 minutes (the intent is cancelled at Stripe first);
 //   8. retries every booking's match sync that failed (spec 13, "Bookings
@@ -61,7 +64,7 @@
 import type Stripe from 'npm:stripe@^22';
 import { type Db, rpc } from '../_shared/db.ts';
 import { type DueGuarantee, placeGuaranteeHold } from '../_shared/guarantee.ts';
-import { runCancellationFees, runCancellationWork } from '../_shared/cancellation.ts';
+import { runCancellationFees, runCancellationWork, runSwitchRefunds } from '../_shared/cancellation.ts';
 import { releaseUnfinishedCreditReservations } from '../_shared/credit.ts';
 import { expireCreditPurchases } from '../_shared/credit-purchases.ts';
 import { runTournamentEntryJobs } from '../_shared/tournament-entry.ts';
@@ -92,6 +95,7 @@ export async function runPaymentJobs(deps: Deps) {
     held: 0, holdFailed: 0, holdRetry: 0,
     released: 0, releaseFailed: 0,
     cancellationDone: 0, cancellationFailed: 0,
+    switchRefunded: 0, switchRefundFailed: 0,
     feePaid: 0, feeFailed: 0, feeRetry: 0,
     creditExpired: 0,
     creditReleased: 0,
@@ -203,6 +207,13 @@ export async function runPaymentJobs(deps: Deps) {
     summary.cancellationFailed = work.failed;
   } catch (err) {
     console.error('run-payment-jobs: cancellation work failed:', err);
+  }
+  try {
+    const switched = await runSwitchRefunds(deps);
+    summary.switchRefunded = switched.done;
+    summary.switchRefundFailed = switched.failed;
+  } catch (err) {
+    console.error('run-payment-jobs: switch refunds failed:', err);
   }
   try {
     const fees = await runCancellationFees(deps);

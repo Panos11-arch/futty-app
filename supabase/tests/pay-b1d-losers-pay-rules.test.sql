@@ -14,6 +14,9 @@
 --      guarantee goes up €8.90 at once (16).
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 update public.booking_v2_settings set half_pitch_enabled = true;
 
 create function tests.lp_user(p_premium boolean default false)
@@ -541,6 +544,46 @@ begin
     'internal: guarantee amount';
   assert tests.error_of(format('select public.losers_pay_leave_quote(%L)', gen_random_uuid())) = 'not_losers_pay', 'a player can ask';
   perform tests.act_as_postgres();
+end $$;
+
+-- P1a (the 7 December policy): a Losers pay player leaving in window 2 has
+-- only the booking's fee (€0.50) taken from his hold, all of it Futty's;
+-- the rest of the hold is released, never credit.
+alter table public.venue_bookings enable trigger venue_bookings_set_cancel_policy;
+do $$
+declare
+  s record := tests.lp_book('pay_all');
+  v_b uuid := tests.lp_side_b(s.booking, s.booker, 'each_pays_responsible');
+  v_players uuid[];
+  q jsonb;
+  r public.gipedo_settlements;
+begin
+  assert (select (refund_cutoff_hours, cancel_fee_cents, no_credit_refunds) from public.venue_bookings where id = s.booking)
+         = (12, 50, true), 'a new booking: the venue''s 12 hours, €0.50, no credit';
+  v_players := tests.lp_players(s.booking, v_b, 2);
+  perform tests.set_kickoff(s.booking, now() + interval '23 hours');
+  update public.booking_payment_shares set held_at = now() - interval '2 hours'
+  where booking_id = s.booking and profile_id = v_players[1];
+  perform tests.act_as(v_players[1]);
+  q := public.losers_pay_leave_quote(s.booking);
+  perform public.losers_pay_leave(s.booking);
+  perform tests.act_as_postgres();
+  assert (q ->> 'window', (q ->> 'held_cents')::integer, (q ->> 'capture_cents')::integer, (q ->> 'credit_cents')::integer,
+          (q ->> 'released_cents')::integer, (q ->> 'refund_cutoff_hours')::integer, (q ->> 'no_credit_refunds')::boolean)
+         = ('middle'::text, 890, 50, 0, 840, 12, true), format('P1a: his quote (%s)', q);
+  r := (select x from public.gipedo_settlements x where x.booking_id = s.booking and x.profile_id = v_players[1]);
+  assert (r.reason, r.capture_cents, r.credit_cents, r.venue_cents, r.futty_cents) = ('left'::text, 50, 0, 0, 50),
+    format('P1a: €0.50 taken, all Futty''s, no credit (%s)', row(r.*));
+
+  -- 11 hours before kickoff: past the booking's 12-hour cutoff, his half is kept.
+  update public.booking_payment_shares set held_at = now() - interval '2 hours'
+  where booking_id = s.booking and profile_id = v_players[2];
+  perform tests.set_kickoff(s.booking, now() + interval '11 hours');
+  perform tests.act_as(v_players[2]);
+  q := public.losers_pay_leave_quote(s.booking);
+  perform tests.act_as_postgres();
+  assert (q ->> 'window', (q ->> 'capture_cents')::integer, (q ->> 'credit_cents')::integer) = ('late'::text, 445, 0),
+    format('P1a: past the booking''s cutoff (%s)', q);
 end $$;
 
 rollback;

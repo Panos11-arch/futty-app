@@ -5,6 +5,9 @@
 -- read it.
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 -- The mode the booker chose reaches book_slot, and the booking completes
 -- once the booker's payment is held, in each of the three modes.
 do $$

@@ -400,28 +400,31 @@ end $$;
 
 -- 12. The cancellation numbers the page shows are the ones the cancellation
 --     code uses: the free minutes after paying, the cutoff before kickoff
---     and the amount kept in the middle window.
+--     and the amount kept in the middle window. P1a: the venue's terms,
+--     which a booking made now takes.
 do $$
 declare
-  v_terms jsonb := public.cancellation_terms();
-  v_free interval := make_interval(mins => (v_terms ->> 'free_minutes')::integer);
-  v_cutoff interval := make_interval(hours => (v_terms ->> 'refund_cutoff_hours')::integer);
   v_booker uuid := tests.create_user('vp-terms-booker@futty.test');
   v_venue uuid := tests.create_venue(p_pitches => 1);
+  v_terms jsonb := public.cancellation_terms(v_venue);
+  v_free interval := make_interval(mins => (v_terms ->> 'free_minutes')::integer);
+  v_cutoff interval := make_interval(hours => (v_terms ->> 'refund_cutoff_hours')::integer);
   v_booking public.venue_bookings;
   v_free_share public.booking_payment_shares;
   v_middle_share public.booking_payment_shares;
   v_line jsonb;
   v_paid timestamptz := '2026-11-11 10:00:00+00';
 begin
-  assert v_terms = jsonb_build_object('fee_cents', 100, 'free_minutes', 60, 'refund_cutoff_hours', 6), 'the terms';
-  assert public.money_capture_due_at(v_paid, v_paid + interval '10 days') = v_paid + v_free, 'free minutes';
-  assert not public.money_is_non_refundable(v_paid, v_paid + v_cutoff), 'exactly the cutoff is still refundable';
-  assert public.money_is_non_refundable(v_paid, v_paid + v_cutoff - interval '1 minute'), 'less than the cutoff is not';
+  assert v_terms = jsonb_build_object('fee_cents', 50, 'free_minutes', 60, 'refund_cutoff_hours', 12,
+                                           'refund_cutoff_choices', jsonb_build_array(6, 12, 24), 'no_credit_refunds', true), 'the terms';
+  assert (public.venue_page(v_venue) -> 'cancellation') = v_terms, 'the page shows them';
+  assert public.money_capture_due_at(v_paid, v_paid + interval '10 days', v_cutoff) = v_paid + v_free, 'free minutes';
+  assert not public.money_is_non_refundable(v_paid, v_paid + v_cutoff, v_cutoff), 'exactly the cutoff is still refundable';
+  assert public.money_is_non_refundable(v_paid, v_paid + v_cutoff - interval '1 minute', v_cutoff), 'less than the cutoff is not';
 
   perform tests.set_price(v_venue, '5-a-side', 6000);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 2, tests.cyprus_today() + 3,
-                                          p_label => 'vp-terms');
+                                          p_label => 'vp-terms', p_policy => 'new');
   perform tests.act_as_postgres();
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_vp_t0', interval '3 hours');
   v_free_share := tests.pay_ago((tests.player(v_booking.id, 1)).id, 'pi_vp_t1', v_free - interval '1 minute');

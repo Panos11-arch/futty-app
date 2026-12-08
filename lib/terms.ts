@@ -13,6 +13,12 @@ export type TermsSection = { heading: string; paragraphs?: string[]; bullets?: s
 
 export const TERMS_UPDATED = 'December 2026';
 
+/** [6, 12, 24] -> "6, 12 or 24 hours". */
+export function hoursListText(hours: number[]): string {
+  if (hours.length === 1) return hoursText(hours[0]);
+  return `${hours.slice(0, -1).join(', ')} or ${hours[hours.length - 1]} hours`;
+}
+
 /** 72 -> "3 days", 6 -> "6 hours". */
 function hoursOrDays(hours: number): string {
   return hours > 0 && hours % 24 === 0 ? daysText(hours / 24) : hoursText(hours);
@@ -34,7 +40,9 @@ function serviceFee(r: AppRules): string {
 }
 
 export function termsSections(r: AppRules): TermsSection[] {
-  const cutoff = hoursText(r.refund_cutoff_hours);
+  // P1a (decided 7 December): each venue's cutoff, from the choices in the rules.
+  const choices = hoursListText(r.refund_cutoff_choices);
+  const usual = hoursText(r.refund_cutoff_default_hours);
   const fee = eurosText(r.cancel_fee_cents);
   const collection = hoursText(r.collection_delay_hours);
 
@@ -61,7 +69,7 @@ export function termsSections(r: AppRules): TermsSection[] {
       bullets: [
         'When booking, the booker chooses how the game is paid: the booker pays for everyone; each player pays their own share with the booker responsible for any spot left unpaid; or each player pays their own share and is responsible only for their own spot.',
         `The booker must finish paying within ${minutesText(r.payment_window_minutes)} of booking, or the booking is cancelled and its pitches released.`,
-        `When you pay, your payment is held on your card and taken ${minutesText(r.capture_delay_minutes)} later, or ${cutoff} before kickoff if that comes first. A payment made less than ${cutoff} before kickoff is taken straight away and can’t be refunded; the app asks you to accept that first.`,
+        `When you pay, your payment is held on your card and taken ${minutesText(r.capture_delay_minutes)} later, or at the venue’s cutoff if that comes first. A payment made after the venue’s cutoff is taken straight away and can’t be refunded; the app asks you to accept that first.`,
         'Everyone who pays in the app saves a card, so that top-ups and anything you owe can be charged to it later.',
         `When the booker is responsible, their card is held for the full pitch price ${hoursOrDays(r.guarantee_hold_lead_hours)} before kickoff (at booking if the game is sooner). ${collection} after the match, anything still unpaid, service fee included, is taken from that hold and the rest released. If the hold can’t be placed, the game still goes ahead, and whatever it would have covered becomes the booker’s debt.`,
         `Whatever happens, the full pitch price is paid. If fewer players join than the booking is for, the players who joined split the full price, and the difference is charged to their saved cards ${collection} after the match. This doesn’t apply when the booker paid for everyone.`,
@@ -71,12 +79,16 @@ export function termsSections(r: AppRules): TermsSection[] {
     {
       heading: 'Cancelling',
       bullets: [
-        `Within ${minutesText(r.free_cancel_minutes)} of paying, for a game more than ${cutoff} away, you can cancel and get everything back.`,
-        `After that, until ${cutoff} before kickoff, ${fee} is kept and the rest becomes credit at that venue. Exactly ${cutoff} before kickoff still counts as before.`,
-        `Less than ${cutoff} before kickoff, nothing is given back, even if your spot is filled.`,
-        `A booker who cancels the whole team (each player paying) pays ${fee} for each other player whose payment was already taken, shown before they confirm; the other players get their whole share back. Less than ${cutoff} before kickoff nobody gets money back and there is no such charge.`,
-        `A booker who paid for everyone can cancel only the whole booking. Until ${cutoff} before kickoff, ${fee} per player is kept and the rest becomes credit at that venue.`,
-        `If the venue cancels, every player gets their whole share back, as a card refund or as credit at that venue. You have ${hoursText(r.refund_choice_hours)} to choose credit; otherwise it goes back to your card. The same choice applies when the booker cancels the whole team.`,
+        `Each venue chooses when refunds stop: ${choices} before kickoff (${usual} unless it chooses otherwise). The venue’s page and checkout show its time; here it is called the venue’s cutoff.`,
+        `Within ${minutesText(r.free_cancel_minutes)} of paying, and before the venue’s cutoff, you can cancel and get everything back. If you pay after the venue’s cutoff, there is no free time.`,
+        `After that, until the venue’s cutoff, ${fee} is kept and the rest goes back the way you paid: to your card, and any credit you used back to that credit, with its expiry date unchanged. Exactly at the cutoff still counts as before.`,
+        `If you paid your part of the pitch in cash at the venue, the ${fee} is kept from the service fee you paid by card first, then from your cash, and the venue hands back the rest of your cash.`,
+        'After the venue’s cutoff, nothing is given back, even if your spot is filled.',
+        `A booker who cancels the whole team (each player paying) pays ${fee} for each other player whose payment was already taken, shown before they confirm; the other players get their whole share back at once. After the venue’s cutoff nobody gets money back and there is no such charge.`,
+        `A booker who paid for everyone can cancel only the whole booking. Until the venue’s cutoff, ${fee} per player is kept and the rest goes back to their card.`,
+        'If the venue cancels, every player gets their whole share back at once: to their card, and any credit used back to that credit.',
+        'Cancelling never turns your money into venue credit.',
+        'A booking keeps the cancellation rules that applied when it was made.',
         'Nothing can be cancelled once the game has started. A player who cancels can’t rejoin the same booking.',
       ],
     },
@@ -102,7 +114,7 @@ export function termsSections(r: AppRules): TermsSection[] {
       bullets: [
         `In Gipedo Pano the losing team pays for the pitch. Each team’s captain has their card held for the pitch price plus ${eurosText(r.gipedo_fee_cents)} for each player in the booking.`,
         'After the match, the losing team’s hold is taken in full and the winning team’s released. A draw or a disputed result splits it: half of each hold is taken and the rest released.',
-        `Gipedo Pano can only be booked up to ${daysText(r.gipedo_max_days)} ahead. A team that pulls out ${cutoff} or more before kickoff pays ${fee} per player from its hold; less than ${cutoff} before, it counts as the losing team.`,
+        `Gipedo Pano can only be booked up to ${daysText(r.gipedo_max_days)} ahead. A team that pulls out up to the venue’s cutoff pays ${fee} per player from its hold; after it, it counts as the losing team.`,
       ],
     },
     {
@@ -117,7 +129,7 @@ export function termsSections(r: AppRules): TermsSection[] {
       heading: 'No-shows',
       bullets: [
         'If you held a spot in a booking and didn’t check in by the time the result is final, the venue records a no-show for you. Only that venue sees its no-show record.',
-        `A no-show doesn’t change what you pay: your share is handled as in “Booking and paying” and “Cancelling”, and less than ${cutoff} before kickoff nothing is given back. Futty adds no charge for a no-show.`,
+        `A no-show doesn’t change what you pay: your share is handled as in “Booking and paying” and “Cancelling”, and after the venue’s cutoff nothing is given back. Futty adds no charge for a no-show.`,
       ],
     },
     {

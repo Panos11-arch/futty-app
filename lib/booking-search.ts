@@ -145,7 +145,8 @@ export type SwitchInfo = {
   closes_at?: string;
   /** credit: each paid player gets credit; extra: each pays more after the
    *  match; none: the booker paid for everyone. */
-  money?: 'credit' | 'extra' | 'none';
+  /** P1a: 'refund' on a booking under the 7 December policy (no credit). */
+  money?: 'credit' | 'refund' | 'extra' | 'none';
   each_cents?: number;
   booker_cents?: number;
 };
@@ -166,6 +167,12 @@ export type BookingDetail = {
     ends_at: string;
     refunds_stop_at: string;
     payment_window_ends_at: string | null;
+    /** P1a: the cancellation policy this booking was made with (its own
+     *  cutoff and fee; no_credit_refunds: the 7 December policy). Absent
+     *  from a server before P1a. */
+    refund_cutoff_hours?: number;
+    cancel_fee_cents?: number;
+    no_credit_refunds?: boolean;
   };
   venue: {
     id: string;

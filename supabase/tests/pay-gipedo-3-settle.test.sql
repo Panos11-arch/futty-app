@@ -15,6 +15,9 @@
 --   settling twice changes nothing
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 create function tests.gp_team(p_captain uuid, p_name text)
 returns uuid
 language plpgsql

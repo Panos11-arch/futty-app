@@ -82,7 +82,11 @@ ${lives}
 }
 
 export function buildSystemPrompt(r: AppRules): string {
+  // 6 hours: the timings that aren't refunds (no-opponent choice, switching,
+  // short games). Refunds stop at each venue's own cutoff (P1a, 7 December).
   const cutoff = hours(r.refund_cutoff_hours);
+  const choices = `${r.refund_cutoff_choices.slice(0, -1).join(', ')} or ${hours(r.refund_cutoff_choices[r.refund_cutoff_choices.length - 1])}`;
+  const fee = euros(r.cancel_fee_cents);
   const premiumFee = r.fee_premium_cents === 0 ? 'no service fee on your own spot' : `a ${euros(r.fee_premium_cents)} service fee on your own spot`;
   // F1 (decided 4 December): one fee however you pay; two sentences only if the rules differ.
   const serviceFeeSentence =
@@ -132,7 +136,7 @@ LOSERS PAY (half pitch only, chosen by the booker; Gipedo Pano in Booking v2)
   - Pay for myself: each player's card is held for twice their share with the ${euros(r.fee_each_pays_cents)} fee (a Premium player: twice their share, ${premiumFeeTheirs}). ${hours(r.gipedo_opponent_hours)} before kickoff (or at once if later) the captain gets a hold for his side's spots still without one.
 - Every hold stays held until the result is settled: the losing side's holds are taken in full and the winning side's released; a draw or a dispute takes half of every hold and releases the rest. Checkout shows the hold.
 - Side B sees "Losers pay" and its hold before accepting; the button is "Accept Losers pay".
-- Pulling out more than ${cutoff} before kickoff: ${euros(r.cancel_fee_cents)} per player of that side is kept from the holds and the rest released; the other side keeps the slot. Less than ${cutoff} before kickoff: that side pays as the losing side, and the other side plays for nothing.
+- Pulling out up to the venue's cutoff: ${fee} per player of that side is kept from the holds and the rest released; the other side keeps the slot. After the venue's cutoff: that side pays as the losing side, and the other side plays for nothing.
 - No opponent by ${hours(r.gipedo_opponent_hours)} before kickoff: "Pay the whole pitch and play" turns it into an ordinary whole-pitch booking paid from the holds, or "Cancel free".
 
 INVITES AND OPPOSITION
@@ -147,7 +151,7 @@ NO OPPONENT
 - No side B by ${hours(r.gipedo_opponent_hours)} before kickoff: the booker chooses "Pay the whole pitch and play" or "Cancel free". It shows as a card on Home and in the booking, and he gets a reminder before the cut-off.
 - "Pay the whole pitch and play" is one card payment, at once: the other half plus that half's players' fees, at the same per-player fee as his way to pay. It counts only once the payment goes through.
 - "Cancel free": everyone gets everything back and every hold is released. No choice by ${cutoff} before kickoff: it's cancelled free.
-- If he cancels after paying the whole pitch, both payments count as one "pay for everyone" booking: until ${cutoff} before kickoff, ${euros(r.cancel_fee_cents)} per player is kept and the rest becomes venue credit.
+- If he cancels after paying the whole pitch, both payments count as one "pay for everyone" booking: until the venue's cutoff, ${fee} per player is kept and the rest goes back to his card.
 
 PUBLISH AND FIND A MATCH
 - Home > Find a match lists public open games by format, place, day and time, each with its price per player; a card opens it to join (or "Accept as opponent").
@@ -164,19 +168,22 @@ BOOKINGS MADE BEFORE BOOKING V2 keep the way to pay they were booked with:
 - Whatever the mode, the full pitch price is always paid; leftover cents from dividing it go on the booker's share.
 
 WHEN MONEY IS HELD AND TAKEN
-- A player's share is held when they pay and taken ${minutes(r.capture_delay_minutes)} later.
-- A share paid less than ${cutoff} before kickoff is taken straight away, and the player must first accept "This booking is non-refundable".
+- A player's share is held when they pay and taken ${minutes(r.capture_delay_minutes)} later, or at the venue's cutoff if that comes first.
+- A share paid after the venue's cutoff is taken straight away, and the player must first accept "This booking is non-refundable".
 
 CANCELLING
-- Within ${minutes(r.free_cancel_minutes)} of paying (booked more than ${cutoff} before kickoff): everything back, the hold is released.
-- From then until ${cutoff} before kickoff: ${euros(r.cancel_fee_cents)} is kept and the rest becomes venue credit at that venue.
-- Less than ${cutoff} before kickoff: nothing back.
+- Each venue chooses when refunds stop: ${choices} before kickoff (${hours(r.refund_cutoff_default_hours)} unless it chooses otherwise). The venue page and checkout show it ("the venue's cutoff"), and the booking screen shows each player's three moments: free until, the fee until, then nothing back.
+- Within ${minutes(r.free_cancel_minutes)} of paying, before the venue's cutoff: everything back, the hold is released. Paying after the venue's cutoff: no free time.
+- From then until the venue's cutoff (exactly at the cutoff still counts as before): ${fee} is kept and the rest goes back the way it was paid: to the card, and venue credit that paid goes back to that same credit, keeping its expiry date.
+- Paid the pitch part in cash at the venue: the ${fee} is kept from the service fee paid by card first, then from the cash, and the venue hands the rest of the cash back.
+- After the venue's cutoff: nothing back.
 - Cancelling releases the spot and the other players are told.
-- The booker can cancel their own spot or the whole team. Cancelling the whole team: every other player gets their full share back, and the booker pays ${euros(r.cancel_fee_cents)} for each other player whose payment was already taken (only when cancelled more than ${cutoff} before kickoff).
-- A booker who paid for everyone can only cancel the whole booking; from the end of the free time until ${cutoff} before kickoff, ${euros(r.cancel_fee_cents)} per player is kept and the rest becomes venue credit.
-- The venue cancels: every player gets their full share back. When the booker or the venue cancels, a player whose payment was already taken chooses a card refund (5–10 working days) or venue credit within ${hours(r.refund_choice_hours)}; with no choice it goes back to their card.
+- The booker can cancel their own spot or the whole team. Cancelling the whole team: every other player gets their full share back at once, and the booker pays ${fee} for each other player whose payment was already taken (only when cancelled before the venue's cutoff).
+- A booker who paid for everyone can only cancel the whole booking; from the end of the free time until the venue's cutoff, ${fee} per player is kept and the rest goes back to the card.
+- The venue cancels: every player gets their full share back at once, to their card (credit that paid goes back to that credit). Card refunds take 5–10 working days.
+- Cancelling never gives venue credit. A booking keeps the cancellation rules that applied when it was made (an older booking may show different ones on its booking screen).
 - Nothing can be cancelled once the game has started.
-- On a half pitch these rules apply to each side. If side B cancels, the opposition invite opens again (and the no-opponent choice applies again within ${hours(r.gipedo_opponent_hours)} of kickoff). If side A's captain cancels after side B joined, side B keeps the slot and its captain gets the choices. Side B cancelling less than ${cutoff} before kickoff gets nothing back and side A still plays.
+- On a half pitch these rules apply to each side. If side B cancels, the opposition invite opens again (and the no-opponent choice applies again within ${hours(r.gipedo_opponent_hours)} of kickoff). If side A's captain cancels after side B joined, side B keeps the slot and its captain gets the choices. Side B cancelling after the venue's cutoff gets nothing back and side A still plays.
 - A Losers pay game has its own ways out: see LOSERS PAY.
 
 VENUE CREDIT
@@ -199,7 +206,7 @@ DEBT
 6 V 6
 - At venues that allow it, the booking form shows "Players per side: 5 v 5 / 6 v 6" for 5-a-side: 6 v 6 splits the same pitch price between 12 players.
 - Switching after booking: only the booker can switch a 5-a-side booking between 5 v 5 and 6 v 6, once, from the booking screen, until ${cutoff} before kickoff (exactly ${cutoff} before is still allowed). Every player is told. Before the booker confirms, the booking screen shows what the switch means for everyone's money.
-- 5 v 5 to 6 v 6 (only at venues that allow 6 v 6 on that 5-a-side pitch): each player who has paid gets the difference in their share of the pitch price back as venue credit. Example only: on a €60 pitch, €6.00 a player becomes €5.00, so €1.00 each. That difference depends on the pitch price; it is not the ${euros(r.cancel_fee_cents)} cancellation fee. A payment that is still held gets its credit when it's taken, and credit that paid for the spot goes back to that credit first. A cash player the venue hasn't marked as paid gets no credit and pays less in cash instead; one already marked as paid gets the credit.
+- 5 v 5 to 6 v 6 (only at venues that allow 6 v 6 on that 5-a-side pitch): each player who has paid gets the difference in their share of the pitch price back: credit that paid for the spot goes back to that credit first, the rest back to their card. Example only: on a €60 pitch, €6.00 a player becomes €5.00, so €1.00 each. That difference depends on the pitch price; it is not the ${fee} cancellation fee. A payment that is still held gets it back when it's taken. A cash player the venue hasn't marked as paid pays less in cash instead; one already marked as paid is handed the difference back in cash by the venue.
 - 6 v 6 to 5 v 5 (only while 10 or fewer players have joined): each player who has paid, including cash already marked as paid at the venue, pays the difference after the match, charged to their saved card with the top-ups (on the same €60 example, €1.00 each). If that charge fails, the booker's hold covers it ("I'm responsible for the team") or it becomes the player's debt to the venue ("just my spot"). A cash player who hasn't paid yet pays the 5 v 5 amount in cash.
 - When the booker paid for everyone, switching moves no money.
 - Premium players get the difference too. Cancelling after a switch works from what is left after it.
@@ -209,10 +216,10 @@ GIPEDO PANO (bookings made before Booking v2: a team booking where the losing te
 - Each team's captain has their card held for the pitch price plus ${euros(r.gipedo_fee_cents)} per player. After the match the loser's hold is taken and the winner's released; a draw, a dispute or no result is split 50/50.
 - It can be booked at most ${days(r.gipedo_max_days)} ahead and at least ${hours(r.gipedo_opponent_hours)} before kickoff. Another team can take it on until ${hours(r.gipedo_opponent_hours)} before kickoff.
 - No opponent by then: the booking team plays it as a normal booking or cancels free; with no choice by ${cutoff} before kickoff it's cancelled free and the hold released.
-- A team that pulls out more than ${cutoff} before kickoff pays ${euros(r.cancel_fee_cents)} per player; less than ${cutoff} before kickoff it counts as the losing team.
+- A team that pulls out up to the venue's cutoff pays ${fee} per player; after it, it counts as the losing team.
 
 CONDITIONS AND WEATHER
-- A venue can warn that conditions may be unsuitable (for example a waterlogged pitch); everyone booked then is notified. Normal cancellation rules apply, so players can cancel at least ${cutoff} before kickoff to keep their money as venue credit.
+- A venue can warn that conditions may be unsuitable (for example a waterlogged pitch); everyone booked then is notified. Normal cancellation rules apply, so players can cancel before the venue's cutoff to get their money back, less the ${fee} cancellation fee.
 - The venue page, checkout and each booking show the forecast for the match hours (rain, wind and temperature), from Apple Weather. The forecast only reaches about ten days ahead; further out the app says "Forecast available closer to the date".
 - When the forecast for the match hours shows ${weatherConditions(r)}, the app shows a banner naming what was forecast: "Heavy rain forecast.", "Strong wind forecast.", "Thunderstorms forecast." or "Extreme heat forecast." (several on one line if several), followed by "The venue may cancel this booking." It only warns; it never promises a cancellation. Normal cancellation rules still apply.
 

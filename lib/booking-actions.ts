@@ -64,7 +64,11 @@ export type CancellationLine = {
   profile_id: string;
   is_booker: boolean;
   window: 'free' | 'middle' | 'late' | 'other' | 'venue' | null;
-  action: 'none' | 'release' | 'keep' | 'keep_and_credit' | 'refund_choice';
+  /** keep_and_credit and refund_choice: bookings made before the 7 December
+   *  policy (credit). keep_and_refund (window 2: the fee kept, the rest back
+   *  to the card and to the credit that paid) and refund (all of it back at
+   *  once, no choice): bookings made since. */
+  action: 'none' | 'release' | 'keep' | 'keep_and_credit' | 'refund_choice' | 'keep_and_refund' | 'refund';
   /** The card part of the share (0 when paid with credit only, or unpaid). */
   paid_cents: number;
   fee_cents: number;
@@ -72,9 +76,16 @@ export type CancellationLine = {
   credit_used_cents: number;
   value_cents: number;
   kept_cents: number;
+  /** keep_and_credit: new venue credit. keep_and_refund: back to the credit
+   *  that paid (never new credit). */
   credit_cents: number;
+  /** keep_and_refund: back to the card. refund_choice: card or credit. */
   refund_cents: number;
   needs_capture: boolean;
+  /** Ticked cash: what the venue hands back in cash, and (7 December policy)
+   *  the part of the fee kept from it. */
+  cash_back_cents?: number;
+  cash_kept_cents?: number;
   /** The share's card payment at Stripe, or the guarantee's hold. */
   stripe_intent_id: string | null;
 };
@@ -88,8 +99,8 @@ export type CancellationQuote = {
   refunds_stop_at: string;
   cancels_booking: boolean;
   lines: CancellationLine[];
-  /** The booker's charge for cancelling the whole team (100 per other player
-   *  whose payment was taken), or null. */
+  /** The booker's charge for cancelling the whole team (the booking's fee per
+   *  other player whose payment was taken), or null. */
   booker_fee: { profile_id: string; players: number; amount_cents: number } | null;
   /** The booker's guarantee hold has actually been placed (before that it
    *  is only a saved card). Always false for my_spot. */
@@ -135,7 +146,9 @@ export async function cancelBooking(bookingId: string, confirmed?: { scope: Canc
 /** After the booker or the venue cancelled: the player takes their share
  *  back as venue credit, or by card refund (5-10 working days). They have 48
  *  hours; with no choice it goes back to their card. `lineId` is the
- *  cancellationLineId in their "Game cancelled" notification. */
+ *  cancellationLineId in their "Game cancelled" notification. Only for a
+ *  booking made before the 7 December policy: since then the money goes back
+ *  at once, and the server refuses with no_refund_choice. */
 export async function chooseCancellationRefund(lineId: string, choice: 'card' | 'credit') {
   return supabase.functions.invoke<{ choice: 'card' | 'credit'; refundCents?: number; creditCents?: number }>(
     'choose-cancellation-refund',
@@ -155,4 +168,25 @@ export async function logBookingResult(params: {
     p_goals_for: params.goalsFor,
     p_goals_against: params.goalsAgainst,
   });
+}
+
+/** The three moments on a booking for the signed-in player (spec 13,
+ *  "What players see", decided 7 December), worked out by the server from
+ *  what they paid: free until free_until (null when there's no free time),
+ *  then until fee_until fee_cents is kept and card_back_cents goes back to
+ *  the card (credit_back_cents to the credit that paid), then nothing back.
+ *  Timestamps; show them in Cyprus time. */
+export type CancellationMoments = {
+  free_until: string | null;
+  fee_until: string;
+  fee_cents: number;
+  card_back_cents: number;
+  credit_back_cents: number;
+  refund_cutoff_hours: number;
+  /** The 7 December policy (no credit). False: a booking made before it. */
+  no_credit_refunds: boolean;
+};
+
+export async function getCancellationMoments(bookingId: string) {
+  return supabase.rpc('booking_cancellation_moments', { p_booking_id: bookingId });
 }

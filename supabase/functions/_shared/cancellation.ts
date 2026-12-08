@@ -7,7 +7,12 @@
 //   capture  a share still only held whose money is kept is taken first;
 //            then the database issues the credit it quoted
 //   refund   a share given back after the booker or venue cancelled, once
-//            the player chose card or didn't choose within 48 hours
+//            the player chose card or didn't choose within 48 hours (a
+//            booking from before the 7 December policy)
+//   refund_part  P1a (the 7 December policy): part of a card payment given
+//            back at once, keyed on the line (cancel-refund-<line id>): all
+//            of it after the booker or venue cancelled, or what's above the
+//            fee in window 2 (taken first if it was only held: capture)
 // and charges the booker's extra charge for cancelling the whole team.
 // Every Stripe call is keyed on our ids, so a retry is the same request. A
 // failure is never swallowed: the line (or charge) is tried again by
@@ -16,14 +21,14 @@ import type Stripe from 'npm:stripe@^22';
 import { type Db, rpc } from './db.ts';
 import { cardProblemText, isCardProblem, type StripeErrorLike } from './guarantee.ts';
 import { idempotencyKeys } from './money.ts';
-import { errorText, releaseIntent, releaseOrQueue, stripeFeeCents } from './release.ts';
+import { errorText, refundPart, releaseIntent, releaseOrQueue, stripeFeeCents } from './release.ts';
 
 export type Deps = { stripe: Stripe; db: Db };
 
 /** A row of public.cancellation_work / cancellation_line_work. */
 export type CancellationWork = {
   line_id: string;
-  kind: 'release' | 'capture' | 'refund';
+  kind: 'release' | 'capture' | 'refund' | 'refund_part';
   booking_id: string;
   share_id: string | null;
   guarantee_id: string | null;
@@ -64,6 +69,27 @@ async function doLine(deps: Deps, line: CancellationWork) {
     return;
   }
 
+  if (line.kind === 'refund_part') {
+    // The amount is the database's; credit that paid goes back there. With
+    // nothing on the card (paid with credit), there's no refund to make.
+    let refundId: string | null = null;
+    if (line.amount_cents > 0) {
+      const refund = await refundPart(deps.stripe, {
+        intentId: line.stripe_intent_id!,
+        amountCents: line.amount_cents,
+        idempotencyKey: idempotencyKeys.cancelRefund(line.line_id),
+        metadata: { booking_id: line.booking_id, cancellation_line_id: line.line_id },
+      });
+      refundId = refund.id;
+    }
+    await rpc(deps.db, 'cancellation_line_card_refunded', {
+      p_line_id: line.line_id,
+      p_refund_id: refundId,
+      p_amount_cents: line.amount_cents,
+    });
+    return;
+  }
+
   // capture: the same key as run-payment-jobs' capture of this share, so the
   // two can never take it twice.
   const intentId = line.stripe_intent_id!;
@@ -97,6 +123,11 @@ async function doLine(deps: Deps, line: CancellationWork) {
     p_amount_cents: intent.amount_received,
     p_stripe_fee_cents: await stripeFeeCents(deps.stripe, intent),
   });
+  // P1a: window 2 under the new policy: taken, then the card part above the
+  // fee goes back now (the line stays pending for it, so a failure here is
+  // retried by run-payment-jobs as a refund_part).
+  const [next] = await rpc<CancellationWork[]>(deps.db, 'cancellation_line_work', { p_line_id: line.line_id });
+  if (next?.kind === 'refund_part') await doLine(deps, next);
 }
 
 /** One line now; a failure is logged on the line for the job to retry. */
@@ -119,6 +150,37 @@ export async function runCancellationWork(deps: Deps, cancellationId: string | n
   for (const line of lines) {
     if (await runCancellationLine(deps, line)) summary.done += 1;
     else summary.failed += 1;
+  }
+  return summary;
+}
+
+/** A row of public.switch_refunds_due. */
+type SwitchRefundDue = { share_id: string; booking_id: string; stripe_intent_id: string; amount_cents: number };
+
+/** P1a, run-payment-jobs: the card part a 5 v 5 -> 6 v 6 switch gives back
+ *  on a booking under the 7 December policy (no credit), once per share
+ *  (switch-refund-<share id>), recorded with the refund id. A failure is
+ *  tried again on the next run: the same key, so never a second refund. */
+export async function runSwitchRefunds(deps: Deps): Promise<WorkSummary> {
+  const summary: WorkSummary = { done: 0, failed: 0 };
+  for (const due of await rpc<SwitchRefundDue[]>(deps.db, 'switch_refunds_due')) {
+    try {
+      const refund = await refundPart(deps.stripe, {
+        intentId: due.stripe_intent_id,
+        amountCents: due.amount_cents,
+        idempotencyKey: idempotencyKeys.switchRefund(due.share_id),
+        metadata: { booking_id: due.booking_id, share_id: due.share_id, kind: 'format_switch_refund' },
+      });
+      await rpc(deps.db, 'switch_refund_done', {
+        p_share_id: due.share_id,
+        p_refund_id: refund.id,
+        p_amount_cents: due.amount_cents,
+      });
+      summary.done += 1;
+    } catch (err) {
+      console.error(`switch refund for share ${due.share_id} failed, retried next run:`, err);
+      summary.failed += 1;
+    }
   }
   return summary;
 }

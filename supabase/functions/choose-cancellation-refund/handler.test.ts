@@ -49,7 +49,7 @@ Deno.test('card, Stripe down: chosen, and the job sends it later', async () => {
 });
 
 Deno.test('refusals move no money', async () => {
-  for (const [error, status] of [['not_your_refund', 403], ['choice_closed', 409], ['refund_not_found', 404]] as const) {
+  for (const [error, status] of [['not_your_refund', 403], ['choice_closed', 409], ['refund_not_found', 404], ['no_refund_choice', 409]] as const) {
     const { db, stripe, deps } = setup();
     db.fail('choose_cancellation_refund', error);
     deepStrictEqual(await chooseCancellationRefund(deps, 'p2', { lineId: 'l1', choice: 'card' }), { status, body: { error } });

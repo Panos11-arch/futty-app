@@ -9,6 +9,9 @@
 -- €17.25 becomes credit; under 6 hours nothing comes back (€22.25 kept).
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 update public.booking_v2_settings set half_pitch_enabled = true;
 
 -- A half pitch 3 days ahead; side A (p_mode_a) paid 2 hours ago; unless

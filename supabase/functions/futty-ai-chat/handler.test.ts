@@ -54,7 +54,11 @@ const systemTexts = (request: Record<string, unknown>) => (request.system as { t
 const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
   {
     question: 'Can I get my money back if I cancel 3 hours before?',
-    facts: (r) => [`Less than ${hours(r.refund_cutoff_hours)} before kickoff: nothing back.`],
+    // P1a: each venue's own cutoff (7 December).
+    facts: (r) => [
+      `Each venue chooses when refunds stop: ${r.refund_cutoff_choices.slice(0, -1).join(', ')} or ${hours(r.refund_cutoff_choices.at(-1)!)} before kickoff`,
+      "After the venue's cutoff: nothing back.",
+    ],
   },
   {
     question: 'What happens if only 8 of us turn up?',
@@ -136,15 +140,15 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
   {
     question: 'If I cancel straight after booking, do I get everything back?',
     facts: (r) => [
-      `Within ${minutes(r.free_cancel_minutes)} of paying (booked more than ${hours(r.refund_cutoff_hours)} before kickoff): everything back`,
-      `From then until ${hours(r.refund_cutoff_hours)} before kickoff: ${euros(r.cancel_fee_cents)} is kept and the rest becomes venue credit`,
+      `Within ${minutes(r.free_cancel_minutes)} of paying, before the venue's cutoff: everything back`,
+      `${euros(r.cancel_fee_cents)} is kept and the rest goes back the way it was paid: to the card, and venue credit that paid goes back to that same credit`,
     ],
   },
   {
     question: 'What happens if the venue cancels our game?',
     facts: (r) => [
-      'The venue cancels: every player gets their full share back.',
-      `chooses a card refund (5–10 working days) or venue credit within ${hours(r.refund_choice_hours)}`,
+      'The venue cancels: every player gets their full share back at once, to their card',
+      'Cancelling never gives venue credit.',
     ],
   },
   {
@@ -158,10 +162,10 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
   {
     question: "We booked 5 v 5 but there are 12 of us. What happens to our money if we switch?",
     facts: (r) => [
-      'each player who has paid gets the difference in their share of the pitch price back as venue credit',
+      'each player who has paid gets the difference in their share of the pitch price back: credit that paid for the spot goes back to that credit first, the rest back to their card',
       'Example only: on a €60 pitch, €6.00 a player becomes €5.00, so €1.00 each.',
       `it is not the ${euros(r.cancel_fee_cents)} cancellation fee`,
-      "A cash player the venue hasn't marked as paid gets no credit and pays less in cash instead",
+      "A cash player the venue hasn't marked as paid pays less in cash instead",
       'When the booker paid for everyone, switching moves no money.',
     ],
   },
@@ -185,7 +189,7 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
   {
     question: 'Why do I have to accept "non-refundable"?',
     facts: (r) => [
-      `A share paid less than ${hours(r.refund_cutoff_hours)} before kickoff is taken straight away, and the player must first accept "This booking is non-refundable".`,
+      `A share paid after the venue's cutoff is taken straight away, and the player must first accept "This booking is non-refundable".`,
     ],
   },
   {
@@ -209,13 +213,13 @@ const QUESTIONS: { question: string; facts: (r: AppRules) => string[] }[] = [
       'It only warns; it never promises a cancellation.',
       'Forecast available closer to the date',
       'A venue can warn that conditions may be unsuitable',
-      `cancel at least ${hours(r.refund_cutoff_hours)} before kickoff to keep their money as venue credit`,
+      `cancel before the venue's cutoff to get their money back, less the ${euros(r.cancel_fee_cents)} cancellation fee`,
     ],
   },
   {
     question: 'Our captain cancelled the whole game. What does it cost him?',
     facts: (r) => [
-      `the booker pays ${euros(r.cancel_fee_cents)} for each other player whose payment was already taken (only when cancelled more than ${hours(r.refund_cutoff_hours)} before kickoff)`,
+      `the booker pays ${euros(r.cancel_fee_cents)} for each other player whose payment was already taken (only when cancelled before the venue's cutoff)`,
     ],
   },
   {
@@ -247,10 +251,12 @@ Deno.test("spec 13's numbers as they are today, written out", () => {
     'Service fee: €0.45 per player, however you pay.',
     'Standard accounts book up to 7 days ahead; Personal Premium books up to 14 days ahead.',
     'within 15 minutes of booking',
-    'Within 1 hour of paying (booked more than 6 hours before kickoff)',
-    '€1.00 is kept and the rest becomes venue credit',
-    'Less than 6 hours before kickoff: nothing back.',
-    'or venue credit within 48 hours',
+    // P1a (7 December): the venue's cutoff, €0.50, no credit.
+    'Each venue chooses when refunds stop: 6, 12 or 24 hours before kickoff (12 hours unless it chooses otherwise).',
+    "Within 1 hour of paying, before the venue's cutoff: everything back",
+    '€0.50 is kept and the rest goes back the way it was paid: to the card',
+    "After the venue's cutoff: nothing back.",
+    'Cancelling never gives venue credit.',
     'It expires 12 months after it\'s issued.',
     'held for the full pitch price 72 hours before kickoff',
     '2 hours after the match',
@@ -269,14 +275,14 @@ Deno.test('changing a rule changes the prompt, with no code change', () => {
   for (const fact of [
     '€0.90 per player when each pays, €0.60 per player when the booker pays for everyone',
     'Standard accounts book up to 3 days ahead; Personal Premium books up to 5 days ahead.',
-    'Less than 4 hours before kickoff: nothing back.',
+    'Each venue chooses when refunds stop: 4 or 8 hours before kickoff (8 hours unless it chooses otherwise).',
+    '€1.50 is kept and the rest goes back the way it was paid',
     'within 30 minutes of booking',
-    'or venue credit within 24 hours',
     '€4.49 a month',
     'a €0.10 service fee on your own spot',
     'Venues pay Futty €0.08 for each player booked in the app',
   ]) ok(after.includes(fact), fact);
-  ok(!after.includes('Less than 6 hours'), 'no trace of the old cutoff');
+  ok(!after.includes('6, 12 or 24 hours'), 'no trace of the old cutoff choices');
 });
 
 Deno.test('weather (P11): the thresholds follow app_rules, and forecasts are no longer "coming soon"', () => {
@@ -521,8 +527,9 @@ Deno.test("Booking v2 (B5): spec 13's numbers as they are today", () => {
     'within 15 minutes; otherwise his acceptance lapses',
     'Opposition invites close 24 hours before kickoff.',
     "No choice by 6 hours before kickoff: it's cancelled free.",
-    '€1.00 per player is kept and the rest becomes venue credit',
+    "until the venue's cutoff, €0.50 per player is kept and the rest goes back to his card",
   ]) ok(prompt.includes(fact), fact);
+  ok(!prompt.includes('becomes venue credit'), 'P1a: no cancellation gives credit');
 });
 
 Deno.test('Booking v2: Losers pay is offered (B1d), and the old modes are for older bookings only', () => {

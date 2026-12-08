@@ -84,6 +84,11 @@ describe('parseRules', () => {
     expect(parseRules(null)).toBeNull();
     expect(parseRules('rules')).toBeNull();
     expect(parseRules({ ...SPEC_RULES, refund_cutoff_hours: undefined })).toBeNull();
+    // P1a: the cutoffs a venue may choose are a list of whole hours.
+    expect(parseRules({ ...SPEC_RULES, refund_cutoff_choices: [] })).toBeNull();
+    expect(parseRules({ ...SPEC_RULES, refund_cutoff_choices: [6, 12.5] })).toBeNull();
+    expect(parseRules({ ...SPEC_RULES, refund_cutoff_choices: '6,12,24' })).toBeNull();
+    expect(parseRules({ ...SPEC_RULES, refund_cutoff_default_hours: null })).toBeNull();
     expect(parseRules({ ...SPEC_RULES, fee_each_pays_cents: 80.5 })).toBeNull();
     expect(parseRules({ ...SPEC_RULES, fee_each_pays_cents: '80' })).toBeNull();
     expect(parseRules({ ...SPEC_RULES, weather_thunderstorms: 'yes' })).toBeNull();
