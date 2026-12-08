@@ -6,7 +6,8 @@ import { t } from '@/lib/i18n';
 import { clearHasUsername } from '@/lib/profile-setup-flag';
 import { supabase } from '@/lib/supabase';
 
-const NETWORK_ERROR = 'Could not reach Futty. Check your connection and try again.';
+/** Read when it's needed, so it follows the phone's language. */
+const networkError = () => t('account.errors.network');
 
 /** Why the account wasn't deleted, and where the player can sort it out:
  *  'bookings' for upcoming games (My bookings), 'payments' for money owed
@@ -31,11 +32,11 @@ export async function deleteMyAccount(): Promise<DeleteFailure | null> {
   let userId: string;
   try {
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) return failure(NETWORK_ERROR);
+    if (error || !data.user) return failure(networkError());
     userId = data.user.id;
     usesApple = data.user.identities?.some((identity) => identity.provider === 'apple') ?? false;
   } catch {
-    return failure(NETWORK_ERROR);
+    return failure(networkError());
   }
 
   const body: { platform: string; appleAuthorizationCode?: string } = { platform: Platform.OS };

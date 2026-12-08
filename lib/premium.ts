@@ -1,5 +1,6 @@
 import { t } from '@/lib/i18n';
-import { type AppRules, daysText, eurosText } from '@/lib/rules';
+import { tCount } from '@/lib/i18n/format';
+import { type AppRules, eurosText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 
 // Team Premium is dropped (Panos, 7 December): every player needs his own
@@ -90,8 +91,8 @@ export function premiumPlans({
     {
       id: 'basic',
       sku: null,
-      title: 'Basic',
-      price: 'Free',
+      title: t('premium.plan.basic'),
+      price: t('premium.plan.free'),
       // Premium to play (Panos, 7 December): leagues and tournaments need Premium; EFEK is free.
       perks: [t('premiumToPlay.basicBook'), t('premiumToPlay.basicEfek')],
       current: tier === 'basic',
@@ -99,7 +100,7 @@ export function premiumPlans({
     {
       id: 'premium',
       sku: PERSONAL_PREMIUM_SKU,
-      title: 'Premium',
+      title: t('premium.plan.premium'),
       price: personalPremiumPriceLabel(rules, prices[PERSONAL_PREMIUM_SKU] ?? null),
       perks: personalPremiumPerks(rules),
       current: tier === 'premium',
@@ -110,10 +111,10 @@ export function premiumPlans({
     plans.push({
       id: 'premium_plus',
       sku: PREMIUM_PLUS_SKU,
-      title: 'Premium Plus',
-      price: `${plusPrice}/mo`,
+      title: t('premium.plan.plus'),
+      price: t('premium.perMonth', { price: plusPrice }),
       // "No ads" is the plan's label only: there are no ads yet (G4), so nothing more is promised.
-      perks: ['Everything in Premium', 'No ads'],
+      perks: [t('premium.plan.everything'), t('premium.plan.noAds')],
       current: tier === 'premium_plus',
     });
   }
@@ -140,7 +141,7 @@ export function defaultPlan(plans: PremiumPlanCard[], tier: PremiumTier): Premiu
  *  label in the rules; empty (a placeholder) when neither is there yet. */
 export function personalPremiumPriceLabel(rules: AppRules | null, livePrice?: string | null): string {
   const price = livePrice ?? rules?.premium_price_label;
-  return price ? `${price}/mo` : '';
+  return price ? t('premium.perMonth', { price }) : '';
 }
 
 /** Whether the store's live price and the rules' label are different
@@ -176,10 +177,13 @@ export function personalPremiumPerks(rules: AppRules | null): string[] {
   return rules
     ? [
         t('premiumToPlay.playLeagues'),
-        `Book up to ${daysText(rules.window_premium_days)} ahead, not just ${rules.window_standard_days}`,
+        tCount('premium.perks.bookAhead', rules.window_premium_days, { standard: rules.window_standard_days }),
         rules.fee_premium_cents === 0
-          ? 'No service fee on your own spot'
-          : `A ${eurosText(rules.fee_premium_cents)} service fee on your own spot, not ${eurosText(rules.fee_each_pays_cents)}`,
+          ? t('premium.perks.noFee')
+          : t('premium.perks.fee', {
+              fee: eurosText(rules.fee_premium_cents),
+              usual: eurosText(rules.fee_each_pays_cents),
+            }),
       ]
     : [];
 }

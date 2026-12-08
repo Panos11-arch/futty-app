@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FollowFutty } from '@/components/follow-futty';
 import { MenuRow, MenuSection } from '@/components/menu-row';
 import { useAuth } from '@/lib/auth';
+import { useTranslation } from '@/lib/i18n';
 import { resetInviteLinks } from '@/lib/invite-links';
 import { fetchMyPlayerCard } from '@/lib/player-card';
 import { rateFuttyUrl } from '@/lib/match/store-review';
@@ -37,6 +38,7 @@ import { makeStyles } from '@/lib/theme';
  */
 export default function AccountMenuScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { signOut } = useAuth();
   const profile = useProfile();
   const premium = isPremiumPlayer(profile) === true;
@@ -59,22 +61,20 @@ export default function AccountMenuScreen() {
   async function shareProfile() {
     const name = profile.status === 'ready' ? profile.profile.username ?? profile.profile.full_name : null;
     await Share.share({
-      message: name
-        ? `Play with me on Futty — find me as @${name}.`
-        : 'Play with me on Futty — book pitches, join squads, and track your games.',
+      message: name ? t('account.share.withName', { name }) : t('account.share.plain'),
     });
   }
 
   // S20A (c): every futty.app/i link he shared stops working; the next share makes a new one.
   function confirmResetInviteLink() {
-    Alert.alert('Reset your invite link? Old links stop working.', undefined, [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('account.resetLink.confirm'), undefined, [
+      { text: t('account.resetLink.cancel'), style: 'cancel' },
       {
-        text: 'Reset',
+        text: t('account.resetLink.reset'),
         style: 'destructive',
         onPress: async () => {
           const result = await resetInviteLinks().catch(() => ({ error: 'network' }));
-          Alert.alert('error' in result ? 'Couldn’t reset your invite link. Try again.' : 'Invite link reset.');
+          Alert.alert('error' in result ? t('account.resetLink.failed') : t('account.resetLink.done'));
         },
       },
     ]);
@@ -88,21 +88,21 @@ export default function AccountMenuScreen() {
             testID="account-my-bookings"
             tone="night"
             icon="sportscourt.fill"
-            label="My bookings"
+            label={t('account.menu.myBookings')}
             onPress={() => router.push('/my-bookings')}
           />
           <MenuRow
             testID="account-payments"
             tone="night"
             icon="creditcard.fill"
-            label="Payments"
+            label={t('account.menu.payments')}
             onPress={() => router.push('/account/payments')}
           />
           <MenuRow
             testID="account-messages"
             tone="night"
             icon="bubble.left.fill"
-            label="Messages"
+            label={t('account.menu.messages')}
             badge={unread}
             onPress={() => router.push('/messages')}
           />
@@ -110,28 +110,28 @@ export default function AccountMenuScreen() {
             testID="account-saved-searches"
             tone="night"
             icon="magnifyingglass"
-            label="Saved searches"
+            label={t('account.menu.savedSearches')}
             onPress={() => router.push('/account/saved-searches')}
           />
           <MenuRow
             testID="account-premium"
             tone="positive"
             icon="crown.fill"
-            label={premium ? 'Manage Premium' : 'Go Premium'}
+            label={premium ? t('account.menu.managePremium') : t('premiumToPlay.goPremium')}
             onPress={() => router.push('/account/premium')}
           />
           <MenuRow
             testID="account-settings"
             tone="night"
             icon="gearshape.fill"
-            label="Settings"
+            label={t('settings.title')}
             onPress={() => router.push('/account/settings')}
           />
           <MenuRow
             testID="account-help"
             tone="night"
             icon="questionmark.circle.fill"
-            label="Help"
+            label={t('help.title')}
             onPress={() => router.push('/account/help')}
           />
           {isVenueStaff(profile) ? (
@@ -139,7 +139,7 @@ export default function AccountMenuScreen() {
               testID="account-venue-dashboard"
               tone="night"
               icon="building.columns.fill"
-              label="Venue dashboard"
+              label={t('account.menu.venueDashboard')}
               onPress={() => router.push('/venue-dashboard')}
             />
           ) : null}
@@ -148,7 +148,7 @@ export default function AccountMenuScreen() {
               testID="account-tournaments-admin"
               tone="night"
               icon="trophy.fill"
-              label="Tournaments"
+              label={t('account.menu.tournaments')}
               onPress={() => router.push('/admin/tournaments')}
             />
           ) : null}
@@ -157,68 +157,78 @@ export default function AccountMenuScreen() {
               testID="account-moderation-admin"
               tone="night"
               icon="shield.fill"
-              label="Moderation"
+              label={t('account.menu.moderation')}
               onPress={() => router.push(MODERATION_HREF)}
             />
           ) : null}
         </MenuSection>
 
-        <MenuSection title="More">
+        <MenuSection title={t('account.menu.more')}>
           {/* tab-play: this row now does the old Play tab's job (.maestro). */}
-          <MenuRow testID="tab-play" icon="sportscourt.fill" label="Play" onPress={() => router.push('/play')} />
+          <MenuRow
+            testID="tab-play"
+            icon="sportscourt.fill"
+            label={t('nav.tabs.play')}
+            onPress={() => router.push('/play')}
+          />
           {/* G1: Futty Games, also Home's last section. */}
           <MenuRow
             testID="account-futty-games"
             icon="soccerball"
-            label="Futty Games"
+            label={t('games.title')}
             onPress={() => router.push('/games')}
           />
           {/* S6: the posts list (publish your games, older opposition posts). */}
           <MenuRow
             testID="account-posts"
             icon="person.2.fill"
-            label="Posts"
+            label={t('account.menu.posts')}
             onPress={() => router.push('/squad-posts')}
           />
           <MenuRow
             testID="account-leaderboards"
             icon="trophy.fill"
-            label="Leaderboards"
+            label={t('account.menu.leaderboards')}
             onPress={() => router.push('/match/leaderboards')}
           />
           {/* S8: the streak left the Profile tab (image 19). Teammates moved back to Profile (Panos, 26 November). */}
           <MenuRow
             testID="account-streak"
             icon="calendar"
-            label="Streak"
+            label={t('account.menu.streak')}
             onPress={() => router.push('/account/activity/streak')}
           />
           <MenuRow
             testID="account-activity"
             icon="flag.checkered"
-            label="Your activity"
+            label={t('account.menu.activity')}
             onPress={() => router.push('/account/activity')}
           />
           <MenuRow
             testID="account-edit-profile"
             icon="pencil"
-            label="Edit profile"
+            label={t('nav.titles.editProfile')}
             onPress={() => router.push('/edit-profile')}
           />
           {canShare ? (
-            <MenuRow testID="account-share-profile" icon="square.and.arrow.up" label="Share profile" onPress={shareProfile} />
+            <MenuRow
+              testID="account-share-profile"
+              icon="square.and.arrow.up"
+              label={t('account.menu.shareProfile')}
+              onPress={shareProfile}
+            />
           ) : null}
           <MenuRow
             testID="account-reset-invite-link"
             icon="key.fill"
-            label="Reset invite link"
+            label={t('account.menu.resetInviteLink')}
             onPress={confirmResetInviteLink}
           />
           {storeUrl ? (
             <MenuRow
               testID="account-rate-futty"
               icon="star.fill"
-              label="Rate Futty"
+              label={t('account.menu.rateFutty')}
               onPress={() => Linking.openURL(storeUrl).catch(() => {})}
             />
           ) : null}
@@ -231,7 +241,7 @@ export default function AccountMenuScreen() {
             <MenuRow
               testID="account-log-out"
               icon="rectangle.portrait.and.arrow.right"
-              label="Log out"
+              label={t('account.menu.logOut')}
               destructive
               onPress={signOut}
             />

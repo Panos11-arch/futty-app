@@ -9,6 +9,7 @@ import path from 'node:path';
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
+import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { stringsIn } from '@/tests/words-source';
 
@@ -174,6 +175,8 @@ export const PILOT_FILES = [
   ...N4B_5D_FILES,
   // N4c-1a: a notification's words, built from its values.
   'lib/notification-words.ts',
+  // N4b-1b: the rest of Account (tests/n4b1b/files.ts).
+  ...N4B_1B_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -245,6 +248,15 @@ const NOT_ON_SCREEN = new Set([
   'X',
   'O',
   'team- x',
+  // N4b-1b: the child safety email's subject stays English, like Futty
+  // Support above, so support can sort it (my call); the Premium app icon's
+  // id in app.json; and a development build's console warning.
+  'Child safety',
+  // N4b-1b: DocEmailLink's mailto link, not words.
+  'mailto: x x',
+  '?subject= x',
+  'Premium',
+  "Personal Premium: the store's price ( x ) differs from app_rules.premium_price_label ( x ). Fix App Store Connect or the rule.",
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

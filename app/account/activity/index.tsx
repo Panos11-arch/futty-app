@@ -10,18 +10,20 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useRecentResults } from '@/lib/use-recent-results';
 
 export default function ActivityScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const recentResults = useRecentResults();
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.section}>
-          <SectionHeader title="Recent results" />
+          <SectionHeader title={t('home.recent.title')} />
           {recentResults.status === 'loading' ? (
             <Card testID="results-skeleton">
               <SkeletonText lines={3} />
@@ -30,12 +32,12 @@ export default function ActivityScreen() {
           {recentResults.status === 'error' ? (
             <Banner
               tone="danger"
-              message="Could not load your results."
-              action={{ label: 'Try again', onPress: recentResults.reload }}
+              message={t('account.activity.resultsFailed')}
+              action={{ label: t('account.activity.tryAgain'), onPress: recentResults.reload }}
             />
           ) : null}
           {recentResults.status === 'ready' && recentResults.results.length === 0 ? (
-            <EmptyState icon="sportscourt.fill" message="No results yet." />
+            <EmptyState icon="sportscourt.fill" message={t('account.activity.noResults')} />
           ) : null}
           {recentResults.status === 'ready' && recentResults.results.length > 0 ? (
             <RecentResultRows results={recentResults.results} testIDPrefix="activity-result" />
@@ -47,14 +49,14 @@ export default function ActivityScreen() {
             testID="activity-matches"
             tone="night"
             icon="calendar"
-            label="Matches"
+            label={t('account.activity.matches')}
             onPress={() => router.push('/account/activity/matches')}
           />
           <MenuRow
             testID="activity-teams"
             tone="night"
             icon="shield.fill"
-            label="Teams"
+            label={t('account.activity.teams')}
             onPress={() => router.push('/account/activity/teams')}
           />
         </MenuSection>

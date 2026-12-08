@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, IconButton, IconSymbol, SkeletonBlock, Text } from '@/components/ui';
 import { DISABLED_OPACITY, ICON, MIN_TOUCH, slopTo44 } from '@/components/ui/foundation';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
+import { t, useTranslation } from '@/lib/i18n';
 import { defaultPlan, planAction, type PremiumPlanCard, type PremiumTier } from '@/lib/premium';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -34,6 +35,7 @@ export type PlansViewProps = {
 
 export function PlansView(props: PlansViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { plans, tier } = props;
   const [picked, setPicked] = useState<PremiumTier | null>(null);
   // Picked again when the player's plan or the store's plans change.
@@ -46,25 +48,25 @@ export function PlansView(props: PlansViewProps) {
   return (
     <SafeAreaView testID="premium-plans-screen" style={styles.screen} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <IconButton icon="xmark" variant="surface" accessibilityLabel="Close" onPress={props.onClose} />
+        <IconButton icon="xmark" variant="surface" accessibilityLabel={t('ui.close')} onPress={props.onClose} />
         {props.purchasable ? (
           <Pressable
             testID="premium-restore"
             accessibilityRole="button"
-            accessibilityLabel="Restore purchases"
+            accessibilityLabel={t('premium.plans.restore')}
             accessibilityState={{ disabled: props.busy || !props.connected }}
             disabled={props.busy || !props.connected}
             hitSlop={slopTo44(controlSize.pill.sm)}
             onPress={props.onRestore}
             style={[styles.restore, (props.busy || !props.connected) && styles.inactive]}>
-            <Text variant="callout">Restore purchases</Text>
+            <Text variant="callout">{t('premium.plans.restore')}</Text>
           </Pressable>
         ) : null}
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
         <Text variant="display" accessibilityRole="header">
-          Choose your plan
+          {t('premium.plans.choose')}
         </Text>
         {tier === null ? (
           <View testID="premium-plans-loading" style={styles.cards}>
@@ -86,7 +88,7 @@ export function PlansView(props: PlansViewProps) {
         ) : null}
         {!props.purchasable ? (
           <Text variant="callout" tone="inkMuted">
-            Purchasing is available on iOS only for now.
+            {t('premium.plans.iosOnly')}
           </Text>
         ) : null}
       </ScrollView>
@@ -95,7 +97,7 @@ export function PlansView(props: PlansViewProps) {
         <View style={styles.footer}>
           <Button
             testID="premium-action"
-            label={action === 'upgrade' ? 'Upgrade' : 'Manage'}
+            label={action === 'upgrade' ? t('premium.plans.upgrade') : t('premium.plans.manage')}
             size="lg"
             fullWidth
             loading={props.busy && action === 'upgrade'}
@@ -115,13 +117,14 @@ export function PlansView(props: PlansViewProps) {
  *  at the top right (R5c part 2, image 25). */
 function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected: boolean; onPress: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const ink = selected ? 'onNight' : 'ink';
   return (
     <Pressable
       testID={`premium-plan-${plan.id}`}
       accessibilityRole="radio"
-      accessibilityLabel={[plan.title, plan.price, plan.current ? 'Current' : null].filter(Boolean).join(', ')}
+      accessibilityLabel={planLabel(plan)}
       accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
       style={[styles.card, selected && styles.cardSelected]}>
@@ -133,7 +136,7 @@ function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected
           {plan.current ? (
             <View testID={`premium-plan-${plan.id}-current`} style={[styles.tag, selected && styles.tagOnNight]}>
               <Text variant="caption" tone={selected ? 'greenInk' : 'onNight'}>
-                Current
+                {t('premium.plans.current')}
               </Text>
             </View>
           ) : null}
@@ -157,6 +160,14 @@ function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected
       ))}
     </Pressable>
   );
+}
+
+/** A plan for VoiceOver: its name, its price when there is one, and
+ *  "Current" on the player's own plan. */
+function planLabel(plan: PremiumPlanCard): string {
+  if (!plan.price) return plan.current ? t('premium.plans.cardNoPriceCurrentLabel', { title: plan.title }) : plan.title;
+  const values = { title: plan.title, price: plan.price };
+  return plan.current ? t('premium.plans.cardCurrentLabel', values) : t('premium.plans.cardLabel', values);
 }
 
 const useStyles = makeStyles(({ colors }) => ({

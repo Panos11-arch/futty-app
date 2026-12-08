@@ -11,6 +11,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { IconCircle } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { isPremiumPlayer, personalPremiumPriceLabel } from '@/lib/premium';
 import { usePremiumStorePrice } from '@/lib/use-premium-store-price';
@@ -31,6 +32,7 @@ type PlanRow = {
  *  anything inline here. Team Premium is dropped (Panos, 7 December). */
 export default function GoPremiumScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const profile = useProfile();
   // The Premium price label is a rule (P10); blank until the rules are loaded.
   const rulesState = useRules().state;
@@ -54,7 +56,7 @@ export default function GoPremiumScreen() {
     {
       plan: 'personal',
       icon: 'star.fill',
-      title: 'Personal Premium',
+      title: t('premium.personal.title'),
       priceLabel: personalPremiumPriceLabel(rules, storePrice),
       active: isPremiumPlayer(profile) === true,
     },
@@ -74,13 +76,17 @@ export default function GoPremiumScreen() {
               <ListRow
                 variant="pill"
                 title={row.title}
-                accessibilityLabel={`${row.title}, ${row.disabledNote ?? row.priceLabel}, ${row.active ? 'Active' : 'Off'}`}
+                accessibilityLabel={t('premium.personal.rowLabel', {
+                  title: row.title,
+                  price: row.disabledNote ?? row.priceLabel,
+                  status: row.active ? t('premium.personal.active') : t('premium.personal.off'),
+                })}
                 subtitle={row.disabledNote ?? row.priceLabel}
                 leading={{ circle: <IconCircle icon={row.icon} tone="positive" testID={`plan-${row.plan}-circle`} /> }}
                 trailing={
                   <StatusPill
                     testID={`plan-${row.plan}-status`}
-                    label={row.active ? 'Active' : 'Off'}
+                    label={row.active ? t('premium.personal.active') : t('premium.personal.off')}
                     tone={row.active ? 'positive' : 'neutral'}
                   />
                 }

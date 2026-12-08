@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import { PlansView } from '@/components/premium/plans-view';
 import { useAdsLive } from '@/lib/ads';
 import { describeFunctionError } from '@/lib/edge-functions';
+import { t } from '@/lib/i18n';
 import { syncPremiumIconAfterPurchase } from '@/lib/premium-icon';
 import {
   PERSONAL_PREMIUM_SKU,
@@ -39,7 +40,7 @@ function PersonalPlans() {
   const [error, setError] = useState<string | null>(null);
 
   const { connected, subscriptions, fetchProducts, requestPurchase, finishTransaction, restorePurchases } = useIAP({
-    onError: (connectionError) => setError(`Connection error: ${connectionError.message}`),
+    onError: (connectionError) => setError(t('premium.errors.connection', { message: connectionError.message })),
     onPurchaseSuccess: async (purchase) => {
       if (!PERSONAL_PREMIUM_SKUS.includes(purchase.productId) || !purchase.transactionId) return;
       setBusy(true);
@@ -50,7 +51,7 @@ function PersonalPlans() {
         // transaction on the next launch, so a transient verify failure
         // gets a free retry instead of silently losing the purchase.
         setBusy(false);
-        setError(result.error ? await describeFunctionError(result.error) : 'Apple could not verify this purchase.');
+        setError(result.error ? await describeFunctionError(result.error) : t('premium.errors.appleVerify'));
         return;
       }
       await finishTransaction({ purchase, isConsumable: false });
@@ -74,7 +75,9 @@ function PersonalPlans() {
   }, [connected, fetchProducts]);
 
   // The store's live prices (F6): a plan the store didn't return has none.
-  const prices: Record<string, string | null> = Object.fromEntries(subscriptions.map((s) => [s.id, s.displayPrice ?? null]));
+  const prices: Record<string, string | null> = Object.fromEntries(
+    subscriptions.map((product) => [product.id, product.displayPrice ?? null]),
+  );
   const livePremium = prices[PERSONAL_PREMIUM_SKU] ?? null;
   useEffect(() => {
     warnIfPremiumPriceDiffers(livePremium, rules?.premium_price_label);
@@ -91,7 +94,7 @@ function PersonalPlans() {
       // Outcome arrives via onPurchaseSuccess/onPurchaseError above.
     } catch (requestError) {
       setBusy(false);
-      setError(requestError instanceof Error ? requestError.message : 'Could not start purchase.');
+      setError(requestError instanceof Error ? requestError.message : t('premium.errors.start'));
     }
   }
 
@@ -99,7 +102,7 @@ function PersonalPlans() {
     try {
       await deepLinkToSubscriptions();
     } catch {
-      setError('Could not open subscriptions. Use Settings > Apple ID > Subscriptions.');
+      setError(t('premium.errors.subscriptions'));
     }
   }
 

@@ -1607,5 +1607,121 @@
       "body": "{venue}, {time}",
       "body_no_venue": "{time}"
     }
+  },
+  "account": {
+    "menu": {
+      "myBookings": "My bookings",
+      "payments": "Payments",
+      "messages": "Messages",
+      "savedSearches": "Saved searches",
+      "managePremium": "Manage Premium",
+      "venueDashboard": "Venue dashboard",
+      "tournaments": "Tournaments",
+      "moderation": "Moderation",
+      "more": "More",
+      "posts": "Posts",
+      "leaderboards": "Leaderboards",
+      "streak": "Streak",
+      "activity": "Your activity",
+      "shareProfile": "Share profile",
+      "resetInviteLink": "Reset invite link",
+      "rateFutty": "Rate Futty",
+      "logOut": "Log out"
+    },
+    "share": {
+      "withName": "Play with me on Futty — find me as @{name}.",
+      "plain": "Play with me on Futty — book pitches, join squads, and track your games."
+    },
+    "resetLink": {
+      "confirm": "Reset your invite link? Old links stop working.",
+      "cancel": "Cancel",
+      "reset": "Reset",
+      "failed": "Couldn’t reset your invite link. Try again.",
+      "done": "Invite link reset."
+    },
+    "errors": {
+      "network": "Could not reach Futty. Check your connection and try again."
+    },
+    "activity": {
+      "resultsFailed": "Could not load your results.",
+      "tryAgain": "Try again",
+      "noResults": "No results yet.",
+      "matches": "Matches",
+      "teams": "Teams",
+      "matchesFailed": "Could not load your matches.",
+      "noMatches": "No matches logged yet.",
+      "teamsFailed": "Could not load your teams.",
+      "noTeams": "You’re not on a team yet.",
+      "substitute": "Substitute",
+      "teamSubtitle": "{role} · {city}",
+      "record": "{played}P {won}W {drawn}D {lost}L",
+      "teamLabel": "{name}, {role}, {city}, {played} played, {won} won, {drawn} drawn, {lost} lost",
+      "teamNoCityLabel": "{name}, {role}, {played} played, {won} won, {drawn} drawn, {lost} lost"
+    },
+    "docs": {
+      "lastUpdated": "Last updated",
+      "childSafety": {
+        "title": "Child safety"
+      },
+      "terms": {
+        "intro": "These terms govern your use of Futty. By creating an account, you agree to them.",
+        "error": "The booking and payment terms couldn’t be loaded. Check your connection and try again.",
+        "tryAgain": "Try again",
+        "contact": "Contact"
+      },
+      "howItWorks": {
+        "intro": "Book a pitch, fill the game, and Futty keeps the score.",
+        "bookTitle": "1. Book a pitch",
+        "bookBody": "Tap Book a pitch on Home, tap a time, pick a pitch, then Continue and Pay. Futty adds a service fee per player. You see every amount before you pay.",
+        "fillTitle": "2. Fill the game",
+        "needPlayers": "Need players? Post it from your booking and anyone can join.",
+        "needOpposition": "Need opposition? Post it as a team and another captain can take it.",
+        "openPosts": "Open posts show in Community.",
+        "leaguesTitle": "3. Leagues",
+        "leaguesBody": "Enter your team from Leagues on Home. The two captains agree a date for each fixture. Each captain logs the score after the game; once both match, it's confirmed.",
+        "statsTitle": "4. Stats and Premium",
+        "statsBody": "Every confirmed result adds to your games, goals and win rate. Premium players book further ahead and pay no service fee on their own spot."
+      }
+    }
+  },
+  "premium": {
+    "plan": {
+      "basic": "Basic",
+      "free": "Free",
+      "premium": "Premium",
+      "plus": "Premium Plus",
+      "everything": "Everything in Premium",
+      "noAds": "No ads"
+    },
+    "perMonth": "{price}/mo",
+    "perks": {
+      "bookAhead_one": "Book up to {count} day ahead, not just {standard}",
+      "bookAhead_other": "Book up to {count} days ahead, not just {standard}",
+      "noFee": "No service fee on your own spot",
+      "fee": "A {fee} service fee on your own spot, not {usual}"
+    },
+    "personal": {
+      "title": "Personal Premium",
+      "active": "Active",
+      "off": "Off",
+      "rowLabel": "{title}, {price}, {status}"
+    },
+    "plans": {
+      "restore": "Restore purchases",
+      "choose": "Choose your plan",
+      "current": "Current",
+      "iosOnly": "Purchasing is available on iOS only for now.",
+      "upgrade": "Upgrade",
+      "manage": "Manage",
+      "cardLabel": "{title}, {price}",
+      "cardCurrentLabel": "{title}, {price}, Current",
+      "cardNoPriceCurrentLabel": "{title}, Current"
+    },
+    "errors": {
+      "connection": "Connection error: {message}",
+      "appleVerify": "Apple could not verify this purchase.",
+      "start": "Could not start purchase.",
+      "subscriptions": "Could not open subscriptions. Use Settings > Apple ID > Subscriptions."
+    }
   }
 }
