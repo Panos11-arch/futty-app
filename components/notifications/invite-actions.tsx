@@ -25,13 +25,14 @@ export function inviteIdOf(notification: AppNotification) {
     : null;
 }
 
+/** What was decided: a key per status (S20A (b): expired, the side filled
+ *  or the game started; lapsed, he didn't pay in time). */
 const ANSWERED: Record<Exclude<InviteStatus, 'pending'>, string> = {
-  accepted: 'Accepted',
-  declined: 'Declined',
-  cancelled: 'Cancelled',
-  // S20A (b): the side filled or the game started; or he didn't pay in time.
-  expired: 'Expired',
-  lapsed: 'Lapsed',
+  accepted: 'inbox.answered.accepted',
+  declined: 'inbox.answered.declined',
+  cancelled: 'inbox.answered.cancelled',
+  expired: 'inbox.answered.expired',
+  lapsed: 'inbox.answered.lapsed',
 };
 
 /** Accept / Decline on a team or booking invite, or what was decided. */
@@ -60,7 +61,7 @@ export function InviteActions({
   if (status !== 'pending') {
     return (
       <Text variant="callout" tone="inkMuted">
-        {ANSWERED[status]}
+        {t(ANSWERED[status])}
       </Text>
     );
   }
@@ -94,15 +95,15 @@ export function InviteActions({
       <View style={styles.inviteButtons}>
         {cashOk ? (
           <>
-            <Button testID={`notifications-invite-card-${notification.id}`} label="Pay by card" size="sm" loading={busy === 'card'} disabled={!!busy} onPress={() => answer('accept', 'card')} />
-            <Button testID={`notifications-invite-cash-${notification.id}`} label="Pay in cash" size="sm" variant="secondary" loading={busy === 'cash'} disabled={!!busy} onPress={() => answer('accept', 'cash')} />
+            <Button testID={`notifications-invite-card-${notification.id}`} label={t('inbox.payCard')} size="sm" loading={busy === 'card'} disabled={!!busy} onPress={() => answer('accept', 'card')} />
+            <Button testID={`notifications-invite-cash-${notification.id}`} label={t('inbox.payCash')} size="sm" variant="secondary" loading={busy === 'cash'} disabled={!!busy} onPress={() => answer('accept', 'cash')} />
           </>
         ) : (
-          <Button testID={`notifications-invite-accept-${notification.id}`} label="Accept" size="sm" loading={busy === 'accept'} disabled={!!busy} onPress={() => answer('accept')} />
+          <Button testID={`notifications-invite-accept-${notification.id}`} label={t('inbox.accept')} size="sm" loading={busy === 'accept'} disabled={!!busy} onPress={() => answer('accept')} />
         )}
         <Button
           testID={`notifications-invite-decline-${notification.id}`}
-          label="Decline"
+          label={t('inbox.decline')}
           size="sm"
           variant="secondary"
           loading={busy === 'decline'}

@@ -809,5 +809,164 @@
     "number": "Phone number",
     "selectCountry": "Select country",
     "wrongLength": "{country} numbers should be {digits} digits."
+  },
+  "home": {
+    "greeting": "Ready for your next game, {name}?",
+    "greetingNoName": "Ready for your next game?",
+    "actions": {
+      "book": "Book a pitch",
+      "findMatch": "Find a match",
+      "leagues": "Leagues",
+      "event": "Join an event"
+    },
+    "banner": {
+      "teamOfTheWeek": "Team of the Week",
+      "profile": "Your profile",
+      "leagues": "Leagues"
+    },
+    "tryAgain": "Try again",
+    "seeAll": "See all",
+    "featured": {
+      "title": "Featured event",
+      "league": "League · Sign-up open",
+      "tournament": "Tournament · {status}",
+      "teams_one": "{count} team",
+      "teams_other": "{count} teams",
+      "comingSoon": "Coming soon",
+      "join": "Join"
+    },
+    "games": {
+      "title": "Futty Games",
+      "loadError": "Could not load Futty Games."
+    },
+    "feedback": {
+      "loadError": "Could not load your games to rate.",
+      "question": "How was the game at {venue}?",
+      "notNow": "Not now"
+    },
+    "needPlayers": {
+      "title": "Games needing players",
+      "loadError": "Could not load games needing players.",
+      "spots_one": "{count} spot",
+      "spots_other": "{count} spots"
+    },
+    "recent": {
+      "title": "Recent results",
+      "loadError": "Could not load your results."
+    },
+    "upcoming": {
+      "title": "Upcoming matches",
+      "loadError": "Could not load your bookings."
+    },
+    "owed": {
+      "pay": "Pay what I owe"
+    },
+    "invite": {
+      "joinTeam": "Join {team}?",
+      "joinGame": "Join {name}’s game?",
+      "joinTheGame": "Join the game?",
+      "addFriend": "Add {name}?",
+      "player": "Player",
+      "share": "Your share is {amount}.",
+      "teamLine": "{name} invited you to their team.",
+      "friendLine": "{name} invited you to Futty with their link.",
+      "decline": "Decline",
+      "payCard": "Pay by card",
+      "payCash": "Pay in cash",
+      "accept": "Accept",
+      "counter": "Invite {index} of {total}",
+      "heading": "Invite"
+    },
+    "logScore": {
+      "title": "Log the score",
+      "homeTeam": "Home team",
+      "awayTeam": "Away team",
+      "versus": "{home} vs {away}",
+      "log": "Log score",
+      "bookedVenue": "Booked venue",
+      "viewAll": "View all {total}",
+      "errors": {
+        "check": "Could not load the scores to check.",
+        "friendly": "Could not load friendly matches.",
+        "fixtures": "Could not load fixtures.",
+        "unscored": "Could not load past bookings.",
+        "results": "Could not load your games waiting for a score.",
+        "votes": "Could not load your man of the match votes.",
+        "links": "Could not check which games have a match record."
+      }
+    },
+    "calendar": {
+      "title": "Futty {format} at {venue}",
+      "titleNoFormat": "Futty at {venue}",
+      "pitch": "Pitch: {pitch}",
+      "players": "Who's playing: {names}",
+      "open": "Open in Futty: {url}"
+    }
+  },
+  "inbox": {
+    "groups": {
+      "last7": "Last 7 days",
+      "last30": "Last 30 days",
+      "earlier": "Earlier"
+    },
+    "time": {
+      "now": "now",
+      "minutes": "{minutes}m",
+      "hours": "{hours}h",
+      "days": "{days}d",
+      "weeks": "{weeks}w"
+    },
+    "games_one": "{count} game",
+    "games_other": "{count} games",
+    "updates_one": "{count} update",
+    "updates_other": "{count} updates",
+    "groupLine": "{games} · {updates}",
+    "groupOpenLine": "{updates} about {games}",
+    "groupLabel": "{type}, {updates}, {state}. {title}. {body}",
+    "unread": "unread",
+    "read": "read",
+    "rowLabel": "{title}. {body}",
+    "rowLabelUnread": "Unread. {title}. {body}",
+    "markReadError": "Couldn’t mark as read. Try again.",
+    "loadError": "Couldn’t load notifications.",
+    "tryAgain": "Try again",
+    "empty": "No notifications yet",
+    "openSettings": "Open settings",
+    "showAll": "Show all",
+    "showLess": "Show less",
+    "showAllLabel": "Show all, {type}",
+    "showLessLabel": "Show less, {type}",
+    "markAllRead": "Mark all read",
+    "openDisc": "Open {name}",
+    "answered": {
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "cancelled": "Cancelled",
+      "expired": "Expired",
+      "lapsed": "Lapsed"
+    },
+    "accept": "Accept",
+    "decline": "Decline",
+    "payCard": "Pay by card",
+    "payCash": "Pay in cash",
+    "types": {
+      "booking_switched": "Booking switched",
+      "gipedo_no_opponent": "Gipedo no opponent",
+      "gipedo_opponent_left": "Gipedo opponent left",
+      "gipedo_pulled_out": "Gipedo pulled out",
+      "gipedo_settled": "Gipedo settled",
+      "no_opponent": "No opponent",
+      "no_opponent_reminder": "No opponent reminder",
+      "opposition_found": "Opposition found",
+      "opposition_invite": "Opposition invite",
+      "opposition_lapsed": "Opposition lapsed",
+      "opposition_left": "Opposition left",
+      "tournament_cancelled": "Tournament cancelled",
+      "tournament_deadline_moved": "Tournament deadline moved",
+      "tournament_entry_refunded": "Tournament entry refunded",
+      "tournament_moved_up": "Tournament moved up",
+      "tournament_sub_dropped": "Tournament sub dropped",
+      "tournament_team_released": "Tournament team released"
+    }
   }
 }

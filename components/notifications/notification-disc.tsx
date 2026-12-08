@@ -13,6 +13,7 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { radius, space, type ColorName } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { teamHref } from '@/lib/messages';
 import type { Disc, DiscPlayer, DiscTeam, NotificationIcon, NotificationTone } from '@/lib/notification-inbox';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -65,6 +66,7 @@ export function NotificationDisc({ count, ...disc }: NotificationDiscProps) {
 function DiscFace({ id, disc, icon, players, teams, loading }: Omit<NotificationDiscProps, 'count'>) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
 
   if (disc.kind === 'player' && players[disc.profileId]) {
@@ -73,7 +75,7 @@ function DiscFace({ id, disc, icon, players, teams, loading }: Omit<Notification
       <Pressable
         testID={`notifications-disc-player-${id}`}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${player.name}`}
+        accessibilityLabel={t('inbox.openDisc', { name: player.name })}
         onPress={() => openPlayer(disc.profileId)}
         style={styles.disc}>
         <Avatar name={player.name} kit={player.kit} size={DISC_SIZE} />
@@ -87,7 +89,7 @@ function DiscFace({ id, disc, icon, players, teams, loading }: Omit<Notification
       <Pressable
         testID={`notifications-disc-team-${id}`}
         accessibilityRole="button"
-        accessibilityLabel={`Open ${team.name}`}
+        accessibilityLabel={t('inbox.openDisc', { name: team.name })}
         onPress={() => router.push(teamHref(disc.teamId))}
         style={styles.disc}>
         <TeamBadge name={team.name} kitColour={team.kitColour} size={DISC_SIZE} />

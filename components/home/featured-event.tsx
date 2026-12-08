@@ -21,12 +21,14 @@ import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { type FeaturedEvent as Event, featuredEventRoute } from '@/lib/featured-event';
 import { formatMatchDate } from '@/lib/match/format';
 import { entryFeeAmount, signUpLabel } from '@/lib/match/tournament-api';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFeaturedEvent } from '@/lib/use-featured-event';
 
 function kindLabel(event: Event): string {
-  if (event.kind === 'league') return 'League · Sign-up open';
-  return `Tournament · ${signUpLabel(event.signUp)}`;
+  if (event.kind === 'league') return t('home.featured.league');
+  return t('home.featured.tournament', { status: signUpLabel(event.signUp) });
 }
 
 /** A league: the format and the Cyprus start day. A tournament: "16 teams",
@@ -34,7 +36,7 @@ function kindLabel(event: Event): string {
 export function featuredEventFacts(event: Event): string[] {
   if (event.kind === 'tournament') {
     // No team limit (the EFEK tournament): no teams pill, never "null teams".
-    const parts = [...(event.maxTeams === null ? [] : [`${event.maxTeams} teams`]), event.format];
+    const parts = [...(event.maxTeams === null ? [] : [tCount('home.featured.teams', event.maxTeams)]), event.format];
     if (event.entryFeeCents > 0) parts.push(entryFeeAmount(event.entryFeeCents));
     return parts;
   }
@@ -44,6 +46,7 @@ export function featuredEventFacts(event: Event): string[] {
 export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  useTranslation();
   const featured = useFeaturedEvent();
 
   useReloadOn(refreshSignal, featured.reload);
@@ -55,7 +58,7 @@ export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="Featured event" />
+      <SectionHeader title={t('home.featured.title')} />
       <Card testID="home-featured-event" tone="night" style={styles.card}>
         <View style={styles.top}>
           <View style={styles.words}>
@@ -83,14 +86,14 @@ export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {
             <View style={styles.outline}>
               <Button
                 testID="home-featured-coming-soon"
-                label="Coming soon"
+                label={t('home.featured.comingSoon')}
                 variant="dark"
                 onPress={open}
                 accessibilityHint={event.name}
               />
             </View>
           ) : (
-            <Button testID="home-featured-join" label="Join" onPress={open} accessibilityHint={event.name} />
+            <Button testID="home-featured-join" label={t('home.featured.join')} onPress={open} accessibilityHint={event.name} />
           )}
         </View>
       </Card>

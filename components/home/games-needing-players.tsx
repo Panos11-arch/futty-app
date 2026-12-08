@@ -17,6 +17,8 @@ import { radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
 import { cardHref, emptyFilters, fetchMatches, type MatchCard, priceText } from '@/lib/find-match';
 import { formatMatchWhen } from '@/lib/match/format';
+import { tCount } from '@/lib/i18n/format';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** How many games the row holds; the rest are in Find a match. */
@@ -33,7 +35,7 @@ export function gamesNeedingPlayers(cards: MatchCard[]): MatchCard[] {
 /** "1 spot", "2 spots": the places still free. */
 export function spotsLeftText(card: Pick<MatchCard, 'players_in' | 'capacity'>): string {
   const left = (card.capacity ?? 0) - (card.players_in ?? 0);
-  return left === 1 ? '1 spot' : `${left} spots`;
+  return tCount('home.needPlayers.spots', left);
 }
 
 const openFindMatch = () => router.push({ pathname: '/squads', params: { view: 'players' } });
@@ -103,6 +105,7 @@ function GameCard({ card }: { card: MatchCard }) {
 
 export function GamesNeedingPlayers({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const games = useLoad('home-games', loadGames);
 
   useReloadOnRefocus(games.reload);
@@ -119,8 +122,8 @@ export function GamesNeedingPlayers({ refreshSignal }: { refreshSignal: number }
   if (games.state.status === 'error') {
     return (
       <View style={styles.section}>
-        <SectionHeader title="Games needing players" />
-        <InlineError message="Could not load games needing players." onRetry={games.reload} />
+        <SectionHeader title={t('home.needPlayers.title')} />
+        <InlineError message={t('home.needPlayers.loadError')} onRetry={games.reload} />
       </View>
     );
   }
@@ -129,7 +132,7 @@ export function GamesNeedingPlayers({ refreshSignal }: { refreshSignal: number }
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="Games needing players" action={{ label: 'See all', onPress: openFindMatch }} />
+      <SectionHeader title={t('home.needPlayers.title')} action={{ label: t('home.seeAll'), onPress: openFindMatch }} />
       <FlatList
         testID="home-games-row"
         horizontal

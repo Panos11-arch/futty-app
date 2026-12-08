@@ -34,7 +34,8 @@ function isWord(f: Found): boolean {
   if (/^<|="|:\/\/|^[\w+]+:/.test(text)) return false; // markup, links
   if (/^[A-Z]{1,4}(-[A-Z]{2,3})?$/.test(text)) return false; // FC, GB-ENG, UTC
   if (/^[A-Z][a-z]+\/[A-Z]/.test(text)) return false; // a time zone (Asia/Nicosia)
-  if (/needs an |did not load|takes integer cents|^Missing Supabase credentials/.test(text)) return false; // a developer's error
+  if (/^[a-z_]+=eq\.$/.test(text)) return false; // N4b-2: a realtime filter (profile_id=eq.${id})
+  if (/needs an |did not load|takes integer cents|^Missing Supabase credentials|^Not a Cyprus day and time/.test(text)) return false; // a developer's error
   return true;
 }
 
@@ -103,6 +104,10 @@ describe('the English list', () => {
       'lib/countries.ts',
     ];
     expect(rows.filter((r) => done.includes(r.file))).toEqual([]);
+  });
+
+  it('N4b-2 (Home and the Notifications inbox) is done: no English left', () => {
+    expect(rows.filter((r) => r.area === 'N4b-2 Home and Notifications')).toEqual([]);
   });
 
   it('N4b-shared is done: only the e2e guard (test-only, stays English) is Unassigned', () => {

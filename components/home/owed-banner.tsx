@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { debtBlockMessage, type Owed, owedBannerMessage, owedToName, useOwed, useReloadOnReturn } from '@/lib/use-owed';
 
@@ -23,13 +24,14 @@ const openPayOwed = () => router.push('/account/payments/owed');
 function owedBannerTitle(owed: Owed): string | undefined {
   if (debtBlockMessage(owed)) {
     const names = new Set(owed.debts.map(owedToName));
-    return names.size === 1 ? [...names][0] : undefined;
+    return names.size > 1 ? undefined : [...names][0];
   }
   return owed.payments[0]?.venue_name;
 }
 
 export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const owed = useOwed();
   useReloadOnReturn(owed.reload);
   useReloadOn(refreshSignal, owed.reload);
@@ -50,7 +52,7 @@ export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
           </Text>
         </View>
       </View>
-      <Button label="Pay what I owe" size="sm" onPress={openPayOwed} testID="owed-banner-pay" />
+      <Button label={t('home.owed.pay')} size="sm" onPress={openPayOwed} testID="owed-banner-pay" />
     </Card>
   );
 }

@@ -12,6 +12,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useMyBookings } from '@/lib/use-my-bookings';
 import { useProfile } from '@/lib/use-profile';
@@ -22,6 +23,7 @@ export const UPCOMING_SHOWN = 3;
 
 export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const myBookings = useMyBookings();
   const venuesState = useVenues();
   // Community polish: my own avatar in who's in, not a "Y".
@@ -54,8 +56,8 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
   if (myBookings.status === 'error') {
     return (
       <View style={styles.section}>
-        <SectionHeader title="Upcoming matches" />
-        <InlineError message="Could not load your bookings." onRetry={myBookings.reload} />
+        <SectionHeader title={t('home.upcoming.title')} />
+        <InlineError message={t('home.upcoming.loadError')} onRetry={myBookings.reload} />
       </View>
     );
   }
@@ -65,10 +67,10 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
   return (
     <View testID="home-upcoming" style={styles.section}>
       <SectionHeader
-        title="Upcoming matches"
+        title={t('home.upcoming.title')}
         action={
           myBookings.bookings.length > shown.length
-            ? { label: 'See all', onPress: () => router.push('/my-bookings') }
+            ? { label: t('home.seeAll'), onPress: () => router.push('/my-bookings') }
             : undefined
         }
       />

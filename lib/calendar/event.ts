@@ -1,5 +1,7 @@
 import * as Linking from 'expo-linking';
 
+import { t } from '@/lib/i18n';
+
 import { CYPRUS_TIME_ZONE, cyprusWallTime } from './cyprus-time';
 
 /**
@@ -12,7 +14,7 @@ export type CalendarBooking = {
   status: string;
   venueName: string;
   venueAddress: string | null;
-  /** Pitch name(s) for this booking, e.g. "Pitch 2" or "Pitch 1 + Pitch 2". */
+  /** The pitch names for this booking, e.g. "Pitch 2" or "Pitch 1 + Pitch 2". */
   pitch: string | null;
   /** e.g. "5-a-side". */
   format: string | null;
@@ -61,6 +63,8 @@ export function bookingTimes(booking: Pick<CalendarBooking, 'bookingDay' | 'star
   return { startDate, endDate };
 }
 
+/** The event's words are read in the app's language when it's added or
+ *  updated (N4b-2); the format, venue, pitch and names are the server's. */
 export function buildCalendarEvent(booking: CalendarBooking): CalendarEventDetails {
   const { startDate, endDate } = bookingTimes(booking);
   const url = bookingLink(booking.id);
@@ -68,16 +72,18 @@ export function buildCalendarEvent(booking: CalendarBooking): CalendarEventDetai
 
   const notes = [
     booking.venueAddress ? `${booking.venueName}, ${booking.venueAddress}` : booking.venueName,
-    booking.pitch ? `Pitch: ${booking.pitch}` : null,
-    booking.players.length > 0 ? `Who's playing: ${booking.players.join(', ')}` : null,
+    booking.pitch ? t('home.calendar.pitch', { pitch: booking.pitch }) : null,
+    booking.players.length > 0 ? t('home.calendar.players', { names: booking.players.join(', ') }) : null,
     // The url field shows only on iOS, so the link also goes in the notes.
-    `Open in Futty: ${url}`,
+    t('home.calendar.open', { url }),
   ]
     .filter(Boolean)
     .join('\n');
 
   return {
-    title: booking.format ? `Futty ${booking.format} at ${booking.venueName}` : `Futty at ${booking.venueName}`,
+    title: booking.format
+      ? t('home.calendar.title', { format: booking.format, venue: booking.venueName })
+      : t('home.calendar.titleNoFormat', { venue: booking.venueName }),
     startDate,
     endDate,
     timeZone: CYPRUS_TIME_ZONE,

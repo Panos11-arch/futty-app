@@ -20,6 +20,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { formatMatchDate } from '@/lib/match/format';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { resultKindLabel, resultLine, useRecentResults, type RecentResult } from '@/lib/use-recent-results';
 
@@ -28,6 +29,7 @@ export const RECENT_RESULTS_SHOWN = 3;
 
 export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const results = useRecentResults(RECENT_RESULTS_SHOWN);
 
   // A score logged on the after-game screens shows on the way back.
@@ -45,8 +47,8 @@ export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
   if (results.status === 'error') {
     return (
       <View style={styles.section}>
-        <SectionHeader title="Recent results" />
-        <InlineError message="Could not load your results." onRetry={results.reload} />
+        <SectionHeader title={t('home.recent.title')} />
+        <InlineError message={t('home.recent.loadError')} onRetry={results.reload} />
       </View>
     );
   }
@@ -54,7 +56,7 @@ export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
 
   return (
     <View testID="home-recent-results" style={styles.section}>
-      <SectionHeader title="Recent results" />
+      <SectionHeader title={t('home.recent.title')} />
       <RecentResultRows results={results.results} testIDPrefix="home-recent-result" pills />
     </View>
   );

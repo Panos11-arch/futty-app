@@ -58,6 +58,15 @@ const MATCHED = [
 ];
 
 const SOURCES = [...new Set([...FILES, ...MATCHED].flatMap(expand))];
+/** Every English word in lib/i18n/en.json, by key. */
+type Tree = { [key: string]: string | Tree };
+const flatten = (tree: Tree, prefix = ''): Record<string, string> =>
+  Object.entries(tree).reduce<Record<string, string>>((all, [key, value]) => {
+    const full = prefix ? `${prefix}.${key}` : key;
+    return typeof value === 'string' ? { ...all, [full]: value } : { ...all, ...flatten(value, full) };
+  }, {});
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const EN_WORDS = flatten(require('../lib/i18n/en.json') as Tree);
 const ALL = SOURCES.flatMap(stringsIn);
 
 /** Buttons whose words are the agreed screens' own (README, "Futty App Screens"). */
@@ -134,7 +143,9 @@ describe('S23b words', () => {
   });
 
   it('the screens’ own words are still in the app', () => {
-    const texts = new Set(ALL.map((f) => f.text));
+    // N4b-2: Home's words moved into lib/i18n/en.json still count as the app's
+    // (tests/words-app.test.ts checks their rules there).
+    const texts = new Set([...ALL.map((f) => f.text), ...Object.values(EN_WORDS)]);
     for (const text of [...Object.keys(SCREEN_BUTTONS), ...Object.keys(SCREEN_LINES)]) expect(texts).toContain(text);
   });
 
