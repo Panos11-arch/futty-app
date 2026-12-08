@@ -5,27 +5,31 @@ import { Linking, View } from 'react-native';
 
 import { AuthError, AuthLink, AuthScreen, AuthWordmark } from '@/components/auth-form';
 import { Button } from '@/components/ui/button';
-import { TOO_YOUNG_MESSAGE } from '@/lib/age';
+import { tooYoungMessage } from '@/lib/age';
 import { useAuth } from '@/lib/auth';
 import { CONTACT_EMAIL } from '@/lib/contact';
+import { useTranslation } from '@/lib/i18n';
 
+// The subject stays English so support can sort it, as Help's does (N4b-1a,
+// my call).
 const SUPPORT_MAIL_URL = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Futty account')}`;
 
 export default function AgeLockedScreen() {
   const { signOut } = useAuth();
+  const { t } = useTranslation();
   return (
     <AuthScreen>
       <View testID="age-locked-screen" />
       <AuthWordmark />
-      <AuthError>{TOO_YOUNG_MESSAGE}</AuthError>
+      <AuthError>{tooYoungMessage()}</AuthError>
       <Button
         testID="age-locked-support"
-        label="Contact support"
+        label={t('auth.ageLocked.contactSupport')}
         onPress={() => Linking.openURL(SUPPORT_MAIL_URL).catch(() => {})}
         size="lg"
         fullWidth
       />
-      <AuthLink label="Sign out" onPress={() => signOut().catch(() => {})} />
+      <AuthLink label={t('auth.common.signOut')} onPress={() => signOut().catch(() => {})} />
     </AuthScreen>
   );
 }

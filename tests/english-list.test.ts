@@ -7,8 +7,23 @@
 import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
 import { expand, spokenStringsIn, type Found } from '@/tests/words-source';
 
+/** N4b-1a: never words on screen, as in lib/i18n/words-guard.test.ts's
+ *  NOT_ON_SCREEN: a developer's error, a class name, the support email's
+ *  English subject, lib/biometrics' method ids and a storage key. */
+const NOT_WORDS = new Set([
+  'useAuth must be used inside an <AuthProvider>.',
+  'useAppLock must be used inside an <AppLockProvider>.',
+  'EmailTakenError',
+  'Futty account',
+  'Face ID',
+  'Touch ID',
+  'face unlock',
+  'futty.age-range.asked. x',
+]);
+
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
 function isWord(f: Found): boolean {
+  if (NOT_WORDS.has(f.text)) return false;
   const text = f.text.replace(/\bx\b/g, '').trim();
   if (!/\p{L}/u.test(text)) return false;
   if (/^[a-z][A-Za-z]*(\.[A-Za-z_]+)+\.?$/.test(text)) return false; // an i18n key
@@ -60,6 +75,32 @@ describe('the English list', () => {
       'components/match/efek-card.tsx',
       'components/ui/status-pill.tsx',
       'components/ui/result-icon.tsx',
+      // N4b-1a: sign in and sign-up.
+      'app/sign-in.tsx',
+      'app/forgot-password.tsx',
+      'app/reset-password.tsx',
+      'app/confirm-email.tsx',
+      'app/choose-username.tsx',
+      'app/date-of-birth.tsx',
+      'app/age-locked.tsx',
+      'app/modal.tsx',
+      'components/auth-form.tsx',
+      'components/date-of-birth-field.tsx',
+      'components/phone-field.tsx',
+      'components/lock-screen.tsx',
+      'components/popup-modal.tsx',
+      'components/wizard-modal.tsx',
+      'lib/auth.tsx',
+      'lib/auth-errors.ts',
+      'lib/auth-fields.ts',
+      'lib/auth-providers.ts',
+      'lib/age.ts',
+      'lib/declared-age-range.ts',
+      'lib/username.ts',
+      'lib/password.ts',
+      'lib/biometrics.ts',
+      'lib/app-lock.tsx',
+      'lib/countries.ts',
     ];
     expect(rows.filter((r) => done.includes(r.file))).toEqual([]);
   });

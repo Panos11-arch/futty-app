@@ -5,6 +5,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { dateKeyToDate, toDateKey } from '@/lib/days';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 const DEFAULT_DOB = new Date(2000, 0, 1);
@@ -28,6 +29,7 @@ type Props = {
  */
 export function DateOfBirthField({ value, onChange, testID = 'dob-field', disabled = false, label }: Props) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [showIOSPicker, setShowIOSPicker] = useState(false);
   const dateValue = value ? dateKeyToDate(value) : DEFAULT_DOB;
   const maximumDate = new Date(); // can't be born in the future
@@ -54,12 +56,12 @@ export function DateOfBirthField({ value, onChange, testID = 'dob-field', disabl
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={value ? `Date of birth ${value}` : 'Date of birth'}
+        accessibilityLabel={value ? t('auth.dob.withDate', { date: value }) : t('auth.common.dateOfBirth')}
         accessibilityState={{ disabled }}
         onPress={open}>
         <View testID={`${testID}-box`} style={styles.input} pointerEvents="none">
           <Text variant="body" tone={value ? 'ink' : 'inkMuted'} tabular>
-            {value || 'Pick a date'}
+            {value || t('auth.dob.pickDate')}
           </Text>
         </View>
       </Pressable>

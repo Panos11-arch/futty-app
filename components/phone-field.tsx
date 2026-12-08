@@ -8,11 +8,14 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { COUNTRIES, type Country } from '@/lib/countries';
+import { flagName } from '@/lib/flags';
+import { useTranslation } from '@/lib/i18n';
 
 /** Dial-code picker + national number field, replacing a plain free-text
  *  phone input — tapping the code pill opens a country list; the number
  *  typed next to it is always just the national number, never the code.
- *  Countries show as their two-letter code, not a flag (no emoji in the UI). */
+ *  Countries show as their two-letter code, not a flag (no emoji in the UI);
+ *  their names come from flagName, in the phone's language (N4b-1a). */
 export function PhoneField({
   country,
   national,
@@ -26,6 +29,7 @@ export function PhoneField({
 }) {
   const styles = useStyles();
   const { colors, maxFontSizeMultiplier } = useTheme();
+  const { t } = useTranslation();
   const [pickerOpen, setPickerOpen] = useState(false);
 
   return (
@@ -33,7 +37,7 @@ export function PhoneField({
       <Pressable
         testID="phone-field-code"
         accessibilityRole="button"
-        accessibilityLabel={`Country code, ${country.name} ${country.dialCode}`}
+        accessibilityLabel={t('phone.countryCode', { country: flagName(country.iso2), dialCode: country.dialCode })}
         onPress={() => setPickerOpen(true)}
         style={styles.codePill}>
         <Text variant="body" tabular>
@@ -44,7 +48,7 @@ export function PhoneField({
 
       <TextInput
         testID="phone-field-number"
-        accessibilityLabel="Phone number"
+        accessibilityLabel={t('phone.number')}
         value={national}
         onChangeText={onChangeNational}
         placeholder="99 123456"
@@ -54,14 +58,14 @@ export function PhoneField({
         style={styles.input}
       />
 
-      <PopupModal visible={pickerOpen} onClose={() => setPickerOpen(false)} title="Select country">
+      <PopupModal visible={pickerOpen} onClose={() => setPickerOpen(false)} title={t('phone.selectCountry')}>
         <FlatList
           data={COUNTRIES}
           keyExtractor={(item) => item.iso2}
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${item.name} ${item.dialCode}`}
+              accessibilityLabel={`${flagName(item.iso2)} ${item.dialCode}`}
               accessibilityState={{ selected: item.iso2 === country.iso2 }}
               onPress={() => {
                 onChangeCountry(item);
@@ -69,7 +73,7 @@ export function PhoneField({
               }}
               style={[styles.countryRow, item.iso2 === country.iso2 && styles.countryRowSelected]}>
               <Text variant="body" style={styles.countryName}>
-                {item.name}
+                {flagName(item.iso2)}
               </Text>
               <Text variant="callout" tone="inkMuted" tabular>
                 {item.dialCode}

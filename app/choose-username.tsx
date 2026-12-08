@@ -10,10 +10,12 @@ import { useAuth } from '@/lib/auth';
 import { describeAuthError } from '@/lib/auth-errors';
 import { usernameError, useTouched } from '@/lib/auth-fields';
 import { saveProfileSetup } from '@/lib/auth-providers';
-import { USERNAME_PATTERN, USERNAME_RULES_MESSAGE } from '@/lib/username';
+import { useTranslation } from '@/lib/i18n';
+import { USERNAME_PATTERN, usernameRulesMessage } from '@/lib/username';
 
 export default function ChooseUsernameScreen() {
   const { user, signOut, isUsernameAvailable } = useAuth();
+  const { t } = useTranslation();
 
   const [username, setUsername] = useState('');
   const [fullName, setFullName] = useState('');
@@ -28,7 +30,7 @@ export default function ChooseUsernameScreen() {
 
     const trimmed = username.trim();
     if (!USERNAME_PATTERN.test(trimmed)) {
-      setError(USERNAME_RULES_MESSAGE);
+      setError(usernameRulesMessage());
       return;
     }
 
@@ -37,7 +39,7 @@ export default function ChooseUsernameScreen() {
     try {
       // Checked up front for a clear message; the unique index is the real guard.
       if (!(await isUsernameAvailable(trimmed))) {
-        setError(`"${trimmed}" is already taken.`);
+        setError(t('auth.common.usernameTaken', { username: trimmed }));
         return;
       }
       // On success the root layout's guard swaps this screen for the app.
@@ -53,10 +55,10 @@ export default function ChooseUsernameScreen() {
   return (
     <AuthScreen>
       <AuthWordmark />
-      <AuthTitle>Pick a username</AuthTitle>
+      <AuthTitle>{t('auth.username.title')}</AuthTitle>
 
       <TextField
-        label="Username"
+        label={t('auth.common.username')}
         value={username}
         onChangeText={setUsername}
         onBlur={touch('username')}
@@ -67,7 +69,7 @@ export default function ChooseUsernameScreen() {
         editable={!busy}
       />
       <TextField
-        label="Full name (optional)"
+        label={t('auth.common.fullName')}
         value={fullName}
         onChangeText={setFullName}
         autoCapitalize="words"
@@ -80,9 +82,9 @@ export default function ChooseUsernameScreen() {
 
       {error ? <AuthError>{error}</AuthError> : null}
 
-      <Button label="Continue" onPress={submit} disabled={!canSubmit} loading={busy} size="lg" fullWidth />
+      <Button label={t('auth.common.continue')} onPress={submit} disabled={!canSubmit} loading={busy} size="lg" fullWidth />
 
-      <AuthLink label="Sign out" onPress={() => signOut().catch(() => {})} disabled={busy} />
+      <AuthLink label={t('auth.common.signOut')} onPress={() => signOut().catch(() => {})} disabled={busy} />
     </AuthScreen>
   );
 }

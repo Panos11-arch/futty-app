@@ -1,6 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
-import { TOO_YOUNG_MESSAGE } from '@/lib/age';
+import { tooYoungMessage } from '@/lib/age';
 import { FIXTURE_SCHEDULING_WINDOW_DAYS } from '@/lib/fixtures';
 import { t } from '@/lib/i18n';
 import { TEAM_NAME_TAKEN } from '@/lib/teams';
@@ -66,7 +66,7 @@ export function describeLeagueError(error: PostgrestError) {
     case 'minor_chat_blocked':
       return 'Chat is off for this fixture. Propose a date instead.';
     case 'too_young':
-      return TOO_YOUNG_MESSAGE;
+      return tooYoungMessage();
     case 'message_required':
       return 'Write a message first.';
     // S13: the messages rate limit also covers fixture chat.

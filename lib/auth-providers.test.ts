@@ -13,6 +13,7 @@ import {
   signInWithGoogle,
   useNeedsProfileSetup,
 } from '@/lib/auth-providers';
+import { i18n } from '@/lib/i18n';
 
 jest.mock('expo-apple-authentication', () => ({
   isAvailableAsync: jest.fn(),
@@ -410,5 +411,34 @@ describe('saveProfileSetup', () => {
   it('any other error is reported', async () => {
     mockProfileUpdate.mockResolvedValue({ error: { code: '42501', message: 'permission denied' } });
     await expect(saveProfileSetup('u1', 'x_y_z', '')).resolves.toBe('permission denied');
+  });
+});
+
+// N4b-1a: the app's own lines here follow the phone's language; Apple's and
+// Google's own messages (and Supabase's) are shown as they come.
+describe('on a Greek phone', () => {
+  beforeEach(() => i18n.changeLanguage('el'));
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('a missing Apple token or code', async () => {
+    signInAsync.mockResolvedValue({ identityToken: null, fullName: null });
+    await expect(signInWithApple()).rejects.toThrow('Η Apple δεν έστειλε στοιχεία σύνδεσης. Δοκίμασε ξανά.');
+    signInAsync.mockResolvedValue({ authorizationCode: null });
+    await expect(getAppleDeletionCode()).rejects.toThrow('Η Apple δεν έστειλε κωδικό επιβεβαίωσης. Δοκίμασε ξανά.');
+  });
+
+  it('Google sign-in that did not finish', () => {
+    expect(parseOAuthRedirect('futtyapp://auth/callback')).toEqual({
+      error: 'Η σύνδεση με Google δεν ολοκληρώθηκε. Δοκίμασε ξανά.',
+    });
+    // Google's own words stay as they come.
+    expect(parseOAuthRedirect('futtyapp://auth/callback#error_description=Denied+by+user')).toEqual({
+      error: 'Denied by user',
+    });
+  });
+
+  it('a username taken since the check', async () => {
+    mockProfileUpdate.mockResolvedValue({ error: { code: '23505', message: 'duplicate key' } });
+    await expect(saveProfileSetup('u1', 'taken', '')).resolves.toBe('Το «taken» χρησιμοποιείται ήδη.');
   });
 });

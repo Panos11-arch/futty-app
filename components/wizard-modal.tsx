@@ -8,6 +8,7 @@ import { MIN_TOUCH, MOTION, useReduceMotion } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -34,7 +35,7 @@ export function WizardModal({
   stepCount,
   stepName,
   onBack,
-  continueLabel = 'Continue',
+  continueLabel,
   onContinue,
   continueDisabled,
   continueBusy,
@@ -50,6 +51,7 @@ export function WizardModal({
   /** Always shown as a back chevron — on the first step this should exit
    *  the wizard instead of going to a (nonexistent) previous step. */
   onBack: () => void;
+  /** Continue (modal.continue) when not given. */
   continueLabel?: string;
   onContinue: () => void;
   continueDisabled?: boolean;
@@ -58,6 +60,7 @@ export function WizardModal({
   footerNote?: ReactNode;
 }>) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
 
@@ -90,7 +93,7 @@ export function WizardModal({
       <View style={styles.screen}>
         <View style={[styles.flex, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
           <View style={styles.header}>
-            <IconButton icon="chevron.left" accessibilityLabel="Back" onPress={onBack} />
+            <IconButton icon="chevron.left" accessibilityLabel={t('modal.back')} onPress={onBack} />
             <Text variant="headline" accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
@@ -104,7 +107,7 @@ export function WizardModal({
             testID="wizard-step"
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={`Step ${stepIndex + 1} of ${stepCount} · ${stepName}`}
+            accessibilityLabel={t('modal.stepNamed', { step: stepIndex + 1, total: stepCount, name: stepName })}
             accessibilityValue={{ min: 1, max: stepCount, now: stepIndex + 1 }}>
             <View style={styles.steps}>
               {Array.from({ length: stepCount }, (_, i) =>
@@ -120,7 +123,7 @@ export function WizardModal({
               )}
             </View>
             <Text variant="caption" tone="inkMuted" tabular>
-              {`Step ${stepIndex + 1} of ${stepCount}`}
+              {t('modal.step', { step: stepIndex + 1, total: stepCount })}
             </Text>
           </View>
 
@@ -130,7 +133,7 @@ export function WizardModal({
 
           <View style={styles.footer}>
             <Button
-              label={continueLabel}
+              label={continueLabel ?? t('modal.continue')}
               fullWidth
               onPress={onContinue}
               disabled={continueDisabled}

@@ -21,6 +21,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text, type TextTone } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { getPasswordStrength } from '@/lib/password';
 
@@ -152,10 +153,11 @@ export function AuthNotice({ children }: PropsWithChildren) {
   );
 }
 
+// The word for each step is auth.strength.<level> (N4b-1a).
 const STRENGTH_CONFIG = {
-  weak: { label: 'Weak', tone: 'danger', pill: 'danger', filled: 1 },
-  medium: { label: 'Medium', tone: 'warning', pill: 'warning', filled: 2 },
-  strong: { label: 'Strong', tone: 'success', pill: 'positive', filled: 3 },
+  weak: { tone: 'danger', pill: 'danger', filled: 1 },
+  medium: { tone: 'warning', pill: 'warning', filled: 2 },
+  strong: { tone: 'success', pill: 'positive', filled: 3 },
 } as const;
 
 /** Live weak/medium/strong indicator, based on length + character variety:
@@ -163,12 +165,14 @@ const STRENGTH_CONFIG = {
 export function PasswordStrengthMeter({ password }: { password: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const strength = getPasswordStrength(password);
   if (!strength) return null;
   const config = STRENGTH_CONFIG[strength];
+  const level = t(`auth.strength.${strength}`);
 
   return (
-    <View style={styles.strengthWrap} accessible accessibilityLabel={`Password strength: ${config.label}`}>
+    <View style={styles.strengthWrap} accessible accessibilityLabel={t('auth.strength.label', { level })}>
       <View style={styles.strengthBars}>
         {[0, 1, 2].map((i) => (
           <View
@@ -178,7 +182,7 @@ export function PasswordStrengthMeter({ password }: { password: string }) {
           />
         ))}
       </View>
-      <StatusPill testID="strength-pill" label={config.label} tone={config.pill} />
+      <StatusPill testID="strength-pill" label={level} tone={config.pill} />
     </View>
   );
 }

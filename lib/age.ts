@@ -4,26 +4,28 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState } from 'react';
 
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 /** 'needs_dob': asked before anything else (A1). 'too_young': locked (A2). */
 export type AgeStatus = 'needs_dob' | 'too_young' | 'ok';
 
-export const TOO_YOUNG_MESSAGE = 'You must be 14 or older to use Futty.';
-export const DOB_INVALID_MESSAGE = 'Check your date of birth and try again.';
-export const DOB_LOCKED_MESSAGE = 'Date of birth already set. Contact support to change it.';
-export const AGE_ERROR_FALLBACK = 'Something went wrong. Try again.';
+// N4b-1a: read in the phone's language when shown, never when imported.
+export const tooYoungMessage = () => t('auth.age.tooYoung');
+export const dobInvalidMessage = () => t('auth.age.dobInvalid');
+export const dobLockedMessage = () => t('auth.age.dobLocked');
+export const ageErrorFallback = () => t('auth.errors.generic');
 
 export function describeAgeError(code: string | undefined): string {
   switch (code) {
     case 'too_young':
-      return TOO_YOUNG_MESSAGE;
+      return tooYoungMessage();
     case 'invalid_date':
-      return DOB_INVALID_MESSAGE;
+      return dobInvalidMessage();
     case 'date_of_birth_locked':
-      return DOB_LOCKED_MESSAGE;
+      return dobLockedMessage();
     default:
-      return AGE_ERROR_FALLBACK;
+      return ageErrorFallback();
   }
 }
 
@@ -48,7 +50,7 @@ export async function saveDateOfBirth(dateKey: string): Promise<{ status: AgeSta
     if (error) return { error: describeAgeError(error.message) };
     return { status: data as AgeStatus };
   } catch {
-    return { error: AGE_ERROR_FALLBACK };
+    return { error: ageErrorFallback() };
   }
 }
 

@@ -11,11 +11,7 @@ import {
 } from 'react';
 import { Platform } from 'react-native';
 
-import {
-  EmailTakenError,
-  LINK_EXPIRED_MESSAGE,
-  LINK_FAILED_MESSAGE,
-} from '@/lib/auth-errors';
+import { EmailTakenError, linkExpiredMessage, linkFailedMessage } from '@/lib/auth-errors';
 import { clearHasUsername } from '@/lib/profile-setup-flag';
 import { supabase } from '@/lib/supabase';
 
@@ -243,7 +239,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       if (link.kind === 'error') {
         // Supabase reports expired or already-used links this way.
         if (link.forRecovery) setRecoveryError(link.description);
-        else setLinkError(LINK_EXPIRED_MESSAGE);
+        else setLinkError(linkExpiredMessage());
         return;
       }
       if (link.kind !== 'session') return;
@@ -264,7 +260,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         .then(({ error: sessionError }) => {
           if (!sessionError || !active) return;
           if (isRecovery) setRecoveryError(sessionError.message);
-          else setLinkError(LINK_FAILED_MESSAGE);
+          else setLinkError(linkFailedMessage());
         });
     }
 

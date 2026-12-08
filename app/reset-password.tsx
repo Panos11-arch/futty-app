@@ -15,10 +15,12 @@ import { TextField } from '@/components/ui/text-field';
 import { useAuth } from '@/lib/auth';
 import { describeAuthError } from '@/lib/auth-errors';
 import { passwordError, useTouched } from '@/lib/auth-fields';
+import { useTranslation } from '@/lib/i18n';
 import { getPasswordLengthError } from '@/lib/password';
 
 export default function ResetPasswordScreen() {
   const { session, updatePassword, endRecovery, recoveryError: linkError } = useAuth();
+  const { t } = useTranslation();
 
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -36,7 +38,7 @@ export default function ResetPasswordScreen() {
       return;
     }
     if (password !== confirmation) {
-      setError("Passwords don't match. Try again.");
+      setError(t('auth.reset.passwordsDontMatch'));
       return;
     }
 
@@ -59,9 +61,10 @@ export default function ResetPasswordScreen() {
     return (
       <AuthScreen>
         <AuthWordmark />
-        <AuthTitle>Link expired</AuthTitle>
+        <AuthTitle>{t('auth.reset.linkExpired')}</AuthTitle>
+        {/* Supabase's own words for the link, as they come (N4b-1a). */}
         <AuthSubtitle>{linkError}</AuthSubtitle>
-        <Button label="Request new link" onPress={() => router.replace('/forgot-password')} size="lg" fullWidth />
+        <Button label={t('auth.reset.requestNewLink')} onPress={() => router.replace('/forgot-password')} size="lg" fullWidth />
       </AuthScreen>
     );
   }
@@ -71,9 +74,9 @@ export default function ResetPasswordScreen() {
     return (
       <AuthScreen>
         <AuthWordmark />
-        <AuthTitle>Open reset link</AuthTitle>
-        <AuthSubtitle>Open the link from your reset email on this phone.</AuthSubtitle>
-        <AuthLink label="Sign in" onPress={() => router.replace('/sign-in')} />
+        <AuthTitle>{t('auth.reset.openLinkTitle')}</AuthTitle>
+        <AuthSubtitle>{t('auth.reset.openLinkBody')}</AuthSubtitle>
+        <AuthLink label={t('auth.common.signIn')} onPress={() => router.replace('/sign-in')} />
       </AuthScreen>
     );
   }
@@ -81,12 +84,12 @@ export default function ResetPasswordScreen() {
   return (
     <AuthScreen>
       <AuthWordmark />
-      <AuthTitle>New password</AuthTitle>
+      <AuthTitle>{t('auth.reset.newPassword')}</AuthTitle>
       {/* Which account, with no sentence around it. */}
       <AuthSubtitle>{session.user.email}</AuthSubtitle>
 
       <TextField
-        label="New password"
+        label={t('auth.reset.newPassword')}
         value={password}
         onChangeText={setPassword}
         onBlur={touch('password')}
@@ -102,11 +105,11 @@ export default function ResetPasswordScreen() {
       <PasswordStrengthMeter password={password} />
 
       <TextField
-        label="Confirm new password"
+        label={t('auth.reset.confirmNewPassword')}
         value={confirmation}
         onChangeText={setConfirmation}
         onBlur={touch('confirmation')}
-        error={shown('confirmation', confirmation.length === 0 ? 'Enter the password again.' : null)}
+        error={shown('confirmation', confirmation.length === 0 ? t('auth.reset.enterAgain') : null)}
         autoCapitalize="none"
         autoComplete="new-password"
         secureTextEntry
@@ -119,7 +122,7 @@ export default function ResetPasswordScreen() {
       {error ? <AuthError>{error}</AuthError> : null}
 
       <Button
-        label="Update password"
+        label={t('auth.reset.update')}
         onPress={submit}
         disabled={password.length === 0 || confirmation.length === 0 || !!passwordLengthError}
         loading={busy}
