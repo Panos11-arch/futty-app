@@ -17,6 +17,7 @@ import {
   weekdaysLabel,
   type VenuePageData,
 } from './venue-page';
+import { i18n } from '@/lib/i18n';
 
 describe('cancellationLines', () => {
   it('builds the three lines from the server\'s numbers', () => {
@@ -41,6 +42,20 @@ describe('cancellationLines', () => {
       'After that, €0.50 is kept and the rest goes back to your card, until 12 hours before kickoff. Credit you paid with goes back to your credit.',
       'Less than 12 hours before kickoff, there are no refunds.',
     ]);
+  });
+
+  it('P1b: in Greek, from the words files', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      expect(cancellationLines({ fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 12, no_credit_refunds: true })).toEqual([
+        'Ακύρωσε μέσα σε 1 ώρα από την πληρωμή και παίρνεις πίσω όλα τα χρήματα, αν έκλεισες πάνω από 12 ώρες πριν την έναρξη.',
+        'Μετά από αυτό, κρατιούνται 0,50 € και τα υπόλοιπα επιστρέφουν στην κάρτα σου, έως 12 ώρες πριν την έναρξη. Η πίστωση με την οποία πλήρωσες επιστρέφει στην πίστωσή σου.',
+        'Λιγότερο από 12 ώρες πριν την έναρξη, δεν υπάρχουν επιστροφές.',
+      ]);
+      expect(cancellationLines({ fee_cents: 100, free_minutes: 45, refund_cutoff_hours: 1 })[0]).toContain('45 λεπτά');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });
 

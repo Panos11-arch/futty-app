@@ -8,6 +8,7 @@
 import type { PriceLine } from '@/components/ui/price-breakdown';
 import type { PaymentMode } from '@/lib/booking-actions';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
+import type { BackLines, MomentsData } from '@/lib/cancel-moments';
 import { fetchBookingQuote, type CreditSplit, type Slot } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import { hoursText, minutesText, ruleText } from '@/lib/rules';
@@ -60,8 +61,21 @@ export type BookingQuoteV2 = {
   in_debt: boolean;
   cash_allowed: boolean;
   cancellation: CancellationTerms;
+  /** P1a: "If you pay now": the three moments for paying now at this venue
+   *  (its cutoff), for the caller's own whole-pitch share by card, and what
+   *  paying for everyone on the whole pitch would keep and give back. Absent
+   *  from a server before P1a. */
+  cancellation_moments?: CheckoutMoments;
   /** The demo venue (spec 13 "Demo venue"): Pay at venue only, no money moves. */
   demo?: boolean;
+};
+
+/** cancellation_moments_if_paid_now(), as booking_quote_v2 returns it. */
+export type CheckoutMoments = MomentsData & {
+  refund_cutoff_hours: number;
+  no_credit_refunds: boolean;
+  pay_all_fee_cents: number;
+  pay_all_card_back_cents: number;
 };
 
 /** One row of venue_free_pitches(): a free pitch or one of the venue's own
@@ -257,9 +271,29 @@ export function losersPayLine(quote: BookingQuoteV2, way: WayToPay | null): stri
   return `The losing team pays the whole pitch. ${settle}`;
 }
 
+/** P1b: which of the server's "If you pay now" amounts fit what the player
+ *  picked. The server works them out for the whole pitch by card: the
+ *  caller's own share, and paying for everyone. Anything else (a half pitch,
+ *  credit, Losers pay) shows the times and the fee per player only, never a
+ *  "back" amount the server didn't give; cash shows the cash rule. */
+export function checkoutMoments(
+  m: CheckoutMoments,
+  choice: { kind: BookingKind; way: WayToPay | null; cash: boolean; credit: boolean; losersPay: boolean },
+): { moments: MomentsData; back: BackLines; feePerPlayer: boolean } {
+  const payAll = choice.way === 'pay_all';
+  if (choice.cash) return { moments: m, back: 'cash', feePerPlayer: false };
+  if (payAll && choice.kind === 'whole' && !choice.credit && !choice.losersPay) {
+    return { moments: { ...m, fee_cents: m.pay_all_fee_cents, card_back_cents: m.pay_all_card_back_cents }, back: 'money', feePerPlayer: false };
+  }
+  const exact = choice.kind === 'whole' && !choice.credit && !choice.losersPay;
+  return { moments: m, back: exact ? 'money' : 'none', feePerPlayer: payAll };
+}
+
 /** Spec 13's free hour in one line, from the server's numbers: free within
  *  the free minutes of paying, only when booked more than the cutoff before
- *  kickoff. "Rules" shows all three lines (checkoutCancellationLines). */
+ *  kickoff. "Rules" shows all three lines (checkoutCancellationLines). Since
+ *  P1b only Pay my share shows it, for a booking made before 7 December;
+ *  checkout shows the server's moments. */
 export function checkoutCancellationLine(terms: CancellationTerms): string {
   return `Free to cancel for ${minutesText(terms.free_minutes)} after paying, if it's more than ${hoursText(terms.refund_cutoff_hours)} before kickoff.`;
 }

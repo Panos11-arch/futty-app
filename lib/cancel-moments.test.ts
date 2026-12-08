@@ -1,0 +1,144 @@
+import { i18n } from '@/lib/i18n';
+
+import { cancelTimeline, durationWords, exampleMoments, momentLabel, type MomentsData } from './cancel-moments';
+
+// Spec 13 "Venue cancellation policy", worked example 1: a €6.45 share by
+// card at a venue with a 12-hour cutoff, paid at 17:42 for a game tomorrow at
+// 18:00 (Cyprus, UTC+2 in December). The server says: free until 18:42, then
+// €0.50 kept and €5.95 back to the card until 06:00, then nothing.
+const KICKOFF = '2026-12-09T16:00:00Z'; // Wed 9 Dec, 18:00 in Cyprus
+const MOMENTS: MomentsData = {
+  free_until: '2026-12-08T16:42:00Z', // 18:42 today
+  fee_until: '2026-12-09T04:00:00Z', // 06:00 tomorrow
+  fee_cents: 50,
+  card_back_cents: 595,
+  credit_back_cents: 0,
+};
+const at = (iso: string) => new Date(iso);
+
+afterEach(async () => {
+  await i18n.changeLanguage('en');
+});
+
+describe('cancelTimeline', () => {
+  it('in the free hour: the three moments and kickoff, "Now" on the free one with the time left', () => {
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T15:42:00Z'));
+    expect(rows.map((r) => r.title)).toEqual([
+      'Free cancel until 18:42',
+      '€0.50 fee until Tomorrow, 06:00',
+      'No refund after Tomorrow, 06:00',
+      'Kickoff Tomorrow, 18:00',
+    ]);
+    expect(rows[0]).toMatchObject({ key: 'free', current: true, left: '1 h left' });
+    expect(rows[1]).toMatchObject({ key: 'fee', current: false, left: null, details: ['€5.95 back to your card'] });
+    expect(rows[2].current).toBe(false);
+    expect(rows[3].current).toBe(false);
+  });
+
+  it('window 2: the free hour is gone, the fee is now, with the time left until the cutoff', () => {
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T20:00:00Z'));
+    expect(rows.map((r) => r.key)).toEqual(['fee', 'none', 'kickoff']);
+    expect(rows[0]).toMatchObject({ current: true, left: '8 h left', details: ['€5.95 back to your card'] });
+  });
+
+  it('exactly at the cutoff is still window 2 (worked example 7)', () => {
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at(MOMENTS.fee_until));
+    expect(rows[0]).toMatchObject({ key: 'fee', current: true });
+  });
+
+  it('after the cutoff: only "No refund" (now) and kickoff', () => {
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-09T04:01:00Z'));
+    expect(rows.map((r) => r.key)).toEqual(['none', 'kickoff']);
+    expect(rows[0]).toMatchObject({ title: 'No refund after 06:00', current: true, left: null });
+    expect(rows[1].title).toBe('Kickoff 18:00');
+  });
+
+  it('no free hour (booked inside the cutoff, worked example 6): no free line', () => {
+    const rows = cancelTimeline({ ...MOMENTS, free_until: null }, KICKOFF, at('2026-12-09T05:00:00Z'));
+    expect(rows.map((r) => r.key)).toEqual(['none', 'kickoff']);
+  });
+
+  it('a free hour that ends at the cutoff has no fee window', () => {
+    const rows = cancelTimeline({ ...MOMENTS, free_until: MOMENTS.fee_until }, KICKOFF, at('2026-12-09T03:30:00Z'));
+    expect(rows.map((r) => r.key)).toEqual(['free', 'none', 'kickoff']);
+  });
+
+  it('credit that paid goes back to the credit (worked example 3: €0.95 card, €5.00 credit)', () => {
+    const rows = cancelTimeline({ ...MOMENTS, card_back_cents: 95, credit_back_cents: 500 }, KICKOFF, at('2026-12-08T20:00:00Z'));
+    expect(rows[0].details).toEqual(['€0.95 back to your card', '€5.00 back to your credit']);
+  });
+
+  it('cash: at most the fee is kept, no card amount', () => {
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'cash' });
+    expect(rows[0].details).toEqual(['Cash: at most €0.50 kept, the rest handed back.']);
+  });
+
+  it('no back lines when asked (the venue example)', () => {
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T20:00:00Z'), { back: 'none' });
+    expect(rows[0].details).toEqual([]);
+  });
+
+  it('nothing back on the card: no card line', () => {
+    const rows = cancelTimeline({ ...MOMENTS, card_back_cents: 0 }, KICKOFF, at('2026-12-08T20:00:00Z'));
+    expect(rows[0].details).toEqual([]);
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    const rows = cancelTimeline(MOMENTS, KICKOFF, at('2026-12-08T15:42:00Z'));
+    expect(rows.map((r) => r.title)).toEqual([
+      'Δωρεάν ακύρωση έως 18:42',
+      'Χρέωση 0,50 € έως Αύριο, 06:00',
+      'Καμία επιστροφή μετά από Αύριο, 06:00',
+      'Έναρξη Αύριο, 18:00',
+    ]);
+    expect(rows[0].left).toBe('απομένουν 1 ώρ.');
+    expect(rows[1].details).toEqual(['5,95 € πίσω στην κάρτα σου']);
+  });
+});
+
+describe('momentLabel', () => {
+  const now = at('2026-12-08T15:42:00Z');
+  it('today: the time only, in Cyprus', () => {
+    expect(momentLabel('2026-12-08T21:30:00Z', now)).toBe('23:30');
+  });
+  it('a UTC late evening that is already tomorrow in Cyprus', () => {
+    expect(momentLabel('2026-12-08T22:30:00Z', now)).toBe('Tomorrow, 00:30');
+  });
+  it('a later day: the day and the time', () => {
+    expect(momentLabel('2026-12-12T04:00:00Z', now)).toBe('Sat 12 Dec, 06:00');
+  });
+});
+
+describe('durationWords', () => {
+  it('rounds up and reads minutes, hours and days', () => {
+    expect(durationWords(30_000)).toBe('1 min');
+    expect(durationWords(45 * 60_000)).toBe('45 min');
+    expect(durationWords(90 * 60_000)).toBe('1 h 30 min');
+    expect(durationWords(28 * 3_600_000)).toBe('1 d 4 h');
+    expect(durationWords(48 * 3_600_000)).toBe('2 d');
+  });
+});
+
+describe('exampleMoments (the venue\'s "What players see")', () => {
+  const now = at('2026-12-08T15:42:00Z'); // 17:42 in Cyprus
+  const terms = { fee_cents: 50, free_minutes: 60 };
+
+  it('a game in 2 days at 18:00, paid now: free for the free minutes, the fee until the chosen cutoff', () => {
+    const { moments, kickoffAt } = exampleMoments(terms, 12, now);
+    expect(kickoffAt).toBe('2026-12-10T16:00:00.000Z');
+    expect(moments.free_until).toBe('2026-12-08T16:42:00.000Z');
+    expect(moments.fee_until).toBe('2026-12-10T04:00:00.000Z');
+    expect(moments.fee_cents).toBe(50);
+  });
+
+  it('follows the choice: 6 and 24 hours', () => {
+    expect(exampleMoments(terms, 6, now).moments.fee_until).toBe('2026-12-10T10:00:00.000Z');
+    expect(exampleMoments(terms, 24, now).moments.fee_until).toBe('2026-12-09T16:00:00.000Z');
+  });
+
+  it('late in the evening the game is still 2 Cyprus days ahead', () => {
+    const late = at('2026-12-08T23:30:00Z'); // 01:30 on 9 Dec in Cyprus
+    expect(exampleMoments(terms, 24, late).kickoffAt).toBe('2026-12-11T16:00:00.000Z');
+  });
+});

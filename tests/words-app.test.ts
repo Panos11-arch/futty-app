@@ -81,12 +81,14 @@ const KEPT: Record<string, string> = {
   'After that, x is kept and the rest goes back to your card, until x before kickoff. Credit you paid with goes back to your credit.':
     'spec 13, cancellation (7 December policy)',
   'Cancel in the next x and you get your money back, minus x for each player.': 'spec 13, cancellation (7 December policy)',
-  'Cancel in the next x and you get your money back, minus x .': 'spec 13, cancellation (7 December policy)',
+  // P1b: the countdown moved to lib/i18n (cancel.countdown.*), where "{fee}."
+  // reads "x." with no space.
+  'Cancel in the next x and you get your money back, minus x.': 'spec 13, cancellation (7 December policy)',
   'Free to cancel for x after paying, if it\'s more than x before kickoff.': 'spec 13, cancellation',
   // Booking detail: cancelling, refunds, credit and unpaid charges.
-  'Cancel in the next x and you get credit at x , minus x for each player.': 'spec 13, cancellation',
-  'Cancel in the next x and your credit at x comes back, minus up to x .': 'spec 13, cancellation',
-  'Cancel in the next x and you get credit at x , minus x .': 'spec 13, cancellation',
+  'Cancel in the next x and you get credit at x, minus x for each player.': 'spec 13, cancellation',
+  'Cancel in the next x and your credit at x comes back, minus up to x.': 'spec 13, cancellation',
+  'Cancel in the next x and you get credit at x, minus x.': 'spec 13, cancellation',
   'x : the hold on your card is released and x goes back to your credit at x .': 'spec 13, holds and credit',
   'You get x back, by card refund or as credit at x .': 'spec 13, refunds',
   'A player whose payment was already taken chooses a card refund or credit within x .': 'spec 13, refunds',

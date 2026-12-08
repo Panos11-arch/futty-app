@@ -107,11 +107,16 @@ describe('describeBookingErrorMessage', () => {
     expect(message).not.toMatch(/result/i);
   });
 
-  // Spec 13: refunds stop 6 hours before kickoff; nothing says 30 minutes.
-  it('too_late_to_cancel uses the 6-hour rule', () => {
-    const message = describeBookingErrorMessage('too_late_to_cancel');
-    expect(message).toMatch(/6 hours/);
-    expect(message).not.toMatch(/30 minutes/);
+  // P1a/P1b: refunds stop at the booking's or venue's own cutoff (6, 12 or
+  // 24 hours), which an error code doesn't carry, so these name no hours:
+  // never app_rules' 6 (and never 30 minutes).
+  it.each([
+    ['too_late_to_cancel', 'Kickoff is too close, so no refund now.'],
+    ['non_refundable_not_accepted', 'Kickoff is soon, so non-refundable. Accept that to pay.'],
+  ])('%s names no hours', (code, words) => {
+    const message = describeBookingErrorMessage(code);
+    expect(message).toBe(words);
+    expect(message).not.toMatch(/\d/);
   });
 
   // QA 24 November, bugs 1 and 2: never a raw server error, one plain fallback.

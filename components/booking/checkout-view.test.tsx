@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { CheckoutView, type CheckoutViewProps } from '@/components/booking/checkout-view';
 import type { CheckoutData, FreePitch } from '@/lib/booking-v2';
 import { checkoutDataFixture, pitchesFixture, premiumQuoteV2Fixture, quoteV2Fixture } from '@/lib/booking-v2.fixtures';
+import { i18n } from '@/lib/i18n';
 import { primeRules } from '@/lib/rules.fixtures';
 
 // Spec 13's rules as the migration's defaults (P10): the text below reads them.
@@ -332,14 +333,58 @@ describe('CheckoutView (Booking v2)', () => {
     });
   });
 
-  it('the cancellation line, and "Rules" opens the three cancellation rules', async () => {
+  // P1b: the server's three moments under "If you pay now", in Cyprus time.
+  it('"If you pay now": the server’s times in Cyprus time, for the way to pay chosen', async () => {
     await render(<CheckoutView {...props()} />);
-    expect(within(screen.getByTestId('checkout-cancellation')).getByText(
-      "Free to cancel for 1 hour after paying, if it's more than 6 hours before kickoff.",
-    )).toBeTruthy();
-    expect(screen.queryByText('Less than 6 hours before kickoff, there are no refunds.')).toBeNull();
-    await fireEvent.press(screen.getByTestId('checkout-rules'));
-    expect(screen.getByText('Less than 6 hours before kickoff, there are no refunds.')).toBeTruthy();
+    const box = screen.getByTestId('checkout-cancellation');
+    expect(within(box).getByText('If you pay now')).toBeTruthy();
+    expect(within(box).getByText('Free cancel until 11:00')).toBeTruthy();
+    expect(within(box).getByText('€0.50 fee until Thu 26 Nov, 08:00')).toBeTruthy();
+    expect(within(box).getByText('€3.95 back to your card')).toBeTruthy();
+    expect(within(box).getByText('No refund after Thu 26 Nov, 08:00')).toBeTruthy();
+    expect(within(box).getByText('Kickoff Thu 26 Nov, 20:00')).toBeTruthy();
+    expect(screen.queryByText(/Free to cancel for/)).toBeNull();
+    expect(screen.queryByTestId('checkout-rules')).toBeNull();
+    await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+    expect(within(box).getByText('€5.00 fee until Thu 26 Nov, 08:00')).toBeTruthy();
+    expect(within(box).getByText('€39.50 back to your card')).toBeTruthy();
+  });
+
+  it('"If you pay now" on a half pitch: the fee per player, no amount the server didn’t give', async () => {
+    await render(<CheckoutView {...props()} />);
+    await fireEvent.press(screen.getByTestId('checkout-kind-half'));
+    await fireEvent.press(screen.getByTestId('checkout-who-pay-all'));
+    const box = screen.getByTestId('checkout-cancellation');
+    expect(within(box).getByText('€0.50 per player until Thu 26 Nov, 08:00')).toBeTruthy();
+    expect(within(box).queryByText(/back to your card/)).toBeNull();
+  });
+
+  it('"If you pay now" paying cash: the cash rule, not a card amount', async () => {
+    await render(<CheckoutView {...props()} />);
+    await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
+    await fireEvent(screen.getByTestId('checkout-cash'), 'valueChange', true);
+    const box = screen.getByTestId('checkout-cancellation');
+    expect(within(box).getByText('Cash: at most €0.50 kept, the rest handed back.')).toBeTruthy();
+    expect(within(box).queryByText(/back to your card/)).toBeNull();
+  });
+
+  it('"If you pay now" inside the cutoff: no free line', async () => {
+    const quote = quoteV2Fixture();
+    await render(<CheckoutView {...props(checkoutDataFixture({ ...quote, non_refundable: true, cancellation_moments: { ...quote.cancellation_moments!, free_until: null } }))} />);
+    expect(screen.queryByText(/Free cancel until/)).toBeNull();
+    expect(screen.getByText('No refund after Thu 26 Nov, 08:00')).toBeTruthy();
+  });
+
+  it('"If you pay now" in Greek', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await render(<CheckoutView {...props()} />);
+      expect(screen.getByText('Αν πληρώσεις τώρα')).toBeTruthy();
+      expect(screen.getByText('Δωρεάν ακύρωση έως 11:00')).toBeTruthy();
+      expect(screen.getByText('3,95 € πίσω στην κάρτα σου')).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('kickoff under 6 hours away: the non-refundable notice must be accepted first', async () => {
@@ -509,10 +554,9 @@ describe('CheckoutView: the payment sheet (S5)', () => {
     expect(p.onPay).toHaveBeenCalledWith({ mode: 'pay_all', kind: 'whole', pitchIds: ['p3'], pay: card });
   });
 
-  it('the cancellation line and Rules stay', async () => {
+  it('"If you pay now" stays', async () => {
     await render(<CheckoutView {...sheetProps()} />);
-    expect(screen.getByTestId('checkout-cancellation')).toBeTruthy();
-    expect(screen.getByTestId('checkout-rules')).toBeTruthy();
+    expect(within(screen.getByTestId('checkout-cancellation')).getByText('If you pay now')).toBeTruthy();
   });
 
   it('the chosen pitch taken since: says so, and Pay stays off', async () => {

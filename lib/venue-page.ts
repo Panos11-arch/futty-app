@@ -3,6 +3,8 @@
 // server's venue_page function: the app only formats it. Amounts are
 // integer cents from price_rules and venue_menu_items, never computed here.
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 
 export type AmenityKind =
@@ -136,28 +138,28 @@ export type CancellationTerms = {
   refund_cutoff_choices?: number[];
 };
 
+/** "6 hours", "1 hour", in the app's language (Greek has its own plurals). */
+export function hoursWords(hours: number): string {
+  return tCount('cancel.hours', hours);
+}
+
 /** 60 -> "1 hour", 120 -> "2 hours", 90 -> "90 minutes". */
 function minutesWords(minutes: number): string {
   if (minutes % 60 === 0) return hoursWords(minutes / 60);
-  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
-}
-
-function hoursWords(hours: number): string {
-  return hours === 1 ? '1 hour' : `${hours} hours`;
+  return tCount('cancel.minutes', minutes);
 }
 
 /** The cancellation rules (spec 13 "Cancellations and refunds") in three
  *  lines, as on checkout (spec 15), built from the server's numbers: no
- *  amount or time is written in the app. */
+ *  amount or time is written in the app. P1b: in lib/i18n's words files. */
 export function cancellationLines(terms: CancellationTerms): [string, string, string] {
   const free = minutesWords(terms.free_minutes);
   const cutoff = hoursWords(terms.refund_cutoff_hours);
+  const fee = formatEuros(terms.fee_cents);
   return [
-    `Cancel within ${free} of paying and get everything back, if you booked more than ${cutoff} before kickoff.`,
-    terms.no_credit_refunds
-      ? `After that, ${formatEuros(terms.fee_cents)} is kept and the rest goes back to your card, until ${cutoff} before kickoff. Credit you paid with goes back to your credit.`
-      : `After that, ${formatEuros(terms.fee_cents)} is kept and the rest becomes credit at this venue, until ${cutoff} before kickoff.`,
-    `Less than ${cutoff} before kickoff, there are no refunds.`,
+    t('cancel.rules.free', { free, cutoff }),
+    t(terms.no_credit_refunds ? 'cancel.rules.card' : 'cancel.rules.credit', { fee, cutoff }),
+    t('cancel.rules.late', { cutoff }),
   ];
 }
 

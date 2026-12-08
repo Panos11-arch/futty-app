@@ -1,4 +1,5 @@
 import {
+  checkoutMoments,
   checkoutAmountsV2,
   guaranteeCents,
   guaranteeLine,
@@ -251,5 +252,33 @@ describe('Losers pay at checkout', () => {
     expect(losersPayLine(quoteV2Fixture(), 'pay_all')).toBe(
       "We hold €44.50 on your card until the result. If your team loses, it's taken; if you win, it's released; a draw or a dispute takes half.",
     );
+  });
+});
+
+// P1b: "If you pay now" uses only the amounts the server worked out.
+describe('checkoutMoments', () => {
+  const m = quoteV2Fixture().cancellation_moments!;
+  const base = { kind: 'whole' as const, way: 'pay_for_myself' as const, cash: false, credit: false, losersPay: false };
+
+  it('the whole pitch, own share by card: the server’s own amounts', () => {
+    expect(checkoutMoments(m, base)).toEqual({ moments: m, back: 'money', feePerPlayer: false });
+  });
+
+  it('the whole pitch, paying for everyone: the pay_all amounts (worked example 10’s €0.50 a player)', () => {
+    const { moments, back } = checkoutMoments(m, { ...base, way: 'pay_all' });
+    expect(moments.fee_cents).toBe(500);
+    expect(moments.card_back_cents).toBe(3950);
+    expect(back).toBe('money');
+  });
+
+  it('cash: the cash rule', () => {
+    expect(checkoutMoments(m, { ...base, cash: true }).back).toBe('cash');
+  });
+
+  it('a half pitch, credit or Losers pay: no amount back; paying for everyone reads per player', () => {
+    expect(checkoutMoments(m, { ...base, kind: 'half' })).toEqual({ moments: m, back: 'none', feePerPlayer: false });
+    expect(checkoutMoments(m, { ...base, kind: 'half', way: 'pay_all' })).toEqual({ moments: m, back: 'none', feePerPlayer: true });
+    expect(checkoutMoments(m, { ...base, credit: true }).back).toBe('none');
+    expect(checkoutMoments(m, { ...base, way: 'pay_all', losersPay: true })).toEqual({ moments: m, back: 'none', feePerPlayer: true });
   });
 });

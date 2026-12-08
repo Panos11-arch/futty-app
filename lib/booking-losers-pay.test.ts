@@ -66,11 +66,17 @@ describe('a player leaving a Losers pay game (spec 13, rule 1 of 23 November)', 
     ]);
   });
 
-  it('less than 6 hours before kickoff: nothing back for his share', () => {
-    expect(leaveLines(leave({ window: 'late', credit_cents: 0 }))).toEqual([
+  it('less than 6 hours before kickoff (the booking’s own 6 hours, from the server): nothing back for his share', () => {
+    expect(leaveLines(leave({ window: 'late', credit_cents: 0, refund_cutoff_hours: 6 }))).toEqual([
       "€4.80 is taken from your €9.60 hold and nothing comes back, as it's less than 6 hours before kickoff.",
       'The other €4.80 is released.',
     ]);
+  });
+
+  it('P1b: no hours from the server: no hours said (never app_rules’ 6)', () => {
+    expect(leaveLines(leave({ window: 'late', credit_cents: 0 }))[0]).toBe(
+      "€4.80 is taken from your €9.60 hold and nothing comes back, as it's this close to kickoff.",
+    );
   });
 
   it('P1a, a booking under the 7 December policy, after his free hour: only the €0.50 fee is taken, no credit', () => {
@@ -106,9 +112,11 @@ describe('a captain pulling his side out (spec 13, rules of 23 and 24 November)'
     ).toEqual(["€1.00 is taken from each player's hold that's placed: €3.00 in all.", 'The rest (€25.80) is released.', 'The other team keeps the slot and looks for a new opponent.']);
   });
 
-  it('less than 6 hours before kickoff: as the losing side (example 14a)', () => {
+  // P1a: pull-out follows the booking's own cutoff; the pull-out quote sends
+  // no hours, so none are said (never app_rules' 6).
+  it('past the cutoff: as the losing side (example 14a)', () => {
     expect(pullOutLines(pullOut({ kind: 'lost', payment_mode: 'each_pays_responsible', held_cents: 4800, capture_cents: 4800, released_cents: 0 }))).toEqual([
-      "It's less than 6 hours before kickoff, so your team pays as the losing side: €48.00 is taken from your team's holds.",
+      "It's this close to kickoff, so your team pays as the losing side: €48.00 is taken from your team's holds.",
       "The other team's holds are released and their game goes ahead.",
     ]);
   });

@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { minToTime, PITCH_FORMATS, timeToMin } from '@/lib/booking';
 import type { BookingNavigator } from '@/lib/booking-navigation';
-import type { PaymentMode } from '@/lib/booking-actions';
+import type { CancellationMoments, PaymentMode } from '@/lib/booking-actions';
 import type { BookingV2Info } from '@/lib/booking-opposition';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
@@ -385,6 +385,10 @@ export type PayShareData = {
   cancellation: CancellationTerms;
   /** The booking is at the demo venue (spec 13 "Demo venue"): Pay at venue only. */
   demo?: boolean;
+  /** P1b: the caller's three moments (booking_cancellation_moments) on a
+   *  booking under the 7 December policy: "if you pay now" for an unpaid
+   *  share. Null or absent otherwise, or when the server couldn't say. */
+  moments?: CancellationMoments | null;
 };
 
 /** A booking the caller is in, whether they're blocked by debt, and the
@@ -400,12 +404,26 @@ export async function fetchPayShareData(bookingId: string): Promise<PayShareData
   const booking = detail.data as BookingDetail;
   // The demo venue: from the venue row the player can read. Not known is not
   // the demo (the server refuses a card payment there anyway).
-  const venue = await supabase.from('venues').select('is_demo').eq('id', booking.venue.id).maybeSingle();
+  const [venue, moments] = await Promise.all([
+    supabase.from('venues').select('is_demo').eq('id', booking.venue.id).maybeSingle(),
+    booking.booking.no_credit_refunds === true && booking.me
+      ? supabase.rpc('booking_cancellation_moments', { p_booking_id: bookingId })
+      : null,
+  ]);
   return {
     detail: booking,
     blocked: (owed.data as { blocked: boolean }).blocked,
-    cancellation: terms.data as CancellationTerms,
+    // P1a: the booking's own cutoff, fee and policy over today's terms, so
+    // the non-refundable notice names the booking's cutoff (as
+    // lib/booking-detail.ts bookingTerms, which can't be imported here).
+    cancellation: {
+      ...(terms.data as CancellationTerms),
+      ...(booking.booking.refund_cutoff_hours !== undefined ? { refund_cutoff_hours: booking.booking.refund_cutoff_hours } : {}),
+      ...(booking.booking.cancel_fee_cents !== undefined ? { fee_cents: booking.booking.cancel_fee_cents } : {}),
+      ...(booking.booking.no_credit_refunds !== undefined ? { no_credit_refunds: booking.booking.no_credit_refunds } : {}),
+    },
     demo: !venue.error && (venue.data as { is_demo?: boolean } | null)?.is_demo === true,
+    moments: moments && !moments.error && moments.data ? (moments.data as CancellationMoments) : null,
   };
 }
 
