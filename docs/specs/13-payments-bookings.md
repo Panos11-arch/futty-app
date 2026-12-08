@@ -539,14 +539,19 @@ If fewer players join than the booking is for, the players who joined split the 
   - **Exactly 6 hours before kickoff is still allowed,** as for cancellations.
   - **6 v 6 → 5 v 5 with a cash player already ticked as paid (decided 16 November):** they are topped up by card like a card player, €1.00 on a €60 pitch (€5.00 paid in cash, €6.00 due), with the normal failed top-up path (see Short games).
 
-### 7 v 7 → 5 v 5 (decided by Panos, 7 December)
-Works like 6 v 6 → 5 v 5 above: only the booker switches, until 6 hours before kickoff, once per booking, and every player is told. Each player's part of the pitch becomes the pitch price ÷ the players still in the booking (10, or more with benched players; see below), and the difference is charged with the after-match top-ups.
-- **The extra players on the booker's side:** the booker removes them or puts them on the bench, and they sort it out between them. A removed player gets a **full refund** (card; a credit-paid part back to its credit). A benched player stays in the booking and **pays a full share**.
-- **A benched player's share (Panos, 8 December):** the pitch is split by everyone still in the booking after the switch, benched players included, so the venue gets exactly the pitch price. On a €70 pitch with 2 benched (12 left): €5.83 each, the leftover cents on the booker's share as when paying. With nobody benched it is pitch ÷ 10. Removed players are not counted.
-- **Deadline (Panos, 8 December):** 6 hours before kickoff, as 6 v 6, not the venue's cutoff.
+### 7 v 7 → 5 v 5 (decided by Panos, 7 and 8 December)
+A 7-a-side game is played on two 5-a-side pitches combined (a venue combination, "Pitch 1 + 2"); a 5 v 5 needs one. So switching frees a pitch and changes the price.
+- **Who and when:** only the booker on a whole-pitch booking (either captain on a half pitch, below), until 6 hours before kickoff (app_rules' 6 hours, not the venue's cutoff), once per booking, and every player is told.
+- **Only on a combination (Panos, 8 December):** a 7 v 7 on a single 7-a-side pitch can't switch.
+- **The pitches (Panos, 8 December):** the game keeps the first pitch of the combination (e.g. Pitch 1); the other becomes free to book at once, and the venue's staff are told.
+- **The price (Panos, 8 December):** the booking now costs the venue's 5-a-side price for that slot, split between the players still in the booking. Each player whose new part is lower gets the difference back to the card (a credit-paid part to its credit, ticked cash handed back by the venue); a part that is higher is charged with the after-match top-ups. The service fee per player doesn't change. Leftover cents go on the booker's share, as when paying.
+- **The extra players:** the booker marks each player above 10 Remove or Bench, and they sort it out between them. A removed player gets a **full refund** (card; credit back to its credit; ticked cash handed back), with Futty bearing Stripe's fee. A benched player stays in the booking and pays an equal share.
+- **The booker paid for everyone:** no money moves for removed players; their spots just go (as for 6 v 6). The pitch-price difference goes back to the booker's card.
+- **Bookings made before the venue cancellation policy:** a removed player still gets a full refund to the card.
+- **Example** (illustrative prices: 7-a-side €100 on Pitch 1 + 2, 5-a-side €60): 14 players paid €7.14 each (the booker €7.18). After the switch with 2 removed: 10 players at €6.00, so each gets €1.14 back (the booker €1.18), and the 2 removed get everything back. With 2 benched instead: 12 players at €5.00, €2.14 back each. Pitch 2 is free from the moment of the switch.
 - **Half-pitch bookings (two teams, each paying half; Panos, 8 December).** Today a half-pitch booking can't switch at all; 7 v 7 → 5 v 5 becomes possible:
   - **Who:** either captain, once both teams have joined, until 6 hours before kickoff, once per booking. The captain whose team has more than 5 switches when the other team has 5 or fewer, and marks his own extra players Bench or Remove as above. Both teams are told.
-  - **Money:** each team still pays its half of the pitch, split between its own players left (5, or more with benched players; leftover cents on the captain's share). On a €70 pitch: €35 a team, €7.00 each with 5, €5.83 each with 6. Removed players get a full refund as on a whole pitch, with Futty bearing Stripe's fee.
+  - **Money:** each team pays half of the venue's 5-a-side price, split between its own players left (5, or more with benched players; leftover cents on the captain's share). With a €60 5-a-side price: €30 a team, €6.00 each with 5. Differences go back to the card or are topped up after the match as above.
 
 ## La Rouleta quick tournaments (decided by Panos, 7 December)
 The name is "La Rouleta" (Panos, 7 December; first called Americano).
