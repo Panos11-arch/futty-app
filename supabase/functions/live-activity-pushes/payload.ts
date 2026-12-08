@@ -6,6 +6,7 @@
 // (createLiveActivity('NextGame', …) and app.json's widgets entry), props
 // the JSON string its layout reads (node_modules/expo-widgets/ios/Widgets/
 // WidgetLiveActivity.swift). Every time is in seconds since 1970.
+import { pushWords } from '../_shared/notification-text.ts';
 
 /** The activity's name; the app's createLiveActivity and app.json widgets entry use the same. */
 export const ACTIVITY_NAME = 'NextGame';
@@ -32,8 +33,10 @@ function contentState(props: NextGameProps) {
   return { name: ACTIVITY_NAME, props: JSON.stringify(props) };
 }
 
-/** Push-to-start: the activity appears with an alert, even if the app is closed. */
-export function startPayload(props: NextGameProps, now: Date) {
+/** Push-to-start: the activity appears with an alert, even if the app is
+ *  closed. N4c-1a: its words are the words files' push.next_game_lock_screen,
+ *  in the player's profiles.language (none = English). */
+export function startPayload(props: NextGameProps, now: Date, language?: string | null) {
   return {
     aps: {
       timestamp: seconds(now),
@@ -42,7 +45,12 @@ export function startPayload(props: NextGameProps, now: Date) {
       attributes: {},
       'content-state': contentState(props),
       'stale-date': seconds(props.endsAt),
-      alert: { title: 'Next game', body: props.venue ? `${props.venue}, ${props.time}` : props.time },
+      alert: {
+        title: pushWords(language, 'next_game_lock_screen.title'),
+        body: props.venue
+          ? pushWords(language, 'next_game_lock_screen.body', { venue: props.venue, time: props.time })
+          : pushWords(language, 'next_game_lock_screen.body_no_venue', { time: props.time }),
+      },
     },
   };
 }

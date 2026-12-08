@@ -212,6 +212,33 @@ describe('Notification settings', () => {
     expect(screen.getByTestId('switch-premium_offers').props.value).toBe(true);
   });
 
+  it('N4c-1a: Premium ended and Not enough Premium players have their own switches, on by default, apart from offers', async () => {
+    mockTypes = [
+      ...mockTypes,
+      { type: 'premium_offers', always_sent: false, default_enabled: false },
+      { type: 'premium_ended', always_sent: false, default_enabled: true },
+      { type: 'competition_not_premium', always_sent: false, default_enabled: true },
+    ];
+    await renderReady();
+    expect(screen.getByTestId('switch-premium_offers').props.value).toBe(false);
+    expect(screen.getByTestId('switch-premium_ended').props.value).toBe(true);
+    expect(screen.getByTestId('switch-competition_not_premium').props.value).toBe(true);
+    expect(screen.getByText('Premium ended')).toBeTruthy();
+    expect(screen.getByText('Not enough Premium players')).toBeTruthy();
+    // Offers on, then off again: Premium ended stays on (one switch per type).
+    await fireEvent(screen.getByTestId('switch-premium_offers'), 'valueChange', true);
+    await fireEvent(screen.getByTestId('switch-premium_offers'), 'valueChange', false);
+    expect(screen.getByTestId('switch-premium_ended').props.value).toBe(true);
+    await fireEvent(screen.getByTestId('switch-competition_not_premium'), 'valueChange', false);
+    expect(mockWrites).toContainEqual([
+      'notification_settings',
+      'upsert',
+      { profile_id: 'me', type: 'competition_not_premium', enabled: false },
+      { onConflict: 'profile_id,type' },
+    ]);
+    expect(screen.getByTestId('switch-competition_not_premium').props.value).toBe(false);
+  });
+
   it('G5: Futty Games reminders is its own group, off until the player switches it on (Apple 4.5.4)', async () => {
     mockTypes = [...mockTypes, { type: 'futty_games', always_sent: false, default_enabled: false }];
     await render(<NotificationSettingsScreen />);

@@ -163,7 +163,7 @@
       "venue_credit_refunded": "Επιστροφή αγοράς πίστωσης",
       "venue_credit_dispute_lost": "Αγορά πίστωσης χαμένη σε αμφισβήτηση",
       "premium_ended": "Τέλος του Premium",
-      "competition_not_premium": "Λίγοι παίκτες με Premium"
+      "competition_not_premium": "Δεν φτάνουν οι παίκτες με Premium"
     }
   },
   "whatsapp": {
@@ -1542,6 +1542,71 @@
       "noCredit": "Ό,τι πλήρωσες με κάρτα επιστρέφει στην κάρτα σου, ποτέ ως πίστωση.",
       "venueCancels": "Αν ακυρώσει το γήπεδο, παίρνεις πίσω ολόκληρο το μερίδιό σου.",
       "venueCutoff": "Κάθε γήπεδο ορίζει τη δική του προθεσμία ακύρωσης. Η κράτησή σου τη δείχνει."
+    }
+  },
+  "push": {
+    "dates": {
+      "day": "{weekday} {date} {month}",
+      "weekdays": {
+        "sun": "Κυρ",
+        "mon": "Δευ",
+        "tue": "Τρί",
+        "wed": "Τετ",
+        "thu": "Πέμ",
+        "fri": "Παρ",
+        "sat": "Σάβ"
+      },
+      "months": {
+        "jan": "Ιαν",
+        "feb": "Φεβ",
+        "mar": "Μαρ",
+        "apr": "Απρ",
+        "may": "Μαΐ",
+        "jun": "Ιουν",
+        "jul": "Ιουλ",
+        "aug": "Αυγ",
+        "sep": "Σεπ",
+        "oct": "Οκτ",
+        "nov": "Νοε",
+        "dec": "Δεκ"
+      }
+    },
+    "premium_ended": {
+      "title": "Το Premium σου έληξε",
+      "body": "Ανανέωσε μέσα σε 7 ημέρες για να συνεχίσεις να παίζεις σε: {competitions}"
+    },
+    "competition_not_premium": {
+      "league": {
+        "title": "Άνευ αγώνα: δεν φτάνουν οι παίκτες με Premium",
+        "body_one": "Η ομάδα {short_side} δεν είχε {count} παίκτη με Premium στην έναρξη του αγώνα, οπότε η ομάδα {other_side} κερδίζει άνευ αγώνα.",
+        "body_other": "Η ομάδα {short_side} δεν είχε {count} παίκτες με Premium στην έναρξη του αγώνα, οπότε η ομάδα {other_side} κερδίζει άνευ αγώνα."
+      },
+      "tournament_one_short": {
+        "title": "Δεν φτάνουν οι παίκτες με Premium",
+        "body_one": "Η ομάδα {short_side} δεν είχε {count} παίκτη με Premium στην έναρξη του αγώνα. Το αποτέλεσμα θα το ορίσει η διοργάνωση.",
+        "body_other": "Η ομάδα {short_side} δεν είχε {count} παίκτες με Premium στην έναρξη του αγώνα. Το αποτέλεσμα θα το ορίσει η διοργάνωση."
+      },
+      "tournament_both_short": {
+        "title": "Δεν φτάνουν οι παίκτες με Premium",
+        "body": "Καμία ομάδα δεν είχε αρκετούς παίκτες με Premium στην έναρξη του αγώνα. Το αποτέλεσμα θα το ορίσει η διοργάνωση."
+      }
+    },
+    "match_score_rejected": {
+      "title": "Το σκορ σου απορρίφθηκε",
+      "body": "Έλεγξέ το και διόρθωσέ το."
+    },
+    "booking_invite_declined": {
+      "title": "Πρόσκληση σε αγώνα",
+      "body": "{name} απέρριψε την πρόσκληση για τον αγώνα σου, {day} στις {time}."
+    },
+    "credit_released": {
+      "title": "Πίστωση ξανά διαθέσιμη",
+      "body": "Μπορείς να χρησιμοποιήσεις ξανά την πίστωση {amount} στο {venue}."
+    },
+    "next_game_lock_screen": {
+      "title": "Επόμενος αγώνας",
+      "body": "{venue}, {time}",
+      "body_no_venue": "{time}"
     }
   }
 }

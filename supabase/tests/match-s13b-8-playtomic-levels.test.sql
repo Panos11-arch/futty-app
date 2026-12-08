@@ -261,6 +261,9 @@ begin
   assert tests.notified(g.cap_a, 'match_score_rejected', g.match) = 1, 'the booker is told';
   assert (select (title, body) from public.notifications where profile_id = g.cap_a and type = 'match_score_rejected')
          = ('Your score was rejected'::text, 'Check it and fix it.'::text), 'its words';
+  -- N4c-1a: no values needed, only the marker.
+  assert (select data from public.notifications where profile_id = g.cap_a and type = 'match_score_rejected')
+         = jsonb_build_object('matchId', g.match, 'words', 'values'), 'N4c-1a marker';
   assert tests.notified(g.b[2], 'match_score_rejected', g.match) = 0, 'only the booker';
   assert (tests.pt_answer(g.b[2], g.match, true) ->> 'ignored')::boolean, 'a later Accept is ignored';
   assert (select score_check from public.matches where id = g.match) = 'rejected', 'still rejected';

@@ -172,6 +172,8 @@ export const PILOT_FILES = [
   'lib/posts/photos.ts',
   // N4b-5d: Futty Games, Dream Team, Team of the Week and ads (tests/n4b5d/files.ts).
   ...N4B_5D_FILES,
+  // N4c-1a: a notification's words, built from its values.
+  'lib/notification-words.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */

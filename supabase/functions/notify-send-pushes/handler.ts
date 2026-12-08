@@ -6,7 +6,13 @@
 // pushed once), sends them to Expo's push API in batches of 100, and records
 // each outcome with push_delivery_result. A failure is recorded, never
 // thrown: one bad token or one failed request doesn't stop the others.
+//
+// N4c-1a: a converted notification ("words": "values" in its data) is worded
+// here, at send time, in the receiver's profiles.language (none = English),
+// from the same words as the app (_shared/notification-text.ts). Every other
+// notification is sent with the title and body it was stored with.
 import { type Db, rpc } from '../_shared/db.ts';
+import { notificationText } from '../_shared/notification-text.ts';
 
 export type DueDelivery = {
   delivery_id: string;
@@ -16,6 +22,8 @@ export type DueDelivery = {
   title: string;
   body: string;
   data: Record<string, unknown> | null;
+  /** The receiver's profiles.language (N4c-1a). Missing before the migration that adds it: English. */
+  language?: string | null;
 };
 
 export type ExpoMessage = {
@@ -41,10 +49,11 @@ export const EXPO_BATCH = 100;
 export const CLAIM_LIMIT = 500;
 
 export function toExpoMessage(delivery: DueDelivery): ExpoMessage {
+  const { title, body } = notificationText(delivery, delivery.language);
   return {
     to: delivery.token,
-    title: delivery.title,
-    body: delivery.body,
+    title,
+    body,
     sound: 'default',
     // The app opens the right screen from the type and the ids in data.
     data: { ...(delivery.data ?? {}), type: delivery.type, notificationId: delivery.notification_id },

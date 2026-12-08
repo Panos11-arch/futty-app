@@ -440,6 +440,10 @@ begin
   select body into v_body from public.notifications where profile_id = b.booker and type = 'booking_invite_declined';
   assert v_body = format('Andreas declined your game invite for %s 5 %s at 12:00.', to_char(v_day, 'Dy'), to_char(v_day, 'Mon')),
     'the words, "5" with no leading zero, got ' || v_body;
+  -- N4c-1a: the values the words are built from, and the marker.
+  assert (select data from public.notifications where profile_id = b.booker and type = 'booking_invite_declined')
+         @> jsonb_build_object('words', 'values', 'name', 'Andreas', 'day', to_char(v_day, 'YYYY-MM-DD'), 'time', '12:00'),
+    'N4c-1a values, got ' || (select data::text from public.notifications where profile_id = b.booker and type = 'booking_invite_declined');
   assert exists (select 1 from public.notification_deliveries d join public.notifications n on n.id = d.notification_id
                  where n.profile_id = b.booker and n.type = 'booking_invite_declined'), 'and pushed';
 

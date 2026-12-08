@@ -73,6 +73,13 @@ const KEPT: Record<string, string> = {
   'x invited you to their team in the EFEK tournament. You can be in only one EFEK team.': 'E1 decision 7, the EFEK pop-up',
   // Premium to play (7 December): the prompt's own sentence for a team invite.
   'This team plays in a league. You need Premium to join it.': 'Premium to play, joining a team',
+  // N4c-1a: competition_premium_tick's own sentences, kept word for word in
+  // the push words (a converted notification says exactly what it said before).
+  "x didn't have x players with Premium at kickoff, so x win by forfeit.": 'N4c-1a, a league forfeit (server sentence)',
+  "x didn't have x players with Premium at kickoff. The organiser will set the result.":
+    'N4c-1a, a tournament game (server sentence)',
+  'Neither team had enough players with Premium at kickoff. The organiser will set the result.':
+    'N4c-1a, a tournament game (server sentence)',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',

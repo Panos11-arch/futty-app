@@ -102,6 +102,8 @@ function store() {
     activity.status = 'starting';
     return null;
   });
+  // N4c-1a: the start alert's language (none = English).
+  db.respond('profile_languages', {});
   return {
     db,
     startTokens,

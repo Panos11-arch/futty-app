@@ -61,8 +61,27 @@ async function trySend(deps: Deps, token: string, payload: unknown, environment:
   }
 }
 
-async function start(deps: Deps, item: Extract<DueItem, { kind: 'start' }>, now: Date): Promise<boolean> {
-  const payload = startPayload(item.props, now);
+/** N4c-1a: each starting player's profiles.language, read once per run. If
+ *  it can't be read (before the migration that adds profile_languages), every
+ *  alert is English, as before. */
+async function languagesOf(db: Db, due: DueItem[]): Promise<Record<string, string>> {
+  const ids = [...new Set(due.filter((item) => item.kind === 'start').map((item) => item.profileId))];
+  if (ids.length === 0) return {};
+  try {
+    return (await rpc<Record<string, string> | null>(db, 'profile_languages', { p_profile_ids: ids })) ?? {};
+  } catch (err) {
+    console.error('live-activity-pushes: profile_languages failed, alerts in English:', err);
+    return {};
+  }
+}
+
+async function start(
+  deps: Deps,
+  item: Extract<DueItem, { kind: 'start' }>,
+  now: Date,
+  language: string | null,
+): Promise<boolean> {
+  const payload = startPayload(item.props, now, language);
   let accepted: ApnsEnvironment | null = null;
   const errors: string[] = [];
   for (const t of item.tokens) {
@@ -128,10 +147,11 @@ export async function runLiveActivityPushes(deps: Deps): Promise<Summary> {
   const now = deps.now();
   const summary: Summary = { started: 0, updated: 0, ended: 0, failed: 0 };
   const due = await rpc<DueItem[]>(deps.db, 'live_activities_due', { p_now: now.toISOString() });
+  const languages = await languagesOf(deps.db, due ?? []);
   for (const item of due ?? []) {
     try {
       const ok = item.kind === 'start'
-        ? await start(deps, item, now)
+        ? await start(deps, item, now, languages[item.profileId] ?? null)
         : item.kind === 'update'
         ? await update(deps, item, now)
         : await end(deps, item, now);

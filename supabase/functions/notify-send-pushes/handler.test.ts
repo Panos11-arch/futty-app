@@ -166,3 +166,44 @@ Deno.test('expoSender throws on an HTTP error, so the batch is recorded as faile
   const noData = (() => Promise.resolve(new Response('{}', { status: 200 }))) as unknown as typeof fetch;
   deepStrictEqual(await expoSender(noData)([]), []);
 });
+
+// N4c-1a: a converted notification ("words": "values" in data) is worded at
+// send time in the receiver's profiles.language (none = English); every
+// other one is sent as stored, as before.
+import { FIXTURES } from '../_shared/notification-text.fixtures.ts';
+
+const valueDelivery = (fixture: (typeof FIXTURES)[number], language?: string | null): DueDelivery => ({
+  ...delivery(1),
+  type: fixture.type,
+  title: fixture.title,
+  body: fixture.body,
+  data: fixture.data,
+  ...(language === undefined ? {} : { language }),
+});
+
+for (const f of FIXTURES) {
+  Deno.test(`N4c-1a ${f.name}: English for an English or no-language player, Greek for a Greek one`, () => {
+    for (const [language, words] of [['en', f.en], [null, f.en], ['el', f.el]] as const) {
+      const message = toExpoMessage(valueDelivery(f, language));
+      deepStrictEqual({ title: message.title, body: message.body }, words, `${language}`);
+    }
+  });
+}
+
+Deno.test('N4c-1a: before the migration (no language field yet), a push is English', () => {
+  const credit = FIXTURES.find((f) => f.name === 'credit_released')!;
+  const message = toExpoMessage(valueDelivery(credit));
+  deepStrictEqual({ title: message.title, body: message.body }, credit.en);
+});
+
+Deno.test('N4c-1a: an old-style notification is sent as stored, whatever the language', () => {
+  const message = toExpoMessage({ ...delivery(1), language: 'el' });
+  strictEqual(message.title, 'Check the score');
+  strictEqual(message.body, 'Bibs 5–3 Non-bibs. Accept or reject it in the match.');
+});
+
+Deno.test('N4c-1a: the data the app opens from is unchanged (the values ride along)', () => {
+  const declined = FIXTURES.find((f) => f.name === 'booking_invite_declined')!;
+  const message = toExpoMessage(valueDelivery(declined, 'el'));
+  deepStrictEqual(message.data, { ...declined.data, type: 'booking_invite_declined', notificationId: 'n1' });
+});
