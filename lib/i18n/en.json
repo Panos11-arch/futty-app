@@ -1653,6 +1653,7 @@
       "teamsFailed": "Could not load your teams.",
       "noTeams": "You’re not on a team yet.",
       "substitute": "Substitute",
+      "player": "Player",
       "teamSubtitle": "{role} · {city}",
       "record": "{played}P {won}W {drawn}D {lost}L",
       "teamLabel": "{name}, {role}, {city}, {played} played, {won} won, {drawn} drawn, {lost} lost",

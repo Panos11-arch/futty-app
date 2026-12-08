@@ -248,14 +248,18 @@ describe('Teams', () => {
     await show(<TeamsScreen />, scheme, slider, phoneScale);
     expect(screen.getByText('Αρχηγός · Λεμεσός')).toBeTruthy();
     expect(screen.getByText('Αναπληρωματικός/ή')).toBeTruthy();
-    expect(screen.getByText('Παίκτης · Λευκωσία')).toBeTruthy();
+    expect(screen.getByText('Μέλος · Λευκωσία')).toBeTruthy();
     expect(screen.getAllByText('12Α 7Ν 2Ι 3Η')).toHaveLength(3);
     // VoiceOver reads the record in full words.
     expect(
       screen.getByLabelText('Ομόνοια Λεμεσού Βετεράνοι, Αρχηγός, Λεμεσός, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3'),
     ).toBeTruthy();
     expect(screen.getByLabelText('Πράσινοι, Αναπληρωματικός/ή, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3')).toBeTruthy();
-    for (const text of ['Ομόνοια Λεμεσού Βετεράνοι', 'Αρχηγός · Λεμεσός', 'Αναπληρωματικός/ή']) expectNotCut(text);
+    expect(screen.getByLabelText('Λευκωσία United, Μέλος, Λευκωσία, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3')).toBeTruthy();
+    // Neutral roles only: no «Παίκτης» on this screen (Greek review, 8 December).
+    expect(screen.queryByText(/Παίκτης/)).toBeNull();
+    expect(screen.queryByLabelText(/Παίκτης/)).toBeNull();
+    for (const text of ['Ομόνοια Λεμεσού Βετεράνοι', 'Αρχηγός · Λεμεσός', 'Αναπληρωματικός/ή', 'Μέλος · Λευκωσία']) expectNotCut(text);
     expect(englishLeft(['United'])).toEqual([]);
     await fireEvent.press(screen.getByText('Πράσινοι'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/(tabs)/team', params: { teamId: 't2' } });

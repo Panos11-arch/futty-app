@@ -70,12 +70,12 @@ export default function TeamsScreen() {
   );
 }
 
-/** Captain and Player are the words EFEK uses (efek.*); Substitute is
- *  the Teams screen's own (gender-neutral in Greek). */
+/** Captain is EFEK's word (efek.captain); Substitute and Player are the
+ *  Teams screen's own, neutral in Greek (Αναπληρωματικός/ή, Μέλος). */
 function roleName(role: MyTeam['role']): string {
   if (role === 'captain') return t('efek.captain');
   if (role === 'substitute') return t('account.activity.substitute');
-  return t('efek.player');
+  return t('account.activity.player');
 }
 
 /** The row for VoiceOver: the record in full words, not P W D L. */

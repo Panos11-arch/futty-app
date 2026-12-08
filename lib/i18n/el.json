@@ -1653,6 +1653,7 @@
       "teamsFailed": "Δεν ήταν δυνατή η φόρτωση των ομάδων σου.",
       "noTeams": "Δεν είσαι ακόμα σε ομάδα.",
       "substitute": "Αναπληρωματικός/ή",
+      "player": "Μέλος",
       "teamSubtitle": "{role} · {city}",
       "record": "{played}Α {won}Ν {drawn}Ι {lost}Η",
       "teamLabel": "{name}, {role}, {city}, αγώνες {played}, νίκες {won}, ισοπαλίες {drawn}, ήττες {lost}",
