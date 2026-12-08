@@ -36,6 +36,7 @@ import 'react-native-reanimated';
 
 import { AuthLink, AuthScreen, AuthWordmark } from '@/components/auth-form';
 import { LanguageSync } from '@/components/language-sync';
+import { LoadingTip } from '@/components/loading-tip';
 import { LockScreen } from '@/components/lock-screen';
 import { PremiumIconSync } from '@/components/premium-icon-sync';
 import { AppLockProvider, useAppLock } from '@/lib/app-lock';
@@ -88,6 +89,8 @@ function ProfileCheckScreen() {
   return (
     <AuthScreen>
       <AuthWordmark />
+      {/* P1c: the native splash can't show text, so the tip goes here. */}
+      <LoadingTip />
       <ActivityIndicator color={colors.positive} accessibilityLabel={t('nav.profileCheck.loading')} />
       <AuthLink label={t('nav.profileCheck.signOut')} onPress={() => signOut().catch(() => {})} />
     </AuthScreen>
