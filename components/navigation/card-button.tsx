@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { CARD_BUTTON, CARD_LOGO, MIN_TOUCH } from '@/components/ui/foundation';
 import { hairline } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { usePremiumPlayer } from '@/lib/use-premium-player';
 
@@ -24,12 +25,13 @@ export function CardButton({ onPress }: { onPress: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const premium = usePremiumPlayer();
+  const { t } = useTranslation();
 
   return (
     <Pressable
       testID="tab-card"
       accessibilityRole="button"
-      accessibilityLabel="My card"
+      accessibilityLabel={t('nav.tabs.myCard')}
       onPress={() => {
         haptic.tap();
         onPress();

@@ -25,7 +25,7 @@ export function inviteLinkUrl(code: string): string {
 
 /** Invite to Futty (Contacts). */
 export function futtyInviteMessage(url: string): string {
-  return `Join me on Futty to book pitches and play: ${url}`;
+  return t('nav.invite.share', { url });
 }
 
 /** A booking's Share: its usual text, then the game link. */
@@ -64,21 +64,22 @@ export async function redeemInviteLink(code: string): Promise<Redeemed | { error
   return { result: row.error ?? 'unknown', ownerId: null, ownerUsername: null };
 }
 
+/** Each result's line, as a key in the words files (N4b-shared). */
 const LINES: Record<string, string> = {
-  request_sent: 'Friend request sent.',
-  already_requested: 'Friend request already sent.',
-  request_incoming: 'They already asked you. Accept in Friends.',
-  already_friends: 'You’re already friends.',
-  game_invite_sent: 'Game invite sent. Check your notifications.',
-  already_in_booking: 'You’re already in this game.',
-  already_invited: 'You’re already invited to this game.',
-  player_left_game: 'You left this game.',
-  link_not_found: 'This link no longer works. Ask for a new one.',
-  own_link: 'This is your own invite link.',
-  blocked: 'You can’t add this player.',
-  age_pair_refused: 'You can’t add this player.',
+  request_sent: 'nav.invite.requestSent',
+  already_requested: 'nav.invite.alreadyRequested',
+  request_incoming: 'nav.invite.requestIncoming',
+  already_friends: 'nav.invite.alreadyFriends',
+  game_invite_sent: 'nav.invite.gameInviteSent',
+  already_in_booking: 'nav.invite.alreadyInBooking',
+  already_invited: 'nav.invite.alreadyInvited',
+  player_left_game: 'nav.invite.playerLeftGame',
+  link_not_found: 'nav.invite.linkNotFound',
+  own_link: 'nav.invite.ownLink',
+  blocked: 'nav.invite.cantAdd',
+  age_pair_refused: 'nav.invite.cantAdd',
   // An adult doesn't find a minor (friend_refusal): the same line as A4.
-  player_not_found: 'You can’t add this player.',
+  player_not_found: 'nav.invite.cantAdd',
 };
 
 /** E1 decision 7: an EFEK team link's refusals ("This team is full."). */
@@ -87,7 +88,7 @@ const TEAM_LINK_REFUSALS = new Set(['team_full', 'already_in_efek_team', 'alread
 /** One line for a result or error of redeem_invite_link, or an EFEK team link's refusal. */
 export function describeRedeem(key: string): string {
   if (TEAM_LINK_REFUSALS.has(key)) return t(`efek.errors.${key}`);
-  return LINES[key] ?? 'Couldn’t open this link. Try again.';
+  return LINES[key] ? t(LINES[key]) : t('nav.invite.openFailed');
 }
 
 /** I1: what opening a link would do, nothing done yet (preview_invite_link).
@@ -145,7 +146,7 @@ export async function acceptInviteLink(
 /** I1: one line for a refusal of a link: redeem's line, or a game invite's
  *  (booking_full, cash_whole_pitch_only...), never the server's own words. */
 export function describeLinkError(key: string): string {
-  if (LINES[key]) return LINES[key];
+  if (LINES[key]) return t(LINES[key]);
   const line = describeInviteError({ message: key } as Parameters<typeof describeInviteError>[0]);
   return line === key ? describeRedeem('error') : line;
 }
@@ -195,7 +196,7 @@ export async function clearPendingInviteCode(): Promise<void> {
  *  when there's no link to share. */
 export async function shareFuttyInvite(): Promise<{ error: string | null }> {
   const link = await myInviteLink().catch(() => ({ error: 'network' }) as const);
-  if ('error' in link) return { error: 'Couldn’t make your invite link. Try again.' };
+  if ('error' in link) return { error: t('nav.invite.makeFailed') };
   await Share.share({ message: futtyInviteMessage(inviteLinkUrl(link.code)) }).catch(() => undefined);
   return { error: null };
 }

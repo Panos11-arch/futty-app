@@ -2,15 +2,23 @@
 // tab (S2): it opens from Account → Play. Community has its own tab (S2) and
 // Leagues its own screen (S9, /leagues). /team redirects here; an old
 // ?segment=leagues link opens /leagues.
+import { t } from '@/lib/i18n';
 
-export const PLAY_SEGMENTS = [
-  { value: 'teams', label: 'Teams' },
-  { value: 'matches', label: 'Matches' },
-] as const;
+/** A segment's label in the app's language, read each time (N4b-shared). */
+function segment<Value extends string>(value: Value, key: string) {
+  return {
+    value,
+    get label(): string {
+      return t(key);
+    },
+  };
+}
+
+export const PLAY_SEGMENTS = [segment('teams', 'nav.play.teams'), segment('matches', 'nav.play.matches')] as const;
 
 export type PlaySegment = (typeof PLAY_SEGMENTS)[number]['value'];
 
-const VALUES = new Set<string>(PLAY_SEGMENTS.map((s) => s.value));
+const VALUES = new Set<string>(PLAY_SEGMENTS.map((item) => item.value));
 
 const first = (raw: string | string[] | undefined) => (Array.isArray(raw) ? raw[0] : raw);
 

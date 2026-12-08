@@ -42,6 +42,7 @@ import { AppLockProvider, useAppLock } from '@/lib/app-lock';
 import { useAgeStatus } from '@/lib/age';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { useNeedsProfileSetup } from '@/lib/auth-providers';
+import { useTranslation } from '@/lib/i18n';
 import { tabsBackTitle } from '@/lib/navigation-a11y';
 import { PushTapHandler } from '@/lib/push-tap';
 import { navigationTheme, ThemeProvider, useTheme } from '@/lib/theme';
@@ -83,11 +84,12 @@ function useBrandedHeaderOptions() {
 function ProfileCheckScreen() {
   const { signOut } = useAuth();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <AuthScreen>
       <AuthWordmark />
-      <ActivityIndicator color={colors.positive} accessibilityLabel="Loading your profile" />
-      <AuthLink label="Sign out" onPress={() => signOut().catch(() => {})} />
+      <ActivityIndicator color={colors.positive} accessibilityLabel={t('nav.profileCheck.loading')} />
+      <AuthLink label={t('nav.profileCheck.signOut')} onPress={() => signOut().catch(() => {})} />
     </AuthScreen>
   );
 }
@@ -96,6 +98,9 @@ export function RootNavigator() {
   const { session, initializing, isRecovering } = useAuth();
   const { locked } = useAppLock();
   const brandedHeaderOptions = useBrandedHeaderOptions();
+  // Every title is read here, on each render, so it follows the app's
+  // language; never when this file is imported (N4b-shared).
+  const { t } = useTranslation();
   // A new Apple or Google user has no username yet (P13).
   const profileSetup = useNeedsProfileSetup(session && !isRecovering ? session.user.id : null);
   // S12: then the date of birth (A1) and the under-14 lock (A2), checked on
@@ -142,7 +147,7 @@ export function RootNavigator() {
           />
           <Stack.Screen
             name="modal"
-            options={{ presentation: 'modal', title: 'Modal', ...brandedHeaderOptions }}
+            options={{ presentation: 'modal', title: t('nav.titles.modal'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="premium-plan"
@@ -156,121 +161,121 @@ export function RootNavigator() {
             name="fixture-confirmed"
             options={{ presentation: 'transparentModal', animation: 'none', headerShown: false }}
           />
-          <Stack.Screen name="book" options={{ title: 'Book a pitch', ...brandedHeaderOptions }} />
+          <Stack.Screen name="book" options={{ title: t('nav.titles.book'), ...brandedHeaderOptions }} />
           <Stack.Screen
             name="booking-payment"
-            options={{ title: 'Split payment', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.bookingPayment'), ...brandedHeaderOptions }}
           />
-          <Stack.Screen name="squads" options={{ title: 'Squads', ...brandedHeaderOptions }} />
+          <Stack.Screen name="squads" options={{ title: t('nav.titles.squads'), ...brandedHeaderOptions }} />
           <Stack.Screen
             name="edit-profile"
-            options={{ title: 'Edit profile', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.editProfile'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="matchmaking"
-            options={{ title: 'Matchmaking', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.matchmaking'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="fixture-chat"
-            options={{ title: 'Chat', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.fixtureChat'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="upcoming-fixtures"
-            options={{ title: 'Upcoming fixtures', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.upcomingFixtures'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="my-bookings"
-            options={{ title: 'Your bookings', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.myBookings'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="previous-games"
-            options={{ title: 'Previous games', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.previousGames'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="notifications"
-            options={{ title: 'Notifications', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.notifications'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/index"
-            options={{ title: 'Account', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.account'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/premium"
-            options={{ title: 'Go Premium', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.premium'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/activity/index"
-            options={{ title: 'Your Activity', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.activity'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/activity/matches"
-            options={{ title: 'Matches', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.activityMatches'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/activity/teams"
-            options={{ title: 'Teams', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.activityTeams'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/payments/index"
-            options={{ title: 'Your Payments', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.payments'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/payments/methods"
-            options={{ title: 'Payment Methods', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.paymentMethods'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/payments/transactions"
-            options={{ title: 'All Transactions', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.transactions'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/settings/index"
-            options={{ title: 'Settings', ...brandedHeaderOptions }}
+            options={{ title: t('settings.title'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/settings/privacy"
-            options={{ title: 'Privacy', ...brandedHeaderOptions }}
+            options={{ title: t('privacySettings.title'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/settings/notifications"
-            options={{ title: 'Notifications', ...brandedHeaderOptions }}
+            options={{ title: t('notificationSettings.title'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/settings/security"
-            options={{ title: 'Security', ...brandedHeaderOptions }}
+            options={{ title: t('security.title'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/settings/appearance"
-            options={{ title: 'Appearance', ...brandedHeaderOptions }}
+            options={{ title: t('appearance.title'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="account/settings/accessibility"
-            options={{ title: 'Accessibility', ...brandedHeaderOptions }}
+            options={{ title: t('accessibility.title'), ...brandedHeaderOptions }}
           />
-          <Stack.Screen name="account/help" options={{ title: 'Help', ...brandedHeaderOptions }} />
+          <Stack.Screen name="account/help" options={{ title: t('help.title'), ...brandedHeaderOptions }} />
           <Stack.Screen
             name="account/how-it-works"
-            options={{ title: 'How Futty Works', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.howItWorks'), ...brandedHeaderOptions }}
           />
-          <Stack.Screen name="account/terms" options={{ title: 'Terms of Use', ...brandedHeaderOptions }} />
+          <Stack.Screen name="account/terms" options={{ title: t('nav.titles.terms'), ...brandedHeaderOptions }} />
           <Stack.Screen
             name="account/privacy-policy"
-            options={{ title: 'Privacy Policy', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.privacyPolicy'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="venue-dashboard"
-            options={{ title: 'Venue Dashboard', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.venueDashboard'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="join-squad-post"
-            options={{ title: 'Join as Player', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.joinSquadPost'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="player-profile"
-            options={{ title: 'Player', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.player'), ...brandedHeaderOptions }}
           />
           <Stack.Screen
             name="team-profile"
-            options={{ title: 'Team', ...brandedHeaderOptions }}
+            options={{ title: t('nav.titles.team'), ...brandedHeaderOptions }}
           />
         </Stack.Protected>
 

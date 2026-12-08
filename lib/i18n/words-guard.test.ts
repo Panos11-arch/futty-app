@@ -68,6 +68,21 @@ export const PILOT_FILES = [
   'components/ui/player-disc.tsx',
   'components/ui/result-icon.tsx',
   'lib/i18n/format.ts',
+  // N4b-shared: screen titles, tabs and navigation (shared files, Panos's OK, 7 December).
+  'app/_layout.tsx',
+  'app/(tabs)/_layout.tsx',
+  'app/(tabs)/play.tsx',
+  'lib/navigation-a11y.ts',
+  'lib/play-segments.ts',
+  'lib/saved-searches.ts',
+  'lib/invite-links.ts',
+  'lib/edge-functions.ts',
+  'components/navigation/app-header.tsx',
+  'components/navigation/card-button.tsx',
+  'components/navigation/card-sheet-frame.tsx',
+  'components/navigation/card-qr-full-screen.tsx',
+  'components/navigation/my-card-sheet.tsx',
+  'components/navigation/player-card-view.tsx',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -83,6 +98,10 @@ const NOT_ON_SCREEN = new Set([
   'player-disc- x',
   // N4b-0: a time zone for Intl.
   'UTC',
+  // N4b-shared: the header's wordmark (a name, as the English list treats
+  // it) and an invite link's address.
+  'Futty',
+  'https://futty.app/i/ x',
 ]);
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -152,6 +171,10 @@ describe('the pilot screens keep no words in their code', () => {
         `help.faq.${id}Q`,
         `help.faq.${id}A`,
       ]),
+      // N4b-shared: the invite link lines (lib/invite-links.ts LINES).
+      ...['requestSent', 'alreadyRequested', 'requestIncoming', 'alreadyFriends', 'gameInviteSent', 'alreadyInBooking', 'alreadyInvited', 'playerLeftGame', 'linkNotFound', 'ownLink', 'cantAdd'].map(
+        (line) => `nav.invite.${line}`,
+      ),
     ];
     expect(built.filter((key) => !(key in EN))).toEqual([]);
     // And the files that build them still name the same lists.

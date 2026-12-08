@@ -5,14 +5,13 @@ import { ScrollView, View } from 'react-native';
 import { SectionHeader } from '@/components/ui/section-header';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { isLeaguesSegment, parsePlaySegment, PLAY_SEGMENTS, type PlaySegment } from '@/lib/play-segments';
 
 import { PreviousGamesList } from '../previous-games';
 import { UpcomingFixturesList } from '../upcoming-fixtures';
 import { TeamContent } from './team';
-
-const SEGMENT_OPTIONS = PLAY_SEGMENTS.map(({ value, label }) => ({ value, label }));
 
 function withSegment(opened: ReadonlySet<PlaySegment>, segment: PlaySegment) {
   return opened.has(segment) ? opened : new Set(opened).add(segment);
@@ -21,11 +20,12 @@ function withSegment(opened: ReadonlySet<PlaySegment>, segment: PlaySegment) {
 /** Fixtures still to play and past games to log, in one scroller. */
 function MatchesContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.matches}>
-      <SectionHeader title="Upcoming fixtures" />
+      <SectionHeader title={t('nav.titles.upcomingFixtures')} />
       <UpcomingFixturesList />
-      <SectionHeader title="Previous games" />
+      <SectionHeader title={t('nav.titles.previousGames')} />
       <PreviousGamesList />
     </ScrollView>
   );
@@ -47,6 +47,9 @@ export default function PlayScreen() {
 
 function PlaySegments({ segment: rawSegment, teamId }: { segment?: string; teamId?: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
+  // Built on each render, so the labels follow the app's language.
+  const segmentOptions = PLAY_SEGMENTS.map(({ value, label }) => ({ value, label }));
   const params = { segment: rawSegment, teamId };
   const fromUrl = parsePlaySegment(params.segment);
   const [segment, setSegment] = useState<PlaySegment>(fromUrl);
@@ -73,10 +76,10 @@ function PlaySegments({ segment: rawSegment, teamId }: { segment?: string; teamI
     <View testID="play-screen" style={styles.screen}>
       <View style={styles.header}>
         <SegmentedControl
-          options={SEGMENT_OPTIONS}
+          options={segmentOptions}
           value={segment}
           onChange={choose}
-          accessibilityLabel="Play section"
+          accessibilityLabel={t('nav.play.section')}
         />
       </View>
 
