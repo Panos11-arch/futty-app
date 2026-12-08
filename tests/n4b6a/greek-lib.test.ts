@@ -71,7 +71,7 @@ describe('the day board in Greek', () => {
     expect(kindLabel(appBooking())).toBe('Εφαρμογή');
     expect(kindLabel(appBooking({ kind: 'owner_block' }))).toBe('Προπόνηση');
     expect(bookingTitle(appBooking({ booker_name: null }))).toBe('Κράτηση μέσω εφαρμογής');
-    expect(bookingSummary(appBooking())).toBe('7 από 10 μέσα · 1 χωρίς πληρωμή · 2 σε μετρητά προς επιβεβαίωση');
+    expect(bookingSummary(appBooking())).toBe('Μέσα: 7 από 10 · 1 χωρίς πληρωμή · 2 σε μετρητά προς επιβεβαίωση');
     expect(bookingSummary(walkIn())).toBe(`Πληρώθηκε με μετρητά · 45,50${NBSP}€`);
     expect(bookingSummary(phoneBooking())).toBe(`Δεν πληρώθηκε · 50,00${NBSP}€`);
     expect(bookingSummary(walkIn({ charged_cents: 0 }))).toBe('Δωρεάν');
@@ -94,6 +94,7 @@ describe('the day board in Greek', () => {
 
   it('the roster’s states and attendance', () => {
     expect(rosterStateLabel('cash').label).toBe('Μετρητά, δεν πληρώθηκαν ακόμα');
+    expect(venuePlayerStateLabel('accepted').label).toBe('Έγινε δεκτή');
     expect(rosterStateLabel('covered').label).toBe('Πληρώθηκε από το άτομο που έκλεισε');
     expect(venuePlayerStateLabel('lapsed').label).toBe('Χωρίς απάντηση πριν από την έναρξη');
     expect(attendanceLabel('checked_in', 'venue')?.label).toBe('Σημειώθηκε από το γήπεδο');
@@ -102,9 +103,9 @@ describe('the day board in Greek', () => {
 
   it('blocks and flags: the whole day, every pitch, a named pitch', () => {
     const board = dayBoard();
-    expect(markLabel(board, { pitch_id: null, starts_at: null, ends_at: null })).toBe('Όλα τα γήπεδα · Όλη μέρα');
+    expect(markLabel(board, { pitch_id: null, starts_at: null, ends_at: null })).toBe('Όλα τα γήπεδα · Όλη την ημέρα');
     expect(markLabel(board, { pitch_id: 'p1', starts_at: '19:00:00', ends_at: '20:30:00' })).toBe('Pitch 1 · 19:00–20:30');
-    expect(markLabel(board, { pitch_id: 'gone', starts_at: null, ends_at: null })).toBe('Ένα γήπεδο · Όλη μέρα');
+    expect(markLabel(board, { pitch_id: 'gone', starts_at: null, ends_at: null })).toBe('Ένα γήπεδο · Όλη την ημέρα');
   });
 
   it('a day: Σήμερα, Αύριο, otherwise a Greek short date', () => {
@@ -114,7 +115,7 @@ describe('the day board in Greek', () => {
   });
 
   it('the clash sheet’s lines, with the server’s amounts', () => {
-    expect(appClashSummary(appClash())).toMatch(/^7 από 10 μέσα · 1 χωρίς πληρωμή · Πληρώνει κάθε άτομο$/);
+    expect(appClashSummary(appClash())).toMatch(/^Μέσα: 7 από 10 · 1 χωρίς πληρωμή · Πληρώνει κάθε άτομο$/);
     expect(appClashSummary(appClash({ payment_mode: 'gipedo_pano' }))).toMatch(/Γήπεδο πάνω$/);
     expect(counterClashSummary(counterClash({ source: 'walk_in', phone: null, paid: true, refund_cents: 4500 }))).toBe(`Επί τόπου · Πληρώθηκαν 45,00${NBSP}€`);
     expect(clashTitle(counterClash({ contact_name: null, source: 'phone' }))).toBe('Τηλέφωνο');
@@ -135,6 +136,10 @@ describe('the day board in Greek', () => {
     expect(describeVenueError('slot_full')).toBe('Το γήπεδο είναι πιασμένο τότε. Διάλεξε άλλη ώρα ή γήπεδο.');
     expect(describeVenueError('invalid_amount')).toBe(`Γράψε τιμή 0,00${NBSP}€ ή μεγαλύτερη.`);
     expect(describeVenueError('too_late_to_cancel')).toBe(describeVenueError('game_started'));
+    expect(describeVenueError('game_started')).toBe('Ο αγώνας έχει ξεκινήσει, οπότε δεν μπορεί να ακυρωθεί.');
+    expect(describeVenueError('slot_blocked')).toBe('Το γήπεδο είναι αποκλεισμένο τότε. Πάτησε «Άρση αποκλεισμού» ή διάλεξε άλλη ώρα.');
+    expect(describeVenueError('venue_closed')).toBe('Το γήπεδο είναι κλειστό εκείνη την ημέρα.');
+    expect(describeAttendanceError('not_venue_check_in')).toBe('Η παρουσία δηλώθηκε από το ίδιο το άτομο ή από αρχηγό. Δεν μπορεί να αναιρεθεί εδώ.');
     expect(describeVenueError('something_new')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
     expect(describeVenueError('venueToday.errors.generic')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
     expect(describeVenuePlayerError('counter_booking')).toBe('Μπορείς να προτείνεις άτομο μόνο σε κράτηση μέσω εφαρμογής.');

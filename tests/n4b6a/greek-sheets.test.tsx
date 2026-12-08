@@ -209,7 +209,7 @@ describe('the booking sheet', () => {
   it.each(CASES)('%s, %s: offering a player by name, then the venue’s cancel quote', async (scheme, _l, slider, phone) => {
     await show(sheet(appRoster({ can_offer_player: true, venue_players: [] })), scheme, slider, phone);
     await fireEvent.press(screen.getByText('Πρότεινε άτομο'));
-    expectGreek(['Όνομα ατόμου', 'Το άτομο παίζει δωρεάν. Τα ποσά της ομάδας δεν αλλάζουν.', 'Πρότεινε το άτομο', 'Πήγαινε πίσω']);
+    expectGreek(['Όνομα ατόμου', 'Το άτομο παίζει δωρεάν. Τα ποσά της ομάδας δεν αλλάζουν.', 'Πρότεινε το άτομο', 'Πίσω']);
     await fireEvent.changeText(screen.getByLabelText('Όνομα ατόμου'), 'Eleni');
     expectGreek(['Eleni: παίζει δωρεάν. Τα ποσά της ομάδας δεν αλλάζουν.', 'Πρότεινε: Eleni']);
     await fireEvent.press(screen.getByText('Ακύρωσε την κράτηση'));
@@ -231,7 +231,7 @@ describe('the booking sheet', () => {
     expectGreek(['Τηλέφωνο', 'Πληρώθηκε με κάρτα', 'Ακύρωσε την τηλεφωνική κράτηση']);
     const training = { ...appRoster(), kind: 'owner_block', note: null, players: [] } as unknown as Roster;
     await show(sheet(training, appBooking({ kind: 'owner_block' })), 'dark', 1, 1);
-    expectGreek(['Προπόνηση. Διαχειρίσου την στις «Επαναλαμβανόμενες προπονήσεις».']);
+    expectGreek(['Προπόνηση. Διαχειρίσου τη στις «Επαναλαμβανόμενες προπονήσεις».']);
     await show(
       <BookingSheet visible onClose={jest.fn()} booking={appBooking()} state={{ status: 'error', message: 'x' }} onRetry={jest.fn()} actions={actions()} />,
       'light',
@@ -250,7 +250,7 @@ describe('Block, Flag conditions and a closed slot', () => {
       slider,
       phone,
     );
-    expectGreek(['Μπλόκαρε γήπεδα', 'Όλα τα γήπεδα', 'Όλη μέρα', 'Χρονικό διάστημα', 'Λόγος (προαιρετικό)', 'Πρόσθεσε κράτηση επί τόπου']);
+    expectGreek(['Αποκλεισμός γηπέδων', 'Όλα τα γήπεδα', 'Όλη την ημέρα', 'Χρονικό διάστημα', 'Λόγος (προαιρετικό)', 'Πρόσθεσε κράτηση επί τόπου']);
     await fireEvent.press(screen.getByTestId('mark-sheet-time-range'));
     expectGreek(['Από', 'Έως']);
     await fireEvent.press(screen.getAllByText('Δήλωσε κακές συνθήκες')[0]);
@@ -264,7 +264,7 @@ describe('Block, Flag conditions and a closed slot', () => {
   it.each(CASES)('%s, %s: a closed slot', async (scheme, _l, slider, phone) => {
     const block = { id: 'blk', pitch_id: 'p1', starts_at: '09:00:00', ends_at: '10:00:00', reason: null };
     await show(<BlockSheet visible block={block} label="Pitch 1 · 09:00–10:00" onClose={jest.fn()} onRemove={jest.fn(async () => null)} />, scheme, slider, phone);
-    expectGreek(['Κλειστές ώρες', 'Η αφαίρεση ανοίγει ξανά αυτές τις ώρες. Οι κλεισμένοι αγώνες μένουν.', 'Ξεμπλόκαρε', 'Άφησέ το']);
+    expectGreek(['Κλειστές ώρες', 'Η αφαίρεση ανοίγει ξανά αυτές τις ώρες. Οι κλεισμένοι αγώνες μένουν.', 'Άρση αποκλεισμού', 'Άφησέ το']);
   });
 });
 
@@ -329,7 +329,7 @@ describe('the clash sheet', () => {
       slider,
       phone,
     );
-    expectGreek(['Αγώνες που συμπίπτουν', 'Κρατήσεις μέσω εφαρμογής', 'Επί τόπου και τηλεφωνικές', 'Άλλαξε γήπεδο', 'Μπλόκαρε και ακύρωσε', 'Πήγαινε πίσω']);
+    expectGreek(['Αγώνες που συμπίπτουν', 'Κρατήσεις μέσω εφαρμογής', 'Επί τόπου και τηλεφωνικές', 'Άλλαξε γήπεδο', 'Αποκλεισμός και ακύρωση', 'Πίσω']);
     expect(screen.getByTestId('clash-sheet-fee').props.children).toBe('Χρεώσεις Stripe για αυτές τις πληρωμές: 1,25 €');
     await fireEvent.press(screen.getByTestId('clash-sheet-confirm'));
     await act(async () => {});
@@ -356,12 +356,12 @@ describe('the calendar and the blocks and flags above it', () => {
       slider,
       phone,
     );
-    expectGreek(['Κλειστό για νέες κρατήσεις', 'Οι συνθήκες ίσως είναι ακατάλληλες', 'Μπλοκαρισμένο', 'Σημειωμένο'], ['Resurfacing']);
+    expectGreek(['Κλειστό για νέες κρατήσεις', 'Οι συνθήκες ίσως είναι ακατάλληλες', 'Αποκλεισμένο', 'Κακές συνθήκες'], ['Resurfacing']);
     expect(screen.getByText('Νωρίτερη έναρξη · Εφαρμογή · 06:00–19:00')).toBeTruthy();
-    expect(screen.getByLabelText('Pitch 2, 09:00, μπλοκαρισμένο. Ξεμπλόκαρέ το')).toBeTruthy();
+    expect(screen.getByLabelText('Pitch 2, 09:00, αποκλεισμένο. Άρση αποκλεισμού')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 2, 07:00, πέρασε')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 1, 23:30, πολύ αργά για έναρξη αγώνα')).toBeTruthy();
-    expect(screen.getByLabelText('Pitch 2, 18:00, ελεύθερο, οι συνθήκες ίσως είναι ακατάλληλες. Μπλόκαρε ή δήλωσε συνθήκες, ή πρόσθεσε κράτηση επί τόπου')).toBeTruthy();
+    expect(screen.getByLabelText('Pitch 2, 18:00, ελεύθερο, οι συνθήκες ίσως είναι ακατάλληλες. Αποκλεισμός ή δήλωση συνθηκών, ή πρόσθεσε κράτηση επί τόπου')).toBeTruthy();
     expect(screen.getByLabelText('Pitch 2, 10:00, ελεύθερο. Πρόσθεσε κράτηση επί τόπου ή τηλεφωνική')).toBeTruthy();
   });
 
