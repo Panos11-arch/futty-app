@@ -20,6 +20,7 @@ import { TintCircle } from '@/components/home/tint-circle';
 import { useReduceMotion } from '@/components/ui/foundation';
 import { ListRow } from '@/components/ui/list-row';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { BANNER_ROTATE_MS, type BannerSlide, bannerSlides, nextSlide } from '@/lib/home-banner';
 import { isPremiumPlayer } from '@/lib/premium';
 import { makeStyles } from '@/lib/theme';
@@ -87,6 +88,8 @@ function Slide({ slide, width }: { slide: BannerSlide; width: number }) {
 
 export function HomeBanner() {
   const styles = useStyles();
+  // Re-renders the slides' titles when the language changes.
+  useTranslation();
   const profile = useProfile();
   const slides = bannerSlides(isPremiumPlayer(profile));
   const canRotate = useBannerCanRotate();

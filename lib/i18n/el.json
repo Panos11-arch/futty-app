@@ -809,5 +809,164 @@
     "number": "Αριθμός τηλεφώνου",
     "selectCountry": "Διάλεξε χώρα",
     "wrongLength": "{country}: οι αριθμοί έχουν {digits} ψηφία."
+  },
+  "home": {
+    "greeting": "Πάμε για τον επόμενο αγώνα σου, {name};",
+    "greetingNoName": "Πάμε για τον επόμενο αγώνα σου;",
+    "actions": {
+      "book": "Κλείσε γήπεδο",
+      "findMatch": "Βρες αγώνα",
+      "leagues": "Πρωταθλήματα",
+      "event": "Μπες σε διοργάνωση"
+    },
+    "banner": {
+      "teamOfTheWeek": "Ομάδα της Εβδομάδας",
+      "profile": "Το προφίλ σου",
+      "leagues": "Πρωταθλήματα"
+    },
+    "tryAgain": "Δοκίμασε ξανά",
+    "seeAll": "Δες όλα",
+    "featured": {
+      "title": "Προτεινόμενη διοργάνωση",
+      "league": "Πρωτάθλημα · Ανοιχτές εγγραφές",
+      "tournament": "Τουρνουά · {status}",
+      "teams_one": "{count} ομάδα",
+      "teams_other": "{count} ομάδες",
+      "comingSoon": "Έρχεται σύντομα",
+      "join": "Συμμετοχή"
+    },
+    "games": {
+      "title": "Futty Games",
+      "loadError": "Δεν φόρτωσαν τα Futty Games."
+    },
+    "feedback": {
+      "loadError": "Δεν φόρτωσαν οι αγώνες σου για βαθμολογία.",
+      "question": "Πώς ήταν ο αγώνας στο {venue};",
+      "notNow": "Όχι τώρα"
+    },
+    "needPlayers": {
+      "title": "Αγώνες που θέλουν παίκτες",
+      "loadError": "Δεν φόρτωσαν οι αγώνες που θέλουν παίκτες.",
+      "spots_one": "{count} θέση",
+      "spots_other": "{count} θέσεις"
+    },
+    "recent": {
+      "title": "Πρόσφατα αποτελέσματα",
+      "loadError": "Δεν φόρτωσαν τα αποτελέσματά σου."
+    },
+    "upcoming": {
+      "title": "Επόμενοι αγώνες",
+      "loadError": "Δεν φόρτωσαν οι κρατήσεις σου."
+    },
+    "owed": {
+      "pay": "Πλήρωσε ό,τι χρωστάς"
+    },
+    "invite": {
+      "joinTeam": "Μπαίνεις στην ομάδα {team};",
+      "joinGame": "Μπαίνεις στον αγώνα του/της {name};",
+      "joinTheGame": "Μπαίνεις στον αγώνα;",
+      "addFriend": "Προσθήκη φίλου: {name};",
+      "player": "Παίκτης",
+      "share": "Το μερίδιό σου είναι {amount}.",
+      "teamLine": "Ο/Η {name} σε κάλεσε στην ομάδα του/της.",
+      "friendLine": "Ο/Η {name} σε κάλεσε στο Futty με τον σύνδεσμό του/της.",
+      "decline": "Απόρριψη",
+      "payCard": "Πληρωμή με κάρτα",
+      "payCash": "Πληρωμή με μετρητά",
+      "accept": "Αποδοχή",
+      "counter": "Πρόσκληση {index} από {total}",
+      "heading": "Πρόσκληση"
+    },
+    "logScore": {
+      "title": "Καταχώρισε το σκορ",
+      "homeTeam": "Γηπεδούχος",
+      "awayTeam": "Φιλοξενούμενη",
+      "versus": "{home} - {away}",
+      "log": "Καταχώρισε σκορ",
+      "bookedVenue": "Κλεισμένο γήπεδο",
+      "viewAll": "Δες και τα {total}",
+      "errors": {
+        "check": "Δεν φόρτωσαν τα σκορ για έλεγχο.",
+        "friendly": "Δεν φόρτωσαν τα φιλικά.",
+        "fixtures": "Δεν φόρτωσαν οι αγώνες πρωταθλήματος.",
+        "unscored": "Δεν φόρτωσαν οι παλιές κρατήσεις.",
+        "results": "Δεν φόρτωσαν οι αγώνες σου που περιμένουν σκορ.",
+        "votes": "Δεν φόρτωσαν οι ψήφοι σου για τον παίκτη του αγώνα.",
+        "links": "Δεν ελέγχθηκε ποιοι αγώνες έχουν καταγραφή."
+      }
+    },
+    "calendar": {
+      "title": "Futty {format} στο {venue}",
+      "titleNoFormat": "Futty στο {venue}",
+      "pitch": "Γήπεδο: {pitch}",
+      "players": "Ποιοι παίζουν: {names}",
+      "open": "Άνοιγμα στο Futty: {url}"
+    }
+  },
+  "inbox": {
+    "groups": {
+      "last7": "Τελευταίες 7 μέρες",
+      "last30": "Τελευταίες 30 μέρες",
+      "earlier": "Παλαιότερα"
+    },
+    "time": {
+      "now": "τώρα",
+      "minutes": "{minutes}λ",
+      "hours": "{hours}ώ",
+      "days": "{days}ημ",
+      "weeks": "{weeks}εβδ"
+    },
+    "games_one": "{count} αγώνας",
+    "games_other": "{count} αγώνες",
+    "updates_one": "{count} ενημέρωση",
+    "updates_other": "{count} ενημερώσεις",
+    "groupLine": "{games} · {updates}",
+    "groupOpenLine": "{updates} για {games}",
+    "groupLabel": "{type}, {updates}, {state}. {title}. {body}",
+    "unread": "μη αναγνωσμένη",
+    "read": "αναγνωσμένη",
+    "rowLabel": "{title}. {body}",
+    "rowLabelUnread": "Μη αναγνωσμένη. {title}. {body}",
+    "markReadError": "Δεν σημειώθηκαν ως αναγνωσμένες. Δοκίμασε ξανά.",
+    "loadError": "Δεν φόρτωσαν οι ειδοποιήσεις.",
+    "tryAgain": "Δοκίμασε ξανά",
+    "empty": "Δεν έχεις ειδοποιήσεις ακόμα",
+    "openSettings": "Άνοιξε ρυθμίσεις",
+    "showAll": "Δες όλες",
+    "showLess": "Δες λιγότερες",
+    "showAllLabel": "Δες όλες, {type}",
+    "showLessLabel": "Δες λιγότερες, {type}",
+    "markAllRead": "Όλες αναγνωσμένες",
+    "openDisc": "Άνοιγμα {name}",
+    "answered": {
+      "accepted": "Αποδεκτή",
+      "declined": "Απορρίφθηκε",
+      "cancelled": "Ακυρώθηκε",
+      "expired": "Έληξε",
+      "lapsed": "Έληξε η προθεσμία"
+    },
+    "accept": "Αποδοχή",
+    "decline": "Απόρριψη",
+    "payCard": "Πληρωμή με κάρτα",
+    "payCash": "Πληρωμή με μετρητά",
+    "types": {
+      "booking_switched": "Η κράτηση άλλαξε",
+      "gipedo_no_opponent": "Γήπεδο πάνω: χωρίς αντίπαλο",
+      "gipedo_opponent_left": "Γήπεδο πάνω: ο αντίπαλος αποχώρησε",
+      "gipedo_pulled_out": "Γήπεδο πάνω: αποχώρηση",
+      "gipedo_settled": "Γήπεδο πάνω: εξοφλήθηκε",
+      "no_opponent": "Χωρίς αντίπαλο",
+      "no_opponent_reminder": "Υπενθύμιση: χωρίς αντίπαλο",
+      "opposition_found": "Βρέθηκε αντίπαλος",
+      "opposition_invite": "Πρόσκληση σε αντίπαλη ομάδα",
+      "opposition_lapsed": "Η πρόσκληση αντιπάλου έληξε",
+      "opposition_left": "Ο αντίπαλος αποχώρησε",
+      "tournament_cancelled": "Το τουρνουά ακυρώθηκε",
+      "tournament_deadline_moved": "Η προθεσμία του τουρνουά άλλαξε",
+      "tournament_entry_refunded": "Επιστροφή συμμετοχής στο τουρνουά",
+      "tournament_moved_up": "Ανεβήκατε στο τουρνουά",
+      "tournament_sub_dropped": "Τουρνουά: αφαιρέθηκε αναπληρωματικός",
+      "tournament_team_released": "Τουρνουά: η ομάδα αποδεσμεύτηκε"
+    }
   }
 }

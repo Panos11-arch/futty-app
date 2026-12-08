@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { inviteStatuses, type InviteStatus } from '@/lib/invites';
 import { discFor, groupByType, groupInbox, iconFor, inboxTimeLabel, type DiscPlayer, type DiscTeam, type InboxEntry } from '@/lib/notification-inbox';
@@ -172,6 +173,7 @@ function NotificationRow({
   onInviteAnswered: (status: InviteStatus) => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const unread = !notification.read_at;
 
   return (
@@ -188,7 +190,7 @@ function NotificationRow({
         <Pressable
           testID={`notifications-row-open-${notification.id}`}
           accessibilityRole="button"
-          accessibilityLabel={`${unread ? 'Unread. ' : ''}${notification.title}. ${notification.body}`}
+          accessibilityLabel={t(unread ? 'inbox.rowLabelUnread' : 'inbox.rowLabel', { title: notification.title, body: notification.body })}
           onPress={onOpen}
           style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
           <View style={styles.rowBody}>
@@ -245,6 +247,7 @@ export default function NotificationsScreen() {
 function NotificationsScreenContent() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
   const openPlayer = useOpenPlayer();
   const notifications = useNotifications();
   const [invites, setInvites] = useState<Map<string, InviteStatus>>(new Map());
@@ -253,8 +256,10 @@ function NotificationsScreenContent() {
   const list = notifications.status === 'ready' ? notifications.notifications : null;
   const discs = useNotificationDiscs(list);
   const sections = useMemo(
-    () => (list ? groupInbox(list).map((s) => ({ title: s.title, data: groupByType(s.data) })) : []),
-    [list]
+    () => (list ? groupInbox(list).map((section) => ({ id: section.id, title: section.title, data: groupByType(section.data) })) : []),
+    // The titles are read in the app's language, so a switch regroups them.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [list, i18n.language]
   );
   // Which groups are open, by section and type, so a reload leaves them open.
   const [openGroups, setOpenGroups] = useState<ReadonlySet<string>>(new Set());
@@ -276,7 +281,7 @@ function NotificationsScreenContent() {
   /** Resolves to the error line, or null. */
   async function markRead(ids: string[]): Promise<string | null> {
     const { error } = await markAllNotificationsRead(ids);
-    if (error) return 'Couldn’t mark as read. Try again.';
+    if (error) return t('inbox.markReadError');
     await notifications.reload();
     return null;
   }
@@ -327,8 +332,8 @@ function NotificationsScreenContent() {
             <View style={styles.banner}>
               <Banner
                 tone="danger"
-                message="Couldn’t load notifications."
-                action={{ label: 'Try again', onPress: notifications.reload }}
+                message={t('inbox.loadError')}
+                action={{ label: t('inbox.tryAgain'), onPress: notifications.reload }}
               />
             </View>
           ) : null
@@ -337,14 +342,14 @@ function NotificationsScreenContent() {
           notifications.status === 'ready' ? (
             <EmptyState
               icon="bell.fill"
-              message="No notifications yet"
-              action={{ label: 'Open settings', onPress: () => router.push('/account/settings/notifications') }}
+              message={t('inbox.empty')}
+              action={{ label: t('inbox.openSettings'), onPress: () => router.push('/account/settings/notifications') }}
             />
           ) : null
         }
         renderSectionHeader={({ section }) => (
-          <View testID={`notifications-section-${kebab(section.title)}`} style={styles.sectionHeader}>
-            <SectionPill title={section.title} filled={section.title === 'Today'} />
+          <View testID={`notifications-section-${section.id}`} style={styles.sectionHeader}>
+            <SectionPill title={section.title} filled={section.id === 'today'} />
           </View>
         )}
         ItemSeparatorComponent={Gap}
@@ -362,7 +367,7 @@ function NotificationsScreenContent() {
               />
             );
           }
-          const key = `${kebab(section.title)}-${kebab(entry.type)}`;
+          const key = `${section.id}-${kebab(entry.type)}`;
           return (
             <NotificationGroup
               id={key}

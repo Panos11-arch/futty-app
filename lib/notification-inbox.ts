@@ -5,14 +5,27 @@
 import type { IconSymbolName } from '@/components/ui/icon-mapping';
 import type { AvatarLook } from '@/lib/avatar';
 import { cyprusDateKey } from '@/lib/days';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { getPublicNames } from '@/lib/match/profile-api';
 import { notificationLabel, type AppNotification, type NotificationType } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
 
-/** The inbox's groups, in order (Cyprus days ago: 0, 1-6, 7-29, 30 or more). */
-const GROUP_TITLES = ['Today', 'Last 7 days', 'Last 30 days', 'Earlier'] as const;
+/** The inbox's groups, in order (Cyprus days ago: 0, 1-6, 7-29, 30 or more).
+ *  Each is an id, never compared as words; its title is read in the app's
+ *  language when the list is grouped (N4b-2). The ids also make the screen's
+ *  testIDs (notifications-section-today, -last-7-days, -last-30-days, -earlier). */
+const GROUP_IDS = ['today', 'last-7-days', 'last-30-days', 'earlier'] as const;
 
-export type InboxGroupTitle = (typeof GROUP_TITLES)[number];
+export type InboxGroupId = (typeof GROUP_IDS)[number];
+
+/** A group's title in the app's language. */
+export function inboxGroupTitle(id: InboxGroupId): string {
+  if (id === 'today') return t('dates.today');
+  if (id === 'last-7-days') return t('inbox.groups.last7');
+  if (id === 'last-30-days') return t('inbox.groups.last30');
+  return t('inbox.groups.earlier');
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -25,9 +38,9 @@ function cyprusDaysAgo(iso: string, now: Date): number {
   return Math.max(0, Math.round((day(now) - day(new Date(iso))) / DAY_MS));
 }
 
-function groupOf(iso: string, now: Date): InboxGroupTitle {
+function groupOf(iso: string, now: Date): InboxGroupId {
   const days = cyprusDaysAgo(iso, now);
-  const [today, week, month, earlier] = GROUP_TITLES;
+  const [today, week, month, earlier] = GROUP_IDS;
   if (days === 0) return today;
   if (days < 7) return week;
   if (days < 30) return month;
@@ -37,7 +50,7 @@ function groupOf(iso: string, now: Date): InboxGroupTitle {
 /** The list (kept in the server's order) in its Cyprus-day groups, empty
  *  groups left out, whatever the phone's time zone. */
 export function groupInbox<T extends { created_at: string }>(items: T[], now: Date = new Date()) {
-  return GROUP_TITLES.map((title) => ({ title, data: items.filter((n) => groupOf(n.created_at, now) === title) })).filter(
+  return GROUP_IDS.map((id) => ({ id, title: inboxGroupTitle(id), data: items.filter((n) => groupOf(n.created_at, now) === id) })).filter(
     (g) => g.data.length > 0
   );
 }
@@ -69,34 +82,41 @@ export function groupByType(items: AppNotification[]): InboxEntry[] {
   });
 }
 
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+const games = (n: number) => tCount('inbox.games', n);
+const updates = (n: number) => tCount('inbox.updates', n);
 
 /** "2 games · 3 updates", or "3 updates" when no item has a booking. */
-export function groupLine({ games, count }: { games: number; count: number }): string {
-  return games > 0 ? `${plural(games, 'game')} · ${plural(count, 'update')}` : plural(count, 'update');
+export function groupLine({ games: g, count }: { games: number; count: number }): string {
+  return g > 0 ? t('inbox.groupLine', { games: games(g), updates: updates(count) }) : updates(count);
 }
 
 /** The opened card's line: "3 updates about 2 games". */
-export function groupOpenLine({ games, count }: { games: number; count: number }): string {
-  return games > 0 ? `${plural(count, 'update')} about ${plural(games, 'game')}` : plural(count, 'update');
+export function groupOpenLine({ games: g, count }: { games: number; count: number }): string {
+  return g > 0 ? t('inbox.groupOpenLine', { games: games(g), updates: updates(count) }) : updates(count);
 }
 
 /** A closed group for screen readers: its type, count, read or unread, then its newest item. */
 export function groupLabel(g: InboxGroup): string {
   const [newest] = g.items;
-  return `${notificationLabel(g.type)}, ${plural(g.items.length, 'update')}, ${g.unreadIds.length > 0 ? 'unread' : 'read'}. ${newest.title}. ${newest.body}`;
+  return t('inbox.groupLabel', {
+    type: notificationLabel(g.type),
+    updates: updates(g.items.length),
+    state: g.unreadIds.length > 0 ? t('inbox.unread') : t('inbox.read'),
+    title: newest.title,
+    body: newest.body,
+  });
 }
 
 /** "now", "8m", "5h", "3d", "2w": the time since, as SofaScore writes it. */
 export function inboxTimeLabel(iso: string, now: Date = new Date()): string {
   const minutes = Math.floor((now.getTime() - new Date(iso).getTime()) / 60000);
-  if (minutes < 1) return 'now';
-  if (minutes < 60) return `${minutes}m`;
+  if (minutes < 1) return t('inbox.time.now');
+  if (minutes < 60) return t('inbox.time.minutes', { minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h`;
+  if (hours < 24) return t('inbox.time.hours', { hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days}d`;
-  return `${Math.floor(days / 7)}w`;
+  if (days < 7) return t('inbox.time.days', { days });
+  return t('inbox.time.weeks', { weeks: Math.floor(days / 7) });
 }
 
 export type DiscKind = 'player' | 'team' | 'futty';

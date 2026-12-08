@@ -223,16 +223,18 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; types: string[] }
   { key: 'venue', types: [...VENUE_NOTIFICATION_TYPES] },
 ];
 
-/** Decision 1d.2: one reason for every always-sent type. */
-export const ALWAYS_SENT_REASON = 'About money or a cancelled game, so always sent.';
-
 // The words for each type are in lib/i18n (notifications.types.<type>), in
 // English and Greek (N4).
 
 /** A type's words on screen; an unknown type shows its name in words rather than nothing. */
 export function notificationLabel(type: string): string {
   const words = type.replace(/_/g, ' ');
-  return t(`notifications.types.${type}`, { defaultValue: words.charAt(0).toUpperCase() + words.slice(1) });
+  // N4b-2: the always-sent types have no switch, so their names (read only by
+  // VoiceOver, in the inbox's grouped cards) are in inbox.types, in English
+  // exactly as built below. A type the server adds later is still built.
+  return t([`notifications.types.${type}`, `inbox.types.${type}`], {
+    defaultValue: words.charAt(0).toUpperCase() + words.slice(1),
+  });
 }
 
 /** default_enabled false: off until the player switches it on (S14 premium_offers). */
@@ -247,7 +249,7 @@ export function groupSwitchableTypes(rows: NotificationTypeRow[]): NotificationS
   const sections: NotificationSection[] = NOTIFICATION_GROUPS.map((g) => ({
     key: g.key,
     types: g.types.filter((t) => switchable.has(t)),
-  })).filter((s) => s.types.length > 0);
+  })).filter((section) => section.types.length > 0);
   const other = rows.filter((r) => !r.always_sent && !grouped.has(r.type)).map((r) => r.type);
   if (other.length > 0) sections.push({ key: 'other', types: other });
   return sections;
@@ -255,7 +257,7 @@ export function groupSwitchableTypes(rows: NotificationTypeRow[]): NotificationS
 
 /** Venue types are for venue staff only: everyone else never sees them. */
 export function sectionsForViewer(sections: NotificationSection[], isVenueStaff: boolean): NotificationSection[] {
-  return isVenueStaff ? sections : sections.filter((s) => s.key !== 'venue');
+  return isVenueStaff ? sections : sections.filter((section) => section.key !== 'venue');
 }
 
 /** The always-sent list with venue types left out for anyone who isn't staff. */

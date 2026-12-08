@@ -35,6 +35,7 @@ import { type FriendlyMatch, submitFriendlyScore } from '@/lib/friendly-matches'
 import { describeLeagueError } from '@/lib/league-errors';
 import { useMyMatchesToLog, useMyMotmVotes, useMyScoresToCheck } from '@/lib/match/use-match-log';
 import { useMatchLinks } from '@/lib/match/use-match-result';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useMyUnscoredBookings } from '@/lib/use-my-bookings';
 import { useMyCaptainTeamIds, useMyFixtures } from '@/lib/use-fixtures';
@@ -60,12 +61,13 @@ function isReadyToScore(match: FriendlyMatch) {
 
 function FriendlyScoreForm({ match, onSubmitted }: { match: FriendlyMatch; onSubmitted: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [homeScore, setHomeScore] = useState('');
   const [awayScore, setAwayScore] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const home = match.home_team?.name ?? 'Home team';
-  const away = match.away_team?.name ?? 'Away team';
+  const home = match.home_team?.name ?? t('home.logScore.homeTeam');
+  const away = match.away_team?.name ?? t('home.logScore.awayTeam');
 
   async function submit() {
     if (homeScore.trim() === '' || awayScore.trim() === '' || busy) return;
@@ -86,9 +88,7 @@ function FriendlyScoreForm({ match, onSubmitted }: { match: FriendlyMatch; onSub
 
   return (
     <View style={styles.scoreForm}>
-      <Text variant="headline">
-        {home} vs {away}
-      </Text>
+      <Text variant="headline">{t('home.logScore.versus', { home, away })}</Text>
       <View style={styles.scoreInputsRow}>
         <View style={styles.scoreInput}>
           <TextField label={home} value={homeScore} onChangeText={setHomeScore} placeholder="0" keyboardType="number-pad" />
@@ -103,7 +103,7 @@ function FriendlyScoreForm({ match, onSubmitted }: { match: FriendlyMatch; onSub
         </Text>
       ) : null}
       <Button
-        label="Log score"
+        label={t('home.logScore.log')}
         onPress={submit}
         disabled={!homeScore.trim() || !awayScore.trim()}
         loading={busy}
@@ -116,6 +116,7 @@ function FriendlyScoreForm({ match, onSubmitted }: { match: FriendlyMatch; onSub
 /** Renders nothing when no game needs the player's score. */
 export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const toCheck = useMyScoresToCheck();
   const venuesState = useVenues();
   const friendlyMatches = useMyFriendlyMatches();
@@ -142,7 +143,7 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
   useReloadOn(refreshSignal, reloadAll);
 
   function venueName(venueId: string) {
-    return (venuesState.status === 'ready' ? venuesState.venues.find((v) => v.id === venueId)?.name : null) ?? 'Booked venue';
+    return (venuesState.status === 'ready' ? venuesState.venues.find((v) => v.id === venueId)?.name : null) ?? t('home.logScore.bookedVenue');
   }
 
   const oldFriendlies = friendlyMatches.status === 'ready' ? friendlyMatches.matches.filter(isReadyToScore) : [];
@@ -208,21 +209,21 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
   const toCheckScores = toCheck.status === 'ready' ? toCheck.scores : [];
   const errors = [
     toCheck.status === 'error'
-      ? { key: 'check', message: 'Could not load the scores to check.', retry: toCheck.reload }
+      ? { key: 'check', message: t('home.logScore.errors.check'), retry: toCheck.reload }
       : null,
-    friendlyMatches.status === 'error' ? { key: 'friendly', message: 'Could not load friendly matches.', retry: friendlyMatches.reload } : null,
-    fixtures.status === 'error' ? { key: 'fixtures', message: 'Could not load fixtures.', retry: fixtures.reload } : null,
+    friendlyMatches.status === 'error' ? { key: 'friendly', message: t('home.logScore.errors.friendly'), retry: friendlyMatches.reload } : null,
+    fixtures.status === 'error' ? { key: 'fixtures', message: t('home.logScore.errors.fixtures'), retry: fixtures.reload } : null,
     unscoredBookings.status === 'error'
-      ? { key: 'unscored', message: 'Could not load past bookings.', retry: unscoredBookings.reload }
+      ? { key: 'unscored', message: t('home.logScore.errors.unscored'), retry: unscoredBookings.reload }
       : null,
     toLog.status === 'error'
-      ? { key: 'results', message: 'Could not load your games waiting for a score.', retry: toLog.reload }
+      ? { key: 'results', message: t('home.logScore.errors.results'), retry: toLog.reload }
       : null,
     votes.status === 'error'
-      ? { key: 'votes', message: 'Could not load your man of the match votes.', retry: votes.reload }
+      ? { key: 'votes', message: t('home.logScore.errors.votes'), retry: votes.reload }
       : null,
     matchLinks.status === 'error'
-      ? { key: 'links', message: 'Could not check which games have a match record.', retry: matchLinks.reload }
+      ? { key: 'links', message: t('home.logScore.errors.links'), retry: matchLinks.reload }
       : null,
   ].filter((e) => e !== null);
 
@@ -259,7 +260,7 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
       {hasOldForms ? (
         <Card style={styles.cardStack}>
           <Text variant="headline" accessibilityRole="header">
-            Log the score
+            {t('home.logScore.title')}
           </Text>
           {readyToScore.map((match) => (
             <FriendlyScoreForm key={match.id} match={match} onSubmitted={friendlyMatches.reload} />
@@ -279,7 +280,7 @@ export function LogScoreSection({ refreshSignal }: { refreshSignal: number }) {
           ))}
           {hiddenUnscoredCount > 0 ? (
             <Button
-              label={`View all ${unscored.length}`}
+              label={t('home.logScore.viewAll', { total: unscored.length })}
               variant="plain"
               onPress={() => router.push('/previous-games')}
             />

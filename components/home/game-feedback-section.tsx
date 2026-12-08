@@ -20,12 +20,14 @@ import { space } from '@/constants/futty-theme';
 import { dismissGameFeedback, type GameFeedbackDue } from '@/lib/match/game-feedback-api';
 import { describeGameFeedbackError, STALE_GAME_FEEDBACK_ERRORS } from '@/lib/match/game-feedback-errors';
 import { useMyGameFeedbackDue } from '@/lib/match/use-match-log';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 type Open = { matchId: string; venueName: string; stars: number; visible: boolean };
 
 export function GameFeedbackSection({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const due = useMyGameFeedbackDue();
   const [open, setOpen] = useState<Open | null>(null);
   useReloadOn(refreshSignal, due.reload);
@@ -35,7 +37,7 @@ export function GameFeedbackSection({ refreshSignal }: { refreshSignal: number }
   if (due.status === 'error') {
     return (
       <View testID="home-game-feedback-section" style={styles.section}>
-        <InlineError message="Could not load your games to rate." onRetry={due.reload} />
+        <InlineError message={t('home.feedback.loadError')} onRetry={due.reload} />
       </View>
     );
   }
@@ -78,6 +80,7 @@ function GameFeedbackPrompt({
   onGone: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const testID = `home-game-feedback-${game.match_id}`;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; retry: boolean } | null>(null);
@@ -98,7 +101,7 @@ function GameFeedbackPrompt({
         <View style={styles.titleRow}>
           <TintCircle icon="star.fill" tone="night" />
           <Text variant="headline" accessibilityRole="header" style={styles.grow}>
-            {`How was the game at ${game.venue_name}?`}
+            {t('home.feedback.question', { venue: game.venue_name })}
           </Text>
         </View>
         <StarCircles testID={`${testID}-stars`} value={null} onChange={onStars} disabled={busy} />
@@ -106,11 +109,11 @@ function GameFeedbackPrompt({
           <Banner
             tone="danger"
             message={error.message}
-            action={error.retry ? { label: 'Try again', onPress: () => void notNow() } : { label: 'Close', onPress: onGone }}
+            action={error.retry ? { label: t('home.tryAgain'), onPress: () => void notNow() } : { label: t('ui.close'), onPress: onGone }}
           />
         ) : null}
         <View>
-          <Button testID={`${testID}-not-now`} label="Not now" variant="plain" size="sm" loading={busy} onPress={() => void notNow()} />
+          <Button testID={`${testID}-not-now`} label={t('home.feedback.notNow')} variant="plain" size="sm" loading={busy} onPress={() => void notNow()} />
         </View>
       </View>
     </Card>

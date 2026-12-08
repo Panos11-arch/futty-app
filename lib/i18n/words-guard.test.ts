@@ -111,6 +111,32 @@ export const PILOT_FILES = [
   'lib/app-lock.tsx',
   'lib/countries.ts',
   'lib/profile-setup-flag.ts',
+  // N4b-2: Home and the Notifications inbox.
+  'app/(tabs)/index.tsx',
+  'app/notifications.tsx',
+  'components/home/featured-event.tsx',
+  'components/home/futty-games-section.tsx',
+  'components/home/game-feedback-section.tsx',
+  'components/home/games-needing-players.tsx',
+  'components/home/home-banner.tsx',
+  'components/home/home-greeting.tsx',
+  'components/home/inline-error.tsx',
+  'components/home/invite-popup.tsx',
+  'components/home/log-score-section.tsx',
+  'components/home/owed-banner.tsx',
+  'components/home/quick-actions.tsx',
+  'components/home/recent-results.tsx',
+  'components/home/upcoming-matches.tsx',
+  'components/home/when-pill.tsx',
+  'components/notifications/invite-actions.tsx',
+  'components/notifications/notification-disc.tsx',
+  'components/notifications/notification-group.tsx',
+  'lib/notification-inbox.ts',
+  'lib/notifications.ts',
+  'lib/use-notifications.ts',
+  'lib/home-banner.ts',
+  'lib/calendar/event.ts',
+  'lib/calendar/cyprus-time.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -147,6 +173,14 @@ const NOT_ON_SCREEN = new Set([
   // N4b-1a: the support email's address (its subject is above), and a class name.
   'mailto: x ?subject= x',
   'EmailTakenError',
+  // N4b-2: lib/calendar/cyprus-time's developer error, never shown to a player.
+  'Not a Cyprus day and time: x x',
+  // N4b-2: a time zone for Intl, a realtime filter and testID prefixes, not words.
+  'Asia/Nicosia',
+  'profile_id=eq. x',
+  'group- x',
+  'item- x',
+  'home-game-feedback- x',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

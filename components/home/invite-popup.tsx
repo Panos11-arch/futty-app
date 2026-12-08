@@ -34,7 +34,7 @@ import {
   peekPendingInviteCode,
   previewInviteLink,
 } from '@/lib/invite-links';
-import { t } from '@/lib/i18n';
+import { t, useTranslation } from '@/lib/i18n';
 import { answerInvite, myWaitingInvites, type InviteGame, type InvitePerson, type InviteTeam } from '@/lib/invites';
 import { efekTeamHref } from '@/lib/match/efek-api';
 import { formatEuros } from '@/lib/money/format';
@@ -52,23 +52,23 @@ export type AcceptMethod = 'card' | 'cash' | undefined;
  *  minor seen by an adult) isn't named: "Join the game?" (Redesign 2 README). */
 export function inviteHeading(invite: CardInvite): string {
   const first = invite.person.firstName;
-  if (invite.kind === 'team') return `Join ${invite.team.name}?`;
-  if (invite.kind === 'game') return first ? `Join ${first}’s game?` : 'Join the game?';
-  return `Add ${first ?? 'Player'}?`;
+  if (invite.kind === 'team') return t('home.invite.joinTeam', { team: invite.team.name });
+  if (invite.kind === 'game') return first ? t('home.invite.joinGame', { name: first }) : t('home.invite.joinTheGame');
+  return t('home.invite.addFriend', { name: first ?? t('home.invite.player') });
 }
 
 /** The line under it (Panos, 6 December: "their"), or null. */
 export function inviteLine(invite: CardInvite): string | null {
   const first = invite.person.firstName;
-  if (invite.kind === 'game') return invite.game.shareCents > 0 ? `Your share is ${formatEuros(invite.game.shareCents)}.` : null;
+  if (invite.kind === 'game') return invite.game.shareCents > 0 ? t('home.invite.share', { amount: formatEuros(invite.game.shareCents) }) : null;
   // E1 decision 7: an EFEK team says the one-team rule, even when the
   // captain can't be named.
   if (invite.kind === 'team' && invite.team.tournamentName) {
     return first ? t('efek.popupLine', { name: first }) : t('efek.onlyOneTeam');
   }
   if (!first) return null;
-  if (invite.kind === 'team') return `${first} invited you to their team.`;
-  return `${first} invited you to Futty with their link.`;
+  if (invite.kind === 'team') return t('home.invite.teamLine', { name: first });
+  return t('home.invite.friendLine', { name: first });
 }
 
 /** One invite's card: who, the game's pills, Accept (or Pay by card / Pay in
@@ -102,10 +102,11 @@ export function InviteCard({
   testID: string;
 }) {
   const styles = useStyles();
+  useTranslation();
   const { large } = useTextScale();
   const line = inviteLine(invite);
   const cash = invite.kind === 'game' && invite.game.cashOk;
-  const name = invite.kind === 'team' ? invite.team.name : (invite.person.firstName ?? 'Player');
+  const name = invite.kind === 'team' ? invite.team.name : (invite.person.firstName ?? t('home.invite.player'));
 
   return (
     <View style={styles.card} testID={`${testID}-card`}>
@@ -134,7 +135,7 @@ export function InviteCard({
         <View style={large ? undefined : styles.grow}>
           <Button
             testID={`${testID}-decline`}
-            label="Decline"
+            label={t('home.invite.decline')}
             variant="secondary"
             loading={busy === 'decline'}
             disabled={!!busy}
@@ -147,7 +148,7 @@ export function InviteCard({
             <View style={large ? undefined : styles.grow}>
               <Button
                 testID={`${testID}-card-pay`}
-                label="Pay by card"
+                label={t('home.invite.payCard')}
                 loading={busy === 'card'}
                 disabled={!!busy}
                 onPress={() => onAnswer('accept', 'card')}
@@ -157,7 +158,7 @@ export function InviteCard({
             <View style={large ? undefined : styles.grow}>
               <Button
                 testID={`${testID}-cash`}
-                label="Pay in cash"
+                label={t('home.invite.payCash')}
                 variant="secondary"
                 loading={busy === 'cash'}
                 disabled={!!busy}
@@ -170,7 +171,7 @@ export function InviteCard({
           <View style={large ? undefined : styles.grow}>
             <Button
               testID={`${testID}-accept`}
-              label="Accept"
+              label={t('home.invite.accept')}
               loading={busy === 'accept'}
               disabled={!!busy}
               onPress={() => onAnswer('accept')}
@@ -194,7 +195,7 @@ export function InviteCard({
               onPress={onGoPremium}
             />
           ) : (
-            <Button testID={`${testID}-retry`} label="Try again" size="sm" variant="secondary" onPress={onRetry} />
+            <Button testID={`${testID}-retry`} label={t('home.tryAgain')} size="sm" variant="secondary" onPress={onRetry} />
           )}
         </View>
       ) : null}
@@ -279,6 +280,7 @@ export async function loadWaiting(onCode?: (code: string | null) => void): Promi
  *  and opens once it has closed. */
 export function InvitePopup({ held = false }: { held?: boolean } = {}) {
   const styles = useStyles();
+  useTranslation();
   // Shown only while Home is in front (never over the starting-level questions).
   const [focused, setFocused] = useState(false);
   useFocusEffect(
@@ -349,7 +351,7 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
   );
 
   const item = items[index] as Item | undefined;
-  const counter = items.length > 1 ? `Invite ${index + 1} of ${items.length}` : null;
+  const counter = items.length > 1 ? t('home.invite.counter', { index: index + 1, total: items.length }) : null;
 
   const advance = useCallback(() => {
     setError(null);
@@ -434,7 +436,7 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
     if (to) router.push(to);
   }, []);
 
-  const heading = item && item.source !== 'link-refused' ? inviteHeading(item.invite) : 'Invite';
+  const heading = item && item.source !== 'link-refused' ? inviteHeading(item.invite) : t('home.invite.heading');
 
   if (!mountSheet) return null;
   return (
@@ -446,7 +448,7 @@ export function InvitePopup({ held = false }: { held?: boolean } = {}) {
               <Text variant="body" accessibilityLiveRegion="polite" style={styles.centerText}>
                 {item.line}
               </Text>
-              <Button testID="invite-popup-done" label="Close" variant="secondary" onPress={() => void dismissRefused()} />
+              <Button testID="invite-popup-done" label={t('ui.close')} variant="secondary" onPress={() => void dismissRefused()} />
             </>
           ) : (
             <InviteCard

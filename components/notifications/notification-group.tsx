@@ -13,6 +13,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import type { InviteStatus } from '@/lib/invites';
 import {
   discFor,
@@ -60,6 +61,7 @@ export function NotificationGroup({
 }: NotificationGroupProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [marking, setMarking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newest] = group.items;
@@ -81,13 +83,13 @@ export function NotificationGroup({
     <Pressable
       testID={`notifications-group-toggle-${id}`}
       accessibilityRole="button"
-      accessibilityLabel={`${open ? 'Show less' : 'Show all'}, ${notificationLabel(group.type)}`}
+      accessibilityLabel={t(open ? 'inbox.showLessLabel' : 'inbox.showAllLabel', { type: notificationLabel(group.type) })}
       accessibilityState={{ expanded: open }}
       hitSlop={slopTo44(controlSize.pill.sm)}
       onPress={onToggle}
       style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}>
       <Text variant="callout" style={styles.toggleText}>
-        {open ? 'Show less' : 'Show all'}
+        {open ? t('inbox.showLess') : t('inbox.showAll')}
       </Text>
       <IconSymbol name={open ? 'chevron.up' : 'chevron.down'} size={ICON.small} color={colors.selectedIcon} />
     </Pressable>
@@ -157,7 +159,7 @@ export function NotificationGroup({
             {unread ? (
               <Button
                 testID={`notifications-group-mark-read-${id}`}
-                label="Mark all read"
+                label={t('inbox.markAllRead')}
                 variant="secondary"
                 size="sm"
                 loading={marking}
@@ -206,6 +208,7 @@ function GroupItem({
   onInviteAnswered: (status: InviteStatus) => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const unread = !item.read_at;
   const disc = discFor(item);
   return (
@@ -225,7 +228,7 @@ function GroupItem({
         <Pressable
           testID={`notifications-row-open-${item.id}`}
           accessibilityRole="button"
-          accessibilityLabel={`${unread ? 'Unread. ' : ''}${item.title}. ${item.body}`}
+          accessibilityLabel={t(unread ? 'inbox.rowLabelUnread' : 'inbox.rowLabel', { title: item.title, body: item.body })}
           onPress={onOpen}
           style={({ pressed }) => [styles.itemMain, pressed && styles.pressed]}>
           {unread ? (

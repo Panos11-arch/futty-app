@@ -14,6 +14,7 @@ import { SkeletonBlock } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { space } from '@/constants/futty-theme';
 import { GAME_ROUTES, streakText } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
 
@@ -21,6 +22,7 @@ const openGames = () => router.push('/games');
 
 export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const hub = useGamesHub();
 
   useReloadOnRefocus(hub.reload);
@@ -37,8 +39,8 @@ export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) 
   if (hub.status === 'error') {
     return (
       <View style={styles.section}>
-        <SectionHeader title="Futty Games" />
-        <InlineError message="Could not load Futty Games." onRetry={hub.reload} />
+        <SectionHeader title={t('home.games.title')} />
+        <InlineError message={t('home.games.loadError')} onRetry={hub.reload} />
       </View>
     );
   }
@@ -47,7 +49,7 @@ export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) 
 
   return (
     <View style={styles.section} testID="home-futty-games">
-      <SectionHeader title="Futty Games" action={{ label: 'See all', onPress: openGames }} />
+      <SectionHeader title={t('home.games.title')} action={{ label: t('home.seeAll'), onPress: openGames }} />
       {hub.today.streak > 0 ? (
         <StatusPill
           testID="home-futty-games-streak"
