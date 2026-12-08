@@ -105,7 +105,7 @@ afterAll(async () => {
 
 describe('Futty Games words in Greek (lib/games)', () => {
   it('names clues in Greek and keeps the server’s values', () => {
-    expect(clueText({ kind: 'position', value: 'GK' })).toEqual({ label: 'Θέση', value: 'Τερματοφύλακας' });
+    expect(clueText({ kind: 'position', value: 'GK' })).toEqual({ label: 'Θέση', value: 'Τέρμα' });
     expect(clueText({ kind: 'active', value: { from: 2004, to: null } })).toEqual({ label: 'Χρόνια καριέρας', value: '2004–σήμερα' });
     expect(clueText({ kind: 'born', value: 1987 })).toEqual({ label: 'Γέννηση', value: '1987' });
     expect(clueText({ kind: 'shirt', value: [] }).label).toBe('Χρώματα σημαίας');
@@ -138,13 +138,13 @@ describe('Futty Games words in Greek (lib/games)', () => {
   });
 
   it('names positions in full on the Grid and in the Quiz; codes stay codes', () => {
-    expect(categoryText({ kind: 'position', id: 'MID', name: 'Midfielder' })).toBe('Μέσος');
+    expect(categoryText({ kind: 'position', id: 'MID', name: 'Midfielder' })).toBe('Κέντρο');
     expect(categoryText({ kind: 'nation', id: 'n1', name: 'Brazil' })).toBe('Brazil');
     expect(categoryShortText({ kind: 'position', id: 'DEF', name: 'Defender' })).toBe('DEF');
     expect(gridSquareLabel({ kind: 'club', id: 'c', name: 'Real Madrid' }, { kind: 'position', id: 'GK', name: 'GK' }, null)).toBe(
-      'Real Madrid, Τερματοφύλακας, κενό',
+      'Real Madrid, Τέρμα, κενό',
     );
-    expect(quizOptionText(question('position'), 3)).toBe('Επιθετικός');
+    expect(quizOptionText(question('position'), 3)).toBe('Επίθεση');
     expect(quizOptionText(question('nationality', { options: ['Argentina'] }), 0)).toBe('Argentina');
   });
 
@@ -153,13 +153,13 @@ describe('Futty Games words in Greek (lib/games)', () => {
       quizQuestionText(question(kind)),
     );
     expect(asked).toEqual([
-      'Ποια είναι η εθνικότητα του Lionel Messi;',
-      'Σε ποια θέση παίζει ο Lionel Messi;',
-      'Πότε γεννήθηκε ο Lionel Messi;',
-      'Σε ποια ομάδα έπαιξε ο Lionel Messi;',
-      'Ποια ήταν η πρώτη ομάδα του Lionel Messi;',
-      'Ποιος παίκτης είναι από Lionel Messi;',
-      'Ποιος έπαιξε στην ομάδα Lionel Messi;',
+      'Lionel Messi: ποια είναι η εθνικότητα;',
+      'Lionel Messi: σε ποια θέση παίζει;',
+      'Lionel Messi: πότε γεννήθηκε;',
+      'Lionel Messi: σε ποια ομάδα έπαιξε;',
+      'Lionel Messi: ποια ήταν η πρώτη ομάδα;',
+      'Ποιο από αυτά τα ονόματα είναι από Lionel Messi;',
+      'Ποιο από αυτά τα ονόματα έπαιξε στην ομάδα Lionel Messi;',
     ]);
   });
 
@@ -204,13 +204,13 @@ describe('Futty Games words in Greek (lib/games)', () => {
     expect(positionName('GK')).toBe('Goalkeeper');
     await i18n.changeLanguage('el');
     expect(lifePending()).toBe('Η ζωή σου έρχεται. Δοκίμασε ξανά.');
-    expect(positionName('GK')).toBe('Τερματοφύλακας');
+    expect(positionName('GK')).toBe('Τέρμα');
   });
 });
 
 describe('the Grid for two in Greek (lib/games-duo)', () => {
   it('names the bot levels when read, in the current language', async () => {
-    expect(BOT_LEVELS.map((l) => l.label)).toEqual(['Αρχάριος', 'Μέτριος', 'Προχωρημένος']);
+    expect(BOT_LEVELS.map((l) => l.label)).toEqual(['Αρχάριο', 'Μέτριο', 'Προχωρημένο']);
     await i18n.changeLanguage('en');
     expect(BOT_LEVELS.map((l) => l.label)).toEqual(['Beginner', 'Medium', 'Advanced']);
   });
@@ -218,12 +218,12 @@ describe('the Grid for two in Greek (lib/games-duo)', () => {
   it('names the sides and whose turn it is', () => {
     expect(duoSideName('bot', 'x', 'x')).toBe('Εσύ');
     expect(duoSideName('bot', 'o', 'x')).toBe('Μποτ');
-    expect(duoSideName('friend', 'o', 'o')).toBe('Παίκτης 1');
-    expect(duoSideName('friend', 'x', 'o')).toBe('Παίκτης 2');
+    expect(duoSideName('friend', 'o', 'o')).toBe('Άτομο 1');
+    expect(duoSideName('friend', 'x', 'o')).toBe('Άτομο 2');
     expect(duoTurnText('bot', 'x', 'x')).toBe('Σειρά σου · X');
     expect(duoTurnWho('bot', 'x', 'x')).toBe('Σειρά σου');
-    expect(duoTurnText('friend', 'x', 'o')).toBe('Παίκτης 2 · X');
-    expect(duoTurnWho('friend', 'x', 'o')).toBe('Παίκτης 2');
+    expect(duoTurnText('friend', 'x', 'o')).toBe('Άτομο 2 · X');
+    expect(duoTurnWho('friend', 'x', 'o')).toBe('Άτομο 2');
   });
 
   it('says each move and the result in Greek', () => {
@@ -235,7 +235,7 @@ describe('the Grid for two in Greek (lib/games-duo)', () => {
     expect(duoOutcomeText({ kind: 'draw', reason: 'full' }, 'bot', 'x')).toBe('Ισοπαλία');
     expect(duoOutcomeText({ kind: 'win', mark: 'x', line: [] }, 'bot', 'x')).toBe('Κέρδισες');
     expect(duoOutcomeText({ kind: 'win', mark: 'o', line: [] }, 'bot', 'x')).toBe('Νίκη: Μποτ');
-    expect(duoOutcomeText({ kind: 'win', mark: 'x', line: [] }, 'friend', 'x')).toBe('Νίκη: Παίκτης 1');
+    expect(duoOutcomeText({ kind: 'win', mark: 'x', line: [] }, 'friend', 'x')).toBe('Νίκη: Άτομο 1');
   });
 
   it('says every error in Greek', () => {
@@ -290,17 +290,17 @@ describe('Dream Team in Greek (lib/dream-teams, lib/dream-team-share)', () => {
     expect(footballerLine(messi)).toBe('Argentina · FWD · 2004–σήμερα');
     expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionCode(p as Footballer['position']))).toEqual(['GK', 'DEF', 'MID', 'FWD']);
     expect(['GK', 'DEF', 'MID', 'FWD'].map((p) => positionName(p as Footballer['position']))).toEqual([
-      'Τερματοφύλακας',
-      'Αμυντικός',
-      'Μέσος',
-      'Επιθετικός',
+      'Τέρμα',
+      'Άμυνα',
+      'Κέντρο',
+      'Επίθεση',
     ]);
   });
 
   it('says errors in Greek', () => {
     expect(dreamErrorMessage('blocked')).toBe('Δεν μπορείς να δεις αυτή την ομάδα.');
-    expect(dreamErrorMessage('duplicate_footballer')).toBe('Ένας παίκτης υπάρχει δύο φορές. Αφαίρεσε τον έναν.');
-    expect(dreamErrorMessage('unknown_footballer')).toBe('Ένας παίκτης δεν βρέθηκε. Αντικατάστησέ τον.');
+    expect(dreamErrorMessage('duplicate_footballer')).toBe('Ένα όνομα υπάρχει δύο φορές. Αφαίρεσε το ένα.');
+    expect(dreamErrorMessage('unknown_footballer')).toBe('Ένα όνομα δεν βρέθηκε. Αντικατάστησέ το.');
     expect(dreamErrorMessage('too_young')).toBe('Ο λογαριασμός σου είναι κλειδωμένος. Επικοινώνησε με την υποστήριξη.');
     expect(dreamErrorMessage('x')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
   });
@@ -310,5 +310,28 @@ describe('Dream Team in Greek (lib/dream-teams, lib/dream-team-share)', () => {
     await expect(shareDreamTeam(ref, null)).resolves.toEqual({ status: 'error', message: 'Η ομάδα σου δεν κοινοποιήθηκε. Δοκίμασε ξανά.' });
     await i18n.changeLanguage('en');
     expect(shareTeamFailed()).toBe("Your team couldn't be shared. Try again.");
+  });
+});
+
+// Panos, 8 December: players and footballers can be women, so no games
+// Greek line may assume a man (ο/του/τον before a name, «ποιος», «άλλον»,
+// «παίκτης»). Each quiz question is written in full in el.json, never
+// built from an article in code.
+describe('games Greek is gender-neutral', () => {
+  it('no games.* Greek line gives a person a gendered article or ending', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const el = require('@/lib/i18n/el.json').games as Record<string, unknown>;
+    const lines = (node: Record<string, unknown>, at: string): [string, string][] =>
+      Object.entries(node).flatMap(([key, value]) =>
+        typeof value === 'string' ? [[`${at}${key}`, value] as [string, string]] : lines(value as Record<string, unknown>, `${at}${key}.`),
+      );
+    const GENDERED = /(^|\s)(ο|η|του|της|τον|την|Ο|Η|Τον|Την)\s+\{|[Ππ]οιος|[Κκ]ανένας|άλλον|\bτον\b|[Ππ]αίκτ/;
+    expect(lines(el, 'games.').filter(([, value]) => GENDERED.test(value))).toEqual([]);
+  });
+
+  it('a quiz question reads the same for any footballer', () => {
+    for (const kind of ['nationality', 'position', 'born', 'club', 'first_club'] as const) {
+      expect(i18n.t(`games.quiz.questions.${kind}`, { name: 'Alexia Putellas', lng: 'el' })).toMatch(/^Alexia Putellas: /);
+    }
   });
 });

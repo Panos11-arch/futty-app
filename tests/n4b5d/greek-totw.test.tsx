@@ -124,7 +124,7 @@ const view = () => <TeamOfTheWeekView format="7-a-side" onSeePowerRanking={jest.
 describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slider, phone) => {
   it('the week, the pickers, the pitch, the Player of the week and the Premium banner', async () => {
     await show(view(), scheme, slider, phone);
-    expectGreek(['Απόκτησε Premium για να μπεις', 'Δες τα πακέτα', 'Παίκτης της εβδομάδας', 'Κανένας διαθέσιμος παίκτης', 'Κοινοποίηση']);
+    expectGreek(['Απόκτησε Premium για να μπεις', 'Δες τα πακέτα', 'Αστέρι της εβδομάδας', 'Καμία διαθέσιμη επιλογή', 'Κοινοποίηση']);
     expect(screen.getByLabelText('Προηγούμενη εβδομάδα')).toBeTruthy();
     expect(screen.getByLabelText('Επόμενη εβδομάδα')).toBeTruthy();
     expect(screen.getByLabelText('Περιοχή: Limassol')).toBeTruthy();
@@ -157,8 +157,8 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
 
   it('the Player of the week card', async () => {
     await show(<PlayerOfTheWeekCard player={potw} />, scheme, slider, phone);
-    expectGreek(['Παίκτης της εβδομάδας', 'Panos Alepis']);
-    expect(words().some((w) => w.startsWith('Παίκτης της εβδομάδας: Panos Alepis, ') && w.endsWith(', βαθμολογία 8,9'))).toBe(true);
+    expectGreek(['Αστέρι της εβδομάδας', 'Panos Alepis']);
+    expect(words().some((w) => w.startsWith('Αστέρι της εβδομάδας: Panos Alepis, ') && w.endsWith(', βαθμολογία 8,9'))).toBe(true);
   });
 
   it('the ad’s label (the ad itself is the network’s)', async () => {
@@ -170,9 +170,9 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
 describe('Team of the Week words follow a language change', () => {
   it('reads the empty lines and the pitch label when shown', async () => {
     expect(noTeamThisWeek()).toBe('Καμία ομάδα αυτή την εβδομάδα');
-    expect(noEligiblePlayer()).toBe('Κανένας διαθέσιμος παίκτης');
+    expect(noEligiblePlayer()).toBe('Καμία διαθέσιμη επιλογή');
     expect(pitchPlayerLabel(potw)).toContain('βαθμολογία 8,9');
-    expect(pitchPlayerLabel(potw)).toContain('Παίκτης της εβδομάδας');
+    expect(pitchPlayerLabel(potw)).toContain('Αστέρι της εβδομάδας');
     await i18n.changeLanguage('en');
     expect(noTeamThisWeek()).toBe('No team this week');
     expect(noEligiblePlayer()).toBe('No eligible player');

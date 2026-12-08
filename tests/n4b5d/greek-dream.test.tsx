@@ -140,7 +140,7 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
   it('the edit screen: players, formation, auto-fill, save and the empty spots’ codes', async () => {
     await show(<DreamTeamEditScreen />, scheme, slider, phone);
     await fireEvent(screen.getByTestId('dream-team-board'), 'layout', { nativeEvent: { layout: { width: 320, height: 0 } } });
-    expectGreekOnly(['Παίκτες', 'Αυτόματη συμπλήρωση', 'Αποθήκευση', 'DEF: κενό']);
+    expectGreekOnly(['Σύνθεση', 'Αυτόματη συμπλήρωση', 'Αποθήκευση', 'DEF: κενό']);
     expect(screen.getByLabelText('Διάταξη')).toBeTruthy();
   });
 
@@ -159,8 +159,8 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
       phone,
     );
     expectGreekOnly(['Διάλεξε MID', 'Αναζήτηση', 'Δείξε όλες τις θέσεις']);
-    expect(screen.getByLabelText('Αναζήτηση παικτών')).toBeTruthy();
-    expect(await screen.findByText('Δεν βρέθηκαν παίκτες')).toBeTruthy();
+    expect(screen.getByLabelText('Αναζήτηση ονόματος')).toBeTruthy();
+    expect(await screen.findByText('Δεν βρέθηκε κανένα όνομα')).toBeTruthy();
   });
 
   it('the search sheet: a row already in the team, and Pick', async () => {
@@ -178,7 +178,7 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
 
   it('the footballer sheet: facts in Greek, Replace and Remove, the flag by nationality', async () => {
     await show(<FootballerSheet footballer={valdes} onClose={jest.fn()} onReplace={jest.fn()} onRemove={jest.fn()} />, scheme, slider, phone);
-    expectGreekOnly(['Εθνικότητα', 'Θέση', 'Τερματοφύλακας', 'Χρόνια καριέρας', 'Αντικατάσταση', 'Αφαίρεση']);
+    expectGreekOnly(['Εθνικότητα', 'Θέση', 'Τέρμα', 'Χρόνια καριέρας', 'Αντικατάσταση', 'Αφαίρεση']);
     expect(screen.getByLabelText('Εθνικότητα: Spain')).toBeTruthy();
   });
 
