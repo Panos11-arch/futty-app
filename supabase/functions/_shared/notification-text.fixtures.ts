@@ -42,7 +42,7 @@ export const FIXTURES: Fixture[] = [
       body: "Bibs didn't have 5 players with Premium at kickoff, so Non-bibs win by forfeit.",
     },
     el: {
-      title: 'Άνευ αγώνα: λίγοι παίκτες με Premium',
+      title: 'Άνευ αγώνα: δεν φτάνουν οι παίκτες με Premium',
       body: 'Η ομάδα Bibs δεν είχε 5 παίκτες με Premium στην έναρξη του αγώνα, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
     },
   },
@@ -58,7 +58,7 @@ export const FIXTURES: Fixture[] = [
       body: "Bibs didn't have 1 players with Premium at kickoff, so Non-bibs win by forfeit.",
     },
     el: {
-      title: 'Άνευ αγώνα: λίγοι παίκτες με Premium',
+      title: 'Άνευ αγώνα: δεν φτάνουν οι παίκτες με Premium',
       body: 'Η ομάδα Bibs δεν είχε 1 παίκτη με Premium στην έναρξη του αγώνα, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
     },
   },
@@ -81,7 +81,7 @@ export const FIXTURES: Fixture[] = [
       body: "Non-bibs didn't have 5 players with Premium at kickoff. The organiser will set the result.",
     },
     el: {
-      title: 'Λίγοι παίκτες με Premium',
+      title: 'Δεν φτάνουν οι παίκτες με Premium',
       body: 'Η ομάδα Non-bibs δεν είχε 5 παίκτες με Premium στην έναρξη του αγώνα. Το αποτέλεσμα θα το ορίσει η διοργάνωση.',
     },
   },
@@ -96,7 +96,7 @@ export const FIXTURES: Fixture[] = [
       body: 'Neither team had enough players with Premium at kickoff. The organiser will set the result.',
     },
     el: {
-      title: 'Λίγοι παίκτες με Premium',
+      title: 'Δεν φτάνουν οι παίκτες με Premium',
       body: 'Καμία ομάδα δεν είχε αρκετούς παίκτες με Premium στην έναρξη του αγώνα. Το αποτέλεσμα θα το ορίσει η διοργάνωση.',
     },
   },
