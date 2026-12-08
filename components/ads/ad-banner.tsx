@@ -13,16 +13,18 @@ import { Platform, View } from 'react-native';
 import { BannerAd, BannerAdSize } from 'react-native-google-mobile-ads';
 
 import { AD_REQUEST_OPTIONS, bannerUnitId, isLiveAdsBuild, useAdsReady } from '@/lib/ads';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export function AdBanner({ testID }: { testID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const ready = useAdsReady();
   const [failed, setFailed] = useState(false);
 
   if (!ready || failed) return null;
   return (
-    <View testID={testID} accessibilityLabel="Advertisement" style={styles.wrap}>
+    <View testID={testID} accessibilityLabel={t('games.ads.advertisement')} style={styles.wrap}>
       <BannerAd
         unitId={bannerUnitId(Platform.OS, isLiveAdsBuild())}
         size={BannerAdSize.ANCHORED_ADAPTIVE_BANNER}

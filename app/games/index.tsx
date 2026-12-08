@@ -30,7 +30,8 @@ import { Text } from '@/components/ui/text';
 import { controlSize, space } from '@/constants/futty-theme';
 import { useAdsLive } from '@/lib/ads';
 import { normalizeFlagCode } from '@/lib/flags';
-import { GAME_ROUTES, PREMIUM_PLUS_LINE, resetsText, type YesterdayAnswer } from '@/lib/games';
+import { GAME_ROUTES, premiumPlusLine, resetsText, type YesterdayAnswer } from '@/lib/games';
+import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
 
@@ -40,7 +41,7 @@ function back() {
 }
 
 function yesterdayHow(row: YesterdayAnswer): string {
-  return row.yourStatus === 'won' ? 'Got it' : row.yourStatus === 'lost' ? 'Missed' : 'Not played';
+  return row.yourStatus === 'won' ? t('games.gotIt') : row.yourStatus === 'lost' ? t('games.hub.missed') : t('games.hub.notPlayed');
 }
 
 function yesterdayTone(row: YesterdayAnswer): StatusTone {
@@ -58,6 +59,7 @@ export default function FuttyGamesScreen() {
 /** S22: the screen inside its profile sheet host. */
 function FuttyGamesScreenContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const hub = useGamesHub();
@@ -93,7 +95,7 @@ function FuttyGamesScreenContent() {
 
   return (
     <View style={styles.screen} testID="games-screen">
-      <Stack.Screen options={{ headerShown: false, title: 'Futty Games' }} />
+      <Stack.Screen options={{ headerShown: false, title: t('games.title') }} />
       <GamesHeader onBack={back} backTestID="games-back" />
 
       <ScrollView
@@ -111,7 +113,7 @@ function FuttyGamesScreenContent() {
             </>
           }
         >
-          <HeroTitle header testID="games-title">Futty Games</HeroTitle>
+          <HeroTitle header testID="games-title">{t('games.title')}</HeroTitle>
         </GameHero>
 
         {hub.status === 'loading' ? (
@@ -120,9 +122,9 @@ function FuttyGamesScreenContent() {
             <SkeletonBlock width="100%" height={space.xxl * 3} />
           </View>
         ) : hub.status === 'error' ? (
-          <Banner tone="danger" message={hub.message} action={{ label: 'Try again', onPress: reload }} />
+          <Banner tone="danger" message={hub.message} action={{ label: t('games.tryAgain'), onPress: reload }} />
         ) : games.length === 0 ? (
-          <EmptyState icon="soccerball" message="No games today" action={{ label: 'Try again', onPress: reload }} />
+          <EmptyState icon="soccerball" message={t('games.hub.noGames')} action={{ label: t('games.tryAgain'), onPress: reload }} />
         ) : (
           <View style={styles.list}>
             {games.map((game) => (
@@ -145,7 +147,7 @@ function FuttyGamesScreenContent() {
 
         {yesterday.length > 0 ? (
           <View style={styles.section} testID="games-yesterday">
-            <SectionHeader title="Yesterday's answers" />
+            <SectionHeader title={t('games.hub.yesterday')} />
             {yesterday.map((row) => (
               <ListRow
                 key={row.gameId}
@@ -173,12 +175,12 @@ function FuttyGamesScreenContent() {
           <Pressable
             onPress={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
             accessibilityRole="link"
-            accessibilityLabel={PREMIUM_PLUS_LINE}
+            accessibilityLabel={premiumPlusLine()}
             testID="games-premium-plus"
             style={styles.premium}
           >
             <Text variant="callout" tone="inkMuted">
-              {PREMIUM_PLUS_LINE}
+              {premiumPlusLine()}
             </Text>
           </Pressable>
         ) : null}

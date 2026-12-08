@@ -15,6 +15,7 @@ import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { DREAM_FORMATS, type DreamFormat } from '@/lib/dream-teams';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { DreamSummaryState } from '@/lib/use-dream-team';
 
@@ -40,18 +41,19 @@ export function openDreamTeam(format: DreamFormat, saved: boolean, own: boolean,
 
 export function DreamTeamsRow({ state, own, profileId, onRetry }: DreamTeamsRowProps) {
   const styles = useStyles();
-  const saved = new Set(state.status === 'ready' ? state.summary.filter((s) => s.saved).map((s) => s.format) : []);
+  const { t } = useTranslation();
+  const saved = new Set(state.status === 'ready' ? state.summary.filter((item) => item.saved).map((item) => item.format) : []);
   if (!own && (state.status !== 'ready' || saved.size === 0)) return null;
 
   return (
     <View style={styles.section} testID="profile-dream-teams">
-      <SectionHeader title="Dream teams" />
+      <SectionHeader title={t('games.dream.teams')} />
       {state.status === 'loading' ? (
         <View testID="profile-dream-teams-skeleton">
           <SkeletonBlock width="100%" height={MIN_TOUCH} />
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message="Your dream teams couldn’t load." action={{ label: 'Try again', onPress: onRetry }} />
+        <Banner tone="danger" message={t('games.dream.teamsFailed')} action={{ label: t('games.tryAgain'), onPress: onRetry }} />
       ) : (
         <Card style={styles.labels}>
           {DREAM_FORMATS.map((format) => {
@@ -62,7 +64,7 @@ export function DreamTeamsRow({ state, own, profileId, onRetry }: DreamTeamsRowP
                 key={format}
                 testID={`profile-dream-team-${format}`}
                 accessibilityRole="button"
-                accessibilityLabel={`${format}-a-side dream team`}
+                accessibilityLabel={t('games.dream.formatTeam', { format })}
                 accessibilityState={{ selected: isSaved, disabled }}
                 disabled={disabled}
                 onPress={() => openDreamTeam(format, isSaved, own, profileId)}

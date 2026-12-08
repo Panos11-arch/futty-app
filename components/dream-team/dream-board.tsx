@@ -48,7 +48,7 @@ export function boardSpots(format: DreamFormat, formation: string | null, width:
 /** The spot a dragged spot lands on: the nearest centre within a spot's
  *  width of where it was let go, other than where it started. */
 export function dropTarget(spots: Spot[], from: string, dx: number, dy: number): string | null {
-  const start = spots.find((s) => s.key === from);
+  const start = spots.find((spot) => spot.key === from);
   if (!start) return null;
   const x = start.x + dx;
   const y = start.y + dy;
@@ -77,7 +77,7 @@ export const DreamBoard = memo(function DreamBoard({ format, formation, lineup, 
   const [width, setWidth] = useState(0);
   const spots = useMemo(() => boardSpots(format, formation, width), [format, formation, width]);
   const pitchHeight = width * PITCH_RATIO;
-  const visible = useMemo(() => (showBench ? spots : spots.filter((s) => s.position !== null)), [spots, showBench]);
+  const visible = useMemo(() => (showBench ? spots : spots.filter((spot) => spot.position !== null)), [spots, showBench]);
 
   // The spots' callbacks stay the same function, so a spot redraws only when its own props change.
   const latest = useRef({ visible, onPressSlot, onSwap });

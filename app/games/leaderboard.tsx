@@ -28,6 +28,7 @@ import {
   scopeFromParams,
 } from '@/lib/games-leaderboard';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGamesHub } from '@/lib/use-games';
 import { useGamesLeaderboard, useLeaderboardScopes } from '@/lib/use-games-leaderboard';
@@ -39,10 +40,13 @@ function back() {
   else router.replace('/games');
 }
 
-const PERIODS: { value: LeaderboardPeriod; label: string; testID: string }[] = [
-  { value: 'day', label: periodLabel('day'), testID: 'leaderboard-period-day' },
-  { value: 'week', label: periodLabel('week'), testID: 'leaderboard-period-week' },
-];
+/** N4b-5d: built when the screen renders, in the language shown then. */
+function periods(): { value: LeaderboardPeriod; label: string; testID: string }[] {
+  return [
+    { value: 'day', label: periodLabel('day'), testID: 'leaderboard-period-day' },
+    { value: 'week', label: periodLabel('week'), testID: 'leaderboard-period-week' },
+  ];
+}
 
 export default function GamesLeaderboardScreen() {
   return (
@@ -55,6 +59,7 @@ export default function GamesLeaderboardScreen() {
 /** S22: the screen inside its profile sheet host. */
 function GamesLeaderboardScreenContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<Params>();
@@ -97,11 +102,11 @@ function GamesLeaderboardScreenContent() {
 
   return (
     <View style={styles.screen} testID="leaderboard-screen">
-      <Stack.Screen options={{ headerShown: false, title: 'Leaderboard' }} />
+      <Stack.Screen options={{ headerShown: false, title: t('games.leaderboard.title') }} />
       <GamesHeader onBack={back} backTestID="leaderboard-back" />
       <View style={styles.heroWrap}>
         <GameHero testID="leaderboard-hero">
-          <HeroTitle header testID="leaderboard-title">Leaderboard</HeroTitle>
+          <HeroTitle header testID="leaderboard-title">{t('games.leaderboard.title')}</HeroTitle>
           {/* Its own row: a longer team or city never moves the title. */}
           <View style={styles.scope}>
             <ScopePicker
@@ -113,7 +118,7 @@ function GamesLeaderboardScreenContent() {
             />
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip label="All games" selected={gameId === null} onPress={() => pickGame(null)} onDark testID={`leaderboard-game-${ALL_GAMES}`} />
+            <Chip label={t('games.leaderboard.allGames')} selected={gameId === null} onPress={() => pickGame(null)} onDark testID={`leaderboard-game-${ALL_GAMES}`} />
             {games.map((g) => (
               <Chip
                 key={g.id}
@@ -126,13 +131,13 @@ function GamesLeaderboardScreenContent() {
             ))}
           </ScrollView>
           <SegmentedControl
-            options={PERIODS}
+            options={periods()}
             value={period}
             onChange={(p) => {
               haptic.tap();
               setPeriod(p);
             }}
-            accessibilityLabel="Period"
+            accessibilityLabel={t('games.leaderboard.period')}
             onDark
           />
         </GameHero>
@@ -146,7 +151,7 @@ function GamesLeaderboardScreenContent() {
         </View>
       ) : board.status === 'error' ? (
         <View style={styles.content}>
-          <Banner tone="danger" message={board.message} action={{ label: 'Try again', onPress: board.retry }} />
+          <Banner tone="danger" message={board.message} action={{ label: t('games.tryAgain'), onPress: board.retry }} />
         </View>
       ) : (
         <FlatList
@@ -156,7 +161,7 @@ function GamesLeaderboardScreenContent() {
           contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.muted} />}
           ListEmptyComponent={
-            <EmptyState icon="trophy.fill" message="No scores yet" action={{ label: 'Play now', onPress: () => router.replace('/games') }} />
+            <EmptyState icon="trophy.fill" message={t('games.leaderboard.noScores')} action={{ label: t('games.leaderboard.playNow'), onPress: () => router.replace('/games') }} />
           }
           testID="leaderboard-list"
         />

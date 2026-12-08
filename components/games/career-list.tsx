@@ -13,6 +13,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, space, typeSpec } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
 import { badgeColours, type Clue, clueText } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 import { useTextScale } from './use-text-scale';
@@ -41,6 +42,7 @@ function largeName(club: string, scale: number, width: number) {
 
 export function CareerList({ clues }: { clues: Clue[] }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { type } = useTheme();
   const { scale, large, width } = useTextScale();
   return (
@@ -57,7 +59,7 @@ export function CareerList({ clues }: { clues: Clue[] }) {
               key={`${i}-${club}`}
               style={styles.row}
               accessible
-              accessibilityLabel={`Club ${i + 1}: ${club}${years ? `, ${years}` : ''}`}
+              accessibilityLabel={years ? t('games.career.clubYears', { n: i + 1, club, years }) : t('games.career.club', { n: i + 1, club })}
               testID={`career-club-${i + 1}`}
             >
               {/* To the club above: never below the last, so nothing hints at more. */}

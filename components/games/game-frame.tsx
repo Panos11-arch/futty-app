@@ -19,6 +19,7 @@ import { StickyActionBar } from '@/components/ui/sticky-action-bar';
 import { space } from '@/constants/futty-theme';
 import { useAdsLive } from '@/lib/ads';
 import { type GamePlay, isHeld } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { rewardedVideoAvailable } from '@/lib/rewarded-ad';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { useGamePlay } from '@/lib/use-games';
@@ -60,6 +61,7 @@ export function GameFrame({
   overlay?: ReactNode;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, type } = useTheme();
   const { start, status, busy, actionError } = game;
   const play = game.status === 'ready' ? game.play : null;
@@ -97,9 +99,9 @@ export function GameFrame({
             <SkeletonBlock width="100%" height={space.xxl * 5} />
           </View>
         ) : game.status === 'error' ? (
-          <Banner tone="danger" message={game.message} action={{ label: 'Try again', onPress: game.reload }} />
+          <Banner tone="danger" message={game.message} action={{ label: t('games.tryAgain'), onPress: game.reload }} />
         ) : play === null ? (
-          <Banner tone="danger" message={actionError ?? ''} action={{ label: 'Try again', onPress: start }} />
+          <Banner tone="danger" message={actionError ?? ''} action={{ label: t('games.tryAgain'), onPress: start }} />
         ) : (
           <>
             {hero(play, streak)}
@@ -115,7 +117,7 @@ export function GameFrame({
                   />
                 ) : null}
                 <Button
-                  label="Show answer"
+                  label={t('games.showAnswer')}
                   variant="secondary"
                   disabled={busy}
                   onPress={game.showAnswer}
@@ -131,7 +133,7 @@ export function GameFrame({
       {playing ? (
         (playingAction ?? null)
       ) : held ? null : play ? (
-        <StickyActionBar actionLabel="Go to games" onPress={toGames} actionTestID={ids.doneTestID} />
+        <StickyActionBar actionLabel={t('games.goToGames')} onPress={toGames} actionTestID={ids.doneTestID} />
       ) : null}
 
       {overlay}

@@ -10,17 +10,19 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { Footballer } from '@/lib/dream-teams';
 import { footballerName } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 const FLAG = space.xl;
 
 export function WrongGuesses({ guesses, testID, rowTestID }: { guesses: Footballer[]; testID: string; rowTestID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (guesses.length === 0) return null;
   return (
     <View style={styles.list} testID={testID}>
       <Text variant="headline" accessibilityRole="header">
-        Wrong guesses
+        {t('games.guessPlayer.wrongGuesses')}
       </Text>
       <View style={styles.pills}>
         {guesses.map((g) => (

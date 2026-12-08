@@ -2,7 +2,7 @@ import { Platform, Share } from 'react-native';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 
-import { SHARE_TEAM_FAILED, shareDreamTeam } from './dream-team-share';
+import { shareDreamTeam, shareTeamFailed } from './dream-team-share';
 
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(), shareAsync: jest.fn() }));
@@ -46,7 +46,7 @@ it('Android with no file sharing: the link as text, or an error for a minor', as
   available.mockResolvedValue(false);
   await shareDreamTeam(ref, 'https://futty.app/p/ann/dream/5');
   expect(share).toHaveBeenCalledWith({ message: 'https://futty.app/p/ann/dream/5' });
-  await expect(shareDreamTeam(ref, null)).resolves.toEqual({ status: 'error', message: SHARE_TEAM_FAILED });
+  await expect(shareDreamTeam(ref, null)).resolves.toEqual({ status: 'error', message: shareTeamFailed() });
 });
 
 it('a failed capture is one line with what to do', async () => {

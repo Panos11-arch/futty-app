@@ -5,12 +5,12 @@ import {
   gamesErrorMessage,
   type GamePlay,
   isHeld,
-  LIFE_PENDING,
-  PREMIUM_PLUS_LINE,
+  lifePending,
+  premiumPlusLine,
   rewardUsedText,
   showGameAnswer,
   startReward,
-  VIDEO_FAILED,
+  videoFailed,
   waitForLife,
 } from '@/lib/games';
 import { supabase } from '@/lib/supabase';
@@ -63,7 +63,7 @@ describe('words', () => {
   });
 
   it('the hub line (image 21)', () => {
-    expect(PREMIUM_PLUS_LINE).toBe('Premium Plus: unlimited lives, no ads');
+    expect(premiumPlusLine()).toBe('Premium Plus: unlimited lives, no ads');
   });
 
   it.each([
@@ -78,8 +78,8 @@ describe('words', () => {
   });
 
   it('the app’s own lines: what happened, what to do', () => {
-    expect(words(VIDEO_FAILED)).toBeLessThanOrEqual(10);
-    expect(words(LIFE_PENDING)).toBeLessThanOrEqual(10);
+    expect(words(videoFailed())).toBeLessThanOrEqual(10);
+    expect(words(lifePending())).toBeLessThanOrEqual(10);
   });
 });
 

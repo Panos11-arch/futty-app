@@ -34,11 +34,18 @@ const SOURCES = [...new Set(['app', 'components', 'lib'].flatMap(expand))].filte
  *  code. help.* is where explanations live, as help.tsx is exempt. The rule
  *  reads the English; the Greek says the same in its own words. */
 type Tree = { [key: string]: string | Tree };
+/** N4b-5d: a key whose last part ends in "Hint" or "Label" (watchHint,
+ *  starsLabel) is VoiceOver text only, skipped here as accessibilityHint and
+ *  accessibilityLabel were skipped in the code before they moved to en.json. */
+const VOICE_OVER_KEY = /(Hint|Label)$/;
+function isVoiceOverKey(full: string): boolean {
+  return VOICE_OVER_KEY.test(full.split('.').pop() ?? '');
+}
 function i18nWords(tree: Tree, prefix = ''): Found[] {
   return Object.entries(tree).flatMap(([key, value]) => {
     const full = prefix ? `${prefix}.${key}` : key;
     if (typeof value !== 'string') return i18nWords(value, full);
-    if (full.startsWith('help.')) return [];
+    if (full.startsWith('help.') || isVoiceOverKey(full)) return [];
     // {method} and the like are one value on screen: words-source writes them "x".
     return [{ where: `lib/i18n/en.json ${full}`, text: value.replace(/\{\w+\}/g, 'x'), prop: 'i18n', element: 'i18n' }];
   });
@@ -234,6 +241,17 @@ describe('no long sentences', () => {
   it('reads the English words file too (N4), without Help', () => {
     expect(I18N.map((f) => f.text)).toEqual(expect.arrayContaining(['Show phone on profile', 'Lock with x']));
     expect(I18N.some((f) => f.where.includes(' help.'))).toBe(false);
+  });
+
+  it('skips only VoiceOver keys (…Hint, …Label): a long on-screen key is still checked', () => {
+    expect(isVoiceOverKey('games.hub.watchHint')).toBe(true);
+    expect(isVoiceOverKey('games.totw.playerOfTheWeekLabel')).toBe(true);
+    expect(isVoiceOverKey('games.hub.watchTitle')).toBe(false);
+    expect(isVoiceOverKey('ui.label')).toBe(false);
+    const long = 'One two three four five six seven eight nine ten eleven';
+    const read = i18nWords({ games: { line: long, lineHint: long } });
+    expect(read.map((f) => f.where)).toEqual(['lib/i18n/en.json games.line']);
+    expect(read.filter((f) => wordCount(f.text) > 10)).toHaveLength(1);
   });
 
   it('counts sentences', () => {

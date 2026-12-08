@@ -16,6 +16,7 @@ import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { gameButton, type GameSummary } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 import { LivesDots } from './lives-dots';
@@ -38,20 +39,21 @@ export function GameCard({
   onOpen: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { type } = useTheme();
   const { scale, large } = useTextScale();
   const lines = scale > 1 ? undefined : 1;
   const button = gameButton(game.status, game.held === true, adsLive);
   const held = adsLive && game.held === true && game.status === 'lost';
   const mark = MARKS[game.id] ?? game.title.charAt(0);
-  const state = button.done ? 'Done' : button.label;
+  const state = button.done ? t('games.buttons.done') : button.label;
   const lives = button.done ? null : <LivesDots livesLeft={game.livesLeft} livesPerDay={livesPerDay} testID={`games-lives-${game.id}`} />;
   const action = button.done ? (
     <View style={styles.done} testID={`games-done-${game.id}`}>
       <Text variant="callout" tone="inkMuted">
-        Done
+        {t('games.buttons.done')}
       </Text>
-      <ResultIcon correct accessibilityLabel="Done" testID={`games-done-tick-${game.id}`} />
+      <ResultIcon correct accessibilityLabel={t('games.buttons.done')} testID={`games-done-tick-${game.id}`} />
     </View>
   ) : held ? (
     <Button label={button.label} size="compact" onPress={onOpen} testID={`games-watch-${game.id}`} />

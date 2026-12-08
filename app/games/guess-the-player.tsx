@@ -3,6 +3,7 @@
 import { ClueList } from '@/components/games/clue-list';
 import { GameScreen, type GameTestIDs } from '@/components/games/game-screen';
 import { GUESS_PLAYER } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 
 // .maestro/flows/futty-games.yaml uses these: never rename them.
 const IDS: GameTestIDs = {
@@ -23,11 +24,12 @@ const IDS: GameTestIDs = {
 };
 
 export default function GuessThePlayerScreen() {
+  const { t } = useTranslation();
   return (
     <GameScreen
       gameId={GUESS_PLAYER}
-      title="Guess the player"
-      nextLabel="Next clue"
+      title={t('games.guessPlayer.title')}
+      nextLabel={t('games.guessPlayer.nextClue')}
       ids={IDS}
       renderClues={(clues, total) => <ClueList clues={clues} total={total} />}
     />

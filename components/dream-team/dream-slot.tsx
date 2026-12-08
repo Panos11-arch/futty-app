@@ -11,7 +11,8 @@ import { Pressable } from 'react-native';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { PlayerDisc, playerDiscSize } from '@/components/ui/player-disc';
 import { pitchDisc } from '@/constants/futty-theme';
-import { type DreamFormat, type Footballer, type Position } from '@/lib/dream-teams';
+import { benchCode, type DreamFormat, type Footballer, type Position, positionCode } from '@/lib/dream-teams';
+import { t, useTranslation } from '@/lib/i18n';
 import { shortName } from '@/lib/pitch';
 import { makeStyles } from '@/lib/theme';
 
@@ -35,11 +36,9 @@ export type DreamSlotProps = {
   dragging?: boolean;
 };
 
-const BENCH = 'SUB';
-
 export function slotA11yLabel(position: Position | null, footballer: Footballer | undefined): string {
-  const where = position ?? 'Bench';
-  return footballer ? `${where}: ${footballer.name}` : `${where}: empty`;
+  const where = position ? positionCode(position) : t('games.dream.bench');
+  return footballer ? `${where}: ${footballer.name}` : t('games.dream.slotEmpty', { where });
 }
 
 /** The circle and the name. A filled one doesn't depend on the position, so a
@@ -62,6 +61,8 @@ const SlotDisc = memo(function SlotDisc({
 
 export const DreamSlot = memo(function DreamSlot({ slot, position, footballer, format, onPress, dragging = false }: DreamSlotProps) {
   const styles = useStyles();
+  // A memo: subscribe so a language change draws the codes again.
+  useTranslation();
   return (
     <Pressable
       testID={`dream-team-slot-${slot}`}
@@ -72,7 +73,7 @@ export const DreamSlot = memo(function DreamSlot({ slot, position, footballer, f
       style={({ pressed }) => [styles.slot, { width: slotWidth(format) }, (pressed || dragging) && styles.lifted]}>
       <SlotDisc
         slot={slot}
-        name={footballer ? shortName(footballer.name) : (position ?? BENCH)}
+        name={footballer ? shortName(footballer.name) : position ? positionCode(position) : benchCode()}
         flag={footballer?.countryCode ?? null}
         empty={!footballer}
         format={format}

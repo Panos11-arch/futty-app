@@ -32,6 +32,7 @@ import {
   type Mark,
   markText,
 } from '@/lib/games-duo';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useGridDuo } from '@/lib/use-grid-duo';
 
@@ -46,6 +47,7 @@ export default function GridDuoScreen() {
   const params = useLocalSearchParams<{ mode?: string }>();
   const mode: DuoMode = params.mode === 'bot' ? 'bot' : 'friend';
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const duo = useGridDuo(mode);
@@ -70,7 +72,7 @@ export default function GridDuoScreen() {
     <View style={[styles.screen, { backgroundColor: colors.canvas }]} testID="duo-screen">
       <Stack.Screen
         options={{
-          title: 'Grid for two',
+          title: t('games.duo.title'),
           headerShown: true,
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
@@ -82,7 +84,7 @@ export default function GridDuoScreen() {
           <>
             {mode === 'bot' ? (
               <View style={styles.section}>
-                <SectionHeader title="Level" />
+                <SectionHeader title={t('games.duo.level')} />
                 <View style={styles.chips}>
                   {BOT_LEVELS.map((l) => (
                     <Chip
@@ -97,14 +99,14 @@ export default function GridDuoScreen() {
               </View>
             ) : null}
             <View style={styles.section}>
-              <SectionHeader title={mode === 'bot' ? 'Your mark' : 'Player 1'} />
+              <SectionHeader title={mode === 'bot' ? t('games.duo.yourMark') : t('games.duo.player1')} />
               <View style={styles.chips}>
                 {MARKS.map((m) => (
                   <Chip key={m} label={markText(m)} selected={mark === m} onPress={() => setMark(m)} testID={`duo-mark-${m}`} />
                 ))}
               </View>
             </View>
-            <Button label="Start game" size="lg" fullWidth onPress={() => duo.start({ level, firstMark: mark })} testID="duo-start" />
+            <Button label={t('games.duo.startGame')} size="lg" fullWidth onPress={() => duo.start({ level, firstMark: mark })} testID="duo-start" />
           </>
         ) : phase.status === 'starting' ? (
           <View style={styles.section} testID="duo-skeleton">
@@ -112,7 +114,7 @@ export default function GridDuoScreen() {
             <SkeletonBlock width="100%" height={space.xxl * 6} />
           </View>
         ) : phase.status === 'error' ? (
-          <Banner tone="danger" message={phase.message} action={{ label: 'Try again', onPress: duo.retry }} />
+          <Banner tone="danger" message={phase.message} action={{ label: t('games.tryAgain'), onPress: duo.retry }} />
         ) : game ? (
           <>
             {over && state.outcome ? (
@@ -123,8 +125,8 @@ export default function GridDuoScreen() {
                   </Text>
                 </GameHero>
                 <View style={styles.overActions}>
-                  <Button label="Play again" onPress={duo.newGame} testID="duo-again" />
-                  <Button label="Go to games" variant="secondary" onPress={goToGames} testID="duo-done" />
+                  <Button label={t('games.duo.playAgain')} onPress={duo.newGame} testID="duo-again" />
+                  <Button label={t('games.goToGames')} variant="secondary" onPress={goToGames} testID="duo-done" />
                 </View>
               </>
             ) : (

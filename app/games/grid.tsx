@@ -14,9 +14,11 @@ import { WrongGuesses } from '@/components/games/wrong-guesses';
 import { Banner } from '@/components/ui/banner';
 import { StatusPill } from '@/components/ui/status-pill';
 import { categoryText, GRID, gridFilledText } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { useGamePlay } from '@/lib/use-games';
 
 export default function GridScreen() {
+  const { t } = useTranslation();
   const game = useGamePlay(GRID);
   const [square, setSquare] = useState<number | null>(null);
   const play = game.status === 'ready' ? game.play : null;
@@ -26,7 +28,7 @@ export default function GridScreen() {
 
   return (
     <GameFrame
-      title="Grid"
+      title={t('games.grid.title')}
       game={game}
       // .maestro/flows/grid.yaml uses these: never rename them.
       ids={{
@@ -69,7 +71,7 @@ export default function GridScreen() {
                     <StatusPill tone="onNight" label={gridFilledText(board.filled)} testID="grid-count" />
                   </>
                 ) : (
-                  <StatusPill tone="onNight" label={current.status === 'won' ? 'Full grid' : 'Out of lives'} testID="game-outcome" />
+                  <StatusPill tone="onNight" label={current.status === 'won' ? t('games.grid.full') : t('games.outOfLives')} testID="game-outcome" />
                 )}
                 <StreakPill streak={streak} />
               </>
@@ -84,7 +86,7 @@ export default function GridScreen() {
     >
       {(current) => {
         const board = current.grid;
-        if (!board) return <Banner tone="danger" message="Something went wrong. Try again." action={{ label: 'Try again', onPress: game.reload }} />;
+        if (!board) return <Banner tone="danger" message={t('games.errors.somethingWrong')} action={{ label: t('games.tryAgain'), onPress: game.reload }} />;
         const placed = new Set(board.cells.filter((c) => c !== null).map((c) => c!.id));
         const wrong = current.guesses.filter((g) => !placed.has(g.id));
         const playing = current.status === 'playing';

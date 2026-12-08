@@ -7,7 +7,9 @@ import { GameHero } from '@/components/games/game-hero';
 import { MarkBadge } from '@/components/games/mark-badge';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { type DuoMode, duoTurnText, type Mark, markText } from '@/lib/games-duo';
+import { type DuoMode, duoSideName, duoTurnText, duoTurnWho, type Mark, markText } from '@/lib/games-duo';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { makeStyles } from '@/lib/theme';
 
 const BADGE = space.xl;
@@ -15,8 +17,7 @@ const MARKS: Mark[] = ['x', 'o'];
 
 /** A side's name, in lib/games-duo's words. Player 1 chose firstMark. */
 export function sideName(mode: DuoMode, mark: Mark, firstMark: Mark): string {
-  if (mode === 'bot') return mark === firstMark ? 'You' : 'Bot';
-  return mark === firstMark ? 'Player 1' : 'Player 2';
+  return duoSideName(mode, mark, firstMark);
 }
 
 export function DuoTurnBar({
@@ -32,6 +33,7 @@ export function DuoTurnBar({
   secondsLeft: number | null;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const words = duoTurnText(mode, turn, firstMark);
   const late = secondsLeft !== null && secondsLeft <= 5;
   return (
@@ -62,7 +64,7 @@ export function DuoTurnBar({
       <View style={styles.row}>
         <View style={styles.turn} accessible accessibilityLabel={words} testID="duo-turn">
           <Text variant="callout" tone="onNight" numberOfLines={1}>
-            {words.split(' · ')[0]}
+            {duoTurnWho(mode, turn, firstMark)}
           </Text>
         </View>
         <View style={styles.timerSlot}>
@@ -70,11 +72,11 @@ export function DuoTurnBar({
             <View
               style={[styles.timer, late && styles.timerLate]}
               accessible
-              accessibilityLabel={`${secondsLeft} seconds left`}
+              accessibilityLabel={tCount('games.duo.secondsLeft', secondsLeft)}
               testID="duo-timer"
             >
               <Text variant="callout" tone={late ? 'danger' : 'onNight'} tabular numberOfLines={1}>
-                {`${secondsLeft}s`}
+                {t('games.duo.seconds', { seconds: secondsLeft })}
               </Text>
             </View>
           ) : null}

@@ -8,6 +8,8 @@ import type { Href } from 'expo-router';
 
 import { avatarLook, type AvatarLook } from '@/lib/avatar';
 import { gamesErrorMessage, type Result } from '@/lib/games';
+import { currentLanguage, t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { supabase } from '@/lib/supabase';
 
 export type LeaderboardPeriod = 'day' | 'week';
@@ -61,7 +63,7 @@ export function scopeOptions(scopes: LeaderboardScopes | null): LeaderboardScope
 }
 
 export function scopeLabel(scope: LeaderboardScope): string {
-  if (scope.kind === 'friends') return 'Friends';
+  if (scope.kind === 'friends') return t('games.leaderboard.friends');
   if (scope.kind === 'futty') return 'Futty';
   return scope.name;
 }
@@ -82,12 +84,12 @@ export function scopeFromParams(
 }
 
 export function periodLabel(period: LeaderboardPeriod): string {
-  return period === 'day' ? 'Today' : 'This week';
+  return period === 'day' ? t('games.leaderboard.today') : t('games.leaderboard.thisWeek');
 }
 
-/** 2140 -> "2,140". */
+/** 2140 -> "2,140"; Greek "2.140" (N4b-5d, the thousands dot as in decision A). */
 export function pointsText(points: number): string {
-  return String(Math.round(points)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return String(Math.round(points)).replace(/\B(?=(\d{3})+(?!\d))/g, currentLanguage() === 'el' ? '.' : ',');
 }
 
 /** The row's avatar: initials, a kit, an illustration or (S18b) a footballer. */
@@ -102,12 +104,12 @@ export function leaderboardRowLook(row: LeaderboardRow): AvatarLook | null {
 }
 
 export function rowName(row: LeaderboardRow): string {
-  return row.isMe ? `${row.name} (you)` : row.name;
+  return row.isMe ? t('games.leaderboard.you', { name: row.name }) : row.name;
 }
 
 export function rowAccessibilityLabel(row: LeaderboardRow): string {
-  const streak = row.streak > 0 ? `, streak ${row.streak} ${row.streak === 1 ? 'day' : 'days'}` : '';
-  return `${row.rank}, ${rowName(row)}, ${pointsText(row.points)} points${streak}`;
+  const values = { rank: row.rank, name: rowName(row), points: pointsText(row.points) };
+  return row.streak > 0 ? tCount('games.leaderboard.rowStreak', row.streak, values) : t('games.leaderboard.row', values);
 }
 
 /** The hub card: the top three, then you if you're not among them. */
@@ -130,8 +132,8 @@ export function leaderboardHref({
 
 /** One line: what happened and what to do. */
 export function leaderboardErrorMessage(message: string): string {
-  if (message.includes('not_in_team')) return 'You left that team. Pick another.';
-  if (message.includes('no_city')) return 'Add your city to your profile.';
+  if (message.includes('not_in_team')) return t('games.errors.notInTeam');
+  if (message.includes('no_city')) return t('games.errors.noCity');
   return gamesErrorMessage(message);
 }
 

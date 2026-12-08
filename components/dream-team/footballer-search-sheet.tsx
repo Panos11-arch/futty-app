@@ -21,9 +21,10 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { type Footballer, footballerLine, type Position, searchFootballers } from '@/lib/dream-teams';
+import { type Footballer, footballerLine, type Position, positionCode, searchFootballers } from '@/lib/dream-teams';
 import type { GridCategory } from '@/lib/games';
 import type { Mark } from '@/lib/games-duo';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 
@@ -63,9 +64,13 @@ export function FootballerSearchSheet({
   categories,
   mark,
 }: FootballerSearchSheetProps) {
+  const { t } = useTranslation();
   const guess = variant === 'guess';
-  const title = customTitle ?? (guess ? 'Guess' : position ? `Pick a ${position}` : 'Pick a sub');
+  const title =
+    customTitle ??
+    (guess ? t('games.guess') : position ? t('games.dream.pickPosition', { position: positionCode(position) }) : t('games.dream.pickSub'));
   const styles = useStyles();
+  const taken = guess ? t('games.dream.guessed') : t('games.dream.inTeam');
   const [query, setQuery] = useState('');
   const [allPositions, setAllPositions] = useState(false);
   const [results, setResults] = useState<Results>({ status: 'loading' });
@@ -108,22 +113,22 @@ export function FootballerSearchSheet({
         </View>
       ) : null}
       <TextField
-        label="Search"
+        label={t('ui.icons.search')}
         // R4c: the Dream Team's search is the same search pill as the games'.
         variant="search"
-        placeholder="Search"
+        placeholder={t('ui.icons.search')}
         value={query}
         onChangeText={setQuery}
         autoCorrect={false}
         autoCapitalize="none"
         {...searchInputProps}
         testID={guess ? 'guess-search-input' : 'dream-team-search-input'}
-        accessibilityLabel="Search players"
+        accessibilityLabel={t('games.dream.searchPlayers')}
       />
       {position ? (
         <View style={styles.toggle}>
           <Chip
-            label="Show all positions"
+            label={t('games.dream.showAll')}
             selected={allPositions}
             onPress={() => setAllPositions((v) => !v)}
             testID="dream-team-search-all-positions"
@@ -134,18 +139,18 @@ export function FootballerSearchSheet({
         {results.status === 'loading' ? (
           <Pressable
             accessible={false}
-            accessibilityLabel="Hide keyboard"
+            accessibilityLabel={t('games.dream.hideKeyboard')}
             onPress={Keyboard.dismiss}
             style={styles.fill}
             testID={guess ? 'guess-search-skeleton' : 'dream-team-search-skeleton'}>
             <SkeletonText lines={5} />
           </Pressable>
         ) : results.status === 'error' ? (
-          <Banner tone="danger" message={results.message} action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }} />
+          <Banner tone="danger" message={results.message} action={{ label: t('games.tryAgain'), onPress: () => setAttempt((n) => n + 1) }} />
         ) : results.items.length === 0 ? (
-          <Pressable accessible={false} accessibilityLabel="Hide keyboard" onPress={Keyboard.dismiss} style={styles.fill}>
+          <Pressable accessible={false} accessibilityLabel={t('games.dream.hideKeyboard')} onPress={Keyboard.dismiss} style={styles.fill}>
             <Text variant="callout" tone="inkMuted" testID={guess ? 'guess-search-empty' : 'dream-team-search-empty'}>
-              No players found
+              {t('games.dream.noPlayers')}
             </Text>
           </Pressable>
         ) : (
@@ -156,7 +161,7 @@ export function FootballerSearchSheet({
             {...keyboardListProps}
             initialNumToRender={8}
             renderItem={({ item }) => {
-              const line = inTeam.includes(item.id) ? `${footballerLine(item)} · ${guess ? 'Guessed' : 'In team'}` : footballerLine(item);
+              const line = inTeam.includes(item.id) ? `${footballerLine(item)} · ${taken}` : footballerLine(item);
               return (
                 <Pressable
                   testID={guess ? 'guess-search-row' : 'dream-team-search-row'}
@@ -173,12 +178,12 @@ export function FootballerSearchSheet({
                     <FootballerFacts
                       footballer={item}
                       size="sm"
-                      extra={inTeam.includes(item.id) ? (guess ? 'Guessed' : 'In team') : undefined}
+                      extra={inTeam.includes(item.id) ? taken : undefined}
                     />
                   </View>
                   {/* The whole row picks: this only looks like a button. */}
                   <View style={styles.pick}>
-                    <Text variant="callout">Pick</Text>
+                    <Text variant="callout">{t('games.dream.pick')}</Text>
                   </View>
                 </Pressable>
               );

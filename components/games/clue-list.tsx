@@ -10,6 +10,7 @@ import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { type Clue, clueText } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const CIRCLE = controlSize.circle.md;
@@ -24,6 +25,7 @@ const ICONS: Partial<Record<Clue['kind'], IconSymbolName>> = {
 
 export function ClueList({ clues, total = 0 }: { clues: Clue[]; /** While playing: how many there are. */ total?: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <View style={styles.rows} testID="guess-clues">
@@ -71,7 +73,7 @@ export function ClueList({ clues, total = 0 }: { clues: Clue[]; /** While playin
               </Text>
             </View>
             <Text variant="callout" tone="inkMuted">
-              {`Clue ${n}`}
+              {t('games.clues.numbered', { n })}
             </Text>
           </View>
         );

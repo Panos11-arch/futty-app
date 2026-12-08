@@ -9,6 +9,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { type LeaderboardScope, scopeKey, scopeLabel } from '@/lib/games-leaderboard';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const ICONS: Record<LeaderboardScope['kind'], IconSymbolName> = {
@@ -35,10 +36,11 @@ export function ScopeSheet({
   scopeTestID: string;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const selected = scopeKey(value);
   return (
-    <Sheet visible={visible} onClose={onClose} title="Leaderboard">
+    <Sheet visible={visible} onClose={onClose} title={t('games.leaderboard.title')}>
       <View style={{ gap: space.xs }}>
         {options.map((option) => {
           const key = scopeKey(option);
@@ -87,6 +89,7 @@ export function ScopePicker({
   onDark?: boolean;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const label = scopeLabel(value);
@@ -96,7 +99,7 @@ export function ScopePicker({
         testID={scopeTestID}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={`Leaderboard: ${label}`}
+        accessibilityLabel={t('games.leaderboard.scope', { scope: label })}
         hitSlop={slopTo44(controlSize.chip)}
         style={[styles.picker, onDark && styles.pickerDark]}
       >

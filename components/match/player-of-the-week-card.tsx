@@ -9,11 +9,13 @@ import { Avatar } from '@/components/ui/avatar';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { formatRating, playerOfTheWeekLine, type TeamOfTheWeekPlayer } from '@/lib/match/stats-api';
 import { makeStyles } from '@/lib/theme';
 
 export function PlayerOfTheWeekCard({ player }: { player: TeamOfTheWeekPlayer }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   const line = playerOfTheWeekLine(player);
   const rating = formatRating(player.average_rating);
@@ -21,14 +23,14 @@ export function PlayerOfTheWeekCard({ player }: { player: TeamOfTheWeekPlayer })
     <Card
       testID="potw-card"
       onPress={() => openPlayer(player.profile_id)}
-      accessibilityLabel={`Player of the week: ${player.name}, ${line}, rating ${rating}`}>
+      accessibilityLabel={t('games.totw.playerOfTheWeekLabel', { name: player.name, line, rating })}>
       <View style={styles.row}>
         <View style={styles.ring}>
           <Avatar name={player.name} kit={player.kit} size={64} />
         </View>
         <View style={styles.text}>
           <Text variant="caption" tone="inkMuted" style={styles.kicker}>
-            Player of the week
+            {t('games.totw.playerOfTheWeek')}
           </Text>
           <Text variant="title" numberOfLines={1}>
             {player.name}

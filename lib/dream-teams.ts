@@ -4,6 +4,7 @@
 // three. Everything here mirrors the server (supabase/migrations/
 // 20261128191628_match_s21_dream_teams.sql), which checks it all again; the
 // app never sends anything the server trusts.
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export const DREAM_FORMATS = [5, 6, 7, 9, 11] as const;
@@ -24,6 +25,38 @@ const AUTOFILL_MAX = 14;
 
 export type Position = 'GK' | 'DEF' | 'MID' | 'FWD';
 export const POSITIONS: readonly Position[] = ['GK', 'DEF', 'MID', 'FWD'];
+
+/** N4b-5d: a position in full ("Goalkeeper"), in the language shown now. */
+const POSITION_NAME_KEYS: Record<Position, string> = {
+  GK: 'games.positionNames.gk',
+  DEF: 'games.positionNames.def',
+  MID: 'games.positionNames.mid',
+  FWD: 'games.positionNames.fwd',
+};
+
+/** N4b-5d: a position's short code (GK, DEF, MID, FWD). The same in both
+ *  languages for now; they're keys so Dimitris can give Greek its own. */
+const POSITION_CODE_KEYS: Record<Position, string> = {
+  GK: 'games.positions.gk',
+  DEF: 'games.positions.def',
+  MID: 'games.positions.mid',
+  FWD: 'games.positions.fwd',
+};
+
+export function positionName(position: Position): string {
+  const key = POSITION_NAME_KEYS[position];
+  return key ? t(key) : position;
+}
+
+export function positionCode(position: Position): string {
+  const key = POSITION_CODE_KEYS[position];
+  return key ? t(key) : position;
+}
+
+/** The bench's code on an empty disc (SUB). */
+export function benchCode(): string {
+  return t('games.positions.sub');
+}
 
 export type Footballer = {
   id: string;
@@ -77,7 +110,7 @@ export function parseFormat(param: string | string[] | undefined): DreamFormat |
 }
 
 export function formatTitle(format: DreamFormat, ownerFirstName: string | null): string {
-  return ownerFirstName ? `${ownerFirstName}’s ${format}-a-side` : `Your ${format}-a-side`;
+  return ownerFirstName ? t('games.dream.owners', { owner: ownerFirstName, format }) : t('games.dream.yours', { format });
 }
 
 function rowCounts(format: DreamFormat, formation: string): number[] | null {
@@ -106,7 +139,7 @@ export function slotRows(format: DreamFormat, formation: string | null): Slot[][
 }
 
 export function slotPosition(format: DreamFormat, formation: string | null, key: string): Position | null {
-  return slotRows(format, formation).flat().find((s) => s.key === key)?.position ?? null;
+  return slotRows(format, formation).flat().find((slot) => slot.key === key)?.position ?? null;
 }
 
 const isStarter = (key: string) => key.startsWith('S');
@@ -165,7 +198,7 @@ export function lineupFromPlayers(players: DreamPlayer[]): Lineup {
 export function emptyStarterSlots(format: DreamFormat, formation: string | null, lineup: Lineup): Slot[] {
   return slotRows(format, formation)
     .flat()
-    .filter((s) => !lineup[s.key]);
+    .filter((slot) => !lineup[slot.key]);
 }
 
 export type AutofillFetch = (position: Position, exclude: string[], count: number) => Promise<Footballer[]>;
@@ -182,7 +215,7 @@ export async function autofillLineup(
   if (empty.length === 0) return lineup;
   let next = lineup;
   for (const position of POSITIONS) {
-    const slots = empty.filter((s) => s.position === position);
+    const slots = empty.filter((slot) => slot.position === position);
     if (slots.length === 0) continue;
     const exclude = Object.values(next)
       .filter((f): f is Footballer => Boolean(f))
@@ -210,13 +243,13 @@ export function surname(name: string): string {
 }
 
 export function yearsActive(from: number | null, to: number | null): string | null {
-  if (from !== null) return `${from}–${to ?? 'now'}`;
-  if (to !== null) return `Until ${to}`;
+  if (from !== null) return to !== null ? `${from}–${to}` : t('games.clues.sinceNow', { from });
+  if (to !== null) return t('games.clues.until', { to });
   return null;
 }
 
 export function footballerLine(f: Footballer): string {
-  return [f.nationality, f.position, yearsActive(f.activeFrom, f.activeTo)].filter(Boolean).join(' · ');
+  return [f.nationality, positionCode(f.position), yearsActive(f.activeFrom, f.activeTo)].filter(Boolean).join(' · ');
 }
 
 export function dreamTeamLink(username: string, format: DreamFormat): string {
@@ -225,11 +258,11 @@ export function dreamTeamLink(username: string, format: DreamFormat): string {
 
 /** One line: what happened and what to do (spec 15, errors). */
 export function dreamErrorMessage(message: string): string {
-  if (message.includes('blocked')) return 'You can’t see this team.';
-  if (message.includes('duplicate_footballer')) return 'A player is in twice. Remove one.';
-  if (message.includes('unknown_footballer')) return 'A player wasn’t found. Replace them.';
-  if (message.includes('too_young')) return 'Your account is locked. Contact support.';
-  return 'Something went wrong. Try again.';
+  if (message.includes('blocked')) return t('games.dream.errors.blocked');
+  if (message.includes('duplicate_footballer')) return t('games.dream.errors.duplicate');
+  if (message.includes('unknown_footballer')) return t('games.dream.errors.unknown');
+  if (message.includes('too_young')) return t('games.errors.tooYoung');
+  return t('games.errors.somethingWrong');
 }
 
 // ---- Server --------------------------------------------------------------------

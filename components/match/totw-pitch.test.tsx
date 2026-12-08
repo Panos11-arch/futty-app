@@ -9,7 +9,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react-native
 import { StyleSheet } from 'react-native';
 
 import { PlayerOfTheWeekCard } from '@/components/match/player-of-the-week-card';
-import { NO_ELIGIBLE_PLAYER, pitchPlayerLabel, TotwPitch } from '@/components/match/totw-pitch';
+import { noEligiblePlayer, pitchPlayerLabel, TotwPitch } from '@/components/match/totw-pitch';
 import { hairline, lightPalette, pitchDisc, space, type as typeScale } from '@/constants/futty-theme';
 import type { TeamOfTheWeekPlayer, TeamShape } from '@/lib/match/stats-api';
 import { pitchRowGap } from '@/lib/pitch';
@@ -136,12 +136,12 @@ describe('TotwPitch', () => {
 
   it('too few eligible players: the rest are outlined circles saying "No eligible player" (decision 1k item 4.4)', async () => {
     await render(<TotwPitch players={[player({ slot: 'fwd' })]} shape={SHAPES['5-a-side']} />);
-    expect(screen.getAllByText(NO_ELIGIBLE_PLAYER)).toHaveLength(4);
+    expect(screen.getAllByText(noEligiblePlayer())).toHaveLength(4);
     expect(screen.getByTestId('totw-pitch-empty-gk-0')).toBeTruthy();
     expect(screen.getByTestId('totw-pitch-empty-mid-1')).toBeTruthy();
     expect(flat('totw-pitch-empty-gk-0-empty').borderColor).toBe(lightPalette.pitchLine);
     expect(screen.getByLabelText('Goalkeeper: No eligible player')).toBeTruthy();
-    expect(NO_ELIGIBLE_PLAYER.split(' ').length).toBeLessThanOrEqual(3);
+    expect(noEligiblePlayer().split(' ').length).toBeLessThanOrEqual(3);
   });
 
   it('a tap opens the player’s profile; a caller can take the tap instead', async () => {
