@@ -513,9 +513,10 @@ If fewer players join than the booking is for, the players who joined split the 
   - **6 v 6 → 5 v 5 with a cash player already ticked as paid (decided 16 November):** they are topped up by card like a card player, €1.00 on a €60 pitch (€5.00 paid in cash, €6.00 due), with the normal failed top-up path (see Short games).
 
 ### 7 v 7 → 5 v 5 (decided by Panos, 7 December)
-Works like 6 v 6 → 5 v 5 above: only the booker switches, until 6 hours before kickoff, once per booking, and every player is told. Each player's part of the pitch becomes the pitch price ÷ 10, and the difference is charged with the after-match top-ups.
+Works like 6 v 6 → 5 v 5 above: only the booker switches, until 6 hours before kickoff, once per booking, and every player is told. Each player's part of the pitch becomes the pitch price ÷ the players still in the booking (10, or more with benched players; see below), and the difference is charged with the after-match top-ups.
 - **The extra players on the booker's side:** the booker removes them or puts them on the bench, and they sort it out between them. A removed player gets a **full refund** (card; a credit-paid part back to its credit). A benched player stays in the booking and **pays a full share**.
-- **Not decided yet:** whether a benched player's "full share" is the 5 v 5 share (so the pitch is paid more than once over) or the pitch split by everyone left in the booking; and whether the 6-hour limit should follow the venue's cutoff.
+- **A benched player's share (Panos, 8 December):** the pitch is split by everyone still in the booking after the switch, benched players included, so the venue gets exactly the pitch price. On a €70 pitch with 2 benched (12 left): €5.83 each, the leftover cents on the booker's share as when paying. With nobody benched it is pitch ÷ 10. Removed players are not counted.
+- **Deadline (Panos, 8 December):** 6 hours before kickoff, as 6 v 6, not the venue's cutoff.
 
 ## La Rouleta quick tournaments (decided by Panos, 7 December)
 The name is "La Rouleta" (Panos, 7 December; first called Americano).
