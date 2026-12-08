@@ -1,0 +1,3 @@
+# Every pull request into master needs an approval from Panos, the only
+# person who merges (branch protection: "Require review from Code Owners").
+* @Panos11-arch
