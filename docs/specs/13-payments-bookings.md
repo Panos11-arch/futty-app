@@ -525,6 +525,10 @@ The name is "La Rouleta" (Panos, 7 December; first called Americano).
 - **Price:** like any booking. Each team pays half a pitch for each of its 4 games, so the 4 teams together pay both pitches for 2 hours. Each player pays their part plus the service fee (on a €60-an-hour 5-a-side: €6.45 each).
 - **Public or private,** like any booking, and it follows the venue's cancellation policy.
 - **Premium only (Panos, 7 December):** only Futty Premium players (Premium or Premium Plus) can book La Rouleta or join one, as for leagues and tournaments. The server checks every player when they book or join; a Basic player is offered Go Premium. Android players can't buy Premium yet (N5), so they can't take part until then.
+- **Teams (Panos, 8 December):** each of the 4 teams is a Futty team with a captain, and every player in it has the app (a Futty account) and Premium.
+- **Sign-up deadline (Panos, 8 December):** sign-ups close **24 hours before kickoff**, so it is never after a venue's cutoff. With fewer than 4 teams then, the La Rouleta is cancelled and everyone gets everything back (held money released, taken money refunded to the card or credit it came from, as a free cancel). Who carries Stripe's fee on money already taken is not decided yet; P4a should hold payments until the La Rouleta is confirmed where it can.
+- **Warning 30 minutes before the deadline (Panos, 8 December):** at 24 hours 30 minutes before kickoff, if teams are still missing, every player already signed up gets a notification that the La Rouleta still needs N teams and will be cancelled at 24 hours unless they join, with the option to cancel now. A captain who cancels his team then gets everything back for the whole team, as at the deadline.
+- **A single player cancelling (Panos, 8 December):** a player can cancel his own spot at any time, under the venue's cancellation policy like any other booking (free hour, €0.50 until the cutoff, nothing after). His team stays in and the captain can fill the spot. Only a captain can cancel the whole team, and only the warning above makes that free.
 
 ## Cash, debt and venue credit
 
