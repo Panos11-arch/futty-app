@@ -47,6 +47,16 @@ describe('labels', () => {
 });
 
 describe('switchMoneyWords: the server amounts, in words', () => {
+  it('P1a, a booking under the 7 December policy: back, never credit', () => {
+    const info = switchInfo({ to_players_per_side: 6, money: 'refund', each_cents: 100, booker_cents: 100 });
+    expect(switchMoneyWords(info, 'Nuevo Campo', true)).toEqual([
+      'The booking becomes 6 v 6.',
+      "Each player who has paid gets €1.00 back: to their card, to the credit they paid with, or in cash from the venue. A payment that's still held gets it when it's taken.",
+      "A player paying cash who hasn't paid yet pays €1.00 less at the venue instead.",
+      'Every player is told.',
+    ]);
+  });
+
   it('5 v 5 -> 6 v 6: credit', () => {
     const info = switchInfo({ to_players_per_side: 6, money: 'credit', each_cents: 100, booker_cents: 100 });
     expect(switchMoneyWords(info, 'Nuevo Campo', true)).toEqual([

@@ -3181,6 +3181,93 @@ revoke all on function public.switch_refund_done(uuid, text, integer) from publi
 grant execute on function public.switch_refunds_due() to service_role;
 grant execute on function public.switch_refund_done(uuid, text, integer) to service_role;
 
+-- As in 20261116124400_pay_switching.sql, with P1a's change marked (the
+-- switch closes on app_rules' 6 hours still: not a refund timing).
+CREATE OR REPLACE FUNCTION public.booking_switch_info(p_booking_id uuid, p_uid uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_booking public.venue_bookings;
+  v_to integer;
+  v_now integer;
+  v_then integer;
+  v_booker_now integer;
+  v_booker_then integer;
+begin
+  select * into v_booking from public.venue_bookings where id = p_booking_id;
+  if v_booking.id is null or v_booking.format <> '5-a-side' or v_booking.booking_type = 'counter'
+     or v_booking.payment_mode is null or v_booking.payment_mode = 'gipedo_pano' then
+    return null;
+  end if;
+  if v_booking.switched_at is not null then
+    return jsonb_build_object('switched', true, 'switched_at', v_booking.switched_at, 'can_switch', false,
+                              'refusal', 'already_switched', 'to_players_per_side', null);
+  end if;
+  v_to := case when v_booking.capacity / 2 = 5 then 6 else 5 end;
+  if v_booking.payment_mode in ('each_pays_responsible', 'each_pays_own_spot') and v_booking.amount_cents > 0 then
+    v_now := (public.money_share(v_booking.amount_cents, v_booking.capacity, v_booking.payment_mode, false, false, 'card')).pitch_cents;
+    v_then := (public.money_share(v_booking.amount_cents, v_to * 2, v_booking.payment_mode, false, false, 'card')).pitch_cents;
+    v_booker_now := (public.money_share(v_booking.amount_cents, v_booking.capacity, v_booking.payment_mode, true, false, 'card')).pitch_cents;
+    v_booker_then := (public.money_share(v_booking.amount_cents, v_to * 2, v_booking.payment_mode, true, false, 'card')).pitch_cents;
+  end if;
+  return jsonb_build_object(
+    'switched', false,
+    'switched_at', null,
+    'to_players_per_side', v_to,
+    'refusal', public.switch_refusal(v_booking, p_uid, v_to),
+    'can_switch', public.switch_refusal(v_booking, p_uid, v_to) is null,
+    'closes_at', public.booking_kickoff_at(v_booking.booking_day, v_booking.start_time) - public.rule_refund_cutoff(),
+    -- 'credit' (each paid player gets credit), 'extra' (each paid player pays
+    -- more after the match) or 'none' (pay-all, free). P1a: 'refund' instead
+    -- of 'credit' under the 7 December policy (back to the card, the credit
+    -- that paid, or in cash).
+    'money', case when v_now is null then 'none'
+                  when v_then < v_now and v_booking.no_credit_refunds then 'refund'
+                  when v_then < v_now then 'credit' else 'extra' end,
+    'each_cents', abs(v_now - v_then),
+    'booker_cents', abs(v_booker_now - v_booker_then));
+end;
+$function$
+;
+
+-- As in 20261124120000_pay_b1d_losers_pay_rules.sql, with P1a's change marked.
+CREATE OR REPLACE FUNCTION public.losers_pay_leave_quote(p_booking_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_booking public.venue_bookings;
+  v_share public.booking_payment_shares;
+  v record;
+begin
+  if auth.uid() is null then
+    raise exception 'not_authenticated';
+  end if;
+  select * into v_booking from public.venue_bookings where id = p_booking_id;
+  v_share := public.losers_pay_leaving_share(v_booking, auth.uid());
+  if v_share.status <> 'authorized' or v_share.gipedo_side is null then
+    -- Nothing held (his side paid for everyone, or he never held): his spot is simply free again.
+    return jsonb_build_object('booking_id', p_booking_id, 'held', false, 'window', null, 'held_cents', 0,
+                              'capture_cents', 0, 'credit_cents', 0, 'released_cents', 0);
+  end if;
+  select * into v from public.losers_pay_leave_amounts(v_share,
+    public.booking_kickoff_at(v_booking.booking_day, v_booking.start_time));
+  return jsonb_build_object('booking_id', p_booking_id, 'held', true, 'window', v.leave_window,
+                            'held_cents', v.held_cents, 'capture_cents', v.capture_cents, 'credit_cents', v.credit_cents,
+                            'released_cents', v.held_cents - v.capture_cents,
+                            'venue_name', (select name from public.venues where id = v_booking.venue_id),
+                            -- P1a: the booking's own cutoff and policy, for the words.
+                            'refund_cutoff_hours', v_booking.refund_cutoff_hours,
+                            'no_credit_refunds', v_booking.no_credit_refunds);
+end;
+$function$
+;
+
 -- ---- The helpers without a cutoff ------------------------------------------------
 
 -- Every caller now passes the booking's (or the venue's) cutoff.

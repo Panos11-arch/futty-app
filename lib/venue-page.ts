@@ -122,7 +122,19 @@ export function amenitiesByPriority(kinds: AmenityKind[], max = Infinity): Ameni
   return [...kinds].sort((a, b) => rank(a) - rank(b)).slice(0, max);
 }
 
-export type CancellationTerms = { fee_cents: number; free_minutes: number; refund_cutoff_hours: number };
+/** public.cancellation_terms: for a venue (its cutoff), or for a booking
+ *  (lib/booking-detail.ts: the booking's own cutoff and fee). */
+export type CancellationTerms = {
+  fee_cents: number;
+  free_minutes: number;
+  refund_cutoff_hours: number;
+  /** The 7 December policy: no cancellation gives credit; the money goes
+   *  back to the card (and to the credit that paid). False or absent: a
+   *  booking made before it (or a server from before it). */
+  no_credit_refunds?: boolean;
+  /** The cutoffs a venue may choose (hours). */
+  refund_cutoff_choices?: number[];
+};
 
 /** 60 -> "1 hour", 120 -> "2 hours", 90 -> "90 minutes". */
 function minutesWords(minutes: number): string {
@@ -142,7 +154,9 @@ export function cancellationLines(terms: CancellationTerms): [string, string, st
   const cutoff = hoursWords(terms.refund_cutoff_hours);
   return [
     `Cancel within ${free} of paying and get everything back, if you booked more than ${cutoff} before kickoff.`,
-    `After that, ${formatEuros(terms.fee_cents)} is kept and the rest becomes credit at this venue, until ${cutoff} before kickoff.`,
+    terms.no_credit_refunds
+      ? `After that, ${formatEuros(terms.fee_cents)} is kept and the rest goes back to your card, until ${cutoff} before kickoff. Credit you paid with goes back to your credit.`
+      : `After that, ${formatEuros(terms.fee_cents)} is kept and the rest becomes credit at this venue, until ${cutoff} before kickoff.`,
     `Less than ${cutoff} before kickoff, there are no refunds.`,
   ];
 }

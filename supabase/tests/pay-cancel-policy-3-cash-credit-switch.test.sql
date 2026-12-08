@@ -197,6 +197,8 @@ begin
   perform public.share_card_saved(v_credit_share.id, 'seti_cp3_sw', 'pm_cp3_sw', now() - interval '2 hours');
   perform tests.act_as_postgres();
 
+  assert public.booking_switch_info(v_booking.id, v_booker) ->> 'money' = 'refund',
+    'the switch screen is told: money back, not credit';
   v_result := tests.switch(v_booking.id, 6);
   assert (v_result ->> 'capacity')::integer = 12, format('now 12 spots, got %s', v_result);
   assert not exists (select 1 from public.venue_credits where source = 'format_switch' and source_booking_id = v_booking.id),

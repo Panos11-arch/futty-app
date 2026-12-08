@@ -863,7 +863,10 @@ export function venueQuoteWords(quote: CancellationQuote, roster: AppRoster): st
       continue;
     }
     const parts: string[] = [];
-    if (line.refund_cents > 0) {
+    if (line.action === 'refund') {
+      // P1a: a booking under the 7 December policy: back to the card at once, no choice.
+      if (line.paid_cents > 0) parts.push(`${formatEuros(line.paid_cents)} back to their card.`);
+    } else if (line.refund_cents > 0) {
       parts.push(`${formatEuros(line.refund_cents)} back, by card refund or as credit at your venue, their choice.`);
     } else if (line.action === 'release' && line.paid_cents > 0) {
       parts.push(`their ${formatEuros(line.paid_cents)} hold is released.`);

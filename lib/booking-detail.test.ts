@@ -1,6 +1,7 @@
 import {
   acceptedVenuePlayers,
   addDetailToCalendar,
+  bookingTerms,
   calendarBookingFrom,
   calendarMessage,
   cancelOptions,
@@ -660,5 +661,64 @@ describe('cancelOptions (spec 13, "Cancellations (Booking v2)")', () => {
   it('a booking made before P4a never offers "my spot"', () => {
     const detail = bookerDetail();
     expect(cancelOptions({ ...detail, booking: { ...detail.booking, payment_mode: null } })).toEqual({ mySpot: false, wholeTeam: true });
+  });
+});
+
+// P1a: the 7 December policy (no credit); a booking keeps the rules it was made with.
+describe('P1a: a booking under the 7 December policy', () => {
+  const NEW = { fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 12, no_credit_refunds: true };
+
+  it("the detail takes the booking's own cutoff, fee and policy over today's terms", () => {
+    const booking = { ...playerDetail().booking, refund_cutoff_hours: 6, cancel_fee_cents: 100, no_credit_refunds: false };
+    expect(bookingTerms(NEW, booking)).toEqual({ fee_cents: 100, free_minutes: 60, refund_cutoff_hours: 6, no_credit_refunds: false });
+    expect(bookingTerms(NEW, playerDetail().booking)).toEqual(NEW);
+  });
+
+  it('the countdown: money back, minus the fee, not credit', () => {
+    const detail = cardPlayer({ next_cutoff: { kind: 'refunds_stop', at: at(180) }, cancellation: NEW });
+    expect(countdownLabel(detail, now)).toBe('Cancel in the next 3 h and you get your money back, minus €0.50.');
+    const base = cardPlayer({ is_booker: true, next_cutoff: { kind: 'refunds_stop', at: at(180) }, cancellation: NEW }, { amount_cents: 6450 });
+    const payAll = { ...base, booking: { ...base.booking, payment_mode: 'pay_all' as const } };
+    expect(countdownLabel(payAll, now)).toBe('Cancel in the next 3 h and you get your money back, minus €0.50 for each player.');
+    const credit = cardPlayer({ next_cutoff: { kind: 'refunds_stop', at: at(180) }, cancellation: NEW }, { amount_cents: 0 });
+    expect(countdownLabel(credit, now)).toBe('Cancel in the next 3 h and your credit at Nuevo Campo comes back, minus up to €0.50.');
+  });
+
+  const own = (overrides: Parameters<typeof line>[0]) =>
+    describeQuote(mySpotQuote({ lines: [line(overrides)] }), 'Nuevo Campo')[1];
+
+  it('window 2, €6.45 by card: €0.50 kept, €5.95 back to the card', () => {
+    expect(own({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 }))
+      .toBe('€0.50 is kept. €5.95 goes back to your card.');
+  });
+
+  it('window 2, €5.00 credit + €1.45 card: €0.95 to the card, €5.00 back to the credit', () => {
+    expect(own({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 145, credit_used_cents: 500, value_cents: 645,
+      kept_cents: 50, refund_cents: 95, credit_cents: 500 }))
+      .toBe('€0.50 is kept. €0.95 goes back to your card, and €5.00 goes back to your credit at Nuevo Campo.');
+  });
+
+  it('window 2, ticked cash: €0.45 card fee + €0.05 from the cash kept, €5.95 handed back in cash', () => {
+    expect(own({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 45, value_cents: 45, kept_cents: 45,
+      cash_kept_cents: 5, cash_back_cents: 595 }))
+      .toBe('€0.50 is kept. Nuevo Campo hands back €5.95 in cash.');
+  });
+
+  it('the booker or venue cancelled: all of it back at once, no choice', () => {
+    expect(own({ profile_id: 'p2', window: 'other', action: 'refund', paid_cents: 645, value_cents: 645, refund_cents: 645 }))
+      .toBe('You get €6.45 back: €6.45 goes back to your card.');
+    const quote = wholeTeamQuote({
+      lines: [
+        line({ profile_id: 'p1', is_booker: true, action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 }),
+        line({ profile_id: 'p2', window: 'other', action: 'refund', paid_cents: 645, value_cents: 645, refund_cents: 645 }),
+      ],
+      booker_fee: { profile_id: 'p1', players: 9, amount_cents: 450 },
+    });
+    const words = describeQuote(quote, 'Nuevo Campo');
+    expect(words).toContain('1 other player gets their money back in full.');
+    expect(words.join(' ')).not.toMatch(/credit/);
+    expect(words).toContain(
+      "Cancelling the whole team costs €4.50 (9 players whose payment was taken). It is charged to your card when you confirm. If the charge doesn't go through, the booking is still cancelled.",
+    );
   });
 });

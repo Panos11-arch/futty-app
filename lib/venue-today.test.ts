@@ -656,6 +656,19 @@ describe('venueQuoteWords', () => {
     expect(venueQuoteWords(quote, appRoster())[1]).toBe('Nikos Georgiou: €6.00 goes back to their credit at your venue.');
   });
 
+  it('P1a, a booking under the 7 December policy: back to the card at once, no choice; credit back to the credit', () => {
+    const quote = venueQuote({
+      lines: [
+        { ...venueQuote().lines[0], action: 'refund', paid_cents: 645, refund_cents: 645, credit_used_cents: 0 },
+        { ...venueQuote().lines[0], profile_id: 'gone', action: 'refund', paid_cents: 145, refund_cents: 645, credit_used_cents: 500 },
+      ],
+    });
+    expect(venueQuoteWords(quote, appRoster()).slice(1, 3)).toEqual([
+      'Nikos Georgiou: €6.45 back to their card.',
+      'A player: €1.45 back to their card. €5.00 goes back to their credit at your venue.',
+    ]);
+  });
+
   it("releases the booker's guarantee and names an unknown player plainly", () => {
     const quote = venueQuote({
       guarantee_hold_placed: true,

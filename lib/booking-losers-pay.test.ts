@@ -73,6 +73,17 @@ describe('a player leaving a Losers pay game (spec 13, rule 1 of 23 November)', 
     ]);
   });
 
+  it('P1a, a booking under the 7 December policy, after his free hour: only the €0.50 fee is taken, no credit', () => {
+    expect(leaveLines(leave({ capture_cents: 50, credit_cents: 0, released_cents: 910, refund_cutoff_hours: 12, no_credit_refunds: true })))
+      .toEqual(['€0.50 is taken from your €9.60 hold to cancel your spot.', 'The other €9.10 is released.']);
+  });
+
+  it("P1a: past the booking's own cutoff, its hours are said", () => {
+    expect(leaveLines(leave({ window: 'late', credit_cents: 0, refund_cutoff_hours: 12, no_credit_refunds: true }))[0]).toBe(
+      "€4.80 is taken from your €9.60 hold and nothing comes back, as it's less than 12 hours before kickoff.",
+    );
+  });
+
   it('nothing held (his side paid for everyone): nothing taken', () => {
     expect(leaveLines(leave({ held: false, window: null, held_cents: 0, capture_cents: 0, credit_cents: 0, released_cents: 0 }))).toEqual([
       'Nothing is held on your card for this game, so nothing is taken. Your spot opens for someone else.',

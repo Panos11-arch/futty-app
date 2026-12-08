@@ -34,6 +34,14 @@ describe('cancellationLines', () => {
     expect(late).toBe('Less than 1 hour before kickoff, there are no refunds.');
     expect(cancellationLines({ fee_cents: 100, free_minutes: 45, refund_cutoff_hours: 6 })[0]).toContain('within 45 minutes');
   });
+
+  it("P1a, the 7 December policy: the venue's cutoff, €0.50, the rest back to the card, never credit", () => {
+    expect(cancellationLines({ fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 12, no_credit_refunds: true })).toEqual([
+      'Cancel within 1 hour of paying and get everything back, if you booked more than 12 hours before kickoff.',
+      'After that, €0.50 is kept and the rest goes back to your card, until 12 hours before kickoff. Credit you paid with goes back to your credit.',
+      'Less than 12 hours before kickoff, there are no refunds.',
+    ]);
+  });
 });
 
 const venue = { name: 'Nuevo Campo', address: '2 Aristidou Street', city: 'Nicosia', google_maps_link: null };

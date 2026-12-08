@@ -38,12 +38,21 @@ describe('Terms of Use', () => {
     expect(terms).toContain('Futty adds a €0.45 service fee for each player, however you pay.');
     expect(terms).not.toContain('when each player pays their own share');
     expect(terms).toContain('Premium players pay no service fee on their own spot.');
-    expect(terms).toContain('Within 1 hour of paying, for a game more than 6 hours away, you can cancel and get everything back.');
+    // P1a (decided 7 December): the venue's cutoff, €0.50, no credit.
     expect(terms).toContain(
-      'After that, until 6 hours before kickoff, €1.00 is kept and the rest becomes credit at that venue. Exactly 6 hours before kickoff still counts as before.',
+      'Each venue chooses when refunds stop: 6, 12 or 24 hours before kickoff (12 hours unless it chooses otherwise).',
     );
-    expect(terms).toContain('Less than 6 hours before kickoff, nothing is given back, even if your spot is filled.');
-    expect(terms).toContain('You have 48 hours to choose credit; otherwise it goes back to your card.');
+    expect(terms).toContain('Within 1 hour of paying, and before the venue’s cutoff, you can cancel and get everything back.');
+    expect(terms).toContain(
+      'After that, until the venue’s cutoff, €0.50 is kept and the rest goes back the way you paid: to your card, and any credit you used back to that credit, with its expiry date unchanged. Exactly at the cutoff still counts as before.',
+    );
+    expect(terms).toContain('the €0.50 is kept from the service fee you paid by card first, then from your cash, and the venue hands back the rest of your cash.');
+    expect(terms).toContain('After the venue’s cutoff, nothing is given back, even if your spot is filled.');
+    expect(terms).toContain('If the venue cancels, every player gets their whole share back at once: to their card, and any credit used back to that credit.');
+    expect(terms).toContain('Cancelling never turns your money into venue credit.');
+    expect(terms).toContain('A booking keeps the cancellation rules that applied when it was made.');
+    expect(terms).not.toContain('48 hours');
+    expect(terms).not.toContain('becomes credit');
     expect(terms).toContain('The booker must finish paying within 15 minutes of booking');
     expect(terms).toContain('their card is held for the full pitch price 3 days before kickoff');
     expect(terms).toContain('plus €0.45 for each player in the booking');
@@ -75,7 +84,7 @@ describe('Terms of Use', () => {
     );
     expect(section('No-shows')).toEqual([
       'If you held a spot in a booking and didn’t check in by the time the result is final, the venue records a no-show for you. Only that venue sees its no-show record.',
-      'A no-show doesn’t change what you pay: your share is handled as in “Booking and paying” and “Cancelling”, and less than 6 hours before kickoff nothing is given back. Futty adds no charge for a no-show.',
+      'A no-show doesn’t change what you pay: your share is handled as in “Booking and paying” and “Cancelling”, and after the venue’s cutoff nothing is given back. Futty adds no charge for a no-show.',
     ]);
     expect(section('Players offered by a venue')).toContain(
       'A player the venue offers plays free: they have no share and the venue never charges them. For what the team pays, their spot counts as empty, so the players who joined still split the full pitch price and the difference is charged 2 hours after the match, as in “Booking and paying”.',
@@ -87,7 +96,8 @@ describe('Terms of Use', () => {
   });
 
   it('words the new sections from the rules', () => {
-    expect(section('No-shows', CHANGED_RULES)[1]).toContain('less than 4 hours before kickoff');
+    expect(section('Cancelling', CHANGED_RULES)[0]).toContain('4 or 8 hours before kickoff (8 hours unless it chooses otherwise)');
+    expect(section('Cancelling', CHANGED_RULES)[2]).toContain('€1.50 is kept');
     expect(section('Players offered by a venue', CHANGED_RULES)[1]).toContain('charged 3 hours after the match');
   });
 

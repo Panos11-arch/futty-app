@@ -18,9 +18,17 @@ export type AppRules = {
   window_standard_days: number;
   window_premium_days: number;
   free_cancel_minutes: number;
+  /** Kept per player in window 2 (€0.50 since 7 December; a booking keeps
+   *  the fee it was made with). */
   cancel_fee_cents: number;
+  /** 6 hours: bookings made before 7 December, and the timings that aren't
+   *  refunds (the no-opponent choice, switching, short games). */
   refund_cutoff_hours: number;
   refund_choice_hours: number;
+  /** P1a (7 December): the cutoffs a venue may choose (6, 12 or 24 hours),
+   *  and a new venue's. */
+  refund_cutoff_choices: number[];
+  refund_cutoff_default_hours: number;
   capture_delay_minutes: number;
   payment_window_minutes: number;
   guarantee_hold_lead_hours: number;
@@ -55,7 +63,7 @@ export type DemoVenueVisibility = (typeof DEMO_VENUE_VISIBILITIES)[number];
 const INTEGER_RULES = [
   'fee_each_pays_cents', 'fee_pay_all_cents', 'fee_premium_cents', 'gipedo_fee_cents', 'venue_fee_per_player_cents',
   'window_standard_days', 'window_premium_days',
-  'free_cancel_minutes', 'cancel_fee_cents', 'refund_cutoff_hours', 'refund_choice_hours',
+  'free_cancel_minutes', 'cancel_fee_cents', 'refund_cutoff_hours', 'refund_choice_hours', 'refund_cutoff_default_hours',
   'capture_delay_minutes', 'payment_window_minutes', 'guarantee_hold_lead_hours', 'guarantee_retry_hours',
   'collection_delay_hours', 'credit_expiry_months', 'gipedo_max_days', 'gipedo_opponent_hours',
   'weather_rain_chance_pct', 'weather_wind_kmh', 'weather_heat_c', 'saved_searches_max',
@@ -67,6 +75,9 @@ const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms', 'ads_live'
 /** Checks a row from the database is a complete set of rules. */
 /** The price labels (P1: Premium and Premium Plus). */
 const LABEL_RULES = ['premium_price_label', 'premium_plus_price_label'] as const satisfies readonly (keyof AppRules)[];
+
+/** Lists of whole numbers (P1a: the cutoffs a venue may choose). */
+const INTEGER_LIST_RULES = ['refund_cutoff_choices'] as const satisfies readonly (keyof AppRules)[];
 
 export function parseRules(row: unknown): AppRules {
   if (!row || typeof row !== 'object') throw new Error('app_rules_missing');
@@ -80,11 +91,17 @@ export function parseRules(row: unknown): AppRules {
   for (const key of LABEL_RULES) {
     if (typeof r[key] !== 'string' || r[key] === '') throw new Error(`app_rules_invalid: ${key}`);
   }
+  for (const key of INTEGER_LIST_RULES) {
+    const v = r[key];
+    if (!Array.isArray(v) || v.length === 0 || !v.every((n) => Number.isInteger(n))) throw new Error(`app_rules_invalid: ${key}`);
+  }
   if (!(DEMO_VENUE_VISIBILITIES as readonly unknown[]).includes(r.demo_venue_visibility)) {
     throw new Error('app_rules_invalid: demo_venue_visibility');
   }
   const rules = {} as Record<string, unknown>;
-  for (const key of [...INTEGER_RULES, ...BOOLEAN_RULES, ...LABEL_RULES, 'demo_venue_visibility'] as const) rules[key] = r[key];
+  for (const key of [...INTEGER_RULES, ...INTEGER_LIST_RULES, ...BOOLEAN_RULES, ...LABEL_RULES, 'demo_venue_visibility'] as const) {
+    rules[key] = r[key];
+  }
   return rules as AppRules;
 }
 

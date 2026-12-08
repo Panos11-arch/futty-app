@@ -18,6 +18,12 @@ describe('checkoutCancellationLines', () => {
     expect(late).toBe('Less than 1 hour before kickoff, there are no refunds.');
   });
 
+  it('P1a, the 7 December policy: back to the card, never credit; cash: at most the fee kept', () => {
+    expect(checkoutCancellationLines({ fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 24, no_credit_refunds: true })[1]).toBe(
+      'After that, until 24 hours before kickoff, €0.50 is kept for each player paid for and the rest goes back to your card (credit you paid with goes back to your credit). Paying the pitch in cash, at most €0.50 is kept and the venue hands back the rest.',
+    );
+  });
+
   it('never promises a full hour regardless of kickoff, or a single €1 for the whole booking', () => {
     const lines = checkoutCancellationLines({ fee_cents: 100, free_minutes: 60, refund_cutoff_hours: 6 }).join(' ');
     expect(lines).not.toMatch(/if you booked more than/);

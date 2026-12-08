@@ -42,9 +42,13 @@ describe('Greek Terms of use', () => {
     expect(terms).toContain('Το Futty προσθέτει χρέωση υπηρεσίας €0.45 για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε.');
     expect(terms).not.toContain('όταν κάθε παίκτης πληρώνει το δικό του μερίδιο');
     expect(terms).toContain('Οι παίκτες Premium δεν πληρώνουν χρέωση υπηρεσίας για τη δική τους θέση.');
-    expect(terms).toContain('Μέσα σε 1 ώρα από την πληρωμή, για αγώνα σε περισσότερες από 6 ώρες');
-    expect(terms).toContain('κρατούνται €1.00 και το υπόλοιπο γίνεται πίστωση');
-    expect(terms).toContain('Έχετε 48 ώρες για να επιλέξετε πίστωση');
+    // P1a (decided 7 December): the venue's cutoff, €0.50, no credit.
+    expect(terms).toContain('Κάθε γήπεδο επιλέγει πότε σταματούν οι επιστροφές: 6, 12 ή 24 ώρες πριν από την έναρξη (12 ώρες');
+    expect(terms).toContain('Μέσα σε 1 ώρα από την πληρωμή, και πριν από την προθεσμία του γηπέδου');
+    expect(terms).toContain('κρατούνται €0.50 και το υπόλοιπο επιστρέφεται όπως πληρώσατε');
+    expect(terms).toContain('Καμία ακύρωση δεν μετατρέπει τα χρήματά σας σε πίστωση γηπέδου.');
+    expect(terms).toContain('Μια κράτηση διατηρεί τους κανόνες ακύρωσης που ίσχυαν όταν έγινε.');
+    expect(terms).not.toContain('48 ώρες');
     expect(terms).toContain('μέσα σε 15 λεπτά από την κράτηση');
     expect(terms).toContain('ολόκληρη η τιμή του γηπέδου 3 ημέρες πριν από την έναρξη');
     expect(terms).toContain('συν €0.45 για κάθε παίκτη της κράτησης');
@@ -59,7 +63,8 @@ describe('Greek Terms of use', () => {
     expect(terms).toContain('€0.90 όταν κάθε παίκτης πληρώνει το δικό του μερίδιο, €0.60 όταν ο διοργανωτής πληρώνει για όλους');
     expect(terms).not.toContain('για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε');
     expect(terms).toContain('πληρώνουν χρέωση υπηρεσίας €0.10 για τη δική τους θέση');
-    expect(terms).toContain('Μέσα σε 30 λεπτά από την πληρωμή, για αγώνα σε περισσότερες από 4 ώρες');
+    expect(terms).toContain('Μέσα σε 30 λεπτά από την πληρωμή, και πριν από την προθεσμία του γηπέδου');
+    expect(terms).toContain('4 ή 8 ώρες πριν από την έναρξη (8 ώρες');
     expect(terms).toContain('Η πίστωση λήγει 6 μήνες');
     expect(terms).toContain('η διαφορά χρεώνεται 3 ώρες μετά τον αγώνα');
     expect(terms).not.toContain('€0.45');

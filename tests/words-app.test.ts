@@ -75,6 +75,13 @@ const KEPT: Record<string, string> = {
     'spec 13, cancellation',
   'Cancel within x of paying and get everything back, if you booked more than x before kickoff.': 'spec 13, cancellation',
   'After that, x is kept and the rest becomes credit at this venue, until x before kickoff.': 'spec 13, cancellation',
+  // P1a (decided 7 December): the same lines for a booking under the no-credit policy.
+  'After that, until x before kickoff, x is kept for each player paid for and the rest goes back to your card (credit you paid with goes back to your credit). Paying the pitch in cash, at most x is kept and the venue hands back the rest.':
+    'spec 13, cancellation (7 December policy)',
+  'After that, x is kept and the rest goes back to your card, until x before kickoff. Credit you paid with goes back to your credit.':
+    'spec 13, cancellation (7 December policy)',
+  'Cancel in the next x and you get your money back, minus x for each player.': 'spec 13, cancellation (7 December policy)',
+  'Cancel in the next x and you get your money back, minus x .': 'spec 13, cancellation (7 December policy)',
   'Free to cancel for x after paying, if it\'s more than x before kickoff.': 'spec 13, cancellation',
   // Booking detail: cancelling, refunds, credit and unpaid charges.
   'Cancel in the next x and you get credit at x , minus x for each player.': 'spec 13, cancellation',
@@ -125,6 +132,9 @@ const KEPT: Record<string, string> = {
   // Switching 5 v 5 and 7 v 7.
   'Each player who has paid gets x back as credit at x . A payment that\'s still held gets it when it\'s taken.':
     'spec 13, switch',
+  // P1a (decided 7 December): the same for a booking under the no-credit policy.
+  'Each player who has paid gets x back: to their card, to the credit they paid with, or in cash from the venue. A payment that\'s still held gets it when it\'s taken.':
+    'spec 13, switch (7 December policy)',
   'A player paying cash who hasn\'t paid yet pays x less at the venue instead.': 'spec 13, switch',
   'Each player who has paid, in the app or in cash at the venue, pays x more after the match, charged to their card with the top-ups.':
     'spec 13, switch',

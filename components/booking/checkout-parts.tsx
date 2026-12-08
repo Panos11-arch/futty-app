@@ -37,7 +37,9 @@ export function checkoutCancellationLines(terms: CancellationTerms): [string, st
   const cutoff = hoursWords(terms.refund_cutoff_hours);
   return [
     `Cancel for a full refund until ${free} after paying or ${cutoff} before kickoff, whichever comes first.`,
-    `After that, until ${cutoff} before kickoff, ${formatEuros(terms.fee_cents)} is kept for each player paid for and the rest becomes credit at this venue. Paying the pitch in cash, only the service fee is at stake.`,
+    terms.no_credit_refunds
+      ? `After that, until ${cutoff} before kickoff, ${formatEuros(terms.fee_cents)} is kept for each player paid for and the rest goes back to your card (credit you paid with goes back to your credit). Paying the pitch in cash, at most ${formatEuros(terms.fee_cents)} is kept and the venue hands back the rest.`
+      : `After that, until ${cutoff} before kickoff, ${formatEuros(terms.fee_cents)} is kept for each player paid for and the rest becomes credit at this venue. Paying the pitch in cash, only the service fee is at stake.`,
     `Less than ${cutoff} before kickoff, there are no refunds.`,
   ];
 }

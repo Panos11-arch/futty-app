@@ -21,6 +21,10 @@ export type LeaveQuote = {
   credit_cents: number;
   released_cents: number;
   venue_name?: string | null;
+  /** P1a: the booking's own cutoff, and the 7 December policy (no credit:
+   *  only the fee is taken in the middle window, the rest is released). */
+  refund_cutoff_hours?: number;
+  no_credit_refunds?: boolean;
 };
 
 /** losers_pay_pull_out_quote: a captain pulling his side out. */
@@ -90,8 +94,10 @@ export function keepLabel(action: LosersPayAction): string {
   return action === 'leave' ? 'Keep my spot' : 'Keep my team in';
 }
 
-const cutoffWords = () =>
-  ruleText((r) => `less than ${hoursText(r.refund_cutoff_hours)} before kickoff`, 'this close to kickoff');
+const cutoffWords = (hours?: number) =>
+  hours !== undefined
+    ? `less than ${hoursText(hours)} before kickoff`
+    : ruleText((r) => `less than ${hoursText(r.refund_cutoff_hours)} before kickoff`, 'this close to kickoff');
 
 /** What leaving does to his money, line by line. */
 export function leaveLines(q: LeaveQuote): string[] {
@@ -107,7 +113,10 @@ export function leaveLines(q: LeaveQuote): string[] {
       `The other ${released} is released.`,
     ];
   }
-  return [`${taken} and nothing comes back, as it's ${cutoffWords()}.`, `The other ${released} is released.`];
+  if (q.window === 'middle' && q.no_credit_refunds) {
+    return [`${taken} to cancel your spot.`, `The other ${released} is released.`];
+  }
+  return [`${taken} and nothing comes back, as it's ${cutoffWords(q.refund_cutoff_hours)}.`, `The other ${released} is released.`];
 }
 
 /** What pulling the side out does, line by line. */
