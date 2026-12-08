@@ -147,6 +147,29 @@ export async function releaseIntent({ stripe, db }: Deps, item: ReleaseItem): Pr
   return outcome;
 }
 
+/** P1a: refunds part of a taken payment (an amount the database worked
+ *  out), keyed on our row id, so a retry is the same refund. Recording it is
+ *  the caller's (with the refund id). A refund Stripe failed or cancelled
+ *  throws, and the caller tries again later. */
+export async function refundPart(
+  stripe: Stripe,
+  { intentId, amountCents, idempotencyKey, metadata }: {
+    intentId: string;
+    amountCents: number;
+    idempotencyKey: string;
+    metadata: Record<string, string>;
+  },
+): Promise<Stripe.Refund> {
+  const refund = await stripe.refunds.create(
+    { payment_intent: intentId, amount: amountCents, metadata },
+    { idempotencyKey },
+  );
+  if (refund.status === 'failed' || refund.status === 'canceled') {
+    throw new Error(`refund_${refund.status}: ${refund.id}`);
+  }
+  return refund;
+}
+
 async function recordRefund(db: Db, intentId: string, refund: Stripe.Refund, reason: string) {
   if (refund.status === 'failed' || refund.status === 'canceled') return;
   await rpc(db, 'record_intent_refund', {

@@ -55,6 +55,12 @@ export const idempotencyKeys = {
    *  giving back the same money (a cancellation and the job finishing it)
    *  are the same refund. */
   refund: (intentId: string, amountCents: number) => `refund-${intentId}-${amountCents}`,
+  /** P1a: the card part a cancellation gives back (all of it, or what's
+   *  above the fee in window 2), one refund per cancellation line. */
+  cancelRefund: (lineId: string) => `cancel-refund-${lineId}`,
+  /** P1a: the difference a 5 v 5 -> 6 v 6 switch gives back to a card, one
+   *  refund per share. */
+  switchRefund: (shareId: string) => `switch-refund-${shareId}`,
   /** The booker's guarantee hold on one card; each retry after a failure is
    *  a new attempt, and a new card is a new request. */
   guaranteeHold: (guaranteeId: string, paymentMethodId: string, attempt: number) =>

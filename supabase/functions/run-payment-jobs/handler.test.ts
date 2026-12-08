@@ -35,6 +35,7 @@ function setup({ shares = [] as unknown[], guarantees = [] as unknown[], expirin
   db.respond('guarantee_hold_errored', { result: 'retry', api_errors: 1 });
   db.respond('guarantee_hold_check_cleared', null);
   db.respond('cancellation_work', []);
+  db.respond('switch_refunds_due', []);
   db.respond('cancellation_fees_due', []);
   db.respond('expire_venue_credits', 0);
   db.respond('credit_reservations_to_release', []);
@@ -445,9 +446,24 @@ Deno.test("the booker's whole-team charge is retried off-session, and credit is 
   });
 });
 
+Deno.test('P1a: a 5 v 5 -> 6 v 6 switch on a no-credit booking: €1.00 back to the card, once per share', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('switch_refunds_due', [{ share_id: 's1', booking_id: 'b1', stripe_intent_id: 'pi_s', amount_cents: 100 }]);
+  db.respond('switch_refund_done', true);
+  stripe.respond('refunds.create', (c: { params?: Record<string, unknown> }) => ({ id: 're_s', status: 'succeeded', amount: c.params?.amount }));
+
+  const summary = await runPaymentJobs(deps);
+
+  strictEqual(summary.switchRefunded, 1);
+  deepStrictEqual(stripe.callsTo('refunds.create').map((c) => [c.params?.payment_intent, c.params?.amount, c.idempotencyKey]),
+    [['pi_s', 100, 'switch-refund-s1']]);
+  deepStrictEqual(db.callsTo('switch_refund_done')[0].args, { p_share_id: 's1', p_refund_id: 're_s', p_amount_cents: 100 });
+});
+
 Deno.test('a failing cancellation step never stops the others', async () => {
   const { db, deps } = setup();
   db.fail('cancellation_work', 'boom');
+  db.fail('switch_refunds_due', 'boom');
   db.fail('cancellation_fees_due', 'boom');
   db.respond('expire_venue_credits', 1);
   const summary = await runPaymentJobs(deps);

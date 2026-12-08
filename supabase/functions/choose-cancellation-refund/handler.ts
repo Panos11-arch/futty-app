@@ -5,6 +5,8 @@
 // without a choice, run-payment-jobs sends the card refund then. Only the
 // player can choose, once (choose_cancellation_refund checks it with the
 // verified caller). A refund that fails here is retried by the job.
+// P1a: a booking under the 7 December policy has no choice (its card part
+// went back at once): the database refuses it with no_refund_choice (409).
 import type Stripe from 'npm:stripe@^22';
 import { type CancellationWork, runCancellationLine } from '../_shared/cancellation.ts';
 import { type Db, DbError, rpc } from '../_shared/db.ts';

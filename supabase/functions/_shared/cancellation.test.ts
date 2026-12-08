@@ -1,7 +1,7 @@
 // The Stripe side of a cancellation: refunds after the card-or-credit
 // choice, and the booker's whole-team charge across retries.
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
-import { chargeCancellationFee, runCancellationFees, runCancellationLine } from './cancellation.ts';
+import { chargeCancellationFee, runCancellationFees, runCancellationLine, runSwitchRefunds } from './cancellation.ts';
 import { createDbFake } from './db-fake.ts';
 import { intent } from './intent-fixtures.ts';
 import { createStripeFake, stripeError } from './stripe-fake.ts';
@@ -17,6 +17,9 @@ function setup() {
   db.respond('cancellation_line_failed', { result: 'failed' });
   db.respond('cancellation_fee_paid', { result: 'paid' });
   db.respond('cancellation_fee_attempted', { result: 'failed' });
+  db.respond('cancellation_line_work', []);
+  db.respond('cancellation_line_card_refunded', true);
+  db.respond('switch_refund_done', true);
   const stripe = createStripeFake();
   stripe.respond('paymentIntents.cancel', (c: { id?: string }) => ({ id: c.id, status: 'canceled' }));
   stripe.respond('refunds.create', (c: { params?: Record<string, unknown> }) => ({ id: 're_1', status: 'succeeded', amount: c.params?.amount }));
@@ -222,4 +225,80 @@ Deno.test('the whole-team charge, fee still not ready: its intent is saved, it b
     p_fee_id: 'f1', p_intent_id: 'pi_fee', p_amount_cents: 600, p_stripe_fee_cents: 34,
   }]);
   strictEqual(stripe.callsTo('paymentIntents.create').length, 1, 'never charged a second time');
+});
+
+// P1a, the 7 December policy: no credit. Card money goes back at once, as a
+// partial refund keyed on the cancellation line; the database says how much.
+
+const refundPart = (amount: number, pi: string | null = 'pi_p') => ({
+  ...refund(pi, amount), kind: 'refund_part' as const, reason: 'my_spot_keep_and_refund',
+});
+
+Deno.test('P1a window 2: €5.95 of €6.45 back to the card, keyed on the line, recorded with the refund id', async () => {
+  const { db, stripe, deps } = setup();
+  stripe.respond('refunds.create', (c: { params?: Record<string, unknown> }) => ({ id: 're_p1', status: 'pending', amount: c.params?.amount }));
+  strictEqual(await runCancellationLine(deps, refundPart(595)), true);
+  deepStrictEqual(stripe.callsTo('refunds.create').map((c) => [c.params?.payment_intent, c.params?.amount, c.idempotencyKey]),
+    [['pi_p', 595, 'cancel-refund-l1']]);
+  deepStrictEqual(db.callsTo('cancellation_line_card_refunded')[0].args,
+    { p_line_id: 'l1', p_refund_id: 're_p1', p_amount_cents: 595 });
+  strictEqual(stripe.callsTo('paymentIntents.retrieve').length, 0, 'not the "everything left" release');
+  strictEqual(db.callsTo('cancellation_claim_refund').length, 0, 'no choice to claim');
+});
+
+Deno.test('P1a: nothing on the card (paid with credit): no Stripe call, the credit goes back in the database', async () => {
+  const { db, stripe, deps } = setup();
+  strictEqual(await runCancellationLine(deps, refundPart(0, null)), true);
+  strictEqual(stripe.calls.length, 0);
+  deepStrictEqual(db.callsTo('cancellation_line_card_refunded')[0].args, { p_line_id: 'l1', p_refund_id: null, p_amount_cents: 0 });
+});
+
+Deno.test('P1a: a refund Stripe failed is never recorded as given back; the line keeps failing (and alerts)', async () => {
+  const { db, stripe, deps } = setup();
+  stripe.respond('refunds.create', () => ({ id: 're_bad', status: 'failed', amount: 595 }));
+  strictEqual(await runCancellationLine(deps, refundPart(595)), false);
+  // The retry is the same request (Stripe replays the failed refund).
+  strictEqual(await runCancellationLine(deps, refundPart(595)), false);
+  strictEqual(db.callsTo('cancellation_line_card_refunded').length, 0);
+  deepStrictEqual(db.callsTo('cancellation_line_failed').map((c) => c.args.p_error),
+    ['refund_failed: re_bad', 'refund_failed: re_bad']);
+  deepStrictEqual(stripe.callsTo('refunds.create').map((c) => c.idempotencyKey), ['cancel-refund-l1', 'cancel-refund-l1']);
+});
+
+Deno.test('P1a: Stripe unreachable: not recorded, retried later with the same key', async () => {
+  const { db, stripe, deps } = setup();
+  stripe.fail('refunds.create', new Error('down'));
+  strictEqual(await runCancellationLine(deps, refundPart(595)), false);
+  strictEqual(db.callsTo('cancellation_line_card_refunded').length, 0);
+  strictEqual(db.callsTo('cancellation_line_failed').length, 1);
+});
+
+Deno.test('P1a window 2, a share only held: taken first, then the part above the fee goes back at once', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('cancellation_line_captured', true);
+  db.respond('cancellation_line_work', [refundPart(595, 'pi_1')]);
+  stripe.respond('paymentIntents.retrieve', intent('pi_1', 'requires_capture'));
+  stripe.respond('paymentIntents.capture', intent('pi_1', 'succeeded', { stripeFee: 35, amount: 645 }));
+  strictEqual(await runCancellationLine(deps, { ...capture, amount_cents: 645, reason: 'my_spot_keep_and_refund' }), true);
+  deepStrictEqual(stripe.callsTo('paymentIntents.capture').map((c) => c.idempotencyKey), ['capture-share-s1']);
+  deepStrictEqual(stripe.callsTo('refunds.create').map((c) => [c.params?.amount, c.idempotencyKey]), [[595, 'cancel-refund-l1']]);
+  deepStrictEqual(db.callsTo('cancellation_line_work')[0].args, { p_line_id: 'l1' });
+  strictEqual(db.callsTo('cancellation_line_card_refunded').length, 1);
+});
+
+Deno.test('P1a 5 v 5 -> 6 v 6: €1.00 back to each card, once per share, recorded; a failure waits for the next run', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('switch_refunds_due', [
+    { share_id: 's1', booking_id: 'b1', stripe_intent_id: 'pi_1', amount_cents: 100 },
+    { share_id: 's2', booking_id: 'b1', stripe_intent_id: 'pi_2', amount_cents: 100 },
+  ]);
+  stripe.respond('refunds.create', (c: { params?: Record<string, unknown> }) =>
+    c.params?.payment_intent === 'pi_2'
+      ? { id: 're_2', status: 'canceled', amount: 100 }
+      : { id: 're_s1', status: 'succeeded', amount: c.params?.amount });
+  deepStrictEqual(await runSwitchRefunds(deps), { done: 1, failed: 1 });
+  deepStrictEqual(stripe.callsTo('refunds.create').map((c) => [c.params?.payment_intent, c.params?.amount, c.idempotencyKey]),
+    [['pi_1', 100, 'switch-refund-s1'], ['pi_2', 100, 'switch-refund-s2']]);
+  deepStrictEqual(db.callsTo('switch_refund_done').map((c) => c.args),
+    [{ p_share_id: 's1', p_refund_id: 're_s1', p_amount_cents: 100 }]);
 });
