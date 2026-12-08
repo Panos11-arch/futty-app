@@ -556,6 +556,12 @@ The name is "La Rouleta" (Panos, 7 December; first called Americano).
 - **Sign-up deadline (Panos, 8 December):** sign-ups close **24 hours before kickoff**, so it is never after a venue's cutoff. With fewer than 4 teams then, the La Rouleta is cancelled and everyone gets everything back (held money released, taken money refunded to the card or credit it came from, as a free cancel). Who carries Stripe's fee on money already taken is not decided yet; P4a should hold payments until the La Rouleta is confirmed where it can.
 - **Warning 30 minutes before the deadline (Panos, 8 December):** at 24 hours 30 minutes before kickoff, if teams are still missing, every player already signed up gets a notification that the La Rouleta still needs N teams and will be cancelled at 24 hours unless they join, with the option to cancel now. A captain who cancels his team then gets everything back for the whole team, as at the deadline.
 - **A single player cancelling (Panos, 8 December):** a player can cancel his own spot at any time, under the venue's cancellation policy like any other booking (free hour, €0.50 until the cutoff, nothing after). His team stays in and the captain can fill the spot. Only a captain can cancel the whole team, and only the warning above makes that free.
+- **The games (Panos, 8 December):**
+  - A drawn final or third-place game goes to penalties: 3 each, then sudden death, entered with the score, as tournament knockouts.
+  - Teams level after round 3: the league order (points, goal difference, goals scored, head-to-head, then team name).
+  - Both captains enter scores as usual. A score counts for filling the finals as soon as either captain enters it; until all 6 group scores are in, the page shows "Waiting for scores". A later dispute can change the stats, not who played the final.
+  - Results count for levels, rankings and stats.
+  - Premium is checked only when a player books or joins: no grace period or drop-off, as it is one game already paid for.
 
 ## Cash, debt and venue credit
 
