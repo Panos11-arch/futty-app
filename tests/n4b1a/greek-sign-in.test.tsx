@@ -362,7 +362,7 @@ describe('the sign-up steps in Greek', () => {
     checkWords(phoneScale, {
       buttons: ['Γράψε μας'],
       links: ['Αποσύνδεση'],
-      lines: ['Πρέπει να είσαι 14 ετών και πάνω για να χρησιμοποιείς το Futty.'],
+      lines: ['Πρέπει να είσαι 14 ετών και άνω για να χρησιμοποιείς το Futty.'],
     });
     await screen.unmount();
   });

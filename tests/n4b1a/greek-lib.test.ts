@@ -102,7 +102,7 @@ describe('age', () => {
   it('the lines and the server codes', async () => {
     expect(await bothLanguages(tooYoungMessage)).toEqual({
       en: 'You must be 14 or older to use Futty.',
-      el: 'Πρέπει να είσαι 14 ετών και πάνω για να χρησιμοποιείς το Futty.',
+      el: 'Πρέπει να είσαι 14 ετών και άνω για να χρησιμοποιείς το Futty.',
     });
     expect(await bothLanguages(dobInvalidMessage)).toEqual({
       en: 'Check your date of birth and try again.',
@@ -117,7 +117,7 @@ describe('age', () => {
       el: 'Κάτι πήγε στραβά. Δοκίμασε ξανά.',
     });
     expect((await bothLanguages(() => describeAgeError('too_young'))).el).toBe(
-      'Πρέπει να είσαι 14 ετών και πάνω για να χρησιμοποιείς το Futty.',
+      'Πρέπει να είσαι 14 ετών και άνω για να χρησιμοποιείς το Futty.',
     );
   });
 });
@@ -248,14 +248,14 @@ describe('the callers outside sign-in show the Greek after a language switch', (
     const error = { message: 'too_young', code: 'P0001', details: '', hint: '', name: 'PostgrestError' };
     expect(await bothLanguages(() => describeLeagueError(error as never))).toEqual({
       en: 'You must be 14 or older to use Futty.',
-      el: 'Πρέπει να είσαι 14 ετών και πάνω για να χρησιμοποιείς το Futty.',
+      el: 'Πρέπει να είσαι 14 ετών και άνω για να χρησιμοποιείς το Futty.',
     });
   });
 
   it('lib/messages: too young', async () => {
     expect(await bothLanguages(() => describeMessageError({ message: 'too_young' }))).toEqual({
       en: 'You must be 14 or older to use Futty.',
-      el: 'Πρέπει να είσαι 14 ετών και πάνω για να χρησιμοποιείς το Futty.',
+      el: 'Πρέπει να είσαι 14 ετών και άνω για να χρησιμοποιείς το Futty.',
     });
   });
 });

@@ -192,7 +192,7 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
     expectGreekOnly(['Ομάδες των ονείρων']);
     expect(screen.getByLabelText('Ομάδα των ονείρων 5 παικτών')).toBeTruthy();
     await show(<DreamTeamsRow state={{ status: 'error', message: 'x' }} own onRetry={jest.fn()} />, scheme, slider, phone);
-    expectGreekOnly(['Οι ομάδες των ονείρων σου δεν φόρτωσαν.', 'Δοκίμασε ξανά']);
+    expectGreekOnly(['Δεν ήταν δυνατή η φόρτωση των ομάδων των ονείρων σου.', 'Δοκίμασε ξανά']);
   });
 });
 

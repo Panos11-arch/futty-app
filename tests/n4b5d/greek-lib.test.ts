@@ -42,7 +42,7 @@ import {
   streakText,
   videoFailed,
 } from '@/lib/games';
-import { BOT_LEVELS, duoErrorMessage, duoMoveText, duoOutcomeText, duoSideName, duoTurnText, duoTurnWho } from '@/lib/games-duo';
+import { BOT_LEVELS, duoErrorMessage, duoMoveText, duoOutcomeSpoken, duoOutcomeText, duoSideName, duoSideSpoken, duoTurnText, duoTurnWho } from '@/lib/games-duo';
 import {
   type LeaderboardRow,
   leaderboardErrorMessage,
@@ -217,7 +217,12 @@ describe('the Grid for two in Greek (lib/games-duo)', () => {
 
   it('names the sides and whose turn it is', () => {
     expect(duoSideName('bot', 'x', 'x')).toBe('Εσύ');
-    expect(duoSideName('bot', 'o', 'x')).toBe('Μποτ');
+    expect(duoSideName('bot', 'o', 'x')).toBe('Η/Υ');
+    expect(duoSideSpoken('bot', 'o', 'x')).toBe('Υπολογιστής');
+    expect(duoSideSpoken('bot', 'x', 'x')).toBe('Εσύ');
+    expect(duoSideSpoken('friend', 'x', 'o')).toBe('Άτομο 2');
+    expect(duoTurnWho('bot', 'o', 'x')).toBe('Η/Υ');
+    expect(duoTurnText('bot', 'o', 'x')).toBe('Υπολογιστής · O');
     expect(duoSideName('friend', 'o', 'o')).toBe('Άτομο 1');
     expect(duoSideName('friend', 'x', 'o')).toBe('Άτομο 2');
     expect(duoTurnText('bot', 'x', 'x')).toBe('Σειρά σου · X');
@@ -231,10 +236,13 @@ describe('the Grid for two in Greek (lib/games-duo)', () => {
     expect(duoMoveText({ mark: 'x', square: 0, result: 'wrong', name: 'Xavi' })).toBe('Λάθος: Xavi');
     expect(duoMoveText({ mark: 'x', square: 0, result: 'used', name: 'Xavi' })).toBe('Ήδη χρησιμοποιήθηκε: Xavi');
     expect(duoMoveText({ mark: 'x', square: null, result: 'timeout' })).toBe('Τέλος χρόνου');
-    expect(duoMoveText({ mark: 'o', square: null, result: 'bot_miss' })).toBe('Το μποτ αστόχησε');
+    expect(duoMoveText({ mark: 'o', square: null, result: 'bot_miss' })).toBe('Ο υπολογιστής αστόχησε');
     expect(duoOutcomeText({ kind: 'draw', reason: 'full' }, 'bot', 'x')).toBe('Ισοπαλία');
     expect(duoOutcomeText({ kind: 'win', mark: 'x', line: [] }, 'bot', 'x')).toBe('Κέρδισες');
-    expect(duoOutcomeText({ kind: 'win', mark: 'o', line: [] }, 'bot', 'x')).toBe('Νίκη: Μποτ');
+    expect(duoOutcomeText({ kind: 'win', mark: 'o', line: [] }, 'bot', 'x')).toBe('Νίκη: Η/Υ');
+    expect(duoOutcomeSpoken({ kind: 'win', mark: 'o', line: [] }, 'bot', 'x')).toBe('Νίκη: Υπολογιστής');
+    expect(duoOutcomeSpoken({ kind: 'win', mark: 'x', line: [] }, 'friend', 'x')).toBe('Νίκη: Άτομο 1');
+    expect(duoOutcomeSpoken({ kind: 'draw', reason: 'full' }, 'bot', 'x')).toBe('Ισοπαλία');
     expect(duoOutcomeText({ kind: 'win', mark: 'x', line: [] }, 'friend', 'x')).toBe('Νίκη: Άτομο 1');
   });
 

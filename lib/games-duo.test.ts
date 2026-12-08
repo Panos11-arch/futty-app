@@ -5,7 +5,10 @@ import {
   botCell,
   duoErrorMessage,
   duoMoveText,
+  duoOutcomeSpoken,
   duoOutcomeText,
+  duoSideName,
+  duoSideSpoken,
   duoTurnText,
   initialDuoState,
   lineOf,
@@ -156,6 +159,15 @@ describe('the words', () => {
     expect(duoOutcomeText({ kind: 'win', mark: 'o', line: [0, 1, 2] }, 'bot', 'x')).toBe('Bot wins');
     expect(duoOutcomeText({ kind: 'draw', reason: 'full' }, 'bot', 'x')).toBe('Draw');
     expect(duoOutcomeText({ kind: 'draw', reason: 'misses' }, 'friend', 'o')).toBe('Draw');
+  });
+
+  it('read aloud: in English the same words (the bot is Bot either way)', () => {
+    expect(duoSideSpoken('bot', 'o', 'x')).toBe('Bot');
+    expect(duoSideSpoken('bot', 'x', 'x')).toBe(duoSideName('bot', 'x', 'x'));
+    expect(duoSideSpoken('friend', 'o', 'x')).toBe('Player 2');
+    expect(duoOutcomeSpoken({ kind: 'win', mark: 'o', line: [0, 1, 2] }, 'bot', 'x')).toBe('Bot wins');
+    expect(duoOutcomeSpoken({ kind: 'win', mark: 'x', line: [0, 1, 2] }, 'bot', 'x')).toBe('You win');
+    expect(duoOutcomeSpoken({ kind: 'draw', reason: 'full' }, 'friend', 'x')).toBe('Draw');
   });
 
   it('errors: one line, what happened and what to do', () => {

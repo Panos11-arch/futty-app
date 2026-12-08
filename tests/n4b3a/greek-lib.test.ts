@@ -59,7 +59,7 @@ describe('Greek', () => {
     expect(postErrorMessage('text_flagged', 'threat', 'comment')).toBe('Αυτό το σχόλιο δεν μπορεί να δημοσιευτεί: μοιάζει με απειλή');
     expect(postErrorMessage('text_flagged', 'other', 'comment')).toBe('Αυτό το σχόλιο δεν μπορεί να δημοσιευτεί.');
     expect(FLAG_CATEGORY_WORDS.harassment).toBe('παρενόχληση');
-    expect(postErrorMessage('daily_limit')).toBe('Δημοσίευσες πολλά σήμερα. Δοκίμασε ξανά αύριο.');
+    expect(postErrorMessage('daily_limit')).toBe('Έφτασες το όριο αναρτήσεων για σήμερα. Δοκίμασε ξανά αύριο.');
     expect(postErrorMessage('body_too_long')).toBe('Έως 1000 χαρακτήρες.');
     expect(postErrorMessage('comment_length')).toBe('Τα σχόλια έχουν από 1 έως 500 χαρακτήρες.');
     expect(postErrorMessage('not_found')).toBe('Αυτή η ανάρτηση δεν είναι διαθέσιμη.');
@@ -91,12 +91,12 @@ describe('Greek', () => {
 
   it('the guidelines in Greek; the child-safety lines match the Terms where they say the same', () => {
     expect(GUIDELINES.map((s) => s.heading)).toEqual([
-      'Να σέβεσαι',
+      'Σεβασμός',
       'Καθαρό περιεχόμενο',
       'Σεβασμός ιδιωτικότητας',
       'Κάτω των 18',
       'Ασφάλεια παιδιών',
-      'Αν τους παραβείς',
+      'Παραβάσεις',
     ]);
     expect(GUIDELINES).toContain(CHILD_SAFETY);
     expect(CHILD_SAFETY.heading).toBe(TERMS_CHILD_SAFETY_EL.heading);
@@ -104,7 +104,7 @@ describe('Greek', () => {
     expect(CHILD_SAFETY.points[2]).toBe('Εξετάζουμε κάθε αναφορά μέσα σε 24 ώρες.');
     expect(TERMS_POSTS_EL.bullets.join(' ')).toContain(CHILD_SAFETY.points[2]);
     expect(CHILD_SAFETY.points.join(' ')).toContain(SAFETY_EMAIL);
-    expect(GUIDELINES.at(-1)?.points[1]).toBe(`Ένσταση με email: ${SAFETY_EMAIL}.`);
+    expect(GUIDELINES.at(-1)?.points[1]).toBe(`Για ένσταση, στείλε email στο ${SAFETY_EMAIL}.`);
     for (const s of GUIDELINES) {
       expect(s.heading).not.toMatch(/[A-Za-z]/);
       for (const p of s.points) expect(p.replace(SAFETY_EMAIL, '').replace(/spam|email/g, '')).not.toMatch(/[A-Za-z]/);

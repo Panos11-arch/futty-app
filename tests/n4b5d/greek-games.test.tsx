@@ -116,7 +116,7 @@ function cutGreek(): string[] {
 
 /** One-line Greek words the screens keep from before (fixed slots), each
  *  measured below to be no wider than the English it replaces, or a name. */
-const ONE_LINE_OK = /^(Φίλοι|Άτομο [12]|Εσύ|Μποτ|Σειρά σου|\d+δ|Λάθος: .+|Ήδη χρησιμοποιήθηκε: .+|Τέλος χρόνου|Το μποτ αστόχησε|.+ \(εσύ\))$/;
+const ONE_LINE_OK = /^(Φίλοι|Άτομο [12]|Εσύ|Η\/Υ|Σειρά σου|\d+δ|Λάθος: .+|Ήδη χρησιμοποιήθηκε: .+|Τέλος χρόνου|Ο υπολογιστής αστόχησε|.+ \(εσύ\))$/;
 
 /** The server's game titles and subtitles (Greek in these fixtures; N4c's):
  *  the game card keeps them to one line at 100%, as before this step. */
@@ -241,7 +241,7 @@ describe.each(CASES)('Futty Games in Greek, %s, %s', (scheme, _label, slider, ph
       'Δεν το βρήκες',
       'Πλέγμα για δύο',
       'Παίξε με φίλο',
-      'Παίξε με το μποτ',
+      'Παίξε με τον υπολογιστή',
       'Η σημερινή κατάταξη',
       'Δες όλα',
       'Premium Plus: απεριόριστες ζωές, χωρίς διαφημίσεις',
@@ -419,6 +419,41 @@ describe.each(CASES)('Futty Games in Greek, %s, %s', (scheme, _label, slider, ph
     expectGreekOnly(['Κέρδισες', 'Παίξε ξανά', 'Πήγαινε στα παιχνίδια']);
   });
 
+  it('the Grid for two against the bot: «Η/Υ» on screen, «Υπολογιστής» read aloud', async () => {
+    mockParams = { mode: 'bot' };
+    mockDuo = {
+      phase: { status: 'playing', game: { gameId: 'g', mode: 'bot', level: 'beginner', rows: [], cols: [], cells: [], marks: [] } },
+      state: { ...initialDuoState(), turn: 'o', last: { mark: 'o', square: null, result: 'bot_miss' } },
+      firstMark: 'x',
+      secondsLeft: null,
+      busy: false,
+      actionError: null,
+      botsTurn: true,
+    };
+    await at(<GridDuoScreen />, scheme, slider, phone);
+    expect(screen.getAllByText('Η/Υ')).toHaveLength(2);
+    expectGreekOnly(['Εσύ', 'Ο υπολογιστής αστόχησε']);
+    expect(screen.getByTestId('duo-side-o').props.accessibilityLabel).toBe('Υπολογιστής, O');
+    expect(screen.getByTestId('duo-side-x').props.accessibilityLabel).toBe('Εσύ, X');
+    expect(screen.getByTestId('duo-turn').props.accessibilityLabel).toBe('Υπολογιστής · O');
+  });
+
+  it('the Grid for two, the bot won: «Νίκη: Η/Υ», read as «Νίκη: Υπολογιστής»', async () => {
+    mockParams = { mode: 'bot' };
+    mockDuo = {
+      phase: { status: 'playing', game: { gameId: 'g', mode: 'bot', level: 'beginner', rows: [], cols: [], cells: [], marks: [] } },
+      state: { ...initialDuoState(), outcome: { kind: 'win', mark: 'o', line: [0, 1, 2] } },
+      firstMark: 'x',
+      secondsLeft: null,
+      busy: false,
+      actionError: null,
+      botsTurn: false,
+    };
+    await at(<GridDuoScreen />, scheme, slider, phone);
+    expect(screen.getByTestId('duo-outcome')).toHaveTextContent('Νίκη: Η/Υ');
+    expect(screen.getByTestId('duo-outcome').props.accessibilityLabel).toBe('Νίκη: Υπολογιστής');
+  });
+
   it('the leaderboard: title, games, periods, your row and its points', async () => {
     mockBoard = {
       status: 'ready',
@@ -443,15 +478,21 @@ describe('Greek words in one-line slots fit like the English', () => {
     ['Player 1', 'Άτομο 1', 'Inter_600SemiBold', 17],
     ['Player 2', 'Άτομο 2', 'Inter_600SemiBold', 17],
     ['You', 'Εσύ', 'Inter_600SemiBold', 17],
-    ['Bot', 'Μποτ', 'Inter_600SemiBold', 17],
+    ['Bot', 'Η/Υ', 'Inter_600SemiBold', 17],
     ['Your turn', 'Σειρά σου', 'Inter_500Medium', 14],
-    ['Bot missed', 'Το μποτ αστόχησε', 'Inter_500Medium', 14],
+    ['Bot missed', 'Ο υπολογιστής αστόχησε', 'Inter_500Medium', 14],
     ["Time's up", 'Τέλος χρόνου', 'Inter_500Medium', 14],
     ['Friends', 'Φίλοι', 'Inter_500Medium', 14],
   ];
 
   it.each(pairs)('%s -> %s fits a side of the bar (about 100 points at 100%%)', (_en, el, family, size) => {
     expect(textWidth(el, family, size)).toBeLessThanOrEqual(100 + (size === 14 ? 80 : 0));
+  });
+
+  it('«Η/Υ», the bot side, fits its slot at 200% too (34 points)', () => {
+    expect(textWidth('Η/Υ', 'Inter_600SemiBold', 34)).toBeLessThanOrEqual(100);
+    // The full word would not fit even at 100%: why the bar shows «Η/Υ».
+    expect(textWidth('Υπολογιστής', 'Inter_600SemiBold', 17)).toBeGreaterThan(100);
   });
 
   it('a side name is at most a few points wider than the English one', () => {
