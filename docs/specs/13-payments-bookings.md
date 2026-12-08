@@ -388,7 +388,9 @@ The trade-off: the venue's protection is now the debt block, not money already h
 **Replaces, for bookings made once it ships,** the fixed 6-hour cutoff, the €1 kept per player and every credit refund in "Cancellations and refunds" below. Bookings made before it keep the rules they were made with. Mockups: the "Futty new features" design canvas, row 1.
 
 - **Each venue picks when refunds stop:** 6, 12 or 24 hours before kickoff, in its dashboard. **Default 12 hours.** A change applies only to bookings made after it: each booking keeps the cutoff it was made with.
-- **It applies to every booking at the venue:** private bookings, public matches, La Rouleta quick tournaments and Losers pay. Losers pay's free cancel follows the venue's cutoff instead of 6 hours; its other timings are unchanged. Tournament entry (S10B) keeps its own rules.
+- **It applies to every booking at the venue:** private bookings, public matches, La Rouleta quick tournaments and Losers pay. Tournament entry (S10B) keeps its own rules.
+- **Only the refund timings follow the booking's cutoff (Panos, 7 December, P1a):** the refund windows; the non-refundable notice and immediate capture (and the end of the free hour); and side or Losers pay pull-out, early or late. Everything else stays on app_rules' 6 hours: the no-opponent "Pay the whole pitch and play / Cancel free" deadline and its reminder (half pitch and Losers pay), switching 5 v 5 ↔ 6 v 6, and the short-game notice. Those aren't refunds, and a 24-hour cutoff would close the no-opponent choice the moment it opens.
+- **A booking keeps the cancellation rules that applied when it was made** (its own cutoff, fee and policy, stamped when it is booked). Bookings made before this policy keep 6 hours, €1 and credit. The Terms say this sentence, with no date.
 - **Three windows for each player:**
   1. **Free:** within 1 hour of paying, everything comes back. The free hour ends at the cutoff if that comes first; a player who books inside the cutoff has no free hour (as today).
   2. **From then until the cutoff:** **€0.50 is kept** (it replaces the €1) and the rest goes back to the card. On a €6.45 share: €5.95 back; Futty keeps €0.15 after Stripe's €0.35.
@@ -399,6 +401,31 @@ The trade-off: the venue's protection is now the debt block, not money already h
 - **5 v 5 → 6 v 6:** the €1.00 difference goes back to each player's card as a partial refund (a credit-paid part to its credit), instead of venue credit.
 - **What players see:** the booking and checkout show three moments in Cyprus time, worked out by the server for that player: "Free cancel until 18:42", "€0.50 fee until 06:00" (with "€5.95 back to your card"), "No refund after 06:00", with the day when it isn't today. Checkout shows them under "If you pay now". A player with no free hour sees only the lines that apply.
 - **Loading screen:** a rotating tip explains the policy in one line.
+- **Ticked cash (Panos, 7 December, P1a):** in window 2 the €0.50 is kept from the €0.45 card fee first, then from the cash. The venue hands the rest of the cash back. The part kept from the cash is money the venue holds for Futty: it is recorded as a venue payable (reason `cancel_fee_from_cash`) and taken from the venue's next payout, like Stripe's fee when the venue cancels. The dashboard lists the player's name and "Hand back €X.XX in cash" until staff tick it as handed back. The 5 v 5 → 6 v 6 difference for a ticked cash player is handed back in cash the same way. A cash player not ticked (only the €0.45 card fee paid) has the €0.45 kept in window 2, nothing back and no venue payable; within the free hour the €0.45 goes back to the card.
+- **Disputed credit (C1):** a share paid with credit from a disputed purchase comes back to that credit still frozen.
+
+### Worked examples (venue cancellation policy)
+
+Pitch €60.00, 5 v 5, €0.45 fee, venue cutoff 12 hours. Every booking still balances in the daily money check.
+
+| # | Case | What happens |
+| :---- | :---- | :---- |
+| 1 | €6.45 share by card, window 2 | €0.50 kept, **€5.95 back to the card**. Futty keeps €0.15 after Stripe's €0.35; the venue gets nothing. |
+| 2 | €6.45 share paid with credit, window 2 | €0.50 kept from the credit, **€5.95 back to the same credit**, same expiry. Nothing at Stripe. |
+| 3 | €5.00 credit + €1.45 card, window 2 | €0.50 kept from the card part: **€0.95 back to the card, €5.00 back to the credit**. |
+| 4 | Premium player, €6.00 share by card, window 2 | €0.50 kept, **€5.50 back to the card**. |
+| 5 | Paid within the free hour, more than 12 hours ahead | Everything back (the hold is released). |
+| 6 | Paid 11 hours before kickoff | No free hour: taken at once after accepting "non-refundable"; cancelling gives nothing back. |
+| 7 | Cancelled exactly 12 hours before kickoff / 11 h 59 min before | Window 2 (€5.95 back) / nothing back. |
+| 8 | The venue changes its cutoff from 12 to 24 hours after a booking | That booking keeps 12; the next one gets 24. |
+| 9 | Booker cancels the whole team, 9 other payments taken | **€4.50** charged to the booker (9 × €0.50); each other player gets €6.45 back to the card at once. |
+| 10 | Booker paid for everyone (€64.50), window 2 | **€5.00 kept** (10 × €0.50), **€59.50 back to the card**. |
+| 11 | The venue cancels | Every player's whole share back at once (card to card, credit to credit); no 48-hour choice; the venue owes Stripe's fee (€0.35 on a €6.45 payment). |
+| 12 | 5 v 5 → 6 v 6 (€6.00 → €5.00 a player) | **€1.00 back** to each card as a partial refund (a credit-paid share: €1.00 back to its credit; a ticked cash player: €1.00 handed back in cash). A held payment gets it when it's taken. |
+| 13 | Ticked cash: €6.00 cash + €0.45 card fee, window 2 | Card fee kept (€0.45), **€0.05 kept from the cash** (the venue owes Futty €0.05 from its next payout), **€5.95 handed back in cash**. |
+| 14 | Cash not ticked (only the €0.45 card fee), window 2 / free hour | €0.45 kept, nothing back, no venue payable / €0.45 back to the card. |
+| 15 | Losers pay player, window 2 | €0.50 taken from his hold (all Futty's), the rest of the hold released, no credit. |
+| 16 | A booking made before the policy | Unchanged: 6 hours, €1 kept, the rest as credit, the venue's cancel with the 48-hour choice. |
 
 ## Cancellations and refunds
 
