@@ -177,6 +177,9 @@ export const PILOT_FILES = [
   'lib/notification-words.ts',
   // N4b-1b: the rest of Account (tests/n4b1b/files.ts).
   ...N4B_1B_FILES,
+  // P2: switching after booking, 7 v 7 -> 5 v 5 included.
+  'components/booking/switch-format.tsx',
+  'lib/booking-switch.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */

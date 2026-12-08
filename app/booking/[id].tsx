@@ -42,7 +42,7 @@ import { cancelFree, payOtherHalf, playWholeFromHolds } from '@/lib/booking-oppo
 import { useLoad } from '@/lib/booking-search';
 import { addBookingPlayer } from '@/lib/booking-shares';
 import { useInviteMany } from '@/lib/use-invite-many';
-import { switchPlayersPerSide } from '@/lib/booking-switch';
+import { switchPlayersPerSide, type SwitchChoices } from '@/lib/booking-switch';
 import { isBookingInCalendar, removeBookingFromCalendar } from '@/lib/calendar';
 import { describeFunctionError } from '@/lib/edge-functions';
 import { appleMapsUrl, googleMapsUrl } from '@/lib/venue-page';
@@ -168,8 +168,8 @@ function BookingDetail() {
   }
 
   // P12: the server switches and tells every player; the screen reloads.
-  async function switchFormat(to: 5 | 6): Promise<string | null> {
-    const error = await switchPlayersPerSide(id, to);
+  async function switchFormat(to: 5 | 6, choices?: SwitchChoices): Promise<string | null> {
+    const error = await switchPlayersPerSide(id, to, choices);
     if (error) {
       haptic.error();
       return error;

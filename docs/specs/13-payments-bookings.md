@@ -555,6 +555,15 @@ A 7-a-side game is played on two 5-a-side pitches combined (a venue combination,
   - **Who:** either captain, once both teams have joined, until 6 hours before kickoff, once per booking. The captain whose team has more than 5 switches when the other team has 5 or fewer, and marks his own extra players Bench or Remove as above. Both teams are told.
   - **Money:** each team pays half of the venue's 5-a-side price, split between its own players left (5, or more with benched players; leftover cents on the captain's share). With a €60 5-a-side price: €30 a team, €6.00 each with 5. Differences go back to the card or are topped up after the match as above.
 
+**Worked examples (P2, whole pitch).** 7-a-side €100.00 on Pitch 1 + 2, 5-a-side €60.00; 14 players paid €7.14 + €0.45 each (the booker €7.18 + €0.45). Each one is a test in `supabase/tests/pay-switching-6-seven-to-five.test.sql`, which also checks the booking balances in the daily money check and that Pitch 2 can be booked at once.
+
+| The booker marks | Players left | New part each (booker) | Back to each card (booker) | Each removed player gets back | Venue's payout (5-a-side price − €0.05 × players left) |
+| :---- | :---- | :---- | :---- | :---- | :---- |
+| 4 removed | 10 | €6.00 (€6.00) | €1.14 (€1.18) | €7.59 (a Premium player €7.14) | €59.50 |
+| 2 benched, 2 removed | 12 | €5.00 (€5.00) | €2.14 (€2.18) | €7.59 | €59.40 |
+| 1 benched, 3 removed | 11 | €5.45 (€5.50) | €1.69 (€1.68) | €7.59 | €59.45 |
+| The booker paid for everyone, 4 removed | 10 | — | €40.00 to the booker | nothing (their spots just go) | €59.50 |
+
 ## La Rouleta quick tournaments (decided by Panos, 7 December)
 The name is "La Rouleta" (Panos, 7 December; first called Americano).
 - **What:** 4 teams, 2 hours, on **two pitches side by side** of the same format. Three rounds of 30 minutes (each team plays every other team once), then 30 minutes for the **final** (1st v 2nd, pitch 1) and the **third-place game** (3rd v 4th, pitch 2). Every team plays 4 games.
