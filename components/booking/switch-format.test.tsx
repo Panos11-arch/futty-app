@@ -5,6 +5,7 @@ import { SwitchFormat, type SwitchFormatProps } from '@/components/booking/switc
 import { loadWithFile } from '@/components/ui/test-utils';
 import { switchInfo } from '@/lib/booking-detail.fixtures';
 import { switchErrorMessage, type SevenSwitchInfo, type SevenSwitchRow } from '@/lib/booking-switch';
+import { i18n } from '@/lib/i18n';
 
 // The confirm sheet is a Modal: load it with the file, not in the first test.
 loadWithFile(Modal, SwitchFormat);
@@ -250,5 +251,141 @@ describe('SwitchFormat: 7 v 7 -> 5 v 5', () => {
     await fireEvent.press(confirmButton());
     expect(await screen.findByText('The players have changed. Close this and try again.')).toBeTruthy();
     expect(screen.getByText('Now 5 v 5')).toBeTruthy();
+  });
+});
+
+// P2b (Panos, 8 December): a half-pitch 7 v 7 on Pitch 1 + 2 (€35.00 a team)
+// switching to 5 v 5 (€30.00 a team), with spec 13's P2b amounts as
+// booking_switch_info sends them to each captain: team A 7 at €5.00, team B
+// 5 at €5.00.
+const HALF_ROWS: SevenSwitchRow[] = [
+  { benched: 0, players: 5, money: 'extra', each_cents: 100, booker_money: 'extra', booker_cents: 100 },
+  { benched: 1, players: 6, money: 'none', each_cents: 0, booker_money: 'none', booker_cents: 0 },
+  { benched: 2, players: 7, money: 'refund', each_cents: 72, booker_money: 'refund', booker_cents: 68 },
+];
+
+function halfInfo(overrides: Partial<SevenSwitchInfo> = {}): SevenSwitchInfo {
+  return sevenInfo({
+    money: 'extra',
+    each_cents: 100,
+    booker_cents: 100,
+    half: true,
+    team: 'a',
+    extras_needed: 2,
+    extra_players: [5, 6].map((n) => ({
+      share_id: `a${n}`,
+      name: `A player ${n}`,
+      refund_cents: n === 6 ? 500 : 545,
+      held_cents: 0,
+      cash_back_cents: 0,
+    })),
+    money_by_benched: HALF_ROWS,
+    other_money: { players: 5, money: 'extra', each_cents: 100, booker_money: 'extra', booker_cents: 100, pay_all: false },
+    team_price_cents: 3000,
+    ...overrides,
+  });
+}
+
+/** Team B's captain when both teams have 5: nothing to mark. */
+const halfBothFive = (overrides: Partial<SevenSwitchInfo> = {}) =>
+  halfInfo({ team: 'b', extras_needed: 0, extra_players: [], money_by_benched: [HALF_ROWS[0]], ...overrides });
+
+describe('SwitchFormat: a half-pitch 7 v 7 -> 5 v 5', () => {
+  it('the captain who switches marks his own players above 5; both teams get a money line', async () => {
+    // Side A's captain is the booker; isBooker doesn't matter on a half pitch.
+    const p = await openSeven({ info: halfInfo(), isBooker: false });
+    expect(screen.getByText('Now 5 v 5')).toBeTruthy();
+    expect(screen.getByText(/Mark 2 players Bench or Remove\.$/)).toBeTruthy();
+    expect(screen.getByText('A player 5')).toBeTruthy();
+    expect(screen.getByText('A player 6')).toBeTruthy();
+    expect(screen.getByText('0 of 2 marked')).toBeTruthy();
+    expect(screen.getByText('Mark the players to see the money.')).toBeTruthy();
+    expect(screen.getByText('Other team: 5 share €30.00; each tops up €1.00 later.')).toBeTruthy();
+    expect(screen.getByText("Both teams' players are told.")).toBeTruthy();
+    expect(screen.getByText('Pitch 2 will be free for others.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByTestId('switch-remove-a5'));
+    await fireEvent.press(screen.getByTestId('switch-remove-a6'));
+    expect(screen.getByText('Removed: gets €5.45 back.')).toBeTruthy();
+    // A Premium player paid no fee.
+    expect(screen.getByText('Removed: gets €5.00 back.')).toBeTruthy();
+    expect(screen.getByText('Your team: 5 share €30.00; each tops up €1.00 later.')).toBeTruthy();
+    await fireEvent.press(confirmButton());
+    expect(p.onSwitch).toHaveBeenCalledWith(5, { a5: 'remove', a6: 'remove' });
+  });
+
+  it('2 benched: €0.72 back each, you €0.68', async () => {
+    await openSeven({ info: halfInfo() });
+    await fireEvent.press(screen.getByTestId('switch-bench-a5'));
+    await fireEvent.press(screen.getByTestId('switch-bench-a6'));
+    expect(screen.getByText('Your team: 7 share €30.00, €0.72 back each, you €0.68.')).toBeTruthy();
+  });
+
+  it('both teams have 5: the other captain switches too, with nothing to mark', async () => {
+    const p = await openSeven({ info: halfBothFive(), isBooker: false });
+    expect(screen.queryByText(/marked$/)).toBeNull();
+    expect(screen.queryByTestId('switch-bench-a5')).toBeNull();
+    expect(screen.getByText('Your team: 5 share €30.00; each tops up €1.00 later.')).toBeTruthy();
+    expect(screen.getByText('Other team: 5 share €30.00; each tops up €1.00 later.')).toBeTruthy();
+    expect(isDisabled()).toBe(false);
+    await fireEvent.press(confirmButton());
+    expect(p.onSwitch).toHaveBeenCalledWith(5);
+  });
+
+  it("the captain whose team has 5 or fewer, while the other has more: the server's message, no Switch", async () => {
+    await render(
+      <SwitchFormat
+        {...props({
+          info: halfBothFive({ can_switch: false, refusal: 'other_captain_switches' }),
+          isBooker: false,
+          playersPerSide: 7,
+        })}
+      />,
+    );
+    expect(
+      screen.getByText('The other team has over 5, so their captain switches.'),
+    ).toBeTruthy();
+    expect(button('Switch to 5 v 5')).toBeNull();
+    expect(screen.queryByText(/You can switch once/)).toBeNull();
+  });
+
+  it('both teams have more than 5: why nobody can switch', async () => {
+    await render(
+      <SwitchFormat {...props({ info: halfInfo({ can_switch: false, refusal: 'both_teams_over_five' }), playersPerSide: 7 })} />,
+    );
+    expect(screen.getByText("Both teams have over 5 players, so nobody can switch.")).toBeTruthy();
+    expect(button('Switch to 5 v 5')).toBeNull();
+  });
+
+  it.each([
+    ['a player who is not a captain (the server sends nothing)', { info: null, isBooker: false }],
+    ['the booking has started or was cancelled', { info: halfBothFive({ can_switch: false, refusal: 'other_captain_switches' }), live: false }],
+    ['already switched', { info: halfInfo({ switched: true, can_switch: false, refusal: 'already_switched' }) }],
+  ])('nothing for %s', async (_, overrides) => {
+    await render(<SwitchFormat {...props({ playersPerSide: 7, ...(overrides as Partial<SwitchFormatProps>) })} />);
+    expect(button('Switch to 5 v 5')).toBeNull();
+    expect(screen.queryByText(/The other team has over 5/)).toBeNull();
+    expect(screen.queryByText(/You can switch once/)).toBeNull();
+  });
+
+  it('in Greek: "Αλλαγή σε 5x5" and both teams\' money lines', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      const p = props({ info: halfInfo(), playersPerSide: 7 });
+      await render(<SwitchFormat {...p} />);
+      await fireEvent.press(screen.getByRole('button', { name: 'Αλλαγή σε 5x5' }));
+      expect(screen.getByText('Τώρα 5x5')).toBeTruthy();
+      await fireEvent.press(screen.getByTestId('switch-remove-a5'));
+      await fireEvent.press(screen.getByTestId('switch-remove-a6'));
+      expect(
+        screen.getByText('Η ομάδα σου: 5 άτομα μοιράζονται 30,00 €· κάθε άτομο πληρώνει 1,00 € επιπλέον μετά τον αγώνα.'),
+      ).toBeTruthy();
+      expect(
+        screen.getByText('Η άλλη ομάδα: 5 άτομα μοιράζονται 30,00 €· κάθε άτομο πληρώνει 1,00 € επιπλέον μετά τον αγώνα.'),
+      ).toBeTruthy();
+      expect(screen.getByText('Ενημερώνονται τα άτομα και των δύο ομάδων.')).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

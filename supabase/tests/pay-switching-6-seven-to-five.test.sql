@@ -588,12 +588,13 @@ begin
   assert public.booking_switch_info(v_half.id, v_half.created_by) @> '{"can_switch": false, "refusal": "not_switchable"}',
     'shown as not switchable';
 
-  -- A half pitch is P2b.
+  -- A half pitch follows P2b (pay-switching-7-half-pitch.test.sql): its
+  -- captains switch, so a booker who captains no side can't.
   v_half := tests.p2_booking('p2-half', p_others => 0);
   perform tests.pay_ago((tests.player(v_half.id, 0)).id, 'pi_p2half_0', interval '2 hours');
   update public.venue_bookings set booking_kind = 'half' where id = v_half.id;
   assert tests.error_as(v_half.created_by, format('select public.switch_players_per_side(%L, 5)', v_half.id))
-         = 'not_switchable', 'not a half pitch yet';
+         = 'not_captain', 'a half pitch: its captains only';
 end $$;
 
 -- Who may call what.

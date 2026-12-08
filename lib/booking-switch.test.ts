@@ -4,6 +4,10 @@ import { switchInfo } from '@/lib/booking-detail.fixtures';
 import {
   allMarked,
   cyprusDayTimeLabel,
+  halfOtherLine,
+  halfTeamLine,
+  halfWaitingMessage,
+  isHalfSwitch,
   isSevenSwitch,
   moneyRowFor,
   sevenFreedLine,
@@ -289,6 +293,146 @@ describe('P2: 7 v 7 -> 5 v 5', () => {
     try {
       expect(sevenFreedLine(sevenInfo())).toBe('Το Pitch 2 θα είναι ελεύθερο για άλλους.');
       expect(switchButtonLabel(5)).toBe('Αλλαγή σε 5x5');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+});
+
+// P2b (Panos, 8 December): a half-pitch 7 v 7 (two teams, each paying half)
+// switching to 5 v 5, with spec 13's P2b worked-example amounts as
+// booking_switch_info sends them to side A's captain: 7-a-side €70.00 on
+// Pitch 1 + 2, 5-a-side €60.00 (€30.00 a team); team A 7 at €5.00, team B 5
+// at €5.00.
+function halfInfo(overrides: Partial<SevenSwitchInfo> = {}): SevenSwitchInfo {
+  return {
+    ...switchInfo({ money: 'extra', each_cents: 100, booker_cents: 100 }),
+    half: true,
+    team: 'a',
+    from_players_per_side: 7,
+    to_players_per_side: 5,
+    pay_all: false,
+    extras_needed: 2,
+    extra_players: [5, 6].map((n) => ({
+      share_id: `a${n}`,
+      name: `A player ${n}`,
+      refund_cents: n === 6 ? 500 : 545,
+      held_cents: 0,
+      cash_back_cents: 0,
+    })),
+    money_by_benched: [
+      { benched: 0, players: 5, money: 'extra', each_cents: 100, booker_money: 'extra', booker_cents: 100 },
+      { benched: 1, players: 6, money: 'none', each_cents: 0, booker_money: 'none', booker_cents: 0 },
+      { benched: 2, players: 7, money: 'refund', each_cents: 72, booker_money: 'refund', booker_cents: 68 },
+    ],
+    other_money: { players: 5, money: 'extra', each_cents: 100, booker_money: 'extra', booker_cents: 100, pay_all: false },
+    new_price_cents: 6000,
+    team_price_cents: 3000,
+    kept_pitch: 'Pitch 1',
+    freed_pitch: 'Pitch 2',
+    ...overrides,
+  };
+}
+
+describe('P2b: a half-pitch 7 v 7 -> 5 v 5', () => {
+  it('either captain the server lets switch, booker or not', () => {
+    expect(isHalfSwitch(halfInfo())).toBe(true);
+    expect(isHalfSwitch(switchInfo())).toBe(false);
+    expect(switchTarget(halfInfo(), true)).toBe(5);
+    expect(switchTarget(halfInfo({ team: 'b' }), false)).toBe(5);
+    expect(switchTarget(halfInfo({ can_switch: false, refusal: 'other_captain_switches' }), false)).toBeNull();
+    expect(switchTarget(halfInfo({ switched: true, can_switch: false }), true)).toBeNull();
+  });
+
+  it('the captain who waits for the other captain is told why; nobody else is', () => {
+    expect(halfWaitingMessage(halfInfo({ can_switch: false, refusal: 'other_captain_switches', extras_needed: 0 }))).toBe(
+      'The other team has over 5, so their captain switches.',
+    );
+    expect(halfWaitingMessage(halfInfo({ can_switch: false, refusal: 'both_teams_over_five', extras_needed: 0 }))).toBe(
+      "Both teams have over 5 players, so nobody can switch.",
+    );
+    expect(halfWaitingMessage(halfInfo())).toBeNull();
+    expect(halfWaitingMessage(halfInfo({ can_switch: false, refusal: 'switch_closed' }))).toBeNull();
+    expect(halfWaitingMessage(halfInfo({ switched: true, can_switch: false, refusal: 'already_switched' }))).toBeNull();
+    expect(halfWaitingMessage(sevenInfo({ can_switch: false, refusal: 'other_captain_switches' }))).toBeNull();
+    expect(halfWaitingMessage(null)).toBeNull();
+  });
+
+  it("his team's money line, from the server's row for the number benched", () => {
+    expect(halfTeamLine(halfInfo(), {})).toBe('Mark the players to see the money.');
+    expect(halfTeamLine(halfInfo(), { a5: 'remove', a6: 'remove' })).toBe(
+      'Your team: 5 share €30.00; each tops up €1.00 later.',
+    );
+    expect(halfTeamLine(halfInfo(), { a5: 'bench', a6: 'remove' })).toBe(
+      'Your team: 6 share €30.00, no money changes.',
+    );
+    expect(halfTeamLine(halfInfo(), { a5: 'bench', a6: 'bench' })).toBe(
+      'Your team: 7 share €30.00, €0.72 back each, you €0.68.',
+    );
+  });
+
+  it("the other team's line, and both teams with 5", () => {
+    expect(halfOtherLine(halfInfo())).toBe(
+      'Other team: 5 share €30.00; each tops up €1.00 later.',
+    );
+    const both = halfInfo({ extras_needed: 0, extra_players: [], money_by_benched: [
+      { benched: 0, players: 5, money: 'extra', each_cents: 100, booker_money: 'extra', booker_cents: 100 },
+    ] });
+    expect(halfTeamLine(both, {})).toBe('Your team: 5 share €30.00; each tops up €1.00 later.');
+  });
+
+  it('a captain who paid for everyone, on either team', () => {
+    const own = halfInfo({
+      pay_all: true,
+      money_by_benched: [
+        { benched: 0, players: 5, money: 'none', each_cents: 0, booker_money: 'refund', booker_cents: 500 },
+        { benched: 1, players: 6, money: 'none', each_cents: 0, booker_money: 'refund', booker_cents: 500 },
+        { benched: 2, players: 7, money: 'none', each_cents: 0, booker_money: 'refund', booker_cents: 500 },
+      ],
+    });
+    expect(halfTeamLine(own, { a5: 'remove', a6: 'remove' })).toBe('Your team: now €30.00, €5.00 back to your card.');
+    expect(sevenPlayerLine(own, own.extra_players[0], 'remove')).toBe('Removed: you paid for everyone, so the spot goes.');
+    const other = halfInfo({
+      other_money: { players: 5, money: 'none', each_cents: 0, booker_money: 'refund', booker_cents: 500, pay_all: true },
+    });
+    expect(halfOtherLine(other)).toBe("Other team: now €30.00, €5.00 back to their captain's card.");
+  });
+
+  it("an odd 5-a-side price: the other team's captain carries the cents", () => {
+    const odd = halfInfo({
+      team_price_cents: 2277,
+      other_money: { players: 5, money: 'refund', each_cents: 45, booker_money: 'refund', booker_cents: 43, pay_all: false },
+    });
+    expect(halfOtherLine(odd)).toBe(
+      'Other team: 5 share €22.77, €0.45 back each, captain €0.43.',
+    );
+  });
+
+  it('the half-pitch refusals in words', () => {
+    expect(switchErrorMessage('not_captain')).toBe("Only a team's captain can switch this booking.");
+    expect(switchErrorMessage('opponent_not_joined')).toBe(
+      "The other team hasn't joined yet, so you can't switch.",
+    );
+    expect(switchErrorMessage('other_captain_switches')).toBe(
+      'The other team has over 5, so their captain switches.',
+    );
+    expect(switchErrorMessage('both_teams_over_five')).toBe(
+      "Both teams have over 5 players, so nobody can switch.",
+    );
+  });
+
+  it('in Greek too', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      expect(halfTeamLine(halfInfo(), { a5: 'remove', a6: 'remove' })).toBe(
+        'Η ομάδα σου: 5 άτομα μοιράζονται 30,00 €· κάθε άτομο πληρώνει 1,00 € επιπλέον μετά τον αγώνα.',
+      );
+      expect(halfOtherLine(halfInfo())).toBe(
+        'Η άλλη ομάδα: 5 άτομα μοιράζονται 30,00 €· κάθε άτομο πληρώνει 1,00 € επιπλέον μετά τον αγώνα.',
+      );
+      expect(switchErrorMessage('both_teams_over_five')).toBe(
+        'Και οι δύο ομάδες έχουν πάνω από 5 άτομα, οπότε δεν γίνεται αλλαγή.',
+      );
     } finally {
       await i18n.changeLanguage('en');
     }

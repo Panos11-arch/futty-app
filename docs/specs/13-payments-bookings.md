@@ -554,6 +554,21 @@ A 7-a-side game is played on two 5-a-side pitches combined (a venue combination,
 - **Half-pitch bookings (two teams, each paying half; Panos, 8 December).** Today a half-pitch booking can't switch at all; 7 v 7 → 5 v 5 becomes possible:
   - **Who:** either captain, once both teams have joined, until 6 hours before kickoff, once per booking. The captain whose team has more than 5 switches when the other team has 5 or fewer, and marks his own extra players Bench or Remove as above. Both teams are told.
   - **Money:** each team pays half of the venue's 5-a-side price, split between its own players left (5, or more with benched players; leftover cents on the captain's share). With a €60 5-a-side price: €30 a team, €6.00 each with 5. Differences go back to the card or are topped up after the match as above.
+  - **A short team (Panos, 8 December):** a half-pitch share is priced at the side's half ÷ 7, so a short side's gap is topped up after the match. A team of 5 on a €70.00 7-a-side paid €5.00 each and would top up €2.00 each; after the switch it tops up €1.00 each to €6.00, and nothing goes back to its cards.
+  - **"Pay the whole pitch and play" (Panos, 8 December):** after "Pay the whole pitch and play" the booking can't switch: one team holds both halves.
+  - **Refused (P2b):** before team B joins, less than 6 hours before kickoff, a second time, by the captain whose team has 5 or fewer while the other has more, when both teams have more than 5, marking the other team's player (or the captain himself), Losers pay and Gipedo Pano, and a 7 v 7 on a single 7-a-side pitch.
+
+**Worked examples (P2b, half pitch).** 7-a-side €70.00 on Pitch 1 + 2 (€35.00 a team), 5-a-side €60.00 (€30.00 a team); team A 7 players and team B 5, each paid €5.00 + €0.45 (a share is the side's half ÷ 7). Each one is a test in `supabase/tests/pay-switching-7-half-pitch.test.sql`, which also checks the booking balances in the daily money check and that Pitch 2 can be booked at once.
+
+| Case | Team A after the switch | Team B after the switch | Removed players get back | Venue's payout (5-a-side price − €0.05 × players left) |
+| :---- | :---- | :---- | :---- | :---- |
+| A's captain removes 2 | 5 at €6.00: each tops up €1.00 after the match | 5 at €6.00: each tops up €1.00 after the match (instead of €2.00) | €5.45 each (a Premium player €5.00) | €60.00 − 10 × €0.05 = €59.50 |
+| A benches 1 and removes 1 | 6 at €5.00: no change | €1.00 top-up each | €5.45 | €59.45 |
+| A benches 2 | 7 at €4.28, the captain €4.32: €0.72 back to each card (the captain €0.68) | €1.00 top-up each | — | €59.40 |
+| Both teams 5: either captain switches, nothing to mark | 5 at €6.00: €1.00 top-up each | 5 at €6.00: €1.00 top-up each | — | €59.50 |
+| A's captain paid for everyone (€35.00), removes 2 | €5.00 back to the captain's card | €1.00 top-up each | nothing (their spots just go) | €59.50 |
+| B's captain paid for everyone (7 places, €35.00); A's captain removes 2 | 5 at €6.00: €1.00 top-up each | €5.00 back to B's captain's card; nothing for B's players | €5.45 | €59.50 |
+| 5-a-side €45.55; A's captain removes 2 | €22.77 for 5: €4.55 each, the captain €4.57 (€0.45 back each, the captain €0.43) | the same | €5.45 | €45.55 − 10 × €0.05 = €45.05 (Futty absorbs the odd cent) |
 
 **Worked examples (P2, whole pitch).** 7-a-side €100.00 on Pitch 1 + 2, 5-a-side €60.00; 14 players paid €7.14 + €0.45 each (the booker €7.18 + €0.45). Each one is a test in `supabase/tests/pay-switching-6-seven-to-five.test.sql`, which also checks the booking balances in the daily money check and that Pitch 2 can be booked at once.
 

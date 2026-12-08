@@ -1,6 +1,7 @@
 // Switching after booking (P12; spec 13 "Switching after booking"): 5 v 5 /
 // 6 v 6, and (P2, Panos 8 December) a 7 v 7 on two 5-a-side pitches to 5 v 5
-// on one of them. Everything shown comes from booking_detail's 'switch'
+// on one of them; (P2b) on a half pitch too, by either captain, each team's
+// money on its own line. Everything shown comes from booking_detail's 'switch'
 // (booking_switch_info on the server): this file only puts the server's
 // amounts into words and the server's refusals into plain language. It never
 // adds, divides or works out an amount: the 7 v 7 money for each number of
@@ -51,7 +52,19 @@ export type SevenSwitchInfo = SwitchInfo & {
   new_price_cents: number | null;
   kept_pitch: string | null;
   freed_pitch: string | null;
+  /** P2b: a half pitch (two teams, each paying half), sent to its captains only. */
+  half?: boolean;
+  /** P2b: the caller's side. */
+  team?: 'a' | 'b';
+  /** P2b: each team's half of the 5-a-side price, rounded down by the server. */
+  team_price_cents?: number;
+  /** P2b: the other team's change, worked out by the server (5 players). */
+  other_money?: HalfOtherMoney;
 };
+
+/** P2b: the other team's change in pitch part, from the server. booker_*
+ *  is its captain's (who carries the leftover cents, or paid for everyone). */
+export type HalfOtherMoney = Omit<SevenSwitchRow, 'benched'> & { pay_all: boolean };
 
 export type SwitchChoice = 'bench' | 'remove';
 /** share id -> the booker's mark. */
@@ -61,10 +74,26 @@ export function isSevenSwitch(info: SwitchInfo | null | undefined): info is Seve
   return !!info && (info as Partial<SevenSwitchInfo>).from_players_per_side === 7;
 }
 
-/** The side the booking can switch to, when the caller may switch it now. */
+/** P2b: a half-pitch 7 v 7, as the server sends it to a captain. */
+export function isHalfSwitch(info: SwitchInfo | null | undefined): info is SevenSwitchInfo {
+  return isSevenSwitch(info) && info.half === true;
+}
+
+/** The side the booking can switch to, when the caller may switch it now.
+ *  P2b: on a half pitch either captain may, so the server's can_switch
+ *  decides, booker or not. */
 export function switchTarget(info: SwitchInfo | null | undefined, isBooker: boolean): 5 | 6 | null {
-  if (!isBooker || !info || !info.can_switch || info.switched) return null;
+  if (!info || !info.can_switch || info.switched) return null;
+  if (!isBooker && !isHalfSwitch(info)) return null;
   return info.to_players_per_side;
+}
+
+/** P2b: why a half-pitch captain can't switch, when it's the other team's
+ *  size that stops him (the other captain switches, or nobody can). */
+export function halfWaitingMessage(info: SwitchInfo | null | undefined): string | null {
+  if (!isHalfSwitch(info) || info.switched || info.can_switch) return null;
+  if (info.refusal !== 'other_captain_switches' && info.refusal !== 'both_teams_over_five') return null;
+  return switchErrorMessage(info.refusal);
 }
 
 export function switchButtonLabel(to: 5 | 6): string {
@@ -190,6 +219,47 @@ export function sevenMoneyLine(info: SevenSwitchInfo, choices: SwitchChoices, ca
   return t('bookingSwitch.seven.moneyNone', values);
 }
 
+/** P2b: the switching captain's team line, from the server's row for the
+ *  players he benched; price is his team's half, from the server. */
+export function halfTeamLine(info: SevenSwitchInfo, choices: SwitchChoices): string {
+  const row = moneyRowFor(info, choices);
+  if (!row || info.team_price_cents === undefined) return t('bookingSwitch.seven.moneyMarkFirst');
+  const price = formatEuros(info.team_price_cents);
+  const own = formatEuros(row.booker_cents);
+  if (info.pay_all) {
+    if (row.booker_money === 'refund') return t('bookingSwitch.half.teamPayAllBack', { price, own });
+    if (row.booker_money === 'extra') return t('bookingSwitch.half.teamPayAllMore', { price, own });
+    return t('bookingSwitch.half.teamPayAllNone', { price });
+  }
+  const values = { players: row.players, price, each: formatEuros(row.each_cents), own };
+  const showOwn = row.booker_cents !== row.each_cents || row.booker_money !== row.money;
+  if (row.money === 'refund') return t(showOwn ? 'bookingSwitch.half.teamRefundOwn' : 'bookingSwitch.half.teamRefund', values);
+  if (row.money === 'extra') return t(showOwn ? 'bookingSwitch.half.teamExtraOwn' : 'bookingSwitch.half.teamExtra', values);
+  return t('bookingSwitch.half.teamNone', values);
+}
+
+/** P2b: the other team's line, with the server's amounts. */
+export function halfOtherLine(info: SevenSwitchInfo): string | null {
+  const other = info.other_money;
+  if (!other || info.team_price_cents === undefined) return null;
+  const price = formatEuros(info.team_price_cents);
+  const own = formatEuros(other.booker_cents);
+  if (other.pay_all) {
+    if (other.booker_money === 'refund') return t('bookingSwitch.half.otherPayAllBack', { price, own });
+    if (other.booker_money === 'extra') return t('bookingSwitch.half.otherPayAllMore', { price, own });
+    return t('bookingSwitch.half.otherPayAllNone', { price });
+  }
+  const values = { players: other.players, price, each: formatEuros(other.each_cents), own };
+  const showOwn = other.booker_cents !== other.each_cents || other.booker_money !== other.money;
+  if (other.money === 'refund') {
+    return t(showOwn ? 'bookingSwitch.half.otherRefundOwn' : 'bookingSwitch.half.otherRefund', values);
+  }
+  if (other.money === 'extra') {
+    return t(showOwn ? 'bookingSwitch.half.otherExtraOwn' : 'bookingSwitch.half.otherExtra', values);
+  }
+  return t('bookingSwitch.half.otherNone', values);
+}
+
 /** The line above the button: the pitch the game keeps and the one freed,
  *  by the server's names. */
 export function sevenFreedLine(info: SevenSwitchInfo): string | null {
@@ -219,6 +289,15 @@ export function switchErrorMessage(code: string): string {
       return t('bookingSwitch.errors.choicesNeeded');
     case 'invalid_choices':
       return t('bookingSwitch.errors.invalidChoices');
+    // P2b: a half pitch.
+    case 'not_captain':
+      return t('bookingSwitch.errors.notCaptain');
+    case 'opponent_not_joined':
+      return t('bookingSwitch.errors.opponentNotJoined');
+    case 'other_captain_switches':
+      return t('bookingSwitch.errors.otherCaptainSwitches');
+    case 'both_teams_over_five':
+      return t('bookingSwitch.errors.bothOverFive');
     case 'not_switchable':
     case 'invalid_players_per_side':
       return t('bookingSwitch.errors.notSwitchable');
