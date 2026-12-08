@@ -7,9 +7,10 @@
 // and keeps the answer until the play is finished; the app only shows what
 // it returns and never sends a time, a result or a life count.
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
-import { type Footballer, type Position, yearsActive } from '@/lib/dream-teams';
+import { type Footballer, type Position, positionCode, positionName, yearsActive } from '@/lib/dream-teams';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import { dateFormat } from '@/lib/i18n/format';
+import { dateFormat, tCount } from '@/lib/i18n/format';
 
 export type GameStatus = 'play' | 'playing' | 'won' | 'lost';
 
@@ -143,28 +144,23 @@ export const GAME_ROUTES: Record<string, GameRoute> = {
   [QUIZ]: '/games/quiz',
 };
 
-const POSITION_NAMES: Record<Position, string> = {
-  GK: 'Goalkeeper',
-  DEF: 'Defender',
-  MID: 'Midfielder',
-  FWD: 'Forward',
-};
+const POSITION_IDS = new Set<string>(['GK', 'DEF', 'MID', 'FWD']);
 
 /** A clue's label and value. Flag colours are drawn, so their value is empty. */
 export function clueText(clue: Clue): { label: string; value: string } {
   switch (clue.kind) {
     case 'position':
-      return { label: 'Position', value: POSITION_NAMES[clue.value] ?? clue.value };
+      return { label: t('games.clues.position'), value: positionName(clue.value) };
     case 'active':
-      return { label: 'Years active', value: yearsActive(clue.value.from, clue.value.to) ?? '' };
+      return { label: t('games.clues.active'), value: yearsActive(clue.value.from, clue.value.to) ?? '' };
     case 'born':
-      return { label: 'Born', value: String(clue.value) };
+      return { label: t('games.clues.born'), value: String(clue.value) };
     case 'shirt':
-      return { label: 'Flag colours', value: '' };
+      return { label: t('games.clues.shirt'), value: '' };
     case 'nationality':
-      return { label: 'Nationality', value: clue.value };
+      return { label: t('games.clues.nationality'), value: clue.value };
     case 'initial':
-      return { label: 'First letter', value: clue.value };
+      return { label: t('games.clues.initial'), value: clue.value };
     case 'club':
       return { label: clue.value.shortName ?? clue.value.name, value: yearsActive(clue.value.from, clue.value.to) ?? '' };
   }
@@ -172,13 +168,13 @@ export function clueText(clue: Clue): { label: string; value: string } {
 
 /** "Clue 2 of 6" (Guess the player), "Club 3 of 9" (Career path). */
 export function clueCountText(gameId: string, shown: number, total: number): string {
-  return `${gameId === CAREER_PATH ? 'Club' : 'Clue'} ${shown} of ${total}`;
+  return gameId === CAREER_PATH ? t('games.career.count', { shown, total }) : t('games.clues.count', { shown, total });
 }
 
 /** A Grid row or column in words: a club by its short name ("Real Madrid",
  *  never "Real Madrid Club de Fútbol"), a nation by name, a position in full. */
 export function categoryText(category: GridCategory): string {
-  if (category.kind === 'position') return POSITION_NAMES[category.id as Position] ?? category.name;
+  if (category.kind === 'position') return POSITION_IDS.has(category.id) ? positionName(category.id as Position) : category.name;
   if (category.kind === 'club') return category.shortName ?? category.name;
   return category.name;
 }
@@ -186,7 +182,7 @@ export function categoryText(category: GridCategory): string {
 /** A Grid header's label (SofaScore-style): a position short (GK, DEF, MID,
  *  FWD), anything else as categoryText. */
 export function categoryShortText(category: GridCategory): string {
-  return category.kind === 'position' && category.id in POSITION_NAMES ? category.id : categoryText(category);
+  return category.kind === 'position' && POSITION_IDS.has(category.id) ? positionCode(category.id as Position) : categoryText(category);
 }
 
 /** The name the games show: "Ronaldo (Brazil)" when two share a name. */
@@ -202,55 +198,50 @@ export function badgeColours(colours: string[] | undefined): readonly [string, s
 }
 
 export function gridFilledText(filled: number): string {
-  return `${filled} of 9`;
+  return t('games.grid.filled', { filled });
 }
 
 /** VoiceOver: row, column, then who is in the square. */
 export function gridSquareLabel(row: GridCategory, col: GridCategory, name: string | null): string {
-  return `${categoryText(row)}, ${categoryText(col)}, ${name ?? 'empty'}`;
+  return `${categoryText(row)}, ${categoryText(col)}, ${name ?? t('games.grid.empty')}`;
 }
 
+const QUIZ_QUESTION_KEYS: Record<QuizKind, string> = {
+  nationality: 'games.quiz.questions.nationality',
+  position: 'games.quiz.questions.position',
+  born: 'games.quiz.questions.born',
+  club: 'games.quiz.questions.club',
+  first_club: 'games.quiz.questions.first_club',
+  nation_player: 'games.quiz.questions.nation_player',
+  club_player: 'games.quiz.questions.club_player',
+};
+
+/** The question, whole, with the footballer, nation or club's name as sent. */
 export function quizQuestionText(question: QuizQuestion): string {
-  const name = question.subject.name;
-  switch (question.kind) {
-    case 'nationality':
-      return `${name}’s nationality?`;
-    case 'position':
-      return `${name}’s position?`;
-    case 'born':
-      return `${name} was born in?`;
-    case 'club':
-      return `${name} played for?`;
-    case 'first_club':
-      return `${name}’s first club?`;
-    case 'nation_player':
-      return `Who is from ${name}?`;
-    case 'club_player':
-      return `Who played for ${name}?`;
-  }
+  return t(QUIZ_QUESTION_KEYS[question.kind], { name: question.subject.name });
 }
 
 /** An option's words: positions in full, the rest as the server sends them. */
 export function quizOptionText(question: QuizQuestion, option: number): string {
   const value = question.options[option] ?? '';
-  return question.kind === 'position' ? (POSITION_NAMES[value as Position] ?? value) : value;
+  return question.kind === 'position' && POSITION_IDS.has(value) ? positionName(value as Position) : value;
 }
 
 /** "Question 3 of 10": question is the 0-based index of the current one. */
 export function quizCountText(question: number, total: number): string {
-  return `Question ${question + 1} of ${total}`;
+  return t('games.quiz.count', { n: question + 1, total });
 }
 
 export function quizScoreText(score: number, total: number): string {
-  return `${score} of ${total} right`;
+  return t('games.quiz.score', { score, total });
 }
 
 export function streakText(days: number): string {
-  return `Streak ${days} ${days === 1 ? 'day' : 'days'}`;
+  return tCount('games.hub.streak', days);
 }
 
 export function livesText(livesLeft: number | null, livesPerDay: number): string {
-  return livesLeft === null ? 'Unlimited lives' : `${livesLeft} of ${livesPerDay} lives`;
+  return livesLeft === null ? t('games.hub.unlimitedLives') : t('games.hub.lives', { left: livesLeft, total: livesPerDay });
 }
 
 /** "Resets 00:00": when today's games end, in Cyprus time. */
@@ -263,7 +254,7 @@ export function resetsText(resetsAt: string): string | null {
     minute: '2-digit',
     hourCycle: 'h23',
   }).format(at);
-  return `Resets ${time}`;
+  return t('games.hub.resets', { time });
 }
 
 /** G4b: out of lives, the answer held, a video possible: Watch or Show answer. */
@@ -273,38 +264,44 @@ export function isHeld(play: GamePlay | null): boolean {
 
 /** "1 of 3 used today" (image 21). */
 export function rewardUsedText(used: number, perDay: number): string {
-  return `${used} of ${perDay} used today`;
+  return t('games.hub.rewardUsed', { used, perDay });
 }
 
-/** G4b errors from the app itself (one line: what happened, what to do). */
-export const VIDEO_FAILED = 'No video right now. Try again later.';
-export const LIFE_PENDING = 'Your life is on its way. Try again.';
+/** G4b errors from the app itself (one line: what happened, what to do).
+ *  N4b-5d: read when shown, so they follow a language change. */
+export function videoFailed(): string {
+  return t('games.hub.videoFailed');
+}
+
+export function lifePending(): string {
+  return t('games.hub.lifePending');
+}
 
 /** G5: a held game (lost, a video still possible) shows Watch, not Done.
  *  With ads switched off (app_rules.ads_live) there is no video: the held
  *  game opens with Continue, where Show answer is. */
 export function gameButton(status: GameStatus, held = false, adsLive = true): { label: string; done: boolean } {
-  if (held && status === 'lost') return { label: adsLive ? 'Watch' : 'Continue', done: false };
-  if (status === 'play') return { label: 'Play', done: false };
-  if (status === 'playing') return { label: 'Continue', done: false };
-  return { label: 'Done', done: true };
+  if (held && status === 'lost') return { label: adsLive ? t('games.buttons.watch') : t('games.buttons.continue'), done: false };
+  if (status === 'play') return { label: t('games.buttons.play'), done: false };
+  if (status === 'playing') return { label: t('games.buttons.continue'), done: false };
+  return { label: t('games.buttons.done'), done: true };
 }
 
 /** One line: what happened and what to do (spec 15, errors). */
 export function gamesErrorMessage(message: string): string {
-  if (message.includes('already_played')) return 'You played this today. Come back tomorrow.';
-  if (message.includes('already_guessed')) return 'You guessed that player. Pick another.';
-  if (message.includes('unknown_footballer')) return 'Player not found. Pick another.';
-  if (message.includes('no_puzzle')) return 'No game today. Try again later.';
-  if (message.includes('not_started')) return 'Game not started. Tap Play.';
-  if (message.includes('square_filled') || message.includes('invalid_square')) return 'That square is filled. Pick another.';
-  if (message.includes('already_answered')) return 'Already answered. Carry on.';
-  if (message.includes('daily_limit')) return 'No more videos today. Tap Show answer.';
-  if (message.includes('answer_shown') || message.includes('game_over')) return 'This game is over. Come back tomorrow.';
-  if (message.includes('not_out_of_lives')) return 'You still have lives. Carry on.';
-  if (message.includes('no_ads')) return 'Premium Plus has unlimited lives. Carry on.';
-  if (message.includes('too_young')) return 'Your account is locked. Contact support.';
-  return 'Something went wrong. Try again.';
+  if (message.includes('already_played')) return t('games.errors.alreadyPlayed');
+  if (message.includes('already_guessed')) return t('games.errors.alreadyGuessed');
+  if (message.includes('unknown_footballer')) return t('games.errors.unknownFootballer');
+  if (message.includes('no_puzzle')) return t('games.errors.noPuzzle');
+  if (message.includes('not_started')) return t('games.errors.notStarted');
+  if (message.includes('square_filled') || message.includes('invalid_square')) return t('games.errors.squareFilled');
+  if (message.includes('already_answered')) return t('games.errors.alreadyAnswered');
+  if (message.includes('daily_limit')) return t('games.errors.dailyLimit');
+  if (message.includes('answer_shown') || message.includes('game_over')) return t('games.errors.gameOver');
+  if (message.includes('not_out_of_lives')) return t('games.errors.notOutOfLives');
+  if (message.includes('no_ads')) return t('games.errors.noAds');
+  if (message.includes('too_young')) return t('games.errors.tooYoung');
+  return t('games.errors.somethingWrong');
 }
 
 // ---- Server --------------------------------------------------------------------
@@ -390,4 +387,6 @@ export async function waitForLife(
 }
 
 /** G4b: the hub's last line (image 21), for players not on Premium Plus. */
-export const PREMIUM_PLUS_LINE = 'Premium Plus: unlimited lives, no ads';
+export function premiumPlusLine(): string {
+  return t('games.hub.premiumPlus');
+}

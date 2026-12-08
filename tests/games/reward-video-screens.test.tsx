@@ -9,7 +9,7 @@ import CareerPathScreen from '@/app/games/career-path';
 import GridScreen from '@/app/games/grid';
 import GuessThePlayerScreen from '@/app/games/guess-the-player';
 import QuizScreen from '@/app/games/quiz';
-import { WATCH_TITLE } from '@/components/games/watch-card';
+import { watchTitle } from '@/components/games/watch-card';
 import type { GamePlay, QuizState } from '@/lib/games';
 
 let mockState: Record<string, unknown>;
@@ -109,7 +109,7 @@ describe.each(GAMES)('%s: out of lives', (prefix, gameId, Screen) => {
     mockState = { status: 'ready', play: held(gameId), busy: false, actionError: null };
     await render(<Screen />);
     expect(screen.getByTestId(`${prefix}-watch-card`)).toBeTruthy();
-    expect(screen.getByText(WATCH_TITLE)).toBeTruthy();
+    expect(screen.getByText(watchTitle())).toBeTruthy();
     expect(screen.getByText('1 of 3 used today')).toBeTruthy();
     expect(screen.getByTestId(`${prefix}-show-answer`)).toBeTruthy();
     expect(screen.queryByTestId(`${prefix}-done`)).toBeNull();
@@ -135,7 +135,7 @@ describe.each(GAMES)('%s: out of lives', (prefix, gameId, Screen) => {
     await render(<Screen />);
     expect(screen.queryByTestId(`${prefix}-watch-card`)).toBeNull();
     expect(screen.queryByTestId(`${prefix}-watch`)).toBeNull();
-    expect(screen.queryByText(WATCH_TITLE)).toBeNull();
+    expect(screen.queryByText(watchTitle())).toBeNull();
     expect(screen.getByTestId(`${prefix}-show-answer`)).toBeTruthy();
     expect(screen.queryByTestId(`${prefix}-done`)).toBeNull();
     await fireEvent.press(screen.getByTestId(`${prefix}-show-answer`));

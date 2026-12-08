@@ -8,9 +8,13 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { type RewardState, rewardUsedText } from '@/lib/games';
+import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
-export const WATCH_TITLE = 'Watch a short video for 1 extra life';
+/** N4b-5d: read when shown, in the language shown then. */
+export function watchTitle(): string {
+  return t('games.hub.watchTitle');
+}
 
 export function WatchCard({
   reward,
@@ -26,21 +30,22 @@ export function WatchCard({
   watchTestID: string;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <Card testID={testID}>
       <View style={styles.row}>
         <View style={styles.words}>
           <Text variant="body">
-            {WATCH_TITLE}
+            {t('games.hub.watchTitle')}
           </Text>
           <Text variant="callout" tone="inkMuted" tabular>
             {rewardUsedText(reward.usedToday, reward.perDay)}
           </Text>
         </View>
         <Button
-          label="Watch"
+          label={t('games.buttons.watch')}
           size="compact"
-          accessibilityHint="Plays a short video for 1 extra life in this game"
+          accessibilityHint={t('games.hub.watchHint')}
           onPress={onWatch}
           loading={busy}
           disabled={busy}

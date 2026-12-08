@@ -13,6 +13,7 @@ import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { type LeaderboardScope, leaderboardHref, topWithMe } from '@/lib/games-leaderboard';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useGamesLeaderboard, useLeaderboardScopes } from '@/lib/use-games-leaderboard';
 
@@ -24,6 +25,7 @@ export type LeaderboardCardHandle = { reload: () => void };
 
 export function LeaderboardCard({ ref }: { ref?: Ref<LeaderboardCardHandle> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const options = useLeaderboardScopes();
   const [scope, setScope] = useState<LeaderboardScope>({ kind: 'friends' });
   const board = useGamesLeaderboard(null, 'day', scope);
@@ -42,7 +44,7 @@ export function LeaderboardCard({ ref }: { ref?: Ref<LeaderboardCardHandle> }) {
       <View style={styles.body}>
         <View style={styles.head}>
           <Text variant="headline" accessibilityRole="header" style={styles.title}>
-            {"Today's leaderboard"}
+            {t('games.leaderboard.todays')}
           </Text>
           <ScopePicker
             options={options ?? [{ kind: 'friends' }, { kind: 'futty' }]}
@@ -58,10 +60,10 @@ export function LeaderboardCard({ ref }: { ref?: Ref<LeaderboardCardHandle> }) {
             <SkeletonBlock width="100%" height={space.xl} />
           </View>
         ) : board.status === 'error' ? (
-          <Banner tone="danger" message={board.message} action={{ label: 'Try again', onPress: board.retry }} />
+          <Banner tone="danger" message={board.message} action={{ label: t('games.tryAgain'), onPress: board.retry }} />
         ) : rows.length === 0 ? (
           <Text variant="callout" tone="inkMuted" testID="games-leaderboard-empty">
-            No scores yet
+            {t('games.leaderboard.noScores')}
           </Text>
         ) : (
           <View style={styles.rows}>
@@ -77,7 +79,7 @@ export function LeaderboardCard({ ref }: { ref?: Ref<LeaderboardCardHandle> }) {
           </View>
         )}
         <View style={styles.all}>
-          <Button label="See all" variant="secondary" size="sm" onPress={openAll} testID="games-leaderboard-all" />
+          <Button label={t('games.leaderboard.seeAll')} variant="secondary" size="sm" onPress={openAll} testID="games-leaderboard-all" />
         </View>
       </View>
     </Card>

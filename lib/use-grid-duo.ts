@@ -75,9 +75,9 @@ export function useGridDuo(mode: DuoMode) {
   const move = useCallback((next: Parameters<typeof applyMove>[1]) => {
     moves.current += 1;
     setSecondsLeft(TURN_SECONDS);
-    setState((s) => {
-      const after = applyMove(s, next);
-      if (after.outcome && !s.outcome) haptic.success();
+    setState((current) => {
+      const after = applyMove(current, next);
+      if (after.outcome && !current.outcome) haptic.success();
       return after;
     });
   }, []);
@@ -111,7 +111,7 @@ export function useGridDuo(mode: DuoMode) {
       move({ square: null, result: 'timeout' });
       return undefined;
     }
-    const tick = setTimeout(() => setSecondsLeft((s) => s - 1), 1000);
+    const tick = setTimeout(() => setSecondsLeft((left) => left - 1), 1000);
     return () => clearTimeout(tick);
   }, [game, over, botsTurn, busy, secondsLeft, move]);
 

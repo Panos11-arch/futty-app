@@ -21,6 +21,7 @@ import { Banner } from '@/components/ui/banner';
 import { StatusPill } from '@/components/ui/status-pill';
 import { controlSize, space } from '@/constants/futty-theme';
 import { type Clue, clueCountText, footballerName } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useGamePlay } from '@/lib/use-games';
 
@@ -58,6 +59,7 @@ export function GameScreen({
   renderClues: (clues: Clue[], total: number) => ReactNode;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const game = useGamePlay(gameId);
   const [picking, setPicking] = useState(false);
   const { busy, actionError } = game;
@@ -80,7 +82,7 @@ export function GameScreen({
             pills={
               <>
                 {finished ? (
-                  <StatusPill tone="onNight" label={current.status === 'won' ? 'Got it' : 'Out of lives'} testID="game-outcome" />
+                  <StatusPill tone="onNight" label={current.status === 'won' ? t('games.gotIt') : t('games.outOfLives')} testID="game-outcome" />
                 ) : (
                   <>
                     <LivesPill livesLeft={current.livesLeft} livesPerDay={current.livesPerDay} testID={ids.livesTestID} />
@@ -116,13 +118,13 @@ export function GameScreen({
         <GameActionBar
           secondary={{
             label: nextLabel,
-            shortLabel: 'Next',
+            shortLabel: t('games.next'),
             icon: 'plus',
             disabled: lastClue || busy,
             onPress: game.showNextClue,
             testID: ids.nextTestID,
           }}
-          primary={{ label: 'Guess', onPress: () => setPicking(true), loading: busy, testID: ids.searchTestID }}
+          primary={{ label: t('games.guess'), onPress: () => setPicking(true), loading: busy, testID: ids.searchTestID }}
         />
       }
       overlay={

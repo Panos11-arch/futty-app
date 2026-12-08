@@ -10,12 +10,12 @@ import {
   type GamesToday,
   guessGame,
   guessGrid,
-  LIFE_PENDING,
+  lifePending,
   nextClue,
   showGameAnswer,
   startGame,
   startReward,
-  VIDEO_FAILED,
+  videoFailed,
   waitForLife,
   type YesterdayAnswer,
 } from '@/lib/games';
@@ -149,7 +149,7 @@ export function useGamePlay(gameId: string) {
     const watched = await showRewardedVideo(grant.data.grantId);
     if (watched !== 'earned') {
       setBusy(false);
-      if (watched === 'failed') setActionError(VIDEO_FAILED);
+      if (watched === 'failed') setActionError(videoFailed());
       return watched;
     }
     const life = await waitForLife(gameId);
@@ -160,7 +160,7 @@ export function useGamePlay(gameId: string) {
     }
     if (life.data.play) setState({ status: 'ready', play: life.data.play });
     if (life.data.credited) haptic.success();
-    else setActionError(LIFE_PENDING);
+    else setActionError(lifePending());
     return watched;
   }, [gameId]);
 

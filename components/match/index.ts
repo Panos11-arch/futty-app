@@ -42,5 +42,5 @@ export {
   type SeasonStatsState,
 } from './season-stats';
 export { boardValue, LeaderboardList, type LeaderboardState } from './leaderboard-list';
-export { TotwPitch, NO_ELIGIBLE_PLAYER, type TotwPitchProps } from './totw-pitch';
+export { TotwPitch, noEligiblePlayer, type TotwPitchProps } from './totw-pitch';
 export { PlayerOfTheWeekCard } from './player-of-the-week-card';

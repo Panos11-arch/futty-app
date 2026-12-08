@@ -271,7 +271,7 @@ describe('useGamePlay: the reward video (G4b)', () => {
     await act(async () => {
       await result.current.watchVideo();
     });
-    expect(result.current.actionError).toBe(games.VIDEO_FAILED);
+    expect(result.current.actionError).toBe(games.videoFailed());
     expect(m.waitForLife).not.toHaveBeenCalled();
   });
 
@@ -283,7 +283,7 @@ describe('useGamePlay: the reward video (G4b)', () => {
     await act(async () => {
       await result.current.watchVideo();
     });
-    expect(result.current.actionError).toBe(games.LIFE_PENDING);
+    expect(result.current.actionError).toBe(games.lifePending());
     expect(result.current).toMatchObject({ play: held });
     expect(haptic.success).not.toHaveBeenCalled();
   });

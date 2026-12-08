@@ -11,11 +11,12 @@ import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { quizOptionText, quizQuestionText, type QuizQuestion } from '@/lib/games';
+import { t } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export function quizReviewLine(question: QuizQuestion): string {
   const right = question.answer === null ? '' : quizOptionText(question, question.answer);
-  return question.chosen !== null && question.chosen === question.answer ? right : `Right answer: ${right}`;
+  return question.chosen !== null && question.chosen === question.answer ? right : t('games.quiz.rightAnswer', { answer: right });
 }
 
 /** An option once the question is answered: the right one, the one you
@@ -100,9 +101,9 @@ export function QuizOptions({ question }: { question: QuizQuestion }) {
         const text = quizOptionText(question, i);
         const label =
           state === 'right'
-            ? `${text}, right answer${question.chosen === i ? ', your answer' : ''}`
+            ? t(question.chosen === i ? 'games.quiz.optionRightYours' : 'games.quiz.optionRight', { option: text })
             : state === 'wrong'
-              ? `${text}, your answer, wrong`
+              ? t('games.quiz.optionWrong', { option: text })
               : text;
         return (
           <View key={i} accessible accessibilityLabel={label} testID={`quiz-option-${i}-${state}`}>
@@ -120,7 +121,7 @@ export function QuizReview({ questions }: { questions: QuizQuestion[] }) {
   return (
     <View style={styles.list} testID="quiz-review">
       <Text variant="headline" accessibilityRole="header">
-        Answers
+        {t('games.quiz.answers')}
       </Text>
       {questions.map((question, i) => {
         const right = question.chosen !== null && question.chosen === question.answer;
@@ -132,7 +133,7 @@ export function QuizReview({ questions }: { questions: QuizQuestion[] }) {
             testID="quiz-review-row"
             style={styles.row}
             accessible
-            accessibilityLabel={`${title} ${right ? 'Right' : 'Wrong'}, ${line}`}
+            accessibilityLabel={t(right ? 'games.quiz.reviewRight' : 'games.quiz.reviewWrong', { question: title, line })}
           >
             {question.chosen === null ? <View style={styles.noIcon} /> : <ResultIcon correct={right} testID="quiz-review-icon" />}
             <View style={styles.text}>

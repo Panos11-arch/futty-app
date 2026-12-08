@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { GRID_DUO_ROUTE } from '@/lib/games';
 import type { DuoMode } from '@/lib/games-duo';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 import { markSize, useTextScale } from './use-text-scale';
@@ -19,6 +20,7 @@ const TILE = space.xxl + space.lg;
 /** Each place it shows has its own testIDs: "games-duo" on the hub. */
 export function DuoCard({ testID }: { testID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { type } = useTheme();
   const { scale } = useTextScale();
   const open = (mode: DuoMode) => router.push({ pathname: GRID_DUO_ROUTE, params: { mode } });
@@ -32,12 +34,12 @@ export function DuoCard({ testID }: { testID: string }) {
             </Text>
           </View>
           <Text variant="headline" accessibilityRole="header" style={styles.title}>
-            Grid for two
+            {t('games.duo.title')}
           </Text>
         </View>
         <View style={styles.buttons}>
-          <Button label="Play a friend" variant="secondary" size="compact" onPress={() => open('friend')} testID={`${testID}-friend`} />
-          <Button label="Play the bot" variant="secondary" size="compact" onPress={() => open('bot')} testID={`${testID}-bot`} />
+          <Button label={t('games.duo.playFriend')} variant="secondary" size="compact" onPress={() => open('friend')} testID={`${testID}-friend`} />
+          <Button label={t('games.duo.playBot')} variant="secondary" size="compact" onPress={() => open('bot')} testID={`${testID}-bot`} />
         </View>
       </View>
     </Card>

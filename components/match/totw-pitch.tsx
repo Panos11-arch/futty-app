@@ -27,10 +27,14 @@ import {
   type TeamShape,
   type TeamSlot,
 } from '@/lib/match/stats-api';
+import { t, useTranslation } from '@/lib/i18n';
 import { pitchPlayers, pitchRowGap, shortName } from '@/lib/pitch';
 import { makeStyles } from '@/lib/theme';
 
-export const NO_ELIGIBLE_PLAYER = 'No eligible player';
+/** N4b-5d: read when shown, in the language shown then. */
+export function noEligiblePlayer(): string {
+  return t('games.totw.noEligible');
+}
 
 /** Top of the pitch to the bottom: strikers, midfield, defence, keeper. */
 const ROWS: TeamSlot[] = ['fwd', 'mid', 'def', 'gk'];
@@ -48,9 +52,9 @@ export function pitchPlayerLabel(p: TeamOfTheWeekPlayer): string {
   return [
     p.name,
     SLOT_LABELS[p.slot],
-    `rating ${formatRating(p.average_rating)}`,
+    t('ui.rating', { rating: formatRating(p.average_rating) }),
     statLine(p),
-    p.player_of_the_week ? 'Player of the week' : '',
+    p.player_of_the_week ? t('games.totw.playerOfTheWeek') : '',
     p.team?.name ?? '',
   ]
     .filter(Boolean)
@@ -67,17 +71,19 @@ function Spot({
   onPress: (p: TeamOfTheWeekPlayer) => void;
 }) {
   const styles = useStyles();
+  // Subscribe, so a language change says the words again.
+  useTranslation();
   const p = slot.player;
   if (!p) {
     return (
       <View style={styles.spot}>
         <PlayerDisc
           testID={`totw-pitch-empty-${slot.slot}-${slot.index}`}
-          name={NO_ELIGIBLE_PLAYER}
+          name={noEligiblePlayer()}
           players={players}
           empty
           onNight
-          accessibilityLabel={`${SLOT_LABELS[slot.slot]}: ${NO_ELIGIBLE_PLAYER}`}
+          accessibilityLabel={`${SLOT_LABELS[slot.slot]}: ${noEligiblePlayer()}`}
         />
       </View>
     );
@@ -121,7 +127,7 @@ export function TotwPitch({ players, shape, onPressPlayer, testID = 'totw-pitch'
   const rows = ROWS.map((row) =>
     slots
       .map((s, i) => ({ ...s, index: i }))
-      .filter((s) => s.slot === row)
+      .filter((spot) => spot.slot === row)
       .map((s, i) => ({ ...s, index: i })),
   ).filter((r) => r.length > 0);
   return (
@@ -130,8 +136,8 @@ export function TotwPitch({ players, shape, onPressPlayer, testID = 'totw-pitch'
       <View testID={`${testID}-rows`} style={{ gap: pitchRowGap(perSide) }}>
         {rows.map((row) => (
           <View key={row[0].slot} testID={`${testID}-row-${row[0].slot}`} style={styles.row}>
-            {row.map((s) => (
-              <Spot key={`${s.slot}-${s.index}`} slot={s} players={perSide} onPress={press} />
+            {row.map((spot) => (
+              <Spot key={`${spot.slot}-${spot.index}`} slot={spot} players={perSide} onPress={press} />
             ))}
           </View>
         ))}

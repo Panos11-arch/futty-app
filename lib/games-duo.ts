@@ -22,6 +22,7 @@
 // in, so every rule is tested.
 import { type Footballer } from '@/lib/dream-teams';
 import type { GridCategory } from '@/lib/games';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type Mark = 'x' | 'o';
@@ -34,10 +35,26 @@ export const TURN_SECONDS = 20;
 /** Each player's misses in a row that, for both, make a draw. */
 export const MISSES_FOR_DRAW = 3;
 export const BOT_ACCURACY: Record<BotLevel, number> = { beginner: 0.4, medium: 0.65, advanced: 0.9 };
-export const BOT_LEVELS: { level: BotLevel; label: string }[] = [
-  { level: 'beginner', label: 'Beginner' },
-  { level: 'medium', label: 'Medium' },
-  { level: 'advanced', label: 'Advanced' },
+/** N4b-5d: each label is read when shown (a getter), so it follows a language change. */
+export const BOT_LEVELS: { readonly level: BotLevel; readonly label: string }[] = [
+  {
+    level: 'beginner',
+    get label() {
+      return t('games.duo.levels.beginner');
+    },
+  },
+  {
+    level: 'medium',
+    get label() {
+      return t('games.duo.levels.medium');
+    },
+  },
+  {
+    level: 'advanced',
+    get label() {
+      return t('games.duo.levels.advanced');
+    },
+  },
 ];
 
 const LINES = [
@@ -134,9 +151,9 @@ export function botCell(board: DuoBoard, bot: Mark, level: BotLevel, random: Ran
   }
   if (level === 'advanced') {
     const scored = open.map((sq) => ({ sq, score: minimax(board.map((m, i) => (i === sq ? bot : m)), otherMark(bot), bot, 1) }));
-    const best = Math.max(...scored.map((s) => s.score));
+    const best = Math.max(...scored.map((option) => option.score));
     return pick(
-      scored.filter((s) => s.score === best).map((s) => s.sq),
+      scored.filter((option) => option.score === best).map((option) => option.sq),
       random,
     );
   }
@@ -148,15 +165,19 @@ export function botCell(board: DuoBoard, bot: Mark, level: BotLevel, random: Ran
 const MARK_TEXT: Record<Mark, string> = { x: 'X', o: 'O' };
 export const markText = (mark: Mark) => MARK_TEXT[mark];
 
-/** Player 1 is the one who chose a mark at the start (you, against the bot). */
-function playerName(mode: DuoMode, mark: Mark, firstMark: Mark): string {
-  if (mode === 'bot') return mark === firstMark ? 'You' : 'Bot';
-  return mark === firstMark ? 'Player 1' : 'Player 2';
+/** A side's name. Player 1 is the one who chose a mark at the start (you, against the bot). */
+export function duoSideName(mode: DuoMode, mark: Mark, firstMark: Mark): string {
+  if (mode === 'bot') return mark === firstMark ? t('games.duo.you') : t('games.duo.bot');
+  return mark === firstMark ? t('games.duo.player1') : t('games.duo.player2');
+}
+
+/** Whose turn it is, without the mark: "Your turn", "Player 2". */
+export function duoTurnWho(mode: DuoMode, turn: Mark, firstMark: Mark): string {
+  return mode === 'bot' && turn === firstMark ? t('games.duo.yourTurn') : duoSideName(mode, turn, firstMark);
 }
 
 export function duoTurnText(mode: DuoMode, turn: Mark, firstMark: Mark): string {
-  const who = mode === 'bot' && turn === firstMark ? 'Your turn' : playerName(mode, turn, firstMark);
-  return `${who} · ${markText(turn)}`;
+  return `${duoTurnWho(mode, turn, firstMark)} · ${markText(turn)}`;
 }
 
 export function duoMoveText(move: DuoMove): string {
@@ -164,31 +185,32 @@ export function duoMoveText(move: DuoMove): string {
     case 'right':
       return `${markText(move.mark)}: ${move.name ?? ''}`;
     case 'wrong':
-      return `Wrong: ${move.name ?? ''}`;
+      return t('games.duo.wrong', { name: move.name ?? '' });
     case 'used':
-      return `Already used: ${move.name ?? ''}`;
+      return t('games.duo.used', { name: move.name ?? '' });
     case 'timeout':
-      return "Time's up";
+      return t('games.duo.timeout');
     case 'bot_miss':
-      return 'Bot missed';
+      return t('games.duo.botMissed');
   }
 }
 
 export function duoOutcomeText(result: Exclude<Outcome, null>, mode: DuoMode, firstMark: Mark): string {
-  if (result.kind === 'draw') return 'Draw';
-  const who = playerName(mode, result.mark, firstMark);
-  return who === 'You' ? 'You win' : `${who} wins`;
+  if (result.kind === 'draw') return t('games.duo.draw');
+  // You, against the bot: decided by the side, never by comparing words.
+  if (mode === 'bot' && result.mark === firstMark) return t('games.duo.youWin');
+  return t('games.duo.wins', { name: duoSideName(mode, result.mark, firstMark) });
 }
 
 /** One line: what happened and what to do (spec 15, errors). */
 export function duoErrorMessage(message: string): string {
-  if (message.includes('no_puzzle')) return 'No board right now. Try again later.';
-  if (message.includes('square_filled') || message.includes('invalid_square')) return 'That square is taken. Pick another.';
-  if (message.includes('game_not_found')) return 'Game not found. Start a new one.';
-  if (message.includes('unknown_footballer')) return 'Player not found. Pick another.';
-  if (message.includes('no_answer')) return 'No answer left. Pick another square.';
-  if (message.includes('too_young')) return 'Your account is locked. Contact support.';
-  return 'Something went wrong. Try again.';
+  if (message.includes('no_puzzle')) return t('games.duo.errors.noBoard');
+  if (message.includes('square_filled') || message.includes('invalid_square')) return t('games.duo.errors.squareTaken');
+  if (message.includes('game_not_found')) return t('games.duo.errors.gameNotFound');
+  if (message.includes('unknown_footballer')) return t('games.errors.unknownFootballer');
+  if (message.includes('no_answer')) return t('games.duo.errors.noAnswer');
+  if (message.includes('too_young')) return t('games.errors.tooYoung');
+  return t('games.errors.somethingWrong');
 }
 
 // ---- Server ------------------------------------------------------------------------

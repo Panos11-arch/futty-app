@@ -4,6 +4,7 @@
 import { CareerList } from '@/components/games/career-list';
 import { GameScreen, type GameTestIDs } from '@/components/games/game-screen';
 import { CAREER_PATH } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 
 // .maestro/flows/career-path.yaml uses these: never rename them.
 const IDS: GameTestIDs = {
@@ -24,11 +25,12 @@ const IDS: GameTestIDs = {
 };
 
 export default function CareerPathScreen() {
+  const { t } = useTranslation();
   return (
     <GameScreen
       gameId={CAREER_PATH}
-      title="Career path"
-      nextLabel="Next club"
+      title={t('games.career.title')}
+      nextLabel={t('games.career.nextClub')}
       ids={IDS}
       renderClues={(clues) => <CareerList clues={clues} />}
     />

@@ -9,6 +9,7 @@ import path from 'node:path';
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
+import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { stringsIn } from '@/tests/words-source';
 
 import el from './el.json';
@@ -169,6 +170,8 @@ export const PILOT_FILES = [
   'lib/posts/posts.ts',
   'lib/posts/post-invites.ts',
   'lib/posts/photos.ts',
+  // N4b-5d: Futty Games, Dream Team, Team of the Week and ads (tests/n4b5d/files.ts).
+  ...N4B_5D_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -220,6 +223,26 @@ const NOT_ON_SCREEN = new Set([
   'feed-result-name-b- x',
   'posts/ x .jpg',
   'pending/ x .jpg',
+  // N4b-5d: Dream Team slot ids and position codes in lib/dream-teams (the
+  // codes on screen are keys: games.positions.*), a dream team's share link,
+  // the game tiles' marks ("?", "CP", "#", "Q", "XO", drawn, not words) and a
+  // share card's file name.
+  'B1',
+  'B2',
+  'B3',
+  'GK',
+  'DEF',
+  'MID',
+  'FWD',
+  'https://futty.app/p/ x /dream/ x',
+  'CP',
+  'Q',
+  'XO',
+  'futty-totw- x - x .png',
+  // N4b-5d: the Grid for two's marks and a leaderboard scope's key.
+  'X',
+  'O',
+  'team- x',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

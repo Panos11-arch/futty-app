@@ -40,6 +40,7 @@ import {
   swapSlots,
 } from '@/lib/dream-teams';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useDreamTeam } from '@/lib/use-dream-team';
 
@@ -47,6 +48,7 @@ type Target = { slot: string; position: Position | null };
 
 export default function DreamTeamEditScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, type } = useTheme();
   const params = useLocalSearchParams<{ format?: string; from?: string }>();
   const format = parseFormat(params.format);
@@ -70,7 +72,7 @@ export default function DreamTeamEditScreen() {
     setLineup(lineupFromPlayers(team.team.players));
   }, [team, format]);
 
-  const title = format ? formatTitle(format, null) : 'Dream team';
+  const title = format ? formatTitle(format, null) : t('games.dream.title');
   const count = starterCount(lineup);
   const full = format !== null && count >= format;
   const inTeam = useMemo(
@@ -126,7 +128,7 @@ export default function DreamTeamEditScreen() {
 
   let body;
   if (!format || team.status === 'missing') {
-    body = <EmptyState icon="tshirt.fill" message="Team not found" action={{ label: 'Go back', onPress: () => router.back() }} />;
+    body = <EmptyState icon="tshirt.fill" message={t('games.dream.notFound')} action={{ label: t('games.dream.goBack'), onPress: () => router.back() }} />;
   } else if (team.status === 'loading') {
     body = (
       <View testID="dream-team-edit-skeleton">
@@ -134,12 +136,12 @@ export default function DreamTeamEditScreen() {
       </View>
     );
   } else if (team.status === 'error') {
-    body = <Banner tone="danger" message={team.message} action={{ label: 'Try again', onPress: team.reload }} />;
+    body = <Banner tone="danger" message={team.message} action={{ label: t('games.tryAgain'), onPress: team.reload }} />;
   } else {
     body = (
       <>
         <View style={styles.header}>
-          <Text variant="headline">Players</Text>
+          <Text variant="headline">{t('games.dream.players')}</Text>
           {/* R4c: the count in a small pill, on the light background of its tone. */}
           <View style={[styles.countPill, full ? styles.countFull : styles.countShort]} testID="dream-team-count-pill">
             <Text variant="headline" tabular tone={full ? 'positive' : 'danger'} testID="dream-team-count">
@@ -148,7 +150,7 @@ export default function DreamTeamEditScreen() {
           </View>
         </View>
         {/* R4c: the formation switch as pill chips; the picked one is filled and reports selected. */}
-        <View style={styles.chips} accessibilityLabel="Formation">
+        <View style={styles.chips} accessibilityLabel={t('games.dream.formation')}>
           {FORMATIONS[format].map((f) => (
             <Chip
               key={f}
@@ -169,7 +171,7 @@ export default function DreamTeamEditScreen() {
         />
         {error ? <Banner tone="danger" message={error} /> : null}
         <Button
-          label="Auto-fill"
+          label={t('games.dream.autofill')}
           variant="secondary"
           loading={filling}
           disabled={full}
@@ -196,7 +198,7 @@ export default function DreamTeamEditScreen() {
         {body}
       </ScrollView>
       {team.status === 'ready' && format ? (
-        <StickyActionBar actionLabel="Save" onPress={save} loading={saving} actionTestID="dream-team-save" />
+        <StickyActionBar actionLabel={t('games.dream.save')} onPress={save} loading={saving} actionTestID="dream-team-save" />
       ) : null}
       <FootballerSearchSheet
         visible={searchFor !== null}

@@ -18,11 +18,13 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { QUIZ, quizCountText, quizQuestionText, quizScoreText } from '@/lib/games';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useGamePlay } from '@/lib/use-games';
 
 export default function QuizScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const game = useGamePlay(QUIZ);
   // The question just answered (its index), shown until Next.
   const [revealAt, setRevealAt] = useState<number | null>(null);
@@ -31,7 +33,7 @@ export default function QuizScreen() {
 
   return (
     <GameFrame
-      title="Quiz"
+      title={t('games.quiz.title')}
       game={game}
       // .maestro/flows/quiz.yaml uses these: never rename them.
       ids={{
@@ -58,7 +60,7 @@ export default function QuizScreen() {
                     <StatusPill tone="onNight" label={quizCountText(quiz.answered, quiz.total)} testID="quiz-count" />
                   </>
                 ) : (
-                  <StatusPill tone="onNight" label={current.status === 'won' ? 'Quiz done' : 'Out of lives'} testID="game-outcome" />
+                  <StatusPill tone="onNight" label={current.status === 'won' ? t('games.quiz.done') : t('games.outOfLives')} testID="game-outcome" />
                 )}
                 <StreakPill streak={streak} />
               </>
@@ -73,7 +75,7 @@ export default function QuizScreen() {
     >
       {(current) => {
         const quiz = current.quiz;
-        if (!quiz) return <Banner tone="danger" message="Something went wrong. Try again." action={{ label: 'Try again', onPress: game.reload }} />;
+        if (!quiz) return <Banner tone="danger" message={t('games.errors.somethingWrong')} action={{ label: t('games.tryAgain'), onPress: game.reload }} />;
         const playing = current.status === 'playing';
         const question = playing ? quiz.questions[quiz.answered] : undefined;
         const revealed = playing && revealAt !== null && quiz.answered > revealAt ? quiz.questions[revealAt] : undefined;
@@ -94,7 +96,7 @@ export default function QuizScreen() {
                   </Text>
                   <QuizOptions question={revealed} />
                   <View style={styles.next}>
-                    <Button label="Continue" onPress={() => setRevealAt(null)} testID="quiz-next" />
+                    <Button label={t('games.buttons.continue')} onPress={() => setRevealAt(null)} testID="quiz-next" />
                   </View>
                 </View>
               </Card>

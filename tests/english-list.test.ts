@@ -5,6 +5,7 @@
 // brings its own area to 0. Run it on its own to print the list:
 //   npx jest tests/english-list --silent=false
 import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
+import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { expand, spokenStringsIn, type Found } from '@/tests/words-source';
 
 /** N4b-1a: never words on screen, as in lib/i18n/words-guard.test.ts's
@@ -37,6 +38,8 @@ function isWord(f: Found): boolean {
   if (/^[a-z_]+=eq\.$/.test(text)) return false; // N4b-2: a realtime filter (profile_id=eq.${id})
   if (/^[a-z]+\/.*\.jpg$/.test(text)) return false; // a photo's storage path (N4b-3a)
   if (/needs an |did not load|takes integer cents|^Missing Supabase credentials|^Not a Cyprus day and time/.test(text)) return false; // a developer's error
+  if (/\.(png|jpe?g|pdf|csv)$/.test(text)) return false; // a file name (N4b-5d)
+  if (/^[A-Z]\d{1,2}$/.test(text)) return false; // a Dream Team slot id: S1, B2 (N4b-5d)
   return true;
 }
 
@@ -103,6 +106,8 @@ describe('the English list', () => {
       'lib/biometrics.ts',
       'lib/app-lock.tsx',
       'lib/countries.ts',
+      // N4b-5d: Futty Games, Dream Team, Team of the Week and ads.
+      ...N4B_5D_FILES,
     ];
     expect(rows.filter((r) => done.includes(r.file))).toEqual([]);
   });

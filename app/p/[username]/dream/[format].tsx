@@ -14,11 +14,13 @@ import { Button, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { parseFormat } from '@/lib/dream-teams';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { USERNAME_PATTERN } from '@/lib/username';
 
 export default function DreamTeamLinkScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { username = '', format } = useLocalSearchParams<{ username?: string; format?: string }>();
   const { user } = useAuth();
 
@@ -27,8 +29,8 @@ export default function DreamTeamLinkScreen() {
       <View style={styles.screen} testID="dream-team-link-screen">
         <Stack.Screen options={{ headerShown: false }} />
         <View style={styles.stack}>
-          <Text>Sign in to see this team.</Text>
-          <Button testID="dream-team-link-sign-in" label="Sign in" onPress={() => router.replace('/sign-in')} />
+          <Text>{t('games.dream.signInToSee')}</Text>
+          <Button testID="dream-team-link-sign-in" label={t('games.dream.signIn')} onPress={() => router.replace('/sign-in')} />
         </View>
       </View>
     );

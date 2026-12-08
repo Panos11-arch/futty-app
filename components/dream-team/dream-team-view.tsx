@@ -22,6 +22,7 @@ import {
   formatTitle,
   lineupFromPlayers,
 } from '@/lib/dream-teams';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { type DreamOwner, useDreamTeam } from '@/lib/use-dream-team';
 
@@ -37,6 +38,7 @@ function back() {
 
 export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: DreamFormat | null }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, type } = useTheme();
   const team = useDreamTeam(owner, format);
   const [shown, setShown] = useState<Footballer | null>(null);
@@ -60,7 +62,7 @@ export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: Dr
   }, [reload]);
 
   const ready = team.status === 'ready' ? team.team : null;
-  const title = format && ready ? formatTitle(format, ready.mine ? null : firstName(ready.ownerName)) : 'Dream team';
+  const title = format && ready ? formatTitle(format, ready.mine ? null : firstName(ready.ownerName)) : t('games.dream.title');
   const lineup = ready ? lineupFromPlayers(ready.players) : {};
   const hasBench = ready ? ready.players.some((p) => p.slot.startsWith('B')) : false;
   const built = format !== null && ready !== null && ready.formation !== null;
@@ -97,14 +99,14 @@ export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: Dr
             <SkeletonBlock width="100%" height={space.xxl * 12} />
           </View>
         ) : team.status === 'error' ? (
-          <Banner tone="danger" message={team.message} action={{ label: 'Try again', onPress: reload }} />
+          <Banner tone="danger" message={team.message} action={{ label: t('games.tryAgain'), onPress: reload }} />
         ) : team.status === 'missing' || format === null ? (
-          <EmptyState icon="person.fill" message="Team not found" action={{ label: 'Go back', onPress: back }} />
+          <EmptyState icon="person.fill" message={t('games.dream.notFound')} action={{ label: t('games.dream.goBack'), onPress: back }} />
         ) : !built ? (
           ready?.mine ? (
-            <EmptyState icon="tshirt.fill" message="No team yet" action={{ label: 'Build team', onPress: edit }} />
+            <EmptyState icon="tshirt.fill" message={t('games.dream.noTeam')} action={{ label: t('games.dream.build'), onPress: edit }} />
           ) : (
-            <EmptyState icon="tshirt.fill" message="No team yet" action={{ label: 'Go back', onPress: back }} />
+            <EmptyState icon="tshirt.fill" message={t('games.dream.noTeam')} action={{ label: t('games.dream.goBack'), onPress: back }} />
           )
         ) : (
           <>
@@ -127,7 +129,7 @@ export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: Dr
             {shareError ? <Banner tone="danger" message={shareError} /> : null}
             {ready!.mine ? (
               <Button
-                label="Share"
+                label={t('ui.icons.share')}
                 variant="secondary"
                 icon="square.and.arrow.up"
                 loading={sharing}
@@ -138,7 +140,7 @@ export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: Dr
           </>
         )}
       </ScrollView>
-      {built && ready?.mine ? <StickyActionBar actionLabel="Edit" onPress={edit} actionTestID="dream-team-edit" /> : null}
+      {built && ready?.mine ? <StickyActionBar actionLabel={t('games.dream.edit')} onPress={edit} actionTestID="dream-team-edit" /> : null}
       <FootballerSheet footballer={shown} onClose={() => setShown(null)} />
     </View>
   );
