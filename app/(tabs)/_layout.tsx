@@ -6,6 +6,7 @@ import { AppHeader } from '@/components/navigation/app-header';
 import { FuttyTabBar } from '@/components/navigation/futty-tab-bar';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
+import { useTranslation } from '@/lib/i18n';
 import { type BarItemName, tabAccessibilityLabel, VISIBLE_TABS } from '@/lib/navigation-a11y';
 
 /** Each tab's screen-reader label counts only the items on the bar (QA 24
@@ -33,6 +34,9 @@ function tabIcon(name: IconSymbolName) {
 // Play so old links and notifications work. Each tab's button has a testID
 // for the Maestro tests (.maestro).
 export default function TabLayout() {
+  // The titles and labels are read on each render, so they follow the app's
+  // language (N4b-shared).
+  const { t } = useTranslation();
   return (
     <Tabs
       tabBar={(props) => <FuttyTabBar {...props} />}
@@ -43,7 +47,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('nav.tabs.home'),
           tabBarIcon: tabIcon('house.fill'),
           tabBarButtonTestID: 'tab-home',
           tabBarAccessibilityLabel: tabLabel('index'),
@@ -52,7 +56,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="community"
         options={{
-          title: 'Community',
+          title: t('nav.tabs.community'),
           tabBarIcon: tabIcon('person.2.fill'),
           tabBarButtonTestID: 'tab-community',
           tabBarAccessibilityLabel: tabLabel('community'),
@@ -61,7 +65,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="rankings"
         options={{
-          title: 'Rankings',
+          title: t('nav.tabs.rankings'),
           tabBarIcon: tabIcon('trophy.fill'),
           tabBarButtonTestID: 'tab-rankings',
           tabBarAccessibilityLabel: tabLabel('rankings'),
@@ -70,13 +74,13 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: t('nav.tabs.profile'),
           tabBarIcon: tabIcon('person.fill'),
           tabBarButtonTestID: 'tab-profile',
           tabBarAccessibilityLabel: tabLabel('profile'),
         }}
       />
-      <Tabs.Screen name="play" options={{ href: null, title: 'Play' }} />
+      <Tabs.Screen name="play" options={{ href: null, title: t('nav.tabs.play') }} />
       <Tabs.Screen name="team" options={HIDDEN} />
       <Tabs.Screen name="leagues" options={HIDDEN} />
     </Tabs>

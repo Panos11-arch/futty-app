@@ -6,7 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { Image } from 'expo-image';
 import { Modal, Platform } from 'react-native';
 
-import { CARD_LOAD_FAILED, MyCardSheet } from '@/components/navigation/my-card-sheet';
+import { cardLoadFailed, MyCardSheet } from '@/components/navigation/my-card-sheet';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { lightPalette } from '@/constants/futty-theme';
 import type { CardLoad, PlayerCard } from '@/lib/player-card';
@@ -141,8 +141,8 @@ describe('the sheet', () => {
   it('a failed load shows one line and Try again, which loads again', async () => {
     mockFetch.mockResolvedValueOnce({ status: 'error' });
     await open();
-    expect(await screen.findByText(CARD_LOAD_FAILED)).toBeTruthy();
-    expect(CARD_LOAD_FAILED.split(/\s+/).length).toBeLessThanOrEqual(10);
+    expect(await screen.findByText(cardLoadFailed())).toBeTruthy();
+    expect(cardLoadFailed().split(/\s+/).length).toBeLessThanOrEqual(10);
     await fireEvent.press(screen.getByTestId('my-card-retry'));
     expect(await screen.findByTestId('my-card')).toBeTruthy();
     expect(mockFetch).toHaveBeenCalledTimes(2);

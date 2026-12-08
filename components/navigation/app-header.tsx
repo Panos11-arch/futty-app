@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
+import { tCount } from '@/lib/i18n/format';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useNotifications } from '@/lib/use-notifications';
 
@@ -17,6 +19,7 @@ export function AppHeader({ title, home = false }: { title: string; home?: boole
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const unread = useNotifications().unreadCount;
+  const { t } = useTranslation();
 
   return (
     <View testID="app-header" style={[styles.header, { paddingTop: insets.top + space.sm }]}>
@@ -28,7 +31,7 @@ export function AppHeader({ title, home = false }: { title: string; home?: boole
           <IconButton
             testID="header-bell"
             icon="bell.fill"
-            accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}
+            accessibilityLabel={unread > 0 ? tCount('nav.header.unread', unread) : t('nav.titles.notifications')}
             onPress={() => router.push('/notifications')}
           />
           {unread > 0 ? <View testID="unread-dot" style={styles.unreadDot} pointerEvents="none" /> : null}
@@ -36,7 +39,7 @@ export function AppHeader({ title, home = false }: { title: string; home?: boole
         <IconButton
           testID="header-menu"
           icon="line.3.horizontal"
-          accessibilityLabel="Account menu"
+          accessibilityLabel={t('nav.header.accountMenu')}
           onPress={() => router.push('/account')}
         />
       </View>

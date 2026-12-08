@@ -1,5 +1,7 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
+import { t } from '@/lib/i18n';
+
 /**
  * supabase.functions.invoke() puts only a generic "Edge Function returned a
  * non-2xx status code" in error.message — the actual JSON body our own
@@ -39,5 +41,5 @@ export async function readFunctionError(
       // context wasn't readable at all — fall through to the generic message.
     }
   }
-  return { message: error instanceof Error ? error.message : 'Something went wrong.', body: null };
+  return { message: error instanceof Error ? error.message : t('ui.errors.generic'), body: null };
 }

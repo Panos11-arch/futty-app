@@ -17,6 +17,7 @@ import { Avatar, FuttyLogo, initials, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
+import { useTranslation } from '@/lib/i18n';
 import { cardLevelLabel, cardLink, memberSinceLabel, teamsLabel, type PlayerCard } from '@/lib/player-card';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -41,8 +42,9 @@ export type PlayerCardViewProps = {
 
 function Detail({ label, value, wide = false }: { label: string; value: string; wide?: boolean }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
-    <View style={[styles.detail, wide && styles.detailWide]} accessible accessibilityLabel={`${label}, ${value}`}>
+    <View style={[styles.detail, wide && styles.detailWide]} accessible accessibilityLabel={t('nav.card.detail', { label, value })}>
       <Text variant="caption" tone="onNightMuted">
         {label}
       </Text>
@@ -66,11 +68,12 @@ function TeamsDetail({
   id: string;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const more = count - teams.length;
   return (
     <View style={[styles.detail, styles.detailWide]}>
       <Text variant="caption" tone="onNightMuted">
-        Teams
+        {t('nav.card.teams')}
       </Text>
       <View style={styles.teamLinks}>
         {teams.map((team) => (
@@ -78,7 +81,7 @@ function TeamsDetail({
             key={team.id}
             testID={`${id}-team-${team.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`${team.name}, open team`}
+            accessibilityLabel={t('nav.card.openTeam', { name: team.name })}
             onPress={() => onOpenTeam(team.id)}
             style={({ pressed }) => [styles.teamLink, pressed && styles.pressed]}>
             <Text variant="callout" tone="onNight" style={styles.underline} numberOfLines={1}>
@@ -104,7 +107,8 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
   const mine = id === 'my-card';
   const styles = useStyles();
   const { colors } = useTheme();
-  const name = card.full_name?.trim() || card.username || 'Player';
+  const { t } = useTranslation();
+  const name = card.full_name?.trim() || card.username || t('nav.card.player');
   const look = avatarLook(card);
   const level = cardLevelLabel(card.level);
   const teams = teamsLabel(card.teams, card.team_count);
@@ -122,7 +126,7 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
             ? {
                 ...(mine ? { testID: 'my-card-open-profile' } : { testID: `${id}-open-profile` }),
                 accessibilityRole: 'button' as const,
-                accessibilityLabel: `${name}, open profile`,
+                accessibilityLabel: t('nav.card.openProfile', { name }),
                 onPress: onOpenProfile,
               }
             : { disabled: true, accessible: false })}
@@ -160,15 +164,15 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
 
       {hasDetails ? (
         <View {...(mine ? { testID: 'my-card-details' } : { testID: `${id}-details` })} style={styles.band}>
-          {card.position ? <Detail label="Position" value={card.position} /> : null}
-          {card.preferred_foot ? <Detail label="Strong foot" value={card.preferred_foot} /> : null}
-          {card.favourite_player ? <Detail label="Favourite player" value={card.favourite_player} /> : null}
+          {card.position ? <Detail label={t('nav.card.position')} value={card.position} /> : null}
+          {card.preferred_foot ? <Detail label={t('nav.card.strongFoot')} value={card.preferred_foot} /> : null}
+          {card.favourite_player ? <Detail label={t('nav.card.favouritePlayer')} value={card.favourite_player} /> : null}
           {teams && onOpenTeam ? (
             <TeamsDetail teams={card.teams} count={card.team_count} onOpenTeam={onOpenTeam} id={id} />
           ) : teams ? (
-            <Detail label="Teams" value={teams} />
+            <Detail label={t('nav.card.teams')} value={teams} />
           ) : null}
-          {since ? <Detail label="Member since" value={since} wide /> : null}
+          {since ? <Detail label={t('nav.card.memberSince')} value={since} wide /> : null}
         </View>
       ) : null}
 
@@ -176,7 +180,7 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
         <Pressable
           {...(mine ? { testID: 'my-card-qr' } : { testID: `${id}-qr` })}
           accessibilityRole="button"
-          accessibilityLabel="Your card's QR code. View full screen"
+          accessibilityLabel={t('nav.card.qr')}
           onPress={onOpenQr}
           style={styles.bottom}>
           <QRCode value={cardLink(card.username)} size={CARD_QR} color={colors.night} backgroundColor={colors.onNight} />

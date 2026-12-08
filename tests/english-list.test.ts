@@ -64,6 +64,10 @@ describe('the English list', () => {
     expect(rows.filter((r) => done.includes(r.file))).toEqual([]);
   });
 
+  it('N4b-shared is done: only the e2e guard (test-only, stays English) is Unassigned', () => {
+    expect(rows.filter((r) => r.area === 'Unassigned').map((r) => r.file)).toEqual(['lib/e2e-guard.ts']);
+  });
+
   it('places files in the right area', () => {
     expect(areaOf('app/book.tsx')).toBe('N4b-4 Booking and payments');
     expect(areaOf('app/(tabs)/index.tsx')).toBe('N4b-2 Home and Notifications');

@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_TOUCH, useReduceMotion } from '@/components/ui/foundation';
 import { shouldCloseOnSwipe } from '@/components/ui/sheet';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** The spring the sheet opens with. */
@@ -52,6 +53,7 @@ export function CardSheetFrame({
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReduceMotion();
+  const { t } = useTranslation();
   const offscreen = Dimensions.get('window').height;
   const translateY = useRef(new Animated.Value(offscreen)).current;
   const [mounted, setMounted] = useState(visible);
@@ -132,7 +134,7 @@ export function CardSheetFrame({
           onAccessibilityEscape={onClose}
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space.lg), transform: [{ translateY }] }]}
           {...pan.panHandlers}>
-          <View {...ids.handle} accessibilityLabel="Drag down to close" style={styles.grabberZone}>
+          <View {...ids.handle} accessibilityLabel={t('nav.card.dragToClose')} style={styles.grabberZone}>
             <View style={styles.grabber} />
           </View>
           <ScrollView

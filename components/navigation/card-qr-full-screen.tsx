@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { cardLink } from '@/lib/player-card';
 import { raiseBrightness } from '@/lib/screen-brightness';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -27,6 +28,7 @@ export function CardQrFullScreen({
   const styles = useStyles();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
+  const { t } = useTranslation();
   const size = Math.min(width - space.xl * 2, MAX_QR);
 
   useEffect(() => {
@@ -46,13 +48,13 @@ export function CardQrFullScreen({
   return (
     <Modal visible={visible} animationType="fade" onRequestClose={onClose} statusBarTranslucent>
       <SafeAreaView testID="my-card-qr-full" style={styles.screen}>
-        <View style={styles.body} accessible accessibilityLabel={`QR code for @${username}`}>
+        <View style={styles.body} accessible accessibilityLabel={t('nav.card.qrFor', { username })}>
           <QRCode value={cardLink(username)} size={size} color={colors.night} backgroundColor={colors.onNight} />
           <Text variant="headline" style={{ color: colors.night }}>
             {`@${username}`}
           </Text>
         </View>
-        <Button testID="my-card-qr-full-close" label="Close" variant="dark" fullWidth onPress={onClose} />
+        <Button testID="my-card-qr-full-close" label={t('ui.close')} variant="dark" fullWidth onPress={onClose} />
       </SafeAreaView>
     </Modal>
   );

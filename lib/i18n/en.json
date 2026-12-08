@@ -431,7 +431,10 @@
     "photoOf": "Photo of {name}",
     "rating": "rating {rating}",
     "right": "Right",
-    "wrong": "Wrong"
+    "wrong": "Wrong",
+    "errors": {
+      "generic": "Something went wrong."
+    }
   },
   "countries": {
     "GB-ENG": "England",
@@ -456,6 +459,112 @@
       "squad_not_premium": "Every player in the squad needs Premium.",
       "premium_required_to_join_team": "This team plays in a league. You need Premium to join it.",
       "league_format_closed": "These leagues are coming soon."
+    }
+  },
+  "nav": {
+    "titles": {
+      "modal": "Modal",
+      "book": "Book a pitch",
+      "bookingPayment": "Split payment",
+      "squads": "Squads",
+      "editProfile": "Edit profile",
+      "matchmaking": "Matchmaking",
+      "fixtureChat": "Chat",
+      "upcomingFixtures": "Upcoming fixtures",
+      "myBookings": "Your bookings",
+      "previousGames": "Previous games",
+      "notifications": "Notifications",
+      "account": "Account",
+      "premium": "Go Premium",
+      "activity": "Your Activity",
+      "activityMatches": "Matches",
+      "activityTeams": "Teams",
+      "payments": "Your Payments",
+      "paymentMethods": "Payment Methods",
+      "transactions": "All Transactions",
+      "howItWorks": "How Futty Works",
+      "terms": "Terms of Use",
+      "privacyPolicy": "Privacy Policy",
+      "venueDashboard": "Venue Dashboard",
+      "joinSquadPost": "Join as Player",
+      "player": "Player",
+      "team": "Team"
+    },
+    "profileCheck": {
+      "loading": "Loading your profile",
+      "signOut": "Sign out"
+    },
+    "tabs": {
+      "home": "Home",
+      "community": "Community",
+      "myCard": "My card",
+      "rankings": "Rankings",
+      "profile": "Profile",
+      "play": "Play",
+      "leagues": "Leagues",
+      "a11y": "{title}, tab, {index} of {total}"
+    },
+    "play": {
+      "section": "Play section",
+      "teams": "Teams",
+      "matches": "Matches"
+    },
+    "header": {
+      "unread_one": "Notifications, {count} unread",
+      "unread_other": "Notifications, {count} unread",
+      "accountMenu": "Account menu"
+    },
+    "card": {
+      "close": "Close card",
+      "dragToClose": "Drag down to close",
+      "qrFor": "QR code for @{username}",
+      "loadFailed": "Your card couldn't load. Try again.",
+      "tryAgain": "Try again",
+      "share": "Share",
+      "scan": "Scan",
+      "edit": "Edit",
+      "player": "Player",
+      "openProfile": "{name}, open profile",
+      "openTeam": "{name}, open team",
+      "detail": "{label}, {value}",
+      "position": "Position",
+      "strongFoot": "Strong foot",
+      "favouritePlayer": "Favourite player",
+      "teams": "Teams",
+      "memberSince": "Member since",
+      "qr": "Your card's QR code. View full screen"
+    },
+    "invite": {
+      "share": "Join me on Futty to book pitches and play: {url}",
+      "requestSent": "Friend request sent.",
+      "alreadyRequested": "Friend request already sent.",
+      "requestIncoming": "They already asked you. Accept in Friends.",
+      "alreadyFriends": "You’re already friends.",
+      "gameInviteSent": "Game invite sent. Check your notifications.",
+      "alreadyInBooking": "You’re already in this game.",
+      "alreadyInvited": "You’re already invited to this game.",
+      "playerLeftGame": "You left this game.",
+      "linkNotFound": "This link no longer works. Ask for a new one.",
+      "ownLink": "This is your own invite link.",
+      "cantAdd": "You can’t add this player.",
+      "openFailed": "Couldn’t open this link. Try again.",
+      "makeFailed": "Couldn’t make your invite link. Try again."
+    },
+    "savedSearches": {
+      "everyWindow": "Every {weekday} · {from}–{to}",
+      "detail": "{minutes} min · {format} · {place}",
+      "anyFormat": "Any format",
+      "anywhere": "Anywhere",
+      "limit": "Up to {max} searches. Delete one to save this.",
+      "full": "Saved searches are full. Delete one to save this.",
+      "tooFar": "That day is further ahead than you can book.",
+      "inPast": "That day has passed. Pick another day.",
+      "unknownPlace": "No venue on Futty is there yet. Pick another place.",
+      "fits": "The game doesn’t fit between those times.",
+      "saveFailed": "Couldn’t save this search. Try again.",
+      "loadFailed": "Couldn’t load your saved searches.",
+      "placesFailed": "Couldn’t load the places.",
+      "deleteFailed": "Couldn’t delete this search. Try again."
     }
   }
 }

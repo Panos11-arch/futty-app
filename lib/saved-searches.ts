@@ -4,6 +4,8 @@
 // checks every rule (the limit, how far ahead, the place); the app only
 // shows what it says.
 import { endTime, slotLabel } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 import { ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 
@@ -31,7 +33,24 @@ export type SearchPlace = { city: string; areas: string[] };
 
 const COLUMNS = 'id, day, weekday, from_local, to_local, minutes, format, city, area, created_at';
 
-export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+/**
+ * The weekday names, Monday first, in the app's language and read each time
+ * (N4b-shared): Intl's long names, as lib/days.ts names days (N4b-0), so no
+ * new words. English is "Monday" to "Sunday" as before; Greek is the
+ * nominative "Δευτέρα" to "Κυριακή", which reads right after "Κάθε".
+ */
+export const WEEKDAYS: readonly string[] = Object.freeze(
+  Object.defineProperties(
+    [] as string[],
+    Object.fromEntries(
+      // 5 January 2026 was a Monday.
+      [0, 1, 2, 3, 4, 5, 6].map((i) => [
+        i,
+        { enumerable: true, get: () => formatDate(new Date(Date.UTC(2026, 0, 5 + i, 12)), { weekday: 'long', timeZone: 'UTC' }) },
+      ]),
+    ),
+  ),
+);
 
 /** "18:00:00" -> "18:00". */
 function hhmm(time: string): string {
@@ -73,38 +92,39 @@ export function gameFits(draft: Pick<SavedSearchDraft, 'from_local' | 'to_local'
 /** "Thu 20 Nov · 18:00–21:00" or "Every Thursday · 18:00–21:00". */
 export function savedSearchTitle(s: Pick<SavedSearch, 'day' | 'weekday' | 'from_local' | 'to_local'>): string {
   if (s.day) return slotLabel(s.day, s.from_local, s.to_local);
-  return `Every ${WEEKDAYS[(s.weekday ?? 1) - 1]} · ${hhmm(s.from_local)}–${hhmm(s.to_local)}`;
+  return t('nav.savedSearches.everyWindow', { weekday: WEEKDAYS[(s.weekday ?? 1) - 1], from: hhmm(s.from_local), to: hhmm(s.to_local) });
 }
 
 /** "60 min · 5-a-side · Nicosia" / "90 min · Any format · Anywhere". */
 export function savedSearchDetail(s: Pick<SavedSearch, 'minutes' | 'format' | 'city' | 'area'>): string {
-  return `${s.minutes} min · ${s.format ?? 'Any format'} · ${s.area ?? s.city ?? 'Anywhere'}`;
+  return t('nav.savedSearches.detail', {
+    minutes: s.minutes,
+    format: s.format ?? t('nav.savedSearches.anyFormat'),
+    place: s.area ?? s.city ?? t('nav.savedSearches.anywhere'),
+  });
 }
 
 /** The server's refusal in plain words. */
 export function savedSearchErrorMessage(message: string): string {
   if (message.includes('saved_search_limit')) {
-    return ruleText(
-      (r) => `Up to ${r.saved_searches_max} searches. Delete one to save this.`,
-      'Saved searches are full. Delete one to save this.',
-    );
+    return ruleText((r) => t('nav.savedSearches.limit', { max: r.saved_searches_max }), t('nav.savedSearches.full'));
   }
-  if (message.includes('saved_search_too_far')) return 'That day is further ahead than you can book.';
-  if (message.includes('saved_search_in_past')) return 'That day has passed. Pick another day.';
-  if (message.includes('saved_search_unknown_place')) return 'No venue on Futty is there yet. Pick another place.';
-  if (message.includes('saved_searches_fits')) return 'The game doesn’t fit between those times.';
-  return 'Couldn’t save this search. Try again.';
+  if (message.includes('saved_search_too_far')) return t('nav.savedSearches.tooFar');
+  if (message.includes('saved_search_in_past')) return t('nav.savedSearches.inPast');
+  if (message.includes('saved_search_unknown_place')) return t('nav.savedSearches.unknownPlace');
+  if (message.includes('saved_searches_fits')) return t('nav.savedSearches.fits');
+  return t('nav.savedSearches.saveFailed');
 }
 
 export async function fetchSavedSearches(): Promise<SavedSearch[]> {
   const { data, error } = await supabase.from('saved_searches').select(COLUMNS).order('created_at');
-  if (error) throw new Error('Couldn’t load your saved searches.');
+  if (error) throw new Error(t('nav.savedSearches.loadFailed'));
   return (data ?? []) as SavedSearch[];
 }
 
 export async function fetchSearchPlaces(): Promise<SearchPlace[]> {
   const { data, error } = await supabase.rpc('saved_search_places');
-  if (error) throw new Error('Couldn’t load the places.');
+  if (error) throw new Error(t('nav.savedSearches.placesFailed'));
   return (data ?? []) as SearchPlace[];
 }
 
@@ -116,5 +136,5 @@ export async function createSavedSearch(draft: SavedSearchDraft): Promise<void> 
 
 export async function deleteSavedSearch(id: string): Promise<void> {
   const { error } = await supabase.from('saved_searches').delete().eq('id', id);
-  if (error) throw new Error('Couldn’t delete this search. Try again.');
+  if (error) throw new Error(t('nav.savedSearches.deleteFailed'));
 }

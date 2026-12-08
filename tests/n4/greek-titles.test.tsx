@@ -74,10 +74,13 @@ it('in English the titles are today’s', async () => {
   await screen.unmount();
 });
 
-it('app/_layout.tsx keeps every other screen’s title as it was', () => {
+// N4b-shared: app/_layout.tsx now reads every title through t() at render
+// (tests/n4b-shared/greek-nav.test.tsx checks the words in both languages).
+it('app/_layout.tsx reads every screen’s title through t(), never a fixed English one', () => {
   const layout = readFileSync(join(__dirname, '..', '..', 'app', '_layout.tsx'), 'utf8');
-  for (const title of ['Settings', 'Privacy', 'Notifications', 'Security', 'Appearance', 'Accessibility', 'Help', 'Book a pitch', 'Squads']) {
-    expect(layout).toContain(`title: '${title}'`);
+  expect(layout).not.toMatch(/title: '/);
+  for (const key of ['settings.title', 'privacySettings.title', 'notificationSettings.title', 'security.title', 'appearance.title', 'accessibility.title', 'help.title', 'nav.titles.book', 'nav.titles.squads']) {
+    expect(layout).toContain(`title: t('${key}')`);
   }
   // The two N4 lines: lib/i18n starts with LanguageSync, which saves the language.
   expect(layout).toContain("import { LanguageSync } from '@/components/language-sync';");

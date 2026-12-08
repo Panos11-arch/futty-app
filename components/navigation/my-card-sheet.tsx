@@ -20,11 +20,16 @@ import { Button, IconSymbol, SkeletonBlock, Text, type IconSymbolName } from '@/
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { t, useTranslation } from '@/lib/i18n';
 import { cardLink, fetchMyPlayerCard, scanRoute, type PlayerCard } from '@/lib/player-card';
 import { shareMyCard } from '@/lib/player-card-share';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-export const CARD_LOAD_FAILED = "Your card couldn't load. Try again.";
+/** The card didn't load: in the app's language when it's shown, never frozen
+ *  when this file is imported (N4b-shared). */
+export function cardLoadFailed(): string {
+  return t('nav.card.loadFailed');
+}
 
 type Load = { status: 'loading' } | { status: 'error' } | { status: 'ready'; card: PlayerCard };
 
@@ -98,6 +103,8 @@ export function MyCardSheet({
   const [qrOpen, setQrOpen] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
   const [sharing, setSharing] = useState(false);
+  // Re-renders the sheet when the language changes.
+  useTranslation();
   const cardRef = useRef<View>(null);
 
   async function reload() {
@@ -145,7 +152,7 @@ export function MyCardSheet({
         backdrop: { testID: 'my-card-backdrop' },
         handle: { testID: 'my-card-handle' },
       }}
-      closeLabel="Close card"
+      closeLabel={t('nav.card.close')}
       overlay={
         card?.show_qr && card.username ? (
           <CardQrFullScreen username={card.username} visible={qrOpen} onClose={() => setQrOpen(false)} />
@@ -154,8 +161,8 @@ export function MyCardSheet({
       {load.status === 'loading' ? <CardSkeleton /> : null}
       {load.status === 'error' ? (
         <View testID="my-card-error" style={styles.error}>
-          <Text accessibilityRole="alert">{CARD_LOAD_FAILED}</Text>
-          <Button testID="my-card-retry" label="Try again" variant="secondary" onPress={() => void reload()} />
+          <Text accessibilityRole="alert">{cardLoadFailed()}</Text>
+          <Button testID="my-card-retry" label={t('nav.card.tryAgain')} variant="secondary" onPress={() => void reload()} />
         </View>
       ) : null}
       {card ? (
@@ -174,7 +181,7 @@ export function MyCardSheet({
               <RoundButton
                 testID="my-card-share"
                 icon="square.and.arrow.up"
-                label="Share"
+                label={t('nav.card.share')}
                 onPress={() => void share(card)}
               />
             ) : null}
@@ -182,14 +189,14 @@ export function MyCardSheet({
               <RoundButton
                 testID="my-card-scan"
                 icon="qrcode.viewfinder"
-                label="Scan"
+                label={t('nav.card.scan')}
                 onPress={() => {
                   onClose();
                   router.push(scan);
                 }}
               />
             ) : null}
-            <RoundButton testID="my-card-edit" icon="pencil" label="Edit" onPress={edit} />
+            <RoundButton testID="my-card-edit" icon="pencil" label={t('nav.card.edit')} onPress={edit} />
           </View>
           {shareError ? (
             <Text testID="my-card-share-error" tone="danger" accessibilityRole="alert" style={styles.center}>
