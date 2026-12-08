@@ -39,7 +39,7 @@ import { cancelTimeline } from '@/lib/cancel-moments';
 import { useTranslation } from '@/lib/i18n';
 import {
   acceptedVenuePlayers,
-  cancelMySpotLabel,
+  cancelMySpotBack,
   cancelOptions,
   countdownLabel,
   momentsApply,
@@ -235,6 +235,8 @@ function BookingDetailReady({
   // "Cancelling" card (the server's, in Cyprus time) in place of the countdown.
   const moments = live && detail.moments && momentsApply(detail) ? detail.moments : null;
   const timeline = moments ? cancelTimeline(moments, booking.kickoff_at, now) : null;
+  // The button stays "Cancel my spot"; what you get back now goes under it.
+  const mySpotBack = timeline ? cancelMySpotBack(detail.cancelPreview) : null;
   const countdown = live && !timeline ? countdownLabel(detail, now) : null;
   const deadline = live ? paymentDeadlineLabel(detail) : null;
 
@@ -755,12 +757,20 @@ function BookingDetailReady({
         {live && !losersPay && (canCancel.mySpot || canCancel.wholeTeam) ? (
           <View style={styles.exits}>
             {canCancel.mySpot ? (
-              <Button
-                testID="booking-detail-cancel-my-spot"
-                label={timeline ? cancelMySpotLabel(detail.cancelPreview) : 'Cancel my spot'}
-                variant="destructive"
-                onPress={() => startCancel('my_spot')}
-              />
+              <View style={styles.mySpot}>
+                <Button
+                  testID="booking-detail-cancel-my-spot"
+                  label={t('cancel.mySpot.button')}
+                  accessibilityHint={mySpotBack ?? undefined}
+                  variant="destructive"
+                  onPress={() => startCancel('my_spot')}
+                />
+                {mySpotBack ? (
+                  <Text testID="booking-detail-cancel-my-spot-back" variant="callout" tone="muted" style={styles.mySpotBack}>
+                    {mySpotBack}
+                  </Text>
+                ) : null}
+              </View>
             ) : null}
             {canCancel.wholeTeam ? (
               <Button
@@ -853,6 +863,8 @@ const useStyles = makeStyles(({ colors }) => ({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   venuePlayerLine: { paddingHorizontal: space.lg, paddingTop: space.xs },
   exits: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
+  mySpot: { alignItems: 'center', gap: space.xs, maxWidth: '100%' },
+  mySpotBack: { textAlign: 'center' },
   // The quote's lines share one View (for its testID), spaced as the sheet
   // spaces its content (components/ui/sheet.tsx, content).
   quoteLines: { gap: space.md },

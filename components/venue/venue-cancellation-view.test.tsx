@@ -93,10 +93,10 @@ describe('VenueCancellationView', () => {
   it('in Greek', async () => {
     await i18n.changeLanguage('el');
     await render(<VenueCancellationView {...props()} />);
-    expect(screen.getByText('Πότε σταματούν οι επιστροφές;')).toBeTruthy();
+    expect(screen.getByText('Μέχρι πότε γίνονται επιστροφές χρημάτων;')).toBeTruthy();
     expect(screen.getByText('12 ώρες')).toBeTruthy();
     expect(screen.getByText('Τι βλέπουν οι παίκτες')).toBeTruthy();
-    expect(screen.getByText('Χρέωση 0,50 € έως Πέμ 10 Δεκ, 06:00')).toBeTruthy();
-    expect(screen.getByText('Μια αλλαγή ισχύει για κρατήσεις αφού αποθηκεύσεις')).toBeTruthy();
+    expect(screen.getByText('Χρέωση ακύρωσης 0,50 € έως Πέμ 10 Δεκ, 06:00')).toBeTruthy();
+    expect(screen.getByText('Η αλλαγή ισχύει για κρατήσεις μετά την αποθήκευση.')).toBeTruthy();
   });
 });

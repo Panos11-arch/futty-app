@@ -67,6 +67,6 @@ describe('CancelTimeline', () => {
     await show('2026-12-08T15:42:00Z');
     expect(screen.getByText('Δωρεάν ακύρωση έως 18:42')).toBeTruthy();
     expect(screen.getByText('Τώρα')).toBeTruthy();
-    expect(screen.getByText('5,95 € πίσω στην κάρτα σου')).toBeTruthy();
+    expect(screen.getByText('Επιστροφή 5,95 € στην κάρτα σου')).toBeTruthy();
   });
 });

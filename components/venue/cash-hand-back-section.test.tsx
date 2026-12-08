@@ -67,7 +67,7 @@ describe('CancellationPolicyRow', () => {
     mockRpc.mockResolvedValue({ data: { fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 12 }, error: null });
     await render(<CancellationPolicyRow venueId="v1" onOpen={jest.fn()} />);
     expect(screen.getByText('Πολιτική ακύρωσης')).toBeTruthy();
-    expect(await screen.findByText('Οι επιστροφές σταματούν 12 ώρες πριν την έναρξη')).toBeTruthy();
+    expect(await screen.findByText('Επιστροφές χρημάτων έως 12 ώρες πριν από την έναρξη')).toBeTruthy();
   });
 });
 
@@ -120,6 +120,6 @@ describe('CashHandBackSection', () => {
     await render(<CashHandBackSection venueId="v1" now={now} />);
     expect(await screen.findByText('Μετρητά για επιστροφή')).toBeTruthy();
     expect(screen.getByText('Επέστρεψε 5,95 € σε μετρητά · Ακύρωση · Αύριο, 18:00')).toBeTruthy();
-    expect(screen.getByText('Επιστράφηκαν')).toBeTruthy();
+    expect(screen.getByText('Επιστράφηκε')).toBeTruthy();
   });
 });

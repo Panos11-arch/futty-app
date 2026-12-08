@@ -623,12 +623,11 @@
       "days": "{d} d",
       "daysHours": "{d} d {h} h"
     },
-    "button": {
-      "back": "Cancel my spot · {amount} back",
-      "backCredit": "Cancel my spot · {amount} back to credit",
-      "backBoth": "Cancel my spot · {card} + {credit} credit back",
-      "backCash": "Cancel my spot · {amount} back in cash",
-      "nothing": "Cancel my spot · nothing back"
+    "mySpot": {
+      "button": "Cancel my spot",
+      "both": "{card} back to your card, {credit} to your credit",
+      "cash": "{amount} back in cash",
+      "nothing": "Nothing back"
     },
     "countdown": {
       "nothing": "Cancelling now gives no money back.",
