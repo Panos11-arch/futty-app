@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, ListRow } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { markLabel, type BoardBlock, type BoardFlag, type DayBoard } from '@/lib/venue-today';
 
 export type DayMarksProps = {
@@ -16,6 +17,7 @@ export type DayMarksProps = {
 };
 
 export function DayMarks({ board, busy, onRemoveBlock, onClearFlag }: DayMarksProps) {
+  const { t } = useTranslation();
   if (board.blocks.length === 0 && board.flags.length === 0) return null;
   return (
     <View style={styles.list}>
@@ -23,15 +25,15 @@ export function DayMarks({ board, busy, onRemoveBlock, onClearFlag }: DayMarksPr
         <View key={block.id} testID={`block-${block.id}`}>
           <ListRow
             leading={{ icon: 'lock.fill' }}
-            title="Closed to new bookings"
+            title={t('venueToday.marks.closedToNew')}
             subtitle={[markLabel(board, block), block.reason].filter(Boolean).join(' · ')}
             trailing={
               <Button
-                label="Remove"
+                label={t('venueToday.marks.remove')}
                 variant="plain"
                 loading={busy === block.id}
                 onPress={() => onRemoveBlock(block)}
-                accessibilityHint="Reopens these slots to new bookings"
+                accessibilityHint={t('venueToday.marks.reopensHint')}
               />
             }
           />
@@ -41,10 +43,10 @@ export function DayMarks({ board, busy, onRemoveBlock, onClearFlag }: DayMarksPr
         <View key={flag.id} testID={`flag-${flag.id}`}>
           <ListRow
             leading={{ icon: 'exclamationmark.triangle.fill' }}
-            title="Conditions may be unsuitable"
+            title={t('venueToday.marks.conditions')}
             subtitle={[markLabel(board, flag), flag.note].filter(Boolean).join(' · ')}
             trailing={
-              <Button label="Remove" variant="plain" loading={busy === flag.id} onPress={() => onClearFlag(flag)} />
+              <Button label={t('venueToday.marks.remove')} variant="plain" loading={busy === flag.id} onPress={() => onClearFlag(flag)} />
             }
           />
         </View>

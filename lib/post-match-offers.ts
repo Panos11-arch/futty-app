@@ -4,6 +4,7 @@
 // integer cents, and the app only formats them.
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { t } from '@/lib/i18n';
 import type { ResultMatch } from '@/lib/match/result';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
@@ -69,18 +70,21 @@ export function redeemOfferCode(venueId: string, code: string) {
   return supabase.rpc('redeem_offer_code', { p_venue_id: venueId, p_code: code });
 }
 
-const ERRORS: Record<string, string> = {
-  code_not_found: 'No offer with that code at this venue.',
-  code_already_redeemed: 'This code has already been used.',
-  code_expired: 'Code expired. Codes last until midnight on match day.',
-  own_code: "You can't redeem your own code.",
-  not_venue_staff: 'Only staff of this venue can redeem its codes.',
-  offer_not_available: 'This offer is no longer available.',
-  not_in_match: 'Only players in this match can see its offers.',
-};
+/** The server's refusals with words of their own (venueToday.offers.errors, N4b-6a). */
+const ERRORS = [
+  'code_not_found',
+  'code_already_redeemed',
+  'code_expired',
+  'own_code',
+  'not_venue_staff',
+  'offer_not_available',
+  'not_in_match',
+];
 
 export function describeOfferError(error: { message: string }): string {
-  return ERRORS[error.message] ?? 'Something went wrong. Try again.';
+  return ERRORS.includes(error.message)
+    ? t(`venueToday.offers.errors.${error.message}`)
+    : t('venueToday.errors.generic');
 }
 
 const PHOTO_URL_SECONDS = 60 * 60;

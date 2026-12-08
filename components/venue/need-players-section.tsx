@@ -10,6 +10,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Card, SectionHeader, Text, TextField } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { describeSquadError } from '@/lib/squad-errors';
 import { addHousePlayer } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
@@ -65,13 +66,14 @@ function usePlayersPosts(bookingIds: string[]) {
 }
 
 export function NeedPlayersSection({ bookings }: { bookings: BoardBooking[] }) {
+  const { t } = useTranslation();
   const appBookings = bookings.filter((b) => b.kind === 'app');
   const { posts, reload } = usePlayersPosts(appBookings.map((b) => b.id));
   if (posts.length === 0) return null;
   const byId = new Map(appBookings.map((b) => [b.id, b]));
   return (
     <View style={styles.section}>
-      <SectionHeader title="Need players" />
+      <SectionHeader title={t('venueToday.needPlayers.title')} />
       {posts.map((post) => {
         const booking = byId.get(post.bookingId);
         return (
@@ -92,19 +94,20 @@ export function NeedPlayersSection({ bookings }: { bookings: BoardBooking[] }) {
 }
 
 function AddHousePlayerRow({ postId, spotsLeft, onAdded }: { postId: string; spotsLeft: number; onAdded: () => void }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (spotsLeft <= 0) {
-    return <Text tone="inkMuted">Need players: full.</Text>;
+    return <Text tone="inkMuted">{t('venueToday.needPlayers.full')}</Text>;
   }
 
   if (!open) {
     return (
       <Button
-        label="Add house player"
+        label={t('venueToday.needPlayers.add')}
         variant="plain"
         onPress={() => setOpen(true)}
       />
@@ -128,11 +131,17 @@ function AddHousePlayerRow({ postId, spotsLeft, onAdded }: { postId: string; spo
 
   return (
     <View style={styles.post}>
-      <TextField label="House player" value={name} onChangeText={setName} placeholder="Staff member's name" editable={!busy} />
+      <TextField
+        label={t('venueToday.needPlayers.field')}
+        value={name}
+        onChangeText={setName}
+        placeholder={t('venueToday.needPlayers.placeholder')}
+        editable={!busy}
+      />
       {error ? <Text tone="danger">{error}</Text> : null}
       <View style={styles.row}>
-        <Button label="Add" onPress={submit} disabled={!name.trim()} loading={busy} />
-        <Button label="Cancel" variant="secondary" onPress={() => setOpen(false)} disabled={busy} />
+        <Button label={t('venueToday.needPlayers.submit')} onPress={submit} disabled={!name.trim()} loading={busy} />
+        <Button label={t('venueToday.needPlayers.cancel')} variant="secondary" onPress={() => setOpen(false)} disabled={busy} />
       </View>
     </View>
   );

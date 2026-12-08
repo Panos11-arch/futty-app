@@ -9,8 +9,9 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { Button, Chip, SegmentedControl, Sheet, Text, TextField } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { formatEuros, formatEurosPlain, parseEurosInput } from '@/lib/money/format';
-import { GAME_LENGTHS, gameEnd, type BoardPitch, type CounterBookingInput, type Slot } from '@/lib/venue-today';
+import { formatLabel, GAME_LENGTHS, gameEnd, sourceLabel, type BoardPitch, type CounterBookingInput, type Slot } from '@/lib/venue-today';
 
 export type WalkInSheetProps = {
   visible: boolean;
@@ -25,6 +26,7 @@ export type WalkInSheetProps = {
 };
 
 export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, loadPrice, onAdd }: WalkInSheetProps) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [source, setSource] = useState<'walk_in' | 'phone'>('walk_in');
   // The shortest game that still ends by midnight (the calendar never offers
@@ -47,11 +49,11 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
   const end = start ? gameEnd(start, length) : null;
   /** Why nothing can be added here at all, or null. */
   const unbookable = !pitch || !start
-    ? 'Pick a free slot on the calendar.'
+    ? t('venueToday.walkIn.pickSlot')
     : !end
-      ? 'That game ends after midnight. Pick an earlier time.'
+      ? t('venueToday.walkIn.afterMidnight')
       : !format
-        ? 'This pitch has no formats yet. Set them up first.'
+        ? t('venueToday.walkIn.noFormats')
         : null;
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
     let chargedCents: number | null = null;
     if (venuePrice === null || venuePrice === undefined || typed !== venuePrice) {
       if (typed === null) {
-        setError('Enter a price, like 45.00.');
+        setError(t('venueToday.walkIn.enterPrice'));
         return;
       }
       chargedCents = typed;
@@ -105,16 +107,16 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
   }
 
   const ready = !unbookable && !!name.trim() && venuePrice !== undefined;
-  const title = pitch && start ? `${pitch.name} · ${start}${end ? `–${end}` : ''}` : 'Add a booking';
+  const title = pitch && start ? `${pitch.name} · ${start}${end ? `–${end}` : ''}` : t('venueToday.walkIn.title');
   const priceHelper = unbookable
     ? undefined
     : priceError
-      ? `Couldn't get your price for this slot. ${priceError}`
+      ? t('venueToday.walkIn.priceFailed', { reason: priceError })
       : venuePrice === undefined
-        ? 'Getting your price…'
+        ? t('venueToday.walkIn.priceLoading')
         : venuePrice === null
-          ? 'No price set for this slot. Enter what you charge.'
-          : `Your price is ${formatEuros(venuePrice)}. Change it for a discount.`;
+          ? t('venueToday.walkIn.noPrice')
+          : t('venueToday.walkIn.yourPrice', { amount: formatEuros(venuePrice) });
 
   return (
     <Sheet visible={visible} onClose={onClose} title={title}>
@@ -123,10 +125,10 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
         <SegmentedControl
-          accessibilityLabel="How they booked"
+          accessibilityLabel={t('venueToday.walkIn.sourceLabel')}
           options={[
-            { value: 'walk_in', label: 'Walk-in' },
-            { value: 'phone', label: 'Phone' },
+            { value: 'walk_in', label: sourceLabel('walk_in') },
+            { value: 'phone', label: sourceLabel('phone') },
           ]}
           value={source}
           onChange={setSource}
@@ -135,7 +137,7 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
           {GAME_LENGTHS.map((minutes) => (
             <Chip
               key={minutes}
-              label={`${minutes} min`}
+              label={t('venueToday.walkIn.minutes', { minutes })}
               selected={minutes === length}
               disabled={!start || gameEnd(start, minutes) === null}
               onPress={() => setLength(minutes)}
@@ -145,20 +147,20 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
         {pitch && pitch.formats.length > 1 ? (
           <View style={styles.chips}>
             {pitch.formats.map((f) => (
-              <Chip key={f} label={f} selected={f === format} onPress={() => setFormat(f)} />
+              <Chip key={f} label={formatLabel(f)} selected={f === format} onPress={() => setFormat(f)} />
             ))}
           </View>
         ) : null}
-        <TextField label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
+        <TextField label={t('venueToday.walkIn.name')} value={name} onChangeText={setName} autoCapitalize="words" />
         <TextField
-          label="Phone number"
-          helper="Optional"
+          label={t('venueToday.walkIn.phone')}
+          helper={t('venueToday.walkIn.optional')}
           value={phone}
           onChangeText={setPhone}
           keyboardType="phone-pad"
         />
         <TextField
-          label="Price"
+          label={t('venueToday.walkIn.price')}
           value={priceText}
           onChangeText={setPriceText}
           keyboardType="decimal-pad"
@@ -175,16 +177,16 @@ export function WalkInSheet({ visible, onClose, venueId, day, pitch, start, load
             {error}
           </Text>
         ) : null}
-        <Button label="Add, paid cash" size="lg" fullWidth loading={busy === 'cash'} disabled={!ready} onPress={() => add('cash')} />
+        <Button label={t('venueToday.walkIn.addCash')} size="lg" fullWidth loading={busy === 'cash'} disabled={!ready} onPress={() => add('cash')} />
         <Button
-          label="Add, paid card"
+          label={t('venueToday.walkIn.addCard')}
           variant="secondary"
           loading={busy === 'card'}
           disabled={!ready}
           onPress={() => add('card')}
         />
         <Button
-          label="Add unpaid"
+          label={t('venueToday.walkIn.addUnpaid')}
           variant="plain"
           loading={busy === 'later'}
           disabled={!ready}

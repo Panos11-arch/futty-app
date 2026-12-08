@@ -13,6 +13,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { Button, Chip, SegmentedControl, Sheet, Text, TextField } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { SLOT_STARTS, type BoardPitch } from '@/lib/venue-today';
 
 export type MarkMode = 'block' | 'flag';
@@ -46,6 +47,7 @@ export function MarkSheet({
   onBlock,
   onFlag,
 }: MarkSheetProps) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [mode, setMode] = useState<MarkMode>(initialMode);
   const [pitchId, setPitchId] = useState<string | null>(initial?.pitchId ?? null);
@@ -59,7 +61,7 @@ export function MarkSheet({
   async function submit() {
     if (busy) return;
     if (span === 'range' && end <= start) {
-      setError('Pick an end time after the start time.');
+      setError(t('venueToday.errors.venue.invalid_time_range'));
       return;
     }
     const range = { pitchId, start: span === 'range' ? start : null, end: span === 'range' ? end : null };
@@ -72,23 +74,23 @@ export function MarkSheet({
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={mode === 'block' ? 'Block pitches' : 'Flag conditions'}>
+    <Sheet visible={visible} onClose={onClose} title={t(mode === 'block' ? 'venueToday.mark.blockTitle' : 'venueToday.mark.flagTitle')}>
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
         <SegmentedControl
-          accessibilityLabel="Block or flag"
+          accessibilityLabel={t('venueToday.mark.modeLabel')}
           options={[
-            { value: 'block', label: 'Block pitches' },
-            { value: 'flag', label: 'Flag conditions' },
+            { value: 'block', label: t('venueToday.mark.blockTitle') },
+            { value: 'flag', label: t('venueToday.mark.flagTitle') },
           ]}
           value={mode}
           onChange={setMode}
         />
         {mode === 'flag' ? (
-          <Text tone="inkMuted">Every player booked then is told. Normal cancellation rules apply.</Text>
+          <Text tone="inkMuted">{t('venueToday.mark.flagNote')}</Text>
         ) : null}
         <View style={styles.chips}>
           <Chip
-            label="All pitches"
+            label={t('venueToday.marks.allPitches')}
             testID="mark-sheet-pitch-all"
             selected={pitchId === null}
             onPress={() => setPitchId(null)}
@@ -104,35 +106,35 @@ export function MarkSheet({
           ))}
         </View>
         <SegmentedControl
-          accessibilityLabel="Whole day or a time range"
+          accessibilityLabel={t('venueToday.mark.spanLabel')}
           options={[
-            { value: 'day', label: 'Whole day', testID: 'mark-sheet-whole-day' },
-            { value: 'range', label: 'Time range', testID: 'mark-sheet-time-range' },
+            { value: 'day', label: t('venueToday.mark.wholeDay'), testID: 'mark-sheet-whole-day' },
+            { value: 'range', label: t('venueToday.mark.timeRange'), testID: 'mark-sheet-time-range' },
           ]}
           value={span}
           onChange={setSpan}
         />
         {span === 'range' ? (
           <>
-            <Text variant="callout">From</Text>
+            <Text variant="callout">{t('venueToday.mark.from')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-              {SLOT_STARTS.map((t) => (
-                <Chip key={t} testID={`from-${t}`} label={t} tabular selected={t === start} onPress={() => setStart(t)} />
+              {SLOT_STARTS.map((time) => (
+                <Chip key={time} testID={`from-${time}`} label={time} tabular selected={time === start} onPress={() => setStart(time)} />
               ))}
             </ScrollView>
-            <Text variant="callout">To</Text>
+            <Text variant="callout">{t('venueToday.mark.to')}</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-              {ENDS.map((t) => (
-                <Chip key={t} testID={`to-${t}`} label={t} tabular selected={t === end} onPress={() => setEnd(t)} />
+              {ENDS.map((time) => (
+                <Chip key={time} testID={`to-${time}`} label={time} tabular selected={time === end} onPress={() => setEnd(time)} />
               ))}
             </ScrollView>
           </>
         ) : null}
         <TextField
-          label={mode === 'block' ? 'Reason (optional)' : 'Note (optional)'}
+          label={t(mode === 'block' ? 'venueToday.mark.reason' : 'venueToday.mark.note')}
           value={text}
           onChangeText={setText}
-          placeholder={mode === 'block' ? 'For example, resurfacing' : 'For example, waterlogged'}
+          placeholder={t(mode === 'block' ? 'venueToday.mark.reasonExample' : 'venueToday.mark.noteExample')}
         />
         {error ? (
           <Text tone="danger" accessibilityRole="alert">
@@ -140,7 +142,7 @@ export function MarkSheet({
           </Text>
         ) : null}
         <Button
-          label={mode === 'block' ? 'Block pitches' : 'Flag and notify'}
+          label={t(mode === 'block' ? 'venueToday.mark.blockTitle' : 'venueToday.mark.flagSubmit')}
           testID="mark-sheet-submit"
           size="lg"
           fullWidth
@@ -148,7 +150,7 @@ export function MarkSheet({
           onPress={submit}
         />
         {onAddWalkIn ? (
-          <Button label="Add walk-in" variant="plain" onPress={onAddWalkIn} />
+          <Button label={t('venueToday.mark.addWalkIn')} variant="plain" onPress={onAddWalkIn} />
         ) : null}
       </ScrollView>
     </Sheet>

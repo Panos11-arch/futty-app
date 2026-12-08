@@ -9,7 +9,8 @@ import { describeFunctionError } from '@/lib/edge-functions';
 import { cancelBooking, getCancellationQuote, type CancellationQuote } from '@/lib/booking-actions';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
-import { greekDayLabel, relativeDayLabel } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
+import { greekDayLabel, relativeDayLabel, tCount } from '@/lib/i18n/format';
 
 // ---- What the server returns -------------------------------------------
 
@@ -234,8 +235,8 @@ export function fetchOpenPlayerRequests(venueId: string) {
 
 /** N2: a request's facts, one per pill: how many, and how many added so far. */
 export function playerRequestFacts(request: Pick<OpenPlayerRequest, 'players' | 'players_added'>): string[] {
-  const facts = [request.players === 1 ? '1 player' : `${request.players} players`];
-  if (request.players_added > 0) facts.push(`${request.players_added} added`);
+  const facts = [tCount('venueToday.requests.players', request.players)];
+  if (request.players_added > 0) facts.push(tCount('venueToday.requests.added', request.players_added));
   return facts;
 }
 
@@ -455,28 +456,52 @@ export async function confirmBlock(input: BlockInput, quote: string): Promise<Bl
   return { status: 'changed', clashes: again.data as BlockClashes, message: describeVenueError(code) };
 }
 
-const PAYMENT_MODE_WORDS: Record<string, string> = {
-  pay_all: 'Booker pays all',
-  each_pays_own_spot: 'Each pays',
-  each_pays_responsible: 'Each pays',
-  gipedo_pano: 'Gipedo Pano',
+const PAYMENT_MODE_KEYS: Record<string, string> = {
+  pay_all: 'venueToday.paymentModes.payAll',
+  each_pays_own_spot: 'venueToday.paymentModes.eachPays',
+  each_pays_responsible: 'venueToday.paymentModes.eachPays',
+  gipedo_pano: 'venueToday.paymentModes.gipedoPano',
 };
+
+/** Whether the words files have this key (N4b-6a). */
+function hasWords(key: string): boolean {
+  return t(key, { defaultValue: '' }) !== '';
+}
+
+/** N4b-6a: a pitch format ('5-a-side') in the app's language, "5x5" in Greek
+ *  (Dimitris, 8 December). A format the words files don't know shows as the
+ *  server sent it. */
+export function formatLabel(format: string): string {
+  const size = /^(\d+)-a-side$/.exec(format)?.[1];
+  return size && hasWords(`venueToday.formats.${size}`) ? t(`venueToday.formats.${size}`) : format;
+}
+
+/** '7 of 10 in': how many of an app game's spots are taken. */
+export function joinedOf(joined: number, capacity: number): string {
+  return t('venueToday.summary.joinedOf', { joined, capacity });
+}
 
 /** '7 of 10 in · 1 unpaid · Each pays', with the server's counts. */
 export function appClashSummary(clash: AppClash): string {
-  const parts = [`${clash.joined} of ${clash.capacity ?? 0} in`];
-  if (clash.unpaid > 0) parts.push(`${clash.unpaid} unpaid`);
-  const mode = clash.payment_mode ? PAYMENT_MODE_WORDS[clash.payment_mode] : null;
-  if (mode) parts.push(mode);
+  const parts = [joinedOf(clash.joined, clash.capacity ?? 0)];
+  if (clash.unpaid > 0) parts.push(tCount('venueToday.summary.unpaid', clash.unpaid));
+  const mode = clash.payment_mode ? PAYMENT_MODE_KEYS[clash.payment_mode] : null;
+  if (mode) parts.push(t(mode));
   return parts.join(' · ');
 }
 
 /** 'Phone · +35799000002 · Paid €45.00', with the server's amount. */
 export function counterClashSummary(clash: CounterClash): string {
-  const parts = [clash.source === 'phone' ? 'Phone' : 'Walk-in'];
+  const parts = [sourceLabel(clash.source)];
   if (clash.phone) parts.push(clash.phone);
-  if (!clash.paid) parts.push('Not paid');
-  else parts.push(clash.refund_cents > 0 ? `Paid ${formatEuros(clash.refund_cents)}` : 'Free');
+  if (!clash.paid) parts.push(t('venueToday.summary.notPaid'));
+  else {
+    parts.push(
+      clash.refund_cents > 0
+        ? t('venueToday.summary.paidAmount', { amount: formatEuros(clash.refund_cents) })
+        : t('venueToday.summary.free'),
+    );
+  }
   return parts.join(' · ');
 }
 
@@ -485,8 +510,8 @@ export function clashTime(clash: BlockClash): string {
 }
 
 export function clashTitle(clash: BlockClash): string {
-  if (clash.kind === 'app') return clash.booker_name ?? 'App booking';
-  return clash.contact_name ?? (clash.source === 'phone' ? 'Phone' : 'Walk-in');
+  if (clash.kind === 'app') return clash.booker_name ?? t('venueToday.kinds.appBooking');
+  return clash.contact_name ?? sourceLabel(clash.source);
 }
 
 /** 'Pitch 4 + Pitch 5', as the move notice names it. */
@@ -497,13 +522,13 @@ export function moveLabel(move: BlockMove): string {
 /** Spec 13's line before confirming, with the server's total; none at €0. */
 export function blockFeeLine(list: BlockClashes): string | null {
   return list.venue_stripe_fee_cents > 0
-    ? `Stripe's fees on these payments: ${formatEuros(list.venue_stripe_fee_cents)}`
+    ? t('venueToday.clash.fee', { amount: formatEuros(list.venue_stripe_fee_cents) })
     : null;
 }
 
 /** Spec 13's line for a cancelled walk-in paid at the counter. */
 export function counterRefundLine(refundCents: number): string | null {
-  return refundCents > 0 ? `They paid ${formatEuros(refundCents)} at the counter — refund it.` : null;
+  return refundCents > 0 ? t('venueToday.clash.counterRefund', { amount: formatEuros(refundCents) }) : null;
 }
 
 /** How many bookings saving would cancel: every clash not yet started. */
@@ -612,14 +637,15 @@ export function weekdayDates(index: number, weeks: number, today: string): strin
   return Array.from({ length: weeks }, (_, i) => addDays(first, i * 7));
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 function dayInWords(day: string): string {
   const greek = greekDayLabel(day, { weekday: 'short', day: 'numeric', month: 'short' });
   if (greek) return greek;
   const date = dayToUtc(day);
-  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  return t('venueToday.dayLabel', {
+    weekday: t(`venueToday.days.${date.getUTCDay()}`),
+    day: date.getUTCDate(),
+    month: t(`venueToday.months.${date.getUTCMonth()}`),
+  });
 }
 
 export function dayTitle(day: string, today: string): string {
@@ -640,29 +666,41 @@ export function hhmm(time: string): string {
   return time.slice(0, 5);
 }
 
+/** 'Walk-in' or 'Phone': how a walk-in or phone booking was made. */
+export function sourceLabel(source: 'walk_in' | 'phone' | undefined): string {
+  return t(source === 'phone' ? 'venueToday.kinds.phone' : 'venueToday.kinds.walkIn');
+}
+
 export function kindLabel(booking: BoardBooking): string {
-  if (booking.kind === 'counter') return booking.source === 'phone' ? 'Phone' : 'Walk-in';
-  if (booking.kind === 'app') return 'App';
-  return 'Training';
+  if (booking.kind === 'counter') return sourceLabel(booking.source);
+  if (booking.kind === 'app') return t('venueToday.kinds.app');
+  return t('venueToday.kinds.training');
 }
 
 export function bookingTitle(booking: BoardBooking): string {
   if (booking.kind === 'counter') return booking.contact_name ?? kindLabel(booking);
-  if (booking.kind === 'app') return booking.booker_name ?? 'App booking';
-  return booking.note ?? 'Training';
+  if (booking.kind === 'app') return booking.booker_name ?? t('venueToday.kinds.appBooking');
+  return booking.note ?? t('venueToday.kinds.training');
+}
+
+/** 'Paid cash' or 'Paid card' (the server's method), else 'Not paid'. */
+export function paidMethodLabel(method: 'cash' | 'card' | null | undefined): string {
+  if (method === 'cash') return t('venueToday.summary.paidCash');
+  if (method === 'card') return t('venueToday.summary.paidCard');
+  return t('venueToday.summary.notPaid');
 }
 
 /** One line under the title, with the server's amounts and counts. */
 export function bookingSummary(booking: BoardBooking): string {
   if (booking.kind === 'counter') {
     const charged = booking.charged_cents ?? 0;
-    if (charged === 0) return 'Free';
-    return `${booking.paid_method ? `Paid ${booking.paid_method}` : 'Not paid'} · ${formatEuros(charged)}`;
+    if (charged === 0) return t('venueToday.summary.free');
+    return [paidMethodLabel(booking.paid_method), formatEuros(charged)].join(' · ');
   }
   if (booking.kind === 'app') {
-    const parts = [`${booking.joined ?? 0} of ${booking.capacity ?? 0} in`];
-    if (booking.unpaid) parts.push(`${booking.unpaid} unpaid`);
-    if (booking.cash_to_tick) parts.push(`${booking.cash_to_tick} cash to tick`);
+    const parts = [joinedOf(booking.joined ?? 0, booking.capacity ?? 0)];
+    if (booking.unpaid) parts.push(tCount('venueToday.summary.unpaid', booking.unpaid));
+    if (booking.cash_to_tick) parts.push(tCount('venueToday.summary.cashToTick', booking.cash_to_tick));
     return parts.join(' · ');
   }
   return '';
@@ -675,15 +713,15 @@ export function rosterStateLabel(state: RosterState): {
 } {
   switch (state) {
     case 'in_app':
-      return { label: 'Paid in app', tone: 'success' };
+      return { label: t('venueToday.roster.inApp'), tone: 'success' };
     case 'cash':
-      return { label: 'Cash, not yet paid', tone: 'warning' };
+      return { label: t('venueToday.roster.cash'), tone: 'warning' };
     case 'cash_paid':
-      return { label: 'Cash, paid', tone: 'success' };
+      return { label: t('venueToday.roster.cashPaid'), tone: 'success' };
     case 'unpaid':
-      return { label: 'Unpaid', tone: 'warning' };
+      return { label: t('venueToday.roster.unpaid'), tone: 'warning' };
     case 'covered':
-      return { label: 'Paid by the booker', tone: 'inkMuted' };
+      return { label: t('venueToday.roster.covered'), tone: 'inkMuted' };
   }
 }
 
@@ -694,17 +732,17 @@ export function venuePlayerStateLabel(state: VenuePlayerState): {
 } {
   switch (state) {
     case 'offered':
-      return { label: 'Offered, waiting for the booker', tone: 'warning' };
+      return { label: t('venueToday.venuePlayer.offered'), tone: 'warning' };
     case 'accepted':
-      return { label: 'Accepted', tone: 'success' };
+      return { label: t('venueToday.venuePlayer.accepted'), tone: 'success' };
     case 'declined':
-      return { label: 'Declined by the booker', tone: 'inkMuted' };
+      return { label: t('venueToday.venuePlayer.declined'), tone: 'inkMuted' };
     case 'withdrawn':
-      return { label: 'Withdrawn', tone: 'inkMuted' };
+      return { label: t('venueToday.venuePlayer.withdrawn'), tone: 'inkMuted' };
     case 'removed':
-      return { label: 'Removed by the booker', tone: 'inkMuted' };
+      return { label: t('venueToday.venuePlayer.removed'), tone: 'inkMuted' };
     case 'lapsed':
-      return { label: 'Not answered before kickoff', tone: 'inkMuted' };
+      return { label: t('venueToday.venuePlayer.lapsed'), tone: 'inkMuted' };
   }
 }
 
@@ -716,13 +754,16 @@ export function attendanceLabel(
 ): { label: string; tone: 'success' | 'warning' | 'danger' | 'inkMuted' } | null {
   switch (attendance) {
     case 'checked_in':
-      return { label: method === 'venue' ? 'Ticked by venue' : 'Checked in', tone: 'success' };
+      return {
+        label: t(method === 'venue' ? 'venueToday.attendance.tickedByVenue' : 'venueToday.attendance.checkedIn'),
+        tone: 'success',
+      };
     case 'not_yet':
-      return { label: 'Not checked in yet', tone: 'inkMuted' };
+      return { label: t('venueToday.attendance.notYet'), tone: 'inkMuted' };
     case 'missing':
-      return { label: "Didn't check in", tone: 'warning' };
+      return { label: t('venueToday.attendance.missing'), tone: 'warning' };
     case 'no_show':
-      return { label: 'No-show', tone: 'danger' };
+      return { label: t('venueToday.attendance.noShow'), tone: 'danger' };
     default:
       return null;
   }
@@ -731,7 +772,7 @@ export function attendanceLabel(
 /** P6e: '2 no-shows here' under a player on the roster; nothing for none. */
 export function noShowsCaption(count: number): string | null {
   if (count <= 0) return null;
-  return `${count} no-show${count === 1 ? '' : 's'} here`;
+  return tCount('venueToday.attendance.noShows', count);
 }
 
 type Mark = { pitch_id: string | null; starts_at: string | null; ends_at: string | null };
@@ -739,9 +780,10 @@ type Mark = { pitch_id: string | null; starts_at: string | null; ends_at: string
 /** 'All pitches · All day', 'Pitch 1 · 19:00–20:30'. */
 export function markLabel(board: DayBoard, mark: Mark): string {
   const pitch = mark.pitch_id
-    ? board.pitches.find((p) => p.id === mark.pitch_id)?.name ?? 'A pitch'
-    : 'All pitches';
-  const time = mark.starts_at && mark.ends_at ? `${hhmm(mark.starts_at)}–${hhmm(mark.ends_at)}` : 'All day';
+    ? board.pitches.find((p) => p.id === mark.pitch_id)?.name ?? t('venueToday.marks.aPitch')
+    : t('venueToday.marks.allPitches');
+  const time =
+    mark.starts_at && mark.ends_at ? `${hhmm(mark.starts_at)}–${hhmm(mark.ends_at)}` : t('venueToday.marks.allDay');
   return `${pitch} · ${time}`;
 }
 
@@ -854,148 +896,83 @@ export function quoteMovesMoney(quote: CancellationQuote): boolean {
 /** What cancelling does to each player's money, with the server's amounts. */
 export function venueQuoteWords(quote: CancellationQuote, roster: AppRoster): string[] {
   const names = new Map(roster.players.map((p) => [p.profile_id, p.name]));
-  const words = ['Booking cancelled and pitches released. Every player is told.'];
+  const words = [t('venueToday.quote.intro')];
   for (const line of quote.lines as QuoteLine[]) {
     if (line.share_id === null) {
       if (line.guarantee_id !== null && line.action === 'release' && quote.guarantee_hold_placed) {
-        words.push("The booker's guarantee hold is released.");
+        words.push(t('venueToday.quote.guaranteeReleased'));
       }
       continue;
     }
     const parts: string[] = [];
     if (line.action === 'refund') {
       // P1a: a booking under the 7 December policy: back to the card at once, no choice.
-      if (line.paid_cents > 0) parts.push(`${formatEuros(line.paid_cents)} back to their card.`);
+      if (line.paid_cents > 0) parts.push(t('venueToday.quote.toCard', { amount: formatEuros(line.paid_cents) }));
     } else if (line.refund_cents > 0) {
-      parts.push(`${formatEuros(line.refund_cents)} back, by card refund or as credit at your venue, their choice.`);
+      parts.push(t('venueToday.quote.choice', { amount: formatEuros(line.refund_cents) }));
     } else if (line.action === 'release' && line.paid_cents > 0) {
-      parts.push(`their ${formatEuros(line.paid_cents)} hold is released.`);
+      parts.push(t('venueToday.quote.holdReleased', { amount: formatEuros(line.paid_cents) }));
     }
     if (line.credit_used_cents > 0) {
-      parts.push(`${formatEuros(line.credit_used_cents)} goes back to their credit at your venue.`);
+      parts.push(t('venueToday.quote.creditBack', { amount: formatEuros(line.credit_used_cents) }));
     }
-    if ((line.cash_back_cents ?? 0) > 0) parts.push(`Hand back ${formatEuros(line.cash_back_cents!)} cash.`);
-    words.push(`${names.get(line.profile_id) ?? 'A player'}: ${parts.length ? parts.join(' ') : 'nothing was taken.'}`);
+    if ((line.cash_back_cents ?? 0) > 0) {
+      parts.push(t('venueToday.quote.cashBack', { amount: formatEuros(line.cash_back_cents!) }));
+    }
+    // Each part is a whole sentence of its own, after the player's name.
+    words.push(
+      t('venueToday.quote.line', {
+        name: names.get(line.profile_id) ?? t('venueToday.sheet.aPlayer'),
+        details: parts.length ? parts.join(' ') : t('venueToday.quote.nothingTaken'),
+      }),
+    );
   }
   // The server's figure, as it is; nothing when the venue owes nothing.
   const stripeFee = quote.venue_stripe_fee_cents ?? 0;
   if (stripeFee > 0) {
-    words.push(`Stripe's fees on these payments: ${formatEuros(stripeFee)}. This comes off your next payout.`);
+    words.push(t('venueToday.quote.stripeFee', { amount: formatEuros(stripeFee) }));
   }
   return words;
 }
 
 // ---- Errors --------------------------------------------------------------
+// N4b-6a: each refusal is a key under venueToday.errors; codes that read the
+// same share one key.
+
+const VENUE_PLAYER_SAME_AS: Record<string, string> = { counter_booking: 'not_an_app_booking' };
+const VENUE_SAME_AS: Record<string, string> = {
+  collection_started: 'already_collected',
+  booking_cancelled: 'already_cancelled',
+  too_late_to_cancel: 'game_started',
+  invalid_block_time: 'invalid_time_range',
+};
+
+const REFUSAL_KEYS = {
+  venue: (code: string) => `venueToday.errors.venue.${code}`,
+  venuePlayer: (code: string) => `venueToday.errors.venuePlayer.${code}`,
+  attendance: (code: string) => `venueToday.errors.attendance.${code}`,
+};
+
+/** A server code's words in one group, or null when the group has none. */
+function refusalWords(group: keyof typeof REFUSAL_KEYS, code: string): string | null {
+  if (!/^[a-z_]+$/.test(code)) return null;
+  const key = REFUSAL_KEYS[group](code);
+  return hasWords(key) ? t(key, { min: formatEuros(0) }) : null;
+}
 
 /** P6e: offer_venue_player's and withdraw_venue_player's refusals; anything
  *  else reads as the dashboard's other refusals do. */
 export function describeVenuePlayerError(code: string): string {
-  switch (code) {
-    case 'name_required':
-      return 'Enter the player’s name.';
-    case 'name_too_long':
-      return 'That name is too long. Use a shorter one.';
-    case 'no_empty_spot':
-      return 'Every spot in this game is taken or already offered.';
-    case 'not_each_pays':
-      return 'Offer a player only when each pays their own share.';
-    case 'booking_not_confirmed':
-      return 'The booker hasn’t paid, so no player can be offered.';
-    case 'counter_booking':
-    case 'not_an_app_booking':
-      return 'You can offer a player only to an app booking.';
-    case 'booking_started':
-      return 'This game has already started.';
-    case 'offer_closed':
-      return 'No answer before kickoff, so this offer has closed.';
-    case 'offer_not_open':
-      return 'This offer was already answered or withdrawn.';
-    case 'offer_not_found':
-      return 'This offer is no longer there.';
-    default:
-      return describeVenueError(code);
-  }
+  return refusalWords('venuePlayer', VENUE_PLAYER_SAME_AS[code] ?? code) ?? describeVenueError(code);
 }
 
 /** P6e: venue_mark_arrived's and venue_unmark_arrived's refusals; anything
  *  else reads as the dashboard's other refusals do. */
 export function describeAttendanceError(code: string): string {
-  switch (code) {
-    case 'check_in_used':
-      return "They've already voted or rated, so this can't be undone.";
-    case 'check_in_closed':
-      return 'Check-in for this game is closed.';
-    case 'not_in_match':
-      return "This player doesn't hold a spot in this game.";
-    case 'not_checked_in':
-      return "This player isn't checked in.";
-    case 'not_venue_check_in':
-      return 'Checked in by them or their captain. Can’t undo here.';
-    case 'match_not_found':
-      return 'This game is no longer there.';
-    default:
-      return describeVenueError(code);
-  }
+  return refusalWords('attendance', code) ?? describeVenueError(code);
 }
 
 /** The server's refusal, in words staff can act on. */
 export function describeVenueError(code: string): string {
-  switch (code) {
-    case 'slot_blocked':
-      return 'Pitch blocked then. Remove the block or pick another time.';
-    case 'slot_full':
-      return 'That pitch is taken then. Pick another time or pitch.';
-    case 'outside_opening_hours':
-      return "That's outside your opening hours.";
-    case 'venue_closed':
-      return "You're closed that day.";
-    case 'slot_ended':
-      return 'That game has already ended.';
-    case 'price_required':
-      return 'No price for that slot. Enter what you charged.';
-    case 'name_required':
-      return 'Enter the customer’s name.';
-    case 'invalid_amount':
-      return 'Enter a price of €0.00 or more.';
-    case 'not_venue_staff':
-      return "You're not staff at this venue.";
-    case 'match_not_over':
-      return 'Collection can run once the game has ended.';
-    case 'already_collected':
-    case 'collection_started':
-      return 'Collection has already run for this game.';
-    case 'already_cancelled':
-    case 'booking_cancelled':
-      return 'This booking is already cancelled.';
-    case 'too_late_to_cancel':
-    case 'game_started':
-      return 'This game has started, so it can’t be cancelled.';
-    case 'invalid_time_range':
-      return 'Pick an end time after the start time.';
-    case 'already_paid':
-      return 'This booking is already marked paid.';
-    case 'not_cash':
-      return "This player isn't paying cash.";
-    case 'share_not_active':
-      return 'This player is no longer in the game.';
-    case 'day_in_past':
-      return 'That day has passed.';
-    case 'flag_not_found':
-      return 'That flag is already gone.';
-    // Blocking with clashes (doc 28 prompt 1).
-    case 'clashes_changed':
-      return 'The games changed. Check the list again.';
-    case 'legacy_booking':
-      return 'Move or cancel the older booking first.';
-    case 'pitch_blocked':
-      return 'That pitch is blocked then. Pick another.';
-    case 'invalid_pitches':
-      return "That pitch can't take this game. Pick another.";
-    case 'invalid_block_time':
-      return 'Pick an end time after the start time.';
-    case 'not_found':
-      return 'This booking is no longer there.';
-    default:
-      return 'Something went wrong. Try again.';
-  }
+  return refusalWords('venue', VENUE_SAME_AS[code] ?? code) ?? t('venueToday.errors.generic');
 }

@@ -14,6 +14,7 @@ import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 
 import { EmptyState, Text } from '@/components/ui';
 import { hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import {
   bookingSummary,
@@ -65,11 +66,12 @@ export type DayCalendarProps = {
 
 export function DayCalendar({ board, clock, ...handlers }: DayCalendarProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { fontScale } = useWindowDimensions();
   const { textScale, maxFontSizeMultiplier } = useTheme();
   const sizes = calendarSizes(fontScale, textScale, maxFontSizeMultiplier);
   if (board.pitches.length === 0) {
-    return <EmptyState icon="sportscourt.fill" message="No pitches are set up for this venue yet." />;
+    return <EmptyState icon="sportscourt.fill" message={t('venueToday.calendar.noPitches')} />;
   }
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false}>
@@ -96,6 +98,11 @@ export function DayCalendar({ board, clock, ...handlers }: DayCalendarProps) {
 
 type Handlers = Omit<DayCalendarProps, 'board' | 'clock'>;
 
+/** "Walk-in · 18:00–19:00": a booking's first line on the calendar. */
+function bookingLine(booking: BoardBooking): string {
+  return `${kindLabel(booking)} · ${hhmm(booking.start_time)}–${hhmm(booking.end_time)}`;
+}
+
 function PitchColumn({
   board,
   clock,
@@ -105,6 +112,7 @@ function PitchColumn({
   ...cellHandlers
 }: { board: DayBoard; clock: CalendarClock; pitch: BoardPitch; sizes: Sizes } & Handlers) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { bookings, cells } = pitchColumn(board, pitch.id);
   return (
     <View style={[styles.column, { width: sizes.column }]}>
@@ -112,7 +120,7 @@ function PitchColumn({
         <Text variant="callout">{pitch.name}</Text>
         {!pitch.is_open ? (
           <Text variant="caption" tone="inkMuted">
-            Closed
+            {t('venueToday.calendar.closed')}
           </Text>
         ) : null}
       </View>
@@ -135,9 +143,9 @@ function PitchColumn({
             accessibilityLabel={[
               kindLabel(booking),
               bookingTitle(booking),
-              `${hhmm(booking.start_time)} to ${hhmm(booking.end_time)}`,
+              t('venueToday.calendar.timeRangeLabel', { start: hhmm(booking.start_time), end: hhmm(booking.end_time) }),
               bookingSummary(booking),
-              flagged ? 'conditions may be unsuitable' : '',
+              flagged ? t('venueToday.calendar.conditionsLabel') : '',
             ]
               .filter(Boolean)
               .join(', ')}
@@ -148,8 +156,9 @@ function PitchColumn({
               pressed && styles.pressed,
             ]}>
             <Text variant="caption" tone="inkMuted" numberOfLines={1}>
-              {earlier ? 'Earlier start · ' : ''}
-              {kindLabel(booking)} · {hhmm(booking.start_time)}–{hhmm(booking.end_time)}
+              {earlier
+                ? t('venueToday.calendar.earlierStart', { line: bookingLine(booking) })
+                : bookingLine(booking)}
             </Text>
             <Text variant="callout" numberOfLines={1}>
               {bookingTitle(booking)}
@@ -161,7 +170,7 @@ function PitchColumn({
             ) : null}
             {flagged ? (
               <Text variant="caption" tone="warning" numberOfLines={1}>
-                Conditions may be unsuitable
+                {t('venueToday.marks.conditions')}
               </Text>
             ) : null}
           </Pressable>
@@ -186,16 +195,17 @@ function Cell({
   height: number;
 } & Omit<Handlers, 'onOpenBooking'>) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const testID = `cell-${pitch.id}-${cell.start}`;
   const style = [styles.cell, { height }];
   if (!cell.free) return <View testID={testID} style={style} />;
-  const flagged = cell.flagged ? ', conditions may be unsuitable' : '';
+  const where = { pitch: pitch.name, time: cell.start };
   if (past) {
     return (
       <View
         testID={testID}
         accessible
-        accessibilityLabel={`${pitch.name}, ${cell.start}, past`}
+        accessibilityLabel={t('venueToday.calendar.pastLabel', where)}
         style={[style, styles.past, cell.blocked && styles.blocked]}
       />
     );
@@ -206,11 +216,14 @@ function Cell({
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={`${pitch.name}, ${cell.start}, blocked${flagged}. Remove the block`}
+        accessibilityLabel={t(
+          cell.flagged ? 'venueToday.calendar.blockedFlaggedLabel' : 'venueToday.calendar.blockedLabel',
+          where,
+        )}
         onPress={() => onBlockAt(block)}
         style={({ pressed }) => [style, styles.blocked, pressed && styles.cellPressed]}>
         <Text variant="caption" tone="danger">
-          Blocked
+          {t('venueToday.calendar.blocked')}
         </Text>
       </Pressable>
     );
@@ -220,7 +233,10 @@ function Cell({
       <View
         testID={testID}
         accessible
-        accessibilityLabel={`${pitch.name}, ${cell.start}, closed${flagged}`}
+        accessibilityLabel={t(
+          cell.flagged ? 'venueToday.calendar.closedFlaggedLabel' : 'venueToday.calendar.closedLabel',
+          where,
+        )}
         style={[style, styles.past]}
       />
     );
@@ -230,7 +246,7 @@ function Cell({
       <View
         testID={testID}
         accessible
-        accessibilityLabel={`${pitch.name}, ${cell.start}, too late to start a game`}
+        accessibilityLabel={t('venueToday.calendar.tooLateLabel', where)}
         style={style}
       />
     );
@@ -240,11 +256,11 @@ function Cell({
       <Pressable
         testID={testID}
         accessibilityRole="button"
-        accessibilityLabel={`${pitch.name}, ${cell.start}, free${flagged}. Block or flag this slot, or add a walk-in`}
+        accessibilityLabel={t('venueToday.calendar.freeFlaggedLabel', where)}
         onPress={() => onFlagAt(pitch, cell.start)}
         style={({ pressed }) => [style, styles.flagged, pressed && styles.cellPressed]}>
         <Text variant="caption" tone="warning">
-          Flagged
+          {t('venueToday.calendar.flagged')}
         </Text>
       </Pressable>
     );
@@ -253,7 +269,7 @@ function Cell({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`${pitch.name}, ${cell.start}, free. Add a walk-in or phone booking`}
+      accessibilityLabel={t('venueToday.calendar.freeLabel', where)}
       onPress={() => onAddAt(pitch, cell.start)}
       style={({ pressed }) => [style, pressed && styles.cellPressed]}
     />

@@ -11,6 +11,7 @@ import { Button, SectionHeader, Text } from '@/components/ui';
 import { NoticeCard } from '@/components/venue/venue-parts';
 import { AppleWeatherMark } from '@/components/venue/weather-strip';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { nudgeTitle, warningWords, type WeatherNudge, type WeatherNudges } from '@/lib/weather';
 
 export type WeatherNudgesListProps = {
@@ -23,10 +24,11 @@ export type WeatherNudgesListProps = {
 };
 
 export function WeatherNudgesList({ nudges, today, busy, onFlag }: WeatherNudgesListProps) {
+  const { t } = useTranslation();
   if (!nudges || !nudges.attribution || nudges.slots.length === 0) return null;
   return (
     <View style={styles.section} testID="weather-nudges">
-      <SectionHeader title="Bad forecast" />
+      <SectionHeader title={t('venueToday.weather.badForecast')} />
       {nudges.slots.map((slot) => (
         <NoticeCard key={slot.booking_id} tone="warning" icon="exclamationmark.triangle.fill" testID={`weather-nudge-${slot.booking_id}`}>
           <View style={styles.body}>
@@ -36,12 +38,12 @@ export function WeatherNudgesList({ nudges, today, busy, onFlag }: WeatherNudges
             </Text>
             <View style={styles.action}>
               <Button
-                label="Flag conditions"
+                label={t('venueToday.mark.flagTitle')}
                 variant="dark"
                 size="sm"
                 loading={busy === slot.booking_id}
                 onPress={() => onFlag(slot)}
-                accessibilityHint="Tells everyone booked then that conditions may be unsuitable"
+                accessibilityHint={t('venueToday.weather.flagHint')}
               />
             </View>
           </View>

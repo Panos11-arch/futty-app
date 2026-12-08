@@ -11,9 +11,11 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { checkOfferCode, describeOfferError, offerPrices, redeemOfferCode, type OfferCode } from '@/lib/post-match-offers';
 
 export function OfferRedeemSection({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
   const [code, setCode] = useState('');
   const [checked, setChecked] = useState<OfferCode | null>(null);
   const [busy, setBusy] = useState<'check' | 'redeem' | null>(null);
@@ -49,7 +51,7 @@ export function OfferRedeemSection({ venueId }: { venueId: string }) {
       setChecked(null);
       return;
     }
-    setDone(`Redeemed: ${(data as OfferCode).offer.name}.`);
+    setDone(t('venueToday.redeem.done', { name: (data as OfferCode).offer.name }));
     setChecked(null);
     setCode('');
   }
@@ -58,12 +60,12 @@ export function OfferRedeemSection({ venueId }: { venueId: string }) {
 
   return (
     <View style={styles.stack} testID="offer-redeem">
-      <SectionHeader title="Redeem an offer" />
+      <SectionHeader title={t('venueToday.redeem.title')} />
       <TextField
-        label="Offer code"
+        label={t('venueToday.redeem.code')}
         value={code}
         onChangeText={edit}
-        placeholder="K7M2QX"
+        placeholder={t('venueToday.redeem.codeExample')}
         autoCapitalize="characters"
         autoCorrect={false}
         maxLength={8}
@@ -73,15 +75,15 @@ export function OfferRedeemSection({ venueId }: { venueId: string }) {
           <Text variant="headline">{checked.offer.name}</Text>
           {prices?.now ? (
             <Text variant="callout" tabular>
-              {prices.was ? `${prices.now} (normally ${prices.was})` : prices.now}
+              {prices.was ? t('venueToday.redeem.normally', { now: prices.now, was: prices.was }) : prices.now}
             </Text>
           ) : null}
           {checked.offer.offer_text ? <Text variant="callout">{checked.offer.offer_text}</Text> : null}
-          <Button label="Redeem" onPress={redeem} loading={busy === 'redeem'} />
-          <Button label="Cancel" variant="plain" onPress={() => edit(code)} disabled={busy !== null} />
+          <Button label={t('venueToday.redeem.redeem')} onPress={redeem} loading={busy === 'redeem'} />
+          <Button label={t('venueToday.redeem.cancel')} variant="plain" onPress={() => edit(code)} disabled={busy !== null} />
         </View>
       ) : (
-        <Button label="Check code" variant="secondary" onPress={check} loading={busy === 'check'} disabled={code.trim() === ''} />
+        <Button label={t('venueToday.redeem.check')} variant="secondary" onPress={check} loading={busy === 'check'} disabled={code.trim() === ''} />
       )}
       {error ? <Banner tone="danger" message={error} /> : null}
       {done ? <Banner tone="info" message={done} /> : null}

@@ -15,13 +15,14 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Banner, Card, SectionHeader, SkeletonText, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 import {
   bannerText,
   detailLine,
   type GameWeather,
   headline,
-  OUT_OF_RANGE_TEXT,
+  outOfRangeText,
   type WeatherAttribution,
 } from '@/lib/weather';
 
@@ -36,6 +37,8 @@ export type WeatherStripProps = {
 // S17 (image 03): one card, "22° · Clear at 20:00", then rain and wind on a
 // second line (spec 13 shows rain, wind and temperature), then Apple's mark.
 export function WeatherStrip({ weather, loading = false, title }: WeatherStripProps) {
+  // Re-renders when the language changes; the lines come from lib/weather.
+  useTranslation();
   if (!weather) {
     return loading ? (
       <View style={styles.section} testID="weather-strip-loading">
@@ -51,7 +54,7 @@ export function WeatherStrip({ weather, loading = false, title }: WeatherStripPr
         {title ? <SectionHeader title={title} /> : null}
         <Card>
           <Text variant="callout" tone="inkMuted">
-            {OUT_OF_RANGE_TEXT}
+            {outOfRangeText()}
           </Text>
         </Card>
       </View>
@@ -86,6 +89,7 @@ export function WeatherStrip({ weather, loading = false, title }: WeatherStripPr
 export function AppleWeatherMark({ attribution }: { attribution: WeatherAttribution }) {
   // The white mark in dark mode: the black one can't be seen on a dark card.
   const { scheme } = useTheme();
+  const { t } = useTranslation();
   return (
     <View style={styles.mark}>
       <Image
@@ -102,7 +106,7 @@ export function AppleWeatherMark({ attribution }: { attribution: WeatherAttribut
         style={styles.link}
       >
         <Text variant="caption" tone="brand">
-          Data sources
+          {t('venueToday.weather.dataSources')}
         </Text>
       </Pressable>
     </View>

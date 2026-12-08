@@ -68,6 +68,8 @@ import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { useAuth } from '@/lib/auth';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { supabase } from '@/lib/supabase';
 import { useProfile } from '@/lib/use-profile';
 import { isVenueStaff } from '@/lib/venue-staff';
@@ -129,31 +131,31 @@ import {
 
 // The dashboard's other sections, one tap each (P6d). The dashboard itself is Today.
 const SECTIONS = [
-  { label: 'Money', pathname: '/venue-money' },
-  { label: 'Bookings', pathname: '/venue-bookings' },
-  { label: 'Customers', pathname: '/venue-customers' },
-  { label: 'Debts', pathname: '/venue-debts' },
-  { label: 'Credits', pathname: '/venue-credits' },
-  { label: 'Payouts', pathname: '/venue-payouts' },
+  { label: 'venueToday.dashboard.sections.money', pathname: '/venue-money' },
+  { label: 'venueToday.dashboard.sections.bookings', pathname: '/venue-bookings' },
+  { label: 'venueToday.dashboard.sections.customers', pathname: '/venue-customers' },
+  { label: 'venueToday.dashboard.sections.debts', pathname: '/venue-debts' },
+  { label: 'venueToday.dashboard.sections.credits', pathname: '/venue-credits' },
+  { label: 'venueToday.dashboard.sections.payouts', pathname: '/venue-payouts' },
 ] as const;
 
 // Venue setup (P6e): one tap to each setup screen, one more to open what to change.
 const SETUP = [
   // S23a: labels only, as on 23-venue-dashboard-today.jpg; only Prices keeps its line.
-  { label: 'Opening hours', icon: 'clock.fill', pathname: '/venue-hours' },
-  { label: 'Closures', icon: 'calendar', pathname: '/venue-closures' },
-  { label: 'Prices', subtitle: 'One price an hour per format', icon: 'creditcard.fill', pathname: '/venue-prices' },
-  { label: 'Pitches', icon: 'sportscourt.fill', pathname: '/venue-pitches' },
-  { label: 'Photos', icon: 'photo', pathname: '/venue-photos' },
-  { label: 'Amenities', icon: 'checkmark.circle.fill', pathname: '/venue-amenities' },
-  { label: 'Contact', icon: 'phone.fill', pathname: '/venue-contact' },
-  { label: 'Food and drink', icon: 'cup.and.saucer.fill', pathname: '/venue-menu' },
+  { label: 'venueToday.dashboard.setup.hours', icon: 'clock.fill', pathname: '/venue-hours' },
+  { label: 'venueToday.dashboard.setup.closures', icon: 'calendar', pathname: '/venue-closures' },
+  {
+    label: 'venueToday.dashboard.setup.prices',
+    subtitle: 'venueToday.dashboard.setup.pricesSubtitle',
+    icon: 'creditcard.fill',
+    pathname: '/venue-prices',
+  },
+  { label: 'venueToday.dashboard.setup.pitches', icon: 'sportscourt.fill', pathname: '/venue-pitches' },
+  { label: 'venueToday.dashboard.setup.photos', icon: 'photo', pathname: '/venue-photos' },
+  { label: 'venueToday.dashboard.setup.amenities', icon: 'checkmark.circle.fill', pathname: '/venue-amenities' },
+  { label: 'venueToday.dashboard.setup.contact', icon: 'phone.fill', pathname: '/venue-contact' },
+  { label: 'venueToday.dashboard.setup.food', icon: 'cup.and.saucer.fill', pathname: '/venue-menu' },
 ] as const;
-
-/** "1 pitch", "3 bookings": the day's counts on the hero, from the board. */
-function countLabel(n: number, one: string, many: string): string {
-  return `${n} ${n === 1 ? one : many}`;
-}
 
 type DashboardVenue = {
   id: string;
@@ -207,6 +209,7 @@ function useCyprusClock() {
 
 export default function VenueDashboardScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const profile = useProfile();
   const clock = useCyprusClock();
@@ -380,7 +383,7 @@ export default function VenueDashboardScreen() {
     if (!venue) return;
     // Never venue-wide from here: that would warn players in other games.
     if (slot.pitch_ids.length === 0) {
-      setNotice('No pitch assigned. Use Flag conditions to choose pitches.');
+      setNotice(t('venueToday.dashboard.noPitchForNudge'));
       return;
     }
     setBusy(slot.booking_id);
@@ -455,7 +458,7 @@ export default function VenueDashboardScreen() {
   if (!isVenueStaff(profile)) {
     return (
       <SafeAreaView style={styles.screen} edges={['bottom']}>
-        <EmptyState icon="lock.fill" message="This screen is only available to venue owner accounts." />
+        <EmptyState icon="lock.fill" message={t('venueToday.dashboard.notOwner')} />
       </SafeAreaView>
     );
   }
@@ -469,7 +472,7 @@ export default function VenueDashboardScreen() {
         {venues && venues.length === 0 ? (
           <EmptyState
             icon="building.columns.fill"
-            message="Ask Futty to link your venue."
+            message={t('venueToday.dashboard.noVenue')}
           />
         ) : null}
 
@@ -489,11 +492,11 @@ export default function VenueDashboardScreen() {
               onOpen={(pathname) => router.push({ pathname, params: { venueId: venue.id } })}
             />
             <View style={styles.wrapRow} testID="dashboard-sections">
-              {SECTIONS.map((s) => (
+              {SECTIONS.map((section) => (
                 <Chip
-                  key={s.pathname}
-                  label={s.label}
-                  onPress={() => router.push({ pathname: s.pathname, params: { venueId: venue.id } })}
+                  key={section.pathname}
+                  label={t(section.label)}
+                  onPress={() => router.push({ pathname: section.pathname, params: { venueId: venue.id } })}
                 />
               ))}
             </View>
@@ -516,7 +519,7 @@ export default function VenueDashboardScreen() {
                 <IconButton
                   icon="chevron.left"
                   variant="surface"
-                  accessibilityLabel="Previous day"
+                  accessibilityLabel={t('venueToday.dashboard.previousDayLabel')}
                   onPress={() => setDay((d) => addDays(d, -1))}
                 />
                 <View style={styles.dayTitle}>
@@ -527,32 +530,32 @@ export default function VenueDashboardScreen() {
                 <IconButton
                   icon="chevron.right"
                   variant="surface"
-                  accessibilityLabel="Next day"
+                  accessibilityLabel={t('venueToday.dashboard.nextDayLabel')}
                   testID="venue-dashboard-next-day"
                   onPress={() => setDay((d) => addDays(d, 1))}
                 />
               </View>
               <FactRow testID="dashboard-hero-facts">
                 {datePill ? <FactPill onNight label={datePill} /> : null}
-                {ready ? <FactPill onNight label={countLabel(ready.pitches.length, 'pitch', 'pitches')} /> : null}
-                {ready ? <FactPill onNight label={countLabel(ready.bookings.length, 'booking', 'bookings')} /> : null}
+                {ready ? <FactPill onNight label={tCount('venueToday.dashboard.pitches', ready.pitches.length)} /> : null}
+                {ready ? <FactPill onNight label={tCount('venueToday.dashboard.bookings', ready.bookings.length)} /> : null}
               </FactRow>
               {day !== today ? (
                 <View style={styles.wrapRow}>
-                  <Chip label="Back to today" onDark onPress={() => setDay(today)} />
+                  <Chip label={t('venueToday.dashboard.backToToday')} onDark onPress={() => setDay(today)} />
                 </View>
               ) : null}
             </NightHero>
 
             <View style={styles.actions}>
               <Button
-                label="Block"
+                label={t('venueToday.dashboard.block')}
                 variant="secondary"
                 testID="venue-dashboard-block"
                 onPress={() => setMark({ mode: 'block', key: Date.now() })}
               />
               <Button
-                label="Flag conditions"
+                label={t('venueToday.mark.flagTitle')}
                 variant="secondary"
                 onPress={() => setMark({ mode: 'flag', key: Date.now() })}
               />
@@ -569,7 +572,7 @@ export default function VenueDashboardScreen() {
 
             {board.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
             {board.status === 'error' ? (
-              <Banner tone="danger" message={board.message} action={{ label: 'Try again', onPress: reloadBoard }} />
+              <Banner tone="danger" message={board.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reloadBoard }} />
             ) : null}
             {ready ? (
               <>
@@ -589,7 +592,7 @@ export default function VenueDashboardScreen() {
                 />
                 {unassignedBookings(ready).length > 0 ? (
                   <View style={styles.section}>
-                    <SectionHeader title="No pitch assigned" />
+                    <SectionHeader title={t('venueToday.dashboard.noPitchAssigned')} />
                     {unassignedBookings(ready).map((b) => (
                       <ListRow
                         variant="pill"
@@ -607,20 +610,20 @@ export default function VenueDashboardScreen() {
 
             <ListRow
               variant="pill"
-              title="Payouts"
-              subtitle="Stripe setup, payouts and what each booking paid"
+              title={t('venueToday.dashboard.sections.payouts')}
+              subtitle={t('venueToday.dashboard.payoutsSubtitle')}
               leading={{ icon: 'creditcard.fill' }}
               chevron
               onPress={() => router.push({ pathname: '/venue-payouts', params: { venueId: venue.id } })}
             />
 
             <View style={styles.section}>
-              <SectionHeader title="6 v 6 on 5-a-side pitches" />
+              <SectionHeader title={t('venueToday.dashboard.sixVsSix')} />
               <SegmentedControl
-                accessibilityLabel="6 v 6 on 5-a-side pitches"
+                accessibilityLabel={t('venueToday.dashboard.sixVsSix')}
                 options={[
-                  { value: 'off', label: 'Not allowed' },
-                  { value: 'on', label: 'Allowed' },
+                  { value: 'off', label: t('venueToday.dashboard.notAllowed') },
+                  { value: 'on', label: t('venueToday.dashboard.allowed') },
                 ]}
                 value={venue.allows_6v6_on_5s ? 'on' : 'off'}
                 onChange={(value) => change6v6(value === 'on')}
@@ -629,15 +632,15 @@ export default function VenueDashboardScreen() {
 
             {/* N2: next to the 6 v 6 control, as the venue has no settings screen (Panos to confirm). */}
             <View style={styles.section}>
-              <SectionHeader title="Venue players" />
+              <SectionHeader title={t('venueToday.sheet.venuePlayers')} />
               <ListRow
                 variant="pill"
                 testID="offers-players-row"
-                title="We offer players"
+                title={t('venueToday.dashboard.weOfferPlayers')}
                 trailing={
                   <Switch
                     testID="offers-players-switch"
-                    accessibilityLabel="We offer players"
+                    accessibilityLabel={t('venueToday.dashboard.weOfferPlayers')}
                     value={venue.offers_venue_players === true}
                     disabled={busy === 'offers'}
                     onValueChange={(on) => void changeOffersPlayers(on)}
@@ -650,16 +653,16 @@ export default function VenueDashboardScreen() {
             <VenueReviewsCard key={`reviews-${venue.id}`} venueId={venue.id} />
 
             <View style={styles.section} testID="venue-setup">
-              <SectionHeader title="Venue setup" />
-              {SETUP.map((s) => (
+              <SectionHeader title={t('venueToday.dashboard.setup.title')} />
+              {SETUP.map((row) => (
                 <ListRow
                   variant="pill"
-                  key={s.pathname}
-                  title={s.label}
-                  subtitle={'subtitle' in s ? s.subtitle : undefined}
-                  leading={{ icon: s.icon }}
+                  key={row.pathname}
+                  title={t(row.label)}
+                  subtitle={'subtitle' in row ? t(row.subtitle) : undefined}
+                  leading={{ icon: row.icon }}
                   chevron
-                  onPress={() => router.push({ pathname: s.pathname, params: { venueId: venue.id } })}
+                  onPress={() => router.push({ pathname: row.pathname, params: { venueId: venue.id } })}
                 />
               ))}
               {/* P1b: when refunds stop before kickoff (the venue's own cutoff). */}

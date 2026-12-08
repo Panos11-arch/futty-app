@@ -11,11 +11,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Banner, EmptyState, SkeletonBlock } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useOwnedVenue } from '@/lib/use-owned-venue';
 
 export function VenueScreen({ title, children }: { title: string; children: (venueId: string) => ReactNode }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { venueId } = useLocalSearchParams<{ venueId?: string }>();
   const { state, reload } = useOwnedVenue(venueId);
 
@@ -30,11 +32,11 @@ export function VenueScreen({ title, children }: { title: string; children: (ven
         </View>
       ) : null}
       {state.status === 'not_found' ? (
-        <EmptyState icon="building.columns.fill" message="This venue isn’t linked to your account." />
+        <EmptyState icon="building.columns.fill" message={t('venueToday.screen.notLinked')} />
       ) : null}
       {state.status === 'error' ? (
         <View style={styles.padded}>
-          <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
         </View>
       ) : null}
       {state.status === 'ready' ? children(state.venue.id) : null}
