@@ -1,6 +1,6 @@
 -- P1a: the venue cancellation policy (docs/specs/13-payments-bookings.md,
 -- "Venue cancellation policy (decided by Panos, 7 December)"): the
--- functions. The tables are in 20261207213338_pay_cancel_policy_schema.sql.
+-- functions. The tables are in 20261208120000_pay_cancel_policy_schema.sql.
 --
 -- Every refund timing and every fee now comes from the booking itself
 -- (venue_bookings.refund_cutoff_hours, cancel_fee_cents), never from

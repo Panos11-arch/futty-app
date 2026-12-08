@@ -1,6 +1,6 @@
 -- P1a: the venue cancellation policy (docs/specs/13-payments-bookings.md,
 -- "Venue cancellation policy (decided by Panos, 7 December)"): the tables.
--- The functions are in 20261207213342_pay_cancel_policy_functions.sql.
+-- The functions are in 20261208120005_pay_cancel_policy_functions.sql.
 --
 --   * Each venue picks when refunds stop: 6, 12 or 24 hours before kickoff
 --     (app_rules.refund_cutoff_choices), 12 unless it chooses
