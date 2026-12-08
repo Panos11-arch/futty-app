@@ -1,6 +1,7 @@
 // Scheduled job (pg_cron + pg_net, every 5 minutes): emails the founders
-// about reports that involve a minor (A7). See handler.ts. Authenticated by
-// the cron secret, like notify-send-pushes.
+// about reports that involve a minor (A7) and tournament sides short of
+// Premium players at kickoff. See handler.ts. Authenticated by the cron
+// secret, like notify-send-pushes.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { dbFromSupabase } from '../_shared/db.ts';
