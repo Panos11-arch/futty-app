@@ -99,7 +99,7 @@ describe('the Account menu', () => {
       'Γίνε Premium',
       'Ρυθμίσεις',
       'Βοήθεια',
-      'Πίνακας γηπέδου',
+      'Διαχείριση γηπέδου',
       'Τουρνουά',
       'Έλεγχος περιεχομένου',
       'Περισσότερα',
@@ -149,7 +149,7 @@ describe('the Account menu', () => {
     await act(async () => {});
     await fireEvent.press(screen.getByTestId('account-reset-invite-link'));
     const [title, , buttons] = alert.mock.calls[0] as [string, undefined, AlertButton[]];
-    expect(title).toBe('Νέος σύνδεσμος πρόσκλησης; Οι παλιοί σύνδεσμοι δεν θα λειτουργούν.');
+    expect(title).toBe('Δημιουργία νέου συνδέσμου πρόσκλησης; Οι παλιοί σύνδεσμοι θα σταματήσουν να λειτουργούν.');
     expect(buttons.map((b) => b.text)).toEqual(['Άκυρο', 'Νέος σύνδεσμος']);
 
     mockResetInviteLinks.mockResolvedValueOnce({ ok: true });
@@ -176,7 +176,7 @@ describe('Your activity', () => {
   it.each(CASES)('%s, %s: the words in Greek, nothing cut', async (scheme, _label, slider, phoneScale) => {
     mockResults = { status: 'ready', results: [] };
     await show(<ActivityScreen />, scheme, slider, phoneScale);
-    for (const text of ['Πρόσφατα αποτελέσματα', 'Κανένα αποτέλεσμα ακόμα.', 'Αγώνες', 'Ομάδες']) {
+    for (const text of ['Πρόσφατα αποτελέσματα', 'Δεν υπάρχουν αποτελέσματα ακόμα.', 'Αγώνες', 'Ομάδες']) {
       expect(screen.getByText(text)).toBeTruthy();
       expectNotCut(text);
     }
@@ -187,7 +187,7 @@ describe('Your activity', () => {
   it('the error and its retry in Greek', async () => {
     mockResults = { status: 'error' };
     await show(<ActivityScreen />, 'dark', 2, 1);
-    expect(screen.getByText('Τα αποτελέσματά σου δεν φόρτωσαν.')).toBeTruthy();
+    expect(screen.getByText('Δεν ήταν δυνατή η φόρτωση των αποτελεσμάτων σου.')).toBeTruthy();
     expect(screen.getByText('Δοκίμασε ξανά')).toBeTruthy();
     expect(englishLeft()).toEqual([]);
     await screen.unmount();
@@ -218,7 +218,7 @@ describe('Matches', () => {
   it('the error in Greek', async () => {
     mockResults = { status: 'error' };
     await show(<MatchesScreen />, 'light', 1, 1);
-    expect(screen.getByText('Οι αγώνες σου δεν φόρτωσαν.')).toBeTruthy();
+    expect(screen.getByText('Δεν ήταν δυνατή η φόρτωση των αγώνων σου.')).toBeTruthy();
     expect(screen.getByText('Δοκίμασε ξανά')).toBeTruthy();
     expect(englishLeft()).toEqual([]);
     await screen.unmount();
@@ -247,15 +247,15 @@ describe('Teams', () => {
     };
     await show(<TeamsScreen />, scheme, slider, phoneScale);
     expect(screen.getByText('Αρχηγός · Λεμεσός')).toBeTruthy();
-    expect(screen.getByText('Στον πάγκο')).toBeTruthy();
+    expect(screen.getByText('Αναπληρωματικός/ή')).toBeTruthy();
     expect(screen.getByText('Παίκτης · Λευκωσία')).toBeTruthy();
-    expect(screen.getAllByText('12ΑΠ 7Ν 2Ι 3Η')).toHaveLength(3);
+    expect(screen.getAllByText('12Α 7Ν 2Ι 3Η')).toHaveLength(3);
     // VoiceOver reads the record in full words.
     expect(
       screen.getByLabelText('Ομόνοια Λεμεσού Βετεράνοι, Αρχηγός, Λεμεσός, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3'),
     ).toBeTruthy();
-    expect(screen.getByLabelText('Πράσινοι, Στον πάγκο, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3')).toBeTruthy();
-    for (const text of ['Ομόνοια Λεμεσού Βετεράνοι', 'Αρχηγός · Λεμεσός', 'Στον πάγκο']) expectNotCut(text);
+    expect(screen.getByLabelText('Πράσινοι, Αναπληρωματικός/ή, αγώνες 12, νίκες 7, ισοπαλίες 2, ήττες 3')).toBeTruthy();
+    for (const text of ['Ομόνοια Λεμεσού Βετεράνοι', 'Αρχηγός · Λεμεσός', 'Αναπληρωματικός/ή']) expectNotCut(text);
     expect(englishLeft(['United'])).toEqual([]);
     await fireEvent.press(screen.getByText('Πράσινοι'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/(tabs)/team', params: { teamId: 't2' } });
@@ -269,15 +269,16 @@ describe('Teams', () => {
     await screen.unmount();
     mockTeams = { status: 'error' };
     await show(<TeamsScreen />, 'dark', 1, 2);
-    expect(screen.getByText('Οι ομάδες σου δεν φόρτωσαν.')).toBeTruthy();
+    expect(screen.getByText('Δεν ήταν δυνατή η φόρτωση των ομάδων σου.')).toBeTruthy();
     expect(screen.getByText('Δοκίμασε ξανά')).toBeTruthy();
     expect(englishLeft()).toEqual([]);
     await screen.unmount();
   });
 
-  it('no Greek role line assumes a masculine ending beyond the existing Αρχηγός and Παίκτης', () => {
-    expect(i18n.t('account.activity.substitute')).toBe('Στον πάγκο');
-    expect(i18n.t('account.activity.substitute')).not.toMatch(/ός$|ής$/);
+  it('Substitute names both forms (Αναπληρωματικός/ή), never the masculine alone', () => {
+    // «Στον πάγκο» is P2's word for the bench, so not used here (Greek review, 8 December).
+    expect(i18n.t('account.activity.substitute')).toBe('Αναπληρωματικός/ή');
+    expect(i18n.t('account.activity.substitute')).not.toMatch(/ός$/);
   });
 });
 
@@ -306,8 +307,11 @@ describe('the reading screens', () => {
       expectNotCut(heading);
     }
     expect(
-      screen.getByText(/^Πάτησε Κλείσε γήπεδο στην Αρχική, διάλεξε ώρα και γήπεδο και μετά Συνέχεια και Πληρωμή\./),
+      screen.getByText(/^Πάτησε «Κλείσε γήπεδο» στην Αρχική, διάλεξε ώρα και γήπεδο και μετά «Συνέχεια» και «Πληρωμή»\./),
     ).toBeTruthy();
+    // The tab's name in quotes, and a line open to everyone, not «οποιοσδήποτε» (Greek review, 8 December).
+    expect(screen.getByText(/^Δήλωσε την ομάδα σου από τα «Πρωταθλήματα» στην Αρχική\./)).toBeTruthy();
+    expect(screen.getByText('Χρειάζεσαι παίκτες; Δημοσίευσέ το από την κράτησή σου και μπορούν να μπουν όλοι.')).toBeTruthy();
     expect(englishLeft(['Futty', 'Premium'])).toEqual([]);
     await screen.unmount();
   });

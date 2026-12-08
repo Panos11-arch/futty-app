@@ -70,7 +70,7 @@ describe('deleting an account', () => {
     mockGetUser.mockResolvedValue({ data: { user: null }, error: new Error('offline') });
     expect(await bothLanguages(async () => (await deleteMyAccount())?.message)).toEqual({
       en: 'Could not reach Futty. Check your connection and try again.',
-      el: 'Δεν έγινε σύνδεση με το Futty. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.',
+      el: 'Δεν ήταν δυνατή η σύνδεση με το Futty. Έλεγξε το δίκτυό σου και δοκίμασε ξανά.',
     });
   });
 });

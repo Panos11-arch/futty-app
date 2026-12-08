@@ -146,7 +146,7 @@ describe('Choose your plan', () => {
     mockRequestPurchase.mockRejectedValueOnce('nope');
     await show(<PremiumPlanScreen />, 'light', 1, 1);
     await fireEvent.press(screen.getByTestId('premium-action'));
-    await waitFor(() => expect(screen.getByText('Η αγορά δεν ξεκίνησε.')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Δεν ήταν δυνατή η έναρξη της αγοράς.')).toBeTruthy());
     await screen.unmount();
   });
 
