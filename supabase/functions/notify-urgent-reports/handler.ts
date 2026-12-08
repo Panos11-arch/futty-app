@@ -9,8 +9,10 @@
 // This job reads the ones not yet emailed with urgent_report_alerts_due,
 // emails each one, and marks it with urgent_report_alert_emailed. A failed
 // email is left due for the next run, never thrown: one failure doesn't stop
-// the others. An alert of a kind this function doesn't know (or with no kind,
-// from the SQL before match_premium_followups) counts as failed and stays due.
+// the others. An alert with no kind is a minor_report: the SQL before
+// match_premium_followups returned only those, so minor reports keep going
+// out while this function is deployed ahead of the migration. An alert of
+// any other kind this function doesn't know counts as failed and stays due.
 //
 // The minor report email carries the report id, where it was made and when,
 // never a name, a date of birth or the reason: the founders read the report
@@ -52,15 +54,17 @@ const cyprusTime = new Intl.DateTimeFormat('en-GB', {
   hour12: false,
 });
 
-/** Throws for a kind it doesn't know, so the alert stays due. */
+/** No kind is a minor report (the old SQL); throws for any other kind it
+ *  doesn't know, so the alert stays due. */
 export function toEmail(alert: DueAlert): Email {
-  switch (alert.kind) {
+  const kind: unknown = (alert as { kind?: unknown }).kind ?? 'minor_report';
+  switch (kind) {
     case 'minor_report':
       return minorReportEmail(alert);
     case 'tournament_not_premium':
       return tournamentNotPremiumEmail(alert);
     default:
-      throw new Error(`unknown alert kind: ${String((alert as { kind?: unknown }).kind)}`);
+      throw new Error(`unknown alert kind: ${String(kind)}`);
   }
 }
 

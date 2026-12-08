@@ -143,11 +143,27 @@ Deno.test('the tournament email names both sides when both were short', () => {
 });
 
 // Deploy order (PR "For Panos"): the function goes out before the migration.
-// The old urgent_report_alerts_due returns no kind; the new function must
-// not guess, so the alert stays due until the migration is pushed.
-Deno.test('an alert with no kind is counted as failed and not marked emailed', async () => {
+// The old urgent_report_alerts_due returns only minor reports, with no kind,
+// so those keep being emailed during the gap.
+Deno.test('an alert with no kind gets the minor report email and is marked', async () => {
   const { kind: _kind, ...noKind } = alert(5);
   const fake = setup([noKind as DueAlert]);
+  const sent: Email[] = [];
+  const summary = await sendUrgentReportEmails({
+    db: fake.db,
+    sendEmail: (email) => {
+      sent.push(email);
+      return Promise.resolve();
+    },
+  });
+
+  deepStrictEqual(summary, { due: 1, sent: 1, failed: 0 });
+  deepStrictEqual(sent, [toEmail(alert(5))]);
+  deepStrictEqual(fake.callsTo('urgent_report_alert_emailed').map((c) => c.args), [{ p_alert_id: 'a5' }]);
+});
+
+Deno.test('an alert of an unknown kind is counted as failed and not marked emailed', async () => {
+  const fake = setup([{ ...alert(6), kind: 'something_else' } as unknown as DueAlert]);
   const sent: Email[] = [];
   const summary = await sendUrgentReportEmails({
     db: fake.db,

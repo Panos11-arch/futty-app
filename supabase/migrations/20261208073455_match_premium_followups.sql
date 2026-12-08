@@ -13,9 +13,9 @@
 --
 -- DEPLOYMENT (Panos): deploy notify-urgent-reports FIRST, then push this
 -- migration. The old function knows no kind and would email a
--- tournament_not_premium alert as a minor report and mark it emailed; the new
--- function on the old SQL (no kind column) leaves every alert due until this
--- migration is pushed.
+-- tournament_not_premium alert as a minor report and mark it emailed. The new
+-- function on the old SQL (no kind column) treats no kind as a minor report,
+-- so minor reports keep being emailed during the gap.
 --
 -- Re-created from their latest definitions (diffs in the PR):
 --   urgent_report_alerts_due     20261124224929_match_age_safety.sql: dropped
