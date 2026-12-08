@@ -370,8 +370,8 @@ describe('the sign-up steps in Greek', () => {
 
 describe('the lock screen in Greek', () => {
   it.each([
-    ['Face ID', 'Χρήση Face ID'],
-    ['Touch ID', 'Χρήση Touch ID'],
+    ['Face ID', 'Με Face ID'],
+    ['Touch ID', 'Με Touch ID'],
     ['face unlock', 'Με το πρόσωπο'],
     ['fingerprint', 'Με αποτύπωμα'],
     ['biometrics', 'Με βιομετρικά'],

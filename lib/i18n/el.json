@@ -744,8 +744,8 @@
       "title": "Κλειδωμένο",
       "failed": "Δεν αναγνωρίστηκε. Δοκίμασε ξανά ή αποσυνδέσου.",
       "use": {
-        "faceId": "Χρήση Face ID",
-        "touchId": "Χρήση Touch ID",
+        "faceId": "Με Face ID",
+        "touchId": "Με Touch ID",
         "faceUnlock": "Με το πρόσωπο",
         "fingerprint": "Με αποτύπωμα",
         "biometrics": "Με βιομετρικά"
