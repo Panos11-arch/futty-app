@@ -28,6 +28,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { cyprusDayTime, dayTitle } from '@/lib/find-match';
 import { haptic } from '@/lib/haptics';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { scoreLine } from '@/lib/match/score-format';
 import { requestGuidelines } from '@/lib/posts/guidelines-gate';
 import { pickPhotos, preparePhoto, uploadPendingPhoto, type PickedPhoto } from '@/lib/posts/photos';
@@ -47,8 +48,13 @@ import {
 import { markFeedChanged, usePostDefaults } from '@/lib/posts/use-posts';
 import { makeStyles } from '@/lib/theme';
 
-export const PHOTO_DENIED = 'Allow photo access in Settings to add photos.';
-export const CAMERA_DENIED = 'Allow camera access in Settings to take photos.';
+/** The refusals when the phone says no to photos or the camera, in the app's language now. */
+export function photoDenied(): string {
+  return word('community.composer.photoDenied');
+}
+export function cameraDenied(): string {
+  return word('community.composer.cameraDenied');
+}
 
 function matchLine(m: ShareableMatch): string {
   return scoreLine(m.side_a_label, m.side_a_score, m.side_b_score, m.side_b_label);
@@ -75,6 +81,7 @@ function ResultPicker({
   onClose: () => void;
   onPick: (m: ShareableMatch) => void;
 }) {
+  const { t } = useTranslation();
   const [state, setState] = useState<PickerState>({ status: 'idle' });
 
   async function load() {
@@ -88,14 +95,18 @@ function ResultPicker({
   }, [visible, state.status]);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Share result">
+    <Sheet visible={visible} onClose={onClose} title={t('community.composer.shareResult')}>
       {state.status === 'loading' || state.status === 'idle' ? (
         <SkeletonText lines={3} />
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message="Couldn't load your matches." action={{ label: 'Try again', onPress: load }} />
+        <Banner
+          tone="danger"
+          message={t('community.composer.matchesFailed')}
+          action={{ label: t('community.tryAgain'), onPress: load }}
+        />
       ) : state.rows.length === 0 ? (
         <Text variant="body" tone="inkMuted" testID="post-result-none">
-          No confirmed matches yet.
+          {t('community.composer.noMatches')}
         </Text>
       ) : (
         <Card padded={false}>
@@ -119,6 +130,7 @@ function ResultPicker({
 
 function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [body, setBody] = useState('');
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
@@ -136,7 +148,7 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
   async function addPhotos(source: 'camera' | 'library') {
     setError(null);
     const result = await pickPhotos(source, left);
-    if (result.status === 'denied') setError(source === 'camera' ? CAMERA_DENIED : PHOTO_DENIED);
+    if (result.status === 'denied') setError(source === 'camera' ? cameraDenied() : photoDenied());
     if (result.status === 'picked') setPhotos((p) => [...p, ...result.assets].slice(0, MAX_PHOTOS));
   }
 
@@ -188,13 +200,13 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <TextField
           testID="post-composer-input"
-          label="Post"
+          label={t('community.composer.field')}
           value={body}
           onChangeText={setBody}
           multiline
           maxLength={POST_MAX}
           helper={`${body.length}/${POST_MAX}`}
-          accessibilityHint={`Up to ${POST_MAX} characters`}
+          accessibilityHint={t('community.composer.upTo', { max: POST_MAX })}
         />
 
         {defaults.photos ? (
@@ -203,12 +215,12 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
               <View style={styles.thumbs}>
                 {photos.map((p, i) => (
                   <View key={`${p.uri}-${i}`} style={styles.thumb}>
-                    <Image source={{ uri: p.uri }} style={styles.thumbImage} contentFit="cover" accessibilityLabel={`Photo ${i + 1}`} />
+                    <Image source={{ uri: p.uri }} style={styles.thumbImage} contentFit="cover" accessibilityLabel={t('community.composer.photo', { n: i + 1 })} />
                     <View style={styles.thumbRemove}>
                       <IconButton
                         testID={`post-photo-remove-${i}`}
                         icon="trash.fill"
-                        accessibilityLabel={`Remove photo ${i + 1}`}
+                        accessibilityLabel={t('community.composer.removePhoto', { n: i + 1 })}
                         onPress={() => setPhotos((all) => all.filter((_, n) => n !== i))}
                       />
                     </View>
@@ -220,7 +232,7 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
               <View style={styles.flex}>
                 <Button
                   testID="post-take-photo"
-                  label="Take photo"
+                  label={t('community.composer.takePhoto')}
                   variant="secondary"
                   fullWidth
                   disabled={left <= 0}
@@ -230,7 +242,7 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
               <View style={styles.flex}>
                 <Button
                   testID="post-choose-photo"
-                  label="Choose photo"
+                  label={t('community.composer.choosePhoto')}
                   variant="secondary"
                   fullWidth
                   disabled={left <= 0}
@@ -251,17 +263,23 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
                 <IconButton
                   testID="post-result-remove"
                   icon="trash.fill"
-                  accessibilityLabel="Remove result"
+                  accessibilityLabel={t('community.composer.removeResult')}
                   onPress={() => setMatch(null)}
                 />
               }
             />
           </Card>
         ) : (
-          <Button testID="post-share-result" label="Share result" variant="secondary" fullWidth onPress={() => setPicking(true)} />
+          <Button
+            testID="post-share-result"
+            label={t('community.composer.shareResult')}
+            variant="secondary"
+            fullWidth
+            onPress={() => setPicking(true)}
+          />
         )}
 
-        <SectionHeader title="Who sees it" />
+        <SectionHeader title={t('community.composer.whoSees')} />
         <View style={styles.row} accessibilityRole="radiogroup">
           {defaults.audiences.map((a) => (
             <Chip
@@ -276,7 +294,11 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
 
         <Button
           testID="post-composer-invite-friends"
-          label={invitees.length > 0 ? `Invite friends · ${invitees.length}` : 'Invite friends'}
+          label={
+            invitees.length > 0
+              ? t('community.composer.inviteFriendsPicked', { n: invitees.length })
+              : t('community.composer.inviteFriends')
+          }
           variant="secondary"
           fullWidth
           onPress={() => setInviting(true)}
@@ -288,7 +310,7 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
           </Text>
         ) : null}
       </ScrollView>
-      <StickyActionBar actionLabel="Post" onPress={send} loading={busy} disabled={!!problem} actionTestID="post-submit" />
+      <StickyActionBar actionLabel={t('community.composer.post')} onPress={send} loading={busy} disabled={!!problem} actionTestID="post-submit" />
       <ResultPicker visible={picking} onClose={() => setPicking(false)} onPick={setMatch} />
       <InviteFriendsSheet
         visible={inviting}
@@ -307,11 +329,12 @@ function Composer({ defaults, markAgreed }: { defaults: PostDefaults; markAgreed
 
 export default function NewPostScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state, reload, markAgreed } = usePostDefaults(true);
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="post-composer">
-      <Stack.Screen options={{ title: 'New post' }} />
+      <Stack.Screen options={{ title: t('community.composer.title') }} />
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {state.status === 'loading' ? (
           <View style={styles.content} testID="post-composer-skeleton">
@@ -325,8 +348,8 @@ export default function NewPostScreen() {
               message={postErrorMessage(state.code)}
               action={
                 state.code === 'posts_disabled'
-                  ? { label: 'Go back', onPress: () => router.back() }
-                  : { label: 'Try again', onPress: reload }
+                  ? { label: t('community.composer.goBack'), onPress: () => router.back() }
+                  : { label: t('community.tryAgain'), onPress: reload }
               }
             />
           </View>

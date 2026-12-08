@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import type { FeedItem } from '@/lib/community';
+import { keepLastWords } from '@/lib/community-feed';
 import { teamHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 
@@ -35,10 +36,10 @@ export function ActorRow({ item, subtitle, pill }: { item: FeedItem; subtitle: s
         <Avatar name={item.actor_name} kit={look} size={MIN_TOUCH} />
       )}
       <View style={styles.text}>
-        <Text variant="headline" numberOfLines={1}>
-          {item.actor_name}
-        </Text>
-        <Text variant="callout" tone="inkMuted" numberOfLines={1}>
+        {/* The name and the line wrap between words, never cut (N4b-3a:
+            Greek is longer); the last two words of the name stay together. */}
+        <Text variant="headline">{keepLastWords(item.actor_name)}</Text>
+        <Text variant="callout" tone="inkMuted">
           {subtitle}
         </Text>
       </View>

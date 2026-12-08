@@ -35,6 +35,7 @@ function isWord(f: Found): boolean {
   if (/^[A-Z]{1,4}(-[A-Z]{2,3})?$/.test(text)) return false; // FC, GB-ENG, UTC
   if (/^[A-Z][a-z]+\/[A-Z]/.test(text)) return false; // a time zone (Asia/Nicosia)
   if (/^[a-z_]+=eq\.$/.test(text)) return false; // N4b-2: a realtime filter (profile_id=eq.${id})
+  if (/^[a-z]+\/.*\.jpg$/.test(text)) return false; // a photo's storage path (N4b-3a)
   if (/needs an |did not load|takes integer cents|^Missing Supabase credentials|^Not a Cyprus day and time/.test(text)) return false; // a developer's error
   return true;
 }
@@ -108,6 +109,45 @@ describe('the English list', () => {
 
   it('N4b-2 (Home and the Notifications inbox) is done: no English left', () => {
     expect(rows.filter((r) => r.area === 'N4b-2 Home and Notifications')).toEqual([]);
+  });
+
+  // N4b-3a: Community and posts. guidelines.ts stays listed for the Terms'
+  // own English and Greek (lib/terms.ts, lib/terms-el.ts), moderation-admin.ts
+  // for founders' admin (decision E).
+  it('N4b-3a is done: Community and posts show no English', () => {
+    const done = [
+      'app/(tabs)/community.tsx',
+      'app/post/new.tsx',
+      'app/post/[id].tsx',
+      'app/community-guidelines.tsx',
+      'components/community/community-band.tsx',
+      'components/community/contacts-section.tsx',
+      'components/community/content-menu.tsx',
+      'components/community/feed-list.tsx',
+      'components/community/find-players.tsx',
+      'components/community/follow-suggestions.tsx',
+      'components/community/follow-toggle.tsx',
+      'components/community/invite-friends-sheet.tsx',
+      'components/community/likers-sheet.tsx',
+      'components/community/match-result-card.tsx',
+      'components/community/new-sheet.tsx',
+      'components/community/new-team-sheet.tsx',
+      'components/community/post-card.tsx',
+      'components/community/post-photos.tsx',
+      'components/community/post-report-sheet.tsx',
+      'components/community/result-share.tsx',
+      'components/community/search-layer.tsx',
+      'components/community/shared-result.tsx',
+      'components/community/squad-post-card.tsx',
+      'components/community/suggestion-card.tsx',
+      'components/community/teams-list.tsx',
+      'lib/community-feed.ts',
+      'lib/posts/posts.ts',
+      'lib/posts/post-invites.ts',
+      'lib/posts/photos.ts',
+    ];
+    expect(rows.filter((r) => done.includes(r.file))).toEqual([]);
+    expect(rows.filter((r) => r.file.startsWith('components/community/'))).toEqual([]);
   });
 
   it('N4b-shared is done: only the e2e guard (test-only, stays English) is Unassigned', () => {

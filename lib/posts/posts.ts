@@ -4,15 +4,26 @@
 // under-18 may pick, photos, the daily limits. The app only sends what the
 // player typed and picked, and shows what comes back.
 import { readFunctionError } from '@/lib/edge-functions';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type Audience = 'everyone' | 'followers' | 'city';
 
-export const AUDIENCE_LABEL: Record<Audience, string> = {
-  everyone: 'Everyone',
-  followers: 'Followers',
-  city: 'My city',
-};
+/** Words read each time they're used, in the app's language at that moment
+ *  (N4b-3a): never frozen when this file is imported. */
+function liveWords<K extends string>(keys: Record<K, string>): Record<K, string> {
+  const words = {} as Record<K, string>;
+  for (const [name, key] of Object.entries(keys) as [K, string][]) {
+    Object.defineProperty(words, name, { enumerable: true, get: () => t(key) });
+  }
+  return words;
+}
+
+export const AUDIENCE_LABEL: Record<Audience, string> = liveWords({
+  everyone: 'community.post.audience.everyone',
+  followers: 'community.post.audience.followers',
+  city: 'community.post.audience.city',
+});
 
 /** The server's limits (posts.body, post_comments.body); it checks them again. */
 export const POST_MAX = 1000;
@@ -77,58 +88,63 @@ export type ShareableMatch = {
 // ---- Words ---------------------------------------------------------------------
 
 /** text_flagged's 8 categories (community-post), in plain words. */
-export const FLAG_CATEGORY_WORDS: Record<string, string> = {
-  harassment: 'harassment',
-  hate: 'hate',
-  sexual: 'sexual content',
-  threat: 'a threat',
-  self_harm: 'self-harm',
-  child_safety: 'child safety',
-  private_info: 'private information',
-  spam: 'spam',
-};
+export const FLAG_CATEGORY_WORDS: Record<string, string> = liveWords({
+  harassment: 'community.errors.categories.harassment',
+  hate: 'community.errors.categories.hate',
+  sexual: 'community.errors.categories.sexual',
+  threat: 'community.errors.categories.threat',
+  self_harm: 'community.errors.categories.self_harm',
+  child_safety: 'community.errors.categories.child_safety',
+  private_info: 'community.errors.categories.private_info',
+  spam: 'community.errors.categories.spam',
+});
 
-export const POST_UNAVAILABLE = "This post isn't available.";
-const FALLBACK = 'Something went wrong. Try again.';
+const has = (words: object, key: string) => Object.prototype.hasOwnProperty.call(words, key);
 
-/** One line per refusal: what happened and what to do. */
+/** "This post isn't available.", in the app's language. */
+export function postUnavailable(): string {
+  return t('community.errors.unavailable');
+}
+
+/** One line per refusal: what happened and what to do (community.errors.*). */
 const LINES: Record<string, string> = {
-  photo_flagged: "This photo can't be posted.",
-  check_unavailable: "Couldn't post right now, try again.",
-  daily_limit: "You've posted a lot today. Try again tomorrow.",
-  account_suspended: 'Your account is suspended. See your notifications.',
-  account_banned: "Your account can't post. See your notifications.",
-  date_of_birth_required: 'Add your date of birth to post.',
-  too_young: 'You must be 14 or older to use Futty.',
-  guidelines_required: 'Agree to the guidelines to post.',
-  posts_disabled: "Posts are off right now. Try again later.",
-  post_not_found: POST_UNAVAILABLE,
-  not_found: POST_UNAVAILABLE,
-  community_mismatch: POST_UNAVAILABLE,
-  followers_only: 'Only their followers can comment here.',
-  audience_not_allowed: 'Pick who can see this.',
-  invalid_audience: 'Pick who can see this.',
-  city_required: 'Add your city to your profile first.',
-  match_not_shareable: "This result can't be shared.",
-  post_empty: 'Write something, add a photo or a result.',
-  body_too_long: `Keep it to ${POST_MAX} characters.`,
-  comment_length: `Comments are 1 to ${COMMENT_MAX} characters.`,
-  photo_missing: "Couldn't upload a photo. Try again.",
-  invalid_photos: "Couldn't upload a photo. Try again.",
-  upload_failed: "Couldn't upload a photo. Try again.",
-  minor_photos_refused: "Photos aren't available on your account.",
-  not_yours: "You can't delete this.",
-  cannot_report_self: "You can't report your own post.",
+  photo_flagged: 'photoFlagged',
+  check_unavailable: 'checkUnavailable',
+  daily_limit: 'dailyLimit',
+  account_suspended: 'accountSuspended',
+  account_banned: 'accountBanned',
+  date_of_birth_required: 'dateOfBirthRequired',
+  too_young: 'tooYoung',
+  guidelines_required: 'guidelinesRequired',
+  posts_disabled: 'postsDisabled',
+  post_not_found: 'unavailable',
+  not_found: 'unavailable',
+  community_mismatch: 'unavailable',
+  followers_only: 'followersOnly',
+  audience_not_allowed: 'pickAudience',
+  invalid_audience: 'pickAudience',
+  city_required: 'cityRequired',
+  match_not_shareable: 'matchNotShareable',
+  post_empty: 'postEmpty',
+  body_too_long: 'bodyTooLong',
+  comment_length: 'commentLength',
+  photo_missing: 'uploadFailed',
+  invalid_photos: 'uploadFailed',
+  upload_failed: 'uploadFailed',
+  minor_photos_refused: 'minorPhotosRefused',
+  not_yours: 'notYours',
+  cannot_report_self: 'cannotReportSelf',
 };
 
 export function postErrorMessage(code: string, category?: string | null, kind: 'post' | 'comment' = 'post'): string {
   if (code === 'text_flagged') {
-    const words = category ? FLAG_CATEGORY_WORDS[category] : undefined;
-    return words
-      ? `This ${kind} can't be published: it looks like ${words}`
-      : `This ${kind} can't be published.`;
+    return category && has(FLAG_CATEGORY_WORDS, category)
+      ? t(`community.errors.flagged.${kind}`, { category: FLAG_CATEGORY_WORDS[category] })
+      : t(`community.errors.flaggedPlain.${kind}`);
   }
-  return LINES[code] ?? FALLBACK;
+  const line = has(LINES, code) ? LINES[code] : null;
+  if (!line) return t('community.errors.generic');
+  return t(`community.errors.${line}`, { max: code === 'comment_length' ? COMMENT_MAX : POST_MAX });
 }
 
 /** Why a post can't be sent yet, or null. */
@@ -168,7 +184,7 @@ export async function fetchPostDefaults(): Promise<{ data: PostDefaults | null; 
 
 export async function agreeGuidelines(): Promise<{ error: string | null }> {
   const { error } = await supabase.rpc('agree_guidelines');
-  return { error: error ? "Couldn't save. Try again." : null };
+  return { error: error ? t('community.errors.saveFailed') : null };
 }
 
 async function callCommunityPost(body: Record<string, unknown>, kind: 'post' | 'comment') {
@@ -179,7 +195,7 @@ async function callCommunityPost(body: Record<string, unknown>, kind: 'post' | '
     const category = typeof errorBody?.category === 'string' ? errorBody.category : null;
     return { data: null, error: postErrorMessage(message, category, kind) };
   } catch {
-    return { data: null, error: FALLBACK };
+    return { data: null, error: t('community.errors.generic') };
   }
 }
 

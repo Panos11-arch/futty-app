@@ -12,6 +12,7 @@ import { space } from '@/constants/futty-theme';
 import { searchTeams } from '@/lib/booking-opposition';
 import { listTeams, type TeamListing } from '@/lib/community';
 import { teamHref } from '@/lib/messages';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { useFollows } from '@/lib/use-follows';
 
@@ -29,6 +30,7 @@ export function TeamsList({
   onCreateTeam: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [state, setState] = useState<TeamsState>({ status: 'loading' });
   // Bumped by "Try again" to run the same request again.
   const [attempt, setAttempt] = useState(0);
@@ -60,16 +62,20 @@ export function TeamsList({
     return (
       <Banner
         tone="danger"
-        message="Could not load teams."
-        action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }}
+        message={t('community.teams.loadFailed')}
+        action={{ label: t('community.tryAgain'), onPress: () => setAttempt((n) => n + 1) }}
       />
     );
   }
   if (state.teams.length === 0) {
     return searching ? (
-      <EmptyState icon="magnifyingglass" message="No teams found." />
+      <EmptyState icon="magnifyingglass" message={t('community.teams.none')} />
     ) : (
-      <EmptyState icon="person.2.fill" message="No teams yet." action={{ label: 'Create a team', onPress: onCreateTeam }} />
+      <EmptyState
+        icon="person.2.fill"
+        message={t('community.teams.noneYet')}
+        action={{ label: t('community.teams.create'), onPress: onCreateTeam }}
+      />
     );
   }
 

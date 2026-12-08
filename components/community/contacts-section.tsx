@@ -21,6 +21,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { hairline, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
+import { useTranslation } from '@/lib/i18n';
 import type { MatchedContact, UnmatchedContact } from '@/lib/contacts';
 import { shareFuttyInvite } from '@/lib/invite-links';
 import { submitReport } from '@/lib/moderation';
@@ -35,6 +36,7 @@ import type { useFollows } from '@/lib/use-follows';
  *  a plain confirmation. */
 function ContactModerationPanel({ playerId, blocks }: { playerId: string; blocks: ReturnType<typeof useBlocks> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [reporting, setReporting] = useState(false);
   const [reported, setReported] = useState(false);
@@ -75,10 +77,10 @@ function ContactModerationPanel({ playerId, blocks }: { playerId: string; blocks
     return (
       <View style={styles.moderationPanel}>
         <TextField
-          label="Report this player"
+          label={t('community.contacts.reportTitle')}
           value={reason}
           onChangeText={setReason}
-          placeholder="Why are you reporting this player?"
+          placeholder={t('community.contacts.reportWhy')}
           multiline
         />
         {error ? (
@@ -87,8 +89,8 @@ function ContactModerationPanel({ playerId, blocks }: { playerId: string; blocks
           </Text>
         ) : null}
         <View style={styles.buttonRow}>
-          <Button label="Send report" onPress={sendReport} disabled={!reason.trim()} loading={busy} />
-          <Button label="Cancel" variant="secondary" onPress={() => setReporting(false)} disabled={busy} />
+          <Button label={t('community.contacts.sendReport')} onPress={sendReport} disabled={!reason.trim()} loading={busy} />
+          <Button label={t('community.cancel')} variant="secondary" onPress={() => setReporting(false)} disabled={busy} />
         </View>
       </View>
     );
@@ -98,7 +100,7 @@ function ContactModerationPanel({ playerId, blocks }: { playerId: string; blocks
     <View style={styles.moderationPanel}>
       {reported ? (
         <Text variant="callout" tone="inkMuted">
-          Report submitted — thanks.
+          {t('community.contacts.reported')}
         </Text>
       ) : null}
       {error ? (
@@ -107,8 +109,13 @@ function ContactModerationPanel({ playerId, blocks }: { playerId: string; blocks
         </Text>
       ) : null}
       <View style={styles.buttonRow}>
-        <Button label={blocked ? 'Unblock' : 'Block'} variant="secondary" onPress={toggleBlock} loading={busy} />
-        <Button label="Report" variant="secondary" onPress={() => setReporting(true)} disabled={busy} />
+        <Button
+          label={blocked ? t('community.contacts.unblock') : t('community.contacts.block')}
+          variant="secondary"
+          onPress={toggleBlock}
+          loading={busy}
+        />
+        <Button label={t('community.contacts.report')} variant="secondary" onPress={() => setReporting(true)} disabled={busy} />
       </View>
     </View>
   );
@@ -123,6 +130,7 @@ function MatchedContactRow({
   follows: ReturnType<typeof useFollows>;
   blocks: ReturnType<typeof useBlocks>;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const openPlayer = useOpenPlayer();
   const blocked = blocks.isBlocked(contact.match.profileId);
@@ -146,7 +154,7 @@ function MatchedContactRow({
             icon="flag.fill"
             size="small"
             tone={blocked ? 'danger' : 'inkMuted'}
-            accessibilityLabel="Block or report this player"
+            accessibilityLabel={t('community.contacts.moderate')}
             onPress={() => setOpen((v) => !v)}
           />
         </>
@@ -157,6 +165,7 @@ function MatchedContactRow({
 }
 
 function UnmatchedContactRow({ contact }: { contact: UnmatchedContact }) {
+  const { t } = useTranslation();
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -178,7 +187,7 @@ function UnmatchedContactRow({ contact }: { contact: UnmatchedContact }) {
       actions={
         <Button
           testID={`contact-invite-${contact.id}`}
-          label={sent ? 'Sent' : error ? 'Try again' : 'Invite'}
+          label={sent ? t('community.contacts.sent') : error ? t('community.tryAgain') : t('community.contacts.invite')}
           variant="secondary"
           loading={busy}
           onPress={invite}
@@ -196,6 +205,7 @@ function UnmatchedContactRow({ contact }: { contact: UnmatchedContact }) {
 /** The contacts list itself. Reads contacts once, when it first mounts. */
 export function ContactsList({ follows }: { follows: ReturnType<typeof useFollows> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const contacts = useContacts();
   const blocks = useBlocks();
@@ -230,14 +240,14 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
       <View style={styles.denied}>
         <IconSymbol name="person.2.fill" size={ICON.regular} color={colors.inkMuted} />
         <Text variant="body" tone="inkMuted" style={styles.deniedMessage}>
-          Allow contacts to find friends on Futty.
+          {t('community.contacts.allow')}
         </Text>
         {contacts.canAskAgain ? (
-          <Button testID="contacts-try-again" label="Try again" variant="secondary" onPress={contacts.load} />
+          <Button testID="contacts-try-again" label={t('community.tryAgain')} variant="secondary" onPress={contacts.load} />
         ) : (
           <Button
             testID="contacts-open-settings"
-            label="Open Settings"
+            label={t('community.contacts.openSettings')}
             variant="secondary"
             onPress={() => Linking.openSettings()}
           />
@@ -250,8 +260,8 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
     return (
       <Banner
         tone="danger"
-        message="Could not load contacts."
-        action={{ label: 'Try again', onPress: contacts.load }}
+        message={t('community.contacts.loadFailed')}
+        action={{ label: t('community.tryAgain'), onPress: contacts.load }}
       />
     );
   }
@@ -260,7 +270,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
     <View style={styles.sections}>
       {contacts.matched.length > 0 ? (
         <View style={styles.list}>
-          <SectionHeader title={`On Futty (${contacts.matched.length})`} />
+          <SectionHeader title={t('community.contacts.onFutty', { n: contacts.matched.length })} />
           {contacts.matched.map((contact) => (
             <MatchedContactRow key={contact.id} contact={contact} follows={follows} blocks={blocks} />
           ))}
@@ -269,7 +279,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
 
       {contacts.unmatched.length > 0 ? (
         <View style={styles.list}>
-          <SectionHeader title={`Invite contacts (${contacts.unmatched.length})`} />
+          <SectionHeader title={t('community.contacts.inviteContacts', { n: contacts.unmatched.length })} />
           {contacts.unmatched.map((contact) => (
             <UnmatchedContactRow key={contact.id} contact={contact} />
           ))}
@@ -277,7 +287,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
       ) : null}
 
       {contacts.matched.length === 0 && contacts.unmatched.length === 0 ? (
-        <EmptyState icon="person.2.fill" message="No contacts with phone numbers found." />
+        <EmptyState icon="person.2.fill" message={t('community.contacts.none')} />
       ) : null}
     </View>
   );
@@ -286,6 +296,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
 /** Collapsed until tapped, so the contacts permission is asked only then. */
 export function ContactsSection({ follows }: { follows: ReturnType<typeof useFollows> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
 
   return (
@@ -293,7 +304,7 @@ export function ContactsSection({ follows }: { follows: ReturnType<typeof useFol
       <Card padded={false}>
         <ListRow
           testID="community-contacts"
-          title="From your contacts"
+          title={t('community.contacts.fromContacts')}
           leading={{ icon: 'person.2.fill' }}
           chevron={!open}
           accessibilityState={{ expanded: open }}

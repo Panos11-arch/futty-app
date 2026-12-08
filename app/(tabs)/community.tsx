@@ -21,6 +21,7 @@ import { SearchLayer } from '@/components/community/search-layer';
 import { Chip } from '@/components/ui/chip';
 import { controlSize, space } from '@/constants/futty-theme';
 import { FRIENDS_HREF } from '@/lib/friends';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { NEW_POST_HREF } from '@/lib/posts/links';
 import { usePostsEnabled } from '@/lib/posts/use-posts';
@@ -32,6 +33,7 @@ type ForYouView = 'all' | 'city' | 'mine';
 
 function ForYou({ onCreatePost, postsOn }: { onCreatePost: () => void; postsOn: boolean }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [view, setView] = useState<ForYouView>('all');
   // Posts switched off while on My city: back to All.
   useEffect(() => {
@@ -39,19 +41,19 @@ function ForYou({ onCreatePost, postsOn }: { onCreatePost: () => void; postsOn: 
   }, [postsOn, view]);
   const chips = (
     <View style={styles.chips}>
-      <Chip testID="community-chip-all" label="All" selected={view === 'all'} onPress={() => setView('all')} />
+      <Chip testID="community-chip-all" label={t('community.tab.all')} selected={view === 'all'} onPress={() => setView('all')} />
       {postsOn ? (
-        <Chip testID="community-chip-my-city" label="My city" selected={view === 'city'} onPress={() => setView('city')} />
+        <Chip testID="community-chip-my-city" label={t('community.tab.myCity')} selected={view === 'city'} onPress={() => setView('city')} />
       ) : null}
       <Chip
         testID="community-chip-your-posts"
-        label="Your posts"
+        label={t('community.tab.yourPosts')}
         selected={view === 'mine'}
         onPress={() => setView('mine')}
       />
     </View>
   );
-  const empty = { message: 'No posts yet.', action: { label: 'Create post', onPress: onCreatePost } };
+  const empty = { message: t('community.tab.noPosts'), action: { label: t('community.tab.createPost'), onPress: onCreatePost } };
   if (view === 'city') {
     return <FeedList key="city" scope="city" testID="community-feed-city" header={chips} empty={empty} />;
   }
@@ -68,6 +70,7 @@ const SUGGESTIONS_TOP = space.md + controlSize.input + space.sm;
 /** The Community tab's content under S2's header. */
 export function CommunityContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [tab, setTab] = useState<CommunityTab>('for_you');
   // A tab, once opened, stays mounted (hidden with display:none) so coming
   // back doesn't load it again.
@@ -148,7 +151,10 @@ export function CommunityContent() {
             <FeedList
               scope="following"
               testID="community-feed-following"
-              empty={{ message: 'No posts yet.', action: { label: 'Find players', onPress: () => select('find_players') } }}
+              empty={{
+                message: t('community.tab.noPosts'),
+                action: { label: t('community.tab.findPlayers'), onPress: () => select('find_players') },
+              }}
             />
           </View>
         ) : null}
@@ -157,7 +163,7 @@ export function CommunityContent() {
             <FindPlayers follows={follows} query={submitted} onCreateTeam={() => setTeamOpen(true)} />
           </View>
         ) : null}
-        <Fab accessibilityLabel="Create a post or team" onPress={() => setNewOpen(true)} />
+        <Fab accessibilityLabel={t('community.tab.create')} onPress={() => setNewOpen(true)} />
       </View>
       <SearchLayer query={query} open={suggesting} top={SUGGESTIONS_TOP} height={height} onClose={hideSuggestions} />
       <NewSheet

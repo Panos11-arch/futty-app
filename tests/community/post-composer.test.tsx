@@ -3,7 +3,7 @@ import './mocks';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import NewPostScreen, { CAMERA_DENIED, PHOTO_DENIED } from '@/app/post/new';
+import NewPostScreen, { cameraDenied, photoDenied } from '@/app/post/new';
 import { haptic } from '@/lib/haptics';
 import type { PostDefaults } from '@/lib/posts/posts';
 
@@ -195,9 +195,9 @@ describe('photos', () => {
     await open();
     mockPick.mockResolvedValue({ status: 'denied' });
     await fireEvent.press(screen.getByTestId('post-take-photo'));
-    expect(screen.getByText(CAMERA_DENIED)).toBeTruthy();
+    expect(screen.getByText(cameraDenied())).toBeTruthy();
     await fireEvent.press(screen.getByTestId('post-choose-photo'));
-    expect(screen.getByText(PHOTO_DENIED)).toBeTruthy();
+    expect(screen.getByText(photoDenied())).toBeTruthy();
   });
 
   it('an upload that fails: nothing is posted', async () => {

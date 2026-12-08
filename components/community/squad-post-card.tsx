@@ -17,10 +17,12 @@ import { ownPostHref, postChips, postSubtitle } from '@/lib/community-feed';
 import { cardHref } from '@/lib/find-match';
 import { haptic } from '@/lib/haptics';
 import { chatHref, describeMessageError, openFriendConversation } from '@/lib/messages';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const open = item.post_status === 'open';
@@ -61,7 +63,13 @@ export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }
           <View style={canMessage ? styles.flex : undefined}>
             <Button
               testID={`feed-post-join-${item.item_id}`}
-              label={item.mine ? 'Open post' : item.post_type === 'opposition' ? 'Accept as opponent' : 'Join squad'}
+              label={
+                item.mine
+                  ? t('community.squad.openPost')
+                  : item.post_type === 'opposition'
+                    ? t('community.squad.accept')
+                    : t('community.squad.join')
+              }
               variant={item.mine ? 'secondary' : 'primary'}
               fullWidth={canMessage}
               onPress={join}
@@ -71,7 +79,7 @@ export function SquadPostCard({ item, now }: { item: SquadPostItem; now?: Date }
             <View style={styles.flex}>
               <Button
                 testID={`feed-post-message-${item.item_id}`}
-                label="Message"
+                label={t('community.squad.message')}
                 variant="secondary"
                 fullWidth
                 loading={opening}

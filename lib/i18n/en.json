@@ -968,5 +968,339 @@
       "tournament_sub_dropped": "Tournament sub dropped",
       "tournament_team_released": "Tournament team released"
     }
+  },
+  "community": {
+    "tryAgain": "Try again",
+    "cancel": "Cancel",
+    "loadingMore": "Loading more",
+    "tab": {
+      "all": "All",
+      "myCity": "My city",
+      "yourPosts": "Your posts",
+      "noPosts": "No posts yet.",
+      "createPost": "Create post",
+      "findPlayers": "Find players",
+      "create": "Create a post or team"
+    },
+    "band": {
+      "forYou": "For you",
+      "following": "Following",
+      "findPlayers": "Find players",
+      "tabs": "Community",
+      "search": "Search players and teams",
+      "searchPlaceholder": "Players and teams",
+      "messages": "Messages",
+      "messagesUnread": "Messages, {unread}",
+      "friends": "Friends",
+      "friendsRequests_one": "Friends, {count} friend request",
+      "friendsRequests_other": "Friends, {count} friend requests"
+    },
+    "feed": {
+      "loadFailed": "Couldn't load posts.",
+      "ago": {
+        "now": "now",
+        "minutes": "{n} min",
+        "hours": "{n} h",
+        "days": "{n} d",
+        "weeks": "{n} w"
+      },
+      "spots_one": "{count} spot",
+      "spots_other": "{count} spots",
+      "lookingForPlayers": "Looking for players · {time}",
+      "lookingForOpposition": "Looking for opposition · {time}",
+      "matchResult": "Match result · {time}",
+      "forfeit": "Forfeit",
+      "wonByForfeit": "{name} won by forfeit"
+    },
+    "post": {
+      "audience": {
+        "everyone": "Everyone",
+        "followers": "Followers",
+        "city": "My city"
+      },
+      "fallback": "Post",
+      "subtitle": "{audience} · {time}",
+      "open": "Open post: {body}",
+      "like": "Like",
+      "liked": "Liked",
+      "likeA11y_one": "Like, {count} likes",
+      "likeA11y_other": "Like, {count} likes",
+      "unlikeA11y_one": "Unlike, {count} likes",
+      "unlikeA11y_other": "Unlike, {count} likes",
+      "showLikers_one": "{count} like. Show who liked",
+      "showLikers_other": "{count} likes. Show who liked",
+      "comment": "Comment {n}",
+      "comments": "Comments, {n}",
+      "photoOf": "Photo {n} of {total}"
+    },
+    "composer": {
+      "title": "New post",
+      "photoDenied": "Allow photo access in Settings to add photos.",
+      "cameraDenied": "Allow camera access in Settings to take photos.",
+      "shareResult": "Share result",
+      "matchesFailed": "Couldn't load your matches.",
+      "noMatches": "No confirmed matches yet.",
+      "field": "Post",
+      "upTo": "Up to {max} characters",
+      "photo": "Photo {n}",
+      "removePhoto": "Remove photo {n}",
+      "takePhoto": "Take photo",
+      "choosePhoto": "Choose photo",
+      "removeResult": "Remove result",
+      "whoSees": "Who sees it",
+      "inviteFriends": "Invite friends",
+      "inviteFriendsPicked": "Invite friends · {n}",
+      "post": "Post",
+      "goBack": "Go back"
+    },
+    "detail": {
+      "title": "Post",
+      "comment": "Comment",
+      "send": "Send",
+      "commentsOn": "Comments on post {id}",
+      "back": "Back",
+      "loadFailed": "Couldn't load the post.",
+      "hidden": "Hidden while we review it.",
+      "inviteFriends": "Invite friends",
+      "commentsFailed": "Couldn't load comments.",
+      "noComments": "No comments yet."
+    },
+    "menu": {
+      "confirmDelete": {
+        "post": "Delete this post?",
+        "comment": "Delete this comment?"
+      },
+      "delete": "Delete",
+      "confirmBlock": "Block {name}?",
+      "block": "Block",
+      "blockFailed": "Couldn't block. Try again.",
+      "moreMine": {
+        "post": "More for your post",
+        "comment": "More for your comment",
+        "player": "More for your player"
+      },
+      "moreOf": {
+        "post": "More for {name}'s post",
+        "comment": "More for {name}'s comment",
+        "player": "More for {name}'s player"
+      },
+      "this": {
+        "post": "This post",
+        "comment": "This comment",
+        "player": "This player"
+      },
+      "deleteItem": {
+        "post": "Delete post",
+        "comment": "Delete comment",
+        "player": "Delete player"
+      },
+      "reportItem": {
+        "post": "Report post",
+        "comment": "Report comment",
+        "player": "Report player"
+      },
+      "blockName": "Block {name}"
+    },
+    "report": {
+      "title": "Report",
+      "send": "Send report",
+      "childSafety": "Child safety",
+      "reasons": {
+        "harassment": "Harassment",
+        "hate": "Hate",
+        "sexualContent": "Sexual content",
+        "threat": "Threat",
+        "selfHarm": "Self-harm",
+        "childSafety": "Child safety",
+        "privateInformation": "Private information",
+        "spam": "Spam",
+        "somethingElse": "Something else"
+      }
+    },
+    "contacts": {
+      "reportTitle": "Report this player",
+      "reportWhy": "Why are you reporting this player?",
+      "sendReport": "Send report",
+      "reported": "Report submitted — thanks.",
+      "unblock": "Unblock",
+      "block": "Block",
+      "report": "Report",
+      "moderate": "Block or report this player",
+      "sent": "Sent",
+      "invite": "Invite",
+      "allow": "Allow contacts to find friends on Futty.",
+      "openSettings": "Open Settings",
+      "loadFailed": "Could not load contacts.",
+      "onFutty": "On Futty ({n})",
+      "inviteContacts": "Invite contacts ({n})",
+      "none": "No contacts with phone numbers found.",
+      "fromContacts": "From your contacts"
+    },
+    "findPlayers": {
+      "searchFailed": "Couldn't search.",
+      "none": "No players found.",
+      "playersOrTeams": "Players or teams",
+      "players": "Players",
+      "teams": "Teams"
+    },
+    "teams": {
+      "loadFailed": "Could not load teams.",
+      "none": "No teams found.",
+      "noneYet": "No teams yet.",
+      "create": "Create a team"
+    },
+    "search": {
+      "close": "Close suggestions"
+    },
+    "suggestions": {
+      "loadFailed": "Couldn't load suggestions.",
+      "title": "Who to follow",
+      "seeAll": "See all",
+      "inCommon_one": "{count} match in common",
+      "inCommon_other": "{count} matches in common",
+      "dismiss": "Dismiss {name}"
+    },
+    "follow": {
+      "follow": "Follow",
+      "following": "Following",
+      "followHint": "Follow {name}",
+      "stopHint": "Stop following {name}",
+      "agePair": "You can't follow this player.",
+      "failed": "Couldn't follow. Try again."
+    },
+    "invite": {
+      "title": "Invite friends",
+      "loadFailed": "Couldn’t load your friends.",
+      "none": "No friends to invite",
+      "level": "Level {level}",
+      "invite": "Invite",
+      "invited": "Invited",
+      "shareLink": "Share link",
+      "errors": {
+        "notFriends": "You’re not friends any more.",
+        "playerNotAvailable": "This player isn’t available.",
+        "cantSeePost": "They can’t see this post.",
+        "notAuthor": "Only the author can invite.",
+        "postNotFound": "This post is gone.",
+        "failed": "Couldn’t send the invite. Try again."
+      }
+    },
+    "likers": {
+      "title": "Likes",
+      "loadFailed": "Couldn't load. Try again.",
+      "none": "No likes yet."
+    },
+    "result": {
+      "league": "League",
+      "shareFailed": "Couldn't open the card. Try again."
+    },
+    "squad": {
+      "openPost": "Open post",
+      "accept": "Accept as opponent",
+      "join": "Join squad",
+      "message": "Message"
+    },
+    "newSheet": {
+      "title": "Create",
+      "newPost": "New post",
+      "squadPost": "Squad post",
+      "newTeam": "New team"
+    },
+    "newTeam": {
+      "title": "New team",
+      "create": "Create team",
+      "name": "Team name",
+      "town": "Town",
+      "kit": "Kit",
+      "addFriends": "Add friends",
+      "noFriends": "No friends yet.",
+      "findFriends": "Find friends",
+      "kits": {
+        "kitRed": "Red",
+        "kitBlue": "Blue",
+        "kitSky": "Sky",
+        "kitGreen": "Green",
+        "kitYellow": "Yellow",
+        "kitOrange": "Orange",
+        "kitBlack": "Black",
+        "kitWhite": "White"
+      }
+    },
+    "guidelines": {
+      "title": "Guidelines",
+      "agree": "I agree",
+      "respectful": {
+        "heading": "Be respectful",
+        "p1": "No harassment, hate, threats or bullying.",
+        "p2": "Argue about football, not about people."
+      },
+      "clean": {
+        "heading": "Keep it clean",
+        "p1": "No sexual content, violence or self-harm.",
+        "p2": "No spam, ads or fake accounts."
+      },
+      "privacy": {
+        "heading": "Protect privacy",
+        "p1": "Never share someone’s number, address or photo without consent."
+      },
+      "under18": {
+        "heading": "Under 18s",
+        "p1": "Under-18s and adults never see each other’s posts."
+      },
+      "childSafety": {
+        "heading": "Child safety",
+        "p1": "Zero tolerance for child sexual abuse or exploitation.",
+        "p2": "Report it in the app or email {email}.",
+        "p3": "We act on every report within 24 hours."
+      },
+      "breaking": {
+        "heading": "Breaking them",
+        "p1": "Posts get removed; accounts get suspended or banned.",
+        "p2": "Appeal by email: {email}."
+      }
+    },
+    "errors": {
+      "flagged": {
+        "post": "This post can't be published: it looks like {category}",
+        "comment": "This comment can't be published: it looks like {category}"
+      },
+      "flaggedPlain": {
+        "post": "This post can't be published.",
+        "comment": "This comment can't be published."
+      },
+      "categories": {
+        "harassment": "harassment",
+        "hate": "hate",
+        "sexual": "sexual content",
+        "threat": "a threat",
+        "self_harm": "self-harm",
+        "child_safety": "child safety",
+        "private_info": "private information",
+        "spam": "spam"
+      },
+      "unavailable": "This post isn't available.",
+      "generic": "Something went wrong. Try again.",
+      "saveFailed": "Couldn't save. Try again.",
+      "photoFlagged": "This photo can't be posted.",
+      "checkUnavailable": "Couldn't post right now, try again.",
+      "dailyLimit": "You've posted a lot today. Try again tomorrow.",
+      "accountSuspended": "Your account is suspended. See your notifications.",
+      "accountBanned": "Your account can't post. See your notifications.",
+      "dateOfBirthRequired": "Add your date of birth to post.",
+      "tooYoung": "You must be 14 or older to use Futty.",
+      "guidelinesRequired": "Agree to the guidelines to post.",
+      "postsDisabled": "Posts are off right now. Try again later.",
+      "followersOnly": "Only their followers can comment here.",
+      "pickAudience": "Pick who can see this.",
+      "cityRequired": "Add your city to your profile first.",
+      "matchNotShareable": "This result can't be shared.",
+      "postEmpty": "Write something, add a photo or a result.",
+      "bodyTooLong": "Keep it to {max} characters.",
+      "commentLength": "Comments are 1 to {max} characters.",
+      "uploadFailed": "Couldn't upload a photo. Try again.",
+      "minorPhotosRefused": "Photos aren't available on your account.",
+      "notYours": "You can't delete this.",
+      "cannotReportSelf": "You can't report your own post."
+    }
   }
 }

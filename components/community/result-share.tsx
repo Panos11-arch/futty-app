@@ -12,12 +12,17 @@ import { space } from '@/constants/futty-theme';
 import type { MatchPage } from '@/lib/match/page';
 import { getMatchPage } from '@/lib/match/page-api';
 import { shareCardData } from '@/lib/match/share-card';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
-export const SHARE_OPEN_FAILED = "Couldn't open the card. Try again.";
+/** The card couldn't open, in the app's language now. */
+export function shareOpenFailed(): string {
+  return word('community.result.shareFailed');
+}
 
 export function ResultShare({ matchId }: { matchId: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [page, setPage] = useState<MatchPage | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -34,7 +39,7 @@ export function ResultShare({ matchId }: { matchId: string }) {
     const { page: loaded, error: loadError } = await getMatchPage(matchId);
     setBusy(false);
     if (loadError || !loaded || !shareCardData(loaded)) {
-      setError(SHARE_OPEN_FAILED);
+      setError(shareOpenFailed());
       return;
     }
     setPage(loaded);
@@ -45,7 +50,7 @@ export function ResultShare({ matchId }: { matchId: string }) {
     <View style={styles.wrap}>
       <Button
         testID={`feed-result-share-${matchId}`}
-        label="Share"
+        label={t('ui.icons.share')}
         variant="secondary"
         size="sm"
         icon="square.and.arrow.up"

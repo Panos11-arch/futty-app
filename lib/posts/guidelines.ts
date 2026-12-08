@@ -2,31 +2,39 @@
 // comment, and again when app_rules.community_guidelines_version changes)
 // and the Child safety section (guidelines, terms, Help and the report
 // sheet). Words rules: headings of 1-3 words, one-line points. The legal
-// wording is for Panos to check.
+// wording is for Panos to check. N4b-3a: the on-screen guidelines are in
+// lib/i18n (community.guidelines); the Terms below keep their own English
+// and Greek (lib/terms.ts, lib/terms-el.ts and the site).
+
+import { t } from '@/lib/i18n';
 
 export const SAFETY_EMAIL = 'safety@futty.app';
 
-export type GuidelineSection = { heading: string; points: string[] };
+export type GuidelineSection = { readonly heading: string; readonly points: string[] };
 
-export const CHILD_SAFETY: GuidelineSection = {
-  heading: 'Child safety',
-  points: [
-    'Zero tolerance for child sexual abuse or exploitation.',
-    `Report it in the app or email ${SAFETY_EMAIL}.`,
-    'We act on every report within 24 hours.',
-  ],
-};
+/** One section, read in the app's language each time it's shown (N4b-3a):
+ *  community.guidelines.<id>.heading and .p1, .p2 … */
+function section(id: string, points: number): GuidelineSection {
+  const key = `community.guidelines.${id}`;
+  return {
+    get heading() {
+      return t(`${key}.heading`);
+    },
+    get points() {
+      return Array.from({ length: points }, (_, n) => t(`${key}.p${n + 1}`, { email: SAFETY_EMAIL }));
+    },
+  };
+}
+
+export const CHILD_SAFETY: GuidelineSection = section('childSafety', 3);
 
 export const GUIDELINES: GuidelineSection[] = [
-  { heading: 'Be respectful', points: ['No harassment, hate, threats or bullying.', 'Argue about football, not about people.'] },
-  { heading: 'Keep it clean', points: ['No sexual content, violence or self-harm.', 'No spam, ads or fake accounts.'] },
-  { heading: 'Protect privacy', points: ['Never share someone’s number, address or photo without consent.'] },
-  { heading: 'Under 18s', points: ['Under-18s and adults never see each other’s posts.'] },
+  section('respectful', 2),
+  section('clean', 2),
+  section('privacy', 1),
+  section('under18', 1),
   CHILD_SAFETY,
-  {
-    heading: 'Breaking them',
-    points: ['Posts get removed; accounts get suspended or banned.', `Appeal by email: ${SAFETY_EMAIL}.`],
-  },
+  section('breaking', 2),
 ];
 
 // ---- The terms (lib/terms.ts, lib/terms-el.ts, site/terms, site/el/terms) -----------

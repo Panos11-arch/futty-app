@@ -4,6 +4,8 @@
 import type { IconSymbolName } from '@/components/ui/icon-mapping';
 import { cyprusDayTime, dayTitle, levelText } from '@/lib/find-match';
 import type { FeedCursor, FeedItem, MatchResultItem, SquadPostItem } from '@/lib/community';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 
 const MINUTE = 60_000;
@@ -11,30 +13,33 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 
-/** "now", "5 min", "2 h", "1 d", "3 w". */
+/** "now", "5 min", "2 h", "1 d", "3 w"; in Greek the Notifications inbox's
+ *  short units (N4b-2: τώρα, λ, ώ, ημ, εβδ). */
 export function timeAgo(iso: string, now: Date = new Date()): string {
   const ms = Math.max(0, now.getTime() - new Date(iso).getTime());
-  if (ms < MINUTE) return 'now';
-  if (ms < HOUR) return `${Math.floor(ms / MINUTE)} min`;
-  if (ms < DAY) return `${Math.floor(ms / HOUR)} h`;
-  if (ms < WEEK) return `${Math.floor(ms / DAY)} d`;
-  return `${Math.floor(ms / WEEK)} w`;
+  if (ms < MINUTE) return t('community.feed.ago.now');
+  if (ms < HOUR) return t('community.feed.ago.minutes', { n: Math.floor(ms / MINUTE) });
+  if (ms < DAY) return t('community.feed.ago.hours', { n: Math.floor(ms / HOUR) });
+  if (ms < WEEK) return t('community.feed.ago.days', { n: Math.floor(ms / DAY) });
+  return t('community.feed.ago.weeks', { n: Math.floor(ms / WEEK) });
 }
 
 /** "1 spot", "3 spots"; null when the server gives none (closed, opposition). */
 export function spotsLabel(spots: number | null): string | null {
   if (spots === null || spots === undefined) return null;
-  return spots === 1 ? '1 spot' : `${spots} spots`;
+  return tCount('community.feed.spots', spots);
 }
 
 /** The line under the name: "Looking for players · 4 h". */
 export function postSubtitle(item: Pick<SquadPostItem, 'post_type' | 'sort_at'>, now: Date = new Date()): string {
-  const what = item.post_type === 'opposition' ? 'Looking for opposition' : 'Looking for players';
-  return `${what} · ${timeAgo(item.sort_at, now)}`;
+  const time = timeAgo(item.sort_at, now);
+  return item.post_type === 'opposition'
+    ? t('community.feed.lookingForOpposition', { time })
+    : t('community.feed.lookingForPlayers', { time });
 }
 
 export function resultSubtitle(item: Pick<MatchResultItem, 'sort_at'>, now: Date = new Date()): string {
-  return `Match result · ${timeAgo(item.sort_at, now)}`;
+  return t('community.feed.matchResult', { time: timeAgo(item.sort_at, now) });
 }
 
 /** "Tomorrow 20:00", "Today 18:30", "Friday 27 Nov 19:00" (Cyprus time). */
@@ -71,7 +76,7 @@ export function postChips(
 
 /** The middle of the score panel: "3 : 2", or "Forfeit" when one side forfeited. */
 export function scoreText(item: Pick<MatchResultItem, 'side_a_score' | 'side_b_score' | 'forfeit_side'>): string {
-  if (item.forfeit_side) return 'Forfeit';
+  if (item.forfeit_side) return t('community.feed.forfeit');
   // A side nobody logged shows "–", never 0 (decided by Panos, 4 December).
   return formatScore(item.side_a_score, item.side_b_score);
 }
@@ -104,7 +109,7 @@ export function scoreLabel(
 ): string {
   if (item.forfeit_side) {
     const winner = item.forfeit_side === 'a' ? item.side_b_label : item.side_a_label;
-    return `${winner} won by forfeit`;
+    return t('community.feed.wonByForfeit', { name: winner });
   }
   // A side nobody logged: the names only, never a 0 the screen doesn't show (my call).
   if (item.side_a_score === null || item.side_b_score === null) return `${item.side_a_label}, ${item.side_b_label}`;
