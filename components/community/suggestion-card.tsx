@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import type { FollowSuggestion } from '@/lib/community';
+import { keepLastWords } from '@/lib/community-feed';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { makeStyles } from '@/lib/theme';
@@ -55,10 +56,11 @@ export function SuggestionCard({
         onPress={() => openPlayer(suggestion.id)}
         style={({ pressed }) => [styles.person, pressed && styles.pressed]}>
         <Avatar name={suggestion.full_name} kit={avatarLook(suggestion)} size={MIN_TOUCH + space.md} />
-        <Text variant="headline" numberOfLines={1} style={styles.center}>
-          {suggestion.full_name}
+        {/* Wrap between words, never cut (N4b-3a). */}
+        <Text variant="headline" style={styles.center}>
+          {keepLastWords(suggestion.full_name)}
         </Text>
-        <Text variant="caption" tone="inkMuted" numberOfLines={2} style={styles.center}>
+        <Text variant="caption" tone="inkMuted" style={styles.center}>
           {inCommon}
         </Text>
       </Pressable>

@@ -7,7 +7,7 @@ import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text, useToneColour, type TextTone } from '@/components/ui/text';
 import { radius, space, type ColorName } from '@/constants/futty-theme';
-import type { PostChip, PostChipKey } from '@/lib/community-feed';
+import { keepLastWords, type PostChip, type PostChipKey } from '@/lib/community-feed';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** Background and ink per chip. Never green text on light: spots use the
@@ -29,8 +29,9 @@ function ChipView({ chip, testID }: { chip: PostChip; testID: string }) {
   return (
     <View testID={testID} style={[styles.chip, { backgroundColor: colors[look.bg] }]}>
       <IconSymbol name={chip.icon} size={ICON.small} color={ink} />
-      <Text variant="caption" tone={look.tone} numberOfLines={1} style={styles.label}>
-        {chip.label}
+      {/* Wraps inside the pill, never cut (N4b-3a). */}
+      <Text variant="caption" tone={look.tone} style={styles.label}>
+        {keepLastWords(chip.label)}
       </Text>
     </View>
   );
