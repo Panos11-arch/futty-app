@@ -157,7 +157,7 @@ describe('the root layout’s titles follow the language at render', () => {
     expect(title('account/index')).toBe('Λογαριασμός');
     expect(title('account/settings/index')).toBe('Ρυθμίσεις');
     expect(title('account/help')).toBe('Βοήθεια');
-    expect(title('venue-dashboard')).toBe('Πίνακας γηπέδου');
+    expect(title('venue-dashboard')).toBe('Διαχείριση γηπέδου');
     expect(tabsTitle('leagues')).toBe('Πρωταθλήματα');
     expect(tabsTitle()).toBe('Αρχική');
     const all = [...mockScreens.values()].map((o) => (typeof o === 'object' && o ? (o as { title?: string }).title : undefined));
