@@ -1113,8 +1113,8 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     await render(<BookingDetailView {...props(detail)} />);
     expect(screen.getByText('Ακύρωση')).toBeTruthy();
     expect(screen.getByText('Δωρεάν ακύρωση έως 10:42')).toBeTruthy();
-    expect(screen.getByText('Χρέωση 0,50 € έως 13:00')).toBeTruthy();
-    expect(screen.getByText('5,95 € πίσω στην κάρτα σου')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ακύρωση θέσης · 6,45 € πίσω' })).toBeTruthy();
+    expect(screen.getByText('Χρέωση ακύρωσης 0,50 € έως 13:00')).toBeTruthy();
+    expect(screen.getByText('Επιστροφή 5,95 € στην κάρτα σου')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ακύρωση θέσης · επιστροφή 6,45 €' })).toBeTruthy();
   });
 });

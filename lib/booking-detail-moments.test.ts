@@ -98,7 +98,7 @@ describe('cancelMySpotLabel: the button says what you get back now', () => {
   it('in Greek', async () => {
     await i18n.changeLanguage('el');
     expect(cancelMySpotLabel(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 })))
-      .toBe('Ακύρωση θέσης · 5,95 € πίσω');
+      .toBe('Ακύρωση θέσης · επιστροφή 5,95 €');
   });
 });
 
@@ -108,14 +108,14 @@ describe('the moved sentences, in Greek', () => {
     const now = new Date('2026-11-16T08:00:00Z');
     const detail = { ...newPolicy(), cancellation: { fee_cents: 50, free_minutes: 60, refund_cutoff_hours: 12, no_credit_refunds: true },
       next_cutoff: { kind: 'refunds_stop' as const, at: '2026-11-16T11:00:00Z' } };
-    expect(countdownLabel(detail, now)).toBe('Ακύρωσε μέσα στα επόμενα 3 ώρ. και παίρνεις πίσω τα χρήματά σου, μείον 0,50 €.');
+    expect(countdownLabel(detail, now)).toBe('Ακύρωσε μέσα στα επόμενα 3 ώρ. για επιστροφή χρημάτων, με χρέωση ακύρωσης 0,50 €.');
   });
 
   it('window 2 in the cancel sheet', async () => {
     await i18n.changeLanguage('el');
     const words = describeQuote(mySpotQuote({ lines: [line({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645,
       value_cents: 645, kept_cents: 50, refund_cents: 595 })] }), 'Nuevo Campo');
-    expect(words[1]).toBe('Κρατιούνται 0,50 €. 5,95 € επιστρέφουν στην κάρτα σου.');
+    expect(words[1]).toBe('Χρέωση ακύρωσης: 0,50 €. 5,95 € επιστρέφουν στην κάρτα σου.');
   });
 });
 

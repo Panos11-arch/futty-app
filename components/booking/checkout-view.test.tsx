@@ -381,7 +381,7 @@ describe('CheckoutView (Booking v2)', () => {
       await render(<CheckoutView {...props()} />);
       expect(screen.getByText('Αν πληρώσεις τώρα')).toBeTruthy();
       expect(screen.getByText('Δωρεάν ακύρωση έως 11:00')).toBeTruthy();
-      expect(screen.getByText('3,95 € πίσω στην κάρτα σου')).toBeTruthy();
+      expect(screen.getByText('Επιστροφή 3,95 € στην κάρτα σου')).toBeTruthy();
     } finally {
       await i18n.changeLanguage('en');
     }
