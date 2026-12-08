@@ -544,6 +544,9 @@ Works like 6 v 6 → 5 v 5 above: only the booker switches, until 6 hours before
 - **The extra players on the booker's side:** the booker removes them or puts them on the bench, and they sort it out between them. A removed player gets a **full refund** (card; a credit-paid part back to its credit). A benched player stays in the booking and **pays a full share**.
 - **A benched player's share (Panos, 8 December):** the pitch is split by everyone still in the booking after the switch, benched players included, so the venue gets exactly the pitch price. On a €70 pitch with 2 benched (12 left): €5.83 each, the leftover cents on the booker's share as when paying. With nobody benched it is pitch ÷ 10. Removed players are not counted.
 - **Deadline (Panos, 8 December):** 6 hours before kickoff, as 6 v 6, not the venue's cutoff.
+- **Half-pitch bookings (two teams, each paying half; Panos, 8 December).** Today a half-pitch booking can't switch at all; 7 v 7 → 5 v 5 becomes possible:
+  - **Who:** either captain, once both teams have joined, until 6 hours before kickoff, once per booking. The captain whose team has more than 5 switches when the other team has 5 or fewer, and marks his own extra players Bench or Remove as above. Both teams are told.
+  - **Money:** each team still pays its half of the pitch, split between its own players left (5, or more with benched players; leftover cents on the captain's share). On a €70 pitch: €35 a team, €7.00 each with 5, €5.83 each with 6. Removed players get a full refund as on a whole pitch, with Futty bearing Stripe's fee.
 
 ## La Rouleta quick tournaments (decided by Panos, 7 December)
 The name is "La Rouleta" (Panos, 7 December; first called Americano).
