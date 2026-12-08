@@ -237,7 +237,7 @@ describe('forgot and reset password in Greek', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Στείλε σύνδεσμο' }));
     checkWords(phoneScale, {
       titles: ['Δες τα εισερχόμενά σου'],
-      lines: ['Αν είναι καταχωρημένο, άνοιξε τον σύνδεσμο σε αυτό το τηλέφωνο.', 'Ξανά σε 60s'],
+      lines: ['Αν είναι καταχωρημένο, άνοιξε τον σύνδεσμο σε αυτό το τηλέφωνο.', 'Ξανά σε 60 δευτ.'],
     });
     await screen.unmount();
     now.mockRestore();
@@ -370,8 +370,8 @@ describe('the sign-up steps in Greek', () => {
 
 describe('the lock screen in Greek', () => {
   it.each([
-    ['Face ID', 'Με Face ID'],
-    ['Touch ID', 'Με Touch ID'],
+    ['Face ID', 'Χρήση Face ID'],
+    ['Touch ID', 'Χρήση Touch ID'],
     ['face unlock', 'Με το πρόσωπο'],
     ['fingerprint', 'Με αποτύπωμα'],
     ['biometrics', 'Με βιομετρικά'],

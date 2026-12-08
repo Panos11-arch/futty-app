@@ -53,7 +53,7 @@ describe('the auth errors', () => {
   it('no connection and a server error', async () => {
     expect(await bothLanguages(() => describeAuthError(new AuthRetryableFetchError('Failed to fetch', 0)))).toEqual({
       en: "Can't reach Futty. Check your connection and try again.",
-      el: 'Δεν βρίσκουμε το Futty. Έλεγξε τη σύνδεσή σου και δοκίμασε ξανά.',
+      el: 'Δεν ήταν δυνατή η σύνδεση με το Futty. Έλεγξε το δίκτυό σου και δοκίμασε ξανά.',
     });
     expect(await bothLanguages(() => describeAuthError(new AuthRetryableFetchError('{}', 500)))).toEqual({
       en: 'Something went wrong on our side. Try again soon.',

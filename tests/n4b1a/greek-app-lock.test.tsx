@@ -48,8 +48,8 @@ describe('the unlock sheet', () => {
   it('in Greek after the language switches', async () => {
     await i18n.changeLanguage('el');
     expect(await prompts()).toEqual([
-      ['Ξεκλείδωσε το futty', 'Άκυρο'],
-      ['Επιβεβαίωσε για να ανοίξει το κλείδωμα εφαρμογής', 'Άκυρο'],
+      ['Ξεκλείδωσε το Futty', 'Άκυρο'],
+      ['Επιβεβαίωσε για να ενεργοποιηθεί το κλείδωμα εφαρμογής', 'Άκυρο'],
     ]);
   });
 
