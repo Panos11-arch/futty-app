@@ -14,7 +14,7 @@ begin
   assert (select count(*) from public.app_rules) = 1, 'one row';
   assert (r.fee_each_pays_cents, r.fee_pay_all_cents, r.fee_premium_cents, r.gipedo_fee_cents) = (45, 45, 0, 45), 'fees';
   assert (r.window_standard_days, r.window_premium_days) = (7, 14), 'booking windows';
-  assert (r.free_cancel_minutes, r.cancel_fee_cents, r.refund_cutoff_hours, r.refund_choice_hours) = (60, 100, 6, 48),
+  assert (r.free_cancel_minutes, r.cancel_fee_cents, r.refund_cutoff_hours, r.refund_choice_hours) = (60, 50, 6, 48),
     'cancellations';
   assert (r.capture_delay_minutes, r.payment_window_minutes, r.guarantee_hold_lead_hours, r.guarantee_retry_hours,
           r.collection_delay_hours) = (60, 15, 72, 6, 2), 'when money is held and taken';
@@ -26,8 +26,15 @@ begin
   assert (r.league_9aside_open, r.league_11aside_open) = (false, false),
     '9-a-side and 11-a-side leagues closed until a founder opens them (Panos, 7 December)';
   assert r.premium_competition_from is not null, 'Premium to play: when it went live';
-  assert public.cancellation_terms() = jsonb_build_object('fee_cents', 100, 'free_minutes', 60, 'refund_cutoff_hours', 6),
-    'cancellation_terms reads the rules';
+  -- P1a (7 December): €0.50 kept, the venue's cutoff (6, 12 or 24, 12 by
+  -- default), no cancellation gives credit. refund_cutoff_hours stays 6 for
+  -- bookings made before it and the timings that aren't refunds.
+  assert (r.cancel_fee_cents, r.refund_cutoff_choices, r.refund_cutoff_default_hours) = (50, '{6,12,24}'::integer[], 12),
+    'the cancellation policy (Panos, 7 December)';
+  assert public.cancellation_terms() = jsonb_build_object('fee_cents', 50, 'free_minutes', 60, 'refund_cutoff_hours', 12,
+                                                          'refund_cutoff_choices', jsonb_build_array(6, 12, 24),
+                                                          'no_credit_refunds', true),
+    format('cancellation_terms reads the rules, got %s', public.cancellation_terms());
   assert (public.rule_duration_words(interval '6 hours'), public.rule_duration_words(interval '1 hour'),
           public.rule_duration_words(interval '15 minutes'), public.rule_duration_words(interval '90 minutes'))
          = ('6 hours', '1 hour', '15 minutes', '90 minutes'), 'durations in words';
@@ -113,7 +120,7 @@ begin
 
   assert (select count(*) from public.app_rules_history) = v_before + 1, 'the change is kept';
   assert (select (old_rules ->> 'cancel_fee_cents', new_rules ->> 'cancel_fee_cents', changed_by)
-          from public.app_rules_history where changed_by = 'service_role') = ('100'::text, '150'::text, 'service_role'::text),
+          from public.app_rules_history where changed_by = 'service_role') = ('50'::text, '150'::text, 'service_role'::text),
     'with what it was before and who changed it';
   assert exists (select 1 from public.app_rules_history
                  where old_rules ->> 'premium_price_label' = '€3.99' and new_rules ->> 'premium_price_label' = '€4.99'),
@@ -157,8 +164,9 @@ begin
   q := public.booking_quote(v_venue, tests.cyprus_today() + 2, '16:00', '17:00', '5-a-side', 5);
   assert (q -> 'each_pays' ->> 'player_cents')::int = 690 and (q -> 'pay_all' ->> 'card_cents')::int = 6600,
     format('the quote follows, got %s', q);
-  assert q -> 'cancellation' = jsonb_build_object('fee_cents', 150, 'free_minutes', 30, 'refund_cutoff_hours', 4),
-    'and so do the cancellation terms';
+  -- P1a: the fee and free minutes from the rules, the cutoff the venue's.
+  assert q -> 'cancellation' @> jsonb_build_object('fee_cents', 150, 'free_minutes', 30, 'refund_cutoff_hours', 12),
+    format('and so do the cancellation terms, got %s', q -> 'cancellation');
   assert (select f.player_cents from public.venues_free_at(tests.cyprus_today() + 2, '16:00', 60, '5-a-side', 5) f
           where f.venue_id = v_venue) = 690, 'the venue list shows the new price per player';
   assert (public.booking_search_options() ->> 'window_days')::int = 3, 'the window is now 3 days';
@@ -184,12 +192,12 @@ declare
   v_kickoff timestamptz := now() + interval '5 hours';
   v_booking_row public.venue_bookings;
 begin
-  assert public.money_capture_due_at(now(), now() + interval '3 days') = now() + interval '30 minutes',
+  assert public.money_capture_due_at(now(), now() + interval '3 days', public.rule_refund_cutoff()) = now() + interval '30 minutes',
     'taken after the new 30 minutes';
-  assert public.money_capture_due_at(now(), now() + interval '4 hours 10 minutes') = now() + interval '10 minutes',
+  assert public.money_capture_due_at(now(), now() + interval '4 hours 10 minutes', public.rule_refund_cutoff()) = now() + interval '10 minutes',
     'or at the new 4-hour cutoff, whichever is first';
-  assert not public.money_is_non_refundable(now(), v_kickoff), '5 hours ahead is refundable with a 4-hour cutoff';
-  assert public.money_is_non_refundable(now(), now() + interval '3 hours 59 minutes'), 'under 4 hours is not';
+  assert not public.money_is_non_refundable(now(), v_kickoff, public.rule_refund_cutoff()), '5 hours ahead is refundable with a 4-hour cutoff';
+  assert public.money_is_non_refundable(now(), now() + interval '3 hours 59 minutes', public.rule_refund_cutoff()), 'under 4 hours is not';
   assert public.money_payment_window_ends_at(now()) = now() + interval '30 minutes', 'the new payment window';
   assert public.money_guarantee_hold_due_at(now(), now() + interval '3 days') = now() + interval '1 day',
     'the hold is placed 48 hours before kickoff';
@@ -223,6 +231,12 @@ begin
   perform tests.set_price(v_venue, '5-a-side', 6000);
   v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 1, tests.cyprus_today() + 2,
                                           p_label => 'rules-cancel');
+  -- P1a: a booking keeps the fee and cutoff it was made with; this one (old
+  -- policy, so its money becomes credit) was made under the changed rules.
+  update public.venue_bookings
+  set cancel_fee_cents = (select r.cancel_fee_cents from public.app_rules r),
+      refund_cutoff_hours = (select r.refund_cutoff_hours from public.app_rules r)
+  where id = v_booking.id;
   perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_rules_booker');
   -- Held 40 minutes ago: past the new 30-minute free hour, so taken.
   v_share := tests.pay_ago((tests.player(v_booking.id, 1)).id, 'pi_rules_p1', interval '40 minutes');

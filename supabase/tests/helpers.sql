@@ -441,9 +441,40 @@ begin
 end;
 $$;
 
+-- P1a: puts a booking on the cancellation rules from before the venue
+-- cancellation policy (spec 13, "Cancellations and refunds"): 6 hours, €1
+-- kept, credit refunds. Every booking made before P1a was backfilled so;
+-- tests written for those rules use this to keep covering them.
+create or replace function tests.old_cancel_policy(p_booking uuid)
+returns public.venue_bookings
+language sql
+security definer
+set search_path = ''
+as $$
+  update public.venue_bookings
+  set refund_cutoff_hours = 6, cancel_fee_cents = 100, no_credit_refunds = false
+  where id = p_booking
+  returning *;
+$$;
+
+-- P1a: every booking the rest of this test makes (book_slot included) keeps
+-- the cancellation policy from before 7 December: the stamping trigger is
+-- off, so the columns take their old-policy defaults (6 hours, €1, credit).
+-- For tests written before P1a; undone by the test's rollback. Call it as
+-- postgres, before acting as anyone.
+create or replace function tests.use_old_cancel_policy()
+returns void
+language sql
+as $$
+  alter table public.venue_bookings disable trigger venue_bookings_set_cancel_policy;
+$$;
+
 -- Books p_day p_start-p_end as p_booker in p_mode, then p_others players
 -- join (emails p_label-1@futty.test ...). Shares in join order:
 -- tests.player(booking, n) is the n-th joiner (0 = the booker).
+-- p_policy: 'old' (the default, see old_cancel_policy) or 'new' (the
+-- venue's cutoff, €0.50, no credit: what book_slot stamps since P1a).
+drop function if exists tests.booking_with_players(uuid, uuid, text, integer, date, time, time, text);
 create or replace function tests.booking_with_players(
   p_booker uuid,
   p_venue uuid,
@@ -452,7 +483,8 @@ create or replace function tests.booking_with_players(
   p_day date,
   p_start time default '12:00',
   p_end time default '13:00',
-  p_label text default 'player'
+  p_label text default 'player',
+  p_policy text default 'old'
 )
 returns public.venue_bookings
 language plpgsql
@@ -465,6 +497,11 @@ begin
   perform tests.act_as(p_booker);
   v_booking := public.book_slot(p_venue, p_day, p_start, p_end, 1, '5-a-side', 5, p_mode);
   perform tests.act_as_postgres();
+  if p_policy = 'old' then
+    v_booking := tests.old_cancel_policy(v_booking.id);
+  elsif p_policy is distinct from 'new' then
+    raise exception 'p_policy is old or new';
+  end if;
   for i in 1 .. p_others loop
     v_player := tests.create_user(format('%s-%s-%s@futty.test', p_label, i, left(gen_random_uuid()::text, 8)));
     perform public.add_booking_share_internal(v_booking.id, v_player);
@@ -883,13 +920,15 @@ $$;
 
 -- tests.booking_with_players, booked 6 v 6 on a 5-a-side pitch (the venue is
 -- set to allow it).
+drop function if exists tests.booking_6v6_with_players(uuid, uuid, text, integer, date, text);
 create or replace function tests.booking_6v6_with_players(
   p_booker uuid,
   p_venue uuid,
   p_mode text,
   p_others integer,
   p_day date,
-  p_label text default 'player'
+  p_label text default 'player',
+  p_policy text default 'old'
 )
 returns public.venue_bookings
 language plpgsql
@@ -903,6 +942,11 @@ begin
   perform tests.act_as(p_booker);
   v_booking := public.book_slot(p_venue, p_day, '12:00', '13:00', 1, '5-a-side', 6, p_mode);
   perform tests.act_as_postgres();
+  if p_policy = 'old' then
+    v_booking := tests.old_cancel_policy(v_booking.id);
+  elsif p_policy is distinct from 'new' then
+    raise exception 'p_policy is old or new';
+  end if;
   for i in 1 .. p_others loop
     v_player := tests.create_user(format('%s-%s-%s@futty.test', p_label, i, left(gen_random_uuid()::text, 8)));
     perform public.add_booking_share_internal(v_booking.id, v_player);

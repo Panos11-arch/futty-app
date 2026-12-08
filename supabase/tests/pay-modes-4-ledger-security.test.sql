@@ -43,7 +43,7 @@ begin
 
   foreach v_fn in array array[
     'money_share(integer, integer, text, boolean, boolean, text)',
-    'money_capture_due_at(timestamptz, timestamptz)',
+    'money_capture_due_at(timestamptz, timestamptz, interval)',
     'money_payment_window_ends_at(timestamptz)',
     'share_payment_plan(public.booking_payment_shares, uuid, text, boolean, boolean)',
     'plan_share_payment(uuid, uuid, text, boolean, boolean)',

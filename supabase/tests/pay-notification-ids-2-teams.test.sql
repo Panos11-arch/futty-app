@@ -11,6 +11,9 @@
 --   * A side with no team adds no teamId key.
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 update public.booking_v2_settings set half_pitch_enabled = true;
 
 create temporary table nid2 (k text primary key, v uuid) on commit drop;

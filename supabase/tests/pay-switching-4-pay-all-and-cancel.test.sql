@@ -10,6 +10,9 @@
 --   player cancels late, 500 counts toward the pitch price.
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 -- Pay-all 5 v 5 (6450) switched to 6 v 6 and back is refused; nothing moves.
 do $$
 declare
@@ -45,8 +48,8 @@ begin
 
   -- Cancelled in the middle window: €1 x the 10 players paid for at booking.
   v_plan := tests.plan(v_booking.id, 'whole_team', v_booker);
-  assert (tests.quote_line(v_plan, v_booker_share.id) ->> 'kept_cents')::integer = 10 * public.rule_cancel_fee_cents()
-         and (tests.quote_line(v_plan, v_booker_share.id) ->> 'credit_cents')::integer = 6450 - 10 * public.rule_cancel_fee_cents(),
+  assert (tests.quote_line(v_plan, v_booker_share.id) ->> 'kept_cents')::integer = 10 * (select b.cancel_fee_cents from public.venue_bookings b where b.id = v_booking.id)
+         and (tests.quote_line(v_plan, v_booker_share.id) ->> 'credit_cents')::integer = 6450 - 10 * (select b.cancel_fee_cents from public.venue_bookings b where b.id = v_booking.id),
     format('1000 kept and 5550 credit, got %s', tests.quote_line(v_plan, v_booker_share.id));
 end $$;
 
@@ -84,7 +87,7 @@ begin
   v_booker_share := tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_swpa6b_0', interval '2 hours');
   perform tests.switch(v_booking.id, 5);
   v_plan := tests.plan(v_booking.id, 'whole_team', v_booker);
-  assert (tests.quote_line(v_plan, v_booker_share.id) ->> 'kept_cents')::integer = 12 * public.rule_cancel_fee_cents(),
+  assert (tests.quote_line(v_plan, v_booker_share.id) ->> 'kept_cents')::integer = 12 * (select b.cancel_fee_cents from public.venue_bookings b where b.id = v_booking.id),
     format('1200 kept (12 players paid for), got %s', tests.quote_line(v_plan, v_booker_share.id));
 end $$;
 
@@ -146,8 +149,8 @@ begin
   -- Middle window: 545 left, €1 kept, 445 credit.
   v_cancel := tests.cancel(v_booking.id, 'my_spot', v_middle.profile_id);
   v_line := tests.line(v_cancel, v_middle.id);
-  assert v_line."window" = 'middle' and v_line.value_cents = 545 and v_line.kept_cents = public.rule_cancel_fee_cents()
-         and v_line.credit_cents = 545 - public.rule_cancel_fee_cents(),
+  assert v_line."window" = 'middle' and v_line.value_cents = 545 and v_line.kept_cents = (select b.cancel_fee_cents from public.venue_bookings b where b.id = v_booking.id)
+         and v_line.credit_cents = 545 - (select b.cancel_fee_cents from public.venue_bookings b where b.id = v_booking.id),
     format('545 left: 100 kept, 445 credit; got %s', row_to_json(v_line));
   assert (select amount_cents from public.venue_credits where source_share_id = v_middle.id and source = 'player_cancelled') = 445,
     'a 445 credit for cancelling';

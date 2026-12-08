@@ -8,6 +8,9 @@
 --   the player confirms payment, not when the payment was started.
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 -- Held when paid; due for capture at 60 minutes, not before.
 do $$
 declare
@@ -56,7 +59,7 @@ begin
   -- 59 minutes after the hold: not yet.
   update public.booking_payment_shares
   set held_at = now() - interval '59 minutes',
-      capture_due_at = public.money_capture_due_at(now() - interval '59 minutes', tests.kickoff_of(v_booking.id))
+      capture_due_at = public.money_capture_due_at(now() - interval '59 minutes', tests.kickoff_of(v_booking.id), interval '6 hours')
   where id = v_share.id;
   perform tests.act_as_service_role();
   assert not exists (select 1 from public.shares_due_for_capture() where share_id = v_share.id), 'not before 60 minutes';
@@ -65,7 +68,7 @@ begin
   -- 60 minutes: due.
   update public.booking_payment_shares
   set held_at = now() - interval '60 minutes',
-      capture_due_at = public.money_capture_due_at(now() - interval '60 minutes', tests.kickoff_of(v_booking.id))
+      capture_due_at = public.money_capture_due_at(now() - interval '60 minutes', tests.kickoff_of(v_booking.id), interval '6 hours')
   where id = v_share.id;
   perform tests.act_as_service_role();
   assert (select (stripe_payment_intent_id, amount_cents) = ('pi_timing_hold', 645)
@@ -90,11 +93,11 @@ end $$;
 -- November): a share held 6 h 30 before kickoff is taken 30 minutes later.
 do $$
 begin
-  assert public.money_capture_due_at(timestamptz '2026-12-01 10:00+02', timestamptz '2026-12-03 10:00+02')
+  assert public.money_capture_due_at(timestamptz '2026-12-01 10:00+02', timestamptz '2026-12-03 10:00+02', interval '6 hours')
          = timestamptz '2026-12-01 11:00+02', 'far from kickoff: 60 minutes after the hold';
-  assert public.money_capture_due_at(timestamptz '2026-12-01 09:30+02', timestamptz '2026-12-01 16:00+02')
+  assert public.money_capture_due_at(timestamptz '2026-12-01 09:30+02', timestamptz '2026-12-01 16:00+02', interval '6 hours')
          = timestamptz '2026-12-01 10:00+02', '6 h 30 before kickoff: taken at the 6-hour line';
-  assert public.money_capture_due_at(timestamptz '2026-12-01 11:00+02', timestamptz '2026-12-01 16:00+02')
+  assert public.money_capture_due_at(timestamptz '2026-12-01 11:00+02', timestamptz '2026-12-01 16:00+02', interval '6 hours')
          <= timestamptz '2026-12-01 11:00+02', 'under 6 hours: due at once';
 end $$;
 
@@ -229,9 +232,9 @@ end $$;
 -- Exactly 6 hours or more before kickoff is not "less than 6 hours".
 do $$
 begin
-  assert public.money_is_non_refundable(timestamptz '2026-12-01 10:00+02', timestamptz '2026-12-01 16:00+02') = false,
+  assert public.money_is_non_refundable(timestamptz '2026-12-01 10:00+02', timestamptz '2026-12-01 16:00+02', interval '6 hours') = false,
     'exactly 6 hours before: refundable rules apply';
-  assert public.money_is_non_refundable(timestamptz '2026-12-01 10:01+02', timestamptz '2026-12-01 16:00+02'),
+  assert public.money_is_non_refundable(timestamptz '2026-12-01 10:01+02', timestamptz '2026-12-01 16:00+02', interval '6 hours'),
     '5 h 59 before: non-refundable';
 end $$;
 

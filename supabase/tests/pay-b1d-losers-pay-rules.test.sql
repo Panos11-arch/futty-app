@@ -14,6 +14,9 @@
 --      guarantee goes up €8.90 at once (16).
 begin;
 
+-- Written before P1a: its bookings keep the old cancellation policy.
+select tests.use_old_cancel_policy();
+
 update public.booking_v2_settings set half_pitch_enabled = true;
 
 create function tests.lp_user(p_premium boolean default false)
