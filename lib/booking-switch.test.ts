@@ -217,7 +217,7 @@ describe('P2: 7 v 7 -> 5 v 5', () => {
       extra_players: [],
       money_by_benched: [{ benched: 0, players: 10, money: 'extra', each_cents: 30, booker_money: 'extra', booker_cents: 30 }],
     });
-    expect(sevenMoneyLine(extra, {}, true)).toBe('10 share €60.00: each pays €0.30 more after the match.');
+    expect(sevenMoneyLine(extra, {}, true)).toBe('10 players share €60.00: each pays €0.30 more afterwards.');
     const none = sevenInfo({
       extras_needed: 0,
       money_by_benched: [{ benched: 0, players: 10, money: 'none', each_cents: 0, booker_money: 'none', booker_cents: 0 }],
@@ -288,7 +288,7 @@ describe('P2: 7 v 7 -> 5 v 5', () => {
     await i18n.changeLanguage('el');
     try {
       expect(sevenFreedLine(sevenInfo())).toBe('Το Pitch 2 θα είναι ελεύθερο για άλλους.');
-      expect(switchButtonLabel(5)).toBe('Αλλαγή σε 5 εναντίον 5');
+      expect(switchButtonLabel(5)).toBe('Αλλαγή σε 5x5');
     } finally {
       await i18n.changeLanguage('en');
     }

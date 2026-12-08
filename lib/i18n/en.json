@@ -1768,7 +1768,7 @@
       "moneyMarkFirst": "Mark the players to see the money.",
       "moneyRefund": "{players} players share {price}: each gets {each} back.",
       "moneyRefundOwn": "{players} players share {price}: each gets {each} back, you {own}.",
-      "moneyExtra": "{players} share {price}: each pays {each} more after the match.",
+      "moneyExtra": "{players} players share {price}: each pays {each} more afterwards.",
       "moneyExtraOwn": "{players} players share {price}: each pays {each} more, you {own}.",
       "moneyNone": "{players} players share {price}: no money changes.",
       "moneyPayAllBack": "Now {price}: {own} back to your card.",
