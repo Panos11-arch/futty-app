@@ -3,11 +3,45 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
+import { CancelTimeline } from '@/components/booking/cancel-timeline';
 import { Banner, Chip, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { checkoutCancellationLine } from '@/lib/booking-v2';
+import { cancelTimeline, type BackLines, type MomentsData } from '@/lib/cancel-moments';
+import { useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import type { CancellationTerms } from '@/lib/venue-page';
+
+/** P1b (spec 13 "Venue cancellation policy", "What players see"): the
+ *  server's three moments under "If you pay now", above Pay, in Cyprus time,
+ *  in place of the relative lines. `title` is "Cancelling" once paid (Pay my
+ *  share for a share already paid). */
+export function IfYouPayNow({
+  moments,
+  kickoffAt,
+  now,
+  back = 'money',
+  feePerPlayer = false,
+  title,
+  testID = 'if-you-pay-now',
+}: {
+  moments: MomentsData;
+  kickoffAt: string;
+  now: Date;
+  back?: BackLines;
+  feePerPlayer?: boolean;
+  title?: string;
+  testID?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <CancelTimeline
+      testID={testID}
+      title={title ?? t('cancel.ifYouPayNow')}
+      rows={cancelTimeline(moments, kickoffAt, now, { back, feePerPlayer })}
+    />
+  );
+}
 
 /** A player in debt can't book or pay into a booking (spec 13, "Debt"). */
 export const DEBT_LINE = 'You owe money to a venue. Pay it before booking.';

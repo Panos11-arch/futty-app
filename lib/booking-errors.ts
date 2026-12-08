@@ -173,11 +173,11 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       return 'This game is no longer looking for an opponent.';
     case 'cannot_rejoin':
       return "Your team pulled out, so it can't take this on.";
+    // P1a: refunds stop at the booking's (or venue's) own cutoff, 6, 12 or 24
+    // hours, which an error code doesn't carry: no hours here, never
+    // app_rules' 6. The notice above Pay names the venue's own hours.
     case 'non_refundable_not_accepted':
-      return ruleText(
-        (r) => `Under ${hoursText(r.refund_cutoff_hours)} to kickoff: non-refundable. Accept that to pay.`,
-        'Kickoff is soon, so non-refundable. Accept that to pay.',
-      );
+      return 'Kickoff is soon, so non-refundable. Accept that to pay.';
     case 'cash_not_allowed':
       return "Cash isn't available when the booker pays for everyone.";
     case 'not_your_share':
@@ -235,11 +235,9 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       return "That's not your booking.";
     case 'already_cancelled':
       return 'That booking is already cancelled.';
+    // P1a: the booking's own cutoff, as above.
     case 'too_late_to_cancel':
-      return ruleText(
-        (r) => `Under ${hoursText(r.refund_cutoff_hours)} to kickoff, so no refund now.`,
-        'Kickoff is too close, so no refund now.',
-      );
+      return 'Kickoff is too close, so no refund now.';
     case 'booking_cancelled':
       return 'This booking has been cancelled.';
     case 'booking_not_found':

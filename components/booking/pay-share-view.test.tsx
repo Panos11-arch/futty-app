@@ -216,3 +216,42 @@ describe('PayShareView: the Pay error line', () => {
     expect(screen.queryByTestId('pay-share-error')).toBeNull();
   });
 });
+
+// P1b: a booking under the 7 December policy shows the server's three moments.
+describe('PayShareView: "If you pay now" (7 December policy)', () => {
+  // Paying now at 10:00 for a 19:00 game, 6-hour cutoff: free until 11:00,
+  // then €0.50 kept and €6.30 back until 13:00.
+  const moments = {
+    free_until: at(60),
+    fee_until: '2026-11-16T11:00:00Z',
+    fee_cents: 50,
+    card_back_cents: 630,
+    credit_back_cents: 0,
+    refund_cutoff_hours: 6,
+    no_credit_refunds: true,
+  };
+
+  it('an unpaid share: the moments under "If you pay now", not the rules lines', async () => {
+    await render(<PayShareView {...props({ moments })} />);
+    const box = screen.getByTestId('cancellation');
+    expect(within(box).getByText('If you pay now')).toBeTruthy();
+    expect(within(box).getByText('Free cancel until 11:00')).toBeTruthy();
+    expect(within(box).getByText('€0.50 fee until 13:00')).toBeTruthy();
+    expect(within(box).getByText('€6.30 back to your card')).toBeTruthy();
+    expect(within(box).getByText('No refund after 13:00')).toBeTruthy();
+    expect(screen.queryByTestId('cancellation-rules')).toBeNull();
+  });
+
+  it('paying the pitch in cash: the cash rule', async () => {
+    const detail = detailFixture({ me: { cash: { cash_cents: 600, card_cents: 45 } }, cash_allowed: true });
+    await render(<PayShareView {...props({ detail, moments })} />);
+    await fireEvent.press(screen.getByRole('button', { name: CASH_CHIP }));
+    expect(screen.getByText('Cash: at most €0.50 kept, the rest handed back.')).toBeTruthy();
+  });
+
+  it('a booking made before it keeps its rules lines', async () => {
+    await render(<PayShareView {...props({ moments: null })} />);
+    expect(screen.getByTestId('cancellation-rules')).toBeTruthy();
+    expect(screen.queryByText('If you pay now')).toBeNull();
+  });
+});

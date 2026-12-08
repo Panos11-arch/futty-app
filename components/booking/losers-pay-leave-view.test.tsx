@@ -77,7 +77,7 @@ describe('LosersPayLeaveView (spec 13 "Losers pay", pulling out)', () => {
   });
 
   it('if the money changed since the quote, the new one is shown to check again', async () => {
-    const late: LeaveQuote = { ...leave, window: 'late', credit_cents: 0 };
+    const late: LeaveQuote = { ...leave, window: 'late', credit_cents: 0, refund_cutoff_hours: 6 };
     const onConfirm = jest.fn().mockResolvedValueOnce({ status: 'changed', quote: late }).mockResolvedValue({ status: 'done' });
     await render(<LosersPayLeaveView {...props({ onConfirm })} />);
     await fireEvent.press(screen.getByTestId('losers-pay-leave-confirm'));

@@ -41,6 +41,20 @@ export function quoteV2Fixture(overrides: Partial<BookingQuoteV2> = {}): Booking
     in_debt: false,
     cash_allowed: true,
     cancellation: { fee_cents: 100, free_minutes: 60, refund_cutoff_hours: 6 },
+    // P1a: paying now at 10:00 on 23 November, a 12-hour cutoff: free until
+    // 11:00, then €0.50 kept until 08:00 on the day (€3.95 of €4.45 back; for
+    // everyone €5.00 kept, €39.50 back), then nothing.
+    cancellation_moments: {
+      free_until: '2026-11-23T09:00:00Z',
+      fee_until: '2026-11-26T06:00:00Z',
+      fee_cents: 50,
+      card_back_cents: 395,
+      credit_back_cents: 0,
+      refund_cutoff_hours: 12,
+      no_credit_refunds: true,
+      pay_all_fee_cents: 500,
+      pay_all_card_back_cents: 3950,
+    },
     ...overrides,
   };
 }

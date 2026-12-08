@@ -5,7 +5,15 @@
 // adds, divides or works out an amount; the only arithmetic is the time left
 // until the server's cutoff.
 import type { Status } from '@/components/ui/status-pill';
-import type { CancellationLine, CancellationQuote, CancelResult, CancelScope } from '@/lib/booking-actions';
+import {
+  getCancellationMoments,
+  getCancellationQuote,
+  type CancellationLine,
+  type CancellationMoments,
+  type CancellationQuote,
+  type CancelResult,
+  type CancelScope,
+} from '@/lib/booking-actions';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { rosterWordsForGipedo } from '@/lib/booking-gipedo';
 import {
@@ -22,11 +30,13 @@ import {
   type AddToCalendarResult,
   type CalendarBooking,
 } from '@/lib/calendar';
+import { durationWords } from '@/lib/cancel-moments';
+import { t } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import { hoursText, ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import type { CancellationTerms } from '@/lib/venue-page';
-import { formatDate } from '@/lib/i18n/format';
 
 /** A booking's detail, with the cancellation numbers the countdown uses,
  *  and whether its venue is taking new players (P7): the server's
@@ -34,7 +44,17 @@ import { formatDate } from '@/lib/i18n/format';
  *  venue isn't live (the server refuses invites and joins there); null
  *  when it couldn't be read (the screen then leaves invites as they are,
  *  and the server still decides). */
-export type BookingDetailData = BookingDetail & { cancellation: CancellationTerms; venueTakingPlayers: boolean | null };
+export type BookingDetailData = BookingDetail & {
+  cancellation: CancellationTerms;
+  venueTakingPlayers: boolean | null;
+  /** P1b: the caller's three cancellation moments (booking_cancellation_moments)
+   *  when the "Cancelling" card applies (momentsApply). Null or absent
+   *  otherwise, or when the server couldn't say. */
+  moments?: CancellationMoments | null;
+  /** P1b: what cancelling their spot gives back now (cancellation_quote,
+   *  my_spot), for the cancel button's words. Null when it can't be had. */
+  cancelPreview?: CancellationQuote | null;
+};
 
 export const VENUE_NOT_TAKING_PLAYERS = "This venue isn't taking new players on Futty right now.";
 
@@ -46,13 +66,38 @@ export async function fetchBookingDetail(bookingId: string): Promise<BookingDeta
   const error = detail.error ?? terms.error;
   if (error) throw new Error(describeBookingErrorMessage(error.message));
   const data = detail.data as BookingDetail;
-  const venue = await supabase.from('venues').select('is_live').eq('id', data.venue.id).maybeSingle();
+  const wantsMoments = momentsApply(data);
+  const [venue, moments, preview] = await Promise.all([
+    supabase.from('venues').select('is_live').eq('id', data.venue.id).maybeSingle(),
+    wantsMoments ? getCancellationMoments(bookingId) : null,
+    wantsMoments && cancelOptions(data).mySpot ? getCancellationQuote(bookingId, 'my_spot') : null,
+  ]);
   const live = (venue.data as { is_live?: unknown } | null)?.is_live;
   return {
     ...data,
     cancellation: bookingTerms(terms.data as CancellationTerms, data.booking),
     venueTakingPlayers: typeof live === 'boolean' ? live : null,
+    // Extras: without them the screen shows what it showed before.
+    moments: moments && !moments.error && moments.data ? (moments.data as CancellationMoments) : null,
+    cancelPreview: preview && !preview.error && preview.data ? (preview.data as CancellationQuote) : null,
   };
+}
+
+/** P1b: the booking's "Cancelling" card applies: a booking under the 7
+ *  December policy, not cancelled, that the caller paid into by card or
+ *  credit. Not for cash (the venue hands cash back), a Gipedo Pano hold
+ *  (they pull out) or Losers pay (its own ways out). */
+export function momentsApply(detail: BookingDetail): boolean {
+  const { booking, me } = detail;
+  return (
+    booking.no_credit_refunds === true &&
+    booking.status !== 'cancelled' &&
+    me !== null &&
+    PAID_STATUSES.has(me.status) &&
+    me.payment_method !== 'cash' &&
+    !detail.gipedo?.my_side &&
+    detail.v2?.losers_pay !== true
+  );
 }
 
 /** P1a: a booking keeps the cancellation rules it was made with: its own
@@ -152,20 +197,6 @@ export function describeVenuePlayerAnswerError(code: string): string {
 
 // ---- The cancellation countdown ----------------------------------------
 
-const MINUTE = 60_000;
-
-function durationWords(ms: number): string {
-  // Rounded up, so it never reads "0 min" while there's still time.
-  const minutes = Math.ceil(ms / MINUTE);
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  const restMinutes = minutes % 60;
-  if (hours < 24) return restMinutes ? `${hours} h ${restMinutes} min` : `${hours} h`;
-  const days = Math.floor(hours / 24);
-  const restHours = hours % 24;
-  return restHours ? `${days} d ${restHours} h` : `${days} d`;
-}
-
 /** The server's cutoff has been reached: time to ask it for the next one. */
 export function cutoffPassed(next: BookingDetail['next_cutoff'], now: Date): boolean {
   return next !== null && Date.parse(next.at) <= now.getTime();
@@ -191,33 +222,50 @@ export function countdownLabel(detail: BookingDetailData, now: Date): string | n
   if (!me || !PAID_STATUSES.has(me.status)) return null;
   // A Gipedo Pano captain's hold isn't refunded by cancelling: they pull out.
   if (detail.gipedo?.my_side) return null;
-  if (next === null) return 'Cancelling now gives no money back.';
+  if (next === null) return t('cancel.countdown.nothing');
   const left = Date.parse(next.at) - now.getTime();
   if (left <= 0) return null;
-  const words = durationWords(left);
+  const time = durationWords(left);
   // free_until is set while the free hour runs, even when it lasts until
   // refunds stop (the server then reports refunds_stop as the next cutoff).
-  if (next.kind === 'free_hour_ends' || me.free_until !== null) return `Free cancellation ends in ${words}`;
+  if (next.kind === 'free_hour_ends' || me.free_until !== null) return t('cancel.countdown.freeEndsIn', { time });
   if (me.payment_method === 'cash') return null;
   const fee = formatEuros(detail.cancellation.fee_cents);
-  if (detail.cancellation.no_credit_refunds) {
-    if (detail.is_booker && detail.booking.payment_mode === 'pay_all') {
-      return `Cancel in the next ${words} and you get your money back, minus ${fee} for each player.`;
-    }
-    if (me.amount_cents === 0) {
-      return `Cancel in the next ${words} and your credit at ${venue.name} comes back, minus up to ${fee}.`;
-    }
-    return `Cancel in the next ${words} and you get your money back, minus ${fee}.`;
-  }
-  if (detail.is_booker && detail.booking.payment_mode === 'pay_all') {
-    return `Cancel in the next ${words} and you get credit at ${venue.name}, minus ${fee} for each player.`;
-  }
+  const payAll = detail.is_booker && detail.booking.payment_mode === 'pay_all';
   // Paid with credit only: a credit-paid share's free hour runs from when the
   // card was saved, which booking_detail doesn't say, so "up to".
-  if (me.amount_cents === 0) {
-    return `Cancel in the next ${words} and your credit at ${venue.name} comes back, minus up to ${fee}.`;
+  if (!payAll && me.amount_cents === 0) return t('cancel.countdown.creditOnly', { time, venue: venue.name, fee });
+  if (detail.cancellation.no_credit_refunds) {
+    return t(payAll ? 'cancel.countdown.cardPayAll' : 'cancel.countdown.card', { time, fee });
   }
-  return `Cancel in the next ${words} and you get credit at ${venue.name}, minus ${fee}.`;
+  return t(payAll ? 'cancel.countdown.creditPayAll' : 'cancel.countdown.credit', { time, venue: venue.name, fee });
+}
+
+/** P1b: the cancel button says what cancelling the caller's spot gives back
+ *  now, from the server's own line in the my_spot quote. Plain "Cancel my
+ *  spot" when there's no quote, or nothing was paid. */
+export function cancelMySpotLabel(preview: CancellationQuote | null | undefined): string {
+  const plain = 'Cancel my spot';
+  const own = preview?.lines.find((l) => l.share_id !== null);
+  if (!own) return plain;
+  switch (own.action) {
+    case 'release':
+      return own.refund_cents > 0 ? t('cancel.button.back', { amount: formatEuros(own.refund_cents) }) : plain;
+    case 'keep_and_refund': {
+      const card = own.refund_cents;
+      const credit = own.credit_cents;
+      const cash = own.cash_back_cents ?? 0;
+      if (card > 0 && credit > 0) return t('cancel.button.backBoth', { card: formatEuros(card), credit: formatEuros(credit) });
+      if (card > 0) return t('cancel.button.back', { amount: formatEuros(card) });
+      if (credit > 0) return t('cancel.button.backCredit', { amount: formatEuros(credit) });
+      if (cash > 0) return t('cancel.button.backCash', { amount: formatEuros(cash) });
+      return t('cancel.button.nothing');
+    }
+    case 'keep':
+      return t('cancel.button.nothing');
+    default:
+      return plain;
+  }
 }
 
 // ---- Paying a pending booking ------------------------------------------
@@ -254,20 +302,22 @@ function releaseWords(own: CancellationLine, venueName: string): string {
  *  credit that paid, and ticked cash the venue hands back. */
 function backWords(card: number, credit: number, cash: number, venueName: string): string {
   const parts: string[] = [];
-  if (card > 0) parts.push(`${formatEuros(card)} goes back to your card`);
-  if (credit > 0) parts.push(`${formatEuros(credit)} goes back to your credit at ${venueName}`);
-  if (cash > 0) parts.push(`${venueName} hands back ${formatEuros(cash)} in cash`);
-  return parts.length > 0 ? `${parts.join(', and ')}.` : '';
+  if (card > 0) parts.push(t('cancel.quote.toCard', { amount: formatEuros(card) }));
+  if (credit > 0) parts.push(t('cancel.quote.toCredit', { amount: formatEuros(credit), venue: venueName }));
+  if (cash > 0) parts.push(t('cancel.quote.cashHandBack', { amount: formatEuros(cash), venue: venueName }));
+  return parts.length > 0 ? `${parts.join(t('cancel.quote.and'))}.` : '';
 }
 
 function ownLineWords(own: CancellationLine, venueName: string): string {
   switch (own.action) {
     case 'keep_and_refund':
-      return [`${formatEuros(own.kept_cents + (own.cash_kept_cents ?? 0))} is kept.`,
+      return [t('cancel.quote.kept', { amount: formatEuros(own.kept_cents + (own.cash_kept_cents ?? 0)) }),
         backWords(own.refund_cents, own.credit_cents, own.cash_back_cents ?? 0, venueName)].filter(Boolean).join(' ');
     case 'refund':
-      return `You get ${formatEuros(own.paid_cents + own.credit_used_cents + (own.cash_back_cents ?? 0))} back: `
-        + backWords(own.paid_cents, own.credit_used_cents, own.cash_back_cents ?? 0, venueName);
+      return t('cancel.quote.allBack', {
+        amount: formatEuros(own.paid_cents + own.credit_used_cents + (own.cash_back_cents ?? 0)),
+        where: backWords(own.paid_cents, own.credit_used_cents, own.cash_back_cents ?? 0, venueName),
+      });
     case 'release':
       return own.value_cents > 0 ? releaseWords(own, venueName) : "You haven't paid for this spot, so nothing is charged.";
     case 'keep_and_credit':

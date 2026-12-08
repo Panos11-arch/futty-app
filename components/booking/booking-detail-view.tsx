@@ -34,10 +34,15 @@ import { SwitchFormat } from '@/components/booking/switch-format';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
+import { CancelTimeline } from '@/components/booking/cancel-timeline';
+import { cancelTimeline } from '@/lib/cancel-moments';
+import { useTranslation } from '@/lib/i18n';
 import {
   acceptedVenuePlayers,
+  cancelMySpotLabel,
   cancelOptions,
   countdownLabel,
+  momentsApply,
   cutoffPassed,
   describeQuote,
   noticeUnderCancelledTitle,
@@ -200,6 +205,7 @@ function BookingDetailReady({
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   // R5a (Panos, 3 December): Invite a player scrolls to the top so its
   // suggestions are above the keyboard; dragging the names keeps it.
   const boxes = useSuggestionScroll();
@@ -225,7 +231,11 @@ function BookingDetailReady({
     refreshedFor.current = detail.next_cutoff.at;
     onRefresh();
   }, [passed, detail.next_cutoff, onRefresh]);
-  const countdown = live ? countdownLabel(detail, now) : null;
+  // P1b: a booking under the 7 December policy shows its three moments in a
+  // "Cancelling" card (the server's, in Cyprus time) in place of the countdown.
+  const moments = live && detail.moments && momentsApply(detail) ? detail.moments : null;
+  const timeline = moments ? cancelTimeline(moments, booking.kickoff_at, now) : null;
+  const countdown = live && !timeline ? countdownLabel(detail, now) : null;
   const deadline = live ? paymentDeadlineLabel(detail) : null;
 
   // ---- Cancel: quote first, confirm second -----------------------------
@@ -740,12 +750,14 @@ function BookingDetailReady({
           </View>
         ) : null}
 
+        {timeline ? <CancelTimeline testID="booking-detail-cancelling" title={t('cancel.title')} rows={timeline} /> : null}
+
         {live && !losersPay && (canCancel.mySpot || canCancel.wholeTeam) ? (
           <View style={styles.exits}>
             {canCancel.mySpot ? (
               <Button
                 testID="booking-detail-cancel-my-spot"
-                label="Cancel my spot"
+                label={timeline ? cancelMySpotLabel(detail.cancelPreview) : 'Cancel my spot'}
                 variant="destructive"
                 onPress={() => startCancel('my_spot')}
               />

@@ -5,14 +5,14 @@
 // venue_free_pitches; credit from booking_quote), shown as it is. The player
 // only chooses; the app never sends a price.
 import { type ReactNode, useState } from 'react';
-import { Pressable, ScrollView, Switch, useWindowDimensions, View } from 'react-native';
+import { ScrollView, Switch, useWindowDimensions, View } from 'react-native';
 
 import { ChoiceCard, PitchRow, WayRow } from '@/components/booking/checkout-choice';
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import {
   cashSentence,
-  checkoutCancellationLines,
   DEBT_LINE,
+  IfYouPayNow,
   NonRefundableNotice,
   payLabel,
   payOwedAction,
@@ -25,7 +25,6 @@ import {
   IconButton,
   PriceBreakdown,
   SectionHeader,
-  Sheet,
   SkeletonBlock,
   SkeletonText,
   StickyActionBar,
@@ -41,7 +40,7 @@ import { cyprusDateLabel, showNonRefundable, useNow, type LoadState } from '@/li
 import {
   cashOffered,
   checkoutAmountsV2,
-  checkoutCancellationLine,
+  checkoutMoments,
   creditOffered,
   guaranteeCents,
   guaranteeLine,
@@ -199,7 +198,6 @@ function CheckoutReady({
   const [credit, setCredit] = useState(false);
   const [cash, setCash] = useState(false);
   const [accepted, setAccepted] = useState(false);
-  const [rulesOpen, setRulesOpen] = useState(false);
 
   // A booking held for this checkout: exactly the choice it was made with,
   // even when the checkout was mounted again since (the sheet closed and
@@ -469,23 +467,15 @@ function CheckoutReady({
           <NonRefundableNotice terms={quote.cancellation} accepted={accepted} onToggle={() => setAccepted((a) => !a)} />
         ) : null}
 
-        {/* Nothing is at stake at the demo venue: free to cancel at any time. */}
-        {demo ? null : (
-          <View style={styles.cancelRow} testID="checkout-cancellation">
-            <Text variant="callout" tone="inkMuted" style={styles.cancelLine}>
-              {checkoutCancellationLine(quote.cancellation)}
-            </Text>
-            <Pressable
-              testID="checkout-rules"
-              accessibilityRole="link"
-              accessibilityLabel="Rules"
-              hitSlop={space.md}
-              onPress={() => setRulesOpen(true)}>
-              <Text variant="callout" tone="brand">
-                Rules
-              </Text>
-            </Pressable>
-          </View>
+        {/* Nothing is at stake at the demo venue: free to cancel at any time.
+            P1b: the server's three moments "If you pay now", above Pay. */}
+        {demo || !quote.cancellation_moments ? null : (
+          <IfYouPayNow
+            testID="checkout-cancellation"
+            kickoffAt={quote.kickoff_at}
+            now={now}
+            {...checkoutMoments(quote.cancellation_moments, choice)}
+          />
         )}
       </ScrollView>
       <View testID="checkout-footer" style={inSheet ? styles.sheetFooter : undefined}>
@@ -508,13 +498,6 @@ function CheckoutReady({
           />
         )}
       </View>
-      <Sheet visible={rulesOpen} onClose={() => setRulesOpen(false)} title="Cancelling">
-        {checkoutCancellationLines(quote.cancellation).map((line) => (
-          <Text key={line} variant="body">
-            {line}
-          </Text>
-        ))}
-      </Sheet>
     </View>
   );
 }
@@ -533,8 +516,6 @@ const useStyles = makeStyles(({ colors }) => ({
   option: { gap: space.xs },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   switchLabel: { flex: 1 },
-  cancelRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-  cancelLine: { flex: 1 },
   sheetFooter: { gap: space.sm },
   errorLine: { paddingHorizontal: space.lg, paddingTop: space.sm },
 }));

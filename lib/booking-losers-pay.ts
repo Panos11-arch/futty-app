@@ -4,7 +4,7 @@
 // the app sends only the booking id and shows the amounts it gets back.
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { formatEuros } from '@/lib/money/format';
-import { hoursText, ruleText } from '@/lib/rules';
+import { hoursText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 
 export type LosersPayAction = 'leave' | 'pull_out';
@@ -94,10 +94,11 @@ export function keepLabel(action: LosersPayAction): string {
   return action === 'leave' ? 'Keep my spot' : 'Keep my team in';
 }
 
+/** P1a: Losers pay follows the booking's own cutoff (6, 12 or 24 hours), so
+ *  the hours come from the server's quote. Without them (the pull-out quote
+ *  sends none) the words say no hours, never app_rules' 6. */
 const cutoffWords = (hours?: number) =>
-  hours !== undefined
-    ? `less than ${hoursText(hours)} before kickoff`
-    : ruleText((r) => `less than ${hoursText(r.refund_cutoff_hours)} before kickoff`, 'this close to kickoff');
+  hours !== undefined ? `less than ${hoursText(hours)} before kickoff` : 'this close to kickoff';
 
 /** What leaving does to his money, line by line. */
 export function leaveLines(q: LeaveQuote): string[] {

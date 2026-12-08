@@ -5,7 +5,8 @@ import { Modal, Text } from 'react-native';
 import { BookingDetailView, OLD_RULES_WORDS, type BookingDetailViewProps } from '@/components/booking/booking-detail-view';
 import { loadWithFile } from '@/components/ui/test-utils';
 import type { BookingDetailData } from '@/lib/booking-detail';
-import { bookerDetail, mySpotQuote, playerDetail, switchInfo, wholeTeamQuote } from '@/lib/booking-detail.fixtures';
+import { bookerDetail, line as quoteLine, mySpotQuote, playerDetail, switchInfo, wholeTeamQuote } from '@/lib/booking-detail.fixtures';
+import { i18n } from '@/lib/i18n';
 import { v2Fixture } from '@/lib/booking-opposition.fixtures';
 
 // The cancel sheet is a Modal: load it with the file, not in the first test.
@@ -999,5 +1000,121 @@ describe('BookingDetailView: tap through (S22 b)', () => {
     expect(within(screen.getByTestId('venue-player-o2')).queryByRole('button', { name: /Loizos, open/ })).toBeNull();
     await fireEvent.press(screen.getByTestId('venue-player-o2'));
     expect(onOpenPlayer).not.toHaveBeenCalled();
+  });
+});
+
+// P1b (spec 13 "Venue cancellation policy", decided by Panos, 7 December):
+// the booking's "Cancelling" card shows the server's three moments in Cyprus
+// time, and the cancel button says what cancelling gives back now.
+describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
+  const moments = (overrides: Partial<NonNullable<BookingDetailData['moments']>> = {}) => ({
+    free_until: at(42), // 10:42 in Cyprus
+    fee_until: '2026-11-16T11:00:00Z', // 13:00
+    fee_cents: 50,
+    card_back_cents: 595,
+    credit_back_cents: 0,
+    refund_cutoff_hours: 6,
+    no_credit_refunds: true,
+    ...overrides,
+  });
+  const preview = (l: Parameters<typeof quoteLine>[0]) => mySpotQuote({ lines: [quoteLine(l)] });
+  function newPolicy(overrides: Partial<BookingDetailData> = {}): BookingDetailData {
+    const detail = playerDetail({ next_cutoff: { kind: 'refunds_stop', at: '2026-11-16T11:00:00Z' } });
+    return {
+      ...detail,
+      booking: { ...detail.booking, refund_cutoff_hours: 6, cancel_fee_cents: 50, no_credit_refunds: true },
+      me: { ...detail.me!, status: 'authorized', payment_method: 'card', amount_cents: 645, cash_cents: 0 },
+      moments: moments(),
+      ...overrides,
+    };
+  }
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('free hour now: "Now" and the time left; the button gives the whole share back', async () => {
+    const detail = newPolicy({
+      cancelPreview: preview({ profile_id: 'p2', window: 'free', action: 'release', paid_cents: 645, value_cents: 645, refund_cents: 645 }),
+    });
+    await render(<BookingDetailView {...props(detail)} />);
+    const card = screen.getByTestId('booking-detail-cancelling');
+    expect(within(card).getByText('Cancelling')).toBeTruthy();
+    const free = within(card).getByTestId('booking-detail-cancelling-free');
+    expect(within(free).getByText('Free cancel until 10:42')).toBeTruthy();
+    expect(within(free).getByText('Now')).toBeTruthy();
+    expect(within(free).getByText('42 min left')).toBeTruthy();
+    expect(within(card).getByText('€0.50 fee until 13:00')).toBeTruthy();
+    expect(within(card).getByText('€5.95 back to your card')).toBeTruthy();
+    expect(within(card).getByText('No refund after 13:00')).toBeTruthy();
+    expect(within(card).getByText('Kickoff 19:00')).toBeTruthy();
+    // The card replaces the countdown.
+    expect(screen.queryByText(/Free cancellation ends/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel my spot · €6.45 back' })).toBeTruthy();
+  });
+
+  it('window 2: "Now" on the fee; the button says €5.95 back', async () => {
+    const detail = newPolicy({
+      moments: moments({ free_until: null }),
+      cancelPreview: preview({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 }),
+    });
+    await render(<BookingDetailView {...props(detail)} />);
+    expect(screen.queryByTestId('booking-detail-cancelling-free')).toBeNull();
+    const fee = screen.getByTestId('booking-detail-cancelling-fee');
+    expect(within(fee).getByText('Now')).toBeTruthy();
+    expect(within(fee).getByText('3 h left')).toBeTruthy();
+    expect(screen.queryByText(/Cancel in the next/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel my spot · €5.95 back' })).toBeTruthy();
+  });
+
+  it('no refund: only "No refund" (now) and kickoff; the button says nothing back', async () => {
+    const detail = newPolicy({
+      moments: moments({ free_until: null, fee_until: at(-10) }),
+      next_cutoff: null,
+      cancelPreview: preview({ profile_id: 'p2', window: 'late', action: 'keep', paid_cents: 645, value_cents: 645, kept_cents: 645 }),
+    });
+    await render(<BookingDetailView {...props(detail)} />);
+    expect(screen.queryByTestId('booking-detail-cancelling-fee')).toBeNull();
+    expect(within(screen.getByTestId('booking-detail-cancelling-none')).getByText('Now')).toBeTruthy();
+    expect(screen.queryByText('Cancelling now gives no money back.')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel my spot · nothing back' })).toBeTruthy();
+  });
+
+  it('no free hour (booked inside the cutoff): no free line', async () => {
+    await render(<BookingDetailView {...props(newPolicy({ moments: moments({ free_until: null }) }))} />);
+    expect(screen.queryByText(/Free cancel until/)).toBeNull();
+    expect(screen.getByText('€0.50 fee until 13:00')).toBeTruthy();
+  });
+
+  it('the labelled button still asks for the quote first', async () => {
+    const detail = newPolicy({
+      cancelPreview: preview({ profile_id: 'p2', window: 'free', action: 'release', paid_cents: 645, value_cents: 645, refund_cents: 645 }),
+    });
+    const p = props(detail);
+    await render(<BookingDetailView {...p} />);
+    await fireEvent.press(screen.getByTestId('booking-detail-cancel-my-spot'));
+    expect(p.onQuote).toHaveBeenCalledWith('my_spot');
+    expect(p.onConfirmCancel).not.toHaveBeenCalled();
+  });
+
+  it('a booking made before the policy keeps its countdown and plain button', async () => {
+    const detail = newPolicy({ moments: null });
+    const old = { ...detail, booking: { ...detail.booking, no_credit_refunds: false } };
+    await render(<BookingDetailView {...props(old)} />);
+    expect(screen.queryByTestId('booking-detail-cancelling')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cancel my spot' })).toBeTruthy();
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    const detail = newPolicy({
+      cancelPreview: preview({ profile_id: 'p2', window: 'free', action: 'release', paid_cents: 645, value_cents: 645, refund_cents: 645 }),
+    });
+    await render(<BookingDetailView {...props(detail)} />);
+    expect(screen.getByText('Ακύρωση')).toBeTruthy();
+    expect(screen.getByText('Δωρεάν ακύρωση έως 10:42')).toBeTruthy();
+    expect(screen.getByText('Χρέωση 0,50 € έως 13:00')).toBeTruthy();
+    expect(screen.getByText('5,95 € πίσω στην κάρτα σου')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ακύρωση θέσης · 6,45 € πίσω' })).toBeTruthy();
   });
 });

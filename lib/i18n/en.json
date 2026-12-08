@@ -566,5 +566,86 @@
       "placesFailed": "Couldn’t load the places.",
       "deleteFailed": "Couldn’t delete this search. Try again."
     }
+  },
+  "cancel": {
+    "title": "Cancelling",
+    "ifYouPayNow": "If you pay now",
+    "freeUntil": "Free cancel until {time}",
+    "feeUntil": "{fee} fee until {time}",
+    "feePerPlayerUntil": "{fee} per player until {time}",
+    "cardBack": "{amount} back to your card",
+    "creditBack": "{amount} back to your credit",
+    "cashBack": "Cash: at most {fee} kept, the rest handed back.",
+    "noRefundAfter": "No refund after {time}",
+    "kickoff": "Kickoff {time}",
+    "now": "Now",
+    "left": "{time} left",
+    "dayTime": "{day}, {time}",
+    "hours_one": "{count} hour",
+    "hours_other": "{count} hours",
+    "minutes_one": "{count} minute",
+    "minutes_other": "{count} minutes",
+    "duration": {
+      "minutes": "{m} min",
+      "hours": "{h} h",
+      "hoursMinutes": "{h} h {m} min",
+      "days": "{d} d",
+      "daysHours": "{d} d {h} h"
+    },
+    "button": {
+      "back": "Cancel my spot · {amount} back",
+      "backCredit": "Cancel my spot · {amount} back to credit",
+      "backBoth": "Cancel my spot · {card} + {credit} credit back",
+      "backCash": "Cancel my spot · {amount} back in cash",
+      "nothing": "Cancel my spot · nothing back"
+    },
+    "countdown": {
+      "nothing": "Cancelling now gives no money back.",
+      "freeEndsIn": "Free cancellation ends in {time}",
+      "cardPayAll": "Cancel in the next {time} and you get your money back, minus {fee} for each player.",
+      "card": "Cancel in the next {time} and you get your money back, minus {fee}.",
+      "creditOnly": "Cancel in the next {time} and your credit at {venue} comes back, minus up to {fee}.",
+      "creditPayAll": "Cancel in the next {time} and you get credit at {venue}, minus {fee} for each player.",
+      "credit": "Cancel in the next {time} and you get credit at {venue}, minus {fee}."
+    },
+    "quote": {
+      "kept": "{amount} is kept.",
+      "toCard": "{amount} goes back to your card",
+      "toCredit": "{amount} goes back to your credit at {venue}",
+      "cashHandBack": "{venue} hands back {amount} in cash",
+      "and": ", and ",
+      "allBack": "You get {amount} back: {where}"
+    },
+    "rules": {
+      "free": "Cancel within {free} of paying and get everything back, if you booked more than {cutoff} before kickoff.",
+      "card": "After that, {fee} is kept and the rest goes back to your card, until {cutoff} before kickoff. Credit you paid with goes back to your credit.",
+      "credit": "After that, {fee} is kept and the rest becomes credit at this venue, until {cutoff} before kickoff.",
+      "late": "Less than {cutoff} before kickoff, there are no refunds."
+    },
+    "venue": {
+      "row": "Cancellation policy",
+      "rowSubtitle": "Refunds stop {hours} before kickoff",
+      "choose": "When do refunds stop?",
+      "whatPlayersSee": "What players see",
+      "example": "Example: paid now, kickoff {when}",
+      "appliesAfterSave": "A change applies to bookings made after you save",
+      "save": "Save",
+      "saved": "Saved. New bookings use {hours}.",
+      "loadFailed": "Couldn’t load your cancellation policy.",
+      "saveFailed": "Couldn’t save. Try again.",
+      "notStaff": "Only the venue’s staff can change this.",
+      "invalid": "Pick one of the choices.",
+      "tryAgain": "Try again"
+    },
+    "cash": {
+      "title": "Cash to hand back",
+      "handBack": "Hand back {amount} in cash",
+      "whyCancelled": "Cancelled · {when}",
+      "whySwitch": "Format switched · {when}",
+      "handedBack": "Handed back",
+      "failed": "Couldn’t mark it. Try again.",
+      "already": "Already marked as handed back.",
+      "loadFailed": "Couldn’t load cash to hand back."
+    }
   }
 }

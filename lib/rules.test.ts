@@ -157,9 +157,10 @@ describe('every sentence with a rule follows app_rules', () => {
     expect(s.gipedoFar).toBe('Gipedo Pano can only be booked up to 5 days ahead.');
     expect(s.gipedoSoon).toBe('Gipedo Pano needs 24 hours notice. Pick a later time.');
     expect(s.choiceClosed).toBe('Under 6 hours to kickoff, so it was cancelled free.');
-    expect(s.nonRefundable).toBe('Under 6 hours to kickoff: non-refundable. Accept that to pay.');
+    // P1a: refunds follow the booking's own cutoff, so these two name no hours.
+    expect(s.nonRefundable).toBe('Kickoff is soon, so non-refundable. Accept that to pay.');
     expect(s.paymentWindow).toBe('Not paid within 15 minutes, so this booking was cancelled.');
-    expect(s.tooLate).toBe('Under 6 hours to kickoff, so no refund now.');
+    expect(s.tooLate).toBe('Kickoff is too close, so no refund now.');
     expect(s.switchClosed).toBe("Switching closes 6 hours before kickoff, so this booking can't be switched now.");
     expect(s.gipedoMode).toContain('Another team can take it on until 24 hours before kickoff.');
     expect(s.gipedoStatus).toBe('Waiting for an opponent. Teams can take it on until 24 hours before kickoff.');
@@ -175,9 +176,9 @@ describe('every sentence with a rule follows app_rules', () => {
     expect(s.gipedoFar).toBe('Gipedo Pano can only be booked up to 3 days ahead.');
     expect(s.gipedoSoon).toContain('needs 12 hours notice');
     expect(s.choiceClosed).toContain('Under 4 hours to kickoff');
-    expect(s.nonRefundable).toContain('Under 4 hours to kickoff');
+    expect(s.nonRefundable).not.toMatch(/\d/);
     expect(s.paymentWindow).toContain('within 30 minutes,');
-    expect(s.tooLate).toContain('Under 4 hours to kickoff');
+    expect(s.tooLate).not.toMatch(/\d/);
     expect(s.switchClosed).toContain('closes 4 hours before kickoff');
     expect(s.gipedoMode).toContain('until 12 hours before kickoff');
     expect(s.gipedoStatus).toContain('until 12 hours before kickoff');

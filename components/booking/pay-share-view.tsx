@@ -8,6 +8,7 @@ import {
   CancellationRules,
   cashSentence,
   DEBT_LINE,
+  IfYouPayNow,
   NonRefundableNotice,
   payLabel,
   payOwedAction,
@@ -25,6 +26,7 @@ import {
 } from '@/components/ui';
 import { PayErrorLine } from '@/components/booking/pay-error-line';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { PayOptions } from '@/lib/booking-checkout';
 import { showNonRefundable, slotLabel, useNow, type LoadState, type PayShareData } from '@/lib/booking-search';
@@ -85,6 +87,7 @@ function PayShareReady({
   const clock = useNow();
   const now = nowOverride ?? clock;
   const [accepted, setAccepted] = useState(false);
+  const { t } = useTranslation();
 
   const [cash, setCash] = useState(false);
 
@@ -168,8 +171,22 @@ function PayShareReady({
 
         {nonRefundable ? <NonRefundableNotice terms={cancellation} accepted={accepted} onToggle={() => setAccepted((a) => !a)} /> : null}
 
-        {/* Nothing is at stake at the demo venue: free to cancel at any time. */}
-        {demo ? null : <CancellationRules terms={cancellation} />}
+        {/* Nothing is at stake at the demo venue: free to cancel at any time.
+            P1b: a booking under the 7 December policy shows the server's three
+            moments ("If you pay now" while unpaid); one made before it keeps
+            its rules lines. */}
+        {demo ? null : data.moments ? (
+          <IfYouPayNow
+            testID="cancellation"
+            moments={data.moments}
+            kickoffAt={booking.kickoff_at}
+            now={now}
+            back={cashOn || alreadyCash ? 'cash' : 'money'}
+            title={pending ? undefined : t('cancel.title')}
+          />
+        ) : (
+          <CancellationRules terms={cancellation} />
+        )}
       </ScrollView>
       <View testID="pay-share-footer">
         {error ? (

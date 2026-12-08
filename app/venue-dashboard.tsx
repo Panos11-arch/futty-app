@@ -49,6 +49,8 @@ import {
 import { BlockSheet } from '@/components/venue/block-sheet';
 import { ClashSheet } from '@/components/venue/clash-sheet';
 import { BookingSheet, type BookingSheetActions, type RosterLoad } from '@/components/venue/booking-sheet';
+import { CancellationPolicyRow } from '@/components/venue/cancellation-policy-row';
+import { CashHandBackSection } from '@/components/venue/cash-hand-back-section';
 import { DayCalendar } from '@/components/venue/day-calendar';
 import { DayMarks } from '@/components/venue/day-marks';
 import { MarkSheet, type MarkMode } from '@/components/venue/mark-sheet';
@@ -562,6 +564,9 @@ export default function VenueDashboardScreen() {
 
             <PlayerRequestsSection requests={requests} today={today} onOffer={offerForRequest} />
 
+            {/* P1b: ticked cash players the venue owes cash back, until handed back. */}
+            <CashHandBackSection key={`cash-${venue.id}`} venueId={venue.id} />
+
             {board.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
             {board.status === 'error' ? (
               <Banner tone="danger" message={board.message} action={{ label: 'Try again', onPress: reloadBoard }} />
@@ -657,6 +662,12 @@ export default function VenueDashboardScreen() {
                   onPress={() => router.push({ pathname: s.pathname, params: { venueId: venue.id } })}
                 />
               ))}
+              {/* P1b: when refunds stop before kickoff (the venue's own cutoff). */}
+              <CancellationPolicyRow
+                key={`policy-${venue.id}`}
+                venueId={venue.id}
+                onOpen={() => router.push({ pathname: '/venue-cancellation', params: { venueId: venue.id } })}
+              />
             </View>
 
             {ready ? <NeedPlayersSection bookings={ready.bookings} /> : null}
