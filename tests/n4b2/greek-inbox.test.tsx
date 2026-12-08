@@ -138,7 +138,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
   it('error: the Greek line and Try again', async () => {
     mockNotifications = { status: 'error', message: 'offline' };
     const view = await show(<NotificationsScreen />, scheme, slider, phoneScale);
-    expect(screen.getByText('Δεν φόρτωσαν οι ειδοποιήσεις.')).toBeTruthy();
+    expect(screen.getByText('Δεν ήταν δυνατή η φόρτωση των ειδοποιήσεων.')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Δοκίμασε ξανά' }));
     expect(mockReload).toHaveBeenCalled();
     expect(englishLeft()).toEqual([]);

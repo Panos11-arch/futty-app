@@ -205,7 +205,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
       'Πρωταθλήματα',
       'Μπες σε διοργάνωση',
     ]);
-    expectHomeWordsWhole(['Πάμε για τον επόμενο αγώνα σου;', 'Ομάδα της Εβδομάδας']);
+    expectHomeWordsWhole(['Πάμε για τον επόμενο αγώνα σου;', 'Ομάδα της εβδομάδας']);
     expect(screen.queryByText('Επόμενοι αγώνες')).toBeNull();
     expect(englishLeft(DATA)).toEqual([]);
     await fireEvent.press(screen.getByTestId('tab-book'));
@@ -264,19 +264,19 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     mockRecent = { status: 'error', message: 'offline' };
     mockGamesHub = { status: 'error', message: 'offline' };
     const view = await show(<HomeScreen />, scheme, slider, phoneScale);
-    await screen.findByText('Δεν φόρτωσαν οι αγώνες που θέλουν παίκτες.');
+    await screen.findByText('Δεν ήταν δυνατή η φόρτωση των αγώνων που θέλουν παίκτες.');
     const lines = [
-      'Δεν φόρτωσαν τα σκορ για έλεγχο.',
-      'Δεν φόρτωσαν τα φιλικά.',
-      'Δεν φόρτωσαν οι αγώνες πρωταθλήματος.',
-      'Δεν φόρτωσαν οι παλιές κρατήσεις.',
-      'Δεν φόρτωσαν οι αγώνες σου που περιμένουν σκορ.',
-      'Δεν φόρτωσαν οι ψήφοι σου για τον παίκτη του αγώνα.',
+      'Δεν ήταν δυνατή η φόρτωση των σκορ για έλεγχο.',
+      'Δεν ήταν δυνατή η φόρτωση των φιλικών.',
+      'Δεν ήταν δυνατή η φόρτωση των αγώνων πρωταθλήματος.',
+      'Δεν ήταν δυνατή η φόρτωση των παλιών κρατήσεων.',
+      'Δεν ήταν δυνατή η φόρτωση των αγώνων σου που περιμένουν σκορ.',
+      'Δεν ήταν δυνατή η φόρτωση των ψήφων σου για το αστέρι του αγώνα.',
       'Δεν ελέγχθηκε ποιοι αγώνες έχουν καταγραφή.',
-      'Δεν φόρτωσαν οι αγώνες σου για βαθμολογία.',
-      'Δεν φόρτωσαν οι κρατήσεις σου.',
-      'Δεν φόρτωσαν τα αποτελέσματά σου.',
-      'Δεν φόρτωσαν τα Futty Games.',
+      'Δεν ήταν δυνατή η φόρτωση των αγώνων σου για βαθμολογία.',
+      'Δεν ήταν δυνατή η φόρτωση των κρατήσεών σου.',
+      'Δεν ήταν δυνατή η φόρτωση των αποτελεσμάτων σου.',
+      'Δεν ήταν δυνατή η φόρτωση των Futty Games.',
     ];
     expectHomeWordsWhole(lines);
     expect(screen.getAllByText('Δοκίμασε ξανά').length).toBeGreaterThanOrEqual(lines.length);
@@ -314,7 +314,7 @@ describe('read at render, never frozen at import (live switch)', () => {
   it('the greeting, the actions and the banner follow the language', async () => {
     expect(homeGreeting('Panos')).toBe('Πάμε για τον επόμενο αγώνα σου, Panos;');
     expect(QUICK_ACTIONS.map((a) => a.label)).toEqual(['Κλείσε γήπεδο', 'Βρες αγώνα', 'Πρωταθλήματα', 'Μπες σε διοργάνωση']);
-    expect(bannerSlides(false).map((s) => s.title)).toEqual(['Ομάδα της Εβδομάδας', 'Το προφίλ σου', 'Πρωταθλήματα', 'Γίνε Premium']);
+    expect(bannerSlides(false).map((s) => s.title)).toEqual(['Ομάδα της εβδομάδας', 'Το προφίλ σου', 'Πρωταθλήματα', 'Γίνε Premium']);
     const view = await show(<HomeScreen />, 'light', 1, 1);
     expect(screen.getByTestId('tab-book').props.accessibilityLabel).toBe('Κλείσε γήπεδο');
     await act(() => i18n.changeLanguage('en'));

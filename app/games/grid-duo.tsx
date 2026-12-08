@@ -27,6 +27,7 @@ import {
   BOT_LEVELS,
   type BotLevel,
   duoMoveText,
+  duoOutcomeSpoken,
   duoOutcomeText,
   type DuoMode,
   type Mark,
@@ -120,7 +121,13 @@ export default function GridDuoScreen() {
             {over && state.outcome ? (
               <>
                 <GameHero testID="duo-result">
-                  <Text variant="title" tone="onNight" numberOfLines={2} testID="duo-outcome">
+                  <Text
+                    variant="title"
+                    tone="onNight"
+                    numberOfLines={2}
+                    accessibilityLabel={duoOutcomeSpoken(state.outcome, mode, duo.firstMark)}
+                    testID="duo-outcome"
+                  >
                     {duoOutcomeText(state.outcome, mode, duo.firstMark)}
                   </Text>
                 </GameHero>

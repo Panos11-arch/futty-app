@@ -171,13 +171,22 @@ export function duoSideName(mode: DuoMode, mark: Mark, firstMark: Mark): string 
   return mark === firstMark ? t('games.duo.player1') : t('games.duo.player2');
 }
 
+/** A side's name as read aloud: in Greek the bot shows «Η/Υ», but VoiceOver
+ *  and TalkBack read the whole word («Υπολογιστής»), not "Η slash Υ". */
+export function duoSideSpoken(mode: DuoMode, mark: Mark, firstMark: Mark): string {
+  if (mode === 'bot' && mark !== firstMark) return t('games.duo.botSpoken');
+  return duoSideName(mode, mark, firstMark);
+}
+
 /** Whose turn it is, without the mark: "Your turn", "Player 2". */
 export function duoTurnWho(mode: DuoMode, turn: Mark, firstMark: Mark): string {
   return mode === 'bot' && turn === firstMark ? t('games.duo.yourTurn') : duoSideName(mode, turn, firstMark);
 }
 
+/** The turn with its mark, as read aloud (the bar's label). */
 export function duoTurnText(mode: DuoMode, turn: Mark, firstMark: Mark): string {
-  return `${duoTurnWho(mode, turn, firstMark)} · ${markText(turn)}`;
+  const who = mode === 'bot' && turn === firstMark ? t('games.duo.yourTurn') : duoSideSpoken(mode, turn, firstMark);
+  return `${who} · ${markText(turn)}`;
 }
 
 export function duoMoveText(move: DuoMove): string {
@@ -195,11 +204,20 @@ export function duoMoveText(move: DuoMove): string {
   }
 }
 
-export function duoOutcomeText(result: Exclude<Outcome, null>, mode: DuoMode, firstMark: Mark): string {
+function outcomeWords(result: Exclude<Outcome, null>, mode: DuoMode, firstMark: Mark, name: typeof duoSideName): string {
   if (result.kind === 'draw') return t('games.duo.draw');
   // You, against the bot: decided by the side, never by comparing words.
   if (mode === 'bot' && result.mark === firstMark) return t('games.duo.youWin');
-  return t('games.duo.wins', { name: duoSideName(mode, result.mark, firstMark) });
+  return t('games.duo.wins', { name: name(mode, result.mark, firstMark) });
+}
+
+export function duoOutcomeText(result: Exclude<Outcome, null>, mode: DuoMode, firstMark: Mark): string {
+  return outcomeWords(result, mode, firstMark, duoSideName);
+}
+
+/** The outcome as read aloud: the bot by its spoken name. */
+export function duoOutcomeSpoken(result: Exclude<Outcome, null>, mode: DuoMode, firstMark: Mark): string {
+  return outcomeWords(result, mode, firstMark, duoSideSpoken);
 }
 
 /** One line: what happened and what to do (spec 15, errors). */

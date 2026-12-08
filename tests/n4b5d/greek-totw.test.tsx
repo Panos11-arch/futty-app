@@ -134,14 +134,14 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
   it('errors and empty weeks', async () => {
     mockWeeks = { status: 'error', message: 'x', reload: jest.fn() };
     await show(view(), scheme, slider, phone);
-    expectGreek(['Η ομάδα της εβδομάδας δεν φόρτωσε.', 'Δοκίμασε ξανά']);
+    expectGreek(['Δεν ήταν δυνατή η φόρτωση της ομάδας της εβδομάδας.', 'Δοκίμασε ξανά']);
     mockWeeks = { status: 'ready', weeks: [], reload: jest.fn() };
     await show(view(), scheme, slider, phone);
-    expectGreek(['Δεν υπάρχει ομάδα ακόμα', 'Δες την κατάταξη δύναμης']);
+    expectGreek(['Δεν υπάρχει ομάδα ακόμα', 'Δες το Power Ranking']);
     mockWeeks = { status: 'ready', weeks: ['2026-11-16'], reload: jest.fn() };
     mockPlayers = { status: 'error', message: 'x', reload: jest.fn() };
     await show(view(), scheme, slider, phone);
-    expectGreek(['Η ομάδα δεν φόρτωσε.']);
+    expectGreek(['Δεν ήταν δυνατή η φόρτωση αυτής της ομάδας.']);
     mockPlayers = { status: 'ready', players: [], shape: null, reload: jest.fn() };
     await show(view(), scheme, slider, phone);
     expectGreek(['Καμία ομάδα αυτή την εβδομάδα']);

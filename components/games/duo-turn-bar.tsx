@@ -7,7 +7,7 @@ import { GameHero } from '@/components/games/game-hero';
 import { MarkBadge } from '@/components/games/mark-badge';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { type DuoMode, duoSideName, duoTurnText, duoTurnWho, type Mark, markText } from '@/lib/games-duo';
+import { type DuoMode, duoSideName, duoSideSpoken, duoTurnText, duoTurnWho, type Mark, markText } from '@/lib/games-duo';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { makeStyles } from '@/lib/theme';
@@ -47,7 +47,7 @@ export function DuoTurnBar({
               key={mark}
               testID={`duo-side-${mark}`}
               accessible
-              accessibilityLabel={`${name}, ${markText(mark)}`}
+              accessibilityLabel={`${duoSideSpoken(mode, mark, firstMark)}, ${markText(mark)}`}
               accessibilityState={{ selected: on }}
               style={[styles.side, on && styles.sideOn]}
             >

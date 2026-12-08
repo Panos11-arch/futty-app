@@ -10,6 +10,7 @@ import NewPostScreen, { cameraDenied, photoDenied } from '@/app/post/new';
 import PostScreen from '@/app/post/[id]';
 import { i18n } from '@/lib/i18n';
 import type { Post, PostComment, PostDefaults } from '@/lib/posts/posts';
+import { textWidth } from '@/tests/font-metrics';
 import { CASES, expectNotCut, show } from '@/tests/r4c/scale';
 
 import { englishLeft } from './greek-check';
@@ -199,9 +200,23 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     (globalThis as { mockSearchParams?: Record<string, string> }).mockSearchParams = {};
     const view = await showIt(<CommunityGuidelinesScreen />);
     expect(mockTitles.at(-1)).toBe('Κανόνες');
-    for (const heading of ['Να σέβεσαι', 'Καθαρό περιεχόμενο', 'Σεβασμός ιδιωτικότητας', 'Κάτω των 18', 'Ασφάλεια παιδιών', 'Αν τους παραβείς']) {
+    for (const heading of ['Σεβασμός', 'Καθαρό περιεχόμενο', 'Σεβασμός ιδιωτικότητας', 'Κάτω των 18', 'Ασφάλεια παιδιών', 'Παραβάσεις']) {
       expect(screen.getByText(heading)).toBeTruthy();
       expectNotCut(heading);
+    }
+    // The longer lines from the 8 December fixes wrap in full at every size.
+    for (const line of [
+      'Συζήτα για το ποδόσφαιρο· μην επιτίθεσαι σε ανθρώπους.',
+      'Μη μοιράζεσαι το τηλέφωνο, τη διεύθυνση ή φωτογραφία άλλων χωρίς τη συγκατάθεσή τους.',
+      'Οι ανήλικοι και οι ενήλικες δεν βλέπουν ποτέ ο ένας τις αναρτήσεις του άλλου.',
+    ]) {
+      expect(screen.getByText(line)).toBeTruthy();
+      expectNotCut(line);
+    }
+    for (const start of [/^Ανάφερέ το από την εφαρμογή ή στείλε email στο \S+@\S+\.$/, /^Για ένσταση, στείλε email στο \S+@\S+\.$/]) {
+      const node = screen.getByText(start);
+      expect(node.props.numberOfLines ?? 0).toBe(0);
+      expect(node.props.ellipsizeMode).toBeUndefined();
     }
     expect(screen.getByText('Εξετάζουμε κάθε αναφορά μέσα σε 24 ώρες.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Συμφωνώ' })).toBeTruthy();
@@ -216,7 +231,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
 describe('a live switch on an open screen', () => {
   it('Greek, then English on the next render, without reloading the file', async () => {
     const view = await show(<CommunityGuidelinesScreen />, 'light', 1, 1);
-    expect(screen.getByText('Να σέβεσαι')).toBeTruthy();
+    expect(screen.getByText('Σεβασμός')).toBeTruthy();
     await act(async () => {
       await i18n.changeLanguage('en');
     });
@@ -224,5 +239,18 @@ describe('a live switch on an open screen', () => {
     expect(screen.getByRole('button', { name: 'I agree' })).toBeTruthy();
     expect(mockTitles.at(-1)).toBe('Guidelines');
     await view.unmount();
+  });
+});
+
+// The guidelines title is the native header's. On Android it follows the
+// phone's text size and is one line, cut with "…" when too wide; at 200%
+// «Κανόνες κοινότητας» would be cut, so the title stays «Κανόνες» (Anghelo,
+// 8 December). Pinned: no wider than the English «Guidelines» at the same size.
+describe('the guidelines header title', () => {
+  it('is no wider in Greek than in English', async () => {
+    const family = 'Inter_600SemiBold';
+    const greek = i18n.t('community.guidelines.title', { lng: 'el' });
+    expect(greek).toBe('Κανόνες');
+    expect(textWidth(greek, family, 17)).toBeLessThanOrEqual(textWidth(i18n.t('community.guidelines.title', { lng: 'en' }), family, 17));
   });
 });

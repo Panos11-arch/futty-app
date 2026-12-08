@@ -167,7 +167,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
 
     mockFetchFeed.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
     const again = await showIt(<CommunityContent />);
-    expect(await screen.findByText('Οι αναρτήσεις δεν φόρτωσαν.')).toBeTruthy();
+    expect(await screen.findByText('Δεν ήταν δυνατή η φόρτωση των αναρτήσεων.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Δοκίμασε ξανά' })).toBeTruthy();
     expect(englishLeft()).toEqual([]);
     await again.unmount();
