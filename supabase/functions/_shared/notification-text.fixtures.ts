@@ -27,7 +27,7 @@ export const FIXTURES: Fixture[] = [
     data: { words: 'values', competitions: 'Kato League, Winter Cup' },
     en: { title: 'Premium ended', body: 'Renew within 7 days to keep playing in Kato League, Winter Cup' },
     el: {
-      title: 'Τέλος του Premium',
+      title: 'Το Premium σου έληξε',
       body: 'Ανανέωσε μέσα σε 7 ημέρες για να συνεχίσεις να παίζεις σε: Kato League, Winter Cup',
     },
   },
@@ -43,7 +43,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Άνευ αγώνα: λίγοι παίκτες με Premium',
-      body: 'Η ομάδα Bibs δεν είχε 5 παίκτες με Premium στην έναρξη, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
+      body: 'Η ομάδα Bibs δεν είχε 5 παίκτες με Premium στην έναρξη του αγώνα, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
     },
   },
   {
@@ -59,7 +59,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Άνευ αγώνα: λίγοι παίκτες με Premium',
-      body: 'Η ομάδα Bibs δεν είχε 1 παίκτη με Premium στην έναρξη, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
+      body: 'Η ομάδα Bibs δεν είχε 1 παίκτη με Premium στην έναρξη του αγώνα, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
     },
   },
   {
@@ -82,7 +82,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Λίγοι παίκτες με Premium',
-      body: 'Η ομάδα Non-bibs δεν είχε 5 παίκτες με Premium στην έναρξη. Το αποτέλεσμα θα το ορίσει η διοργάνωση.',
+      body: 'Η ομάδα Non-bibs δεν είχε 5 παίκτες με Premium στην έναρξη του αγώνα. Το αποτέλεσμα θα το ορίσει η διοργάνωση.',
     },
   },
   {
@@ -97,7 +97,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Λίγοι παίκτες με Premium',
-      body: 'Καμία ομάδα δεν είχε αρκετούς παίκτες με Premium στην έναρξη. Το αποτέλεσμα θα το ορίσει η διοργάνωση.',
+      body: 'Καμία ομάδα δεν είχε αρκετούς παίκτες με Premium στην έναρξη του αγώνα. Το αποτέλεσμα θα το ορίσει η διοργάνωση.',
     },
   },
   {
@@ -117,7 +117,7 @@ export const FIXTURES: Fixture[] = [
     body: 'Maria declined your game invite for Sat 5 Sep at 20:00.',
     data: { words: 'values', inviteId: 'i1', bookingId: 'b1', profileId: 'p1', name: 'Maria', day: '2026-09-05', time: '20:00' },
     en: { title: 'Game invite', body: 'Maria declined your game invite for Sat 5 Sep at 20:00.' },
-    el: { title: 'Πρόσκληση σε αγώνα', body: 'Maria απέρριψε την πρόσκλησή σου για τον αγώνα Σάβ 5 Σεπ στις 20:00.' },
+    el: { title: 'Πρόσκληση σε αγώνα', body: 'Maria απέρριψε την πρόσκληση για τον αγώνα σου, Σάβ 5 Σεπ στις 20:00.' },
   },
   {
     // A day is a Cyprus date already: Sunday 6 December, whatever the server's clock.
@@ -127,7 +127,7 @@ export const FIXTURES: Fixture[] = [
     body: 'Maria declined your game invite for Sun 6 Dec at 00:00.',
     data: { words: 'values', name: 'Maria', day: '2026-12-06', time: '00:00' },
     en: { title: 'Game invite', body: 'Maria declined your game invite for Sun 6 Dec at 00:00.' },
-    el: { title: 'Πρόσκληση σε αγώνα', body: 'Maria απέρριψε την πρόσκλησή σου για τον αγώνα Κυρ 6 Δεκ στις 00:00.' },
+    el: { title: 'Πρόσκληση σε αγώνα', body: 'Maria απέρριψε την πρόσκληση για τον αγώνα σου, Κυρ 6 Δεκ στις 00:00.' },
   },
   {
     name: 'credit_released',
@@ -144,8 +144,8 @@ export const FIXTURES: Fixture[] = [
     },
     en: { title: 'Credit released', body: 'Your €1234.50 credit at Kato Park can be used again.' },
     el: {
-      title: 'Η πίστωση είναι ξανά διαθέσιμη',
-      body: `Η πίστωσή σου 1.234,50${NBSP}€ στο Kato Park μπορεί να χρησιμοποιηθεί ξανά.`,
+      title: 'Πίστωση ξανά διαθέσιμη',
+      body: `Μπορείς να χρησιμοποιήσεις ξανά την πίστωση 1.234,50${NBSP}€ στο Kato Park.`,
     },
   },
   {
@@ -155,7 +155,7 @@ export const FIXTURES: Fixture[] = [
     body: 'Your €6.45 credit at Kato Park can be used again.',
     data: { words: 'values', amount_cents: 645, venue: 'Kato Park' },
     en: { title: 'Credit released', body: 'Your €6.45 credit at Kato Park can be used again.' },
-    el: { title: 'Η πίστωση είναι ξανά διαθέσιμη', body: `Η πίστωσή σου 6,45${NBSP}€ στο Kato Park μπορεί να χρησιμοποιηθεί ξανά.` },
+    el: { title: 'Πίστωση ξανά διαθέσιμη', body: `Μπορείς να χρησιμοποιήσεις ξανά την πίστωση 6,45${NBSP}€ στο Kato Park.` },
   },
   {
     // Decision 12, option (b): no words for the variant → the stored English.

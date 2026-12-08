@@ -17,7 +17,7 @@ describe('the server copy of the notification words', () => {
   it('holds every push word, in both languages', () => {
     const text = render(readWords());
     expect(text).toContain('"premium_ended.title": "Premium ended"');
-    expect(text).toContain('"premium_ended.title": "Τέλος του Premium"');
+    expect(text).toContain('"premium_ended.title": "Το Premium σου έληξε"');
     expect(text).toContain('"competition_not_premium.league.body_one"');
     expect(text).toContain('"dates.months.sep": "Sep"');
   });
