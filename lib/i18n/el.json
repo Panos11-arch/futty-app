@@ -1543,5 +1543,70 @@
       "venueCancels": "Αν ακυρώσει το γήπεδο, παίρνεις πίσω ολόκληρο το μερίδιό σου.",
       "venueCutoff": "Κάθε γήπεδο ορίζει τη δική του προθεσμία ακύρωσης. Η κράτησή σου τη δείχνει."
     }
+  },
+  "push": {
+    "dates": {
+      "day": "{weekday} {date} {month}",
+      "weekdays": {
+        "sun": "Κυρ",
+        "mon": "Δευ",
+        "tue": "Τρί",
+        "wed": "Τετ",
+        "thu": "Πέμ",
+        "fri": "Παρ",
+        "sat": "Σάβ"
+      },
+      "months": {
+        "jan": "Ιαν",
+        "feb": "Φεβ",
+        "mar": "Μαρ",
+        "apr": "Απρ",
+        "may": "Μαΐ",
+        "jun": "Ιουν",
+        "jul": "Ιουλ",
+        "aug": "Αυγ",
+        "sep": "Σεπ",
+        "oct": "Οκτ",
+        "nov": "Νοε",
+        "dec": "Δεκ"
+      }
+    },
+    "premium_ended": {
+      "title": "Τέλος του Premium",
+      "body": "Ανανέωσε μέσα σε 7 ημέρες για να συνεχίσεις να παίζεις σε: {competitions}"
+    },
+    "competition_not_premium": {
+      "league": {
+        "title": "Άνευ αγώνα: λίγοι παίκτες με Premium",
+        "body_one": "Η ομάδα {short_side} δεν είχε {count} παίκτη με Premium στην έναρξη, οπότε η ομάδα {other_side} κερδίζει άνευ αγώνα.",
+        "body_other": "Η ομάδα {short_side} δεν είχε {count} παίκτες με Premium στην έναρξη, οπότε η ομάδα {other_side} κερδίζει άνευ αγώνα."
+      },
+      "tournament_one_short": {
+        "title": "Λίγοι παίκτες με Premium",
+        "body_one": "Η ομάδα {short_side} δεν είχε {count} παίκτη με Premium στην έναρξη. Το αποτέλεσμα θα το ορίσει η διοργάνωση.",
+        "body_other": "Η ομάδα {short_side} δεν είχε {count} παίκτες με Premium στην έναρξη. Το αποτέλεσμα θα το ορίσει η διοργάνωση."
+      },
+      "tournament_both_short": {
+        "title": "Λίγοι παίκτες με Premium",
+        "body": "Καμία ομάδα δεν είχε αρκετούς παίκτες με Premium στην έναρξη. Το αποτέλεσμα θα το ορίσει η διοργάνωση."
+      }
+    },
+    "match_score_rejected": {
+      "title": "Το σκορ σου απορρίφθηκε",
+      "body": "Έλεγξέ το και διόρθωσέ το."
+    },
+    "booking_invite_declined": {
+      "title": "Πρόσκληση σε αγώνα",
+      "body": "{name} απέρριψε την πρόσκλησή σου για τον αγώνα {day} στις {time}."
+    },
+    "credit_released": {
+      "title": "Η πίστωση είναι ξανά διαθέσιμη",
+      "body": "Η πίστωσή σου {amount} στο {venue} μπορεί να χρησιμοποιηθεί ξανά."
+    },
+    "next_game_lock_screen": {
+      "title": "Επόμενος αγώνας",
+      "body": "{venue}, {time}",
+      "body_no_venue": "{time}"
+    }
   }
 }

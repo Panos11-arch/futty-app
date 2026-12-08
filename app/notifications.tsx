@@ -30,6 +30,7 @@ import {
   markNotificationRead,
   type AppNotification,
 } from '@/lib/notifications';
+import { notificationText } from '@/lib/notification-words';
 import { POST_TYPES, routeForPushData } from '@/lib/push-tap';
 import { supabase } from '@/lib/supabase';
 import { useNotificationDiscs } from '@/lib/use-notification-discs';
@@ -175,6 +176,8 @@ function NotificationRow({
   const styles = useStyles();
   const { t } = useTranslation();
   const unread = !notification.read_at;
+  // N4c-1a: built from its values in the app's language, or as stored.
+  const text = notificationText(notification);
 
   return (
     <View testID={`notifications-row-${notification.id}`} style={styles.row}>
@@ -190,13 +193,13 @@ function NotificationRow({
         <Pressable
           testID={`notifications-row-open-${notification.id}`}
           accessibilityRole="button"
-          accessibilityLabel={t(unread ? 'inbox.rowLabelUnread' : 'inbox.rowLabel', { title: notification.title, body: notification.body })}
+          accessibilityLabel={t(unread ? 'inbox.rowLabelUnread' : 'inbox.rowLabel', { title: text.title, body: text.body })}
           onPress={onOpen}
           style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}>
           <View style={styles.rowBody}>
             <View style={styles.titleLine}>
               <Text variant={unread ? 'headline' : 'body'} numberOfLines={1} style={styles.flex}>
-                {notification.title}
+                {text.title}
               </Text>
               <Text variant="caption" tone="muted" tabular>
                 {inboxTimeLabel(notification.created_at)}
@@ -204,7 +207,7 @@ function NotificationRow({
               {unread ? <UnreadDot /> : null}
             </View>
             <Text variant="callout" tone="inkMuted" numberOfLines={2}>
-              {notification.body}
+              {text.body}
             </Text>
           </View>
         </Pressable>

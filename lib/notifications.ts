@@ -197,6 +197,8 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; types: string[] }
       'match_score_mismatch',
       'match_score_check',
       'match_score_rejected',
+      // N4c-1a: pushes now, with a switch (Panos, 8 December; category my call).
+      'competition_not_premium',
       'motm_vote_open',
       'team_of_the_week',
       'streak_badge',
@@ -219,7 +221,8 @@ export const NOTIFICATION_GROUPS: { key: NotificationGroupKey; types: string[] }
   // G5: off until the player switches it on (Apple guideline 4.5.4).
   { key: 'futty_games', types: ['futty_games'] },
   // S14: off until the player switches it on (Apple guideline 4.5.4).
-  { key: 'premium', types: ['premium_offers'] },
+  // N4c-1a: premium_ended pushes now, with its own switch, on by default (Panos, 8 December; category my call).
+  { key: 'premium', types: ['premium_offers', 'premium_ended'] },
   { key: 'venue', types: [...VENUE_NOTIFICATION_TYPES] },
 ];
 

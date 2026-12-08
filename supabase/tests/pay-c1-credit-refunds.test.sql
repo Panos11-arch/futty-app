@@ -378,6 +378,11 @@ begin
   assert public.venue_credit_available_cents(v_player, v_venue) = 4000, 'spendable';
   assert tests.c1_notices(v_player, 'credit_released') = array['Your €40.00 credit at Arena E can be used again.'],
     format('released, got %s', tests.c1_notices(v_player, 'credit_released'));
+  -- N4c-1a: the same notice as before (title, ids, amountCents), plus the values and the marker.
+  assert (select (title, data) from public.notifications where profile_id = v_player and type = 'credit_released')
+         = ('Credit released'::text, jsonb_build_object('venueId', v_venue, 'creditPurchaseId', v_id, 'amountCents', 4000,
+                                                        'words', 'values', 'amount_cents', 4000, 'venue', 'Arena E')),
+    'N4c-1a values, got ' || (select data::text from public.notifications where profile_id = v_player and type = 'credit_released');
   assert public.credit_purchase_dispute_closed('pi_c1_e', 'dp_c1_e', 'won', 5000, null) ->> 'result' = 'duplicate', 'twice';
   assert public.credit_purchase_dispute_opened('pi_c1_e', 'dp_c1_e', 5000) ->> 'result' = 'duplicate',
     'the opening event arriving late: nothing';

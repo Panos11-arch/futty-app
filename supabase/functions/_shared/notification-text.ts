@@ -1,0 +1,109 @@
+// N4c-1a: a notification's words in the receiver's language.
+//
+// A converted writer stores the notification's type and values plus the
+// marker "words": "values" in data, and still stores today's English in
+// title and body (option (b): for app builds already on phones, WhatsApp and
+// anything else reading them). With the marker, the words are built here from
+// the push group of the words files (notification-words.ts, generated from
+// lib/i18n/en.json and el.json); without it, or when the type or variant has
+// no words, the stored text is used as it is (decision 12).
+//
+// The app builds the inbox's words the same way (lib/notification-words.ts);
+// tests/notification-words/cross-check.test.ts checks both give the same.
+// Pure TypeScript, no Deno APIs, so that test can load this file.
+//
+// Values: a name ending in _cents is integer cents, shown as euros under the
+// name without _cents (amount_cents → {amount}); "day" or a name ending in
+// _day is a Cyprus date (YYYY-MM-DD), shown as "Sat 5 Dec" / "Σάβ 5 Δεκ";
+// anything else is shown as it is, and a null as nothing (as SQL format()).
+import { formatEurosFor } from './money-format.ts';
+import { NOTIFICATION_WORDS } from './notification-words.ts';
+
+export type Language = 'en' | 'el';
+export type StoredNotification = { type: string; title: string; body: string; data: Record<string, unknown> | null };
+export type NotificationText = { title: string; body: string };
+
+/** The marker a converted writer puts in data. */
+export const VALUE_WORDS_MARKER = 'values';
+
+/** The value that chooses a plural word ({count}), per type. */
+export const PLURAL_COUNT: Record<string, string> = { competition_not_premium: 'players_needed' };
+
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** profiles.language: 'el' is Greek; none (or anything else) is English. */
+export function wordsLanguage(language: unknown): Language {
+  return language === 'el' ? 'el' : 'en';
+}
+
+export function hasValueWords(data: Record<string, unknown> | null | undefined): boolean {
+  return !!data && data.words === VALUE_WORDS_MARKER;
+}
+
+function fill(template: string, params: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => params[name] ?? '');
+}
+
+/** A push word with its {placeholders} filled. */
+export function pushWords(language: unknown, key: string, params: Record<string, string> = {}): string {
+  const words = NOTIFICATION_WORDS[wordsLanguage(language)];
+  const template = words[key];
+  if (template === undefined) throw new Error(`no push word ${key}`);
+  return fill(template, params);
+}
+
+/** "Sat 5 Dec" / "Σάβ 5 Δεκ" for a Cyprus date; anything else as it is. */
+function formatDay(value: string, language: Language): string {
+  const match = DAY.exec(value);
+  if (!match) return value;
+  const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  // The date is already Cyprus's: read at noon UTC, only its weekday is needed.
+  const weekday = new Date(Date.UTC(year, month - 1, date, 12)).getUTCDay();
+  return pushWords(language, 'dates.day', {
+    weekday: pushWords(language, `dates.weekdays.${WEEKDAYS[weekday]}`),
+    date: String(date),
+    month: pushWords(language, `dates.months.${MONTHS[month - 1]}`),
+  });
+}
+
+function params(data: Record<string, unknown>, language: Language): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [name, value] of Object.entries(data)) {
+    if (name.endsWith('_cents')) {
+      out[name.slice(0, -'_cents'.length)] = Number.isInteger(value) ? formatEurosFor(value as number, language) : String(value ?? '');
+    } else if ((name === 'day' || name.endsWith('_day')) && typeof value === 'string') {
+      out[name] = formatDay(value, language);
+    } else {
+      out[name] = value === null || value === undefined ? '' : String(value);
+    }
+  }
+  return out;
+}
+
+/** The words for a converted notification, or null when there are none. */
+function built(n: StoredNotification, language: Language): NotificationText | null {
+  const data = n.data ?? {};
+  const words = NOTIFICATION_WORDS[language];
+  const base = typeof data.variant === 'string' ? `${n.type}.${data.variant}` : n.type;
+  const values = params(data, language);
+  const countName = PLURAL_COUNT[n.type];
+  if (countName !== undefined) values.count = values[countName] ?? '';
+
+  const title = words[`${base}.title`];
+  let body = words[`${base}.body`];
+  if (body === undefined && words[`${base}.body_other`] !== undefined) {
+    const form = new Intl.PluralRules(language).select(Number(values.count));
+    body = words[`${base}.body_${form}`] ?? words[`${base}.body_other`];
+  }
+  if (title === undefined || body === undefined) return null;
+  return { title: fill(title, values), body: fill(body, values) };
+}
+
+/** What a notification says to a player whose profiles.language is `language`. */
+export function notificationText(n: StoredNotification, language: unknown): NotificationText {
+  const stored = { title: n.title, body: n.body };
+  if (!hasValueWords(n.data)) return stored;
+  return built(n, wordsLanguage(language)) ?? stored;
+}

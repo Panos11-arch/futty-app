@@ -26,6 +26,7 @@ import {
   type DiscTeam,
   type InboxGroup,
 } from '@/lib/notification-inbox';
+import { notificationText } from '@/lib/notification-words';
 import { notificationLabel, type AppNotification } from '@/lib/notifications';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -65,6 +66,8 @@ export function NotificationGroup({
   const [marking, setMarking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [newest] = group.items;
+  // N4c-1a: built from its values in the app's language, or as stored.
+  const newestText = notificationText(newest);
   const count = group.items.length;
   const unread = group.unreadIds.length > 0;
   const icon = iconFor(group.type);
@@ -117,7 +120,7 @@ export function NotificationGroup({
             style={({ pressed }) => [styles.head, pressed && styles.pressed]}>
             <View style={styles.titleLine}>
               <Text variant={unread ? 'headline' : 'body'} numberOfLines={1} style={styles.shrink}>
-                {newest.title}
+                {newestText.title}
               </Text>
               <StatusPill label={`×${count}`} tone={icon.tone} size="sm" testID={`notifications-group-count-${id}`} />
               <View style={styles.flex} />
@@ -127,7 +130,7 @@ export function NotificationGroup({
               {unread ? <UnreadDot /> : null}
             </View>
             <Text variant="callout" tone="inkMuted" numberOfLines={2}>
-              {open ? groupOpenLine(counts) : newest.body}
+              {open ? groupOpenLine(counts) : newestText.body}
             </Text>
           </Pressable>
         </View>
@@ -211,6 +214,7 @@ function GroupItem({
   const { t } = useTranslation();
   const unread = !item.read_at;
   const disc = discFor(item);
+  const text = notificationText(item);
   return (
     <View testID={`notifications-row-${item.id}`} style={styles.item}>
       <View style={styles.itemTop}>
@@ -228,7 +232,7 @@ function GroupItem({
         <Pressable
           testID={`notifications-row-open-${item.id}`}
           accessibilityRole="button"
-          accessibilityLabel={t(unread ? 'inbox.rowLabelUnread' : 'inbox.rowLabel', { title: item.title, body: item.body })}
+          accessibilityLabel={t(unread ? 'inbox.rowLabelUnread' : 'inbox.rowLabel', { title: text.title, body: text.body })}
           onPress={onOpen}
           style={({ pressed }) => [styles.itemMain, pressed && styles.pressed]}>
           {unread ? (
@@ -237,7 +241,7 @@ function GroupItem({
             </View>
           ) : null}
           <Text variant="callout" style={styles.flex}>
-            {item.body}
+            {text.body}
           </Text>
           <Text variant="caption" tone="muted" tabular>
             {inboxTimeLabel(item.created_at)}

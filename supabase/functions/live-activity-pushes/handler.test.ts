@@ -29,6 +29,7 @@ function setup(due: DueItem[], answer: (token: string) => ApnsResult | Error = (
   db.respond('live_activity_sent', null);
   db.respond('live_activity_start_token_result', null);
   db.respond('live_activity_token_gone', null);
+  db.respond('profile_languages', {});
   const calls: Call[] = [];
   const send: ApnsSend = (token, payload, { environment }) => {
     calls.push({ token, payload, environment });
@@ -173,4 +174,42 @@ Deno.test('one failing item doesn\'t stop the others; nothing due sends nothing'
   const empty = setup([]);
   deepStrictEqual(await runLiveActivityPushes(empty.deps), { started: 0, updated: 0, ended: 0, failed: 0 });
   strictEqual(empty.calls.length, 0);
+});
+
+// N4c-1a: the start alert's words come from the server copy of the words
+// files, in the player's profiles.language (none = English).
+Deno.test('N4c-1a: the start alert in each language', () => {
+  deepStrictEqual(startPayload(props(), NOW, 'el').aps.alert, { title: 'Επόμενος αγώνας', body: 'Kato Park, 20:00' });
+  deepStrictEqual(startPayload(props({ venue: null }), NOW, 'el').aps.alert, { title: 'Επόμενος αγώνας', body: '20:00' });
+  deepStrictEqual(startPayload(props(), NOW, 'en').aps.alert, { title: 'Next game', body: 'Kato Park, 20:00' });
+  deepStrictEqual(startPayload(props(), NOW, null).aps.alert, { title: 'Next game', body: 'Kato Park, 20:00' });
+});
+
+Deno.test('N4c-1a: a start reads the players\' languages once, and each player gets theirs', async () => {
+  const s = setup([
+    { kind: 'start', bookingId: 'b1', profileId: 'p-el', tokens: [{ token: 't1', environment: null }], props: props() },
+    { kind: 'start', bookingId: 'b1', profileId: 'p-none', tokens: [{ token: 't2', environment: null }], props: props() },
+  ]);
+  s.db.respond('profile_languages', { 'p-el': 'el' });
+  await runLiveActivityPushes(s.deps);
+  deepStrictEqual(s.db.callsTo('profile_languages').map((c) => c.args), [{ p_profile_ids: ['p-el', 'p-none'] }]);
+  const alerts = s.calls.map((c) => (c.payload as ReturnType<typeof startPayload>).aps.alert);
+  deepStrictEqual(alerts, [
+    { title: 'Επόμενος αγώνας', body: 'Kato Park, 20:00' },
+    { title: 'Next game', body: 'Kato Park, 20:00' },
+  ]);
+});
+
+Deno.test('N4c-1a: if the languages can\'t be read (before the migration), the alert is English', async () => {
+  const s = setup([{ kind: 'start', bookingId: 'b1', profileId: 'p-el', tokens: [{ token: 't1', environment: null }], props: props() }]);
+  s.db.fail('profile_languages', 'function public.profile_languages does not exist');
+  const summary = await runLiveActivityPushes(s.deps);
+  strictEqual(summary.started, 1);
+  deepStrictEqual((s.calls[0].payload as ReturnType<typeof startPayload>).aps.alert, { title: 'Next game', body: 'Kato Park, 20:00' });
+});
+
+Deno.test('N4c-1a: no start due, no language read', async () => {
+  const s = setup([{ kind: 'update', bookingId: 'b1', profileId: 'p1', token: 't1', environment: null, props: props() }]);
+  await runLiveActivityPushes(s.deps);
+  strictEqual(s.db.callsTo('profile_languages').length, 0);
 });

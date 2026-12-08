@@ -1543,5 +1543,70 @@
       "venueCancels": "If the venue cancels, you get your whole share back.",
       "venueCutoff": "Each venue sets its own cutoff. Your booking shows it."
     }
+  },
+  "push": {
+    "dates": {
+      "day": "{weekday} {date} {month}",
+      "weekdays": {
+        "sun": "Sun",
+        "mon": "Mon",
+        "tue": "Tue",
+        "wed": "Wed",
+        "thu": "Thu",
+        "fri": "Fri",
+        "sat": "Sat"
+      },
+      "months": {
+        "jan": "Jan",
+        "feb": "Feb",
+        "mar": "Mar",
+        "apr": "Apr",
+        "may": "May",
+        "jun": "Jun",
+        "jul": "Jul",
+        "aug": "Aug",
+        "sep": "Sep",
+        "oct": "Oct",
+        "nov": "Nov",
+        "dec": "Dec"
+      }
+    },
+    "premium_ended": {
+      "title": "Premium ended",
+      "body": "Renew within 7 days to keep playing in {competitions}"
+    },
+    "competition_not_premium": {
+      "league": {
+        "title": "Forfeit: not enough Premium players",
+        "body_one": "{short_side} didn't have {count} players with Premium at kickoff, so {other_side} win by forfeit.",
+        "body_other": "{short_side} didn't have {count} players with Premium at kickoff, so {other_side} win by forfeit."
+      },
+      "tournament_one_short": {
+        "title": "Not enough Premium players",
+        "body_one": "{short_side} didn't have {count} players with Premium at kickoff. The organiser will set the result.",
+        "body_other": "{short_side} didn't have {count} players with Premium at kickoff. The organiser will set the result."
+      },
+      "tournament_both_short": {
+        "title": "Not enough Premium players",
+        "body": "Neither team had enough players with Premium at kickoff. The organiser will set the result."
+      }
+    },
+    "match_score_rejected": {
+      "title": "Your score was rejected",
+      "body": "Check it and fix it."
+    },
+    "booking_invite_declined": {
+      "title": "Game invite",
+      "body": "{name} declined your game invite for {day} at {time}."
+    },
+    "credit_released": {
+      "title": "Credit released",
+      "body": "Your {amount} credit at {venue} can be used again."
+    },
+    "next_game_lock_screen": {
+      "title": "Next game",
+      "body": "{venue}, {time}",
+      "body_no_venue": "{time}"
+    }
   }
 }

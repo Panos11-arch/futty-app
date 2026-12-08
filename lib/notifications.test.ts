@@ -469,3 +469,26 @@ describe('bought credit refunded or disputed (C1)', () => {
     expect(notificationLabel(type)).toBe(el);
   });
 });
+
+// N4c-1a: premium_ended and competition_not_premium push now, with a switch
+// each (Panos, 8 December; categories my call), on until switched off.
+describe('premium_ended and competition_not_premium switches', () => {
+  const types = [
+    { type: 'match_score_rejected', always_sent: false },
+    { type: 'competition_not_premium', always_sent: false, default_enabled: true },
+    { type: 'premium_offers', always_sent: false, default_enabled: false },
+    { type: 'premium_ended', always_sent: false, default_enabled: true },
+  ];
+
+  it('premium_ended is in Premium after offers; competition_not_premium is in Your games', () => {
+    expect(groupSwitchableTypes(types)).toEqual([
+      { key: 'games', types: ['match_score_rejected', 'competition_not_premium'] },
+      { key: 'premium', types: ['premium_offers', 'premium_ended'] },
+    ]);
+  });
+
+  it('both are on with no saved row; offers stay off; a saved row wins', () => {
+    expect(withDefaults(types, {})).toEqual({ premium_offers: false });
+    expect(withDefaults(types, { premium_ended: false })).toEqual({ premium_offers: false, premium_ended: false });
+  });
+});

@@ -95,6 +95,11 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     why: "The Premium grace for leagues and tournaments (Panos, 7 December; docs/specs/match-record.md 1q, public.premium_eligible), not a spec 13 app_rules rule. A change to the grace needs this line, lib/terms-el.ts and the site's terms changed too.",
   },
   {
+    file: 'supabase/functions/_shared/notification-words.ts',
+    text: 'Renew within 7 days to keep playing in {competitions}',
+    why: "N4c-1a: the premium_ended push, generated from lib/i18n/en.json, word for word what profiles_premium_ended_notify writes. The same Premium grace as lib/terms.ts (public.premium_eligible), not a spec 13 app_rules rule; a change to the grace needs push.premium_ended.body in en.json and el.json changed too.",
+  },
+  {
     file: 'lib/posts/guidelines.ts',
     text: 'We act on every report within 24 hours',
     why: "The founders' response time for reports (S7b step, decided by Panos and Anghelo: \"we act on every report within 24 hours; the terms will say 24 hours\"). A promise in the guidelines and the terms, not a spec 13 rule; the queue highlights items over 12 hours from the server's over_12h.",

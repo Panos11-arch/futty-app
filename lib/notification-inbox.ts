@@ -8,6 +8,7 @@ import { cyprusDateKey } from '@/lib/days';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { getPublicNames } from '@/lib/match/profile-api';
+import { notificationText } from '@/lib/notification-words';
 import { notificationLabel, type AppNotification, type NotificationType } from '@/lib/notifications';
 import { supabase } from '@/lib/supabase';
 
@@ -98,12 +99,14 @@ export function groupOpenLine({ games: g, count }: { games: number; count: numbe
 /** A closed group for screen readers: its type, count, read or unread, then its newest item. */
 export function groupLabel(g: InboxGroup): string {
   const [newest] = g.items;
+  // N4c-1a: built from its values in the app's language, or as stored.
+  const text = notificationText(newest);
   return t('inbox.groupLabel', {
     type: notificationLabel(g.type),
     updates: updates(g.items.length),
     state: g.unreadIds.length > 0 ? t('inbox.unread') : t('inbox.read'),
-    title: newest.title,
-    body: newest.body,
+    title: text.title,
+    body: text.body,
   });
 }
 
