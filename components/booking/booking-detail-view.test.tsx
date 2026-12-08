@@ -1050,10 +1050,11 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     expect(within(card).getByText('Kickoff 19:00')).toBeTruthy();
     // The card replaces the countdown.
     expect(screen.queryByText(/Free cancellation ends/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cancel my spot · €6.45 back' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel my spot' })).toBeTruthy();
+    expect(screen.getByTestId('booking-detail-cancel-my-spot-back')).toHaveTextContent('€6.45 back to your card');
   });
 
-  it('window 2: "Now" on the fee; the button says €5.95 back', async () => {
+  it('window 2: "Now" on the fee; the line under the button says €5.95 back', async () => {
     const detail = newPolicy({
       moments: moments({ free_until: null }),
       cancelPreview: preview({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 }),
@@ -1064,10 +1065,11 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     expect(within(fee).getByText('Now')).toBeTruthy();
     expect(within(fee).getByText('3 h left')).toBeTruthy();
     expect(screen.queryByText(/Cancel in the next/)).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cancel my spot · €5.95 back' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel my spot' })).toBeTruthy();
+    expect(screen.getByTestId('booking-detail-cancel-my-spot-back')).toHaveTextContent('€5.95 back to your card');
   });
 
-  it('no refund: only "No refund" (now) and kickoff; the button says nothing back', async () => {
+  it('no refund: only "No refund" (now) and kickoff; the line under the button says nothing back', async () => {
     const detail = newPolicy({
       moments: moments({ free_until: null, fee_until: at(-10) }),
       next_cutoff: null,
@@ -1077,7 +1079,8 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     expect(screen.queryByTestId('booking-detail-cancelling-fee')).toBeNull();
     expect(within(screen.getByTestId('booking-detail-cancelling-none')).getByText('Now')).toBeTruthy();
     expect(screen.queryByText('Cancelling now gives no money back.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Cancel my spot · nothing back' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Cancel my spot' })).toBeTruthy();
+    expect(screen.getByTestId('booking-detail-cancel-my-spot-back')).toHaveTextContent('Nothing back');
   });
 
   it('no free hour (booked inside the cutoff): no free line', async () => {
@@ -1103,6 +1106,7 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     await render(<BookingDetailView {...props(old)} />);
     expect(screen.queryByTestId('booking-detail-cancelling')).toBeNull();
     expect(screen.getByRole('button', { name: 'Cancel my spot' })).toBeTruthy();
+    expect(screen.queryByTestId('booking-detail-cancel-my-spot-back')).toBeNull();
   });
 
   it('in Greek', async () => {
@@ -1115,6 +1119,7 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     expect(screen.getByText('Δωρεάν ακύρωση έως 10:42')).toBeTruthy();
     expect(screen.getByText('Χρέωση ακύρωσης 0,50 € έως 13:00')).toBeTruthy();
     expect(screen.getByText('Επιστροφή 5,95 € στην κάρτα σου')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Ακύρωση θέσης · επιστροφή 6,45 €' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ακύρωση θέσης' })).toBeTruthy();
+    expect(screen.getByTestId('booking-detail-cancel-my-spot-back')).toHaveTextContent('Επιστροφή 6,45 € στην κάρτα σου');
   });
 });

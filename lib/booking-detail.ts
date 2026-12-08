@@ -241,30 +241,30 @@ export function countdownLabel(detail: BookingDetailData, now: Date): string | n
   return t(payAll ? 'cancel.countdown.creditPayAll' : 'cancel.countdown.credit', { time, venue: venue.name, fee });
 }
 
-/** P1b: the cancel button says what cancelling the caller's spot gives back
- *  now, from the server's own line in the my_spot quote. Plain "Cancel my
- *  spot" when there's no quote, or nothing was paid. */
-export function cancelMySpotLabel(preview: CancellationQuote | null | undefined): string {
-  const plain = 'Cancel my spot';
+/** P1b: the line under "Cancel my spot" says what cancelling the caller's
+ *  spot gives back now, from the server's own line in the my_spot quote.
+ *  The button itself stays short so it fits at 200% text. Null (no line)
+ *  when there's no quote, or nothing was paid. */
+export function cancelMySpotBack(preview: CancellationQuote | null | undefined): string | null {
   const own = preview?.lines.find((l) => l.share_id !== null);
-  if (!own) return plain;
+  if (!own) return null;
   switch (own.action) {
     case 'release':
-      return own.refund_cents > 0 ? t('cancel.button.back', { amount: formatEuros(own.refund_cents) }) : plain;
+      return own.refund_cents > 0 ? t('cancel.cardBack', { amount: formatEuros(own.refund_cents) }) : null;
     case 'keep_and_refund': {
       const card = own.refund_cents;
       const credit = own.credit_cents;
       const cash = own.cash_back_cents ?? 0;
-      if (card > 0 && credit > 0) return t('cancel.button.backBoth', { card: formatEuros(card), credit: formatEuros(credit) });
-      if (card > 0) return t('cancel.button.back', { amount: formatEuros(card) });
-      if (credit > 0) return t('cancel.button.backCredit', { amount: formatEuros(credit) });
-      if (cash > 0) return t('cancel.button.backCash', { amount: formatEuros(cash) });
-      return t('cancel.button.nothing');
+      if (card > 0 && credit > 0) return t('cancel.mySpot.both', { card: formatEuros(card), credit: formatEuros(credit) });
+      if (card > 0) return t('cancel.cardBack', { amount: formatEuros(card) });
+      if (credit > 0) return t('cancel.creditBack', { amount: formatEuros(credit) });
+      if (cash > 0) return t('cancel.mySpot.cash', { amount: formatEuros(cash) });
+      return t('cancel.mySpot.nothing');
     }
     case 'keep':
-      return t('cancel.button.nothing');
+      return t('cancel.mySpot.nothing');
     default:
-      return plain;
+      return null;
   }
 }
 

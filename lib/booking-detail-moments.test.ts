@@ -1,7 +1,7 @@
 // P1b: the booking's "Cancelling" card and the cancel button's words (spec 13
 // "Venue cancellation policy", decided by Panos, 7 December, "What players see").
 import type { CancellationMoments } from './booking-actions';
-import { cancelMySpotLabel, countdownLabel, describeQuote, fetchBookingDetail, momentsApply, type BookingDetailData } from './booking-detail';
+import { cancelMySpotBack, countdownLabel, describeQuote, fetchBookingDetail, momentsApply, type BookingDetailData } from './booking-detail';
 import { line, mySpotQuote, playerDetail } from './booking-detail.fixtures';
 import { v2Fixture } from './booking-opposition.fixtures';
 import { i18n } from '@/lib/i18n';
@@ -61,44 +61,57 @@ describe('momentsApply', () => {
   });
 });
 
-describe('cancelMySpotLabel: the button says what you get back now', () => {
+describe('cancelMySpotBack: the line under "Cancel my spot" says what you get back now', () => {
   const quote = (overrides: Parameters<typeof line>[0]) => mySpotQuote({ lines: [line(overrides)] });
 
   it('free hour: the whole share back', () => {
-    expect(cancelMySpotLabel(quote({ profile_id: 'p2', window: 'free', action: 'release', paid_cents: 645, value_cents: 645, refund_cents: 645 })))
-      .toBe('Cancel my spot · €6.45 back');
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', window: 'free', action: 'release', paid_cents: 645, value_cents: 645, refund_cents: 645 })))
+      .toBe('€6.45 back to your card');
   });
 
   it('window 2 (worked example 1): €5.95 back', () => {
-    expect(cancelMySpotLabel(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 })))
-      .toBe('Cancel my spot · €5.95 back');
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 })))
+      .toBe('€5.95 back to your card');
   });
 
   it('window 2, credit and card (worked example 3)', () => {
-    expect(cancelMySpotLabel(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 145, credit_used_cents: 500,
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 145, credit_used_cents: 500,
       value_cents: 645, kept_cents: 50, refund_cents: 95, credit_cents: 500 })))
-      .toBe('Cancel my spot · €0.95 + €5.00 credit back');
+      .toBe('€0.95 back to your card, €5.00 to your credit');
   });
 
   it('window 2, credit only (worked example 2)', () => {
-    expect(cancelMySpotLabel(quote({ profile_id: 'p2', action: 'keep_and_refund', credit_used_cents: 645, value_cents: 645,
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', action: 'keep_and_refund', credit_used_cents: 645, value_cents: 645,
       kept_cents: 50, credit_cents: 595 })))
-      .toBe('Cancel my spot · €5.95 back to credit');
+      .toBe('€5.95 back to your credit');
   });
 
   it('after the cutoff: nothing back', () => {
-    expect(cancelMySpotLabel(quote({ profile_id: 'p2', window: 'late', action: 'keep', paid_cents: 645, value_cents: 645, kept_cents: 645 })))
-      .toBe('Cancel my spot · nothing back');
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', window: 'late', action: 'keep', paid_cents: 645, value_cents: 645, kept_cents: 645 })))
+      .toBe('Nothing back');
   });
 
-  it('no quote: the plain label', () => {
-    expect(cancelMySpotLabel(null)).toBe('Cancel my spot');
+  it('cash: what the venue hands back', () => {
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', action: 'keep_and_refund', value_cents: 645, kept_cents: 50, cash_back_cents: 595 })))
+      .toBe('€5.95 back in cash');
+  });
+
+  it('no quote, or no line of my own: no line', () => {
+    expect(cancelMySpotBack(null)).toBeNull();
+    expect(cancelMySpotBack(mySpotQuote({ lines: [] }))).toBeNull();
   });
 
   it('in Greek', async () => {
     await i18n.changeLanguage('el');
-    expect(cancelMySpotLabel(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 })))
-      .toBe('Ακύρωση θέσης · επιστροφή 5,95 €');
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 645, value_cents: 645, kept_cents: 50, refund_cents: 595 })))
+      .toBe('Επιστροφή 5,95 € στην κάρτα σου');
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', action: 'keep_and_refund', paid_cents: 145, credit_used_cents: 500,
+      value_cents: 645, kept_cents: 50, refund_cents: 95, credit_cents: 500 })))
+      .toBe('Επιστροφή 0,95 € στην κάρτα σου και 5,00 € στην πίστωσή σου');
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', action: 'keep_and_refund', value_cents: 645, kept_cents: 50, cash_back_cents: 595 })))
+      .toBe('Επιστροφή 5,95 € σε μετρητά');
+    expect(cancelMySpotBack(quote({ profile_id: 'p2', window: 'late', action: 'keep', paid_cents: 645, value_cents: 645, kept_cents: 645 })))
+      .toBe('Χωρίς επιστροφή χρημάτων');
   });
 });
 
