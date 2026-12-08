@@ -446,7 +446,7 @@ A player who cancels in the first hour gets everything back. After that €1 is 
 
 **Agreed rules around the table:**
 - **Cancelling releases the spot**, and the remaining players are told so they can fill it.
-- **A late cancellation whose spot gets filled:** the venue keeps both payments. The player who cancelled gets nothing back.
+- **A late cancellation whose spot gets filled:** before the venue cancellation policy, the venue kept both payments and the player who cancelled got nothing back. Since 8 December (new-policy bookings), the player who cancelled gets his share back minus the booking's fee once the new player has paid (see "A late canceller whose spot is filled" under "Venue cancellation policy"), so the venue is paid once.
 - **The venue warns of bad conditions:** normal rules still apply. The warning exists so players can cancel before the 6-hour cutoff.
 - **The venue cancels a booking:** every player gets their whole share back, by card refund (5–10 working days) or as venue credit, their choice.
   - Stripe's €0.35 per player is **taken off the venue's next payout**.
