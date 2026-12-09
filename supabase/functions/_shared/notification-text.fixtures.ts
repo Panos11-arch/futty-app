@@ -213,7 +213,7 @@ export const FIXTURES: Fixture[] = [
     body: 'Maria liked your post',
     data: { words: 'values', post_id: 'po1', profileId: 'p1', name: 'Maria' },
     en: { title: 'New like', body: 'Maria liked your post' },
-    el: { title: 'Νέο «μου αρέσει»', body: 'Maria: «μου αρέσει» στην ανάρτησή σου' },
+    el: { title: 'Νέο «μου αρέσει»', body: 'Maria πάτησε «μου αρέσει» στην ανάρτησή σου' },
   },
   {
     name: 'post_commented',
@@ -421,7 +421,7 @@ export const FIXTURES: Fixture[] = [
       time: '18:00',
     },
     en: { title: 'Needs a Goalkeeper', body: 'maria7 needs a Goalkeeper — 5-a-side at Kato Park, Sat 18:00' },
-    el: { title: 'Ζητείται άτομο για Τέρμα', body: 'maria7 ψάχνει άτομο για Τέρμα — 5-a-side στο Kato Park, Σάβ 18:00' },
+    el: { title: 'Ζητείται άτομο για τέρμα', body: 'maria7 ψάχνει άτομο για τέρμα — 5-a-side στο Kato Park, Σάβ 18:00' },
   },
   {
     name: 'squad_post, players with a position, Striker',
@@ -439,7 +439,7 @@ export const FIXTURES: Fixture[] = [
       time: '09:30',
     },
     en: { title: 'Needs a Striker', body: 'Someone needs a Striker — 7-a-side at a venue, Sun 09:30' },
-    el: { title: 'Ζητείται άτομο για Επίθεση', body: 'Someone ψάχνει άτομο για Επίθεση — 7-a-side στο a venue, Κυρ 09:30' },
+    el: { title: 'Ζητείται άτομο για επίθεση', body: 'Someone ψάχνει άτομο για επίθεση — 7-a-side στο a venue, Κυρ 09:30' },
   },
   {
     name: 'squad_post, players',
@@ -512,7 +512,7 @@ export const FIXTURES: Fixture[] = [
     body: 'Your "players" post found a match.',
     data: { words: 'values', postId: 'sp1', postType: 'players', variant: 'matched_players' },
     en: { title: 'Your post was matched', body: 'Your "players" post found a match.' },
-    el: { title: 'Η ανάρτησή σου ταίριαξε', body: 'Η ανάρτησή σου «Ζητούνται παίκτες» ταίριαξε.' },
+    el: { title: 'Βρέθηκε ταίρι', body: 'Βρέθηκαν παίκτες για την ανάρτησή σου «Ζητούνται παίκτες».' },
   },
   {
     name: 'squad_post, matched opposition',
@@ -521,7 +521,7 @@ export const FIXTURES: Fixture[] = [
     body: 'Your "opposition" post found a match.',
     data: { words: 'values', postId: 'sp1', postType: 'opposition', variant: 'matched_opposition' },
     en: { title: 'Your post was matched', body: 'Your "opposition" post found a match.' },
-    el: { title: 'Η ανάρτησή σου ταίριαξε', body: 'Η ανάρτησή σου «Ζητείται αντίπαλη ομάδα» ταίριαξε.' },
+    el: { title: 'Βρέθηκε ταίρι', body: 'Βρέθηκε αντίπαλη ομάδα για την ανάρτησή σου «Ζητείται αντίπαλη ομάδα».' },
   },
   {
     name: 'squad_post, confirmed',
