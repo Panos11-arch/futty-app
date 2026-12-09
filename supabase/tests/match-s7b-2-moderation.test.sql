@@ -177,6 +177,10 @@ begin
   assert (tests.last_notification(ann, 'content_hidden')).title = 'Post hidden', 'the notice title';
   assert (tests.last_notification(ann, 'content_hidden')).body
     = 'Your post is hidden while we review it. Appeal: safety@futty.app', 'the notice text, with the appeal address';
+  -- N4c-1b: the variant and values the words are built from.
+  assert (tests.last_notification(ann, 'content_hidden')).data - 'post_id'
+    = '{"words": "values", "variant": "post", "appeal_email": "safety@futty.app"}'::jsonb,
+    format('N4c-1b values, got %s', (tests.last_notification(ann, 'content_hidden')).data);
   -- Once only: a 4th report doesn't tell them again.
   perform tests.s7m_report(bob, 'post', p);
   perform tests.s7m_report(cat, 'post', p);
@@ -191,6 +195,9 @@ begin
   assert tests.notified(bob, 'content_hidden') = 1, 'the comment''s author is told';
   assert (tests.last_notification(bob, 'content_hidden')).body
     = 'Your comment is hidden while we review it. Appeal: safety@futty.app', 'the comment notice text';
+  assert (tests.last_notification(bob, 'content_hidden')).data
+    = jsonb_build_object('comment_id', c, 'words', 'values', 'variant', 'comment', 'appeal_email', 'safety@futty.app'),
+    format('N4c-1b values, got %s', (tests.last_notification(bob, 'content_hidden')).data);
   assert tests.s7m_value(cat, format('select count(*) from public.post_comments_page(%L)', q))::int = 0, 'hidden from others';
   delete from public.reports where context_id in (p, c);
   delete from public.posts where id in (p, q);
@@ -289,18 +296,29 @@ begin
   n := tests.last_notification(ann, 'content_removed');
   assert n.title = 'Post removed' and n.body = 'Your post was removed: Hate speech. Appeal: safety@futty.app',
     format('statement of reasons: %s / %s', n.title, n.body);
+  -- N4c-1b: the variant and values; the reason as typed.
+  assert n.data = jsonb_build_object('post_id', p, 'action_id', a, 'words', 'values', 'variant', 'post',
+                                     'reason', 'Hate speech', 'appeal_email', 'safety@futty.app'),
+    format('N4c-1b values, got %s', n.data);
   assert (select always_sent from public.notification_types where type = 'content_removed'), 'always sent';
   assert not exists (select 1 from public.reports where context_id = p and resolved_at is null), 'its reports are resolved';
 
   perform tests.s7m_value(boss, format($q$select public.admin_moderate('comment', %L, 'remove', 'Insult')$q$, c));
   assert (tests.last_notification(bob, 'content_removed')).body = 'Your comment was removed: Insult. Appeal: safety@futty.app',
     'a removed comment''s statement';
+  assert (tests.last_notification(bob, 'content_removed')).data - 'action_id'
+    = jsonb_build_object('comment_id', c, 'words', 'values', 'variant', 'comment', 'reason', 'Insult',
+                         'appeal_email', 'safety@futty.app'),
+    format('N4c-1b values, got %s', (tests.last_notification(bob, 'content_removed')).data);
   perform tests.s7m_value(boss, format($q$select public.admin_moderate('post', %L, 'restore', 'Appeal upheld')$q$, p));
   assert (select hidden_reason from public.posts where id = p) is null, 'restored';
 
   perform tests.s7m_value(boss, format($q$select public.admin_moderate('profile', %L, 'warn', 'Spam')$q$, ann));
   assert (tests.last_notification(ann, 'account_warned')).body = 'You broke our community guidelines: Spam. Appeal: safety@futty.app',
     'a warning''s statement';
+  assert (tests.last_notification(ann, 'account_warned')).data - 'action_id'
+    = '{"words": "values", "reason": "Spam", "appeal_email": "safety@futty.app"}'::jsonb,
+    format('N4c-1b values, got %s', (tests.last_notification(ann, 'account_warned')).data);
   assert tests.error_as(boss, format($q$select public.admin_moderate('profile', %L, 'remove', 'x')$q$, ann)) = 'invalid_action',
     'remove is for posts and comments';
   assert tests.error_as(boss, format($q$select public.admin_moderate('post', %L, 'explode', 'x')$q$, p)) = 'invalid_action',
@@ -341,6 +359,15 @@ begin
   n := tests.last_notification(bob, 'account_restricted');
   assert n.title = 'Account suspended' and n.body like 'You can''t post, comment or like until %: Spam. Appeal: safety@futty.app',
     format('suspension statement: %s', n.body);
+  -- N4c-1b: the exact Cyprus end, year included, the same in every language
+  -- (a DSA statement of reasons), and it is the one the English shows.
+  assert n.data - array['action_id', 'until'] = jsonb_build_object('words', 'values', 'variant', 'suspend',
+           'reason', 'Spam', 'appeal_email', 'safety@futty.app',
+           'until_date', to_char((now() + interval '7 days') at time zone 'Asia/Nicosia', 'DD/MM/YYYY'),
+           'until_time', to_char((now() + interval '7 days') at time zone 'Asia/Nicosia', 'HH24:MI')),
+    format('N4c-1b values, got %s', n.data);
+  assert n.body = format('You can''t post, comment or like until %s %s: Spam. Appeal: safety@futty.app',
+                         n.data ->> 'until_date', n.data ->> 'until_time'), 'the English shows those values';
   assert tests.s7m_post_error(bob) = 'account_suspended', 'suspended: no posting';
   assert tests.s7m_comment_error(bob, ann_post) = 'account_suspended', 'suspended: no comments';
   assert tests.error_as(bob, format('select public.toggle_like(%L)', ann_post)) = 'account_suspended', 'suspended: no likes';
@@ -357,6 +384,9 @@ begin
   assert exists (select 1 from public.notifications where profile_id = bob and type = 'account_restricted'
                  and title = 'Account banned' and body = 'You can no longer post, comment or like: Threats. Appeal: safety@futty.app'),
     'ban statement';
+  assert (select data - 'action_id' from public.notifications where profile_id = bob and title = 'Account banned')
+    = '{"words": "values", "variant": "ban", "reason": "Threats", "appeal_email": "safety@futty.app"}'::jsonb,
+    'N4c-1b values for a ban';
   assert tests.s7m_post_error(bob) = 'account_banned', 'banned: no posting';
   assert tests.s7m_comment_error(bob, ann_post) = 'account_banned', 'banned: no comments';
   assert tests.error_as(bob, format('select public.toggle_like(%L)', ann_post)) = 'account_banned', 'banned: no likes';

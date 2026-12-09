@@ -454,6 +454,9 @@ begin
   assert tests.i1_notified(captain, 'team_invite_declined') = 1, 'the captain is told once about the team';
   assert (select body from public.notifications where profile_id = captain and type = 'team_invite_declined')
     = 'Andreas declined to join Latsia FC.', 'the team words';
+  assert (select (data ->> 'words', data ->> 'name', data ->> 'team') from public.notifications
+          where profile_id = captain and type = 'team_invite_declined') = ('values'::text, 'Andreas'::text, 'Latsia FC'::text),
+    'N4c-1b values for the team decline';
 
   -- Turned off: still in his list, never pushed.
   insert into public.notification_settings (profile_id, type, enabled) values (captain, 'team_invite_declined', false);

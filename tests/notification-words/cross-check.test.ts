@@ -86,4 +86,50 @@ describe('the inbox words', () => {
     expect(hasValueWords({ words: 'other' })).toBe(false);
     expect(hasValueWords(null)).toBe(false);
   });
+
+  // N4c-1b: codes, weekdays, an empty body and text as typed.
+  it("a code is its word in the app's language, or as stored when it has no word", async () => {
+    const n = (game_code: unknown) => ({
+      type: 'futty_games',
+      title: 'x',
+      body: '',
+      data: { words: 'values', variant: 'friend_beat', name: 'Maria', game_code },
+    });
+    expect(notificationText(n('quiz')).title).toBe('Maria beat your score in Quiz');
+    expect(notificationText(n('duo')).title).toBe('Maria beat your score in duo');
+    expect(notificationText(n(null)).title).toBe('Maria beat your score in ');
+    await i18n.changeLanguage('el');
+    expect(notificationText(n('quiz')).title).toBe('Maria ξεπέρασε το σκορ σου στο «Κουίζ»');
+    expect(notificationText(n('duo')).title).toBe('Maria ξεπέρασε το σκορ σου στο «duo»');
+    expect(server.notificationText(n('duo'), 'el')).toEqual(notificationText(n('duo')));
+  });
+
+  it("a weekday is the Cyprus date's short weekday in both languages, the same as the push", async () => {
+    const days = ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', 'soon'];
+    const n = (day: string) => ({
+      type: 'squad_post',
+      title: 'x',
+      body: 'y',
+      data: { words: 'values', variant: 'players', name: 'M', format_code: 'f', venue: 'V', kickoff_weekday: day, time: '20:00' },
+    });
+    expect(days.map((d) => notificationText(n(d)).body.slice(-9))).toEqual([
+      'Sun 20:00', 'Mon 20:00', 'Tue 20:00', 'Wed 20:00', 'Thu 20:00', 'Fri 20:00', 'Sat 20:00', 'oon 20:00',
+    ]);
+    await i18n.changeLanguage('el');
+    for (const d of days) expect(notificationText(n(d))).toEqual(server.notificationText(n(d), 'el'));
+    expect(notificationText(n(days[6])).body).toBe('M ψάχνει παίκτες — f στο V, Σάβ 20:00');
+  });
+
+  it('words with a title and no body give an empty body, in Greek too', async () => {
+    await i18n.changeLanguage('el');
+    const n = { type: 'futty_games', title: 'x', body: '', data: { words: 'values', variant: 'streak', kind: 'streak' } };
+    expect(notificationText(n)).toEqual({ title: 'Μη χάσεις το σερί σου', body: '' });
+  });
+
+  it("a message and a moderator's reason are shown as typed, braces and all", async () => {
+    await i18n.changeLanguage('el');
+    const n = { type: 'message_new', title: 'x', body: 'y', data: { words: 'values', sender: 'Maria', message: 'Meet at {time}, $t(push.dates.day)' } };
+    expect(notificationText(n)).toEqual({ title: 'Maria', body: 'Meet at {time}, $t(push.dates.day)' });
+  });
 });
+

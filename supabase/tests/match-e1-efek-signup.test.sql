@@ -311,6 +311,7 @@ begin
   assert n.body = 'P1 accepted your invite to Soton   FC.', 'the accept line, got ' || n.body;
   assert n.data ->> 'firstName' = 'P1' and n.data ->> 'teamName' = 'Soton   FC' and n.data ->> 'tournamentId' = cup::text,
     'the app''s words come from the data, got ' || n.data::text;
+  assert n.data ->> 'words' = 'values', 'N4c-1b: the words are built from firstName and teamName, got ' || n.data::text;
 
   v := tests.e1_json(captain, format('select public.efek_my_team(%L)', team));
   assert (v ->> 'accepted')::integer = 17 and (v ->> 'waiting')::integer = 1 and not (v ->> 'complete')::boolean,
@@ -447,6 +448,7 @@ begin
   select * into n from public.notifications where profile_id = captain and type = 'team_player_left';
   assert n.body = 'P1 left Soton   FC. Invite another player.' and n.data ->> 'firstName' = 'P1',
     'the captain is told, got ' || coalesce(n.body, 'nothing');
+  assert n.data ->> 'words' = 'values' and n.data ->> 'teamName' = 'Soton   FC', 'N4c-1b: the marker, got ' || n.data::text;
   -- His place is free: the captain can invite him again.
   assert tests.error_as(captain, format('select public.invite_team_member(%L, %L)', team, p1)) is null, 'a free place again';
 

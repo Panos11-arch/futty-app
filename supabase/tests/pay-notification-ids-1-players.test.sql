@@ -50,6 +50,14 @@ language sql
 immutable
 as $$ select string_agg(k, ',' order by k) from jsonb_object_keys(p_data) k $$;
 
+-- N4c-1b: the keys squad_post's values add (checked on their own).
+create function tests.nid1_values()
+returns text[]
+language sql
+immutable
+as $$ select array['words', 'variant', 'name', 'team', 'position_code', 'level_code', 'format_code', 'venue',
+                   'kickoff_weekday', 'time'] $$;
+
 -- How many notices of this type to p_profile name any player.
 create function tests.nid1_named(p_profile uuid, p_type text)
 returns integer
@@ -101,9 +109,11 @@ begin
 
   n := tests.nid1_last(ben, 'message_new');
   assert n.data ->> 'profileId' = ana::text, format('the sender, got %s', n.data);
-  assert tests.nid1_keys(n.data) = 'conversationId,profileId', format('every other key kept, got %s', n.data);
+  -- N4c-1b: plus the values the words are built from (sender, message as typed).
+  assert tests.nid1_keys(n.data) = 'conversationId,message,profileId,sender,words', format('every other key kept, got %s', n.data);
   assert n.data ->> 'conversationId' = conv::text, 'the conversation';
   assert n.title = 'Nid Ana' and n.body = 'Kick off at 8?', 'title and body unchanged';
+  assert (n.data ->> 'sender', n.data ->> 'message') = ('Nid Ana'::text, 'Kick off at 8?'::text), 'N4c-1b: the values, as typed';
 
   -- Blocked (either way): no message, so no notice names Ana.
   perform tests.act_as(ben);
@@ -244,12 +254,48 @@ begin
   post := tests.nid1_post(poster, v_venue);
   n := tests.nid1_last(seen, 'squad_post', format($w$ n.data ->> 'postId' = %L $w$, post));
   assert n.data ->> 'profileId' = poster::text, format('the poster, got %s', n.data);
-  assert tests.nid1_keys(n.data) = 'postId,postType,profileId', format('every other key kept, got %s', n.data);
+  assert tests.nid1_keys(n.data - tests.nid1_values()) = 'postId,postType,profileId', format('every other key kept, got %s', n.data);
   assert n.data ->> 'postType' = 'players' and n.title = 'Looking for players', 'type and title unchanged';
+  assert n.data - array['postId', 'postType', 'profileId', 'kickoff_weekday', 'time'] = jsonb_build_object(
+           'words', 'values', 'variant', 'players', 'name', 'nid1_poster', 'format_code', '5-a-side',
+           'venue', (select name from public.venues where id = v_venue)),
+    format('N4c-1b values, got %s', n.data);
   assert (tests.nid1_last(young, 'squad_post')).data ->> 'profileId' = poster::text, 'a minor may see an adult';
   n := tests.nid1_last(hidden, 'squad_post');
   assert n.id is not null and not n.data ? 'profileId', format('blocked: still told, but not who, got %s', n.data);
-  assert tests.nid1_keys(n.data) = 'postId,postType', 'the other keys';
+  assert tests.nid1_keys(n.data - tests.nid1_values()) = 'postId,postType', 'the other keys';
+
+  -- N4c-1b: each created variant, with its values; the English unchanged.
+  insert into public.squad_posts (type, venue_id, scheduled_at, format, total, players_needed, posted_by, status, position_needed)
+  values ('players', v_venue, now() + interval '2 days', '5-a-side', 10, 3, poster, 'open', 'Goalkeeper')
+  returning id into post;
+  n := tests.nid1_last(seen, 'squad_post', format($w$ n.data ->> 'postId' = %L $w$, post));
+  assert (n.title, n.data ->> 'variant', n.data ->> 'position_code', n.data ->> 'name')
+       = ('Needs a Goalkeeper', 'players_position', 'Goalkeeper', 'nid1_poster'), format('a position, got %s', n.data);
+  assert n.body = format('nid1_poster needs a Goalkeeper — 5-a-side at %s, %s %s', n.data ->> 'venue',
+                         to_char((n.data ->> 'kickoff_weekday')::date, 'Dy'), n.data ->> 'time'),
+    format('the English shows the values: %s', n.body);
+  assert n.data ->> 'kickoff_weekday' = to_char((now() + interval '2 days') at time zone 'Asia/Nicosia', 'YYYY-MM-DD')
+     and n.data ->> 'time' = to_char((now() + interval '2 days') at time zone 'Asia/Nicosia', 'HH24:MI'), 'the kickoff in Cyprus time';
+  insert into public.squad_posts (type, venue_id, scheduled_at, format, total, posted_by, status, team_id, level_needed)
+  values ('opposition', v_venue, now() + interval '2 days', '5-a-side', 10, poster, 'open', team, 'Gold')
+  returning id into post;
+  n := tests.nid1_last(seen, 'squad_post', format($w$ n.data ->> 'postId' = %L $w$, post));
+  assert (n.title, n.data ->> 'variant', n.data ->> 'team', n.data ->> 'level_code', n.data ->> 'format_code')
+       = ('Looking for a Gold-level opponent', 'opposition_level', 'Nid Fives', 'Gold', '5-a-side'),
+    format('a level, got %s', n.data);
+  assert n.body like 'Nid Fives is looking for a Gold-level opponent — 5-a-side at %', format('English unchanged: %s', n.body);
+  insert into public.squad_posts (type, venue_id, scheduled_at, format, total, posted_by, status, team_id)
+  values ('opposition', v_venue, now() + interval '2 days', '5-a-side', 10, poster, 'open', team)
+  returning id into post;
+  n := tests.nid1_last(seen, 'squad_post', format($w$ n.data ->> 'postId' = %L $w$, post));
+  assert (n.title, n.data ->> 'variant', n.data ? 'level_code') = ('Looking for opposition', 'opposition', false),
+    format('no level, got %s', n.data);
+  assert n.body like 'Nid Fives wants a match — 5-a-side at %', format('English unchanged: %s', n.body);
+  update public.squad_posts set status = 'matched' where id = post;
+  n := tests.nid1_last(poster, 'squad_post', format($w$ n.data ->> 'postId' = %L $w$, post));
+  assert (n.body, n.data ->> 'variant') = ('Your "opposition" post found a match.', 'matched_opposition'),
+    format('matched opposition, got %s', n.data);
 
   -- A minor's post: an adult is told, without the minor.
   post := tests.nid1_post(kid_poster, v_venue);
@@ -269,9 +315,11 @@ begin
   insert into public.squad_post_joiners (post_id, profile_id) values (post, joiner);
   n := tests.nid1_last(poster, 'squad_post', $w$ n.title = 'New player joined' $w$);
   assert n.data ->> 'profileId' = joiner::text, format('the joiner, got %s', n.data);
-  assert tests.nid1_keys(n.data) = 'postId,postType,profileId' and n.data ->> 'postId' = post::text,
+  assert tests.nid1_keys(n.data - tests.nid1_values()) = 'postId,postType,profileId' and n.data ->> 'postId' = post::text,
     format('every other key kept, got %s', n.data);
   assert n.body = 'nid1_joiner joined your "need players" post', 'body unchanged';
+  assert (n.data ->> 'words', n.data ->> 'variant', n.data ->> 'name') = ('values', 'joined', 'nid1_joiner'),
+    format('N4c-1b values, got %s', n.data);
   delete from public.notifications where profile_id = poster and type = 'squad_post';
   insert into public.squad_post_joiners (post_id, profile_id) values (post, blocked_joiner);
   insert into public.squad_post_joiners (post_id, profile_id) values (post, kid_joiner);
@@ -284,13 +332,16 @@ begin
   update public.squad_posts set status = 'matched' where id = post;
   n := tests.nid1_last(joiner, 'squad_post', $w$ n.title = 'Game confirmed' $w$);
   assert n.data ->> 'profileId' = poster::text, format('the poster, got %s', n.data);
-  assert tests.nid1_keys(n.data) = 'postId,postType,profileId', format('every other key kept, got %s', n.data);
+  assert tests.nid1_keys(n.data - tests.nid1_values()) = 'postId,postType,profileId', format('every other key kept, got %s', n.data);
+  assert (n.data ->> 'words', n.data ->> 'variant') = ('values', 'confirmed'), format('N4c-1b values, got %s', n.data);
   assert (tests.nid1_last(kid_joiner, 'squad_post', $w$ n.title = 'Game confirmed' $w$)).data ->> 'profileId' = poster::text,
     'a minor may see the adult poster';
   n := tests.nid1_last(blocked_joiner, 'squad_post', $w$ n.title = 'Game confirmed' $w$);
   assert n.id is not null and not n.data ? 'profileId', format('blocked: not who, got %s', n.data);
   n := tests.nid1_last(poster, 'squad_post', $w$ n.title = 'Your post was matched' $w$);
-  assert n.id is not null and tests.nid1_keys(n.data) = 'postId,postType', format('the poster''s own: unchanged, got %s', n.data);
+  assert n.id is not null and tests.nid1_keys(n.data - tests.nid1_values()) = 'postId,postType', format('the poster''s own: unchanged, got %s', n.data);
+  assert (n.body, n.data ->> 'words', n.data ->> 'variant') = ('Your "players" post found a match.', 'values', 'matched_players'),
+    format('N4c-1b values, got %s', n.data);
 end $$;
 
 rollback;

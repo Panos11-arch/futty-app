@@ -95,8 +95,10 @@ begin
   perform tests.act_as(home_cap);
   perform public.remove_team_member(home, player);
   perform tests.act_as_postgres();
-  n := tests.nid2_check(player, 'team_member_removed', home, 'teamId', 'removed: the team');
+  -- N4c-1b: plus the values the words are built from.
+  n := tests.nid2_check(player, 'team_member_removed', home, 'team,teamId,words', 'removed: the team');
   assert n.title = 'Removed from team' and n.body = 'You''re no longer in Nid Home.', 'words unchanged';
+  assert n.data ->> 'words' = 'values' and n.data ->> 'team' = 'Nid Home', format('N4c-1b values, got %s', n.data);
 end $$;
 
 -- ---- 2. S20C offers, invites and lapses --------------------------------------------

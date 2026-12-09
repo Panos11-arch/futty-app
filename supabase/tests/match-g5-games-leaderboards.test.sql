@@ -486,6 +486,9 @@ begin
   n := tests.last_notification(ra, 'futty_games');
   assert n.title = 'Alex beat your score in Guess the player', 'the words: ' || n.title;
   assert n.data->>'gameId' = 'guess_player' and n.data->>'kind' = 'friend_beat', 'opens that game''s leaderboard';
+  -- N4c-1b: the variant and values the words are built from.
+  assert (n.data->>'words', n.data->>'variant', n.data->>'name', n.data->>'game_code', n.body)
+       = ('values', 'friend_beat', 'Alex', 'guess_player', ''), format('N4c-1b values, got %s', n.data);
   assert tests.g5_sent(ah, 'friend_beat') = 0, 'Ann was already ahead: nothing';
   assert (select count(*) from public.notifications where profile_id = off and type = 'futty_games') = 0,
     'setting off: nothing, not even the bell';
@@ -553,6 +556,8 @@ begin
   assert v->>'kind' = 'ready' and (v->>'sent')::int = 2, '09:00: ready to Ria and Rae';
   assert tests.g5_sent(rin, 'ready') = 1 and tests.g5_sent(rst, 'ready') = 1, 'ready sent';
   assert (select title from public.notifications where profile_id = rin and type = 'futty_games' and data->>'kind' = 'ready') = 'Today''s games are ready', 'the words';
+  assert (select data from public.notifications where profile_id = rin and type = 'futty_games' and data->>'kind' = 'ready')
+    = '{"kind": "ready", "words": "values", "variant": "ready"}'::jsonb, 'N4c-1b: the variant and the marker';
   assert tests.g5_sent(rpl, 'ready') = 0, 'already played: nothing';
   assert (select count(*) from public.notifications where profile_id in (rof, rsw) and type = 'futty_games') = 0,
     'off (by default or switched off): nothing';
@@ -563,6 +568,8 @@ begin
   v := tests.g5_json(format('select public.games_reminders_tick(%L)', tests.g5_at(day, '19:00')));
   assert v->>'kind' = 'streak' and (v->>'sent')::int = 1, '19:00: only Rae has a streak';
   assert (select title from public.notifications where profile_id = rst and type = 'futty_games' and data->>'kind' = 'streak') = 'Don''t lose your streak', 'the words';
+  assert (select data from public.notifications where profile_id = rst and type = 'futty_games' and data->>'kind' = 'streak')
+    = '{"kind": "streak", "words": "values", "variant": "streak"}'::jsonb, 'N4c-1b: the variant and the marker';
   assert tests.g5_sent(rin, 'streak') = 0, 'no streak: nothing';
 
   v := tests.g5_json(format('select public.games_reminders_tick(%L)', tests.g5_at(day, '21:45')));

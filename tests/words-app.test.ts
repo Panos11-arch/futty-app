@@ -86,6 +86,12 @@ const KEPT: Record<string, string> = {
     'N4c-1a, a tournament game (server sentence)',
   'Neither team had enough players with Premium at kickoff. The organiser will set the result.':
     'N4c-1a, a tournament game (server sentence)',
+  // N4c-1b: admin_moderate's statements of reasons (DSA: what, why, how to
+  // appeal, and a suspension's exact end) and notify_squad_post_created's
+  // sentence, kept word for word in the push words.
+  "You can't post, comment or like until x x: x. Appeal: x": 'N4c-1b, a suspension (server sentence, DSA)',
+  'You can no longer post, comment or like: x. Appeal: x': 'N4c-1b, a ban (server sentence, DSA)',
+  'x is looking for a x-level opponent — x at x, x x': 'N4c-1b, a squad post (server sentence)',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',

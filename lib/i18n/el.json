@@ -1608,6 +1608,155 @@
       "title": "Επόμενος αγώνας",
       "body": "{venue}, {time}",
       "body_no_venue": "{time}"
+    },
+    "friend_request": {
+      "title": "Αίτημα φιλίας",
+      "body": "{name} θέλει να γίνετε φίλοι"
+    },
+    "friend_accepted": {
+      "title": "Νέα φιλία",
+      "body": "{name} αποδέχτηκε το αίτημά σου"
+    },
+    "post_liked": {
+      "title": "Νέο «μου αρέσει»",
+      "body": "{name} πάτησε «μου αρέσει» στην ανάρτησή σου"
+    },
+    "post_commented": {
+      "title": "Νέο σχόλιο",
+      "body": "{name} σχολίασε την ανάρτησή σου"
+    },
+    "post_invite": {
+      "title": "Πρόσκληση σε ανάρτηση",
+      "body": "{name} σε προσκάλεσε σε μια ανάρτηση"
+    },
+    "message_new": {
+      "title": "{sender}",
+      "body": "{message}"
+    },
+    "team_captain": {
+      "title": "Είσαι αρχηγός",
+      "body": "Είσαι πλέον αρχηγός της ομάδας {team}."
+    },
+    "team_member_removed": {
+      "title": "Αφαίρεση από ομάδα",
+      "body": "Δεν είσαι πλέον στην ομάδα {team}."
+    },
+    "team_invite": {
+      "title": "Πρόσκληση σε ομάδα",
+      "body": "{inviter} σε προσκάλεσε στην ομάδα {team}.",
+      "substitute": {
+        "title": "Πρόσκληση σε ομάδα",
+        "body": "{inviter} σε προσκάλεσε στην ομάδα {team} ως αναπληρωματικός/ή."
+      }
+    },
+    "team_invite_declined": {
+      "title": "Πρόσκληση σε ομάδα",
+      "body": "{name} δεν δέχτηκε την πρόσκληση στην ομάδα {team}."
+    },
+    "team_invite_accepted": {
+      "title": "Πρόσκληση σε ομάδα",
+      "body": "{firstName} δέχτηκε την πρόσκλησή σου στην ομάδα {teamName}."
+    },
+    "team_player_left": {
+      "title": "Πρόσκληση σε ομάδα",
+      "body": "{firstName} αποχώρησε από την ομάδα {teamName}. Κάλεσε άλλο άτομο."
+    },
+    "content_hidden": {
+      "post": {
+        "title": "Η ανάρτηση κρύφτηκε",
+        "body": "Η ανάρτησή σου είναι κρυμμένη όσο την ελέγχουμε. Ένσταση: {appeal_email}"
+      },
+      "comment": {
+        "title": "Το σχόλιο κρύφτηκε",
+        "body": "Το σχόλιό σου είναι κρυμμένο όσο το ελέγχουμε. Ένσταση: {appeal_email}"
+      }
+    },
+    "content_removed": {
+      "post": {
+        "title": "Η ανάρτηση αφαιρέθηκε",
+        "body": "Η ανάρτησή σου αφαιρέθηκε: {reason}. Ένσταση: {appeal_email}"
+      },
+      "comment": {
+        "title": "Το σχόλιο αφαιρέθηκε",
+        "body": "Το σχόλιό σου αφαιρέθηκε: {reason}. Ένσταση: {appeal_email}"
+      },
+      "content": {
+        "title": "Το περιεχόμενο αφαιρέθηκε",
+        "body": "Το περιεχόμενό σου αφαιρέθηκε: {reason}. Ένσταση: {appeal_email}"
+      }
+    },
+    "account_warned": {
+      "title": "Προειδοποίηση",
+      "body": "Παραβίασες τους κανόνες κοινότητας: {reason}. Ένσταση: {appeal_email}"
+    },
+    "account_restricted": {
+      "suspend": {
+        "title": "Αναστολή λογαριασμού",
+        "body": "Δεν μπορείς να αναρτάς, να σχολιάζεις ή να πατάς «μου αρέσει» έως {until_date} {until_time}: {reason}. Ένσταση: {appeal_email}"
+      },
+      "ban": {
+        "title": "Αποκλεισμός λογαριασμού",
+        "body": "Δεν μπορείς πλέον να αναρτάς, να σχολιάζεις ή να πατάς «μου αρέσει»: {reason}. Ένσταση: {appeal_email}"
+      }
+    },
+    "squad_post": {
+      "players_position": {
+        "title": "Ζητείται άτομο για {position}",
+        "body": "{name} ψάχνει άτομο για {position} — {format} στο {venue}, {kickoff_weekday} {time}"
+      },
+      "players": {
+        "title": "Ζητούνται παίκτες",
+        "body": "{name} ψάχνει παίκτες — {format} στο {venue}, {kickoff_weekday} {time}"
+      },
+      "opposition_level": {
+        "title": "Ζητείται αντίπαλη ομάδα επιπέδου {level}",
+        "body": "Η ομάδα {team} ψάχνει αντίπαλη ομάδα επιπέδου {level} — {format} στο {venue}, {kickoff_weekday} {time}"
+      },
+      "opposition": {
+        "title": "Ζητείται αντίπαλη ομάδα",
+        "body": "Η ομάδα {team} θέλει αγώνα — {format} στο {venue}, {kickoff_weekday} {time}"
+      },
+      "joined": {
+        "title": "Νέα συμμετοχή",
+        "body": "{name} μπήκε στην ανάρτησή σου «Ζητούνται παίκτες»"
+      },
+      "matched_players": {
+        "title": "Βρέθηκε ταίρι",
+        "body": "Βρέθηκαν παίκτες για την ανάρτησή σου «Ζητούνται παίκτες»."
+      },
+      "matched_opposition": {
+        "title": "Βρέθηκε ταίρι",
+        "body": "Βρέθηκε αντίπαλη ομάδα για την ανάρτησή σου «Ζητείται αντίπαλη ομάδα»."
+      },
+      "confirmed": {
+        "title": "Ο αγώνας επιβεβαιώθηκε",
+        "body": "Ένας αγώνας στον οποίο μπήκες επιβεβαιώθηκε."
+      }
+    },
+    "futty_games": {
+      "ready": {
+        "title": "Τα σημερινά παιχνίδια είναι έτοιμα"
+      },
+      "streak": {
+        "title": "Μη χάσεις το σερί σου"
+      },
+      "friend_beat": {
+        "title": "{name} ξεπέρασε το σκορ σου στο «{game}»"
+      }
+    },
+    "codes": {
+      "position": {
+        "Goalkeeper": "τέρμα",
+        "Defender": "άμυνα",
+        "Midfielder": "κέντρο",
+        "Striker": "επίθεση"
+      },
+      "game": {
+        "guess_player": "Μάντεψε το όνομα",
+        "career_path": "Καριέρα",
+        "grid": "Πλέγμα",
+        "quiz": "Κουίζ"
+      }
     }
   },
   "account": {

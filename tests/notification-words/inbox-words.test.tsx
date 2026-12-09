@@ -131,10 +131,10 @@ describe.each(['en', 'el'] as const)('%s', (language) => {
   });
 
   it('a converted notification with no words for its type shows its stored English', async () => {
-    ready(note('u1', '2026-11-30T09:52:00Z', { type: 'team_captain', title: "You're captain", body: "You're now captain of Bibs.", data: { words: 'values', team: 'Bibs' } }));
+    ready(note('u1', '2026-11-30T09:52:00Z', { type: 'top_up_charged', title: 'Top-up charged', body: 'Stored English.', data: { words: 'values', amount_cents: 645 } }));
     const view = await show(<NotificationsScreen />, 'light', 1, 1);
-    expect(screen.getByText("You're captain")).toBeTruthy();
-    expect(screen.getByText("You're now captain of Bibs.")).toBeTruthy();
+    expect(screen.getByText('Top-up charged')).toBeTruthy();
+    expect(screen.getByText('Stored English.')).toBeTruthy();
     await view.unmount();
   });
 });

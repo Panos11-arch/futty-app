@@ -154,6 +154,14 @@ begin
   assert n.data ->> 'profileId' = ben::text, format('post_liked carries the liker: %s', n.data);
   assert n.data ->> 'post_id' = p::text and n.title = 'New like'
      and n.body = 'Ben Surname liked your post', format('post_liked keeps its fields: %s', n.data);
+  assert (n.data ->> 'words', n.data ->> 'name') = ('values', 'Ben Surname'), format('N4c-1b values: %s', n.data);
+  -- Still one like notice per post per hour: unlike and like again, nothing new.
+  perform tests.act_as(ben);
+  perform public.toggle_like(p);
+  perform public.toggle_like(p);
+  perform tests.act_as_postgres();
+  assert (select count(*) from public.notifications where profile_id = ada and type = 'post_liked'
+          and data ->> 'post_id' = p::text) = 1, 'N4c-1b: the hourly like dedupe still reads post_id';
 
   perform tests.act_as_service_role();
   perform public.add_comment_internal(ben, p, 'Great');
@@ -162,6 +170,7 @@ begin
   assert n.data ->> 'profileId' = ben::text, format('post_commented carries the commenter: %s', n.data);
   assert n.data ->> 'post_id' = p::text and n.data ->> 'comment_id' is not null and n.title = 'New comment'
      and n.body = 'Ben Surname commented on your post', format('post_commented keeps its fields: %s', n.data);
+  assert (n.data ->> 'words', n.data ->> 'name') = ('values', 'Ben Surname'), format('N4c-1b values: %s', n.data);
 
   -- Across the age line: kim is 18 now, leo is 15. Left out.
   -- Under-18s' posts take comments from followers only.

@@ -1608,6 +1608,155 @@
       "title": "Next game",
       "body": "{venue}, {time}",
       "body_no_venue": "{time}"
+    },
+    "friend_request": {
+      "title": "Friend request",
+      "body": "{name} wants to be friends"
+    },
+    "friend_accepted": {
+      "title": "New friend",
+      "body": "{name} accepted your request"
+    },
+    "post_liked": {
+      "title": "New like",
+      "body": "{name} liked your post"
+    },
+    "post_commented": {
+      "title": "New comment",
+      "body": "{name} commented on your post"
+    },
+    "post_invite": {
+      "title": "Post invite",
+      "body": "{name} invited you to a post"
+    },
+    "message_new": {
+      "title": "{sender}",
+      "body": "{message}"
+    },
+    "team_captain": {
+      "title": "You're captain",
+      "body": "You're now captain of {team}."
+    },
+    "team_member_removed": {
+      "title": "Removed from team",
+      "body": "You're no longer in {team}."
+    },
+    "team_invite": {
+      "title": "Team invite",
+      "body": "{inviter} invited you to join {team}.",
+      "substitute": {
+        "title": "Team invite",
+        "body": "{inviter} invited you to join {team} as a substitute."
+      }
+    },
+    "team_invite_declined": {
+      "title": "Team invite",
+      "body": "{name} declined to join {team}."
+    },
+    "team_invite_accepted": {
+      "title": "Team invite",
+      "body": "{firstName} accepted your invite to {teamName}."
+    },
+    "team_player_left": {
+      "title": "Team invite",
+      "body": "{firstName} left {teamName}. Invite another player."
+    },
+    "content_hidden": {
+      "post": {
+        "title": "Post hidden",
+        "body": "Your post is hidden while we review it. Appeal: {appeal_email}"
+      },
+      "comment": {
+        "title": "Comment hidden",
+        "body": "Your comment is hidden while we review it. Appeal: {appeal_email}"
+      }
+    },
+    "content_removed": {
+      "post": {
+        "title": "Post removed",
+        "body": "Your post was removed: {reason}. Appeal: {appeal_email}"
+      },
+      "comment": {
+        "title": "Comment removed",
+        "body": "Your comment was removed: {reason}. Appeal: {appeal_email}"
+      },
+      "content": {
+        "title": "Content removed",
+        "body": "Your content was removed: {reason}. Appeal: {appeal_email}"
+      }
+    },
+    "account_warned": {
+      "title": "Warning",
+      "body": "You broke our community guidelines: {reason}. Appeal: {appeal_email}"
+    },
+    "account_restricted": {
+      "suspend": {
+        "title": "Account suspended",
+        "body": "You can't post, comment or like until {until_date} {until_time}: {reason}. Appeal: {appeal_email}"
+      },
+      "ban": {
+        "title": "Account banned",
+        "body": "You can no longer post, comment or like: {reason}. Appeal: {appeal_email}"
+      }
+    },
+    "squad_post": {
+      "players_position": {
+        "title": "Needs a {position}",
+        "body": "{name} needs a {position} — {format} at {venue}, {kickoff_weekday} {time}"
+      },
+      "players": {
+        "title": "Looking for players",
+        "body": "{name} needs players — {format} at {venue}, {kickoff_weekday} {time}"
+      },
+      "opposition_level": {
+        "title": "Looking for a {level}-level opponent",
+        "body": "{team} is looking for a {level}-level opponent — {format} at {venue}, {kickoff_weekday} {time}"
+      },
+      "opposition": {
+        "title": "Looking for opposition",
+        "body": "{team} wants a match — {format} at {venue}, {kickoff_weekday} {time}"
+      },
+      "joined": {
+        "title": "New player joined",
+        "body": "{name} joined your \"need players\" post"
+      },
+      "matched_players": {
+        "title": "Your post was matched",
+        "body": "Your \"players\" post found a match."
+      },
+      "matched_opposition": {
+        "title": "Your post was matched",
+        "body": "Your \"opposition\" post found a match."
+      },
+      "confirmed": {
+        "title": "Game confirmed",
+        "body": "A game you joined is now confirmed."
+      }
+    },
+    "futty_games": {
+      "ready": {
+        "title": "Today's games are ready"
+      },
+      "streak": {
+        "title": "Don't lose your streak"
+      },
+      "friend_beat": {
+        "title": "{name} beat your score in {game}"
+      }
+    },
+    "codes": {
+      "position": {
+        "Goalkeeper": "Goalkeeper",
+        "Defender": "Defender",
+        "Midfielder": "Midfielder",
+        "Striker": "Striker"
+      },
+      "game": {
+        "guess_player": "Guess the player",
+        "career_path": "Career path",
+        "grid": "Grid",
+        "quiz": "Quiz"
+      }
     }
   },
   "account": {

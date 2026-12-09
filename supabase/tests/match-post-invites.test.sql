@@ -144,6 +144,7 @@ begin
   assert exists (select 1 from public.post_invites where post_id = post and profile_id = ben and invited_by = ana), 'invite kept';
   select * into n from public.notifications where profile_id = ben and type = 'post_invite';
   assert n.body = 'Ana Surname invited you to a post', 'the notice line, got ' || coalesce(n.body, 'none');
+  assert (n.data ->> 'words', n.data ->> 'name') = ('values', 'Ana Surname'), 'N4c-1b values, got ' || n.data::text;
   assert n.data ->> 'post_id' = post::text and n.data ->> 'profileId' = ana::text,
     'the notice carries the post and the inviter''s player key: ' || n.data::text;
   assert (tests.pi_list(ana, post) -> 0 ->> 'invited')::boolean, 'the list shows Invited';

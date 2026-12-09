@@ -14,7 +14,8 @@
 --      (left out when both are short) and players_needed; one notification
 --      and one push per captain, the tick run twice.
 --   6. The converted types are not WhatsApp types; no function other than
---      the five converted writers puts the "words": "values" marker in data.
+--      the converted writers (five here, 18 more in N4c-1b) puts the
+--      "words": "values" marker in data.
 -- The other three converted writers (match_score_rejected,
 -- booking_invite_declined, credit_released) are checked beside the English
 -- their own tests already pin: match-s13b-8-playtomic-levels,
@@ -317,9 +318,22 @@ end $$;
 do $$
 declare
   v_converted text[] := array['premium_ended', 'competition_not_premium', 'match_score_rejected',
-                              'booking_invite_declined', 'credit_released'];
+                              'booking_invite_declined', 'credit_released',
+                              -- N4c-1b
+                              'friend_request', 'friend_accepted', 'post_liked', 'post_commented', 'post_invite',
+                              'message_new', 'team_captain', 'team_member_removed', 'team_invite',
+                              'team_invite_declined', 'team_invite_accepted', 'team_player_left', 'content_hidden',
+                              'content_removed', 'account_warned', 'account_restricted', 'squad_post', 'futty_games'];
   v_writers text[] := array['profiles_premium_ended_notify', 'competition_premium_tick', 'respond_to_match_score',
-                            'decline_invite', 'credit_purchase_dispute_closed'];
+                            'decline_invite', 'credit_purchase_dispute_closed',
+                            -- N4c-1b (decline_invite is above: it writes team_invite_declined too)
+                            'send_friend_request', 'accept_friend_request', 'add_comment_internal', 'toggle_like',
+                            'invite_to_post', 'send_message', 'pass_captaincy', 'remove_team_member', 'create_my_team',
+                            'invite_team_member', 'efek_tell_captain', 'reports_auto_hide', 'admin_moderate',
+                            'notify_squad_post_created', 'notify_squad_post_joiner', 'notify_squad_post_matched',
+                            -- games_notify_once marks every futty_games notice, including
+                            -- game_plays_notify_friends' (which adds only its values).
+                            'games_notify_once'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
@@ -331,7 +345,7 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 5,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 22,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
 end $$;
