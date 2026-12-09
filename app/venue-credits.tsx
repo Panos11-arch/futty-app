@@ -4,10 +4,12 @@ import { router } from 'expo-router';
 
 import { CreditsView } from '@/components/venue/credits-view';
 import { VenueScreen } from '@/components/venue/venue-screen';
+import { useTranslation } from '@/lib/i18n';
 
 export default function VenueCreditsScreen() {
+  const { t } = useTranslation();
   return (
-    <VenueScreen title="Credits">
+    <VenueScreen title={t('venueToday.dashboard.sections.credits')}>
       {(venueId) => (
         <CreditsView
           venueId={venueId}

@@ -97,7 +97,8 @@
         "nav.card.player": "Fallback name on a player card with no name (components/navigation/player-card-view.tsx), not the role.",
         "home.invite.player": "Fallback name of the person in the invite popup (components/home/invite-popup.tsx), not the role.",
         "profile.player": "Fallback name on a profile with no name («Μέλος Futty»), not the role.",
-        "leagues.playerStats.player": "Column header over the names in a league’s Player stats («Όνομα»), not the role (N4b-5b)."
+        "leagues.playerStats.player": "Column header over the names in a league’s Player stats («Όνομα»), not the role (N4b-5b).",
+        "venueMoney.customer.player": "A venue customer's part in a booking, as opposed to the booker («Συμμετοχή»; N4b-6b, my call for Dimitris to check), not the team role."
       }
     },
     {

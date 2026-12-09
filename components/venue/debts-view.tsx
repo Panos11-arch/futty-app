@@ -20,6 +20,7 @@ import {
   Text,
 } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
+import { t } from '@/lib/i18n';
 import { spokenEuros } from '@/lib/payments-activity';
 import { makeStyles } from '@/lib/theme';
 import { useLoad } from '@/lib/booking-search';
@@ -37,10 +38,15 @@ import { hhmm } from '@/lib/venue-today';
 
 type Show = 'open' | 'all';
 
+/** "Cash not paid · game on Sun 1 Nov 2026 at 19:00", then "Settled …" on a line of its own. */
 function about(d: DebtListItem): string {
-  const game = d.booking_day ? ` · game on ${formatDay(d.booking_day)}${d.start_time ? ` at ${hhmm(d.start_time)}` : ''}` : '';
-  const settled = d.settled_at ? `\nSettled ${formatDay(cyprusDateOf(d.settled_at))}` : '';
-  return `${debtReasonLabel(d.reason)}${game}${settled}`;
+  const game = d.booking_day
+    ? d.start_time
+      ? t('venueMoney.debts.gameAt', { day: formatDay(d.booking_day), time: hhmm(d.start_time) })
+      : t('venueMoney.debts.game', { day: formatDay(d.booking_day) })
+    : null;
+  const settled = d.settled_at ? t('venueMoney.debts.settled', { day: formatDay(cyprusDateOf(d.settled_at)) }) : null;
+  return [[debtReasonLabel(d.reason), game].filter(Boolean).join(' · '), settled].filter(Boolean).join('\n');
 }
 
 // S22 (b): onOpen opens a debtor in the venue's customer screen.
@@ -89,10 +95,10 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <SegmentedControl
-        accessibilityLabel="Which debts"
+        accessibilityLabel={t('venueMoney.debts.which')}
         options={[
-          { value: 'open', label: 'Open' },
-          { value: 'all', label: 'Settled too' },
+          { value: 'open', label: t('venueMoney.debts.open') },
+          { value: 'all', label: t('venueMoney.debts.settledToo') },
         ]}
         value={show}
         onChange={(value) => {
@@ -104,10 +110,10 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
       {notice ? <Banner tone="danger" message={notice} /> : null}
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
-        <EmptyState icon="checkmark.circle.fill" message="Nobody owes you anything." />
+        <EmptyState icon="checkmark.circle.fill" message={t('venueMoney.debts.empty')} />
       ) : null}
       {state.status === 'ready'
         ? state.data.map((d) => (
@@ -128,7 +134,7 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
               />
               {d.settled_at ? null : (
                 <Button
-                  label={`Mark ${formatEuros(d.amount_cents)} settled`}
+                  label={t('venueMoney.debts.markAmount', { amount: formatEuros(d.amount_cents) })}
                   variant="secondary"
                   size="sm"
                   onPress={() => {
@@ -144,17 +150,17 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
       <Sheet
         visible={asking !== null}
         onClose={closeSheet}
-        title="Mark debt settled"
-        primaryAction={{ label: 'Mark settled', onPress: confirmSettled, loading: settling, disabled: settling }}
-        secondaryAction={{ label: 'Go back', disabled: settling }}>
+        title={t('venueMoney.debts.sheetTitle')}
+        primaryAction={{ label: t('venueMoney.debts.confirm'), onPress: confirmSettled, loading: settling, disabled: settling }}
+        secondaryAction={{ label: t('venueMoney.debts.goBack'), disabled: settling }}>
         {asking ? (
           <>
             <Text variant="body">
-              {`${asking.name} paid you ${formatEuros(asking.amount_cents)} in person? This clears their debt.`}
+              {t('venueMoney.debts.confirmBody', { name: asking.name, amount: formatEuros(asking.amount_cents) })}
             </Text>
             {asking.futty_cents > 0 ? (
               <Text variant="callout" tone="inkMuted">
-                {`Futty's part, ${formatEuros(asking.futty_cents)}, comes off your next payout.`}
+                {t('venueMoney.debts.futtyPart', { amount: formatEuros(asking.futty_cents) })}
               </Text>
             ) : null}
           </>

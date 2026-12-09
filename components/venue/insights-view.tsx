@@ -17,6 +17,8 @@ import { useTextScale } from '@/components/games/use-text-scale';
 import { FactPill, FactRow, SectionCard } from '@/components/venue/venue-parts';
 import { radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
+import { formatDecimal, tCount } from '@/lib/i18n/format';
 import { makeStyles } from '@/lib/theme';
 import {
   byDayLabel,
@@ -31,7 +33,7 @@ import {
   moneyChange,
   percent,
   pointsChange,
-  SHORT_DAYS,
+  shortDay,
   spokenChange,
   type Better,
   type HourOccupancy,
@@ -39,14 +41,21 @@ import {
   weekLabel,
 } from '@/lib/venue-insights';
 import { fetchWeeklyEmailSettings, setWeeklyReport } from '@/lib/venue-contact';
+import { revenueSourceLabel } from '@/lib/venue-money';
 import { cyprusToday } from '@/lib/venue-today';
 
 type View_ = 'last' | 'four';
 
-const VIEWS: { value: View_; label: string; testID: string }[] = [
-  { value: 'last', label: 'Last week', testID: 'insights-segment-last' },
-  { value: 'four', label: '4 weeks', testID: 'insights-segment-four' },
+const VIEWS: { value: View_; key: string; testID: string }[] = [
+  { value: 'last', key: 'lastWeek', testID: 'insights-segment-last' },
+  { value: 'four', key: 'fourWeeks', testID: 'insights-segment-four' },
 ];
+
+/** Monday to Sunday, as the charts' columns. */
+const WEEK = [0, 1, 2, 3, 4, 5, 6];
+
+/** "4.6" ("4,6" in Greek): the server's average, with the decimals it has. */
+const ratingText = (average: number) => formatDecimal(average, (String(average).split('.')[1] ?? '').length);
 
 /** The bars' full height: 100%. */
 const BAR_HEIGHT = space.xxl * 3;
@@ -60,20 +69,25 @@ export function InsightsView({ venueId }: { venueId: string }) {
   return (
     <ScrollView contentContainerStyle={styles.content} testID="insights-screen">
       <View testID="insights-segment">
-        <SegmentedControl accessibilityLabel="Weeks" options={VIEWS} value={view} onChange={setView} />
+        <SegmentedControl
+          accessibilityLabel={t('venueMoney.insights.weeks')}
+          options={VIEWS.map(({ value, key, testID }) => ({ value, testID, label: t(`venueMoney.insights.${key}`) }))}
+          value={view}
+          onChange={setView}
+        />
       </View>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' && isEmpty(state.data) ? (
         <SectionCard testID="insights-empty">
           <Text variant="body" tone="inkMuted">
-            No bookings in these weeks yet.
+            {t('venueMoney.insights.empty')}
           </Text>
           <Button
             testID="insights-empty-action"
-            label="Open bookings"
+            label={t('venueMoney.insights.openBookings')}
             variant="secondary"
             size="md"
             onPress={() => router.push({ pathname: '/venue-bookings', params: { venueId } })}
@@ -119,16 +133,16 @@ function LastWeek({ week, before }: { week: WeeklyKpis; before: WeeklyKpis }) {
   const o = week.occupancy;
 
   const rows: Row[] = [
-    count('made', 'Bookings made', week.bookings.made, before.bookings.made),
-    count('played', 'Played', week.bookings.played, before.bookings.played),
-    count('cancelled', 'Cancelled', week.bookings.cancelled, before.bookings.cancelled, 'down'),
-    count('app', 'Booked in Futty', week.app_bookings, before.app_bookings),
-    count('walk_in', 'Walk-in', week.counter_bookings.walk_in, before.counter_bookings.walk_in, 'either'),
-    count('phone', 'Phone', week.counter_bookings.phone, before.counter_bookings.phone, 'either'),
-    count('no_shows', 'No-shows', week.no_shows, before.no_shows, 'down'),
+    count('made', t('venueMoney.insights.made'), week.bookings.made, before.bookings.made),
+    count('played', t('venueMoney.insights.played'), week.bookings.played, before.bookings.played),
+    count('cancelled', t('venueMoney.insights.cancelled'), week.bookings.cancelled, before.bookings.cancelled, 'down'),
+    count('app', t('venueMoney.insights.app'), week.app_bookings, before.app_bookings),
+    count('walk_in', t('venueToday.kinds.walkIn'), week.counter_bookings.walk_in, before.counter_bookings.walk_in, 'either'),
+    count('phone', t('venueToday.kinds.phone'), week.counter_bookings.phone, before.counter_bookings.phone, 'either'),
+    count('no_shows', t('venueMoney.insights.noShows'), week.no_shows, before.no_shows, 'down'),
     {
       key: 'full',
-      label: 'How full',
+      label: t('venueMoney.insights.full'),
       now: percent(o.pct),
       before: percent(before.occupancy.pct),
       change: pointsChange(o.pct, before.occupancy.pct),
@@ -136,45 +150,45 @@ function LastWeek({ week, before }: { week: WeeklyKpis; before: WeeklyKpis }) {
   ];
   // The Money screen's words: its Total, and each source by name.
   const moneyRows: Row[] = [
-    money('total', 'Total', week.revenue_cents, before.revenue_cents, true),
-    money('app_card', 'App card', week.revenue_sources.app_card, before.revenue_sources.app_card),
-    money('app_cash', 'App cash', week.revenue_sources.app_cash, before.revenue_sources.app_cash),
-    money('walk_in', 'Walk-in', week.revenue_sources.walk_in, before.revenue_sources.walk_in),
-    money('phone', 'Phone', week.revenue_sources.phone, before.revenue_sources.phone),
+    money('total', t('ui.total'), week.revenue_cents, before.revenue_cents, true),
+    money('app_card', revenueSourceLabel('app_card'), week.revenue_sources.app_card, before.revenue_sources.app_card),
+    money('app_cash', revenueSourceLabel('app_cash'), week.revenue_sources.app_cash, before.revenue_sources.app_cash),
+    money('walk_in', revenueSourceLabel('walk_in'), week.revenue_sources.walk_in, before.revenue_sources.walk_in),
+    money('phone', revenueSourceLabel('phone'), week.revenue_sources.phone, before.revenue_sources.phone),
   ];
 
   return (
     <>
       <SectionCard title={weekLabel(week.week_start, week.week_end)} testID="insights-compare">
         <Text variant="caption" tone="inkMuted">
-          Last week, the week before, and the change.
+          {t('venueMoney.insights.compareNote')}
         </Text>
         {rows.map((r) => (
           <CompareRow key={r.key} row={r} large={large} />
         ))}
       </SectionCard>
 
-      <SectionCard title="Money" testID="insights-money">
+      <SectionCard title={t('venueToday.dashboard.sections.money')} testID="insights-money">
         {moneyRows.map((r) => (
           <CompareRow key={r.key} row={r} large={large} />
         ))}
         <Text variant="caption" tone="inkMuted">
-          Futty and Stripe fees are not part of your revenue.
+          {t('venueMoney.money.feesNote')}
         </Text>
       </SectionCard>
 
       {week.rating ? (
-        <SectionCard title="Rating" testID="insights-rating">
+        <SectionCard title={t('venueMoney.insights.rating')} testID="insights-rating">
           <FactRow>
-            <FactPill label={`${week.rating.average} of 5`} />
-            <FactPill label={`${week.rating.count} ratings`} />
+            <FactPill label={t('venueMoney.insights.ratingOf', { rating: ratingText(week.rating.average) })} />
+            <FactPill label={tCount('venueMoney.insights.ratings', week.rating.count)} />
           </FactRow>
         </SectionCard>
       ) : null}
 
       <SectionCard
-        title="By day"
-        action={<FactPill label={`${percent(o.pct)} full`} testID="insights-full" />}
+        title={t('venueMoney.insights.byDay')}
+        action={<FactPill label={t('venueMoney.insights.fullPct', { pct: percent(o.pct) })} testID="insights-full" />}
         testID="insights-by-day-card">
         <View
           testID="insights-by-day"
@@ -187,7 +201,7 @@ function LastWeek({ week, before }: { week: WeeklyKpis; before: WeeklyKpis }) {
               // From 120% text the bars lie down, so a % never runs out of its column.
               <View key={d.day} style={styles.barRow}>
                 <Text variant="caption" tone="inkMuted">
-                  {SHORT_DAYS[i]}
+                  {shortDay(i)}
                 </Text>
                 <View style={styles.barTrackFlat}>
                   <View style={[styles.bar, { width: `${Math.min(d.pct ?? 0, 100)}%` }]} />
@@ -205,7 +219,7 @@ function LastWeek({ week, before }: { week: WeeklyKpis; before: WeeklyKpis }) {
                   <View style={[styles.bar, { height: (BAR_HEIGHT * Math.min(d.pct ?? 0, 100)) / 100 }]} />
                 </View>
                 <Text variant="caption" tone="inkMuted">
-                  {SHORT_DAYS[i]}
+                  {shortDay(i)}
                 </Text>
               </View>
             ),
@@ -215,23 +229,23 @@ function LastWeek({ week, before }: { week: WeeklyKpis; before: WeeklyKpis }) {
 
       {o.busiest && o.quietest ? (
         <SectionCard testID="insights-busiest-quietest">
-          <DayPickRow testID="insights-busiest" label="Busiest" day={o.busiest.day} pct={o.busiest.pct} large={large} />
-          <DayPickRow testID="insights-quietest" label="Quietest" day={o.quietest.day} pct={o.quietest.pct} large={large} />
+          <DayPickRow testID="insights-busiest" label={t('venueMoney.insights.busiest')} day={o.busiest.day} pct={o.busiest.pct} large={large} />
+          <DayPickRow testID="insights-quietest" label={t('venueMoney.insights.quietest')} day={o.quietest.day} pct={o.quietest.pct} large={large} />
         </SectionCard>
       ) : null}
 
-      <SectionCard title="By hour" testID="insights-by-hour-card">
+      <SectionCard title={t('venueMoney.insights.byHour')} testID="insights-by-hour-card">
         <HourGrid cells={o.by_hour} />
       </SectionCard>
 
       {o.by_pitch.length > 0 ? (
-        <SectionCard title="By pitch" testID="insights-by-pitch">
+        <SectionCard title={t('venueMoney.insights.byPitch')} testID="insights-by-pitch">
           {o.by_pitch.map((p) => (
             <View key={p.pitch_id} style={large ? styles.stacked : styles.row}>
               <Text variant="body" style={styles.grow}>
                 {p.name}
               </Text>
-              <FactPill label={`${percent(p.pct)} full`} />
+              <FactPill label={t('venueMoney.insights.fullPct', { pct: percent(p.pct) })} />
             </View>
           ))}
         </SectionCard>
@@ -246,14 +260,14 @@ function DayPickRow({ testID, label, day, pct, large }: { testID: string; label:
     <View
       testID={testID}
       accessible
-      accessibilityLabel={`${label}: ${dayName(day)}, ${pct}% full`}
+      accessibilityLabel={t('venueMoney.insights.dayPickSpoken', { label, day: dayName(day), pct: percent(pct) })}
       style={large ? styles.stacked : styles.row}>
       <Text variant="body" style={large ? undefined : styles.grow}>
         {label}
       </Text>
       <View style={styles.values}>
         <Text variant="headline">{dayName(day)}</Text>
-        <FactPill label={`${pct}% full`} />
+        <FactPill label={t('venueMoney.insights.fullPct', { pct: percent(pct) })} />
       </View>
     </View>
   );
@@ -297,7 +311,7 @@ function WeeklyEmailRow({ venueId }: { venueId: string }) {
   return (
     <SectionCard testID="insights-email-row">
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : (
         <View style={styles.emailRow}>
           <Pressable
@@ -305,16 +319,16 @@ function WeeklyEmailRow({ venueId }: { venueId: string }) {
             accessibilityRole="button"
             accessibilityLabel={
               settings?.email
-                ? `Contact and weekly email: ${settings.email}. Opens Contact.`
-                : 'Contact and weekly email: no contact email yet. Opens Contact.'
+                ? t('venueMoney.insights.emailSpoken', { email: settings.email })
+                : t('venueMoney.insights.emailNoneSpoken')
             }
             disabled={!settings}
             onPress={openContact}
             style={styles.grow}>
-            <Text variant="body">Contact and weekly email</Text>
+            <Text variant="body">{t('venueMoney.insights.emailTitle')}</Text>
             {settings ? (
               <Text variant="callout" tone="inkMuted">
-                {settings.email ?? 'No contact email yet. Add one in Contact.'}
+                {settings.email ?? t('venueMoney.insights.noEmail')}
               </Text>
             ) : (
               <SkeletonBlock width="60%" height={space.lg} rounded="pill" />
@@ -322,7 +336,7 @@ function WeeklyEmailRow({ venueId }: { venueId: string }) {
           </Pressable>
           <Switch
             testID="weekly-email-switch"
-            accessibilityLabel="Weekly email"
+            accessibilityLabel={t('venueMoney.insights.weeklyEmail')}
             value={value}
             disabled={!settings || busy}
             onValueChange={(next) => void change(next)}
@@ -340,7 +354,12 @@ function CompareRow({ row, large }: { row: Row; large: boolean }) {
     <View
       testID={`insights-row-${row.key}`}
       accessible
-      accessibilityLabel={`${row.label}: last week ${row.now}, the week before ${row.before}, ${spokenChange(row.change)}`}
+      accessibilityLabel={t('venueMoney.insights.rowSpoken', {
+        label: row.label,
+        now: row.now,
+        before: row.before,
+        change: spokenChange(row.change),
+      })}
       style={large ? styles.stacked : styles.row}>
       <Text variant="body" style={large ? undefined : styles.grow}>
         {row.label}
@@ -364,7 +383,7 @@ function HourGrid({ cells }: { cells: HourOccupancy[] }) {
   if (cells.length === 0) {
     return (
       <Text variant="body" tone="inkMuted" testID="insights-by-hour" accessibilityLabel={byHourLabel(cells)}>
-        No open hours this week.
+        {t('venueMoney.insights.noOpenHours')}
       </Text>
     );
   }
@@ -384,9 +403,9 @@ function HourGrid({ cells }: { cells: HourOccupancy[] }) {
           importantForAccessibility="no-hide-descendants">
           00:00
         </Text>
-        {SHORT_DAYS.map((d) => (
+        {WEEK.map((d) => (
           <Text key={d} variant="caption" tone="inkMuted" style={styles.gridDay}>
-            {d.slice(0, 1)}
+            {shortDay(d).slice(0, 1)}
           </Text>
         ))}
       </View>
@@ -395,15 +414,15 @@ function HourGrid({ cells }: { cells: HourOccupancy[] }) {
           <Text variant="caption" tone="inkMuted" tabular>
             {hourLabel(hour)}
           </Text>
-          {SHORT_DAYS.map((_, d) => {
+          {WEEK.map((d) => {
             const cell = find(d + 1, hour);
             return <View key={d} testID={`insights-cell-${d + 1}-${hour}`} style={[styles.cell, cellStyle(styles, cell)]} />;
           })}
         </View>
       ))}
       <FactRow>
-        <FactPill label="Empty" />
-        <FactPill label="Full" />
+        <FactPill label={t('venueMoney.insights.emptyLegend')} />
+        <FactPill label={t('venueMoney.insights.fullLegend')} />
       </FactRow>
     </View>
   );
@@ -423,11 +442,11 @@ function FourWeeks({ weeks }: { weeks: WeeklyKpis[] }) {
       {weeks.map((w, i) => (
         <SectionCard key={w.week_start} title={weekLabel(w.week_start, w.week_end)} testID={`insights-week-${i}`}>
           <FactRow>
-            <FactPill label={`${w.bookings.made} bookings`} />
-            <FactPill label={`${w.bookings.played} played`} />
+            <FactPill label={tCount('venueMoney.insights.bookings', w.bookings.made)} />
+            <FactPill label={tCount('venueMoney.insights.playedCount', w.bookings.played)} />
             <FactPill label={euros(w.revenue_cents)} />
-            <FactPill label={`${percent(w.occupancy.pct)} full`} />
-            <FactPill label={`${w.no_shows} no-shows`} />
+            <FactPill label={t('venueMoney.insights.fullPct', { pct: percent(w.occupancy.pct) })} />
+            <FactPill label={tCount('venueMoney.insights.noShowsCount', w.no_shows)} />
           </FactRow>
         </SectionCard>
       ))}

@@ -23,6 +23,7 @@ import { TOURNAMENT_ERROR_CODES } from '@/lib/match/tournament-errors';
 import { ENTRY_ERROR_CODES } from '@/lib/tournament-entry';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { N4B_6A_FILES } from '@/tests/n4b6a/files';
+import { N4B_6B_FILES } from '@/tests/n4b6b/files';
 import { stringsIn } from '@/tests/words-source';
 
 import el from './el.json';
@@ -200,6 +201,8 @@ export const PILOT_FILES = [
   ...N4B_3B_FILES,
   // N4b-6a: the venue day board and the Bookings list (tests/n4b6a/files.ts).
   ...N4B_6A_FILES,
+  // N4b-6b: the venue's money and customer screens (tests/n4b6b/files.ts).
+  ...N4B_6B_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -355,6 +358,13 @@ const NOT_ON_SCREEN = new Set([
   'tick- x',
   'tel: x',
   'nudges: x',
+  // N4b-6b: the Insights screen's and card's load keys, and the CSV files'
+  // names (the files stay English for accountants, Dimitris, 9 December).
+  'insights| x | x',
+  'insights-email| x',
+  'insights-card| x | x',
+  'futty-revenue- x - x .csv',
+  'futty-payouts- x - x .csv',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

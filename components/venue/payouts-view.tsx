@@ -74,7 +74,11 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
   if (state.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: 'Try again', onPress: onRetry }} />
+        <EmptyState
+          icon="exclamationmark.circle.fill"
+          message={state.message}
+          action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }}
+        />
       </View>
     );
   }
@@ -118,7 +122,7 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
           {balance.length > 0 ? (
             <View testID="payouts-balance" style={styles.list}>
               <Text variant="callout" tone="onNightMuted">
-                Not sent yet
+                {t('venueMoney.payouts.notSentYet')}
               </Text>
               {balance.map((line) => (
                 <Text key={line} variant="headline" tone="onNight" tabular>
@@ -170,10 +174,10 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
         ) : null}
 
         <View style={styles.section}>
-          <SectionHeader title="Payouts" />
+          <SectionHeader title={t('venueToday.dashboard.sections.payouts')} />
           {overview.payouts.length === 0 ? (
             <Text variant="body" tone="inkMuted">
-              No payouts yet.
+              {t('venueMoney.payouts.empty')}
             </Text>
           ) : (
             <View style={styles.list}>
@@ -208,11 +212,9 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
 
         {overview.before_payouts.length > 0 ? (
           <View style={styles.section}>
-            <SectionHeader title="Before Futty payouts" />
+            <SectionHeader title={t('venueMoney.payouts.beforeTitle')} />
             <Text variant="callout" tone="inkMuted">
-              {overview.payouts_from
-                ? 'Booked before Futty payouts started: not paid out through Futty.'
-                : "Futty payouts haven't started: not paid out through Futty."}
+              {t(overview.payouts_from ? 'venueMoney.payouts.beforeStarted' : 'venueMoney.payouts.beforeNotStarted')}
             </Text>
             <View style={styles.list}>
               {overview.before_payouts.map((row) => {
@@ -240,8 +242,12 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
       <Sheet
         visible={opened !== null}
         onClose={close}
-        title={opened?.step === 'ready' ? `Payout of ${formatEuros(opened.detail.amount_cents)}` : 'Payout'}
-        secondaryAction={{ label: 'Close' }}>
+        title={
+          opened?.step === 'ready'
+            ? t('venueMoney.payouts.sheetTitle', { amount: formatEuros(opened.detail.amount_cents) })
+            : t('venueMoney.payouts.sheetTitleLoading')
+        }
+        secondaryAction={{ label: t('ui.close') }}>
         {opened?.step === 'loading' ? <SkeletonText lines={4} variant="body" /> : null}
         {opened?.step === 'error' ? <Banner tone="danger" message={opened.message} /> : null}
         {opened?.step === 'ready' ? (
@@ -254,9 +260,9 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
                 key={purchase.credit_purchase_id}
                 style={styles.booking}
                 testID={`payout-purchase-${purchase.credit_purchase_id}`}>
-                <Text variant="headline">{`Credit bought by ${purchase.name}`}</Text>
+                <Text variant="headline">{t('venueMoney.payouts.creditBoughtBy', { name: purchase.name })}</Text>
                 <Text variant="callout" tabular>
-                  {`In this payout: ${formatEuros(purchase.this_payout_cents)}`}
+                  {t('venueMoney.payouts.inThisPayout', { amount: formatEuros(purchase.this_payout_cents) })}
                 </Text>
                 {purchaseMoneyLines(purchase).map((line) => (
                   <View key={line.label} style={styles.line}>
@@ -275,7 +281,7 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
                 <Text variant="headline">{booking.label}</Text>
                 {booking.this_payout_cents !== undefined ? (
                   <Text variant="callout" tabular>
-                    {`In this payout: ${formatEuros(booking.this_payout_cents)}`}
+                    {t('venueMoney.payouts.inThisPayout', { amount: formatEuros(booking.this_payout_cents) })}
                   </Text>
                 ) : null}
                 {bookingMoneyLines(booking).map((line) => (

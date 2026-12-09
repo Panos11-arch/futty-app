@@ -10,6 +10,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { EmptyState } from '@/components/ui';
 import { PayoutsView } from '@/components/venue/payouts-view';
 import { useAuth } from '@/lib/auth';
+import { useTranslation } from '@/lib/i18n';
 import { useLoad } from '@/lib/booking-search';
 import {
   describePayoutError,
@@ -26,6 +27,7 @@ type OwnedVenue = { id: string; name: string };
 
 export default function VenuePayoutsScreen() {
   const { user } = useAuth();
+  const { t } = useTranslation();
   const { venueId: venueParam } = useLocalSearchParams<{ venueId?: string }>();
   const [venue, setVenue] = useState<OwnedVenue | null | undefined>(undefined);
 
@@ -67,15 +69,15 @@ export default function VenuePayoutsScreen() {
   if (venue === null) {
     return (
       <>
-        <Stack.Screen options={{ title: 'Payouts' }} />
-        <EmptyState icon="building.columns.fill" message="Ask Futty to link your venue." />
+        <Stack.Screen options={{ title: t('venueToday.dashboard.sections.payouts') }} />
+        <EmptyState icon="building.columns.fill" message={t('venueToday.dashboard.noVenue')} />
       </>
     );
   }
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Payouts' }} />
+      <Stack.Screen options={{ title: t('venueToday.dashboard.sections.payouts') }} />
       <PayoutsView
         state={venue ? state : { status: 'loading' }}
         venueName={venue?.name ?? ''}

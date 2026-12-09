@@ -12,6 +12,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Avatar, Banner, EmptyState, SkeletonBlock, Text } from '@/components/ui';
 import { FactPill, FactRow } from '@/components/venue/venue-parts';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { t } from '@/lib/i18n';
 import { spokenEuros } from '@/lib/payments-activity';
 import { makeStyles } from '@/lib/theme';
 import { useLoad } from '@/lib/booking-search';
@@ -32,10 +33,10 @@ export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (ki
     <ScrollView contentContainerStyle={styles.content}>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
-        <EmptyState icon="creditcard.fill" message="No player has credit at your venue." />
+        <EmptyState icon="creditcard.fill" message={t('venueMoney.credits.empty')} />
       ) : null}
       {state.status === 'ready'
         ? state.data.map((p) => (
@@ -46,7 +47,9 @@ export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (ki
               accessibilityRole={onOpen ? 'button' : undefined}
               onPress={onOpen ? () => onOpen('player', p.profile_id) : undefined}
               accessibilityLabel={
-                onOpen ? `${p.name}, ${spokenEuros(p.available_cents)}, open customer` : `${p.name}, ${spokenEuros(p.available_cents)}`
+                onOpen
+                  ? t('venueMoney.credits.openSpoken', { name: p.name, amount: spokenEuros(p.available_cents) })
+                  : `${p.name}, ${spokenEuros(p.available_cents)}`
               }
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
               <View style={styles.head}>
@@ -76,10 +79,9 @@ export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (ki
 
 /** "€3.00 · expires Fri 1 Jan 2027"; bought here: "€50.00 · bought · expires …". */
 export function creditPill(c: CreditListItem['credits'][number]): string {
-  const expires = `expires ${formatDay(cyprusDateOf(c.expires_at))}`;
-  return c.source === 'purchased'
-    ? `${formatEuros(c.remaining_cents)} · bought · ${expires}`
-    : `${formatEuros(c.remaining_cents)} · ${expires}`;
+  const expires = t('venueMoney.credits.expires', { day: formatDay(cyprusDateOf(c.expires_at)) });
+  const bought = c.source === 'purchased' ? t('venueMoney.credits.bought') : null;
+  return [formatEuros(c.remaining_cents), bought, expires].filter(Boolean).join(' · ');
 }
 
 const useStyles = makeStyles(({ colors }) => ({

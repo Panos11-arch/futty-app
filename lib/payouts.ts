@@ -11,7 +11,7 @@ import { describeFunctionError } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
-import { formatDate } from '@/lib/i18n/format';
+import { formatDate, tCount } from '@/lib/i18n/format';
 
 export type AccountStatus = 'not_started' | 'in_progress' | 'needs_information' | 'ready' | 'disconnected';
 export type PayoutStatus = 'pending' | 'sent' | 'reversed';
@@ -161,21 +161,16 @@ export async function openStripe(
   return null;
 }
 
+const PAYOUT_ERROR_KEYS: Record<string, string> = {
+  not_venue_staff: 'notStaff',
+  venue_not_found: 'venueNotFound',
+  not_onboarded: 'notOnboarded',
+  payout_not_found: 'payoutNotFound',
+  stripe_unavailable: 'stripeUnavailable',
+};
+
 export function describePayoutError(code: string): string {
-  switch (code) {
-    case 'not_venue_staff':
-      return "Only the venue's owner can see its payouts.";
-    case 'venue_not_found':
-      return 'This venue could not be found.';
-    case 'not_onboarded':
-      return 'Set up payouts first.';
-    case 'payout_not_found':
-      return 'That payout could not be found.';
-    case 'stripe_unavailable':
-      return "Stripe didn't answer. Try again in a minute.";
-    default:
-      return "Payouts couldn't be loaded. Try again.";
-  }
+  return t(`venueMoney.payouts.errors.${PAYOUT_ERROR_KEYS[code] ?? 'generic'}`);
 }
 
 // ---- The account --------------------------------------------------------
@@ -190,51 +185,50 @@ export type AccountWords = {
 
 /** The Stripe account's state in plain words, with the one thing to do.
  *  payoutsFrom: when Futty payouts started at the venue (null: not yet). */
+const ACCOUNT = (key: string) => t(`venueMoney.payouts.account.${key}`);
+
 export function accountWords(account: PayoutsOverview['account'], payoutsFrom: string | null): AccountWords {
   switch (account.status) {
     case 'not_started':
       return {
-        title: 'Set up payouts',
-        body: 'Futty sends your pitch money to your bank through Stripe. Setting up takes a few minutes: your business details and your bank account.',
-        action: { label: 'Set up payouts', kind: 'onboard' },
+        title: ACCOUNT('notStartedTitle'),
+        body: ACCOUNT('notStartedBody'),
+        action: { label: ACCOUNT('notStartedAction'), kind: 'onboard' },
         tone: 'info',
       };
     case 'in_progress':
       return {
-        title: 'Finish setting up payouts',
-        body: "Stripe still needs a few details before it can send you money. Your money waits here until then; nothing is lost.",
-        action: { label: 'Finish setup', kind: 'onboard' },
+        title: ACCOUNT('inProgressTitle'),
+        body: ACCOUNT('inProgressBody'),
+        action: { label: ACCOUNT('inProgressAction'), kind: 'onboard' },
         tone: 'warning',
       };
     case 'needs_information':
       return {
-        title: 'Stripe needs more information',
-        body:
-          account.requirements_due === 1
-            ? 'Stripe needs one more detail before it can send you money.'
-            : `Stripe needs ${account.requirements_due} more details before it can send you money.`,
-        action: { label: 'Update details', kind: 'onboard' },
+        title: ACCOUNT('needsInfoTitle'),
+        body: tCount('venueMoney.payouts.account.needsInfoBody', account.requirements_due),
+        action: { label: ACCOUNT('needsInfoAction'), kind: 'onboard' },
         tone: 'warning',
       };
     case 'disconnected':
       return {
-        title: 'Payouts are disconnected',
-        body: 'Your Stripe account was disconnected from Futty, so no money can be sent. Contact Futty to connect it again.',
+        title: ACCOUNT('disconnectedTitle'),
+        body: ACCOUNT('disconnectedBody'),
         action: null,
         tone: 'danger',
       };
     default:
       return account.venue_live && payoutsFrom
         ? {
-            title: 'Payouts are on',
-            body: "Each booking's money is sent to your Stripe account once it's final, after the match's collection, and once the players' card payments have cleared in Stripe. Stripe then pays it into your bank.",
-            action: { label: 'Open Stripe dashboard', kind: 'dashboard' },
+            title: ACCOUNT('onTitle'),
+            body: ACCOUNT('onBody'),
+            action: { label: ACCOUNT('dashboardAction'), kind: 'dashboard' },
             tone: 'info',
           }
         : {
-            title: 'Payouts start when your venue is live',
-            body: 'Your Stripe account is ready. Futty starts sending money once your venue is live with real payments.',
-            action: { label: 'Open Stripe dashboard', kind: 'dashboard' },
+            title: ACCOUNT('notLiveTitle'),
+            body: ACCOUNT('notLiveBody'),
+            action: { label: ACCOUNT('dashboardAction'), kind: 'dashboard' },
             tone: 'info',
           };
   }
@@ -245,46 +239,33 @@ export function accountWords(account: PayoutsOverview['account'], payoutsFrom: s
  *  off the next payout, never charged). */
 export function balanceWords(overview: PayoutsOverview): string[] {
   const words: string[] = [];
-  if (overview.sending_cents > 0) words.push(`${formatEuros(overview.sending_cents)} is on its way to your Stripe account.`);
-  if (overview.waiting_for_balance_cents > 0) {
-    words.push(
-      `${formatEuros(overview.waiting_for_balance_cents)} of it is waiting for players' card payments to clear in Stripe. It's sent as soon as they have.`,
-    );
-  }
-  if (overview.ready_cents > 0) {
-    words.push(
-      overview.can_receive
-        ? `${formatEuros(overview.ready_cents)} goes in your next payout, once players' card payments have cleared in Stripe.`
-        : `${formatEuros(overview.ready_cents)} is waiting for payouts to start at your venue.`,
-    );
-  }
-  if (overview.owed_to_futty_cents > 0) {
-    words.push(
-      `You owe Futty ${formatEuros(overview.owed_to_futty_cents)} (for example Stripe's fee on a booking you cancelled). It comes off your next payout.`,
-    );
-  }
+  const line = (key: string, cents: number) => t(`venueMoney.payouts.balance.${key}`, { amount: formatEuros(cents) });
+  if (overview.sending_cents > 0) words.push(line('sending', overview.sending_cents));
+  if (overview.waiting_for_balance_cents > 0) words.push(line('waiting', overview.waiting_for_balance_cents));
+  if (overview.ready_cents > 0) words.push(line(overview.can_receive ? 'ready' : 'readyNotStarted', overview.ready_cents));
+  if (overview.owed_to_futty_cents > 0) words.push(line('owed', overview.owed_to_futty_cents));
   return words;
 }
 
 // ---- Payouts and bookings -----------------------------------------------
 
-const PAYOUT_PILL: Record<PayoutStatus, { pill: Status; words: string }> = {
-  pending: { pill: 'pending', words: 'Being sent' },
-  sent: { pill: 'paid', words: 'Sent to Stripe' },
-  reversed: { pill: 'refunded', words: 'Reversed' },
+const PAYOUT_PILL: Record<PayoutStatus, { pill: Status; key: string }> = {
+  pending: { pill: 'pending', key: 'beingSent' },
+  sent: { pill: 'paid', key: 'sent' },
+  reversed: { pill: 'refunded', key: 'reversed' },
 };
 
 /** A payout's state; a pending one may be waiting for card payments to
  *  clear in Stripe. */
-export function payoutStatus(status: PayoutStatus, waiting = false) {
-  if (status === 'pending' && waiting) return { pill: 'pending' as Status, words: 'Waiting for card payments to clear' };
-  return PAYOUT_PILL[status];
+export function payoutStatus(status: PayoutStatus, waiting = false): { pill: Status; words: string } {
+  const { pill, key } = status === 'pending' && waiting ? { pill: 'pending' as Status, key: 'waiting' } : PAYOUT_PILL[status];
+  return { pill, words: t(`venueMoney.payouts.status.${key}`) };
 }
 
 /** A booking from before Futty payouts started: its money was never sent
  *  through Futty. */
 export function beforePayoutsWords(row: BeforePayoutsRow): { title: string; subtitle: string; amount: string } {
-  return { title: row.label, subtitle: 'Before Futty payouts: not sent through Futty', amount: formatEuros(row.venue_cents) };
+  return { title: row.label, subtitle: t('venueMoney.payouts.beforeSubtitle'), amount: formatEuros(row.venue_cents) };
 }
 
 /** "Mon 16 Nov, 12:00", in Cyprus. */
@@ -301,7 +282,7 @@ export function payoutRowWords(row: PayoutRow): { title: string; subtitle: strin
     title: row.label,
     subtitle: [
       cyprusWhen(row.sent_at ?? row.created_at),
-      others > 0 ? `and ${others} earlier ${others === 1 ? 'booking' : 'bookings'}` : null,
+      others > 0 ? tCount('venueMoney.payouts.earlier', others) : null,
     ].filter(Boolean).join(' · '),
     amount: formatEuros(row.amount_cents),
   };
@@ -317,37 +298,42 @@ export type MoneyLine = { label: string; amount: string };
 export function appFeeLine(money: Pick<BookingMoney, 'app_fee_cents' | 'app_fee_players' | 'app_fee_per_player_cents'>): MoneyLine[] {
   const cents = money.app_fee_cents ?? 0;
   if (cents <= 0 || money.app_fee_players == null || money.app_fee_per_player_cents == null) return [];
-  const players = money.app_fee_players === 1 ? '1 player' : `${money.app_fee_players} players`;
-  return [{ label: `Futty fee · ${players} × ${formatEuros(money.app_fee_per_player_cents)}`, amount: formatEuros(-cents) }];
+  const label = t('venueMoney.payouts.appFeeLine', {
+    players: tCount('venueMoney.players', money.app_fee_players),
+    price: formatEuros(money.app_fee_per_player_cents),
+  });
+  return [{ label, amount: formatEuros(-cents) }];
 }
+
+const LINE = (key: string) => t(`venueMoney.payouts.lines.${key}`);
 
 /** R7b: what one credit purchase paid, from the server's amounts as they are. */
 export function purchaseMoneyLines(money: PurchaseMoney): MoneyLine[] {
   return [
-    { label: 'Credit the player bought', amount: formatEuros(money.amount_cents) },
-    { label: "Stripe's fee", amount: formatEuros(-money.stripe_fee_cents) },
-    { label: 'Your money from the app', amount: formatEuros(money.venue_cents) },
+    { label: LINE('creditBought'), amount: formatEuros(money.amount_cents) },
+    { label: LINE('stripeFee'), amount: formatEuros(-money.stripe_fee_cents) },
+    { label: LINE('yourMoney'), amount: formatEuros(money.venue_cents) },
   ];
 }
 
 export function bookingMoneyLines(money: BookingMoney): MoneyLine[] {
   const facts: [string, number][] = [
-    ['Paid by players in the app', money.taken_cents],
-    ['Given back to players', money.refunded_cents],
-    ["Futty's service fee, after Stripe's fee", money.futty_cents],
-    ["Stripe's fee", money.stripe_fee_cents],
-    ['You owe Futty for this booking', money.owed_to_futty_cents],
-    ['Paid to you at the venue (never sent)', money.paid_at_venue_cents],
+    ['taken', money.taken_cents],
+    ['givenBack', money.refunded_cents],
+    ['futtyFee', money.futty_cents],
+    ['stripeFee', money.stripe_fee_cents],
+    ['owedToFutty', money.owed_to_futty_cents],
+    ['paidAtVenue', money.paid_at_venue_cents],
     // Credit given on this booking is money you hold for those players;
     // credit spent on it was paid to you when it was given.
-    ['Credit given to players (you hold it)', money.credit_held_cents],
-    ['Paid with credit players held', -money.credit_held_cents],
+    ['creditHeld', money.credit_held_cents],
+    ['paidWithCredit', -money.credit_held_cents],
   ];
   return [
-    ...facts.filter(([, cents]) => cents > 0).map(([label, cents]) => ({ label, amount: formatEuros(cents) })),
+    ...facts.filter(([, cents]) => cents > 0).map(([key, cents]) => ({ label: LINE(key), amount: formatEuros(cents) })),
     ...appFeeLine(money),
-    { label: 'Your money from the app', amount: formatEuros(money.venue_cents) },
-    { label: 'Sent to you so far', amount: formatEuros(money.transferred_cents) },
+    { label: LINE('yourMoney'), amount: formatEuros(money.venue_cents) },
+    { label: LINE('sentSoFar'), amount: formatEuros(money.transferred_cents) },
   ];
 }
 
