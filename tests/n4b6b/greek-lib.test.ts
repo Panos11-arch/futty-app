@@ -134,6 +134,10 @@ describe('lib/payouts in Greek', () => {
     expect(account('needs_information', 3).body).toBe('Το Stripe χρειάζεται 3 ακόμα στοιχεία για να σου στείλει χρήματα.');
     expect(account('disconnected')).toMatchObject({ title: 'Οι εκκαθαρίσεις αποσυνδέθηκαν', action: null });
     expect(account('ready')).toMatchObject({ title: 'Οι εκκαθαρίσεις είναι ενεργές', action: { label: 'Άνοιξε τον πίνακα ελέγχου Stripe' } });
+    // Panos, 9 December: «εκκαθάριση» only for payouts; card payments «ολοκληρώνονται».
+    expect(account('ready').body).toBe(
+      'Τα χρήματα κάθε κράτησης στέλνονται στον λογαριασμό σου στο Stripe μόλις οριστικοποιηθούν, μετά την είσπραξη του αγώνα, και αφού ολοκληρωθούν στο Stripe οι πληρωμές των παικτών με κάρτα. Μετά το Stripe τα καταθέτει στην τράπεζά σου.',
+    );
     expect(account('ready', 0, false).title).toBe('Οι εκκαθαρίσεις ξεκινούν όταν το γήπεδό σου είναι ενεργό');
   });
 
@@ -144,8 +148,8 @@ describe('lib/payouts in Greek', () => {
       ),
     ).toEqual([
       `${eur('58,95')} στέλνονται στον λογαριασμό σου στο Stripe.`,
-      `Από αυτά, ${eur('10,00')} περιμένουν να εκκαθαριστούν στο Stripe οι πληρωμές των παικτών με κάρτα. Στέλνονται μόλις γίνει αυτό.`,
-      `${eur('60,00')} μπαίνουν στην επόμενη εκκαθάρισή σου, μόλις εκκαθαριστούν στο Stripe οι πληρωμές των παικτών με κάρτα.`,
+      `Από αυτά, ${eur('10,00')} περιμένουν να ολοκληρωθούν στο Stripe οι πληρωμές των παικτών με κάρτα. Στέλνονται μόλις γίνει αυτό.`,
+      `${eur('60,00')} μπαίνουν στην επόμενη εκκαθάρισή σου, μόλις ολοκληρωθούν στο Stripe οι πληρωμές των παικτών με κάρτα.`,
       `Χρωστάς στο Futty ${eur('1,05')} (για παράδειγμα τη χρέωση Stripe για μια κράτηση που ακύρωσες). Αφαιρείται από την επόμενη εκκαθάρισή σου.`,
     ]);
     expect(balanceWords(overview({ ready_cents: 6000, can_receive: false }))).toEqual([
@@ -155,7 +159,7 @@ describe('lib/payouts in Greek', () => {
 
   it('payouts and their states', () => {
     expect(payoutStatus('pending').words).toBe('Αποστέλλεται');
-    expect(payoutStatus('pending', true).words).toBe('Αναμονή εκκαθάρισης πληρωμών με κάρτα');
+    expect(payoutStatus('pending', true).words).toBe('Αναμονή ολοκλήρωσης πληρωμών με κάρτα');
     expect(payoutStatus('sent').words).toBe('Στάλθηκε στο Stripe');
     expect(payoutStatus('reversed').words).toBe('Αντιλογίστηκε');
     const [two, one] = overview().payouts;

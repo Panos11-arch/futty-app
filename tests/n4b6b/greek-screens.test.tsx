@@ -242,7 +242,7 @@ describe('Payouts', () => {
       'Εκκαθαρίσεις',
     ]);
     expectShown('Στάλθηκε στο Stripe · Τρί 17 Νοε, 23:05 · και 1 προηγούμενη κράτηση');
-    expectShown('Αναμονή εκκαθάρισης πληρωμών με κάρτα · Δευ 16 Νοε, 22:00');
+    expectShown('Αναμονή ολοκλήρωσης πληρωμών με κάρτα · Δευ 16 Νοε, 22:00');
   });
 
   it.each(CASES)('%s, %s: one payout’s sheet, booking by booking', async (scheme, _l, slider, phone) => {
