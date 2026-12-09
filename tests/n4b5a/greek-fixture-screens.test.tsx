@@ -219,7 +219,6 @@ describe.each(CASES)('fixture screens in Greek, %s, %s', (scheme, _label, slider
     mockListMessages.mockResolvedValue({ data: [], error: null });
     await show(<FixtureChatScreen />, scheme, slider, phone);
     await screen.findByText(`${LONG} - Άγνωστη ομάδα`);
-    // The chat's own parts (components/messages) are N4b-3b's (open PR 422): English until it merges.
-    expectGreek(['Δεν υπάρχουν μηνύματα ακόμα.'], ['Back', 'Message', 'Send']);
+    expectGreek(['Δεν υπάρχουν μηνύματα ακόμα.']);
   });
 });
