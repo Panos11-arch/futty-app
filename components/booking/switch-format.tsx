@@ -10,6 +10,12 @@
 // line under each, one money line (the server's row for the number
 // benched), and which pitch is freed, above "Switch to 5 v 5". Switch stays
 // off until every player above 10 is marked.
+//
+// P2b (Panos, 8 December): the same sheet on a half pitch, for either
+// captain the server lets switch. Bench / Remove only for the switching
+// captain's own players above 5; a line for his team and one for the other
+// team, both the server's. A captain the other team's size stops gets the
+// server's reason and no button.
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -18,6 +24,9 @@ import { space } from '@/constants/futty-theme';
 import type { SwitchInfo } from '@/lib/booking-search';
 import {
   allMarked,
+  halfOtherLine,
+  halfTeamLine,
+  halfWaitingMessage,
   isSevenSwitch,
   markedCount,
   sevenFreedLine,
@@ -61,6 +70,17 @@ export function SwitchFormat({ info, isBooker, live, inGame, venueName, onSwitch
   const busy = useRef(false);
 
   const to = live && info ? switchTarget(info, isBooker) : null;
+  // P2b: a half-pitch captain the other team's size stops: why, no button.
+  const waiting = live ? halfWaitingMessage(info) : null;
+  if (waiting) {
+    return (
+      <View style={styles.section}>
+        <Text variant="callout" tone="inkMuted">
+          {waiting}
+        </Text>
+      </View>
+    );
+  }
   if (to === null || !info) return null;
   const target = to;
   const seven = isSevenSwitch(info) ? info : null;
@@ -156,6 +176,7 @@ function SevenToFive({ info, format, onFormat, choices, onChoices, inGame }: Sev
   const { t } = useTranslation();
   const full = markedCount(choices) >= info.extras_needed;
   const freed = sevenFreedLine(info);
+  const other = info.half ? halfOtherLine(info) : null;
 
   function mark(shareId: string, choice: SwitchChoice) {
     const next = { ...choices };
@@ -225,7 +246,17 @@ function SevenToFive({ info, format, onFormat, choices, onChoices, inGame }: Sev
               })}
             </View>
           ) : null}
-          <Text variant="body">{sevenMoneyLine(info, choices, inGame)}</Text>
+          {info.half ? (
+            <>
+              <Text variant="body">{halfTeamLine(info, choices)}</Text>
+              {other ? <Text variant="body">{other}</Text> : null}
+              <Text variant="callout" tone="inkMuted">
+                {t('bookingSwitch.half.bothTold')}
+              </Text>
+            </>
+          ) : (
+            <Text variant="body">{sevenMoneyLine(info, choices, inGame)}</Text>
+          )}
           {freed ? (
             <Text variant="callout" tone="inkMuted">
               {freed}
