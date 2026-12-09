@@ -103,6 +103,8 @@ export const NOTIFICATION_TYPES = [
   'venue_credit_refunded',
   'venue_daily_summary',
   'venue_new_booking',
+  'venue_order_paid',
+  'venue_order_refunded',
   'venue_pitch_freed',
   'venue_player_accepted',
   'venue_player_added',
@@ -135,6 +137,8 @@ export const VENUE_NOTIFICATION_TYPES = [
   'venue_credit_dispute_lost',
   // P2: a 7 v 7 switched to 5 v 5 freed one of the venue's pitches.
   'venue_pitch_freed',
+  // P3a: a player paid for an order from the venue's menu.
+  'venue_order_paid',
 ] as const;
 
 /** P6e: sent to the booker about the venue's offered player. They open the

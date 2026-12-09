@@ -2517,3 +2517,141 @@ create or replace function tests.rl_kickoff_in(p_booking uuid, p_ahead interval)
 returns void
 language sql
 as $$ select tests.set_kickoff(p_booking, now() + p_ahead) $$;
+
+-- P3a: in-app orders from the venue's menu.
+
+-- A booking under the new policy (12-hour cutoff, €0.50) at a new venue
+-- owned by p_owner (staff), €60 5-a-side, on p_day 22:00-23:00, the
+-- booker's share paid (so the booking is confirmed) and one more player in
+-- (tests.player(booking, 1), his share not paid yet: his own spot all the
+-- same). Its kickoff is 22:00, so its cutoff is 10:00 that day.
+create or replace function tests.mo_booking(
+  p_owner uuid,
+  p_label text,
+  p_day date default null
+)
+returns public.venue_bookings
+language plpgsql
+as $$
+declare
+  v_venue uuid := tests.create_venue(p_owner => p_owner, p_pitches => 1);
+  v_booker uuid := tests.create_user(p_label || '-booker@futty.test');
+  v_booking public.venue_bookings;
+begin
+  perform tests.set_price(v_venue, '5-a-side', 6000);
+  v_booking := tests.booking_with_players(v_booker, v_venue, 'each_pays_own_spot', 1,
+                                          coalesce(p_day, tests.cyprus_today() + 3), '22:00', '23:00',
+                                          p_label => p_label, p_policy => 'new');
+  perform tests.pay_ago((tests.player(v_booking.id, 0)).id, 'pi_' || p_label || '_booker');
+  select * into v_booking from public.venue_bookings where id = v_booking.id;
+  return v_booking;
+end;
+$$;
+
+-- A menu item at p_venue (as the import or staff would leave it).
+create or replace function tests.mo_item(p_venue uuid, p_name text, p_price integer, p_alcohol boolean default false,
+                                         p_active boolean default true)
+returns uuid
+language sql
+security definer
+set search_path = ''
+as $$
+  insert into public.venue_menu_items (venue_id, name, price_cents, is_alcohol, active)
+  values (p_venue, p_name, p_price, p_alcohol, p_active)
+  returning id;
+$$;
+
+-- An instant on the booking's Cyprus day, at p_time Cyprus time.
+create or replace function tests.mo_at(p_booking public.venue_bookings, p_time time)
+returns timestamptz
+language sql
+immutable
+as $$ select (p_booking.booking_day + p_time) at time zone 'Asia/Nicosia' $$;
+
+-- [{item_id, quantity}] for one item.
+create or replace function tests.mo_items(p_item uuid, p_quantity integer default 1)
+returns jsonb
+language sql
+immutable
+as $$ select jsonb_build_array(jsonb_build_object('item_id', p_item, 'quantity', p_quantity)) $$;
+
+-- What create-order-payment does: start_venue_order for p_profile at p_now
+-- (with the fee the Edge Function works out, order_service_fee_cents), then
+-- its PaymentIntent pi_<order id> attached. Returns the order.
+create or replace function tests.mo_order(p_profile uuid, p_booking uuid, p_items jsonb, p_now timestamptz,
+                                          p_timing text default 'before_kickoff')
+returns public.venue_orders
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_prep jsonb := public.venue_order_prepare(p_profile, p_booking, p_timing, p_items, p_now);
+  v_started jsonb;
+  v_order public.venue_orders;
+begin
+  v_started := public.start_venue_order(p_profile, p_booking, p_timing, p_items,
+                                        public.order_service_fee_cents((v_prep ->> 'items_cents')::integer), false, p_now);
+  perform public.attach_venue_order_intent((v_started ->> 'order_id')::uuid, p_profile,
+                                           'pi_' || (v_started ->> 'order_id'));
+  select * into v_order from public.venue_orders where id = (v_started ->> 'order_id')::uuid;
+  return v_order;
+end;
+$$;
+
+-- Stripe's webhook says the order's payment went through at p_paid_at, with
+-- Stripe's fee p_fee (default: what 1.5% + €0.25 of the total comes to).
+create or replace function tests.mo_paid(p_order public.venue_orders, p_paid_at timestamptz, p_fee integer default null)
+returns jsonb
+language sql
+security definer
+set search_path = ''
+as $$
+  select public.venue_order_paid(p_order.stripe_payment_intent_id, p_order.total_cents,
+                                 coalesce(p_fee, tests.stripe_fee(p_order.total_cents)), null, p_paid_at);
+$$;
+
+-- tests.mo_order then tests.mo_paid, both at p_now. Returns the order as
+-- it is then.
+create or replace function tests.mo_paid_order(p_profile uuid, p_booking uuid, p_items jsonb, p_now timestamptz,
+                                               p_timing text default 'before_kickoff')
+returns public.venue_orders
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_order public.venue_orders := tests.mo_order(p_profile, p_booking, p_items, p_now, p_timing);
+begin
+  perform tests.mo_paid(v_order, p_now);
+  select * into v_order from public.venue_orders where id = v_order.id;
+  return v_order;
+end;
+$$;
+
+-- What the job does after Stripe refunded the order: records the refund.
+create or replace function tests.mo_refunded(p_order uuid)
+returns boolean
+language sql
+security definer
+set search_path = ''
+as $$
+  select public.venue_order_refunded(o.id, 're_' || o.id, o.refund_cents) from public.venue_orders o where o.id = p_order;
+$$;
+
+-- The ledger for one order, summed.
+create or replace function tests.order_books(p_order uuid,
+  out venue integer, out futty integer, out stripe integer, out refunded integer, out taken integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(sum(venue_cents), 0)::integer, coalesce(sum(futty_cents), 0)::integer,
+         coalesce(sum(stripe_fee_cents), 0)::integer,
+         coalesce(sum(amount_cents) filter (where kind = 'refund'), 0)::integer,
+         coalesce(sum(amount_cents) filter (where kind = 'capture'), 0)::integer
+  from public.money_ledger where venue_order_id = p_order;
+$$;
+
+grant execute on all functions in schema tests to anon, authenticated, service_role;

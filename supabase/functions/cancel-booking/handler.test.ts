@@ -36,6 +36,7 @@ function setupP4b(result: unknown, work: unknown[] = []) {
   db.respond('cancellation_fee_to_charge', [feeRow()]);
   db.respond('cancellation_fee_paid', { result: 'paid' });
   db.respond('cancellation_fee_attempted', { result: 'failed' });
+  db.respond('venue_order_refunds_due', []);
   const stripe = createStripeFake();
   stripe.respond('paymentIntents.cancel', (call: { id?: string }) => ({ id: call.id, status: 'canceled' }));
   return { db, stripe, deps: { db: db.db, stripe: stripe.stripe } };
@@ -212,6 +213,7 @@ function setupLegacy(rows: unknown[], intents: Record<string, unknown>) {
   }
   db.respond('money_release_done', null);
   db.respond('queue_money_release', 'r1');
+  db.respond('venue_order_refunds_due', []);
   const stripe = createStripeFake();
   stripe.respond('paymentIntents.retrieve', (call: { id?: string }) => intents[call.id!]);
   stripe.respond('paymentIntents.cancel', (call: { id?: string }) => ({ id: call.id, status: 'canceled' }));
@@ -295,4 +297,29 @@ Deno.test('a demo venue booking: cancelled with no Stripe call', async () => {
     strictEqual(res.body.fee, null);
     strictEqual(stripe.calls.length, 0, `${scope}: no Stripe call`);
   }
+});
+
+// P3a: the players' orders from the venue's menu the database marked due
+// (the game or their spot cancelled) go back in full at once.
+Deno.test('orders from the menu: back to the card in full at once, keyed by the order', async () => {
+  const { db, stripe, deps } = setupP4b({ cancellation_id: 'c1', fee_id: null }, []);
+  db.respond('venue_order_refunds_due', [{ order_id: 'o1', intent_id: 'pi_o1', amount_cents: 533 }]);
+  db.respond('venue_order_refunded', true);
+  stripe.respond('refunds.create', { id: 're_o1', status: 'succeeded' });
+  const result = await cancelBooking(deps, 'p1', { bookingId: 'b1', scope: 'venue', quote: 'q' });
+  strictEqual(result.status, 200);
+  deepStrictEqual(db.callsTo('venue_order_refunds_due')[0].args, { p_order_id: null, p_booking_id: 'b1' });
+  const [refund] = stripe.callsTo('refunds.create');
+  strictEqual(refund.params?.amount, 533);
+  strictEqual(refund.idempotencyKey, 'venue-order-refund-o1');
+  strictEqual(result.body.pending, false);
+});
+
+Deno.test('an order refund Stripe refuses: the cancellation stands, pending, retried later', async () => {
+  const { db, stripe, deps } = setupP4b({ cancellation_id: 'c1', fee_id: null }, []);
+  db.respond('venue_order_refunds_due', [{ order_id: 'o1', intent_id: 'pi_o1', amount_cents: 533 }]);
+  db.respond('venue_order_refund_failed', null);
+  stripe.fail('refunds.create', new Error('down'));
+  const result = await cancelBooking(deps, 'p1', { bookingId: 'b1', scope: 'venue', quote: 'q' });
+  deepStrictEqual([result.status, result.body.cancelled, result.body.pending], [200, true, true]);
 });

@@ -34,6 +34,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import Stripe from 'npm:stripe@^22';
 import { dbFromSupabase } from '../_shared/db.ts';
 import { handleCreditPurchaseEvent } from './credit-purchases.ts';
+import { handleVenueOrderEvent } from './venue-orders.ts';
 import { handlePaymentModeEvent } from './modes.ts';
 import { handlePayoutEvent } from './payouts.ts';
 
@@ -204,6 +205,8 @@ async function processEvent(event: Stripe.Event, supabaseAdmin: SupabaseClient) 
   // R7b: credit a player adds (issued here, once); C1: a refund or dispute
   // of one (credit taken back or frozen). See credit-purchases.ts.
   if (await handleCreditPurchaseEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
+  // P3a: orders from a venue's menu (paid here, once). See venue-orders.ts.
+  if (await handleVenueOrderEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
   if (await handlePaymentModeEvent(event, { stripe, db: dbFromSupabase(supabaseAdmin) })) return;
 
   if (event.type === 'payment_intent.canceled') {
@@ -352,4 +355,9 @@ DEPLOYMENT:
 8. C1 (refunds and disputes on bought credit): add charge.dispute.closed
    to the first endpoint's events. A purchase's refund takes its unspent
    credit back; a dispute freezes it until it closes.
+
+9. P3a (orders from a venue's menu): no new events. Redeploy so
+   payment_intent.succeeded, payment_failed and canceled with metadata.kind
+   'venue_order' mark the order paid or failed, and charge.dispute.created
+   on an order's payment alerts the founders.
 */

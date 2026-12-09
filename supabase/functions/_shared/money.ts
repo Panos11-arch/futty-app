@@ -27,6 +27,28 @@ export function cardChargeCents(
   return share.pitch_cents + share.fee_cents + (share.credit_fee_cents ?? 0) - (share.credit_cents ?? 0);
 }
 
+/** Stripe's fee on a card payment of totalCents: 1.5% + €0.25 (spec 13,
+ *  "Prices and fees"), the 1.5% rounded to the cent half up, as Stripe
+ *  rounds it. Integer maths only: 1.5% of t cents is 15t/1000. */
+export function stripeCardFeeCents(totalCents: number): number {
+  return Math.floor((totalCents * 15 + 500) / 1000) + 25;
+}
+
+/** P3a: an in-app order's one service fee (spec 13, "In-app orders from the
+ *  venue's menu", decided by Panos on 7 December): the smallest whole-cent
+ *  amount that covers Stripe's fee on the whole payment (items + this fee).
+ *  €5.00 → €0.33, €7.00 → €0.36. Futty keeps nothing from it. The same as
+ *  public.order_service_fee_cents, which start_venue_order checks it against.
+ *  Covering is monotone in the fee (one more cent of fee adds at most one
+ *  cent of Stripe's fee), so it counts up from a lower bound:
+ *  fee ≥ 1.5% (items + fee) + 25 − 0.5 gives fee ≥ (15 items + 24500) / 985. */
+export function orderServiceFeeCents(itemsCents: number): number {
+  if (!Number.isInteger(itemsCents) || itemsCents <= 0) throw new Error(`order items ${itemsCents}`);
+  let fee = Math.floor((15 * itemsCents + 24500) / 985) - 1;
+  while (fee < stripeCardFeeCents(itemsCents + fee)) fee += 1;
+  return fee;
+}
+
 /** Every Stripe idempotency key, built from our row ids, so a retried call
  *  is the same request to Stripe and money never moves twice. A key names
  *  everything the request carries (amount, method, timing), so a retry with
@@ -128,4 +150,12 @@ export const idempotencyKeys = {
   creditPurchase: (purchaseId: string) => `credit-purchase-${purchaseId}`,
   /** R7b: the ephemeral key PaymentSheet needs for that purchase. */
   creditPurchaseKey: (purchaseId: string) => `credit-purchase-key-${purchaseId}`,
+  /** P3a: a player's order from the venue's menu, one payment per order row
+   *  (a new try is a new row). */
+  venueOrder: (orderId: string) => `venue-order-${orderId}`,
+  /** P3a: the ephemeral key PaymentSheet needs for that order. */
+  venueOrderKey: (orderId: string) => `venue-order-key-${orderId}`,
+  /** P3a: an order's one refund (in full, or what's above the fee in
+   *  window 2): an order is refunded once, whatever the reason. */
+  venueOrderRefund: (orderId: string) => `venue-order-refund-${orderId}`,
 };

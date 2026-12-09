@@ -137,6 +137,8 @@
       "gipedo_result_needed": "A result is needed for a payout",
       "guarantee_charged": "Money taken from your hold",
       "venue_new_booking": "A new booking at your venue",
+      "venue_order_paid": "A new order from the menu",
+      "venue_order_refunded": "An order refunded to your card",
       "venue_booking_cancelled": "A booking at your venue is cancelled",
       "venue_pitch_freed": "A pitch at your venue is free again",
       "venue_short_game": "A game at your venue is short of players",
@@ -1635,6 +1637,34 @@
     "credit_released": {
       "title": "Credit released",
       "body": "Your {amount} credit at {venue} can be used again."
+    },
+    "venue_order_paid": {
+      "before_kickoff": {
+        "title": "New order",
+        "body": "{name}, {pitch} at {time}, before kickoff: {items}"
+      },
+      "after_match": {
+        "title": "New order",
+        "body": "{name}, {pitch} at {time}, after the match: {items}"
+      }
+    },
+    "venue_order_refunded": {
+      "free_hour": {
+        "title": "Order refunded",
+        "body": "{amount} for your order at {venue} is going back to your card."
+      },
+      "cancel_fee": {
+        "title": "Order refunded",
+        "body": "{amount} for your order at {venue} is going back to your card. The {kept} cancellation fee was kept."
+      },
+      "booking_cancelled": {
+        "title": "Order refunded",
+        "body": "You're no longer in the game at {venue}, so your order's {amount} is going back to your card."
+      },
+      "venue_refund": {
+        "title": "Order refunded",
+        "body": "{venue} refunded your order: {amount} is going back to your card."
+      }
     },
     "next_game_lock_screen": {
       "title": "Next game",

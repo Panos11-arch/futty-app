@@ -2,7 +2,7 @@
 // examples are tested in the database (supabase/tests/pay-modes-1-amounts.test.sql,
 // pay-booking-screens-1-quote.test.sql), where every fee comes from app_rules.
 import { strictEqual } from 'node:assert/strict';
-import { cardChargeCents, idempotencyKeys } from './money.ts';
+import { cardChargeCents, idempotencyKeys, orderServiceFeeCents, stripeCardFeeCents } from './money.ts';
 
 Deno.test('the card charge follows from a share\'s breakdown', () => {
   strictEqual(cardChargeCents({ pitch_cents: 600, fee_cents: 80, payment_method: 'card' }), 680);
@@ -145,4 +145,48 @@ Deno.test('S10B: a tournament entry payment and its refund are keyed by the paym
   strictEqual(idempotencyKeys.tournamentEntryOrphanRefund('pi_x'), 'tournament-entry-orphan-pi_x');
   strictEqual(idempotencyKeys.creditPurchase('cp1'), 'credit-purchase-cp1', 'R7b: one purchase row, one payment');
   strictEqual(idempotencyKeys.creditPurchaseKey('cp1'), 'credit-purchase-key-cp1', 'R7b: its ephemeral key');
+});
+
+// P3a (spec 13, "In-app orders from the venue's menu"): one service fee that
+// covers Stripe's 1.5% + €0.25 on the whole payment (items + fee), as Stripe
+// rounds it, the smallest whole-cent amount that does. The same examples as
+// supabase/tests/pay-menu-orders-1-order.test.sql.
+Deno.test('P3a: Stripe\'s fee on a payment, rounded to the cent as Stripe rounds it', () => {
+  strictEqual(stripeCardFeeCents(533), 33, '1.5% of €5.33 is 7.995 cents, rounded up to 8, + 25');
+  strictEqual(stripeCardFeeCents(736), 36, '1.5% of €7.36 is 11.04 cents: 11 + 25');
+  strictEqual(stripeCardFeeCents(532), 33, '7.98 cents: 8 + 25');
+  strictEqual(stripeCardFeeCents(0), 25);
+});
+
+Deno.test('P3a: the order\'s service fee: €5.00 → €0.33, €7.00 → €0.36', () => {
+  strictEqual(orderServiceFeeCents(500), 33);
+  strictEqual(orderServiceFeeCents(700), 36);
+  strictEqual(orderServiceFeeCents(500) - 1 >= stripeCardFeeCents(500 + 32), false, 'a cent less doesn\'t cover it');
+});
+
+Deno.test('P3a: the fee always covers Stripe\'s fee on the whole payment, and is the smallest that does', () => {
+  for (let items = 1; items <= 20000; items += 1) {
+    const fee = orderServiceFeeCents(items);
+    if (fee < stripeCardFeeCents(items + fee)) throw new Error(`${items}: ${fee} doesn't cover Stripe`);
+    if (fee - 1 >= stripeCardFeeCents(items + fee - 1)) throw new Error(`${items}: ${fee - 1} would cover it too`);
+  }
+  strictEqual(orderServiceFeeCents(99_000_000), 1_507_640, 'large totals too');
+});
+
+Deno.test('P3a: the order fee refuses anything but whole positive cents', () => {
+  for (const bad of [0, -1, 1.5, Number.NaN]) {
+    let threw = false;
+    try {
+      orderServiceFeeCents(bad);
+    } catch {
+      threw = true;
+    }
+    strictEqual(threw, true, String(bad));
+  }
+});
+
+Deno.test('P3a: an order\'s payment and its one refund are keyed by the order row', () => {
+  strictEqual(idempotencyKeys.venueOrder('o1'), 'venue-order-o1');
+  strictEqual(idempotencyKeys.venueOrderKey('o1'), 'venue-order-key-o1');
+  strictEqual(idempotencyKeys.venueOrderRefund('o1'), 'venue-order-refund-o1');
 });

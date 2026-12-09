@@ -470,6 +470,32 @@ describe('bought credit refunded or disputed (C1)', () => {
   });
 });
 
+// P3a (spec 13, "In-app orders from the venue's menu"): staff hear of a paid
+// order (a venue type, with a switch); the player hears of a refunded order
+// (money, always sent: Panos, 9 December).
+describe('menu orders (P3a)', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('are known types; the paid order is a venue type, the refund the player\u2019s', () => {
+    expect(NOTIFICATION_TYPES).toContain('venue_order_paid');
+    expect(NOTIFICATION_TYPES).toContain('venue_order_refunded');
+    expect(isVenueNotificationType('venue_order_paid')).toBe(true);
+    expect(isVenueNotificationType('venue_order_refunded')).toBe(false);
+    expect(alwaysSentForViewer(['venue_order_refunded'], false)).toEqual(['venue_order_refunded']);
+  });
+
+  it.each([
+    ['venue_order_paid', 'A new order from the menu', 'Νέα παραγγελία από το μενού'],
+    ['venue_order_refunded', 'An order refunded to your card', 'Επιστροφή παραγγελίας στην κάρτα σου'],
+  ])('%s: its words in English and Greek', async (type, en, el) => {
+    expect(notificationLabel(type)).toBe(en);
+    await i18n.changeLanguage('el');
+    expect(notificationLabel(type)).toBe(el);
+  });
+});
+
 // N4c-1a: premium_ended and competition_not_premium push now, with a switch
 // each (Panos, 8 December; categories my call), on until switched off.
 describe('premium_ended and competition_not_premium switches', () => {
