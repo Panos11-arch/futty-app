@@ -17,6 +17,7 @@ import { Banner, Button, EmptyState, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { SCAN_HREF, type FriendRow } from '@/lib/friends';
 import { haptic } from '@/lib/haptics';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { shareFuttyInvite } from '@/lib/invite-links';
 import { chatHref, describeMessageError, openFriendConversation } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -28,14 +29,15 @@ export function friendSections(rows: FriendRow[]): Section[] {
   const requests = rows.filter((r) => r.kind === 'request');
   const friends = rows.filter((r) => r.kind === 'friend');
   return [
-    { key: 'requests' as const, title: 'Requests', data: requests },
-    { key: 'friends' as const, title: 'Friends', data: friends },
+    { key: 'requests' as const, title: word('friends.sections.requests'), data: requests },
+    { key: 'friends' as const, title: word('friends.sections.friends'), data: friends },
   ].filter((s) => s.data.length > 0);
 }
 
 export default function FriendsScreen() {
   const styles = useStyles();
   const { colors, type } = useTheme();
+  const { t } = useTranslation();
   const friends = useFriends();
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -103,7 +105,7 @@ export default function FriendsScreen() {
     <View style={styles.screen} testID="friends-screen">
       <Stack.Screen
         options={{
-          title: 'Friends',
+          title: t('friends.sections.friends'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
@@ -117,7 +119,7 @@ export default function FriendsScreen() {
       ) : null}
       {state.status === 'error' ? (
         <View style={styles.padded}>
-          <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: () => void friends.reload() }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('profile.tryAgain'), onPress: () => void friends.reload() }} />
         </View>
       ) : null}
       {state.status === 'ready' ? (
@@ -131,7 +133,7 @@ export default function FriendsScreen() {
               {/* The first section is the filled one. */}
               <SectionPill
                 testID={`friends-section-${section.key}`}
-                title={`${section.title} · ${section.data.length}`}
+                title={t('friends.sections.count', { title: section.title, n: section.data.length })}
                 filled={section.key === friendSections(state.rows)[0].key}
               />
             </View>
@@ -142,16 +144,16 @@ export default function FriendsScreen() {
           contentContainerStyle={state.rows.length === 0 ? styles.emptyContent : styles.listContent}
           ListEmptyComponent={
             <View testID="friends-empty">
-              <EmptyState icon="person.2.fill" message="No friends yet." />
+              <EmptyState icon="person.2.fill" message={t('friends.empty')} />
               {/* Community polish: Invite friends beside Scan a card (S20A's link). */}
               <View style={styles.emptyActions}>
                 <View style={styles.flex}>
-                  <Button testID="friends-scan" label="Scan a card" variant="secondary" fullWidth onPress={() => router.push(SCAN_HREF)} />
+                  <Button testID="friends-scan" label={t('friends.scanCard')} variant="secondary" fullWidth onPress={() => router.push(SCAN_HREF)} />
                 </View>
                 <View style={styles.flex}>
                   <Button
                     testID="friends-invite"
-                    label="Invite friends"
+                    label={t('community.invite.title')}
                     variant="secondary"
                     fullWidth
                     loading={inviting}

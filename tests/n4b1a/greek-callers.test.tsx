@@ -54,8 +54,9 @@ afterEach(() => i18n.changeLanguage('en'));
 
 async function breakTheRules() {
   await render(withTheme(<EditProfileScreen />));
-  await fireEvent.changeText(screen.getByLabelText('Username'), 'μαρία');
-  await fireEvent.press(screen.getByRole('button', { name: 'Save changes' }));
+  // N4b-3b: Edit profile's own words are in Greek too now.
+  await fireEvent.changeText(screen.getByLabelText(/^(Username|Όνομα χρήστη)$/), 'μαρία');
+  await fireEvent.press(screen.getByTestId('edit-profile-save'));
   return screen.getByTestId('edit-profile-username-error');
 }
 

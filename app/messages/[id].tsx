@@ -14,6 +14,7 @@ import { hairline, space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { copyText } from '@/lib/clipboard';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import {
   bookTogetherHref,
   FORMER_PLAYER,
@@ -43,6 +44,7 @@ export default function ChatScreen() {
 function ChatScreenContent() {
   const openPlayer = useOpenPlayer();
   const styles = useStyles();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user } = useAuth();
   const chat = useConversation(id);
@@ -71,7 +73,7 @@ function ChatScreenContent() {
     const { error } = block ? await blockUser(user.id, otherId) : await unblockUser(user.id, otherId);
     setBlockBusy(false);
     if (error) {
-      setBlockError('Could not update. Try again.');
+      setBlockError(t('messages.updateFailed'));
       return;
     }
     setBlockOpen(false);
@@ -96,7 +98,7 @@ function ChatScreenContent() {
             contextId: id,
             reason,
           });
-    return error ? 'Could not send. Try again.' : null;
+    return error ? t('friends.sheet.reportFailed') : null;
   }
 
   const friendActions =
@@ -104,14 +106,14 @@ function ChatScreenContent() {
       <View style={styles.actions}>
         <Button
           testID="chat-book-together"
-          label="Book together"
+          label={t('messages.bookTogether')}
           size="compact"
           onPress={() => router.push(bookTogetherHref(otherId))}
         />
         {header.friend_team_id && header.my_captain_team_id ? (
           <Button
             testID="chat-team-vs-team"
-            label="Challenge their team"
+            label={t('messages.challengeTeam')}
             variant="secondary"
             size="compact"
             onPress={() => router.push(teamVsTeamHref(header.friend_team_id as string))}
@@ -147,9 +149,9 @@ function ChatScreenContent() {
         sendError={chat.sendError}
         refusal={header ? refusalLine(header.send_refusal, header.blocked_by_me) : null}
         refusalAction={
-          header?.send_refusal === 'blocked' && header.blocked_by_me ? { label: 'Unblock', onPress: () => void setBlocked(false) } : null
+          header?.send_refusal === 'blocked' && header.blocked_by_me ? { label: t('community.contacts.unblock'), onPress: () => void setBlocked(false) } : null
         }
-        emptyLine="No messages yet."
+        emptyLine={t('messages.empty')}
         hasOlder={ready?.hasOlder}
         loadingOlder={chat.loadingOlder}
         onLoadOlder={() => void chat.loadOlder()}
@@ -162,11 +164,11 @@ function ChatScreenContent() {
         onReport={(m) => setReporting({ kind: 'message', message: m })}
       />
 
-      <Sheet visible={moreOpen} onClose={() => setMoreOpen(false)} title={header?.title ?? 'Chat'}>
+      <Sheet visible={moreOpen} onClose={() => setMoreOpen(false)} title={header?.title ?? t('nav.titles.fixtureChat')}>
         <View style={styles.menu}>
           <ListRow
             testID="chat-report"
-            title="Report"
+            title={t('messages.report.title')}
             leading={{ icon: 'flag.fill' }}
             onPress={() => {
               setMoreOpen(false);
@@ -176,7 +178,7 @@ function ChatScreenContent() {
           {otherId && !former ? (
             <ListRow
               testID="chat-block"
-              title={header?.blocked_by_me ? 'Unblock' : 'Block'}
+              title={header?.blocked_by_me ? t('community.contacts.unblock') : t('community.menu.block')}
               leading={{ icon: 'exclamationmark.circle.fill' }}
               onPress={() => {
                 setMoreOpen(false);
@@ -191,9 +193,9 @@ function ChatScreenContent() {
       <Sheet
         visible={blockOpen}
         onClose={() => setBlockOpen(false)}
-        title={`Block ${header?.title ?? ''}?`}
-        primaryAction={{ label: 'Block', onPress: () => void setBlocked(true), loading: blockBusy, testID: 'chat-block-confirm' }}
-        secondaryAction={{ label: 'Cancel' }}>
+        title={t('community.menu.confirmBlock', { name: header?.title ?? '' })}
+        primaryAction={{ label: t('community.menu.block'), onPress: () => void setBlocked(true), loading: blockBusy, testID: 'chat-block-confirm' }}
+        secondaryAction={{ label: t('profile.cancel') }}>
         {blockError ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
             {blockError}

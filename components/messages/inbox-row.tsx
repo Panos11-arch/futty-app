@@ -1,12 +1,13 @@
 import { Pressable, View } from 'react-native';
 
-import { UnreadBadge } from '@/components/messages/unread-badge';
+import { UnreadBadge, unreadLabel } from '@/components/messages/unread-badge';
 import { Avatar } from '@/components/ui/avatar';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { inboxTime, kitOf, type InboxRow as Row } from '@/lib/messages';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export type InboxRowProps = {
@@ -25,14 +26,15 @@ export const INBOX_AVATAR = 48;
 /** One pill: avatar, name, team, the last message, its time and the unread count. */
 export function InboxRow({ row, onOpen, onOpenProfile, onOpenTeam, now }: InboxRowProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const unread = row.unread > 0;
-  const preview = row.last_mine ? `You: ${row.last_body}` : row.last_body;
+  const preview = row.last_mine ? t('messages.youSaid', { body: row.last_body }) : row.last_body;
   const label = [
     row.title,
     row.subtitle,
     preview,
     inboxTime(row.last_at, now),
-    unread ? `${row.unread} unread` : null,
+    unreadLabel(row.unread),
   ]
     .filter(Boolean)
     .join(', ');
@@ -42,7 +44,7 @@ export function InboxRow({ row, onOpen, onOpenProfile, onOpenTeam, now }: InboxR
       <Pressable
         testID={`inbox-avatar-${row.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`${row.title}, profile`}
+        accessibilityLabel={t('messages.profileOf', { name: row.title })}
         onPress={onOpenProfile}
         disabled={!onOpenProfile}
         style={styles.avatar}>
@@ -58,12 +60,12 @@ export function InboxRow({ row, onOpen, onOpenProfile, onOpenTeam, now }: InboxR
           <Pressable
             testID={`inbox-name-${row.id}`}
             accessibilityRole="button"
-            accessibilityLabel={`Open ${row.title}`}
+            accessibilityLabel={t('messages.open', { name: row.title })}
             onPress={onOpenProfile}
             disabled={!onOpenProfile}
             hitSlop={NAME_SLOP}
             style={styles.fit}>
-            <Text variant="headline" numberOfLines={1}>
+            <Text variant="headline">
               {row.title}
             </Text>
           </Pressable>
@@ -71,11 +73,11 @@ export function InboxRow({ row, onOpen, onOpenProfile, onOpenTeam, now }: InboxR
             <Pressable
               testID={`inbox-team-${row.id}`}
               accessibilityRole="button"
-              accessibilityLabel={`Open ${row.subtitle}`}
+              accessibilityLabel={t('messages.open', { name: row.subtitle })}
               onPress={onOpenTeam}
               disabled={!onOpenTeam}
               style={styles.fit}>
-              <Text variant="caption" tone="inkMuted" numberOfLines={1}>
+              <Text variant="caption" tone="inkMuted">
                 {row.subtitle}
               </Text>
             </Pressable>

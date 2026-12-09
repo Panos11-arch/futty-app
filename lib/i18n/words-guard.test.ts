@@ -10,6 +10,7 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
 import { N4B_1B_FILES } from '@/tests/n4b1b/files';
+import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { stringsIn } from '@/tests/words-source';
 
@@ -180,6 +181,8 @@ export const PILOT_FILES = [
   // P2: switching after booking, 7 v 7 -> 5 v 5 included.
   'components/booking/switch-format.tsx',
   'lib/booking-switch.ts',
+  // N4b-3b: profiles, messages, Futty AI, friends and Scan.
+  ...N4B_3B_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -260,6 +263,47 @@ const NOT_ON_SCREEN = new Set([
   '?subject= x',
   'Premium',
   "Personal Premium: the store's price ( x ) differs from app_rules.premium_price_label ( x ). Fix App Store Connect or the rule.",
+  // N4b-3b: the values Edit profile saves (the database checks these English
+  // words); the screens show them through lib/player-card's positionLabel,
+  // footLabel and cityLabel and edit-profile's genderLabel.
+  'Goalkeeper',
+  'Defender',
+  'Midfielder',
+  'Forward',
+  'Left',
+  'Right',
+  'Both',
+  'Nicosia',
+  'Limassol',
+  'Larnaca',
+  'Paphos',
+  'Male',
+  'Female',
+  'Other',
+  'Prefer not to say',
+  // N4b-3b: the server's title for a deleted account, compared, not shown
+  // by the app (the server's own words are N4c).
+  'Former player',
+  // N4b-3b: busy and cache keys, channel names, a realtime event and filter,
+  // a date for Date.parse, a card's link, testID prefixes and the support
+  // email's address (its words are in en.json, always English).
+  'accept: x',
+  'decline: x',
+  'message: x',
+  'profile-card-team- x',
+  'x T00:00:00Z',
+  'INSERT',
+  'chat- x',
+  'receipts- x',
+  'conversation_id=eq. x',
+  'local- x',
+  'u: x',
+  'p: x',
+  'https://futty.app/p/ x',
+  'mailto: x ?subject= x &body= x',
+  // N4b-3b: Follow Futty's sites, the same name in every language.
+  'Instagram',
+  'Facebook',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */
@@ -366,7 +410,7 @@ describe('plurals', () => {
       /[=!]==?\s*1\s*\?/, // n === 1 ? 'game' : 'games'
       /\bplural\(/, // lib/notification-inbox's English plural()
       /\$\{[^}]+\}\s*\w+s\b.*\$\{[^}]+\s*===?\s*1/, // `${n} games` chosen by n
-      /\(s\)/, // "game(s)"
+      /\(s\)(?!\s*=>)/, // "game(s)" (N4b-3b: not an arrow function's (s) =>)
       /\?\s*'s'\s*:\s*''/, // n > 1 ? 's' : ''
     ];
     expect(builtPlurals.filter((p) => p.test(code)).map(String)).toEqual([]);
@@ -375,5 +419,9 @@ describe('plurals', () => {
   it('the guard catches a plural built in code', () => {
     expect(/[=!]==?\s*1\s*\?/.test("n === 1 ? 'game' : 'games'")).toBe(true);
     expect(/\?\s*'s'\s*:\s*''/.test("n > 1 ? 's' : ''")).toBe(true);
+    // N4b-3b: "game(s)" is caught; an arrow function's (s) => is not.
+    const parens = /\(s\)(?!\s*=>)/;
+    expect(parens.test("'game(s)'")).toBe(true);
+    expect(parens.test('rows.filter((s) => s.id)')).toBe(false);
   });
 });

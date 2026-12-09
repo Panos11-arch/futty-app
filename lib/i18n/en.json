@@ -1818,5 +1818,386 @@
       "notConfirmed": "Finish paying for the booking first, then you can switch it.",
       "failed": "The booking couldn't be switched. Try again."
     }
+  },
+  "profile": {
+    "avatar": {
+      "skin": {
+        "tone1": "Tone 1",
+        "tone2": "Tone 2",
+        "tone3": "Tone 3",
+        "tone4": "Tone 4",
+        "tone5": "Tone 5"
+      },
+      "hair": {
+        "none": "No hair",
+        "shortFlat": "Short flat",
+        "shortRound": "Short round",
+        "shortWaved": "Short waved",
+        "shortCurly": "Short curly",
+        "theCaesar": "Caesar",
+        "theCaesarAndSidePart": "Side part",
+        "sides": "Sides",
+        "shavedSides": "Shaved sides",
+        "frizzle": "Frizzle",
+        "fro": "Afro",
+        "froBand": "Afro band",
+        "dreads": "Dreads",
+        "dreads01": "Short dreads",
+        "dreads02": "Long dreads",
+        "shaggy": "Shaggy",
+        "shaggyMullet": "Mullet",
+        "curly": "Curly",
+        "curvy": "Curvy",
+        "bob": "Bob",
+        "bun": "Bun",
+        "bigHair": "Big hair",
+        "frida": "Braids",
+        "longButNotTooLong": "Long",
+        "miaWallace": "Fringe",
+        "straight01": "Straight",
+        "straight02": "Long straight",
+        "straightAndStrand": "Side strand"
+      },
+      "hairColour": {
+        "black": "Black",
+        "brownDark": "Dark brown",
+        "brown": "Brown",
+        "auburn": "Auburn",
+        "blonde": "Blonde",
+        "blondeGolden": "Golden",
+        "red": "Red",
+        "platinum": "Platinum",
+        "silverGray": "Silver",
+        "pastelPink": "Pink"
+      },
+      "facialHair": {
+        "none": "None",
+        "beardLight": "Light beard",
+        "beardMedium": "Beard",
+        "beardMajestic": "Full beard",
+        "moustacheFancy": "Moustache",
+        "moustacheMagnum": "Big moustache"
+      },
+      "pattern": {
+        "plain": "Plain",
+        "stripes": "Stripes",
+        "hoops": "Hoops",
+        "halves": "Halves",
+        "sash": "Sash"
+      },
+      "title": "Edit avatar",
+      "skinTitle": "Skin",
+      "skinChoice": "Skin, {name}",
+      "hairTitle": "Hair",
+      "hairColourTitle": "Hair colour",
+      "hairColourChoice": "Hair colour, {name}",
+      "facialHairTitle": "Facial hair",
+      "shirtTitle": "Shirt",
+      "shirtChoice": "Shirt, {name}",
+      "secondTitle": "Second colour",
+      "secondChoice": "Second colour, {name}",
+      "patternTitle": "Pattern",
+      "lowerNumber": "Lower number",
+      "higherNumber": "Higher number",
+      "shirtNumber": "Shirt number",
+      "numberRange": "Pick a number from {min} to {max}.",
+      "save": "Save avatar",
+      "useInitials": "Use my initials",
+      "kit": {
+        "red": "Red",
+        "blue": "Blue",
+        "sky": "Sky blue",
+        "green": "Green",
+        "yellow": "Yellow",
+        "orange": "Orange",
+        "black": "Black",
+        "white": "White"
+      },
+      "facialHairAdults": "Facial hair is 18+. Pick None and save.",
+      "saveFailed": "Couldn’t save your avatar: {message}",
+      "illustration": "Avatar {n}"
+    },
+    "player": "Player",
+    "cancel": "Cancel",
+    "tryAgain": "Try again",
+    "notFound": "Profile not found. Try signing up again.",
+    "loadFailed": "Couldn’t load your profile.",
+    "editAvatar": "Edit avatar",
+    "edit": {
+      "genders": {
+        "male": "Male",
+        "female": "Female",
+        "other": "Other",
+        "notSay": "Prefer not to say"
+      },
+      "days": {
+        "title": "Preferred days",
+        "mon": "Mo",
+        "tue": "Tu",
+        "wed": "We",
+        "thu": "Th",
+        "fri": "Fr",
+        "sat": "Sa",
+        "sun": "Su"
+      },
+      "times": {
+        "title": "Preferred times",
+        "morning": "Morning",
+        "afternoon": "Afternoon",
+        "evening": "Evening"
+      },
+      "discardTitle": "Discard changes?",
+      "keepEditing": "Keep editing",
+      "discard": "Discard",
+      "usernameTaken": "\"{username}\" is already taken.",
+      "username": "Username",
+      "fullName": "Full name",
+      "phone": "Phone number",
+      "showNumber": "Show my number",
+      "showNumberA11y": "Show my number to other players",
+      "gender": "Gender",
+      "description": "Description",
+      "aboutYou": "About you",
+      "city": "City",
+      "save": "Save changes"
+    },
+    "back": "Back",
+    "page": {
+      "missing": "Missing player.",
+      "loadFailed": "Couldn’t load this player.",
+      "teamRole": "{name}, {role}"
+    },
+    "roles": {
+      "captain": "Captain",
+      "player": "Player",
+      "substitute": "Substitute"
+    },
+    "facts": {
+      "foot": "{foot} foot",
+      "bothFeet": "Both feet",
+      "favourite": "Favourite player {name}",
+      "since": "Member since {since}"
+    },
+    "stats": {
+      "games": "Games",
+      "winRate": "Win rate",
+      "goals": "Goals"
+    },
+    "shareMessage": "Play with me on Futty: @{username} {link}",
+    "tabLoadFailed": "Your profile couldn’t load.",
+    "teammatesTitle": "Teammates",
+    "signInToSee": "Sign in to see this player.",
+    "favourite": "Favourite player",
+    "positions": {
+      "goalkeeper": "Goalkeeper",
+      "defender": "Defender",
+      "midfielder": "Midfielder",
+      "forward": "Forward"
+    },
+    "feet": {
+      "left": "Left",
+      "right": "Right",
+      "both": "Both"
+    },
+    "cities": {
+      "nicosia": "Nicosia",
+      "limassol": "Limassol",
+      "larnaca": "Larnaca",
+      "paphos": "Paphos"
+    },
+    "memberSince": "{month} {year}",
+    "monthsSince": {
+      "jan": "January",
+      "feb": "February",
+      "mar": "March",
+      "apr": "April",
+      "may": "May",
+      "jun": "June",
+      "jul": "July",
+      "aug": "August",
+      "sep": "September",
+      "oct": "October",
+      "nov": "November",
+      "dec": "December"
+    },
+    "level": "Level {level}",
+    "shareFailed": "Your card couldn't be shared. Try again.",
+    "shareDialog": "Share my card"
+  },
+  "friends": {
+    "errors": {
+      "notFound": "Player not found.",
+      "cantAdd": "You can't add this player.",
+      "alreadyFriends": "You're already friends.",
+      "alreadyRequested": "Request already sent.",
+      "incoming": "They already asked you. Accept their request.",
+      "requestGone": "This request is gone. Pull to refresh.",
+      "notFriends": "You're no longer friends.",
+      "tooYoung": "Your account can't do this yet.",
+      "generic": "Something went wrong. Try again."
+    },
+    "action": {
+      "add": "Add friend",
+      "requested": "Requested",
+      "accept": "Accept",
+      "friends": "Friends"
+    },
+    "messageName": "Message {name}",
+    "message": "Message",
+    "level": "Level {level}",
+    "loadFailed": "Friends couldn't load.",
+    "cardLoadFailed": "This card couldn't load.",
+    "sheet": {
+      "unavailable": "This player isn’t available.",
+      "close": "Close player card",
+      "scanAgain": "Scan again",
+      "reportFailed": "Could not send. Try again.",
+      "thisSeason": "This season",
+      "fullProfile": "View full profile",
+      "report": "Report",
+      "reportHint": "Reports their favourite player"
+    },
+    "cancelHint": "Cancels your request",
+    "unfriendHint": "Shows Unfriend",
+    "decline": "Decline",
+    "accept": "Accept",
+    "unfriend": "Unfriend",
+    "keep": "Keep friend",
+    "rowLabel": "{name}, {level}",
+    "sections": {
+      "requests": "Requests",
+      "friends": "Friends",
+      "count": "{title} · {n}"
+    },
+    "empty": "No friends yet.",
+    "scanCard": "Scan a card",
+    "noSuggestions": "No suggestions yet.",
+    "suggestionsTitle": "Suggestions",
+    "openFriends": "Open friends",
+    "suggestionsLoadFailed": "Couldn't load suggestions."
+  },
+  "messages": {
+    "errors": {
+      "cantMessage": "You can't message this player.",
+      "notFriends": "Add them as a friend to message them.",
+      "notInChat": "You're no longer in this chat.",
+      "notCaptain": "Only the team captain can do that.",
+      "notSameLeague": "Only captains in the same league can message.",
+      "noCaptain": "This team has no captain right now.",
+      "required": "Write a message first.",
+      "tooLong": "Keep it to {max} characters or fewer.",
+      "rateLimited": "Too many messages. Try again in a minute.",
+      "generic": "Something went wrong. Try again.",
+      "youBlocked": "You blocked this player. Unblock to message."
+    },
+    "ticks": {
+      "sending": "Sending",
+      "failed": "Not sent",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read"
+    },
+    "you": "You",
+    "them": "Them",
+    "retryHint": "Tap to send again",
+    "copyOrReport": "Copy or report",
+    "notSentRetry": "Not sent. Tap to retry.",
+    "input": "Message",
+    "send": "Send",
+    "newMessages_one": "{count} new message",
+    "newMessages_other": "{count} new messages",
+    "unread_one": "{count} unread",
+    "unread_other": "{count} unread",
+    "report": {
+      "title": "Report",
+      "send": "Send report",
+      "reason": "Reason"
+    },
+    "titleWithTeam": "{title}, {subtitle}",
+    "more": "More",
+    "youSaid": "You: {body}",
+    "profileOf": "{name}, profile",
+    "open": "Open {name}",
+    "copy": "Copy",
+    "updateFailed": "Could not update. Try again.",
+    "bookTogether": "Book together",
+    "challengeTeam": "Challenge their team",
+    "empty": "No messages yet.",
+    "title": "Messages",
+    "openLeagues": "Open leagues"
+  },
+  "ai": {
+    "quick": {
+      "book": "Book a pitch",
+      "cancel": "Cancel a booking",
+      "payments": "How do payments work?",
+      "premium": "Premium"
+    },
+    "actions": {
+      "book": "Book a pitch",
+      "myBookings": "View bookings",
+      "payments": "View payments",
+      "premium": "Get Premium",
+      "findGame": "Find a match",
+      "leagues": "View leagues",
+      "settings": "Open settings",
+      "support": "Email support"
+    },
+    "errors": {
+      "rateLimited": "Too many messages. Try again later.",
+      "tooLong": "Too long. Send a shorter message.",
+      "tooManyPhotos": "Up to {max} photos per message.",
+      "badPhoto": "That photo didn't work. Try another.",
+      "chatNotFound": "Chat not found. Start a new chat.",
+      "unreachable": "Couldn't reach Futty AI. Try again.",
+      "loadChats": "Couldn't load your chats. Try again.",
+      "loadChat": "Couldn't load this chat. Try again.",
+      "gone": "This chat was deleted. Start a new chat."
+    },
+    "started": "Started {date} at {time}",
+    "sentJustNow": "Sent · Just now",
+    "sentMinutesAgo": "Sent · {minutes} min ago",
+    "sentAt": "Sent · {time}",
+    "ask": "Ask Futty AI",
+    "name": "Futty AI",
+    "cameraOff": "Camera access is off. Allow it in Settings.",
+    "placeholder": "Type a message",
+    "addPhotos": "Add photos",
+    "takePhoto": "Take a photo",
+    "choosePhotos": "Choose photos",
+    "newChat": "New chat",
+    "noChats": "No chats yet.",
+    "answerLabel": "Futty AI: {body}",
+    "photoOf": "Photo {n} of {total}",
+    "attach": "Attach photos",
+    "photo": "Photo {n}",
+    "removePhoto": "Remove photo {n}",
+    "photoZoom": "Photo. Pinch to zoom.",
+    "closePhoto": "Close photo",
+    "typing": "Futty AI is typing",
+    "supportEmail": {
+      "me": "Me",
+      "photos_one": "[{count} photo]",
+      "photos_other": "[{count} photos]",
+      "line": "{who}: {body}",
+      "subject": "Futty AI: {title}"
+    }
+  },
+  "scan": {
+    "notACard": "Not a Futty player card. Scan another code.",
+    "cameraDenied": "Camera is off for Futty. Allow it in Settings.",
+    "allowCamera": "Allow camera",
+    "cameraLabel": "Camera. Point it at a Futty player card."
+  },
+  "addPlayer": {
+    "invite": "Invite",
+    "addSubstitute_one": "Add a substitute ({count} slot left)",
+    "addSubstitute_other": "Add a substitute ({count} slots left)",
+    "addPlayer_one": "Add a player ({count} slot left)",
+    "addPlayer_other": "Add a player ({count} slots left)",
+    "username": "Their username",
+    "sent": "Invite sent to {name}.",
+    "notOnFutty": "\"{username}\" isn't on Futty yet.",
+    "inviteByMessage": "Invite by message"
   }
 }

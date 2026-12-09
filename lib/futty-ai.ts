@@ -8,6 +8,7 @@ import type { Href } from 'expo-router';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { CONTACT_EMAIL } from '@/lib/contact';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
 import { dateFormat } from '@/lib/i18n/format';
 
 export const AI_PHOTO_BUCKET = 'ai-chat-photos';
@@ -39,20 +40,36 @@ export type AiMessage = {
   local_photos?: string[];
 };
 
-export const QUICK_REPLIES = ['Book a pitch', 'Cancel a booking', 'How do payments work?', 'Premium'] as const;
+/** An empty chat's quick replies (ids keep their testIDs). */
+const QUICK_REPLY_IDS = ['book-a-pitch', 'cancel-a-booking', 'how-do-payments-work', 'premium'] as const;
+const QUICK_REPLY_KEYS: Record<(typeof QUICK_REPLY_IDS)[number], string> = {
+  'book-a-pitch': 'ai.quick.book',
+  'cancel-a-booking': 'ai.quick.cancel',
+  'how-do-payments-work': 'ai.quick.payments',
+  premium: 'ai.quick.premium',
+};
+
+export type QuickReply = { id: (typeof QUICK_REPLY_IDS)[number]; text: string };
+
+/** The quick replies in the player's language. A tap sends the words shown:
+ *  nothing on the server matches them (futty-ai-chat answers any text). The
+ *  AI's own replies follow the player's language from N4c. */
+export function quickReplies(): QuickReply[] {
+  return QUICK_REPLY_IDS.map((id) => ({ id, text: t(QUICK_REPLY_KEYS[id]) }));
+}
 
 // ---- Action buttons -------------------------------------------------------------
 
 /** The screen each action tag opens (the server's whitelist, futty-ai-chat/answer.ts); support is an email. */
 const ACTIONS = {
-  book: { label: 'Book a pitch', href: '/book' },
-  my_bookings: { label: 'View bookings', href: '/my-bookings' },
-  payments: { label: 'View payments', href: '/account/payments' },
-  premium: { label: 'Get Premium', href: '/account/premium' },
-  find_game: { label: 'Find a match', href: '/squads' },
-  leagues: { label: 'View leagues', href: '/leagues' },
-  settings: { label: 'Open settings', href: '/account/settings' },
-  contact_support: { label: 'Email support', href: null },
+  book: { label: 'ai.actions.book', href: '/book' },
+  my_bookings: { label: 'ai.actions.myBookings', href: '/my-bookings' },
+  payments: { label: 'ai.actions.payments', href: '/account/payments' },
+  premium: { label: 'ai.actions.premium', href: '/account/premium' },
+  find_game: { label: 'ai.actions.findGame', href: '/squads' },
+  leagues: { label: 'ai.actions.leagues', href: '/leagues' },
+  settings: { label: 'ai.actions.settings', href: '/account/settings' },
+  contact_support: { label: 'ai.actions.support', href: null },
 } as const satisfies Record<string, { label: string; href: Href | null }>;
 
 export type AiAction = keyof typeof ACTIONS;
@@ -63,7 +80,7 @@ export function actionButtons(tags: readonly string[]): AiActionButton[] {
   return tags
     .filter((t): t is AiAction => Object.prototype.hasOwnProperty.call(ACTIONS, t))
     .slice(0, 2)
-    .map((tag) => ({ tag, label: ACTIONS[tag].label, href: ACTIONS[tag].href }));
+    .map((tag) => ({ tag, label: t(ACTIONS[tag].label), href: ACTIONS[tag].href }));
 }
 
 // ---- Server calls -----------------------------------------------------------------
@@ -92,12 +109,12 @@ export async function fetchAiChat(chatId: string): Promise<{ chat: AiChat; messa
 
 /** One line for a failed send: what happened, and what to do. */
 export function aiErrorLine(status: number | null, code: string | null): string {
-  if (status === 429) return 'Too many messages. Try again later.';
-  if (code === 'message_too_long') return 'Too long. Send a shorter message.';
-  if (code === 'too_many_photos') return `Up to ${MAX_AI_PHOTOS} photos per message.`;
-  if (code === 'bad_photo') return "That photo didn't work. Try another.";
-  if (code === 'chat_not_found') return 'Chat not found. Start a new chat.';
-  return "Couldn't reach Futty AI. Try again.";
+  if (status === 429) return t('ai.errors.rateLimited');
+  if (code === 'message_too_long') return t('ai.errors.tooLong');
+  if (code === 'too_many_photos') return t('ai.errors.tooManyPhotos', { max: MAX_AI_PHOTOS });
+  if (code === 'bad_photo') return t('ai.errors.badPhoto');
+  if (code === 'chat_not_found') return t('ai.errors.chatNotFound');
+  return t('ai.errors.unreachable');
 }
 
 type InvokeError = { context?: { status?: number; json?: () => Promise<{ error?: unknown }> } } | null;
@@ -139,13 +156,14 @@ export async function photoUrls(paths: string[]): Promise<Record<string, string>
 
 const dayMonth = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, day: 'numeric', month: 'short' });
 const dayMonthYear = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, day: 'numeric', month: 'short', year: 'numeric' });
+/** Only to compare years (digits), never shown. */
 const year = new Intl.DateTimeFormat('en-GB', { timeZone: CYPRUS_TIME_ZONE, year: 'numeric' });
 const clock = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
 /** The chat header: "Started 20 Nov at 17:53". */
 export function startedLabel(iso: string): string {
   const at = new Date(iso);
-  return `Started ${dayMonth().format(at)} at ${clock().format(at)}`;
+  return t('ai.started', { date: dayMonth().format(at), time: clock().format(at) });
 }
 
 /** A chat in the list: "20 Nov", or "30 Dec 2025" from another year. */
@@ -157,9 +175,9 @@ export function chatDateLabel(iso: string, now: Date = new Date()): string {
 /** Under my latest message: "Sent · Just now", "Sent · 5 min ago", then "Sent · 17:54". */
 export function sentLabel(iso: string, now: Date = new Date()): string {
   const seconds = (now.getTime() - Date.parse(iso)) / 1000;
-  if (seconds < 60) return 'Sent · Just now';
-  if (seconds < 60 * 60) return `Sent · ${Math.floor(seconds / 60)} min ago`;
-  return `Sent · ${clock().format(new Date(iso))}`;
+  if (seconds < 60) return t('ai.sentJustNow');
+  if (seconds < 60 * 60) return t('ai.sentMinutesAgo', { minutes: Math.floor(seconds / 60) });
+  return t('ai.sentAt', { time: clock().format(new Date(iso)) });
 }
 
 // ---- Contact support -------------------------------------------------------------------
@@ -167,11 +185,17 @@ export function sentLabel(iso: string, now: Date = new Date()): string {
 /** How much of the chat goes in the email (mail apps cut long links). */
 const MAIL_BODY_MAX = 1800;
 
+// The email goes to Futty support, who read English: its subject and the
+// chat's "Me" / "Futty AI" / "[1 photo]" lines stay English on every phone
+// (N4b-3b, my call, like the support email's subject in N4b-1a), so they are
+// always read from en.json.
+const SUPPORT = { lng: 'en' } as const;
+
 function transcriptLine(m: AiMessage): string {
-  const who = m.role === 'user' ? 'Me' : 'Futty AI';
+  const who = t(m.role === 'user' ? 'ai.supportEmail.me' : 'ai.name', SUPPORT);
   const photos = m.photo_paths.length || m.local_photos?.length || 0;
-  const note = photos ? `\n[${photos} photo${photos === 1 ? '' : 's'}]` : '';
-  return `${who}: ${m.body}${note}`;
+  const note = photos ? `\n${t('ai.supportEmail.photos', { ...SUPPORT, count: photos })}` : '';
+  return `${t('ai.supportEmail.line', { ...SUPPORT, who, body: m.body })}${note}`;
 }
 
 /** An email to support with the chat's text, its latest messages when long. */
@@ -185,6 +209,6 @@ export function supportMailto(title: string, messages: AiMessage[]): string {
     lines.unshift(line);
     length += added;
   }
-  const subject = encodeURIComponent(`Futty AI: ${title}`);
+  const subject = encodeURIComponent(t('ai.supportEmail.subject', { ...SUPPORT, title }));
   return `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${encodeURIComponent(lines.join('\n\n'))}`;
 }

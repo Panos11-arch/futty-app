@@ -7,7 +7,7 @@ import {
   fetchAiChat,
   fetchAiChats,
   photoUrls,
-  QUICK_REPLIES,
+  quickReplies,
   sendAiMessage,
   sentLabel,
   startedLabel,
@@ -142,7 +142,8 @@ describe('action buttons', () => {
   });
 
   it('the quick replies', () => {
-    expect(QUICK_REPLIES).toEqual(['Book a pitch', 'Cancel a booking', 'How do payments work?', 'Premium']);
+    expect(quickReplies().map((q) => q.text)).toEqual(['Book a pitch', 'Cancel a booking', 'How do payments work?', 'Premium']);
+    expect(quickReplies().map((q) => q.id)).toEqual(['book-a-pitch', 'cancel-a-booking', 'how-do-payments-work', 'premium']);
   });
 });
 

@@ -7,6 +7,7 @@ import { FuttyLogo } from '@/components/ui/futty-logo';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import type { AiActionButton } from '@/lib/futty-ai';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 const AVATAR = space.xl;
@@ -30,13 +31,14 @@ export function AiAnswer({
   onAction: (action: AiActionButton) => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={[styles.row, firstInGroup && styles.groupStart]} testID="ai-answer">
       <View style={styles.avatar} testID={showAvatar ? 'ai-avatar' : undefined}>
         {showAvatar ? <FuttyLogo size={AVATAR} /> : null}
       </View>
       <View style={styles.answerColumn}>
-        <View style={[styles.bubble, styles.theirs, showAvatar && styles.tailTheirs]} accessible accessibilityLabel={`Futty AI: ${body}`}>
+        <View style={[styles.bubble, styles.theirs, showAvatar && styles.tailTheirs]} accessible accessibilityLabel={t('ai.answerLabel', { body })}>
           <AiMarkdown text={body} />
         </View>
         {actions.length > 0 ? (
@@ -76,6 +78,7 @@ export function MyAiMessage({
   onOpenPhoto: (uri: string) => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={[styles.row, styles.rowMine, firstInGroup && styles.groupStart]} testID="ai-mine">
       <View style={[styles.bubble, styles.mine, pending === 'sending' && styles.sending]}>
@@ -86,7 +89,7 @@ export function MyAiMessage({
                 key={p.key}
                 testID="ai-photo"
                 accessibilityRole="imagebutton"
-                accessibilityLabel={`Photo ${i + 1} of ${photos.length}`}
+                accessibilityLabel={t('ai.photoOf', { n: i + 1, total: photos.length })}
                 disabled={!p.uri}
                 onPress={() => p.uri && onOpenPhoto(p.uri)}>
                 {p.uri ? (
@@ -106,7 +109,7 @@ export function MyAiMessage({
       </View>
       {pending === 'failed' ? (
         <Text variant="caption" tone="danger" style={styles.meta} testID="ai-not-sent">
-          Not sent
+          {t('messages.ticks.failed')}
         </Text>
       ) : sent ? (
         <Text variant="caption" tone="inkMuted" style={styles.meta} testID="ai-sent">

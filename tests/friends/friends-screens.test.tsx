@@ -8,7 +8,7 @@ import { Linking, StyleSheet } from 'react-native';
 
 import FriendsScreen, { friendSections } from '@/app/friends';
 import PlayerLinkScreen from '@/app/p/[username]';
-import ScanScreen, { CAMERA_DENIED, NOT_A_CARD } from '@/app/scan';
+import ScanScreen, { cameraDenied, notACard } from '@/app/scan';
 import { withTheme } from '@/components/ui/test-utils';
 import { radius } from '@/constants/futty-theme';
 import type { FriendRow } from '@/lib/friends';
@@ -296,7 +296,7 @@ describe('Scan', () => {
     mockPermission = { granted: false, status: 'denied', canAskAgain: false };
     const open = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     await render(withTheme(<ScanScreen />));
-    expect(screen.getByText(CAMERA_DENIED)).toBeTruthy();
+    expect(screen.getByText(cameraDenied())).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Open settings' }));
     expect(open).toHaveBeenCalled();
   });
@@ -312,11 +312,11 @@ describe('Scan', () => {
   it('anything else: one line, then Scan again', async () => {
     await render(withTheme(<ScanScreen />));
     await act(async () => mockScan?.({ data: 'https://example.com' }));
-    expect(screen.getByText(NOT_A_CARD)).toBeTruthy();
+    expect(screen.getByText(notACard())).toBeTruthy();
     expect(router.replace).not.toHaveBeenCalled();
     expect(mockScan).toBeUndefined(); // one scan at a time
     await fireEvent.press(screen.getByRole('button', { name: 'Scan again' }));
-    expect(screen.queryByText(NOT_A_CARD)).toBeNull();
+    expect(screen.queryByText(notACard())).toBeNull();
     expect(mockScan).toBeDefined();
   });
 
@@ -327,7 +327,7 @@ describe('Scan', () => {
   });
 
   it('the refusal is one line of at most 10 words', () => {
-    for (const line of [NOT_A_CARD, CAMERA_DENIED]) expect(line.split(' ').length).toBeLessThanOrEqual(10);
+    for (const line of [notACard(), cameraDenied()]) expect(line.split(' ').length).toBeLessThanOrEqual(10);
   });
 });
 
@@ -400,7 +400,7 @@ describe('R8 look: Scan and the player link', () => {
   it.each(CASES)('Scan, %s, %s: the refusal line is never cut', async (scheme, _l, slider, phone) => {
     mockPermission = { granted: false, status: 'denied', canAskAgain: false };
     await show(<ScanScreen />, scheme, slider, phone);
-    expectNotCut(CAMERA_DENIED);
+    expectNotCut(cameraDenied());
     expect(StyleSheet.flatten(screen.getByTestId('scan-screen').props.style).backgroundColor).toBe(palette(scheme).canvas);
   });
 
@@ -408,8 +408,8 @@ describe('R8 look: Scan and the player link', () => {
     mockPermission = { granted: true, status: 'granted', canAskAgain: true };
     await showWith(<ScanScreen />, settings);
     await act(async () => mockScan?.({ data: 'https://example.com' }));
-    expectFontFollows(NOT_A_CARD, name);
-    expectNotCut(NOT_A_CARD);
+    expectFontFollows(notACard(), name);
+    expectNotCut(notACard());
     await fireEvent.press(screen.getByRole('button', { name: 'Scan again' }));
     expect(mockScan).toBeDefined();
   });

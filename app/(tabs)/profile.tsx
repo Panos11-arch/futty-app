@@ -24,7 +24,8 @@ import { avatarLook } from '@/lib/avatar';
 import { usePlayerLevel } from '@/lib/match/use-levels';
 import { useMyTeammates } from '@/lib/match/use-profile-matches';
 import { useMyProfileRecent, useMyProfileSeason, useMyProfileSummary, useMyVenues } from '@/lib/match/use-profile-summary';
-import { cardLink, fetchMyPlayerCard } from '@/lib/player-card';
+import { useTranslation } from '@/lib/i18n';
+import { cardLink, fetchMyPlayerCard, positionLabel } from '@/lib/player-card';
 import { type Profile, useProfile } from '@/lib/use-profile';
 import { useDreamTeamSummary } from '@/lib/use-dream-team';
 import { useMyTeams } from '@/lib/use-my-teams';
@@ -58,7 +59,8 @@ function StatTile({ label, value }: { label: string; value: string | number }) {
 
 export function ProfileCard({ profile, editable = true }: { profile: Profile; editable?: boolean }) {
   const styles = useStyles();
-  const name = profile.full_name || profile.username || 'Player';
+  const { t } = useTranslation();
+  const name = profile.full_name || profile.username || t('profile.player');
   const winRate = profile.played > 0 ? Math.round((profile.won / profile.played) * 100) : 0;
 
   return (
@@ -68,7 +70,7 @@ export function ProfileCard({ profile, editable = true }: { profile: Profile; ed
           <Pressable
             accessibilityRole="button"
             testID="profile-edit-avatar"
-            accessibilityLabel="Edit avatar"
+            accessibilityLabel={t('profile.editAvatar')}
             onPress={() => router.push('/edit-avatar')}
             style={({ pressed }) => pressed && styles.pressed}>
             <Avatar name={name} kit={avatarLook(profile)} size={AVATAR_SIZE} />
@@ -85,19 +87,19 @@ export function ProfileCard({ profile, editable = true }: { profile: Profile; ed
           ) : null}
           {profile.position ? (
             <Text variant="callout" tone="inkMuted">
-              {profile.position}
+              {positionLabel(profile.position)}
             </Text>
           ) : null}
         </View>
         {editable ? (
-          <IconButton icon="pencil" accessibilityLabel="Edit profile" onPress={() => router.push('/edit-profile')} />
+          <IconButton icon="pencil" accessibilityLabel={t('nav.titles.editProfile')} onPress={() => router.push('/edit-profile')} />
         ) : null}
       </View>
 
       <View style={styles.statsRow}>
-        <StatTile label="Games" value={profile.played} />
-        <StatTile label="Win rate" value={`${winRate}%`} />
-        <StatTile label="Goals" value={profile.goals} />
+        <StatTile label={t('profile.stats.games')} value={profile.played} />
+        <StatTile label={t('profile.stats.winRate')} value={`${winRate}%`} />
+        <StatTile label={t('profile.stats.goals')} value={profile.goals} />
       </View>
 
       <PlayerLevelSummary profileId={profile.id} own={editable} />
@@ -139,6 +141,7 @@ export default function ProfileScreen() {
 /** S22: the screen inside its profile sheet host. */
 function ProfileScreenContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const profile = useProfile();
   const userId = user?.id ?? null;
@@ -209,8 +212,8 @@ function ProfileScreenContent() {
   const share = useCallback(async () => {
     if (profile.status !== 'ready' || !profile.profile.username) return;
     const username = profile.profile.username;
-    await Share.share({ message: `Play with me on Futty: @${username} ${cardLink(username)}` });
-  }, [profile]);
+    await Share.share({ message: t('profile.shareMessage', { username, link: cardLink(username) }) });
+  }, [profile, t]);
 
   let body: ReactNode;
   if (profile.status === 'loading') {
@@ -219,8 +222,8 @@ function ProfileScreenContent() {
     body = (
       <Banner
         tone="danger"
-        message="Your profile couldn’t load."
-        action={{ label: 'Try again', onPress: reloadAll }}
+        message={t('profile.tabLoadFailed')}
+        action={{ label: t('profile.tryAgain'), onPress: reloadAll }}
       />
     );
   } else {

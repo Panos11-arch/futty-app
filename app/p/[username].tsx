@@ -15,6 +15,7 @@ import { Button, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
 import { SCAN_HREF } from '@/lib/friends';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { USERNAME_PATTERN } from '@/lib/username';
 
@@ -25,6 +26,7 @@ function done() {
 
 export default function PlayerLinkScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { username = '' } = useLocalSearchParams<{ username?: string }>();
   const { user } = useAuth();
   const valid = USERNAME_PATTERN.test(username);
@@ -34,8 +36,8 @@ export default function PlayerLinkScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       {!user ? (
         <View style={styles.stack}>
-          <Text style={styles.centred}>Sign in to see this player.</Text>
-          <Button testID="player-link-sign-in" label="Sign in" size="lg" fullWidth onPress={() => router.replace('/sign-in')} />
+          <Text style={styles.centred}>{t('profile.signInToSee')}</Text>
+          <Button testID="player-link-sign-in" label={t('auth.common.signIn')} size="lg" fullWidth onPress={() => router.replace('/sign-in')} />
         </View>
       ) : (
         <ProfileSheet

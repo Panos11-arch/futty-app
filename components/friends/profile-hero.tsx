@@ -16,7 +16,8 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import type { ProfileCard } from '@/lib/friends';
-import { cardLevelLabel, memberSinceLabel } from '@/lib/player-card';
+import { t, useTranslation } from '@/lib/i18n';
+import { cardLevelLabel, cityLabel, footLabel, memberSinceLabel, positionLabel } from '@/lib/player-card';
 import { makeStyles } from '@/lib/theme';
 
 /** The circle inside the ring. */
@@ -30,12 +31,13 @@ export function heroFacts(card: ProfileCard): Fact[] {
   const facts: Fact[] = [];
   if (card.username) facts.push({ key: 'username', value: `@${card.username}` });
   // R8 core: the city, when the server sends one (never an under-18's to others).
-  if (card.city) facts.push({ key: 'city', value: card.city });
-  if (card.position) facts.push({ key: 'position', value: card.position });
-  if (card.preferred_foot) facts.push({ key: 'foot', label: 'Strong foot', value: card.preferred_foot });
-  if (card.favourite_player) facts.push({ key: 'favourite', label: 'Favourite player', value: card.favourite_player });
+  // N4b-3b: city, position and foot are saved in English; shown in the player's language.
+  if (card.city) facts.push({ key: 'city', value: cityLabel(card.city) });
+  if (card.position) facts.push({ key: 'position', value: positionLabel(card.position) });
+  if (card.preferred_foot) facts.push({ key: 'foot', label: t('nav.card.strongFoot'), value: footLabel(card.preferred_foot) });
+  if (card.favourite_player) facts.push({ key: 'favourite', label: t('profile.favourite'), value: card.favourite_player });
   const since = memberSinceLabel(card.member_since);
-  if (since) facts.push({ key: 'since', label: 'Member since', value: since });
+  if (since) facts.push({ key: 'since', label: t('nav.card.memberSince'), value: since });
   const level = cardLevelLabel(card.level);
   if (level) facts.push({ key: 'level', value: level, level: true });
   return facts;
@@ -53,7 +55,8 @@ export function ProfileHero({
   actions?: ReactNode;
 }) {
   const styles = useStyles();
-  const name = card.full_name?.trim() || card.username || 'Player';
+  const { t: word } = useTranslation();
+  const name = card.full_name?.trim() || card.username || word('profile.player');
   const facts = heroFacts(card);
 
   return (
@@ -61,7 +64,7 @@ export function ProfileHero({
       <Pressable
         testID="profile-card-open-profile"
         accessibilityRole="button"
-        accessibilityLabel={`${name}, open profile`}
+        accessibilityLabel={word('nav.card.openProfile', { name })}
         onPress={onOpenProfile}
         style={({ pressed }) => [styles.who, pressed && styles.pressed]}>
         <View testID="profile-card-ring" style={styles.ring}>
@@ -81,7 +84,7 @@ export function ProfileHero({
               key={fact.key}
               testID={fact.level ? 'profile-card-level' : `profile-card-fact-${fact.key}`}
               accessible
-              accessibilityLabel={fact.label ? `${fact.label}, ${fact.value}` : fact.value}
+              accessibilityLabel={fact.label ? word('nav.card.detail', { label: fact.label, value: fact.value }) : fact.value}
               style={styles.pill}>
               {fact.label ? (
                 <Text variant="caption" tone="onNightMuted">

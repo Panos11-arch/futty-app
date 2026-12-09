@@ -39,18 +39,20 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import { type CardLookup, type ProfileCard, type ProfileCardTeam } from '@/lib/friends';
 import { useAuth } from '@/lib/auth';
-import { useTranslation } from '@/lib/i18n';
+import { t as word, useTranslation } from '@/lib/i18n';
 import { cyprusYear } from '@/lib/match/stats-api';
 import { usePlayerSeasonStats } from '@/lib/match/use-stats';
 import { profileHref, teamHref } from '@/lib/messages';
 import { reportFavouritePlayer } from '@/lib/moderation';
+import { cityLabel } from '@/lib/player-card';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFollows } from '@/lib/use-follows';
 import { useProfileCard } from '@/lib/use-friends';
 
-export const PLAYER_NOT_FOUND = 'Player not found.';
+/** Scan found no player for that code (read when shown, N4b-3b). */
+export const playerNotFound = () => word('friends.errors.notFound');
 /** S22: the server refused the card (blocked, the adult-minor rule, a deleted account). */
-export const PLAYER_UNAVAILABLE = 'This player isn\u2019t available.';
+export const playerUnavailable = () => word('friends.sheet.unavailable');
 
 const SHEET_IDS = {
   sheet: { testID: 'profile-sheet-sheet' },
@@ -71,6 +73,7 @@ export type ProfileSheetProps = {
 
 export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: ProfileSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state, reload, setCard } = useProfileCard(visible ? who : null);
   // Where to go once the sheet has gone (iOS shows one Modal at a time, PR 283).
   const pending = useRef<Href | null>(null);
@@ -93,7 +96,7 @@ export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: 
       onClose={onClose}
       onDismissed={onDismissed}
       ids={SHEET_IDS}
-      closeLabel="Close player card">
+      closeLabel={t('friends.sheet.close')}>
       {state.status === 'loading' ? (
         <View testID="profile-sheet-skeleton" style={styles.stack}>
           <SkeletonBlock width="100%" height={HERO_AVATAR + space.xxl * 3} />
@@ -102,18 +105,18 @@ export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: 
       ) : null}
       {state.status === 'not_found' ? (
         <View testID="profile-sheet-not-found" style={styles.stack}>
-          <Text accessibilityRole="alert">{onScanAgain ? PLAYER_NOT_FOUND : PLAYER_UNAVAILABLE}</Text>
+          <Text accessibilityRole="alert">{onScanAgain ? playerNotFound() : playerUnavailable()}</Text>
           {onScanAgain ? (
-            <Button testID="profile-sheet-scan-again" label="Scan again" onPress={onScanAgain} />
+            <Button testID="profile-sheet-scan-again" label={t('friends.sheet.scanAgain')} onPress={onScanAgain} />
           ) : (
-            <Button testID="profile-sheet-done" label="Back" variant="secondary" onPress={onClose} />
+            <Button testID="profile-sheet-done" label={t('profile.back')} variant="secondary" onPress={onClose} />
           )}
         </View>
       ) : null}
       {state.status === 'error' ? (
         <View testID="profile-sheet-error" style={styles.stack}>
           <Text accessibilityRole="alert">{state.message}</Text>
-          <Button testID="profile-sheet-retry" label="Try again" variant="secondary" onPress={reload} />
+          <Button testID="profile-sheet-retry" label={t('profile.tryAgain')} variant="secondary" onPress={reload} />
         </View>
       ) : null}
       {state.status === 'ready' ? (
@@ -135,6 +138,7 @@ function Ready({
   onChanged?: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const season = useMemo(() => ({ kind: 'year' as const, year: cyprusYear() }), []);
   const stats = usePlayerSeasonStats(card.profile_id, season);
   const [reporting, setReporting] = useState(false);
@@ -147,11 +151,11 @@ function Ready({
   async function sendReport(reason: string): Promise<string | null> {
     if (!userId) return null;
     const { error } = await reportFavouritePlayer(userId, card.profile_id, reason);
-    return error ? 'Could not send. Try again.' : null;
+    return error ? t('friends.sheet.reportFailed') : null;
   }
 
   const moreTeams = card.team_count - card.teams.length;
-  const name = card.full_name?.trim() || card.username || 'Player';
+  const name = card.full_name?.trim() || card.username || t('profile.player');
 
   return (
     <>
@@ -176,7 +180,7 @@ function Ready({
       />
 
       <View style={styles.stack} testID="profile-sheet-season">
-        <SectionHeader title="This season" />
+        <SectionHeader title={t('friends.sheet.thisSeason')} />
         <PlayerSeasonStatsView
           state={stats.status === 'ready' ? { status: 'ready', stats: stats.stats } : stats}
           pick="year"
@@ -186,7 +190,7 @@ function Ready({
 
       {card.teams.length > 0 ? (
         <View style={styles.stack} testID="profile-sheet-teams">
-          <SectionHeader title="Teams" />
+          <SectionHeader title={t('nav.card.teams')} />
           {card.teams.map((team) => (
             <TeamRow
               key={team.id}
@@ -218,16 +222,16 @@ function Ready({
       ) : null}
 
       <View style={styles.centre}>
-        <Button testID="profile-sheet-full-profile" label="View full profile" variant="secondary" onPress={openProfile} />
+        <Button testID="profile-sheet-full-profile" label={t('friends.sheet.fullProfile')} variant="secondary" onPress={openProfile} />
       </View>
 
       {canReport ? (
         <>
           <Button
             testID="profile-sheet-report"
-            label="Report"
+            label={t('friends.sheet.report')}
             variant="plain"
-            accessibilityHint="Reports their favourite player"
+            accessibilityHint={t('friends.sheet.reportHint')}
             onPress={() => setReporting(true)}
           />
           <ReportSheet visible={reporting} onClose={() => setReporting(false)} onSend={sendReport} />
@@ -256,7 +260,9 @@ function TeamRow({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { large } = useTextScale();
-  const { name, city } = team;
+  const { name } = team;
+  // N4b-3b: one of Edit profile's four cities shows in the player's language; any other town as written.
+  const city = team.city ? cityLabel(team.city) : null;
   return (
     <Pressable
       testID={id}

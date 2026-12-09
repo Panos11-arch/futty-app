@@ -16,8 +16,10 @@ import {
   type FriendRow,
   type ProfileCard,
 } from '@/lib/friends';
+import { t } from '@/lib/i18n';
 
-export const FRIENDS_LOAD_FAILED = "Friends couldn't load.";
+/** "Friends couldn't load.", read when shown (N4b-3b). */
+export const friendsLoadFailed = () => t('friends.loadFailed');
 
 export type FriendsState =
   | { status: 'loading' }
@@ -39,7 +41,7 @@ export function useFriends() {
       if (request.current === mine) setState({ status: 'ready', rows });
     } catch {
       if (request.current === mine) {
-        setState((s) => (s.status === 'ready' && mode === 'refresh' ? s : { status: 'error', message: FRIENDS_LOAD_FAILED }));
+        setState((s) => (s.status === 'ready' && mode === 'refresh' ? s : { status: 'error', message: friendsLoadFailed() }));
       }
     } finally {
       if (request.current === mine) setRefreshing(false);
@@ -107,7 +109,8 @@ export type ProfileCardState =
   | { status: 'error'; message: string }
   | { status: 'ready'; card: ProfileCard };
 
-export const CARD_LOAD_FAILED = "This card couldn't load.";
+/** "This card couldn't load.", read when shown (N4b-3b). */
+export const cardLoadFailed = () => t('friends.cardLoadFailed');
 
 /** Another player's card, by username or id; null loads nothing. */
 export function useProfileCard(who: CardLookup | null) {
@@ -127,10 +130,10 @@ export function useProfileCard(who: CardLookup | null) {
         if (!live) return;
         if (card) setState({ status: 'ready', card });
         else if (error?.message === 'player_not_found') setState({ status: 'not_found' });
-        else setState({ status: 'error', message: CARD_LOAD_FAILED });
+        else setState({ status: 'error', message: cardLoadFailed() });
       })
       .catch(() => {
-        if (live) setState({ status: 'error', message: CARD_LOAD_FAILED });
+        if (live) setState({ status: 'error', message: cardLoadFailed() });
       });
     return () => {
       live = false;

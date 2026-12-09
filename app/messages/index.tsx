@@ -7,6 +7,7 @@ import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { chatHref, FORMER_PLAYER, teamHref } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useInbox } from '@/lib/use-messages';
@@ -28,13 +29,14 @@ function InboxScreenContent() {
   const openPlayer = useOpenPlayer();
   const styles = useStyles();
   const { colors, type } = useTheme();
+  const { t } = useTranslation();
   const inbox = useInbox();
 
   return (
     <View style={styles.screen} testID="messages-screen">
       <Stack.Screen
         options={{
-          title: 'Messages',
+          title: t('messages.title'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
@@ -56,7 +58,7 @@ function InboxScreenContent() {
 
       {inbox.state.status === 'error' ? (
         <View style={styles.padded}>
-          <Banner tone="danger" message={inbox.state.message} action={{ label: 'Try again', onPress: inbox.retry }} />
+          <Banner tone="danger" message={inbox.state.message} action={{ label: t('profile.tryAgain'), onPress: inbox.retry }} />
         </View>
       ) : null}
 
@@ -85,8 +87,8 @@ function InboxScreenContent() {
           ListEmptyComponent={
             <EmptyState
               icon="bubble.left.fill"
-              message="No messages yet."
-              action={{ label: 'Open leagues', onPress: () => router.push('/leagues') }}
+              message={t('messages.empty')}
+              action={{ label: t('messages.openLeagues'), onPress: () => router.push('/leagues') }}
             />
           }
         />

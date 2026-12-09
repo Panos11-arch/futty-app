@@ -6,6 +6,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { router } from 'expo-router';
 
 import InviteLinkScreen from '@/app/i/[code]';
+import { i18n } from '@/lib/i18n';
 import { withTheme } from '@/components/ui/test-utils';
 import type { InviteGame } from '@/lib/invites';
 import { openedProfiles } from '../profile-sheet-mock';
@@ -279,5 +280,29 @@ describe('Invite link screen', () => {
     expect(screen.getByText('The Very Long Named Five A Side Arena of Nicosia')).toBeTruthy();
     expect(JSON.stringify(screen.toJSON())).not.toContain('…');
     expect(screen.getByText('Join Anastasia-Christina’s game?').props.numberOfLines).toBeUndefined();
+  });
+});
+
+// N4b-3b: the link page's own buttons in Greek (its lines are lib/invite-links', N4b-shared).
+describe('Invite link screen in Greek (N4b-3b)', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('el');
+  });
+  afterAll(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('already friends: Open friends in Greek', async () => {
+    mockPreview.mockResolvedValue({ refusal: 'already_friends' });
+    await open();
+    expect(await screen.findByText('Είστε ήδη φίλοι.')).toBeTruthy();
+    expect(screen.getByText('Άνοιξε φίλους')).toBeTruthy();
+  });
+
+  it('another refusal: Done in Greek', async () => {
+    mockPreview.mockResolvedValue({ refusal: 'own_link' });
+    await open();
+    await screen.findByTestId('invite-link-done');
+    expect(screen.getByText('Τέλος')).toBeTruthy();
   });
 });

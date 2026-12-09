@@ -25,11 +25,11 @@ import {
   type AiMessage,
 } from '@/lib/futty-ai';
 import { pickAiPhotos, type PickedPhoto } from '@/lib/futty-ai-photos';
+import { t as word, useTranslation } from '@/lib/i18n';
 import type { ChatMessage } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
 import { useAiChat } from '@/lib/use-futty-ai';
 
-const CAMERA_OFF = 'Camera access is off. Allow it in Settings.';
 
 /** For S13's chat list: who sent it, newest first. */
 function toChatMessages(messages: AiMessage[]): ChatMessage[] {
@@ -37,7 +37,7 @@ function toChatMessages(messages: AiMessage[]): ChatMessage[] {
     .map((m) => ({
       id: m.id,
       sender_id: m.role === 'user' ? 'me' : 'futty-ai',
-      sender_name: m.role === 'user' ? 'You' : 'Futty AI',
+      sender_name: m.role === 'user' ? word('messages.you') : word('ai.name'),
       mine: m.role === 'user',
       body: m.body,
       client_id: null,
@@ -55,6 +55,7 @@ function toChatMessages(messages: AiMessage[]): ChatMessage[] {
  */
 export default function FuttyAiChatScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const ai = useAiChat(id ?? NEW_CHAT);
   const [attachments, setAttachments] = useState<PickedPhoto[]>([]);
@@ -73,7 +74,7 @@ export default function FuttyAiChatScreen() {
   const byId = useMemo(() => new Map((messages ?? []).map((m) => [m.id, m])), [messages]);
   const latestMine = useMemo(() => [...(messages ?? [])].reverse().find((m) => m.role === 'user')?.id ?? null, [messages]);
   const startedAt = ai.chat?.created_at ?? messages?.[0]?.created_at ?? null;
-  const title = ai.chat?.title ?? messages?.find((m) => m.role === 'user')?.body ?? 'Futty AI';
+  const title = ai.chat?.title ?? messages?.find((m) => m.role === 'user')?.body ?? t('ai.name');
 
   function onAction(action: AiActionButton) {
     haptic.tap();
@@ -89,7 +90,7 @@ export default function FuttyAiChatScreen() {
     setAttachError(null);
     const picked = await pickAiPhotos(source, MAX_AI_PHOTOS - attachments.length).catch(() => []);
     if (picked === 'denied') {
-      setAttachError(CAMERA_OFF);
+      setAttachError(t('ai.cameraOff'));
       return;
     }
     setAttachments((now) => [...now, ...picked].slice(0, MAX_AI_PHOTOS));
@@ -119,8 +120,8 @@ export default function FuttyAiChatScreen() {
         onRetryLoad={() => void ai.reload()}
         onSend={send}
         sendError={attachError ?? ai.sendError}
-        sendErrorAction={!attachError && ai.sendError && ai.canRetry ? { label: 'Try again', onPress: ai.retry } : null}
-        placeholder="Type a message"
+        sendErrorAction={!attachError && ai.sendError && ai.canRetry ? { label: t('profile.tryAgain'), onPress: ai.retry } : null}
+        placeholder={t('ai.placeholder')}
         empty={
           <QuickReplies
             disabled={ai.busy}
@@ -163,10 +164,10 @@ export default function FuttyAiChatScreen() {
         }}
       />
 
-      <Sheet visible={attachOpen} onClose={() => setAttachOpen(false)} title="Add photos">
+      <Sheet visible={attachOpen} onClose={() => setAttachOpen(false)} title={t('ai.addPhotos')}>
         <View style={styles.sheetRows}>
-          <ListRow testID="ai-attach-camera" title="Take a photo" onPress={() => void attach('camera')} />
-          <ListRow testID="ai-attach-library" title="Choose photos" onPress={() => void attach('library')} />
+          <ListRow testID="ai-attach-camera" title={t('ai.takePhoto')} onPress={() => void attach('camera')} />
+          <ListRow testID="ai-attach-library" title={t('ai.choosePhotos')} onPress={() => void attach('library')} />
         </View>
       </Sheet>
 

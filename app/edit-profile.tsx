@@ -20,6 +20,8 @@ import { makeStyles, useTheme } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
 import { SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
 import { getPhoneNumberError, joinPhone, splitPhone, type Country } from '@/lib/countries';
+import { t as word, useTranslation } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 import {
   PREFERRED_DAYS,
   PREFERRED_TIMES,
@@ -29,22 +31,45 @@ import {
   type PreferredDay,
   type PreferredTime,
 } from '@/lib/use-profile';
-import { FAVOURITE_PLAYER_MAX, FEET, normaliseFavouritePlayer, POSITIONS } from '@/lib/player-card';
+import {
+  CITIES,
+  cityLabel,
+  FAVOURITE_PLAYER_MAX,
+  FEET,
+  footLabel,
+  normaliseFavouritePlayer,
+  POSITIONS,
+  positionLabel,
+} from '@/lib/player-card';
 import { USERNAME_PATTERN, usernameRulesMessage } from '@/lib/username';
 
-const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'];
-const CITIES = ['Nicosia', 'Limassol', 'Larnaca', 'Paphos'];
-/** In the circle, and in full for screen readers. */
-const DAY_LABELS: Record<PreferredDay, [short: string, full: string]> = {
-  mon: ['Mo', 'Monday'],
-  tue: ['Tu', 'Tuesday'],
-  wed: ['We', 'Wednesday'],
-  thu: ['Th', 'Thursday'],
-  fri: ['Fr', 'Friday'],
-  sat: ['Sa', 'Saturday'],
-  sun: ['Su', 'Sunday'],
+/** Saved as these English values (N4b-3b: only what's shown is translated). */
+const GENDERS = ['Male', 'Female', 'Other', 'Prefer not to say'] as const;
+const GENDER_KEYS: Record<(typeof GENDERS)[number], string> = {
+  Male: 'profile.edit.genders.male',
+  Female: 'profile.edit.genders.female',
+  Other: 'profile.edit.genders.other',
+  'Prefer not to say': 'profile.edit.genders.notSay',
 };
-const TIME_LABELS: Record<PreferredTime, string> = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evening' };
+const genderLabel = (value: string) =>
+  Object.prototype.hasOwnProperty.call(GENDER_KEYS, value) ? word(GENDER_KEYS[value as (typeof GENDERS)[number]]) : value;
+
+/** A Monday to Sunday week (5 to 11 January 2026), for each day's full name
+ *  in the player's language (screen readers). */
+const DAY_DATES: Record<PreferredDay, Date> = {
+  mon: new Date(Date.UTC(2026, 0, 5, 12)),
+  tue: new Date(Date.UTC(2026, 0, 6, 12)),
+  wed: new Date(Date.UTC(2026, 0, 7, 12)),
+  thu: new Date(Date.UTC(2026, 0, 8, 12)),
+  fri: new Date(Date.UTC(2026, 0, 9, 12)),
+  sat: new Date(Date.UTC(2026, 0, 10, 12)),
+  sun: new Date(Date.UTC(2026, 0, 11, 12)),
+};
+/** In the circle (two letters), and in full for screen readers. */
+const dayLabel = (day: PreferredDay): [short: string, full: string] => [
+  word(`profile.edit.days.${day}`),
+  formatDate(DAY_DATES[day], { weekday: 'long', timeZone: 'UTC' }),
+];
 
 type FormState = {
   username: string;
@@ -90,12 +115,16 @@ const kebab = (option: string) => option.toLowerCase().replace(/\s+/g, '-');
 function PickerRow({
   name,
   options,
+  labelOf,
   value,
   onChange,
 }: {
   /** For the testIDs. */
   name: string;
+  /** Saved values (their testIDs stay English). */
   options: readonly string[];
+  /** What a value shows, in the player's language. */
+  labelOf: (option: string) => string;
   value: string;
   onChange: (next: string) => void;
 }) {
@@ -106,7 +135,7 @@ function PickerRow({
         <Chip
           key={option}
           testID={`edit-profile-${name}-${kebab(option)}`}
-          label={option}
+          label={labelOf(option)}
           selected={value === option}
           onPress={() => onChange(option)}
         />
@@ -128,8 +157,8 @@ function DayPicker({ value, onChange }: { value: PreferredDay[]; onChange: (next
         <CircleToggle
           key={day}
           testID={`edit-profile-day-${day}`}
-          label={DAY_LABELS[day][0]}
-          accessibilityLabel={DAY_LABELS[day][1]}
+          label={dayLabel(day)[0]}
+          accessibilityLabel={dayLabel(day)[1]}
           selected={value.includes(day)}
           onPress={() => onChange(toggled(PREFERRED_DAYS, value, day))}
         />
@@ -146,7 +175,7 @@ function TimePicker({ value, onChange }: { value: PreferredTime[]; onChange: (ne
         <Chip
           key={time}
           testID={`edit-profile-time-${time}`}
-          label={TIME_LABELS[time]}
+          label={word(`profile.edit.times.${time}`)}
           selected={value.includes(time)}
           onPress={() => onChange(toggled(PREFERRED_TIMES, value, time))}
         />
@@ -158,6 +187,7 @@ function TimePicker({ value, onChange }: { value: PreferredTime[]; onChange: (ne
 export default function EditProfileScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { isUsernameAvailable } = useAuth();
   const profile = useProfile();
   const [form, setForm] = useState<FormState | null>(null);
@@ -179,12 +209,12 @@ export default function EditProfileScreen() {
     return navigation.addListener('beforeRemove', (e) => {
       if (!dirty || saved.current) return;
       e.preventDefault();
-      Alert.alert('Discard changes?', undefined, [
-        { text: 'Keep editing', style: 'cancel' },
-        { text: 'Discard', style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
+      Alert.alert(t('profile.edit.discardTitle'), undefined, [
+        { text: t('profile.edit.keepEditing'), style: 'cancel' },
+        { text: t('profile.edit.discard'), style: 'destructive', onPress: () => navigation.dispatch(e.data.action) },
       ]);
     });
-  }, [navigation, dirty]);
+  }, [navigation, dirty, t]);
 
   // Coming back from Edit avatar shows the new one. The reload passes through
   // 'loading', so the last profile stays on screen and the form, seeded once,
@@ -234,8 +264,8 @@ export default function EditProfileScreen() {
           {profile.status === 'error' || profile.status === 'missing' ? (
             <Banner
               tone="danger"
-              message="Couldn’t load your profile."
-              action={{ label: 'Try again', onPress: () => void profile.reload() }}
+              message={t('profile.loadFailed')}
+              action={{ label: t('profile.tryAgain'), onPress: () => void profile.reload() }}
             />
           ) : (
             <Card testID="edit-profile-skeleton">
@@ -248,7 +278,7 @@ export default function EditProfileScreen() {
   }
 
   const activeProfile = shown;
-  const name = activeProfile.full_name || activeProfile.username || 'Player';
+  const name = activeProfile.full_name || activeProfile.username || t('profile.player');
   const phoneError = getPhoneNumberError(form.phoneCountry, form.phoneNational);
 
   function set<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -276,7 +306,7 @@ export default function EditProfileScreen() {
     const usernameChanged = trimmedUsername.toLowerCase() !== (activeProfile.username ?? '').toLowerCase();
 
     if (usernameChanged && !(await isUsernameAvailable(trimmedUsername))) {
-      showUsernameError(`"${trimmedUsername}" is already taken.`);
+      showUsernameError(t('profile.edit.usernameTaken', { username: trimmedUsername }));
       setBusy(false);
       return;
     }
@@ -320,7 +350,7 @@ export default function EditProfileScreen() {
         <Pressable
           testID="edit-profile-avatar"
           accessibilityRole="button"
-          accessibilityLabel="Edit avatar"
+          accessibilityLabel={t('profile.editAvatar')}
           onPress={() => router.push('/edit-avatar')}
           style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
           <Avatar name={name} kit={avatarLook(activeProfile)} size={AVATAR} />
@@ -330,14 +360,14 @@ export default function EditProfileScreen() {
         </Pressable>
 
         <View style={styles.row}>
-          <Field half label="Username" testID="edit-profile-username-field">
+          <Field half label={t('profile.edit.username')} testID="edit-profile-username-field">
             <AuthField
               style={styles.input}
               value={form.username}
               onChangeText={(v) => set('username', v)}
               autoCapitalize="none"
               autoCorrect={false}
-              accessibilityLabel="Username"
+              accessibilityLabel={t('profile.edit.username')}
             />
             {usernameError ? (
               <Text
@@ -350,18 +380,18 @@ export default function EditProfileScreen() {
               </Text>
             ) : null}
           </Field>
-          <Field half label="Full name">
+          <Field half label={t('profile.edit.fullName')}>
             <AuthField
               style={styles.input}
               value={form.fullName}
               onChangeText={(v) => set('fullName', v)}
               autoCapitalize="words"
-              accessibilityLabel="Full name"
+              accessibilityLabel={t('profile.edit.fullName')}
             />
           </Field>
         </View>
 
-        <Field label="Phone number">
+        <Field label={t('profile.edit.phone')}>
           <PhoneField
             country={form.phoneCountry}
             national={form.phoneNational}
@@ -377,46 +407,64 @@ export default function EditProfileScreen() {
 
         <View style={styles.toggleRow}>
           <Text variant="body" style={styles.flex}>
-            Show my number
+            {t('profile.edit.showNumber')}
           </Text>
           <Switch
             testID="edit-profile-show-phone"
-            accessibilityLabel="Show my number to other players"
+            accessibilityLabel={t('profile.edit.showNumberA11y')}
             value={form.showPhonePublicly}
             onValueChange={(v) => set('showPhonePublicly', v)}
             trackColor={{ true: colors.green, false: colors.border }}
           />
         </View>
 
-        <Field label="Gender">
-          <PickerRow name="gender" options={GENDERS} value={form.gender} onChange={(v) => set('gender', v)} />
+        <Field label={t('profile.edit.gender')}>
+          <PickerRow
+            name="gender"
+            options={GENDERS}
+            labelOf={genderLabel}
+            value={form.gender}
+            onChange={(v) => set('gender', v)}
+          />
         </Field>
 
-        <Field label="Description">
+        <Field label={t('profile.edit.description')}>
           <AuthField
             value={form.bio}
             onChangeText={(v) => set('bio', v)}
-            placeholder="About you"
+            placeholder={t('profile.edit.aboutYou')}
             multiline
             numberOfLines={3}
-            accessibilityLabel="Description"
+            accessibilityLabel={t('profile.edit.description')}
             style={[styles.input, styles.textarea]}
           />
         </Field>
 
-        <Field label="City">
-          <PickerRow name="city" options={CITIES} value={form.city} onChange={(v) => set('city', v)} />
+        <Field label={t('profile.edit.city')}>
+          <PickerRow name="city" options={CITIES} labelOf={cityLabel} value={form.city} onChange={(v) => set('city', v)} />
         </Field>
 
-        <Field label="Position">
-          <PickerRow name="position" options={POSITIONS} value={form.position} onChange={(v) => set('position', v)} />
+        <Field label={t('nav.card.position')}>
+          <PickerRow
+            name="position"
+            options={POSITIONS}
+            labelOf={positionLabel}
+            value={form.position}
+            onChange={(v) => set('position', v)}
+          />
         </Field>
 
-        <Field label="Strong foot">
-          <PickerRow name="foot" options={FEET} value={form.preferredFoot} onChange={(v) => set('preferredFoot', v)} />
+        <Field label={t('nav.card.strongFoot')}>
+          <PickerRow
+            name="foot"
+            options={FEET}
+            labelOf={footLabel}
+            value={form.preferredFoot}
+            onChange={(v) => set('preferredFoot', v)}
+          />
         </Field>
 
-        <Field label="Favourite player">
+        <Field label={t('profile.favourite')}>
           <AuthField
             style={styles.input}
             testID="edit-profile-favourite-player"
@@ -424,15 +472,15 @@ export default function EditProfileScreen() {
             onChangeText={(v) => set('favouritePlayer', v)}
             maxLength={FAVOURITE_PLAYER_MAX}
             autoCapitalize="words"
-            accessibilityLabel="Favourite player"
+            accessibilityLabel={t('profile.favourite')}
           />
         </Field>
 
-        <Field label="Preferred days">
+        <Field label={t('profile.edit.days.title')}>
           <DayPicker value={form.preferredDays} onChange={(v) => set('preferredDays', v)} />
         </Field>
 
-        <Field label="Preferred times">
+        <Field label={t('profile.edit.times.title')}>
           <TimePicker value={form.preferredTimes} onChange={(v) => set('preferredTimes', v)} />
         </Field>
 
@@ -443,7 +491,7 @@ export default function EditProfileScreen() {
         ) : null}
 
         <View style={styles.save}>
-          <Button testID="edit-profile-save" label="Save changes" icon="checkmark" size="lg" onPress={save} loading={busy} />
+          <Button testID="edit-profile-save" label={t('profile.edit.save')} icon="checkmark" size="lg" onPress={save} loading={busy} />
         </View>
       </ScrollView>
     </SafeAreaView>

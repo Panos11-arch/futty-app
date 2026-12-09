@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
 import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
+import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { expand, ROOT, spokenStringsIn, type Found } from '@/tests/words-source';
 
@@ -32,6 +33,28 @@ const NOT_WORDS = new Set([
   '?subject= x',
   'Premium',
   "Personal Premium: the store's price ( x ) differs from app_rules.premium_price_label ( x ). Fix App Store Connect or the rule.",
+  // N4b-3b: the values Edit profile saves (shown through positionLabel,
+  // footLabel, cityLabel and genderLabel), the server's title for a deleted
+  // account (N4c), a realtime event and Follow Futty's sites (names).
+  'Goalkeeper',
+  'Defender',
+  'Midfielder',
+  'Forward',
+  'Left',
+  'Right',
+  'Both',
+  'Nicosia',
+  'Limassol',
+  'Larnaca',
+  'Paphos',
+  'Male',
+  'Female',
+  'Other',
+  'Prefer not to say',
+  'Former player',
+  'INSERT',
+  'Instagram',
+  'Facebook',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -195,6 +218,16 @@ describe('the English list', () => {
     expect(readingScreens.sort()).toEqual(expect.arrayContaining(['app/account/help.tsx', 'app/account/terms.tsx']));
     // A reading screen still showing English that isn't a legal document with its Greek fails here.
     expect(readingScreens.filter((file) => rows.some((r) => r.file === file))).toEqual([]);
+  });
+
+  // N4b-3b: profiles, messages, Futty AI, friends and Scan. The N4b-3 area
+  // keeps only 3a's two files (the Terms' own words, founders' admin).
+  it('N4b-3b is done: profiles, messages, Futty AI, friends and Scan show no English', () => {
+    expect(rows.filter((r) => N4B_3B_FILES.includes(r.file))).toEqual([]);
+    expect(rows.filter((r) => r.area === 'N4b-3 Community and profiles').map((r) => r.file).sort()).toEqual([
+      'lib/posts/guidelines.ts',
+      'lib/posts/moderation-admin.ts',
+    ]);
   });
 
   it('N4b-shared is done: only the e2e guard (test-only, stays English) is Unassigned', () => {

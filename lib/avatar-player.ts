@@ -5,6 +5,7 @@
 // (see assets/avatars/LICENSE.md); the kit is drawn by components/ui/avatar.tsx
 // in generic colours and patterns only: no names, crests or sponsors.
 import { KIT_COLOUR_NAMES, type KitColourName } from '@/constants/futty-theme';
+import { t } from '@/lib/i18n';
 import { avatarLook, isAvatarPlayer, isKitColour, isShirtNumber, type AvatarFields, type AvatarRow } from '@/lib/avatar';
 
 /** Lightest to darkest. */
@@ -135,75 +136,29 @@ export type PlayerAvatarStored = Pick<PlayerAvatar, 'skin' | 'hair' | 'hairColou
 
 // ---- The builder (app/edit-avatar.tsx) --------------------------------------
 
-/** Lightest to darkest, by number only. */
-export const PLAYER_SKIN_LABELS: Record<PlayerSkinTone, string> = {
-  tone1: 'Tone 1',
-  tone2: 'Tone 2',
-  tone3: 'Tone 3',
-  tone4: 'Tone 4',
-  tone5: 'Tone 5',
-};
+// N4b-3b: each choice's name is read when it's shown, in the player's
+// language (profile.avatar.<group>.<value>); the stored value never changes.
 
-export const PLAYER_HAIR_LABELS: Record<PlayerHairStyle, string> = {
-  none: 'No hair',
-  shortFlat: 'Short flat',
-  shortRound: 'Short round',
-  shortWaved: 'Short waved',
-  shortCurly: 'Short curly',
-  theCaesar: 'Caesar',
-  theCaesarAndSidePart: 'Side part',
-  sides: 'Sides',
-  shavedSides: 'Shaved sides',
-  frizzle: 'Frizzle',
-  fro: 'Afro',
-  froBand: 'Afro band',
-  dreads: 'Dreads',
-  dreads01: 'Short dreads',
-  dreads02: 'Long dreads',
-  shaggy: 'Shaggy',
-  shaggyMullet: 'Mullet',
-  curly: 'Curly',
-  curvy: 'Curvy',
-  bob: 'Bob',
-  bun: 'Bun',
-  bigHair: 'Big hair',
-  frida: 'Braids',
-  longButNotTooLong: 'Long',
-  miaWallace: 'Fringe',
-  straight01: 'Straight',
-  straight02: 'Long straight',
-  straightAndStrand: 'Side strand',
-};
+/** Skin tones are named by number only, lightest to darkest. */
+export function skinLabel(tone: PlayerSkinTone): string {
+  return t(`profile.avatar.skin.${tone}`);
+}
 
-export const PLAYER_HAIR_COLOUR_LABELS: Record<PlayerHairColour, string> = {
-  black: 'Black',
-  brownDark: 'Dark brown',
-  brown: 'Brown',
-  auburn: 'Auburn',
-  blonde: 'Blonde',
-  blondeGolden: 'Golden',
-  red: 'Red',
-  platinum: 'Platinum',
-  silverGray: 'Silver',
-  pastelPink: 'Pink',
-};
+export function hairLabel(style: PlayerHairStyle): string {
+  return t(`profile.avatar.hair.${style}`);
+}
 
-export const PLAYER_FACIAL_HAIR_LABELS: Record<PlayerFacialHair, string> = {
-  none: 'None',
-  beardLight: 'Light beard',
-  beardMedium: 'Beard',
-  beardMajestic: 'Full beard',
-  moustacheFancy: 'Moustache',
-  moustacheMagnum: 'Big moustache',
-};
+export function hairColourLabel(colour: PlayerHairColour): string {
+  return t(`profile.avatar.hairColour.${colour}`);
+}
 
-export const KIT_PATTERN_LABELS: Record<KitPattern, string> = {
-  plain: 'Plain',
-  stripes: 'Stripes',
-  hoops: 'Hoops',
-  halves: 'Halves',
-  sash: 'Sash',
-};
+export function facialHairLabel(value: PlayerFacialHair): string {
+  return t(`profile.avatar.facialHair.${value}`);
+}
+
+export function patternLabel(pattern: KitPattern): string {
+  return t(`profile.avatar.pattern.${pattern}`);
+}
 
 /** A new footballer's shirt number when the player has none saved (as a new kit, A12). */
 export const DEFAULT_PLAYER_NUMBER = 10;

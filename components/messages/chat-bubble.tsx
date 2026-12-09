@@ -6,7 +6,8 @@ import { ICON } from '@/components/ui/foundation';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
-import { clockTime, TICK_LABELS, type Tick } from '@/lib/messages';
+import { useTranslation } from '@/lib/i18n';
+import { clockTime, tickLabel, type Tick } from '@/lib/messages';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const TICK_ICONS: Record<Tick, IconSymbolName[]> = {
@@ -61,6 +62,7 @@ export function ChatBubble({
 }: ChatBubbleProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const pills = look === 'pills';
   const sender = pills && !mine ? senderName?.trim() || null : null;
   const time = clockTime(createdAt);
@@ -68,16 +70,16 @@ export function ChatBubble({
   const bodyTone = mine ? (pills ? 'onNight' : 'greenInk') : 'ink';
   const metaTone = mine ? (pills ? 'onNightMuted' : 'greenInk') : 'inkMuted';
   const tickColour = failed ? colors.danger : pills ? colors.onNight : colors.greenInk;
-  const who = mine ? 'You' : (sender ?? 'Them');
-  const label = [who, body, time, tick ? TICK_LABELS[tick] : null].filter(Boolean).join(', ');
+  const who = mine ? t('messages.you') : (sender ?? t('messages.them'));
+  const label = [who, body, time, tick ? tickLabel(tick) : null].filter(Boolean).join(', ');
 
   const bubble = (
     <Pressable
       testID={testID ?? (mine ? 'bubble-mine' : 'bubble-theirs')}
       accessibilityRole={failed ? 'button' : undefined}
       accessibilityLabel={label}
-      accessibilityHint={failed ? 'Tap to send again' : undefined}
-      accessibilityActions={onLongPress ? [{ name: 'longpress', label: 'Copy or report' }] : undefined}
+      accessibilityHint={failed ? t('messages.retryHint') : undefined}
+      accessibilityActions={onLongPress ? [{ name: 'longpress', label: t('messages.copyOrReport') }] : undefined}
       onAccessibilityAction={(e) => {
         if (e.nativeEvent.actionName === 'longpress') onLongPress?.();
       }}
@@ -117,7 +119,7 @@ export function ChatBubble({
 
   const failedLine = failed ? (
     <Text variant="caption" tone="danger" style={styles.failedLine}>
-      Not sent. Tap to retry.
+      {t('messages.notSentRetry')}
     </Text>
   ) : null;
 

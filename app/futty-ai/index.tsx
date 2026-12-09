@@ -8,6 +8,7 @@ import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { hairline, space } from '@/constants/futty-theme';
 import { chatDateLabel, futtyAiHref, NEW_CHAT } from '@/lib/futty-ai';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useAiChats } from '@/lib/use-futty-ai';
 
@@ -19,6 +20,7 @@ import { useAiChats } from '@/lib/use-futty-ai';
 export default function FuttyAiChatsScreen() {
   const styles = useStyles();
   const { colors, type } = useTheme();
+  const { t } = useTranslation();
   const { state, refreshing, refresh, retry } = useAiChats();
   const openNew = () => router.push(futtyAiHref(NEW_CHAT));
 
@@ -26,7 +28,7 @@ export default function FuttyAiChatsScreen() {
     <View style={styles.screen} testID="futty-ai-screen">
       <Stack.Screen
         options={{
-          title: 'Futty AI',
+          title: t('ai.name'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
@@ -41,7 +43,7 @@ export default function FuttyAiChatsScreen() {
         </View>
       ) : state.status === 'error' ? (
         <View style={styles.pad}>
-          <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: retry }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('profile.tryAgain'), onPress: retry }} />
         </View>
       ) : (
         <FlatList
@@ -53,13 +55,13 @@ export default function FuttyAiChatsScreen() {
           ListHeaderComponent={
             state.chats.length > 0 ? (
               <View style={styles.newChat}>
-                <Button testID="futty-ai-new-chat" label="New chat" onPress={openNew} fullWidth />
+                <Button testID="futty-ai-new-chat" label={t('ai.newChat')} onPress={openNew} fullWidth />
               </View>
             ) : null
           }
           ListEmptyComponent={
             <View testID="futty-ai-empty">
-              <EmptyState icon="bubble.left.fill" message="No chats yet." action={{ label: 'New chat', onPress: openNew }} />
+              <EmptyState icon="bubble.left.fill" message={t('ai.noChats')} action={{ label: t('ai.newChat'), onPress: openNew }} />
             </View>
           }
           ItemSeparatorComponent={() => <View style={styles.separator} />}

@@ -6,6 +6,7 @@ import { FuttyLogo } from '@/components/ui/futty-logo';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export type AiChatHeaderProps = {
@@ -17,6 +18,7 @@ export type AiChatHeaderProps = {
 /** On night: back, the Futty logo, "Futty AI" and when the chat started (Cyprus time). */
 export function AiChatHeader({ started, onBack }: AiChatHeaderProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   return (
@@ -24,18 +26,18 @@ export function AiChatHeader({ started, onBack }: AiChatHeaderProps) {
       <Pressable
         testID="ai-chat-back"
         accessibilityRole="button"
-        accessibilityLabel="Back"
+        accessibilityLabel={t('profile.back')}
         onPress={onBack}
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
         <IconSymbol name="chevron.left" size={ICON.regular} color={colors.onNight} />
       </Pressable>
       <FuttyLogo size={space.xxl} />
       <View style={styles.names} accessible accessibilityRole="header">
-        <Text variant="headline" tone="onNight" numberOfLines={1}>
-          Futty AI
+        <Text variant="headline" tone="onNight">
+          {t('ai.name')}
         </Text>
         {started ? (
-          <Text variant="caption" tone="onNightMuted" numberOfLines={1} testID="ai-chat-started">
+          <Text variant="caption" tone="onNightMuted" testID="ai-chat-started">
             {started}
           </Text>
         ) : null}

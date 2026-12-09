@@ -14,6 +14,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import type { FollowSuggestion } from '@/lib/community';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFollowSuggestions } from '@/lib/use-follow-suggestions';
 import { useFollows } from '@/lib/use-follows';
@@ -31,6 +32,7 @@ export default function FollowSuggestionsScreen() {
 
 function FollowSuggestionsList() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   const { colors } = useTheme();
   const suggestions = useFollowSuggestions(ALL_SUGGESTIONS);
@@ -65,7 +67,7 @@ function FollowSuggestionsList() {
               icon="xmark"
               size="small"
               tone="inkMuted"
-              accessibilityLabel={`Dismiss ${item.full_name}`}
+              accessibilityLabel={t('community.suggestions.dismiss', { name: item.full_name })}
               onPress={() => void suggestions.dismiss(item.id)}
             />
           </>
@@ -80,15 +82,15 @@ function FollowSuggestionsList() {
     empty = (
       <Banner
         tone="danger"
-        message="Couldn't load suggestions."
-        action={{ label: 'Try again', onPress: suggestions.reload }}
+        message={t('friends.suggestionsLoadFailed')}
+        action={{ label: t('profile.tryAgain'), onPress: suggestions.reload }}
       />
     );
-  else empty = <EmptyState icon="person.2.fill" message="No suggestions yet." action={{ label: 'Go back', onPress: () => router.back() }} />;
+  else empty = <EmptyState icon="person.2.fill" message={t('friends.noSuggestions')} action={{ label: t('community.composer.goBack'), onPress: () => router.back() }} />;
 
   return (
     <View testID="follow-suggestions-screen" style={styles.screen}>
-      <Stack.Screen options={{ title: 'Suggestions' }} />
+      <Stack.Screen options={{ title: t('friends.suggestionsTitle') }} />
       <FlatList
         testID="follow-suggestions-list"
         data={suggestions.status === 'ready' ? suggestions.items : []}

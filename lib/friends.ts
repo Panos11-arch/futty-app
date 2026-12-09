@@ -3,6 +3,7 @@
 // accepts. The app calls the functions and words their answers.
 import type { Href } from 'expo-router';
 
+import { t } from '@/lib/i18n';
 import { formatLevel } from '@/lib/match/levels';
 import type { PlayerCard } from '@/lib/player-card';
 import { supabase } from '@/lib/supabase';
@@ -128,24 +129,24 @@ export async function unfriend(profileId: string) {
 export function describeFriendError(error: { message?: string } | null | undefined): string {
   switch (error?.message) {
     case 'player_not_found':
-      return 'Player not found.';
+      return t('friends.errors.notFound');
     case 'blocked':
     case 'age_pair_refused':
-      return "You can't add this player.";
+      return t('friends.errors.cantAdd');
     case 'already_friends':
-      return "You're already friends.";
+      return t('friends.errors.alreadyFriends');
     case 'already_requested':
-      return 'Request already sent.';
+      return t('friends.errors.alreadyRequested');
     case 'request_incoming':
-      return 'They already asked you. Accept their request.';
+      return t('friends.errors.incoming');
     case 'request_not_found':
-      return 'This request is gone. Pull to refresh.';
+      return t('friends.errors.requestGone');
     case 'not_friends':
-      return "You're no longer friends.";
+      return t('friends.errors.notFriends');
     case 'too_young':
-      return "Your account can't do this yet.";
+      return t('friends.errors.tooYoung');
     default:
-      return 'Something went wrong. Try again.';
+      return t('friends.errors.generic');
   }
 }
 
@@ -156,13 +157,13 @@ export type FriendAction = { label: string; kind: 'add' | 'cancel' | 'accept' | 
 export function friendAction(status: FriendStatus): FriendAction | null {
   switch (status) {
     case 'none':
-      return { label: 'Add friend', kind: 'add' };
+      return { label: t('friends.action.add'), kind: 'add' };
     case 'requested':
-      return { label: 'Requested', kind: 'cancel' };
+      return { label: t('friends.action.requested'), kind: 'cancel' };
     case 'incoming':
-      return { label: 'Accept', kind: 'accept' };
+      return { label: t('friends.action.accept'), kind: 'accept' };
     case 'friends':
-      return { label: 'Friends', kind: 'unfriend' };
+      return { label: t('friends.action.friends'), kind: 'unfriend' };
     default:
       return null;
   }
@@ -171,12 +172,12 @@ export function friendAction(status: FriendStatus): FriendAction | null {
 /** "Message Ben"; "Message" when there's no first name. */
 export function messageLabel(firstName: string | null | undefined): string {
   const name = firstName?.trim();
-  return name ? `Message ${name}` : 'Message';
+  return name ? t('friends.messageName', { name }) : t('friends.message');
 }
 
 /** A friend row's line under the name: "Level 6.4", or nothing yet. */
 export function friendSubtitle(row: Pick<FriendRow, 'level'>): string | null {
-  return row.level === null ? null : `Level ${formatLevel(row.level)}`;
+  return row.level === null ? null : t('friends.level', { level: formatLevel(row.level) });
 }
 
 // ---- QR and links ---------------------------------------------------------------

@@ -4,6 +4,7 @@ import { Animated, View } from 'react-native';
 import { MOTION, useReduceMotion } from '@/components/ui/foundation';
 import { FuttyLogo } from '@/components/ui/futty-logo';
 import { hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 const DOT = space.sm;
@@ -11,6 +12,7 @@ const DOT = space.sm;
 /** While Futty AI answers: its avatar and three pulsing dots (still with Reduce Motion on). */
 export function TypingIndicator() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const reduceMotion = useReduceMotion();
   const dots = useRef([0, 1, 2].map(() => new Animated.Value(0.4))).current;
 
@@ -31,7 +33,7 @@ export function TypingIndicator() {
       style={styles.row}
       testID="ai-typing"
       accessible
-      accessibilityLabel="Futty AI is typing"
+      accessibilityLabel={t('ai.typing')}
       accessibilityLiveRegion="polite">
       <FuttyLogo size={space.xl} />
       <View style={styles.bubble}>
