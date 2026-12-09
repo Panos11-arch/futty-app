@@ -25,9 +25,9 @@ function euroParts(cents: number) {
 
 /** The amount with the euro sign placed for the app's language; `withCents`
  *  false leaves the cents off. Greek '1.234,50 €', English '€1234.50'. */
-function withEuroSign(cents: number, withCents: boolean): string {
+function withEuroSign(cents: number, withCents: boolean, language: string = currentLanguage()): string {
   const parts = euroParts(cents);
-  if (currentLanguage() === 'el') {
+  if (language === 'el') {
     // A dot before every group of three digits, counted from the right.
     const euros = parts.euros.replace(/\B(?=(\d{3})+$)/g, '.');
     return `${parts.sign}${euros}${withCents ? `,${parts.cents}` : ''}${NBSP}€`;
@@ -40,6 +40,13 @@ function withEuroSign(cents: number, withCents: boolean): string {
 export function formatEuros(cents: number): string {
   if (!Number.isInteger(cents)) throw new Error('formatEuros takes integer cents');
   return withEuroSign(cents, true);
+}
+
+/** formatEuros in a given language, whatever the app's language: the Greek
+ *  Terms always read '0,50 €', the English Terms '€0.50'. Integer cents only. */
+export function formatEurosIn(cents: number, language: 'en' | 'el'): string {
+  if (!Number.isInteger(cents)) throw new Error('formatEuros takes integer cents');
+  return withEuroSign(cents, true, language);
 }
 
 /** 1200 -> '€12' ('12 €'): whole euros drop the cents; 1250 -> '€12.50'
