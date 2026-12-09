@@ -6,6 +6,8 @@
 --   the booker's whole-team cancellation charge still unpaid at the
 --   original kickoff becomes a debt to Futty (decided 10 November).
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Blocked everywhere, then unblocked by paying.
 do $$

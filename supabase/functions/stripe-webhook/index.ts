@@ -37,6 +37,7 @@ import { handleCreditPurchaseEvent } from './credit-purchases.ts';
 import { handleVenueOrderEvent } from './venue-orders.ts';
 import { handlePaymentModeEvent } from './modes.ts';
 import { handlePayoutEvent } from './payouts.ts';
+import { holdExpiredRow } from './hold-expired.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -187,13 +188,8 @@ async function handleHoldExpired(paymentIntent: Stripe.PaymentIntent, supabaseAd
   const share = reopened?.[0];
   if (!share) return;
 
-  await supabaseAdmin.from('notifications').insert({
-    profile_id: share.profile_id,
-    type: 'match_payment_due',
-    title: 'Please confirm your payment again',
-    body: 'The hold on your card for an upcoming game expired. Re-confirm your share to keep your spot.',
-    data: { bookingId: share.booking_id },
-  });
+  // N4c-1e: the same row, plus the variant and the marker (hold-expired.ts).
+  await supabaseAdmin.from('notifications').insert(holdExpiredRow(share.profile_id, share.booking_id));
 }
 
 async function processEvent(event: Stripe.Event, supabaseAdmin: SupabaseClient) {

@@ -2,6 +2,8 @@
 -- (docs/specs/13-payments-bookings.md, "Cancellations and refunds", "Venue
 -- credit"; migration pay_cancellations_fixes).
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Q2: credit that paid for a share keeps its original expiry when it comes
 -- back in the middle window; only the card-paid part becomes new 12-month

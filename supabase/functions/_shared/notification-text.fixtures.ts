@@ -330,7 +330,8 @@ export const FIXTURES: Fixture[] = [
   {
     // Decision 12, option (b): a type with no push words → the stored English.
     name: 'unknown type with the marker',
-    type: 'top_up_charged',
+    // N4c-1e: top_up_charged has words now; a venue staff type has none.
+    type: 'venue_daily_summary',
     title: 'Top-up charged',
     body: 'Some English the server stored.',
     data: { words: 'values', amount_cents: 645 },
@@ -1261,7 +1262,262 @@ export const FIXTURES: Fixture[] = [
   // "Kato Arena on Saturday 05 Dec at 20:00" (to_char 'FMDay DD Mon') /
   // «στο Kato Arena, Σάββατο 5 Δεκ στις 20:00».
   ...n4c1d(),
+  // ---- N4c-1e: money ----
+  ...n4c1e(),
 ];
+
+// N4c-1e: the fixtures for its 17 money types, every variant and clause code.
+// Amounts are cents ("€6.45" / "6,45 €"); the label is N4c-1d's.
+function n4c1e(): Fixture[] {
+  const label = { venue: 'Kato Arena', game_fullday: '2026-12-05', time: '20:00' };
+  const EN = 'Kato Arena on Saturday 05 Dec at 20:00';
+  const EL = 'στο Kato Arena, Σάββατο 5 Δεκ στις 20:00';
+  const eur = (s: string) => `${s}${NBSP}€`;
+  const fixture = (
+    name: string,
+    type: string,
+    data: Record<string, unknown>,
+    en: { title: string; body: string },
+    el: { title: string; body: string },
+  ): Fixture => ({ name, type, title: en.title, body: en.body, data: { words: 'values', ...data }, en, el });
+  const UPDATE_EL = 'Ενημέρωσε την κάρτα σου';
+  const OWE_EN = "Until it's paid you can't book, join a game or pay cash. Pay it in the app.";
+  const OWE_EL = 'Μέχρι να εξοφληθεί, δεν μπορείς να κλείσεις γήπεδο, να μπεις σε αγώνα ή να πληρώσεις με μετρητά. Πλήρωσέ το στην εφαρμογή.';
+  const AGAIN_EN = 'You can book and join games again.';
+  const AGAIN_EL = 'Μπορείς ξανά να κλείνεις γήπεδο και να μπαίνεις σε αγώνες.';
+  const cancelled = { title: 'Game cancelled' };
+  const cancelledEl = { title: 'Ο αγώνας ακυρώθηκε' };
+  const FREE_EN = `Your game at ${EN} is cancelled. `;
+  const FREE_EL = `Ο αγώνας σου ${EL} ακυρώθηκε. `;
+  const GIP_EN = `Your Gipedo Pano game at ${EN} is cancelled. `;
+  const GIP_EL = `Ο αγώνας σου (Γήπεδο πάνω) ${EL} ακυρώθηκε. `;
+  const BY = { by_venue: ['Kato Arena', 'Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου, Σάββατο 5 Δεκ στις 20:00. '],
+               by_captain: ['Your captain', `Ο/Η αρχηγός της ομάδας σου ακύρωσε τον αγώνα ${EL}. `],
+               by_booker: ['The booker', `Το άτομο που έκανε την κράτηση ακύρωσε τον αγώνα σου ${EL}. `] };
+  const CASH_EN = ' Kato Arena hands back €3.00 in cash.';
+  const CASH_EL = ` Το γήπεδο Kato Arena σου επιστρέφει ${eur('3,00')} σε μετρητά.`;
+  const CC_EN = 'You get €10.00 back: €6.00 to your card and €4.00 to your credit at Kato Arena.';
+  const CC_EL = `Παίρνεις πίσω ${eur('10,00')}: ${eur('6,00')} στην κάρτα σου και ${eur('4,00')} στην πίστωσή σου στο Kato Arena.`;
+  const CA_EN = 'You get €6.00 back to your card.';
+  const CA_EL = `Παίρνεις πίσω ${eur('6,00')} στην κάρτα σου.`;
+  const CR_EN = 'You get €4.00 back to your credit at Kato Arena.';
+  const CR_EL = `Παίρνεις πίσω ${eur('4,00')} στην πίστωσή σου στο Kato Arena.`;
+  const card = { back_cents: 600, card_cents: 600, credit_cents: 0, cash_cents: 0 };
+  // Each outcome code: its values, English and Greek clause.
+  const OUTCOMES: [string, Record<string, unknown>, string, string][] = [
+    ['refund_choice', { refund_cents: 1250, choice_minutes: 1440 },
+      'You get €12.50 back. Choose venue credit within 24 hours, or it goes back to your card.',
+      `Παίρνεις πίσω ${eur('12,50')}. Διάλεξε πίστωση στο γήπεδο μέσα σε 24 ώρες, αλλιώς επιστρέφονται στην κάρτα σου.`],
+    ['released', {}, "Your payment hold was released, so you won't be charged.",
+      'Η δέσμευση στην κάρτα σου αποδεσμεύτηκε, οπότε δεν θα χρεωθείς.'],
+    ['not_charged', {}, "You weren't charged.", 'Δεν χρεώθηκες.'],
+    ['kept', { cutoff_minutes: 360 }, 'It was cancelled less than 6 hours before kickoff, so no money goes back.',
+      'Ακυρώθηκε λιγότερο από 6 ώρες πριν από την έναρξη, οπότε δεν επιστρέφονται χρήματα.'],
+    ['refund_card_credit_cash', { back_cents: 1000, card_cents: 600, credit_cents: 400, cash_cents: 300 }, CC_EN + CASH_EN, CC_EL + CASH_EL],
+    ['refund_card_credit', { back_cents: 1000, card_cents: 600, credit_cents: 400, cash_cents: 0 }, CC_EN, CC_EL],
+    ['refund_card_cash', { ...card, cash_cents: 300 }, CA_EN + CASH_EN, CA_EL + CASH_EL],
+    ['refund_card', card, CA_EN, CA_EL],
+    ['refund_credit_cash', { back_cents: 400, card_cents: 0, credit_cents: 400, cash_cents: 300 }, CR_EN + CASH_EN, CR_EL + CASH_EL],
+    ['refund_credit', { back_cents: 400, card_cents: 0, credit_cents: 400, cash_cents: 0 }, CR_EN, CR_EL],
+    ['refund_cash', { back_cents: 0, card_cents: 0, credit_cents: 0, cash_cents: 300 }, CASH_EN.slice(1), CASH_EL.slice(1)],
+  ];
+  const byWho = Object.entries(BY).flatMap(([variant, [who, el]]) => OUTCOMES.map(([code, values, en, elClause]) =>
+    fixture(`booking_cancelled, ${variant}, ${code}`, 'booking_cancelled',
+      { bookingId: 'b1', cancellationLineId: 'l1', action: 'refund', refundCents: 0, variant, outcome_clause: code, ...values, ...label },
+      { ...cancelled, body: `${who} cancelled your game at ${EN}. ${en}` },
+      { ...cancelledEl, body: el + elClause })));
+  // A refund of nothing writes no sentence: its own variant, no clause.
+  const noAmount = Object.entries(BY).map(([variant, [who, el]]) =>
+    fixture(`booking_cancelled, ${variant}_no_amount`, 'booking_cancelled',
+      { bookingId: 'b1', cancellationLineId: 'l1', action: 'refund', refundCents: 0, variant: `${variant}_no_amount`, ...label },
+      { ...cancelled, body: `${who} cancelled your game at ${EN}. ` },
+      { ...cancelledEl, body: el.trimEnd() }));
+  const PAY_AGAIN = { title: 'Pay again to keep your spot' };
+  const PAY_AGAIN_EL = { title: 'Πλήρωσε ξανά για να κρατήσεις τη θέση σου' };
+  const NOT_DONE_EN = "Your payment wasn't completed in time, so your card wasn't charged and your credit is back. ";
+  const NOT_DONE_EL = 'Η πληρωμή σου δεν ολοκληρώθηκε εγκαίρως, οπότε η κάρτα σου δεν χρεώθηκε και η πίστωσή σου επέστρεψε. ';
+  const CONDITIONS_EN = 'Kato Arena says conditions may be unsuitable on Saturday 5 December at 20:00. Normal cancellation rules apply: cancel at least 6 hours before kickoff ';
+  const CONDITIONS_EL = 'Το γήπεδο Kato Arena ενημερώνει ότι οι συνθήκες ίσως δεν είναι κατάλληλες, Σάββατο 5 Δεκεμβρίου στις 20:00. Ισχύουν οι κανονικοί όροι ακύρωσης: ακύρωσε τουλάχιστον 6 ώρες πριν από την έναρξη ';
+  const conditions = { venue: 'Kato Arena', game_longdate: '2026-12-05', time: '20:00', cutoff_minutes: 360 };
+  const credit = { venueId: 'v1', creditPurchaseId: 'c1', amountCents: 1500, amount_cents: 1500, venue: 'Kato Arena' };
+  return [
+    fixture('guarantee_hold_failed, needs_action', 'guarantee_hold_failed',
+      { bookingId: 'b1', needsAction: true, variant: 'needs_action' },
+      { title: 'Confirm your card', body: "Your bank needs you to confirm your card for your booking's guarantee. Your booking stays on. Open the booking to confirm it." },
+      { title: 'Επιβεβαίωσε την κάρτα σου', body: 'Η τράπεζά σου ζητά να επιβεβαιώσεις την κάρτα σου για την εγγύηση της κράτησής σου. Η κράτησή σου ισχύει κανονικά. Άνοιξε την κράτηση για να την επιβεβαιώσεις.' }),
+    fixture('guarantee_hold_failed, update_card', 'guarantee_hold_failed',
+      { bookingId: 'b1', needsAction: false, variant: 'update_card' },
+      { title: 'Update your card', body: "We couldn't hold your card as the guarantee for your booking. Your booking stays on. Update your card and we'll try again." },
+      { title: UPDATE_EL, body: 'Δεν μπορέσαμε να κάνουμε δέσμευση στην κάρτα σου ως εγγύηση για την κράτησή σου. Η κράτησή σου ισχύει κανονικά. Ενημέρωσε την κάρτα σου και θα ξαναδοκιμάσουμε.' }),
+    fixture('top_up_charged, one player', 'top_up_charged',
+      { bookingId: 'b1', amountCents: 645, amount_cents: 645, players_joined: 1, ...label },
+      { title: 'Extra charge for your game', body: `We charged €6.45 for your game at ${EN}: 1 players joined, so the pitch price was shared between them.` },
+      { title: 'Επιπλέον χρέωση για τον αγώνα σου', body: `Σε χρεώσαμε ${eur('6,45')} για τον αγώνα σου ${EL}: συμμετείχε 1 άτομο, οπότε η τιμή του γηπέδου μοιράστηκε στους συμμετέχοντες.` }),
+    fixture('top_up_charged, players', 'top_up_charged',
+      { bookingId: 'b1', amountCents: 645, amount_cents: 645, players_joined: 8, ...label },
+      { title: 'Extra charge for your game', body: `We charged €6.45 for your game at ${EN}: 8 players joined, so the pitch price was shared between them.` },
+      { title: 'Επιπλέον χρέωση για τον αγώνα σου', body: `Σε χρεώσαμε ${eur('6,45')} για τον αγώνα σου ${EL}: συμμετείχαν 8 άτομα, οπότε η τιμή του γηπέδου μοιράστηκε στους συμμετέχοντες.` }),
+    fixture('debt_created, cancellation_fee', 'debt_created',
+      { debtId: 'd1', bookingId: 'b1', venueId: 'v1', amountCents: 123450, variant: 'cancellation_fee', amount_cents: 123450, to: 'Futty', ...label },
+      { title: 'You owe €1234.50', body: `You owe €1234.50 to Futty for cancelling your team's game at ${EN}. ${OWE_EN}` },
+      { title: `Χρωστάς ${eur('1.234,50')}`, body: `Χρωστάς ${eur('1.234,50')} στο Futty για την ακύρωση του αγώνα της ομάδας σου ${EL}. ${OWE_EL}` }),
+    fixture('debt_created, game', 'debt_created',
+      { debtId: 'd1', bookingId: 'b1', venueId: 'v1', amountCents: 2000, variant: 'game', amount_cents: 2000, to: 'Kato Arena', ...label },
+      { title: 'You owe €20.00', body: `You owe €20.00 to Kato Arena for your game at ${EN}. ${OWE_EN}` },
+      { title: `Χρωστάς ${eur('20,00')}`, body: `Χρωστάς ${eur('20,00')} στο Kato Arena για τον αγώνα σου ${EL}. ${OWE_EL}` }),
+    fixture('debt_settled, by_venue', 'debt_settled',
+      { debtId: 'd1', bookingId: 'b1', amountCents: 2000, variant: 'by_venue', amount_cents: 2000, venue: 'Kato Arena' },
+      { title: 'Debt cleared', body: `Kato Arena marked your €20.00 as paid. ${AGAIN_EN}` },
+      { title: 'Το χρέος εξοφλήθηκε', body: `Το γήπεδο Kato Arena σημείωσε ως πληρωμένο το χρέος σου των ${eur('20,00')}. ${AGAIN_EL}` }),
+    fixture('debt_settled, paid', 'debt_settled',
+      { debtId: 'd1', bookingId: 'b1', amountCents: 2000, variant: 'paid', amount_cents: 2000 },
+      { title: 'Debt cleared', body: `Your €20.00 is paid. ${AGAIN_EN}` },
+      { title: 'Το χρέος εξοφλήθηκε', body: `Το χρέος σου των ${eur('20,00')} πληρώθηκε. ${AGAIN_EL}` }),
+    fixture('guarantee_charged', 'guarantee_charged',
+      { bookingId: 'b1', amountCents: 1290, amount_cents: 1290, names: 'Maria, Nikos' },
+      { title: 'Taken from your hold', body: '€12.90 was taken from your hold for unpaid spots: Maria, Nikos.' },
+      { title: 'Χρέωση από τη δέσμευση στην κάρτα σου', body: `Χρεώθηκαν ${eur('12,90')} από τη δέσμευση στην κάρτα σου για τις απλήρωτες θέσεις: Maria, Nikos.` }),
+    fixture('booking_cancelled, expired', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'expired', window_minutes: 30 },
+      { title: 'Booking cancelled', body: "Payment wasn't completed within 30 minutes, so the booking was cancelled and the pitch released." },
+      { title: 'Η κράτηση ακυρώθηκε', body: 'Η πληρωμή δεν ολοκληρώθηκε μέσα σε 30 λεπτά, οπότε η κράτηση ακυρώθηκε και το γήπεδο ελευθερώθηκε.' }),
+    fixture('booking_cancelled, free_auto', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'free_auto', cutoff_minutes: 1440, ...label },
+      { ...cancelled, body: `${FREE_EN}Nobody took it on and no choice was made by 24 hours before kickoff, so it was cancelled free and everyone gets their money back.` },
+      { ...cancelledEl, body: `${FREE_EL}Καμία ομάδα δεν τον ανέλαβε και δεν έγινε επιλογή έως 24 ώρες πριν από την έναρξη, οπότε ακυρώθηκε δωρεάν και όλοι παίρνουν πίσω τα χρήματά τους.` }),
+    fixture('booking_cancelled, free_nobody', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'free_nobody', ...label },
+      { ...cancelled, body: `${FREE_EN}Nobody took it on, so it was cancelled free and everyone gets their money back.` },
+      { ...cancelledEl, body: `${FREE_EL}Καμία ομάδα δεν τον ανέλαβε, οπότε ακυρώθηκε δωρεάν και όλοι παίρνουν πίσω τα χρήματά τους.` }),
+    fixture('booking_cancelled, free_captain', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'free_captain', ...label },
+      { ...cancelled, body: `${FREE_EN}The captain cancelled it free, so everyone gets their money back.` },
+      { ...cancelledEl, body: `${FREE_EL}Ο/Η αρχηγός τον ακύρωσε δωρεάν, οπότε όλοι παίρνουν πίσω τα χρήματά τους.` }),
+    fixture('booking_cancelled, free_pulled_out', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'free_pulled_out', fee_cents: 50, ...label },
+      { ...cancelled, body: `${FREE_EN}The captain pulled the side out, so €0.50 per player was kept and the rest is released.` },
+      { ...cancelledEl, body: `${FREE_EL}Ο/Η αρχηγός απέσυρε την ομάδα, οπότε κρατήθηκαν ${eur('0,50')} ανά άτομο και τα υπόλοιπα αποδεσμεύονται.` }),
+    fixture('booking_cancelled, gipedo_auto', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'gipedo_auto', cutoff_minutes: 1440, ...label },
+      { ...cancelled, body: `${GIP_EN}Nobody took it on and no choice was made by 24 hours before kickoff, so it was cancelled free and the hold released.` },
+      { ...cancelledEl, body: `${GIP_EL}Καμία ομάδα δεν τον ανέλαβε και δεν έγινε επιλογή έως 24 ώρες πριν από την έναρξη, οπότε ακυρώθηκε δωρεάν και η δέσμευση στην κάρτα αποδεσμεύτηκε.` }),
+    fixture('booking_cancelled, gipedo_nobody', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'gipedo_nobody', ...label },
+      { ...cancelled, body: `${GIP_EN}Nobody took it on, so it was cancelled free and the hold released.` },
+      { ...cancelledEl, body: `${GIP_EL}Καμία ομάδα δεν τον ανέλαβε, οπότε ακυρώθηκε δωρεάν και η δέσμευση στην κάρτα αποδεσμεύτηκε.` }),
+    fixture('booking_cancelled, gipedo_team_before', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'gipedo_team_before', ...label },
+      { ...cancelled, body: `${GIP_EN}The booking team cancelled before anyone took it on; holds are released.` },
+      { ...cancelledEl, body: `${GIP_EL}Η ομάδα της κράτησης ακύρωσε πριν τον αναλάβει άλλη ομάδα. Οι δεσμεύσεις στις κάρτες αποδεσμεύονται.` }),
+    fixture('booking_cancelled, gipedo_team_pulled_out', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'gipedo_team_pulled_out', ...label },
+      { ...cancelled, body: `${GIP_EN}The booking team pulled out, so the slot is freed and the other team's hold is released.` },
+      { ...cancelledEl, body: `${GIP_EL}Η ομάδα της κράτησης αποχώρησε, οπότε η ώρα ελευθερώνεται και η δέσμευση στην κάρτα της άλλης ομάδας αποδεσμεύεται.` }),
+    ...byWho,
+    ...noAmount,
+    fixture('booking_cancelled, not_confirmed', 'booking_cancelled',
+      { bookingId: 'b1', variant: 'not_confirmed' },
+      { title: 'Booking cancelled', body: "Not everyone's spot was confirmed in time, so this booking was cancelled — no one was charged." },
+      { title: 'Η κράτηση ακυρώθηκε', body: 'Δεν επιβεβαιώθηκαν εγκαίρως όλες οι θέσεις, οπότε η κράτηση ακυρώθηκε. Δεν έγινε καμία χρέωση.' }),
+    fixture('cancellation_fee_failed, one player', 'cancellation_fee_failed',
+      { bookingId: 'b1', feeId: 'f1', amount_cents: 50, players: 1, per_player_cents: 50 },
+      { title: 'Update your card', body: "We couldn't take the €0.50 for cancelling your team's game (1 players x €0.50). The game is still cancelled. Update your card and we'll try again." },
+      { title: UPDATE_EL, body: `Δεν μπορέσαμε να χρεώσουμε τα ${eur('0,50')} για την ακύρωση του αγώνα της ομάδας σου (1 άτομο x ${eur('0,50')}). Ο αγώνας παραμένει ακυρωμένος. Ενημέρωσε την κάρτα σου και θα ξαναδοκιμάσουμε.` }),
+    fixture('cancellation_fee_failed, players', 'cancellation_fee_failed',
+      { bookingId: 'b1', feeId: 'f1', amount_cents: 500, players: 10, per_player_cents: 50 },
+      { title: 'Update your card', body: "We couldn't take the €5.00 for cancelling your team's game (10 players x €0.50). The game is still cancelled. Update your card and we'll try again." },
+      { title: UPDATE_EL, body: `Δεν μπορέσαμε να χρεώσουμε τα ${eur('5,00')} για την ακύρωση του αγώνα της ομάδας σου (10 άτομα x ${eur('0,50')}). Ο αγώνας παραμένει ακυρωμένος. Ενημέρωσε την κάρτα σου και θα ξαναδοκιμάσουμε.` }),
+    fixture('match_payment_due, not_completed_window', 'match_payment_due',
+      { bookingId: 'b1', variant: 'not_completed_window', window_minutes: 30 },
+      { ...PAY_AGAIN, body: `${NOT_DONE_EN}Pay again within 30 minutes to keep your booking, or it's cancelled and the pitch released.` },
+      { ...PAY_AGAIN_EL, body: `${NOT_DONE_EL}Πλήρωσε ξανά μέσα σε 30 λεπτά για να μη χαθεί η κράτησή σου, αλλιώς ακυρώνεται και το γήπεδο ελευθερώνεται.` }),
+    fixture('match_payment_due, not_completed_spot', 'match_payment_due',
+      { bookingId: 'b1', variant: 'not_completed_spot' },
+      { ...PAY_AGAIN, body: `${NOT_DONE_EN}Pay again to keep your spot.` },
+      { ...PAY_AGAIN_EL, body: `${NOT_DONE_EL}Πλήρωσε ξανά για να κρατήσεις τη θέση σου.` }),
+    fixture('match_payment_due, hold_cancelled', 'match_payment_due',
+      { bookingId: 'b1', variant: 'hold_cancelled', amount_cents: 645, ...label },
+      { title: "Your payment didn't go through", body: "Your payment for Kato Arena, Saturday 05 Dec, 20:00 didn't go through. Pay €6.45 to keep your spot." },
+      { title: 'Η πληρωμή σου δεν ολοκληρώθηκε', body: `Η πληρωμή σου για τον αγώνα ${EL} δεν ολοκληρώθηκε. Πλήρωσε ${eur('6,45')} για να κρατήσεις τη θέση σου.` }),
+    fixture('match_payment_due, non_refundable_card', 'match_payment_due',
+      { bookingId: 'b1', variant: 'non_refundable_card', cutoff_minutes: 360 },
+      { ...PAY_AGAIN, body: "Your game starts in less than 6 hours, so it's non-refundable. Your card wasn't charged: accept the notice and pay again." },
+      { ...PAY_AGAIN_EL, body: 'Ο αγώνας σου ξεκινά σε λιγότερο από 6 ώρες, οπότε η πληρωμή δεν επιστρέφεται. Η κάρτα σου δεν χρεώθηκε: αποδέξου την ενημέρωση και πλήρωσε ξανά.' }),
+    fixture('match_payment_due, non_refundable_credit', 'match_payment_due',
+      { bookingId: 'b1', variant: 'non_refundable_credit', cutoff_minutes: 60 },
+      { ...PAY_AGAIN, body: "Your game starts in less than 1 hour, so it's non-refundable. Your credit wasn't used: accept the notice and pay again." },
+      { ...PAY_AGAIN_EL, body: 'Ο αγώνας σου ξεκινά σε λιγότερο από 1 ώρα, οπότε η πληρωμή δεν επιστρέφεται. Η πίστωσή σου δεν χρησιμοποιήθηκε: αποδέξου την ενημέρωση και πλήρωσε ξανά.' }),
+    fixture('match_payment_due, team_playing_pay', 'match_payment_due',
+      { postId: 'p1', bookingId: 'b1', variant: 'team_playing_pay', team: 'Bibs', opponent: 'Pano FC', format: '5-a-side', venue: 'Kato Arena', game_weekday: '2026-12-05', time: '20:00' },
+      { title: 'Your team is playing — pay your share', body: 'Bibs vs Pano FC — 5-a-side at Kato Arena, Sat 20:00. Pay your share to lock in the match.' },
+      { title: 'Η ομάδα σου παίζει: πλήρωσε το μερίδιό σου', body: 'Bibs – Pano FC: 5x5 στο Kato Arena, Σάβ 20:00. Πλήρωσε το μερίδιό σου για να κλειδώσει ο αγώνας.' }),
+    fixture('match_payment_due, team_playing', 'match_payment_due',
+      { postId: 'p1', bookingId: null, variant: 'team_playing', team: 'Your team', opponent: 'the other team', format: '7-a-side', venue: 'a venue', game_weekday: '2026-12-07', time: '09:30' },
+      { title: 'Your team is playing!', body: "Your team vs the other team — 7-a-side at a venue, Mon 09:30. It's on!" },
+      { title: 'Η ομάδα σου παίζει!', body: 'Your team – the other team: 7x7 στο a venue, Δευ 09:30. Ο αγώνας γίνεται!' }),
+    fixture('match_payment_due, hold_expired', 'match_payment_due',
+      { bookingId: 'b1', variant: 'hold_expired' },
+      { title: 'Please confirm your payment again', body: 'The hold on your card for an upcoming game expired. Re-confirm your share to keep your spot.' },
+      { title: 'Επιβεβαίωσε ξανά την πληρωμή σου', body: 'Η δέσμευση στην κάρτα σου για έναν επόμενο αγώνα έληξε. Επιβεβαίωσε ξανά το μερίδιό σου για να κρατήσεις τη θέση σου.' }),
+    fixture('gipedo_no_opponent', 'gipedo_no_opponent',
+      { bookingId: 'b1', amount_cents: 4000, cutoff_minutes: 1440, ...label },
+      { title: 'No opponent yet', body: `Nobody has taken on your Gipedo Pano game at ${EN}. Play it as a normal booking for €40.00, or cancel free and your hold is released. If you don't choose by 24 hours before kickoff, it's cancelled free.` },
+      { title: 'Γήπεδο πάνω: δεν υπάρχει ακόμα αντίπαλη ομάδα', body: `Καμία ομάδα δεν έχει αναλάβει ακόμα τον αγώνα σου (Γήπεδο πάνω) ${EL}. Παίξε τον ως κανονική κράτηση για ${eur('40,00')} ή ακύρωσέ τον δωρεάν και η δέσμευση στην κάρτα σου αποδεσμεύεται. Αν δεν επιλέξεις έως 24 ώρες πριν από την έναρξη, ακυρώνεται δωρεάν.` }),
+    fixture('gipedo_settled, won', 'gipedo_settled',
+      { bookingId: 'b1', amountCents: 0, variant: 'won', mode_code: 'gipedo_pano', hold_clause: 'taken', amount_cents: 0, ...label },
+      { title: 'You won: hold released', body: `Your hold for ${EN} is released.` },
+      { title: 'Κέρδισες: η δέσμευση στην κάρτα αποδεσμεύτηκε', body: `Η δέσμευση στην κάρτα σου για τον αγώνα ${EL} αποδεσμεύτηκε.` }),
+    fixture('gipedo_settled, lost, taken', 'gipedo_settled',
+      { bookingId: 'b1', amountCents: 4000, variant: 'lost', mode_code: 'gipedo_pano', hold_clause: 'taken', amount_cents: 4000, ...label },
+      { title: 'Gipedo Pano: you pay the pitch', body: `€40.00 was taken from your hold for ${EN}.` },
+      { title: 'Γήπεδο πάνω: πληρώνεις το γήπεδο', body: `Χρεώθηκαν ${eur('40,00')} από τη δέσμευση στην κάρτα σου για τον αγώνα ${EL}.` }),
+    fixture('gipedo_settled, lost, expired', 'gipedo_settled',
+      { bookingId: 'b1', amountCents: 4000, variant: 'lost', mode_code: 'losers_pay', hold_clause: 'expired', amount_cents: 4000, ...label },
+      { title: 'Losers pay: you pay the pitch', body: `Your hold for ${EN} had expired, so you owe €40.00.` },
+      { title: 'Πληρώνουν οι χαμένοι: πληρώνεις το γήπεδο', body: `Η δέσμευση στην κάρτα σου για τον αγώνα ${EL} είχε λήξει, οπότε χρωστάς ${eur('40,00')}.` }),
+    fixture('gipedo_settled, split, taken', 'gipedo_settled',
+      { bookingId: 'b1', amountCents: 2000, variant: 'split', mode_code: 'losers_pay', hold_clause: 'taken', amount_cents: 2000, ...label },
+      { title: 'Losers pay: split 50/50', body: `€20.00 was taken from your hold for ${EN}.` },
+      { title: 'Πληρώνουν οι χαμένοι: μοιρασιά 50/50', body: `Χρεώθηκαν ${eur('20,00')} από τη δέσμευση στην κάρτα σου για τον αγώνα ${EL}.` }),
+    fixture('gipedo_settled, split, expired', 'gipedo_settled',
+      { bookingId: 'b1', amountCents: 2000, variant: 'split', mode_code: 'gipedo_pano', hold_clause: 'expired', amount_cents: 2000, ...label },
+      { title: 'Gipedo Pano: split 50/50', body: `Your hold for ${EN} had expired, so you owe €20.00.` },
+      { title: 'Γήπεδο πάνω: μοιρασιά 50/50', body: `Η δέσμευση στην κάρτα σου για τον αγώνα ${EL} είχε λήξει, οπότε χρωστάς ${eur('20,00')}.` }),
+    fixture('venue_condition_warning, refund', 'venue_condition_warning',
+      { bookingId: 'b1', venueId: 'v1', flagId: 'f1', variant: 'refund', fee_cents: 50, ...conditions },
+      { title: 'Conditions may be unsuitable', body: `${CONDITIONS_EN}to get your money back, less €0.50.` },
+      { title: 'Οι συνθήκες ίσως δεν είναι κατάλληλες', body: `${CONDITIONS_EL}για να πάρεις πίσω τα χρήματά σου, μείον ${eur('0,50')}.` }),
+    fixture('venue_condition_warning, credit', 'venue_condition_warning',
+      { bookingId: 'b1', venueId: 'v1', flagId: 'f1', variant: 'credit', ...conditions },
+      { title: 'Conditions may be unsuitable', body: `${CONDITIONS_EN}to keep your money as credit at Kato Arena.` },
+      { title: 'Οι συνθήκες ίσως δεν είναι κατάλληλες', body: `${CONDITIONS_EL}για να κρατήσεις τα χρήματά σου ως πίστωση στο Kato Arena.` }),
+    fixture('no_opponent_reminder', 'no_opponent_reminder',
+      { bookingId: 'b1', amount_cents: 2500, cutoff_minutes: 1440, ...label },
+      { title: 'Choose for your game', body: `Still no opponent for your game at ${EN}. Pay the whole pitch and play for €25.00 more, or cancel free. If you don't choose by 24 hours before kickoff, it's cancelled free.` },
+      { title: 'Επίλεξε για τον αγώνα σου', body: `Ακόμα δεν υπάρχει αντίπαλη ομάδα για τον αγώνα σου ${EL}. Πλήρωσε όλο το γήπεδο και παίξε με ${eur('25,00')} επιπλέον ή ακύρωσε δωρεάν. Αν δεν επιλέξεις έως 24 ώρες πριν από την έναρξη, ακυρώνεται δωρεάν.` }),
+    fixture('cash_unpaid_prompt, responsible', 'cash_unpaid_prompt',
+      { bookingId: 'b1', shareId: 's1', venueId: 'v1', amountCents: 500, amount_cents: 500, variant: 'responsible', name: 'Maria' },
+      { title: 'Pay for your game', body: 'Pay €5.00 by card now, or Maria will be charged for your spot.' },
+      { title: 'Πλήρωσε για τον αγώνα σου', body: `Πλήρωσε ${eur('5,00')} με κάρτα τώρα, αλλιώς για τη θέση σου θα χρεωθεί: Maria.` }),
+    fixture('cash_unpaid_prompt, own_spot', 'cash_unpaid_prompt',
+      { bookingId: 'b1', shareId: 's1', venueId: 'v1', amountCents: 500, amount_cents: 500, variant: 'own_spot', venue: 'Kato Arena' },
+      { title: 'Pay for your game', body: 'Pay €5.00 by card now, or remain in debt to Kato Arena.' },
+      { title: 'Πλήρωσε για τον αγώνα σου', body: `Πλήρωσε ${eur('5,00')} με κάρτα τώρα, αλλιώς θα συνεχίσεις να χρωστάς στο Kato Arena.` }),
+    fixture('short_game_warning', 'short_game_warning',
+      { bookingId: 'b1', joined: 7, players: 10, extraCents: 214, actions: ['request_venue_player', 'post_public_request'], extra_cents: 214 },
+      { title: "You're 7 of 10", body: 'If nobody else joins, each player pays €2.14 extra after the match.' },
+      { title: 'Είστε 7 από 10', body: `Αν δεν έρθει άλλο άτομο, κάθε άτομο πληρώνει ${eur('2,14')} επιπλέον μετά τον αγώνα.` }),
+    fixture('credit_refunded', 'credit_refunded', credit,
+      { title: 'Credit refunded', body: '€15.00 of your credit at Kato Arena was refunded to your card.' },
+      { title: 'Η πίστωση επιστράφηκε', body: `${eur('15,00')} από την πίστωσή σου στο Kato Arena επιστράφηκαν στην κάρτα σου.` }),
+    fixture('credit_on_hold', 'credit_on_hold', credit,
+      { title: 'Credit on hold', body: '€15.00 of your credit at Kato Arena is on hold while your bank reviews a payment.' },
+      { title: 'Η πίστωση είναι σε αναμονή', body: `${eur('15,00')} από την πίστωσή σου στο Kato Arena είναι σε αναμονή όσο η τράπεζά σου εξετάζει μια πληρωμή.` }),
+    fixture('credit_dispute_lost', 'credit_dispute_lost', credit,
+      { title: 'Credit removed', body: "€15.00 of your credit at Kato Arena was removed after your bank's decision." },
+      { title: 'Η πίστωση αφαιρέθηκε', body: `${eur('15,00')} από την πίστωσή σου στο Kato Arena αφαιρέθηκαν μετά την απόφαση της τράπεζάς σου.` }),
+  ];
+}
 
 // N4c-1d: the fixtures for its 18 types, built with the label's values.
 function n4c1d(): Fixture[] {

@@ -43,7 +43,9 @@ function flatten(tree: Tree, prefix = ''): Record<string, string> {
 
 const EN = flatten(en as Tree);
 const EL = flatten(el as Tree);
-const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+// Each name once: a sentence may name a value twice in one language and once
+// in the other (N4c-1e: «Το γήπεδο {venue} ακύρωσε…» for "{venue} cancelled your game at {venue}…").
+const placeholders = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
 
 /** The screens N4 moved into the words files, and the shared code they show. */
 export const PILOT_FILES = [

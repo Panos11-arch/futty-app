@@ -4,6 +4,8 @@
 -- rules too: the quote's refunds_stop_at, the whole-team fee message, the
 -- non-refundable and pay-again notices, and the Gipedo Pano withdrawal text.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- The rules can't be emptied: TRUNCATE is refused (with no row, every rule
 -- would read as NULL and checks such as the booking window would fail open).

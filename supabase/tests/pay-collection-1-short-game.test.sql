@@ -10,6 +10,8 @@
 --   "You're 8 of 10. If nobody else joins, each player pays €1.50 extra
 --   after the match.", once.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- €60 5 v 5 played 4 v 4: a top-up of 150 for each of the 8 players.
 do $$

@@ -13,6 +13,8 @@
 --   6. A player leaving after the guarantee was counted: the captain's
 --      guarantee goes up €8.90 at once (16).
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Written before P1a: its bookings keep the old cancellation policy.
 select tests.use_old_cancel_policy();

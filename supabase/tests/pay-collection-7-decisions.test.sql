@@ -14,6 +14,8 @@
 --      the pitch price, and that card part is collected like any unpaid
 --      amount: from the booker's hold, or as the player's debt.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- 1. The booker cancelled their own spot (middle window: credit, so no
 -- longer holding a spot). 9 players are left: 666 each, and the 6 leftover

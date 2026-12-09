@@ -11,6 +11,8 @@
 --     refund, plus Stripe's dispute fee owed by the venue.
 --   * The books balance; each notice is sent once with its exact amount.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.app_rules set credit_purchase_enabled = true;
 

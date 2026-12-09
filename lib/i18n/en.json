@@ -1863,6 +1863,23 @@
         "all_paid": ", all paid",
         "unpaid_one": ", {count} hasn't paid",
         "unpaid_other": ", {count} haven't paid"
+      },
+      "outcome": {
+        "refund_choice": "You get {refund} back. Choose venue credit within {choice}, or it goes back to your card.",
+        "released": "Your payment hold was released, so you won't be charged.",
+        "not_charged": "You weren't charged.",
+        "kept": "It was cancelled less than {cutoff} before kickoff, so no money goes back.",
+        "refund_card_credit_cash": "You get {back} back: {card} to your card and {credit} to your credit at {venue}. {venue} hands back {cash} in cash.",
+        "refund_card_credit": "You get {back} back: {card} to your card and {credit} to your credit at {venue}.",
+        "refund_card_cash": "You get {card} back to your card. {venue} hands back {cash} in cash.",
+        "refund_card": "You get {card} back to your card.",
+        "refund_credit_cash": "You get {credit} back to your credit at {venue}. {venue} hands back {cash} in cash.",
+        "refund_credit": "You get {credit} back to your credit at {venue}.",
+        "refund_cash": "{venue} hands back {cash} in cash."
+      },
+      "hold": {
+        "taken": "{amount} was taken from your hold for {venue} on {game_fullday} at {time}.",
+        "expired": "Your hold for {venue} on {game_fullday} at {time} had expired, so you owe {amount}."
       }
     },
     "match_result_submitted": {
@@ -2077,6 +2094,10 @@
         "platinum": "Platinum",
         "diamond": "Diamond",
         "champion": "Champion"
+      },
+      "mode": {
+        "losers_pay": "Losers pay",
+        "gipedo_pano": "Gipedo Pano"
       }
     },
     "la_rouleta_invite": {
@@ -2250,6 +2271,208 @@
         "title": "Your opponent pulled out",
         "body": "{team} pulled out of your Gipedo Pano game at {venue} on {game_fullday} at {time}. Your hold stays and your post is open again."
       }
+    },
+    "guarantee_hold_failed": {
+      "needs_action": {
+        "title": "Confirm your card",
+        "body": "Your bank needs you to confirm your card for your booking's guarantee. Your booking stays on. Open the booking to confirm it."
+      },
+      "update_card": {
+        "title": "Update your card",
+        "body": "We couldn't hold your card as the guarantee for your booking. Your booking stays on. Update your card and we'll try again."
+      }
+    },
+    "top_up_charged": {
+      "title": "Extra charge for your game",
+      "body_one": "We charged {amount} for your game at {venue} on {game_fullday} at {time}: {count} players joined, so the pitch price was shared between them.",
+      "body_other": "We charged {amount} for your game at {venue} on {game_fullday} at {time}: {count} players joined, so the pitch price was shared between them."
+    },
+    "debt_created": {
+      "cancellation_fee": {
+        "title": "You owe {amount}",
+        "body": "You owe {amount} to {to} for cancelling your team's game at {venue} on {game_fullday} at {time}. Until it's paid you can't book, join a game or pay cash. Pay it in the app."
+      },
+      "game": {
+        "title": "You owe {amount}",
+        "body": "You owe {amount} to {to} for your game at {venue} on {game_fullday} at {time}. Until it's paid you can't book, join a game or pay cash. Pay it in the app."
+      }
+    },
+    "debt_settled": {
+      "by_venue": {
+        "title": "Debt cleared",
+        "body": "{venue} marked your {amount} as paid. You can book and join games again."
+      },
+      "paid": {
+        "title": "Debt cleared",
+        "body": "Your {amount} is paid. You can book and join games again."
+      }
+    },
+    "guarantee_charged": {
+      "title": "Taken from your hold",
+      "body": "{amount} was taken from your hold for unpaid spots: {names}."
+    },
+    "booking_cancelled": {
+      "expired": {
+        "title": "Booking cancelled",
+        "body": "Payment wasn't completed within {window}, so the booking was cancelled and the pitch released."
+      },
+      "free_auto": {
+        "title": "Game cancelled",
+        "body": "Your game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on and no choice was made by {cutoff} before kickoff, so it was cancelled free and everyone gets their money back."
+      },
+      "free_nobody": {
+        "title": "Game cancelled",
+        "body": "Your game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on, so it was cancelled free and everyone gets their money back."
+      },
+      "free_captain": {
+        "title": "Game cancelled",
+        "body": "Your game at {venue} on {game_fullday} at {time} is cancelled. The captain cancelled it free, so everyone gets their money back."
+      },
+      "free_pulled_out": {
+        "title": "Game cancelled",
+        "body": "Your game at {venue} on {game_fullday} at {time} is cancelled. The captain pulled the side out, so {fee} per player was kept and the rest is released."
+      },
+      "gipedo_auto": {
+        "title": "Game cancelled",
+        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on and no choice was made by {cutoff} before kickoff, so it was cancelled free and the hold released."
+      },
+      "gipedo_nobody": {
+        "title": "Game cancelled",
+        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. Nobody took it on, so it was cancelled free and the hold released."
+      },
+      "gipedo_team_before": {
+        "title": "Game cancelled",
+        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. The booking team cancelled before anyone took it on; holds are released."
+      },
+      "gipedo_team_pulled_out": {
+        "title": "Game cancelled",
+        "body": "Your Gipedo Pano game at {venue} on {game_fullday} at {time} is cancelled. The booking team pulled out, so the slot is freed and the other team's hold is released."
+      },
+      "by_venue": {
+        "title": "Game cancelled",
+        "body": "{venue} cancelled your game at {venue} on {game_fullday} at {time}. {outcome}"
+      },
+      "by_venue_no_amount": {
+        "title": "Game cancelled",
+        "body": "{venue} cancelled your game at {venue} on {game_fullday} at {time}. "
+      },
+      "by_captain": {
+        "title": "Game cancelled",
+        "body": "Your captain cancelled your game at {venue} on {game_fullday} at {time}. {outcome}"
+      },
+      "by_captain_no_amount": {
+        "title": "Game cancelled",
+        "body": "Your captain cancelled your game at {venue} on {game_fullday} at {time}. "
+      },
+      "by_booker": {
+        "title": "Game cancelled",
+        "body": "The booker cancelled your game at {venue} on {game_fullday} at {time}. {outcome}"
+      },
+      "by_booker_no_amount": {
+        "title": "Game cancelled",
+        "body": "The booker cancelled your game at {venue} on {game_fullday} at {time}. "
+      },
+      "not_confirmed": {
+        "title": "Booking cancelled",
+        "body": "Not everyone's spot was confirmed in time, so this booking was cancelled — no one was charged."
+      }
+    },
+    "cancellation_fee_failed": {
+      "title": "Update your card",
+      "body_one": "We couldn't take the {amount} for cancelling your team's game ({count} players x {per_player}). The game is still cancelled. Update your card and we'll try again.",
+      "body_other": "We couldn't take the {amount} for cancelling your team's game ({count} players x {per_player}). The game is still cancelled. Update your card and we'll try again."
+    },
+    "match_payment_due": {
+      "not_completed_window": {
+        "title": "Pay again to keep your spot",
+        "body": "Your payment wasn't completed in time, so your card wasn't charged and your credit is back. Pay again within {window} to keep your booking, or it's cancelled and the pitch released."
+      },
+      "not_completed_spot": {
+        "title": "Pay again to keep your spot",
+        "body": "Your payment wasn't completed in time, so your card wasn't charged and your credit is back. Pay again to keep your spot."
+      },
+      "hold_cancelled": {
+        "title": "Your payment didn't go through",
+        "body": "Your payment for {venue}, {game_fullday}, {time} didn't go through. Pay {amount} to keep your spot."
+      },
+      "non_refundable_card": {
+        "title": "Pay again to keep your spot",
+        "body": "Your game starts in less than {cutoff}, so it's non-refundable. Your card wasn't charged: accept the notice and pay again."
+      },
+      "non_refundable_credit": {
+        "title": "Pay again to keep your spot",
+        "body": "Your game starts in less than {cutoff}, so it's non-refundable. Your credit wasn't used: accept the notice and pay again."
+      },
+      "team_playing_pay": {
+        "title": "Your team is playing — pay your share",
+        "body": "{team} vs {opponent} — {format} at {venue}, {game_weekday} {time}. Pay your share to lock in the match."
+      },
+      "team_playing": {
+        "title": "Your team is playing!",
+        "body": "{team} vs {opponent} — {format} at {venue}, {game_weekday} {time}. It's on!"
+      },
+      "hold_expired": {
+        "title": "Please confirm your payment again",
+        "body": "The hold on your card for an upcoming game expired. Re-confirm your share to keep your spot."
+      }
+    },
+    "gipedo_no_opponent": {
+      "title": "No opponent yet",
+      "body": "Nobody has taken on your Gipedo Pano game at {venue} on {game_fullday} at {time}. Play it as a normal booking for {amount}, or cancel free and your hold is released. If you don't choose by {cutoff} before kickoff, it's cancelled free."
+    },
+    "gipedo_settled": {
+      "won": {
+        "title": "You won: hold released",
+        "body": "Your hold for {venue} on {game_fullday} at {time} is released."
+      },
+      "lost": {
+        "title": "{mode}: you pay the pitch",
+        "body": "{hold}"
+      },
+      "split": {
+        "title": "{mode}: split 50/50",
+        "body": "{hold}"
+      }
+    },
+    "venue_condition_warning": {
+      "refund": {
+        "title": "Conditions may be unsuitable",
+        "body": "{venue} says conditions may be unsuitable on {game_longdate} at {time}. Normal cancellation rules apply: cancel at least {cutoff} before kickoff to get your money back, less {fee}."
+      },
+      "credit": {
+        "title": "Conditions may be unsuitable",
+        "body": "{venue} says conditions may be unsuitable on {game_longdate} at {time}. Normal cancellation rules apply: cancel at least {cutoff} before kickoff to keep your money as credit at {venue}."
+      }
+    },
+    "no_opponent_reminder": {
+      "title": "Choose for your game",
+      "body": "Still no opponent for your game at {venue} on {game_fullday} at {time}. Pay the whole pitch and play for {amount} more, or cancel free. If you don't choose by {cutoff} before kickoff, it's cancelled free."
+    },
+    "cash_unpaid_prompt": {
+      "responsible": {
+        "title": "Pay for your game",
+        "body": "Pay {amount} by card now, or {name} will be charged for your spot."
+      },
+      "own_spot": {
+        "title": "Pay for your game",
+        "body": "Pay {amount} by card now, or remain in debt to {venue}."
+      }
+    },
+    "short_game_warning": {
+      "title": "You're {joined} of {players}",
+      "body": "If nobody else joins, each player pays {extra} extra after the match."
+    },
+    "credit_refunded": {
+      "title": "Credit refunded",
+      "body": "{amount} of your credit at {venue} was refunded to your card."
+    },
+    "credit_on_hold": {
+      "title": "Credit on hold",
+      "body": "{amount} of your credit at {venue} is on hold while your bank reviews a payment."
+    },
+    "credit_dispute_lost": {
+      "title": "Credit removed",
+      "body": "{amount} of your credit at {venue} was removed after your bank's decision."
     }
   },
   "account": {

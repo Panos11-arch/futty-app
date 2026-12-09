@@ -15,7 +15,8 @@ export type FormatCase = {
 
 const SQUAD = { words: 'values', name: 'M', team: 'Bibs', venue: 'V', kickoff_weekday: '2026-12-12', time: '18:00' };
 const SEARCH = { words: 'values', venue: 'K', notice_longdate: '2026-12-05', time: '20:00' };
-const PREMIUM_EL = 'Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.';
+const MATCHED = { words: 'values', team: 'Bibs', opponent: 'Pano FC', venue: 'K', game_weekday: '2026-12-05', time: '20:00' };
+const PREMIUM_EL ='Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.';
 
 export const FORMAT_CASES: FormatCase[] = [
   {
@@ -105,6 +106,23 @@ export const FORMAT_CASES: FormatCase[] = [
     data: { ...SEARCH, variant: 'slot', minutes: 90 },
     en: (f) => `K, Saturday 5 December at 20:00: ${f} for 90 minutes.`,
     el: (f) => `K, Σάββατο 5 Δεκεμβρίου στις 20:00: ${f} για 90 λεπτά.`,
+  },
+  // N4c-1e: notify-opposition-matched stores squad_posts.format as format.
+  {
+    key: 'push.match_payment_due.team_playing_pay.body',
+    type: 'match_payment_due',
+    name: 'format',
+    data: { ...MATCHED, variant: 'team_playing_pay' },
+    en: (f) => `Bibs vs Pano FC — ${f} at K, Sat 20:00. Pay your share to lock in the match.`,
+    el: (f) => `Bibs – Pano FC: ${f} στο K, Σάβ 20:00. Πλήρωσε το μερίδιό σου για να κλειδώσει ο αγώνας.`,
+  },
+  {
+    key: 'push.match_payment_due.team_playing.body',
+    type: 'match_payment_due',
+    name: 'format',
+    data: { ...MATCHED, variant: 'team_playing' },
+    en: (f) => `Bibs vs Pano FC — ${f} at K, Sat 20:00. It's on!`,
+    el: (f) => `Bibs – Pano FC: ${f} στο K, Σάβ 20:00. Ο αγώνας γίνεται!`,
   },
 ];
 

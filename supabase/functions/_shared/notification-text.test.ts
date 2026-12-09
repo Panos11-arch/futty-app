@@ -276,6 +276,31 @@ Deno.test('no fixture carries the same date in two styles: at most one date valu
   }
 });
 
+// N4c-1e: a clause's words may hold the notification's other values.
+Deno.test('a clause holds the other values, in each language; the old clauses are unchanged', () => {
+  const n = {
+    type: 'booking_cancelled', title: 'x', body: 'y',
+    data: { words: 'values', variant: 'by_booker', outcome_clause: 'refund_card_cash', card_cents: 123450, cash_cents: 300,
+            back_cents: 123450, credit_cents: 0, venue: 'K', game_fullday: '2026-12-05', time: '20:00' },
+  };
+  strictEqual(notificationText(n, 'en').body,
+    'The booker cancelled your game at K on Saturday 05 Dec at 20:00. You get €1234.50 back to your card. K hands back €3.00 in cash.');
+  strictEqual(notificationText(n, 'el').body,
+    'Το άτομο που έκανε την κράτηση ακύρωσε τον αγώνα σου στο K, Σάββατο 5 Δεκ στις 20:00. '
+    + `Παίρνεις πίσω 1.234,50${String.fromCharCode(0xa0)}€ στην κάρτα σου. Το γήπεδο K σου επιστρέφει 3,00${String.fromCharCode(0xa0)}€ σε μετρητά.`);
+  // A clause's {count} still comes from its own count, whatever else data holds.
+  const r = reminder({ players_clause: 'in', players_count: 3, count: 9, amount_cents: 100 });
+  strictEqual(notificationText(r, 'en').body, 'Kato at 20:00. 3 in.');
+});
+
+Deno.test('booking_cancelled with nothing to give back keeps today\'s trailing space', () => {
+  const n = {
+    type: 'booking_cancelled', title: 'x', body: 'y',
+    data: { words: 'values', variant: 'by_venue_no_amount', venue: 'K', game_fullday: '2026-12-05', time: '20:00' },
+  };
+  strictEqual(notificationText(n, 'en').body, 'K cancelled your game at K on Saturday 05 Dec at 20:00. ');
+});
+
 // N4c-FMT: a game format shows through push.formats, as the app's
 // gameFormatLabel does: «5x5» in Greek, English word for word as stored.
 Deno.test('every push word with {format} has a format case', () => {

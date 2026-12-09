@@ -2778,3 +2778,153 @@ as $$
   select array_agg((r ->> 'slot')::integer order by (r ->> 'position')::integer)
   from jsonb_array_elements(p_view -> 'table') r
 $$;
+
+-- ---- N4c-1e: the words guard ------------------------------------------------
+-- The app's English push words (lib/i18n/en.json, push group), read from the
+-- repo so a test checks the real words. run.sh runs psql from supabase/.
+create table if not exists tests.en_json_lines (n bigserial primary key, line text);
+truncate tests.en_json_lines restart identity;
+\copy tests.en_json_lines (line) from '../lib/i18n/en.json' with (format csv, quote e'\x01', delimiter e'\x02')
+
+create or replace function tests.push_en()
+returns jsonb
+language sql
+stable
+as $$
+  select (string_agg(line, e'\n' order by n))::jsonb -> 'push' from tests.en_json_lines;
+$$;
+
+-- {name} placeholders filled from p_params; a missing one is empty, as the
+-- app and notify-send-pushes fill them.
+create or replace function tests.words_fill(p_template text, p_params jsonb)
+returns text
+language plpgsql
+immutable
+as $$
+declare
+  v_out text := p_template;
+  v_name text;
+begin
+  for v_name in select distinct m[1] from regexp_matches(p_template, '\{(\w+)\}', 'g') m loop
+    v_out := replace(v_out, '{' || v_name || '}', coalesce(p_params ->> v_name, ''));
+  end loop;
+  return v_out;
+end;
+$$;
+
+-- The English a converted notification's words build from its values, as
+-- lib/notification-words.ts and _shared/notification-text.ts build it, for
+-- the value kinds the N4c-1e types use: *_cents (euros), *_fullday,
+-- *_longdate, *_weekday (to_char, as the English words are), *_minutes
+-- (rule_duration_words), *_code, *_clause (built last, from the other
+-- values), the format (N4c-FMT) and the plural count. null when the type or
+-- variant has no words.
+create or replace function tests.words_en(p_type text, p_data jsonb)
+returns jsonb
+language plpgsql
+stable
+as $$
+declare
+  v_words jsonb := tests.push_en();
+  v_base text[] := case when p_data ? 'variant' then array[p_type, p_data ->> 'variant'] else array[p_type] end;
+  v_plural text := case p_type when 'top_up_charged' then 'players_joined' when 'cancellation_fee_failed' then 'players'
+                               when 'competition_not_premium' then 'players_needed' when 'saved_search_match' then 'minutes'
+                               end;
+  v_format text := case p_type when 'match_payment_due' then 'format' when 'saved_search_match' then 'format' end;
+  v_params jsonb := '{}';
+  v_key text;
+  v_value jsonb;
+  v_text text;
+  v_body text;
+  v_template text;
+begin
+  if v_words #> (v_base || array['title']) is null then
+    return null;
+  end if;
+  for v_key, v_value in select key, value from jsonb_each(p_data) loop
+    v_text := case when jsonb_typeof(v_value) = 'null' then null else p_data ->> v_key end;
+    if v_key = v_format or v_key like '%\_clause' then
+      continue;
+    elsif v_key like '%\_cents' then
+      v_params := v_params || jsonb_build_object(left(v_key, -6), public.money_format_euros(v_text::integer));
+    elsif v_key like '%\_fullday' then
+      v_params := v_params || jsonb_build_object(v_key, to_char(v_text::date, 'FMDay DD Mon'));
+    elsif v_key like '%\_longdate' then
+      v_params := v_params || jsonb_build_object(v_key, to_char(v_text::date, 'FMDay FMDD FMMonth'));
+    elsif v_key like '%\_weekday' then
+      v_params := v_params || jsonb_build_object(v_key, to_char(v_text::date, 'Dy'));
+    elsif v_key like '%\_minutes' then
+      v_params := v_params || jsonb_build_object(left(v_key, -8),
+                                                 public.rule_duration_words(make_interval(mins => v_text::integer)));
+    elsif v_key like '%\_code' then
+      v_params := v_params || jsonb_build_object(left(v_key, -5),
+        coalesce(v_words #>> array['codes', left(v_key, -5), v_text], v_text));
+    else
+      v_params := v_params || jsonb_build_object(v_key, v_text);
+    end if;
+  end loop;
+  if v_format is not null and p_data ? v_format then
+    v_text := p_data ->> v_format;
+    v_params := v_params || jsonb_build_object('format',
+      coalesce(v_words #>> array['formats', substring(v_text from '^(\d+)(?:-a-side)?$')], v_text));
+  end if;
+  if v_plural is not null then
+    v_params := v_params || jsonb_build_object('count', p_data ->> v_plural);
+  end if;
+  for v_key, v_value in select key, value from jsonb_each(p_data) where key like '%\_clause' loop
+    v_template := v_words #>> array['clauses', left(v_key, -7), p_data ->> v_key];
+    v_params := v_params || jsonb_build_object(left(v_key, -7), tests.words_fill(coalesce(v_template, p_data ->> v_key),
+      v_params - array(select key from jsonb_each(p_data) where key like '%\_clause')));
+  end loop;
+  v_body := coalesce(v_words #>> (v_base || array['body']),
+                     v_words #>> (v_base || array[case when (p_data ->> v_plural) = '1' then 'body_one' else 'body_other' end]));
+  return jsonb_build_object('title', tests.words_fill(v_words #>> (v_base || array['title']), v_params),
+                            'body', tests.words_fill(coalesce(v_body, ''), v_params));
+end;
+$$;
+
+-- The guard: every N4c-1e money notification written in this transaction
+-- carries the marker, and its English built from the values is the stored
+-- English, word for word. Each one is logged (NOTICE n4c1e-seen) so a run
+-- shows which variants and clauses the suite writes.
+create or replace function tests.words_guard_check()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_built jsonb;
+begin
+  if coalesce(new.data ->> 'words', '') <> 'values' then
+    raise exception 'n4c1e: % has no "words": "values" marker: %', new.type, new.data;
+  end if;
+  v_built := tests.words_en(new.type, new.data);
+  if v_built is null then
+    raise exception 'n4c1e: % has no words for %', new.type, new.data;
+  end if;
+  if v_built ->> 'title' is distinct from new.title or v_built ->> 'body' is distinct from new.body then
+    raise exception E'n4c1e: % English from the values differs\n stored: % | %\n built:  % | %\n data: %',
+      new.type, new.title, new.body, v_built ->> 'title', v_built ->> 'body', new.data;
+  end if;
+  raise notice 'n4c1e-seen %/%/%', new.type, coalesce(new.data ->> 'variant', '-'),
+    coalesce((select string_agg(key || '=' || (value #>> '{}'), ',') from jsonb_each(new.data) where key like '%\_clause'), '-');
+  return new;
+end;
+$$;
+
+-- Turns the guard on for the rest of this test's transaction (a test's
+-- rollback takes it away again).
+create or replace function tests.words_guard()
+returns void
+language plpgsql
+as $$
+begin
+  create trigger n4c1e_words_guard after insert on public.notifications for each row
+  when (new.type in ('guarantee_hold_failed', 'top_up_charged', 'debt_created', 'debt_settled', 'guarantee_charged',
+                     'booking_cancelled', 'cancellation_fee_failed', 'match_payment_due', 'gipedo_no_opponent',
+                     'gipedo_settled', 'venue_condition_warning', 'no_opponent_reminder', 'cash_unpaid_prompt',
+                     'short_game_warning', 'credit_refunded', 'credit_on_hold', 'credit_dispute_lost'))
+  execute function tests.words_guard_check();
+end;
+$$;

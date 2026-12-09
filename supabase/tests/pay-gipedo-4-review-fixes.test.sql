@@ -17,6 +17,8 @@
 --      ledger once per intent; a pull-out less than 6 hours before kickoff
 --      works when the booking's match doesn't exist yet.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Written before P1a: its bookings keep the old cancellation policy.
 select tests.use_old_cancel_policy();
