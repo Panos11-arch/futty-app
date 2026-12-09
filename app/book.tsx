@@ -28,6 +28,7 @@ import {
 } from '@/lib/booking-search';
 import { armBookingPreselect } from '@/lib/booking-preselect';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { armStartMatch } from '@/lib/start-match';
 import { fetchSearchPlaces } from '@/lib/saved-searches';
 import { useDebtBlock } from '@/lib/use-owed';
@@ -43,8 +44,6 @@ import {
 } from '@/lib/venue-location';
 
 /** S17: why Around me couldn't start, and the one thing to do about it. */
-const LOCATION_OFF = 'Location is off. Turn it on in Settings.';
-const NOT_FOUND = 'Couldn’t find you. Try again.';
 
 /** What the search is keyed on: a venue by its id only (its name is just for show). */
 function searchKey(q: BookSearchQuery): string {
@@ -69,6 +68,7 @@ function searchKey(q: BookSearchQuery): string {
 export default function BookScreen() {
   // Spec 13's rules for the numbers in this screen's text (P10).
   useRules();
+  const { t } = useTranslation();
   const { venueId, startMatch, inviteProfileId, oppositionTeamId } = useLocalSearchParams<{
     venueId?: string;
     startMatch?: string;
@@ -194,18 +194,18 @@ export default function BookScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Search',
+          title: t('ui.icons.search'),
           headerRight: () => (
             <View style={styles.header}>
               <Pressable
                 testID="book-view-map"
                 accessibilityRole="button"
-                accessibilityLabel={view === 'map' ? 'View list' : 'View map'}
+                accessibilityLabel={view === 'map' ? t('bookSearch.viewList') : t('bookSearch.viewMap')}
                 accessibilityState={{ disabled: noneLive }}
                 disabled={noneLive}
                 onPress={() => setView(view === 'map' ? 'list' : 'map')}
                 style={[styles.headerButton, noneLive && styles.greyed]}>
-                <Text variant="body">{view === 'map' ? 'View list' : 'View map'}</Text>
+                <Text variant="body">{view === 'map' ? t('bookSearch.viewList') : t('bookSearch.viewMap')}</Text>
               </Pressable>
               <AskAiButton testID="book-ask-ai" />
             </View>
@@ -263,9 +263,12 @@ export default function BookScreen() {
         noneLive={noneLive}
         locationProblem={
           locationProblem === 'denied'
-            ? { message: LOCATION_OFF, action: { label: 'Open Settings', onPress: () => void Linking.openSettings() } }
+            ? {
+                message: t('bookSearch.location.off'),
+                action: { label: t('bookSearch.location.openSettings'), onPress: () => void Linking.openSettings() },
+              }
             : locationProblem === 'failed'
-            ? { message: NOT_FOUND, action: { label: 'Try again', onPress: () => void aroundMe() } }
+            ? { message: t('bookSearch.location.notFound'), action: { label: t('bookSearch.tryAgain'), onPress: () => void aroundMe() } }
             : null
         }
       />

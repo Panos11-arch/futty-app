@@ -6,6 +6,7 @@ import { SavedSearchForm } from '@/components/booking/saved-search-form';
 import { EmptyState, SkeletonBlock } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 import { fetchSearchOptions, useLoad } from '@/lib/booking-search';
 import { createSavedSearch, draftFromSearch, fetchSearchPlaces, type SavedSearchDraft } from '@/lib/saved-searches';
 import { useRules } from '@/lib/use-rules';
@@ -14,6 +15,7 @@ import { useRules } from '@/lib/use-rules';
 export default function SaveSearchScreen() {
   // The limit in the refusal's words comes from the rules.
   const styles = useStyles();
+  const { t } = useTranslation();
   useRules();
   const params = useLocalSearchParams<{ day?: string; start?: string; minutes?: string; format?: string }>();
   const options = useLoad('options', fetchSearchOptions);
@@ -28,13 +30,13 @@ export default function SaveSearchScreen() {
       await createSavedSearch(draft);
       router.replace('/account/saved-searches');
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Couldn’t save this search. Try again.');
+      setError(e instanceof Error ? e.message : t('nav.savedSearches.saveFailed'));
     } finally {
       setSaving(false);
     }
   }
 
-  const header = <Stack.Screen options={{ title: 'Save this search' }} />;
+  const header = <Stack.Screen options={{ title: t('bookSearch.savedSearch.save') }} />;
   if (options.state.status === 'loading') {
     return (
       <View style={styles.screen}>
@@ -50,7 +52,7 @@ export default function SaveSearchScreen() {
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={options.state.message}
-          action={{ label: 'Try again', onPress: options.reload }}
+          action={{ label: t('bookSearch.tryAgain'), onPress: options.reload }}
         />
       </View>
     );

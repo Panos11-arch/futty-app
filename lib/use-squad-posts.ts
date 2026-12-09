@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
+import { t } from '@/lib/i18n';
 import { useRealtimeChannelName } from '@/lib/realtime';
 import type { SquadPost } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
@@ -141,11 +142,11 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
 
       return {
         ...row,
-        venue_name: venue?.name ?? 'Unknown venue',
+        venue_name: venue?.name ?? t('bookSearch.unknownVenue'),
         venue_city: venue?.city ?? null,
-        team_name: team?.name ?? (row.team_id ? 'Unknown team' : null),
+        team_name: team?.name ?? (row.team_id ? t('bookSearch.unknownTeam') : null),
         matched_team_name: row.matched_team_id
-          ? (teamById.get(row.matched_team_id)?.name ?? 'Unknown team')
+          ? (teamById.get(row.matched_team_id)?.name ?? t('bookSearch.unknownTeam'))
           : null,
         joined_count: postJoiners.length,
         joined_by_me: !!user && postJoiners.some((j) => j.profile_id === user.id),
@@ -153,7 +154,7 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
           if (j.is_house_player) {
             return {
               profileId: null,
-              name: j.display_name ?? 'Venue staff',
+              name: j.display_name ?? t('bookSearch.venueStaff'),
               tier: null,
               isHousePlayer: true,
             };
@@ -161,7 +162,7 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
           const profile = j.profile_id ? joinerProfileById.get(j.profile_id) : null;
           return {
             profileId: j.profile_id,
-            name: profile?.full_name || profile?.username || 'Player',
+            name: profile?.full_name || profile?.username || t('venuePage.player'),
             tier: xpTierOrNull(profile?.xp),
             isHousePlayer: false,
           };

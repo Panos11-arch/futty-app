@@ -10,6 +10,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Href } from 'expo-router';
 
 import { PITCH_FORMATS } from '@/lib/booking';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { bookingDetailHref } from '@/lib/booking-navigation';
 import { getBookingPostQuotes, type BookingPostQuote } from '@/lib/booking-posts';
 import {
@@ -25,6 +26,7 @@ import { formatLevel } from '@/lib/match/levels';
 import { formatEuros } from '@/lib/money/format';
 import { getSquadPostPrices, type SquadPostPrice } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
+import { currentLanguage, t } from '@/lib/i18n';
 import { formatDate, relativeDayLabel } from '@/lib/i18n/format';
 
 // ---- Filters ------------------------------------------------------------
@@ -53,22 +55,26 @@ export function emptyFilters(): MatchFilters {
   };
 }
 
-const NO_FILTERS_LABEL = 'Format | Places | Dates and times';
-
 /** The filter chip: "Format | Places | Dates and times" before any filter,
  *  then "5-a-side | Limassol | Today", each part its placeholder while unset. */
 export function filtersChipLabel(filters: MatchFilters | null, today: string): string {
-  if (!filters) return NO_FILTERS_LABEL;
+  const anyWhen = t('bookSearch.findMatch.datesAndTimes');
+  if (!filters) {
+    return t('bookSearch.findMatch.chip', { format: t('venuePage.book.format'), place: t('bookSearch.findMatch.places'), when: anyWhen });
+  }
   const allDay = filters.window.preset === ALL_DAY.id;
   let when: string;
   if (filters.days.length > 0) {
-    when = daysChipLabel(filters.days, today) + (allDay ? '' : ` ${timeChipLabel(filters.window)}`);
+    const days = daysChipLabel(filters.days, today);
+    when = allDay ? days : t('bookSearch.findMatch.daysAndTime', { days, time: timeChipLabel(filters.window) });
   } else {
-    when = allDay ? 'Dates and times' : timeChipLabel(filters.window);
+    when = allDay ? anyWhen : timeChipLabel(filters.window);
   }
-  return [filters.format ?? 'Format', filters.place.kind === 'all' ? 'Places' : placeLabel(filters.place), when].join(
-    ' | ',
-  );
+  return t('bookSearch.findMatch.chip', {
+    format: filters.format ? gameFormatLabel(filters.format) : t('venuePage.book.format'),
+    place: filters.place.kind === 'all' ? t('bookSearch.findMatch.places') : placeLabel(filters.place),
+    when,
+  });
 }
 
 /** Days before today drop off (a filter kept from last week). */
@@ -213,12 +219,19 @@ export function dayTitle(day: string, today: string): string {
     .replace(',', '');
 }
 
+/** A day heading in capitals. Greek capitals drop the accent (ΣΗΜΕΡΑ, not
+ *  ΣΉΜΕΡΑ); English is exactly toUpperCase(), as before. */
+export function capsTitle(title: string): string {
+  return currentLanguage() === 'el' ? title.normalize('NFD').replace(/\u0301/g, '').normalize('NFC').toUpperCase() : title.toUpperCase();
+}
+
 /** "Level 4.2–6.0", "Level 6.1" when one value, or null when nobody has one. */
 export function levelText(min: number | string | null, max: number | string | null): string | null {
   if (min === null || max === null) return null;
   const low = formatLevel(min);
   const high = formatLevel(max);
-  return low === high ? `Level ${low}` : `Level ${low}–${high}`;
+  // community.invite.level ("Level {level}") is the same words on Community.
+  return low === high ? t('community.invite.level', { level: low }) : t('bookSearch.findMatch.levelRange', { low, high });
 }
 
 /** "3/10" on a players game; null on an opposition post. */
@@ -230,7 +243,7 @@ export function spotsText(card: Pick<MatchRow, 'kind' | 'players_in' | 'capacity
 /** "€6.80 per player", or B4's "Paid by the captain" when a joiner pays nothing. */
 export function priceText(cents: number | null): string | null {
   if (cents === null) return null;
-  return cents === 0 ? 'Paid by the captain' : `${formatEuros(cents)} per player`;
+  return cents === 0 ? t('bookSearch.findMatch.paidByCaptain') : t('bookSearch.perPlayer', { price: formatEuros(cents) });
 }
 
 /** Who organises it: the posting team on an older opposition post, else the poster. */
@@ -321,7 +334,7 @@ export function cardHref(card: Pick<MatchCard, 'post_id' | 'kind' | 'v2' | 'mine
 /** The server's games for these filters, priced as B4 prices them. Throws
  *  one line to show with "Try again". */
 export async function fetchMatches(filters: MatchFilters): Promise<MatchCard[]> {
-  const failed = 'Couldn’t load games. Try again.';
+  const failed = t('bookSearch.findMatch.loadFailed');
   const { data, error } = await supabase.rpc('find_matches', {
     p_format: filters.format,
     p_town: filters.place.kind === 'town' ? filters.place.town : null,

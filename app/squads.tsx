@@ -32,6 +32,7 @@ import {
   type MatchSection,
 } from '@/lib/find-match';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { teamHref } from '@/lib/messages';
 import { fetchSearchPlaces } from '@/lib/saved-searches';
 import { useRules } from '@/lib/use-rules';
@@ -48,6 +49,7 @@ export default function FindMatchScreen() {
 
 function FindMatch() {
   const openPlayer = useOpenPlayer();
+  const { t } = useTranslation();
   // Spec 13's rules for any numbers in the text (P10).
   useRules();
   const options = useLoad('options', fetchSearchOptions);
@@ -105,7 +107,7 @@ function FindMatch() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Matches' }} />
+      <Stack.Screen options={{ title: t('nav.play.matches') }} />
       <FindMatchView
         today={today}
         windowDays={windowDays}

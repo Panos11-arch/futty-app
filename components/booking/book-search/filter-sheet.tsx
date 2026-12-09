@@ -14,7 +14,10 @@ import { Button, Chip, SectionHeader, Sheet, Text } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
 import { PITCH_FORMATS } from '@/lib/booking';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { showPlayersPerSide, type BookSearchQuery, type PitchType } from '@/lib/booking-search';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export type FilterSheetProps = {
@@ -33,9 +36,10 @@ export type FilterSheetProps = {
   onApply: (draft: BookSearchQuery) => void;
 };
 
-const TYPES: { id: PitchType; label: string }[] = [
-  { id: 'indoor', label: 'Indoor' },
-  { id: 'outdoor', label: 'Outdoor' },
+// The words are the venue page's (venuePage.indoor, venuePage.outdoor).
+const TYPES: { id: PitchType; words: string }[] = [
+  { id: 'indoor', words: 'venuePage.indoor' },
+  { id: 'outdoor', words: 'venuePage.outdoor' },
 ];
 
 export function FilterSheet({
@@ -51,6 +55,7 @@ export function FilterSheet({
   onApply,
 }: FilterSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const [draft, setDraft] = useState(value);
 
@@ -78,27 +83,27 @@ export function FilterSheet({
       minutes: defaults.minutes,
     });
 
-  const label = count === null ? 'See results' : `See ${count} ${count === 1 ? 'result' : 'results'}`;
+  const label = count === null ? t('bookSearch.seeResults') : tCount('bookSearch.seeCount', count);
 
   return (
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Filter"
+      title={t('ui.icons.filter')}
       primaryAction={{ label, testID: 'book-filter-see-results', onPress: () => onApply(draft) }}>
       <ScrollView testID="book-filter-scroll" style={styles.scroll} contentContainerStyle={styles.content}>
         <View style={styles.reset}>
-          <Button testID="book-filter-reset" label="Reset" variant="plain" size="compact" onPress={reset} />
+          <Button testID="book-filter-reset" label={t('bookSearch.filter.reset')} variant="plain" size="compact" onPress={reset} />
         </View>
         <Pressable
           testID="book-filter-unavailable"
           accessibilityRole="switch"
-          accessibilityLabel="Show venues without free times"
+          accessibilityLabel={t('bookSearch.filter.unavailable')}
           accessibilityState={{ checked: draft.includeUnavailable }}
           onPress={() => change({ ...draft, includeUnavailable: !draft.includeUnavailable })}
           style={styles.switchRow}>
           <Text variant="body" style={styles.grow}>
-            Show venues without free times
+            {t('bookSearch.filter.unavailable')}
           </Text>
           <Switch
             testID="book-filter-unavailable-switch"
@@ -113,7 +118,7 @@ export function FilterSheet({
 
         {towns.length > 0 ? (
           <>
-            <SectionHeader title="Area" />
+            <SectionHeader title={t('bookSearch.filter.area')} />
             <View style={styles.wrap}>
               {towns.map((town) => (
                 <Chip
@@ -128,29 +133,29 @@ export function FilterSheet({
           </>
         ) : null}
 
-        <SectionHeader title="Type" />
+        <SectionHeader title={t('bookSearch.filter.type')} />
         <View style={styles.wrap}>
-          {TYPES.map((t) => {
-            const on = draft.types.includes(t.id);
+          {TYPES.map((type) => {
+            const on = draft.types.includes(type.id);
             return (
               <Chip
-                key={t.id}
-                testID={`book-filter-type-${t.id}`}
-                label={t.label}
+                key={type.id}
+                testID={`book-filter-type-${type.id}`}
+                label={t(type.words)}
                 selected={on}
-                onPress={() => change({ ...draft, types: on ? draft.types.filter((x) => x !== t.id) : [...draft.types, t.id] })}
+                onPress={() => change({ ...draft, types: on ? draft.types.filter((x) => x !== type.id) : [...draft.types, type.id] })}
               />
             );
           })}
         </View>
 
-        <SectionHeader title="Format" />
+        <SectionHeader title={t('venuePage.book.format')} />
         <View style={styles.wrap}>
           {PITCH_FORMATS.map((f) => (
             <Chip
               key={f}
               testID={`book-filter-format-${f}`}
-              label={f}
+              label={gameFormatLabel(f)}
               selected={f === draft.format}
               onPress={() => change({ ...draft, format: f, playersPerSide: f === draft.format ? draft.playersPerSide : 5 })}
             />
@@ -159,13 +164,13 @@ export function FilterSheet({
 
         {showPlayersPerSide(draft.format, sixOnFiveAllowed) ? (
           <>
-            <SectionHeader title="Players per side" />
+            <SectionHeader title={t('venuePage.book.playersPerSide')} />
             <View style={styles.wrap}>
               {([5, 6] as const).map((n) => (
                 <Chip
                   key={n}
                   testID={`book-filter-pps-${n}`}
-                  label={`${n} v ${n}`}
+                  label={n === 5 ? t('venuePage.book.fiveVFive') : t('venuePage.book.sixVSix')}
                   selected={n === draft.playersPerSide}
                   onPress={() => change({ ...draft, playersPerSide: n })}
                 />
@@ -174,13 +179,13 @@ export function FilterSheet({
           </>
         ) : null}
 
-        <SectionHeader title="Game length" />
+        <SectionHeader title={t('bookSearch.filter.gameLength')} />
         <View style={styles.wrap}>
           {lengths.map((m) => (
             <Chip
               key={m}
               testID={`book-length-${m}`}
-              label={`${m} min`}
+              label={t('venuePage.book.minutes', { minutes: m })}
               tabular
               selected={m === draft.minutes}
               onPress={() => change({ ...draft, minutes: m })}

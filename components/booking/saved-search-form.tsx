@@ -7,8 +7,10 @@ import { ScrollView, View } from 'react-native';
 import { Banner, Button, Chip, SectionHeader, SegmentedControl, SkeletonBlock, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { PITCH_FORMATS } from '@/lib/booking';
 import { dateStrip, dayChipLabel, GAME_LENGTHS, type LoadState } from '@/lib/booking-search';
+import { useTranslation } from '@/lib/i18n';
 import {
   gameFits,
   halfHours,
@@ -34,6 +36,7 @@ type DayKind = 'date' | 'weekday';
 
 export function SavedSearchForm({ initial, today, windowDays, places, saving, error, onSave }: SavedSearchFormProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const days = useMemo(() => dateStrip(today, windowDays), [today, windowDays]);
   const times = useMemo(() => halfHours(), []);
   const [kind, setKind] = useState<DayKind>(initial.day ? 'date' : 'weekday');
@@ -71,12 +74,12 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
       <View style={styles.section}>
-        <SectionHeader title="Day" />
+        <SectionHeader title={t('venuePage.book.day')} />
         <SegmentedControl
-          accessibilityLabel="One day or every week"
+          accessibilityLabel={t('bookSearch.savedSearch.dayKind')}
           options={[
-            { value: 'date', label: 'One day' },
-            { value: 'weekday', label: 'Every week' },
+            { value: 'date', label: t('bookSearch.savedSearch.oneDay') },
+            { value: 'weekday', label: t('bookSearch.savedSearch.everyWeek') },
           ]}
           value={kind}
           onChange={(v) => setKind(v as DayKind)}
@@ -97,7 +100,7 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="From" />
+        <SectionHeader title={t('bookSearch.time.from')} />
         <ScrollView
           ref={fromRow}
           testID="saved-search-from"
@@ -105,13 +108,13 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.row}
         >
-          {times.slice(0, -1).map((t) => (
-            <View key={t} onLayout={t === from ? (e) => scrollToChosen('from', e.nativeEvent.layout.x) : undefined}>
-              <Chip testID={`from-${t}`} label={t} tabular selected={t === from} onPress={() => setFrom(t)} />
+          {times.slice(0, -1).map((time) => (
+            <View key={time} onLayout={time === from ? (e) => scrollToChosen('from', e.nativeEvent.layout.x) : undefined}>
+              <Chip testID={`from-${time}`} label={time} tabular selected={time === from} onPress={() => setFrom(time)} />
             </View>
           ))}
         </ScrollView>
-        <SectionHeader title="Until" />
+        <SectionHeader title={t('bookSearch.savedSearch.until')} />
         <ScrollView
           ref={toRow}
           testID="saved-search-to"
@@ -119,35 +122,35 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.row}
         >
-          {times.slice(1).map((t) => (
-            <View key={t} onLayout={t === to ? (e) => scrollToChosen('to', e.nativeEvent.layout.x) : undefined}>
-              <Chip testID={`to-${t}`} label={t} tabular selected={t === to} onPress={() => setTo(t)} />
+          {times.slice(1).map((time) => (
+            <View key={time} onLayout={time === to ? (e) => scrollToChosen('to', e.nativeEvent.layout.x) : undefined}>
+              <Chip testID={`to-${time}`} label={time} tabular selected={time === to} onPress={() => setTo(time)} />
             </View>
           ))}
         </ScrollView>
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Length" />
+        <SectionHeader title={t('bookSearch.savedSearch.length')} />
         <View style={styles.wrap}>
           {GAME_LENGTHS.map((m) => (
-            <Chip key={m} label={`${m} min`} tabular selected={m === minutes} onPress={() => setMinutes(m)} />
+            <Chip key={m} label={t('venuePage.book.minutes', { minutes: m })} tabular selected={m === minutes} onPress={() => setMinutes(m)} />
           ))}
         </View>
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Format" />
+        <SectionHeader title={t('venuePage.book.format')} />
         <View style={styles.wrap}>
-          <Chip label="Any" selected={format === null} onPress={() => setFormat(null)} />
+          <Chip label={t('bookSearch.savedSearch.any')} selected={format === null} onPress={() => setFormat(null)} />
           {PITCH_FORMATS.map((f) => (
-            <Chip key={f} label={f} selected={f === format} onPress={() => setFormat(f)} />
+            <Chip key={f} label={gameFormatLabel(f)} selected={f === format} onPress={() => setFormat(f)} />
           ))}
         </View>
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Where" />
+        <SectionHeader title={t('bookSearch.posts.where')} />
         {places.status === 'loading' ? <SkeletonBlock width="100%" height={48} /> : null}
         {places.status === 'error' ? (
           <Text variant="body" tone="inkMuted">
@@ -157,14 +160,14 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
         {places.status === 'ready' ? (
           <View style={styles.wrap}>
             <Chip
-              label="Anywhere"
+              label={t('nav.savedSearches.anywhere')}
               selected={!place.city && !place.area}
               onPress={() => setPlace({ city: null, area: null })}
             />
             {places.data.flatMap((p) => [
               <Chip
                 key={p.city}
-                label={`All of ${p.city}`}
+                label={t('bookSearch.savedSearch.allOf', { city: p.city })}
                 selected={place.city === p.city}
                 onPress={() => setPlace({ city: p.city, area: null })}
               />,
@@ -178,12 +181,12 @@ export function SavedSearchForm({ initial, today, windowDays, places, saving, er
 
       {!fits ? (
         <Text variant="body" tone="danger">
-          A {minutes}-minute game doesn’t fit between {from} and {to}.
+          {t('bookSearch.savedSearch.doesntFit', { minutes, from, to })}
         </Text>
       ) : null}
       {error ? <Banner tone="danger" message={error} /> : null}
 
-      <Button label="Save this search" onPress={() => onSave(draft)} disabled={!fits} loading={saving} fullWidth />
+      <Button label={t('bookSearch.savedSearch.save')} onPress={() => onSave(draft)} disabled={!fits} loading={saving} fullWidth />
     </ScrollView>
   );
 }

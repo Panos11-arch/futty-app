@@ -22,7 +22,7 @@ export async function acceptInvite(inviteId: string, method?: 'card' | 'cash') {
 export function payByLine(payBy: string | null): string | null {
   if (!payBy) return null;
   const time = formatDate(new Date(payBy), { hour: '2-digit', minute: '2-digit', timeZone: CYPRUS_TIME_ZONE });
-  return `Pay by ${time} or your spot is released.`;
+  return t('bookSearch.invites.payBy', { time });
 }
 
 /** S20A (b): when my card spot lapses (null: no deadline). RLS lets a
@@ -54,7 +54,7 @@ export async function answerInvite(
       choice === 'decline' ? await declineInvite(inviteId) : method ? await acceptInvite(inviteId, method) : await acceptInvite(inviteId);
     return { error: error ? describeInviteError(error) : null };
   } catch {
-    return { error: 'Couldn’t send your answer. Try again.' };
+    return { error: t('bookSearch.invites.answerFailed') };
   }
 }
 
@@ -104,31 +104,31 @@ export async function inviteStatuses(inviteIds: string[]) {
 export function describeInviteError(error: PostgrestError) {
   switch (error.message) {
     case 'not_captain':
-      return 'Only the team captain can invite players.';
+      return t('bookSearch.inviteErrors.not_captain');
     case 'already_on_team':
-      return 'Already on this team.';
+      return t('bookSearch.inviteErrors.already_on_team');
     case 'already_invited':
-      return "They've already been invited.";
+      return t('bookSearch.inviteErrors.already_invited');
     case 'team_full':
-      return 'No places left on the team (pending invites count too).';
+      return t('bookSearch.inviteErrors.team_full');
     case 'player_not_found':
-      return 'No player with that username.';
+      return t('bookSearch.inviteErrors.player_not_found');
     case 'not_your_invite':
-      return "That invite isn't for you.";
+      return t('bookSearch.inviteErrors.not_your_invite');
     case 'invite_not_pending':
-      return 'You already answered this invite.';
+      return t('bookSearch.inviteErrors.invite_not_pending');
     case 'booking_cancelled':
-      return 'That game has been cancelled.';
+      return t('bookSearch.inviteErrors.booking_cancelled');
     case 'slot_in_past':
-      return 'That game has already started.';
+      return t('bookSearch.inviteErrors.slot_in_past');
     case 'venue_not_live':
-      return "This venue isn't taking bookings on Futty right now.";
+      return t('bookSearch.squadErrors.venue_not_live');
     // S20A: team invites refused for a block, an adult-minor pair (A4) or a deleted team.
     case 'blocked':
     case 'age_pair_refused':
-      return "You can't join this team.";
+      return t('bookSearch.inviteErrors.blocked');
     case 'team_deleted':
-      return 'This team was deleted.';
+      return t('bookSearch.inviteErrors.team_deleted');
     // E1 decision 5: one EFEK team per player.
     case 'already_in_efek_team':
       return t('efek.errors.already_in_efek_team');
@@ -138,16 +138,17 @@ export function describeInviteError(error: PostgrestError) {
       return t('premiumToPlay.inviteNeedsPremium');
     // S20A (b): player invites close when the side is full or at kickoff.
     case 'booking_full':
-      return 'This game is full.';
+      return t('bookSearch.inviteErrors.booking_full');
     case 'invite_expired':
-      return 'This invite expired. The game has started.';
+      return t('bookSearch.inviteErrors.invite_expired');
     case 'cash_whole_pitch_only':
-      return 'Cash is for a whole pitch only. Pay by card.';
+      return t('bookSearch.inviteErrors.cash_whole_pitch_only');
     // Accepting: a debtor is refused whichever way he pays (refuse_debtor_share
     // on a new share, the revive of a lapsed share, and the cash step), so this
     // line doesn't offer card.
     case 'player_in_debt':
-      return 'Settle what you owe first.';
+      // The same words as La Rouleta's (laRouleta.errors.player_in_debt).
+      return t('laRouleta.errors.player_in_debt');
     default:
       return error.message;
   }

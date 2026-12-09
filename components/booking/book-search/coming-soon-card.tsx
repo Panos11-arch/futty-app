@@ -9,15 +9,17 @@ import { Card, Text } from '@/components/ui';
 import { DISABLED_OPACITY } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 import type { ComingSoonVenue } from '@/lib/use-venues';
 
 export function ComingSoonCard({ venue }: { venue: ComingSoonVenue }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View
       testID={`book-soon-${venue.id}`}
       accessible
-      accessibilityLabel={`${venue.name}, coming soon`}
+      accessibilityLabel={t('bookSearch.comingSoonLabel', { name: venue.name })}
       accessibilityState={{ disabled: true }}
       style={styles.greyed}>
       <Card padded={false}>
@@ -38,7 +40,7 @@ export function ComingSoonCard({ venue }: { venue: ComingSoonVenue }) {
             <View style={styles.place} />
           )}
           <Text variant="headline" tone="inkMuted">
-            Coming soon
+            {t('bookSearch.comingSoon')}
           </Text>
         </View>
       </Card>

@@ -19,6 +19,8 @@ import { walletPayOptions } from '@/lib/wallet-pay';
 import { getBookingPostQuotes, type BookingPostQuote } from '@/lib/booking-posts';
 import { createSharePayment } from '@/lib/booking-shares';
 import { describeFunctionError } from '@/lib/edge-functions';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatMatchWhen } from '@/lib/match/format';
 import { describeSquadError } from '@/lib/squad-errors';
 import {
@@ -28,6 +30,7 @@ import {
   getSquadPostBlockNotice,
   joinSquadPost,
   leaveSquadPost,
+  skillLevelLabel,
   type SquadPostPrice,
 } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
@@ -41,6 +44,7 @@ import { useSquadPosts } from '@/lib/use-squad-posts';
  *  once) once the roster fills, via supabase/functions/stripe-webhook. */
 export default function JoinSquadPostScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { postId } = useLocalSearchParams<{ postId: string }>();
   const posts = useSquadPosts('players');
@@ -120,7 +124,7 @@ export default function JoinSquadPostScreen() {
     const { data: authData, error: authError } = await supabase.auth.getUser();
     if (authError || !authData.user) {
       setBusy(false);
-      setError('Not signed in.');
+      setError(t('bookSearch.join.notSignedIn'));
       return;
     }
 
@@ -175,7 +179,7 @@ export default function JoinSquadPostScreen() {
     if (intentError || !intent?.clientSecret) {
       await rollbackJoin();
       setBusy(false);
-      setError(intentError ? await describeFunctionError(intentError) : "Couldn't start payment.");
+      setError(intentError ? await describeFunctionError(intentError) : t('bookSearch.posts.paymentStartFailed'));
       return;
     }
 
@@ -233,8 +237,8 @@ export default function JoinSquadPostScreen() {
         <View style={styles.content}>
           <Banner
             tone="danger"
-            message="Could not load this post."
-            action={{ label: 'Try again', onPress: posts.reload }}
+            message={t('bookSearch.join.loadFailed')}
+            action={{ label: t('bookSearch.tryAgain'), onPress: posts.reload }}
           />
         </View>
       </SafeAreaView>
@@ -253,8 +257,8 @@ export default function JoinSquadPostScreen() {
           {/* R5a: one fact per grey pill. */}
           <View testID="join-squad-post-facts">
             <FactRow>
-              {post.level ? <FactPill label={post.level} /> : null}
-              <FactPill label={post.venue_city ?? 'Unknown city'} />
+              {post.level ? <FactPill label={skillLevelLabel(post.level)} /> : null}
+              <FactPill label={post.venue_city ?? t('bookSearch.unknownCity')} />
               <FactPill label={formatMatchWhen(post.scheduled_at)} />
             </FactRow>
           </View>
@@ -265,23 +269,23 @@ export default function JoinSquadPostScreen() {
         <View style={styles.openSpotsRow}>
           <IconSymbol name="person.2.fill" size={ICON.small} color={colors.inkMuted} />
           <Text variant="body" tabular>
-            {spotsLeft} open spot{spotsLeft === 1 ? '' : 's'}
+            {tCount('bookSearch.join.openSpots', spotsLeft)}
           </Text>
         </View>
 
         {quote && quote.join_cents === 0 ? (
           <Card testID="share-price">
-            <Text variant="body">Your captain paid for everyone: nothing to pay.</Text>
+            <Text variant="body">{t('bookSearch.join.captainPaid')}</Text>
           </Card>
         ) : quote && quote.join_cents !== null ? (
           <Card testID="share-price">
             <PriceBreakdown
               lines={[
-                { label: 'Pitch', cents: quote.join_pitch_cents ?? 0 },
-                { label: 'Service fee', cents: quote.join_fee_cents ?? 0 },
+                { label: t('venuePage.book.pitch'), cents: quote.join_pitch_cents ?? 0 },
+                { label: t('bookSearch.join.serviceFee'), cents: quote.join_fee_cents ?? 0 },
               ]}
               totalCents={quote.join_cents}
-              totalLabel="Your share"
+              totalLabel={t('bookSearch.join.yourShare')}
             />
           </Card>
         ) : price && !quote ? (
@@ -290,13 +294,13 @@ export default function JoinSquadPostScreen() {
               lines={
                 price.fee_cents && price.pitch_cents !== null
                   ? [
-                      { label: 'Pitch', cents: price.pitch_cents },
-                      { label: 'Service fee', cents: price.fee_cents },
+                      { label: t('venuePage.book.pitch'), cents: price.pitch_cents },
+                      { label: t('bookSearch.join.serviceFee'), cents: price.fee_cents },
                     ]
                   : []
               }
               totalCents={price.share_cents}
-              totalLabel="Your share"
+              totalLabel={t('bookSearch.join.yourShare')}
             />
           </Card>
         ) : null}
@@ -304,14 +308,14 @@ export default function JoinSquadPostScreen() {
         {need ? (
           <View style={styles.quote}>
             <Text variant="callout" tone="inkMuted">
-              &ldquo;{need}&rdquo;
+              {t('bookSearch.quote', { text: need })}
             </Text>
           </View>
         ) : null}
 
         {quote ? null : (
           <Text variant="callout" tone="inkMuted">
-            Card held, not charged until the match is confirmed full.
+            {t('bookSearch.join.cardHeld')}
           </Text>
         )}
 
@@ -322,9 +326,9 @@ export default function JoinSquadPostScreen() {
         ) : null}
 
         {quote && !quote.open ? (
-          <Banner tone="info" message="This game is no longer open." />
+          <Banner tone="info" message={t('bookSearch.join.notOpen')} />
         ) : (
-          <Button label={quote ? 'Join' : 'Join and pay'} fullWidth onPress={joinAndPay} loading={busy} />
+          <Button label={quote ? t('bookSearch.join.join') : t('bookSearch.posts.joinAndPay')} fullWidth onPress={joinAndPay} loading={busy} />
         )}
       </ScrollView>
     </SafeAreaView>

@@ -1,10 +1,28 @@
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
+import { tierLabel } from '@/lib/xp-tier';
+
+// N4b-5c's tier words (lib/xp-tier), shown on posts too.
+export { tierLabel };
 
 export const SKILL_LEVELS = ['Beginner', 'Casual', 'Intermediate', 'Advanced', 'Elite'] as const;
 export type SkillLevel = (typeof SKILL_LEVELS)[number];
 
 export const POSITIONS_NEEDED = ['Goalkeeper', 'Defender', 'Midfielder', 'Striker'] as const;
 export type PositionNeeded = (typeof POSITIONS_NEEDED)[number];
+
+/** N4b-4a: a post's skill level (a stored value, 'Beginner') in the app's
+ *  language. Older posts may hold a tier ('Gold'): it shows as tierLabel
+ *  says; anything else shows as stored. */
+export function skillLevelLabel(level: string): string {
+  return t(`bookSearch.skillLevels.${level}`, { defaultValue: tierLabel(level) });
+}
+
+/** A position wanted, as it sits inside a sentence: "goalkeeper", Greek
+ *  «τέρμα» (push.codes.position has the stored values' Greek). */
+function positionInSentence(position: string): string {
+  return t(`push.codes.position.${position}`, { defaultValue: position }).toLowerCase();
+}
 
 export type SquadPost = {
   id: string;
@@ -38,9 +56,10 @@ export type SquadPost = {
  *  two places it's shown. Null when neither is set — nothing to say. */
 export function describePlayerPostNeed(post: { position_needed: string | null; level_needed: string | null }) {
   if (!post.position_needed && !post.level_needed) return null;
-  return `Looking for ${post.position_needed ? post.position_needed.toLowerCase() : 'any position'}${
-    post.level_needed ? `, ${post.level_needed} level or above` : ''
-  }`;
+  const position = post.position_needed ? positionInSentence(post.position_needed) : t('bookSearch.squads.anyPosition');
+  return post.level_needed
+    ? t('bookSearch.squads.needWithLevel', { position, level: tierLabel(post.level_needed) })
+    : t('bookSearch.squads.need', { position });
 }
 
 export type BlockNotice = { title: string; body: string };
@@ -51,8 +70,8 @@ export type BlockNotice = { title: string; body: string };
  *  (docs/specs/13-payments-bookings.md, "Blocking pitches"). */
 export function describeBlockNotice(venueName: string): BlockNotice {
   return {
-    title: `${venueName} has closed new bookings`,
-    body: 'This game was booked before that, so it’s still on and you can join.',
+    title: t('bookSearch.squads.blockTitle', { venue: venueName }),
+    body: t('bookSearch.squads.blockBody'),
   };
 }
 
@@ -99,7 +118,7 @@ export async function getSquadPostPrices(postIds: string[]): Promise<Map<string,
  *  play the post, this just states what the posting team had in mind. */
 export function describeOppositionPostNeed(post: { level_needed: string | null }) {
   if (!post.level_needed) return null;
-  return `Looking for a ${post.level_needed}-level opponent`;
+  return t('bookSearch.squads.opponentLevel', { level: tierLabel(post.level_needed) });
 }
 
 /** "Gipedo Pano: loser pays the full pitch" — shown wherever an opposition
@@ -108,7 +127,7 @@ export function describeOppositionPostNeed(post: { level_needed: string | null }
  *  since that's just the normal, unremarked-on default. */
 export function describePaymentMode(post: { payment_mode: 'split' | 'gipedo_pano' }) {
   if (post.payment_mode !== 'gipedo_pano') return null;
-  return 'Gipedo Pano: loser pays the full pitch';
+  return t('bookSearch.squads.gipedoPanoTerms');
 }
 
 export async function createSquadPost(params: {

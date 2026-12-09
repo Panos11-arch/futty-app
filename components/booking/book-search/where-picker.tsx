@@ -14,6 +14,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { filterPlaces, placeLabel, type BookPlace, type PlaceVenue } from '@/lib/booking-search';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, searchInputProps, useKeyboardHeight } from '@/lib/keyboard';
+import { useTranslation } from '@/lib/i18n';
 
 export type WherePickerProps = {
   visible: boolean;
@@ -55,6 +56,7 @@ export function WherePicker({
 }: WherePickerProps) {
   const keyboard = useKeyboardHeight();
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, maxFontSizeMultiplier } = useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
@@ -99,14 +101,14 @@ export function WherePicker({
       <View style={[styles.screen, { paddingTop: insets.top + space.md, paddingBottom: Math.max(insets.bottom, keyboard) }]}>
         <View style={styles.header}>
           <Text variant="title" accessibilityRole="header" style={styles.title}>
-            Where do you want to play?
+            {t('bookSearch.where.title')}
           </Text>
-          <IconButton testID="book-where-close" icon="xmark" accessibilityLabel="Close" onPress={onClose} />
+          <IconButton testID="book-where-close" icon="xmark" accessibilityLabel={t('ui.close')} onPress={onClose} />
         </View>
         <TextInput
           testID="book-where-input"
-          accessibilityLabel="Venue or town"
-          placeholder="Venue or town"
+          accessibilityLabel={t('bookSearch.where.placeholder')}
+          placeholder={t('bookSearch.where.placeholder')}
           placeholderTextColor={colors.inkMuted}
           maxFontSizeMultiplier={maxFontSizeMultiplier}
           value={text}
@@ -130,7 +132,7 @@ export function WherePicker({
                     <View
                       testID={item.testID}
                       accessible
-                      accessibilityLabel={`${item.title}, coming soon`}
+                      accessibilityLabel={t('bookSearch.comingSoonLabel', { name: item.title })}
                       accessibilityState={{ disabled: true }}
                       style={styles.soon}>
                       <ListRow
@@ -138,7 +140,7 @@ export function WherePicker({
                         leading={{ icon: item.icon }}
                         trailing={
                           <Text variant="callout" tone="inkMuted">
-                            Coming soon
+                            {t('bookSearch.comingSoon')}
                           </Text>
                         }
                       />
@@ -157,10 +159,10 @@ export function WherePicker({
             />
           ) : (
             <View style={styles.none}>
-              <Text variant="headline">No venues found</Text>
+              <Text variant="headline">{t('bookSearch.noVenues')}</Text>
               <Button
                 testID="book-where-missing-venue"
-                label="Suggest a venue"
+                label={t('bookSearch.suggestVenue')}
                 variant="secondary"
                 onPress={onMissingVenue}
               />
@@ -171,7 +173,7 @@ export function WherePicker({
             {onAroundMe ? (
               <ListRow
                 testID="book-where-around-me"
-                title="Around me"
+                title={t('bookSearch.aroundMe')}
                 leading={{ icon: 'mappin.and.ellipse' }}
                 chevron
                 onPress={onAroundMe}
@@ -179,14 +181,14 @@ export function WherePicker({
             ) : null}
             <ListRow
               testID="book-where-all"
-              title="Browse all venues"
+              title={t('bookSearch.where.browseAll')}
               leading={{ icon: 'building.2.fill' }}
               chevron
               onPress={() => onPick({ kind: 'all' })}
             />
             {recents.length > 0 ? (
               <View style={styles.recent}>
-                <SectionHeader title="Recent" />
+                <SectionHeader title={t('bookSearch.where.recent')} />
                 {recents.map((place, i) => (
                   <ListRow
                     key={placeLabel(place) + i}
