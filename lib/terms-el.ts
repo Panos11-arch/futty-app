@@ -5,8 +5,13 @@
 // they have the same shape. The debt and credit sections are a translation of
 // the English and wait for the same legal advice.
 import { TERMS_CHILD_SAFETY_EL, TERMS_POSTS_EL } from '@/lib/posts/guidelines';
-import { type AppRules, eurosText } from '@/lib/rules';
+import { formatEurosIn } from '@/lib/money/format';
+import { type AppRules } from '@/lib/rules';
 import type { TermsSection } from '@/lib/terms';
+
+/** Amounts in the Greek Terms always read the Greek way, '0,50 €', whatever
+ *  the app's language. */
+const eurosText = (cents: number) => formatEurosIn(cents, 'el');
 
 export const TERMS_UPDATED_EL = 'Δεκέμβριος 2026';
 
@@ -84,7 +89,7 @@ export function termsSectionsEl(r: AppRules): TermsSection[] {
     {
       heading: 'Τιμές και χρέωση υπηρεσίας',
       bullets: [
-        'Κάθε γήπεδο ορίζει τις τιμές του. Η τιμή του γηπέδου μοιράζεται εξίσου στους παίκτες για τους οποίους είναι η κράτηση (10 για 5 εναντίον 5)· τα σεντ που περισσεύουν από τη μοιρασιά πάνε στο μερίδιο αυτού που έκανε την κράτηση («ο διοργανωτής»).',
+        'Κάθε γήπεδο ορίζει τις τιμές του. Η τιμή του γηπέδου μοιράζεται εξίσου στους παίκτες για τους οποίους είναι η κράτηση (10 για 5x5)· τα σεντ που περισσεύουν από τη μοιρασιά πάνε στο μερίδιο αυτού που έκανε την κράτηση («ο διοργανωτής»).',
         serviceFeeEl(r),
         `Οι παίκτες Premium ${premiumOwnSpotEl(r)}.`,
         'Η εφαρμογή σας δείχνει τι θα πληρώσετε, όπως το υπολογίζει το Futty από τις τιμές του γηπέδου, πριν πληρώσετε.',
@@ -137,11 +142,11 @@ export function termsSectionsEl(r: AppRules): TermsSection[] {
       ],
     },
     {
-      heading: 'Gipedo Pano',
+      heading: 'Γήπεδο πάνω',
       bullets: [
-        `Στο Gipedo Pano η ομάδα που χάνει πληρώνει το γήπεδο. Στην κάρτα του αρχηγού κάθε ομάδας δεσμεύεται η τιμή του γηπέδου συν ${eurosText(r.gipedo_fee_cents)} για κάθε παίκτη της κράτησης.`,
+        `Στο Γήπεδο πάνω η ομάδα που χάνει πληρώνει το γήπεδο. Στην κάρτα του αρχηγού κάθε ομάδας δεσμεύεται η τιμή του γηπέδου συν ${eurosText(r.gipedo_fee_cents)} για κάθε παίκτη της κράτησης.`,
         'Μετά τον αγώνα, η δέσμευση της ομάδας που έχασε χρεώνεται ολόκληρη και της ομάδας που κέρδισε αποδεσμεύεται. Σε ισοπαλία ή αμφισβητούμενο αποτέλεσμα γίνεται μοιρασιά: χρεώνεται το μισό κάθε δέσμευσης και το υπόλοιπο αποδεσμεύεται.',
-        `Το Gipedo Pano κλείνεται το πολύ ${daysTextEl(r.gipedo_max_days)} νωρίτερα. Ομάδα που αποσύρεται μέχρι την προθεσμία του γηπέδου πληρώνει ${fee} ανά παίκτη από τη δέσμευσή της· μετά από αυτή, μετράει ως η ομάδα που έχασε.`,
+        `Το Γήπεδο πάνω κλείνεται το πολύ ${daysTextEl(r.gipedo_max_days)} νωρίτερα. Ομάδα που αποσύρεται μέχρι την προθεσμία του γηπέδου πληρώνει ${fee} ανά παίκτη από τη δέσμευσή της· μετά από αυτή, μετράει ως η ομάδα που έχασε.`,
       ],
     },
     {

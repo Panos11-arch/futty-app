@@ -1,6 +1,6 @@
 import { i18n } from '@/lib/i18n';
 
-import { describeSharePayment, formatEuros, formatEurosPlain, formatEurosShort, parseEurosInput } from './format';
+import { describeSharePayment, formatEuros, formatEurosIn, formatEurosPlain, formatEurosShort, parseEurosInput } from './format';
 
 // What staff type as a walk-in's price (docs/specs/13-payments-bookings.md
 // "Venue dashboard"): read as whole cents from the digits, never through a
@@ -148,5 +148,17 @@ describe('describeSharePayment', () => {
 
   it('a Premium cash player pays nothing by card', () => {
     expect(describeSharePayment({ amountCents: 0, cashCents: 600 })).toEqual({ byCard: null, inCash: '€6.00' });
+  });
+});
+
+describe('formatEurosIn', () => {
+  it('formats in the language asked for, whatever the app language', () => {
+    expect(formatEurosIn(50, 'el')).toBe('0,50\u00a0€');
+    expect(formatEurosIn(123450, 'el')).toBe('1.234,50\u00a0€');
+    expect(formatEurosIn(50, 'en')).toBe('€0.50');
+  });
+
+  it('only takes whole cents', () => {
+    expect(() => formatEurosIn(0.5, 'el')).toThrow('formatEuros takes integer cents');
   });
 });

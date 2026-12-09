@@ -160,7 +160,7 @@ describe('futty.app/el says what the app says on a phone set to Greek', () => {
   it('terms of use (lib/terms-el.ts), with spec 13 amounts', async () => {
     await render(<TermsOfUseScreen />);
     const blocks = appBlocks();
-    expect(blocks).toContain('Το Futty προσθέτει χρέωση υπηρεσίας €0.45 για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε.');
+    expect(blocks).toContain('Το Futty προσθέτει χρέωση υπηρεσίας 0,45 € για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε.'); // blocks turn the non-breaking space into a plain one
     expect(siteBlocks('el/terms')).toEqual(blocks);
   });
 });
