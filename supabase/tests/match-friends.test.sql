@@ -76,6 +76,7 @@ begin
   assert n.data ->> 'requestId' = req::text, 'and the request';
   assert n.title = 'Friend request', 'titled';
   assert n.body = 'Ana Adult wants to be friends', 'one line';
+  assert (n.data ->> 'words', n.data ->> 'name') = ('values', 'Ana Adult'), 'N4c-1b values, got ' || n.data::text;
 
   assert tests.error_as(ana, format('select public.send_friend_request(%L)', ben)) = 'already_requested', 'twice';
   assert tests.error_as(ben, format('select public.send_friend_request(%L)', ana)) = 'request_incoming', 'the other way while one waits';
@@ -94,6 +95,7 @@ begin
   assert tests.error_as(mia, format('select public.send_friend_request(%L)', max)) is null, 'minor to minor';
   insert into fr values ('mia_max', (select id from public.friendships where requester_id = mia and addressee_id = max));
   assert (tests.last_notification(max, 'friend_request')).body = 'Mia wants to be friends', 'a minor by first name (A5)';
+  assert (tests.last_notification(max, 'friend_request')).data ->> 'name' = 'Mia', 'N4c-1b: the same first name as a value';
 
   -- A2: a locked account can't act.
   assert tests.error_as(kid, format('select public.send_friend_request(%L)', max)) = 'too_young', 'locked account';
@@ -150,6 +152,7 @@ begin
   assert n.data ->> 'profileId' = ben::text, 'from the friend';
   assert n.title = 'New friend', 'titled';
   assert n.body = 'Ben Adult accepted your request', 'one line';
+  assert (n.data ->> 'words', n.data ->> 'name') = ('values', 'Ben Adult'), 'N4c-1b values, got ' || n.data::text;
   assert (tests.last_notification(ben, 'friend_request')).read_at is not null, 'the request push is read';
 
   assert tests.error_as(ben, format('select public.accept_friend_request(%L)', req)) = 'request_not_found', 'only once';

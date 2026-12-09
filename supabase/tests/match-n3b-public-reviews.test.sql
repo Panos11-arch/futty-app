@@ -586,6 +586,10 @@ begin
   assert exists (select 1 from public.moderation_actions where target_kind = 'venue_review' and target_id = v_ann_review
                  and action = 'remove'), 'logged';
   assert (tests.last_notification(tests.n3b('ann'), 'content_removed')).body like 'Your content was removed: Spam.%', 'the existing notice';
+  -- N4c-1b: a venue review is the "content" variant.
+  assert (tests.last_notification(tests.n3b('ann'), 'content_removed')).data - array['venue_review_id', 'action_id', 'reason']
+    = '{"words": "values", "variant": "content", "appeal_email": "safety@futty.app"}'::jsonb,
+    format('N4c-1b values, got %s', (tests.last_notification(tests.n3b('ann'), 'content_removed')).data);
   assert tests.n3b_service(format('select public.venue_review_reply_check_internal(%L, %L, %L)',
                                   tests.n3b('staff'), v_ann_review, 'x')) = 'not_found', 'no reply to a hidden review';
 

@@ -16,6 +16,12 @@
 // name without _cents (amount_cents → {amount}); "day" or a name ending in
 // _day is a Cyprus date (YYYY-MM-DD), shown as "Sat 5 Dec" / "Σάβ 5 Δεκ";
 // anything else is shown as it is, and a null as nothing (as SQL format()).
+// N4c-1b: a name ending in _code is a code, shown under the name without
+// _code as the word push.codes.<name>.<code> (position_code: 'Goalkeeper' →
+// {position}), or as the code itself when it has no word; a name ending in
+// _weekday is a Cyprus date shown as its short weekday ("Sat" / "Σάβ").
+// Words with a title and no body (futty_games) give an empty body, as the
+// writer stores it.
 import { formatEurosFor } from './money-format.ts';
 import { NOTIFICATION_WORDS } from './notification-words.ts';
 
@@ -68,10 +74,29 @@ function formatDay(value: string, language: Language): string {
   });
 }
 
+/** "Sat" / "Σάβ" for a Cyprus date; anything else as it is. */
+function formatWeekday(value: string, language: Language): string {
+  const match = DAY.exec(value);
+  if (!match) return value;
+  const weekday = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12)).getUTCDay();
+  return pushWords(language, `dates.weekdays.${WEEKDAYS[weekday]}`);
+}
+
+/** A code's word in the language, or the code itself when it has none. */
+function codeWord(name: string, value: unknown, language: Language): string {
+  if (value === null || value === undefined) return '';
+  return NOTIFICATION_WORDS[language][`codes.${name}.${String(value)}`] ?? String(value);
+}
+
 function params(data: Record<string, unknown>, language: Language): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
-    if (name.endsWith('_cents')) {
+    if (name.endsWith('_code')) {
+      const base = name.slice(0, -'_code'.length);
+      out[base] = codeWord(base, value, language);
+    } else if (name.endsWith('_weekday') && typeof value === 'string') {
+      out[name] = formatWeekday(value, language);
+    } else if (name.endsWith('_cents')) {
       out[name.slice(0, -'_cents'.length)] = Number.isInteger(value) ? formatEurosFor(value as number, language) : String(value ?? '');
     } else if ((name === 'day' || name.endsWith('_day')) && typeof value === 'string') {
       out[name] = formatDay(value, language);
@@ -97,8 +122,8 @@ function built(n: StoredNotification, language: Language): NotificationText | nu
     const form = new Intl.PluralRules(language).select(Number(values.count));
     body = words[`${base}.body_${form}`] ?? words[`${base}.body_other`];
   }
-  if (title === undefined || body === undefined) return null;
-  return { title: fill(title, values), body: fill(body, values) };
+  if (title === undefined) return null;
+  return { title: fill(title, values), body: body === undefined ? '' : fill(body, values) };
 }
 
 /** What a notification says to a player whose profiles.language is `language`. */

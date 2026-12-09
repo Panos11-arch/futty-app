@@ -115,6 +115,8 @@ begin
   select * into n from public.notifications where profile_id = ben and type = 'team_invite' order by created_at desc limit 1;
   assert n.data ->> 'inviteId' = tests.s20a_invite(team, ben)::text and n.data ->> 'teamId' = team::text, 'invite data';
   assert n.body = 'Ana Captain invited you to join Ana FC.', format('invite text: %s', n.body);
+  assert (n.data ->> 'words', n.data ->> 'inviter', n.data ->> 'team') = ('values', 'Ana Captain', 'Ana FC')
+     and not n.data ? 'variant', format('N4c-1b values: %s', n.data);
   assert n.title = 'Team invite', 'title';
 end $$;
 
@@ -227,6 +229,22 @@ declare
 begin
   perform tests.s20a_value(ana, format('select (public.invite_team_member(%L, %L, ''player'')).id', team, dee));
   assert tests.s20a_invite(team, dee) is not null, 'a non-friend is still invited';
+  -- N4c-1b: the same English and values as create_my_team's invite (the inviter by username).
+  assert (select (body, data ->> 'words', data ->> 'inviter', data ->> 'team', data ? 'variant') from public.notifications
+          where profile_id = dee and type = 'team_invite')
+       = (format('%s invited you to join Ana FC.', (select username from public.profiles where id = ana)),
+          'values'::text, (select username from public.profiles where id = ana), 'Ana FC'::text, false),
+    'N4c-1b: a player invite, no variant';
+  -- N4c-1b: a substitute's invite is its own variant, with the same values.
+  update public.teams set substitute_slots = 1 where id = team;
+  e := tests.s20a_value(ana, format('select (public.invite_team_member(%L, %L, ''substitute'')).id', team,
+                                    tests.create_user('s20a-sub@futty.test')));
+  assert (select (body, data ->> 'variant', data ->> 'inviter', data ->> 'team') from public.notifications
+          where type = 'team_invite' and data ->> 'inviteId' = e)
+       = (format('%s invited you to join Ana FC as a substitute.', (select username from public.profiles where id = ana)),
+          'substitute'::text, (select username from public.profiles where id = ana), 'Ana FC'::text),
+    'N4c-1b: the substitute variant';
+  update public.teams set substitute_slots = 0 where id = team;
   e := tests.error_as(ana, format('select public.invite_team_member(%L, %L, ''player'')', team, eve));
   assert e = 'blocked', format('blocked: %s', e);
   e := tests.error_as(ana, format('select public.invite_team_member(%L, %L, ''player'')', team, mia));
@@ -271,6 +289,10 @@ begin
   assert tests.s20a_role(team, ben) = 'captain' and tests.s20a_role(team, ana) = 'player', 'roles swapped';
   assert exists (select 1 from public.notifications where profile_id = ben and type = 'team_captain'
                  and data ->> 'teamId' = team::text), 'the new captain is told';
+  assert (select (title, body, data ->> 'words', data ->> 'team') from public.notifications
+          where profile_id = ben and type = 'team_captain' and data ->> 'teamId' = team::text order by created_at desc limit 1)
+       = ('You''re captain'::text, 'You''re now captain of Ana FC.'::text, 'values'::text, 'Ana FC'::text),
+    'N4c-1b: today''s English and the team value';
 
   -- Leave.
   e := tests.error_as(ben, format('select public.leave_team(%L)', team));

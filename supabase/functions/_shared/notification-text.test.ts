@@ -61,3 +61,56 @@ Deno.test('the Live Activity words, in both languages', () => {
   strictEqual(pushWords('el', 'next_game_lock_screen.body', { venue: 'Kato Park', time: '20:00' }), 'Kato Park, 20:00');
   strictEqual(pushWords(null, 'next_game_lock_screen.body_no_venue', { time: '20:00' }), '20:00');
 });
+
+// ---- N4c-1b: codes and weekdays ----
+
+Deno.test('a code is shown as its word in each language, or as it is when it has no word', () => {
+  const n = (game_code: unknown) => ({
+    type: 'futty_games',
+    title: 'x',
+    body: '',
+    data: { words: 'values', variant: 'friend_beat', name: 'Maria', game_code },
+  });
+  strictEqual(notificationText(n('quiz'), 'en').title, 'Maria beat your score in Quiz');
+  strictEqual(notificationText(n('quiz'), 'el').title, 'Maria ξεπέρασε το σκορ σου στο «Κουίζ»');
+  strictEqual(notificationText(n('duo'), 'en').title, 'Maria beat your score in duo');
+  strictEqual(notificationText(n('duo'), 'el').title, 'Maria ξεπέρασε το σκορ σου στο «duo»');
+  strictEqual(notificationText(n(null), 'en').title, 'Maria beat your score in ');
+});
+
+Deno.test('level and format codes have no words yet, so they show as stored', () => {
+  const n = {
+    type: 'squad_post',
+    title: 'x',
+    body: 'y',
+    data: { words: 'values', variant: 'opposition_level', team: 'Bibs', level_code: 'Platinum', format_code: '6-a-side', venue: 'Kato', kickoff_weekday: '2026-12-16', time: '20:00' },
+  };
+  deepStrictEqual(notificationText(n, 'el'), {
+    title: 'Ζητείται αντίπαλη ομάδα επιπέδου Platinum',
+    body: 'Η ομάδα Bibs ψάχνει αντίπαλη ομάδα επιπέδου Platinum — 6-a-side στο Kato, Τετ 20:00',
+  });
+});
+
+Deno.test('a weekday is the Cyprus date\'s short weekday, every day of the week', () => {
+  const days = ['2026-12-13', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19'];
+  const en = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const el = ['Κυρ', 'Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ'];
+  days.forEach((day, i) => {
+    const n = { type: 'squad_post', title: 'x', body: 'y', data: { words: 'values', variant: 'players', name: 'M', format_code: 'f', venue: 'V', kickoff_weekday: day, time: '20:00' } };
+    strictEqual(notificationText(n, 'en').body, `M needs players — f at V, ${en[i]} 20:00`);
+    strictEqual(notificationText(n, 'el').body, `M ψάχνει παίκτες — f στο V, ${el[i]} 20:00`);
+  });
+  const odd = { type: 'squad_post', title: 'x', body: 'y', data: { words: 'values', variant: 'players', name: 'M', format_code: 'f', venue: 'V', kickoff_weekday: 'soon', time: '20:00' } };
+  strictEqual(notificationText(odd, 'en').body, 'M needs players — f at V, soon 20:00');
+});
+
+Deno.test('words with a title and no body give an empty body, in both languages', () => {
+  const n = { type: 'futty_games', title: 'x', body: '', data: { words: 'values', variant: 'ready', kind: 'ready' } };
+  deepStrictEqual(notificationText(n, 'en'), { title: "Today's games are ready", body: '' });
+  deepStrictEqual(notificationText(n, 'el'), { title: 'Τα σημερινά παιχνίδια είναι έτοιμα', body: '' });
+});
+
+Deno.test('the moderator\'s reason and a message are shown as typed, braces and all', () => {
+  const n = { type: 'message_new', title: 'x', body: 'y', data: { words: 'values', sender: 'Maria', message: 'Meet at {time}, {name}' } };
+  deepStrictEqual(notificationText(n, 'el'), { title: 'Maria', body: 'Meet at {time}, {name}' });
+});
