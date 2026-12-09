@@ -59,6 +59,14 @@
 //      to Stripe in full and recorded.
 //  12. R7b credit purchases (_shared/credit-purchases.ts): one not paid
 //      within 30 minutes expires, its payment cancelled at Stripe first.
+//  13. P4a La Rouleta (_shared/rouleta.ts): from 24 hours 30 minutes before
+//      kickoff, every player of one still missing teams is told once
+//      (la_rouleta_send_warnings); at 24 hours it is cancelled with fewer
+//      than 4 teams (its holds released by step 3 in the same run) or
+//      confirmed, each team's split fixed (la_rouleta_deadline_tick). Each
+//      saved card is held from 7 days before kickoff (la_rouleta_holds_due),
+//      and at confirmation each fixed share is taken from its hold
+//      (la_rouleta_captures_due, a partial capture).
 // Which ones are due is decided in the database, in Cyprus time. One item
 // failing never stops the others.
 import type Stripe from 'npm:stripe@^22';
@@ -69,6 +77,12 @@ import { releaseUnfinishedCreditReservations } from '../_shared/credit.ts';
 import { expireCreditPurchases } from '../_shared/credit-purchases.ts';
 import { runTournamentEntryJobs } from '../_shared/tournament-entry.ts';
 import { runGipedoJobs } from '../_shared/gipedo.ts';
+import {
+  captureRouletaShare,
+  type DueRouletaCapture,
+  type DueRouletaHold,
+  placeRouletaHold,
+} from '../_shared/rouleta.ts';
 import { idempotencyKeys } from '../_shared/money.ts';
 import { errorText, releaseBookingMoney, releaseOrQueue, runReleaseQueue, stripeFeeCents } from '../_shared/release.ts';
 
@@ -104,6 +118,8 @@ export async function runPaymentJobs(deps: Deps) {
     sideBLapsed: 0, playerLapsed: 0, invitesExpired: 0, noOpponent: 0, noOpponentReminded: 0, noOpponentCancelled: 0, oddCent: 0, losersPayGuarantees: 0,
     tournamentsAtDeadline: 0, entryRefunds: 0, entryRefundsFailed: 0,
     creditPurchasesExpired: 0, creditPurchasesFailed: 0,
+    rouletaWarned: 0, rouletaDeadlines: 0, rouletaHeld: 0, rouletaHoldFailed: 0, rouletaHoldRetry: 0,
+    rouletaCaptured: 0, rouletaCaptureFailed: 0,
   };
 
   for (const share of await rpc<DueShare[]>(deps.db, 'shares_due_for_capture')) {
@@ -167,6 +183,10 @@ export async function runPaymentJobs(deps: Deps) {
     ['noOpponentCancelled', 'booking_no_opponent_auto_cancel_due'],
     ['oddCent', 'booking_odd_cent_due'],
     ['losersPayGuarantees', 'losers_pay_count_guarantees'],
+    // P4a: the La Rouleta warning, then its deadline (before step 3, so a
+    // cancelled one's holds are released in the same run).
+    ['rouletaWarned', 'la_rouleta_send_warnings'],
+    ['rouletaDeadlines', 'la_rouleta_deadline_tick'],
   ] as const) {
     try {
       summary[key] = await rpc<number>(deps.db, fn);
@@ -194,6 +214,40 @@ export async function runPaymentJobs(deps: Deps) {
     } catch (err) {
       console.error(`run-payment-jobs: guarantee ${guarantee.guarantee_id} failed:`, err);
     }
+  }
+
+  try {
+    for (const hold of await rpc<DueRouletaHold[]>(deps.db, 'la_rouleta_holds_due', {})) {
+      try {
+        const result = await placeRouletaHold(deps, hold);
+        if (result === 'held') summary.rouletaHeld += 1;
+        if (result === 'failed') summary.rouletaHoldFailed += 1;
+        if (result === 'retry') summary.rouletaHoldRetry += 1;
+      } catch (err) {
+        console.error(`run-payment-jobs: La Rouleta hold for share ${hold.share_id} failed:`, err);
+      }
+    }
+  } catch (err) {
+    console.error('run-payment-jobs: La Rouleta holds failed:', err);
+  }
+  try {
+    for (const share of await rpc<DueRouletaCapture[]>(deps.db, 'la_rouleta_captures_due')) {
+      try {
+        await captureRouletaShare(deps, share);
+        summary.rouletaCaptured += 1;
+      } catch (err) {
+        // Left 'authorized', tried again after its back-off.
+        console.error(`run-payment-jobs: La Rouleta capture failed for share ${share.share_id}:`, err);
+        summary.rouletaCaptureFailed += 1;
+        try {
+          await rpc(deps.db, 'share_capture_failed', { p_share_id: share.share_id, p_error: errorText(err) });
+        } catch (recordErr) {
+          console.error(`run-payment-jobs: couldn't record the failed capture of share ${share.share_id}:`, recordErr);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('run-payment-jobs: La Rouleta captures failed:', err);
   }
 
   const queue = await runReleaseQueue(deps);

@@ -102,6 +102,25 @@ const KEPT: Record<string, string> = {
   "You'd have made the All Cyprus x Team of the Week (x). Get Futty Premium to be eligible.":
     'N4c-1c, team_of_the_week_tick (server sentence)',
   "You've earned the x streak badge. Go Premium to unlock it.": 'N4c-1c, streak_badges_tick (server sentence)',
+  // P4a: La Rouleta. The captain's line is Panos's own sentence (9 December);
+  // the warning is the prompt's ("still needs N teams, cancelled at 24 hours
+  // unless they join"); the push words are the server's stored English, kept
+  // word for word (N4c-1a).
+  'Your team pays x for the La Rouleta, split between its players. With fewer than x, each pays more after the match.':
+    'P4a, the captain\'s line (Panos, 9 December)',
+  "Sign-ups close x hours before kickoff. With fewer than 4 teams then, it's cancelled and everyone gets everything back.":
+    'spec 13, La Rouleta sign-up deadline',
+  'x invited x to a La Rouleta at x on x at x.': 'P4a, la_rouleta_invite (server sentence)',
+  "Your La Rouleta at x on x at x still needs x team. Unless it joins, it's cancelled x hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back.":
+    'P4a, the 24h30 warning (server sentence)',
+  "Your La Rouleta at x on x at x still needs x teams. Unless they join, it's cancelled x hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back.":
+    'P4a, the 24h30 warning (server sentence)',
+  "Your La Rouleta at x on x at x didn't get 4 teams, so it's cancelled. You get everything back.":
+    'P4a, la_rouleta_cancelled (server sentence)',
+  "x's card couldn't be held, so their spot in your La Rouleta at x on x at x is free. Invite a teammate to fill it.":
+    'P4a, la_rouleta_spot_released (server sentence)',
+  "We couldn't hold x for your La Rouleta at x on x at x. Update your card, or your spot is released x hours before kickoff.":
+    'P4a, la_rouleta_hold_failed (server sentence)',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',

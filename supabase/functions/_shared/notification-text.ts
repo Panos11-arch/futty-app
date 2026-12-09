@@ -43,6 +43,7 @@ export const VALUE_WORDS_MARKER = 'values';
 export const PLURAL_COUNT: Record<string, string> = {
   competition_not_premium: 'players_needed',
   match_score_mismatch: 'tries_left',
+  la_rouleta_needs_teams: 'teams_needed',
 };
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];

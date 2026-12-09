@@ -58,12 +58,12 @@ function world(dies: 'db_error' | 'crash') {
   for (const fn of ['gipedo_lapse_offers', 'gipedo_no_opponent_due', 'gipedo_auto_cancel_due', 'gipedo_settle_from_results', 'losers_pay_settle_from_results']) {
     fake.respond(fn, 0);
   }
-  for (const fn of ['booking_side_b_lapse_due', 'booking_player_lapse_due', 'booking_invites_expire_due', 'booking_no_opponent_due', 'booking_no_opponent_reminder_due', 'booking_no_opponent_auto_cancel_due', 'booking_odd_cent_due', 'losers_pay_count_guarantees']) {
+  for (const fn of ['booking_side_b_lapse_due', 'booking_player_lapse_due', 'booking_invites_expire_due', 'booking_no_opponent_due', 'booking_no_opponent_reminder_due', 'booking_no_opponent_auto_cancel_due', 'booking_odd_cent_due', 'losers_pay_count_guarantees', 'la_rouleta_send_warnings', 'la_rouleta_deadline_tick']) {
     fake.respond(fn, 0);
   }
   for (const fn of ['shares_due_for_capture', 'bookings_past_payment_window', 'guarantees_due_for_hold', 'money_releases_due',
                     'cancellation_work', 'cancellation_fees_due', 'credit_reservations_to_release', 'booking_match_syncs_due',
-                    'gipedo_settlements_due']) {
+                    'gipedo_settlements_due', 'la_rouleta_holds_due', 'la_rouleta_captures_due']) {
     fake.respond(fn, []);
   }
 

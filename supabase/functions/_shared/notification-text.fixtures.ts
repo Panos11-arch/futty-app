@@ -187,6 +187,91 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'Your score was rejected', body: 'Check it and fix it.' },
     el: { title: 'Your score was rejected', body: 'Check it and fix it.' },
   },
+  // P4a: La Rouleta, written with the values from the start (Sat 19 Dec 2026).
+  {
+    name: 'la_rouleta_invite',
+    type: 'la_rouleta_invite',
+    title: 'La Rouleta invite',
+    body: 'Maria invited Kato Lions to a La Rouleta at Kato Park on Sat 19 Dec at 18:00.',
+    data: { words: 'values', bookingId: 'b1', teamId: 't1', name: 'Maria', team: 'Kato Lions', venue: 'Kato Park', day: '2026-12-19', time: '18:00' },
+    en: { title: 'La Rouleta invite', body: 'Maria invited Kato Lions to a La Rouleta at Kato Park on Sat 19 Dec at 18:00.' },
+    el: {
+      title: 'Πρόσκληση σε La Rouleta',
+      body: 'Maria: πρόσκληση για την ομάδα Kato Lions σε La Rouleta στο Kato Park, Σάβ 19 Δεκ στις 18:00.',
+    },
+  },
+  {
+    name: 'la_rouleta_needs_teams, one team',
+    type: 'la_rouleta_needs_teams',
+    title: 'La Rouleta needs teams',
+    body: "Your La Rouleta at Kato Park on Sat 19 Dec at 18:00 still needs 1 team. Unless it joins, it's cancelled 24 hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back.",
+    data: { words: 'values', bookingId: 'b1', teams_needed: 1, venue: 'Kato Park', day: '2026-12-19', time: '18:00', hours: 24 },
+    en: {
+      title: 'La Rouleta needs teams',
+      body: "Your La Rouleta at Kato Park on Sat 19 Dec at 18:00 still needs 1 team. Unless it joins, it's cancelled 24 hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back.",
+    },
+    el: {
+      title: 'Το La Rouleta χρειάζεται ομάδες',
+      body: 'Το La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, χρειάζεται ακόμα 1 ομάδα. Αν δεν μπει, ακυρώνεται 24 ώρες πριν την έναρξη και όλοι παίρνουν πίσω όλα τα χρήματα. Ένας αρχηγός μπορεί να ακυρώσει την ομάδα του τώρα και να πάρει πίσω όλα τα χρήματα.',
+    },
+  },
+  {
+    name: 'la_rouleta_needs_teams, two teams',
+    type: 'la_rouleta_needs_teams',
+    title: 'La Rouleta needs teams',
+    body: "Your La Rouleta at Kato Park on Sat 19 Dec at 18:00 still needs 2 teams. Unless they join, it's cancelled 24 hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back.",
+    data: { words: 'values', teams_needed: 2, venue: 'Kato Park', day: '2026-12-19', time: '18:00', hours: 24 },
+    en: {
+      title: 'La Rouleta needs teams',
+      body: "Your La Rouleta at Kato Park on Sat 19 Dec at 18:00 still needs 2 teams. Unless they join, it's cancelled 24 hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back.",
+    },
+    el: {
+      title: 'Το La Rouleta χρειάζεται ομάδες',
+      body: 'Το La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, χρειάζεται ακόμα 2 ομάδες. Αν δεν μπουν, ακυρώνεται 24 ώρες πριν την έναρξη και όλοι παίρνουν πίσω όλα τα χρήματα. Ένας αρχηγός μπορεί να ακυρώσει την ομάδα του τώρα και να πάρει πίσω όλα τα χρήματα.',
+    },
+  },
+  {
+    name: 'la_rouleta_cancelled',
+    type: 'la_rouleta_cancelled',
+    title: 'La Rouleta cancelled',
+    body: "Your La Rouleta at Kato Park on Sat 19 Dec at 18:00 didn't get 4 teams, so it's cancelled. You get everything back.",
+    data: { words: 'values', bookingId: 'b1', venue: 'Kato Park', day: '2026-12-19', time: '18:00' },
+    en: { title: 'La Rouleta cancelled', body: "Your La Rouleta at Kato Park on Sat 19 Dec at 18:00 didn't get 4 teams, so it's cancelled. You get everything back." },
+    el: {
+      title: 'Το La Rouleta ακυρώθηκε',
+      body: 'Το La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, δεν συμπλήρωσε 4 ομάδες, οπότε ακυρώθηκε. Παίρνεις πίσω όλα τα χρήματα.',
+    },
+  },
+  {
+    name: 'la_rouleta_spot_released',
+    type: 'la_rouleta_spot_released',
+    title: 'A La Rouleta spot is free',
+    body: "Nikos's card couldn't be held, so their spot in your La Rouleta at Kato Park on Sat 19 Dec at 18:00 is free. Invite a teammate to fill it.",
+    data: { words: 'values', bookingId: 'b1', name: 'Nikos', venue: 'Kato Park', day: '2026-12-19', time: '18:00' },
+    en: {
+      title: 'A La Rouleta spot is free',
+      body: "Nikos's card couldn't be held, so their spot in your La Rouleta at Kato Park on Sat 19 Dec at 18:00 is free. Invite a teammate to fill it.",
+    },
+    el: {
+      title: 'Ελεύθερη θέση στο La Rouleta',
+      body: 'Nikos: η κάρτα δεν δεσμεύτηκε, οπότε η θέση στο La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, είναι ελεύθερη. Κάλεσε έναν συμπαίκτη να την πάρει.',
+    },
+  },
+  {
+    name: 'la_rouleta_hold_failed',
+    type: 'la_rouleta_hold_failed',
+    title: "Your card couldn't be held",
+    body: "We couldn't hold €12.00 for your La Rouleta at Kato Park on Sat 19 Dec at 18:00. Update your card, or your spot is released 24 hours before kickoff.",
+    data: { words: 'values', bookingId: 'b1', amount_cents: 1200, venue: 'Kato Park', day: '2026-12-19', time: '18:00', hours: 24 },
+    en: {
+      title: "Your card couldn't be held",
+      body: "We couldn't hold €12.00 for your La Rouleta at Kato Park on Sat 19 Dec at 18:00. Update your card, or your spot is released 24 hours before kickoff.",
+    },
+    el: {
+      title: 'Η κάρτα σου δεν δεσμεύτηκε',
+      body: `Δεν μπορέσαμε να δεσμεύσουμε 12,00${NBSP}€ για το La Rouleta στο Kato Park, Σάβ 19 Δεκ στις 18:00. Ενημέρωσε την κάρτα σου, αλλιώς η θέση σου ελευθερώνεται 24 ώρες πριν την έναρξη.`,
+    },
+  },
   // ---- N4c-1b: community, friends, teams, moderation, squad posts, games ----
   {
     name: 'friend_request',

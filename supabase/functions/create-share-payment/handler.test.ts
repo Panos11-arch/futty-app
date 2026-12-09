@@ -416,3 +416,23 @@ Deno.test('a booking made before P4a: its hold is card only too', async () => {
   deepStrictEqual(params.payment_method_types, ['card']);
   strictEqual(params.automatic_payment_methods, undefined);
 });
+
+// P4a: a La Rouleta player before confirmation: his card is saved and
+// checked (a SetupIntent), nothing charged; it is held 7 days before kickoff.
+Deno.test('a La Rouleta share before confirmation: a SetupIntent, card only, nothing charged', async () => {
+  const { db, stripe, deps } = setup(plan({
+    payment_mode: 'each_pays_responsible', needs_saved_card: true, amount_cents: 0, pitch_cents: 1200, fee_cents: 0,
+  }));
+  stripe.respond('setupIntents.create', { id: 'seti_rl', client_secret: 'seti_rl_secret' });
+
+  const res = await createSharePayment(deps, caller, { shareId: 's1' });
+
+  deepStrictEqual(res, {
+    status: 200,
+    body: { setupIntentClientSecret: 'seti_rl_secret', customerId: 'cus_1', amountCents: 0, cashCents: 0, creditCents: 0 },
+  });
+  const [setup_] = stripe.callsTo('setupIntents.create');
+  strictEqual(setup_.params?.usage, 'off_session');
+  strictEqual(stripe.callsTo('paymentIntents.create').length, 0, 'nothing charged now');
+  strictEqual(db.callsTo('attach_share_setup')[0].args.p_setup_intent_id, 'seti_rl');
+});

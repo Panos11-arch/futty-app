@@ -61,6 +61,8 @@ Deno.test('idempotency keys are built from our ids and stable on retry', () => {
   strictEqual(idempotencyKeys.guaranteeHold('g1', 'pm_1', 1), 'guarantee-g1-pm_1-attempt-1');
   strictEqual(idempotencyKeys.guaranteeCard('g1', 'pm_1'), 'guarantee-card-g1-after-pm_1');
   strictEqual(idempotencyKeys.guaranteeCard('g1', null), 'guarantee-card-g1-after-none');
+  strictEqual(idempotencyKeys.rouletaHold('s1', 'pm_1', 1), 'rouleta-hold-s1-pm_1-attempt-1', 'P4a: a La Rouleta hold');
+  strictEqual(idempotencyKeys.rouletaCapture('s1'), 'rouleta-capture-s1', 'P4a: its share taken once');
   strictEqual(idempotencyKeys.customer('p1'), 'customer-p1');
   strictEqual(idempotencyKeys.shareCardSetup('s1', 'cash', null), 'setup-share-s1-cash-after-none');
   strictEqual(idempotencyKeys.shareCardSetup('s1', 'card', null, 'seti_old'), 'setup-share-s1-card-after-none-setup-seti_old');
