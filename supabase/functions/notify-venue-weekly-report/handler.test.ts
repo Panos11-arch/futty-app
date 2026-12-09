@@ -358,9 +358,9 @@ Deno.test('the email in Greek: words, money and dates as the app writes them', (
   match(text, /^Τετ\s+–$/m);
   match(text, /^Βαθμολογία: 4,6 από 5, με 18 βαθμολογίες$/m);
   match(text, /^Οικονομικά: οι χρεώσεις Futty και Stripe δεν είναι μέρος των εσόδων σου\.$/m);
-  match(text, /^Δες περισσότερα στο Futty: «Διαχείριση γηπέδου», «Στατιστικά»\.$/m);
+  match(text, /^Δες περισσότερα στο Futty: «Διαχείριση γηπέδου» › «Στατιστικά»\.$/m);
   match(text, /^Στέλνεται κάθε Δευτέρα στις 08:00, ώρα Κύπρου\.$/m);
-  match(text, /«Εβδομαδιαίο email» στη «Διαχείριση γηπέδου», «Στατιστικά»\.$/m);
+  match(text, /^Για να μη λαμβάνεις αυτά τα email, απενεργοποίησε το «Εβδομαδιαίο email» στη «Διαχείριση γηπέδου» › «Στατιστικά»\.$/m);
   // No English left in the words (the venue's name and Futty, Stripe are names).
   ok(!/\b(Last week|Bookings|Total|Monday|Cyprus|pts|full|Rating)\b/.test(text), text);
 
@@ -373,7 +373,7 @@ Deno.test('the email in Greek: words, money and dates as the app writes them', (
   match(html, />Προηγούμενη εβδομάδα</);
   match(html, />Δευ</);
   match(html, /<h2[^>]*>Βαθμολογία<\/h2><p[^>]*>4,6 από 5, με 18 βαθμολογίες<\/p>/);
-  match(html, /«Διαχείριση γηπέδου», «Στατιστικά»/);
+  match(html, /«Διαχείριση γηπέδου» › «Στατιστικά»/);
   ok(!/Last week|Monday|Cyprus time/.test(html), 'no English in the HTML');
 });
 
