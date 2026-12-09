@@ -86,6 +86,10 @@ const KEPT: Record<string, string> = {
     'N4c-1a, a tournament game (server sentence)',
   'Neither team had enough players with Premium at kickoff. The organiser will set the result.':
     'N4c-1a, a tournament game (server sentence)',
+  // N4c-2a: the Monday venue email's own sentences (an email, not a screen),
+  // kept word for word in the email words.
+  'Money: Futty and Stripe fees are not part of your revenue.': 'N4c-2a, the Monday venue email (fees)',
+  'To stop these emails, turn off Weekly email in Venue dashboard, Insights.': 'N4c-2a, the Monday venue email (stop)',
   // N4c-1b: admin_moderate's statements of reasons (DSA: what, why, how to
   // appeal, and a suspension's exact end) and notify_squad_post_created's
   // sentence, kept word for word in the push words.

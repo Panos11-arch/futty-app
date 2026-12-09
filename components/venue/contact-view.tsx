@@ -6,19 +6,34 @@
 // server checks the caller and every value (set_venue_contact). Blank clears
 // a field. The email is read from venue_weekly_email_settings, never from the
 // public venue page.
-import { useState } from 'react';
+//
+// N4c-2a: under the email, the language the Monday email is written in
+// (decision 4, Panos, 8 December: Greek by default), for that venue's staff
+// only; set_venue_email_language checks the caller. It saves on tap
+// (Dimitris, 9 December), not with Save contact, and its two options read
+// «Ελληνικά» and "English" in every language (Dimitris, 9 December).
+import { useRef, useState } from 'react';
+import { View } from 'react-native';
 
-import { Banner, Button, SectionHeader, TextField } from '@/components/ui';
+import { Banner, Button, SectionHeader, SegmentedControl, Text, TextField } from '@/components/ui';
 import { SetupFrame, type FrameState } from '@/components/venue/setup-parts';
+import { space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
 import { t, useTranslation } from '@/lib/i18n';
-import { fetchWeeklyEmailSettings, saveVenueContact, type VenueContact } from '@/lib/venue-contact';
+import {
+  fetchWeeklyEmailSettings,
+  saveVenueContact,
+  setEmailLanguage,
+  type EmailLanguage,
+  type VenueContact,
+} from '@/lib/venue-contact';
 import { useVenuePage } from '@/lib/use-venue-page';
+import { makeStyles } from '@/lib/theme';
 
 export function ContactView({ venueId }: { venueId: string }) {
   const { state, reload } = useVenuePage(venueId);
   const settings = useLoad(`weekly-email|${venueId}`, () => fetchWeeklyEmailSettings(venueId));
-  const frame: FrameState<VenueContact> =
+  const frame: FrameState<VenueContact & { email_language: EmailLanguage }> =
     state.status === 'ready' && settings.state.status === 'ready'
       ? {
           status: 'ready',
@@ -27,6 +42,7 @@ export function ContactView({ venueId }: { venueId: string }) {
             website: state.data.venue.website,
             google_review_url: state.data.venue.google_review_url ?? null,
             email: settings.state.data.email,
+            email_language: settings.state.data.email_language,
           },
         }
       : state.status === 'loading' || settings.state.status === 'loading'
@@ -43,6 +59,10 @@ export function ContactView({ venueId }: { venueId: string }) {
         <ContactForm
           initial={setup}
           onSave={(phone, website, review, email) => saveVenueContact(venueId, phone, website, review, email)}
+          language={{
+            initial: setup.email_language,
+            onChange: (language) => setEmailLanguage(venueId, language),
+          }}
         />
       )}
     </SetupFrame>
@@ -52,8 +72,11 @@ export function ContactView({ venueId }: { venueId: string }) {
 export function ContactForm({
   initial,
   onSave,
+  language,
 }: {
   initial: VenueContact;
+  /** N4c-2a: the Monday email's language, saved on tap. */
+  language?: EmailLanguageProps;
   onSave: (
     phone: string,
     website: string,
@@ -143,8 +166,65 @@ export function ContactForm({
         autoCapitalize="none"
         autoCorrect={false}
       />
+      {language ? <EmailLanguageSetting initial={language.initial} onChange={language.onChange} /> : null}
       {result ? <Banner tone={result.tone} message={result.message} /> : null}
       <Button testID="venue-contact-save" label={t('venueSetup.contact.save')} loading={busy} onPress={save} />
     </>
   );
 }
+
+type EmailLanguageProps = {
+  initial: EmailLanguage;
+  /** Saves the choice; returns the refusal in words, or null. */
+  onChange: (language: EmailLanguage) => Promise<string | null>;
+};
+
+/**
+ * N4c-2a: Greek or English, for the Monday email. The choice shows at once
+ * and is saved; a refusal puts the last saved choice back with one line.
+ */
+export function EmailLanguageSetting({ initial, onChange }: EmailLanguageProps) {
+  const { t } = useTranslation();
+  const styles = useStyles();
+  const [value, setValue] = useState<EmailLanguage>(initial);
+  const [error, setError] = useState<string | null>(null);
+  const saving = useRef(false);
+
+  async function choose(next: EmailLanguage) {
+    if (saving.current) return;
+    saving.current = true;
+    const before = value;
+    setValue(next);
+    setError(null);
+    const refusal = await onChange(next);
+    saving.current = false;
+    if (refusal) {
+      setValue(before);
+      setError(refusal);
+    }
+  }
+
+  return (
+    <View style={styles.setting}>
+      <Text variant="callout">{t('venueSetup.contact.emailLanguage')}</Text>
+      <SegmentedControl<EmailLanguage>
+        accessibilityLabel={t('venueSetup.contact.emailLanguage')}
+        value={value}
+        onChange={(next) => void choose(next)}
+        options={[
+          { value: 'el', label: t('venueSetup.contact.languages.el'), testID: 'contact-email-language-el' },
+          { value: 'en', label: t('venueSetup.contact.languages.en'), testID: 'contact-email-language-en' },
+        ]}
+      />
+      {error ? (
+        <Text variant="caption" tone="danger">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const useStyles = makeStyles(() => ({
+  setting: { gap: space.xs },
+}));

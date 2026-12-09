@@ -12,9 +12,19 @@
 //
 // Every number comes from venue_weekly_kpis_internal (SQL); this file only
 // lays them out. Aggregates only: no player names, emails or phones.
+//
+// N4c-2a: written in the venue's email language (decision 4, Panos,
+// 8 December: set next to the contact email, Greek by default), returned by
+// venue_weekly_reports_due. Every word comes from the email group of
+// lib/i18n/en.json and el.json (_shared/email-words.ts, generated); money and
+// dates as the app writes them (decisions A and B): "€6.45" / "6,45 €",
+// "Monday 7 January" / «Δευτέρα 7 Ιανουαρίου». English is today's email,
+// word for word.
 import { CYPRUS_TIME_ZONE, cyprusToday } from '../_shared/cyprus-time.ts';
 import { type Db, rpc } from '../_shared/db.ts';
-import { euros } from '../_shared/rules.ts';
+import { dateParts, decimalFor, emailWords, type Language, weekdayWord } from '../_shared/email-text.ts';
+import { formatEurosFor } from '../_shared/money-format.ts';
+import { wordsLanguage } from '../_shared/notification-text.ts';
 import type { Email } from '../notify-urgent-reports/handler.ts';
 
 export type DayOccupancy = { day: string; booked_h: number; open_h: number; pct: number | null };
@@ -41,7 +51,8 @@ export type WeeklyKpis = {
   rating: { average: number; count: number } | null;
 };
 
-export type DueVenue = { venue_id: string; venue_name: string; email: string };
+/** email_language: 'el' or 'en' (SQL's check); anything else is written in English. */
+export type DueVenue = { venue_id: string; venue_name: string; email: string; email_language: string };
 
 export type SendTo = (to: string, email: Email) => Promise<void>;
 
@@ -76,17 +87,6 @@ export function cyprusHour(now: Date): number {
   );
 }
 
-const dayMonth = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long' }).format(new Date(`${day}T00:00:00Z`));
-const longDate = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
-const weekday = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${day}T00:00:00Z`));
-const longWeekday = (day: string) =>
-  new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC', weekday: 'long' }).format(new Date(`${day}T00:00:00Z`));
-
 const signed = (n: number, unit = '') => `${n > 0 ? '+' : n < 0 ? '−' : ''}${Math.abs(n)}${unit}`;
 
 /** A count's change: the difference. */
@@ -98,10 +98,10 @@ export function moneyChange(now: number, before: number): string {
   return signed(Math.round(((now - before) * 100) / before), '%');
 }
 
-/** How full's change: the difference in points. */
-export function pointsChange(now: number | null, before: number | null): string {
+/** How full's change: the difference in points ("+3 pts" / "+3 μον."). */
+export function pointsChange(now: number | null, before: number | null, language: Language = 'en'): string {
   if (now === null || before === null) return NONE;
-  return signed(now - before, ' pts');
+  return emailWords(language, 'venueWeekly.points', { value: signed(now - before) });
 }
 
 const pct = (value: number | null) => (value === null ? NONE : `${value}%`);
@@ -124,6 +124,9 @@ type Row = { label: string; now: string; then: string; change: string; sub?: boo
 
 type Section = { title: string; rows: Row[] };
 
+/** The column heads: last week, the week before, the change. */
+type Heads = [string, string, string];
+
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
@@ -135,10 +138,10 @@ const LINE = '#e5e7eb';
 const cell = (content: string, align: 'left' | 'right' | 'center', extra = '') =>
   `<td align="${align}" style="padding:8px 0 8px ${align === 'left' ? '0' : '12px'};border-top:1px solid ${LINE};${extra}">${content}</td>`;
 
-function htmlSection(section: Section): string {
+function htmlSection(section: Section, heads: Heads): string {
   // Fixed widths, so the columns line up from one section to the next.
-  const head = ([['Last week', '22%'], ['Week before', '24%'], ['Change', '18%']] as const)
-    .map(([h, w]) => `<th align="right" width="${w}" style="padding:0 0 6px 12px;font-weight:600;font-size:12px;color:${MUTED};white-space:nowrap">${h}</th>`)
+  const head = ([[heads[0], '22%'], [heads[1], '24%'], [heads[2], '18%']] as const)
+    .map(([h, w]) => `<th align="right" width="${w}" style="padding:0 0 6px 12px;font-weight:600;font-size:12px;color:${MUTED};white-space:nowrap">${escapeHtml(h)}</th>`)
     .join('');
   const rows = section.rows
     .map((r) => {
@@ -157,17 +160,21 @@ function htmlSection(section: Section): string {
   );
 }
 
-function textSection(section: Section): string[] {
+function textSection(section: Section, heads: Heads): string[] {
   return [
     section.title,
     ...table([
-      ['', 'Last week', 'Week before', 'Change'],
+      ['', ...heads],
       ...section.rows.map((r) => [`${r.sub ? '  ' : ''}${r.label}`, r.now, r.then, r.change]),
     ]),
   ];
 }
 
-export function toEmail(venueName: string, week: WeeklyKpis, before: WeeklyKpis): Email {
+export function toEmail(venueName: string, week: WeeklyKpis, before: WeeklyKpis, language: Language = 'en'): Email {
+  const w = (key: string, params: Record<string, string | number> = {}) => emailWords(language, `venueWeekly.${key}`, params);
+  const euros = (cents: number) => formatEurosFor(cents, language);
+  const weekday = (day: string) => weekdayWord(day, language, 'short');
+  const heads: Heads = [w('lastWeek'), w('weekBefore'), w('change')];
   const count = (label: string, now: number, then: number): Row => ({
     label,
     now: String(now),
@@ -188,82 +195,99 @@ export function toEmail(venueName: string, week: WeeklyKpis, before: WeeklyKpis)
 
   const sections: Section[] = [
     {
-      title: 'Bookings',
+      title: w('sections.bookings'),
       rows: [
-        count('Bookings made', week.bookings.made, before.bookings.made),
-        count('Played', week.bookings.played, before.bookings.played),
-        count('Cancelled', week.bookings.cancelled, before.bookings.cancelled),
-        count('No-shows', week.no_shows, before.no_shows),
+        count(w('rows.made'), week.bookings.made, before.bookings.made),
+        count(w('rows.played'), week.bookings.played, before.bookings.played),
+        count(w('rows.cancelled'), week.bookings.cancelled, before.bookings.cancelled),
+        count(w('rows.noShows'), week.no_shows, before.no_shows),
       ],
     },
     {
-      title: 'Money',
+      title: w('sections.money'),
       rows: [
-        money('Total', week.revenue_cents, before.revenue_cents),
-        money('App card', s.app_card, b.app_card, true),
-        money('App cash', s.app_cash, b.app_cash, true),
-        money('Walk-in', s.walk_in, b.walk_in, true),
-        money('Phone', s.phone, b.phone, true),
+        money(w('rows.total'), week.revenue_cents, before.revenue_cents),
+        money(w('rows.appCard'), s.app_card, b.app_card, true),
+        money(w('rows.appCash'), s.app_cash, b.app_cash, true),
+        money(w('rows.walkIn'), s.walk_in, b.walk_in, true),
+        money(w('rows.phone'), s.phone, b.phone, true),
       ],
     },
     {
-      title: 'How they booked',
+      title: w('sections.howBooked'),
       rows: [
-        count('Booked in Futty', week.app_bookings, before.app_bookings),
-        count('Walk-in', week.counter_bookings.walk_in, before.counter_bookings.walk_in),
-        count('Phone', week.counter_bookings.phone, before.counter_bookings.phone),
+        count(w('rows.app'), week.app_bookings, before.app_bookings),
+        count(w('rows.walkIn'), week.counter_bookings.walk_in, before.counter_bookings.walk_in),
+        count(w('rows.phone'), week.counter_bookings.phone, before.counter_bookings.phone),
       ],
     },
     {
-      title: 'How full',
-      rows: [{ label: 'Whole week', now: pct(o.pct), then: pct(before.occupancy.pct), change: pointsChange(o.pct, before.occupancy.pct) }],
+      title: w('sections.howFull'),
+      rows: [
+        {
+          label: w('rows.wholeWeek'),
+          now: pct(o.pct),
+          then: pct(before.occupancy.pct),
+          change: pointsChange(o.pct, before.occupancy.pct, language),
+        },
+      ],
     },
   ];
 
-  const dates = `Monday ${dayMonth(week.week_start)} to Sunday ${longDate(week.week_end)}, Cyprus time.`;
+  const start = dateParts(week.week_start, language);
+  const end = dateParts(week.week_end, language);
+  const dates = w('dates', {
+    startDate: start.date,
+    startMonth: start.month,
+    endDate: end.date,
+    endMonth: end.month,
+    year: end.year,
+  });
   // Decision 6 (Panos, 6 December): left out when nothing was booked all week.
   const picks: [string, string][] = o.busiest && o.quietest
     ? [
-      ['Busiest', `${longWeekday(o.busiest.day)}, ${o.busiest.pct}% full`],
-      ['Quietest', `${longWeekday(o.quietest.day)}, ${o.quietest.pct}% full`],
+      [w('busiest'), w('dayFull', { weekday: weekdayWord(o.busiest.day, language, 'long'), pct: o.busiest.pct })],
+      [w('quietest'), w('dayFull', { weekday: weekdayWord(o.quietest.day, language, 'long'), pct: o.quietest.pct })],
     ]
     : [];
   // N3: shown only once the venue has enough ratings (venue_rating).
-  const rating = week.rating ? `Rating: ${week.rating.average} of 5 from ${week.rating.count} ratings` : null;
-  const footer = [
-    'Money: Futty and Stripe fees are not part of your revenue.',
-    'See more in Futty: Venue dashboard, Insights.',
-    'Sent every Monday at 08:00, Cyprus time.',
-    'To stop these emails, turn off Weekly email in Venue dashboard, Insights.',
-  ];
+  const ratingParams = week.rating
+    ? { average: decimalFor(week.rating.average, language), count: week.rating.count }
+    : null;
+  const rating = ratingParams ? w('ratingLine', ratingParams) : null;
+  const footerText = [w('feesNote'), w('seeMore'), w('schedule'), w('stop')];
+  const footer = footerText.map(escapeHtml);
+  const title = w('title', { venue: venueName });
 
   // ---- Plain text ----
-  const lines = [`Your week at ${venueName}`, dates];
-  for (const section of sections) lines.push('', ...textSection(section));
+  const lines = [title, dates];
+  for (const section of sections) lines.push('', ...textSection(section, heads));
   if (picks.length) lines.push('', ...table(picks));
-  lines.push('', 'How full, by day', ...table(o.by_day.map((d) => [weekday(d.day), pct(d.pct)])));
+  lines.push('', w('byDay'), ...table(o.by_day.map((d) => [weekday(d.day), pct(d.pct)])));
   if (rating) lines.push('', rating);
-  lines.push('', footer[0], footer[1], '', footer[2], footer[3]);
+  lines.push('', footerText[0], footerText[1], '', footerText[2], footerText[3]);
 
   // ---- HTML ----
   const days = o.by_day;
   const byDay =
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:12px;font-size:14px;color:${INK}">` +
-    `<tr>${days.map((d) => `<td align="center" style="padding:0 0 4px;font-size:12px;color:${MUTED}">${weekday(d.day)}</td>`).join('')}</tr>` +
+    `<tr>${days.map((d) => `<td align="center" style="padding:0 0 4px;font-size:12px;color:${MUTED}">${escapeHtml(weekday(d.day))}</td>`).join('')}</tr>` +
     `<tr>${days.map((d) => cell(pct(d.pct), 'center', 'padding-left:0;font-variant-numeric:tabular-nums')).join('')}</tr></table>`;
   const pickRows = picks
-    .map(([label, value]) => `<tr>${cell(label, 'left', `color:${MUTED};width:90px`)}${cell(escapeHtml(value), 'left', 'padding-left:12px')}</tr>`)
+    .map(([label, value]) => `<tr>${cell(escapeHtml(label), 'left', `color:${MUTED};width:90px`)}${cell(escapeHtml(value), 'left', 'padding-left:12px')}</tr>`)
     .join('');
   const html = [
     `<div style="margin:0 auto;max-width:560px;padding:16px;font-family:${FONT};color:${INK};line-height:1.4">`,
-    `<h1 style="margin:0 0 4px;font-size:22px">Your week at ${escapeHtml(venueName)}</h1>`,
-    `<p style="margin:0;color:${MUTED};font-size:14px">${dates}</p>`,
-    ...sections.map(htmlSection),
+    `<h1 style="margin:0 0 4px;font-size:22px">${escapeHtml(title)}</h1>`,
+    `<p style="margin:0;color:${MUTED};font-size:14px">${escapeHtml(dates)}</p>`,
+    ...sections.map((section) => htmlSection(section, heads)),
     pickRows
       ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin-top:12px;font-size:15px">${pickRows}</table>`
       : '',
     byDay,
-    rating ? `<h2 style="margin:28px 0 8px;font-size:16px">Rating</h2><p style="margin:0;font-size:15px">${escapeHtml(rating.replace('Rating: ', ''))}</p>` : '',
+    ratingParams
+      ? `<h2 style="margin:28px 0 8px;font-size:16px">${escapeHtml(w('rating'))}</h2><p style="margin:0;font-size:15px">${escapeHtml(w('ratingValue', ratingParams))}</p>`
+      : '',
     `<p style="margin:32px 0 0;color:${MUTED};font-size:13px">${footer[0]}<br>${footer[1]}</p>`,
     `<p style="margin:12px 0 0;color:${MUTED};font-size:13px">${footer[2]}<br>${footer[3]}</p>`,
     '</div>',
@@ -271,8 +295,8 @@ export function toEmail(venueName: string, week: WeeklyKpis, before: WeeklyKpis)
 
   const subject =
     o.pct === null
-      ? `Your week at ${venueName}: ${week.bookings.made} bookings`
-      : `Your week at ${venueName}: ${week.bookings.made} bookings, ${o.pct}% full`;
+      ? w('subject', { venue: venueName, count: week.bookings.made })
+      : w('subjectFull', { venue: venueName, count: week.bookings.made, pct: o.pct });
   return { subject, text: lines.join('\n'), html };
 }
 
@@ -306,7 +330,7 @@ export async function sendVenueWeeklyReports(deps: Deps): Promise<Summary> {
         p_venue_id: venue.venue_id,
         p_week_start: addDays(week, -7),
       });
-      await deps.sendTo(venue.email, toEmail(venue.venue_name, kpis, before));
+      await deps.sendTo(venue.email, toEmail(venue.venue_name, kpis, before, wordsLanguage(venue.email_language)));
       summary.sent += 1;
     } catch (err) {
       // Not sent: give the week back so the next run tries again.

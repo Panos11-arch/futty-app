@@ -4510,7 +4510,12 @@
       "website": "Ιστότοπος",
       "reviewLink": "Σύνδεσμος κριτικών Google",
       "email": "Email",
-      "save": "Αποθήκευση στοιχείων"
+      "save": "Αποθήκευση στοιχείων",
+      "emailLanguage": "Γλώσσα email",
+      "languages": {
+        "el": "Ελληνικά",
+        "en": "English"
+      }
     },
     "amenities": {
       "other": "Άλλο",
@@ -4729,5 +4734,51 @@
     "afterGameBadge": "Μετά τον αγώνα",
     "player": "Άτομο",
     "km": "{km} χλμ"
+  },
+  "email": {
+    "venueWeekly": {
+      "subject_one": "{venue}: η εβδομάδα σου, {count} κράτηση",
+      "subject_other": "{venue}: η εβδομάδα σου, {count} κρατήσεις",
+      "subjectFull_one": "{venue}: η εβδομάδα σου, {count} κράτηση, πληρότητα {pct}%",
+      "subjectFull_other": "{venue}: η εβδομάδα σου, {count} κρατήσεις, πληρότητα {pct}%",
+      "title": "{venue}: η εβδομάδα σου",
+      "dates": "Δευτέρα {startDate} {startMonth} έως Κυριακή {endDate} {endMonth} {year}, ώρα Κύπρου.",
+      "lastWeek": "Προηγούμενη εβδομάδα",
+      "weekBefore": "Πριν από αυτή",
+      "change": "Αλλαγή",
+      "sections": {
+        "bookings": "Κρατήσεις",
+        "money": "Οικονομικά",
+        "howBooked": "Τρόπος κράτησης",
+        "howFull": "Πληρότητα"
+      },
+      "rows": {
+        "made": "Κρατήσεις που έγιναν",
+        "played": "Παίχτηκαν",
+        "cancelled": "Ακυρώθηκαν",
+        "noShows": "Απουσίες",
+        "total": "Σύνολο",
+        "appCard": "Κάρτα μέσω εφαρμογής",
+        "appCash": "Μετρητά μέσω εφαρμογής",
+        "walkIn": "Επί τόπου",
+        "phone": "Τηλέφωνο",
+        "app": "Μέσω Futty",
+        "wholeWeek": "Όλη η εβδομάδα"
+      },
+      "busiest": "Πιο γεμάτη",
+      "quietest": "Πιο ήσυχη",
+      "dayFull": "{weekday}, πληρότητα {pct}%",
+      "byDay": "Πληρότητα ανά ημέρα",
+      "rating": "Βαθμολογία",
+      "ratingLine_one": "Βαθμολογία: {average} από 5, με {count} βαθμολογία",
+      "ratingLine_other": "Βαθμολογία: {average} από 5, με {count} βαθμολογίες",
+      "ratingValue_one": "{average} από 5, με {count} βαθμολογία",
+      "ratingValue_other": "{average} από 5, με {count} βαθμολογίες",
+      "points": "{value} μον.",
+      "feesNote": "Οικονομικά: οι χρεώσεις Futty και Stripe δεν είναι μέρος των εσόδων σου.",
+      "seeMore": "Δες περισσότερα στο Futty: «Διαχείριση γηπέδου» › «Στατιστικά».",
+      "schedule": "Στέλνεται κάθε Δευτέρα στις 08:00, ώρα Κύπρου.",
+      "stop": "Για να μη λαμβάνεις αυτά τα email, απενεργοποίησε το «Εβδομαδιαίο email» στη «Διαχείριση γηπέδου» › «Στατιστικά»."
+    }
   }
 }

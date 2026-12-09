@@ -1,4 +1,4 @@
-import { contactError, fetchWeeklyEmailSettings, saveVenueContact, setWeeklyReport } from './venue-contact';
+import { contactError, fetchWeeklyEmailSettings, saveVenueContact, setEmailLanguage, setWeeklyReport } from './venue-contact';
 
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
@@ -75,8 +75,15 @@ describe('N1: the contact email and the weekly email', () => {
   });
 
   it('reads the email and the switch from the staff-only settings', async () => {
-    mockRpc.mockResolvedValue({ data: { email: 'desk@arena.example.com', weekly_report_on: false }, error: null });
-    expect(await fetchWeeklyEmailSettings('v1')).toEqual({ email: 'desk@arena.example.com', weekly_report_on: false });
+    mockRpc.mockResolvedValue({
+      data: { email: 'desk@arena.example.com', weekly_report_on: false, email_language: 'en' },
+      error: null,
+    });
+    expect(await fetchWeeklyEmailSettings('v1')).toEqual({
+      email: 'desk@arena.example.com',
+      weekly_report_on: false,
+      email_language: 'en',
+    });
     expect(mockRpc).toHaveBeenCalledWith('venue_weekly_email_settings', { p_venue_id: 'v1' });
   });
 
@@ -91,5 +98,27 @@ describe('N1: the contact email and the weekly email', () => {
     expect(mockRpc).toHaveBeenCalledWith('set_venue_weekly_report', { p_venue_id: 'v1', p_on: false });
     mockRpc.mockResolvedValue({ data: null, error: { message: 'not_venue_staff' } });
     expect(await setWeeklyReport('v1', true)).toBe('Only this venue’s staff can change this.');
+  });
+});
+
+describe('N4c-2a: the weekly email’s language (decision 4, Panos, 8 December)', () => {
+  it('reads Greek when the server says so, and when it says nothing (its default)', async () => {
+    mockRpc.mockResolvedValue({ data: { email: null, weekly_report_on: true, email_language: 'el' }, error: null });
+    expect((await fetchWeeklyEmailSettings('v1')).email_language).toBe('el');
+    mockRpc.mockResolvedValue({ data: { email: null, weekly_report_on: true }, error: null });
+    expect((await fetchWeeklyEmailSettings('v1')).email_language).toBe('el');
+  });
+
+  it('saves the language for that venue; the server checks the caller is its staff', async () => {
+    mockRpc.mockResolvedValue({ data: 'en', error: null });
+    expect(await setEmailLanguage('v1', 'en')).toBeNull();
+    expect(mockRpc).toHaveBeenCalledWith('set_venue_email_language', { p_venue_id: 'v1', p_language: 'en' });
+  });
+
+  it('a refusal comes back in words', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'not_venue_staff' } });
+    expect(await setEmailLanguage('v1', 'el')).toBe('Only this venue’s staff can change this.');
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'invalid_setting' } });
+    expect(await setEmailLanguage('v1', 'el')).toBe('Something went wrong. Try again.');
   });
 });
