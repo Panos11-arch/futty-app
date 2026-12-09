@@ -122,6 +122,11 @@ begin
          and (v_n.data ->> 'minutes')::integer = 60 and v_n.data ->> 'format' = '5-a-side'
          and v_n.data ->> 'savedSearchId' = v_s::text,
     format('data, got %s', v_n.data);
+  -- N4c-1d: the variant and values the words are built from (the day as venue_notice_day writes it).
+  assert v_n.data ->> 'words' = 'values' and v_n.data ->> 'variant' = 'slot' and v_n.data ->> 'venue' = 'Nuevo Campo'
+     and v_n.data ->> 'notice_longdate' = to_char(v_day, 'YYYY-MM-DD') and v_n.data ->> 'time' = '19:00'
+     and public.venue_notice_day((v_n.data ->> 'notice_longdate')::date) = to_char(v_day, 'FMDay FMDD FMMonth'),
+    format('values, got %s', v_n.data);
 
   -- Running again sends nothing more.
   v_sent := public.venue_notifications_tick();
@@ -233,6 +238,10 @@ begin
   assert v_n.body = format('Lakatamia Five, %s at 20:00: 5-a-side.', to_char(v_day, 'FMDay FMDD FMMonth')),
     format('body, got %s', v_n.body);
   assert v_n.data ->> 'kind' = 'squad_post' and v_n.data ->> 'postId' = v_post::text, format('data, got %s', v_n.data);
+  assert v_n.data ->> 'words' = 'values' and v_n.data ->> 'variant' = 'squad_post' and v_n.data ->> 'venue' = 'Lakatamia Five'
+     and v_n.data ->> 'notice_longdate' = to_char(v_day, 'YYYY-MM-DD') and v_n.data ->> 'time' = '20:00'
+     and v_n.data ->> 'format' = '5-a-side',
+    format('N4c-1d: the values, got %s', v_n.data);
 
   -- A post closed before the tick runs tells nobody.
   insert into public.squad_posts (type, venue_id, scheduled_at, format, posted_by, status, players_needed, total)

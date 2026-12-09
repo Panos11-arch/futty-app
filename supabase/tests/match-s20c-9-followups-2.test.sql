@@ -131,6 +131,7 @@ begin
     assert n.title = 'Offer closed', format('title, got %s', n.title);
     assert n.body = 'S20c9 A1 stopped looking for an opponent.', format('body, got %s', n.body);
     assert n.data ->> 'offerId' = o.id::text and n.data ->> 'bookingId' = bk::text, format('data, got %s', n.data);
+    assert n.data ->> 'words' = 'values' and n.data ->> 'team' = 'S20c9 A1', format('N4c-1d: the values, got %s', n.data);
   end loop;
   assert tests.notified(tests.s20c9('player_b'), 'opponent_search_stopped') = 0, 'B''s player isn''t told';
   assert tests.notified(tests.s20c9('cap_a'), 'opponent_search_stopped') = 0, 'side A''s captain isn''t told';

@@ -193,6 +193,10 @@ begin
   order by created_at desc limit 1;
   assert v_body like '%It''s less than 12 hours to kickoff, so the post stays closed%',
     format('the words say 12 hours, got %s', v_body);
+  -- N4c-1d: a closed post is its own variant; the lead as minutes (720 → "12 hours").
+  assert (select data ->> 'variant' = 'withdrawn_closed' and (data ->> 'lead_minutes')::integer = 720 and data ->> 'words' = 'values'
+          from public.notifications where profile_id = v_home and type = 'gipedo_opponent_left'
+          order by created_at desc limit 1), 'the variant and the lead';
 end $$;
 
 rollback;

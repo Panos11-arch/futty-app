@@ -1575,6 +1575,33 @@
         "oct": "Oct",
         "nov": "Nov",
         "dec": "Dec"
+      },
+      "fullday": "{weekday} {date} {month}",
+      "padday": "{weekday} {date} {month}",
+      "longdate": "{weekday} {date} {month}",
+      "day_digits": "2",
+      "weekdays_long": {
+        "sun": "Sunday",
+        "mon": "Monday",
+        "tue": "Tuesday",
+        "wed": "Wednesday",
+        "thu": "Thursday",
+        "fri": "Friday",
+        "sat": "Saturday"
+      },
+      "months_long": {
+        "jan": "January",
+        "feb": "February",
+        "mar": "March",
+        "apr": "April",
+        "may": "May",
+        "jun": "June",
+        "jul": "July",
+        "aug": "August",
+        "sep": "September",
+        "oct": "October",
+        "nov": "November",
+        "dec": "December"
       }
     },
     "premium_ended": {
@@ -1990,6 +2017,157 @@
     "la_rouleta_hold_failed": {
       "title": "Your card couldn't be held",
       "body": "We couldn't hold {amount} for your La Rouleta at {venue} on {day} at {time}. Update your card, or your spot is released {hours} hours before kickoff."
+    },
+    "durations": {
+      "hours_one": "{count} hour",
+      "hours_other": "{count} hours",
+      "minutes_one": "{count} minute",
+      "minutes_other": "{count} minutes"
+    },
+    "booking_spot_released": {
+      "dropped_out": {
+        "title": "A spot opened up",
+        "body": "A player dropped out of your game at {venue} on {game_fullday} at {time}. Invite someone to fill the spot."
+      },
+      "not_paid": {
+        "title": "A spot opened up",
+        "body": "{name} didn't pay in time for {venue} on {game_fullday} at {time}, so a spot is free again."
+      }
+    },
+    "booking_spot_lapsed": {
+      "title": "Your spot was released",
+      "body": "You didn't pay within {window} for {venue} on {game_fullday} at {time}, so your spot went back to the game."
+    },
+    "venue_closed_new_bookings": {
+      "title": "{venue} has closed new bookings",
+      "body": "Your game on {game_longdate} at {time} is still on."
+    },
+    "booking_pitch_moved": {
+      "title": "Your game moved to {pitches}",
+      "body": "Your game at {venue} on {game_fullday} at {time} is now on {pitches}. Everything else stays the same."
+    },
+    "booking_slot": {
+      "title": "A slot just opened up",
+      "body": "{venue} has a free slot on {day}"
+    },
+    "booking_invite": {
+      "title": "Game invite",
+      "body": "{inviter} invited you to play at {venue} on {game_padday} at {time}."
+    },
+    "opposition_invite": {
+      "you": {
+        "title": "Play against us?",
+        "body": "{inviter} invited you to bring a team and play against them at {venue} on {game_fullday} at {time}."
+      },
+      "team": {
+        "title": "Play against us?",
+        "body": "{inviter} invited your team to play against them at {venue} on {game_fullday} at {time}."
+      }
+    },
+    "opposition_found": {
+      "accepted": {
+        "title": "Opposition found",
+        "body": "{name} accepted your invite for {venue} on {game_fullday} at {time}."
+      },
+      "other_way": {
+        "title": "Opposition found",
+        "body": "{venue} on {game_fullday} at {time} found an opponent another way."
+      }
+    },
+    "opposition_left": {
+      "late": {
+        "title": "The other side cancelled",
+        "body": "{name} cancelled their side of {venue} on {game_fullday} at {time} less than {cutoff} before kickoff. Your game goes ahead."
+      },
+      "slot_yours": {
+        "title": "The slot is yours",
+        "body": "{name} cancelled their half of {venue} on {game_fullday} at {time}. The slot is yours: invite an opponent."
+      },
+      "invite_open": {
+        "title": "Your opponent cancelled",
+        "body": "{name} cancelled their side of {venue} on {game_fullday} at {time}, so your invite is open again."
+      },
+      "pulled_out": {
+        "title": "The other side pulled out",
+        "body": "The other team pulled out. They pay for the pitch, and your hold is released."
+      }
+    },
+    "opposition_lapsed": {
+      "opponent_window": {
+        "title": "Your opponent didn't pay",
+        "body": "{name} didn't pay within {window} for {venue} on {game_fullday} at {time}, so your invite is open again."
+      },
+      "self_window": {
+        "title": "Your place was released",
+        "body": "You didn't pay within {window} for {venue} on {game_fullday} at {time}, so the place went back to the invite."
+      },
+      "opponent_deadline": {
+        "title": "Your opponent didn't pay",
+        "body": "{name} didn't pay before the opposition deadline for {venue} on {game_fullday} at {time}."
+      },
+      "self_deadline": {
+        "title": "Your place was released",
+        "body": "You didn't pay before the opposition deadline for {venue} on {game_fullday} at {time}, so the place was released."
+      }
+    },
+    "opponent_none_left": {
+      "title": "No opponent yet",
+      "body": "No team at your level is free yet. We're still looking."
+    },
+    "opponent_matched": {
+      "title": "You've been matched",
+      "body": "{team_a} v {team_b} at {venue} on {game_fullday} at {time}."
+    },
+    "opponent_pay_now": {
+      "title": "Pay to play",
+      "body": "Both captains accepted {venue} on {game_fullday} at {time}. Pay by {pay_by_time}."
+    },
+    "opponent_search_resumed": {
+      "title": "Looking again",
+      "body": "Your opponent for {venue} on {game_fullday} at {time} dropped out. We're looking for another team."
+    },
+    "opponent_search_stopped": {
+      "title": "Offer closed",
+      "body": "{team} stopped looking for an opponent."
+    },
+    "saved_search_match": {
+      "squad_post": {
+        "title": "A game you were looking for needs players",
+        "body": "{venue}, {notice_longdate} at {time}: {format}."
+      },
+      "slot": {
+        "title": "A pitch you were looking for is free",
+        "body_one": "{venue}, {notice_longdate} at {time}: {format} for {minutes} minutes.",
+        "body_other": "{venue}, {notice_longdate} at {time}: {format} for {minutes} minutes."
+      }
+    },
+    "gipedo_opponent_left": {
+      "withdrawn_reopened": {
+        "title": "Your opponent withdrew",
+        "body": "{team} withdrew their offer for your Gipedo Pano game at {venue} on {game_fullday} at {time}, so your post is open again."
+      },
+      "withdrawn_closed": {
+        "title": "Your opponent withdrew",
+        "body": "{team} withdrew their offer for your Gipedo Pano game at {venue} on {game_fullday} at {time}, It's less than {lead} to kickoff, so the post stays closed and you'll be asked how to play it."
+      },
+      "not_confirmed_reopened": {
+        "title": "Your opponent didn't confirm",
+        "body": "{team} didn't place their hold within {window} for your Gipedo Pano game at {venue} on {game_fullday} at {time}, so your post is open again."
+      },
+      "not_confirmed_closed": {
+        "title": "Your opponent didn't confirm",
+        "body": "{team} didn't place their hold within {window} for your Gipedo Pano game at {venue} on {game_fullday} at {time}, It's less than {lead} to kickoff, so the post stays closed and you'll be asked how to play it."
+      }
+    },
+    "gipedo_pulled_out": {
+      "forfeit": {
+        "title": "Your opponent pulled out",
+        "body": "{team} pulled out of your Gipedo Pano game at {venue} on {game_fullday} at {time} less than {cutoff} before kickoff, so they pay the pitch and your hold is released."
+      },
+      "reopened": {
+        "title": "Your opponent pulled out",
+        "body": "{team} pulled out of your Gipedo Pano game at {venue} on {game_fullday} at {time}. Your hold stays and your post is open again."
+      }
     }
   },
   "account": {

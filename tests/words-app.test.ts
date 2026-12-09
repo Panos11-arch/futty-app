@@ -121,6 +121,56 @@ const KEPT: Record<string, string> = {
     'P4a, la_rouleta_spot_released (server sentence)',
   "We couldn't hold x for your La Rouleta at x on x at x. Update your card, or your spot is released x hours before kickoff.":
     'P4a, la_rouleta_hold_failed (server sentence)',
+  // N4c-1d: the booking, opponent and Gipedo Pano notices' own sentences,
+  // kept word for word in the push words.
+  'A player dropped out of your game at x on x at x. Invite someone to fill the spot.':
+    'N4c-1d, cancel_booking_internal_modes / booking_player_lapse_due (server sentence)',
+  "x didn't pay in time for x on x at x, so a spot is free again.":
+    'N4c-1d, cancel_booking_internal_modes / booking_player_lapse_due (server sentence)',
+  "You didn't pay within x for x on x at x, so your spot went back to the game.":
+    'N4c-1d, booking_player_lapse_due (server sentence)',
+  'Your game at x on x at x is now on x. Everything else stays the same.':
+    'N4c-1d, venue_move_booking (server sentence)',
+  'x invited you to play at x on x at x.':
+    'N4c-1d, booking_invite_send (server sentence)',
+  'x invited you to bring a team and play against them at x on x at x.':
+    'N4c-1d, invite_opposition (server sentence)',
+  'x invited your team to play against them at x on x at x.':
+    'N4c-1d, invite_opposition (server sentence)',
+  'x cancelled their side of x on x at x less than x before kickoff. Your game goes ahead.':
+    'N4c-1d, booking_side_left / losers_pay_pull_out (server sentence)',
+  'x cancelled their half of x on x at x. The slot is yours: invite an opponent.':
+    'N4c-1d, booking_side_left / losers_pay_pull_out (server sentence)',
+  'x cancelled their side of x on x at x, so your invite is open again.':
+    'N4c-1d, booking_side_left / losers_pay_pull_out (server sentence)',
+  'The other team pulled out. They pay for the pitch, and your hold is released.':
+    'N4c-1d, booking_side_left / losers_pay_pull_out (server sentence)',
+  "x didn't pay within x for x on x at x, so your invite is open again.":
+    'N4c-1d, booking_side_b_lapse_due / opponent_lapse_side_b (server sentence)',
+  "You didn't pay within x for x on x at x, so the place went back to the invite.":
+    'N4c-1d, booking_side_b_lapse_due / opponent_lapse_side_b (server sentence)',
+  "x didn't pay before the opposition deadline for x on x at x.":
+    'N4c-1d, booking_side_b_lapse_due / opponent_lapse_side_b (server sentence)',
+  "You didn't pay before the opposition deadline for x on x at x, so the place was released.":
+    'N4c-1d, booking_side_b_lapse_due / opponent_lapse_side_b (server sentence)',
+  "No team at your level is free yet. We're still looking.":
+    'N4c-1d, opponent_offer_next (server sentence)',
+  'Both captains accepted x on x at x. Pay by x.':
+    'N4c-1d, answer_opponent_offer (server sentence)',
+  "Your opponent for x on x at x dropped out. We're looking for another team.":
+    'N4c-1d, opponent_on_side_removed (server sentence)',
+  'x withdrew their offer for your Gipedo Pano game at x on x at x, so your post is open again.':
+    'N4c-1d, gipedo_withdraw_offer (server sentence)',
+  "x withdrew their offer for your Gipedo Pano game at x on x at x, It's less than x to kickoff, so the post stays closed and you'll be asked how to play it.":
+    'N4c-1d, gipedo_withdraw_offer (server sentence)',
+  "x didn't place their hold within x for your Gipedo Pano game at x on x at x, so your post is open again.":
+    'N4c-1d, gipedo_withdraw_offer (server sentence)',
+  "x didn't place their hold within x for your Gipedo Pano game at x on x at x, It's less than x to kickoff, so the post stays closed and you'll be asked how to play it.":
+    'N4c-1d, gipedo_withdraw_offer (server sentence)',
+  'x pulled out of your Gipedo Pano game at x on x at x less than x before kickoff, so they pay the pitch and your hold is released.':
+    'N4c-1d, gipedo_pull_out (server sentence)',
+  'x pulled out of your Gipedo Pano game at x on x at x. Your hold stays and your post is open again.':
+    'N4c-1d, gipedo_pull_out (server sentence)',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',

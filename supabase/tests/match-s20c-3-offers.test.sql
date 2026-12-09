@@ -190,6 +190,8 @@ begin
   assert tests.notified(tests.s20c3('cap_a'), 'opponent_none_left') = 1, 'told once';
   assert (tests.last_notification(tests.s20c3('cap_a'), 'opponent_none_left')).body
     = 'No team at your level is free yet. We''re still looking.', 'the words';
+  assert (tests.last_notification(tests.s20c3('cap_a'), 'opponent_none_left')).data ->> 'words' = 'values',
+    'N4c-1d: the marker (fixed words, no values)';
   perform public.opponent_matching_tick();
   perform public.opponent_matching_tick();
   assert tests.notified(tests.s20c3('cap_a'), 'opponent_none_left') = 1, 'never again on the job''s retries';

@@ -178,6 +178,22 @@ begin
   assert public.gipedo_lapse_offers() = 0, 'once';
   assert (tests.gp_post(v_booking.id)).status = 'open', 'the post is open again';
   assert tests.notified(v_home, 'gipedo_opponent_left') = 2, 'and the captain told again';
+  -- N4c-1d: no hold in time is its own variant; the window as minutes.
+  declare
+    -- The lapse's notice, picked by its reason: both notices share this transaction's now().
+    n public.notifications := (select x from public.notifications x where x.profile_id = v_home
+                                 and x.type = 'gipedo_opponent_left' and x.data ->> 'reason' <> 'withdrawn');
+    bk public.venue_bookings := (select x from public.venue_bookings x where x.id = v_booking.id);
+  begin
+    assert n.data ->> 'words' = 'values' and n.data ->> 'variant' = 'not_confirmed_reopened'
+       and n.data @> public.booking_label_values(bk)
+       and (n.data ->> 'window_minutes')::integer = public.rule_duration_minutes(public.rule_payment_window()),
+      format('not confirmed: the values, got %s', n.data);
+    assert n.title = 'Your opponent didn''t confirm'
+       and n.body = format('%s didn''t place their hold within %s for your Gipedo Pano game at %s, so your post is open again.',
+                           n.data ->> 'team', public.rule_duration_words(public.rule_payment_window()), public.booking_label(bk)),
+      format('not confirmed: the English unchanged, got %s', n.body);
+  end;
 
   -- Another team can now take it on.
   perform tests.gp_offer(v_other, v_booking.id, v_other_team);

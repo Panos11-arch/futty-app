@@ -51,6 +51,10 @@ begin
   assert v_n.body = format('Your game at Nuevo Campo on %s at 18:00 is now on Pitch C. Everything else stays the same.',
                            to_char(v_day, 'FMDay DD Mon')), format('body, got %s', v_n.body);
   assert (v_n.data ->> 'bookingId')::uuid = v_moved.id, 'it opens the booking';
+  -- N4c-1d: the values the words are built from, the day as 'FMDay DD Mon'.
+  assert v_n.data ->> 'words' = 'values' and v_n.data ->> 'pitches' = 'Pitch C' and v_n.data ->> 'venue' = 'Nuevo Campo'
+     and v_n.data ->> 'game_fullday' = to_char(v_day, 'YYYY-MM-DD') and v_n.data ->> 'time' = '18:00',
+    format('moved: the values, got %s', v_n.data);
 
   -- The cancelled game: the venue cancellation's notice, once, and nothing else.
   for v_profile in select profile_id from public.booking_payment_shares where booking_id = v_cancelled.id loop

@@ -196,4 +196,61 @@ describe('the inbox words', () => {
     const n = { type: 'motm_vote_open', title: 'Man of the match', body: 'Stored English.', data: { words: 'values', variant: 'Saturday' } };
     expect(notificationText(n)).toEqual({ title: 'Man of the match', body: 'Stored English.' });
   });
+  // N4c-1d: three more date styles and durations, the same as the push.
+  it('each date style is as to_char writes it in English, never padded in Greek', async () => {
+    const moved: Stored = {
+      type: 'booking_pitch_moved', title: 'x', body: 'y',
+      data: { words: 'values', pitches: 'P1', venue: 'Kato', game_fullday: '2026-12-05', time: '20:00' },
+    };
+    expect(await both(moved)).toEqual({
+      en: 'Your game at Kato on Saturday 05 Dec at 20:00 is now on P1. Everything else stays the same.',
+      el: 'Ο αγώνας σου στο Kato, Σάββατο 5 Δεκ στις 20:00 άλλαξε γήπεδο: P1. Όλα τα άλλα μένουν ίδια.',
+    });
+    const invite: Stored = {
+      type: 'booking_invite', title: 'x', body: 'y',
+      data: { words: 'values', inviter: 'M', venue: 'Kato', game_padday: '2026-05-08', time: '09:00' },
+    };
+    expect(await both(invite)).toEqual({
+      en: 'M invited you to play at Kato on Fri 08 May at 09:00.',
+      el: 'M σε κάλεσε να παίξεις στο Kato, Παρ 8 Μαΐ στις 09:00.',
+    });
+    const closed: Stored = {
+      type: 'venue_closed_new_bookings', title: 'x', body: 'y',
+      data: { words: 'values', venue: 'Kato', game_longdate: '2026-05-09', time: '20:00' },
+    };
+    expect(await both(closed)).toEqual({
+      en: 'Your game on Saturday 9 May at 20:00 is still on.',
+      el: 'Ο αγώνας σου, Σάββατο 9 Μαΐου στις 20:00, γίνεται κανονικά.',
+    });
+  });
+
+  it('a duration is as rule_duration_words: whole hours as hours, anything else in minutes', async () => {
+    const lapsed = (window_minutes: unknown): Stored => ({
+      type: 'booking_spot_lapsed', title: 'x', body: 'y',
+      data: { words: 'values', window_minutes, venue: 'K', game_fullday: '2026-12-05', time: '20:00' },
+    });
+    const cases: [unknown, string, string][] = [
+      [0, '0 minutes', '0 λεπτά'],
+      [1, '1 minute', '1 λεπτό'],
+      [30, '30 minutes', '30 λεπτά'],
+      [60, '1 hour', '1 ώρα'],
+      [90, '90 minutes', '90 λεπτά'],
+      [120, '2 hours', '2 ώρες'],
+    ];
+    for (const [minutes, en, el] of cases) {
+      const out = await both(lapsed(minutes));
+      expect(out.en).toContain(`within ${en} for`);
+      expect(out.el).toContain(`μέσα σε ${el} για`);
+    }
+  });
+
+  it('a saved search slot takes its plural from its minutes; a squad post has none', async () => {
+    const search = (data: Record<string, unknown>): Stored => ({
+      type: 'saved_search_match', title: 'x', body: 'y',
+      data: { words: 'values', venue: 'K', notice_longdate: '2026-12-05', time: '20:00', format: '5-a-side', ...data },
+    });
+    expect((await both(search({ variant: 'slot', minutes: 1 }))).el).toBe('K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side για 1 λεπτό.');
+    expect((await both(search({ variant: 'slot', minutes: 90 }))).en).toBe('K, Saturday 5 December at 20:00: 5-a-side for 90 minutes.');
+    expect((await both(search({ variant: 'squad_post' }))).el).toBe('K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side.');
+  });
 });
