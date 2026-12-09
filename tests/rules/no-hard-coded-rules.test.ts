@@ -100,6 +100,16 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     why: "N4c-1a: the premium_ended push, generated from lib/i18n/en.json, word for word what profiles_premium_ended_notify writes. The same Premium grace as lib/terms.ts (public.premium_eligible), not a spec 13 app_rules rule; a change to the grace needs push.premium_ended.body in en.json and el.json changed too.",
   },
   {
+    file: 'supabase/functions/_shared/notification-words.ts',
+    text: '"match_reminder_2h.title": "Kick-off in 2 hours"',
+    why: 'N4c-1c: the 2-hour match reminder push, generated from lib/i18n/en.json, word for word what match_reminders_tick writes. When the match reminder is sent (match record, docs/specs/match-record.md), as lib/notifications.ts names it, not a spec 13 rule.',
+  },
+  {
+    file: 'supabase/functions/_shared/notification-words.ts',
+    text: '"match_reminder_2h.no_venue.title": "Kick-off in 2 hours"',
+    why: 'N4c-1c: the same reminder for a game with no venue.',
+  },
+  {
     file: 'lib/posts/guidelines.ts',
     text: 'We act on every report within 24 hours',
     why: "The founders' response time for reports (S7b step, decided by Panos and Anghelo: \"we act on every report within 24 hours; the terms will say 24 hours\"). A promise in the guidelines and the terms, not a spec 13 rule; the queue highlights items over 12 hours from the server's over_12h.",

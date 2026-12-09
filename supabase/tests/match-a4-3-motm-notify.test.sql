@@ -50,6 +50,11 @@ begin
   assert v_n.title = 'Man of the match', format('title: %s', v_n.title);
   assert v_n.body like 'Bibs 4–2 Non-bibs. Who was man of the match? Voting closes tomorrow at %', format('body: %s', v_n.body);
   assert v_n.data ->> 'matchId' = m::text, 'matchId';
+  -- N4c-1c: the day word is the variant; the closing time and the score are values.
+  assert v_n.data - 'time' = jsonb_build_object('matchId', m, 'words', 'values', 'variant', 'tomorrow', 'side_a', 'Bibs',
+                                                'score_a', 4, 'score_b', 2, 'side_b', 'Non-bibs'), format('values: %s', v_n.data);
+  assert v_n.body = 'Bibs 4–2 Non-bibs. Who was man of the match? Voting closes tomorrow at ' || (v_n.data ->> 'time') || '.',
+    format('the time value is the English one: %s / %s', v_n.body, v_n.data ->> 'time');
 
   -- The captain ticks a late player in after confirmation: they get it once.
   assert tests.error_as(booker, format('select public.captain_mark_attendance(%L, %L)', m, array[late])) is null, 'tick';

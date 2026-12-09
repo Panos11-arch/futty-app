@@ -58,6 +58,10 @@ begin
   assert v_n.title = 'Game tomorrow' and v_n.body = m.venue_name || ', tomorrow at 20:00. 2 in.',
     format('24h text: %s / %s', v_n.title, v_n.body);
   assert v_n.data ->> 'matchId' = m.match_id::text, '24h data';
+  -- N4c-1c: plus the variant and values the words are built from (no booking: no paid clause).
+  assert v_n.data - 'matchId' - 'bookingId' = jsonb_build_object('words', 'values', 'variant', 'tomorrow',
+           'venue', m.venue_name, 'time', '20:00', 'players_clause', 'in', 'players_count', 2, 'paid_clause', null),
+    format('24h values: %s', v_n.data);
 
   -- The job runs again (and again 15 minutes later): nothing new.
   v_counts := tests.reminders_at(k - interval '24 hours');
@@ -78,6 +82,10 @@ begin
   v_n := tests.last_notification(m.p1, 'match_reminder_2h');
   assert v_n.title = 'Kick-off in 2 hours' and v_n.body = m.venue_name || ' at 20:00. 2 in.',
     format('2h text: %s / %s', v_n.title, v_n.body);
+  -- N4c-1c: the values (a venue: no variant).
+  assert v_n.data - 'matchId' - 'bookingId' = jsonb_build_object('words', 'values',
+           'venue', m.venue_name, 'time', '20:00', 'players_clause', 'in', 'players_count', 2, 'paid_clause', null),
+    format('2h values: %s', v_n.data);
 
   -- After the game: at the end (one hour long), once.
   perform tests.reminders_at(k + interval '1 hour' - interval '1 second');
@@ -91,6 +99,49 @@ begin
   assert v_n.title = 'How did it go?'
          and v_n.body = 'Confirm the score, vote for man of the match and rate the players.',
     format('after text: %s / %s', v_n.title, v_n.body);
+  -- N4c-1c: fixed words, only the marker.
+  assert v_n.data - 'matchId' - 'bookingId' = jsonb_build_object('words', 'values'), format('after values: %s', v_n.data);
+end $$;
+
+-- N4c-1c: the other variants. The job first runs 10 hours before a 20:00
+-- kickoff (made 3 days before): today. A game with no venue: its own
+-- variant, the English unchanged.
+do $$
+declare
+  k timestamptz := tests.cy('2026-11-23 20:00');
+  m record := tests.mr1_match(tests.cy('2026-11-23 20:00'), interval '3 days');
+  nv record := tests.mr1_match(tests.cy('2026-11-23 20:00'), interval '3 days');
+  v_n public.notifications;
+begin
+  update public.matches set venue_id = null where id = nv.match_id;
+  perform tests.reminders_at(k - interval '10 hours');
+  v_n := tests.last_notification(m.p1, 'match_reminder_24h');
+  assert v_n.title = 'Game today' and v_n.body = m.venue_name || ', today at 20:00. 2 in.',
+    format('today text: %s / %s', v_n.title, v_n.body);
+  assert v_n.data ->> 'variant' = 'today', format('today: %s', v_n.data);
+  v_n := tests.last_notification(nv.p1, 'match_reminder_24h');
+  assert v_n.title = 'Game today' and v_n.body = 'Today at 20:00. 2 in.', format('no venue text: %s / %s', v_n.title, v_n.body);
+  assert v_n.data ->> 'variant' = 'today_no_venue' and v_n.data -> 'venue' = 'null'::jsonb,
+    format('no venue: %s', v_n.data);
+
+  perform tests.reminders_at(k - interval '2 hours');
+  v_n := tests.last_notification(nv.p1, 'match_reminder_2h');
+  assert v_n.title = 'Kick-off in 2 hours' and v_n.body = 'At 20:00. 2 in.', format('2h no venue text: %s', v_n.body);
+  assert v_n.data ->> 'variant' = 'no_venue' and v_n.data ->> 'time' = '20:00', format('2h no venue: %s', v_n.data);
+end $$;
+
+-- N4c-1c: tomorrow with no venue (made 3 days before; the job at 24h).
+do $$
+declare
+  k timestamptz := tests.cy('2026-11-24 08:00');
+  nv record := tests.mr1_match(tests.cy('2026-11-24 08:00'), interval '3 days');
+  v_n public.notifications;
+begin
+  update public.matches set venue_id = null where id = nv.match_id;
+  perform tests.reminders_at(k - interval '24 hours');
+  v_n := tests.last_notification(nv.p1, 'match_reminder_24h');
+  assert v_n.title = 'Game tomorrow' and v_n.body = 'Tomorrow at 08:00. 2 in.', format('text: %s', v_n.body);
+  assert v_n.data ->> 'variant' = 'tomorrow_no_venue', format('tomorrow no venue: %s', v_n.data);
 end $$;
 
 -- Across the clock change. Kickoff Sunday 25 October 20:00 (EET, UTC+2) is
@@ -195,6 +246,9 @@ begin
   perform tests.reminders_at(k - interval '24 hours');
   v_n := tests.last_notification(v_booker, 'match_reminder_24h');
   assert v_n.body like '%, tomorrow at 20:00. 6 in, 2 haven''t paid.', format('roster 24h: %s', v_n.body);
+  -- N4c-1c: the roster as clauses with their counts.
+  assert v_n.data @> jsonb_build_object('players_clause', 'in', 'players_count', 6, 'paid_clause', 'unpaid', 'paid_count', 2),
+    format('roster 24h values: %s', v_n.data);
   assert v_n.data ->> 'bookingId' = v_booking.id::text and v_n.data ->> 'matchId' = v_match::text, 'booking data';
   assert tests.notified((tests.player(v_booking.id, 6)).profile_id, 'match_reminder_24h') = 0, 'cancelled share';
 
@@ -203,10 +257,16 @@ begin
   perform tests.reminders_at(k - interval '2 hours');
   v_n := tests.last_notification(v_booker, 'match_reminder_2h');
   assert v_n.body like '% at 20:00. 6 in, 1 hasn''t paid.', format('roster 2h: %s', v_n.body);
+  assert v_n.data @> jsonb_build_object('players_count', 6, 'paid_clause', 'unpaid', 'paid_count', 1),
+    format('roster 2h values: %s', v_n.data);
 
   update public.booking_payment_shares set cash_received_at = now() where id = (tests.player(v_booking.id, 4)).id;
   perform tests.act_as_service_role();
   assert public.booking_unpaid_count(v_booking.id) = 0, 'everyone paid';
+  -- N4c-1c: all paid is its own clause, with no count.
+  assert public.match_roster_values(v_match) = jsonb_build_object('players_clause', 'in', 'players_count', 6,
+           'paid_clause', 'all_paid'), format('all paid: %s', public.match_roster_values(v_match));
+  assert public.match_roster_line(v_match) = '6 in, all paid.', 'the English it stands for';
   perform tests.act_as_postgres();
 end $$;
 

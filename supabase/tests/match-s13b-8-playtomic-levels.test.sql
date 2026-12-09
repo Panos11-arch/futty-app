@@ -198,6 +198,12 @@ begin
   assert tests.notified(g.cap_a, 'match_score_check', g.match) = 0, 'not the booker';
   assert (select title from public.notifications where profile_id = g.b[1] and type = 'match_score_check') = 'Check the score',
     'its title';
+  -- N4c-1c: its English unchanged, plus the score's values and the marker.
+  assert (select (body, data) from public.notifications where profile_id = g.b[1] and type = 'match_score_check')
+         = ('Bibs 2–1 Non-bibs. Accept or reject it.'::text,
+            jsonb_build_object('matchId', g.match, 'words', 'values', 'side_a', 'Bibs', 'score_a', 2, 'score_b', 1,
+                               'side_b', 'Non-bibs')),
+    format('score check: %s', (select data from public.notifications where profile_id = g.b[1] and type = 'match_score_check'));
 
   v := tests.pt_cards(g.b[1]);
   assert jsonb_array_length(v) = 1 and v -> 0 ->> 'matchId' = g.match::text, format('b1''s Home card: %s', v);

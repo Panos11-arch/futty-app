@@ -1744,6 +1744,196 @@
         "title": "{name} beat your score in {game}"
       }
     },
+    "numbers": {
+      "decimal": "."
+    },
+    "clauses": {
+      "players": {
+        "in_one": "{count} in",
+        "in_other": "{count} in"
+      },
+      "paid": {
+        "all_paid": ", all paid",
+        "unpaid_one": ", {count} hasn't paid",
+        "unpaid_other": ", {count} haven't paid"
+      }
+    },
+    "match_result_submitted": {
+      "check": {
+        "title": "Check the score",
+        "body": "{side_a} {score_a}–{score_b} {side_b}. Accept or reject it in the match."
+      },
+      "log": {
+        "title": "Log the score",
+        "body": "The other captain logged the score. Add yours."
+      }
+    },
+    "match_score_mismatch": {
+      "title": "Scores don't match",
+      "body_one": "Check the score with the other captain. {tries_left} of {max_tries} tries left.",
+      "body_other": "Check the score with the other captain. {tries_left} of {max_tries} tries left."
+    },
+    "match_result_confirmed": {
+      "title": "Result confirmed",
+      "body": "{side_a} {score_a}–{score_b} {side_b}",
+      "corrected": {
+        "title": "Score corrected",
+        "body": "{side_a} {score_a}–{score_b} {side_b}"
+      }
+    },
+    "match_result_disputed": {
+      "rejected": {
+        "title": "Result disputed",
+        "body": "{side_a} {score_a}–{score_b} {side_b} was rejected. The match won't count."
+      },
+      "no_match": {
+        "title": "Result disputed",
+        "body": "The captains' scores didn't match. The match won't count."
+      }
+    },
+    "match_score_check": {
+      "title": "Check the score",
+      "body": "{side_a} {score_a}–{score_b} {side_b}. Accept or reject it."
+    },
+    "motm_vote_open": {
+      "today": {
+        "title": "Man of the match",
+        "body": "{side_a} {score_a}–{score_b} {side_b}. Who was man of the match? Voting closes today at {time}."
+      },
+      "tomorrow": {
+        "title": "Man of the match",
+        "body": "{side_a} {score_a}–{score_b} {side_b}. Who was man of the match? Voting closes tomorrow at {time}."
+      }
+    },
+    "match_reminder_24h": {
+      "today": {
+        "title": "Game today",
+        "body": "{venue}, today at {time}. {players}{paid}."
+      },
+      "tomorrow": {
+        "title": "Game tomorrow",
+        "body": "{venue}, tomorrow at {time}. {players}{paid}."
+      },
+      "today_no_venue": {
+        "title": "Game today",
+        "body": "Today at {time}. {players}{paid}."
+      },
+      "tomorrow_no_venue": {
+        "title": "Game tomorrow",
+        "body": "Tomorrow at {time}. {players}{paid}."
+      }
+    },
+    "match_reminder_2h": {
+      "title": "Kick-off in 2 hours",
+      "body": "{venue} at {time}. {players}{paid}.",
+      "no_venue": {
+        "title": "Kick-off in 2 hours",
+        "body": "At {time}. {players}{paid}."
+      }
+    },
+    "followed_team_match": {
+      "today": {
+        "title": "{team}",
+        "body": "{team} play {opponent} today at {time}, {venue}."
+      },
+      "tonight": {
+        "title": "{team}",
+        "body": "{team} play {opponent} tonight at {time}, {venue}."
+      },
+      "today_no_venue": {
+        "title": "{team}",
+        "body": "{team} play {opponent} today at {time}."
+      },
+      "tonight_no_venue": {
+        "title": "{team}",
+        "body": "{team} play {opponent} tonight at {time}."
+      }
+    },
+    "match_after_game": {
+      "title": "How did it go?",
+      "body": "Confirm the score, vote for man of the match and rate the players."
+    },
+    "game_feedback": {
+      "title": "How was the game at {venue}?"
+    },
+    "followed_team_result": {
+      "score": {
+        "title": "{team}",
+        "body": "Result: {side_a} {score_a}–{score_b} {side_b}"
+      },
+      "forfeit_pulled_out": {
+        "title": "{team}",
+        "body": "Result: {side_a} v {side_b} · Forfeit, {forfeit_team} pulled out"
+      },
+      "forfeit_no_show": {
+        "title": "{team}",
+        "body": "Result: {side_a} v {side_b} · Forfeit, {forfeit_team} didn't show"
+      }
+    },
+    "followed_team_opponent_wanted": {
+      "title": "{team}",
+      "body": "{team} want an opponent on {on_weekday}.",
+      "no_day": {
+        "title": "{team}",
+        "body": "{team} want an opponent."
+      }
+    },
+    "team_of_the_week": {
+      "title": "Team of the Week",
+      "body": "You're in the {area} {format} Team of the Week.",
+      "all_cyprus": {
+        "title": "Team of the Week",
+        "body": "You're in the All Cyprus {format} Team of the Week."
+      }
+    },
+    "premium_offers": {
+      "title": "Team of the Week",
+      "body": "You'd have made the {area} {format} Team of the Week ({rating}). Get Futty Premium to be eligible.",
+      "all_cyprus": {
+        "title": "Team of the Week",
+        "body": "You'd have made the All Cyprus {format} Team of the Week ({rating}). Get Futty Premium to be eligible."
+      }
+    },
+    "streak_badge": {
+      "title": "Streak badge",
+      "body": "You've earned the {streak_badge} streak badge",
+      "not_premium": {
+        "title": "Streak badge",
+        "body": "You've earned the {streak_badge} streak badge. Go Premium to unlock it."
+      }
+    },
+    "fixture_agreed": {
+      "title": "Fixture confirmed",
+      "body": "{home} vs {away} is locked in."
+    },
+    "fixture_message": {
+      "title": "{sender} sent a message",
+      "body": "{message}"
+    },
+    "tournament_moved_up": {
+      "title": "You're in",
+      "body": "{tournament}"
+    },
+    "tournament_team_released": {
+      "title": "Not in the tournament",
+      "body": "{tournament}"
+    },
+    "tournament_sub_dropped": {
+      "title": "Dropped from the squad",
+      "body": "{tournament}"
+    },
+    "tournament_cancelled": {
+      "title": "Tournament cancelled",
+      "body": "{tournament}"
+    },
+    "tournament_entry_refunded": {
+      "title": "Entry fee refunded",
+      "body": "{tournament}"
+    },
+    "tournament_deadline_moved": {
+      "title": "New deadline",
+      "body": "{tournament}"
+    },
     "codes": {
       "position": {
         "Goalkeeper": "Goalkeeper",
@@ -1756,6 +1946,23 @@
         "career_path": "Career path",
         "grid": "Grid",
         "quiz": "Quiz"
+      },
+      "on_weekday": {
+        "monday": "Monday",
+        "tuesday": "Tuesday",
+        "wednesday": "Wednesday",
+        "thursday": "Thursday",
+        "friday": "Friday",
+        "saturday": "Saturday",
+        "sunday": "Sunday"
+      },
+      "streak_badge": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "platinum": "Platinum",
+        "diamond": "Diamond",
+        "champion": "Champion"
       }
     }
   },

@@ -13,9 +13,10 @@
 --      both short): today's English plus variant, short_side, other_side
 --      (left out when both are short) and players_needed; one notification
 --      and one push per captain, the tick run twice.
---   6. The converted types are not WhatsApp types; no function other than
---      the converted writers (five here, 18 more in N4c-1b) puts the
---      "words": "values" marker in data.
+--   6. The converted types are not WhatsApp types, except N4c-1c's three
+--      match reminders (WhatsApp sends their stored English: decision 3);
+--      no function other than the converted writers (five here, 18 more in
+--      N4c-1b, 21 in N4c-1c) puts the "words": "values" marker in data.
 -- The other three converted writers (match_score_rejected,
 -- booking_invite_declined, credit_released) are checked beside the English
 -- their own tests already pin: match-s13b-8-playtomic-levels,
@@ -323,7 +324,19 @@ declare
                               'friend_request', 'friend_accepted', 'post_liked', 'post_commented', 'post_invite',
                               'message_new', 'team_captain', 'team_member_removed', 'team_invite',
                               'team_invite_declined', 'team_invite_accepted', 'team_player_left', 'content_hidden',
-                              'content_removed', 'account_warned', 'account_restricted', 'squad_post', 'futty_games'];
+                              'content_removed', 'account_warned', 'account_restricted', 'squad_post', 'futty_games',
+                              -- N4c-1c
+                              'match_result_submitted', 'match_score_mismatch', 'match_result_confirmed',
+                              'match_result_disputed', 'match_score_check', 'motm_vote_open', 'match_reminder_24h',
+                              'match_reminder_2h', 'followed_team_match', 'match_after_game', 'game_feedback',
+                              'followed_team_result', 'followed_team_opponent_wanted', 'team_of_the_week',
+                              'premium_offers', 'streak_badge', 'fixture_agreed', 'fixture_message',
+                              'tournament_moved_up', 'tournament_team_released', 'tournament_sub_dropped',
+                              'tournament_cancelled', 'tournament_entry_refunded', 'tournament_deadline_moved'];
+  -- N4c-1c: the converted WhatsApp types. Their template reads the stored
+  -- title and body, which stay today's English (decision 3), so their
+  -- WhatsApp messages are unchanged (match-whatsapp-2-sending checks them).
+  v_whatsapp text[] := array['match_after_game', 'match_reminder_24h', 'match_reminder_2h'];
   v_writers text[] := array['profiles_premium_ended_notify', 'competition_premium_tick', 'respond_to_match_score',
                             'decline_invite', 'credit_purchase_dispute_closed',
                             -- N4c-1b (decline_invite is above: it writes team_invite_declined too)
@@ -333,19 +346,32 @@ declare
                             'notify_squad_post_created', 'notify_squad_post_joiner', 'notify_squad_post_matched',
                             -- games_notify_once marks every futty_games notice, including
                             -- game_plays_notify_friends' (which adds only its values).
-                            'games_notify_once'];
+                            'games_notify_once',
+                            -- N4c-1c. match_notify carries no marker of its own: its callers
+                            -- pass it in p_values. tournament_notify is unchanged; its callers add it.
+                            'submit_match_result', 'respond_to_match_result', 'log_match_result',
+                            'match_confirm_result', 'set_match_stats', 'match_dispute_result',
+                            'match_open_score_check', 'match_motm_notify', 'notify_followed_team_result',
+                            'notify_followed_team_opponent_wanted', 'match_reminders_tick', 'team_of_the_week_tick',
+                            'streak_badges_tick', 'notify_fixture_agreed', 'notify_fixture_message',
+                            'tournament_move_up', 'admin_cancel_tournament', 'tournament_entry_refunded',
+                            'admin_set_groups', 'tournament_deadline_tick', 'admin_update_tournament'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
 begin
-  assert not exists (select 1 from public.whatsapp_notification_types where type = any(v_converted)),
-    'no converted type goes by WhatsApp (its template reads the stored English)';
+  assert (select coalesce(array_agg(type::text order by type), '{}') from public.whatsapp_notification_types
+          where type = any(v_converted)) = v_whatsapp,
+    'the only converted WhatsApp types are the three match reminders (their template reads the stored English)';
+  assert (select strpos(p.prosrc, 'then n.title else n.body') > 0 from pg_proc p
+          where p.proname = 'whatsapp_deliveries_due'),
+    'WhatsApp''s template parameters are the stored title and body';
   assert (select coalesce(array_agg(p.proname::text order by p.proname), '{}') from pg_proc p
           join pg_namespace s on s.oid = p.pronamespace
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 22,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 43,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
 end $$;

@@ -95,9 +95,14 @@ begin
   assert v_n.title = 'Streak badge' and v_n.body = 'You''ve earned the Bronze streak badge',
     format('Premium wording, got %s / %s', v_n.title, v_n.body);
   assert v_n.data @> '{"badge": "bronze", "weeks": 2}', format('data, got %s', v_n.data);
+  -- N4c-1c: the badge as its code; Premium: no variant.
+  assert v_n.data = '{"badge": "bronze", "weeks": 2, "words": "values", "streak_badge_code": "bronze"}'::jsonb,
+    format('values, got %s', v_n.data);
   v_n := tests.last_notification(v_basic, 'streak_badge');
   assert v_n.body = 'You''ve earned the Bronze streak badge. Go Premium to unlock it.',
     format('basic wording, got %s', v_n.body);
+  assert v_n.data @> '{"words": "values", "variant": "not_premium", "streak_badge_code": "bronze"}',
+    format('N4c-1c: without Premium, got %s', v_n.data);
   assert tests.notified(v_off, 'streak_badge') = 1, 'the in-app row is still written';
   assert not exists (select 1 from public.notification_deliveries d join public.notifications n on n.id = d.notification_id
                      where n.profile_id = v_off and n.type = 'streak_badge'), 'but nothing is pushed';

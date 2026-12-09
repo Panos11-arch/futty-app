@@ -28,6 +28,15 @@ begin
   assert tests.s10b_refund_all() = 1, 'one refund';
   assert tests.s10b_refunded(v_t) = 1200, 'T4: €12.00, got ' || tests.s10b_refunded(v_t);
   assert exists (select 1 from public.notifications where type = 'tournament_entry_refunded' and profile_id = v_m[7]), 'told';
+  -- N4c-1c: a refunded entry keeps its English (the title, and the tournament's name as the body) and adds
+  -- the marker and the tournament's name as a value.
+  assert exists (select 1 from public.notifications where type = 'tournament_entry_refunded')
+     and not exists (select 1 from public.notifications n join public.tournaments t on t.id = (n.data ->> 'tournamentId')::uuid
+                     where n.type = 'tournament_entry_refunded' and (n.title <> 'Entry fee refunded' or n.body <> t.name
+                       or n.data ->> 'words' is distinct from 'values' or n.data ->> 'tournament' is distinct from t.name)),
+    'N4c-1c: tournament_entry_refunded values';
+  assert (select data ->> 'amountCents' from public.notifications where type = 'tournament_entry_refunded' and profile_id = v_m[7]) = '1200',
+    'N4c-1c: amountCents kept';
 
   -- T6: a team of 6 that all paid withdraws: €72.00 back; it's gone and can register again.
   foreach m in array v_o[1:6] loop perform tests.s10b_pay(m, v_t); end loop;
@@ -54,6 +63,13 @@ begin
   assert (select place from public.tournament_teams where tournament_id = v_t and team_id = v_waiting) = 'spot', 'moved up';
   assert (select count(*) from public.notifications where type = 'tournament_moved_up'
           and profile_id = any (tests.s10a_members(v_waiting))) = 5, 'told';
+  -- N4c-1c: a team moved up (tournament_move_up) keeps its English (the title, and the tournament's name as the body) and adds
+  -- the marker and the tournament's name as a value.
+  assert exists (select 1 from public.notifications where type = 'tournament_moved_up')
+     and not exists (select 1 from public.notifications n join public.tournaments t on t.id = (n.data ->> 'tournamentId')::uuid
+                     where n.type = 'tournament_moved_up' and (n.title <> 'You''re in' or n.body <> t.name
+                       or n.data ->> 'words' is distinct from 'values' or n.data ->> 'tournament' is distinct from t.name)),
+    'N4c-1c: tournament_moved_up values';
 
   -- A withdrawn team registers again at the back of the waiting list.
   v_error := tests.error_as(v_o[1], format('select public.register_team_for_tournament(%L, %L, %L, %L, %L)',
@@ -114,6 +130,13 @@ begin
   assert tests.s10b_refunded(v_t) = 7200, 'T3: €72.00 back, got ' || tests.s10b_refunded(v_t);
   assert (select count(*) from public.notifications where type = 'tournament_cancelled'
           and (data ->> 'tournamentId')::uuid = v_t) >= 6, 'everyone told';
+  -- N4c-1c: a cancelled tournament keeps its English (the title, and the tournament's name as the body) and adds
+  -- the marker and the tournament's name as a value.
+  assert exists (select 1 from public.notifications where type = 'tournament_cancelled')
+     and not exists (select 1 from public.notifications n join public.tournaments t on t.id = (n.data ->> 'tournamentId')::uuid
+                     where n.type = 'tournament_cancelled' and (n.title <> 'Tournament cancelled' or n.body <> t.name
+                       or n.data ->> 'words' is distinct from 'values' or n.data ->> 'tournament' is distinct from t.name)),
+    'N4c-1c: tournament_cancelled values';
   v_error := tests.error_as(v_admin, format('select public.admin_cancel_tournament(%L)', v_t));
   assert v_error = 'invalid_status', 'once, got ' || coalesce(v_error, 'no error');
 end $$;

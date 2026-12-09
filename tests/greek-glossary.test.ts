@@ -137,8 +137,6 @@ export const KNOWN: readonly { key: string; rule: Rule; fixedBy: string }[] = [
   // cancel.*: Panos's review.
   { key: 'cancel.venue.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
   { key: 'cancel.cash.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  // «παίκτη του αγώνα»: Man of the match is «αστέρι του αγώνα».
-  { key: 'notifications.types.motm_vote_open', rule: 'banned', fixedBy: CLEAN_1 },
   // A bare «αναπληρωματικός» without «/ή».
   { key: 'inbox.types.tournament_sub_dropped', rule: 'banned', fixedBy: CLEAN_1 },
   // «λιγκών»: League is «Πρωτάθλημα».

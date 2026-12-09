@@ -204,4 +204,36 @@ begin
   assert tests.wa_channels(r, 'match_after_game') = array['push:queued', 'whatsapp:dropped'], 'the next one by push';
 end $$;
 
+-- N4c-1c: a converted reminder (match_reminders_tick now adds the values and
+-- the "words": "values" marker) still goes by WhatsApp with its stored
+-- English as the template's parameters (decision 3): the values never reach it.
+do $$
+declare
+  p uuid := tests.create_user('wa2-n4c@futty.test');
+  v_venue uuid := tests.create_venue();
+  k timestamptz := date_trunc('hour', now()) + interval '2 days';
+  v_match uuid := tests.form_match(k, 'scheduled', p_venue => v_venue);
+  v_n public.notifications;
+  v_claimed record;
+  v_count integer := 0;
+begin
+  update public.matches set created_at = k - interval '3 days' where id = v_match;
+  perform tests.form_player(v_match, p, 'a', true, false);
+  perform tests.wa_opt_in(p, '+35799000099', 'match_reminder_2h', 'whatsapp');
+  perform public.match_reminders_tick(k - interval '2 hours');
+  select * into v_n from public.notifications where profile_id = p and type = 'match_reminder_2h';
+  assert v_n.data ->> 'words' = 'values' and v_n.data ->> 'players_clause' = 'in', format('converted: %s', v_n.data);
+  assert v_n.body = (select name from public.venues where id = v_venue) || ' at '
+                    || to_char(k at time zone 'Asia/Nicosia', 'HH24:MI') || '. 1 in.', format('English: %s', v_n.body);
+  for v_claimed in select * from tests.wa_claim() as c(delivery_id uuid, notification_id uuid, type text, phone text,
+                                                         template_name text, template_language text, params text[])
+                   where c.notification_id = v_n.id loop
+    v_count := v_count + 1;
+    assert v_claimed.template_name = 'futty_game_reminder' and v_claimed.template_language = 'en', 'the template';
+    assert v_claimed.params = array[v_n.title, v_n.body] and v_claimed.params[1] = 'Kick-off in 2 hours',
+      format('the stored English, got %s', v_claimed.params);
+  end loop;
+  assert v_count = 1, format('one WhatsApp message, got %s', v_count);
+end $$;
+
 rollback;

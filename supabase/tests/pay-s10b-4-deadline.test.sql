@@ -74,6 +74,27 @@ begin
   assert (select count(*) from public.tournament_squads where tournament_id = v_t and team_id = v_w1) = 5, 'W1 sub dropped';
   assert (select count(*) from public.notifications where type = 'tournament_moved_up'
           and profile_id = any (tests.s10a_members(v_w1))) >= 5, 'W1 told';
+  -- N4c-1c: a released team keeps its English (the title, and the tournament's name as the body) and adds
+  -- the marker and the tournament's name as a value.
+  assert exists (select 1 from public.notifications where type = 'tournament_team_released')
+     and not exists (select 1 from public.notifications n join public.tournaments t on t.id = (n.data ->> 'tournamentId')::uuid
+                     where n.type = 'tournament_team_released' and (n.title <> 'Not in the tournament' or n.body <> t.name
+                       or n.data ->> 'words' is distinct from 'values' or n.data ->> 'tournament' is distinct from t.name)),
+    'N4c-1c: tournament_team_released values';
+  -- N4c-1c: a dropped sub keeps its English (the title, and the tournament's name as the body) and adds
+  -- the marker and the tournament's name as a value.
+  assert exists (select 1 from public.notifications where type = 'tournament_sub_dropped')
+     and not exists (select 1 from public.notifications n join public.tournaments t on t.id = (n.data ->> 'tournamentId')::uuid
+                     where n.type = 'tournament_sub_dropped' and (n.title <> 'Dropped from the squad' or n.body <> t.name
+                       or n.data ->> 'words' is distinct from 'values' or n.data ->> 'tournament' is distinct from t.name)),
+    'N4c-1c: tournament_sub_dropped values';
+  -- N4c-1c: a team moved up (tournament_deadline_tick) keeps its English (the title, and the tournament's name as the body) and adds
+  -- the marker and the tournament's name as a value.
+  assert exists (select 1 from public.notifications where type = 'tournament_moved_up')
+     and not exists (select 1 from public.notifications n join public.tournaments t on t.id = (n.data ->> 'tournamentId')::uuid
+                     where n.type = 'tournament_moved_up' and (n.title <> 'You''re in' or n.body <> t.name
+                       or n.data ->> 'words' is distinct from 'values' or n.data ->> 'tournament' is distinct from t.name)),
+    'N4c-1c: tournament_moved_up values';
   -- W2 paid in full but has no spot left: refunded in full. W3 never had its starters paid: refunded too.
   assert not exists (select 1 from public.tournament_teams where tournament_id = v_t and team_id in (v_w2, v_w3)), 'both out';
   assert (select sum(amount_cents) from public.tournament_entry_payments
