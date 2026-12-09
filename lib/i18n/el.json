@@ -1911,7 +1911,7 @@
       "body": "{message}"
     },
     "tournament_moved_up": {
-      "title": "Είστε μέσα",
+      "title": "Μπήκατε στο τουρνουά",
       "body": "{tournament}"
     },
     "tournament_team_released": {
