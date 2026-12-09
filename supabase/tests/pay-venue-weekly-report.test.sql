@@ -334,7 +334,7 @@ declare
 begin
   perform tests.act_as(v_owner);
   -- Nothing set: no email, the weekly email on (the default).
-  assert public.venue_weekly_email_settings(v_venue) = '{"email": null, "weekly_report_on": true}'::jsonb;
+  assert public.venue_weekly_email_settings(v_venue) = '{"email": null, "weekly_report_on": true, "email_language": "el"}'::jsonb;
   r := public.set_venue_contact(v_venue, null, null, null, '  desk@arena.example.com ');
   assert r ->> 'email' = 'desk@arena.example.com', r::text;
   assert public.venue_weekly_email_settings(v_venue) ->> 'email' = 'desk@arena.example.com';
@@ -347,7 +347,8 @@ begin
            = 'invalid_email', v_bad;
   end loop;
   perform public.set_venue_weekly_report(v_venue, false);
-  assert public.venue_weekly_email_settings(v_venue) = '{"email": "desk@arena.example.com", "weekly_report_on": false}'::jsonb;
+  assert public.venue_weekly_email_settings(v_venue)
+         = '{"email": "desk@arena.example.com", "weekly_report_on": false, "email_language": "el"}'::jsonb;
   assert tests.error_of(format('select public.set_venue_weekly_report(%L, null)', v_venue)) = 'invalid_setting';
   -- Blank clears.
   r := public.set_venue_contact(v_venue, null, null, null, ' ');
@@ -390,8 +391,9 @@ begin
   assert tests.error_of('select * from public.venue_report_settings') like 'permission denied%', 'table: anon';
   perform tests.act_as_postgres();
 
-  -- Every function a player or signed-out caller can run: only the three
-  -- staff-checked Contact functions read the settings or the due list.
+  -- Every function a player or signed-out caller can run: only the
+  -- staff-checked Contact functions read the settings or the due list
+  -- (N4c-2a: plus set_venue_email_language).
   select string_agg(p.proname, ', ' order by p.proname)
   into v_hits
   from pg_proc p
@@ -399,7 +401,8 @@ begin
   where n.nspname = 'public'
     and (has_function_privilege('authenticated', p.oid, 'execute') or has_function_privilege('anon', p.oid, 'execute'))
     and regexp_replace(p.prosrc, '--[^\n]*', '', 'g') ~ '(venue_report_settings|contact_email|venue_weekly_reports_due)'
-    and p.proname not in ('set_venue_contact', 'venue_weekly_email_settings', 'set_venue_weekly_report');
+    and p.proname not in ('set_venue_contact', 'venue_weekly_email_settings', 'set_venue_weekly_report',
+                          'set_venue_email_language');
   assert v_hits is null, format('functions players can run that read the contact email: %s', v_hits);
   -- No view shows it either.
   assert not exists (select 1 from pg_views where schemaname = 'public'

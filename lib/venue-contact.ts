@@ -3,7 +3,9 @@
 // dashboard. The server checks the caller and every value (set_venue_contact,
 // supabase/migrations/20261206194053_pay_venue_weekly_report.sql). The email
 // and the weekly email switch are read from venue_weekly_email_settings,
-// never from the public venue page.
+// never from the public venue page. N4c-2a: so is the weekly email's
+// language (decision 4, Panos, 8 December: Greek by default), set on tap
+// through set_venue_email_language (20261209133023_pay_venue_email_language).
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
@@ -14,7 +16,10 @@ export type VenueContact = {
   email: string | null;
 };
 
-export type WeeklyEmailSettings = { email: string | null; weekly_report_on: boolean };
+/** The Monday email's language: Greek or English. */
+export type EmailLanguage = 'el' | 'en';
+
+export type WeeklyEmailSettings = { email: string | null; weekly_report_on: boolean; email_language: EmailLanguage };
 
 // N4b-6c: each refusal is a key under venueSetup.contact.errors.
 export const CONTACT_ERRORS: Record<string, string> = {
@@ -63,7 +68,15 @@ export async function saveVenueContact(
 export async function fetchWeeklyEmailSettings(venueId: string): Promise<WeeklyEmailSettings> {
   const { data, error } = await supabase.rpc('venue_weekly_email_settings', { p_venue_id: venueId });
   if (error || !data) throw new Error(contactError(error?.message ?? ''));
-  return data as WeeklyEmailSettings;
+  const settings = data as WeeklyEmailSettings;
+  // A server from before N4c-2a has no language: Greek, as its default.
+  return { ...settings, email_language: settings.email_language === 'en' ? 'en' : 'el' };
+}
+
+/** N4c-2a: the Monday email's language. Returns the refusal in words, or null. */
+export async function setEmailLanguage(venueId: string, language: EmailLanguage): Promise<string | null> {
+  const { error } = await supabase.rpc('set_venue_email_language', { p_venue_id: venueId, p_language: language });
+  return error ? contactError(error.message) : null;
 }
 
 /** N1 (decision 5): turn the Monday email on or off. Returns the refusal in words, or null. */

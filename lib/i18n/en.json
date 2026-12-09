@@ -4510,7 +4510,12 @@
       "website": "Website",
       "reviewLink": "Google review link",
       "email": "Email",
-      "save": "Save contact"
+      "save": "Save contact",
+      "emailLanguage": "Email language",
+      "languages": {
+        "el": "Ελληνικά",
+        "en": "English"
+      }
     },
     "amenities": {
       "other": "Other",
@@ -4729,5 +4734,51 @@
     "afterGameBadge": "After game",
     "player": "Player",
     "km": "{km} km"
+  },
+  "email": {
+    "venueWeekly": {
+      "subject_one": "Your week at {venue}: {count} bookings",
+      "subject_other": "Your week at {venue}: {count} bookings",
+      "subjectFull_one": "Your week at {venue}: {count} bookings, {pct}% full",
+      "subjectFull_other": "Your week at {venue}: {count} bookings, {pct}% full",
+      "title": "Your week at {venue}",
+      "dates": "Monday {startDate} {startMonth} to Sunday {endDate} {endMonth} {year}, Cyprus time.",
+      "lastWeek": "Last week",
+      "weekBefore": "Week before",
+      "change": "Change",
+      "sections": {
+        "bookings": "Bookings",
+        "money": "Money",
+        "howBooked": "How they booked",
+        "howFull": "How full"
+      },
+      "rows": {
+        "made": "Bookings made",
+        "played": "Played",
+        "cancelled": "Cancelled",
+        "noShows": "No-shows",
+        "total": "Total",
+        "appCard": "App card",
+        "appCash": "App cash",
+        "walkIn": "Walk-in",
+        "phone": "Phone",
+        "app": "Booked in Futty",
+        "wholeWeek": "Whole week"
+      },
+      "busiest": "Busiest",
+      "quietest": "Quietest",
+      "dayFull": "{weekday}, {pct}% full",
+      "byDay": "How full, by day",
+      "rating": "Rating",
+      "ratingLine_one": "Rating: {average} of 5 from {count} ratings",
+      "ratingLine_other": "Rating: {average} of 5 from {count} ratings",
+      "ratingValue_one": "{average} of 5 from {count} ratings",
+      "ratingValue_other": "{average} of 5 from {count} ratings",
+      "points": "{value} pts",
+      "feesNote": "Money: Futty and Stripe fees are not part of your revenue.",
+      "seeMore": "See more in Futty: Venue dashboard, Insights.",
+      "schedule": "Sent every Monday at 08:00, Cyprus time.",
+      "stop": "To stop these emails, turn off Weekly email in Venue dashboard, Insights."
+    }
   }
 }

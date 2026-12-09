@@ -72,8 +72,8 @@ const weekBefore = kpis('2029-12-31', {
 // Monday 14 January 2030, 08:00 in Cyprus (UTC+2).
 const mondayEight = new Date('2030-01-14T06:00:00Z');
 
-const ARENA: DueVenue = { venue_id: 'v-arena', venue_name: 'Demo Arena', email: 'desk@arena.example.com' };
-const PARK: DueVenue = { venue_id: 'v-park', venue_name: 'Pitch Park', email: 'hello@park.example.com' };
+const ARENA: DueVenue = { venue_id: 'v-arena', venue_name: 'Demo Arena', email: 'desk@arena.example.com', email_language: 'en' };
+const PARK: DueVenue = { venue_id: 'v-park', venue_name: 'Pitch Park', email: 'hello@park.example.com', email_language: 'en' };
 
 /** A fake database with the real log rule: a claimed week stays claimed until released. */
 function setup(due: DueVenue[] = [ARENA], claimed: string[] = []) {
@@ -323,4 +323,92 @@ Deno.test('changes: counts as a difference, money as a percentage, how full in p
   strictEqual(moneyChange(0, 100), '−100%');
   strictEqual(pointsChange(52, 49), '+3 pts');
   strictEqual(pointsChange(null, 49), '–');
+});
+
+// ---- N4c-2a: the email in the venue's language (decision 4, Panos, 8 December) ----
+
+const NBSP = String.fromCharCode(0xa0);
+
+Deno.test('English is today’s email, word for word, when asked for it', () => {
+  deepStrictEqual(toEmail('Demo Arena', lastWeek, weekBefore, 'en'), toEmail('Demo Arena', lastWeek, weekBefore));
+});
+
+Deno.test('the email in Greek: words, money and dates as the app writes them', () => {
+  const email = toEmail('Demo Arena', lastWeek, weekBefore, 'el');
+  strictEqual(email.subject, 'Demo Arena: η εβδομάδα σου, 57 κρατήσεις, πληρότητα 52%');
+  const text = email.text;
+  match(text, /^Demo Arena: η εβδομάδα σου$/m);
+  match(text, /^Δευτέρα 7 Ιανουαρίου έως Κυριακή 13 Ιανουαρίου 2030, ώρα Κύπρου\.$/m);
+  for (const title of ['Κρατήσεις', 'Οικονομικά', 'Τρόπος κράτησης', 'Πληρότητα']) {
+    match(text, new RegExp(`^${title}$`, 'm'));
+  }
+  match(text, /^\s+Προηγούμενη εβδομάδα\s+Πριν από αυτή\s+Αλλαγή$/m);
+  match(text, /^Κρατήσεις που έγιναν\s+57\s+53\s+\+4$/m);
+  match(text, /^Απουσίες\s+5\s+6\s+−1$/m);
+  // Decision A: "2.060,00 €", a dot from 1.000 up and a non-breaking space before €.
+  match(text, new RegExp(`^Σύνολο\\s+2\\.060,00${NBSP}€\\s+1\\.930,00${NBSP}€\\s+\\+7%$`, 'm'));
+  match(text, new RegExp(`^ {2}Κάρτα μέσω εφαρμογής\\s+1\\.500,00${NBSP}€`, 'm'));
+  match(text, new RegExp(`^ {2}Επί τόπου\\s+400,00${NBSP}€`, 'm'));
+  match(text, /^Μέσω Futty\s+33\s+28\s+\+5$/m);
+  match(text, /^Όλη η εβδομάδα\s+52%\s+49%\s+\+3 μον\.$/m);
+  match(text, /^Πιο γεμάτη\s+Παρασκευή, πληρότητα 68%$/m);
+  match(text, /^Πιο ήσυχη\s+Κυριακή, πληρότητα 38%$/m);
+  match(text, /^Πληρότητα ανά ημέρα$/m);
+  match(text, /^Δευ\s+41%$/m);
+  match(text, /^Τετ\s+–$/m);
+  match(text, /^Βαθμολογία: 4,6 από 5, με 18 βαθμολογίες$/m);
+  match(text, /^Οικονομικά: οι χρεώσεις Futty και Stripe δεν είναι μέρος των εσόδων σου\.$/m);
+  match(text, /^Δες περισσότερα στο Futty: «Διαχείριση γηπέδου» › «Στατιστικά»\.$/m);
+  match(text, /^Στέλνεται κάθε Δευτέρα στις 08:00, ώρα Κύπρου\.$/m);
+  match(text, /^Για να μη λαμβάνεις αυτά τα email, απενεργοποίησε το «Εβδομαδιαίο email» στη «Διαχείριση γηπέδου» › «Στατιστικά»\.$/m);
+  // No English left in the words (the venue's name and Futty, Stripe are names).
+  ok(!/\b(Last week|Bookings|Total|Monday|Cyprus|pts|full|Rating)\b/.test(text), text);
+
+  const html = email.html ?? '';
+  strictEqual((html.match(/<table/g) ?? []).length, 6, 'the same layout');
+  match(html, /<h1[^>]*>Demo Arena: η εβδομάδα σου<\/h1>/);
+  match(html, /<h2[^>]*>Οικονομικά<\/h2>/);
+  ok(html.includes(`>2.060,00${NBSP}€</td>`), 'Greek money in its own cell');
+  ok(html.includes('>+3 μον.</td>'));
+  match(html, />Προηγούμενη εβδομάδα</);
+  match(html, />Δευ</);
+  match(html, /<h2[^>]*>Βαθμολογία<\/h2><p[^>]*>4,6 από 5, με 18 βαθμολογίες<\/p>/);
+  match(html, /«Διαχείριση γηπέδου» › «Στατιστικά»/);
+  ok(!/Last week|Monday|Cyprus time/.test(html), 'no English in the HTML');
+});
+
+Deno.test('Greek plurals: one booking, one rating; no fullness without open hours', () => {
+  const quiet = kpis('2030-01-07', {
+    bookings: { made: 1, played: 1, cancelled: 0 },
+    rating: { average: 5, count: 1 },
+    occupancy: {
+      booked_h: 0,
+      open_h: 0,
+      pct: null,
+      by_day: byDay('2030-01-07', [null, null, null, null, null, null, null]),
+      busiest: null,
+      quietest: null,
+    },
+  });
+  const email = toEmail('Demo Arena', quiet, weekBefore, 'el');
+  strictEqual(email.subject, 'Demo Arena: η εβδομάδα σου, 1 κράτηση');
+  match(email.text, /^Βαθμολογία: 5 από 5, με 1 βαθμολογία$/m);
+  match(email.text, /^Όλη η εβδομάδα\s+–\s+49%\s+–$/m);
+  ok(!/Πιο γεμάτη|Πιο ήσυχη/.test(email.text));
+});
+
+Deno.test('each venue gets the email in its own language', async () => {
+  const greek: DueVenue = { ...ARENA, email_language: 'el' };
+  const english: DueVenue = { ...PARK, email_language: 'en' };
+  const { fake } = setup([greek, english]);
+  const mail = collect();
+  await sendVenueWeeklyReports({ db: fake.db, sendTo: mail.sendTo, now: mondayEight });
+  strictEqual(mail.sent[0].email.subject, 'Demo Arena: η εβδομάδα σου, 57 κρατήσεις, πληρότητα 52%');
+  strictEqual(mail.sent[1].email.subject, 'Your week at Pitch Park: 57 bookings, 52% full');
+
+  // An unknown language (never from SQL's check) falls back to English.
+  const { fake: fake2 } = setup([{ ...ARENA, email_language: 'fr' }]);
+  const mail2 = collect();
+  await sendVenueWeeklyReports({ db: fake2.db, sendTo: mail2.sendTo, now: mondayEight });
+  strictEqual(mail2.sent[0].email.subject, 'Your week at Demo Arena: 57 bookings, 52% full');
 });

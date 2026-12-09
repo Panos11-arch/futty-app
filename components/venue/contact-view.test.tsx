@@ -1,7 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
-import { ContactForm } from '@/components/venue/contact-view';
+import { ContactForm, EmailLanguageSetting } from '@/components/venue/contact-view';
+import { i18n } from '@/lib/i18n';
 
+import { CASES, expectNotCut, show } from '../../tests/r4c/scale';
+
+jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
+  jest.requireActual<typeof import('../../tests/r4c/scale')>('../../tests/r4c/scale').windowDimensionsMock(),
+);
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
 
@@ -111,5 +117,93 @@ describe('ContactForm (S5: the venue page\'s Call and Website)', () => {
       await render(<ContactForm initial={initial} onSave={jest.fn()} />);
       expect(screen.queryByTestId('weekly-email-switch')).toBeNull();
     });
+  });
+});
+
+// N4c-2a: the Monday email's language (decision 4, Panos, 8 December), saved
+// on tap (Dimitris, 9 December).
+describe('the weekly email’s language', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  const selected = (testID: string) => screen.getByTestId(testID).props.accessibilityState?.selected;
+
+  it('sits under the email on Contact and shows the saved language, Greek by default', async () => {
+    await render(
+      <ContactForm
+        initial={{ phone: null, website: null, google_review_url: null, email: null }}
+        onSave={jest.fn()}
+        language={{ initial: 'el', onChange: jest.fn() }}
+      />,
+    );
+    expect(screen.getByText('Email language')).toBeTruthy();
+    expect(selected('contact-email-language-el')).toBe(true);
+    expect(selected('contact-email-language-en')).toBe(false);
+    expect(screen.getByLabelText('Email language').props.accessibilityRole).toBe('tablist');
+  });
+
+  it('a tap saves it at once, without Save contact, and the choice is filled and announced', async () => {
+    const onChange = jest.fn().mockResolvedValue(null);
+    const onSave = jest.fn();
+    await render(
+      <ContactForm
+        initial={{ phone: null, website: null, google_review_url: null, email: null }}
+        onSave={onSave}
+        language={{ initial: 'el', onChange }}
+      />,
+    );
+    await fireEvent.press(screen.getByTestId('contact-email-language-en'));
+    expect(onChange).toHaveBeenCalledWith('en');
+    expect(onSave).not.toHaveBeenCalled();
+    expect(selected('contact-email-language-en')).toBe(true);
+    expect(selected('contact-email-language-el')).toBe(false);
+    // The chosen one again: nothing to save.
+    await fireEvent.press(screen.getByTestId('contact-email-language-en'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('a refusal puts the saved language back, with one line', async () => {
+    const onChange = jest.fn().mockResolvedValue('Only this venue’s staff can change this.');
+    await render(<EmailLanguageSetting initial="el" onChange={onChange} />);
+    await fireEvent.press(screen.getByTestId('contact-email-language-en'));
+    expect(await screen.findByText('Only this venue’s staff can change this.')).toBeTruthy();
+    expect(selected('contact-email-language-el')).toBe(true);
+  });
+
+  it('a second tap while saving waits for the first', async () => {
+    let finish: (value: string | null) => void = () => {};
+    const onChange = jest.fn(() => new Promise<string | null>((resolve) => (finish = resolve)));
+    await render(<EmailLanguageSetting initial="el" onChange={onChange} />);
+    await fireEvent.press(screen.getByTestId('contact-email-language-en'));
+    await fireEvent.press(screen.getByTestId('contact-email-language-el'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    await act(async () => finish(null));
+    expect(selected('contact-email-language-en')).toBe(true);
+  });
+
+  it('in Greek: the heading in Greek, the options in their own language', async () => {
+    await i18n.changeLanguage('el');
+    await render(<EmailLanguageSetting initial="en" onChange={jest.fn()} />);
+    expect(screen.getByText('Γλώσσα email')).toBeTruthy();
+    expect(screen.getByText('Ελληνικά')).toBeTruthy();
+    expect(screen.getByText('English')).toBeTruthy();
+    expect(selected('contact-email-language-en')).toBe(true);
+  });
+
+  it('in English: the options still read «Ελληνικά» and English', async () => {
+    await render(<EmailLanguageSetting initial="el" onChange={jest.fn()} />);
+    expect(screen.getByText('Ελληνικά')).toBeTruthy();
+    expect(screen.getByText('English')).toBeTruthy();
+  });
+
+  const LANGUAGE_CASES = CASES.flatMap((c) => (['en', 'el'] as const).map((language) => [...c, language] as const));
+
+  it.each(LANGUAGE_CASES)('%s at %s (slider %s, phone %s), in %s: nothing cut', async (scheme, _label, slider, phone, language) => {
+    await i18n.changeLanguage(language);
+    await show(<EmailLanguageSetting initial="el" onChange={jest.fn()} />, scheme, slider, phone);
+    for (const text of [language === 'el' ? 'Γλώσσα email' : 'Email language', 'Ελληνικά', 'English']) {
+      expectNotCut(text);
+    }
   });
 });
