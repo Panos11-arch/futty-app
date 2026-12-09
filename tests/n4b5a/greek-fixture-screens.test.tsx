@@ -149,6 +149,7 @@ describe.each(CASES)('fixture screens in Greek, %s, %s', (scheme, _label, slider
         fixture(),
         fixture({ id: 'f2', status: 'proposed', away_team: null }),
         fixture({ id: 'f3', status: 'agreed', scheduled_day: '2026-11-20', scheduled_time: '19:00:00', score_locked: true }),
+        fixture({ id: 'f4', status: 'agreed' }),
       ],
     };
     await show(<UpcomingFixturesList />, scheme, slider, phone);
@@ -157,7 +158,8 @@ describe.each(CASES)('fixture screens in Greek, %s, %s', (scheme, _label, slider
       'Προτάθηκε',
       'αναμονή για τους αρχηγούς',
       'Άγνωστη ομάδα',
-      'γήπεδο αναμένεται',
+      'γήπεδο: θα οριστεί',
+      'Ημερομηνία: θα οριστεί',
       'Δεν συμφωνήθηκε σκορ μετά από 3 προσπάθειες. Κλειδώθηκε.',
       'Εύρεση αντιπάλου',
       'Συνομιλία αρχηγών',
@@ -168,6 +170,8 @@ describe.each(CASES)('fixture screens in Greek, %s, %s', (scheme, _label, slider
     // Names wrap between words, never cut (Anghelo, 9 December): «Άγνωστη ομάδα» too.
     expectNotCut(LONG);
     expectNotCut('Άγνωστη ομάδα');
+    expectNotCut('γήπεδο: θα οριστεί');
+    expectNotCut('Ημερομηνία: θα οριστεί');
     await fireEvent.press(screen.getAllByText('Εύρεση αντιπάλου')[0]);
     expect(router.push).toHaveBeenCalledWith('/matchmaking');
   });

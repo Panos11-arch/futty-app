@@ -158,7 +158,7 @@ describe.each(CASES)('match parts in Greek, %s, %s', (scheme, _label, slider, ph
       { ...mockPagePlayer('p-nikos'), votes: 2 },
     ];
     await show(motm({ page: mockMatchPage({ motm: tied }), now: PAGE_CLOSED }), scheme, slider, phone);
-    expectGreek(['Μοιράζεται ανάμεσα σε 2 παίκτες', '2 ψήφοι', 'Andreas Booker, 2 ψήφοι']);
+    expectGreek(['Μοιράζεται ανάμεσα σε 2 άτομα', '2 ψήφοι', 'Andreas Booker, 2 ψήφοι']);
     await show(motm({ now: PAGE_CLOSED }), scheme, slider, phone);
     expectGreek(['Δεν δόθηκαν ψήφοι.']);
     await show(motm({ roster: { status: 'error', message: 'x' } }), scheme, slider, phone);
@@ -172,6 +172,13 @@ describe.each(CASES)('match parts in Greek, %s, %s', (scheme, _label, slider, ph
     expectGreek(['Πάτησε ένα όνομα και μετά μια θέση.', 'Αποθήκευσε σύνθεση', 'Άκυρο']);
     await fireEvent.press(screen.getByTestId('squad-p-booker'));
     expectGreek(['Τώρα πάτησε μια θέση για Andreas Booker.']);
+    await show(
+      lineup(mockMatchPage({ status: 'scheduled', lineups: [{ side: 'a', formation: '2-2', positions: [{ ...mockPagePlayer('p-booker'), key: 'gk' }] }] })),
+      scheme,
+      slider,
+      phone,
+    );
+    expectGreek(['Σύστημα 2-2', 'Άλλαξε σύνθεση']);
   });
 
   it('Game type, scorers and ratings', async () => {

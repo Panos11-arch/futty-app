@@ -66,6 +66,7 @@ describe('the match error maps in Greek', () => {
     expect(describeMatchResultError({ message: 'shootout_required' })).toBe('Ένας ισόπαλος αγώνας νοκ άουτ χρειάζεται το σκορ στα πέναλτι.');
     expect(describeMatchResultError({ message: 'shootout_not_allowed' })).toBe('Τα πέναλτι μετράνε μόνο σε ισόπαλο αγώνα νοκ άουτ.');
     expect(describeMatchResultError({ message: 'check_in_used' })).toBe('Ψήφισε για το αστέρι του αγώνα, άρα έπαιξε.');
+    expect(describeMatchResultError({ message: 'tournament_always_competitive' })).toBe('Οι αγώνες τουρνουά είναι πάντα ανταγωνιστικοί.');
     // QR check-in is gone (30 November): "played", never "checked in".
     expect(describeMatchPageError({ message: 'not_checked_in' })).toBe('Ψηφίζουν μόνο οι παίκτες που έπαιξαν.');
     expect(describeGameFeedbackError({ message: 'comment_too_long' })).toBe('Το σχόλιό σου είναι πολύ μεγάλο. Συντόμευσέ το και στείλε.');
@@ -130,7 +131,7 @@ describe('the log-score words', () => {
     const draft = { ...draftFrom(log), score: { a: 3, b: 1 } };
     expect(goalsCounter(draft, 'a')).toBe('0 από 3');
     expect(assistsCounter(draft, 'a')).toBe('0 από έως 3 · προαιρετικό');
-    expect(logPlayerName({ name: null, guestName: null })).toBe('Παίκτης');
+    expect(logPlayerName({ name: null, guestName: null })).toBe('Μέλος');
     expect(playerName(null)).toBe('Αυτογκόλ');
     const withOwnGoal = { ...draft, ownGoals: { a: 1, b: 0 } };
     expect(reviewSides(log, withOwnGoal)[0].goals.map((g) => g.name)).toContain('Αυτογκόλ');
@@ -191,7 +192,7 @@ describe('a match row’s words', () => {
 
 describe('sharing a card', () => {
   it('its two failures, read when shown', async () => {
-    expect(shareCardFailed()).toBe('Η κάρτα δεν κοινοποιήθηκε. Δοκίμασε ξανά.');
+    expect(shareCardFailed()).toBe('Δεν ήταν δυνατή η κοινοποίηση της κάρτας. Δοκίμασε ξανά.');
     expect(await writeCardPng({ toDataURL: jest.fn() }, 'x.png')).toEqual({
       status: 'error',
       message: 'Η κοινοποίηση δεν είναι διαθέσιμη σε αυτό το κινητό.',
