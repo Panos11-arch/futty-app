@@ -391,7 +391,7 @@ export const NOTIFICATION_WORDS: Record<'en' | 'el', Record<string, string>> = {
     "fixture_agreed.body": "Ο αγώνας {home} – {away} κλείδωσε.",
     "fixture_message.title": "{sender}: νέο μήνυμα",
     "fixture_message.body": "{message}",
-    "tournament_moved_up.title": "Είστε μέσα",
+    "tournament_moved_up.title": "Μπήκατε στο τουρνουά",
     "tournament_moved_up.body": "{tournament}",
     "tournament_team_released.title": "Εκτός τουρνουά",
     "tournament_team_released.body": "{tournament}",

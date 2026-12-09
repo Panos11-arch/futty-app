@@ -112,37 +112,10 @@ const BASELINE_9_DECEMBER: readonly string[] = Object.freeze([
   'games.dream.formatTeam term',
 ]);
 
-const CLEAN_1 = 'CLEAN-1 (right after GLOSSARY)';
 const FMT = 'FMT (with its format helper)';
 
 /** Keys on master that break a rule, each with the step that fixes it. */
 export const KNOWN: readonly { key: string; rule: Rule; fixedBy: string }[] = [
-  // «δεν φόρτωσαν» and not «Δεν ήταν δυνατή η φόρτωση …».
-  { key: 'notificationSettings.loadFailed', rule: 'banned', fixedBy: CLEAN_1 },
-  { key: 'notificationSettings.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  { key: 'whatsapp.loadFailed', rule: 'banned', fixedBy: CLEAN_1 },
-  { key: 'whatsapp.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  { key: 'venueReviews.loadError', rule: 'banned', fixedBy: CLEAN_1 },
-  { key: 'venueReviews.loadError', rule: 'loadError', fixedBy: CLEAN_1 },
-  { key: 'nav.savedSearches.loadFailed', rule: 'banned', fixedBy: CLEAN_1 },
-  { key: 'nav.savedSearches.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  { key: 'nav.savedSearches.placesFailed', rule: 'banned', fixedBy: CLEAN_1 },
-  { key: 'nav.savedSearches.placesFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  { key: 'nav.card.loadFailed', rule: 'banned', fixedBy: CLEAN_1 },
-  // Keeps the Terms screen's formal voice («… Δοκιμάστε ξανά.»). Panos's review.
-  { key: 'account.docs.terms.error', rule: 'banned', fixedBy: CLEAN_1 },
-  // «Δεν φορτώθηκε …» and not «Δεν ήταν δυνατή η φόρτωση …».
-  { key: 'efek.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  { key: 'efek.teamLoadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  // cancel.*: Panos's review.
-  { key: 'cancel.venue.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  { key: 'cancel.cash.loadFailed', rule: 'loadError', fixedBy: CLEAN_1 },
-  // A bare «αναπληρωματικός» without «/ή».
-  { key: 'inbox.types.tournament_sub_dropped', rule: 'banned', fixedBy: CLEAN_1 },
-  // «λιγκών»: League is «Πρωτάθλημα».
-  { key: 'help.faq.deleteA', rule: 'banned', fixedBy: CLEAN_1 },
-  // «εσύ, ο αρχηγός» about the reader.
-  { key: 'efek.rulesCaptain', rule: 'banned', fixedBy: CLEAN_1 },
   // «… {format} παικτών» is right until FMT shows {format} as «5x5».
   { key: 'games.dream.yours', rule: 'term', fixedBy: FMT },
   { key: 'games.dream.owners', rule: 'term', fixedBy: FMT },
@@ -255,6 +228,11 @@ describe('Greek glossary guard on fixtures', () => {
     expect(breaksOf({ k: english }, { k: greek === '5x5' ? '7x7' : '5x5' })).toEqual(['k term']);
   });
 
+  it('reads Formation as «Σύστημα», never «Διάταξη»', () => {
+    expect(breaksOf({ k: 'Formation' }, { k: 'Διάταξη' })).toEqual(['k term']);
+    expect(breaksOf({ k: 'Formation' }, { k: 'Σύστημα' })).toEqual([]);
+  });
+
   it('names who decided, never a step', () => {
     const sources = [...GLOSSARY.terms, ...GLOSSARY.patterns, ...GLOSSARY.banned].map((e) => e.decidedBy);
     expect(sources.filter((s) => /step|plan/i.test(s))).toEqual([]);
@@ -271,7 +249,7 @@ describe('Greek glossary guard on fixtures', () => {
   });
 
   it('fails a known key that is already fixed', () => {
-    const fixed = { ...EL, 'efek.loadFailed': 'Δεν ήταν δυνατή η φόρτωση του τουρνουά ΕΦΕΚ.' };
+    const fixed = { ...EL, 'games.dream.yours': 'Η ομάδα σου {format}' };
     expect(sorted(findBreaks(EN, fixed, GLOSSARY).map(id))).not.toEqual(sorted(KNOWN.map(id)));
   });
 });

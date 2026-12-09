@@ -963,7 +963,7 @@ export const FIXTURES: Fixture[] = [
     body: 'Winter Cup',
     data: { tournamentId: 'tn1', teamId: 't1', words: 'values', tournament: 'Winter Cup' },
     en: { title: "You're in", body: 'Winter Cup' },
-    el: { title: 'Είστε μέσα', body: 'Winter Cup' },
+    el: { title: 'Μπήκατε στο τουρνουά', body: 'Winter Cup' },
   },
   {
     name: 'tournament_team_released',
