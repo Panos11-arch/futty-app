@@ -317,7 +317,8 @@ describe('the player card sheet in Greek', () => {
     expect(screen.getByText('Δυνατό πόδι')).toBeTruthy();
     // N4b-3b (Dimitris, 8 December): the same words as the profile, «Αγαπημένο ίνδαλμα».
     expect(screen.getByText('Αγαπημένο ίνδαλμα')).toBeTruthy();
-    expect(screen.getByLabelText('Θέση, Midfielder')).toBeTruthy();
+    expect(screen.getByLabelText('Θέση, Κέντρο')).toBeTruthy();
+    expect(screen.getByLabelText('Δυνατό πόδι, Αριστερό')).toBeTruthy();
     expect(screen.getByLabelText('andreas, άνοιγμα προφίλ')).toBeTruthy();
     expect(screen.getByLabelText('Ο κωδικός QR της κάρτας σου. Δες τον σε πλήρη οθόνη')).toBeTruthy();
     expect(screen.getByText('Κοινοποίηση')).toBeTruthy();
