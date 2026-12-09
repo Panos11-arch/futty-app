@@ -15,6 +15,12 @@ import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
 import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
+import { N4B_5B_FILES } from '@/tests/n4b5b/files';
+import { LEAGUE_ERROR_CODES } from '@/lib/league-errors';
+import { LEAGUE_FORMATS } from '@/lib/match/league-directory';
+import { MONTH_KEYS } from '@/lib/match/tournament-api';
+import { TOURNAMENT_ERROR_CODES } from '@/lib/match/tournament-errors';
+import { ENTRY_ERROR_CODES } from '@/lib/tournament-entry';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { N4B_6A_FILES } from '@/tests/n4b6a/files';
 import { stringsIn } from '@/tests/words-source';
@@ -181,6 +187,8 @@ export const PILOT_FILES = [
   ...N4B_5D_FILES,
   // N4b-5a: match pages, scores and game feedback (tests/n4b5a/files.ts).
   ...N4B_5A_FILES,
+  // N4b-5b: leagues, tournaments and events (tests/n4b5b/files.ts).
+  ...N4B_5B_FILES,
   // N4c-1a: a notification's words, built from its values.
   'lib/notification-words.ts',
   // N4b-1b: the rest of Account (tests/n4b1b/files.ts).
@@ -272,6 +280,23 @@ const NOT_ON_SCREEN = new Set([
   'M',
   'open result matches',
   'match links',
+  // N4b-5b: a Cyprus day read at noon UTC, a pin's key, cache and realtime
+  // keys, testID prefixes, the knockout's slot codes (QF1 to SF2 stay codes
+  // in every language, my call) and a developer's error, never on screen.
+  'x T12:00:00Z',
+  'league: x : x',
+  'squads| x',
+  'league-teams- x',
+  'league_id=eq. x',
+  'competition-stat- x - x',
+  'x -tournament- x',
+  'QF1',
+  'QF2',
+  'QF3',
+  'QF4',
+  'SF1',
+  'SF2',
+  'is_app_admin failed',
   // N4b-5a: lib/match/result's Cyprus wall-clock ISO string, not words.
   'x - x - x T x : x : x',
   // N4b-1b: the child safety email's subject stays English, like Futty
@@ -411,6 +436,32 @@ describe('the pilot screens keep no words in their code', () => {
       ...MATCH_PAGE_ERROR_CODES.map((code) => `match.errors.page.${code}`),
       ...GAME_FEEDBACK_ERROR_CODES.map((code) => `match.errors.feedback.${code}`),
       ...['W', 'D', 'L', 'L_forfeit'].map((result) => `match.row.you.${result}`),
+      // N4b-5b: each leagues error map's codes, the formats, months, cities,
+      // statuses, stages, zones, columns and stat cards built from lists.
+      ...LEAGUE_ERROR_CODES.map((code) => `leagues.errors.league.${code}`),
+      ...TOURNAMENT_ERROR_CODES.filter((code) => !['efek_running', 'too_many_teams', 'efek_sign_up_only', 'squad_not_premium'].includes(code)).map(
+        (code) => `leagues.errors.tournament.${code}`,
+      ),
+      ...ENTRY_ERROR_CODES.map((code) => `leagues.errors.entry.${code}`),
+      ...LEAGUE_FORMATS.map((format) => `leagues.formats.${format}`),
+      ...MONTH_KEYS.map((month) => `leagues.months.${month}`),
+      ...['nicosia', 'limassol', 'larnaca', 'paphos'].flatMap((city) => [`leagues.cities.${city}`, `leagues.citiesOf.${city}`]),
+      ...['comingSoon', 'signUpOpen', 'inSeason'].map((stage) => `leagues.stage.${stage}`),
+      ...['coming_soon', 'registration', 'groups', 'knockout', 'finished', 'cancelled'].map((s) => `leagues.tournament.status.${s}`),
+      ...['not_open', 'open', 'closed'].map((s) => `leagues.tournament.signUp.${s}`),
+      ...['group', 'qf', 'sf', 'final'].map((s) => `leagues.tournament.stages.${s}`),
+      ...['promotion', 'division_1', 'division_2', 'relegation'].map((z) => `leagues.standings.zones.${z}`),
+      ...['played', 'won', 'drawn', 'lost', 'goalsFor', 'goalsAgainst', 'diff', 'points'].flatMap((c) => [
+        `leagues.standings.columns.${c}`,
+        `leagues.standings.spoken.${c}`,
+      ]),
+      ...['rating', 'matches', 'goals', 'assists', 'motm', 'cleanSheets', 'goalsConcededPerMatch'].flatMap((c) => [
+        `leagues.playerStats.columns.${c}`,
+        `leagues.playerStats.spoken.${c}`,
+      ]),
+      ...['summary', 'attack', 'defence'].map((g) => `leagues.playerStats.groups.${g}`),
+      ...['overview', 'matches', 'standings', 'playerStats', 'knockout', 'stats', 'power'].map((tab) => `leagues.pageTabs.${tab}`),
+      ...['season', 'tournament'].flatMap((noun) => ['playerOf', 'teamOf', 'whole'].map((card) => `leagues.overview.${card}.${noun}`)),
       // N4b-shared: the invite link lines (lib/invite-links.ts LINES).
       ...['requestSent', 'alreadyRequested', 'requestIncoming', 'alreadyFriends', 'gameInviteSent', 'alreadyInBooking', 'alreadyInvited', 'playerLeftGame', 'linkNotFound', 'ownLink', 'cantAdd'].map(
         (line) => `nav.invite.${line}`,

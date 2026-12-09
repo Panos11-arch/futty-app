@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { haptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 import { competitionKey, normaliseScope, type CompetitionPin } from '@/lib/match/league-directory';
 import { listPins, pinCompetition, pinTournament, unpinCompetition, unpinTournament } from '@/lib/match/pins';
 
@@ -62,7 +63,7 @@ export function useCompetitionPins() {
     const { error } = wasPinned ? await unpinCompetition(scope, format) : await pinCompetition(scope, format);
     if (error) {
       setPins(before);
-      setToggleError('Could not save your pin. Try again.');
+      setToggleError(t('leagues.pin.saveFailed'));
     }
   }, []);
 
@@ -77,7 +78,7 @@ export function useCompetitionPins() {
     const { error } = wasPinned ? await unpinTournament(tournamentId) : await pinTournament(tournamentId);
     if (error) {
       setPins(before);
-      setToggleError('Could not save your pin. Try again.');
+      setToggleError(t('leagues.pin.saveFailed'));
     }
   }, []);
 

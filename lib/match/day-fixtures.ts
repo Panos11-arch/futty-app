@@ -1,13 +1,8 @@
 // S9: the Leagues screen's MATCHES tab (sofascore-05): league fixtures on one
 // Cyprus day, grouped by competition. Only league fixtures for now: other
 // games aren't competitions (S10 brings league games into matches).
-import {
-  competitionKey,
-  competitionName,
-  ISLAND_WIDE,
-  normaliseScope,
-  scopeLabel,
-} from '@/lib/match/league-directory';
+import { t } from '@/lib/i18n';
+import { areaLabel, competitionKey, competitionName, normaliseScope } from '@/lib/match/league-directory';
 import { supabase } from '@/lib/supabase';
 
 export type DayFixture = {
@@ -42,9 +37,9 @@ export async function listLeagueFixturesOnDay(dayKey: string): Promise<{ fixture
   return { fixtures: (data ?? []) as unknown as DayFixture[], error: null };
 }
 
-/** "20:00" before kick-off, "FT" once completed. */
+/** "20:00" before kick-off, "FT" («ΤΕΛ», as on the league page) once completed. */
 export function fixtureStatusLabel(fixture: DayFixture): string {
-  if (fixture.status === 'completed') return 'FT';
+  if (fixture.status === 'completed') return t('leagues.status.ft');
   return fixture.scheduled_time ? fixture.scheduled_time.slice(0, 5) : '–';
 }
 
@@ -94,7 +89,7 @@ export function groupFixturesByCompetition(
     const key = competitionKey(scope, f.league.format);
     let group = groups.get(key);
     if (!group) {
-      const area = scope === ISLAND_WIDE ? 'Island-wide' : scopeLabel(scope);
+      const area = areaLabel(scope);
       group = {
         key,
         scope,

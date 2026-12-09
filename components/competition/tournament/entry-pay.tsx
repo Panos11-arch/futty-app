@@ -17,6 +17,7 @@ import type { MyEntry, MyTournamentTeam } from '@/lib/match/tournament-api';
 import { payDeadlineLine, payLabel, startEntryPayment, withdrawTeam } from '@/lib/tournament-entry';
 import { walletPayOptions } from '@/lib/wallet-pay';
 import { makeStyles } from '@/lib/theme';
+import { currentLanguage, t, useTranslation } from '@/lib/i18n';
 
 const ORDINAL = (n: number) => {
   const tens = n % 100;
@@ -24,9 +25,10 @@ const ORDINAL = (n: number) => {
   return `${n}${suffix}`;
 };
 
-/** "Waiting · 2nd": my team's place in line. */
+/** "Waiting · 2nd": my team's place in line; in Greek «Σε αναμονή · θέση 2»
+ *  (the place as a number, my call: Greek ordinals change with gender). */
 export function waitingLine(position: number): string {
-  return `Waiting · ${ORDINAL(position)}`;
+  return t('leagues.entry.waiting', { place: currentLanguage() === 'el' ? String(position) : ORDINAL(position) });
 }
 
 export function EntryPay({
@@ -42,6 +44,7 @@ export function EntryPay({
   onChanged: () => void | Promise<void>;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,13 +69,13 @@ export function EntryPay({
     });
     if (initError) {
       setBusy(false);
-      setError('Couldn’t start the payment. Try again.');
+      setError(t('leagues.entry.startFailed'));
       return;
     }
     const { error: payError } = await presentPaymentSheet();
     setBusy(false);
     if (payError) {
-      if (payError.code !== 'Canceled') setError('The payment didn’t go through. Try again.');
+      if (payError.code !== 'Canceled') setError(t('leagues.entry.payFailed'));
       return;
     }
     haptic.success();
@@ -122,13 +125,13 @@ export function EntryPay({
         </Text>
       ) : null}
       {team?.canWithdraw ? (
-        <Button testID="tournament-withdraw" label="Withdraw team" variant="secondary" size="md" onPress={() => setConfirming(true)} />
+        <Button testID="tournament-withdraw" label={t('leagues.entry.withdraw')} variant="secondary" size="md" onPress={() => setConfirming(true)} />
       ) : null}
       <Sheet
         visible={confirming}
         onClose={() => setConfirming(false)}
-        title="Withdraw team"
-        primaryAction={{ label: 'Withdraw team', onPress: () => void withdraw(), loading: busy, testID: 'tournament-withdraw-confirm' }}
+        title={t('leagues.entry.withdrawTitle')}
+        primaryAction={{ label: t('leagues.entry.withdraw'), onPress: () => void withdraw(), loading: busy, testID: 'tournament-withdraw-confirm' }}
       />
     </View>
   );

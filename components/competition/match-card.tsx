@@ -10,6 +10,7 @@ import { ScorePill } from '@/components/competition/score-pill';
 import { StatusPill } from '@/components/ui/status-pill';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type MatchCardProps = {
   /** One fact per grey pill; empty ones are left out. */
@@ -28,6 +29,7 @@ export type MatchCardProps = {
 
 export function MatchCard({ facts, home, away, score, under, action, accessibilityLabel, onPress, testID }: MatchCardProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const shown = facts.filter((f) => f.trim());
   return (
     <View testID={`${testID}-card`} style={styles.card}>
@@ -46,7 +48,7 @@ export function MatchCard({ facts, home, away, score, under, action, accessibili
         <Pressable
           testID={testID}
           accessibilityRole={onPress ? 'button' : undefined}
-          accessibilityLabel={onPress ? `${accessibilityLabel}. Open the match` : accessibilityLabel}
+          accessibilityLabel={onPress ? t('leagues.openTheMatch', { label: accessibilityLabel }) : accessibilityLabel}
           disabled={!onPress}
           onPress={onPress}
           style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>

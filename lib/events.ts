@@ -5,7 +5,9 @@
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
 import { entryFeeLine } from '@/lib/match/tournament-api';
+import { t } from '@/lib/i18n';
 import { dateFormat } from '@/lib/i18n/format';
+import { formatLabel } from '@/lib/match/league-directory';
 
 export type EventType = 'tournament';
 
@@ -33,21 +35,21 @@ function dayLabel(day: string): string {
   return `${p.weekday} ${p.day} ${p.month}`;
 }
 
-export function eventCard(t: TournamentHeader): EventCard {
-  const when = !t.startDate
-    ? 'Coming soon'
-    : t.firstKickoffAt
-      ? `${dayLabel(t.startDate)} | ${timeFormat().format(new Date(t.firstKickoffAt))}`
-      : dayLabel(t.startDate);
+export function eventCard(tour: TournamentHeader): EventCard {
+  const when = !tour.startDate
+    ? t('leagues.events.comingSoon')
+    : tour.firstKickoffAt
+      ? `${dayLabel(tour.startDate)} | ${timeFormat().format(new Date(tour.firstKickoffAt))}`
+      : dayLabel(tour.startDate);
   return {
-    id: t.id,
+    id: tour.id,
     when,
-    name: t.name,
-    type: 'Tournament',
-    format: t.format,
-    teams: `${t.teamsCount}/${t.maxTeams}`,
-    place: t.venueName ?? t.area,
-    price: t.entryFeeCents > 0 ? entryFeeLine(t.entryFeeCents) : null,
+    name: tour.name,
+    type: t('leagues.events.tournament'),
+    format: formatLabel(tour.format),
+    teams: `${tour.teamsCount}/${tour.maxTeams}`,
+    place: tour.venueName ?? tour.area,
+    price: tour.entryFeeCents > 0 ? entryFeeLine(tour.entryFeeCents) : null,
   };
 }
 

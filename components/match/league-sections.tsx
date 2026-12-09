@@ -30,6 +30,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { describeLeagueError } from '@/lib/league-errors';
 import { leagueFormatOpen, registerTeamForLeague, useSquadNotPremium, type League } from '@/lib/leagues';
 import { ISLAND_WIDE, normaliseScope } from '@/lib/match/league-directory';
@@ -223,8 +224,8 @@ function JoinLeagueControl({
     return (
       <Banner
         tone="danger"
-        message="Could not load your teams."
-        action={{ label: 'Try again', onPress: myTeams.reload }}
+        message={t('leagues.join.loadTeams')}
+        action={{ label: t('leagues.tryAgain'), onPress: myTeams.reload }}
       />
     );
   }
@@ -244,7 +245,7 @@ function JoinLeagueControl({
   );
 
   if (alreadyHaveTeamHere && !justCreated) {
-    return <Note>You’re already in this league.</Note>;
+    return <Note>{t('leagues.join.alreadyIn')}</Note>;
   }
 
   // 9-a-side and 11-a-side: "coming soon" until a founder opens them
@@ -294,10 +295,10 @@ function JoinLeagueControl({
         <Card style={styles.section}>
           <Note>
             {!justCreatedRoster
-              ? 'Loading roster…'
+              ? t('leagues.join.loadingRoster')
               : !rosterReady
-                ? `${mainRemaining} more player${mainRemaining === 1 ? '' : 's'} needed.`
-                : 'Squad ready.'}
+                ? tCount('leagues.join.moreNeeded', mainRemaining)
+                : t('leagues.join.squadReady')}
           </Note>
 
           {needPremium.length > 0 ? (
@@ -352,7 +353,7 @@ function JoinLeagueControl({
 
           <Button label={joinLabel} fullWidth onPress={finishRegistration} disabled={!canRegister} loading={busy} />
           <Button
-            label="Finish later"
+            label={t('leagues.join.finishLater')}
             variant="secondary"
             fullWidth
             onPress={() => {
@@ -410,7 +411,7 @@ function JoinLeagueControl({
 
   return (
     <View style={styles.section}>
-      <Button label="Register new team" onPress={() => setCreating(true)} disabled={busy} />
+      <Button label={t('leagues.join.registerNew')} onPress={() => setCreating(true)} disabled={busy} />
 
       {error && !creating ? <ErrorText>{error}</ErrorText> : null}
 
@@ -428,7 +429,7 @@ function JoinLeagueControl({
               key={team.id}
               title={team.name}
               trailing={
-                <Button label="Finish register" variant="secondary" onPress={() => setJustCreated(team)} disabled={busy} />
+                <Button label={t('leagues.join.finishRegister')} variant="secondary" onPress={() => setJustCreated(team)} disabled={busy} />
               }
             />
           ))}
@@ -439,35 +440,35 @@ function JoinLeagueControl({
         visible={creating}
         onClose={() => closeSheet()}
         onDismissed={sheetGone}
-        title="Register new team"
+        title={t('leagues.join.registerNew')}
         closeOnSwipe="handle"
         primaryAction={{
-          label: 'Create team',
+          label: t('leagues.join.createTeam'),
           onPress: createTeamOnly,
           loading: busy,
           disabled: !name.trim() || nameTaken,
           testID: 'register-team-create',
         }}
-        secondaryAction={{ label: 'Cancel', disabled: busy, testID: 'register-team-cancel' }}>
+        secondaryAction={{ label: t('leagues.join.cancel'), disabled: busy, testID: 'register-team-cancel' }}>
         <ScrollView {...suggestionScrollProps(suggestions.length > 0)} contentContainerStyle={styles.sheetContent}>
           <TextField
             testID="register-team-name"
-            label="Team name"
+            label={t('leagues.join.teamName')}
             value={name}
             onChangeText={(text) => {
               setName(text);
               setError(null);
             }}
-            placeholder="Team name"
+            placeholder={t('leagues.join.teamName')}
             editable={!busy}
             maxLength={40}
             error={nameTaken ? TEAM_NAME_TAKEN : undefined}
           />
 
           {suggestions.length > 0 ? (
-            <View style={styles.suggestions} accessibilityLabel="Your teams">
+            <View style={styles.suggestions} accessibilityLabel={t('leagues.join.yourTeams')}>
               {suggestions.map((team) => {
-                const action = 'Finish register';
+                const action = t('leagues.join.finishRegister');
                 return (
                   <View
                     key={team.id}
@@ -487,7 +488,7 @@ function JoinLeagueControl({
                     <Button
                       label={action}
                       variant="secondary"
-                      accessibilityLabel={`${action} ${team.name}`}
+                      accessibilityLabel={t('leagues.join.finishRegisterTeam', { name: team.name })}
                       onPress={() => closeSheet(() => pickTeam(team))}
                       disabled={busy}
                     />
@@ -497,7 +498,7 @@ function JoinLeagueControl({
             </View>
           ) : null}
 
-          <Note>Squad size (with you)</Note>
+          <Note>{t('leagues.join.squadSize')}</Note>
           <View style={styles.wrapRow}>
             {ROSTER_SIZE_PRESETS.map((size) => (
               <Chip
@@ -509,22 +510,22 @@ function JoinLeagueControl({
             ))}
           </View>
 
-          <Note>Substitutes (optional)</Note>
+          <Note>{t('leagues.join.subsOptional')}</Note>
           <View style={styles.wrapRow}>
             {[0, 1, 2, 3, 4].map((count) => (
               <Chip
                 key={count}
-                label={count === 0 ? 'None' : String(count)}
+                label={count === 0 ? t('leagues.join.none') : String(count)}
                 selected={count === subSlots}
                 onPress={() => setSubSlots(count)}
               />
             ))}
           </View>
 
-          <Note>City</Note>
+          <Note>{t('leagues.join.city')}</Note>
           <View style={styles.wrapRow}>
             {CITIES.map((c) => (
-              <Chip key={c} label={c} selected={c === city} onPress={() => setCity(c)} />
+              <Chip key={c} label={t(`leagues.cities.${c.toLowerCase()}`)} selected={c === city} onPress={() => setCity(c)} />
             ))}
           </View>
 
@@ -557,6 +558,7 @@ export function CompetitionJoin({
   refreshRound?: number;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [treeTeamIds, setTreeTeamIds] = useState<Set<string>>(new Set());
   const [loadKey, setLoadKey] = useState(0);
   const standard = normaliseScope(hub.scope) === ISLAND_WIDE;
@@ -586,7 +588,7 @@ export function CompetitionJoin({
       <JoinLeagueControl
         leagueId={hub.id}
         format={hub.format}
-        joinLabel={standard ? 'Join' : hub.stage === 'divisions' ? 'Join waiting pool' : 'Register'}
+        joinLabel={t(standard ? 'leagues.join.join' : hub.stage === 'divisions' ? 'leagues.join.joinPool' : 'leagues.join.register')}
         registeredTeamIds={treeTeamIds}
         defaultCity={standard ? undefined : hub.scope.trim()}
         onJoined={changed}
@@ -600,10 +602,11 @@ export function CompetitionJoin({
 /** The waiting pool of a city league in divisions: its team names. */
 export function WaitingPool({ hubId }: { hubId: string }) {
   const pool = useLeagueTeams(hubId);
+  const { t } = useTranslation();
   if (pool.status !== 'ready' || pool.rows.length === 0) return null;
   return (
     <Card testID="standings-waiting-pool">
-      <Text variant="headline">Waiting pool</Text>
+      <Text variant="headline">{t('leagues.standings.waitingPool')}</Text>
       {pool.rows.map((r) => (
         <TeamNameLink key={r.team_id} teamId={r.team_id} name={r.team_name} testID={`waiting-pool-team-${r.team_id}`} />
       ))}

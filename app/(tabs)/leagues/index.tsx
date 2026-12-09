@@ -6,6 +6,7 @@ import { LeaguesTab } from '@/components/match/leagues-tab';
 import { MatchesTab } from '@/components/match/matches-tab';
 import { NightHeader, type NightTab } from '@/components/match/night-header';
 import { cyprusDateKey } from '@/lib/days';
+import { useTranslation } from '@/lib/i18n';
 import type { League } from '@/lib/leagues';
 import { buildLeagueDirectory, competitionKey } from '@/lib/match/league-directory';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
@@ -18,9 +19,9 @@ import { useRules } from '@/lib/use-rules';
 
 type Tab = 'matches' | 'leagues';
 
-const TABS: NightTab<Tab>[] = [
-  { value: 'matches', label: 'Matches', testID: 'leagues-tab-matches' },
-  { value: 'leagues', label: 'Leagues', testID: 'leagues-tab-leagues' },
+const tabsOf = (t: (key: string) => string): NightTab<Tab>[] => [
+  { value: 'matches', label: t('leagues.tabs.matches'), testID: 'leagues-tab-matches' },
+  { value: 'leagues', label: t('leagues.tabs.leagues'), testID: 'leagues-tab-leagues' },
 ];
 
 /**
@@ -32,6 +33,7 @@ const TABS: NightTab<Tab>[] = [
  */
 export default function LeaguesScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<Tab>(params.tab === 'matches' ? 'matches' : 'leagues');
   // Once opened, a tab stays mounted (hidden when not selected), so switching
@@ -108,7 +110,7 @@ export default function LeaguesScreen() {
 
   return (
     <View testID="leagues-screen" style={styles.screen}>
-      <NightHeader title="Leagues" tabs={{ options: TABS, value: tab, onChange: choose }} />
+      <NightHeader title={t('leagues.title')} tabs={{ options: tabsOf(t), value: tab, onChange: choose }} />
       {opened.has('matches') ? (
         <View testID="leagues-panel-matches" style={tab === 'matches' ? styles.flex : styles.hidden}>
           <MatchesTab

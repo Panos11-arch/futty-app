@@ -7,7 +7,9 @@ import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { competitionBadge, competitionName, ISLAND_WIDE, normaliseScope, scopeLabel } from '@/lib/match/league-directory';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
+import { areaLabel, competitionBadge, competitionName, formatLabel, normaliseScope } from '@/lib/match/league-directory';
 import { tournamentBadge } from '@/lib/match/tournament-api';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -27,14 +29,16 @@ function backToLeagues() {
 export default function ComingSoonScreen() {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<Params>();
   const tournament = params.kind === 'tournament';
   const scope = normaliseScope(params.scope ?? '');
   const format = params.format ?? '';
-  const area = scope === ISLAND_WIDE ? 'Island-wide' : scopeLabel(scope);
+  const area = areaLabel(scope);
   const name = params.name || competitionName(scope, format);
-  const teams = tournament && params.teams ? `${params.teams} teams` : null;
-  const facts = [area, `${format} ${tournament ? 'tournament' : 'league'}`, teams].filter((f): f is string => !!f);
+  const teams = tournament && params.teams ? tCount('leagues.comingSoon.teams', Number(params.teams)) : null;
+  const kind = t(tournament ? 'leagues.comingSoon.formatTournament' : 'leagues.comingSoon.formatLeague', { format: formatLabel(format) });
+  const facts = [area, kind, teams].filter((f): f is string => !!f);
 
   return (
     <View testID="coming-soon-screen" style={styles.screen}>
@@ -42,7 +46,7 @@ export default function ComingSoonScreen() {
         title={name}
         facts={facts}
         badge={tournament ? tournamentBadge(name) : competitionBadge(scope || name, format)}
-        back={{ label: 'Leagues', onPress: backToLeagues, testID: 'coming-soon-header-back' }}
+        back={{ label: t('leagues.back'), onPress: backToLeagues, testID: 'coming-soon-header-back' }}
       />
       <ScrollView contentContainerStyle={styles.body}>
         <View testID="coming-soon-card" style={styles.card}>
@@ -50,14 +54,12 @@ export default function ComingSoonScreen() {
             <IconSymbol name="trophy.fill" size={ICON.regular} color={colors.green} />
           </View>
           <Text variant="title" accessibilityRole="header">
-            Coming soon
+            {t('leagues.comingSoon.title')}
           </Text>
           <Text variant="body" tone="inkMuted" style={styles.line}>
-            {tournament
-              ? 'Sign-up hasn’t opened yet.'
-              : 'This league hasn’t started yet.'}
+            {t(tournament ? 'leagues.comingSoon.signUpNotOpen' : 'leagues.comingSoon.leagueNotStarted')}
           </Text>
-          <Button label="Back to leagues" variant="secondary" size="md" onPress={backToLeagues} testID="coming-soon-back" />
+          <Button label={t('leagues.backToLeagues')} variant="secondary" size="md" onPress={backToLeagues} testID="coming-soon-back" />
         </View>
       </ScrollView>
     </View>

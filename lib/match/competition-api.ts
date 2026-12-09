@@ -7,7 +7,9 @@ import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import type { PowerResult, PowerRankingRow } from '@/lib/match/power-ranking-api';
 import type { TeamOfTheWeekPlayer, TeamShape, TeamSlot } from '@/lib/match/stats-api';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
 import { greekDayLabel } from '@/lib/i18n/format';
+import { shortMonth } from '@/lib/match/tournament-api';
 
 type RpcError = { message: string } | null;
 
@@ -238,16 +240,17 @@ export function seasonProgress(startDate: string | null, endDate: string | null,
   return Math.round(((now - start) / DAY_MS / ((end - start) / DAY_MS)) * 100) / 100;
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** "1 Dec" for a date key. */
 export function progressDateLabel(key: string): string {
-  return greekDayLabel(key, { day: 'numeric', month: 'short' }) ?? `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
+  return greekDayLabel(key, { day: 'numeric', month: 'short' }) ?? `${Number(key.slice(8, 10))} ${shortMonth(Number(key.slice(5, 7)))}`;
 }
 
 // ---- Matches -------------------------------------------------------------
 
-export const NOT_SCHEDULED = 'Not scheduled';
+/** "Not scheduled": a match without a kick-off or a matchday. */
+export function notScheduled(): string {
+  return t('leagues.status.notScheduled');
+}
 
 const cyprusParts = new Intl.DateTimeFormat('en-GB', {
   timeZone: CYPRUS_TIME_ZONE,
@@ -268,9 +271,9 @@ function parts(iso: string): Record<string, string> {
 
 /** "FT", "FF" (a forfeit), "Cancelled" (a void fixture), or the kickoff time in Cyprus ("19:00"). */
 export function matchStatusLabel(m: Pick<CompetitionMatch, 'status' | 'forfeit_result' | 'kickoff_at'>): string {
-  if (m.forfeit_result === 'void') return 'Cancelled';
-  if (m.forfeit_result) return 'FF';
-  if (m.status === 'completed') return 'FT';
+  if (m.forfeit_result === 'void') return t('leagues.status.cancelled');
+  if (m.forfeit_result) return t('leagues.status.ff');
+  if (m.status === 'completed') return t('leagues.status.ft');
   if (!m.kickoff_at) return '';
   const p = parts(m.kickoff_at);
   return `${p.hour}:${p.minute}`;
@@ -284,7 +287,7 @@ export function matchDateLabel(m: Pick<CompetitionMatch, 'kickoff_at'>): string 
 }
 
 export function roundLabel(matchday: number | null): string {
-  return matchday == null ? NOT_SCHEDULED : `Matchday ${matchday}`;
+  return matchday == null ? notScheduled() : t('leagues.status.matchday', { number: matchday });
 }
 
 export type MatchSection = { key: string; title: string; data: CompetitionMatch[] };
@@ -295,7 +298,7 @@ function dayTitle(iso: string): { key: string; title: string } {
     key: `20${p.year}-${p.month}-${p.day}`,
     title:
       greekDayLabel(`20${p.year}-${p.month}-${p.day}`, { weekday: 'short', day: 'numeric', month: 'short' }) ??
-      `${p.weekday} ${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`,
+      `${p.weekday} ${Number(p.day)} ${shortMonth(Number(p.month))}`,
   };
 }
 
@@ -310,7 +313,7 @@ export function groupMatchesByDate(rows: CompetitionMatch[]): MatchSection[] {
     else sections.push({ key, title, data: [m] });
   }
   const undated = rows.filter((m) => !m.kickoff_at);
-  if (undated.length > 0) sections.push({ key: 'none', title: NOT_SCHEDULED, data: undated });
+  if (undated.length > 0) sections.push({ key: 'none', title: notScheduled(), data: undated });
   return sections;
 }
 
@@ -352,19 +355,45 @@ export function canMessageFrom(
 
 export type StandingsView = 'short' | 'full' | 'form';
 
-export type StandingsColumn = { label: string; spoken: string; value: (r: StandingRow) => string; views: StandingsView[] };
+export type StandingsColumnKey = 'played' | 'won' | 'drawn' | 'lost' | 'goalsFor' | 'goalsAgainst' | 'diff' | 'points';
 
-const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+export type StandingsColumn = {
+  key: StandingsColumnKey;
+  /** "Pts" («Β»): read when shown, in the app's language. */
+  readonly label: string;
+  /** "points" («βαθμοί»), for VoiceOver. */
+  readonly spoken: string;
+  value: (r: StandingRow) => string;
+  views: StandingsView[];
+};
+
+export const signedNumber = (n: number) => (n > 0 ? `+${n}` : String(n));
+
+/** One column, its words from the words files (N4b-5b: Pts «Β», GD «ΔΤ»,
+ *  GF/GA «ΓΥ»/«ΓΚ», P/W/D/L «Α Ν Ι Η»; Anghelo, 9 December). */
+export function standingsColumn(key: StandingsColumnKey, value: StandingsColumn['value'], views: StandingsView[]): StandingsColumn {
+  return {
+    key,
+    get label() {
+      return t(`leagues.standings.columns.${key}`);
+    },
+    get spoken() {
+      return t(`leagues.standings.spoken.${key}`);
+    },
+    value,
+    views,
+  };
+}
 
 export const STANDINGS_COLUMNS: StandingsColumn[] = [
-  { label: 'P', spoken: 'played', value: (r) => String(r.played), views: ['short', 'full', 'form'] },
-  { label: 'W', spoken: 'won', value: (r) => String(r.won), views: ['full'] },
-  { label: 'D', spoken: 'drawn', value: (r) => String(r.drawn), views: ['full'] },
-  { label: 'L', spoken: 'lost', value: (r) => String(r.lost), views: ['full'] },
-  { label: 'GF', spoken: 'goals for', value: (r) => String(r.goalsFor), views: ['full'] },
-  { label: 'GA', spoken: 'goals against', value: (r) => String(r.goalsAgainst), views: ['full'] },
-  { label: 'Diff', spoken: 'goal difference', value: (r) => signed(r.goalDiff), views: ['short', 'full', 'form'] },
-  { label: 'Pts', spoken: 'points', value: (r) => String(r.points), views: ['short', 'full', 'form'] },
+  standingsColumn('played', (r) => String(r.played), ['short', 'full', 'form']),
+  standingsColumn('won', (r) => String(r.won), ['full']),
+  standingsColumn('drawn', (r) => String(r.drawn), ['full']),
+  standingsColumn('lost', (r) => String(r.lost), ['full']),
+  standingsColumn('goalsFor', (r) => String(r.goalsFor), ['full']),
+  standingsColumn('goalsAgainst', (r) => String(r.goalsAgainst), ['full']),
+  standingsColumn('diff', (r) => signedNumber(r.goalDiff), ['short', 'full', 'form']),
+  standingsColumn('points', (r) => String(r.points), ['short', 'full', 'form']),
 ];
 
 export function standingsColumns(view: StandingsView): StandingsColumn[] {

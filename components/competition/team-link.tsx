@@ -12,6 +12,7 @@ import { controlSize, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
 import { teamHref } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export const openTeam = (teamId: string) => router.push(teamHref(teamId));
 
@@ -34,11 +35,12 @@ export function TeamLink({
   testID?: string;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <Pressable
       testID={testID ?? `team-link-${teamId}`}
       accessibilityRole="link"
-      accessibilityLabel={`Open ${name}`}
+      accessibilityLabel={t('leagues.open', { name })}
       onPress={() => openTeam(teamId)}
       style={({ pressed }) => [styles.team, stacked && styles.stacked, pressed && styles.pressed]}>
       <Avatar name={name} size={size} />

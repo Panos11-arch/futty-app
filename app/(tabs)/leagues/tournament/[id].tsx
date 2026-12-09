@@ -29,12 +29,12 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { ISLAND_WIDE, normaliseScope, scopeLabel } from '@/lib/match/league-directory';
+import { areaLabel, formatLabel, ISLAND_WIDE, normaliseScope } from '@/lib/match/league-directory';
 import { tournamentHref } from '@/lib/match/league-routes';
 import { registrationAction, tournamentBadge, type Tournament } from '@/lib/match/tournament-api';
 import { useCompetitionPins } from '@/lib/match/use-competition-pins';
 import { useEfekTournament } from '@/lib/match/use-efek';
-import { useTranslation } from '@/lib/i18n';
+import { t, useTranslation } from '@/lib/i18n';
 import { useTournament, useTournamentKnockout, useTournamentStandings } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 import { useMyTeams } from '@/lib/use-my-teams';
@@ -48,15 +48,15 @@ const isTab = (t: unknown): t is CompetitionTab => TOURNAMENT_TABS.some((x) => x
 
 /** The hero's facts, one per pill: ["Limassol", "5-a-side tournament"]. An
  *  area typed in capitals keeps them: "UK" for EFEK, not "Uk" (Panos, 7 December). */
-export function tournamentFacts(t: Pick<Tournament, 'area' | 'format'>): string[] {
-  const typed = t.area.trim();
+export function tournamentFacts(tour: Pick<Tournament, 'area' | 'format'>): string[] {
+  const typed = tour.area.trim();
   const area =
-    normaliseScope(t.area) === ISLAND_WIDE
-      ? 'Cyprus'
+    normaliseScope(tour.area) === ISLAND_WIDE
+      ? t('leagues.area.cyprus')
       : /^[A-Z]{2,3}$/.test(typed)
         ? typed
-        : scopeLabel(t.area);
-  return [area, `${t.format} tournament`];
+        : areaLabel(tour.area);
+  return [area, t('leagues.tournament.facts', { format: formatLabel(tour.format) })];
 }
 
 function Body({
@@ -206,7 +206,7 @@ function EfekBody({ tournament, fallback }: { tournament: Tournament; fallback: 
         title={tournament.name}
         facts={tournamentFacts(tournament)}
         badge={tournamentBadge(tournament.name)}
-        back={{ label: 'Leagues', onPress: backToLeagues, testID: 'league-page-back' }}
+        back={{ label: t('leagues.back'), onPress: backToLeagues, testID: 'league-page-back' }}
       />
       <ScrollView
         contentContainerStyle={[styles.content, styles.efek]}
@@ -239,43 +239,48 @@ export default function TournamentPage() {
 /** S22: the screen inside its profile sheet host. */
 function TournamentPageContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string; tab?: string }>();
   const tournament = useTournament(params.id);
   const initialTab = isTab(params.tab) ? params.tab : 'overview';
-  const t = tournament.status === 'ready' ? tournament.tournament : null;
+  const tour = tournament.status === 'ready' ? tournament.tournament : null;
 
   // Coming soon, even from a link: the same screen as the Leagues list opens.
   useEffect(() => {
-    if (t?.comingSoon) router.replace(tournamentHref(t));
-  }, [t]);
+    if (tour?.comingSoon) router.replace(tournamentHref(tour));
+  }, [tour]);
 
   const notFound =
     (tournament.status === 'error' && tournament.message === 'tournament_not_found') ||
-    (tournament.status === 'ready' && !t);
+    (tournament.status === 'ready' && !tour);
 
   return (
     <View testID="tournament-page" style={styles.screen}>
-      {t && !t.comingSoon && t.efek ? (
+      {tour && !tour.comingSoon && tour.efek ? (
         <EfekBody
-          key={t.id}
-          tournament={t}
-          fallback={<Body tournament={t} reload={tournament.reload} initialTab={initialTab} />}
+          key={tour.id}
+          tournament={tour}
+          fallback={<Body tournament={tour} reload={tournament.reload} initialTab={initialTab} />}
         />
-      ) : t && !t.comingSoon ? (
-        <Body key={t.id} tournament={t} reload={tournament.reload} initialTab={initialTab} />
+      ) : tour && !tour.comingSoon ? (
+        <Body key={tour.id} tournament={tour} reload={tournament.reload} initialTab={initialTab} />
       ) : (
         <>
-          <NightHeader title="Tournament" back={{ label: 'Leagues', onPress: backToLeagues, testID: 'league-page-back' }} />
-          {tournament.status === 'loading' || t?.comingSoon ? <OverviewSkeleton /> : null}
+          <NightHeader title={t('leagues.page.tournament')} back={{ label: t('leagues.back'), onPress: backToLeagues, testID: 'league-page-back' }} />
+          {tournament.status === 'loading' || tour?.comingSoon ? <OverviewSkeleton /> : null}
           {notFound ? (
-            <EmptyState icon="trophy.fill" message="Tournament not found" action={{ label: 'Back to leagues', onPress: backToLeagues }} />
+            <EmptyState
+              icon="trophy.fill"
+              message={t('leagues.page.tournamentNotFound')}
+              action={{ label: t('leagues.backToLeagues'), onPress: backToLeagues }}
+            />
           ) : null}
           {tournament.status === 'error' && !notFound ? (
             <View style={styles.content}>
               <Banner
                 tone="danger"
-                message="Couldn’t load this tournament."
-                action={{ label: 'Try again', onPress: tournament.reload }}
+                message={t('leagues.page.tournamentLoadFailed')}
+                action={{ label: t('leagues.tryAgain'), onPress: tournament.reload }}
               />
             </View>
           ) : null}

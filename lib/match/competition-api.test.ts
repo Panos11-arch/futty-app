@@ -16,7 +16,6 @@ import {
   isPremiumRequired,
   matchDateLabel,
   matchStatusLabel,
-  NOT_SCHEDULED,
   progressDateLabel,
   roundLabel,
   seasonProgress,
@@ -149,7 +148,7 @@ describe('matches', () => {
 
   it('round labels', () => {
     expect(roundLabel(3)).toBe('Matchday 3');
-    expect(roundLabel(null)).toBe(NOT_SCHEDULED);
+    expect(roundLabel(null)).toBe('Not scheduled');
   });
 
   it('by date: one section per Cyprus day in order, Not scheduled last', () => {
@@ -160,7 +159,7 @@ describe('matches', () => {
       match({ fixture_id: 'c', kickoff_at: '2026-12-07T19:00:00Z' }),
     ];
     const sections = groupMatchesByDate(rows);
-    expect(sections.map((s) => s.title)).toEqual(['Mon 7 Dec', 'Tue 8 Dec', NOT_SCHEDULED]);
+    expect(sections.map((s) => s.title)).toEqual(['Mon 7 Dec', 'Tue 8 Dec', 'Not scheduled']);
     expect(sections[0].data.map((m) => m.fixture_id)).toEqual(['a', 'c']);
     expect(sections[2].data.map((m) => m.fixture_id)).toEqual(['x']);
   });
@@ -171,9 +170,9 @@ describe('matches', () => {
       match({ fixture_id: 'b', matchday: 2 }),
       match({ fixture_id: 'a', matchday: 1 }),
     ];
-    expect(groupMatchesByRound(rows).map((s) => s.title)).toEqual(['Matchday 1', 'Matchday 2', NOT_SCHEDULED]);
+    expect(groupMatchesByRound(rows).map((s) => s.title)).toEqual(['Matchday 1', 'Matchday 2', 'Not scheduled']);
     expect(groupMatchesByRound(rows, 2).map((s) => s.title)).toEqual(['Matchday 2']);
-    expect(groupMatchesByRound(rows, null).map((s) => s.title)).toEqual([NOT_SCHEDULED]);
+    expect(groupMatchesByRound(rows, null).map((s) => s.title)).toEqual(['Not scheduled']);
     expect(groupMatchesByRound([])).toEqual([]);
   });
 

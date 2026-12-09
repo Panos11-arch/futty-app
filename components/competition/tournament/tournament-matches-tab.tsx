@@ -21,14 +21,15 @@ import {
 } from '@/lib/match/tournament-api';
 import { useTournamentMatches } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 type Mode = 'date' | 'group' | 'round' | 'team';
 
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'date', label: 'By date' },
-  { value: 'group', label: 'By group' },
-  { value: 'round', label: 'By round' },
-  { value: 'team', label: 'By team' },
+const MODES: { value: Mode; key: string }[] = [
+  { value: 'date', key: 'leagues.matches.byDate' },
+  { value: 'group', key: 'leagues.matches.byGroup' },
+  { value: 'round', key: 'leagues.matches.byStage' },
+  { value: 'team', key: 'leagues.matches.byTeam' },
 ];
 
 export function TournamentMatchesTab({
@@ -42,6 +43,7 @@ export function TournamentMatchesTab({
   onSeeStandings: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>('date');
   const [teamId, setTeamId] = useState<string | null>(null);
   const [picking, setPicking] = useState(false);
@@ -67,7 +69,7 @@ export function TournamentMatchesTab({
     setRefreshing(false);
   };
 
-  const teamName = teams.find((t) => t.teamId === teamId)?.teamName;
+  const teamName = teams.find((team) => team.teamId === teamId)?.teamName;
 
   const header = (
     <View style={styles.header}>
@@ -75,7 +77,7 @@ export function TournamentMatchesTab({
         {MODES.map((m) => (
           <Chip
             key={m.value}
-            label={m.label}
+            label={t(m.key)}
             selected={mode === m.value}
             onPress={() => pickMode(m.value)}
             testID={`tournament-matches-${m.value}`}
@@ -85,8 +87,8 @@ export function TournamentMatchesTab({
       {mode === 'team' ? (
         <DropdownButton
           bordered
-          label={teamName ?? 'Select team'}
-          accessibilityLabel="Select team"
+          label={teamName ?? t('leagues.matches.selectTeam')}
+          accessibilityLabel={t('leagues.matches.selectTeam')}
           onPress={() => setPicking(true)}
           testID="tournament-matches-team-picker"
         />
@@ -106,7 +108,7 @@ export function TournamentMatchesTab({
       ) : matches.status === 'error' ? (
         <View style={styles.content}>
           {header}
-          <Banner tone="danger" message="Couldn’t load the matches." action={{ label: 'Try again', onPress: matches.reload }} />
+          <Banner tone="danger" message={t('leagues.matches.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: matches.reload }} />
         </View>
       ) : (
         <SectionList
@@ -119,7 +121,7 @@ export function TournamentMatchesTab({
           ListHeaderComponent={header}
           ListEmptyComponent={
             mode === 'team' && !teamId ? null : (
-              <EmptyState icon="soccerball" message="No matches yet" action={{ label: 'See standings', onPress: onSeeStandings }} />
+              <EmptyState icon="soccerball" message={t('leagues.matches.empty')} action={{ label: t('leagues.matches.seeStandings'), onPress: onSeeStandings }} />
             )
           }
           renderSectionHeader={({ section }) => (
@@ -134,8 +136,8 @@ export function TournamentMatchesTab({
       <OptionSheet
         visible={picking}
         onClose={() => setPicking(false)}
-        title="Team"
-        options={teams.map((t) => ({ key: t.teamId, label: t.teamName }))}
+        title={t('leagues.matches.team')}
+        options={teams.map((team) => ({ key: team.teamId, label: team.teamName }))}
         selectedKey={teamId}
         onSelect={setTeamId}
         search

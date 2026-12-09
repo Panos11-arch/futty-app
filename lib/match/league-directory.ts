@@ -6,6 +6,8 @@
 import type { League } from '@/lib/leagues';
 import { tournamentStatusLabel, type TournamentHeader } from '@/lib/match/tournament-api';
 import { leagueFormatOpen } from '@/lib/leagues';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { getCachedRules, type AppRules } from '@/lib/rules';
 
 /** Every format a league is listed in (decided 22 November). */
@@ -82,7 +84,9 @@ export function competitionKey(scope: string, format: string): string {
   return `league:${normaliseScope(scope)}:${format}`;
 }
 
-/** "limassol" → "Limassol", "island-wide" → "Island-wide". */
+/** "limassol" → "Limassol", "island-wide" → "Island-wide": the scope in Latin
+ *  letters, for badges and for a city Futty has no words for. Screens show
+ *  areaLabel (N4b-5b). */
 export function scopeLabel(scope: string): string {
   return normaliseScope(scope)
     .split(' ')
@@ -90,12 +94,40 @@ export function scopeLabel(scope: string): string {
     .join(' ');
 }
 
-/** A competition's name when it has no league row (Panos, 26 November):
- *  "Nicosia 5-a-side League", "Cyprus Open 5-a-side League". */
-export function competitionName(scope: string, format: string): string {
-  const place = normaliseScope(scope) === ISLAND_WIDE ? 'Cyprus Open' : scopeLabel(scope);
-  return `${place} ${format} League`;
+/** N4b-5b: "Island-wide" or the city, in the app's language ("Λεμεσός"); a
+ *  city Futty has no words for keeps its Latin letters (scopeLabel). */
+export function areaLabel(scope: string): string {
+  const key = normaliseScope(scope);
+  if (key === ISLAND_WIDE) return t('leagues.area.islandWide');
+  return CITY_ORDER.includes(key) ? t(`leagues.cities.${key}`) : scopeLabel(key);
 }
+
+/** N4b-5b: "5-a-side" in English, "5x5" in Greek (glossary); any other
+ *  format as the server wrote it. */
+export function formatLabel(format: string): string {
+  return isLeagueFormat(format) ? t(`leagues.formats.${format}`) : format;
+}
+
+/** A competition's name when it has no league row (Panos, 26 November):
+ *  "Nicosia 5-a-side League", "Cyprus Open 5-a-side League"; in Greek
+ *  «Πρωτάθλημα 5x5 Λευκωσίας», the city in the genitive (Anghelo, 9
+ *  December). A league row's own name (leagues.name) is shown as stored. */
+export function competitionName(scope: string, format: string): string {
+  const key = normaliseScope(scope);
+  const f = formatLabel(format);
+  if (key === ISLAND_WIDE) return t('leagues.name.open', { format: f });
+  if (CITY_ORDER.includes(key)) return t('leagues.name.city', { city: t(`leagues.citiesOf.${key}`), format: f });
+  return t('leagues.name.otherCity', { city: scopeLabel(key), format: f });
+}
+
+/** A Leagues tab group's badge, in Latin letters in every language: "CY"
+ *  for the Cyprus Open League, "LI" for Limassol. */
+export function groupBadgeOf(scope: string): string {
+  return normaliseScope(scope) === ISLAND_WIDE ? 'CY' : groupBadge(scopeLabel(scope));
+}
+
+/** The Tournaments group's badge. */
+export const TOURNAMENTS_BADGE = 'TO';
 
 /** A group's badge: "LI" for Limassol, "CY" for the Cyprus Open League. */
 export function groupBadge(label: string): string {
@@ -104,7 +136,7 @@ export function groupBadge(label: string): string {
 
 /** A competition's badge: "L5" for Limassol 5-a-side, "C11" island-wide. */
 export function competitionBadge(scope: string, format: string): string {
-  const first = (normaliseScope(scope) === ISLAND_WIDE ? 'Cyprus' : scopeLabel(scope)).charAt(0).toUpperCase();
+  const first = (normaliseScope(scope) === ISLAND_WIDE ? 'C' : scopeLabel(scope)).charAt(0).toUpperCase();
   const players = Number.parseInt(format, 10);
   return Number.isNaN(players) ? first : `${first}${players}`;
 }
@@ -120,10 +152,10 @@ function stateOf(league: League | null, format: string, rules: AppRules | null):
   return 'coming_soon';
 }
 
-const STAGE_LABEL: Record<CompetitionState, string> = {
-  coming_soon: 'Coming soon',
-  signup: 'Sign-up open',
-  running: 'In season',
+const STAGE_KEY: Record<CompetitionState, string> = {
+  coming_soon: 'comingSoon',
+  signup: 'signUpOpen',
+  running: 'inSeason',
 };
 
 function isLeagueFormat(format: string): format is LeagueFormat {
@@ -139,7 +171,7 @@ function entryFor(
 ): CompetitionEntry {
   const key = competitionKey(scope, format);
   const state = stateOf(league, format, rules);
-  const area = scope === ISLAND_WIDE ? 'Island-wide' : scopeLabel(scope);
+  const area = areaLabel(scope);
   return {
     key,
     scope,
@@ -148,7 +180,7 @@ function entryFor(
     league,
     state,
     name: league?.name?.trim() || competitionName(scope, format),
-    stageLabel: STAGE_LABEL[state],
+    stageLabel: t(`leagues.stage.${STAGE_KEY[state]}`),
     pinned: pinnedKeys.has(key),
   };
 }
@@ -189,10 +221,10 @@ export function buildLeagueDirectory(
   const openEntries = entriesFor(ISLAND_WIDE);
   const open: CompetitionGroup = {
     scope: ISLAND_WIDE,
-    label: 'Cyprus Open League',
+    label: t('leagues.directory.openLeague'),
     subtitle: openEntries.every((e) => e.state === 'coming_soon')
-      ? 'Island-wide · Coming soon'
-      : `Island-wide · ${openEntries.length} leagues`,
+      ? t('leagues.directory.openSoon')
+      : tCount('leagues.directory.openCount', openEntries.length),
     entries: openEntries,
   };
 
@@ -200,7 +232,7 @@ export function buildLeagueDirectory(
     .sort((a, b) => cityRank(a) - cityRank(b) || a.localeCompare(b))
     .map((scope) => {
       const entries = entriesFor(scope);
-      return { scope, label: scopeLabel(scope), subtitle: `${entries.length} leagues`, entries };
+      return { scope, label: areaLabel(scope), subtitle: tCount('leagues.directory.cityCount', entries.length), entries };
     });
 
   const all = new Map([...openEntries, ...cities.flatMap((c) => c.entries)].map((e) => [e.key, e]));
@@ -225,23 +257,23 @@ export function buildLeagueDirectory(
     tournamentEntries.length === 0
       ? null
       : {
-          label: 'Tournaments',
+          label: t('leagues.directory.tournaments'),
           subtitle:
             soon === tournamentEntries.length
-              ? `${soon} coming soon`
-              : `${tournamentEntries.length} ${tournamentEntries.length === 1 ? 'tournament' : 'tournaments'}`,
+              ? tCount('leagues.directory.tournamentsSoon', soon)
+              : tCount('leagues.directory.tournamentsCount', tournamentEntries.length),
           entries: tournamentEntries,
         };
 
   return { pinned, pinnedTournaments, open, cities, tournaments: tournamentGroup };
 }
 
-function tournamentEntry(t: TournamentHeader, pinned: boolean): TournamentEntry {
+function tournamentEntry(tour: TournamentHeader, pinned: boolean): TournamentEntry {
   return {
-    key: `tournament:${t.id}`,
-    tournament: t,
-    name: t.name,
-    subtitle: `Tournament · ${tournamentStatusLabel(t)}`,
+    key: `tournament:${tour.id}`,
+    tournament: tour,
+    name: tour.name,
+    subtitle: t('leagues.directory.tournamentSubtitle', { status: tournamentStatusLabel(tour) }),
     pinned,
   };
 }

@@ -3317,5 +3317,547 @@
         "match_not_found": "This game is no longer there."
       }
     }
+  },
+  "leagues": {
+    "title": "Leagues",
+    "back": "Leagues",
+    "backToLeagues": "Back to leagues",
+    "tryAgain": "Try again",
+    "open": "Open {name}",
+    "openTheMatch": "{label}. Open the match",
+    "tabs": {
+      "matches": "Matches",
+      "leagues": "Leagues"
+    },
+    "area": {
+      "islandWide": "Island-wide",
+      "cyprus": "Cyprus"
+    },
+    "cities": {
+      "nicosia": "Nicosia",
+      "limassol": "Limassol",
+      "larnaca": "Larnaca",
+      "paphos": "Paphos"
+    },
+    "citiesOf": {
+      "nicosia": "Nicosia",
+      "limassol": "Limassol",
+      "larnaca": "Larnaca",
+      "paphos": "Paphos"
+    },
+    "formats": {
+      "5-a-side": "5-a-side",
+      "6-a-side": "6-a-side",
+      "7-a-side": "7-a-side",
+      "9-a-side": "9-a-side",
+      "11-a-side": "11-a-side"
+    },
+    "name": {
+      "open": "Cyprus Open {format} League",
+      "city": "{city} {format} League",
+      "otherCity": "{city} {format} League"
+    },
+    "months": {
+      "jan": "Jan",
+      "feb": "Feb",
+      "mar": "Mar",
+      "apr": "Apr",
+      "may": "May",
+      "jun": "Jun",
+      "jul": "Jul",
+      "aug": "Aug",
+      "sep": "Sep",
+      "oct": "Oct",
+      "nov": "Nov",
+      "dec": "Dec"
+    },
+    "directory": {
+      "openLeague": "Cyprus Open League",
+      "openSoon": "Island-wide · Coming soon",
+      "openCount_one": "Island-wide · {count} league",
+      "openCount_other": "Island-wide · {count} leagues",
+      "cityCount_one": "{count} league",
+      "cityCount_other": "{count} leagues",
+      "tournaments": "Tournaments",
+      "tournamentsSoon_one": "{count} coming soon",
+      "tournamentsSoon_other": "{count} coming soon",
+      "tournamentsCount_one": "{count} tournament",
+      "tournamentsCount_other": "{count} tournaments",
+      "tournamentSubtitle": "Tournament · {status}",
+      "tournament": "Tournament",
+      "pinned_one": "Pinned ({count})",
+      "pinned_other": "Pinned ({count})",
+      "all": "All",
+      "loadFailed": "Could not load leagues."
+    },
+    "stage": {
+      "comingSoon": "Coming soon",
+      "signUpOpen": "Sign-up open",
+      "signUpClosed": "Sign-up closed",
+      "inSeason": "In season"
+    },
+    "pin": {
+      "pin": "Pin",
+      "pinned": "Pinned",
+      "pinName": "Pin {name}",
+      "unpinName": "Unpin {name}",
+      "saveFailed": "Could not save your pin. Try again."
+    },
+    "comingSoon": {
+      "title": "Coming soon",
+      "teams_one": "{count} teams",
+      "teams_other": "{count} teams",
+      "formatTournament": "{format} tournament",
+      "formatLeague": "{format} league",
+      "signUpNotOpen": "Sign-up hasn’t opened yet.",
+      "leagueNotStarted": "This league hasn’t started yet."
+    },
+    "page": {
+      "season": "Season",
+      "league": "League",
+      "notFound": "League not found",
+      "loadFailed": "Couldn’t load this league.",
+      "tournament": "Tournament",
+      "tournamentNotFound": "Tournament not found",
+      "tournamentLoadFailed": "Couldn’t load this tournament.",
+      "changeSeason": "{season}. Change season"
+    },
+    "pageTabs": {
+      "overview": "Overview",
+      "matches": "Matches",
+      "standings": "Standings",
+      "playerStats": "Player stats",
+      "knockout": "Knockout",
+      "stats": "Stats",
+      "power": "Power rankings",
+      "premiumTab": "{tab}, Premium"
+    },
+    "status": {
+      "finished": "Finished",
+      "upcoming": "Upcoming",
+      "inProgress": "In progress",
+      "signUpOpen": "Sign-up open",
+      "cancelled": "Cancelled",
+      "ft": "FT",
+      "ff": "FF",
+      "matchday": "Matchday {number}",
+      "notScheduled": "Not scheduled"
+    },
+    "overview": {
+      "seasonProgress": "Season progress",
+      "playerOf": {
+        "season": "Player of the season",
+        "tournament": "Player of the tournament"
+      },
+      "teamOf": {
+        "season": "Team of the season",
+        "tournament": "Team of the tournament"
+      },
+      "whole": {
+        "season": "Whole season",
+        "tournament": "Whole tournament"
+      },
+      "seeMore": "See more",
+      "shownAfter_one": "Shown after {count} matches",
+      "shownAfter_other": "Shown after {count} matches",
+      "highestRating": "Highest average rating",
+      "powerRankings": "Power rankings",
+      "goToPower": "Go to power rankings",
+      "changePeriod": "{label}. Change period",
+      "bestRated": "Best rated players, placed by goals and assists.",
+      "noTeam": "No team yet",
+      "period": "Period",
+      "openMatch": "Open {home} v {away}",
+      "featured": "Featured",
+      "featuredSpoken": "Featured",
+      "titles": "Titles",
+      "titleHolder": "Title holder",
+      "awardsFailed": "Couldn’t load the awards."
+    },
+    "standings": {
+      "zones": {
+        "promotion": "Promotion",
+        "division_1": "Division 1",
+        "division_2": "Division 2",
+        "relegation": "Relegation"
+      },
+      "views": {
+        "short": "Short",
+        "full": "Full",
+        "form": "Form"
+      },
+      "columns": {
+        "played": "P",
+        "won": "W",
+        "drawn": "D",
+        "lost": "L",
+        "goalsFor": "GF",
+        "goalsAgainst": "GA",
+        "diff": "Diff",
+        "points": "Pts"
+      },
+      "spoken": {
+        "played": "played",
+        "won": "won",
+        "drawn": "drawn",
+        "lost": "lost",
+        "goalsFor": "goals for",
+        "goalsAgainst": "goals against",
+        "diff": "goal difference",
+        "points": "points"
+      },
+      "cell": "{column} {value}",
+      "formSpoken": "form {results}",
+      "team": "Team",
+      "form": "Form",
+      "noTeams": "No teams yet",
+      "rules": "Rules",
+      "appearance": "Standings appearance",
+      "loadFailed": "Couldn’t load the standings.",
+      "empty": "No standings yet",
+      "seeMatches": "See matches",
+      "qualifies": "Quarter-finals",
+      "group": "Group {group}",
+      "noGroups": "No groups yet",
+      "waitingPool": "Waiting pool"
+    },
+    "matches": {
+      "byDate": "By date",
+      "byRound": "By round",
+      "byStage": "By round",
+      "byGroup": "By group",
+      "byTeam": "By team",
+      "messageCaptain": "Message the captain of {team}",
+      "selectRound": "Select round",
+      "selectTeam": "Select team",
+      "loadFailed": "Couldn’t load the matches.",
+      "empty": "No matches yet",
+      "myFixtures": "View my fixtures",
+      "round": "Round",
+      "team": "Team",
+      "seeStandings": "See standings",
+      "tbd": "To be decided"
+    },
+    "stats": {
+      "cards": {
+        "players": {
+          "rating": {
+            "title": "Average rating",
+            "info": "Average match rating this season."
+          },
+          "goals": {
+            "title": "Goals",
+            "info": "Goals scored this season."
+          },
+          "assists": {
+            "title": "Assists",
+            "info": "Assists this season."
+          },
+          "motm": {
+            "title": "Man of the match",
+            "info": "Man of the match awards this season."
+          },
+          "clean_sheets": {
+            "title": "Clean sheets",
+            "info": "Matches without conceding this season."
+          }
+        },
+        "teams": {
+          "rating": {
+            "title": "Average rating",
+            "info": "Average player rating per match."
+          },
+          "goals_scored": {
+            "title": "Goals scored",
+            "info": "Goals scored this season."
+          },
+          "goals_conceded": {
+            "title": "Goals conceded",
+            "info": "Fewest goals conceded first."
+          },
+          "clean_sheets": {
+            "title": "Clean sheets",
+            "info": "Matches without conceding this season."
+          }
+        },
+        "performances": {
+          "rating": {
+            "title": "Best rating",
+            "info": "Highest rating in one match."
+          },
+          "goals": {
+            "title": "Most goals",
+            "info": "Most goals in one match."
+          },
+          "assists": {
+            "title": "Most assists",
+            "info": "Most assists in one match."
+          }
+        }
+      },
+      "tabs": {
+        "players": "Players",
+        "teams": "Teams",
+        "performances": "Performances"
+      },
+      "label": "Stats",
+      "openMatch": "Open the match, {detail}",
+      "listFailed": "Couldn’t load the list.",
+      "loadFailed": "Couldn’t load the stats.",
+      "empty": "No stats yet",
+      "seeAll": "See all"
+    },
+    "playerStats": {
+      "groups": {
+        "summary": "Summary",
+        "attack": "Attack",
+        "defence": "Defence"
+      },
+      "columns": {
+        "rating": "Rtg",
+        "matches": "MP",
+        "goals": "G",
+        "assists": "A",
+        "motm": "MOTM",
+        "cleanSheets": "CS",
+        "goalsConcededPerMatch": "GC"
+      },
+      "spoken": {
+        "rating": "Rating",
+        "matches": "Matches",
+        "goals": "Goals",
+        "assists": "Assists",
+        "motm": "Man of the match",
+        "cleanSheets": "Clean sheets",
+        "goalsConcededPerMatch": "Goals conceded per match"
+      },
+      "premiumTitle": "Premium player stats",
+      "getPremium": "Get Premium",
+      "allTeams": "All teams",
+      "filterByTeam": "{team}. Filter by team",
+      "player": "Player",
+      "sortBy": "Sort by {column}",
+      "loadFailed": "Couldn’t load the player stats.",
+      "empty": "No player stats yet",
+      "showAllTeams": "Show all teams",
+      "team": "Team"
+    },
+    "power": {
+      "empty": "No ranked teams yet",
+      "seeStandings": "See standings"
+    },
+    "options": {
+      "search": "Search",
+      "searchIn": "Search {title}",
+      "nothingFound": "Nothing found."
+    },
+    "hideLine": "Hide this line",
+    "tournament": {
+      "status": {
+        "coming_soon": "Coming soon",
+        "registration": "Sign-up open",
+        "groups": "Group stage",
+        "knockout": "Knockout",
+        "finished": "Finished",
+        "cancelled": "Cancelled"
+      },
+      "signUp": {
+        "not_open": "Coming soon",
+        "open": "Sign-up open",
+        "closed": "Sign-up closed"
+      },
+      "stages": {
+        "group": "Group stage",
+        "qf": "Quarter-finals",
+        "sf": "Semi-finals",
+        "final": "Final"
+      },
+      "free": "Free",
+      "teams_one": "{count} team",
+      "teams_other": "{count} teams",
+      "teamsOf_one": "{count} of {max} teams",
+      "teamsOf_other": "{count} of {max} teams",
+      "squadCount": "{size} of {range}",
+      "added": "Added {name}",
+      "removed": "Removed {name}",
+      "byAdmin": "Admin",
+      "byCaptain": "Captain",
+      "ap": "AP",
+      "shootout": "AP {score}",
+      "final": "Final",
+      "champion": "Champion",
+      "knockoutFailed": "Couldn’t load the knockout.",
+      "facts": "{format} tournament",
+      "stage": {
+        "finished": "Finished",
+        "inProgress": "In progress",
+        "upcoming": "Upcoming"
+      },
+      "matchesPlayed": "{played} of {total} matches played",
+      "registerTeam": "Register team",
+      "editSquad": "Edit squad"
+    },
+    "register": {
+      "title": "Register team",
+      "editTitle": "Edit squad",
+      "noTeam": "No team to register",
+      "makeTeam": "Make a team",
+      "saveSquad": "Save squad",
+      "register": "Register",
+      "team": "Team",
+      "kit": "Kit",
+      "squad": "Squad {size}/{range}",
+      "playersFailed": "Couldn’t load the players. Try again.",
+      "player": "Player",
+      "sub": "Sub",
+      "subShort": "Sub",
+      "starter": "Starter"
+    },
+    "entry": {
+      "pay": "Pay {amount}",
+      "by": "By {deadline}",
+      "starters_one": "{count} starter",
+      "starters_other": "{count} starters",
+      "subs_one": "{count} sub",
+      "subs_other": "{count} subs",
+      "roles": "{starters}, {subs}",
+      "startersShort": "{starters} of {min} starters. Add players before {deadline}.",
+      "waiting": "Waiting · {place}",
+      "startFailed": "Couldn’t start the payment. Try again.",
+      "payFailed": "The payment didn’t go through. Try again.",
+      "withdraw": "Withdraw team",
+      "withdrawTitle": "Withdraw team"
+    },
+    "events": {
+      "title": "Events",
+      "loadFailed": "Couldn’t load events.",
+      "empty": "No events yet",
+      "viewLeagues": "View leagues",
+      "noneFound": "No events found",
+      "clearFilters": "Clear filters",
+      "join": "Join",
+      "joinName": "Join {name}",
+      "search": "Search events",
+      "searchPlaceholder": "Search",
+      "format": "Format",
+      "day": "Day",
+      "type": "Type",
+      "anyFormat": "Any format",
+      "anyDay": "Any day",
+      "anyType": "Any type",
+      "tournament": "Tournament",
+      "comingSoon": "Coming soon"
+    },
+    "join": {
+      "loadTeams": "Could not load your teams.",
+      "alreadyIn": "You’re already in this league.",
+      "loadingRoster": "Loading roster…",
+      "moreNeeded_one": "{count} more player needed.",
+      "moreNeeded_other": "{count} more players needed.",
+      "squadReady": "Squad ready.",
+      "finishLater": "Finish later",
+      "registerNew": "Register new team",
+      "finishRegister": "Finish register",
+      "finishRegisterTeam": "Finish register {name}",
+      "createTeam": "Create team",
+      "cancel": "Cancel",
+      "teamName": "Team name",
+      "yourTeams": "Your teams",
+      "squadSize": "Squad size (with you)",
+      "subsOptional": "Substitutes (optional)",
+      "none": "None",
+      "city": "City",
+      "join": "Join",
+      "joinPool": "Join waiting pool",
+      "register": "Register"
+    },
+    "unknownTeam": "Unknown team",
+    "errors": {
+      "league": {
+        "not_authenticated": "Sign in again to continue.",
+        "name_required": "Give the team a name.",
+        "not_captain": "Only the team captain can do that.",
+        "league_not_found": "That league no longer exists.",
+        "league_full": "This league is at capacity.",
+        "season_in_progress": "This league's season has started. Sign-up is closed.",
+        "league_not_open": "This league isn’t open for sign-up right now.",
+        "already_joined": "Your team is already registered in this league.",
+        "not_a_participant": "Only captains of teams in this league can do that.",
+        "not_in_signup": "This league has already moved past signup.",
+        "not_an_open_league": "Only capacity-limited Open Leagues split into divisions.",
+        "not_in_season": "This league's season hasn't started yet.",
+        "not_open_for_new_division": "This league is not currently forming new divisions.",
+        "pool_empty": "No teams are waiting in the pool yet.",
+        "pool_too_small": "A new division needs at least 4 teams waiting.",
+        "not_an_open_league_pyramid": "This league has no divisions to promote or relegate between.",
+        "divisions_not_found": "This league’s divisions weren’t found. Try again.",
+        "roster_incomplete": "Add your full squad before registering for a league.",
+        "already_have_team_in_league": "You already have a team here. One per captain.",
+        "fixture_not_found": "That fixture no longer exists.",
+        "date_out_of_range": "Pick a date within the next {days} days.",
+        "venue_not_found": "Pick a pitch from the list.",
+        "minor_chat_blocked": "Chat is off for this fixture. Propose a date instead.",
+        "message_required": "Write a message first.",
+        "rate_limited": "Too many messages. Try again in a minute.",
+        "match_not_found": "That match no longer exists.",
+        "score_not_open": "This match already has a final score.",
+        "not_on_team": "Only players from either team can log this score.",
+        "too_early": "Too early. Log the score after the game.",
+        "schedule_not_agreed": "Captains must agree a date and pitch first.",
+        "score_locked": "No score agreed after 3 tries. This fixture is locked.",
+        "already_completed": "This fixture already has a final score.",
+        "window_not_elapsed": "Wait until {days} days have passed since this fixture appeared.",
+        "already_scheduled": "This fixture already has an agreed (or completed) schedule.",
+        "competition_not_found": "That league no longer exists.",
+        "premium_required": "Player stats need Premium. Get Premium to see them.",
+        "use_match_flow": "Log this score from the match. Open it from Home."
+      },
+      "tournament": {
+        "not_authenticated": "Sign in to do this.",
+        "not_captain": "Only the team’s captain can do this.",
+        "tournament_not_found": "We couldn’t find this tournament.",
+        "registration_closed": "Sign-up for this tournament is closed.",
+        "deadline_passed": "The sign-up deadline has passed. Contact the organiser.",
+        "already_registered": "This team is already in the tournament.",
+        "tournament_full": "This tournament is full.",
+        "invalid_kit_colour": "Pick a kit colour.",
+        "squad_size": "Pick the right number of players for the squad.",
+        "not_team_member": "Only your team’s players can be in the squad.",
+        "player_in_other_squad": "A player is already in another squad. Remove them.",
+        "not_registered": "This team isn’t in the tournament.",
+        "not_admin": "Only Futty admins can do this.",
+        "invalid_status": "Not possible at this stage of the tournament.",
+        "teams_missing": "The groups need all 16 teams. Wait for sign-ups.",
+        "invalid_groups": "Each group needs 4 different teams. Check the groups.",
+        "fixture_not_found": "We couldn’t find this match.",
+        "fixture_completed": "This match has a result. Correct the result instead.",
+        "invalid_kickoff": "Pick a valid kick-off time.",
+        "teams_not_set": "Both teams aren’t known yet.",
+        "next_round_played": "The next round has started. This can’t change now.",
+        "draw_needed": "A tie needs the organiser’s draw first.",
+        "final_not_played": "Play the final before closing the tournament.",
+        "format_locked": "Teams have signed up, so the format can’t change.",
+        "unsupported_structure": "Only 16-team tournaments are supported.",
+        "invalid_tournament": "Add a name and an area.",
+        "invalid_entry_fee": "Enter an entry fee of 0 or more.",
+        "invalid_match_minutes": "Check the match length.",
+        "invalid_dates": "The end date can’t be before the start date.",
+        "invalid_venue": "We couldn’t find that venue.",
+        "invalid_score": "Enter a score of 0 or more for each side.",
+        "shootout_required": "A drawn knockout game needs the penalty shootout score.",
+        "invalid_shootout": "That shootout score isn’t possible. Check it.",
+        "shootout_not_allowed": "Penalties only count in a drawn knockout game.",
+        "generic": "That didn’t go through. Try again."
+      },
+      "entry": {
+        "deadline_passed": "The deadline has passed.",
+        "already_paid": "You’ve already paid.",
+        "not_in_squad": "You’re not in this squad.",
+        "player_in_debt": "You owe money. Pay it from Payments, then try again.",
+        "no_fee": "There’s nothing to pay.",
+        "tournament_not_found": "This tournament isn’t available.",
+        "not_captain": "Only the captain can do this."
+      }
+    }
   }
 }

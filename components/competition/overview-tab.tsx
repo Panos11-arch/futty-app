@@ -36,6 +36,8 @@ import { StatusPill, type StatusTone } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { cyprusDateKey } from '@/lib/days';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import type { League } from '@/lib/leagues';
 import {
   competitionPlayerLook,
@@ -62,10 +64,10 @@ const MOVE_TONE: Record<'up' | 'down' | 'none', StatusTone> = { up: 'positive', 
 
 /** "Upcoming", "In progress" or "Finished", from the server's dates. */
 export function seasonStatus(season: Competition['season'], today: string): string {
-  if (season.finished) return 'Finished';
-  if (season.startDate && today < season.startDate) return 'Upcoming';
-  if (season.startDate) return 'In progress';
-  return 'Sign-up open';
+  if (season.finished) return t('leagues.status.finished');
+  if (season.startDate && today < season.startDate) return t('leagues.status.upcoming');
+  if (season.startDate) return t('leagues.status.inProgress');
+  return t('leagues.status.signUpOpen');
 }
 
 function SeasonCard({
@@ -84,6 +86,7 @@ function SeasonCard({
   refreshRound: number;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const today = cyprusDateKey(new Date());
   const { season } = competition;
   const progress = seasonProgress(season.startDate, season.endDate, today);
@@ -101,7 +104,7 @@ function SeasonCard({
             testID="competition-progress"
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel="Season progress"
+            accessibilityLabel={t('leagues.overview.seasonProgress')}
             accessibilityValue={{ min: 0, max: 100, now: Math.round(progress * 100) }}>
             <View style={styles.track}>
               <View style={[styles.fill, { width: `${Math.max(progress, 0.04) * 100}%` }]} />
@@ -135,20 +138,21 @@ export function PlayerOfTheSeason({
   noun?: AwardsNoun;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   if (awards.status === 'loading') return <SkeletonBlock width="100%" height={120} />;
   if (awards.status === 'error') return null;
   const player = awards.awards?.player ?? null;
   return (
     <Card testID="competition-player-of-season">
-      <Text variant="title">{`Player of the ${noun}`}</Text>
+      <Text variant="title">{t(`leagues.overview.playerOf.${noun}`)}</Text>
       {player ? (
         <>
           <View style={styles.playerRow}>
             <Pressable
               testID={`competition-player-${player.profileId}`}
               accessibilityRole="link"
-              accessibilityLabel={`Open ${player.name}`}
+              accessibilityLabel={t('leagues.open', { name: player.name })}
               onPress={() => openPlayer(player.profileId)}
               style={styles.playerMain}>
               <Avatar name={player.name} kit={competitionPlayerLook(player)} size={56} />
@@ -160,16 +164,16 @@ export function PlayerOfTheSeason({
           </View>
           {player.teamId && player.teamName ? <TeamLink teamId={player.teamId} name={player.teamName} /> : null}
           <View style={styles.end}>
-            <Button label="See more" variant="secondary" size="sm" onPress={onSeeMore} testID="competition-player-see-more" />
+            <Button label={t('leagues.overview.seeMore')} variant="secondary" size="sm" onPress={onSeeMore} testID="competition-player-see-more" />
           </View>
         </>
       ) : (
         <View style={styles.playerRow}>
           <Avatar name="" size={56} />
           <View style={styles.flex}>
-            <Text variant="headline">{`Shown after ${PLAYER_MIN_MATCHES} matches`}</Text>
+            <Text variant="headline">{tCount('leagues.overview.shownAfter', PLAYER_MIN_MATCHES)}</Text>
             <Text variant="callout" tone="inkMuted">
-              Highest average rating
+              {t('leagues.overview.highestRating')}
             </Text>
           </View>
         </View>
@@ -180,12 +184,13 @@ export function PlayerOfTheSeason({
 
 export function PowerTop({ seasonId, onGo }: { seasonId: string; onGo: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const power = useCompetitionPowerRanking(seasonId);
   if (power.status === 'loading') return <SkeletonBlock width="100%" height={200} />;
   if (power.status === 'error' || power.rows.length === 0) return null;
   return (
     <Card testID="competition-power-top">
-      <Text variant="title">Power rankings</Text>
+      <Text variant="title">{t('leagues.overview.powerRankings')}</Text>
       {power.rows.slice(0, 4).map((r) => {
         const move = rankMove(r.position_change);
         return (
@@ -212,7 +217,7 @@ export function PowerTop({ seasonId, onGo }: { seasonId: string; onGo: () => voi
         );
       })}
       <View style={styles.end}>
-        <Button label="Go to power rankings" variant="secondary" size="sm" onPress={onGo} testID="competition-power-go" />
+        <Button label={t('leagues.overview.goToPower')} variant="secondary" size="sm" onPress={onGo} testID="competition-power-go" />
       </View>
     </Card>
   );
@@ -230,11 +235,12 @@ export function TeamOfTheSeason({
   noun?: AwardsNoun;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [picking, setPicking] = useState(false);
   if (awards.status !== 'ready' || !awards.awards) return null;
   const { team, matchdays } = awards.awards;
   if (matchday == null && (!team || team.players.length === 0)) return null;
-  const whole = `Whole ${noun}`;
+  const whole = t(`leagues.overview.whole.${noun}`);
   const label = matchday == null ? whole : roundLabel(matchday);
   const options = [{ key: 'season', label: whole }, ...matchdays.map((m) => ({ key: String(m), label: roundLabel(m) }))];
   const pitch = team && team.players.length > 0 ? toTotwPlayers(team) : null;
@@ -242,30 +248,30 @@ export function TeamOfTheSeason({
     <Card testID="competition-team-of-season">
       <View style={styles.cardHead}>
         <Text variant="title" style={styles.flex}>
-          {`Team of the ${noun}`}
+          {t(`leagues.overview.teamOf.${noun}`)}
         </Text>
         <DropdownButton
           bordered
           label={label}
-          accessibilityLabel={`${label}. Change period`}
+          accessibilityLabel={t('leagues.overview.changePeriod', { label })}
           onPress={() => setPicking(true)}
           testID="competition-team-matchday"
         />
       </View>
       {pitch ? (
         <>
-          <InfoLine text="Best rated players, placed by goals and assists." testID="competition-team-info" />
+          <InfoLine text={t('leagues.overview.bestRated')} testID="competition-team-info" />
           <TotwPitch players={pitch.players} shape={pitch.shape} testID="competition-team-pitch" />
         </>
       ) : (
         <Text variant="body" tone="inkMuted" style={styles.center} testID="competition-team-empty">
-          No team yet
+          {t('leagues.overview.noTeam')}
         </Text>
       )}
       <OptionSheet
         visible={picking}
         onClose={() => setPicking(false)}
-        title="Period"
+        title={t('leagues.overview.period')}
         options={options}
         selectedKey={matchday == null ? 'season' : String(matchday)}
         onSelect={(key) => onMatchday(key === 'season' ? null : Number(key))}
@@ -277,6 +283,7 @@ export function TeamOfTheSeason({
 
 function Featured({ featured }: { featured: FeaturedMatch }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const result = featured.kind === 'result';
   const middle = result
     ? `${featured.home.score ?? 0} - ${featured.away.score ?? 0}`
@@ -284,9 +291,13 @@ function Featured({ featured }: { featured: FeaturedMatch }) {
   const day = result ? null : matchDateLabel({ kickoff_at: featured.kickoffAt });
   const open = featured.matchId ? () => router.push({ pathname: '/match/[id]', params: { id: featured.matchId! } }) : undefined;
   return (
-    <Card testID="competition-featured" onPress={open} accessibilityLabel={open ? `Open ${featured.home.name} v ${featured.away.name}` : undefined}>
-      <Text variant="title" style={styles.center}>
-        Featured
+    <Card
+      testID="competition-featured"
+      onPress={open}
+      accessibilityLabel={open ? t('leagues.overview.openMatch', { home: featured.home.name, away: featured.away.name }) : undefined}>
+      {/* «Επιλογή» on screen; VoiceOver hears «Προτεινόμενος αγώνας» (Anghelo, 9 December). */}
+      <Text variant="title" style={styles.center} accessibilityLabel={t('leagues.overview.featuredSpoken')} testID="competition-featured-title">
+        {t('leagues.overview.featured')}
       </Text>
       <View style={styles.featuredRow}>
         <View style={styles.featuredSide}>
@@ -306,17 +317,29 @@ function Featured({ featured }: { featured: FeaturedMatch }) {
 
 function Titles({ titles }: { titles: Competition['titles'] }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (titles.length === 0) return null;
   return (
     <Card testID="competition-titles">
-      <Text variant="title">Titles</Text>
-      {titles.map((t) => (
-        <View key={t.seasonId} style={styles.titleRow} testID={`competition-title-${t.seasonId}`}>
+      <Text variant="title">{t('leagues.overview.titles')}</Text>
+      {titles.map((title) => (
+        <View key={title.seasonId} style={styles.titleRow} testID={`competition-title-${title.seasonId}`}>
           <View style={styles.flex}>
-            <TeamLink teamId={t.teamId} name={t.teamName} />
+            <TeamLink teamId={title.teamId} name={title.teamName} />
             <View style={styles.pills}>
-              <StatusPill label={t.year != null ? String(t.year) : t.name} size="sm" testID={`competition-title-year-${t.seasonId}`} />
-              {t.holder ? <StatusPill label="Title holder" tone="positive" size="sm" testID={`competition-title-holder-${t.seasonId}`} /> : null}
+              <StatusPill
+                label={title.year != null ? String(title.year) : title.name}
+                size="sm"
+                testID={`competition-title-year-${title.seasonId}`}
+              />
+              {title.holder ? (
+                <StatusPill
+                  label={t('leagues.overview.titleHolder')}
+                  tone="positive"
+                  size="sm"
+                  testID={`competition-title-holder-${title.seasonId}`}
+                />
+              ) : null}
             </View>
           </View>
         </View>
@@ -343,6 +366,7 @@ export function OverviewTab({
 }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
+  const { t } = useTranslation();
   const seasonId = competition.season.id;
   const [matchday, setMatchday] = useState<number | null>(null);
   const awards = useCompetitionAwards(seasonId, matchday);
@@ -393,7 +417,7 @@ export function OverviewTab({
       <AdBanner testID="competition-overview-ad" />
       <TeamOfTheSeason awards={awards} matchday={matchday} onMatchday={setMatchday} />
       {awards.status === 'error' ? (
-        <Banner tone="danger" message="Couldn’t load the awards." action={{ label: 'Try again', onPress: awards.reload }} />
+        <Banner tone="danger" message={t('leagues.overview.awardsFailed')} action={{ label: t('leagues.tryAgain'), onPress: awards.reload }} />
       ) : null}
       {competition.featured ? <Featured featured={competition.featured} /> : null}
       <Titles titles={competition.titles} />

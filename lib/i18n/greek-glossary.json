@@ -96,18 +96,34 @@
         "nav.titles.player": "Header title of the player profile screen (app/_layout.tsx), not the role.",
         "nav.card.player": "Fallback name on a player card with no name (components/navigation/player-card-view.tsx), not the role.",
         "home.invite.player": "Fallback name of the person in the invite popup (components/home/invite-popup.tsx), not the role.",
-        "profile.player": "Fallback name on a profile with no name («Μέλος Futty»), not the role."
+        "profile.player": "Fallback name on a profile with no name («Μέλος Futty»), not the role.",
+        "leagues.playerStats.player": "Column header over the names in a league’s Player stats («Όνομα»), not the role (N4b-5b)."
       }
     },
     {
       "en": [
-        "Substitute"
+        "Substitute",
+        "Sub"
       ],
       "el": "Αναπληρωματικός/ή",
       "appliesTo": "The team role.",
       "decidedBy": "Dimitris («/ή»: Anghelo)",
       "date": "8 December 2026",
-      "note": "Always with «/ή». «Στον πάγκο» is P2's bench, a different thing."
+      "note": "Always with «/ή». «Στον πάγκο» is P2's bench, a different thing. Short form «Αναπλ.» only in tight chips and pills (the tournament registration chip and squad pills, leagues.register.subShort); VoiceOver always reads «Αναπληρωματικός/ή» in full (Anghelo, 9 December 2026).",
+      "slotForms": {
+        "leagues.register.subShort": "Αναπλ."
+      }
+    },
+    {
+      "en": [
+        "Pin",
+        "Pinned"
+      ],
+      "el": "Καρφίτσα",
+      "appliesTo": "The Pin pill on the Leagues tab's rows: one word whether pinned or not; the pill is filled when pinned.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "The action VoiceOver reads is «Καρφίτσωσε: …» / «Ξεκαρφίτσωσε: …». One word in both states so the pill fits next to a league’s name (N4b-5b)."
     },
     {
       "en": [
@@ -533,7 +549,10 @@
       "appliesTo": "Streak badge names (push.codes.streak_badge) and, from N4b-5c, the level tiers with the same names.",
       "decidedBy": "Anghelo and Claude",
       "date": "9 December 2026 (N4c-1c, Anghelo: neutral forms)",
-      "note": "Neuter, agreeing with «σήμα»; not «Πρωταθλητής» (a masculine person). Capitalised as a name."
+      "note": "Neuter, agreeing with «σήμα»; not «Πρωταθλητής» (a masculine person). Capitalised as a name.",
+      "otherMeanings": {
+        "leagues.tournament.champion": "Caption over a tournament’s winning team on the knockout tab («Νικήτρια ομάδα»), not a badge or tier name (N4b-5b)."
+      }
     },
     {
       "en": [

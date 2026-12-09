@@ -11,6 +11,7 @@ import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
 import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
+import { N4B_5B_ADMIN_ONLY, N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { N4B_6A_FILES } from '@/tests/n4b6a/files';
 import { expand, ROOT, spokenStringsIn, type Found } from '@/tests/words-source';
@@ -64,6 +65,21 @@ const NOT_WORDS = new Set([
   'match links',
   // N4b-6a: the day calendar's testID for a half hour.
   'cell- x - x',
+  // N4b-5b: a Cyprus day read at noon UTC, a pin's key, cache keys, testID
+  // prefixes, the knockout's slot codes and a developer's error, as in the
+  // words guard's NOT_ON_SCREEN.
+  'x T12:00:00Z',
+  'league: x : x',
+  'squads| x',
+  'competition-stat- x - x',
+  'x -tournament- x',
+  'QF1',
+  'QF2',
+  'QF3',
+  'QF4',
+  'SF1',
+  'SF2',
+  'is_app_admin failed',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -214,6 +230,14 @@ describe('the English list', () => {
     expect(rows.filter((r) => N4B_6A_FILES.includes(r.file))).toEqual([]);
     // Every file it names is a venue file of the English list's own.
     expect(N4B_6A_FILES.filter((file) => areaOf(file) !== 'N4b-6 Venues')).toEqual([]);
+  });
+
+  // N4b-5b: leagues, tournaments and events. The founders' tournament admin
+  // parts stay English (decision E) and are no longer listed.
+  it('N4b-5b is done: leagues, tournaments and events show no English', () => {
+    expect(rows.filter((r) => N4B_5B_FILES.includes(r.file))).toEqual([]);
+    expect(rows.filter((r) => N4B_5B_ADMIN_ONLY.includes(r.file))).toEqual([]);
+    expect(N4B_5B_FILES.filter((f) => N4B_5B_ADMIN_ONLY.includes(f))).toEqual([]);
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {
