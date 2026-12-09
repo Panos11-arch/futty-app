@@ -15,6 +15,7 @@ import {
 } from '@/components/match/league-sections';
 import { flatStyle } from '@/components/ui/test-utils';
 import { darkPalette } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
 import type { League } from '@/lib/leagues';
 import { primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 import type { Team } from '@/lib/teams';
@@ -417,6 +418,19 @@ describe('Premium to play', () => {
     await show(<CompetitionJoin hub={{ ...hub, format: '9-a-side' }} leagues={[]} onChanged={jest.fn()} />);
     expect(await screen.findByText('9-a-side leagues are coming soon.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Register new team' })).toBeNull();
+  });
+
+  it('FMT: on a Greek phone the closed format reads «9x9» and «11x11», not the stored "9-a-side"', async () => {
+    await act(() => i18n.changeLanguage('el'));
+    try {
+      await show(<CompetitionJoin hub={{ ...hub, format: '9-a-side' }} leagues={[]} onChanged={jest.fn()} />);
+      expect(await screen.findByText('Πρωτάθλημα 9x9: έρχεται σύντομα.')).toBeTruthy();
+      await show(<CompetitionJoin hub={{ ...hub, format: '11-a-side' }} leagues={[]} onChanged={jest.fn()} />);
+      expect(await screen.findByText('Πρωτάθλημα 11x11: έρχεται σύντομα.')).toBeTruthy();
+      expect(screen.queryByText(/a-side/)).toBeNull();
+    } finally {
+      await act(() => i18n.changeLanguage('en'));
+    }
   });
 
   it('9-a-side opens from the setting, not a constant', async () => {

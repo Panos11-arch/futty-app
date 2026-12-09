@@ -118,14 +118,14 @@ afterAll(async () => {
 describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, phone) => {
   it('your team: the title, Share and Edit', async () => {
     await show(<DreamTeamScreen />, scheme, slider, phone);
-    expect(mockTitles).toContain('Η ομάδα σου 5 παικτών');
-    expectGreekOnly(['Η ομάδα σου 5 παικτών', 'Κοινοποίηση', 'Επεξεργασία']);
+    expect(mockTitles).toContain('Η ομάδα σου 5x5');
+    expectGreekOnly(['Η ομάδα σου 5x5', 'Κοινοποίηση', 'Επεξεργασία']);
   });
 
   it('someone else’s team is titled with their first name, never translated', async () => {
     mockState = { status: 'ready', team: team({ mine: false }) };
     await show(<DreamTeamScreen />, scheme, slider, phone);
-    expectGreekOnly(['Ann: ομάδα 5 παικτών']);
+    expectGreekOnly(['Ann: ομάδα 5x5']);
   });
 
   it('no team yet, and a team that isn’t there', async () => {
@@ -190,7 +190,7 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
       phone,
     );
     expectGreekOnly(['Ομάδες των ονείρων']);
-    expect(screen.getByLabelText('Ομάδα των ονείρων 5 παικτών')).toBeTruthy();
+    for (const n of [5, 6, 7, 9, 11]) expect(screen.getByLabelText(`Ομάδα των ονείρων ${n}x${n}`)).toBeTruthy();
     await show(<DreamTeamsRow state={{ status: 'error', message: 'x' }} own onRetry={jest.fn()} />, scheme, slider, phone);
     expectGreekOnly(['Δεν ήταν δυνατή η φόρτωση των ομάδων των ονείρων σου.', 'Δοκίμασε ξανά']);
   });

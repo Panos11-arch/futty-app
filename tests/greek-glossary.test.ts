@@ -112,15 +112,8 @@ const BASELINE_9_DECEMBER: readonly string[] = Object.freeze([
   'games.dream.formatTeam term',
 ]);
 
-const FMT = 'FMT (with its format helper)';
-
 /** Keys on master that break a rule, each with the step that fixes it. */
-export const KNOWN: readonly { key: string; rule: Rule; fixedBy: string }[] = [
-  // «… {format} παικτών» is right until FMT shows {format} as «5x5».
-  { key: 'games.dream.yours', rule: 'term', fixedBy: FMT },
-  { key: 'games.dream.owners', rule: 'term', fixedBy: FMT },
-  { key: 'games.dream.formatTeam', rule: 'term', fixedBy: FMT },
-];
+export const KNOWN: readonly { key: string; rule: Rule; fixedBy: string }[] = [];
 
 const sorted = (ids: string[]) => [...new Set(ids)].sort();
 
@@ -248,8 +241,11 @@ describe('Greek glossary guard on fixtures', () => {
     expect(grown.filter((k) => !BASELINE_9_DECEMBER.includes(k))).toEqual(['home.title term']);
   });
 
-  it('fails a known key that is already fixed', () => {
-    const fixed = { ...EL, 'games.dream.yours': 'Η ομάδα σου {format}' };
-    expect(sorted(findBreaks(EN, fixed, GLOSSARY).map(id))).not.toEqual(sorted(KNOWN.map(id)));
+  it('fails when the words and the known list disagree', () => {
+    // FMT fixed the last known keys, so break one on purpose: the old
+    // «… {format} παικτών» is no longer on the list and must fail.
+    const broken = { ...EL, 'games.dream.yours': 'Η ομάδα σου {format} παικτών' };
+    expect(sorted(findBreaks(EN, broken, GLOSSARY).map(id))).toEqual(['games.dream.yours term']);
+    expect(sorted(findBreaks(EN, broken, GLOSSARY).map(id))).not.toEqual(sorted(KNOWN.map(id)));
   });
 });

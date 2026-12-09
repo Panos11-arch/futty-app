@@ -286,8 +286,9 @@ describe('the leaderboard in Greek (lib/games-leaderboard)', () => {
 
 describe('Dream Team in Greek (lib/dream-teams, lib/dream-team-share)', () => {
   it('titles a team without a gendered possessive; the name stays as it is', () => {
-    expect(formatTitle(5, null)).toBe('Η ομάδα σου 5 παικτών');
-    expect(formatTitle(7, 'Andreas')).toBe('Andreas: ομάδα 7 παικτών');
+    expect(formatTitle(5, null)).toBe('Η ομάδα σου 5x5');
+    expect(formatTitle(7, 'Andreas')).toBe('Andreas: ομάδα 7x7');
+    expect(formatTitle(11, null)).toBe('Η ομάδα σου 11x11');
   });
 
   it('writes years and a footballer’s line; position codes are keys', () => {
