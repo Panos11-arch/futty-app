@@ -7,6 +7,7 @@ import { Image } from 'expo-image';
 import { PlayerCardView } from '@/components/navigation/player-card-view';
 import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, lightPalette, radius } from '@/constants/futty-theme';
+import { i18n } from '@/lib/i18n';
 import type { PlayerCard } from '@/lib/player-card';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -151,5 +152,32 @@ describe('S22: tappable teams and name', () => {
     expect(screen.getByText('Dimi Card')).toBeTruthy();
     expect(screen.queryByTestId('player-profile-card-open-profile')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Dimi Card, open profile' })).toBeNull();
+  });
+});
+
+describe('position and foot', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('shows the saved English values in English', async () => {
+    await draw({ position: 'Defender', preferred_foot: 'Left' });
+    expect(screen.getByText('Defender')).toBeTruthy();
+    expect(screen.getByText('Left')).toBeTruthy();
+  });
+
+  it('shows them in Greek on a Greek phone', async () => {
+    await i18n.changeLanguage('el');
+    await draw({ position: 'Defender', preferred_foot: 'Left' });
+    expect(screen.getByText('Άμυνα')).toBeTruthy();
+    expect(screen.getByText('Αριστερό')).toBeTruthy();
+    expect(screen.queryByText('Defender')).toBeNull();
+    expect(screen.queryByText('Left')).toBeNull();
+  });
+
+  it('shows an unknown value as it is', async () => {
+    await i18n.changeLanguage('el');
+    await draw({ position: 'Sweeper' });
+    expect(screen.getByText('Sweeper')).toBeTruthy();
   });
 });
