@@ -17,6 +17,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import { getCallerId } from '../_shared/caller.ts';
+import { formatWhen, matchedNotificationRow } from './notification.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -30,18 +31,6 @@ type SquadPost = {
   scheduled_at: string;
   venue_booking_id: string | null;
 };
-
-function formatWhen(iso: string) {
-  const date = new Date(iso);
-  const weekday = date.toLocaleDateString('en-GB', { weekday: 'short', timeZone: 'Asia/Nicosia' });
-  const time = date.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Nicosia',
-  });
-  return `${weekday} ${time}`;
-}
 
 Deno.serve(async (req) => {
   const callerId = await getCallerId(req);
@@ -123,13 +112,22 @@ Deno.serve(async (req) => {
       : `${mine?.name ?? 'Your team'} vs ${opponentName} — ${post.format} at ${venueName}, ${when}. It's on!`;
   };
 
-  const notificationRows = recipients.map((row) => ({
-    profile_id: row.profile_id,
-    type: 'match_payment_due',
-    title: needsPayment ? 'Your team is playing — pay your share' : 'Your team is playing!',
-    body: bodyFor(row.team_id),
-    data: { postId: post.id, bookingId: post.venue_booking_id },
-  }));
+  // N4c-1e: the same title and body, plus the values and the marker (notification.ts).
+  const notificationRows = recipients.map((row) => {
+    const mine = row.team_id === post.team_id ? teamA : teamB;
+    const opponent = row.team_id === post.team_id ? teamB : teamA;
+    return matchedNotificationRow({
+      profileId: row.profile_id,
+      postId: post.id,
+      bookingId: post.venue_booking_id,
+      needsPayment,
+      team: mine?.name ?? 'Your team',
+      opponent: opponent?.name ?? 'the other team',
+      format: post.format,
+      venue: venueName,
+      scheduledAt: post.scheduled_at,
+    });
+  });
   await supabase.from('notifications').insert(notificationRows);
 
   const recipientIds = recipients.map((row) => row.profile_id);

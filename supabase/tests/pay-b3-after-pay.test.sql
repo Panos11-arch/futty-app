@@ -4,6 +4,8 @@
 -- no-opponent choice), my_no_opponent_choices for Home, and the reminder 2
 -- hours before the 6-hour cut-off (Panos, 23 November).
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 

@@ -14,6 +14,8 @@
 --   a pull-out fee); a winner's expired hold owes nothing
 --   settling twice changes nothing
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Written before P1a: its bookings keep the old cancellation policy.
 select tests.use_old_cancel_policy();
@@ -440,7 +442,8 @@ begin
   foreach v_fn in array array['public.gipedo_add_settlement(uuid, text)', 'public.gipedo_settle_from_results()',
                               'public.gipedo_settlements_due()', 'public.gipedo_settlement_done(uuid, text, integer, integer)',
                               'public.gipedo_settlement_failed(uuid, text, boolean)','public.gipedo_no_opponent_due()',
-                              'public.gipedo_auto_cancel_due()', 'public.gipedo_cancel_booking(uuid, text)',
+                              -- N4c-1e: gipedo_cancel_booking takes p_values (jsonb) too.
+                              'public.gipedo_auto_cancel_due()', 'public.gipedo_cancel_booking(uuid, text, jsonb)',
                               'public.gipedo_pull_out_quote(uuid, uuid)', 'public.booking_detail_modes(uuid)'] loop
     assert not has_function_privilege('authenticated', v_fn, 'execute'), format('%s is internal', v_fn);
   end loop;

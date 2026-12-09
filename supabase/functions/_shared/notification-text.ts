@@ -44,6 +44,9 @@
 // "5-a-side" / «5x5», and anything else is shown as stored. Only for the
 // types in FORMAT_VALUE, and only from the value name their writer stores, so
 // a "format" value anywhere else is read as before.
+// N4c-1e: a clause's words may hold the notification's other values
+// (outcome_clause: 'refund_card' with card_cents → "You get {card} back to
+// your card."): clauses are built last, from every other value.
 import { formatEurosFor } from './money-format.ts';
 import { NOTIFICATION_WORDS } from './notification-words.ts';
 
@@ -60,6 +63,8 @@ export const PLURAL_COUNT: Record<string, string> = {
   match_score_mismatch: 'tries_left',
   la_rouleta_needs_teams: 'teams_needed',
   saved_search_match: 'minutes',
+  top_up_charged: 'players_joined',
+  cancellation_fee_failed: 'players',
 };
 
 /** N4c-FMT: the value that holds a game format ({format}), per type, as its writer names it. */
@@ -68,6 +73,7 @@ export const FORMAT_VALUE: Record<string, string> = {
   team_of_the_week: 'format_code',
   premium_offers: 'format_code',
   saved_search_match: 'format',
+  match_payment_due: 'format',
 };
 
 /** The game formats with words, as gameFormatLabel has them. */
@@ -167,13 +173,20 @@ function pluralWord(words: Record<string, string>, key: string, count: unknown, 
   return words[`${key}_${form}`] ?? words[`${key}_other`];
 }
 
-/** A clause's words, its plural chosen by <name>_count; the code itself when it has none. */
-function clauseWord(name: string, value: unknown, data: Record<string, unknown>, language: Language): string {
+/** A clause's words, its plural chosen by <name>_count; the code itself when it has none.
+ *  N4c-1e: the clause's {placeholders} are the notification's other values ({amount}). */
+function clauseWord(
+  name: string,
+  value: unknown,
+  data: Record<string, unknown>,
+  language: Language,
+  others: Record<string, string>,
+): string {
   if (value === null || value === undefined) return '';
   const count = data[`${name}_count`];
   const template = pluralWord(NOTIFICATION_WORDS[language], `clauses.${name}.${String(value)}`, count, language);
   if (template === undefined) return String(value);
-  return fill(template, { count: count === null || count === undefined ? '' : String(count) });
+  return fill(template, { ...others, count: count === null || count === undefined ? '' : String(count) });
 }
 
 /** Tenths as a number with one decimal, in the language's style (75 → "7.5" / "7,5"). */
@@ -187,11 +200,8 @@ function formatTenths(value: unknown, language: Language): string {
 function params(data: Record<string, unknown>, language: Language, formatValue?: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
-    if (name === formatValue) continue;
-    if (name.endsWith('_clause')) {
-      const base = name.slice(0, -'_clause'.length);
-      out[base] = clauseWord(base, value, data, language);
-    } else if (name.endsWith('_tenths')) {
+    if (name === formatValue || name.endsWith('_clause')) continue;
+    if (name.endsWith('_tenths')) {
       out[name.slice(0, -'_tenths'.length)] = formatTenths(value, language);
     } else if (name.endsWith('_code')) {
       const base = name.slice(0, -'_code'.length);
@@ -212,6 +222,13 @@ function params(data: Record<string, unknown>, language: Language, formatValue?:
   }
   // Last, so its writer's value is the format whatever else data holds.
   if (formatValue !== undefined) out.format = formatWord(data[formatValue], language);
+  // N4c-1e: clauses after every other value, so a clause can hold them.
+  const others = { ...out };
+  for (const [name, value] of Object.entries(data)) {
+    if (!name.endsWith('_clause')) continue;
+    const base = name.slice(0, -'_clause'.length);
+    out[base] = clauseWord(base, value, data, language, others);
+  }
   return out;
 }
 

@@ -5,6 +5,8 @@
 -- refunded, holds released). No choice by 6 hours before kickoff = cancelled
 -- free. The same timing as Gipedo Pano's decision 1.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 

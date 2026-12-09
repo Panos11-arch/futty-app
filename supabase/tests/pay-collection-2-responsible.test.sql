@@ -8,6 +8,8 @@
 --   a booker whose hold never succeeded owes all of it as debt to the venue,
 --   up to the full pitch price.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- A failed top-up is taken from the booker's hold: 8 players, one card
 -- declined, so 150 is taken and the rest released.

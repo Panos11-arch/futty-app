@@ -4,6 +4,8 @@
 -- always balance). The Stripe side of each is tested in the Edge Functions'
 -- Deno tests; these check what the database decides and records.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Double Pay with a method change: a share's amounts only change together
 -- with its intent, and never under an intent someone else attached

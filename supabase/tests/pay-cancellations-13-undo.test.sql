@@ -8,6 +8,8 @@
 --           job that cancelled at Stripe and died before the database call
 --           doesn't leave the share "held" with no hold.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- High, pay for everyone: the booker pays €44.50 by card + €20 credit, the
 -- release job cancels the intent just as it was held. The booking goes back

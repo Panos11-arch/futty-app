@@ -7,6 +7,8 @@
 -- November. Normal cancellation rules apply: nothing is
 -- cancelled and no money moves.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 do $$
 declare

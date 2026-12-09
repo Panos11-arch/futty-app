@@ -24,6 +24,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import Stripe from 'npm:stripe@^22';
+import { unpaidCancelledRow } from './notification.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -91,13 +92,8 @@ Deno.serve(async (req) => {
       .eq('booking_id', bookingId)
       .eq('status', 'paid');
 
-    const notifications = shares.map((share) => ({
-      profile_id: share.profile_id,
-      type: 'booking_cancelled',
-      title: 'Booking cancelled',
-      body: "Not everyone's spot was confirmed in time, so this booking was cancelled — no one was charged.",
-      data: { bookingId },
-    }));
+    // N4c-1e: the same row, plus the variant and the marker (notification.ts).
+    const notifications = shares.map((share) => unpaidCancelledRow(share.profile_id, bookingId));
     await supabaseAdmin.from('notifications').insert(notifications);
 
     cancelledCount += 1;

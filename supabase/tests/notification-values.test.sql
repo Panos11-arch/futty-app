@@ -16,9 +16,9 @@
 --   6. The converted types are not WhatsApp types, except N4c-1c's three
 --      match reminders (WhatsApp sends their stored English: decision 3);
 --      no function other than the converted writers (five here, 18 more in
---      N4c-1b, 21 in N4c-1c, 21 in N4c-1d, two in P3a) puts the "words": "values" marker
---      in data. N4c-1d leaves no_opponent and booking_switched for N4c-1e
---      (they carry amounts): their writers have no marker.
+--      N4c-1b, 21 in N4c-1c, 21 in N4c-1d, two in P3a, 20 more in N4c-1e) puts
+--      the "words": "values" marker in data. no_opponent and booking_switched
+--      are left for N4c-1e2: their writers have no marker.
 -- The other three converted writers (match_score_rejected,
 -- booking_invite_declined, credit_released) are checked beside the English
 -- their own tests already pin: match-s13b-8-playtomic-levels,
@@ -344,7 +344,13 @@ declare
                               'opposition_found', 'opposition_left', 'opposition_lapsed', 'opponent_none_left',
                               'opponent_matched', 'opponent_pay_now', 'opponent_search_resumed',
                               'opponent_search_stopped', 'saved_search_match', 'gipedo_opponent_left',
-                              'gipedo_pulled_out'];
+                              'gipedo_pulled_out',
+                              -- N4c-1e: money (none is a WhatsApp type)
+                              'guarantee_hold_failed', 'top_up_charged', 'debt_created', 'debt_settled',
+                              'guarantee_charged', 'booking_cancelled', 'cancellation_fee_failed', 'match_payment_due',
+                              'gipedo_no_opponent', 'gipedo_settled', 'venue_condition_warning', 'no_opponent_reminder',
+                              'cash_unpaid_prompt', 'short_game_warning', 'credit_refunded', 'credit_on_hold',
+                              'credit_dispute_lost'];
   -- N4c-1c: the converted WhatsApp types. Their template reads the stored
   -- title and body, which stay today's English (decision 3), so their
   -- WhatsApp messages are unchanged (match-whatsapp-2-sending checks them).
@@ -382,7 +388,17 @@ declare
                             -- P3a
                             'venue_order_notify_staff', 'venue_order_refunded',
                             -- P1d
-                            'late_share_refund_give'];
+                            'late_share_refund_give',
+                            -- N4c-1e (cancel_booking_internal_modes, gipedo_pull_out,
+                            -- losers_pay_pull_out and credit_purchase_dispute_closed are above;
+                            -- the p_body callers pass p_values without the marker)
+                            'guarantee_hold_failed', 'collection_top_up_paid', 'create_venue_debt',
+                            'debt_settled_now', 'collection_guarantee_done', 'expire_unpaid_booking',
+                            'booking_cancel_free', 'gipedo_cancel_booking', 'cancellation_fee_attempted',
+                            'release_share_credit_reservation_modes', 'share_payment_held_modes', 'share_card_saved',
+                            'gipedo_no_opponent_due', 'gipedo_settlement_done', 'flag_conditions',
+                            'booking_no_opponent_reminder_due', 'send_cash_prompts', 'send_short_game_warnings',
+                            'credit_purchase_refunded', 'credit_purchase_dispute_opened'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
@@ -398,7 +414,7 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 72,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 92,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
   -- N4c-1d: the amount types left for N4c-1e have no marker yet.
@@ -407,7 +423,7 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker
             and p.proname in ('booking_no_opponent_due', 'switch_players_per_side', 'switch_half_seven_to_five',
                               'switch_notice_body', 'no_opponent_play_words')) = '{}',
-    'no_opponent and booking_switched (amounts, N4c-1e) have no marker';
+    'no_opponent and booking_switched (amounts, N4c-1e2) have no marker';
 end $$;
 
 rollback;

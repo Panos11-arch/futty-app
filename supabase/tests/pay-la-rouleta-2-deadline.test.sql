@@ -15,6 +15,8 @@
 --   6. a hold isn't placed before 7 days ahead.
 -- Every case: the books balance.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- 1. The warning.
 do $$

@@ -131,12 +131,56 @@ describe.each(['en', 'el'] as const)('%s', (language) => {
   });
 
   it('a converted notification with no words for its type shows its stored English', async () => {
-    ready(note('u1', '2026-11-30T09:52:00Z', { type: 'top_up_charged', title: 'Top-up charged', body: 'Stored English.', data: { words: 'values', amount_cents: 645 } }));
+    // N4c-1e: top_up_charged has words now; a venue staff type has none.
+    ready(note('u1', '2026-11-30T09:52:00Z', { type: 'venue_daily_summary', title: 'Top-up charged', body: 'Stored English.', data: { words: 'values', amount_cents: 645 } }));
     const view = await show(<NotificationsScreen />, 'light', 1, 1);
     expect(screen.getByText('Top-up charged')).toBeTruthy();
     expect(screen.getByText('Stored English.')).toBeTruthy();
     await view.unmount();
   });
+});
+
+// N4c-1e: the money notices on a Greek phone, amounts as "6,45 €", a clause
+// built from the notice's own values.
+it('money notices read in Greek on a Greek phone', async () => {
+  await act(() => i18n.changeLanguage('el'));
+  const label = { venue: 'Kato Arena', game_fullday: '2026-12-05', time: '20:00' };
+  ready(
+    note('m1', '2026-11-30T09:52:00Z', {
+      type: 'booking_cancelled',
+      title: 'Game cancelled',
+      body: 'Kato Arena cancelled your game at Kato Arena on Saturday 05 Dec at 20:00. You get €10.00 back: €6.00 to your card and €4.00 to your credit at Kato Arena.',
+      data: { words: 'values', bookingId: 'b1', variant: 'by_venue', outcome_clause: 'refund_card_credit',
+              back_cents: 1000, card_cents: 600, credit_cents: 400, cash_cents: 0, ...label },
+    }),
+    note('m2', '2026-11-30T09:40:00Z', {
+      type: 'gipedo_settled',
+      title: 'Gipedo Pano: you pay the pitch',
+      body: '€40.00 was taken from your hold for Kato Arena on Saturday 05 Dec at 20:00.',
+      data: { words: 'values', bookingId: 'b2', amountCents: 4000, variant: 'lost', mode_code: 'gipedo_pano',
+              hold_clause: 'taken', amount_cents: 4000, ...label },
+    }),
+    note('m3', '2026-11-30T09:30:00Z', {
+      type: 'top_up_charged',
+      title: 'Extra charge for your game',
+      body: 'We charged €1.50 for your game at Kato Arena on Saturday 05 Dec at 20:00: 8 players joined, so the pitch price was shared between them.',
+      data: { words: 'values', bookingId: 'b3', amount_cents: 150, players_joined: 8, ...label },
+    }),
+  );
+  const view = await show(<NotificationsScreen />, 'light', 1, 1);
+  expect(screen.getByText('Ο αγώνας ακυρώθηκε')).toBeTruthy();
+  expect(screen.getByText(
+    `Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου στο Kato Arena, Σάββατο 5 Δεκ στις 20:00. Παίρνεις πίσω 10,00${NBSP}€: 6,00${NBSP}€ στην κάρτα σου και 4,00${NBSP}€ στην πίστωσή σου στο Kato Arena.`,
+  )).toBeTruthy();
+  expect(screen.getByText('Γήπεδο πάνω: πληρώνεις το γήπεδο')).toBeTruthy();
+  expect(screen.getByText(
+    `Χρεώθηκαν 40,00${NBSP}€ από τη δέσμευση στην κάρτα σου για τον αγώνα στο Kato Arena, Σάββατο 5 Δεκ στις 20:00.`,
+  )).toBeTruthy();
+  expect(screen.getByText(
+    `Σε χρεώσαμε 1,50${NBSP}€ για τον αγώνα σου στο Kato Arena, Σάββατο 5 Δεκ στις 20:00: συμμετείχαν 8 άτομα, οπότε η τιμή του γηπέδου μοιράστηκε στους συμμετέχοντες.`,
+  )).toBeTruthy();
+  expect(screen.queryByText(/€10\.00/)).toBeNull();
+  await view.unmount();
 });
 
 it('switches language live, with no reload', async () => {

@@ -175,6 +175,104 @@ const KEPT: Record<string, string> = {
     'N4c-1d, gipedo_pull_out (server sentence)',
   'x pulled out of your Gipedo Pano game at x on x at x. Your hold stays and your post is open again.':
     'N4c-1d, gipedo_pull_out (server sentence)',
+  // N4c-1e: the money notices' own sentences, kept word for word in the
+  // push words.
+  'You get x back. Choose venue credit within x, or it goes back to your card.':
+    'N4c-1e, cancel_booking_internal_modes / cancellation_refund_words (server sentence)',
+  'It was cancelled less than x before kickoff, so no money goes back.':
+    'N4c-1e, cancel_booking_internal_modes / cancellation_refund_words (server sentence)',
+  'You get x back: x to your card and x to your credit at x. x hands back x in cash.':
+    'N4c-1e, cancel_booking_internal_modes / cancellation_refund_words (server sentence)',
+  'You get x back: x to your card and x to your credit at x.':
+    'N4c-1e, cancel_booking_internal_modes / cancellation_refund_words (server sentence)',
+  'You get x back to your card. x hands back x in cash.':
+    'N4c-1e, cancel_booking_internal_modes / cancellation_refund_words (server sentence)',
+  'You get x back to your credit at x. x hands back x in cash.':
+    'N4c-1e, cancel_booking_internal_modes / cancellation_refund_words (server sentence)',
+  'x was taken from your hold for x on x at x.':
+    'N4c-1e, gipedo_settlement_done (server sentence)',
+  'Your hold for x on x at x had expired, so you owe x.':
+    'N4c-1e, gipedo_settlement_done (server sentence)',
+  "Your bank needs you to confirm your card for your booking's guarantee. Your booking stays on. Open the booking to confirm it.":
+    'N4c-1e, guarantee_hold_failed (server sentence)',
+  "We couldn't hold your card as the guarantee for your booking. Your booking stays on. Update your card and we'll try again.":
+    'N4c-1e, guarantee_hold_failed (server sentence)',
+  'We charged x for your game at x on x at x: x players joined, so the pitch price was shared between them.':
+    'N4c-1e, collection_top_up_paid (server sentence)',
+  "You owe x to x for cancelling your team's game at x on x at x. Until it's paid you can't book, join a game or pay cash. Pay it in the app.":
+    'N4c-1e, create_venue_debt (server sentence)',
+  "You owe x to x for your game at x on x at x. Until it's paid you can't book, join a game or pay cash. Pay it in the app.":
+    'N4c-1e, create_venue_debt (server sentence)',
+  'x marked your x as paid. You can book and join games again.':
+    'N4c-1e, debt_settled_now (server sentence)',
+  'Your x is paid. You can book and join games again.':
+    'N4c-1e, debt_settled_now (server sentence)',
+  "Payment wasn't completed within x, so the booking was cancelled and the pitch released.":
+    'N4c-1e, expire_unpaid_booking (server sentence)',
+  'Your game at x on x at x is cancelled. Nobody took it on and no choice was made by x before kickoff, so it was cancelled free and everyone gets their money back.':
+    'N4c-1e, booking_cancel_free and its callers (server sentence)',
+  'Your game at x on x at x is cancelled. Nobody took it on, so it was cancelled free and everyone gets their money back.':
+    'N4c-1e, booking_cancel_free and its callers (server sentence)',
+  'Your game at x on x at x is cancelled. The captain cancelled it free, so everyone gets their money back.':
+    'N4c-1e, booking_cancel_free and its callers (server sentence)',
+  'Your game at x on x at x is cancelled. The captain pulled the side out, so x per player was kept and the rest is released.':
+    'N4c-1e, booking_cancel_free and its callers (server sentence)',
+  'Your Gipedo Pano game at x on x at x is cancelled. Nobody took it on and no choice was made by x before kickoff, so it was cancelled free and the hold released.':
+    'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
+  'Your Gipedo Pano game at x on x at x is cancelled. Nobody took it on, so it was cancelled free and the hold released.':
+    'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
+  'Your Gipedo Pano game at x on x at x is cancelled. The booking team cancelled before anyone took it on; holds are released.':
+    'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
+  "Your Gipedo Pano game at x on x at x is cancelled. The booking team pulled out, so the slot is freed and the other team's hold is released.":
+    'N4c-1e, gipedo_cancel_booking and its callers (server sentence)',
+  'x cancelled your game at x on x at x. x':
+    'N4c-1e, cancel_booking_internal_modes (server sentence)',
+  'Your captain cancelled your game at x on x at x. x':
+    'N4c-1e, cancel_booking_internal_modes (server sentence)',
+  'Your captain cancelled your game at x on x at x. ':
+    'N4c-1e, cancel_booking_internal_modes (server sentence)',
+  'The booker cancelled your game at x on x at x. x':
+    'N4c-1e, cancel_booking_internal_modes (server sentence)',
+  'The booker cancelled your game at x on x at x. ':
+    'N4c-1e, cancel_booking_internal_modes (server sentence)',
+  "Not everyone's spot was confirmed in time, so this booking was cancelled — no one was charged.":
+    'N4c-1e, cancel-unpaid-bookings (server sentence)',
+  "We couldn't take the x for cancelling your team's game (x players x x). The game is still cancelled. Update your card and we'll try again.":
+    'N4c-1e, cancellation_fee_attempted (server sentence)',
+  "Your payment wasn't completed in time, so your card wasn't charged and your credit is back. Pay again within x to keep your booking, or it's cancelled and the pitch released.":
+    'N4c-1e, release_share_credit_reservation_modes (server sentence)',
+  "Your payment wasn't completed in time, so your card wasn't charged and your credit is back. Pay again to keep your spot.":
+    'N4c-1e, release_share_credit_reservation_modes (server sentence)',
+  "Your payment for x, x, x didn't go through. Pay x to keep your spot.":
+    'N4c-1e, release_share_credit_reservation_modes (server sentence)',
+  "Your game starts in less than x, so it's non-refundable. Your card wasn't charged: accept the notice and pay again.":
+    'N4c-1e, share_payment_held_modes (server sentence)',
+  "Your game starts in less than x, so it's non-refundable. Your credit wasn't used: accept the notice and pay again.":
+    'N4c-1e, share_card_saved (server sentence)',
+  'x vs x — x at x, x x. Pay your share to lock in the match.':
+    'N4c-1e, notify-opposition-matched (server sentence)',
+  'The hold on your card for an upcoming game expired. Re-confirm your share to keep your spot.':
+    'N4c-1e, stripe-webhook (server sentence)',
+  "Nobody has taken on your Gipedo Pano game at x on x at x. Play it as a normal booking for x, or cancel free and your hold is released. If you don't choose by x before kickoff, it's cancelled free.":
+    'N4c-1e, gipedo_no_opponent_due (server sentence)',
+  'x says conditions may be unsuitable on x at x. Normal cancellation rules apply: cancel at least x before kickoff to get your money back, less x.':
+    'N4c-1e, flag_conditions (server sentence)',
+  'x says conditions may be unsuitable on x at x. Normal cancellation rules apply: cancel at least x before kickoff to keep your money as credit at x.':
+    'N4c-1e, flag_conditions (server sentence)',
+  "Still no opponent for your game at x on x at x. Pay the whole pitch and play for x more, or cancel free. If you don't choose by x before kickoff, it's cancelled free.":
+    'N4c-1e, booking_no_opponent_reminder_due (server sentence)',
+  'Pay x by card now, or x will be charged for your spot.':
+    'N4c-1e, send_cash_prompts (server sentence)',
+  'Pay x by card now, or remain in debt to x.':
+    'N4c-1e, send_cash_prompts (server sentence)',
+  'If nobody else joins, each player pays x extra after the match.':
+    'N4c-1e, send_short_game_warnings (server sentence)',
+  'x of your credit at x was refunded to your card.':
+    'N4c-1e, credit_purchase_refunded (server sentence)',
+  'x of your credit at x is on hold while your bank reviews a payment.':
+    'N4c-1e, credit_purchase_dispute_opened (server sentence)',
+  "x of your credit at x was removed after your bank's decision.":
+    'N4c-1e, credit_purchase_dispute_closed (server sentence)',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',

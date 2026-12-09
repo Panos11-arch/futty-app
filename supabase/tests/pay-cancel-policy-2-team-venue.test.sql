@@ -13,6 +13,8 @@
 --   4. a booking made before the policy keeps €1 kept and credit, the
 --      48-hour choice, and cancellation_issue_credit is never used on a new one.
 begin;
+-- N4c-1e: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- 1. The whole team, 9 other payments taken: €4.50.
 do $$
