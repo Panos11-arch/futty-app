@@ -3,7 +3,7 @@
 // shown as it came; this file only picks the weeks, words and change pills.
 // A week runs Monday to Sunday, Cyprus time (decision 2).
 import { t } from '@/lib/i18n';
-import { formatDate, tCount } from '@/lib/i18n/format';
+import { formatDate, greekDayLabel, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { addDays, cyprusToday, describeVenueError, weekdayIndex } from '@/lib/venue-today';
@@ -102,10 +102,16 @@ export function weekLabel(weekStart: string, weekEnd: string): string {
     : t('venueMoney.insights.weekTwoMonths', { fromDate: dayAndMonth(weekStart), toDate: dayAndMonth(weekEnd) });
 }
 
-/** "Mon" to "Sun" for 0 (Monday) to 6: the day board's short names. */
-export const shortDay = (index: number) => t(`venueToday.days.${(index + 1) % 7}`);
-/** "Monday" to "Sunday" for 0 (Monday) to 6. */
-const longDay = (index: number) => t(`venueMoney.insights.days.${index}`);
+/** A Monday, so index 0 (Monday) to 6 (Sunday) can be named by formatDate. */
+const A_MONDAY = '2024-01-01';
+/** "Mon" to "Sun" for 0 (Monday) to 6: the day board's short names. Greek
+ *  comes from formatDate (Anghelo, review of #426); English keeps its own
+ *  list, word for word (lib/i18n/format.ts: Intl's English differs). */
+export const shortDay = (index: number) =>
+  greekDayLabel(addDays(A_MONDAY, index), { weekday: 'short' }) ?? t(`venueToday.days.${(index + 1) % 7}`);
+/** "Monday" to "Sunday" for 0 (Monday) to 6; Greek from formatDate too (Dimitris, 9 December). */
+const longDay = (index: number) =>
+  greekDayLabel(addDays(A_MONDAY, index), { weekday: 'long' }) ?? t(`venueMoney.insights.days.${index}`);
 
 export const percent = (pct: number | null) => (pct === null ? '–' : `${pct}%`);
 export const euros = (cents: number) => formatEuros(cents);

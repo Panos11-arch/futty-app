@@ -466,6 +466,25 @@ describe('the Bookings list and a venue screen’s frame', () => {
     expect(screen.getByLabelText('Αργότερη ημερομηνία λήξης')).toBeTruthy();
   });
 
+  it('how many are in: one and many, and 0 reads as many (Anghelo, review of #426)', async () => {
+    const app = bookingsList()[0];
+    mockRpc.mockResolvedValue({
+      data: [
+        app,
+        { ...app, id: 'j1', capacity: null, joined: 1 },
+        { ...app, id: 'j2', capacity: null, joined: 2 },
+        { ...app, id: 'j0', capacity: null, joined: 0 },
+      ],
+      error: null,
+    });
+    await show(<BookingsListView venueId="v1" />, 'light', 1, 1);
+    await act(async () => {});
+    expect(screen.getByTestId('booking-b1')).toHaveTextContent(/Συμμετέχουν 7 από 10/);
+    expect(screen.getByTestId('booking-j1')).toHaveTextContent(/Συμμετέχει: 1(?!\d)/);
+    expect(screen.getByTestId('booking-j2')).toHaveTextContent(/Συμμετέχουν: 2(?!\d)/);
+    expect(screen.getByTestId('booking-j0')).toHaveTextContent(/Συμμετέχουν: 0(?!\d)/);
+  });
+
   it('no bookings in these dates', async () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     await show(<BookingsListView venueId="v1" />, 'light', 1, 1);

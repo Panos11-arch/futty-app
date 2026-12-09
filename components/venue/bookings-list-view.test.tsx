@@ -108,6 +108,23 @@ describe('BookingsListView: rows', () => {
     expect(screen.getByTestId('booking-b2')).toHaveTextContent(/Cancelled/);
   });
 
+  it('an app booking with no capacity shows its joined count, one and many alike', async () => {
+    const app = bookingsList()[0];
+    mockRpc.mockImplementationOnce(() =>
+      Promise.resolve({
+        data: [
+          { ...app, id: 'j1', capacity: null, joined: 1 },
+          { ...app, id: 'j0', name: 'Nobody yet', capacity: null, joined: 0 },
+        ],
+        error: null,
+      }),
+    );
+    await render(<BookingsListView venueId="v1" />);
+    await screen.findByText(/Nobody yet/);
+    expect(screen.getByTestId('booking-j1')).toHaveTextContent(/1 in/);
+    expect(screen.getByTestId('booking-j0')).toHaveTextContent(/0 in/);
+  });
+
   it("never shows a player's email or phone", async () => {
     await draw();
     expect(screen.queryByText(new RegExp(LEAKED_EMAIL))).toBeNull();

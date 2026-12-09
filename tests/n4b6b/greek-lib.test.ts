@@ -5,6 +5,7 @@
 // for word by lib/venue-money.test.ts, lib/payouts.test.ts,
 // lib/revenue-export.test.ts and lib/venue-insights.test.ts.
 import { i18n } from '@/lib/i18n';
+import { formatDate } from '@/lib/i18n/format';
 import {
   accountWords,
   balanceWords,
@@ -44,6 +45,7 @@ import {
   shareStatusLabel,
 } from '@/lib/venue-money';
 import { revenueExport, revenueScreenMatchingExport } from '@/lib/venue-money.fixtures';
+import { dayDatePill, dayTitle } from '@/lib/venue-today';
 
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
@@ -248,6 +250,44 @@ describe('lib/venue-insights in Greek', () => {
     expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
   });
 
+  it('short days are formatDate’s Greek, Monday first (Anghelo, review of #426)', () => {
+    // 2026-11-23 is a Monday.
+    const fromIntl = [23, 24, 25, 26, 27, 28, 29].map((d) =>
+      formatDate(new Date(Date.UTC(2026, 10, d, 12)), { timeZone: 'UTC', weekday: 'short' }),
+    );
+    expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(fromIntl);
+  });
+});
+
+describe('Greek day and month names never come from the words files’ lists', () => {
+  // Put junk in the Greek lists: a Greek screen that still read them would show it.
+  const LISTS = [
+    ...[0, 1, 2, 3, 4, 5, 6].map((i) => `venueToday.days.${i}`),
+    ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => `venueToday.months.${i}`),
+    ...[0, 1, 2, 3, 4, 5, 6].map((i) => `venueMoney.insights.days.${i}`),
+  ];
+  const saved = new Map<string, string>();
+  beforeAll(() => {
+    for (const key of LISTS) {
+      saved.set(key, i18n.getResource('el', 'translation', key) as string);
+      i18n.addResource('el', 'translation', key, 'JUNK');
+    }
+  });
+  afterAll(() => {
+    for (const [key, value] of saved) i18n.addResource('el', 'translation', key, value);
+  });
+
+  it('the insights’ short and long days, the day board’s and the money screens’ dates', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(['Δευ', 'Τρί', 'Τετ', 'Πέμ', 'Παρ', 'Σάβ', 'Κυρ']);
+    expect(dayName('2026-11-27')).toBe('Παρασκευή');
+    expect(byDayLabel(weeklyKpis('2026-11-23').occupancy.by_day)).toMatch(/^Πληρότητα ανά ημέρα: Δευτέρα 41%/);
+    expect(formatDay('2026-11-16')).toBe('Δευ 16 Νοε 2026');
+    expect(dayTitle('2026-11-22', '2026-11-16')).toBe('Κυρ 22 Νοε');
+    expect(dayDatePill('2026-11-17', '2026-11-16')).toBe('Τρί 17 Νοε');
+  });
+});
+
+describe('lib/venue-insights in Greek: charts, changes and refusals', () => {
   it('the charts read aloud', () => {
     const week = weeklyKpis('2026-11-23');
     expect(byDayLabel(week.occupancy.by_day)).toBe(

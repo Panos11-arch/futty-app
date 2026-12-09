@@ -476,9 +476,10 @@ export function formatLabel(format: string): string {
   return size && hasWords(`venueToday.formats.${size}`) ? t(`venueToday.formats.${size}`) : format;
 }
 
-/** '7 of 10 in': how many of an app game's spots are taken. */
+/** '7 of 10 in': how many of an app game's spots are taken. Counted on
+ *  joined: Greek says «Συμμετέχει 1» and «Συμμετέχουν 0 / 2» (Anghelo). */
 export function joinedOf(joined: number, capacity: number): string {
-  return t('venueToday.summary.joinedOf', { joined, capacity });
+  return tCount('venueToday.summary.joinedOf', joined, { joined, capacity });
 }
 
 /** '7 of 10 in · 1 unpaid · Each pays', with the server's counts. */

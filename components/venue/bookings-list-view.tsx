@@ -11,6 +11,7 @@ import { Banner, Chip, EmptyState, IconButton, ListRow, SkeletonBlock, StatusPil
 import { space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
 import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import {
   bookingStatusLabel,
@@ -59,7 +60,7 @@ function sourceWords(source: BookingSource): string {
 function rowLines(b: BookingListItem): string[] {
   const head = [b.name ?? t('venueToday.list.noName'), sourceWords(b.source), b.format && formatLabel(b.format)].join(' · ');
   if (b.source === 'app') {
-    return [head, b.capacity ? joinedOf(b.joined, b.capacity) : t('venueToday.summary.joinedOnly', { joined: b.joined })];
+    return [head, b.capacity ? joinedOf(b.joined, b.capacity) : tCount('venueToday.summary.joinedOnly', b.joined, { joined: b.joined })];
   }
   const yours =
     b.venue_price_cents === null
