@@ -32,9 +32,25 @@ export const MAX_REQUESTS_PER_HOUR = 20;
 export const MAX_REQUESTS_PER_DAY = 60;
 const MAX_OUTPUT_TOKENS = 1024;
 
-export const FALLBACK_REPLY =
-  "Sorry, I can't help with that one. Ask me anything about booking, paying or playing on Futty.";
-const LOOP_REPLY = "Sorry, I'm having trouble with that — try rephrasing?";
+// N4c-2b: the server's own replies in the caller's profiles.language: Greek
+// for 'el', English for anything else (Panos, 9 December).
+type Language = 'en' | 'el';
+type Replies = { fallback: string; trouble: string; rateLimited: string };
+export const REPLIES: Record<Language, Replies> = {
+  en: {
+    fallback: "Sorry, I can't help with that one. Ask me anything about booking, paying or playing on Futty.",
+    trouble: "Sorry, I'm having trouble with that — try rephrasing?",
+    rateLimited: "You've sent a lot of messages — please try again a bit later.",
+  },
+  el: {
+    fallback: 'Συγγνώμη, δεν μπορώ να βοηθήσω σε αυτό. Ρώτα με ό,τι θέλεις για κρατήσεις, πληρωμές ή παιχνίδι στο Futty.',
+    trouble: 'Συγγνώμη, δυσκολεύομαι με αυτό. Δοκίμασε να το γράψεις αλλιώς;',
+    rateLimited: 'Έστειλες πολλά μηνύματα. Δοκίμασε ξανά λίγο αργότερα.',
+  },
+};
+export const FALLBACK_REPLY = REPLIES.en.fallback;
+
+const languageOf = (value: string | null): Language => (value === 'el' ? 'el' : 'en');
 
 type ContentBlock =
   | { type: 'text'; text: string }
@@ -48,6 +64,9 @@ export type ChatDeps = {
   modelId: string;
   /** Spec 13's rules (public.app_rules), read for each request. */
   rules: () => Promise<AppRules>;
+  /** The caller's profiles.language, read on the server for the signed-in
+   *  user (never from the request body). 'el' is Greek; anything else English. */
+  language: () => Promise<string | null>;
   /** POST /v1/messages with this body. */
   model: (body: Record<string, unknown>) => Promise<ModelResponse>;
   /** Database functions as the signed-in player (their RLS, window, Premium). */
@@ -198,7 +217,6 @@ export function cleanMessages(messages: unknown): { role: 'user' | 'assistant'; 
 }
 
 
-const RATE_LIMITED = "You've sent a lot of messages — please try again a bit later.";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** What the model sees for a photo sent without words. */
 const PHOTO_ONLY = '(Photo only)';
@@ -216,10 +234,11 @@ async function overLimit(deps: ChatDeps, now: Date): Promise<boolean> {
 
 /** The model's answer to this conversation, through the availability tool loop; never empty. */
 // deno-lint-ignore no-explicit-any
-async function answer(deps: ChatDeps, messages: any[]): Promise<string> {
+async function answer(deps: ChatDeps, language: Language, messages: any[]): Promise<string> {
   // The rules first: with no rules, no answer (never stale or guessed numbers).
   const rules = await deps.rules();
-  const system = systemBlocks(rules, deps.today());
+  const system = systemBlocks(rules, deps.today(), language);
+  const replies = REPLIES[language];
 
   for (let i = 0; i < MAX_TOOL_ITERATIONS; i++) {
     const response = await deps.model({
@@ -230,7 +249,7 @@ async function answer(deps: ChatDeps, messages: any[]): Promise<string> {
       tools: [CHECK_AVAILABILITY_TOOL],
     });
 
-    if (response.stop_reason === 'refusal') return FALLBACK_REPLY;
+    if (response.stop_reason === 'refusal') return replies.fallback;
 
     if (response.stop_reason !== 'tool_use') {
       const text = response.content
@@ -238,7 +257,7 @@ async function answer(deps: ChatDeps, messages: any[]): Promise<string> {
         .map((b) => b.text)
         .join('\n')
         .trim();
-      return text || FALLBACK_REPLY;
+      return text || replies.fallback;
     }
 
     // Append the whole content (thinking blocks included) before the results.
@@ -260,18 +279,18 @@ async function answer(deps: ChatDeps, messages: any[]): Promise<string> {
     messages.push({ role: 'user', content: toolResults });
   }
 
-  return LOOP_REPLY;
+  return replies.trouble;
 }
 
 /** The answer's text and buttons; an answer that was only tags becomes the plain reply. */
-function shownAnswer(raw: string): { text: string; actions: AiAction[] } {
+function shownAnswer(raw: string, language: Language): { text: string; actions: AiAction[] } {
   const split = splitAnswer(raw);
-  return split.text ? split : { text: FALLBACK_REPLY, actions: [] };
+  return split.text ? split : { text: REPLIES[language].fallback, actions: [] };
 }
 
 /** A saved message as the model sees it again: text only, earlier photos noted. */
-function historyTurn(m: StoredMessage): { role: 'user' | 'assistant'; content: string } {
-  if (m.role === 'assistant') return { role: 'assistant', content: m.body || FALLBACK_REPLY };
+function historyTurn(m: StoredMessage, language: Language): { role: 'user' | 'assistant'; content: string } {
+  if (m.role === 'assistant') return { role: 'assistant', content: m.body || REPLIES[language].fallback };
   const photos = m.photo_paths.length;
   const note = photos === 0 ? '' : `[${photos} photo${photos === 1 ? '' : 's'} sent earlier]`;
   const text = m.body.slice(0, MAX_MESSAGE_CHARS);
@@ -306,14 +325,15 @@ async function chatInSavedChat(deps: ChatDeps, store: ChatStore, body: SavedChat
   }
   if (existing !== null && !(await store.ownsChat(existing))) return { status: 404, body: { error: 'chat_not_found' } };
 
+  const language = languageOf(await deps.language());
   const clock = deps.now ?? (() => new Date());
   const askedAt = clock();
-  if (await overLimit(deps, askedAt)) return { status: 429, body: { error: RATE_LIMITED } };
+  if (await overLimit(deps, askedAt)) return { status: 429, body: { error: REPLIES[language].rateLimited } };
 
   const history = existing ? await store.history(existing, MAX_HISTORY_MESSAGES - 1) : [];
-  const turns = history.map(historyTurn);
+  const turns = history.map((m) => historyTurn(m, language));
   while (turns.length > 0 && turns[0].role !== 'user') turns.shift();
-  const reply = shownAnswer(await answer(deps, [...turns, currentTurn(text, photos)]));
+  const reply = shownAnswer(await answer(deps, language, [...turns, currentTurn(text, photos)]), language);
   const answeredAt = clock();
 
   // Saved only now the model has answered.
@@ -342,6 +362,7 @@ export async function chat(deps: ChatDeps, body: SavedChatBody & { messages?: un
   // The old body: the whole conversation from the app, nothing saved.
   const cleaned = cleanMessages(body.messages);
   if (!cleaned) return { status: 400, body: { error: 'Missing messages' } };
-  if (await overLimit(deps, (deps.now ?? (() => new Date()))())) return { status: 429, body: { error: RATE_LIMITED } };
-  return { status: 200, body: { reply: shownAnswer(await answer(deps, cleaned)).text } };
+  const language = languageOf(await deps.language());
+  if (await overLimit(deps, (deps.now ?? (() => new Date()))())) return { status: 429, body: { error: REPLIES[language].rateLimited } };
+  return { status: 200, body: { reply: shownAnswer(await answer(deps, language, cleaned), language).text } };
 }

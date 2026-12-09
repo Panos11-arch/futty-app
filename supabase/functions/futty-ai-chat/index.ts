@@ -60,6 +60,16 @@ Deno.serve(async (req) => {
     const result = await chat({
       modelId: MODEL,
       rules: () => loadRules(dbFromSupabase(supabaseAdmin)),
+      // N4c-2b: the signed-in player's own profiles.language, never the
+      // request body's. Unreadable: logged, and English, as before.
+      language: async () => {
+        const { data, error } = await supabaseAdmin.from('profiles').select('language').eq('id', userId).maybeSingle();
+        if (error) {
+          console.error('futty-ai-chat: profiles.language unreadable, answering in English:', error.message);
+          return null;
+        }
+        return (data as { language: string | null } | null)?.language ?? null;
+      },
       model: callAnthropic,
       store: supabaseChatStore(supabaseAdmin, userId),
       userDb: dbFromSupabase(supabaseAsUser),

@@ -274,10 +274,20 @@ PHOTOS
 - The player may attach up to 3 photos or screenshots to a message. Use them only to understand their question about Futty (for example a screen or an error they see). Don't describe people in them, and never repeat card numbers, email addresses or other personal details you can read in them. Earlier photos aren't sent again: an earlier message only notes that a photo was sent.`;
 }
 
-/** The request's system blocks: the rules-based prompt (cached), then today's date. */
-export function systemBlocks(rules: AppRules, today: string) {
+/** N4c-2b (Decision 7, Panos, 8 December): the one line added for a player
+ *  whose profiles.language is 'el'. Every «word» is lib/i18n/greek-glossary.json's,
+ *  except «Χρέωση ακύρωσης», el.json's own (language.test.ts checks them). */
+export const GREEK_LINE =
+  "The player's app is in Greek: reply in Greek, informal («εσύ»), using the app's own Greek words where they apply: «Γήπεδο πάνω» (Gipedo Pano), «5x5», «7x7», «9x9», «11x11» (formats), «Χρέωση ακύρωσης» (cancellation fee), «Κλείσε γήπεδο» (Book a pitch), «Συνέχεια» (Continue), «Πληρωμή» (Pay), «Πληρώνουν οι χαμένοι» (Losers pay), «Πληρωμή για όλους» (Pay for everyone), «Πληρωμή μόνο για μένα» (Pay for myself), «γήπεδο» (venue), «Πρωτάθλημα» (league), «Αρχηγός» (captain); amounts as 6,45 €. Keep every [[action:TAG]] exactly as written.";
+
+/** The request's system blocks: the rules-based prompt (cached), then today's
+ *  date, then (only for 'el', the caller's profiles.language) the Greek line.
+ *  'en', none or anything else adds nothing. The cached block is the same in
+ *  both languages. */
+export function systemBlocks(rules: AppRules, today: string, language?: string | null) {
   return [
     { type: 'text', text: buildSystemPrompt(rules), cache_control: { type: 'ephemeral' } },
     { type: 'text', text: `Today's date in Cyprus is ${today}.` },
+    ...(language === 'el' ? [{ type: 'text', text: GREEK_LINE }] : []),
   ];
 }
