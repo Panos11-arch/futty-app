@@ -461,6 +461,72 @@
     },
     {
       "en": [
+        "Bronze"
+      ],
+      "el": "Χάλκινο",
+      "appliesTo": "Streak badge names (push.codes.streak_badge) and, from N4b-5c, the level tiers with the same names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (N4c-1c, Anghelo: neutral forms)",
+      "note": "Neuter, agreeing with «σήμα» («το Χρυσό σήμα σερί»); never a person («Πρωταθλητής»). Capitalised as a name."
+    },
+    {
+      "en": [
+        "Silver"
+      ],
+      "el": "Ασημένιο",
+      "appliesTo": "Streak badge names (push.codes.streak_badge) and, from N4b-5c, the level tiers with the same names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (N4c-1c, Anghelo: neutral forms)",
+      "note": "Neuter, agreeing with «σήμα» («το Χρυσό σήμα σερί»); never a person («Πρωταθλητής»). Capitalised as a name.",
+      "otherMeanings": {
+        "profile.avatar.hairColour.silverGray": "An avatar hair colour («Ασημί»), not the badge."
+      }
+    },
+    {
+      "en": [
+        "Gold"
+      ],
+      "el": "Χρυσό",
+      "appliesTo": "Streak badge names (push.codes.streak_badge) and, from N4b-5c, the level tiers with the same names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (N4c-1c, Anghelo: neutral forms)",
+      "note": "Neuter, agreeing with «σήμα» («το Χρυσό σήμα σερί»); never a person («Πρωταθλητής»). Capitalised as a name."
+    },
+    {
+      "en": [
+        "Platinum"
+      ],
+      "el": "Πλατινένιο",
+      "appliesTo": "Streak badge names (push.codes.streak_badge) and, from N4b-5c, the level tiers with the same names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (N4c-1c, Anghelo: neutral forms)",
+      "note": "Neuter, agreeing with «σήμα» («το Χρυσό σήμα σερί»); never a person («Πρωταθλητής»). Capitalised as a name.",
+      "otherMeanings": {
+        "profile.avatar.hairColour.platinum": "An avatar hair colour («Πλατινέ»), not the badge."
+      }
+    },
+    {
+      "en": [
+        "Diamond"
+      ],
+      "el": "Διαμαντένιο",
+      "appliesTo": "Streak badge names (push.codes.streak_badge) and, from N4b-5c, the level tiers with the same names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (N4c-1c, Anghelo: neutral forms)",
+      "note": "Neuter, agreeing with «σήμα» («το Χρυσό σήμα σερί»); never a person («Πρωταθλητής»). Capitalised as a name."
+    },
+    {
+      "en": [
+        "Champion"
+      ],
+      "el": "Κορυφαίο",
+      "appliesTo": "Streak badge names (push.codes.streak_badge) and, from N4b-5c, the level tiers with the same names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (N4c-1c, Anghelo: neutral forms)",
+      "note": "Neuter, agreeing with «σήμα»; not «Πρωταθλητής» (a masculine person). Capitalised as a name."
+    },
+    {
+      "en": [
         "Post"
       ],
       "el": "ανάρτηση",
