@@ -428,6 +428,22 @@ begin
                    and reason = 'player_lapsed' and status = 'pending'), 'his started payment is queued for release';
   assert tests.s20b_notified(p, 'booking_spot_lapsed') = 1, 'he is told';
   assert tests.s20b_notified(b.booker, 'booking_spot_released') = 1, 'his captain is told a spot opened';
+  -- N4c-1d: the values the words are built from; the English unchanged.
+  declare
+    bk public.venue_bookings := (select x from public.venue_bookings x where x.id = b.booking);
+    n public.notifications := tests.last_notification(p, 'booking_spot_lapsed');
+  begin
+    assert n.data ->> 'words' = 'values' and n.data @> public.booking_label_values(bk)
+       and (n.data ->> 'window_minutes')::integer = public.rule_duration_minutes(public.rule_payment_window()),
+      format('lapsed: the values, got %s', n.data);
+    assert n.body = format('You didn''t pay within %s for %s, so your spot went back to the game.',
+                           public.rule_duration_words(public.rule_payment_window()), public.booking_label(bk)),
+      format('lapsed: the English unchanged, got %s', n.body);
+    n := tests.last_notification(b.booker, 'booking_spot_released');
+    assert n.data ->> 'words' = 'values' and n.data ->> 'variant' = 'not_paid' and n.data @> public.booking_label_values(bk)
+       and n.body = format('%s didn''t pay in time for %s, so a spot is free again.', n.data ->> 'name', public.booking_label(bk)),
+      format('released: the name and values, got %s / %s', n.data, n.body);
+  end;
   perform tests.act_as_service_role();
   assert public.booking_player_lapse_due() = 0, 'runs once';
   perform tests.act_as_postgres();

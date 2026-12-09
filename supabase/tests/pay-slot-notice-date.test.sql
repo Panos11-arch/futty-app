@@ -59,8 +59,12 @@ begin
     raise exception 'body: %', v_note.body;
   end if;
   -- The app opens Book with the same data as before.
-  if v_note.data <> jsonb_build_object('venueId', v_venue, 'day', '2027-03-01') then
+  -- N4c-1d: plus the venue and the marker the words are built from ("day" is the value).
+  if v_note.data - array['words', 'venue'] <> jsonb_build_object('venueId', v_venue, 'day', '2027-03-01') then
     raise exception 'data: %', v_note.data;
+  end if;
+  if v_note.data ->> 'words' is distinct from 'values' or v_note.data ->> 'venue' is distinct from 'Kamares Arena' then
+    raise exception 'values: %', v_note.data;
   end if;
   raise notice 'slot notice: the day in words, with the venue name: passed';
 end $$;

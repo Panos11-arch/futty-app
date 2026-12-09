@@ -9,6 +9,9 @@
 --     gipedo_pulled_out).
 --   * Every other field is kept: each check lists the notice's exact keys.
 --   * A side with no team adds no teamId key.
+--   * N4c-1d: the keys now include each notice's values and the
+--     "words": "values" marker; tests.nid2_words checks them against the
+--     booking and the stored English.
 begin;
 
 -- Written before P1a: its bookings keep the old cancellation policy.
@@ -53,6 +56,29 @@ begin
   assert n.data ->> 'teamId' = p_team::text, format('%s: teamId %s, got %s', p_label, p_team, n.data);
   assert tests.nid2_keys(n.data) = p_keys, format('%s: keys %s, got %s', p_label, p_keys, tests.nid2_keys(n.data));
   return n;
+end;
+$$;
+
+-- N4c-1d: the notice's marker and variant, and its booking label's values are
+-- the booking's (its Cyprus day, start time and venue), shown in the stored
+-- English as booking_label writes them.
+create function tests.nid2_words(n public.notifications, p_variant text)
+returns void
+language plpgsql
+as $$
+declare
+  b public.venue_bookings := (select v from public.venue_bookings v where v.id = (n.data ->> 'bookingId')::uuid);
+begin
+  assert n.data ->> 'words' = 'values', format('%s: the marker, got %s', n.type, n.data);
+  assert n.data ->> 'variant' is not distinct from p_variant, format('%s: variant %s, got %s', n.type, p_variant, n.data);
+  if n.data ? 'game_fullday' then
+    assert n.data - array['words', 'variant'] @> public.booking_label_values(b),
+      format('%s: the label values are the booking''s, got %s', n.type, n.data);
+    assert position(public.booking_label(b) in n.body) > 0
+       and position(concat(n.data ->> 'venue', ' on ', to_char((n.data ->> 'game_fullday')::date, 'FMDay DD Mon'), ' at ',
+                           n.data ->> 'time') in n.body) > 0,
+      format('%s: the English shows the label built from the values, got %s', n.type, n.body);
+  end if;
 end;
 $$;
 
@@ -168,11 +194,17 @@ begin
   perform tests.nid2_request(bk);
   o := tests.s20c_offer(bk);
   assert o.team_b_id = tests.nid2('b'), 'B is offered';
-  n := tests.nid2_check(tests.nid2('cap_a'), 'opponent_matched', tests.nid2('b'), 'bookingId,offerId,teamId',
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opponent_matched', tests.nid2('b'), 'bookingId,game_fullday,offerId,team_a,team_b,teamId,time,venue,words',
                         'matched, side A: the other team');
+  perform tests.nid2_words(n, null);
+  assert n.body = format('%s v %s at %s.', n.data ->> 'team_a', n.data ->> 'team_b', public.booking_label(
+                           (select v from public.venue_bookings v where v.id = bk)))
+     and n.data ->> 'team_a' = (select name from public.teams where id = o.team_a_id)
+     and n.data ->> 'team_b' = (select name from public.teams where id = o.team_b_id),
+    format('matched: the team names, as the English, got %s', n.data);
   assert n.data ->> 'offerId' = o.id::text and n.data ->> 'bookingId' = bk::text and n.title = 'You''ve been matched',
     'the offer, unchanged';
-  perform tests.nid2_check(tests.nid2('cap_b'), 'opponent_matched', tests.nid2('a'), 'bookingId,offerId,teamId',
+  perform tests.nid2_check(tests.nid2('cap_b'), 'opponent_matched', tests.nid2('a'), 'bookingId,game_fullday,offerId,team_a,team_b,teamId,time,venue,words',
                            'matched, team B: side A''s team');
 
   -- Invites: a player hears about the inviting team; a team's own invite
@@ -180,31 +212,54 @@ begin
   perform tests.act_as(tests.nid2('cap_a'));
   perform public.invite_opposition(bk, array[tests.nid2('solo')], array[tests.nid2('c')], tests.nid2('a'));
   perform tests.act_as_postgres();
-  n := tests.nid2_check(tests.nid2('solo'), 'opposition_invite', tests.nid2('a'), 'bookingId,inviteId,teamId',
+  n := tests.nid2_check(tests.nid2('solo'), 'opposition_invite', tests.nid2('a'), 'bookingId,game_fullday,inviteId,inviter,teamId,time,variant,venue,words',
                         'a player invited: the inviting team');
   assert n.title = 'Play against us?', 'words unchanged';
-  perform tests.nid2_check(tests.nid2('cap_c'), 'opposition_invite', tests.nid2('c'), 'bookingId,inviteId,teamId',
-                           'a team invited: unchanged');
+  perform tests.nid2_words(n, 'you');
+  assert n.body = format('%s invited you to bring a team and play against them at %s.', n.data ->> 'inviter',
+                         public.booking_label((select v from public.venue_bookings v where v.id = bk))),
+    format('invite: the inviter, as the English, got %s', n.data);
+  n := tests.nid2_check(tests.nid2('cap_c'), 'opposition_invite', tests.nid2('c'),
+                        'bookingId,game_fullday,inviteId,inviter,teamId,time,variant,venue,words', 'a team invited: unchanged');
+  perform tests.nid2_words(n, 'team');
+  assert n.body like (n.data ->> 'inviter') || ' invited your team to play against them at %', 'team invite: the inviter';
 
   perform tests.act_as(tests.nid2('cap_c'));
   select invite_id into v_invite from public.my_opposition_invites() where booking_id = bk;
   perform public.accept_opposition(v_invite, 'pay_all');
   perform tests.act_as_postgres();
-  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_found', tests.nid2('c'), 'bookingId,teamId',
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_found', tests.nid2('c'), 'bookingId,game_fullday,name,teamId,time,variant,venue,words',
                         'accepted: the booker hears about side B''s team');
   assert n.title = 'Opposition found' and n.body like '% accepted your invite for %', 'words unchanged';
-  perform tests.nid2_check(tests.nid2('cap_b'), 'opposition_found', tests.nid2('a'), 'bookingId,offerId,teamId',
-                           'offer closed: team B hears about the offering team');
+  perform tests.nid2_words(n, 'accepted');
+  assert n.body like (n.data ->> 'name') || ' accepted your invite for %', 'accepted: the name';
+  n := tests.nid2_check(tests.nid2('cap_b'), 'opposition_found', tests.nid2('a'),
+                        'bookingId,game_fullday,offerId,teamId,time,variant,venue,words',
+                        'offer closed: team B hears about the offering team');
+  perform tests.nid2_words(n, 'other_way');
+  assert n.body like '% found an opponent another way.', 'other way: words unchanged';
 
   -- Side B's 15 minutes are up.
   update public.booking_sides set accepted_at = now() - interval '16 minutes' where booking_id = bk and side = 'b';
   perform public.booking_side_b_lapse_due();
-  perform tests.nid2_check(tests.nid2('cap_a'), 'opposition_lapsed', tests.nid2('c'), 'bookingId,teamId',
-                           'lapsed: the booker hears about side B''s team');
-  perform tests.nid2_check(tests.nid2('cap_c'), 'opposition_lapsed', tests.nid2('a'), 'bookingId,teamId',
-                           'lapsed: side B hears about side A''s team');
-  perform tests.nid2_check(tests.nid2('cap_a'), 'opponent_search_resumed', tests.nid2('c'), 'bookingId,teamId',
-                           'search resumed: the team that dropped out');
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_lapsed', tests.nid2('c'),
+                        'bookingId,game_fullday,name,teamId,time,variant,venue,window_minutes,words',
+                        'lapsed: the booker hears about side B''s team');
+  perform tests.nid2_words(n, 'opponent_window');
+  assert (n.data ->> 'window_minutes')::integer = public.rule_duration_minutes(public.rule_payment_window())
+     and n.body like format('%s didn''t pay within %s for %%', n.data ->> 'name', public.rule_duration_words(public.rule_payment_window())),
+    format('lapsed: the name and the window, got %s', n.data);
+  n := tests.nid2_check(tests.nid2('cap_c'), 'opposition_lapsed', tests.nid2('a'),
+                        'bookingId,game_fullday,teamId,time,variant,venue,window_minutes,words',
+                        'lapsed: side B hears about side A''s team');
+  perform tests.nid2_words(n, 'self_window');
+  assert n.body like format('You didn''t pay within %s for %%', public.rule_duration_words(public.rule_payment_window())),
+    'lapsed, side B: the window';
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opponent_search_resumed', tests.nid2('c'),
+                        'bookingId,game_fullday,teamId,time,venue,words', 'search resumed: the team that dropped out');
+  perform tests.nid2_words(n, null);
+  assert n.body = format('Your opponent for %s dropped out. We''re looking for another team.',
+                         public.booking_label((select v from public.venue_bookings v where v.id = bk))), 'resumed: words unchanged';
 end $$;
 
 -- Both accept, side A last: side B pays now; unpaid at the deadline it lapses.
@@ -219,19 +274,30 @@ begin
   o := tests.s20c_offer(bk);
   assert tests.s20c_answer(tests.nid2('cap_b'), o.id, true) is null and tests.s20c_answer(tests.nid2('cap_a'), o.id, true) is null,
     'both accept';
-  n := tests.nid2_check(tests.nid2('cap_b'), 'opponent_pay_now', o.team_a_id, 'bookingId,offerId,shareId,teamId',
-                        'pay now: side A''s team');
+  n := tests.nid2_check(tests.nid2('cap_b'), 'opponent_pay_now', o.team_a_id,
+                        'bookingId,game_fullday,offerId,pay_by_time,shareId,teamId,time,venue,words', 'pay now: side A''s team');
+  perform tests.nid2_words(n, null);
+  -- The pay-by time is Cyprus time, as the English (which says no day).
+  -- (now() is the transaction's, so it's the pay-by accept_opposition_internal gave.)
+  assert n.data ->> 'pay_by_time' = to_char(public.money_payment_window_ends_at(now()) at time zone 'Asia/Nicosia', 'HH24:MI')
+     and n.body like format('Both captains accepted %% Pay by %s.', n.data ->> 'pay_by_time'),
+    format('pay now: the Cyprus pay-by time, got %s / %s', n.data, n.body);
   assert n.data ->> 'shareId' = (tests.share_of(bk, tests.nid2('cap_b'))).id::text and n.title = 'Pay to play',
     'the share, unchanged';
 
   perform tests.set_kickoff(bk, now() + interval '23 hours 50 minutes');
   perform public.opponent_matching_tick();
-  perform tests.nid2_check(tests.nid2('cap_a'), 'opposition_lapsed', o.team_b_id, 'bookingId,teamId',
-                           'deadline lapse: the booker hears about side B''s team',
-                           format($w$ n.data ->> 'bookingId' = %L $w$, bk));
-  perform tests.nid2_check(tests.nid2('cap_b'), 'opposition_lapsed', o.team_a_id, 'bookingId,teamId',
-                           'deadline lapse: side B hears about side A''s team',
-                           format($w$ n.data ->> 'bookingId' = %L $w$, bk));
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_lapsed', o.team_b_id,
+                        'bookingId,game_fullday,name,teamId,time,variant,venue,words',
+                        'deadline lapse: the booker hears about side B''s team',
+                        format($w$ n.data ->> 'bookingId' = %L $w$, bk));
+  perform tests.nid2_words(n, 'opponent_deadline');
+  assert n.body like (n.data ->> 'name') || ' didn''t pay before the opposition deadline for %', 'deadline lapse: the name';
+  n := tests.nid2_check(tests.nid2('cap_b'), 'opposition_lapsed', o.team_a_id,
+                        'bookingId,game_fullday,teamId,time,variant,venue,words',
+                        'deadline lapse: side B hears about side A''s team',
+                        format($w$ n.data ->> 'bookingId' = %L $w$, bk));
+  perform tests.nid2_words(n, 'self_deadline');
 end $$;
 
 -- Side B cancels its side: more than 24 hours ahead, then inside 24 hours,
@@ -263,8 +329,10 @@ begin
   perform tests.nid2_side_b(bk);
   perform public.booking_side_left(bk, tests.nid2('cap_d'));
   v_where := format($w$ n.data ->> 'bookingId' = %L $w$, bk);
-  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_left', tests.nid2('d'), 'bookingId,teamId', 'left early', v_where);
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_left', tests.nid2('d'), 'bookingId,game_fullday,name,teamId,time,variant,venue,words', 'left early', v_where);
   assert n.title = 'Your opponent cancelled', 'words unchanged';
+  perform tests.nid2_words(n, 'invite_open');
+  assert n.body like (n.data ->> 'name') || ' cancelled their side of %', 'left early: the name';
 
   bk := tests.nid2_booking('08:00');
   perform tests.nid2_side_b(bk);
@@ -273,16 +341,22 @@ begin
   v_where := format($w$ n.data ->> 'bookingId' = %L $w$, bk);
   n := tests.nid2_check(tests.nid2('cap_a'), 'no_opponent', tests.nid2('d'), 'bookingId,teamId', 'inside 24 hours', v_where);
   assert n.title = 'No opponent any more', 'words unchanged';
-  perform tests.nid2_check(tests.nid2('cap_a'), 'opposition_left', tests.nid2('d'), 'bookingId,teamId',
-                           'inside 24 hours, also left', v_where);
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_left', tests.nid2('d'),
+                        'bookingId,game_fullday,name,teamId,time,variant,venue,words', 'inside 24 hours, also left', v_where);
+  perform tests.nid2_words(n, 'invite_open');
 
   bk := tests.nid2_booking('09:00');
   perform tests.nid2_side_b(bk);
   perform tests.set_kickoff(bk, now() + interval '5 hours');
   perform public.booking_side_left(bk, tests.nid2('cap_d'));
   v_where := format($w$ n.data ->> 'bookingId' = %L $w$, bk);
-  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_left', tests.nid2('d'), 'bookingId,teamId', 'under 6 hours', v_where);
+  n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_left', tests.nid2('d'),
+                        'bookingId,cutoff_minutes,game_fullday,name,teamId,time,variant,venue,words', 'under 6 hours', v_where);
   assert n.title = 'The other side cancelled', 'words unchanged';
+  perform tests.nid2_words(n, 'late');
+  assert n.body like format('%% less than %s before kickoff. Your game goes ahead.',
+                            public.rule_duration_words(make_interval(mins => (n.data ->> 'cutoff_minutes')::integer))),
+    format('under 6 hours: the cutoff, got %s / %s', n.data, n.body);
 
   -- A side B with no team: no teamId key at all.
   bk := tests.nid2_booking('11:00');
@@ -290,7 +364,8 @@ begin
   update public.booking_sides set team_id = null where booking_id = bk and side = 'b';
   perform public.booking_side_left(bk, tests.nid2('cap_d'));
   n := tests.nid2_last(tests.nid2('cap_a'), 'opposition_left', format($w$ n.data ->> 'bookingId' = %L $w$, bk));
-  assert n.id is not null and tests.nid2_keys(n.data) = 'bookingId', format('no team: no teamId key, got %s', n.data);
+  assert n.id is not null and tests.nid2_keys(n.data) = 'bookingId,game_fullday,name,time,variant,venue,words',
+    format('no team: no teamId key, got %s', n.data);
 end $$;
 
 -- ---- 3. Losers pay: a side pulls out under 6 hours --------------------------------
@@ -326,8 +401,9 @@ begin
   r := public.losers_pay_pull_out(v.id);
   perform tests.act_as_postgres();
   assert r ->> 'result' = 'lost', format('pulled out as the losing side, got %s', r);
-  n := tests.nid2_check(b_cap, 'opposition_left', team, 'bookingId,teamId', 'pulled out: the team that left');
+  n := tests.nid2_check(b_cap, 'opposition_left', team, 'bookingId,teamId,variant,words', 'pulled out: the team that left');
   assert n.title = 'The other side pulled out', 'words unchanged';
+  perform tests.nid2_words(n, 'pulled_out');
 end $$;
 
 -- ---- 4. Gipedo Pano: withdrawn offers and pull-outs -----------------------------------
@@ -367,8 +443,14 @@ begin
   perform tests.act_as(g.away);
   perform public.cancel_opposition_offer((select id from public.squad_posts where venue_booking_id = g.booking));
   perform tests.act_as_postgres();
-  n := tests.nid2_check(g.home, 'gipedo_opponent_left', g.away_team, 'bookingId,reason,teamId', 'withdrawn: the offering team');
+  n := tests.nid2_check(g.home, 'gipedo_opponent_left', g.away_team,
+                        'bookingId,game_fullday,lead_minutes,reason,team,teamId,time,variant,venue,window_minutes,words',
+                        'withdrawn: the offering team');
   assert n.data ->> 'reason' = 'withdrawn' and n.title = 'Your opponent withdrew', 'reason and words unchanged';
+  perform tests.nid2_words(n, 'withdrawn_reopened');
+  assert n.data ->> 'team' = 'Nid2 withdraw Away'
+     and n.body like 'Nid2 withdraw Away withdrew their offer for your Gipedo Pano game at %, so your post is open again.',
+    format('withdrawn: the team, got %s', n.data);
 
   -- The opponent pulls out at 7 hours (a fee) and at 5 hours (a forfeit).
   select * into g from tests.nid2_gp('Nid2 fee');
@@ -377,8 +459,12 @@ begin
   perform tests.act_as(g.away);
   perform public.gipedo_pull_out(g.booking);
   perform tests.act_as_postgres();
-  n := tests.nid2_check(g.home, 'gipedo_pulled_out', g.away_team, 'bookingId,teamId', 'fee: the team that pulled out');
+  n := tests.nid2_check(g.home, 'gipedo_pulled_out', g.away_team,
+                        'bookingId,game_fullday,team,teamId,time,variant,venue,words', 'fee: the team that pulled out');
   assert n.title = 'Your opponent pulled out', 'words unchanged';
+  perform tests.nid2_words(n, 'reopened');
+  assert n.body like (n.data ->> 'team') || ' pulled out of your Gipedo Pano game at %. Your hold stays and your post is open again.',
+    'fee: the team';
 
   select * into g from tests.nid2_gp('Nid2 forfeit');
   perform tests.hold_share((tests.share_of(g.booking, g.away)).id, 'pi_nid2_away_forfeit');
@@ -386,7 +472,12 @@ begin
   perform tests.act_as(g.away);
   perform public.gipedo_pull_out(g.booking);
   perform tests.act_as_postgres();
-  perform tests.nid2_check(g.home, 'gipedo_pulled_out', g.away_team, 'bookingId,teamId', 'forfeit: the team that pulled out');
+  n := tests.nid2_check(g.home, 'gipedo_pulled_out', g.away_team,
+                        'bookingId,cutoff_minutes,game_fullday,team,teamId,time,variant,venue,words', 'forfeit: the team that pulled out');
+  perform tests.nid2_words(n, 'forfeit');
+  assert n.body like format('%s pulled out of your Gipedo Pano game at %% less than %s before kickoff, so they pay the pitch and your hold is released.',
+                            n.data ->> 'team', public.rule_duration_words(make_interval(mins => (n.data ->> 'cutoff_minutes')::integer))),
+    format('forfeit: the team and the cutoff, got %s / %s', n.data, n.body);
 
   -- The booking team forfeits: the opponent hears about the booking team.
   select * into g from tests.nid2_gp('Nid2 home');
@@ -395,7 +486,10 @@ begin
   perform tests.act_as(g.home);
   perform public.gipedo_pull_out(g.booking);
   perform tests.act_as_postgres();
-  perform tests.nid2_check(g.away, 'gipedo_pulled_out', g.home_team, 'bookingId,teamId', 'home forfeit: the booking team');
+  n := tests.nid2_check(g.away, 'gipedo_pulled_out', g.home_team,
+                        'bookingId,cutoff_minutes,game_fullday,team,teamId,time,variant,venue,words', 'home forfeit: the booking team');
+  perform tests.nid2_words(n, 'forfeit');
+  assert n.data ->> 'team' = 'Nid2 home Home', 'home forfeit: the booking team''s name';
 end $$;
 
 rollback;

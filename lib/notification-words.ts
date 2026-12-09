@@ -23,6 +23,14 @@
 // clause with no word is the code itself. A name ending in _tenths is an
 // integer number of tenths, shown under the name without _tenths with one
 // decimal and the language's separator (75 → "7.5" / "7,5").
+// N4c-1d: three more Cyprus date styles (YYYY-MM-DD), each word for word as
+// to_char writes it in English, never padded in Greek: _fullday is
+// 'FMDay DD Mon' ("Saturday 05 Dec" / «Σάββατο 5 Δεκ»), _padday is
+// 'Dy DD Mon' ("Sat 05 Dec" / «Σάβ 5 Δεκ»), _longdate is 'FMDay FMDD FMMonth'
+// ("Saturday 5 December" / «Σάββατο 5 Δεκεμβρίου»); the day number of the
+// first two has push.dates.day_digits digits (2 in English, 1 in Greek). A name ending in
+// _minutes is a duration, shown under the name without _minutes as
+// rule_duration_words writes it (120 → "2 hours", 90 → "90 minutes").
 import { i18n, t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 
@@ -34,6 +42,7 @@ export const PLURAL_COUNT: Record<string, string> = {
   competition_not_premium: 'players_needed',
   match_score_mismatch: 'tries_left',
   la_rouleta_needs_teams: 'teams_needed',
+  saved_search_match: 'minutes',
 };
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
@@ -59,6 +68,31 @@ function formatDay(value: string): string {
     date: String(date),
     month: t(pushKey('dates', 'months', MONTHS[month - 1])),
   });
+}
+
+type DateStyle = 'fullday' | 'padday' | 'longdate';
+
+/** N4c-1d: a Cyprus date in one of the to_char styles; anything else as it is. */
+function formatDateStyle(value: string, style: DateStyle): string {
+  const match = DAY.exec(value);
+  if (!match) return value;
+  const [year, month, date] = [Number(match[1]), Number(match[2]), Number(match[3])];
+  const weekday = new Date(Date.UTC(year, month - 1, date, 12)).getUTCDay();
+  const weekdays = style === 'padday' ? 'weekdays' : 'weekdays_long';
+  const months = style === 'longdate' ? 'months_long' : 'months';
+  return t(pushKey('dates', style), {
+    weekday: t(pushKey('dates', weekdays, WEEKDAYS[weekday])),
+    date: style === 'longdate' ? String(date) : String(date).padStart(Number(t(pushKey('dates', 'day_digits'))), '0'),
+    month: t(pushKey('dates', months, MONTHS[month - 1])),
+  });
+}
+
+/** N4c-1d: minutes as rule_duration_words writes them ("2 hours", "90 minutes"); anything else as it is. */
+function formatDuration(value: unknown): string {
+  if (!Number.isInteger(value)) return String(value ?? '');
+  const minutes = value as number;
+  if (minutes > 0 && minutes % 60 === 0) return t(pushKey('durations', 'hours'), { count: minutes / 60 });
+  return t(pushKey('durations', 'minutes'), { count: minutes });
 }
 
 /** "Sat" / "Σάβ" for a Cyprus date; anything else as it is. */
@@ -106,6 +140,10 @@ function values(data: Record<string, unknown>): Record<string, string> {
       out[base] = codeWord(base, value);
     } else if (name.endsWith('_weekday') && typeof value === 'string') {
       out[name] = formatWeekday(value);
+    } else if (/_(fullday|padday|longdate)$/.test(name) && typeof value === 'string') {
+      out[name] = formatDateStyle(value, name.slice(name.lastIndexOf('_') + 1) as DateStyle);
+    } else if (name.endsWith('_minutes')) {
+      out[name.slice(0, -'_minutes'.length)] = formatDuration(value);
     } else if (name.endsWith('_cents')) {
       out[name.slice(0, -'_cents'.length)] = Number.isInteger(value) ? formatEuros(value as number) : String(value ?? '');
     } else if ((name === 'day' || name.endsWith('_day')) && typeof value === 'string') {

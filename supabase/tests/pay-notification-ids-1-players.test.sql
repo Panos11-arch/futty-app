@@ -182,7 +182,9 @@ begin
   assert tests.nid1_invite(bk, booker, guest) is null, 'invited';
   n := tests.nid1_last(guest, 'booking_invite');
   assert n.data ->> 'profileId' = booker::text, format('the inviter, got %s', n.data);
-  assert tests.nid1_keys(n.data) = 'bookingId,cashOk,inviteId,profileId', format('every other key kept, got %s', n.data);
+  -- N4c-1d: plus the values the words are built from and the marker.
+  assert tests.nid1_keys(n.data) = 'bookingId,cashOk,game_padday,inviteId,inviter,profileId,time,venue,words',
+    format('every other key kept, got %s', n.data);
   assert n.data ->> 'bookingId' = bk::text
      and n.data ->> 'inviteId' = (select id::text from public.invites where booking_id = bk and invited_profile_id = guest),
     'the booking and the invite';

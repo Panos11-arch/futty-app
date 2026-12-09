@@ -54,6 +54,19 @@ begin
           and profile_id in (v_booker, (tests.player(v_booking.id, 2)).profile_id)) = 2, 'the others are told';
   assert not exists (select 1 from public.notifications where type = 'booking_spot_released'
                      and profile_id = v_share.profile_id), 'not the player who cancelled';
+  -- N4c-1d: the variant and the booking label's values; the English unchanged.
+  declare
+    n public.notifications := (select x from public.notifications x where x.profile_id = v_booker
+                                 and x.type = 'booking_spot_released' and x.data ->> 'bookingId' = v_booking.id::text);
+    b public.venue_bookings := (select x from public.venue_bookings x where x.id = v_booking.id);
+  begin
+    assert n.data ->> 'words' = 'values' and n.data ->> 'variant' = 'dropped_out'
+       and n.data @> public.booking_label_values(b), format('spot released: the values, got %s', n.data);
+    assert n.title = 'A spot opened up'
+       and n.body = format('A player dropped out of your game at %s on %s at %s. Invite someone to fill the spot.',
+                           n.data ->> 'venue', to_char((n.data ->> 'game_fullday')::date, 'FMDay DD Mon'), n.data ->> 'time'),
+      format('spot released: the English built from the values, got %s', n.body);
+  end;
 
   -- Cancelling the same spot again.
   perform tests.act_as(v_share.profile_id);

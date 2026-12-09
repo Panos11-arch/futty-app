@@ -184,3 +184,92 @@ Deno.test('every streak badge has words, the English as streak_badge_levels.labe
     strictEqual(notificationText(n, 'el').body, `Κέρδισες το ${el[i]} σήμα σερί`);
   });
 });
+
+// ---- N4c-1d: three more date styles and durations ----
+
+const DATE_KINDS = /(^day$|_day$|_fullday$|_padday$|_longdate$)/;
+
+Deno.test('each date style is word for word as to_char writes it in English, never padded in Greek', () => {
+  const moved = (game_fullday: string) => ({
+    type: 'booking_pitch_moved', title: 'x', body: 'y',
+    data: { words: 'values', pitches: 'P1', venue: 'Kato', game_fullday, time: '20:00' },
+  });
+  // 'FMDay DD Mon': the full weekday, a padded day and the short month.
+  strictEqual(notificationText(moved('2026-12-05'), 'en').body, 'Your game at Kato on Saturday 05 Dec at 20:00 is now on P1. Everything else stays the same.');
+  strictEqual(notificationText(moved('2026-12-05'), 'el').body, 'Ο αγώνας σου στο Kato, Σάββατο 5 Δεκ στις 20:00 γίνεται τώρα εδώ: P1. Όλα τα άλλα μένουν ίδια.');
+  strictEqual(notificationText(moved('2026-12-15'), 'en').title, 'Your game moved to P1');
+  // 'Dy DD Mon': the short weekday and a padded day.
+  const invite = (game_padday: string) => ({
+    type: 'booking_invite', title: 'x', body: 'y',
+    data: { words: 'values', inviter: 'M', venue: 'Kato', game_padday, time: '09:00' },
+  });
+  strictEqual(notificationText(invite('2026-05-08'), 'en').body, 'M invited you to play at Kato on Fri 08 May at 09:00.');
+  strictEqual(notificationText(invite('2026-05-08'), 'el').body, 'M σε κάλεσε να παίξεις στο Kato, Παρ 8 Μαΐ στις 09:00.');
+  strictEqual(notificationText(invite('2026-12-15'), 'en').body, 'M invited you to play at Kato on Tue 15 Dec at 09:00.');
+  // 'FMDay FMDD FMMonth': nothing padded, the full month (genitive in Greek).
+  const closed = (game_longdate: string) => ({
+    type: 'venue_closed_new_bookings', title: 'x', body: 'y',
+    data: { words: 'values', venue: 'Kato', game_longdate, time: '20:00' },
+  });
+  strictEqual(notificationText(closed('2026-05-09'), 'en').body, 'Your game on Saturday 9 May at 20:00 is still on.');
+  strictEqual(notificationText(closed('2026-05-09'), 'el').body, 'Ο αγώνας σου, Σάββατο 9 Μαΐου στις 20:00, γίνεται κανονικά.');
+});
+
+Deno.test('every long weekday and month has words in both languages', () => {
+  const enMonths = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const elMonths = ['Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'];
+  // 1 to 7 March 2027 run Monday to Sunday.
+  const enDays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const elDays = ['Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο', 'Κυριακή'];
+  const closed = (day: string) => ({ type: 'venue_closed_new_bookings', title: 'x', body: 'y', data: { words: 'values', venue: 'K', game_longdate: day, time: '20:00' } });
+  const words = (day: string, language: string) => /on (.*) at|σου, (.*) στις/.exec(notificationText(closed(day), language).body)!.slice(1).find(Boolean);
+  enMonths.forEach((month, i) => {
+    const day = `2027-${String(i + 1).padStart(2, '0')}-01`;
+    strictEqual(words(day, 'en')!.endsWith(` 1 ${month}`), true, day);
+    strictEqual(words(day, 'el')!.endsWith(` 1 ${elMonths[i]}`), true, day);
+  });
+  enDays.forEach((weekday, i) => {
+    strictEqual(words(`2027-03-0${i + 1}`, 'en'), `${weekday} ${i + 1} March`);
+    strictEqual(words(`2027-03-0${i + 1}`, 'el'), `${elDays[i]} ${i + 1} Μαρτίου`);
+  });
+});
+
+Deno.test('a duration is as rule_duration_words: whole hours as hours, anything else in minutes', () => {
+  const lapsed = (window_minutes: unknown) => ({
+    type: 'booking_spot_lapsed', title: 'x', body: 'y',
+    data: { words: 'values', window_minutes, venue: 'K', game_fullday: '2026-12-05', time: '20:00' },
+  });
+  const within = (text: string, word: string) => text.slice(text.indexOf(word) + word.length, text.indexOf(' για ') > 0 ? text.indexOf(' για ') : text.indexOf(' for '));
+  const cases: [unknown, string, string][] = [
+    [0, '0 minutes', '0 λεπτά'],
+    [1, '1 minute', '1 λεπτό'],
+    [30, '30 minutes', '30 λεπτά'],
+    [60, '1 hour', '1 ώρα'],
+    [90, '90 minutes', '90 λεπτά'],
+    [120, '2 hours', '2 ώρες'],
+    [1440, '24 hours', '24 ώρες'],
+  ];
+  for (const [minutes, en, el] of cases) {
+    strictEqual(within(notificationText(lapsed(minutes), 'en').body, 'within '), en);
+    strictEqual(within(notificationText(lapsed(minutes), 'el').body, 'μέσα σε '), el);
+  }
+  // Not a number of minutes: shown as it is, as any other value.
+  strictEqual(within(notificationText(lapsed(null), 'en').body, 'within '), '');
+});
+
+Deno.test('a saved search slot takes its plural from its minutes', () => {
+  const slot = (minutes: number) => ({
+    type: 'saved_search_match', title: 'x', body: 'y',
+    data: { words: 'values', variant: 'slot', venue: 'K', notice_longdate: '2026-12-05', time: '20:00', format: '5-a-side', minutes },
+  });
+  strictEqual(notificationText(slot(1), 'en').body, 'K, Saturday 5 December at 20:00: 5-a-side for 1 minutes.');
+  strictEqual(notificationText(slot(1), 'el').body, 'K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side για 1 λεπτό.');
+  strictEqual(notificationText(slot(60), 'el').body, 'K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side για 60 λεπτά.');
+});
+
+Deno.test('no fixture carries the same date in two styles: at most one date value each', () => {
+  for (const f of FIXTURES) {
+    const dates = Object.keys(f.data).filter((k) => DATE_KINDS.test(k) && !(k === 'day' && f.type === 'saved_search_match'));
+    strictEqual(dates.length <= 1, true, `${f.name}: ${dates.join(', ')}`);
+  }
+});
