@@ -196,7 +196,7 @@ Deno.test('each date style is word for word as to_char writes it in English, nev
   });
   // 'FMDay DD Mon': the full weekday, a padded day and the short month.
   strictEqual(notificationText(moved('2026-12-05'), 'en').body, 'Your game at Kato on Saturday 05 Dec at 20:00 is now on P1. Everything else stays the same.');
-  strictEqual(notificationText(moved('2026-12-05'), 'el').body, 'Ο αγώνας σου στο Kato, Σάββατο 5 Δεκ στις 20:00 γίνεται τώρα εδώ: P1. Όλα τα άλλα μένουν ίδια.');
+  strictEqual(notificationText(moved('2026-12-05'), 'el').body, 'Ο αγώνας σου στο Kato, Σάββατο 5 Δεκ στις 20:00 άλλαξε γήπεδο: P1. Όλα τα άλλα μένουν ίδια.');
   strictEqual(notificationText(moved('2026-12-15'), 'en').title, 'Your game moved to P1');
   // 'Dy DD Mon': the short weekday and a padded day.
   const invite = (game_padday: string) => ({

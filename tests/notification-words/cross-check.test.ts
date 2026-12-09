@@ -204,7 +204,7 @@ describe('the inbox words', () => {
     };
     expect(await both(moved)).toEqual({
       en: 'Your game at Kato on Saturday 05 Dec at 20:00 is now on P1. Everything else stays the same.',
-      el: 'Ο αγώνας σου στο Kato, Σάββατο 5 Δεκ στις 20:00 γίνεται τώρα εδώ: P1. Όλα τα άλλα μένουν ίδια.',
+      el: 'Ο αγώνας σου στο Kato, Σάββατο 5 Δεκ στις 20:00 άλλαξε γήπεδο: P1. Όλα τα άλλα μένουν ίδια.',
     });
     const invite: Stored = {
       type: 'booking_invite', title: 'x', body: 'y',

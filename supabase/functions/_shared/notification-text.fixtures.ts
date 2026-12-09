@@ -1107,7 +1107,7 @@ function n4c1d(): Fixture[] {
   const label = { venue: 'Kato Arena', game_fullday: '2026-12-05', time: '20:00' };
   const EN = 'Kato Arena on Saturday 05 Dec at 20:00';
   const EL = 'στο Kato Arena, Σάββατο 5 Δεκ στις 20:00';
-  const GP = `τον αγώνα σου Γήπεδο πάνω ${EL}`;
+  const GP = `τον αγώνα σου (Γήπεδο πάνω) ${EL}`;
   const CLOSED = 'Απομένουν λιγότερο από 24 ώρες για την έναρξη, οπότε η ανάρτηση μένει κλειστή και θα σε ρωτήσουμε πώς θα παιχτεί ο αγώνας.';
   const fixture = (
     name: string,
@@ -1136,11 +1136,11 @@ function n4c1d(): Fixture[] {
     fixture('booking_pitch_moved', 'booking_pitch_moved',
       { bookingId: 'b1', pitches: 'Pitch 1 + Pitch 2', ...label },
       { title: 'Your game moved to Pitch 1 + Pitch 2', body: `Your game at ${EN} is now on Pitch 1 + Pitch 2. Everything else stays the same.` },
-      { title: 'Ο αγώνας σου μεταφέρθηκε: Pitch 1 + Pitch 2', body: `Ο αγώνας σου ${EL} γίνεται τώρα εδώ: Pitch 1 + Pitch 2. Όλα τα άλλα μένουν ίδια.` }),
+      { title: 'Ο αγώνας σου μεταφέρθηκε: Pitch 1 + Pitch 2', body: `Ο αγώνας σου ${EL} άλλαξε γήπεδο: Pitch 1 + Pitch 2. Όλα τα άλλα μένουν ίδια.` }),
     fixture('booking_slot (no push)', 'booking_slot',
       { venueId: 'v1', day: '2026-12-05', venue: 'Kato Arena' },
       { title: 'A slot just opened up', body: 'Kato Arena has a free slot on Sat 5 Dec' },
-      { title: 'Μόλις ελευθερώθηκε μια ώρα', body: 'Το γήπεδο Kato Arena έχει ελεύθερη ώρα Σάβ 5 Δεκ' }),
+      { title: 'Μόλις ελευθερώθηκε μια ώρα', body: 'Το γήπεδο Kato Arena έχει ελεύθερη ώρα: Σάβ 5 Δεκ' }),
     fixture('booking_invite', 'booking_invite',
       { inviteId: 'i1', bookingId: 'b1', cashOk: true, inviter: 'Maria', venue: 'Kato Arena', game_padday: '2026-05-08', time: '20:00' },
       { title: 'Game invite', body: 'Maria invited you to play at Kato Arena on Fri 08 May at 20:00.' },
