@@ -83,6 +83,9 @@ export const idempotencyKeys = {
   /** P1a: the difference a 5 v 5 -> 6 v 6 switch gives back to a card, one
    *  refund per share. */
   switchRefund: (shareId: string) => `switch-refund-${shareId}`,
+  /** P1d: the card part a filled late-cancelled spot or a goodwill refund
+   *  gives back, one refund per late_share_refunds row. */
+  lateShareRefund: (refundId: string) => `late-share-refund-${refundId}`,
   /** The booker's guarantee hold on one card; each retry after a failure is
    *  a new attempt, and a new card is a new request. */
   guaranteeHold: (guaranteeId: string, paymentMethodId: string, attempt: number) =>

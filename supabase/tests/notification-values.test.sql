@@ -380,7 +380,9 @@ declare
                             'answer_opponent_offer', 'opponent_on_side_removed', 'stop_looking',
                             'saved_searches_tick', 'gipedo_withdraw_offer', 'gipedo_pull_out',
                             -- P3a
-                            'venue_order_notify_staff', 'venue_order_refunded'];
+                            'venue_order_notify_staff', 'venue_order_refunded',
+                            -- P1d
+                            'late_share_refund_give'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
@@ -396,7 +398,7 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 71,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 72,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
   -- N4c-1d: the amount types left for N4c-1e have no marker yet.

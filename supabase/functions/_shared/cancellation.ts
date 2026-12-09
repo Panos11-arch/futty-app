@@ -185,6 +185,51 @@ export async function runSwitchRefunds(deps: Deps): Promise<WorkSummary> {
   return summary;
 }
 
+/** A row of public.late_share_refunds_due. */
+type LateShareRefundDue = {
+  refund_id: string;
+  booking_id: string;
+  share_id: string;
+  kind: 'filled' | 'goodwill';
+  stripe_intent_id: string;
+  amount_cents: number;
+};
+
+/** P1d, run-payment-jobs: the card part given back to a late canceller
+ *  whose spot was filled, or by a venue's goodwill refund, once per refund
+ *  (late-share-refund-<row id>), recorded with the refund id. A failure is
+ *  tried again later (late_share_refund_failed): the same key, so never a
+ *  second refund. */
+export async function runLateShareRefunds(deps: Deps): Promise<WorkSummary> {
+  const summary: WorkSummary = { done: 0, failed: 0 };
+  for (const due of await rpc<LateShareRefundDue[]>(deps.db, 'late_share_refunds_due')) {
+    try {
+      const refund = await refundPart(deps.stripe, {
+        intentId: due.stripe_intent_id,
+        amountCents: due.amount_cents,
+        idempotencyKey: idempotencyKeys.lateShareRefund(due.refund_id),
+        metadata: {
+          booking_id: due.booking_id,
+          share_id: due.share_id,
+          kind: due.kind === 'filled' ? 'late_filled_refund' : 'goodwill_refund',
+        },
+      });
+      await rpc(deps.db, 'late_share_refund_done', {
+        p_refund_id: due.refund_id,
+        p_stripe_refund_id: refund.id,
+        p_amount_cents: due.amount_cents,
+      });
+      summary.done += 1;
+    } catch (err) {
+      console.error(`late refund ${due.refund_id} failed, retried later:`, err);
+      await rpc(deps.db, 'late_share_refund_failed', { p_refund_id: due.refund_id, p_error: errorText(err) })
+        .catch((e) => console.error(`recording late refund ${due.refund_id}'s failure failed:`, e));
+      summary.failed += 1;
+    }
+  }
+  return summary;
+}
+
 /** A row of public.cancellation_fee_to_charge. */
 type FeeToCharge = {
   fee_id: string;

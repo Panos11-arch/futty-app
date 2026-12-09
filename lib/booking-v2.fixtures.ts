@@ -54,6 +54,10 @@ export function quoteV2Fixture(overrides: Partial<BookingQuoteV2> = {}): Booking
       no_credit_refunds: true,
       pay_all_fee_cents: 500,
       pay_all_card_back_cents: 3950,
+      // P1d: a half-pitch share (€20.00 a side, 5 players: €4.45), and no
+      // credit at the venue.
+      half: { fee_cents: 50, card_back_cents: 395, credit_back_cents: 0 },
+      with_credit: null,
     },
     ...overrides,
   };
