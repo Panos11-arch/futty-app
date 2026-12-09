@@ -2655,3 +2655,126 @@ as $$
 $$;
 
 grant execute on all functions in schema tests to anon, authenticated, service_role;
+
+-- P4b: La Rouleta games, table and finals.
+
+-- A confirmed La Rouleta: 4 teams of p_sizes players, every hold taken.
+-- The games are made at confirmation. Returns the booking; the teams are
+-- in tests.rl_teams (tests.rl_team_of: [team, captain, player 2, ...]).
+create or replace function tests.rlg_confirmed(p_label text, p_sizes integer[] default '{5,5,5,5}')
+returns uuid
+language plpgsql
+as $$
+declare
+  v_booking uuid := tests.rl_full(p_label, p_sizes);
+begin
+  perform tests.rl_kickoff_in(v_booking, interval '23 hours 59 minutes');
+  perform public.la_rouleta_deadline_tick();
+  perform tests.rl_capture_all(v_booking);
+  return v_booking;
+end;
+$$;
+
+-- The La Rouleta's game p_no (1 to 6: the group; 7 the final; 8 third place).
+create or replace function tests.rlg_game(p_booking uuid, p_no integer)
+returns public.la_rouleta_games
+language sql
+stable
+security definer
+set search_path = ''
+as $$ select * from public.la_rouleta_games where booking_id = p_booking and game_no = p_no $$;
+
+create or replace function tests.rlg_match(p_booking uuid, p_no integer)
+returns uuid
+language sql
+stable
+as $$ select (tests.rlg_game(p_booking, p_no)).match_id $$;
+
+-- Moves every game of the La Rouleta (and its matches) so its 2 hours
+-- ended p_ago ago: every score can be logged.
+create or replace function tests.rlg_played(p_booking uuid, p_ago interval default interval '1 minute')
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_shift interval := now() - p_ago - (select max(ends_at) from public.la_rouleta_games where booking_id = p_booking);
+begin
+  update public.matches m set kickoff_at = m.kickoff_at + v_shift, ends_at = m.ends_at + v_shift,
+                              result_deadline_at = m.result_deadline_at + v_shift
+  where m.id in (select g.match_id from public.la_rouleta_games g where g.booking_id = p_booking);
+  update public.la_rouleta_games set kickoff_at = kickoff_at + v_shift, ends_at = ends_at + v_shift
+  where booking_id = p_booking;
+end;
+$$;
+
+-- p_by (a captain) logs p_a:p_b (and pens) for his side(s): his players
+-- checked in, his side's goals on his first player.
+create or replace function tests.rlg_log(p_by uuid, p_match uuid, p_a integer, p_b integer,
+                                         p_pa integer default null, p_pb integer default null)
+returns jsonb
+language plpgsql
+as $$
+declare
+  v_stats jsonb := '{}';
+  v_side text;
+  v_goals integer;
+  v_players jsonb;
+  v jsonb;
+begin
+  foreach v_side in array coalesce(public.match_side_writer(p_match, p_by), '{}') loop
+    v_goals := case v_side when 'a' then p_a else p_b end;
+    select jsonb_agg(jsonb_build_object('playerId', mp.id,
+                                        'goals', case when mp.rn = 1 then v_goals else 0 end))
+    into v_players
+    from (select mp.id, row_number() over (order by mp.created_at, mp.id) as rn
+          from public.match_players mp
+          where mp.match_id = p_match and mp.side = v_side and mp.left_at is null) mp;
+    v_stats := v_stats || jsonb_build_object(v_side, jsonb_build_object(
+      'players', coalesce(v_players, '[]'::jsonb), 'ownGoals', 0));
+  end loop;
+  perform tests.act_as(p_by);
+  v := public.log_match_result(p_match, p_a, p_b, v_stats, p_pa, p_pb);
+  perform tests.act_as_postgres();
+  return v;
+end;
+$$;
+
+-- Both captains of group game p_no log p_a:p_b (home is side a).
+create or replace function tests.rlg_both(p_booking uuid, p_no integer, p_a integer, p_b integer)
+returns void
+language plpgsql
+as $$
+declare
+  g public.la_rouleta_games := tests.rlg_game(p_booking, p_no);
+begin
+  perform tests.rlg_log((tests.rl_team_of(p_booking, g.home_slot))[2], g.match_id, p_a, p_b);
+  perform tests.rlg_log((tests.rl_team_of(p_booking, g.away_slot))[2], g.match_id, p_a, p_b);
+end;
+$$;
+
+-- What the La Rouleta page reads, as p_user.
+create or replace function tests.rlg_view(p_booking uuid, p_user uuid)
+returns jsonb
+language plpgsql
+as $$
+declare
+  v jsonb;
+begin
+  perform tests.act_as(p_user);
+  v := public.la_rouleta_games_view(p_booking);
+  perform tests.act_as_postgres();
+  return v;
+end;
+$$;
+
+-- The table's slots in order, from the page.
+create or replace function tests.rlg_order(p_view jsonb)
+returns integer[]
+language sql
+immutable
+as $$
+  select array_agg((r ->> 'slot')::integer order by (r ->> 'position')::integer)
+  from jsonb_array_elements(p_view -> 'table') r
+$$;

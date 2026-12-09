@@ -36,6 +36,8 @@ jest.mock('expo-router', () => {
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 
 let mockResult: Record<string, unknown>;
+// P4b: a La Rouleta game's row is tested in tests/match/match-page-screen.test.tsx.
+jest.mock('@/lib/match/use-match-la-rouleta', () => ({ useMatchLaRouleta: () => null }));
 jest.mock('@/lib/match/use-match-result', () => ({ useResultMatch: () => ({ ...mockResult, reload: jest.fn() }) }));
 let mockPage: Record<string, unknown>;
 jest.mock('@/lib/match/use-match-page', () => ({

@@ -16,6 +16,8 @@ jest.mock('expo-router', () => {
     useFocusEffect: (effect: () => void) => useEffect(effect, [effect]),
   };
 });
+// P4b: a La Rouleta game's row is tested in tests/match/match-page-screen.test.tsx.
+jest.mock('@/lib/match/use-match-la-rouleta', () => ({ useMatchLaRouleta: () => null }));
 jest.mock('@/lib/match/use-match-result', () => ({
   useResultMatch: () => ({ ...mockState, viewerId: 'booker', reload: mockReload }),
 }));
