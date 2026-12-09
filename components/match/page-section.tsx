@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { AvatarLook } from '@/lib/avatar';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type SectionStatus = 'loading' | 'error' | 'ready';
 
@@ -23,7 +24,9 @@ export type MatchPageSectionProps = {
   title: string;
   status: SectionStatus;
   onRetry: () => void;
-  errorMessage?: string;
+  /** N4b-5a: the section's own load error, from the words files (a sentence
+   *  is never built from the title, so it can be translated). */
+  errorMessage: string;
   children?: ReactNode;
   testID?: string;
 };
@@ -38,7 +41,7 @@ export function MatchPageSection({ title, status, onRetry, errorMessage, childre
             <SkeletonText lines={3} />
           </View>
         ) : status === 'error' ? (
-          <SectionError message={errorMessage ?? `Could not load ${title.toLowerCase()}.`} onRetry={onRetry} />
+          <SectionError message={errorMessage} onRetry={onRetry} />
         ) : (
           children
         )}
@@ -49,7 +52,8 @@ export function MatchPageSection({ title, status, onRetry, errorMessage, childre
 
 /** An inline error with a retry, for a part of a section (the squad). */
 export function SectionError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return <Banner tone="danger" message={message} action={{ label: 'Try again', onPress: onRetry }} />;
+  const { t } = useTranslation();
+  return <Banner tone="danger" message={message} action={{ label: t('match.tryAgain'), onPress: onRetry }} />;
 }
 
 export type PlayerPillRowProps = {

@@ -15,7 +15,7 @@ import { useState } from 'react';
 import type Svg from 'react-native-svg';
 
 import { haptic } from '@/lib/haptics';
-import { SHARE_CARD_FAILED, shareCardFile, writeCardPng, type CardSvg } from '@/lib/match/share-export';
+import { shareCardFailed, shareCardFile, writeCardPng, type CardSvg } from '@/lib/match/share-export';
 
 export function useCardShare<K extends string>(onClose: () => void) {
   const [busy, setBusy] = useState<K | null>(null);
@@ -42,7 +42,7 @@ export function useCardShare<K extends string>(onClose: () => void) {
     setShareError(null);
     if (!svg) {
       haptic.error();
-      setWriteError({ kind, message: SHARE_CARD_FAILED });
+      setWriteError({ kind, message: shareCardFailed() });
       return;
     }
     setBusy(kind);

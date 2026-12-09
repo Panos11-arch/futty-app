@@ -18,18 +18,20 @@ import { competitionBadge } from '@/lib/match/league-directory';
 import { fixtureStatusLabel, type DayFixture, type FixtureGroup } from '@/lib/match/day-fixtures';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 const TEAM_CIRCLE = controlSize.circle.md;
 
 function TeamSide({ team, onOpenTeam, mine }: { team: DayFixture['home_team']; onOpenTeam: (id: string) => void; mine: boolean }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { fonts } = useTheme();
   if (!team) {
     return (
       <View style={styles.side}>
-        <Avatar name="TBC" size={TEAM_CIRCLE} />
+        <Avatar name={t('match.fixtures.tbc')} size={TEAM_CIRCLE} />
         <Text variant="callout" tone="inkMuted" style={styles.name}>
-          TBC
+          {t('match.fixtures.tbc')}
         </Text>
       </View>
     );
@@ -38,7 +40,7 @@ function TeamSide({ team, onOpenTeam, mine }: { team: DayFixture['home_team']; o
     <Pressable
       testID={`matches-team-${team.id}`}
       accessibilityRole="link"
-      accessibilityLabel={`Open ${team.name}`}
+      accessibilityLabel={t('match.fixtures.openTeam', { name: team.name })}
       onPress={() => onOpenTeam(team.id)}
       style={({ pressed }) => [styles.side, pressed && styles.pressed]}>
       <Avatar name={team.name} size={TEAM_CIRCLE} />
@@ -60,15 +62,16 @@ function FixtureRow({
   onOpenFixture: (id: string) => void;
   onOpenTeam: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const status = fixtureStatusLabel(fixture);
   const done = fixture.status === 'completed';
-  const home = fixture.home_team?.name ?? 'TBC';
-  const away = fixture.away_team?.name ?? 'TBC';
+  const home = fixture.home_team?.name ?? t('match.fixtures.tbc');
+  const away = fixture.away_team?.name ?? t('match.fixtures.tbc');
   const teams =
     done && fixture.home_score !== null && fixture.away_score !== null
       ? scoreSpeech(home, fixture.home_score, fixture.away_score, away)
-      : `${home} v ${away}`;
+      : t('match.versus', { a: home, b: away });
   const pill = done ? formatScore(fixture.home_score, fixture.away_score) : status;
   return (
     <View style={styles.fixture}>
@@ -76,7 +79,7 @@ function FixtureRow({
       <Pressable
         testID={`matches-fixture-${fixture.id}`}
         accessibilityRole="button"
-        accessibilityLabel={`${status === 'FT' ? 'Full time' : status}, ${teams}`}
+        accessibilityLabel={t('match.fixtures.rowLabel', { status: status === 'FT' ? t('match.fixtures.fullTime') : status, teams })}
         onPress={() => onOpenFixture(fixture.id)}
         style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>
         <ScorePill text={pill} testID={`matches-score-${fixture.id}`} />
@@ -96,6 +99,7 @@ export type FixtureGroupCardProps = {
 };
 
 export function FixtureGroupCard({ group, myTeamIds, onTogglePin, onOpenFixture, onOpenTeam }: FixtureGroupCardProps) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
@@ -111,7 +115,7 @@ export function FixtureGroupCard({ group, myTeamIds, onTogglePin, onOpenFixture,
         <Pressable
           testID={`matches-star-${group.key}`}
           accessibilityRole="button"
-          accessibilityLabel={group.pinned ? `Unpin ${group.name}` : `Pin ${group.name}`}
+          accessibilityLabel={group.pinned ? t('match.fixtures.unpin', { name: group.name }) : t('match.fixtures.pin', { name: group.name })}
           accessibilityState={{ selected: group.pinned }}
           onPress={onTogglePin}
           style={({ pressed }) => [styles.star, group.pinned && styles.starOn, pressed && styles.pressed]}>

@@ -8,6 +8,8 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
+import { t } from '@/lib/i18n';
+
 export const STORY_SIZE = { width: 1080, height: 1920 } as const;
 
 /** The part of a react-native-svg <Svg> ref the export needs. */
@@ -16,8 +18,9 @@ export type CardSvg = { toDataURL: (callback: (base64: string) => void, options?
 export type ShareCardResult = { status: 'shared' } | { status: 'error'; message: string };
 export type CardFileResult = { status: 'ready'; uri: string } | { status: 'error'; message: string };
 
-export const SHARE_CARD_FAILED = "The card couldn't be shared. Try again.";
-export const SHARING_UNAVAILABLE = "Sharing isn't available on this phone.";
+/** N4b-5a: read when shown, in the language shown then. */
+export const shareCardFailed = (): string => t('match.share.failed');
+export const sharingUnavailable = (): string => t('match.share.unavailable');
 
 function pngBase64(svg: CardSvg): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -32,14 +35,14 @@ function pngBase64(svg: CardSvg): Promise<string> {
 /** Draws the card at story size and writes it to the cache. */
 export async function writeCardPng(svg: CardSvg, fileName: string): Promise<CardFileResult> {
   try {
-    if (!(await Sharing.isAvailableAsync())) return { status: 'error', message: SHARING_UNAVAILABLE };
+    if (!(await Sharing.isAvailableAsync())) return { status: 'error', message: sharingUnavailable() };
     const base64 = await pngBase64(svg);
     const file = new File(Paths.cache, fileName);
     file.create({ overwrite: true });
     file.write(base64, { encoding: 'base64' });
     return { status: 'ready', uri: file.uri };
   } catch {
-    return { status: 'error', message: SHARE_CARD_FAILED };
+    return { status: 'error', message: shareCardFailed() };
   }
 }
 
@@ -49,7 +52,7 @@ export async function shareCardFile(uri: string, dialogTitle: string): Promise<S
     await Sharing.shareAsync(uri, { mimeType: 'image/png', UTI: 'public.png', dialogTitle });
     return { status: 'shared' };
   } catch {
-    return { status: 'error', message: SHARE_CARD_FAILED };
+    return { status: 'error', message: shareCardFailed() };
   }
 }
 

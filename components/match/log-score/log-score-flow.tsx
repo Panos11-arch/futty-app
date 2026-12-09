@@ -39,6 +39,7 @@ import { logMatchResult, setMatchStats, type LogResult } from '@/lib/match/log-s
 import { getMatchKnockout } from '@/lib/match/match-stage';
 import { describeMatchResultError, STALE_RESULT_ERRORS } from '@/lib/match/result-errors';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type LogScoreFlowProps = {
   log: MatchLog;
@@ -61,6 +62,7 @@ const ACTION_IDS = {
 } as const;
 
 export function LogScoreFlow({ log, onLogged, onExit, onOpenMatch, onStale }: LogScoreFlowProps) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [phase, setPhase] = useState<Phase>(() =>
@@ -167,10 +169,10 @@ export function LogScoreFlow({ log, onLogged, onExit, onOpenMatch, onStale }: Lo
       </ScrollView>
       <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
         {/* R4c: Back fits its label; the step's one main action fills the rest of the bar. */}
-        <Button label="Back" variant="secondary" size="lg" onPress={back} testID="log-score-back" />
+        <Button label={t('match.log.back')} variant="secondary" size="lg" onPress={back} testID="log-score-back" />
         <View style={styles.main}>
           <Button
-            label={last ? 'Confirm' : 'Continue'}
+            label={last ? t('match.log.confirm') : t('match.log.continue')}
             size="lg"
             onPress={next}
             disabled={!canContinue}

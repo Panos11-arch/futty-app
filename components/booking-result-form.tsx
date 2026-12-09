@@ -9,6 +9,7 @@ import { space, tabular } from '@/constants/futty-theme';
 import { cancelBooking, logBookingResult } from '@/lib/booking-actions';
 import { describeBookingError } from '@/lib/booking-errors';
 import { dateKeyToDate, dayLabel } from '@/lib/days';
+import { useTranslation } from '@/lib/i18n';
 import type { MyBooking } from '@/lib/use-my-bookings';
 
 /** A plain booking (no opponent team, so no friendly_matches/league_fixtures
@@ -33,6 +34,7 @@ export function BookingResultForm({
   venueName: string;
   onSubmitted: () => void;
 }) {
+  const { t } = useTranslation();
   const [goalsFor, setGoalsFor] = useState('');
   const [goalsAgainst, setGoalsAgainst] = useState('');
   const [action, setAction] = useState<'log' | 'cancel' | null>(null);
@@ -88,7 +90,7 @@ export function BookingResultForm({
           onChangeText={setGoalsFor}
           placeholder="0"
           keyboardType="number-pad"
-          accessibilityLabel="Your goals"
+          accessibilityLabel={t('match.bookingResult.yourGoals')}
           style={[styles.scoreInput, inputWidth]}
         />
         <Text variant="body" tone="inkMuted">
@@ -99,11 +101,11 @@ export function BookingResultForm({
           onChangeText={setGoalsAgainst}
           placeholder="0"
           keyboardType="number-pad"
-          accessibilityLabel="Their goals"
+          accessibilityLabel={t('match.bookingResult.theirGoals')}
           style={[styles.scoreInput, inputWidth]}
         />
         <Button
-          label="Log result"
+          label={t('match.bookingResult.log')}
           onPress={submit}
           disabled={!goalsFor.trim() || !goalsAgainst.trim() || action === 'cancel'}
           loading={action === 'log'}
@@ -115,7 +117,7 @@ export function BookingResultForm({
         </Text>
       ) : null}
       <Button
-        label="Cancel booking"
+        label={t('match.bookingResult.cancelBooking')}
         variant="secondary"
         onPress={cancel}
         disabled={action === 'log'}

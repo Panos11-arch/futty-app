@@ -14,6 +14,7 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 import { playerName, sideOf, sideTallies, type MatchPage, type RosterPlayer, type Tallied } from '@/lib/match/page';
 import type { Side } from '@/lib/match/types';
 import type { Loadable } from '@/lib/match/use-match-result';
@@ -21,11 +22,12 @@ import type { Loadable } from '@/lib/match/use-match-result';
 export type RosterState = Loadable<{ roster: RosterPlayer[] }>;
 
 export function MatchScorers({ page }: { page: MatchPage }) {
+  const { t } = useTranslation();
   const sides = (['a', 'b'] as Side[]).map((side) => ({ side, ...sideTallies(page, side) }));
-  if (sides.every((s) => s.goals.length === 0)) {
+  if (sides.every((one) => one.goals.length === 0)) {
     return (
       <Text variant="callout" tone="inkMuted" testID="scorers">
-        No scorers yet
+        {t('match.scorers.none')}
       </Text>
     );
   }
@@ -47,7 +49,7 @@ export function MatchScorers({ page }: { page: MatchPage }) {
             ))}
             {assists.length > 0 ? (
               <Text variant="caption" tone="inkMuted">
-                Assists
+                {t('match.assists')}
               </Text>
             ) : null}
             {assists.map((row) => (

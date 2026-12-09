@@ -3,6 +3,8 @@
 // the players who played on the side the booker isn't on accept or reject
 // his score; the server decides who can answer (canAnswer) and when the
 // 24 hours end (checkUntil). The app only shows what it returns.
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { scoreLine } from '@/lib/match/score-format';
 
 export type ScoreCheckState = 'pending' | 'accepted' | 'rejected';
@@ -36,8 +38,7 @@ const HOUR = 60 * 60 * 1000;
 export function checkCountdown(checkUntil: string, now: number): string {
   const ms = Date.parse(checkUntil) - now;
   const hours = Math.ceil(ms / HOUR);
-  const left = ms < HOUR ? 'Less than an hour' : hours === 1 ? '1 hour' : `${hours} hours`;
-  return `${left} left. No answer counts as accepted.`;
+  return ms < HOUR ? t('match.check.lessThanHourLeft') : tCount('match.check.hoursLeft', hours);
 }
 
 /** "Bibs 2 : 1 Non-bibs". */

@@ -18,7 +18,8 @@ describe('LogScoreCard (Home, image 01)', () => {
   it('"Log the score", the sides and when; Log opens the logging screens', async () => {
     await render(<LogScoreCard match={match} />);
     expect(screen.getByText('Log the score')).toBeTruthy();
-    expect(screen.getByText('Bibs v Non-bibs').props.numberOfLines).toBe(1);
+    // N4b-5a: the sides wrap between words, never cut (a Greek side name is longer).
+    expect(screen.getByText('Bibs v Non-bibs').props.numberOfLines).toBeUndefined();
     const when = screen.getByText('Thu 26 Nov · 20:00');
     // Its own pill, never cut off.
     expect(when.props.numberOfLines).toBeUndefined();

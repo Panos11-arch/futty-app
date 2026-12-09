@@ -9,13 +9,15 @@ import { View } from 'react-native';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
-import { LOG_STEPS, STEP_PROGRESS, STEP_TITLES, type LogStep } from '@/lib/match/log-score';
+import { useTranslation } from '@/lib/i18n';
+import { LOG_STEPS, STEP_PROGRESS, stepTitle, type LogStep } from '@/lib/match/log-score';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** The done step's check circle, as on a selected chip. */
 const CHECK = 18;
 
 export function ProgressHeader({ step }: { step: LogStep }) {
+  useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   const progress = STEP_PROGRESS[step];
@@ -29,7 +31,7 @@ export function ProgressHeader({ step }: { step: LogStep }) {
         testID="log-score-progress-bar"
         accessible
         accessibilityRole="progressbar"
-        accessibilityLabel={STEP_TITLES[step]}
+        accessibilityLabel={stepTitle(step)}
         accessibilityValue={{ min: 0, max: 100, now: progress }}>
         {LOG_STEPS.map((s, i) => {
           const state = i === at ? 'current' : i < at ? 'done' : 'next';
@@ -41,7 +43,7 @@ export function ProgressHeader({ step }: { step: LogStep }) {
                 </View>
               ) : null}
               <Text variant="callout" tone={state === 'next' ? 'inkMuted' : 'ink'} style={state === 'current' && styles.currentText}>
-                {STEP_TITLES[s]}
+                {stepTitle(LOG_STEPS[i])}
               </Text>
             </View>
           );

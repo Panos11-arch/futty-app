@@ -20,8 +20,10 @@ import {
   type CaptainContact,
 } from '@/lib/messages';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export function MessageCaptainButton({ matchId }: { matchId: string }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const [contact, setContact] = useState<CaptainContact | null>(null);
   const [busy, setBusy] = useState(false);
@@ -56,7 +58,7 @@ export function MessageCaptainButton({ matchId }: { matchId: string }) {
     <View style={styles.wrap}>
       <Button
         testID="score-mismatch-message-captain"
-        label={`Message ${contact.captain_name}`}
+        label={t('match.log.messageCaptain', { name: contact.captain_name })}
         variant="secondary"
         loading={busy}
         onPress={() => void open()}

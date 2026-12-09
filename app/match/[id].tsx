@@ -49,7 +49,7 @@ import { MatchRatingsList } from '@/components/match/match-ratings';
 import { MatchScorers } from '@/components/match/match-scorers';
 import { TeamNameLink } from '@/components/match/name-links';
 import { HeroFacts } from '@/components/match/night-header';
-import { forfeitCaption, STATUS_CAPTIONS } from '@/components/match/score-line';
+import { forfeitCaption, statusCaption } from '@/components/match/score-line';
 import { TeamBadge } from '@/components/match/team-badge';
 import { VoteMotmCard } from '@/components/match/vote-motm-card';
 import { MatchShare } from '@/components/match/match-share';
@@ -65,6 +65,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { t, useTranslation } from '@/lib/i18n';
 import { formatKickoff, formatMatchDate, formatMatchWhen } from '@/lib/match/format';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import type { MatchStatus, Side } from '@/lib/match/types';
@@ -97,7 +98,7 @@ export type MatchHeroData = {
 
 /** The hero's middle: the score, "Forfeit", the kickoff time, or a dash. */
 function heroCentre(d: MatchHeroData): string {
-  if (d.forfeit) return 'Forfeit';
+  if (d.forfeit) return t('match.forfeit');
   if (d.a.score !== null && d.b.score !== null) return formatScore(d.a.score, d.b.score);
   if (d.status === 'scheduled' || d.status === 'void') return formatKickoff(d.kickoffAt);
   return DASH;
@@ -107,7 +108,7 @@ function heroCentre(d: MatchHeroData): string {
 function heroStatus(d: MatchHeroData): string | null {
   if (d.forfeit) return forfeitCaption(d.forfeit.side === 'a' ? d.a.label : d.b.label, d.forfeit.reason);
   if (d.a.score !== null && d.b.score !== null) return null;
-  return STATUS_CAPTIONS[d.status] ?? null;
+  return statusCaption(d.status);
 }
 
 function HeroTeam({ side, testID }: { side: HeroSide; testID: string }) {
@@ -131,6 +132,7 @@ function HeroTeam({ side, testID }: { side: HeroSide; testID: string }) {
 
 /** The one night hero: both sides, the score pill, the status and the facts. */
 export function MatchHero({ data, testID }: { data: MatchHeroData; testID?: string }) {
+  useTranslation();
   const styles = useStyles();
   const centre = heroCentre(data);
   const status = heroStatus(data);
@@ -186,6 +188,7 @@ export default function MatchScreen() {
 }
 
 function MatchPageScreen() {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const matchId = Array.isArray(id) ? id[0] : id;
@@ -228,7 +231,7 @@ function MatchPageScreen() {
     </View>
   );
   const loadError = (
-    <Banner tone="danger" message="Could not load this match." action={{ label: 'Try again', onPress: reloadAll }} />
+    <Banner tone="danger" message={t('match.page.loadError')} action={{ label: t('match.tryAgain'), onPress: reloadAll }} />
   );
 
   let content: React.ReactNode;
@@ -243,7 +246,7 @@ function MatchPageScreen() {
   } else if (!result.match && !pageData) {
     content = (
       <Card>
-        <EmptyState icon="sportscourt.fill" message="Match not found" />
+        <EmptyState icon="sportscourt.fill" message={t('match.page.notFound')} />
       </Card>
     );
   } else {
@@ -281,14 +284,14 @@ function MatchPageScreen() {
         <MatchHero data={hero} testID={scoreShown ? (match ? SCORE_IDS.member : SCORE_IDS.stranger).testID : undefined} />
         {iPlayed ? (
           <Text variant="caption" tone="inkMuted" testID="match-you-played">
-            You played
+            {t('match.page.youPlayed')}
           </Text>
         ) : null}
         {/* Only to a player who played, while the vote is open and he hasn't voted. */}
         {vote?.kind === 'vote' && vote.nominees.length > 0 ? (
           <VoteMotmCard
             matchId={pageData!.matchId}
-            line={`Voting is open until ${formatMatchWhen(vote.closesAt)}`}
+            line={t('match.page.votingOpenUntil', { when: formatMatchWhen(vote.closesAt) })}
             testID="match-vote-motm"
           />
         ) : null}
@@ -311,23 +314,28 @@ function MatchPageScreen() {
         ) : null}
         {match && logData?.logOpensLocal ? (
           <Text variant="callout" tone="inkMuted" tabular testID="match-log-from">
-            {`Log the score from ${logData.logOpensLocal}`}
+            {t('match.page.logFrom', { time: logData.logOpensLocal })}
           </Text>
         ) : null}
         {/* Pills that fit their label: neither is the screen's one bottom action. */}
         {match && (logData?.canLog || logData?.canCorrect) ? (
           <View style={styles.actions}>
             {logData.canLog ? (
-              <Button label="Log the score" onPress={() => openAfterGame(false)} testID="match-add-stats" />
+              <Button label={t('match.logTheScore')} onPress={() => openAfterGame(false)} testID="match-add-stats" />
             ) : null}
             {logData.canCorrect ? (
-              <Button label="Edit stats" variant="secondary" onPress={() => openAfterGame(true)} testID="match-edit-stats" />
+              <Button label={t('match.page.editStats')} variant="secondary" onPress={() => openAfterGame(true)} testID="match-edit-stats" />
             ) : null}
           </View>
         ) : null}
         {pageData ? <MatchShare page={pageData} /> : null}
         {match ? (
-          <MatchPageSection title="Game type" status="ready" onRetry={reload} testID="section-competitive">
+          <MatchPageSection
+            title={t('match.page.gameType')}
+            errorMessage={t('match.page.sectionErrors.gameType')}
+            status="ready"
+            onRetry={reload}
+            testID="section-competitive">
             <MatchCompetitive
               match={match}
               captainSide={captainSideOf(match, result.viewerId, captainTeamIds)}
@@ -337,7 +345,12 @@ function MatchPageScreen() {
           </MatchPageSection>
         ) : null}
         {match && canBalanceTeams(match, result.viewerId) ? (
-          <MatchPageSection title="Balance teams" status="ready" onRetry={reload} testID="section-balance">
+          <MatchPageSection
+            title={t('match.page.balanceTeams')}
+            errorMessage={t('match.page.sectionErrors.balanceTeams')}
+            status="ready"
+            onRetry={reload}
+            testID="section-balance">
             <BalanceTeams
               matchId={match.match.id}
               labels={{ a: match.sides.a.label, b: match.sides.b.label }}
@@ -348,12 +361,22 @@ function MatchPageScreen() {
         {sectionStatus === 'ready' && !pageData ? null : (
           <>
             {showPlayed ? (
-              <MatchPageSection title="Scorers" status={sectionStatus} onRetry={reloadPage} testID="section-scorers">
+              <MatchPageSection
+                title={t('match.page.scorers')}
+                errorMessage={t('match.page.sectionErrors.scorers')}
+                status={sectionStatus}
+                onRetry={reloadPage}
+                testID="section-scorers">
                 {pageData ? <MatchScorers page={pageData} /> : null}
               </MatchPageSection>
             ) : null}
             {showPlayed ? (
-              <MatchPageSection title="Man of the match" status={sectionStatus} onRetry={reloadPage} testID="section-motm">
+              <MatchPageSection
+                title={t('match.motm.title')}
+                errorMessage={t('match.page.sectionErrors.motm')}
+                status={sectionStatus}
+                onRetry={reloadPage}
+                testID="section-motm">
                 {pageData ? (
                   <MatchMotm
                     page={pageData}
@@ -367,11 +390,21 @@ function MatchPageScreen() {
               </MatchPageSection>
             ) : null}
             {rated ? (
-              <MatchPageSection title="Player ratings" status={sectionStatus} onRetry={reloadPage} testID="section-ratings">
+              <MatchPageSection
+                title={t('match.page.playerRatings')}
+                errorMessage={t('match.page.sectionErrors.playerRatings')}
+                status={sectionStatus}
+                onRetry={reloadPage}
+                testID="section-ratings">
                 {pageData ? <MatchRatingsList page={pageData} /> : null}
               </MatchPageSection>
             ) : null}
-            <MatchPageSection title="Lineups" status={sectionStatus} onRetry={reloadPage} testID="section-lineups">
+            <MatchPageSection
+              title={t('match.page.lineups')}
+              errorMessage={t('match.page.sectionErrors.lineups')}
+              status={sectionStatus}
+              onRetry={reloadPage}
+              testID="section-lineups">
               {pageData ? (
                 <MatchLineup
                   page={pageData}
@@ -396,7 +429,7 @@ function MatchPageScreen() {
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Match' }} />
+      <Stack.Screen options={{ title: t('match.page.title') }} />
       <ScrollView contentContainerStyle={styles.content}>{content}</ScrollView>
     </SafeAreaView>
   );

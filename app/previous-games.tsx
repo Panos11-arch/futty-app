@@ -15,6 +15,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 import { dateKeyAndTimeToDate } from '@/lib/days';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { formatMatchWhen } from '@/lib/match/format';
@@ -25,6 +26,7 @@ import { useVenues } from '@/lib/use-venues';
 /** A booking with a match (Futty Redesign 2, R4b): a pill row with the pitch
  *  circle, the venue, the date as a grey pill and a circle chevron. */
 function MatchLinkRow({ venue, when, onPress }: { venue: string; when: string; onPress: () => void }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
@@ -32,7 +34,7 @@ function MatchLinkRow({ venue, when, onPress }: { venue: string; when: string; o
       testID="previous-games-row"
       accessibilityRole="button"
       accessibilityLabel={venue}
-      accessibilityHint="Enter or check the result"
+      accessibilityHint={t('match.previous.rowHint')}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <View style={styles.circle}>
@@ -46,7 +48,7 @@ function MatchLinkRow({ venue, when, onPress }: { venue: string; when: string; o
           ))}
         </View>
         <Text variant="caption" tone="inkMuted">
-          enter or check the result
+          {t('match.previous.rowLine')}
         </Text>
       </View>
       <View style={styles.chevron}>
@@ -61,6 +63,7 @@ function MatchLinkRow({ venue, when, onPress }: { venue: string; when: string; o
  *  overflow behind Home's "View all" link) and Play's Matches segment
  *  (app/(tabs)/play.tsx) each wrap it. */
 export function PreviousGamesList() {
+  const { t } = useTranslation();
   const styles = useStyles();
   const unscoredBookings = useMyUnscoredBookings();
   const venuesState = useVenues();
@@ -78,8 +81,8 @@ export function PreviousGamesList() {
 
   function venueNameFor(venueId: string) {
     return venuesState.status === 'ready'
-      ? (venuesState.venues.find((v) => v.id === venueId)?.name ?? 'Booked venue')
-      : 'Booked venue';
+      ? (venuesState.venues.find((v) => v.id === venueId)?.name ?? t('match.previous.bookedVenue'))
+      : t('match.previous.bookedVenue');
   }
 
   // A booking with a match (made since A2) is scored in the match screen,
@@ -103,19 +106,19 @@ export function PreviousGamesList() {
       {unscoredBookings.status === 'error' ? (
         <Banner
           tone="danger"
-          message="Could not load your games waiting for a score."
-          action={{ label: 'Try again', onPress: unscoredBookings.reload }}
+          message={t('match.previous.loadError')}
+          action={{ label: t('match.tryAgain'), onPress: unscoredBookings.reload }}
         />
       ) : null}
       {matchLinks.status === 'error' ? (
         <Banner
           tone="danger"
-          message="Could not load your matches."
-          action={{ label: 'Try again', onPress: matchLinks.reload }}
+          message={t('match.previous.linksError')}
+          action={{ label: t('match.tryAgain'), onPress: matchLinks.reload }}
         />
       ) : null}
       {unscoredBookings.status === 'ready' && matchLinks.status === 'ready' && sorted.length === 0 ? (
-        <EmptyState icon="checkmark.circle.fill" message="Nothing left to log — you’re all caught up." />
+        <EmptyState icon="checkmark.circle.fill" message={t('match.previous.empty')} />
       ) : null}
       {sorted.map((booking) => {
         const matchId = matchLinks.links.byBookingId.get(booking.id);

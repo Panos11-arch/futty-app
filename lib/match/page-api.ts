@@ -6,6 +6,7 @@
 import type { MatchPage, RosterPlayer } from '@/lib/match/page';
 import { publicNamesFrom, type PublicProfileRow } from '@/lib/match/profile-api';
 import type { Side } from '@/lib/match/types';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 type ApiError = { message: string };
@@ -42,7 +43,7 @@ export async function getMatchRoster(matchId: string): Promise<{ roster: RosterP
       side: r.side,
       profileId: r.profile_id,
       guestName: r.guest_name,
-      name: (r.profile_id ? names[r.profile_id] : r.guest_name) ?? 'Player',
+      name: (r.profile_id ? names[r.profile_id] : r.guest_name) ?? t('match.player'),
       leftAt: r.left_at,
       checkedIn: r.profile_id !== null && checkedIn.has(r.profile_id),
       kit: r.profile_id ? (kits[r.profile_id] ?? null) : null,

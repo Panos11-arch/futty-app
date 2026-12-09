@@ -5,6 +5,7 @@
 import type { MatchScoreCheck } from '@/lib/match/score-check';
 import type { MatchKind, MatchSideRecord, MatchStatus, Side } from '@/lib/match/types';
 import type { AvatarLook } from '@/lib/avatar';
+import { t } from '@/lib/i18n';
 
 /** A player as get_match_page returns one. */
 export type MatchPagePlayer = {
@@ -75,8 +76,6 @@ export type RosterPlayer = {
   kit?: AvatarLook | null;
 };
 
-export const OWN_GOAL_OR_UNKNOWN = 'Own goal';
-
 const time = (iso: string | null) => (iso ? Date.parse(iso) : Number.NaN);
 
 /** Confirmed by a result, not a forfeit: it has a score, goals and a vote. */
@@ -84,7 +83,7 @@ export const playedMatch = (page: Pick<MatchPage, 'status' | 'forfeit'>) =>
   page.status === 'confirmed' && page.forfeit === null;
 
 export function sideOf(page: Pick<MatchPage, 'sides'>, side: Side) {
-  return page.sides.find((s) => s.side === side) ?? { side, label: side === 'a' ? 'Bibs' : 'Non-bibs', teamId: null, score: null };
+  return page.sides.find((one) => one.side === side) ?? { side, label: side === 'a' ? t('match.sides.a') : t('match.sides.b'), teamId: null, score: null };
 }
 
 /**
@@ -138,8 +137,9 @@ export function sideTallies(page: Pick<MatchPage, 'goals' | 'assists'>, side: Si
 }
 
 export function playerName(p: Pick<MatchPagePlayer, 'name' | 'guestName'> | null): string {
-  if (!p) return OWN_GOAL_OR_UNKNOWN;
-  return p.name ?? p.guestName ?? 'Player';
+  // No player: an own goal (or a goal whose scorer is unknown).
+  if (!p) return t('match.ownGoal');
+  return p.name ?? p.guestName ?? t('match.player');
 }
 
 /** Players on that side who haven't left; guests included, players with no side never. */
@@ -192,12 +192,12 @@ export function formationPositions(formation: string): string[] {
   return keys;
 }
 
-const POSITION_WORDS: Record<string, string> = { d: 'Defender', m: 'Midfielder', f: 'Forward' };
+const POSITION_WORDS: Record<string, string> = { d: 'match.positions.d', m: 'match.positions.m', f: 'match.positions.f' };
 
-/** "Goalkeeper", "Defender 2". */
+/** "Goalkeeper", "Defender 2". N4b-5a: read when shown, in the language shown then. */
 export function positionLabel(key: string): string {
-  if (key === 'gk') return 'Goalkeeper';
-  return `${POSITION_WORDS[key[0]] ?? 'Position'} ${key.slice(1)}`;
+  if (key === 'gk') return t('match.positions.gk');
+  return t('match.positions.numbered', { position: t(POSITION_WORDS[key[0]] ?? 'match.positions.other'), n: key.slice(1) });
 }
 
 export type PitchSpot = { key: string; x: number; y: number };
@@ -210,7 +210,8 @@ export function pitchLayout(formation: string): PitchSpot[] {
   let k = 1;
   lines.forEach((n, i) => {
     // Lines spread from 0.72 (back) to 0.14 (front).
-    const y = lines.length === 1 ? 0.45 : 0.72 - (i * 0.58) / (lines.length - 1);
+    const oneLine = lines.length === 1;
+    const y = oneLine ? 0.45 : 0.72 - (i * 0.58) / (lines.length - 1);
     for (let j = 0; j < n; j++) spots.push({ key: keys[k++], x: (j + 1) / (n + 1), y });
   });
   return spots;

@@ -11,18 +11,20 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import { formatMatchDate } from '@/lib/match/format';
 import { SIDES, setScore, sideLabel, type Draft, type MatchLog } from '@/lib/match/log-score';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 /** Each side's + (Bibs' keeps the scorers editor's old add-goal id). */
 const PLUS_IDS = { a: { testID: 'add-goal' }, b: { testID: 'log-score-b-plus' } } as const;
 
 export function ScoreStep({ log, draft, onChange }: { log: MatchLog; draft: Draft; onChange: (d: Draft) => void }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const facts = [formatMatchDate(log.kickoffAt), log.venueName, log.pitchName].filter((f): f is string => Boolean(f));
   return (
     <View style={styles.wrap} testID="post-match-step-score">
       <View style={styles.head}>
         <Text variant="display" accessibilityRole="header" style={styles.centre}>
-          Score
+          {t('match.log.steps.score')}
         </Text>
         {facts.length > 0 ? (
           <View style={styles.facts} testID="log-score-facts">
@@ -35,7 +37,7 @@ export function ScoreStep({ log, draft, onChange }: { log: MatchLog; draft: Draf
       <View style={styles.row}>
         {SIDES.map((side, i) => (
           <View key={side} style={styles.rowPart}>
-            {i === 1 ? (
+            {i > 0 ? (
               <Text variant="title" tone="inkMuted" accessible={false}>
                 :
               </Text>
@@ -44,7 +46,7 @@ export function ScoreStep({ log, draft, onChange }: { log: MatchLog; draft: Draf
               <View style={styles.stepper}>
                 <StepButton
                   kind="minus"
-                  accessibilityLabel={`${sideLabel(log, side)} one goal fewer`}
+                  accessibilityLabel={t('match.log.sideGoalFewer', { side: sideLabel(log, side) })}
                   disabled={draft.score[side] === 0}
                   onPress={() => onChange(setScore(draft, side, draft.score[side] - 1))}
                   testID={`log-score-${side}-minus`}
@@ -55,13 +57,13 @@ export function ScoreStep({ log, draft, onChange }: { log: MatchLog; draft: Draf
                     tabular
                     style={styles.number}
                     testID={`log-score-${side}-value`}
-                    accessibilityLabel={`${sideLabel(log, side)} ${draft.score[side]}`}>
+                    accessibilityLabel={t('match.log.sideScore', { side: sideLabel(log, side), score: draft.score[side] })}>
                     {String(draft.score[side])}
                   </Text>
                 </View>
                 <StepButton
                   kind="plus"
-                  accessibilityLabel={`${sideLabel(log, side)} one goal more`}
+                  accessibilityLabel={t('match.log.sideGoalMore', { side: sideLabel(log, side) })}
                   onPress={() => onChange(setScore(draft, side, draft.score[side] + 1))}
                   {...PLUS_IDS[side]}
                 />

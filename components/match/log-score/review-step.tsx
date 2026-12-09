@@ -11,24 +11,27 @@ import { ICON } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
-import { LOCKED_LINE, reviewSides, sideLabel, winner, type Draft, type MatchLog, type ReviewSide } from '@/lib/match/log-score';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
+import { lockedLine, reviewSides, sideLabel, winner, type Draft, type MatchLog, type ReviewSide } from '@/lib/match/log-score';
 import type { Side } from '@/lib/match/types';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const sides = reviewSides(log, draft);
   const won = winner(draft.score);
-  const anyAssists = sides.some((s) => s.assistsTotal > 0);
+  const anyAssists = sides.some((one) => one.assistsTotal > 0);
   return (
     <View style={styles.wrap} testID="post-match-step-review">
       <Text variant="display" accessibilityRole="header">
-        Review
+        {t('match.log.steps.review')}
       </Text>
       <Card testID="log-score-review-score">
         <View style={styles.section}>
           <Text variant="caption" tone="inkMuted" style={styles.caps}>
-            Final score
+            {t('match.log.finalScore')}
           </Text>
           <View style={styles.scoreRow}>
             <SideName log={log} side="a" won={won === 'a'} />
@@ -44,7 +47,7 @@ export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
       <Card testID="log-score-review-goals">
         <View style={styles.section}>
           <Text variant="caption" tone="inkMuted" style={styles.caps}>
-            Goals
+            {t('match.log.steps.goals')}
           </Text>
           {sides.map((s, i) => (
             <SideBlock key={s.side} side={s} first={i === 0} kind="goals" score={draft.score[s.side]} />
@@ -55,10 +58,10 @@ export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
         <Card testID="log-score-review-assists">
           <View style={styles.section}>
             <Text variant="caption" tone="inkMuted" style={styles.caps}>
-              Assists
+              {t('match.log.steps.assists')}
             </Text>
             {sides
-              .filter((s) => s.logged)
+              .filter((one) => one.logged)
               .map((s, i) => (
                 <SideBlock key={s.side} side={s} first={i === 0} kind="assists" score={draft.score[s.side]} />
               ))}
@@ -70,6 +73,7 @@ export function ReviewStep({ log, draft }: { log: MatchLog; draft: Draft }) {
 }
 
 function SideName({ log, side, won, alignEnd = false }: { log: MatchLog; side: Side; won: boolean; alignEnd?: boolean }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   return (
     <View style={[styles.sideName, alignEnd && styles.end]}>
@@ -79,7 +83,7 @@ function SideName({ log, side, won, alignEnd = false }: { log: MatchLog; side: S
       </Text>
       {won ? (
         <Text variant="caption" tone="greenInk" style={styles.win} testID={`log-score-win-${side}`}>
-          WIN
+          {t('match.log.win')}
         </Text>
       ) : null}
     </View>
@@ -87,14 +91,15 @@ function SideName({ log, side, won, alignEnd = false }: { log: MatchLog; side: S
 }
 
 function SideBlock({ side, first, kind, score }: { side: ReviewSide; first: boolean; kind: 'goals' | 'assists'; score: number }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   const lines = kind === 'goals' ? side.goals : side.assists;
   const total = kind === 'goals' ? side.goalsTotal : side.assistsTotal;
   let right: string;
-  if (!side.logged) right = `${score} ${score === 1 ? 'goal' : 'goals'}`;
-  else if (kind === 'goals') right = `${total} of ${score}`;
-  else right = `${total} of ${score} ${score === 1 ? 'goal' : 'goals'} assisted`;
+  if (!side.logged) right = tCount('match.log.goals', score);
+  else if (kind === 'goals') right = t('match.log.goalsCounter', { logged: total, score });
+  else right = tCount('match.log.assisted', score, { total });
   const complete = side.logged && kind === 'goals' && total === score;
   return (
     <View style={[styles.block, !first && styles.divided]} testID={`log-score-review-${kind}-${side.side}`}>
@@ -112,7 +117,7 @@ function SideBlock({ side, first, kind, score }: { side: ReviewSide; first: bool
       </View>
       {side.logged ? null : (
         <Text variant="callout" tone="inkMuted">
-          {LOCKED_LINE}
+          {lockedLine()}
         </Text>
       )}
       {lines.map((l) => (

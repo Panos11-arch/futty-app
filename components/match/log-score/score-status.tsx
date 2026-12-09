@@ -12,12 +12,15 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { sideLabel, triesLeft, type MatchLog, type Score } from '@/lib/match/log-score';
 import { scoreLine } from '@/lib/match/score-format';
 import { makeStyles } from '@/lib/theme';
 
-export const MISMATCH_LINE = "Scores don't match. Check with their captain.";
-export const WAITING_LINE = "Their captain hasn't logged the score yet.";
+/** N4b-5a: read when shown, in the language shown then. */
+export const mismatchLine = (): string => t('match.log.mismatchLine');
+export const waitingLine = (): string => t('match.log.waitingLine');
 
 function ScoreRow({ log, title, score, testID }: { log: MatchLog; title: string; score: Score; testID: string }) {
   const styles = useStyles();
@@ -32,27 +35,28 @@ function ScoreRow({ log, title, score, testID }: { log: MatchLog; title: string;
 }
 
 export function ScoreMismatch({ log, onChange }: { log: MatchLog; onChange: () => void }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const left = triesLeft(log);
   return (
     <View style={styles.wrap} testID="log-score-mismatch">
       <Text variant="display" accessibilityRole="header">
-        Scores differ
+        {t('match.log.scoresDiffer')}
       </Text>
       <Card>
         <View style={styles.rows}>
-          {log.myEntry ? <ScoreRow log={log} title="Your score" score={log.myEntry} testID="log-score-mine" /> : null}
-          {log.theirEntry ? <ScoreRow log={log} title="Their captain" score={log.theirEntry} testID="log-score-theirs" /> : null}
+          {log.myEntry ? <ScoreRow log={log} title={t('match.log.yourScore')} score={log.myEntry} testID="log-score-mine" /> : null}
+          {log.theirEntry ? <ScoreRow log={log} title={t('match.log.theirCaptain')} score={log.theirEntry} testID="log-score-theirs" /> : null}
         </View>
       </Card>
       <Text variant="callout" tone="danger" accessibilityRole="alert">
-        {MISMATCH_LINE}
+        {mismatchLine()}
       </Text>
       <Text variant="callout" tone="inkMuted" tabular testID="log-score-tries">
-        {left === 1 ? '1 try left' : `${left} tries left`}
+        {tCount('match.log.triesLeft', left)}
       </Text>
       <View style={styles.actions}>
-        <Button label="Change score" onPress={onChange} testID="log-score-change" />
+        <Button label={t('match.log.changeScore')} onPress={onChange} testID="log-score-change" />
         {bothTeams(log) ? <MessageCaptainButton matchId={log.matchId} /> : null}
       </View>
     </View>
@@ -61,27 +65,28 @@ export function ScoreMismatch({ log, onChange }: { log: MatchLog; onChange: () =
 
 /** A game between two teams: each side has one. */
 function bothTeams(log: MatchLog): boolean {
-  return log.sides.length === 2 && log.sides.every((s) => !!s.teamId);
+  return log.sides.length === 2 && log.sides.every((one) => !!one.teamId);
 }
 
 export function ScoreWaiting({ log, onChange, onOpenMatch }: { log: MatchLog; onChange: () => void; onOpenMatch: () => void }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   return (
     <View style={styles.wrap} testID="log-score-waiting">
       <Text variant="display" accessibilityRole="header">
-        Score logged
+        {t('match.log.scoreLogged')}
       </Text>
       {log.myEntry ? (
         <Card>
-          <ScoreRow log={log} title="Your score" score={log.myEntry} testID="log-score-mine" />
+          <ScoreRow log={log} title={t('match.log.yourScore')} score={log.myEntry} testID="log-score-mine" />
         </Card>
       ) : null}
       <Text variant="callout" tone="inkMuted">
-        {WAITING_LINE}
+        {waitingLine()}
       </Text>
       <View style={styles.actions}>
-        <Button label="Open match" onPress={onOpenMatch} testID="post-match-open-match" />
-        <Button label="Change score" variant="secondary" onPress={onChange} testID="log-score-change" />
+        <Button label={t('match.openMatch')} onPress={onOpenMatch} testID="post-match-open-match" />
+        <Button label={t('match.log.changeScore')} variant="secondary" onPress={onChange} testID="log-score-change" />
       </View>
     </View>
   );

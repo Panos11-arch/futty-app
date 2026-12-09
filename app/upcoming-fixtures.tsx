@@ -19,6 +19,8 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { keepLastWords } from '@/lib/community-feed';
+import { useTranslation } from '@/lib/i18n';
 import {
   canLogFixtureScore,
   FIXTURE_SCHEDULING_WINDOW_DAYS,
@@ -32,6 +34,7 @@ import { useMyCaptainTeamIds, useMyFixtures } from '@/lib/use-fixtures';
 const RESOLVE_WINDOW_MS = FIXTURE_SCHEDULING_WINDOW_DAYS * 24 * 60 * 60 * 1000;
 
 function ResolveOutcomeButton({ fixtureId, onChanged }: { fixtureId: string; onChanged: () => void }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +51,7 @@ function ResolveOutcomeButton({ fixtureId, onChanged }: { fixtureId: string; onC
   return (
     <View style={styles.stack}>
       <Button
-        label="Resolve outcome"
+        label={t('match.fixtures.resolveOutcome')}
         variant="secondary"
         size="sm"
         onPress={resolve}
@@ -72,6 +75,7 @@ function FixtureRow({
   myCaptainTeamIds: Set<string>;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   const isCaptain = myCaptainTeamIds.has(fixture.home_team_id) || myCaptainTeamIds.has(fixture.away_team_id);
@@ -81,12 +85,12 @@ function FixtureRow({
   const time = scheduled ? fixture.scheduled_time?.slice(0, 5) : undefined;
   // One fact per pill (Futty Redesign 2): the time sits in the night pill between the teams.
   const facts = scheduled
-    ? [factsOf(when ?? 'Date tbc')[0], fixture.venue?.name ?? 'pitch tbc']
+    ? [factsOf(when ?? t('match.fixtures.dateTbc'))[0], fixture.venue?.name ?? t('match.fixtures.pitchTbc')]
     : fixture.status === 'proposed'
-      ? factsOf('Proposed · waiting for captains')
-      : ['Not yet scheduled'];
-  const home = fixture.home_team?.name ?? 'Unknown team';
-  const away = fixture.away_team?.name ?? 'Unknown team';
+      ? [t('match.fixtures.proposed'), t('match.fixtures.waitingForCaptains')]
+      : [t('match.fixtures.notScheduled')];
+  const home = fixture.home_team?.name ?? t('match.fixtures.unknownTeam');
+  const away = fixture.away_team?.name ?? t('match.fixtures.unknownTeam');
 
   const canLogScore = canLogFixtureScore(fixture, myCaptainTeamIds);
 
@@ -111,15 +115,35 @@ function FixtureRow({
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Avatar name={home} size={controlSize.circle.md} />
           </View>
-          <TeamNameLink teamId={fixture.home_team?.id} name={home} variant="callout" testID="fixture-card-home" />
+          {/* N4b-5a (Anghelo, 9 December): names wrap between words, never cut,
+              and a short last pair stays together (as Community's result card). */}
+          <TeamNameLink
+            teamId={fixture.home_team?.id}
+            name={keepLastWords(home)}
+            variant="callout"
+            numberOfLines={0}
+            textStyle={styles.teamName}
+            testID="fixture-card-home"
+          />
         </View>
-        <ScorePill text={time ?? 'vs'} testID="fixture-card-score" accessibilityLabel={time ? `Kick-off ${time}` : 'versus'} />
+        <ScorePill
+          text={time ?? t('match.fixtures.vs')}
+          testID="fixture-card-score"
+          accessibilityLabel={time ? t('match.fixtures.kickOff', { time }) : t('match.fixtures.versus')}
+        />
         <View style={styles.side}>
           {/* The name next to it says who it is. */}
           <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
             <Avatar name={away} size={controlSize.circle.md} />
           </View>
-          <TeamNameLink teamId={fixture.away_team?.id} name={away} variant="callout" testID="fixture-card-away" />
+          <TeamNameLink
+            teamId={fixture.away_team?.id}
+            name={keepLastWords(away)}
+            variant="callout"
+            numberOfLines={0}
+            textStyle={styles.teamName}
+            testID="fixture-card-away"
+          />
         </View>
       </View>
       <View style={styles.facts}>
@@ -131,7 +155,7 @@ function FixtureRow({
         <View style={styles.iconRow}>
           <IconSymbol name="lock.fill" size={ICON.small} color={colors.inkMuted} />
           <Text variant="callout" tone="inkMuted" style={styles.flex}>
-            No score agreed after 3 tries. Locked.
+            {t('match.fixtures.scoreLocked')}
           </Text>
         </View>
       ) : null}
@@ -139,12 +163,12 @@ function FixtureRow({
       {needsAction || canResolve || isCaptain ? (
         <View style={styles.actions}>
           {needsAction ? (
-            <Button label="Go to matchmaking" variant="secondary" size="sm" onPress={() => router.push('/matchmaking')} />
+            <Button label={t('match.fixtures.goToMatchmaking')} variant="secondary" size="sm" onPress={() => router.push('/matchmaking')} />
           ) : null}
           {canResolve ? <ResolveOutcomeButton fixtureId={fixture.id} onChanged={onChanged} /> : null}
           {isCaptain ? (
             <Button
-              label="Message captain"
+              label={t('match.fixtures.messageCaptain')}
               variant="secondary"
               size="sm"
               icon="bubble.left.fill"
@@ -160,6 +184,7 @@ function FixtureRow({
 /** Your league fixtures still to play. No scrolling of its own: the screen
  *  below and Play's Matches segment (app/(tabs)/play.tsx) each wrap it. */
 export function UpcomingFixturesList() {
+  const { t } = useTranslation();
   const styles = useStyles();
   const fixtures = useMyFixtures();
   const myCaptainTeamIds = useMyCaptainTeamIds();
@@ -188,14 +213,14 @@ export function UpcomingFixturesList() {
       {fixtures.status === 'error' ? (
         <Banner
           tone="danger"
-          message="Could not load fixtures."
-          action={{ label: 'Try again', onPress: fixtures.reload }}
+          message={t('match.fixtures.loadError')}
+          action={{ label: t('match.tryAgain'), onPress: fixtures.reload }}
         />
       ) : null}
       {fixtures.status === 'ready' && upcoming.length === 0 ? (
         <EmptyState
           icon="calendar"
-          message="No upcoming fixtures."
+          message={t('match.fixtures.empty')}
         />
       ) : null}
       {upcoming.map((fixture) => (
@@ -231,6 +256,7 @@ const useStyles = makeStyles(({ colors }) => ({
   // Community's score block: both teams' circles and names, the time in a night pill.
   teams: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.card, backgroundColor: colors.fill },
   side: { flex: 1, alignItems: 'center', gap: space.sm },
+  teamName: { textAlign: 'center' },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space.sm },
 }));

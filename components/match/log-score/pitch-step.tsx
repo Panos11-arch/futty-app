@@ -25,7 +25,7 @@ import {
   goalsCounter,
   goalsLogged,
   isOut,
-  LOCKED_LINE,
+  lockedLine,
   otherSide,
   pitchRows,
   playerKit,
@@ -40,6 +40,8 @@ import {
 import { scoreLine } from '@/lib/match/score-format';
 import type { Side } from '@/lib/match/types';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 
 export type PitchMode = 'goals' | 'assists';
 
@@ -52,7 +54,8 @@ export type PitchStepProps = {
 
 /** The bottom half is the caller's side (side a when he logs both). */
 export function pitchSides(log: Pick<MatchLog, 'writableSides'>): { bottom: Side; top: Side } {
-  const bottom = log.writableSides.length === 1 ? log.writableSides[0] : 'a';
+  const single = log.writableSides.length === 1;
+  const bottom = single ? log.writableSides[0] : 'a';
   return { bottom, top: otherSide(bottom) };
 }
 
@@ -63,9 +66,10 @@ const IDS = {
 } as const;
 
 export function PitchStep({ log, draft, mode, onChange }: PitchStepProps) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { top, bottom } = pitchSides(log);
-  const title = mode === 'goals' ? 'Goals' : 'Assists';
+  const title = mode === 'goals' ? t('match.log.steps.goals') : t('match.log.steps.assists');
   return (
     <View style={styles.wrap} {...IDS[mode].step}>
       <View style={styles.titleRow}>
@@ -106,12 +110,15 @@ function Counter({
   mode: PitchMode;
   alignEnd?: boolean;
 }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   const label = sideLabel(log, side);
   const open = log.writableSides.includes(side);
   const done = open && mode === 'goals' && goalsLogged(draft, side) === draft.score[side];
-  const text = !open ? `${label} locked` : mode === 'goals' ? `${label} ${goalsCounter(draft, side)}` : `${label} ${assistsCounter(draft, side)}`;
+  const text = !open
+    ? t('match.log.sideLocked', { side: label })
+    : t('match.log.sideCounter', { side: label, counter: mode === 'goals' ? goalsCounter(draft, side) : assistsCounter(draft, side) });
   return (
     <View style={[styles.counter, alignEnd && styles.counterEnd]} testID={`log-score-counter-${side}`}>
       <Text variant="callout" tone={done ? 'positive' : 'ink'} tabular style={styles.counterText}>
@@ -130,6 +137,7 @@ function Half({
   onChange,
   at,
 }: PitchStepProps & { side: Side; at: 'top' | 'bottom' }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   const label = sideLabel(log, side);
@@ -137,13 +145,13 @@ function Half({
   if (!log.writableSides.includes(side)) {
     const goals = draft.score[side];
     return (
-      <View style={[styles.half, styles.locked]} testID={`log-score-locked-${side}`} accessible accessibilityLabel={`${label} locked. ${LOCKED_LINE}`}>
+      <View style={[styles.half, styles.locked]} testID={`log-score-locked-${side}`} accessible accessibilityLabel={t('match.log.lockedLabel', { side: label, line: lockedLine() })}>
         <IconSymbol name="lock.fill" size={ICON.regular} color={colors.onNight} />
         <Text variant="headline" tone="onNight" style={styles.centre}>
-          {mode === 'goals' ? `${label} · ${goals} ${goals === 1 ? 'goal' : 'goals'}` : `${label} · assists locked`}
+          {mode === 'goals' ? tCount('match.log.lockedGoals', goals, { side: label }) : t('match.log.lockedAssists', { side: label })}
         </Text>
         <Text variant="callout" tone="onNightMuted" style={styles.centre}>
-          {LOCKED_LINE}
+          {lockedLine()}
         </Text>
       </View>
     );
@@ -213,6 +221,7 @@ function PlayerSpot({
   onTogglePlayed?: () => void;
   onChange: (delta: 1 | -1) => void;
 }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const name = playerName(player);
   const what = mode === 'goals' ? 'goal' : 'assist';
@@ -242,7 +251,7 @@ function PlayerSpot({
         <StepButton
           kind="minus"
           look="pitch"
-          accessibilityLabel={`${name}: one ${what} fewer`}
+          accessibilityLabel={t(mode === 'goals' ? 'match.log.oneGoalFewer' : 'match.log.oneAssistFewer', { name })}
           disabled={count === 0}
           onPress={() => onChange(-1)}
           testID={`log-score-${what}-minus-${player.playerId}`}
@@ -250,7 +259,7 @@ function PlayerSpot({
         <StepButton
           kind="plus"
           look="pitch"
-          accessibilityLabel={`${name}: one ${what} more`}
+          accessibilityLabel={t(mode === 'goals' ? 'match.log.oneGoalMore' : 'match.log.oneAssistMore', { name })}
           disabled={!canAdd}
           onPress={() => onChange(1)}
           testID={`log-score-${what}-plus-${player.playerId}`}
@@ -259,14 +268,14 @@ function PlayerSpot({
       {onTogglePlayed ? (
         <Text
           accessibilityRole="checkbox"
-          accessibilityLabel={`${name} didn't play`}
+          accessibilityLabel={t('match.log.didntPlayLabel', { name })}
           accessibilityState={{ checked: out }}
           onPress={onTogglePlayed}
           variant="caption"
           tone="onNight"
           style={[styles.didntPlay, out && styles.didntPlayOn]}
           testID={`log-score-didnt-play-${player.playerId}`}>
-          {"Didn't play"}
+          {t('match.log.didntPlay')}
         </Text>
       ) : null}
     </View>
@@ -286,6 +295,7 @@ function OwnGoal({
   canAdd: boolean;
   onChange: (delta: 1 | -1) => void;
 }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   return (
     <View style={styles.ownGoal}>
@@ -293,21 +303,21 @@ function OwnGoal({
         <StepButton
           kind="minus"
           look="pitch"
-          accessibilityLabel={`${label}: one own goal fewer`}
+          accessibilityLabel={t('match.log.ownGoalFewer', { side: label })}
           onPress={() => onChange(-1)}
           testID={`log-score-own-goal-minus-${side}`}
         />
       ) : null}
       <Text
         accessibilityRole="button"
-        accessibilityLabel={`${label}: add an own goal`}
+        accessibilityLabel={t('match.log.ownGoalAdd', { side: label })}
         accessibilityState={{ disabled: !canAdd }}
         onPress={canAdd ? () => onChange(1) : undefined}
         variant="callout"
         tone="onNight"
         style={[styles.chip, !canAdd && styles.chipDisabled]}
         testID={`log-score-own-goal-${side}`}>
-        {count > 0 ? `Own goal ${count}` : '+ Own goal'}
+        {count > 0 ? t('match.log.ownGoalCount', { n: count }) : t('match.log.ownGoalPlus')}
       </Text>
     </View>
   );
@@ -315,6 +325,7 @@ function OwnGoal({
 
 /** Under the assists: who scored, for reference ("Goals: Panos 2 · Dimitris 1"). */
 function GoalsLine({ log, draft, side }: { log: MatchLog; draft: Draft; side: Side }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const scorers = sidePlayers(log, side)
     .filter((p) => (draft.goals[side][p.playerId] ?? 0) > 0)
@@ -322,7 +333,7 @@ function GoalsLine({ log, draft, side }: { log: MatchLog; draft: Draft; side: Si
   if (scorers.length === 0) return null;
   return (
     <Text variant="caption" tone="onNight" style={styles.goalsLine} numberOfLines={2} testID="log-score-goals-line">
-      {`Goals: ${scorers.join(' · ')}`}
+      {t('match.log.goalsLine', { scorers: scorers.join(' · ') })}
     </Text>
   );
 }

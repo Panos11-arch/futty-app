@@ -18,8 +18,10 @@ import { space } from '@/constants/futty-theme';
 import { useKeyboardHeight } from '@/lib/keyboard';
 import { useGameFeedbackStatus } from '@/lib/match/use-match-log';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export default function GameFeedbackScreen() {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { id } = useLocalSearchParams<{ id: string }>();
   const matchId = Array.isArray(id) ? id[0] : id;
@@ -40,20 +42,22 @@ export default function GameFeedbackScreen() {
       </View>
     );
   } else if (state.status === 'error') {
-    content = <Banner tone="danger" message="Could not load this game." action={{ label: 'Try again', onPress: state.reload }} />;
+    content = (
+      <Banner tone="danger" message={t('match.feedback.loadError')} action={{ label: t('match.tryAgain'), onPress: state.reload }} />
+    );
   } else if (!state.feedback) {
     content = (
       <Card>
-        <EmptyState icon="sportscourt.fill" message="Game not found" />
+        <EmptyState icon="sportscourt.fill" message={t('match.feedback.notFound')} />
       </Card>
     );
   } else if (!state.feedback.due || !state.feedback.venue_name || !matchId) {
     content = (
       <Card>
         <View style={styles.stack}>
-          <EmptyState icon="sportscourt.fill" message="Nothing to rate for this game." />
+          <EmptyState icon="sportscourt.fill" message={t('match.feedback.nothingToRate')} />
           <View style={styles.centred}>
-            <Button label="Open match" onPress={openMatch} testID="game-feedback-open-match" />
+            <Button label={t('match.openMatch')} onPress={openMatch} testID="game-feedback-open-match" />
           </View>
         </View>
       </Card>
@@ -74,7 +78,7 @@ export default function GameFeedbackScreen() {
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'How was the game?' }} />
+      <Stack.Screen options={{ title: t('match.feedback.title') }} />
       <ScrollView
         contentContainerStyle={[styles.scroll, keyboard > 0 && { paddingBottom: keyboard + space.xxl }]}
         keyboardShouldPersistTaps="handled">

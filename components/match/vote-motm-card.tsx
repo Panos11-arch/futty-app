@@ -5,11 +5,14 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { useTextScale } from '@/components/games/use-text-scale';
 import { TintCircle } from '@/components/home/tint-circle';
+import { keepLastPair } from '@/components/match/log-score-card';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { t, useTranslation } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import { makeStyles } from '@/lib/theme';
 
@@ -22,23 +25,30 @@ export type VoteMotmCardProps = {
 
 /** The game's line on Home: the sides and when it kicked off, in Cyprus time. */
 export function voteLine(vote: { labelA: string; labelB: string; kickoffAt: string }): string {
-  return `${vote.labelA} v ${vote.labelB} · ${formatMatchWhen(vote.kickoffAt)}`;
+  return t('match.teamsWhen', {
+    teams: t('match.versus', { a: vote.labelA, b: vote.labelB }),
+    when: formatMatchWhen(vote.kickoffAt),
+  });
 }
 
 export function VoteMotmCard({ matchId, line, testID }: VoteMotmCardProps) {
+  const { t } = useTranslation();
   const styles = useStyles();
+  const { large } = useTextScale();
   return (
     <Card testID={testID}>
-      <View style={styles.row}>
-        <TintCircle icon="star.fill" tone="night" />
-        <View style={styles.text}>
-          <Text variant="headline">Vote for man of the match</Text>
-          <Text variant="callout" tone="inkMuted" numberOfLines={1}>
-            {line}
-          </Text>
+      <View style={[styles.row, large && styles.rowLarge]} testID={`${testID}-row`}>
+        <View style={[styles.lead, large && styles.leadLarge]}>
+          <TintCircle icon="star.fill" tone="night" />
+          <View style={styles.text}>
+            <Text variant="headline">{t('match.motm.voteTitle')}</Text>
+            <Text variant="callout" tone="inkMuted" testID={`${testID}-line`}>
+              {keepLastPair(line)}
+            </Text>
+          </View>
         </View>
         <Button
-          label="Vote"
+          label={t('match.motm.vote')}
           size="compact"
           onPress={() => router.push({ pathname: '/match/after-game', params: { id: matchId } })}
           accessibilityHint={line}
@@ -51,5 +61,9 @@ export function VoteMotmCard({ matchId, line, testID }: VoteMotmCardProps) {
 
 const useStyles = makeStyles(() => ({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // N4b-5a: from 120% text the Vote pill goes under the text; the line wraps, never cut.
+  rowLarge: { flexDirection: 'column', alignItems: 'flex-start' },
+  lead: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  leadLarge: { flex: 0, alignSelf: 'stretch' },
   text: { flex: 1, gap: space.xs },
 }));
