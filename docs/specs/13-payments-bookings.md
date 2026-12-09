@@ -583,7 +583,9 @@ A 7-a-side game is played on two 5-a-side pitches combined (a venue combination,
 The name is "La Rouleta" (Panos, 7 December; first called Americano).
 - **What:** 4 teams, 2 hours, on **two pitches side by side** of the same format. Three rounds of 30 minutes (each team plays every other team once), then 30 minutes for the **final** (1st v 2nd, pitch 1) and the **third-place game** (3rd v 4th, pitch 2). Every team plays 4 games.
 - **Points and tie-breaks:** as in any league.
-- **Price:** like any booking. Each team pays half a pitch for each of its 4 games, so the 4 teams together pay both pitches for 2 hours. Each player pays their part plus the service fee (on a €60-an-hour 5-a-side: €6.45 each).
+- **Price (corrected by Panos, 9 December):** like any booking. Each team pays half a pitch for each of its 4 games of 30 minutes, so the 4 teams together pay both pitches for 2 hours. On a €60-an-hour 5-a-side: €15 a game, **€60 a team**, and the venue gets €240 (2 pitches × 2 hours × €60). The earlier example of €6.45 each was wrong.
+  - **Each player** pays an equal part of the team's amount plus the service fee: 5 players, €12.00 + €0.45 = **€12.45 each**.
+  - **Subs (Panos, 9 December):** a team can have more than 5 players; the team's amount is split between all of them (6 players: €10.00 + €0.45 = €10.45 each). Leftover cents go on the captain's share, as when paying.
 - **Public or private,** like any booking, and it follows the venue's cancellation policy.
 - **Premium only (Panos, 7 December):** only Futty Premium players (Premium or Premium Plus) can book La Rouleta or join one, as for leagues and tournaments. The server checks every player when they book or join; a Basic player is offered Go Premium. Android players can't buy Premium yet (N5), so they can't take part until then.
 - **Teams (Panos, 8 December):** each of the 4 teams is a Futty team with a captain, and every player in it has the app (a Futty account) and Premium.
