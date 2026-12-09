@@ -67,6 +67,11 @@
 //      saved card is held from 7 days before kickoff (la_rouleta_holds_due),
 //      and at confirmation each fixed share is taken from its hold
 //      (la_rouleta_captures_due, a partial capture).
+//  14. P3a orders from a venue's menu (_shared/venue-orders.ts): every order
+//      refund due (one cancel-order, refund-order or cancel-booking couldn't
+//      send, or a trigger made due) is sent to the card, keyed by the order,
+//      and recorded; an order not paid within 30 minutes expires, its
+//      payment cancelled at Stripe first.
 // Which ones are due is decided in the database, in Cyprus time. One item
 // failing never stops the others.
 import type Stripe from 'npm:stripe@^22';
@@ -76,6 +81,7 @@ import { runCancellationFees, runCancellationWork, runSwitchRefunds } from '../_
 import { releaseUnfinishedCreditReservations } from '../_shared/credit.ts';
 import { expireCreditPurchases } from '../_shared/credit-purchases.ts';
 import { runTournamentEntryJobs } from '../_shared/tournament-entry.ts';
+import { expireVenueOrders, runOrderRefunds } from '../_shared/venue-orders.ts';
 import { runGipedoJobs } from '../_shared/gipedo.ts';
 import {
   captureRouletaShare,
@@ -120,6 +126,7 @@ export async function runPaymentJobs(deps: Deps) {
     creditPurchasesExpired: 0, creditPurchasesFailed: 0,
     rouletaWarned: 0, rouletaDeadlines: 0, rouletaHeld: 0, rouletaHoldFailed: 0, rouletaHoldRetry: 0,
     rouletaCaptured: 0, rouletaCaptureFailed: 0,
+    orderRefunds: 0, orderRefundsFailed: 0, ordersExpired: 0, ordersExpiryFailed: 0,
   };
 
   for (const share of await rpc<DueShare[]>(deps.db, 'shares_due_for_capture')) {
@@ -306,6 +313,16 @@ export async function runPaymentJobs(deps: Deps) {
     summary.creditPurchasesFailed = purchases.failed;
   } catch (err) {
     console.error('run-payment-jobs: expiring credit purchases failed:', err);
+  }
+  const orderRefunds = await runOrderRefunds(deps);
+  summary.orderRefunds = orderRefunds.refunded;
+  summary.orderRefundsFailed = orderRefunds.failed;
+  try {
+    const orders = await expireVenueOrders(deps);
+    summary.ordersExpired = orders.expired;
+    summary.ordersExpiryFailed = orders.failed;
+  } catch (err) {
+    console.error('run-payment-jobs: expiring orders failed:', err);
   }
 
   return summary;

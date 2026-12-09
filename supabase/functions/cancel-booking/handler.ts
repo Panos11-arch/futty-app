@@ -11,7 +11,10 @@
 //   3. the booker's extra charge for cancelling the whole team is taken
 //      on-session, now that they've confirmed it. If their bank asks for
 //      3-D Secure, the app gets the client secret to show it; if it fails,
-//      the cancellation still stands and the charge is retried.
+//      the cancellation still stands and the charge is retried;
+//   4. P3a: orders from the venue's menu of the players who left (or all of
+//      them, the game cancelled) go back to the card in full at once (the
+//      database marked them due).
 // Anything that fails here is retried by run-payment-jobs. Bookings from
 // before P4a keep the old rules (cancel_booking_for) and release all their
 // money as before.
@@ -19,6 +22,7 @@ import type Stripe from 'npm:stripe@^22';
 import { chargeCancellationFee, runCancellationWork } from '../_shared/cancellation.ts';
 import { type Db, DbError, rpc } from '../_shared/db.ts';
 import { releaseBookingMoney } from '../_shared/release.ts';
+import { runOrderRefunds } from '../_shared/venue-orders.ts';
 
 export type Deps = { stripe: Stripe; db: Db };
 export type Result = { status: number; body: Record<string, unknown> };
@@ -66,6 +70,7 @@ export async function cancelBooking(deps: Deps, callerId: string, body: Body): P
 
   const work = await runCancellationWork(deps, plan.cancellation_id!);
   const fee = plan.fee_id ? await chargeCancellationFee(deps, plan.fee_id) : null;
+  const orders = await runOrderRefunds(deps, { bookingId: body.bookingId });
   const { legacy: _legacy, ...quote } = plan;
   return {
     status: 200,
@@ -74,7 +79,7 @@ export async function cancelBooking(deps: Deps, callerId: string, body: Body): P
       cancellationId: plan.cancellation_id,
       quote,
       // Still going back: retried until Stripe confirms.
-      pending: work.failed > 0,
+      pending: work.failed > 0 || orders.failed > 0,
       fee: fee && plan.booker_fee ? { amountCents: plan.booker_fee.amount_cents, ...fee } : null,
     },
   };
@@ -89,9 +94,15 @@ async function cancelLegacyBooking(deps: Deps, callerId: string, bookingId: stri
     return refusal(err);
   }
   const money = await releaseBookingMoney(deps, bookingId, 'booking_cancelled');
+  const orders = await runOrderRefunds(deps, { bookingId });
   return {
     status: 200,
-    body: { cancelled: true, refunded: money.refunded > 0, released: money.cancelled > 0, pending: money.queued > 0 },
+    body: {
+      cancelled: true,
+      refunded: money.refunded > 0,
+      released: money.cancelled > 0,
+      pending: money.queued > 0 || orders.failed > 0,
+    },
   };
 }
 

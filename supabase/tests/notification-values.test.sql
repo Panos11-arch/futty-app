@@ -16,7 +16,7 @@
 --   6. The converted types are not WhatsApp types, except N4c-1c's three
 --      match reminders (WhatsApp sends their stored English: decision 3);
 --      no function other than the converted writers (five here, 18 more in
---      N4c-1b, 21 in N4c-1c, 21 in N4c-1d) puts the "words": "values" marker
+--      N4c-1b, 21 in N4c-1c, 21 in N4c-1d, two in P3a) puts the "words": "values" marker
 --      in data. N4c-1d leaves no_opponent and booking_switched for N4c-1e
 --      (they carry amounts): their writers have no marker.
 -- The other three converted writers (match_score_rejected,
@@ -378,7 +378,9 @@ declare
                             'opponent_on_side_b_joined', 'booking_side_left', 'losers_pay_pull_out',
                             'booking_side_b_lapse_due', 'opponent_lapse_side_b', 'opponent_offer_next',
                             'answer_opponent_offer', 'opponent_on_side_removed', 'stop_looking',
-                            'saved_searches_tick', 'gipedo_withdraw_offer', 'gipedo_pull_out'];
+                            'saved_searches_tick', 'gipedo_withdraw_offer', 'gipedo_pull_out',
+                            -- P3a
+                            'venue_order_notify_staff', 'venue_order_refunded'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
@@ -394,7 +396,7 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 69,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 71,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
   -- N4c-1d: the amount types left for N4c-1e have no marker yet.

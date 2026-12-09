@@ -137,6 +137,8 @@
       "gipedo_result_needed": "Χρειάζεται αποτέλεσμα για πληρωμή",
       "guarantee_charged": "Χρεώθηκαν χρήματα από τη δέσμευσή σου",
       "venue_new_booking": "Νέα κράτηση στο γήπεδό σου",
+      "venue_order_paid": "Νέα παραγγελία από το μενού",
+      "venue_order_refunded": "Επιστροφή παραγγελίας στην κάρτα σου",
       "venue_booking_cancelled": "Ακυρώνεται κράτηση στο γήπεδό σου",
       "venue_short_game": "Λείπουν παίκτες από αγώνα στο γήπεδό σου",
       "venue_daily_summary": "Η σύνοψη της αυριανής μέρας, στις 20:00",
@@ -1635,6 +1637,34 @@
     "credit_released": {
       "title": "Πίστωση ξανά διαθέσιμη",
       "body": "Μπορείς να χρησιμοποιήσεις ξανά την πίστωση {amount} στο {venue}."
+    },
+    "venue_order_paid": {
+      "before_kickoff": {
+        "title": "Νέα παραγγελία",
+        "body": "{name}, {pitch} στις {time}, πριν την έναρξη: {items}"
+      },
+      "after_match": {
+        "title": "Νέα παραγγελία",
+        "body": "{name}, {pitch} στις {time}, μετά τον αγώνα: {items}"
+      }
+    },
+    "venue_order_refunded": {
+      "free_hour": {
+        "title": "Επιστροφή παραγγελίας",
+        "body": "{amount} επιστρέφονται στην κάρτα σου για την παραγγελία σου στο {venue}."
+      },
+      "cancel_fee": {
+        "title": "Επιστροφή παραγγελίας",
+        "body": "Παραγγελία στο {venue}: {amount} επιστρέφονται στην κάρτα σου, κρατήθηκε χρέωση {kept}."
+      },
+      "booking_cancelled": {
+        "title": "Επιστροφή παραγγελίας",
+        "body": "Ακυρώθηκε ο αγώνας ή η θέση σου στο {venue}: {amount} επιστρέφονται στην κάρτα σου."
+      },
+      "venue_refund": {
+        "title": "Επιστροφή παραγγελίας",
+        "body": "Το {venue} σου επέστρεψε την παραγγελία: {amount} επιστρέφονται στην κάρτα σου."
+      }
     },
     "next_game_lock_screen": {
       "title": "Επόμενος αγώνας",

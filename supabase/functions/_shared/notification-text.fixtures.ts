@@ -157,6 +157,79 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'Credit released', body: 'Your €6.45 credit at Kato Park can be used again.' },
     el: { title: 'Πίστωση ξανά διαθέσιμη', body: `Μπορείς να χρησιμοποιήσεις ξανά την πίστωση 6,45${NBSP}€ στο Kato Park.` },
   },
+  // P3a: a paid order, to the venue's staff (venue_order_notify_staff); D1:
+  // each staff member in his own profiles.language, English when none.
+  {
+    name: 'venue_order_paid, before kickoff',
+    type: 'venue_order_paid',
+    title: 'New order',
+    body: 'Nikos, Pitch 1 at 22:00, before kickoff: 1 × Toast, 1 × Water',
+    data: {
+      words: 'values', variant: 'before_kickoff', orderId: 'o1', bookingId: 'b1', venueId: 'v1',
+      name: 'Nikos', pitch: 'Pitch 1', time: '22:00', items: '1 × Toast, 1 × Water',
+    },
+    en: { title: 'New order', body: 'Nikos, Pitch 1 at 22:00, before kickoff: 1 × Toast, 1 × Water' },
+    el: { title: 'Νέα παραγγελία', body: 'Nikos, Pitch 1 στις 22:00, πριν την έναρξη: 1 × Toast, 1 × Water' },
+  },
+  {
+    name: 'venue_order_paid, after the match',
+    type: 'venue_order_paid',
+    title: 'New order',
+    body: 'Nikos, Pitch 1 at 22:00, after the match: 2 × Water',
+    data: { words: 'values', variant: 'after_match', name: 'Nikos', pitch: 'Pitch 1', time: '22:00', items: '2 × Water' },
+    en: { title: 'New order', body: 'Nikos, Pitch 1 at 22:00, after the match: 2 × Water' },
+    el: { title: 'Νέα παραγγελία', body: 'Nikos, Pitch 1 στις 22:00, μετά τον αγώνα: 2 × Water' },
+  },
+  // P3a: an order refunded to the player's card (venue_order_refunded), once
+  // for each reason (Panos, 9 December).
+  {
+    name: 'venue_order_refunded, free hour',
+    type: 'venue_order_refunded',
+    title: 'Order refunded',
+    body: '€5.33 back to your card for your Kato Park order.',
+    data: { words: 'values', variant: 'free_hour', orderId: 'o1', bookingId: 'b1', venue: 'Kato Park', amount_cents: 533, kept_cents: 0 },
+    en: { title: 'Order refunded', body: '€5.33 back to your card for your Kato Park order.' },
+    el: {
+      title: 'Επιστροφή παραγγελίας',
+      body: `5,33${NBSP}€ επιστρέφονται στην κάρτα σου για την παραγγελία σου στο Kato Park.`,
+    },
+  },
+  {
+    name: 'venue_order_refunded, the €0.50 kept',
+    type: 'venue_order_refunded',
+    title: 'Order refunded',
+    body: 'Kato Park order: €4.83 back to your card, €0.50 fee kept.',
+    data: { words: 'values', variant: 'cancel_fee', venue: 'Kato Park', amount_cents: 483, kept_cents: 50 },
+    en: { title: 'Order refunded', body: 'Kato Park order: €4.83 back to your card, €0.50 fee kept.' },
+    el: {
+      title: 'Επιστροφή παραγγελίας',
+      body: `Παραγγελία στο Kato Park: 4,83${NBSP}€ επιστρέφονται στην κάρτα σου, κρατήθηκε χρέωση 0,50${NBSP}€.`,
+    },
+  },
+  {
+    name: 'venue_order_refunded, game or spot cancelled',
+    type: 'venue_order_refunded',
+    title: 'Order refunded',
+    body: 'Kato Park game or spot cancelled: €5.33 back to your card.',
+    data: { words: 'values', variant: 'booking_cancelled', venue: 'Kato Park', amount_cents: 533, kept_cents: 0 },
+    en: { title: 'Order refunded', body: 'Kato Park game or spot cancelled: €5.33 back to your card.' },
+    el: {
+      title: 'Επιστροφή παραγγελίας',
+      body: `Ακυρώθηκε ο αγώνας ή η θέση σου στο Kato Park: 5,33${NBSP}€ επιστρέφονται στην κάρτα σου.`,
+    },
+  },
+  {
+    name: 'venue_order_refunded, by the venue',
+    type: 'venue_order_refunded',
+    title: 'Order refunded',
+    body: 'Kato Park refunded your order: €5.33 back to your card.',
+    data: { words: 'values', variant: 'venue_refund', venue: 'Kato Park', amount_cents: 533, kept_cents: 0 },
+    en: { title: 'Order refunded', body: 'Kato Park refunded your order: €5.33 back to your card.' },
+    el: {
+      title: 'Επιστροφή παραγγελίας',
+      body: `Το Kato Park σου επέστρεψε την παραγγελία: 5,33${NBSP}€ επιστρέφονται στην κάρτα σου.`,
+    },
+  },
   {
     // Decision 12, option (b): no words for the variant → the stored English.
     name: 'unknown variant',

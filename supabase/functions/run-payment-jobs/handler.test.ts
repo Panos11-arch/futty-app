@@ -59,6 +59,8 @@ function setup({ shares = [] as unknown[], guarantees = [] as unknown[], expirin
   db.respond('tournament_entry_refunded', true);
   db.respond('tournament_entry_refund_failed', null);
   db.respond('credit_purchases_to_expire', []);
+  db.respond('venue_order_refunds_due', []);
+  db.respond('venue_orders_to_expire', []);
   db.respond('money_release_done', null);
   db.respond('queue_money_release', 'r1');
   const stripe = createStripeFake();
@@ -745,6 +747,30 @@ Deno.test('R7b: a credit purchase not paid within 30 minutes expires; no credit 
   strictEqual(summary.creditPurchasesFailed, 0);
   strictEqual(stripe.callsTo('paymentIntents.cancel').filter((c) => c.id === 'pi_cp1').length, 1, 'cancelled at Stripe first');
   strictEqual(db.callsTo('credit_purchase_paid').length, 0);
+});
+
+// P3a (spec 13 "In-app orders from the venue's menu"): an order refund
+// still due goes to the card, keyed by the order; an unpaid order expires.
+Deno.test('P3a: order refunds still due go back, keyed by the order; an order not paid in 30 minutes expires', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('venue_order_refunds_due', [{ order_id: 'o1', intent_id: 'pi_o1', amount_cents: 533 }]);
+  db.respond('venue_order_refunded', true);
+  db.respond('venue_orders_to_expire', [{ order_id: 'o2', intent_id: 'pi_o2' }]);
+  db.respond('venue_order_expired', true);
+  stripe.respond('refunds.create', { id: 're_o1', status: 'succeeded' });
+  stripe.respond('paymentIntents.retrieve', { id: 'pi_o2', status: 'requires_payment_method' });
+  const summary = await runPaymentJobs(deps);
+  deepStrictEqual([summary.orderRefunds, summary.orderRefundsFailed, summary.ordersExpired, summary.ordersExpiryFailed], [1, 0, 1, 0]);
+  deepStrictEqual(db.callsTo('venue_order_refunds_due')[0].args, { p_order_id: null, p_booking_id: null });
+  strictEqual(stripe.callsTo('refunds.create')[0].idempotencyKey, 'venue-order-refund-o1');
+  strictEqual(stripe.callsTo('paymentIntents.cancel').filter((c) => c.id === 'pi_o2').length, 1, 'cancelled at Stripe first');
+});
+
+Deno.test('P3a: the expiry list failing is only logged', async () => {
+  const { db, deps } = setup();
+  db.fail('venue_orders_to_expire', 'db down');
+  const summary = await runPaymentJobs(deps);
+  strictEqual(summary.ordersExpired, 0);
 });
 
 // P4a (spec 13 "La Rouleta quick tournaments"): the warning and the
