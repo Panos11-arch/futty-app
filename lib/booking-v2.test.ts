@@ -275,10 +275,35 @@ describe('checkoutMoments', () => {
     expect(checkoutMoments(m, { ...base, cash: true }).back).toBe('cash');
   });
 
-  it('a half pitch, credit or Losers pay: no amount back; paying for everyone reads per player', () => {
-    expect(checkoutMoments(m, { ...base, kind: 'half' })).toEqual({ moments: m, back: 'none', feePerPlayer: false });
+  // P1d (Panos, 8 December): window 2's amounts for a half-pitch share and
+  // for a share paid with credit too.
+  it('a half-pitch share by card: the server’s half amounts', () => {
+    expect(checkoutMoments(m, { ...base, kind: 'half' })).toEqual({
+      moments: { ...m, fee_cents: 50, card_back_cents: 395, credit_back_cents: 0 },
+      back: 'money',
+      feePerPlayer: false,
+    });
+  });
+
+  it('a share paid with credit: €0.95 to the card + €5.00 to the credit', () => {
+    const withCredit = { ...m, with_credit: { fee_cents: 50, card_back_cents: 95, credit_back_cents: 500 } };
+    expect(checkoutMoments(withCredit, { ...base, credit: true })).toEqual({
+      moments: { ...withCredit, fee_cents: 50, card_back_cents: 95, credit_back_cents: 500 },
+      back: 'money',
+      feePerPlayer: false,
+    });
+  });
+
+  it('Losers pay: the times and the fee per player only', () => {
+    expect(checkoutMoments(m, { ...base, kind: 'half', losersPay: true })).toEqual({ moments: m, back: 'none', feePerPlayer: false });
+    expect(checkoutMoments(m, { ...base, kind: 'half', way: 'pay_all', losersPay: true })).toEqual({ moments: m, back: 'none', feePerPlayer: true });
+  });
+
+  it('no amount the server didn’t give: paying for the half’s team, credit without its split, an older server', () => {
     expect(checkoutMoments(m, { ...base, kind: 'half', way: 'pay_all' })).toEqual({ moments: m, back: 'none', feePerPlayer: true });
     expect(checkoutMoments(m, { ...base, credit: true }).back).toBe('none');
-    expect(checkoutMoments(m, { ...base, way: 'pay_all', losersPay: true })).toEqual({ moments: m, back: 'none', feePerPlayer: true });
+    expect(checkoutMoments(m, { ...base, way: 'pay_all', credit: true }).back).toBe('none');
+    const older = { ...m, half: undefined, with_credit: undefined };
+    expect(checkoutMoments(older, { ...base, kind: 'half' }).back).toBe('none');
   });
 });

@@ -230,6 +230,93 @@ export const FIXTURES: Fixture[] = [
       body: `Το Kato Park σου επέστρεψε την παραγγελία: 5,33${NBSP}€ επιστρέφονται στην κάρτα σου.`,
     },
   },
+  // P1d: a late canceller whose spot is filled (booking_late_refund_filled)
+  // and the venue's goodwill refund (booking_goodwill_refund), in the
+  // player's language.
+  {
+    name: 'booking_late_refund_filled, to the card',
+    type: 'booking_late_refund_filled',
+    title: 'Your spot was filled',
+    body: 'Spot filled at Kato Park: €5.95 back to your card.',
+    data: { words: 'values', variant: 'card', bookingId: 'b1', venue: 'Kato Park', card_cents: 595, credit_cents: 0, cash_cents: 0 },
+    en: { title: 'Your spot was filled', body: 'Spot filled at Kato Park: €5.95 back to your card.' },
+    el: {
+      title: 'Η θέση σου καλύφθηκε',
+      body: `Η θέση σου στο Kato Park καλύφθηκε: 5,95${NBSP}€ επιστρέφονται στην κάρτα σου.`,
+    },
+  },
+  {
+    name: 'booking_late_refund_filled, card and credit',
+    type: 'booking_late_refund_filled',
+    title: 'Your spot was filled',
+    body: 'Spot filled: €0.95 to your card, €5.00 to your credit.',
+    data: { words: 'values', variant: 'card_credit', venue: 'Kato Park', card_cents: 95, credit_cents: 500, cash_cents: 0 },
+    en: { title: 'Your spot was filled', body: 'Spot filled: €0.95 to your card, €5.00 to your credit.' },
+    el: {
+      title: 'Η θέση σου καλύφθηκε',
+      body: `Η θέση σου καλύφθηκε: 0,95${NBSP}€ στην κάρτα σου, 5,00${NBSP}€ στην πίστωσή σου.`,
+    },
+  },
+  {
+    name: 'booking_late_refund_filled, in cash',
+    type: 'booking_late_refund_filled',
+    title: 'Your spot was filled',
+    body: 'Spot filled at Kato Park: collect €5.95 in cash there.',
+    data: { words: 'values', variant: 'cash', venue: 'Kato Park', card_cents: 0, credit_cents: 0, cash_cents: 595 },
+    en: { title: 'Your spot was filled', body: 'Spot filled at Kato Park: collect €5.95 in cash there.' },
+    el: {
+      title: 'Η θέση σου καλύφθηκε',
+      body: `Η θέση σου στο Kato Park καλύφθηκε: παράλαβε 5,95${NBSP}€ σε μετρητά εκεί.`,
+    },
+  },
+  {
+    name: 'booking_goodwill_refund, to the card',
+    type: 'booking_goodwill_refund',
+    title: 'The venue refunded you',
+    body: 'Kato Park refunded your spot: €6.00 back to your card.',
+    data: { words: 'values', variant: 'card', bookingId: 'b1', venue: 'Kato Park', card_cents: 600, credit_cents: 0, cash_cents: 0 },
+    en: { title: 'The venue refunded you', body: 'Kato Park refunded your spot: €6.00 back to your card.' },
+    el: {
+      title: 'Επιστροφή από το γήπεδο',
+      body: `Το Kato Park σου επέστρεψε τη θέση σου: 6,00${NBSP}€ επιστρέφονται στην κάρτα σου.`,
+    },
+  },
+  {
+    name: 'booking_goodwill_refund, to the credit',
+    type: 'booking_goodwill_refund',
+    title: 'The venue refunded you',
+    body: 'Kato Park refunded your spot: €6.00 back to your credit.',
+    data: { words: 'values', variant: 'credit', venue: 'Kato Park', card_cents: 0, credit_cents: 600, cash_cents: 0 },
+    en: { title: 'The venue refunded you', body: 'Kato Park refunded your spot: €6.00 back to your credit.' },
+    el: {
+      title: 'Επιστροφή από το γήπεδο',
+      body: `Το Kato Park σου επέστρεψε τη θέση σου: 6,00${NBSP}€ επιστρέφονται στην πίστωσή σου.`,
+    },
+  },
+  {
+    name: 'booking_goodwill_refund, card and credit',
+    type: 'booking_goodwill_refund',
+    title: 'The venue refunded you',
+    body: 'Kato Park refunded: €1.00 to your card, €5.00 to your credit.',
+    data: { words: 'values', variant: 'card_credit', venue: 'Kato Park', card_cents: 100, credit_cents: 500, cash_cents: 0 },
+    en: { title: 'The venue refunded you', body: 'Kato Park refunded: €1.00 to your card, €5.00 to your credit.' },
+    el: {
+      title: 'Επιστροφή από το γήπεδο',
+      body: `Επιστροφή από το Kato Park: 1,00${NBSP}€ στην κάρτα σου, 5,00${NBSP}€ στην πίστωσή σου.`,
+    },
+  },
+  {
+    name: 'booking_goodwill_refund, in cash',
+    type: 'booking_goodwill_refund',
+    title: 'The venue refunded you',
+    body: 'Kato Park refunded your spot: collect €6.00 in cash there.',
+    data: { words: 'values', variant: 'cash', venue: 'Kato Park', card_cents: 0, credit_cents: 0, cash_cents: 600 },
+    en: { title: 'The venue refunded you', body: 'Kato Park refunded your spot: collect €6.00 in cash there.' },
+    el: {
+      title: 'Επιστροφή από το γήπεδο',
+      body: `Το Kato Park σου επέστρεψε τη θέση σου: παράλαβε 6,00${NBSP}€ σε μετρητά εκεί.`,
+    },
+  },
   {
     // Decision 12, option (b): no words for the variant → the stored English.
     name: 'unknown variant',

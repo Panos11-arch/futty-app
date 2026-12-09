@@ -77,7 +77,7 @@
 import type Stripe from 'npm:stripe@^22';
 import { type Db, rpc } from '../_shared/db.ts';
 import { type DueGuarantee, placeGuaranteeHold } from '../_shared/guarantee.ts';
-import { runCancellationFees, runCancellationWork, runSwitchRefunds } from '../_shared/cancellation.ts';
+import { runCancellationFees, runCancellationWork, runLateShareRefunds, runSwitchRefunds } from '../_shared/cancellation.ts';
 import { releaseUnfinishedCreditReservations } from '../_shared/credit.ts';
 import { expireCreditPurchases } from '../_shared/credit-purchases.ts';
 import { runTournamentEntryJobs } from '../_shared/tournament-entry.ts';
@@ -116,6 +116,7 @@ export async function runPaymentJobs(deps: Deps) {
     released: 0, releaseFailed: 0,
     cancellationDone: 0, cancellationFailed: 0,
     switchRefunded: 0, switchRefundFailed: 0,
+    lateRefunded: 0, lateRefundFailed: 0,
     feePaid: 0, feeFailed: 0, feeRetry: 0,
     creditExpired: 0,
     creditReleased: 0,
@@ -275,6 +276,13 @@ export async function runPaymentJobs(deps: Deps) {
     summary.switchRefundFailed = switched.failed;
   } catch (err) {
     console.error('run-payment-jobs: switch refunds failed:', err);
+  }
+  try {
+    const late = await runLateShareRefunds(deps);
+    summary.lateRefunded = late.done;
+    summary.lateRefundFailed = late.failed;
+  } catch (err) {
+    console.error('run-payment-jobs: late refunds failed:', err);
   }
   try {
     const fees = await runCancellationFees(deps);

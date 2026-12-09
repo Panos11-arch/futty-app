@@ -496,6 +496,32 @@ describe('menu orders (P3a)', () => {
   });
 });
 
+// P1d (spec 13, "Venue cancellation policy"): a filled late-cancelled spot
+// and a venue's goodwill refund, the player's, always sent (money).
+describe('late refunds (P1d)', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('are known player types, always sent', () => {
+    for (const type of ['booking_late_refund_filled', 'booking_goodwill_refund']) {
+      expect(NOTIFICATION_TYPES).toContain(type);
+      expect(isVenueNotificationType(type)).toBe(false);
+      expect(alwaysSentForViewer([type], false)).toEqual([type]);
+    }
+  });
+
+  it.each([
+    ['booking_late_refund_filled', 'Money back when your late-cancelled spot is filled',
+      'Επιστροφή όταν καλυφθεί η θέση που ακύρωσες αργά'],
+    ['booking_goodwill_refund', 'A venue refunds your spot', 'Επιστροφή χρημάτων από το γήπεδο'],
+  ])('%s: its words in English and Greek', async (type, en, el) => {
+    expect(notificationLabel(type)).toBe(en);
+    await i18n.changeLanguage('el');
+    expect(notificationLabel(type)).toBe(el);
+  });
+});
+
 // N4c-1a: premium_ended and competition_not_premium push now, with a switch
 // each (Panos, 8 December; categories my call), on until switched off.
 describe('premium_ended and competition_not_premium switches', () => {

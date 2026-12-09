@@ -181,6 +181,9 @@ export const NOTIFICATION_DISC_KIND: Record<NotificationType, DiscKind> = {
   account_warned: F,
   booking_cancelled: F,
   booking_cancelled_by_venue: F,
+  // P1d: a filled late-cancelled spot, and a venue's goodwill refund.
+  booking_goodwill_refund: F,
+  booking_late_refund_filled: F,
   booking_pitch_moved: F,
   booking_slot: F,
   booking_spot_lapsed: F,
@@ -320,6 +323,8 @@ export const NOTIFICATION_ICON: Record<NotificationType, NotificationIcon> = {
   debt_settled: look('creditcard.fill', 'positive'),
   // C1: bought credit refunded, on hold, usable again, removed.
   credit_refunded: look('creditcard.fill', 'neutral'),
+  booking_goodwill_refund: look('creditcard.fill', 'positive'),
+  booking_late_refund_filled: look('creditcard.fill', 'positive'),
   credit_on_hold: look('clock.fill', 'warning'),
   credit_released: look('checkmark', 'positive'),
   credit_dispute_lost: look('creditcard.fill', 'danger'),

@@ -359,6 +359,38 @@ describe('CheckoutView (Booking v2)', () => {
     expect(within(box).queryByText(/back to your card/)).toBeNull();
   });
 
+  // P1d (Panos, 8 December): window 2's amount back for a half-pitch share
+  // and for a share paid with credit too.
+  it('"If you pay now" for my half-pitch share: the server’s half amount back', async () => {
+    await render(<CheckoutView {...props()} />);
+    await fireEvent.press(screen.getByTestId('checkout-kind-half'));
+    await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
+    const box = screen.getByTestId('checkout-cancellation');
+    expect(within(box).getByText('€0.50 fee until Thu 26 Nov, 08:00')).toBeTruthy();
+    expect(within(box).getByText('€3.95 back to your card')).toBeTruthy();
+  });
+
+  it('"If you pay now" for my share with credit: the card part and the credit part back', async () => {
+    const quote = quoteV2Fixture();
+    const data = checkoutDataFixture(
+      { ...quote, cancellation_moments: { ...quote.cancellation_moments!, with_credit: { fee_cents: 50, card_back_cents: 95, credit_back_cents: 300 } } },
+      {
+        available_cents: 300,
+        expires_at: '2027-11-01T10:00:00Z',
+        with_credit: {
+          pay_all: { credit_cents: 300, fee_cents: 450, card_cents: 4150 },
+          pay_for_myself: { credit_cents: 300, fee_cents: 45, card_cents: 145 },
+        },
+      },
+    );
+    await render(<CheckoutView {...props(data)} />);
+    await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));
+    await fireEvent.press(screen.getByTestId('checkout-credit'));
+    const box = screen.getByTestId('checkout-cancellation');
+    expect(within(box).getByText('€0.95 back to your card')).toBeTruthy();
+    expect(within(box).getByText('€3.00 back to your credit')).toBeTruthy();
+  });
+
   it('"If you pay now" paying cash: the cash rule, not a card amount', async () => {
     await render(<CheckoutView {...props()} />);
     await fireEvent.press(screen.getByTestId('checkout-who-each-pays'));

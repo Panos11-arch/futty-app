@@ -70,12 +70,20 @@ export type BookingQuoteV2 = {
   demo?: boolean;
 };
 
+/** Window 2's amounts for one way of paying (P1d). */
+export type MomentsBack = Pick<MomentsData, 'fee_cents' | 'card_back_cents' | 'credit_back_cents'>;
+
 /** cancellation_moments_if_paid_now(), as booking_quote_v2 returns it. */
 export type CheckoutMoments = MomentsData & {
   refund_cutoff_hours: number;
   no_credit_refunds: boolean;
   pay_all_fee_cents: number;
   pay_all_card_back_cents: number;
+  /** P1d: a half-pitch share by card. Absent from a server before P1d. */
+  half?: MomentsBack;
+  /** P1d: the caller's own whole-pitch share paid with their credit there;
+   *  null with no credit. Absent from a server before P1d. */
+  with_credit?: MomentsBack | null;
 };
 
 /** One row of venue_free_pitches(): a free pitch or one of the venue's own
@@ -272,10 +280,12 @@ export function losersPayLine(quote: BookingQuoteV2, way: WayToPay | null): stri
 }
 
 /** P1b: which of the server's "If you pay now" amounts fit what the player
- *  picked. The server works them out for the whole pitch by card: the
- *  caller's own share, and paying for everyone. Anything else (a half pitch,
- *  credit, Losers pay) shows the times and the fee per player only, never a
- *  "back" amount the server didn't give; cash shows the cash rule. */
+ *  picked. The server works them out for the whole pitch by card (the
+ *  caller's own share, and paying for everyone) and (P1d) for a half-pitch
+ *  share and the caller's own share paid with credit. Anything else (paying
+ *  for a half's team, Losers pay, whose money is a hold) shows the times and
+ *  the fee per player only, never a "back" amount the server didn't give;
+ *  cash shows the cash rule. */
 export function checkoutMoments(
   m: CheckoutMoments,
   choice: { kind: BookingKind; way: WayToPay | null; cash: boolean; credit: boolean; losersPay: boolean },
@@ -285,8 +295,22 @@ export function checkoutMoments(
   if (payAll && choice.kind === 'whole' && !choice.credit && !choice.losersPay) {
     return { moments: { ...m, fee_cents: m.pay_all_fee_cents, card_back_cents: m.pay_all_card_back_cents }, back: 'money', feePerPlayer: false };
   }
-  const exact = choice.kind === 'whole' && !choice.credit && !choice.losersPay;
-  return { moments: m, back: exact ? 'money' : 'none', feePerPlayer: payAll };
+  const own = !payAll && !choice.losersPay;
+  const back = !own
+    ? undefined
+    : choice.kind === 'half'
+      ? (choice.credit ? undefined : m.half)
+      : choice.credit
+        ? (m.with_credit ?? undefined)
+        : m;
+  if (back) {
+    return {
+      moments: { ...m, fee_cents: back.fee_cents, card_back_cents: back.card_back_cents, credit_back_cents: back.credit_back_cents },
+      back: 'money',
+      feePerPlayer: false,
+    };
+  }
+  return { moments: m, back: 'none', feePerPlayer: payAll };
 }
 
 /** Spec 13's free hour in one line, from the server's numbers: free within

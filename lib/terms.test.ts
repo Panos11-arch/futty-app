@@ -47,7 +47,10 @@ describe('Terms of Use', () => {
       'After that, until the venue’s cutoff, €0.50 is kept and the rest goes back the way you paid: to your card, and any credit you used back to that credit, with its expiry date unchanged. Exactly at the cutoff still counts as before.',
     );
     expect(terms).toContain('the €0.50 is kept from the service fee you paid by card first, then from your cash, and the venue hands back the rest of your cash.');
-    expect(terms).toContain('After the venue’s cutoff, nothing is given back, even if your spot is filled.');
+    // P1d (decided 8 December): a filled late-cancelled spot, a goodwill refund.
+    expect(terms).toContain('After the venue’s cutoff, nothing is given back, unless another player then joins and pays for your spot and nobody else has to pay more: you then get your share back less €0.50, the way you paid. Where several players cancelled late, the first to cancel is refunded first, one for each new player.');
+    expect(terms).toContain('After the venue’s cutoff, the venue may refund one player’s part of the pitch, for example after an injury, the way they paid. The service fee is not refunded.');
+    expect(terms).not.toContain('even if your spot is filled');
     expect(terms).toContain('If the venue cancels, every player gets their whole share back at once: to their card, and any credit used back to that credit.');
     expect(terms).toContain('Cancelling never turns your money into venue credit.');
     expect(terms).toContain('A booking keeps the cancellation rules that applied when it was made.');
