@@ -131,7 +131,7 @@ begin
     format('with its values; got %s', v_note.data);
   assert v_note.data ->> 'venue' = (select name from public.venues where id = v_booking.venue_id), 'and the venue';
   assert (v_note.title, v_note.body) = ('Order refunded', format(
-           'You''re no longer in the game at %s, so your order''s €5.33 is going back to your card.', v_note.data ->> 'venue')),
+           '%s game or spot cancelled: €5.33 back to your card.', v_note.data ->> 'venue')),
     format('today''s English stored as well; got %s', v_note.body);
 end $$;
 
@@ -197,11 +197,11 @@ begin
   select * into v_note from public.notifications n
   where n.profile_id = v_player and n.type = 'venue_order_refunded' and n.data ->> 'orderId' = v_free.id::text;
   assert v_note.data @> '{"variant": "free_hour", "amount_cents": 533, "kept_cents": 0}', format('free hour; got %s', v_note.data);
-  assert v_note.body = format('€5.33 for your order at %s is going back to your card.', v_note.data ->> 'venue'), v_note.body;
+  assert v_note.body = format('€5.33 back to your card for your %s order.', v_note.data ->> 'venue'), v_note.body;
   select * into v_note from public.notifications n
   where n.profile_id = v_player and n.type = 'venue_order_refunded' and n.data ->> 'orderId' = v_fee.id::text;
   assert v_note.data @> '{"variant": "cancel_fee", "amount_cents": 483, "kept_cents": 50}', format('window 2; got %s', v_note.data);
-  assert v_note.body = format('€4.83 for your order at %s is going back to your card. The €0.50 cancellation fee was kept.',
+  assert v_note.body = format('%s order: €4.83 back to your card, €0.50 fee kept.',
                               v_note.data ->> 'venue'), v_note.body;
 end $$;
 

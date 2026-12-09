@@ -129,7 +129,7 @@ begin
   where n.profile_id = v_booker and n.type = 'venue_order_refunded' and n.data ->> 'orderId' = v_order.id::text;
   assert v_note.data @> '{"words": "values", "variant": "venue_refund", "amount_cents": 533, "kept_cents": 0}',
     format('with its values; got %s', v_note.data);
-  assert v_note.body = format('%s refunded your order: €5.33 is going back to your card.', v_note.data ->> 'venue'), v_note.body;
+  assert v_note.body = format('%s refunded your order: €5.33 back to your card.', v_note.data ->> 'venue'), v_note.body;
 end $$;
 
 -- 3. An order refunded in the free hour before the game; the game then goes

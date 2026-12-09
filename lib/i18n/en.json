@@ -1651,19 +1651,19 @@
     "venue_order_refunded": {
       "free_hour": {
         "title": "Order refunded",
-        "body": "{amount} for your order at {venue} is going back to your card."
+        "body": "{amount} back to your card for your {venue} order."
       },
       "cancel_fee": {
         "title": "Order refunded",
-        "body": "{amount} for your order at {venue} is going back to your card. The {kept} cancellation fee was kept."
+        "body": "{venue} order: {amount} back to your card, {kept} fee kept."
       },
       "booking_cancelled": {
         "title": "Order refunded",
-        "body": "You're no longer in the game at {venue}, so your order's {amount} is going back to your card."
+        "body": "{venue} game or spot cancelled: {amount} back to your card."
       },
       "venue_refund": {
         "title": "Order refunded",
-        "body": "{venue} refunded your order: {amount} is going back to your card."
+        "body": "{venue} refunded your order: {amount} back to your card."
       }
     },
     "next_game_lock_screen": {

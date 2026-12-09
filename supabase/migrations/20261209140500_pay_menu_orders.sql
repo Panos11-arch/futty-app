@@ -908,14 +908,14 @@ begin
   if v_order.profile_id is not null then
     select v.name into v_venue_name from public.venues v where v.id = v_order.venue_id;
     v_body := case v_order.refund_reason
-      when 'free_hour' then format('%s for your order at %s is going back to your card.',
+      when 'free_hour' then format('%s back to your card for your %s order.',
                                    public.money_format_euros(v_order.refund_cents), v_venue_name)
-      when 'cancel_fee' then format('%s for your order at %s is going back to your card. The %s cancellation fee was kept.',
-                                    public.money_format_euros(v_order.refund_cents), v_venue_name,
+      when 'cancel_fee' then format('%s order: %s back to your card, %s fee kept.',
+                                    v_venue_name, public.money_format_euros(v_order.refund_cents),
                                     public.money_format_euros(v_order.total_cents - v_order.refund_cents))
-      when 'booking_cancelled' then format('You''re no longer in the game at %s, so your order''s %s is going back to your card.',
+      when 'booking_cancelled' then format('%s game or spot cancelled: %s back to your card.',
                                            v_venue_name, public.money_format_euros(v_order.refund_cents))
-      else format('%s refunded your order: %s is going back to your card.',
+      else format('%s refunded your order: %s back to your card.',
                   v_venue_name, public.money_format_euros(v_order.refund_cents)) end;
     perform public.send_notification(v_order.profile_id, 'venue_order_refunded', jsonb_build_object(
       'title', 'Order refunded',
