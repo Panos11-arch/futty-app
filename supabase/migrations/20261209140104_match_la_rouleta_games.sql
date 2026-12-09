@@ -34,7 +34,9 @@
 -- hour 30), a group game still without a score counts as 0-0 for the table
 -- and the finals only (used_a_score, used_b_score): it isn't written as the
 -- match's result, so captains can still enter the real score for stats, and
--- the finalists don't change. match_jobs_tick (every 15 minutes) runs it.
+-- the finalists don't change. Opening the La Rouleta page from then fills
+-- them at once (la_rouleta_games_view); match_jobs_tick (every 15 minutes)
+-- is the backstop.
 --
 -- A drawn final or third-place game goes to penalties: 3 each, then sudden
 -- death, entered with the score (answer a). log_match_result treats them as
@@ -536,10 +538,16 @@ create trigger matches_la_rouleta_finals
 -- the first one entered, not yet confirmed), the finals once filled,
 -- whether it is waiting for scores, the table and the caller's team. For
 -- whoever can read la_rouleta_detail.
+--
+-- Opened from the finals' start (kickoff + 1 hour 30) with the finals not
+-- filled yet, it fills them first, a missing group score counting as 0-0
+-- (Panos, 9 December), with the same function as match_jobs_tick, which
+-- stays the backstop. Only after the access check, so a stranger never
+-- fills anything; volatile, as it can write.
 create or replace function public.la_rouleta_games_view(p_booking_id uuid)
 returns jsonb
 language plpgsql
-stable
+volatile
 security definer
 set search_path = ''
 as $$
@@ -555,6 +563,13 @@ begin
   -- Panos's access check (P4a): not_found for anyone else. Its venue and
   -- pitches head the page.
   v_detail := public.la_rouleta_detail(p_booking_id);
+  if exists (select 1 from public.la_rouleta_bookings r
+             join public.venue_bookings b on b.id = r.booking_id
+             join public.la_rouleta_games g on g.booking_id = r.booking_id and g.stage = 'final'
+             where r.booking_id = p_booking_id and r.confirmed_at is not null and r.cancelled_at is null
+               and r.finals_filled_at is null and b.status <> 'cancelled' and g.kickoff_at <= now()) then
+    perform public.la_rouleta_fill_finals(p_booking_id, true);
+  end if;
   select * into v_rouleta from public.la_rouleta_bookings where booking_id = p_booking_id;
   select * into v_booking from public.venue_bookings where id = p_booking_id;
 

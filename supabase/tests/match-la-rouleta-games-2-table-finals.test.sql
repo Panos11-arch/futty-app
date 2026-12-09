@@ -14,7 +14,10 @@
 --   7. a group game still without a score at the finals' start (kickoff + 1
 --      hour 30): 0-0 for the table and the finals only (Panos, 9 December);
 --      a real score entered later changes stats, not the finalists or the
---      table.
+--      table;
+--   9. opening the page from the finals' start fills them at once (Panos,
+--      9 December): not a minute before; once only, with the job too; never
+--      for a stranger.
 -- Group games: 1 is 1v2, 2 is 3v4, 3 is 1v3, 4 is 2v4, 5 is 1v4, 6 is 2v3
 -- (the lower slot is side a).
 begin;
@@ -29,6 +32,9 @@ declare
   g public.la_rouleta_games;
 begin
   perform tests.rlg_played(v_booking);
+  -- The finals' start still to come (from it, opening the page fills them, case 9).
+  update public.la_rouleta_games set kickoff_at = now() + interval '1 hour', ends_at = now() + interval '90 minutes'
+  where booking_id = v_booking and round = 4;
   perform tests.rlg_both(v_booking, 1, 2, 0);
   perform tests.rlg_both(v_booking, 2, 1, 1);
   perform tests.rlg_both(v_booking, 3, 3, 1);
@@ -267,6 +273,73 @@ begin
   update public.venue_bookings set status = 'cancelled' where id = v_booking;
   assert public.la_rouleta_finals_tick(now()) = 0, 'nothing filled';
   assert (tests.rlg_game(v_booking, 7)).match_id is null, 'no final';
+end $$;
+
+-- 9. Opening the page from the finals' start fills them at once.
+do $$
+declare
+  v_booking uuid := tests.rlg_confirmed('rlt9');
+  v_player uuid := (tests.rl_team_of(v_booking, 3))[3];
+  v_stranger uuid := tests.create_user('rlt9-stranger@futty.test');
+  v_view jsonb;
+begin
+  perform tests.rlg_played(v_booking);
+  perform tests.rlg_both(v_booking, 1, 2, 0);
+  perform tests.rlg_both(v_booking, 2, 1, 1);
+  perform tests.rlg_both(v_booking, 3, 3, 1);
+  perform tests.rlg_both(v_booking, 4, 0, 2);
+  perform tests.rlg_both(v_booking, 5, 1, 0);
+
+  -- Kickoff + 1:29: the finals start in a minute. Nothing filled.
+  update public.la_rouleta_games set kickoff_at = now() + interval '1 minute', ends_at = now() + interval '31 minutes'
+  where booking_id = v_booking and round = 4;
+  v_view := tests.rlg_view(v_booking, v_player);
+  assert (v_view ->> 'waiting_for_scores')::boolean and not (v_view ->> 'finals_filled')::boolean, 'not before the start';
+  assert (tests.rlg_game(v_booking, 7)).match_id is null, 'no final yet';
+
+  -- A stranger, from the start, on a private La Rouleta: refused, nothing filled.
+  update public.la_rouleta_games set kickoff_at = now() - interval '1 minute', ends_at = now() + interval '29 minutes'
+  where booking_id = v_booking and round = 4;
+  update public.la_rouleta_bookings set is_public = false where booking_id = v_booking;
+  assert tests.error_as(v_stranger, format('select public.la_rouleta_games_view(%L)', v_booking)) like '%not_found%',
+    'a stranger: not found';
+  assert (select finals_filled_at is null from public.la_rouleta_bookings where booking_id = v_booking)
+         and (tests.rlg_game(v_booking, 7)).match_id is null, 'a stranger fills nothing';
+
+  -- Kickoff + 1:31: a player opens the page. Filled at once, game 6 counting 0:0.
+  v_view := tests.rlg_view(v_booking, v_player);
+  assert (v_view ->> 'finals_filled')::boolean and not (v_view ->> 'waiting_for_scores')::boolean, 'filled at once';
+  assert ((tests.rlg_game(v_booking, 6)).used_a_score, (tests.rlg_game(v_booking, 6)).used_b_score) = (0, 0), '0:0 used';
+  assert (select side_a_score is null from public.matches where id = tests.rlg_match(v_booking, 6)), 'not the match''s result';
+  assert tests.rlg_order(v_view) = array[1, 4, 3, 2], format('the table, got %s', v_view -> 'table');
+  assert (select x -> 'home' ->> 'slot' from jsonb_array_elements(v_view -> 'games') x where (x ->> 'game_no')::integer = 7) = '1',
+    'the page shows the final''s teams';
+
+  -- Again, and the job: once only.
+  perform tests.rlg_view(v_booking, v_player);
+  assert public.la_rouleta_finals_tick(now()) = 0, 'the job finds nothing to do';
+  assert (select count(*) from public.la_rouleta_games where booking_id = v_booking and stage <> 'group' and match_id is not null) = 2,
+    'two finals';
+  assert (select count(*) from public.matches m join public.match_sides ms on ms.match_id = m.id
+          where ms.team_id = (tests.rl_team_of(v_booking, 1))[1] and m.kickoff_at = (tests.rlg_game(v_booking, 7)).kickoff_at) = 1,
+    'one final match, not two';
+  assert (select count(*) from public.la_rouleta_table where booking_id = v_booking) = 4, 'one table';
+end $$;
+
+-- 9b. The job first, then the page: still once.
+do $$
+declare
+  v_booking uuid := tests.rlg_confirmed('rlt9b');
+  v_player uuid := (tests.rl_team_of(v_booking, 2))[2];
+  v_final uuid;
+begin
+  perform tests.rlg_played(v_booking);
+  perform tests.rlg_both(v_booking, 1, 2, 0);
+  assert public.la_rouleta_finals_tick(now()) = 1, 'the job fills (5 games 0:0)';
+  v_final := tests.rlg_match(v_booking, 7);
+  perform tests.rlg_view(v_booking, v_player);
+  assert tests.rlg_match(v_booking, 7) = v_final, 'the same final';
+  assert (select count(*) from public.la_rouleta_table where booking_id = v_booking) = 4, 'one table';
 end $$;
 
 rollback;
