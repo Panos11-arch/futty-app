@@ -2350,11 +2350,11 @@
       },
       "by_venue": {
         "title": "Ο αγώνας ακυρώθηκε",
-        "body": "Το γήπεδο {venue} ακύρωσε τον αγώνα σου στο {venue}, {game_fullday} στις {time}. {outcome}"
+        "body": "Το γήπεδο {venue} ακύρωσε τον αγώνα σου, {game_fullday} στις {time}. {outcome}"
       },
       "by_venue_no_amount": {
         "title": "Ο αγώνας ακυρώθηκε",
-        "body": "Το γήπεδο {venue} ακύρωσε τον αγώνα σου στο {venue}, {game_fullday} στις {time}."
+        "body": "Το γήπεδο {venue} ακύρωσε τον αγώνα σου, {game_fullday} στις {time}."
       },
       "by_captain": {
         "title": "Ο αγώνας ακυρώθηκε",

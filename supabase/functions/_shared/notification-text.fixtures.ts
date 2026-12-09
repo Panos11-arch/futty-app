@@ -1291,7 +1291,7 @@ function n4c1e(): Fixture[] {
   const FREE_EL = `Ο αγώνας σου ${EL} ακυρώθηκε. `;
   const GIP_EN = `Your Gipedo Pano game at ${EN} is cancelled. `;
   const GIP_EL = `Ο αγώνας σου (Γήπεδο πάνω) ${EL} ακυρώθηκε. `;
-  const BY = { by_venue: ['Kato Arena', `Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου ${EL}. `],
+  const BY = { by_venue: ['Kato Arena', 'Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου, Σάββατο 5 Δεκ στις 20:00. '],
                by_captain: ['Your captain', `Ο/Η αρχηγός της ομάδας σου ακύρωσε τον αγώνα ${EL}. `],
                by_booker: ['The booker', `Το άτομο που έκανε την κράτηση ακύρωσε τον αγώνα σου ${EL}. `] };
   const CASH_EN = ' Kato Arena hands back €3.00 in cash.';

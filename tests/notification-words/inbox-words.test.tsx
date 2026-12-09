@@ -170,7 +170,7 @@ it('money notices read in Greek on a Greek phone', async () => {
   const view = await show(<NotificationsScreen />, 'light', 1, 1);
   expect(screen.getByText('Ο αγώνας ακυρώθηκε')).toBeTruthy();
   expect(screen.getByText(
-    `Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου στο Kato Arena, Σάββατο 5 Δεκ στις 20:00. Παίρνεις πίσω 10,00${NBSP}€: 6,00${NBSP}€ στην κάρτα σου και 4,00${NBSP}€ στην πίστωσή σου στο Kato Arena.`,
+    `Το γήπεδο Kato Arena ακύρωσε τον αγώνα σου, Σάββατο 5 Δεκ στις 20:00. Παίρνεις πίσω 10,00${NBSP}€: 6,00${NBSP}€ στην κάρτα σου και 4,00${NBSP}€ στην πίστωσή σου στο Kato Arena.`,
   )).toBeTruthy();
   expect(screen.getByText('Γήπεδο πάνω: πληρώνεις το γήπεδο')).toBeTruthy();
   expect(screen.getByText(
