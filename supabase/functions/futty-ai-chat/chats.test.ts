@@ -60,6 +60,7 @@ function fake(replies: ModelResponse[] = [{ stop_reason: 'end_turn', content: [{
   const deps: ChatDeps = {
     modelId: 'claude-sonnet-5-5',
     rules: () => Promise.resolve(SPEC_RULES),
+    language: () => Promise.resolve(null),
     model: (body) => {
       requests.push(structuredClone(body));
       return Promise.resolve(replies[Math.min(requests.length - 1, replies.length - 1)]);

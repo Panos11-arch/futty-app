@@ -28,6 +28,7 @@ function fake(rules: AppRules, replies: ModelResponse[] = [{ stop_reason: 'end_t
     deps: {
       modelId: 'claude-sonnet-5-5',
       rules: () => Promise.resolve(rules),
+      language: () => Promise.resolve(null),
       model: (body) => {
         requests.push(structuredClone(body));
         return Promise.resolve(replies[Math.min(requests.length - 1, replies.length - 1)]);
