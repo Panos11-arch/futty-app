@@ -278,8 +278,8 @@ describe('the player card sheet in Greek', () => {
     await act(async () => {
       await i18n.changeLanguage('el');
     });
-    expect(screen.getByText('Η κάρτα σου δεν φόρτωσε. Δοκίμασε ξανά.')).toBeTruthy();
-    expect(cardLoadFailed()).toBe('Η κάρτα σου δεν φόρτωσε. Δοκίμασε ξανά.');
+    expect(screen.getByText('Δεν ήταν δυνατή η φόρτωση της κάρτας σου. Δοκίμασε ξανά.')).toBeTruthy();
+    expect(cardLoadFailed()).toBe('Δεν ήταν δυνατή η φόρτωση της κάρτας σου. Δοκίμασε ξανά.');
     expect(screen.getByText('Δοκίμασε ξανά')).toBeTruthy();
     // The backdrop sits outside the sheet's modal view, so it's read by its id.
     expect(screen.getByTestId('my-card-backdrop', { includeHiddenElements: true }).props.accessibilityLabel).toBe('Κλείσιμο κάρτας');

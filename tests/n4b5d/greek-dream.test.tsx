@@ -141,7 +141,7 @@ describe.each(CASES)('Dream Team in Greek, %s, %s', (scheme, _label, slider, pho
     await show(<DreamTeamEditScreen />, scheme, slider, phone);
     await fireEvent(screen.getByTestId('dream-team-board'), 'layout', { nativeEvent: { layout: { width: 320, height: 0 } } });
     expectGreekOnly(['Σύνθεση', 'Αυτόματη συμπλήρωση', 'Αποθήκευση', 'DEF: κενό']);
-    expect(screen.getByLabelText('Διάταξη')).toBeTruthy();
+    expect(screen.getByLabelText('Σύστημα')).toBeTruthy();
   });
 
   it('the share link page asks a signed-out player to sign in', async () => {

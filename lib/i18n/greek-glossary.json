@@ -201,6 +201,16 @@
     },
     {
       "en": [
+        "Formation"
+      ],
+      "el": "Σύστημα",
+      "appliesTo": "Football formations (4-4-2, 2-2-1): labels and sentences.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "Never «Διάταξη». match.lineup.formation already says «Σύστημα {formation}»; neuter in sentences («αυτό το σύστημα»)."
+    },
+    {
+      "en": [
         "Left"
       ],
       "el": "Αριστερό",

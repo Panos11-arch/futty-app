@@ -331,7 +331,7 @@ describe('the reading screens', () => {
     await show(<TermsOfUseScreen />, scheme, slider, phoneScale);
     expect(screen.getByText('Τελευταία ενημέρωση: Δεκέμβριος 2026')).toBeTruthy();
     expect(screen.getByText('Αυτοί οι όροι διέπουν τη χρήση του Futty. Δημιουργώντας λογαριασμό, τους αποδέχεστε.')).toBeTruthy();
-    expect(screen.getByText('Οι όροι κρατήσεων και πληρωμών δεν φόρτωσαν. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.')).toBeTruthy();
+    expect(screen.getByText('Δεν ήταν δυνατή η φόρτωση των όρων κρατήσεων και πληρωμών. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.')).toBeTruthy();
     expect(screen.getByText('Δοκιμάστε ξανά')).toBeTruthy();
     expect(screen.getByText('Επικοινωνία')).toBeTruthy();
     expectNotCut('Τελευταία ενημέρωση: Δεκέμβριος 2026');
