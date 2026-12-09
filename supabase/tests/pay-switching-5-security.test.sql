@@ -6,6 +6,8 @@
 --   caller can switch and what each player's pitch part changes by, computed
 --   on the server.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 do $$
 declare

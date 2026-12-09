@@ -11,8 +11,10 @@
 --   * A side with no team adds no teamId key.
 --   * N4c-1d: the keys now include each notice's values and the
 --     "words": "values" marker; tests.nid2_words checks them against the
---     booking and the stored English.
+--     booking and the stored English. N4c-1e2: no_opponent too.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Written before P1a: its bookings keep the old cancellation policy.
 select tests.use_old_cancel_policy();
@@ -339,8 +341,12 @@ begin
   perform tests.set_kickoff(bk, now() + interval '12 hours');
   perform public.booking_side_left(bk, tests.nid2('cap_d'));
   v_where := format($w$ n.data ->> 'bookingId' = %L $w$, bk);
-  n := tests.nid2_check(tests.nid2('cap_a'), 'no_opponent', tests.nid2('d'), 'bookingId,teamId', 'inside 24 hours', v_where);
+  -- N4c-1e2: no_opponent now carries its values too.
+  n := tests.nid2_check(tests.nid2('cap_a'), 'no_opponent', tests.nid2('d'),
+                        'amount_cents,bookingId,cutoff_minutes,game_fullday,name,play_clause,teamId,time,variant,venue,words',
+                        'inside 24 hours', v_where);
   assert n.title = 'No opponent any more', 'words unchanged';
+  perform tests.nid2_words(n, 'any_more');
   n := tests.nid2_check(tests.nid2('cap_a'), 'opposition_left', tests.nid2('d'),
                         'bookingId,game_fullday,name,teamId,time,variant,venue,words', 'inside 24 hours, also left', v_where);
   perform tests.nid2_words(n, 'invite_open');

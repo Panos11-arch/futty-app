@@ -13,6 +13,8 @@
 --   Decision 2 (Panos, 29 November): a player with no level counts as 4.0 and
 --      the team level is provisional.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 

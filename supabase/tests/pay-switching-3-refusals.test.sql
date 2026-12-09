@@ -5,6 +5,8 @@
 --   6 v 6 only where the venue allows it and on 5-a-side pitches; once per
 --   booking; never a Gipedo Pano booking or another format.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- The cutoff: refused 1 minute after it (5h59m before kickoff), allowed at it.
 do $$

@@ -1875,11 +1875,32 @@
         "refund_card": "You get {card} back to your card.",
         "refund_credit_cash": "You get {credit} back to your credit at {venue}. {venue} hands back {cash} in cash.",
         "refund_credit": "You get {credit} back to your credit at {venue}.",
-        "refund_cash": "{venue} hands back {cash} in cash."
+        "refund_cash": "{venue} hands back {cash} in cash.",
+        "released_cash": "Your payment hold was released, so you won't be charged. {venue} hands back {cash} in cash."
       },
       "hold": {
         "taken": "{amount} was taken from your hold for {venue} on {game_fullday} at {time}.",
         "expired": "Your hold for {venue} on {game_fullday} at {time} had expired, so you owe {amount}."
+      },
+      "play": {
+        "pay_more": "Pay the whole pitch and play for {amount} more",
+        "losers_pay_all": "Play it as a whole pitch (your {taken} hold is the payment)",
+        "losers_each": "Play it as a whole pitch (each player pays {player} from his hold, and your {guarantee} guarantee covers unpaid spots)"
+      },
+      "pitch": {
+        "on_pitch": " on {pitch_name}"
+      },
+      "bench": {
+        "bench_pay_all": " You're on the bench.",
+        "bench": " You're on the bench and pay an equal share."
+      },
+      "money": {
+        "paid_in_full": " The booking is paid in full, so no money changes.",
+        "back_when_taken": " You get {amount} back to your card when your payment is taken.",
+        "credit": " You get {amount} credit at {venue}.",
+        "credit_when_taken": " You get {amount} credit at {venue} when your payment is taken.",
+        "pay_more": " You'll pay {amount} more after the match.",
+        "cash_now": " You now pay {amount} in cash at the venue."
       }
     },
     "match_result_submitted": {
@@ -2447,6 +2468,30 @@
     "no_opponent_reminder": {
       "title": "Choose for your game",
       "body": "Still no opponent for your game at {venue} on {game_fullday} at {time}. Pay the whole pitch and play for {amount} more, or cancel free. If you don't choose by {cutoff} before kickoff, it's cancelled free."
+    },
+    "no_opponent": {
+      "yet": {
+        "title": "No opponent yet",
+        "body": "Nobody has taken on your game at {venue} on {game_fullday} at {time}. {play}, or cancel free and everyone gets their money back. If you don't choose by {cutoff} before kickoff, it's cancelled free."
+      },
+      "any_more": {
+        "title": "No opponent any more",
+        "body": "{name} cancelled their side of {venue} on {game_fullday} at {time}. {play}, or cancel free and everyone gets their money back. If you don't choose by {cutoff} before kickoff, it's cancelled free."
+      }
+    },
+    "booking_switched": {
+      "removed": {
+        "title": "Now {per_side} v {per_side}",
+        "body": "{name} switched your game on {game_padday} at {time} to {per_side} v {per_side}{pitch} and took you off it. {outcome}"
+      },
+      "stays_refund": {
+        "title": "Now {per_side} v {per_side}",
+        "body": "{name} switched your game on {game_padday} at {time} to {per_side} v {per_side}{pitch}.{bench} {outcome}"
+      },
+      "stays": {
+        "title": "Now {per_side} v {per_side}",
+        "body": "{name} switched your game on {game_padday} at {time} to {per_side} v {per_side}{pitch}.{bench}{money}"
+      }
     },
     "cash_unpaid_prompt": {
       "responsible": {

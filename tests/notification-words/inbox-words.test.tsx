@@ -183,6 +183,42 @@ it('money notices read in Greek on a Greek phone', async () => {
   await view.unmount();
 });
 
+// N4c-1e2: a switch with a refund (bench, card, credit and cash) and a Losers
+// pay no_opponent on a Greek phone: each clause built from the notice's values.
+it('switch and no-opponent notices read in Greek on a Greek phone', async () => {
+  await act(() => i18n.changeLanguage('el'));
+  const label = { venue: 'Kato Arena', game_fullday: '2026-12-05', time: '20:00' };
+  ready(
+    note('s1', '2026-11-30T09:52:00Z', {
+      type: 'booking_switched',
+      title: 'Now 5 v 5',
+      body: "Maria switched your game on Sat 05 Dec at 20:00 to 5 v 5 on Pitch 1. You're on the bench and pay an equal share. You get €1.50 back: €1.00 to your card and €0.50 to your credit at Kato Arena. Kato Arena hands back €1.50 in cash.",
+      data: { words: 'values', bookingId: 'b1', playersPerSide: 5, creditCents: 300, removed: null, variant: 'stays_refund',
+              name: 'Maria', game_padday: '2026-12-05', time: '20:00', per_side: 5, pitch_clause: 'on_pitch',
+              pitch_name: 'Pitch 1', bench_clause: 'bench', outcome_clause: 'refund_card_credit_cash', back_cents: 150,
+              card_cents: 100, credit_cents: 50, cash_cents: 150, venue: 'Kato Arena' },
+    }),
+    note('s2', '2026-11-30T09:40:00Z', {
+      type: 'no_opponent',
+      title: 'No opponent yet',
+      body: "Nobody has taken on your game at Kato Arena on Saturday 05 Dec at 20:00. Play it as a whole pitch (your €44.50 hold is the payment), or cancel free and everyone gets their money back. If you don't choose by 6 hours before kickoff, it's cancelled free.",
+      data: { words: 'values', bookingId: 'b2', variant: 'yet', play_clause: 'losers_pay_all', taken_cents: 4450,
+              cutoff_minutes: 360, ...label },
+    }),
+  );
+  const view = await show(<NotificationsScreen />, 'light', 1, 1);
+  expect(screen.getByText('Τώρα 5x5')).toBeTruthy();
+  expect(screen.getByText(
+    `Maria άλλαξε τον αγώνα σου, Σάβ 5 Δεκ στις 20:00, σε 5x5 στο Pitch 1. Είσαι στον πάγκο και πληρώνεις ίσο μερίδιο. Παίρνεις πίσω 1,50${NBSP}€: 1,00${NBSP}€ στην κάρτα σου και 0,50${NBSP}€ στην πίστωσή σου στο Kato Arena. Το γήπεδο Kato Arena σου επιστρέφει 1,50${NBSP}€ σε μετρητά.`,
+  )).toBeTruthy();
+  expect(screen.getByText('Δεν υπάρχει ακόμα αντίπαλη ομάδα')).toBeTruthy();
+  expect(screen.getByText(
+    `Καμία ομάδα δεν έχει αναλάβει ακόμα τον αγώνα σου στο Kato Arena, Σάββατο 5 Δεκ στις 20:00. Παίξε τον σε όλο το γήπεδο (η δέσμευση 44,50${NBSP}€ στην κάρτα σου είναι η πληρωμή) ή ακύρωσέ τον δωρεάν και όλοι παίρνουν πίσω τα χρήματά τους. Αν δεν επιλέξεις έως 6 ώρες πριν από την έναρξη, ακυρώνεται δωρεάν.`,
+  )).toBeTruthy();
+  expect(screen.queryByText(/Now 5 v 5|€44\.50/)).toBeNull();
+  await view.unmount();
+});
+
 it('switches language live, with no reload', async () => {
   ready(note('c1', '2026-11-30T09:52:00Z'));
   const view = await show(<NotificationsScreen />, 'light', 1, 1);

@@ -9,6 +9,8 @@
 --   * my_publishable_bookings: the caller's games he can publish or unpublish.
 --   * Opposition posts close 24 hours before kickoff (booking_no_opponent_due).
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 

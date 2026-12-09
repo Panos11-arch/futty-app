@@ -3,6 +3,8 @@
 -- (docs/specs/13-payments-bookings.md "Switching after booking" and
 -- "Venue-offered players": "He takes a spot").
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 create or replace function tests.audit_6v6(p_owner uuid, p_label text)
 returns public.venue_bookings

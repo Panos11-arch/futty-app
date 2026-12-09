@@ -2818,7 +2818,7 @@ $$;
 -- *_longdate, *_weekday (to_char, as the English words are), *_minutes
 -- (rule_duration_words), *_code, *_clause (built last, from the other
 -- values), the format (N4c-FMT) and the plural count. null when the type or
--- variant has no words.
+-- variant has no words. N4c-1e2: *_padday ('Dy DD Mon', booking_switched).
 create or replace function tests.words_en(p_type text, p_data jsonb)
 returns jsonb
 language plpgsql
@@ -2851,6 +2851,8 @@ begin
       v_params := v_params || jsonb_build_object(v_key, to_char(v_text::date, 'FMDay DD Mon'));
     elsif v_key like '%\_longdate' then
       v_params := v_params || jsonb_build_object(v_key, to_char(v_text::date, 'FMDay FMDD FMMonth'));
+    elsif v_key like '%\_padday' then
+      v_params := v_params || jsonb_build_object(v_key, to_char(v_text::date, 'Dy DD Mon'));
     elsif v_key like '%\_weekday' then
       v_params := v_params || jsonb_build_object(v_key, to_char(v_text::date, 'Dy'));
     elsif v_key like '%\_minutes' then
@@ -2924,7 +2926,9 @@ begin
   when (new.type in ('guarantee_hold_failed', 'top_up_charged', 'debt_created', 'debt_settled', 'guarantee_charged',
                      'booking_cancelled', 'cancellation_fee_failed', 'match_payment_due', 'gipedo_no_opponent',
                      'gipedo_settled', 'venue_condition_warning', 'no_opponent_reminder', 'cash_unpaid_prompt',
-                     'short_game_warning', 'credit_refunded', 'credit_on_hold', 'credit_dispute_lost'))
+                     'short_game_warning', 'credit_refunded', 'credit_on_hold', 'credit_dispute_lost',
+                     -- N4c-1e2
+                     'no_opponent', 'booking_switched'))
   execute function tests.words_guard_check();
 end;
 $$;

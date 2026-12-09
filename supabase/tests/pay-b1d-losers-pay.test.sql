@@ -19,6 +19,8 @@
 --     €1 per player from each player's own hold, the rest released.
 --   * No opponent: "Cancel free" releases everything.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Written before P1a: its bookings keep the old cancellation policy.
 select tests.use_old_cancel_policy();

@@ -21,6 +21,8 @@
 -- Every booking still balances, Pitch 1 stays the game's and Pitch 2 can be
 -- booked at once.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- A €100 7-a-side booking on Pitch 1 + 2 (the venue's combination), 5-a-side
 -- €60, the booker and p_others players joined in order (those in p_premium
