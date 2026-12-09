@@ -4162,6 +4162,25 @@
       "player_in_debt": "Settle what you owe first.",
       "team_cancel_closed": "This La Rouleta is confirmed, so your team can't cancel.",
       "generic": "Something went wrong. Try again."
+    },
+    "games": {
+      "row": "Games and table",
+      "live": "Live",
+      "round": "Round {number}",
+      "minute": "{minute}’",
+      "next": "Next",
+      "thirdPlace": "Third place",
+      "waitingForScores": "Waiting for scores",
+      "place1": "1st",
+      "place2": "2nd",
+      "place3": "3rd",
+      "place4": "4th",
+      "table": "Table",
+      "gd": "GD",
+      "notConfirmed": "Not confirmed yet",
+      "loadError": "Couldn’t load the games.",
+      "noGames": "No games yet",
+      "cancelled": "La Rouleta cancelled"
     }
   },
   "venueMoney": {

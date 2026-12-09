@@ -110,7 +110,9 @@ begin
                                        'ratings', 0, 'levels', 0, 'power_ranking', 0, 'team_of_the_week', 0,
                                        'streak_badges', 0,
                                        'opponent_matching', jsonb_build_object('expired', 0, 'completed', 0, 'lapsed', 0,
-                                                                               'offered', 0)),
+                                                                               'offered', 0),
+                                       -- P4b: La Rouleta finals filled at their start.
+                                       'la_rouleta_finals', 0),
     format('nothing to do the second time, got %s', v_second);
   assert (select count(*)::text || string_agg(id || status || coalesce(confirmed_at::text, '') || updated_at, ',' order by id)
           from public.matches) is not null;

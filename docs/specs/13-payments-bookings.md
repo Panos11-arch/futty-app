@@ -596,6 +596,8 @@ The name is "La Rouleta" (Panos, 7 December; first called Americano).
   - A drawn final or third-place game goes to penalties: 3 each, then sudden death, entered with the score, as tournament knockouts.
   - Teams level after round 3: the league order (points, goal difference, goals scored, head-to-head, then team name).
   - Both captains enter scores as usual. A score counts for filling the finals as soon as either captain enters it; until all 6 group scores are in, the page shows "Waiting for scores". A later dispute can change the stats, not who played the final.
+  - **Which score counts (Panos, 9 December):** each group game uses its confirmed score if it has one, otherwise the first score entered, whichever captain entered it. Once all 6 have one, the finals are filled and never change, and the table that decided them stays as it was; a later different score or dispute changes only levels, rankings and stats.
+  - **A missing score (Panos, 9 December):** at the finals' start (kickoff + 1 hour 30), a group game still without a score counts as 0–0, and the finals fill from the table. The 0–0 is used only for the table and the finals, not written as the game's result: captains can still enter the real score afterwards for stats, and the finalists don't change. Opening the La Rouleta page from the finals' start fills them at once (for anyone who can see it); the 15-minute match job fills them otherwise.
   - Results count for levels, rankings and stats.
   - Premium is checked only when a player books or joins: no grace period or drop-off, as it is one game already paid for.
 - **Booking and money (P4a, decided by Panos, 9 December):**

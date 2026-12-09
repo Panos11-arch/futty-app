@@ -102,6 +102,9 @@ export type BookingDetailViewProps = {
   /** The weather strip for the game's hours (P11). Shown while the game is
    *  still to come; nothing renders until one is passed in. */
   weather?: ReactNode;
+  /** P4b: a confirmed La Rouleta's "Games and table" row (the screen gives
+   *  it only then). Shown under the weather unless the booking is cancelled. */
+  laRouleta?: ReactNode;
   /** P6e: the booker accepts or declines a venue's offered player, or
    *  removes an accepted one. Each resolves to an error message, or null. */
   onAnswerVenuePlayer?: (offerId: string, accept: boolean) => Promise<string | null>;
@@ -187,6 +190,7 @@ function BookingDetailReady({
   onGipedoChoose,
   onSwitch,
   weather,
+  laRouleta,
   onAnswerVenuePlayer,
   onRemoveVenuePlayer,
   playerRequest,
@@ -462,6 +466,8 @@ function BookingDetailReady({
         {deadline ? <Banner tone="warning" message={deadline} /> : null}
 
         {live && weather ? <View testID="booking-weather">{weather}</View> : null}
+
+        {!cancelled && laRouleta ? <View testID="booking-la-rouleta">{laRouleta}</View> : null}
 
         {/* Quick actions: only the ones this screen has (no Find opponent
             circle: it's the green pill in Fill the game). */}

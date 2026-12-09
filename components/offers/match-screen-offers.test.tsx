@@ -22,6 +22,8 @@ jest.mock('expo-router', () => ({
   useFocusEffect: () => undefined,
   useLocalSearchParams: () => ({ id: 'm1' }),
 }));
+// P4b: a La Rouleta game's row is tested in tests/match/match-page-screen.test.tsx.
+jest.mock('@/lib/match/use-match-la-rouleta', () => ({ useMatchLaRouleta: () => null }));
 jest.mock('@/lib/match/use-match-result', () => ({
   useResultMatch: () => ({ status: 'ready', match: mockMatch, viewerId: 'viewer', reload: jest.fn() }),
 }));

@@ -32,6 +32,9 @@
 // for results ("4 : 0"), the match's status as a small pill (the same words
 // as a match row) and the day, time, venue and format as translucent pills.
 // Every section below is a white card with its existing title.
+//
+// P4b: a La Rouleta game has a "Games and table" row under the hero that
+// opens its La Rouleta page (the round, the finals and the table).
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -59,6 +62,7 @@ import { PostMatchOffers } from '@/components/offers/post-match-offers';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { ListRow } from '@/components/ui/list-row';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
@@ -73,6 +77,7 @@ import { canBalanceTeams } from '@/lib/match/levels';
 import { lineupEditable, motmView, playedMatch, sideOf, writerSides, type MatchPage } from '@/lib/match/page';
 import { useFormationPresets, useMatchPage, useMatchRoster } from '@/lib/match/use-match-page';
 import { captainSideOf } from '@/lib/match/result';
+import { useMatchLaRouleta } from '@/lib/match/use-match-la-rouleta';
 import { useMatchLog } from '@/lib/match/use-match-log';
 import { useResultMatch } from '@/lib/match/use-match-result';
 import { scoreEntered } from '@/lib/post-match-offers';
@@ -202,6 +207,7 @@ function MatchPageScreen() {
   const log = useMatchLog(member ? matchId : undefined);
   const logData = log.status === 'ready' ? log.log : null;
   const presets = useFormationPresets(member && pageData && lineupEditable(pageData, now) ? pageData.playersPerSide : null);
+  const rouleta = useMatchLaRouleta(matchId);
 
   const { reload } = result;
   const { reload: reloadPage } = page;
@@ -282,6 +288,16 @@ function MatchPageScreen() {
     content = (
       <View style={styles.stack}>
         <MatchHero data={hero} testID={scoreShown ? (match ? SCORE_IDS.member : SCORE_IDS.stranger).testID : undefined} />
+        {rouleta ? (
+          <ListRow
+            variant="pill"
+            title={t('laRouleta.games.row')}
+            leading={{ icon: 'trophy.fill' }}
+            chevron
+            onPress={() => router.push({ pathname: '/la-rouleta-games', params: { bookingId: rouleta.bookingId } })}
+            testID="match-la-rouleta-row"
+          />
+        ) : null}
         {iPlayed ? (
           <Text variant="caption" tone="inkMuted" testID="match-you-played">
             {t('match.page.youPlayed')}

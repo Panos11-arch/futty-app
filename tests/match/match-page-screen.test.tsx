@@ -29,6 +29,9 @@ jest.mock('expo-router', () => {
     },
   };
 });
+// P4b: which La Rouleta the match is a game of (null: none).
+let mockRouleta: { bookingId: string; stage: string } | null = null;
+jest.mock('@/lib/match/use-match-la-rouleta', () => ({ useMatchLaRouleta: () => mockRouleta }));
 jest.mock('@/lib/match/use-match-result', () => ({
   useResultMatch: () => ({ ...mockResult, viewerId: mockViewer, reload: mockReload }),
 }));
@@ -69,6 +72,7 @@ const confirmedResult = () =>
   mockResultMatch({ status: 'confirmed', scores: [2, 1], submission: { response: 'accepted' } });
 
 beforeEach(() => {
+  mockRouleta = null;
   mockReload.mockReset();
   mockReloadPage.mockReset();
   mockViewer = 'booker';
@@ -451,5 +455,28 @@ describe('Match page: banner ad (G4a, after the game only)', () => {
     mockPage = { status: 'error', message: 'boom' };
     await render(<MatchScreen />);
     expect(screen.queryByTestId('match-ad')).toBeNull();
+  });
+});
+
+describe('Match page: a La Rouleta game (P4b)', () => {
+  beforeEach(() => {
+    mockViewer = 'stranger';
+    mockResult = { status: 'ready', match: null };
+    mockPage = { status: 'ready', page: mockMatchPage({}) };
+  });
+
+  it('shows "Games and table", which opens the La Rouleta page with its booking', async () => {
+    mockRouleta = { bookingId: 'b-rl', stage: 'group' };
+    await render(<MatchScreen />);
+    const row = screen.getByTestId('match-la-rouleta-row');
+    expect(row).toHaveTextContent('Games and table');
+    expect(row.props.accessibilityRole).toBe('button');
+    await fireEvent.press(row);
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/la-rouleta-games', params: { bookingId: 'b-rl' } });
+  });
+
+  it('no row for any other match', async () => {
+    await render(<MatchScreen />);
+    expect(screen.queryByTestId('match-la-rouleta-row')).toBeNull();
   });
 });
