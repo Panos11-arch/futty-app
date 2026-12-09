@@ -246,6 +246,22 @@ describe('Greek glossary guard on fixtures', () => {
     expect(breaksOf({ 'other.bot': 'Bot' }, { 'other.bot': 'Η/Υ' })).toEqual(['other.bot term']);
   });
 
+  it.each([
+    ['5-a-side', '5x5'],
+    ['6-a-side', '6x6'],
+    ['7-a-side', '7x7'],
+    ['9-a-side', '9x9'],
+    ['11-a-side', '11x11'],
+  ])('reads %s as «%s» and no other format', (english, greek) => {
+    expect(breaksOf({ k: english }, { k: greek })).toEqual([]);
+    expect(breaksOf({ k: english }, { k: greek === '5x5' ? '7x7' : '5x5' })).toEqual(['k term']);
+  });
+
+  it('names who decided, never a step', () => {
+    const sources = [...GLOSSARY.terms, ...GLOSSARY.patterns, ...GLOSSARY.banned].map((e) => e.decidedBy);
+    expect(sources.filter((s) => /step|plan/i.test(s))).toEqual([]);
+  });
+
   it('fails an old load error and passes the new one', () => {
     expect(breaksOf({ k: 'Couldn’t load your team.' }, { k: 'Δεν φορτώθηκε η ομάδα σου.' })).toEqual(['k loadError']);
     expect(breaksOf({ k: "Couldn't load reviews." }, { k: 'Δεν ήταν δυνατή η φόρτωση των κριτικών.' })).toEqual([]);
