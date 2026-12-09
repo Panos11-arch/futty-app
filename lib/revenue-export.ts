@@ -10,6 +10,7 @@
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 
+import { t } from '@/lib/i18n';
 import { buildPayoutsCsv, type PayoutsExport } from '@/lib/money/payouts-csv';
 import { buildRevenueCsv, type RevenueExport } from '@/lib/money/revenue-csv';
 import {
@@ -27,16 +28,18 @@ export type ExportResult = { status: 'shared' } | { status: 'changed' } | { stat
 const CSV_UTI = 'public.comma-separated-values-text';
 
 // Builds the file (refused when its totals aren't its rows), writes it to
-// the cache and opens the share sheet.
+// the cache and opens the share sheet. The file itself stays in English for
+// accountants (N4b-6b, Dimitris, 9 December); only what the screen says is
+// in the app's language.
 async function shareCsv(build: () => string, fileName: string, dialogTitle: string): Promise<ExportResult> {
   let csv: string;
   try {
     csv = build();
   } catch {
-    return { status: 'error', message: "The export didn't match its totals. Try again." };
+    return { status: 'error', message: t('venueMoney.export.notMatching') };
   }
   if (!(await Sharing.isAvailableAsync())) {
-    return { status: 'error', message: "Sharing isn't available on this phone." };
+    return { status: 'error', message: t('venueMoney.export.noSharing') };
   }
 
   try {
@@ -45,7 +48,7 @@ async function shareCsv(build: () => string, fileName: string, dialogTitle: stri
     file.write(csv);
     await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', UTI: CSV_UTI, dialogTitle });
   } catch {
-    return { status: 'error', message: "The file couldn't be shared. Try again." };
+    return { status: 'error', message: t('venueMoney.export.shareFailed') };
   }
   return { status: 'shared' };
 }
@@ -60,7 +63,7 @@ export async function exportRevenueCsv(
   if (error || !data) return { status: 'error', message: describeMoneyError(error?.message ?? '') };
   const exported = data as RevenueExport;
   if (!sameRevenue(onScreen, exported)) return { status: 'changed' };
-  return shareCsv(() => buildRevenueCsv(exported), `futty-revenue-${exported.from}-${exported.to}.csv`, 'Revenue CSV');
+  return shareCsv(() => buildRevenueCsv(exported), `futty-revenue-${exported.from}-${exported.to}.csv`, t('venueMoney.export.revenueTitle'));
 }
 
 /** The payouts sent in the period (Cyprus dates), one line per payout and
@@ -69,5 +72,5 @@ export async function exportPayoutsCsv(venueId: string, period: Period, day: str
   const { data, error } = await fetchPayoutsExport(venueId, period, day);
   if (error || !data) return { status: 'error', message: describeMoneyError(error?.message ?? '') };
   const exported = data as PayoutsExport;
-  return shareCsv(() => buildPayoutsCsv(exported), `futty-payouts-${exported.from}-${exported.to}.csv`, 'Payouts CSV');
+  return shareCsv(() => buildPayoutsCsv(exported), `futty-payouts-${exported.from}-${exported.to}.csv`, t('venueMoney.export.payoutsTitle'));
 }

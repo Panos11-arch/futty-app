@@ -10,8 +10,9 @@
 import type { RevenueAppFee, RevenueExport, RevenueSource, RevenueSourceTotals, RevenueTotals } from '@/lib/money/revenue-csv';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
-import { addDays, cyprusToday, describeVenueError } from '@/lib/venue-today';
-import { greekDayLabel, relativeDayLabel } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
+import { formatDate, greekDayLabel, relativeDayLabel, tCount } from '@/lib/i18n/format';
+import { addDays, cyprusToday, describeVenueError, sourceLabel } from '@/lib/venue-today';
 
 // ---- Types: as the server returns them -----------------------------------
 
@@ -280,12 +281,16 @@ export function sameRevenue(
   });
 }
 
+/** "10 players", "1 player": how many players Futty's fee is for. */
+export function playersLabel(count: number): string {
+  return tCount('venueMoney.players', count);
+}
+
 /** F1: "Futty fee · 10 players" and "-€0.50" for the period, as the server
  *  sent it; null when there is none. */
 export function appFeeSummary(fee: RevenueAppFee | undefined): { label: string; amount: string } | null {
   if (!fee || fee.cents <= 0) return null;
-  const players = fee.players === 1 ? '1 player' : `${fee.players} players`;
-  return { label: `Futty fee · ${players}`, amount: formatEuros(-fee.cents) };
+  return { label: t('venueMoney.futtyFee', { players: playersLabel(fee.players) }), amount: formatEuros(-fee.cents) };
 }
 
 // ---- Cyprus dates ----------------------------------------------------------
@@ -326,19 +331,18 @@ export function canStepForward(period: Period, day: string, today: string): bool
   return periodStart(period, day) < periodStart(period, today);
 }
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
-/** '2027-01-01' -> 'Fri 1 Jan 2027'. */
+/** '2027-01-01' -> 'Fri 1 Jan 2027'. English names its days and months from
+ *  the words files ("Sep", not Intl's "Sept"), as 6a's day board does. */
 export function formatDay(day: string): string {
   const greek = greekDayLabel(day, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   if (greek) return greek;
   const date = dayToUtc(day);
-  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  return t('venueMoney.shared.dayWithYear', {
+    weekday: t(`venueToday.days.${date.getUTCDay()}`),
+    day: date.getUTCDate(),
+    month: t(`venueToday.months.${date.getUTCMonth()}`),
+    year: date.getUTCFullYear(),
+  });
 }
 
 /** The period's title, from the dates the server says it covers. */
@@ -347,11 +351,9 @@ export function periodLabel(period: Period, from: string, to: string, today: str
     const relative = from <= today ? relativeDayLabel(from, today) : null;
     return relative ?? formatDay(from);
   }
-  if (period === 'week') return `${formatDay(from)} – ${formatDay(to)}`;
-  const greek = greekDayLabel(from, { month: 'long', year: 'numeric' });
-  if (greek) return greek;
-  const date = dayToUtc(from);
-  return `${MONTH_NAMES[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+  if (period === 'week') return t('venueMoney.shared.weekRange', { from: formatDay(from), to: formatDay(to) });
+  // "November 2026", "Νοέμβριος 2026": the calendar month, read in UTC.
+  return formatDate(new Date(`${from}T00:00:00Z`), { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** The bookings list's longest range, both ends counted (decided 14 November). */
@@ -379,109 +381,90 @@ export function checkRange(from: string, to: string): string | null {
 
 export const REVENUE_SOURCES: RevenueSource[] = ['app_card', 'app_cash', 'walk_in', 'phone'];
 
+// N4b-6b: each word is a key under venueMoney (venueToday's for walk-in,
+// phone and app, which the day board already says).
+
 export function revenueSourceLabel(source: RevenueSource): string {
   switch (source) {
     case 'app_card':
-      return 'App card';
+      return t('venueMoney.sources.appCard');
     case 'app_cash':
-      return 'App cash';
+      return t('venueMoney.sources.appCash');
     case 'walk_in':
-      return 'Walk-in';
     case 'phone':
-      return 'Phone';
+      return sourceLabel(source);
   }
 }
 
 export function bookingSourceLabel(source: BookingSource): string {
-  switch (source) {
-    case 'app':
-      return 'App';
-    case 'walk_in':
-      return 'Walk-in';
-    case 'phone':
-      return 'Phone';
-  }
+  return source === 'app' ? t('venueToday.kinds.app') : sourceLabel(source);
 }
 
 export function bookingStatusLabel(status: BookingStatus): string {
   switch (status) {
     case 'pending_payment':
-      return 'Waiting for payment';
+      return t('venueMoney.statuses.pendingPayment');
     case 'confirmed':
-      return 'Confirmed';
+      return t('venueMoney.statuses.confirmed');
     case 'cancelled':
-      return 'Cancelled';
+      return t('venueMoney.statuses.cancelled');
   }
 }
+
+const DEBT_REASON_KEYS: Record<string, string> = {
+  unpaid_share: 'unpaidShare',
+  cash_unpaid: 'cashUnpaid',
+  top_up_failed: 'topUpFailed',
+  guarantee_not_held: 'guaranteeNotHeld',
+  cancellation_fee: 'cancellationFee',
+  gipedo_hold_expired: 'gipedoHoldExpired',
+};
 
 export function debtReasonLabel(reason: string): string {
-  switch (reason) {
-    case 'unpaid_share':
-      return 'Unpaid share';
-    case 'cash_unpaid':
-      return 'Cash not paid';
-    case 'top_up_failed':
-      return 'Top-up not paid';
-    case 'guarantee_not_held':
-      return 'Guarantee not held';
-    case 'cancellation_fee':
-      return 'Cancellation fee';
-    case 'gipedo_hold_expired':
-      return 'Gipedo Pano hold expired';
-    default:
-      return 'Unpaid';
-  }
+  return t(`venueMoney.debtReasons.${DEBT_REASON_KEYS[reason] ?? 'unpaid'}`);
 }
 
-/** A player's share in a booking, in a word. */
+const SHARE_STATUS_KEYS: Record<string, string> = {
+  pending: 'pending',
+  authorized: 'authorized',
+  paid: 'paid',
+  covered: 'covered',
+  credited: 'credited',
+  refunded: 'refunded',
+  refund_due: 'refundDue',
+  forfeited: 'forfeited',
+  expired: 'expired',
+  cancelled: 'cancelled',
+};
+
+/** A player's share in a booking, in a word; a state the app doesn't know
+ *  shows as the server sent it. */
 export function shareStatusLabel(status: string): string {
-  switch (status) {
-    case 'pending':
-      return 'paying';
-    case 'authorized':
-      return 'held';
-    case 'paid':
-      return 'paid';
-    case 'covered':
-      return 'covered by the booker';
-    case 'credited':
-      return 'left with credit';
-    case 'refunded':
-      return 'refunded';
-    case 'refund_due':
-      return 'refund due';
-    case 'forfeited':
-      return 'forfeited';
-    case 'expired':
-      return 'expired';
-    case 'cancelled':
-      return 'left';
-    default:
-      return status;
-  }
+  const key = SHARE_STATUS_KEYS[status];
+  return key ? t(`venueMoney.shareStatuses.${key}`) : status;
 }
 
 /** P6e: a player's final no-shows at this venue, as the server counted them. */
 export function noShowsLine(count: number): string {
-  return `No-shows here: ${count}`;
+  return tCount('venueMoney.noShows', count);
 }
 
 /** The server's refusal, in words staff can act on. */
 export function describeMoneyError(code: string): string {
   switch (code) {
     case 'range_too_long':
-      return `Pick a range of ${MAX_RANGE_DAYS} days or less.`;
+      return t('venueMoney.errors.rangeTooLong', { days: MAX_RANGE_DAYS });
     case 'range_backwards':
     case 'invalid_range':
-      return 'Pick an end date on or after the start date.';
+      return t('venueMoney.errors.rangeBackwards');
     case 'debt_settled':
-      return 'This debt is already settled.';
+      return t('venueMoney.errors.debtSettled');
     case 'debt_not_found':
-      return 'That debt is gone.';
+      return t('venueMoney.errors.debtNotFound');
     case 'customer_not_found':
-      return 'This customer isn’t one of yours.';
+      return t('venueMoney.errors.customerNotFound');
     case 'revenue_changed':
-      return 'Revenue changed. Check the new totals and export again.';
+      return t('venueMoney.errors.revenueChanged');
     default:
       return describeVenueError(code);
   }

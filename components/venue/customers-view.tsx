@@ -9,22 +9,24 @@ import { ScrollView, StyleSheet } from 'react-native';
 import { Banner, EmptyState, ListRow, SkeletonBlock } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import { describeMoneyError, fetchCustomers, formatDay, type CustomerKind, type CustomerListItem } from '@/lib/venue-money';
 
 function count(n: number) {
-  return n === 1 ? '1 booking' : `${n} bookings`;
+  return tCount('venueToday.dashboard.bookings', n);
 }
 
 function lines(c: CustomerListItem): string {
-  const last = c.last_booking_day ? `Last booking ${formatDay(c.last_booking_day)}` : null;
+  const last = c.last_booking_day ? t('venueMoney.customers.lastBooking', { day: formatDay(c.last_booking_day) }) : null;
   if (c.kind === 'contact') {
     return [[c.phone, count(c.bookings)].filter(Boolean).join(' · '), last].filter(Boolean).join('\n');
   }
   const money = [
     count(c.bookings),
-    c.debt_cents !== 0 ? `owes ${formatEuros(c.debt_cents)}` : null,
-    c.credit_cents !== 0 ? `credit ${formatEuros(c.credit_cents)}` : null,
+    c.debt_cents !== 0 ? t('venueMoney.customers.owes', { amount: formatEuros(c.debt_cents) }) : null,
+    c.credit_cents !== 0 ? t('venueMoney.customers.credit', { amount: formatEuros(c.credit_cents) }) : null,
   ];
   return [money.filter(Boolean).join(' · '), last].filter(Boolean).join('\n');
 }
@@ -41,10 +43,10 @@ export function CustomersView({ venueId, onOpen }: { venueId: string; onOpen: (k
     <ScrollView contentContainerStyle={styles.content}>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
-        <EmptyState icon="person.2.fill" message="No customers yet." />
+        <EmptyState icon="person.2.fill" message={t('venueMoney.customers.empty')} />
       ) : null}
       {state.status === 'ready'
         ? state.data.map((c) => {

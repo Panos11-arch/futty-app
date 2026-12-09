@@ -31,6 +31,8 @@ import {
 import { FactPill, FactRow, IconCircle, NightHero } from '@/components/venue/venue-parts';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { spokenEuros } from '@/lib/payments-activity';
 import { useLoad } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
@@ -52,11 +54,7 @@ import {
 } from '@/lib/venue-money';
 import { cyprusToday, hhmm } from '@/lib/venue-today';
 
-const PERIODS: { value: Period; label: string }[] = [
-  { value: 'day', label: 'Day' },
-  { value: 'week', label: 'Week' },
-  { value: 'month', label: 'Month' },
-];
+const PERIODS: Period[] = ['day', 'week', 'month'];
 
 const SOURCE_ICON: Record<RevenueSource, IconSymbolName> = {
   app_card: 'creditcard.fill',
@@ -65,7 +63,7 @@ const SOURCE_ICON: Record<RevenueSource, IconSymbolName> = {
   phone: 'phone.fill',
 };
 
-const entries = (n: number) => (n === 1 ? '1 entry' : `${n} entries`);
+const entries = (n: number) => tCount('venueMoney.money.entries', n);
 
 /** A figure as a small pill: "Futty €0.45", the amount read as words. */
 function FigurePill({ label, cents, testID, onNight }: { label: string; cents: number; testID: string; onNight?: boolean }) {
@@ -73,8 +71,8 @@ function FigurePill({ label, cents, testID, onNight }: { label: string; cents: n
     <FactPill
       testID={testID}
       onNight={onNight}
-      label={`${label} ${formatEuros(cents)}`}
-      accessibilityLabel={`${label} ${spokenEuros(cents)}`}
+      label={t('venueMoney.money.figure', { label, amount: formatEuros(cents) })}
+      accessibilityLabel={t('venueMoney.money.figure', { label, amount: spokenEuros(cents) })}
     />
   );
 }
@@ -98,13 +96,13 @@ function SourceRow({ source, totals }: { source: RevenueSource; totals: RevenueT
           tabular
           tone={totals.venue_cents > 0 ? 'positive' : 'ink'}
           testID={`revenue-${source}-venue`}
-          accessibilityLabel={`${label}, venue ${spokenEuros(totals.venue_cents)}`}>
+          accessibilityLabel={t('venueMoney.money.sourceSpoken', { source: label, amount: spokenEuros(totals.venue_cents) })}>
           {formatEuros(totals.venue_cents)}
         </Text>
       </View>
       <FactRow>
-        <FigurePill label="Futty" cents={totals.futty_cents} testID={`revenue-${source}-futty`} />
-        <FigurePill label="Stripe fee" cents={totals.stripe_fee_cents} testID={`revenue-${source}-stripe`} />
+        <FigurePill label={t('venueMoney.money.futty')} cents={totals.futty_cents} testID={`revenue-${source}-futty`} />
+        <FigurePill label={t('venueMoney.money.stripeFee')} cents={totals.stripe_fee_cents} testID={`revenue-${source}-stripe`} />
       </FactRow>
     </View>
   );
@@ -120,9 +118,9 @@ function AppFeeRow({ fee }: { fee: RevenueScreen['app_fee'] }) {
     <View testID="revenue-app-fee" style={styles.card}>
       <ListRow
         title={summary.label}
-        subtitle="Included in App card above. Taken from your payouts."
+        subtitle={t('venueMoney.money.appFeeNote')}
         trailing={
-          <Text variant="headline" tabular accessibilityLabel={`Futty fee, minus ${spokenEuros(fee.cents)}`}>
+          <Text variant="headline" tabular accessibilityLabel={t('venueMoney.money.appFeeSpoken', { amount: spokenEuros(fee.cents) })}>
             {summary.amount}
           </Text>
         }
@@ -132,8 +130,9 @@ function AppFeeRow({ fee }: { fee: RevenueScreen['app_fee'] }) {
 }
 
 function priceWords(venuePrice: number | null, charged: number | null): string {
-  const yours = venuePrice === null ? 'No price set' : `Your price ${formatEuros(venuePrice)}`;
-  return charged === null ? yours : `${yours} · charged ${formatEuros(charged)}`;
+  const yours =
+    venuePrice === null ? t('venueToday.list.noPrice') : t('venueToday.list.yourPrice', { amount: formatEuros(venuePrice) });
+  return charged === null ? yours : [yours, t('venueToday.list.charged', { amount: formatEuros(charged) })].join(' · ');
 }
 
 function OverrideRow({ o }: { o: PriceOverride }) {
@@ -142,7 +141,11 @@ function OverrideRow({ o }: { o: PriceOverride }) {
       <ListRow
         title={o.contact_name}
         subtitle={[
-          `${revenueSourceLabel(o.source)} · ${formatDay(o.booking_day)} at ${hhmm(o.start_time)}`,
+          t('venueMoney.money.overrideWhen', {
+            source: revenueSourceLabel(o.source),
+            day: formatDay(o.booking_day),
+            time: hhmm(o.start_time),
+          }),
           priceWords(o.venue_price_cents, o.charged_cents),
         ].join('\n')}
       />
@@ -204,17 +207,22 @@ export function MoneyView({ venueId }: { venueId: string }) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
-      <SegmentedControl accessibilityLabel="Period" options={PERIODS} value={period} onChange={choosePeriod} />
+      <SegmentedControl
+        accessibilityLabel={t('venueMoney.money.period')}
+        options={PERIODS.map((value) => ({ value, label: t(`venueMoney.money.${value}`) }))}
+        value={period}
+        onChange={choosePeriod}
+      />
       <NightHero testID="money-hero">
         <View style={styles.stepper}>
-          <IconButton icon="chevron.left" variant="surface" accessibilityLabel="Previous period" onPress={() => step(-1)} />
+          <IconButton icon="chevron.left" variant="surface" accessibilityLabel={t('venueMoney.money.previous')} onPress={() => step(-1)} />
           <Text variant="headline" tone="onNight" tabular style={styles.stepperTitle} testID="period-title">
             {title}
           </Text>
           <IconButton
             icon="chevron.right"
             variant="surface"
-            accessibilityLabel="Next period"
+            accessibilityLabel={t('venueMoney.money.next')}
             disabled={!canStepForward(period, day, today)}
             onPress={() => step(1)}
           />
@@ -222,34 +230,39 @@ export function MoneyView({ venueId }: { venueId: string }) {
         {ready ? (
           <>
             <Text variant="callout" tone="onNightMuted">
-              Total
+              {t('ui.total')}
             </Text>
             <Text
               variant="display"
               tone="onNight"
               tabular
               testID="revenue-total-venue"
-              accessibilityLabel={`Total, venue ${spokenEuros(ready.totals.venue_cents)}`}>
+              accessibilityLabel={t('venueMoney.money.totalSpoken', { amount: spokenEuros(ready.totals.venue_cents) })}>
               {formatEuros(ready.totals.venue_cents)}
             </Text>
             <FactRow>
               <FactPill onNight label={entries(ready.totals.rows)} />
-              <FigurePill onNight label="Futty" cents={ready.totals.futty_cents} testID="revenue-total-futty" />
-              <FigurePill onNight label="Stripe fee" cents={ready.totals.stripe_fee_cents} testID="revenue-total-stripe" />
+              <FigurePill onNight label={t('venueMoney.money.futty')} cents={ready.totals.futty_cents} testID="revenue-total-futty" />
+              <FigurePill
+                onNight
+                label={t('venueMoney.money.stripeFee')}
+                cents={ready.totals.stripe_fee_cents}
+                testID="revenue-total-stripe"
+              />
             </FactRow>
           </>
         ) : null}
       </NightHero>
 
       <Text variant="callout" tone="inkMuted">
-        Futty and Stripe fees are not part of your revenue.
+        {t('venueMoney.money.feesNote')}
       </Text>
 
       {notice ? <Banner tone={notice.tone} message={notice.message} /> : null}
 
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : null}
 
       {ready ? (
@@ -264,14 +277,14 @@ export function MoneyView({ venueId }: { venueId: string }) {
 
           <View style={styles.exports}>
             <Button
-              label="Export CSV"
+              label={t('venueMoney.money.exportCsv')}
               variant="secondary"
               loading={exporting}
               disabled={exporting}
               onPress={exportCsv}
             />
             <Button
-              label="Export payouts CSV"
+              label={t('venueMoney.money.exportPayouts')}
               variant="secondary"
               loading={exportingPayouts}
               disabled={exportingPayouts}
@@ -280,9 +293,9 @@ export function MoneyView({ venueId }: { venueId: string }) {
           </View>
 
           <View style={styles.section}>
-            <SectionHeader title="Price overrides" />
+            <SectionHeader title={t('venueMoney.money.overridesTitle')} />
             {ready.overrides.length === 0 ? (
-              <EmptyState icon="list.clipboard.fill" message="Every walk-in and phone booking was charged your price." />
+              <EmptyState icon="list.clipboard.fill" message={t('venueMoney.money.overridesEmpty')} />
             ) : (
               <View style={themed.card}>
                 {ready.overrides.map((o) => (

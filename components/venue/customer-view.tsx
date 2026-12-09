@@ -15,6 +15,7 @@ import { Avatar, Banner, EmptyState, ListRow, SectionHeader, SkeletonBlock, Text
 import { BookingStatusMark } from '@/components/venue/bookings-list-view';
 import { FactPill, FactRow, NightHero } from '@/components/venue/venue-parts';
 import { controlSize, space } from '@/constants/futty-theme';
+import { t } from '@/lib/i18n';
 import { spokenEuros } from '@/lib/payments-activity';
 import { useLoad } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
@@ -33,7 +34,7 @@ import {
   type CustomerKind,
   type PlayerBooking,
 } from '@/lib/venue-money';
-import { hhmm } from '@/lib/venue-today';
+import { formatLabel, hhmm } from '@/lib/venue-today';
 
 function when(b: { booking_day: string; start_time: string; end_time: string }) {
   return `${formatDay(b.booking_day)} · ${hhmm(b.start_time)}–${hhmm(b.end_time)}`;
@@ -46,30 +47,38 @@ const IN_GAME = ['pending', 'authorized', 'paid'];
  *  amounts and states as the server sent them. A share no longer in the game
  *  shows its state in words and the amounts alone. */
 function playerShare(b: PlayerBooking): string {
-  const role = b.is_booker ? 'Booker' : 'Player';
-  if (!b.share_status) return `${role} · ${b.format}`;
+  const role = t(b.is_booker ? 'venueMoney.customer.booker' : 'venueMoney.customer.player');
+  if (!b.share_status) return [role, formatLabel(b.format)].join(' · ');
   const inGame = IN_GAME.includes(b.share_status);
-  const card = b.amount_cents
-    ? `${formatEuros(b.amount_cents)} by card${inGame ? (b.share_status === 'paid' ? ', paid' : ', pending') : ''}`
-    : null;
-  const cash = b.cash_cents
-    ? `${formatEuros(b.cash_cents)} cash${inGame ? (b.cash_received ? ', received' : ', not yet received') : ''}`
-    : null;
+  const cardKey = !inGame ? 'card' : b.share_status === 'paid' ? 'cardPaid' : 'cardPending';
+  const cashKey = !inGame ? 'cash' : b.cash_received ? 'cashReceived' : 'cashNotReceived';
+  const card = b.amount_cents ? t(`venueMoney.customer.${cardKey}`, { amount: formatEuros(b.amount_cents) }) : null;
+  const cash = b.cash_cents ? t(`venueMoney.customer.${cashKey}`, { amount: formatEuros(b.cash_cents) }) : null;
   return [role, inGame ? null : shareStatusLabel(b.share_status), card, cash].filter(Boolean).join(' · ');
 }
 
 /** A credit's state from the server: Expired once its expiry has passed, Used up when spent, else Expires. */
 function creditLine(cr: CustomerCredit): string {
-  const on = formatDay(cyprusDateOf(cr.expires_at));
-  if (cr.expired) return `${formatEuros(cr.remaining_cents)} left of ${formatEuros(cr.amount_cents)} · Expired ${on}`;
-  if (cr.remaining_cents === 0) return `${formatEuros(cr.amount_cents)} · Used up`;
-  return `${formatEuros(cr.remaining_cents)} left of ${formatEuros(cr.amount_cents)} · Expires ${on}`;
+  const day = formatDay(cyprusDateOf(cr.expires_at));
+  const leftOf = t('venueMoney.customer.leftOf', { left: formatEuros(cr.remaining_cents), amount: formatEuros(cr.amount_cents) });
+  if (cr.expired) return [leftOf, t('venueMoney.customer.expiredOn', { day })].join(' · ');
+  if (cr.remaining_cents === 0) return [formatEuros(cr.amount_cents), t('venueMoney.customer.usedUp')].join(' · ');
+  return [leftOf, t('venueMoney.customer.expiresOn', { day })].join(' · ');
 }
 
 function contactBooking(b: ContactBooking): string {
-  const yours = b.venue_price_cents === null ? 'no price set' : `your price ${formatEuros(b.venue_price_cents)}`;
-  const charged = b.charged_cents === null ? null : `charged ${formatEuros(b.charged_cents)}`;
-  const paid = b.paid_method === 'cash' ? 'paid cash' : b.paid_method === 'card' ? 'paid by card' : 'not paid yet';
+  const yours =
+    b.venue_price_cents === null
+      ? t('venueMoney.customer.noPrice')
+      : t('venueMoney.customer.yourPrice', { amount: formatEuros(b.venue_price_cents) });
+  const charged = b.charged_cents === null ? null : t('venueToday.list.charged', { amount: formatEuros(b.charged_cents) });
+  const paid = t(
+    b.paid_method === 'cash'
+      ? 'venueToday.list.paidCash'
+      : b.paid_method === 'card'
+        ? 'venueToday.list.paidCard'
+        : 'venueToday.list.notPaidYet',
+  );
   return [bookingSourceLabel(b.source), yours, charged, paid].filter(Boolean).join(' · ');
 }
 
@@ -105,8 +114,8 @@ function Detail({ c }: { c: CustomerDetail }) {
         ) : (
           <>
             <View style={styles.figures}>
-              <Figure label="Owes your venue" cents={c.debt_cents} testID="customer-debt" />
-              <Figure label="Credit at your venue" cents={c.credit_cents} testID="customer-credit" />
+              <Figure label={t('venueMoney.customer.owes')} cents={c.debt_cents} testID="customer-debt" />
+              <Figure label={t('venueMoney.customer.credit')} cents={c.credit_cents} testID="customer-credit" />
             </View>
             <FactRow>
               <FactPill onNight label={noShowsLine(c.no_show_count)} testID="customer-no-shows" />
@@ -116,8 +125,8 @@ function Detail({ c }: { c: CustomerDetail }) {
       </NightHero>
 
       <View style={styles.section}>
-        <SectionHeader title="Bookings" />
-        {c.bookings.length === 0 ? <EmptyState icon="calendar" message="No bookings here yet." /> : null}
+        <SectionHeader title={t('venueToday.dashboard.sections.bookings')} />
+        {c.bookings.length === 0 ? <EmptyState icon="calendar" message={t('venueMoney.customer.noBookings')} /> : null}
         {c.bookings.map((b) => (
           <View key={b.booking_id} testID={`customer-booking-${b.booking_id}`}>
             <ListRow
@@ -128,7 +137,7 @@ function Detail({ c }: { c: CustomerDetail }) {
                 c.kind === 'player' && (b as PlayerBooking).no_show ? (
                   <View style={styles.trailing}>
                     <Text variant="caption" tone="danger">
-                      No-show
+                      {t('venueToday.attendance.noShow')}
                     </Text>
                     <BookingStatusMark status={b.booking_status} />
                   </View>
@@ -144,29 +153,33 @@ function Detail({ c }: { c: CustomerDetail }) {
       {c.kind === 'player' ? (
         <>
           <View style={styles.section}>
-            <SectionHeader title="Debts" />
+            <SectionHeader title={t('venueToday.dashboard.sections.debts')} />
             {c.debts.length === 0 ? (
               <Text variant="callout" tone="inkMuted">
-                Never owed your venue anything.
+                {t('venueMoney.customer.neverOwed')}
               </Text>
             ) : null}
             {c.debts.map((d) => (
               <View key={d.debt_id} testID={`customer-debt-${d.debt_id}`}>
                 <ListRow
                   variant="pill"
-                  title={`${formatEuros(d.amount_cents)} · ${debtReasonLabel(d.reason)} · ${
-                    d.settled_at ? `settled ${formatDay(cyprusDateOf(d.settled_at))}` : 'open'
-                  }`}
-                  subtitle={`Since ${formatDay(cyprusDateOf(d.created_at))}`}
+                  title={[
+                    formatEuros(d.amount_cents),
+                    debtReasonLabel(d.reason),
+                    d.settled_at
+                      ? t('venueMoney.customer.debtSettled', { day: formatDay(cyprusDateOf(d.settled_at)) })
+                      : t('venueMoney.customer.debtOpen'),
+                  ].join(' · ')}
+                  subtitle={t('venueMoney.customer.since', { day: formatDay(cyprusDateOf(d.created_at)) })}
                 />
               </View>
             ))}
           </View>
           <View style={styles.section}>
-            <SectionHeader title="Credit" />
+            <SectionHeader title={t('venueMoney.customer.creditTitle')} />
             {c.credits.length === 0 ? (
               <Text variant="callout" tone="inkMuted">
-                No credit at your venue.
+                {t('venueMoney.customer.noCredit')}
               </Text>
             ) : null}
             {c.credits.map((cr) => (
@@ -193,7 +206,7 @@ export function CustomerView({ venueId, kind, id }: { venueId: string; kind: Cus
     <ScrollView contentContainerStyle={styles.content}>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' ? <Detail c={state.data} /> : null}
     </ScrollView>

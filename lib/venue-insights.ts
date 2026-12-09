@@ -2,11 +2,11 @@
 // venue_weekly_kpis (supabase/migrations/20261206194053_pay_venue_weekly_report.sql),
 // shown as it came; this file only picks the weeks, words and change pills.
 // A week runs Monday to Sunday, Cyprus time (decision 2).
-import { SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
+import { t } from '@/lib/i18n';
+import { formatDate, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
-import { addDays, cyprusToday, weekdayIndex } from '@/lib/venue-today';
-import { dateFormat } from '@/lib/i18n/format';
+import { addDays, cyprusToday, describeVenueError, weekdayIndex } from '@/lib/venue-today';
 
 export type DayOccupancy = { day: string; booked_h: number; open_h: number; pct: number | null };
 export type HourOccupancy = { isodow: number; hour: number; booked_h: number; open_h: number; pct: number | null };
@@ -37,13 +37,11 @@ export type WeeklyKpis = {
   rating: { average: number; count: number } | null;
 };
 
-const ERRORS: Record<string, string> = {
-  not_found: 'This venue isn’t linked to your account.',
-};
-
+/** N4b-6b: not_found reads as a venue screen's own (venueToday.screen);
+ *  anything else as the dashboard's other refusals ("Something went wrong.
+ *  Try again."). */
 export function insightsError(message: string): string {
-  const code = Object.keys(ERRORS).find((c) => message.includes(c));
-  return code ? ERRORS[code] : SERVER_ERROR_FALLBACK;
+  return message.includes('not_found') ? t('venueToday.screen.notLinked') : describeVenueError('');
 }
 
 export async function fetchWeeklyKpis(venueId: string, weekStart: string): Promise<WeeklyKpis> {
@@ -91,47 +89,51 @@ export function isEmpty(weeks: WeeklyKpis[]): boolean {
 
 // ---- Words -----------------------------------------------------------------------------
 
-const MONTH = () => dateFormat({ timeZone: 'UTC', month: 'long' });
 const dayNumber = (day: string) => Number(day.slice(8, 10));
-const month = (day: string) => MONTH().format(new Date(`${day}T00:00:00Z`));
+const at = (day: string) => new Date(`${day}T00:00:00Z`);
+/** "19 January", "19 Ιανουαρίου": Greek says the month after a day in the genitive. */
+const dayAndMonth = (day: string) => formatDate(at(day), { timeZone: 'UTC', day: 'numeric', month: 'long' });
+const monthOf = (day: string) => day.slice(0, 7);
 
 /** "13 to 19 January", or "30 December to 5 January" across two months. */
 export function weekLabel(weekStart: string, weekEnd: string): string {
-  return month(weekStart) === month(weekEnd)
-    ? `${dayNumber(weekStart)} to ${dayNumber(weekEnd)} ${month(weekEnd)}`
-    : `${dayNumber(weekStart)} ${month(weekStart)} to ${dayNumber(weekEnd)} ${month(weekEnd)}`;
+  return monthOf(weekStart) === monthOf(weekEnd)
+    ? t('venueMoney.insights.weekSameMonth', { fromDay: dayNumber(weekStart), toDate: dayAndMonth(weekEnd) })
+    : t('venueMoney.insights.weekTwoMonths', { fromDate: dayAndMonth(weekStart), toDate: dayAndMonth(weekEnd) });
 }
 
-export const SHORT_DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
-const LONG_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+/** "Mon" to "Sun" for 0 (Monday) to 6: the day board's short names. */
+export const shortDay = (index: number) => t(`venueToday.days.${(index + 1) % 7}`);
+/** "Monday" to "Sunday" for 0 (Monday) to 6. */
+const longDay = (index: number) => t(`venueMoney.insights.days.${index}`);
 
 export const percent = (pct: number | null) => (pct === null ? '–' : `${pct}%`);
 export const euros = (cents: number) => formatEuros(cents);
 
 /** "Friday" for a Cyprus date. */
-export const dayName = (day: string) => LONG_DAYS[weekdayIndex(day)];
+export const dayName = (day: string) => longDay(weekdayIndex(day));
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const hourLabel = (hour: number) => `${pad(hour)}:00`;
 
 /** One label for the "How full, by day" chart: each day and its % full. */
 export function byDayLabel(days: DayOccupancy[]): string {
-  const parts = days.map((d) => `${LONG_DAYS[weekdayIndex(d.day)]} ${d.pct === null ? 'closed' : `${d.pct}%`}`);
-  return `How full, by day: ${parts.join(', ')}`;
+  const parts = days.map((d) => `${dayName(d.day)} ${d.pct === null ? t('venueMoney.insights.closed') : percent(d.pct)}`);
+  return t('venueMoney.insights.byDaySpoken', { days: parts.join(', ') });
 }
 
 /** One label for the "By hour" grid: each open day, then each of its hours and its % full. */
 export function byHourLabel(cells: HourOccupancy[]): string {
-  if (cells.length === 0) return 'By hour: no open hours';
+  if (cells.length === 0) return t('venueMoney.insights.byHourNone');
   const days = [...new Set(cells.map((c) => c.isodow))].sort((a, b) => a - b);
   const parts = days.map((isodow) => {
     const hours = cells
       .filter((c) => c.isodow === isodow)
       .sort((a, b) => a.hour - b.hour)
       .map((c) => `${hourLabel(c.hour)} ${percent(c.pct)}`);
-    return `${LONG_DAYS[isodow - 1]}: ${hours.join(', ')}`;
+    return `${longDay(isodow - 1)}: ${hours.join(', ')}`;
   });
-  return `By hour: ${parts.join('; ')}`;
+  return t('venueMoney.insights.byHourSpoken', { days: parts.join('; ') });
 }
 
 // ---- Change pills (my call: counts as a difference, money as a percentage,
@@ -163,12 +165,18 @@ export function moneyChange(now: number, before: number): Change {
 export function pointsChange(now: number | null, before: number | null): Change {
   if (now === null || before === null) return null;
   const diff = now - before;
-  return { label: signed(diff, ' pts'), tone: tone(diff, 'up') };
+  return { label: t('venueMoney.insights.points', { value: signed(diff) }), tone: tone(diff, 'up') };
 }
 
-/** A change pill read aloud: "up 4", "down 7%", "no change". */
+/** A change pill read aloud: "up 4", "down 7%", "up 3 points", "no change".
+ *  Read from the pill's own label: its sign, its number, and whether it is
+ *  a percentage or points (any other words after the number). */
 export function spokenChange(change: Change): string {
-  if (!change) return 'no change shown';
-  if (change.label === '0' || change.label === '0%' || change.label === '0 pts') return 'no change';
-  return `${change.label.startsWith('+') ? 'up' : 'down'} ${change.label.slice(1).replace(' pts', ' points')}`;
+  if (!change) return t('venueMoney.insights.notShown');
+  const match = /^([+−]?)(\d+)(.*)$/.exec(change.label);
+  if (!match || match[1] === '' || Number(match[2]) === 0) return t('venueMoney.insights.noChange');
+  const [, sign, digits, unit] = match;
+  const n = Number(digits);
+  const value = unit === '%' ? `${n}%` : unit === '' ? String(n) : tCount('venueMoney.insights.pointsSpoken', n);
+  return t(sign === '+' ? 'venueMoney.insights.up' : 'venueMoney.insights.down', { value });
 }

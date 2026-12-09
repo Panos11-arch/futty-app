@@ -10,6 +10,7 @@ import { useTextScale } from '@/components/games/use-text-scale';
 import { SectionCard } from '@/components/venue/venue-parts';
 import { radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import {
   type Change,
@@ -36,19 +37,19 @@ export function InsightsCard({ venueId, onOpen }: { venueId: string; onOpen: () 
   const tiles: Tile[] = [
     {
       key: 'made',
-      label: 'Bookings made',
+      label: t('venueMoney.insights.made'),
       value: ready ? String(ready.now.bookings.made) : '',
       change: ready ? countChange(ready.now.bookings.made, ready.before.bookings.made) : null,
     },
     {
       key: 'total',
-      label: 'Total',
+      label: t('ui.total'),
       value: ready ? euros(ready.now.revenue_cents) : '',
       change: ready ? moneyChange(ready.now.revenue_cents, ready.before.revenue_cents) : null,
     },
     {
       key: 'full',
-      label: 'How full',
+      label: t('venueMoney.insights.full'),
       value: ready ? percent(ready.now.occupancy.pct) : '',
       change: ready ? pointsChange(ready.now.occupancy.pct, ready.before.occupancy.pct) : null,
     },
@@ -57,44 +58,48 @@ export function InsightsCard({ venueId, onOpen }: { venueId: string; onOpen: () 
   return (
     <SectionCard
       testID="insights-card"
-      title="Insights"
+      title={t('venueMoney.insights.title')}
       action={
         <Button
           testID="insights-open"
-          label="Open"
-          accessibilityLabel="Open insights"
+          label={t('venueMoney.insights.open')}
+          accessibilityLabel={t('venueMoney.insights.openLabel')}
           variant="secondary"
           size="sm"
           onPress={onOpen}
         />
       }>
       <Text variant="caption" tone="inkMuted">
-        This week so far, and the change since last week.
+        {t('venueMoney.insights.cardNote')}
       </Text>
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
       ) : ready && isEmpty([ready.now, ready.before]) ? (
         <Text variant="body" tone="inkMuted" testID="insights-card-empty">
-          No bookings this week or last week yet.
+          {t('venueMoney.insights.cardEmpty')}
         </Text>
       ) : (
         <View style={large ? styles.tilesStacked : styles.tiles}>
-          {tiles.map((t) => (
+          {tiles.map((tile) => (
             <View
-              key={t.key}
-              testID={`insights-tile-${t.key}`}
+              key={tile.key}
+              testID={`insights-tile-${tile.key}`}
               accessible
-              accessibilityLabel={ready ? `${t.label}: ${t.value}, ${spokenChange(t.change)} since last week` : t.label}
+              accessibilityLabel={
+                ready
+                  ? t('venueMoney.insights.tileSpoken', { label: tile.label, value: tile.value, change: spokenChange(tile.change) })
+                  : tile.label
+              }
               style={[styles.tile, !large && styles.tileRow]}>
               <Text variant="caption" tone="inkMuted">
-                {t.label}
+                {tile.label}
               </Text>
               {ready ? (
                 <>
                   <Text variant="title" tabular>
-                    {t.value}
+                    {tile.value}
                   </Text>
-                  {t.change ? <StatusPill size="sm" label={t.change.label} tone={t.change.tone} /> : null}
+                  {tile.change ? <StatusPill size="sm" label={tile.change.label} tone={tile.change.tone} /> : null}
                 </>
               ) : (
                 <SkeletonText lines={1} variant="title" />

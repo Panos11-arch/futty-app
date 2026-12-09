@@ -14,6 +14,7 @@ import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_ADMIN_ONLY, N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { N4B_6A_FILES } from '@/tests/n4b6a/files';
+import { N4B_6B_FILES } from '@/tests/n4b6b/files';
 import { expand, ROOT, spokenStringsIn, type Found } from '@/tests/words-source';
 
 /** N4b-1a: never words on screen, as in lib/i18n/words-guard.test.ts's
@@ -80,6 +81,10 @@ const NOT_WORDS = new Set([
   'SF1',
   'SF2',
   'is_app_admin failed',
+  // N4b-6b: the Insights screen's and card's load keys.
+  'insights| x | x',
+  'insights-email| x',
+  'insights-card| x | x',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -238,6 +243,14 @@ describe('the English list', () => {
     expect(rows.filter((r) => N4B_5B_FILES.includes(r.file))).toEqual([]);
     expect(rows.filter((r) => N4B_5B_ADMIN_ONLY.includes(r.file))).toEqual([]);
     expect(N4B_5B_FILES.filter((f) => N4B_5B_ADMIN_ONLY.includes(f))).toEqual([]);
+  });
+
+  // N4b-6b: the revenue and payouts CSV files (lib/money/revenue-csv.ts and
+  // payouts-csv.ts) keep their English headers for accountants (Dimitris,
+  // 9 December); they aren't screens.
+  it('N4b-6b (venue money and customers) is done: no English left', () => {
+    expect(rows.filter((r) => N4B_6B_FILES.includes(r.file))).toEqual([]);
+    expect(N4B_6B_FILES.filter((file) => areaOf(file) !== 'N4b-6 Venues')).toEqual([]);
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {

@@ -445,11 +445,18 @@ describe('the Bookings list and a venue screen’s frame', () => {
     mockRpc.mockResolvedValue({ data: bookingsList(), error: null });
     await show(<BookingsListView venueId="v1" />, scheme, slider, phone);
     await act(async () => {});
-    expectGreek(['Από', 'Έως', 'Όλες οι πηγές', 'Εφαρμογή', 'Επί τόπου', 'Τηλέφωνο', 'Όλες οι καταστάσεις'], [
-      // N4b-6b: the statuses' own words are lib/venue-money's.
-      'Waiting for payment',
-      'Confirmed',
-      'Cancelled',
+    // N4b-6b: the statuses' own words (lib/venue-money's) are Greek too.
+    expectGreek([
+      'Από',
+      'Έως',
+      'Όλες οι πηγές',
+      'Εφαρμογή',
+      'Επί τόπου',
+      'Τηλέφωνο',
+      'Όλες οι καταστάσεις',
+      'Αναμονή πληρωμής',
+      'Επιβεβαιωμένη',
+      'Ακυρωμένη',
     ]);
     // The row's subtitle, read as one line (the amounts the server sent, the Greek way).
     expect(shownStrings()).toContain(
@@ -463,7 +470,7 @@ describe('the Bookings list and a venue screen’s frame', () => {
     mockRpc.mockResolvedValue({ data: [], error: null });
     await show(<BookingsListView venueId="v1" />, 'light', 1, 1);
     await act(async () => {});
-    expectGreek(['Δεν υπάρχουν κρατήσεις σε αυτές τις ημερομηνίες.'], ['Waiting for payment', 'Confirmed', 'Cancelled']);
+    expectGreek(['Δεν υπάρχουν κρατήσεις σε αυτές τις ημερομηνίες.', 'Αναμονή πληρωμής', 'Επιβεβαιωμένη', 'Ακυρωμένη']);
   });
 
   it('a venue not linked to this account, or a load error', async () => {
