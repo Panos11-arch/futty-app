@@ -3134,8 +3134,10 @@
       "gipedoPano": "Gipedo Pano"
     },
     "summary": {
-      "joinedOf": "{joined} of {capacity} in",
-      "joinedOnly": "{joined} in",
+      "joinedOf_one": "{joined} of {capacity} in",
+      "joinedOf_other": "{joined} of {capacity} in",
+      "joinedOnly_one": "{joined} in",
+      "joinedOnly_other": "{joined} in",
       "unpaid_one": "{count} unpaid",
       "unpaid_other": "{count} unpaid",
       "cashToTick_one": "{count} cash to tick",

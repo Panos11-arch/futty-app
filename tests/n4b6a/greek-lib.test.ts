@@ -19,6 +19,7 @@ import {
   describeVenueError,
   describeVenuePlayerError,
   formatLabel,
+  joinedOf,
   kindLabel,
   markLabel,
   noShowsCaption,
@@ -71,11 +72,17 @@ describe('the day board in Greek', () => {
     expect(kindLabel(appBooking())).toBe('Εφαρμογή');
     expect(kindLabel(appBooking({ kind: 'owner_block' }))).toBe('Προπόνηση');
     expect(bookingTitle(appBooking({ booker_name: null }))).toBe('Κράτηση μέσω εφαρμογής');
-    expect(bookingSummary(appBooking())).toBe('Μέσα: 7 από 10 · 1 χωρίς πληρωμή · 2 σε μετρητά προς επιβεβαίωση');
+    expect(bookingSummary(appBooking())).toBe('Συμμετέχουν 7 από 10 · 1 χωρίς πληρωμή · 2 σε μετρητά προς επιβεβαίωση');
     expect(bookingSummary(walkIn())).toBe(`Πληρώθηκε με μετρητά · 45,50${NBSP}€`);
     expect(bookingSummary(phoneBooking())).toBe(`Δεν πληρώθηκε · 50,00${NBSP}€`);
     expect(bookingSummary(walkIn({ charged_cents: 0 }))).toBe('Δωρεάν');
     expect(paidMethodLabel('card')).toBe('Πληρώθηκε με κάρτα');
+  });
+
+  it('how many are in: one and many, and 0 reads as many (Anghelo, review of #426)', () => {
+    expect(joinedOf(1, 10)).toBe('Συμμετέχει 1 από 10');
+    expect(joinedOf(2, 10)).toBe('Συμμετέχουν 2 από 10');
+    expect(joinedOf(0, 10)).toBe('Συμμετέχουν 0 από 10');
   });
 
   it('pitch formats read 5x5, 7x7; a format it doesn’t know shows as the server sent it (Dimitris, 8 December)', () => {
@@ -115,7 +122,7 @@ describe('the day board in Greek', () => {
   });
 
   it('the clash sheet’s lines, with the server’s amounts', () => {
-    expect(appClashSummary(appClash())).toMatch(/^Μέσα: 7 από 10 · 1 χωρίς πληρωμή · Πληρώνει κάθε άτομο$/);
+    expect(appClashSummary(appClash())).toMatch(/^Συμμετέχουν 7 από 10 · 1 χωρίς πληρωμή · Πληρώνει κάθε άτομο$/);
     expect(appClashSummary(appClash({ payment_mode: 'gipedo_pano' }))).toMatch(/Γήπεδο πάνω$/);
     expect(counterClashSummary(counterClash({ source: 'walk_in', phone: null, paid: true, refund_cents: 4500 }))).toBe(`Επί τόπου · Πληρώθηκαν 45,00${NBSP}€`);
     expect(clashTitle(counterClash({ contact_name: null, source: 'phone' }))).toBe('Τηλέφωνο');
@@ -184,5 +191,17 @@ describe('post-match offers in Greek (also on the match screen, N4b-5a reuses th
     );
     expect(describeOfferError({ message: 'anything' })).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
     expect(offerPrices({ price_cents: 500, offer_price_cents: 350 })).toEqual({ now: `3,50${NBSP}€`, was: `5,00${NBSP}€` });
+  });
+});
+
+describe('how many are in, in English: word for word as before', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('one, many and 0 read the same', () => {
+    expect(joinedOf(1, 10)).toBe('1 of 10 in');
+    expect(joinedOf(2, 10)).toBe('2 of 10 in');
+    expect(joinedOf(0, 10)).toBe('0 of 10 in');
   });
 });

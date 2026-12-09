@@ -3134,8 +3134,10 @@
       "gipedoPano": "Γήπεδο πάνω"
     },
     "summary": {
-      "joinedOf": "Μέσα: {joined} από {capacity}",
-      "joinedOnly": "Μέσα: {joined}",
+      "joinedOf_one": "Συμμετέχει {joined} από {capacity}",
+      "joinedOf_other": "Συμμετέχουν {joined} από {capacity}",
+      "joinedOnly_one": "Συμμετέχει: {joined}",
+      "joinedOnly_other": "Συμμετέχουν: {joined}",
       "unpaid_one": "{count} χωρίς πληρωμή",
       "unpaid_other": "{count} χωρίς πληρωμή",
       "cashToTick_one": "{count} σε μετρητά προς επιβεβαίωση",
