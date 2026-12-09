@@ -128,6 +128,18 @@ export async function fetchLaRouletaGames(
   return { games: data ? mapLaRouletaGames(data as Raw) : null, error: null };
 }
 
+/** Whether a booking is a confirmed La Rouleta (its games exist), read through
+ *  RLS (whoever can see the booking). False for any other booking. */
+export async function fetchBookingLaRouletaConfirmed(bookingId: string): Promise<{ confirmed: boolean; error: string | null }> {
+  const { data, error } = await supabase
+    .from('la_rouleta_bookings')
+    .select('confirmed_at')
+    .eq('booking_id', bookingId)
+    .maybeSingle();
+  if (error) return { confirmed: false, error: error.message };
+  return { confirmed: Boolean((data as { confirmed_at: string | null } | null)?.confirmed_at), error: null };
+}
+
 export type RouletaRound = { round: number; kickoffAt: string; endsAt: string; games: RouletaGame[] };
 
 /** The games by round (1 to 3, then 4: the finals), each round's games by pitch. */

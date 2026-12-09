@@ -22,13 +22,19 @@
 -- head-to-head, then team name: the league's order (answer b), as
 -- league_standings computes it.
 --
--- Filling the finals (answer c; my reading, for Panos to confirm): each of
+-- Filling the finals (answer c, confirmed by Panos on 9 December): each of
 -- the 6 group games uses its confirmed score if it has one, otherwise the
 -- first score entered, whichever captain entered it. Once all 6 have one,
 -- the finals are filled and never change. The table that decided them is
 -- kept (la_rouleta_table) and shown from then on, so it always matches the
 -- finalists; a later different score or dispute changes only levels,
 -- rankings and stats.
+--
+-- A missing score (Panos, 9 December): at the finals' start (kickoff + 1
+-- hour 30), a group game still without a score counts as 0-0 for the table
+-- and the finals only (used_a_score, used_b_score): it isn't written as the
+-- match's result, so captains can still enter the real score for stats, and
+-- the finalists don't change. match_jobs_tick (every 15 minutes) runs it.
 --
 -- A drawn final or third-place game goes to penalties: 3 each, then sudden
 -- death, entered with the score (answer a). log_match_result treats them as
@@ -41,9 +47,11 @@
 -- confirmation voids the games still to come (as match_jobs_tick does for a
 -- booking's match).
 --
--- Re-created from its latest definition (20261209085507_match_n4c_1c_
--- notification_values), the diff in the PR: log_match_result (a La Rouleta
--- final or third-place game is a knockout).
+-- Re-created from their latest definitions, the diffs in the PR:
+-- log_match_result (20261209085507_match_n4c_1c_notification_values: a La
+-- Rouleta final or third-place game is a knockout) and match_jobs_tick
+-- (20261129200000_match_s20c_opponent_matching: it also fills La Rouleta
+-- finals whose start has come).
 
 -- ---- Tables ------------------------------------------------------------------------------
 
@@ -73,7 +81,7 @@ create table public.la_rouleta_games (
 -- The table after round 3, kept when the finals are filled.
 create table public.la_rouleta_table (
   booking_id uuid not null references public.la_rouleta_bookings (booking_id) on delete cascade,
-  position smallint not null check (position between 1 and 4),
+  place smallint not null check (place between 1 and 4),
   slot smallint not null check (slot between 1 and 4),
   team_id uuid not null references public.teams (id),
   name text not null,
@@ -84,7 +92,7 @@ create table public.la_rouleta_table (
   goals_for integer not null,
   goals_against integer not null,
   points integer not null,
-  primary key (booking_id, position),
+  primary key (booking_id, place),
   unique (booking_id, slot)
 );
 
@@ -288,18 +296,19 @@ create trigger venue_bookings_la_rouleta_games
 
 -- The score each group game counts with: its confirmed score, otherwise the
 -- first score entered (whichever captain entered it). None for a void game
--- or one nobody has scored.
-create or replace function public.la_rouleta_group_scores(p_booking_id uuid)
+-- or one nobody has scored; 0-0 for those with p_missing_as_draw (from the
+-- finals' start, Panos 9 December).
+create or replace function public.la_rouleta_group_scores(p_booking_id uuid, p_missing_as_draw boolean default false)
 returns table (game_no smallint, home_slot smallint, away_slot smallint, a integer, b integer)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select g.game_no, g.home_slot, g.away_slot, s.a, s.b
+  select g.game_no, g.home_slot, g.away_slot, coalesce(s.a, 0), coalesce(s.b, 0)
   from public.la_rouleta_games g
-  join public.matches m on m.id = g.match_id
-  cross join lateral (
+  left join public.matches m on m.id = g.match_id
+  left join lateral (
     select m.side_a_score as a, m.side_b_score as b
     where m.status = 'confirmed' and m.side_a_score is not null
     union all
@@ -309,15 +318,15 @@ as $$
       where e.match_id = m.id and m.status not in ('confirmed', 'void')
       order by e.entered_at, e.side
       limit 1) x
-  ) s
-  where g.booking_id = p_booking_id and g.stage = 'group';
+  ) s on true
+  where g.booking_id = p_booking_id and g.stage = 'group' and (s.a is not null or p_missing_as_draw);
 $$;
 
 -- The table from the group scores so far, in the league's order: points,
 -- goal difference, goals scored, head-to-head points among the teams level
 -- on all three, then team name (league_standings).
-create or replace function public.la_rouleta_live_table(p_booking_id uuid)
-returns table (position integer, slot integer, team_id uuid, name text, played integer, won integer, drawn integer,
+create or replace function public.la_rouleta_live_table(p_booking_id uuid, p_missing_as_draw boolean default false)
+returns table (place integer, slot integer, team_id uuid, name text, played integer, won integer, drawn integer,
                lost integer, goals_for integer, goals_against integer, points integer)
 language sql
 stable
@@ -325,7 +334,7 @@ security definer
 set search_path = ''
 as $$
   with s as (
-    select * from public.la_rouleta_group_scores(p_booking_id)
+    select * from public.la_rouleta_group_scores(p_booking_id, p_missing_as_draw)
   ), res as (
     select s.home_slot as slot, s.away_slot as opp, s.a as gf, s.b as ga,
            case when s.a > s.b then 'W' when s.a = s.b then 'D' else 'L' end as result
@@ -368,7 +377,7 @@ $$;
 
 -- The table: kept as it was when the finals were filled, live before.
 create or replace function public.la_rouleta_standings(p_booking_id uuid)
-returns table (position integer, slot integer, team_id uuid, name text, played integer, won integer, drawn integer,
+returns table (place integer, slot integer, team_id uuid, name text, played integer, won integer, drawn integer,
                lost integer, goals_for integer, goals_against integer, points integer)
 language plpgsql
 stable
@@ -379,9 +388,9 @@ as $$
 begin
   if exists (select 1 from public.la_rouleta_table t where t.booking_id = p_booking_id) then
     return query
-    select t.position::integer, t.slot::integer, t.team_id, t.name, t.played, t.won, t.drawn, t.lost,
+    select t.place::integer, t.slot::integer, t.team_id, t.name, t.played, t.won, t.drawn, t.lost,
            t.goals_for, t.goals_against, t.points
-    from public.la_rouleta_table t where t.booking_id = p_booking_id order by t.position;
+    from public.la_rouleta_table t where t.booking_id = p_booking_id order by t.place;
   else
     return query select * from public.la_rouleta_live_table(p_booking_id);
   end if;
@@ -390,10 +399,11 @@ $$;
 
 -- ---- The finals -------------------------------------------------------------------------
 
--- Once all 6 group games have a score: the table is kept, the final (1st v
--- 2nd) and the third-place game (3rd v 4th) get their teams and matches.
--- Once only.
-create or replace function public.la_rouleta_fill_finals(p_booking_id uuid)
+-- Once all 6 group games have a score (or, with p_missing_as_draw, from the
+-- finals' start, any still missing as 0-0): the table is kept, the final
+-- (1st v 2nd) and the third-place game (3rd v 4th) get their teams and
+-- matches. Once only.
+create or replace function public.la_rouleta_fill_finals(p_booking_id uuid, p_missing_as_draw boolean default false)
 returns boolean
 language plpgsql
 security definer
@@ -407,23 +417,23 @@ begin
   if v_rouleta.booking_id is null or v_rouleta.confirmed_at is null or v_rouleta.cancelled_at is not null
      or v_rouleta.finals_filled_at is not null
      or (select status from public.venue_bookings where id = p_booking_id) = 'cancelled'
-     or (select count(*) from public.la_rouleta_group_scores(p_booking_id)) < 6 then
+     or (select count(*) from public.la_rouleta_group_scores(p_booking_id, p_missing_as_draw)) < 6 then
     return false;
   end if;
 
-  insert into public.la_rouleta_table (booking_id, position, slot, team_id, name, played, won, drawn, lost,
+  insert into public.la_rouleta_table (booking_id, place, slot, team_id, name, played, won, drawn, lost,
                                        goals_for, goals_against, points)
-  select p_booking_id, t.position, t.slot, t.team_id, t.name, t.played, t.won, t.drawn, t.lost,
+  select p_booking_id, t.place, t.slot, t.team_id, t.name, t.played, t.won, t.drawn, t.lost,
          t.goals_for, t.goals_against, t.points
-  from public.la_rouleta_live_table(p_booking_id) t;
+  from public.la_rouleta_live_table(p_booking_id, p_missing_as_draw) t;
   update public.la_rouleta_games g set used_a_score = s.a, used_b_score = s.b
-  from public.la_rouleta_group_scores(p_booking_id) s
+  from public.la_rouleta_group_scores(p_booking_id, p_missing_as_draw) s
   where g.booking_id = p_booking_id and g.game_no = s.game_no;
   update public.la_rouleta_games g
   set home_slot = (select t.slot from public.la_rouleta_table t
-                   where t.booking_id = p_booking_id and t.position = case g.stage when 'final' then 1 else 3 end),
+                   where t.booking_id = p_booking_id and t.place = case g.stage when 'final' then 1 else 3 end),
       away_slot = (select t.slot from public.la_rouleta_table t
-                   where t.booking_id = p_booking_id and t.position = case g.stage when 'final' then 2 else 4 end)
+                   where t.booking_id = p_booking_id and t.place = case g.stage when 'final' then 2 else 4 end)
   where g.booking_id = p_booking_id and g.stage in ('final', 'third');
   update public.la_rouleta_bookings set finals_filled_at = now() where booking_id = p_booking_id;
 
@@ -435,6 +445,36 @@ begin
     perform public.la_rouleta_make_match(v_game);
   end loop;
   return true;
+end;
+$$;
+
+-- The finals' start has come (kickoff + 1 hour 30) with a group score still
+-- missing: it counts as 0-0 and the finals fill (Panos, 9 December). From
+-- match_jobs_tick.
+create or replace function public.la_rouleta_finals_tick(p_now timestamptz)
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_booking uuid;
+  v_count integer := 0;
+begin
+  for v_booking in
+    select r.booking_id
+    from public.la_rouleta_bookings r
+    join public.venue_bookings b on b.id = r.booking_id
+    join public.la_rouleta_games g on g.booking_id = r.booking_id and g.stage = 'final'
+    where r.confirmed_at is not null and r.cancelled_at is null and r.finals_filled_at is null
+      and b.status <> 'cancelled' and g.kickoff_at <= p_now
+    order by g.kickoff_at
+  loop
+    if public.la_rouleta_fill_finals(v_booking, true) then
+      v_count := v_count + 1;
+    end if;
+  end loop;
+  return v_count;
 end;
 $$;
 
@@ -562,11 +602,11 @@ begin
       where g.booking_id = p_booking_id), '[]'::jsonb),
     'table', coalesce((
       select jsonb_agg(jsonb_build_object(
-        'position', t.position, 'slot', t.slot, 'team_id', t.team_id, 'name', t.name,
+        'position', t.place, 'slot', t.slot, 'team_id', t.team_id, 'name', t.name,
         'played', t.played, 'won', t.won, 'drawn', t.drawn, 'lost', t.lost,
         'goals_for', t.goals_for, 'goals_against', t.goals_against,
         'goal_difference', t.goals_for - t.goals_against, 'points', t.points)
-        order by t.position)
+        order by t.place)
       from public.la_rouleta_standings(p_booking_id) t
       where v_rouleta.confirmed_at is not null), '[]'::jsonb));
 end;
@@ -732,6 +772,87 @@ begin
 end;
 $$;
 
+-- ---- match_jobs_tick: La Rouleta finals at their start --------------------------------------
+
+-- match_jobs_tick: from its latest definition (20261129200000_match_s20c_opponent_matching).
+create or replace function public.match_jobs_tick()
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_voided integer;
+  v_played integer;
+  v_confirmed integer := 0;
+  v_disputed integer := 0;
+  v_no_result integer;
+  v_row record;
+  v_opponent jsonb;
+begin
+  update public.matches m
+  set status = 'void'
+  from public.venue_bookings b
+  where b.id = m.booking_id
+    and b.status = 'cancelled'
+    and m.status in ('scheduled', 'played')
+    and coalesce((select min(c.cancelled_at) from public.booking_cancellations c
+                  where c.booking_id = b.id and c.scope <> 'my_spot'), now()) < m.ends_at;
+  get diagnostics v_voided = row_count;
+
+  update public.matches set status = 'played' where status = 'scheduled' and ends_at <= now();
+  get diagnostics v_played = row_count;
+
+  for v_row in
+    select m.id, m.result_deadline_at,
+           (select count(*) from public.match_score_entries e where e.match_id = m.id) as entries,
+           (select count(distinct (e.side_a_score, e.side_b_score, e.side_a_pens, e.side_b_pens))
+            from public.match_score_entries e
+            where e.match_id = m.id) as scores
+    from public.matches m
+    where m.status in ('scheduled', 'played') and m.result_deadline_at <= now()
+      and exists (select 1 from public.match_score_entries e where e.match_id = m.id)
+    order by m.result_deadline_at, m.id
+    for update of m
+  loop
+    if v_row.scores > 1 then
+      perform public.match_dispute_result(v_row.id, v_row.result_deadline_at);
+      v_disputed := v_disputed + 1;
+    else
+      perform public.match_confirm_result(v_row.id, e.side_a_score, e.side_b_score, 'deadline', v_row.result_deadline_at, null)
+      from public.match_score_entries e where e.match_id = v_row.id
+      order by e.entered_at limit 1;
+      v_confirmed := v_confirmed + 1;
+    end if;
+  end loop;
+
+  update public.matches m
+  set status = 'no_result'
+  where m.status in ('scheduled', 'played') and m.result_deadline_at <= now()
+    and not exists (select 1 from public.match_score_entries e where e.match_id = m.id);
+  get diagnostics v_no_result = row_count;
+
+  begin
+    v_opponent := public.opponent_matching_tick();
+  exception when others then
+    raise warning 'opponent_matching_tick: %', sqlerrm;
+    v_opponent := jsonb_build_object('error', sqlerrm);
+  end;
+
+  return jsonb_build_object('played', v_played, 'confirmed', v_confirmed, 'disputed', v_disputed,
+                            'no_result', v_no_result, 'voided', v_voided)
+         || public.match_reminders_tick(now())
+         || jsonb_build_object('ratings', public.match_ratings_tick(now()))
+         || jsonb_build_object('levels', public.match_levels_tick(now()))
+         || jsonb_build_object('power_ranking', public.power_ranking_tick(now()))
+         || jsonb_build_object('team_of_the_week', public.team_of_the_week_tick(now()))
+         || jsonb_build_object('streak_badges', public.streak_badges_tick(now()))
+         || jsonb_build_object('opponent_matching', v_opponent)
+         -- P4b: La Rouleta finals whose start has come (a missing group score is 0-0).
+         || jsonb_build_object('la_rouleta_finals', public.la_rouleta_finals_tick(now()));
+end;
+$$;
+
 -- ---- Who may call what ----------------------------------------------------------------------
 
 do $$
@@ -750,10 +871,11 @@ begin
     'public.la_rouleta_sync_players(uuid)',
     'public.la_rouleta_games_on_share()',
     'public.la_rouleta_games_on_cancel()',
-    'public.la_rouleta_group_scores(uuid)',
-    'public.la_rouleta_live_table(uuid)',
+    'public.la_rouleta_group_scores(uuid, boolean)',
+    'public.la_rouleta_live_table(uuid, boolean)',
     'public.la_rouleta_standings(uuid)',
-    'public.la_rouleta_fill_finals(uuid)',
+    'public.la_rouleta_fill_finals(uuid, boolean)',
+    'public.la_rouleta_finals_tick(timestamptz)',
     'public.la_rouleta_games_on_score()',
     'public.la_rouleta_games_on_match()'
   ] loop

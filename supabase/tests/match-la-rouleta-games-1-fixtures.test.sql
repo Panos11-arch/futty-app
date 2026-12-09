@@ -8,8 +8,10 @@
 --   3. the booking cancelled after confirmation: the games to come are void;
 --   4. Premium is checked only at booking and joining: competition_premium_tick
 --      and the PR 400 player syncs leave La Rouleta games alone (answer e);
---   5. who can read the page: refused when signed out, for a stranger and
---      for a booking that isn't a La Rouleta; the jobs are server only.
+--   5. who can read the page: refused when signed out, for a stranger (a
+--      private La Rouleta; a public one anyone signed in reads, as P4a's
+--      la_rouleta_detail) and for a booking that isn't a La Rouleta; the jobs
+--      are server only.
 begin;
 
 -- 1. The 6 group games and the 2 finals.
@@ -53,7 +55,7 @@ begin
   -- Every pair once.
   assert (select count(distinct (least(home_slot, away_slot), greatest(home_slot, away_slot)))
           from public.la_rouleta_games where booking_id = v_booking and stage = 'group') = 6, 'each team plays every other once';
-  assert (select array_agg(pitch order by game_no) from public.la_rouleta_games where booking_id = v_booking and stage = 'group')
+  assert (select array_agg(pitch::integer order by game_no) from public.la_rouleta_games where booking_id = v_booking and stage = 'group')
          = array[1, 2, 1, 2, 1, 2], 'both pitches at once';
 
   g := tests.rlg_game(v_booking, 7);
@@ -165,8 +167,12 @@ begin
   assert tests.error_of(format('select public.la_rouleta_games_view(%L)', v_booking)) like '%not_authenticated%',
     'signed out';
   perform tests.act_as_postgres();
+  -- A public La Rouleta: anyone signed in reads it (la_rouleta_detail, P4a).
+  assert jsonb_array_length(tests.rlg_view(v_booking, v_stranger) -> 'games') = 8, 'public: anyone signed in';
+  assert tests.rlg_view(v_booking, v_stranger) -> 'my_team_ids' = '[]'::jsonb, 'not his team';
+  update public.la_rouleta_bookings set is_public = false where booking_id = v_booking;
   assert tests.error_as(v_stranger, format('select public.la_rouleta_games_view(%L)', v_booking)) like '%not_found%',
-    'a stranger: not found';
+    'private: a stranger gets not found';
   assert tests.error_as(v_stranger, format('select public.la_rouleta_games_view(%L)', v_other)) like '%not_found%',
     'not a La Rouleta: not found';
   assert tests.error_as(v_stranger, format('select public.la_rouleta_games_view(%L)', gen_random_uuid())) like '%not_found%',
@@ -193,6 +199,8 @@ begin
     'the table: server only';
   assert tests.error_as(v_player, format('select public.la_rouleta_sync_players(%L)', v_booking)) like '%permission denied%',
     'the players: server only';
+  assert tests.error_as(v_player, 'select public.la_rouleta_finals_tick(now())') like '%permission denied%',
+    'the finals job: server only';
   assert tests.error_as(v_player, format('insert into public.la_rouleta_games (booking_id, game_no, round, stage, pitch, kickoff_at, ends_at) values (%L, 9, 1, %L, 1, now(), now() + interval ''1 hour'')', v_booking, 'group'))
          like '%permission denied%', 'no writes';
 end $$;

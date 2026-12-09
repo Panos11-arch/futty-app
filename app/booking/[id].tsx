@@ -11,6 +11,7 @@ import { BookingDetailView } from '@/components/booking/booking-detail-view';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { SquadNeed } from '@/components/booking/squad-need';
 import { Sheet } from '@/components/ui';
+import { ListRow } from '@/components/ui/list-row';
 import { WeatherStrip } from '@/components/venue/weather-strip';
 import { cancelBooking, getCancellationQuote, type CancellationQuote } from '@/lib/booking-actions';
 import {
@@ -50,6 +51,8 @@ import { useRules } from '@/lib/use-rules';
 import { useGameWeather } from '@/lib/use-weather';
 import { haptic } from '@/lib/haptics';
 import { shareBookingWithLink } from '@/lib/invite-links';
+import { t } from '@/lib/i18n';
+import { useBookingLaRouletaConfirmed } from '@/lib/match/use-match-la-rouleta';
 
 // S22 (b): players in the booking open in one profile sheet.
 export default function BookingDetailScreen() {
@@ -70,6 +73,8 @@ function BookingDetail() {
   const load = useCallback(() => fetchBookingDetail(id), [id]);
   const { state, reload } = useLoad(id || null, load);
   const inviteMany = useInviteMany(id);
+  // P4b: a confirmed La Rouleta opens its games and table.
+  const rouletaConfirmed = useBookingLaRouletaConfirmed(id || null);
   const { handleNextAction, initPaymentSheet, presentPaymentSheet } = useStripe();
   const [notice, setNotice] = useState<string | null>(null);
   const [inCalendar, setInCalendar] = useState(() => (id ? isBookingInCalendar(id) : false));
@@ -286,6 +291,18 @@ function BookingDetail() {
         onCancelFree={() => gipedoAction(() => cancelFree(id))}
         onLosersPay={(action) => router.push({ pathname: '/losers-pay-leave', params: { bookingId: id, action } })}
         weather={<WeatherStrip weather={weather.weather} loading={weather.loading} />}
+        laRouleta={
+          rouletaConfirmed ? (
+            <ListRow
+              variant="pill"
+              title={t('laRouleta.games.row')}
+              leading={{ icon: 'trophy.fill' }}
+              chevron
+              onPress={() => router.push({ pathname: '/la-rouleta-games', params: { bookingId: id } })}
+              testID="booking-la-rouleta-row"
+            />
+          ) : null
+        }
         squadNeed={
           // A Gipedo Pano booking's opposition post is made by the server.
           detail && !detail.gipedo ? (

@@ -11,8 +11,10 @@
 --   5. two teams level: head-to-head (the league's order) before team name;
 --   6. a full tie (level on points, goal difference, goals scored and
 --      head-to-head): team name;
---   7. a group game nobody scores: today it becomes no_result at the result
---      deadline and the finals are never filled (for Panos to decide).
+--   7. a group game still without a score at the finals' start (kickoff + 1
+--      hour 30): 0-0 for the table and the finals only (Panos, 9 December);
+--      a real score entered later changes stats, not the finalists or the
+--      table.
 -- Group games: 1 is 1v2, 2 is 3v4, 3 is 1v3, 4 is 2v4, 5 is 1v4, 6 is 2v3
 -- (the lower slot is side a).
 begin;
@@ -38,7 +40,7 @@ begin
   assert (v_view ->> 'waiting_for_scores')::boolean and not (v_view ->> 'finals_filled')::boolean,
     format('waiting for scores, got %s', v_view);
   assert (tests.rlg_game(v_booking, 7)).match_id is null and (tests.rlg_game(v_booking, 8)).match_id is null, 'no finals yet';
-  assert (select g -> 'home' from jsonb_array_elements(v_view -> 'games') g where (g ->> 'game_no')::integer = 7) = 'null'::jsonb,
+  assert (select x -> 'home' from jsonb_array_elements(v_view -> 'games') x where (x ->> 'game_no')::integer = 7) = 'null'::jsonb,
     'the final''s teams not shown';
 
   perform tests.rlg_both(v_booking, 6, 2, 2);
@@ -207,24 +209,63 @@ begin
   assert ((tests.rlg_game(v_booking, 8)).home_slot, (tests.rlg_game(v_booking, 8)).away_slot) = (1, 4), 'third place Zeta v 4';
 end $$;
 
--- 7. A group game nobody scores (today's behaviour; Panos to decide).
+-- 7. A missing score at the finals' start: 0-0 for the table and the finals.
 do $$
 declare
   v_booking uuid := tests.rlg_confirmed('rlt7');
+  v_g6 uuid := tests.rlg_match(v_booking, 6);
+  v_player uuid := (tests.rl_team_of(v_booking, 2))[3];
+  v_table jsonb;
 begin
-  perform tests.rlg_played(v_booking, interval '25 hours');
-  update public.matches set result_deadline_at = now() + interval '1 hour'
-  where id in (select match_id from public.la_rouleta_games where booking_id = v_booking);
+  perform tests.rlg_played(v_booking);
   perform tests.rlg_both(v_booking, 1, 2, 0);
   perform tests.rlg_both(v_booking, 2, 1, 1);
   perform tests.rlg_both(v_booking, 3, 3, 1);
   perform tests.rlg_both(v_booking, 4, 0, 2);
   perform tests.rlg_both(v_booking, 5, 1, 0);
-  update public.matches set result_deadline_at = now() - interval '1 minute' where id = tests.rlg_match(v_booking, 6);
-  perform public.match_jobs_tick();
-  assert (select status from public.matches where id = tests.rlg_match(v_booking, 6)) = 'no_result', 'no_result, not void';
-  assert (tests.rlg_view(v_booking, (tests.rl_team_of(v_booking, 1))[2]) ->> 'waiting_for_scores')::boolean,
-    'still waiting for scores';
+
+  -- A minute before the finals: still waiting.
+  update public.la_rouleta_games set kickoff_at = now() + interval '1 minute', ends_at = now() + interval '31 minutes'
+  where booking_id = v_booking and round = 4;
+  assert public.la_rouleta_finals_tick(now()) = 0, 'not before the finals'' start';
+  assert (tests.rlg_view(v_booking, v_player) ->> 'waiting_for_scores')::boolean, 'waiting for scores';
+
+  -- The finals' start, from the 15-minute match job.
+  update public.la_rouleta_games set kickoff_at = now() - interval '1 minute', ends_at = now() + interval '29 minutes'
+  where booking_id = v_booking and round = 4;
+  assert (public.match_jobs_tick() ->> 'la_rouleta_finals')::integer = 1, 'the match job fills them';
+  assert ((tests.rlg_game(v_booking, 6)).used_a_score, (tests.rlg_game(v_booking, 6)).used_b_score) = (0, 0),
+    'game 6 counts 0:0';
+  assert (select status in ('scheduled', 'played') and side_a_score is null from public.matches where id = v_g6),
+    'not written as the match''s result';
+  v_table := tests.rlg_view(v_booking, v_player) -> 'table';
+  -- 0:0 in game 6 (2 v 3): 1 9, 4 4, 3 2, 2 1.
+  assert tests.rlg_order(jsonb_build_object('table', v_table)) = array[1, 4, 3, 2], format('the table, got %s', v_table);
+  assert ((tests.rlg_game(v_booking, 7)).home_slot, (tests.rlg_game(v_booking, 7)).away_slot,
+          (tests.rlg_game(v_booking, 8)).home_slot, (tests.rlg_game(v_booking, 8)).away_slot) = (1, 4, 3, 2),
+    'final 1 v 4, third place 3 v 2';
+  assert not (tests.rlg_view(v_booking, v_player) ->> 'waiting_for_scores')::boolean, 'no longer waiting';
+  assert public.la_rouleta_finals_tick(now()) = 0, 'once';
+
+  -- The real score later: 2 beat 3 5:0. Stats change; the finals and table don't.
+  perform tests.rlg_both(v_booking, 6, 5, 0);
+  assert (select status = 'confirmed' and side_a_score = 5 from public.matches where id = v_g6), 'the real score';
+  assert (select result from public.match_stat_players where match_id = v_g6 and profile_id = v_player) = 'W',
+    'his stats: a win';
+  assert tests.rlg_view(v_booking, v_player) -> 'table' = v_table, 'the table stays';
+  assert ((tests.rlg_game(v_booking, 8)).home_slot, (tests.rlg_game(v_booking, 8)).away_slot) = (3, 2), 'the same finalists';
+  assert ((tests.rlg_game(v_booking, 6)).used_a_score, (tests.rlg_game(v_booking, 6)).used_b_score) = (0, 0),
+    'the score used stays 0:0';
+end $$;
+
+-- 8. A cancelled La Rouleta: the job leaves it alone.
+do $$
+declare
+  v_booking uuid := tests.rlg_confirmed('rlt8');
+begin
+  perform tests.rlg_played(v_booking);
+  update public.venue_bookings set status = 'cancelled' where id = v_booking;
+  assert public.la_rouleta_finals_tick(now()) = 0, 'nothing filled';
   assert (tests.rlg_game(v_booking, 7)).match_id is null, 'no final';
 end $$;
 

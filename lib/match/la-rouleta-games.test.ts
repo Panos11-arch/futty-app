@@ -1,7 +1,22 @@
-import { fetchLaRouletaGames, liveRound, mapLaRouletaGames, pitchName, roundsOf, roundTiming } from './la-rouleta-games';
+import { fetchBookingLaRouletaConfirmed, fetchLaRouletaGames, liveRound, mapLaRouletaGames, pitchName, roundsOf, roundTiming } from './la-rouleta-games';
 
 const mockRpc = jest.fn();
-jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
+const mockFrom: unknown[][] = [];
+let mockRow: { data: unknown; error: unknown } = { data: null, error: null };
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    rpc: (...args: unknown[]) => mockRpc(...args),
+    from: (table: string) => {
+      mockFrom.push(['from', table]);
+      const q = {
+        select: (...a: unknown[]) => (mockFrom.push(['select', ...a]), q),
+        eq: (...a: unknown[]) => (mockFrom.push(['eq', ...a]), q),
+        maybeSingle: () => Promise.resolve(mockRow),
+      };
+      return q;
+    },
+  },
+}));
 
 const KICKOFF = Date.parse('2026-12-12T16:00:00Z');
 const at = (mins: number) => new Date(KICKOFF + mins * 60000).toISOString();
@@ -169,5 +184,23 @@ describe('rounds and the live round', () => {
     const { pitches } = mapLaRouletaGames(RAW);
     expect(pitchName(pitches, 2)).toBe('Pitch B');
     expect(pitchName(pitches, 3)).toBeNull();
+  });
+});
+
+describe('fetchBookingLaRouletaConfirmed', () => {
+  it('true once confirmed, false before and for any other booking', async () => {
+    mockRow = { data: { confirmed_at: '2026-12-11T16:00:00Z' }, error: null };
+    await expect(fetchBookingLaRouletaConfirmed('b1')).resolves.toEqual({ confirmed: true, error: null });
+    expect(mockFrom.slice(0, 3)).toEqual([
+      ['from', 'la_rouleta_bookings'],
+      ['select', 'confirmed_at'],
+      ['eq', 'booking_id', 'b1'],
+    ]);
+    mockRow = { data: { confirmed_at: null }, error: null };
+    await expect(fetchBookingLaRouletaConfirmed('b1')).resolves.toEqual({ confirmed: false, error: null });
+    mockRow = { data: null, error: null };
+    await expect(fetchBookingLaRouletaConfirmed('b2')).resolves.toEqual({ confirmed: false, error: null });
+    mockRow = { data: null, error: { message: 'down' } };
+    await expect(fetchBookingLaRouletaConfirmed('b2')).resolves.toEqual({ confirmed: false, error: 'down' });
   });
 });

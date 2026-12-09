@@ -439,6 +439,26 @@ describe('BookingDetailView: switching 5 v 5 / 6 v 6 (P12)', () => {
   });
 });
 
+describe('BookingDetailView: a La Rouleta (P4b)', () => {
+  it('shows the row the screen gives, also once the games have started', async () => {
+    await render(
+      <BookingDetailView
+        {...props(playerDetail(), { laRouleta: <Text>Games row</Text>, now: new Date('2026-11-16T17:30:00Z') })}
+      />,
+    );
+    expect(within(screen.getByTestId('booking-la-rouleta')).getByText('Games row')).toBeTruthy();
+  });
+
+  it('not for a cancelled booking, nor without one', async () => {
+    const detail = playerDetail();
+    const cancelled = { ...detail, booking: { ...detail.booking, status: 'cancelled' } };
+    await render(<BookingDetailView {...props(cancelled, { laRouleta: <Text>Games row</Text> })} />);
+    expect(screen.queryByTestId('booking-la-rouleta')).toBeNull();
+    await render(<BookingDetailView {...props(playerDetail())} />);
+    expect(screen.queryByTestId('booking-la-rouleta')).toBeNull();
+  });
+});
+
 describe('BookingDetailView: weather (P11)', () => {
   it('shows the weather strip for a game still to come', async () => {
     await render(<BookingDetailView {...props(playerDetail(), { weather: <Text>Forecast here</Text> })} />);
