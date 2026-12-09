@@ -31,6 +31,7 @@ import { TextField } from '@/components/ui/text-field';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { describeLeagueError } from '@/lib/league-errors';
 import { leagueFormatOpen, registerTeamForLeague, useSquadNotPremium, type League } from '@/lib/leagues';
 import { ISLAND_WIDE, normaliseScope } from '@/lib/match/league-directory';
@@ -251,7 +252,7 @@ function JoinLeagueControl({
   // 9-a-side and 11-a-side: "coming soon" until a founder opens them
   // (app_rules; Panos, 7 December). The server refuses them too.
   if (!leagueFormatOpen(format, rules)) {
-    return <Note>{t('premiumToPlay.comingSoon', { format })}</Note>;
+    return <Note>{t('premiumToPlay.comingSoon', { format: gameFormatLabel(format) })}</Note>;
   }
 
   if (justCreated) {

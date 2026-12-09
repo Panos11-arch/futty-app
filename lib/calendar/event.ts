@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 
 import { t } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 
 import { CYPRUS_TIME_ZONE, cyprusWallTime } from './cyprus-time';
 
@@ -82,7 +83,7 @@ export function buildCalendarEvent(booking: CalendarBooking): CalendarEventDetai
 
   return {
     title: booking.format
-      ? t('home.calendar.title', { format: booking.format, venue: booking.venueName })
+      ? t('home.calendar.title', { format: gameFormatLabel(booking.format), venue: booking.venueName })
       : t('home.calendar.titleNoFormat', { venue: booking.venueName }),
     startDate,
     endDate,

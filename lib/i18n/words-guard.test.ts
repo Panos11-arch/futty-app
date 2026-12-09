@@ -84,6 +84,8 @@ export const PILOT_FILES = [
   'components/ui/player-disc.tsx',
   'components/ui/result-icon.tsx',
   'lib/i18n/format.ts',
+  // FMT: game formats in the app's language («5x5» in Greek).
+  'lib/i18n/game-format.ts',
   // N4b-shared: screen titles, tabs and navigation (shared files, Panos's OK, 7 December).
   'app/_layout.tsx',
   'app/(tabs)/_layout.tsx',

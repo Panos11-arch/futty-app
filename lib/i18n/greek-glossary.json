@@ -449,33 +449,33 @@
     },
     {
       "en": [
-        "Your {format}-a-side"
+        "Your {format}"
       ],
       "el": "Η ομάδα σου {format}",
       "appliesTo": "Dream Team: your own team's title.",
       "decidedBy": "Dimitris",
       "date": "8 December 2026",
-      "note": "{format} is shown as «5x5». Until the FMT step, «Η ομάδα σου {format} παικτών» stays (known list)."
+      "note": "{format} comes from lib/i18n/game-format.ts: \"5-a-side\" in English, «5x5» in Greek (FMT)."
     },
     {
       "en": [
-        "{owner}’s {format}-a-side"
+        "{owner}’s {format}"
       ],
       "el": "{owner}: ομάδα {format}",
       "appliesTo": "Dream Team: someone else's team title.",
       "decidedBy": "Dimitris",
       "date": "8 December 2026",
-      "note": "{format} is shown as «5x5». Fixed by the FMT step (known list)."
+      "note": "{format} comes from lib/i18n/game-format.ts: \"5-a-side\" in English, «5x5» in Greek (FMT)."
     },
     {
       "en": [
-        "{format}-a-side dream team"
+        "{format} dream team"
       ],
       "el": "Ομάδα των ονείρων {format}",
       "appliesTo": "Dream Team: the format's team label.",
       "decidedBy": "Dimitris",
       "date": "8 December 2026",
-      "note": "{format} is shown as «5x5». Fixed by the FMT step (known list)."
+      "note": "{format} comes from lib/i18n/game-format.ts: \"5-a-side\" in English, «5x5» in Greek (FMT)."
     },
     {
       "en": [

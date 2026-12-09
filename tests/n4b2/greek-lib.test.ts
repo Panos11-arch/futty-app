@@ -80,7 +80,7 @@ describe('on a Greek phone', () => {
 
   it('the calendar event is in Greek when it is added', () => {
     const event = buildCalendarEvent(booking);
-    expect(event.title).toBe('Futty 5-a-side στο Nuevo Campo');
+    expect(event.title).toBe('Futty 5x5 στο Nuevo Campo');
     expect(buildCalendarEvent({ ...booking, format: null }).title).toBe('Futty στο Nuevo Campo');
     expect(event.notes).toBe(
       'Nuevo Campo, Strovolos\nΓήπεδο: Pitch 2\nΠοιοι παίζουν: Maria, Nikos\nΆνοιγμα στο Futty: futty://my-bookings?booking=b1',

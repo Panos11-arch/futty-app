@@ -6,6 +6,7 @@
 import { endTime, slotLabel } from '@/lib/booking-search';
 import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 
@@ -95,11 +96,11 @@ export function savedSearchTitle(s: Pick<SavedSearch, 'day' | 'weekday' | 'from_
   return t('nav.savedSearches.everyWindow', { weekday: WEEKDAYS[(s.weekday ?? 1) - 1], from: hhmm(s.from_local), to: hhmm(s.to_local) });
 }
 
-/** "60 min · 5-a-side · Nicosia" / "90 min · Any format · Anywhere". */
+/** "60 min · 5-a-side · Nicosia" / "90 min · Any format · Anywhere"; Greek shows «5x5» (FMT). */
 export function savedSearchDetail(s: Pick<SavedSearch, 'minutes' | 'format' | 'city' | 'area'>): string {
   return t('nav.savedSearches.detail', {
     minutes: s.minutes,
-    format: s.format ?? t('nav.savedSearches.anyFormat'),
+    format: s.format ? gameFormatLabel(s.format) : t('nav.savedSearches.anyFormat'),
     place: s.area ?? s.city ?? t('nav.savedSearches.anywhere'),
   });
 }

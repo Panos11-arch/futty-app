@@ -16,6 +16,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { DREAM_FORMATS, type DreamFormat } from '@/lib/dream-teams';
 import { useTranslation } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { makeStyles } from '@/lib/theme';
 import type { DreamSummaryState } from '@/lib/use-dream-team';
 
@@ -64,7 +65,7 @@ export function DreamTeamsRow({ state, own, profileId, onRetry }: DreamTeamsRowP
                 key={format}
                 testID={`profile-dream-team-${format}`}
                 accessibilityRole="button"
-                accessibilityLabel={t('games.dream.formatTeam', { format })}
+                accessibilityLabel={t('games.dream.formatTeam', { format: gameFormatLabel(format) })}
                 accessibilityState={{ selected: isSaved, disabled }}
                 disabled={disabled}
                 onPress={() => openDreamTeam(format, isSaved, own, profileId)}

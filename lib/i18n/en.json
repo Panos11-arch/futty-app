@@ -438,6 +438,13 @@
     "rating": "rating {rating}",
     "right": "Right",
     "wrong": "Wrong",
+    "formats": {
+      "5": "5-a-side",
+      "6": "6-a-side",
+      "7": "7-a-side",
+      "9": "9-a-side",
+      "11": "11-a-side"
+    },
     "errors": {
       "generic": "Something went wrong."
     }
@@ -1477,11 +1484,11 @@
     },
     "dream": {
       "title": "Dream team",
-      "yours": "Your {format}-a-side",
-      "owners": "{owner}’s {format}-a-side",
+      "yours": "Your {format}",
+      "owners": "{owner}’s {format}",
       "teams": "Dream teams",
       "teamsFailed": "Your dream teams couldn’t load.",
-      "formatTeam": "{format}-a-side dream team",
+      "formatTeam": "{format} dream team",
       "notFound": "Team not found",
       "goBack": "Go back",
       "noTeam": "No team yet",

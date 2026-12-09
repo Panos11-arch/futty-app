@@ -5,6 +5,7 @@
 // 20261128191628_match_s21_dream_teams.sql), which checks it all again; the
 // app never sends anything the server trusts.
 import { t } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { supabase } from '@/lib/supabase';
 
 export const DREAM_FORMATS = [5, 6, 7, 9, 11] as const;
@@ -110,7 +111,8 @@ export function parseFormat(param: string | string[] | undefined): DreamFormat |
 }
 
 export function formatTitle(format: DreamFormat, ownerFirstName: string | null): string {
-  return ownerFirstName ? t('games.dream.owners', { owner: ownerFirstName, format }) : t('games.dream.yours', { format });
+  const label = gameFormatLabel(format);
+  return ownerFirstName ? t('games.dream.owners', { owner: ownerFirstName, format: label }) : t('games.dream.yours', { format: label });
 }
 
 function rowCounts(format: DreamFormat, formation: string): number[] | null {
