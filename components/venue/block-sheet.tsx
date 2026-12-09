@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Button, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import type { BoardBlock } from '@/lib/venue-today';
 
 export type BlockSheetProps = {
@@ -20,6 +21,7 @@ export type BlockSheetProps = {
 };
 
 export function BlockSheet({ visible, block, label, onClose, onRemove }: BlockSheetProps) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,19 +36,17 @@ export function BlockSheet({ visible, block, label, onClose, onRemove }: BlockSh
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Closed slots">
+    <Sheet visible={visible} onClose={onClose} title={t('venueToday.block.title')}>
       <View style={styles.content}>
         <Text tabular>{[label, block.reason].filter(Boolean).join(' · ')}</Text>
-        <Text tone="inkMuted">
-          Removing reopens these slots. Booked games stay.
-        </Text>
+        <Text tone="inkMuted">{t('venueToday.block.removing')}</Text>
         {error ? (
           <Text tone="danger" accessibilityRole="alert">
             {error}
           </Text>
         ) : null}
-        <Button label="Remove block" variant="secondary" size="lg" fullWidth loading={busy} onPress={remove} />
-        <Button label="Keep it" variant="plain" disabled={busy} onPress={onClose} />
+        <Button label={t('venueToday.block.remove')} variant="secondary" size="lg" fullWidth loading={busy} onPress={remove} />
+        <Button label={t('venueToday.block.keep')} variant="plain" disabled={busy} onPress={onClose} />
       </View>
     </Sheet>
   );

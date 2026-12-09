@@ -10,6 +10,7 @@ import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { useTextScale } from '@/components/games/use-text-scale';
 import { Button, ListRow, SectionHeader } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { dayTitle, hhmm, playerRequestFacts, type OpenPlayerRequest } from '@/lib/venue-today';
 
@@ -22,20 +23,21 @@ export type PlayerRequestsSectionProps = {
 
 export function PlayerRequestsSection({ requests, today, onOffer }: PlayerRequestsSectionProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   // From 120% text the button moves under the name, so the name never squeezes.
   const { large } = useTextScale();
   if (requests.length === 0) return null;
   return (
     <View style={styles.section} testID="player-requests">
-      <SectionHeader title="Player requests" />
+      <SectionHeader title={t('venueToday.requests.title')} />
       {requests.map((request) => {
         const offer = (
           <Button
             testID={`offer-for-request-${request.id}`}
-            label="Offer a player"
+            label={t('venueToday.requests.offer')}
             variant="secondary"
             size="sm"
-            accessibilityLabel={`Offer a player to ${request.requested_by}`}
+            accessibilityLabel={t('venueToday.requests.offerToLabel', { name: request.requested_by })}
             onPress={() => onOffer(request)}
           />
         );

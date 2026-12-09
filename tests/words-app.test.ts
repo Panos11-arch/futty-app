@@ -199,7 +199,8 @@ const KEPT: Record<string, string> = {
   'Card saved. Your guarantee is retried with it once Stripe confirms.': 'spec 13, owed',
   // A venue's money: refunds, Stripe's fees and payouts.
   'x back, by card refund or as credit at your venue, their choice.': 'spec 13, venue cancellation',
-  'Stripe\'s fees on these payments: x . This comes off your next payout.': 'spec 13, venue fees',
+  // N4b-6a: the same line, now read from en.json (venueToday.quote.stripeFee), where {amount} is "x." not "x .".
+  'Stripe\'s fees on these payments: x. This comes off your next payout.': 'spec 13, venue fees',
   'Futty sends your pitch money to your bank through Stripe. Setting up takes a few minutes: your business details and your bank account.':
     'spec 13, payouts',
   'Stripe still needs a few details before it can send you money. Your money waits here until then; nothing is lost.':

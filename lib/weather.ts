@@ -7,10 +7,20 @@
 // says a threshold was met. A forecast is only ever shown with Apple's
 // "Weather" mark and its data-sources link (Apple's attribution rules), so a
 // forecast that comes back without them is treated as no forecast.
+import { currentLanguage, t } from '@/lib/i18n';
+import en from '@/lib/i18n/en.json';
+import { formatDecimal } from '@/lib/i18n/format';
 import { supabase } from '@/lib/supabase';
 import { dayTitle } from '@/lib/venue-today';
 
-export const OUT_OF_RANGE_TEXT = 'Forecast available closer to the date';
+/** The English line, as it always was (lib/weather.test.ts). Screens show
+ *  outOfRangeText(), in the app's language (N4b-6a). */
+export const OUT_OF_RANGE_TEXT = en.venueToday.weather.outOfRange;
+
+/** "Forecast available closer to the date", in the app's language. */
+export function outOfRangeText(): string {
+  return t('venueToday.weather.outOfRange');
+}
 
 export type Warning = 'rain_chance' | 'heavy_rain' | 'wind' | 'thunderstorm' | 'heat';
 
@@ -86,44 +96,63 @@ export async function fetchWeatherNudges(venueId: string): Promise<WeatherNudges
 // The banner names what was met, in this order, then the warning. A rain
 // chance and heavy rain both read as heavy rain, named once.
 const BANNER_REASONS: { reason: string; warnings: Warning[] }[] = [
-  { reason: 'Heavy rain forecast.', warnings: ['rain_chance', 'heavy_rain'] },
-  { reason: 'Strong wind forecast.', warnings: ['wind'] },
-  { reason: 'Thunderstorms forecast.', warnings: ['thunderstorm'] },
-  { reason: 'Extreme heat forecast.', warnings: ['heat'] },
+  { reason: 'venueToday.weather.heavyRain', warnings: ['rain_chance', 'heavy_rain'] },
+  { reason: 'venueToday.weather.strongWind', warnings: ['wind'] },
+  { reason: 'venueToday.weather.thunderstormsForecast', warnings: ['thunderstorm'] },
+  { reason: 'venueToday.weather.heat', warnings: ['heat'] },
 ];
-const BANNER_TAIL = 'The venue may cancel this booking.';
 
 /** The banner, e.g. "Strong wind forecast. The venue may cancel this booking."; null when no threshold is met. */
 export function bannerText(forecast: Forecast): string | null {
-  const reasons = BANNER_REASONS.filter((r) => r.warnings.some((w) => forecast.warnings.includes(w))).map((r) => r.reason);
-  return reasons.length ? [...reasons, BANNER_TAIL].join(' ') : null;
+  const reasons = BANNER_REASONS.filter((r) => r.warnings.some((w) => forecast.warnings.includes(w))).map((r) => t(r.reason));
+  // Whole sentences, one after another.
+  return reasons.length ? [...reasons, t('venueToday.weather.mayCancel')].join(' ') : null;
 }
+
+/** "Rain 40% · 2.4 mm", or "Rain 40%" with none: millimetres with the app's
+ *  decimal mark ("2,4" in Greek), as many decimals as the server sent. */
+function rainLine(f: Forecast): string {
+  if (f.rain_mm <= 0) return t('venueToday.weather.rain', { chance: f.rain_chance_pct });
+  const decimals = String(f.rain_mm).split('.')[1]?.length ?? 0;
+  return t('venueToday.weather.rainMm', { chance: f.rain_chance_pct, mm: formatDecimal(f.rain_mm, decimals) });
+}
+
+const windLine = (f: Forecast) => t('venueToday.weather.wind', { kmh: f.wind_kmh });
 
 /** The strip's lines: rain, wind, temperature, and thunderstorms when forecast. */
 export function forecastLines(f: Forecast): string[] {
-  const rain = f.rain_mm > 0 ? `Rain ${f.rain_chance_pct}% · ${f.rain_mm} mm` : `Rain ${f.rain_chance_pct}%`;
-  const temperature = f.temp_min_c === f.temp_max_c ? `${f.temp_max_c}°C` : `${f.temp_min_c}–${f.temp_max_c}°C`;
-  return [rain, `Wind ${f.wind_kmh} km/h`, temperature, ...(f.thunderstorm ? ['Thunderstorms'] : [])];
+  const temperature =
+    f.temp_min_c === f.temp_max_c
+      ? t('venueToday.weather.celsius', { temp: f.temp_max_c })
+      : t('venueToday.weather.celsiusRange', { min: f.temp_min_c, max: f.temp_max_c });
+  return [rainLine(f), windLine(f), temperature, ...(f.thunderstorm ? [t('venueToday.weather.thunderstorms')] : [])];
 }
 
 /** What made the forecast bad, for the venue's nudge. */
 export function warningWords(f: Forecast): string {
   const words: Record<Warning, string> = {
-    rain_chance: `rain ${f.rain_chance_pct}%`,
-    heavy_rain: 'heavy rain',
-    wind: `wind ${f.wind_kmh} km/h`,
-    thunderstorm: 'thunderstorms',
-    heat: `${f.temp_max_c}°C`,
+    rain_chance: t('venueToday.weather.warnings.rainChance', { chance: f.rain_chance_pct }),
+    heavy_rain: t('venueToday.weather.warnings.heavyRain'),
+    wind: t('venueToday.weather.warnings.wind', { kmh: f.wind_kmh }),
+    thunderstorm: t('venueToday.weather.warnings.thunderstorms'),
+    heat: t('venueToday.weather.celsius', { temp: f.temp_max_c }),
   };
+  // A list of what was met; the first word takes a capital in either language.
   const text = f.warnings.map((w) => words[w]).join(', ');
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 // ---- S17: the weather card ("22° · Clear at 20:00", image 03) ---------------
 
-/** Apple's condition code in words: 'MostlyClear' → 'Mostly clear'. */
+/** Apple's condition code in words: 'MostlyClear' → 'Mostly clear' ("Σχεδόν
+ *  καθαρός ουρανός" in Greek, N4b-6a). A code the words files don't know
+ *  reads as before in English, and is left out in Greek (my call). */
 export function conditionWords(code: string | undefined): string | null {
   if (!code || !/^[A-Za-z]+$/.test(code)) return null;
+  const key = `venueToday.weather.conditions.${code}`;
+  const known = t(key, { defaultValue: '' });
+  if (known) return known;
+  if (currentLanguage() !== 'en') return null;
   const words = code.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -132,13 +161,14 @@ export function conditionWords(code: string | undefined): string | null {
 export function headline(f: Forecast, start: string): string {
   const temperature = f.temp_min_c === f.temp_max_c ? `${f.temp_max_c}°` : `${f.temp_min_c}–${f.temp_max_c}°`;
   const condition = conditionWords(f.condition);
-  return `${condition ? `${temperature} · ${condition}` : temperature} at ${hhmm(start)}`;
+  return condition
+    ? t('venueToday.weather.headlineCondition', { temperature, condition, time: hhmm(start) })
+    : t('venueToday.weather.headline', { temperature, time: hhmm(start) });
 }
 
 /** The card's second line: rain, wind, and thunderstorms when forecast (spec 13). */
 export function detailLine(f: Forecast): string {
-  const rain = f.rain_mm > 0 ? `Rain ${f.rain_chance_pct}% · ${f.rain_mm} mm` : `Rain ${f.rain_chance_pct}%`;
-  return [rain, `Wind ${f.wind_kmh} km/h`, ...(f.thunderstorm ? ['Thunderstorms'] : [])].join(' · ');
+  return [rainLine(f), windLine(f), ...(f.thunderstorm ? [t('venueToday.weather.thunderstorms')] : [])].join(' · ');
 }
 
 const cyprusClock = new Intl.DateTimeFormat('en-GB', {

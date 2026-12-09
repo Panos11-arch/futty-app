@@ -17,6 +17,7 @@ import { Linking, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Button, Chip, IconButton, SectionHeader, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import {
   appClashSummary,
@@ -28,6 +29,7 @@ import {
   counterClashSummary,
   counterRefundLine,
   moveLabel,
+  sourceLabel,
   type AppClash,
   type BlockClashes,
   type BlockConfirm,
@@ -53,6 +55,7 @@ export type ClashSheetProps = {
 
 export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfirm, onChanged, onClose }: ClashSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [list, setList] = useState(clashes);
   const [moving, setMoving] = useState<string | null>(null);
@@ -109,11 +112,11 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
 
   if (saved) {
     return (
-      <Sheet visible={visible} onClose={onClose} title="Call them">
+      <Sheet visible={visible} onClose={onClose} title={t('venueToday.clash.callThem')}>
         <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.content} testID="clash-sheet-call">
           {saved.call_them.map((contact) => {
             const refund = counterRefundLine(contact.refund_cents);
-            const name = contact.contact_name ?? (contact.source === 'phone' ? 'Phone' : 'Walk-in');
+            const name = contact.contact_name ?? sourceLabel(contact.source);
             return (
               <View key={contact.booking_id} style={styles.item}>
                 <View style={styles.itemText}>
@@ -132,7 +135,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
                 {contact.phone ? (
                   <IconButton
                     icon="phone.fill"
-                    accessibilityLabel={`Call ${name}`}
+                    accessibilityLabel={t('venueToday.clash.callLabel', { name })}
                     testID={`clash-sheet-call-${contact.booking_id}`}
                     onPress={() => Linking.openURL(`tel:${contact.phone}`)}
                   />
@@ -140,14 +143,14 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
               </View>
             );
           })}
-          <Button label="Close" testID="clash-sheet-done" size="lg" fullWidth onPress={onClose} />
+          <Button label={t('venueToday.clash.close')} testID="clash-sheet-done" size="lg" fullWidth onPress={onClose} />
         </ScrollView>
       </Sheet>
     );
   }
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Clashing games">
+    <Sheet visible={visible} onClose={onClose} title={t('venueToday.clash.title')}>
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.content} testID="clash-sheet">
         <Text tone="inkMuted" tabular>
           {label}
@@ -155,7 +158,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
 
         {apps.length > 0 ? (
           <View style={styles.section}>
-            <SectionHeader title="App bookings" />
+            <SectionHeader title={t('venueToday.clash.appBookings')} />
             {apps.map((clash) => (
               <View key={clash.id} style={styles.item} testID={`clash-sheet-row-${clash.id}`}>
                 <View style={styles.itemText}>
@@ -163,9 +166,9 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
                   <Text tone="inkMuted" tabular>
                     {appClashSummary(clash)}
                   </Text>
-                  {clash.started ? <Text tone="inkMuted">Started · stays on</Text> : null}
-                  {!clash.started && clash.legacy ? <Text tone="danger">Move or cancel it first.</Text> : null}
-                  {!clash.started && clash.moves.length === 0 ? <Text tone="inkMuted">No free pitch</Text> : null}
+                  {clash.started ? <Text tone="inkMuted">{t('venueToday.clash.started')}</Text> : null}
+                  {!clash.started && clash.legacy ? <Text tone="danger">{t('venueToday.clash.legacy')}</Text> : null}
+                  {!clash.started && clash.moves.length === 0 ? <Text tone="inkMuted">{t('venueToday.clash.noFreePitch')}</Text> : null}
                   {moving === clash.id ? (
                     <View style={styles.chips}>
                       {clash.moves.map((m, i) => (
@@ -181,10 +184,10 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
                 </View>
                 {!clash.started && clash.moves.length > 0 ? (
                   <Button
-                    label="Move pitch"
+                    label={t('venueToday.clash.movePitch')}
                     size="compact"
                     variant="secondary"
-                    accessibilityHint="Move to another pitch"
+                    accessibilityHint={t('venueToday.clash.moveHint')}
                     testID={`clash-sheet-move-${clash.id}`}
                     loading={busy?.startsWith(`${clash.id}-`) ?? false}
                     onPress={() => setMoving((open) => (open === clash.id ? null : clash.id))}
@@ -197,7 +200,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
 
         {counters.length > 0 ? (
           <View style={styles.section}>
-            <SectionHeader title="Walk-ins and phone" />
+            <SectionHeader title={t('venueToday.clash.counterBookings')} />
             {counters.map((clash) => (
               <View key={clash.id} style={styles.item} testID={`clash-sheet-row-${clash.id}`}>
                 <View style={styles.itemText}>
@@ -205,7 +208,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
                   <Text tone="inkMuted" tabular>
                     {counterClashSummary(clash)}
                   </Text>
-                  {clash.started ? <Text tone="inkMuted">Started · stays on</Text> : null}
+                  {clash.started ? <Text tone="inkMuted">{t('venueToday.clash.started')}</Text> : null}
                 </View>
               </View>
             ))}
@@ -223,7 +226,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
           </Text>
         ) : null}
         <Button
-          label={toCancel > 0 ? 'Block and cancel' : 'Block'}
+          label={t(toCancel > 0 ? 'venueToday.clash.blockAndCancel' : 'venueToday.clash.block')}
           variant={toCancel > 0 ? 'destructive' : 'primary'}
           testID="clash-sheet-confirm"
           size="lg"
@@ -232,7 +235,7 @@ export function ClashSheet({ visible, label, clashes, onReload, onMove, onConfir
           disabled={legacy || (busy !== null && busy !== 'confirm')}
           onPress={confirm}
         />
-        <Button label="Go back" variant="plain" testID="clash-sheet-back" disabled={busy !== null} onPress={onClose} />
+        <Button label={t('venueToday.clash.goBack')} variant="plain" testID="clash-sheet-back" disabled={busy !== null} onPress={onClose} />
       </ScrollView>
     </Sheet>
   );

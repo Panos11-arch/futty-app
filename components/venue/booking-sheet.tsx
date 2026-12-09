@@ -18,12 +18,15 @@ import { Banner, Button, Sheet, SkeletonText, Text, TextField } from '@/componen
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { space } from '@/constants/futty-theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
+import { useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import {
   attendanceLabel,
   hhmm,
   kindLabel,
+  sourceLabel,
   noShowsCaption,
+  paidMethodLabel,
   quoteMovesMoney,
   rosterStateLabel,
   playerRequestFacts,
@@ -89,6 +92,7 @@ export function BookingSheet({
   playerRequest = null,
   initialOffering = false,
 }: BookingSheetProps) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const title = booking ? `${kindLabel(booking)} · ${hhmm(booking.start_time)}–${hhmm(booking.end_time)}` : '';
   // Close first; open the customer only once the sheet has gone (PR 283).
@@ -109,7 +113,7 @@ export function BookingSheet({
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
         {state.status === 'loading' ? <SkeletonText lines={4} /> : null}
         {state.status === 'error' ? (
-          <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: onRetry }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }} />
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'app' ? (
           <AppGame
@@ -125,7 +129,9 @@ export function BookingSheet({
         ) : null}
         {state.status === 'ready' && state.roster.kind !== 'app' && state.roster.kind !== 'counter' ? (
           <Text tone="inkMuted">
-            {state.roster.note ?? 'Training'}. Manage it under Recurring training slots.
+            {state.roster.note
+              ? t('venueToday.sheet.trainingNote', { note: state.roster.note })
+              : t('venueToday.sheet.training')}
           </Text>
         ) : null}
       </ScrollView>
@@ -157,12 +163,13 @@ function CustomerName({
   testID: string;
   children: ReactNode;
 }) {
+  const { t } = useTranslation();
   if (!openCustomer || !who) return <>{children}</>;
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`${name}, open customer`}
+      accessibilityLabel={t('venueToday.sheet.openCustomerLabel', { name })}
       onPress={() => openCustomer(who)}
       style={({ pressed }) => [styles.nameLink, pressed && styles.pressed]}>
       {children}
@@ -182,6 +189,7 @@ function AppGame({
   playerRequest,
   initialOffering,
 }: { roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer } & RequestProps) {
+  const { t } = useTranslation();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -224,13 +232,17 @@ function AppGame({
   }
 
   if (quote.status === 'cancelled') {
-    return <Banner tone="info" message="Booking cancelled. Every player has been told." />;
+    return <Banner tone="info" message={t('venueToday.sheet.cancelled')} />;
   }
 
   return (
     <>
-      <Text tone="inkMuted">Booked by {roster.booker_name ?? 'a player'}</Text>
-      {roster.players.length === 0 ? <Text tone="inkMuted">Nobody has joined yet.</Text> : null}
+      <Text tone="inkMuted">
+        {roster.booker_name
+          ? t('venueToday.sheet.bookedBy', { name: roster.booker_name })
+          : t('venueToday.sheet.bookedByPlayer')}
+      </Text>
+      {roster.players.length === 0 ? <Text tone="inkMuted">{t('venueToday.sheet.nobodyYet')}</Text> : null}
       {roster.players.map((player) => (
         <PlayerRow
           key={player.share_id}
@@ -251,33 +263,38 @@ function AppGame({
         </Text>
       ) : null}
       <VenuePlayers roster={roster} actions={actions} playerRequest={playerRequest} initialOffering={initialOffering} />
-      {roster.collection_started ? <Text tone="inkMuted">Collection has run for this game.</Text> : null}
+      {roster.collection_started ? <Text tone="inkMuted">{t('venueToday.sheet.collectionRan')}</Text> : null}
       {roster.can_run_collection ? (
         <Button
-          label="Run collection now"
+          label={t('venueToday.sheet.runCollection')}
           variant="secondary"
           loading={busy === 'collection'}
           onPress={() => run('collection', () => actions.runCollection(roster.booking_id))}
         />
       ) : null}
       {roster.status === 'confirmed' && quote.status !== 'shown' ? (
-        <Button label="Cancel booking" variant="destructive" loading={quote.status === 'loading'} onPress={askQuote} />
+        <Button
+          label={t('venueToday.sheet.cancelBooking')}
+          variant="destructive"
+          loading={quote.status === 'loading'}
+          onPress={askQuote}
+        />
       ) : null}
       {quote.status === 'shown' ? (
         <View style={styles.quote}>
-          {quote.changed ? <Banner tone="warning" message="What happens has changed. Check it again before cancelling." /> : null}
+          {quote.changed ? <Banner tone="warning" message={t('venueToday.sheet.quoteChanged')} /> : null}
           {venueQuoteWords(quote.quote, roster).map((line) => (
             <Text key={line} tabular>
               {line}
             </Text>
           ))}
           <Button
-            label={quoteMovesMoney(quote.quote) ? 'Cancel and refund' : 'Cancel booking'}
+            label={t(quoteMovesMoney(quote.quote) ? 'venueToday.sheet.cancelAndRefund' : 'venueToday.sheet.cancelBooking')}
             variant="destructive"
             loading={busy === 'cancel'}
             onPress={() => confirmCancel(quote.quote)}
           />
-          <Button label="Keep booking" variant="plain" onPress={() => setQuote({ status: 'none' })} />
+          <Button label={t('venueToday.sheet.keepBooking')} variant="plain" onPress={() => setQuote({ status: 'none' })} />
         </View>
       ) : null}
     </>
@@ -305,10 +322,12 @@ function PlayerRow({
   onBack: () => void;
   openCustomer: OpenCustomer;
 }) {
+  const { t } = useTranslation();
   const [arriving, setArriving] = useState(false);
   const [arrivalError, setArrivalError] = useState<string | null>(null);
   const { label, tone } = rosterStateLabel(player.state);
-  const cash = player.cash_cents > 0 ? `${formatEuros(player.cash_cents)} ` : '';
+  const cash = player.cash_cents > 0 ? formatEuros(player.cash_cents) : null;
+  const name = player.name ?? t('venueToday.sheet.aPlayer');
   const attendance = attendanceLabel(player.attendance, player.check_in_method);
   const noShows = noShowsCaption(player.no_show_count);
 
@@ -326,14 +345,11 @@ function PlayerRow({
       <View style={styles.playerLine}>
         <View style={styles.flex}>
           <CustomerName
-            name={player.name ?? 'A player'}
+            name={name}
             openCustomer={openCustomer}
             who={player.profile_id ? { kind: 'player', id: player.profile_id } : null}
             testID={`player-${player.share_id}-open`}>
-            <Text>
-              {player.name ?? 'A player'}
-              {player.is_booker ? ' · Booker' : ''}
-            </Text>
+            <Text>{player.is_booker ? t('venueToday.sheet.playerIsBooker', { name }) : name}</Text>
           </CustomerName>
         </View>
         <Text variant="callout" tone={tone}>
@@ -351,10 +367,10 @@ function PlayerRow({
         </Text>
       ) : null}
       {matchId && player.can_mark_arrived ? (
-        <Button label="Mark arrived" variant="secondary" loading={arriving} onPress={() => arrived(false)} />
+        <Button label={t('venueToday.sheet.markArrived')} variant="secondary" loading={arriving} onPress={() => arrived(false)} />
       ) : null}
       {matchId && player.can_unmark_arrived ? (
-        <Button label="Undo arrived" variant="plain" loading={arriving} onPress={() => arrived(true)} />
+        <Button label={t('venueToday.sheet.undoArrived')} variant="plain" loading={arriving} onPress={() => arrived(true)} />
       ) : null}
       {arrivalError ? (
         <Text tone="danger" accessibilityRole="alert">
@@ -362,12 +378,22 @@ function PlayerRow({
         </Text>
       ) : null}
       {player.state === 'cash' && !confirming ? (
-        <Button label={`Mark ${cash || 'cash '}paid`} variant="secondary" onPress={onTick} />
+        <Button
+          label={cash ? t('venueToday.sheet.markPaidAmount', { amount: cash }) : t('venueToday.sheet.markCashPaid')}
+          variant="secondary"
+          onPress={onTick}
+        />
       ) : null}
       {player.state === 'cash' && confirming ? (
         <View style={styles.row}>
-          <Button label={`Confirm ${cash || 'cash '}received`} loading={busy} onPress={onConfirm} />
-          <Button label="Go back" variant="plain" disabled={busy} onPress={onBack} />
+          <Button
+            label={
+              cash ? t('venueToday.sheet.confirmReceivedAmount', { amount: cash }) : t('venueToday.sheet.confirmCashReceived')
+            }
+            loading={busy}
+            onPress={onConfirm}
+          />
+          <Button label={t('venueToday.sheet.goBack')} variant="plain" disabled={busy} onPress={onBack} />
         </View>
       ) : null}
     </View>
@@ -385,6 +411,7 @@ function VenuePlayers({
   playerRequest,
   initialOffering,
 }: { roster: AppRoster; actions: BookingSheetActions } & RequestProps) {
+  const { t } = useTranslation();
   const [offering, setOffering] = useState(initialOffering);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
@@ -393,7 +420,6 @@ function VenuePlayers({
   if (players.length === 0 && !roster.can_offer_player && !playerRequest) return null;
 
   const trimmed = name.trim();
-  const who = trimmed || 'The player';
 
   async function run(key: string, work: () => Promise<string | null>) {
     setBusy(key);
@@ -414,11 +440,11 @@ function VenuePlayers({
 
   return (
     <View style={styles.quote}>
-      <Text variant="headline">Venue players</Text>
+      <Text variant="headline">{t('venueToday.sheet.venuePlayers')}</Text>
       {/* N2: the team asked; an offer now is accepted at once. */}
       {playerRequest ? (
         <View testID="sheet-player-requested" style={styles.player}>
-          <Text>Player requested</Text>
+          <Text>{t('venueToday.sheet.playerRequested')}</Text>
           <FactRow>
             {playerRequestFacts(playerRequest).map((fact) => (
               <FactPill key={fact} label={fact} />
@@ -438,7 +464,7 @@ function VenuePlayers({
             </View>
             {player.can_withdraw ? (
               <Button
-                label={`Withdraw ${player.name}`}
+                label={t('venueToday.sheet.withdraw', { name: player.name })}
                 variant="plain"
                 loading={busy === player.id}
                 onPress={() => run(player.id, () => actions.withdrawPlayer(player.id))}
@@ -448,12 +474,12 @@ function VenuePlayers({
         );
       })}
       {roster.can_offer_player && !offering ? (
-        <Button label="Offer a player" variant="secondary" onPress={() => setOffering(true)} />
+        <Button label={t('venueToday.sheet.offerPlayer')} variant="secondary" onPress={() => setOffering(true)} />
       ) : null}
       {roster.can_offer_player && offering ? (
         <>
           <TextField
-            label="Player's name"
+            label={t('venueToday.sheet.playerName')}
             value={name}
             onChangeText={(text) => {
               setName(text);
@@ -462,15 +488,17 @@ function VenuePlayers({
             autoCorrect={false}
             editable={busy !== 'offer'}
           />
-          <Text tone="inkMuted">{`${who} plays free; the team's amounts don't change.`}</Text>
+          <Text tone="inkMuted">
+            {trimmed ? t('venueToday.sheet.playsFreeName', { name: trimmed }) : t('venueToday.sheet.playsFree')}
+          </Text>
           <View style={styles.row}>
             <Button
-              label={trimmed ? `Offer ${trimmed}` : 'Offer the player'}
+              label={trimmed ? t('venueToday.sheet.offerName', { name: trimmed }) : t('venueToday.sheet.offerThePlayer')}
               disabled={!trimmed}
               loading={busy === 'offer'}
               onPress={offer}
             />
-            <Button label="Go back" variant="plain" disabled={busy === 'offer'} onPress={() => setOffering(false)} />
+            <Button label={t('venueToday.sheet.goBack')} variant="plain" disabled={busy === 'offer'} onPress={() => setOffering(false)} />
           </View>
         </>
       ) : null}
@@ -494,18 +522,19 @@ function CounterBooking({
   actions: BookingSheetActions;
   openCustomer: OpenCustomer;
 }) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   /** Marking it paid writes the ledger, so it takes a second tap. */
   const [paying, setPaying] = useState<'cash' | 'card' | null>(null);
-  const label = roster.source === 'phone' ? 'Phone' : 'Walk-in';
+  const label = sourceLabel(roster.source);
   const paid = roster.paid_method !== null;
   const charged = formatEuros(roster.charged_cents);
   const price =
     roster.venue_price_cents !== null && roster.venue_price_cents !== roster.charged_cents
-      ? `Charged ${charged} · your price ${formatEuros(roster.venue_price_cents)}`
-      : `Charged ${charged}`;
+      ? t('venueToday.sheet.chargedAndPrice', { charged, price: formatEuros(roster.venue_price_cents) })
+      : t('venueToday.sheet.charged', { charged });
 
   async function run(key: string, work: () => Promise<string | null>) {
     setBusy(key);
@@ -536,24 +565,24 @@ function CounterBooking({
       {roster.contact.phone ? <Text tone="inkMuted">{roster.contact.phone}</Text> : null}
       <Text tabular>{price}</Text>
       {roster.charged_cents === 0 ? (
-        <Text tone="inkMuted">Free</Text>
+        <Text tone="inkMuted">{t('venueToday.summary.free')}</Text>
       ) : (
-        <Text tone={paid ? 'success' : 'warning'}>{paid ? `Paid ${roster.paid_method}` : 'Not paid'}</Text>
+        <Text tone={paid ? 'success' : 'warning'}>{paidMethodLabel(roster.paid_method)}</Text>
       )}
       {!paid && roster.charged_cents > 0 && roster.status === 'confirmed' && !paying ? (
         <View style={styles.row}>
-          <Button label="Mark cash paid" onPress={() => setPaying('cash')} />
-          <Button label="Mark card paid" variant="secondary" onPress={() => setPaying('card')} />
+          <Button label={t('venueToday.sheet.markCashPaid')} onPress={() => setPaying('cash')} />
+          <Button label={t('venueToday.sheet.markCardPaid')} variant="secondary" onPress={() => setPaying('card')} />
         </View>
       ) : null}
       {!paid && roster.charged_cents > 0 && roster.status === 'confirmed' && paying ? (
         <View style={styles.row}>
           <Button
-            label={`Confirm ${charged} ${paying === 'cash' ? 'cash' : 'card'}`}
+            label={t(paying === 'cash' ? 'venueToday.sheet.confirmCash' : 'venueToday.sheet.confirmCard', { amount: charged })}
             loading={busy === paying}
             onPress={() => markPaid(paying)}
           />
-          <Button label="Go back" variant="plain" disabled={busy !== null} onPress={() => setPaying(null)} />
+          <Button label={t('venueToday.sheet.goBack')} variant="plain" disabled={busy !== null} onPress={() => setPaying(null)} />
         </View>
       ) : null}
       {error ? (
@@ -563,7 +592,7 @@ function CounterBooking({
       ) : null}
       {roster.status === 'confirmed' && !confirming ? (
         <Button
-          label={roster.source === 'phone' ? 'Cancel phone booking' : 'Cancel walk-in'}
+          label={t(roster.source === 'phone' ? 'venueToday.sheet.cancelPhone' : 'venueToday.sheet.cancelWalkIn')}
           variant="destructive"
           onPress={() => setConfirming(true)}
         />
@@ -572,16 +601,16 @@ function CounterBooking({
         <View style={styles.quote}>
           <Text tabular>
             {paid && roster.charged_cents > 0
-              ? `${formatEuros(roster.charged_cents)} off your revenue. Hand it back at the counter.`
-              : 'The pitch is released for new bookings.'}
+              ? t('venueToday.sheet.offRevenue', { amount: formatEuros(roster.charged_cents) })
+              : t('venueToday.sheet.pitchReleased')}
           </Text>
           <Button
-            label="Cancel it"
+            label={t('venueToday.sheet.cancelIt')}
             variant="destructive"
             loading={busy === 'cancel'}
             onPress={() => run('cancel', () => actions.cancelCounter(roster.booking_id))}
           />
-          <Button label="Keep it" variant="plain" onPress={() => setConfirming(false)} />
+          <Button label={t('venueToday.sheet.keepIt')} variant="plain" onPress={() => setConfirming(false)} />
         </View>
       ) : null}
     </>

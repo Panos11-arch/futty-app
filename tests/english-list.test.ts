@@ -12,6 +12,7 @@ import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
+import { N4B_6A_FILES } from '@/tests/n4b6a/files';
 import { expand, ROOT, spokenStringsIn, type Found } from '@/tests/words-source';
 
 /** N4b-1a: never words on screen, as in lib/i18n/words-guard.test.ts's
@@ -61,6 +62,8 @@ const NOT_WORDS = new Set([
   'x - x - x T x : x : x',
   'open result matches',
   'match links',
+  // N4b-6a: the day calendar's testID for a half hour.
+  'cell- x - x',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -205,6 +208,12 @@ describe('the English list', () => {
     expect(rows.filter((r) => N4B_5A_FILES.includes(r.file))).toEqual([]);
     expect(N4B_5A_FILES).not.toContain('app/match/leaderboards.tsx');
     expect(rows.map((r) => r.file)).toContain('app/match/leaderboards.tsx');
+  });
+
+  it('N4b-6a (the venue day board and Bookings list) is done: no English left', () => {
+    expect(rows.filter((r) => N4B_6A_FILES.includes(r.file))).toEqual([]);
+    // Every file it names is a venue file of the English list's own.
+    expect(N4B_6A_FILES.filter((file) => areaOf(file) !== 'N4b-6 Venues')).toEqual([]);
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {

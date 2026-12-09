@@ -16,6 +16,7 @@ import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
+import { N4B_6A_FILES } from '@/tests/n4b6a/files';
 import { stringsIn } from '@/tests/words-source';
 
 import el from './el.json';
@@ -189,6 +190,8 @@ export const PILOT_FILES = [
   'lib/booking-switch.ts',
   // N4b-3b: profiles, messages, Futty AI, friends and Scan.
   ...N4B_3B_FILES,
+  // N4b-6a: the venue day board and the Bookings list (tests/n4b6a/files.ts).
+  ...N4B_6A_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -321,6 +324,12 @@ const NOT_ON_SCREEN = new Set([
   // N4b-3b: Follow Futty's sites, the same name in every language.
   'Instagram',
   'Facebook',
+  // N4b-6a: the day calendar's testID for a half hour, the booking sheet's
+  // busy key, the clash sheet's phone link and the forecast cache's key, not words.
+  'cell- x - x',
+  'tick- x',
+  'tel: x',
+  'nudges: x',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */
