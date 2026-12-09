@@ -43,6 +43,12 @@ export const NOTIFICATION_TYPES = [
   'gipedo_settled',
   'guarantee_charged',
   'guarantee_hold_failed',
+  // P4a: La Rouleta.
+  'la_rouleta_cancelled',
+  'la_rouleta_hold_failed',
+  'la_rouleta_invite',
+  'la_rouleta_needs_teams',
+  'la_rouleta_spot_released',
   'match_after_game',
   'match_payment_due',
   'match_reminder_24h',

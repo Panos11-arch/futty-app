@@ -215,6 +215,14 @@ function VenuePage() {
           weather: <WeatherStrip weather={weather.weather} loading={weather.loading} />,
           debtMessage: debt.message,
           onPayOwed: openPayOwed,
+          // P4a: a La Rouleta at the chosen format and time.
+          onLaRouleta: () => {
+            if (!selection.start || !selection.format) return;
+            router.push({
+              pathname: '/la-rouleta',
+              params: { venueId: id, day: selection.day, start: selection.start, format: selection.format },
+            });
+          },
         }}
       />
       {slot ? (

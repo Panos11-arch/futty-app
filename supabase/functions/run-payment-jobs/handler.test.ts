@@ -41,11 +41,13 @@ function setup({ shares = [] as unknown[], guarantees = [] as unknown[], expirin
   db.respond('credit_reservations_to_release', []);
   db.respond('credit_release_started', true);
   db.respond('booking_match_syncs_due', []);
+  db.respond('la_rouleta_holds_due', []);
+  db.respond('la_rouleta_captures_due', []);
   for (const fn of ['gipedo_lapse_offers', 'gipedo_no_opponent_due', 'gipedo_auto_cancel_due', 'gipedo_settle_from_results', 'losers_pay_settle_from_results']) {
     db.respond(fn, 0);
   }
   db.respond('gipedo_settlements_due', []);
-  for (const fn of ['booking_side_b_lapse_due', 'booking_player_lapse_due', 'booking_invites_expire_due', 'booking_no_opponent_due', 'booking_no_opponent_reminder_due', 'booking_no_opponent_auto_cancel_due', 'booking_odd_cent_due', 'losers_pay_count_guarantees']) {
+  for (const fn of ['booking_side_b_lapse_due', 'booking_player_lapse_due', 'booking_invites_expire_due', 'booking_no_opponent_due', 'booking_no_opponent_reminder_due', 'booking_no_opponent_auto_cancel_due', 'booking_odd_cent_due', 'losers_pay_count_guarantees', 'la_rouleta_send_warnings', 'la_rouleta_deadline_tick']) {
     db.respond(fn, 0);
   }
   db.respond('gipedo_settlement_done', (args: Record<string, unknown>) => ({ result: args.p_outcome }));
@@ -743,4 +745,58 @@ Deno.test('R7b: a credit purchase not paid within 30 minutes expires; no credit 
   strictEqual(summary.creditPurchasesFailed, 0);
   strictEqual(stripe.callsTo('paymentIntents.cancel').filter((c) => c.id === 'pi_cp1').length, 1, 'cancelled at Stripe first');
   strictEqual(db.callsTo('credit_purchase_paid').length, 0);
+});
+
+// P4a (spec 13 "La Rouleta quick tournaments"): the warning and the
+// deadline run before the release step, so a La Rouleta cancelled at 24
+// hours has its holds released in the same run; then each saved card due
+// is held (7 days before kickoff) and each fixed share taken from its hold.
+Deno.test('La Rouleta: warns, runs the deadline before releasing, holds the cards due and takes each fixed share', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('la_rouleta_send_warnings', 1);
+  db.respond('la_rouleta_deadline_tick', 2);
+  db.respond('la_rouleta_holds_due', [
+    { share_id: 'r1', booking_id: 'b9', profile_id: 'p1', amount_cents: 1200, stripe_customer_id: 'cus_1',
+      stripe_payment_method_id: 'pm_1', attempts: 0 },
+    { share_id: 'r2', booking_id: 'b9', profile_id: 'p2', amount_cents: 1200, stripe_customer_id: 'cus_2',
+      stripe_payment_method_id: 'pm_2', attempts: 2 },
+  ]);
+  db.respond('la_rouleta_hold_placed', { result: 'held' });
+  db.respond('la_rouleta_hold_failed', { result: 'failed', notified: false });
+  db.respond('la_rouleta_captures_due', [{ share_id: 'r3', booking_id: 'b8', stripe_payment_intent_id: 'pi_r3', amount_cents: 857 }]);
+  let created = 0;
+  stripe.respond('paymentIntents.create', () => {
+    created += 1;
+    if (created === 2) throw stripeError({ type: 'StripeCardError', code: 'card_declined' });
+    return intent('pi_r1', 'requires_capture', { amount: 1200 });
+  });
+
+  const summary = await runPaymentJobs(deps);
+
+  strictEqual(summary.rouletaWarned, 1);
+  strictEqual(summary.rouletaDeadlines, 2);
+  const order = db.calls.map((c) => c.fn);
+  strictEqual(order.indexOf('la_rouleta_deadline_tick') < order.indexOf('bookings_with_money_to_release'), true,
+    'a cancelled La Rouleta is released in the same run');
+  strictEqual(summary.rouletaHeld, 1);
+  strictEqual(summary.rouletaHoldFailed, 1);
+  deepStrictEqual(stripe.callsTo('paymentIntents.create').map((c) => c.idempotencyKey),
+    ['rouleta-hold-r1-pm_1-attempt-1', 'rouleta-hold-r2-pm_2-attempt-3']);
+  const capture = stripe.callsTo('paymentIntents.capture').find((c) => c.id === 'pi_r3')!;
+  strictEqual(capture.params?.amount_to_capture, 857, 'only the fixed share');
+  strictEqual(capture.idempotencyKey, 'rouleta-capture-r3');
+  strictEqual(summary.rouletaCaptured, 1);
+});
+
+Deno.test('La Rouleta: a capture that fails is recorded and retried, and never stops the rest', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('la_rouleta_captures_due', [{ share_id: 'r3', booking_id: 'b8', stripe_payment_intent_id: 'pi_r3', amount_cents: 1200 }]);
+  stripe.fail('paymentIntents.capture', stripeError({ type: 'StripeConnectionError', statusCode: 500 }));
+  stripe.respond('paymentIntents.retrieve', intent('pi_r3', 'requires_capture', { amount: 1200 }));
+
+  const summary = await runPaymentJobs(deps);
+
+  strictEqual(summary.rouletaCaptureFailed, 1);
+  strictEqual(db.callsTo('share_capture_failed')[0].args.p_share_id, 'r3');
+  strictEqual(db.callsTo('tournament_deadline_tick').length, 1, 'later steps still ran');
 });

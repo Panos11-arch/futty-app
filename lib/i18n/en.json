@@ -164,7 +164,12 @@
       "venue_credit_refunded": "A credit purchase is refunded",
       "venue_credit_dispute_lost": "A credit purchase lost in a dispute",
       "premium_ended": "Premium ended",
-      "competition_not_premium": "Not enough Premium players"
+      "competition_not_premium": "Not enough Premium players",
+      "la_rouleta_invite": "La Rouleta invites",
+      "la_rouleta_needs_teams": "A La Rouleta still needs teams",
+      "la_rouleta_cancelled": "A La Rouleta is cancelled",
+      "la_rouleta_spot_released": "A La Rouleta spot is free",
+      "la_rouleta_hold_failed": "A La Rouleta card hold didn’t work"
     }
   },
   "whatsapp": {
@@ -1964,6 +1969,27 @@
         "diamond": "Diamond",
         "champion": "Champion"
       }
+    },
+    "la_rouleta_invite": {
+      "title": "La Rouleta invite",
+      "body": "{name} invited {team} to a La Rouleta at {venue} on {day} at {time}."
+    },
+    "la_rouleta_needs_teams": {
+      "title": "La Rouleta needs teams",
+      "body_one": "Your La Rouleta at {venue} on {day} at {time} still needs {count} team. Unless it joins, it's cancelled {hours} hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back.",
+      "body_other": "Your La Rouleta at {venue} on {day} at {time} still needs {count} teams. Unless they join, it's cancelled {hours} hours before kickoff and everyone gets everything back. A captain can cancel their team now and get everything back."
+    },
+    "la_rouleta_cancelled": {
+      "title": "La Rouleta cancelled",
+      "body": "Your La Rouleta at {venue} on {day} at {time} didn't get 4 teams, so it's cancelled. You get everything back."
+    },
+    "la_rouleta_spot_released": {
+      "title": "A La Rouleta spot is free",
+      "body": "{name}'s card couldn't be held, so their spot in your La Rouleta at {venue} on {day} at {time} is free. Invite a teammate to fill it."
+    },
+    "la_rouleta_hold_failed": {
+      "title": "Your card couldn't be held",
+      "body": "We couldn't hold {amount} for your La Rouleta at {venue} on {day} at {time}. Update your card, or your spot is released {hours} hours before kickoff."
     }
   },
   "account": {
@@ -3858,6 +3884,67 @@
         "tournament_not_found": "This tournament isn’t available.",
         "not_captain": "Only the captain can do this."
       }
+    }
+  },
+  "laRouleta": {
+    "title": "La Rouleta",
+    "subtitle": "A quick tournament: 4 teams, 2 pitches, 2 hours.",
+    "entry": "La Rouleta",
+    "entryHint": "4 teams, 2 pitches, 2 hours",
+    "date": "Date",
+    "time": "Time",
+    "timeRange": "{start}–{end}",
+    "format": "Format",
+    "formatValue": "{players} v {players}",
+    "pitches": "Pitches",
+    "pitchPair": "{a} and {b}",
+    "noPitches": "No two pitches are free together then. Pick another time.",
+    "yourTeam": "Your team",
+    "noTeams": "Captain a Futty team to book a La Rouleta.",
+    "teams": "Teams",
+    "slot": "Team {number}",
+    "openSlot": "Open",
+    "inviteTeams": "Invite teams",
+    "invite": "Invite",
+    "uninvite": "Remove",
+    "retry": "Try again",
+    "done": "Done",
+    "searchTeams": "Search teams",
+    "invited": "Invited: {names}",
+    "makePublic": "Make it public",
+    "publicHint": "Any captain can find it and join with their team.",
+    "price": "Price per player",
+    "perPlayer": "{amount} each",
+    "perPlayerHint": "With {players} players. Your team pays {team}.",
+    "captainLine": "Your team pays {amount} for the La Rouleta, split between its players. With fewer than {players}, each pays more after the match.",
+    "deadline": "Sign-ups close {hours} hours before kickoff. With fewer than 4 teams then, it's cancelled and everyone gets everything back.",
+    "holdLine": "Your card is saved now, held 7 days before kickoff.",
+    "continue": "Continue",
+    "goPremium": "Go Premium",
+    "booked": "Booked. Invite teams to fill the other 3 places.",
+    "errors": {
+      "premium_required": "Every La Rouleta player needs Premium.",
+      "team_not_found": "That team isn't a Futty team.",
+      "not_team_captain": "Only the team’s captain can do this.",
+      "two_pitches_required": "Choose two pitches.",
+      "invalid_pitch_choice": "Those pitches can't host this together. Pick others.",
+      "pitch_not_free": "A pitch was just taken. Pick another pair.",
+      "slot_full": "No two pitches are free together then. Pick another time.",
+      "slot_blocked": "The venue isn't taking bookings then. Pick another time.",
+      "duplicate_booking": "You already have a booking here then. See My bookings.",
+      "signups_closed": "Sign-ups have closed for this La Rouleta.",
+      "la_rouleta_full": "This La Rouleta already has 4 teams.",
+      "not_invited": "This La Rouleta is private. Ask for an invite.",
+      "already_in_la_rouleta": "You’re already in this La Rouleta.",
+      "slot_in_past": "That time has passed. Pick a later one.",
+      "beyond_booking_window": "Too far ahead. Pick an earlier day.",
+      "slot_not_on_grid": "Games start on the hour or half hour. Pick another.",
+      "venue_closed": "The venue is closed then. Pick another day.",
+      "outside_opening_hours": "The venue is closed then. Pick another time.",
+      "price_not_set": "The venue hasn't set a price for this. Pick another.",
+      "player_in_debt": "Settle what you owe first.",
+      "team_cancel_closed": "This La Rouleta is confirmed, so your team can't cancel.",
+      "generic": "Something went wrong. Try again."
     }
   }
 }

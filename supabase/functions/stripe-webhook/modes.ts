@@ -24,6 +24,11 @@
 //                                             app (P4c, pay-owed)
 //   (top_up)                                  recorded by run-collection,
 //                                             which charged it (P4c)
+//   (rouleta_hold)                            a La Rouleta player's hold and
+//                                             its capture, recorded by
+//                                             run-payment-jobs (P4a); his card
+//                                             is saved as any share's
+//                                             (setup_intent.succeeded, share_card)
 //   payment_intent.succeeded (other_half)     the captain paid the other half
 //                                             of a half pitch nobody took on
 //                                             ("Pay the whole pitch and play",
@@ -128,6 +133,10 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
     // Booking v2: a cancelled other-half payment moved no money; the choice
     // is still open and the next "Pay" starts a new payment.
     if (canceled.metadata?.kind === 'other_half') return true;
+    // P4a: a La Rouleta hold is released by run-payment-jobs or a
+    // cancellation, which record it; it is taken within 6 days, before
+    // Stripe would let it lapse. Nothing to do here.
+    if (canceled.metadata?.kind === 'rouleta_hold') return true;
     if (canceled.metadata?.kind === 'share' && canceled.metadata.share_id) {
       // Only the share's current payment releases anything. The hold is
       // really gone, so a share still marked held on it is undone too:
@@ -180,6 +189,9 @@ export async function handlePaymentModeEvent(event: Stripe.Event, deps: Deps): P
   const intent = event.data.object as Stripe.PaymentIntent;
   // Guarantee holds are recorded by whoever placed them (placeGuaranteeHold).
   if (intent.metadata?.kind === 'guarantee') return true;
+  // P4a: La Rouleta holds are recorded by run-payment-jobs, which placed and
+  // took them (_shared/rouleta.ts).
+  if (intent.metadata?.kind === 'rouleta_hold') return true;
   if (intent.metadata?.kind === 'cancel_fee') {
     if (event.type === 'payment_intent.succeeded') await cancellationFeePaid(deps, intent);
     return true;

@@ -385,6 +385,21 @@ describe('VenuePageView: Book', () => {
     expect(book.onContinue).toHaveBeenCalledWith('p2');
   });
 
+  it('P4a: a La Rouleta row once a format and time are chosen, only where the page offers it', async () => {
+    const base = props(ready(full), { tab: 'book' });
+    const onLaRouleta = jest.fn();
+    await render(<VenuePageView {...base} book={{ ...base.book, onLaRouleta }} />);
+    expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
+
+    await render(<VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches, onLaRouleta }} />);
+    expect(screen.getByText('4 teams, 2 pitches, 2 hours')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('venue-la-rouleta'));
+    expect(onLaRouleta).toHaveBeenCalled();
+
+    await render(<VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches }} />);
+    expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
+  });
+
   it('the chosen pitch is kept; Continue is off until there is one', async () => {
     const base = props(ready(full), { tab: 'book' });
     await render(<VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches, pitchKey: 'p3' }} />);

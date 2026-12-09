@@ -2,6 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 
 import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from './booking-errors';
+import { i18n } from '@/lib/i18n';
 import { primeRules } from '@/lib/rules.fixtures';
 
 /** Words in a line, as the Words rules count them (spec 15, 0.7). */
@@ -225,5 +226,21 @@ describe('Book together refusals', () => {
   ])('%s: one line, at most 10 words', (code, line) => {
     expect(describeBookingErrorMessage(code)).toBe(line);
     expect(line.split(' ').length).toBeLessThanOrEqual(10);
+  });
+});
+
+describe('P4a: a confirmed La Rouleta', () => {
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it("team_cancel_closed: the captain's team can't cancel, in English and Greek", async () => {
+    expect(describeBookingErrorMessage('team_cancel_closed')).toBe(
+      "This La Rouleta is confirmed, so your team can't cancel.",
+    );
+    await i18n.changeLanguage('el');
+    expect(describeBookingErrorMessage('team_cancel_closed')).toBe(
+      'Το La Rouleta επιβεβαιώθηκε, οπότε η ομάδα σου δεν μπορεί να ακυρώσει.',
+    );
   });
 });

@@ -332,7 +332,10 @@ declare
                               'followed_team_result', 'followed_team_opponent_wanted', 'team_of_the_week',
                               'premium_offers', 'streak_badge', 'fixture_agreed', 'fixture_message',
                               'tournament_moved_up', 'tournament_team_released', 'tournament_sub_dropped',
-                              'tournament_cancelled', 'tournament_entry_refunded', 'tournament_deadline_moved'];
+                              'tournament_cancelled', 'tournament_entry_refunded', 'tournament_deadline_moved',
+                              -- P4a: written with the values from the start.
+                              'la_rouleta_invite', 'la_rouleta_needs_teams', 'la_rouleta_cancelled',
+                              'la_rouleta_spot_released', 'la_rouleta_hold_failed'];
   -- N4c-1c: the converted WhatsApp types. Their template reads the stored
   -- title and body, which stay today's English (decision 3), so their
   -- WhatsApp messages are unchanged (match-whatsapp-2-sending checks them).
@@ -355,7 +358,10 @@ declare
                             'notify_followed_team_opponent_wanted', 'match_reminders_tick', 'team_of_the_week_tick',
                             'streak_badges_tick', 'notify_fixture_agreed', 'notify_fixture_message',
                             'tournament_move_up', 'admin_cancel_tournament', 'tournament_entry_refunded',
-                            'admin_set_groups', 'tournament_deadline_tick', 'admin_update_tournament'];
+                            'admin_set_groups', 'tournament_deadline_tick', 'admin_update_tournament',
+                            -- P4a
+                            'invite_la_rouleta_teams', 'la_rouleta_send_warnings', 'la_rouleta_cancel_for_teams',
+                            'la_rouleta_confirm', 'la_rouleta_hold_failed'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
@@ -371,7 +377,7 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 43,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 48,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
 end $$;

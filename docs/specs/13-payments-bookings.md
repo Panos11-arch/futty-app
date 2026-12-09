@@ -584,8 +584,8 @@ The name is "La Rouleta" (Panos, 7 December; first called Americano).
 - **What:** 4 teams, 2 hours, on **two pitches side by side** of the same format. Three rounds of 30 minutes (each team plays every other team once), then 30 minutes for the **final** (1st v 2nd, pitch 1) and the **third-place game** (3rd v 4th, pitch 2). Every team plays 4 games.
 - **Points and tie-breaks:** as in any league.
 - **Price (corrected by Panos, 9 December):** like any booking. Each team pays half a pitch for each of its 4 games of 30 minutes, so the 4 teams together pay both pitches for 2 hours. On a €60-an-hour 5-a-side: €15 a game, **€60 a team**, and the venue gets €240 (2 pitches × 2 hours × €60). The earlier example of €6.45 each was wrong.
-  - **Each player** pays an equal part of the team's amount plus the service fee: 5 players, €12.00 + €0.45 = **€12.45 each**.
-  - **Subs (Panos, 9 December):** a team can have more than 5 players; the team's amount is split between all of them (6 players: €10.00 + €0.45 = €10.45 each). Leftover cents go on the captain's share, as when paying.
+  - **Each player** pays an equal part of the team's amount, with no service fee as every player is Premium: 5 players, **€12.00 each**.
+  - **Subs (Panos, 9 December):** a team can have more than 5 players; the team's amount is split between all of them (6 players: €10.00 each). Leftover cents go on the captain's share, as when paying.
 - **Public or private,** like any booking, and it follows the venue's cancellation policy.
 - **Premium only (Panos, 7 December):** only Futty Premium players (Premium or Premium Plus) can book La Rouleta or join one, as for leagues and tournaments. The server checks every player when they book or join; a Basic player is offered Go Premium. Android players can't buy Premium yet (N5), so they can't take part until then.
 - **Teams (Panos, 8 December):** each of the 4 teams is a Futty team with a captain, and every player in it has the app (a Futty account) and Premium.
@@ -598,6 +598,18 @@ The name is "La Rouleta" (Panos, 7 December; first called Americano).
   - Both captains enter scores as usual. A score counts for filling the finals as soon as either captain enters it; until all 6 group scores are in, the page shows "Waiting for scores". A later dispute can change the stats, not who played the final.
   - Results count for levels, rankings and stats.
   - Premium is checked only when a player books or joins: no grace period or drop-off, as it is one game already paid for.
+- **Booking and money (P4a, decided by Panos, 9 December):**
+  - **The two pitches:** any two open pitches at the venue that each host the format, free together for the 2 hours, chosen by the booker; both are booked in one step or neither is.
+  - **Price:** the venue's hourly price × 2 pitches × 2 hours (€240.00 on a €60-an-hour 5-a-side); each team pays a quarter (€60.00). Every player is Premium, so there is **no service fee** on his own spot: 5 players pay **€12.00** each, 6 pay **€10.00**, 7 pay **€8.57** (leftover cents on the captain: €8.58). The venue's €0.05 per player applies as on any booking: the venue gets €240.00 less €1.00 for 20 players (€239.00).
+  - **A team counts** as one of the 4 once its captain has joined and his card is saved and checked (within the usual 15 minutes, or his slot lapses). The fifth team is refused. Only members of that Futty team can join its slot, up to the team's roster size.
+  - **Cards are saved, not held, when players join.** Each card is held for the player's share (the team's amount ÷ the format size, €12.00) from **7 days before kickoff**, or at once if that has passed; a card that says no is tried again every 6 hours and the player is told once. A card still not held at the 24-hour deadline: his spot is released (no money taken), his captain is told, and the team still counts.
+  - **The split is fixed at confirmation** (24 hours before kickoff, with 4 teams): the team's amount ÷ its players then, leftover cents on the captain; that much is taken from each hold and the rest released. A player who fills a released or cancelled spot after that pays the share of the player he replaces; nobody else's share changes.
+  - **A team below the format size** at confirmation splits its amount between its players (4 players: €15.00 each); each player's gap over his hold (€3.00) is topped up after the match, like any short game, with his captain's guarantee behind it.
+  - **The captain's guarantee** is the team's amount (€60.00), held 72 hours before kickoff as on any booking. A spot cancelled after confirmation that nobody fills: the split stays fixed and the guarantee covers the empty share after the match, as an unpaid spot on "pay for myself".
+  - **A single player cancelling in window 2 before his card is held:** €0.50 is charged to his saved card (retried every 6 hours, a debt to Futty at kickoff). Once it is held, the €0.50 is taken from the hold and the rest released.
+  - **Cancelled for missing teams:** every hold is released and every €0.50 still due is cancelled; a €0.50 already taken from a player who cancelled his own spot earlier stays, as that cancel was his own.
+  - **When a captain joins** the app tells him "Your team pays €60.00 for the La Rouleta, split between its players. With fewer than 5, each pays more after the match." (the server gives the amounts).
+  - **No whole-team cancel after confirmation (Panos, 9 December):** once the La Rouleta is confirmed, a captain can't cancel his whole team (the server refuses with `team_cancel_closed`). Each player can still cancel his own spot under the venue's policy; a spot nobody fills is covered by the captain's guarantee after the match. The venue gets its full amount and the games go ahead with 4 teams.
 
 ## Cash, debt and venue credit
 

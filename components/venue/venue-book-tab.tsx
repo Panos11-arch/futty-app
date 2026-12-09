@@ -10,9 +10,10 @@ import type { ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { PitchRow } from '@/components/booking/checkout-choice';
-import { Banner, Chip, SectionHeader, SegmentedControl, SkeletonBlock, Text } from '@/components/ui';
+import { Banner, Chip, ListRow, SectionHeader, SegmentedControl, SkeletonBlock, Text } from '@/components/ui';
 import { DISABLED_OPACITY, MIN_TOUCH } from '@/components/ui/foundation';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import {
   dateStrip,
@@ -49,6 +50,9 @@ export type VenueBookProps = {
   onPayOwed?: () => void;
   /** For tests; the screen uses the clock. */
   now?: Date;
+  /** P4a: book this format and time as a La Rouleta (two pitches, 2 hours,
+   *  4 teams). Shown once a format and time are chosen. */
+  onLaRouleta?: () => void;
 };
 
 const PLAYERS_PER_SIDE = [
@@ -195,9 +199,27 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
         </View>
       ) : null}
 
+      {selection.start && selection.format && book.onLaRouleta ? <LaRouletaRow onPress={book.onLaRouleta} /> : null}
+
       {/* The forecast for the chosen time (P11; restyled in S17). */}
       <View testID="weather-strip-slot">{selection.start ? book.weather : null}</View>
     </View>
+  );
+}
+
+/** P4a: the way into a La Rouleta at the chosen format and time. */
+function LaRouletaRow({ onPress }: { onPress: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <ListRow
+      variant="pill"
+      title={t('laRouleta.entry')}
+      subtitle={t('laRouleta.entryHint')}
+      leading={{ icon: 'trophy' }}
+      chevron
+      onPress={onPress}
+      testID="venue-la-rouleta"
+    />
   );
 }
 

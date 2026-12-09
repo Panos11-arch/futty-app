@@ -2324,3 +2324,196 @@ begin
   return v_error;
 end;
 $$;
+
+-- P4a: La Rouleta quick tournaments.
+
+-- A Futty team of p_players Premium players (p_basic: these, by number,
+-- stay Basic; 1 is the captain). Returns [team, captain, player 2, ...].
+create or replace function tests.rl_team(p_label text, p_players integer, p_basic integer[] default '{}')
+returns uuid[]
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_team uuid;
+  v_ids uuid[];
+  v_user uuid;
+  i integer;
+begin
+  insert into public.teams (name) values ('Team ' || p_label) returning id into v_team;
+  v_ids := array[v_team];
+  for i in 1 .. p_players loop
+    v_user := tests.create_user(format('%s-%s@futty.test', p_label, i));
+    if not (i = any (p_basic)) then
+      perform tests.make_premium(v_user);
+    end if;
+    insert into public.team_members (team_id, profile_id, role)
+    values (v_team, v_user, case when i = 1 then 'captain' else 'player' end);
+    v_ids := v_ids || v_user;
+  end loop;
+  return v_ids;
+end;
+$$;
+
+-- A venue for La Rouleta: p_pitches 5-a-side pitches at p_price an hour.
+create or replace function tests.rl_venue(p_label text, p_price integer default 6000, p_pitches integer default 2)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_owner uuid := tests.create_user(p_label || '-owner@futty.test');
+  v_venue uuid := tests.create_venue(p_owner => v_owner, p_pitches => p_pitches);
+begin
+  update public.profiles set role = 'venue_owner' where id = v_owner;
+  perform tests.set_price(v_venue, '5-a-side', p_price);
+  return v_venue;
+end;
+$$;
+
+-- What create-share-payment and Stripe's webhook do when a La Rouleta
+-- player saves his card (a SetupIntent), p_ago ago.
+create or replace function tests.rl_save_card(p_share uuid, p_ago interval default '0')
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_share public.booking_payment_shares;
+  v_seti text := 'seti_' || replace(p_share::text, '-', '');
+begin
+  select * into v_share from public.booking_payment_shares where id = p_share;
+  perform public.attach_share_setup(p_share, v_share.profile_id, 'card', v_seti, null);
+  return public.share_card_saved(p_share, v_seti, 'pm_' || left(replace(p_share::text, '-', ''), 12), now() - p_ago);
+end;
+$$;
+
+-- p_team's captain books a public La Rouleta p_days ahead at 18:00 on the
+-- venue's first two pitches and saves his card. Returns the booking.
+create or replace function tests.rl_book(p_team uuid[], p_venue uuid, p_days integer default 3)
+returns uuid
+language plpgsql
+as $$
+declare
+  r jsonb;
+  v_pitches uuid[] := (select f.pitch_ids
+                       from public.la_rouleta_free_pairs(p_venue, tests.cyprus_today() + p_days, '18:00', '20:00', '5-a-side') f
+                       limit 1);
+begin
+  perform tests.act_as(p_team[2]);
+  r := public.book_la_rouleta(p_venue, tests.cyprus_today() + p_days, '18:00', '5-a-side', p_team[1], v_pitches);
+  perform public.make_la_rouleta_public((r ->> 'booking_id')::uuid);
+  perform tests.act_as_postgres();
+  perform tests.rl_save_card((r ->> 'share_id')::uuid);
+  return (r ->> 'booking_id')::uuid;
+end;
+$$;
+
+-- p_team joins: its captain (unless he booked it), then its other players,
+-- each saving his card.
+create or replace function tests.rl_join(p_booking uuid, p_team uuid[])
+returns void
+language plpgsql
+as $$
+declare
+  r jsonb;
+  i integer;
+begin
+  if not exists (select 1 from public.booking_payment_shares where booking_id = p_booking and profile_id = p_team[2]) then
+    perform tests.act_as(p_team[2]);
+    r := public.join_la_rouleta_team(p_booking, p_team[1]);
+    perform tests.act_as_postgres();
+    perform tests.rl_save_card((r ->> 'share_id')::uuid);
+  end if;
+  for i in 3 .. cardinality(p_team) loop
+    perform tests.act_as(p_team[i]);
+    r := public.join_la_rouleta_player(p_booking, p_team[1]);
+    perform tests.act_as_postgres();
+    -- Each a second later, so "the first who joined" is well defined.
+    update public.booking_payment_shares set created_at = created_at + make_interval(secs => i)
+    where id = (r ->> 'share_id')::uuid;
+    perform tests.rl_save_card((r ->> 'share_id')::uuid);
+  end loop;
+end;
+$$;
+
+-- What run-payment-jobs does with every hold due now: placed, except the
+-- shares of p_fail, whose card refuses it.
+create or replace function tests.rl_hold_all(p_booking uuid, p_fail uuid[] default '{}')
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_due record;
+begin
+  for v_due in select * from public.la_rouleta_holds_due() d where d.booking_id = p_booking loop
+    if v_due.profile_id = any (p_fail) then
+      perform public.la_rouleta_hold_failed(v_due.share_id, null, 'card_declined');
+    else
+      perform public.la_rouleta_hold_placed(v_due.share_id, 'pi_' || replace(v_due.share_id::text, '-', ''),
+                                            v_due.amount_cents);
+    end if;
+  end loop;
+end;
+$$;
+
+-- What run-payment-jobs does at confirmation: each hold taken for its share.
+create or replace function tests.rl_capture_all(p_booking uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_due record;
+begin
+  for v_due in select * from public.la_rouleta_captures_due() d where d.booking_id = p_booking loop
+    perform public.share_captured(v_due.share_id, v_due.amount_cents, tests.stripe_fee(v_due.amount_cents));
+  end loop;
+end;
+$$;
+
+-- A full La Rouleta: 4 teams of p_sizes players each (the first books),
+-- every card saved and held. Returns the booking; the teams are in
+-- tests.rl_teams.
+create table if not exists tests.rl_teams (booking uuid, slot integer, ids uuid[]);
+create or replace function tests.rl_full(p_label text, p_sizes integer[] default '{5,5,5,5}', p_venue uuid default null,
+                                         p_teams integer default 4)
+returns uuid
+language plpgsql
+as $$
+declare
+  v_venue uuid := coalesce(p_venue, tests.rl_venue(p_label));
+  v_booking uuid;
+  v_team uuid[];
+  i integer;
+begin
+  for i in 1 .. p_teams loop
+    v_team := tests.rl_team(format('%s-t%s', p_label, i), p_sizes[i]);
+    if i = 1 then
+      v_booking := tests.rl_book(v_team, v_venue);
+    end if;
+    perform tests.rl_join(v_booking, v_team);
+    insert into tests.rl_teams values (v_booking, i, v_team);
+  end loop;
+  perform tests.rl_hold_all(v_booking);
+  return v_booking;
+end;
+$$;
+
+create or replace function tests.rl_team_of(p_booking uuid, p_slot integer)
+returns uuid[]
+language sql
+stable
+as $$ select ids from tests.rl_teams where booking = p_booking and slot = p_slot $$;
+
+-- Moves a La Rouleta so the clock reads p_before_kickoff before kickoff.
+create or replace function tests.rl_kickoff_in(p_booking uuid, p_ahead interval)
+returns void
+language sql
+as $$ select tests.set_kickoff(p_booking, now() + p_ahead) $$;

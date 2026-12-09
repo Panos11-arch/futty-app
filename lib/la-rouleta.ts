@@ -1,0 +1,164 @@
+// La Rouleta quick tournaments (P4a; spec 13 "La Rouleta quick tournaments").
+// Two pitches of one format at one venue for the same 2 hours, 4 Futty teams,
+// every player with Premium. Everything shown comes from the server: the
+// quote (la_rouleta_quote) gives the free pitch pairs, the team's amount and
+// the format size; this file only puts those amounts and the server's
+// refusals into words. It never adds, divides or works out an amount, and it
+// sends only ids and choices (venue, day, start, format, team, pitches).
+//
+// Reads for P4b (the games, the table and the finals): la_rouleta_detail,
+// fetchLaRouletaDetail below.
+import { t } from '@/lib/i18n';
+import { formatEuros } from '@/lib/money/format';
+import { supabase } from '@/lib/supabase';
+
+/** Two pitches free together for the 2 hours (ids and names in the same order). */
+export type PitchPair = { pitch_ids: string[]; names: string[] };
+
+/** A Futty team the caller captains. */
+export type MyTeam = { team_id: string; name: string };
+
+/** la_rouleta_quote: what the booking screen shows. */
+export type LaRouletaQuote = {
+  available: boolean;
+  /** Why it can't be booked (premium_required still returns the amounts). */
+  error: string | null;
+  venue_id: string;
+  day: string;
+  start_time: string;
+  end_time: string;
+  format: string;
+  pairs: PitchPair[];
+  /** What each team pays (€60.00 on a €60-an-hour 5-a-side). */
+  team_cents: number;
+  total_cents: number;
+  /** The format's size: the team's amount is split this way until 24 hours before kickoff. */
+  format_players: number;
+  /** The team's amount ÷ the format size: what each player pays with a full team. */
+  player_cents: number;
+  teams: number;
+  signups_close_at: string;
+  /** How long before kickoff sign-ups close (app_rules, 24). */
+  signup_close_hours: number;
+  my_teams: MyTeam[];
+};
+
+/** A player in a La Rouleta team, as la_rouleta_detail gives it. */
+export type LaRouletaPlayer = { profile_id: string; name: string | null; status: string };
+
+/** A team in a La Rouleta (slot 1 to 4). */
+export type LaRouletaTeam = {
+  slot: number;
+  team_id: string;
+  name: string;
+  captain_id: string;
+  counted: boolean;
+  players: LaRouletaPlayer[];
+};
+
+/** la_rouleta_detail: the La Rouleta P4b reads (pitches, teams, confirmed). */
+export type LaRouletaDetail = {
+  booking_id: string;
+  status: 'open' | 'confirmed' | 'cancelled';
+  confirmed: boolean;
+  pitches: { pitch_id: string; name: string; number: number }[];
+  teams: LaRouletaTeam[];
+  [key: string]: unknown;
+};
+
+export type Booked = { booking_id: string; share_id: string; slot: number; team_cents: number; format_players: number };
+
+/** The refusals the server gives that need a different way forward. */
+export const PREMIUM_REQUIRED = 'premium_required';
+
+/** A server refusal in words; an unknown one is the generic line. */
+export function laRouletaErrorLine(code: string | null | undefined): string {
+  const key = `laRouleta.errors.${code ?? 'generic'}`;
+  const line = t(key);
+  return line === key ? t('laRouleta.errors.generic') : line;
+}
+
+/** "Your team pays €60.00 for the La Rouleta, split between its players. With
+ *  fewer than 5, each pays more after the match.": the server's amounts. */
+export function captainLine(quote: Pick<LaRouletaQuote, 'team_cents' | 'format_players'>): string {
+  return t('laRouleta.captainLine', { amount: formatEuros(quote.team_cents), players: quote.format_players });
+}
+
+/** "€12.00 each" with a full team. */
+export function perPlayerLine(quote: Pick<LaRouletaQuote, 'player_cents'>): string {
+  return t('laRouleta.perPlayer', { amount: formatEuros(quote.player_cents) });
+}
+
+/** "With 5 players. Your team pays €60.00." */
+export function perPlayerHint(quote: Pick<LaRouletaQuote, 'format_players' | 'team_cents'>): string {
+  return t('laRouleta.perPlayerHint', { players: quote.format_players, team: formatEuros(quote.team_cents) });
+}
+
+/** "Pitch 1 and Pitch 2". */
+export function pitchPairLabel(pair: PitchPair): string {
+  return t('laRouleta.pitchPair', { a: pair.names[0] ?? '', b: pair.names[1] ?? '' });
+}
+
+/** "5 v 5" / "5x5" from the venue's format ('5-a-side'). */
+export function formatLabel(format: string): string {
+  const players = Number.parseInt(format, 10);
+  return Number.isFinite(players) ? t('laRouleta.formatValue', { players }) : format;
+}
+
+/** "18:00–20:00". */
+export function timeRangeLabel(quote: Pick<LaRouletaQuote, 'start_time' | 'end_time'>): string {
+  return t('laRouleta.timeRange', { start: quote.start_time.slice(0, 5), end: quote.end_time.slice(0, 5) });
+}
+
+export async function fetchLaRouletaQuote(venueId: string, day: string, start: string, format: string): Promise<LaRouletaQuote> {
+  const { data, error } = await supabase.rpc('la_rouleta_quote', {
+    p_venue_id: venueId,
+    p_day: day,
+    p_start: start,
+    p_format: format,
+  });
+  if (error) throw new Error(laRouletaErrorLine(error.message));
+  return data as LaRouletaQuote;
+}
+
+/** Books the La Rouleta with the caller's team on the two chosen pitches. */
+export async function bookLaRouleta(choice: {
+  venueId: string;
+  day: string;
+  start: string;
+  format: string;
+  teamId: string;
+  pitchIds: string[];
+}): Promise<{ booked: Booked } | { error: string; code: string }> {
+  const { data, error } = await supabase.rpc('book_la_rouleta', {
+    p_venue_id: choice.venueId,
+    p_day: choice.day,
+    p_start: choice.start,
+    p_format: choice.format,
+    p_team_id: choice.teamId,
+    p_pitch_ids: choice.pitchIds,
+  });
+  if (error) return { error: laRouletaErrorLine(error.message), code: error.message };
+  return { booked: data as Booked };
+}
+
+/** The booker makes it public: any captain can find it and join. */
+export async function makeLaRouletaPublic(bookingId: string): Promise<string | null> {
+  const { error } = await supabase.rpc('make_la_rouleta_public', { p_booking_id: bookingId });
+  return error ? laRouletaErrorLine(error.message) : null;
+}
+
+/** The booker invites teams; their captains are told. */
+export async function inviteLaRouletaTeams(bookingId: string, teamIds: string[]): Promise<string | null> {
+  if (teamIds.length === 0) return null;
+  const { error } = await supabase.rpc('invite_la_rouleta_teams', { p_booking_id: bookingId, p_team_ids: teamIds });
+  return error ? laRouletaErrorLine(error.message) : null;
+}
+
+/** P4b's read: the La Rouleta's two pitches, its 4 teams (captains and
+ *  players) and whether it is confirmed. */
+export async function fetchLaRouletaDetail(bookingId: string): Promise<LaRouletaDetail> {
+  const { data, error } = await supabase.rpc('la_rouleta_detail', { p_booking_id: bookingId });
+  if (error) throw new Error(laRouletaErrorLine(error.message));
+  return data as LaRouletaDetail;
+}

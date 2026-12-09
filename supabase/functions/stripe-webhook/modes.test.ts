@@ -539,3 +539,32 @@ for (const [label, fn, paid, args] of [
     strictEqual(stripe.callsTo('refunds.create').length, 0);
   });
 }
+
+// P4a: La Rouleta.
+Deno.test('La Rouleta holds and their captures are recorded by run-payment-jobs, not here', async () => {
+  const { db, deps } = setup();
+  const meta = { metadata: { kind: 'rouleta_hold', share_id: 's1', booking_id: 'b1' } };
+  for (const e of [
+    event('payment_intent.amount_capturable_updated', intent('pi_r', 'requires_capture', meta)),
+    event('payment_intent.succeeded', intent('pi_r', 'succeeded', meta)),
+    event('payment_intent.canceled', intent('pi_r', 'canceled', meta)),
+  ]) {
+    strictEqual(await handlePaymentModeEvent(e, deps), true, `${e.type} is handled`);
+  }
+  strictEqual(db.calls.length, 0);
+});
+
+Deno.test('a La Rouleta captain\'s card saved after his guarantee is due: the guarantee hold is placed at once', async () => {
+  const { db, stripe, deps } = setup();
+  db.respond('share_card_saved', { result: 'saved', share_id: 's1', guarantee_id: 'g1', guarantee_due: true });
+  db.respond('guarantees_due_for_hold', [{ ...dueGuarantee, stripe_payment_method_id: 'pm_9' }]);
+  db.respond('guarantee_hold_placed', { result: 'held' });
+  stripe.respond('paymentIntents.create', intent('pi_g3', 'requires_capture', { amount: 6000 }));
+
+  await handlePaymentModeEvent(event('setup_intent.succeeded', {
+    id: 'seti_r', payment_method: 'pm_9', metadata: { kind: 'share_card', share_id: 's1' },
+  }), deps);
+
+  strictEqual(db.callsTo('share_card_saved')[0].args.p_share_id, 's1');
+  strictEqual(stripe.callsTo('paymentIntents.create')[0].params?.amount, 6000, 'the team\'s €60.00');
+});

@@ -68,6 +68,13 @@ export const idempotencyKeys = {
   /** The booker replacing their guarantee card; a new key once a new card is saved. */
   guaranteeCard: (guaranteeId: string, currentPaymentMethodId: string | null) =>
     `guarantee-card-${guaranteeId}-after-${currentPaymentMethodId ?? 'none'}`,
+  /** P4a: a La Rouleta player's hold on his saved card, 7 days before
+   *  kickoff; each retry after a failure is a new attempt, a new card a new
+   *  request. */
+  rouletaHold: (shareId: string, paymentMethodId: string, attempt: number) =>
+    `rouleta-hold-${shareId}-${paymentMethodId}-attempt-${attempt}`,
+  /** P4a: taking a La Rouleta player's fixed share from his hold, once. */
+  rouletaCapture: (shareId: string) => `rouleta-capture-${shareId}`,
   customer: (profileId: string) => `customer-${profileId}`,
   /** The booker's charge for cancelling the whole team, one attempt
    *  (attempt 1 on-session when they confirm; each retry a new request). */
