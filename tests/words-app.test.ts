@@ -92,6 +92,16 @@ const KEPT: Record<string, string> = {
   "You can't post, comment or like until x x: x. Appeal: x": 'N4c-1b, a suspension (server sentence, DSA)',
   'You can no longer post, comment or like: x. Appeal: x': 'N4c-1b, a ban (server sentence, DSA)',
   'x is looking for a x-level opponent — x at x, x x': 'N4c-1b, a squad post (server sentence)',
+  // N4c-1c: the match and Team of the Week notices' own sentences, kept word
+  // for word in the push words.
+  'Check the score with the other captain. x of x tries left.': 'N4c-1c, log_match_result (server sentence)',
+  'x x–x x. Who was man of the match? Voting closes today at x.': 'N4c-1c, match_motm_notify (server sentence)',
+  'x x–x x. Who was man of the match? Voting closes tomorrow at x.': 'N4c-1c, match_motm_notify (server sentence)',
+  'Confirm the score, vote for man of the match and rate the players.': 'N4c-1c, match_reminders_tick (server sentence, WhatsApp too)',
+  "You'd have made the x x Team of the Week (x). Get Futty Premium to be eligible.": 'N4c-1c, team_of_the_week_tick (server sentence)',
+  "You'd have made the All Cyprus x Team of the Week (x). Get Futty Premium to be eligible.":
+    'N4c-1c, team_of_the_week_tick (server sentence)',
+  "You've earned the x streak badge. Go Premium to unlock it.": 'N4c-1c, streak_badges_tick (server sentence)',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',

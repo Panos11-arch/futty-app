@@ -118,6 +118,9 @@ begin
   assert v_note.title = 'Team of the Week'
          and v_note.body = 'You''re in the All Cyprus 5-a-side Team of the Week.', format('P1''s words, got %s', v_note.body);
   assert v_note.data ->> 'teamOfTheWeekId' = v_all5::text, 'opens the All Cyprus 5-a-side team';
+  -- N4c-1c: All Cyprus is its own variant; the area and format are values.
+  assert v_note.data - 'teamOfTheWeekId' = jsonb_build_object('weekStart', v_week, 'words', 'values', 'variant', 'all_cyprus',
+           'area', 'All Cyprus', 'format_code', '5-a-side'), format('P1''s values, got %s', v_note.data);
   assert tests.notified(s7, 'team_of_the_week') = 1
          and (tests.note14(s7, 'team_of_the_week', v_week)).body = 'You''re in the All Cyprus 7-a-side Team of the Week.',
     'S7: one, All Cyprus 7-a-side';
@@ -128,6 +131,9 @@ begin
   assert tests.notified(lc, 'team_of_the_week') = 1, 'LC: one';
   v_note := tests.note14(lc, 'team_of_the_week', v_week);
   assert v_note.body = 'You''re in the S14N League 5-a-side Team of the Week.', format('LC: the league, got %s', v_note.body);
+  -- N4c-1c: a named area: no variant.
+  assert v_note.data - 'teamOfTheWeekId' = jsonb_build_object('weekStart', v_week, 'words', 'values',
+           'area', 'S14N League', 'format_code', '5-a-side'), format('LC''s values, got %s', v_note.data);
   assert v_note.data ->> 'teamOfTheWeekId' = (tests.totw_team(v_week, 'league', 'league', v_league::text, '5-a-side')).id::text,
     'opens the league team';
 
@@ -148,6 +154,9 @@ begin
     format('the words, got %s', v_note.body);
   assert v_note.data ->> 'kind' = 'team_of_the_week_skipped' and v_note.data ->> 'teamOfTheWeekId' = v_all5::text,
     'the data';
+  -- N4c-1c: plus the values, the rating in tenths (9.5).
+  assert v_note.data @> jsonb_build_object('words', 'values', 'variant', 'all_cyprus', 'area', 'All Cyprus',
+           'format_code', '5-a-side', 'rating_tenths', 95), format('NP''s values, got %s', v_note.data);
   assert (select count(*) from public.team_of_the_week_skips where profile_id = np) = 1, 'one skip row';
   -- One general team per format a week (Panos, 26 November): P1-P5 are in
   -- All Cyprus, so LOW (not Premium) would have made the Paphos team: one
@@ -157,6 +166,10 @@ begin
   assert (tests.note14(low, 'premium_offers', v_week)).body
          = 'You''d have made the Paphos 5-a-side Team of the Week (5.0). Get Futty Premium to be eligible.',
     format('LOW: the Paphos team, got %s', (tests.note14(low, 'premium_offers', v_week)).body);
+  assert (tests.note14(low, 'premium_offers', v_week)).data @> jsonb_build_object('words', 'values', 'area', 'Paphos',
+           'format_code', '5-a-side', 'rating_tenths', 50)
+     and not (tests.note14(low, 'premium_offers', v_week)).data ? 'variant',
+    format('LOW''s values (5.0 is 50 tenths), got %s', (tests.note14(low, 'premium_offers', v_week)).data);
   assert tests.pushes14(np, 'premium_offers') = 0, 'no push: Premium and offers is off';
 
   -- 5. Running the pick again sends nothing new.

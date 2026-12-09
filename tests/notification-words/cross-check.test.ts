@@ -131,5 +131,69 @@ describe('the inbox words', () => {
     const n = { type: 'message_new', title: 'x', body: 'y', data: { words: 'values', sender: 'Maria', message: 'Meet at {time}, $t(push.dates.day)' } };
     expect(notificationText(n)).toEqual({ title: 'Maria', body: 'Meet at {time}, $t(push.dates.day)' });
   });
-});
 
+  // N4c-1c: clauses, tenths and day-word variants, the same as the push.
+  type Stored = { type: string; title: string; body: string; data: Record<string, unknown> };
+  const both = async (n: Stored) => {
+    await i18n.changeLanguage('en');
+    const en = notificationText(n);
+    expect(en).toEqual(server.notificationText(n, 'en'));
+    await i18n.changeLanguage('el');
+    const el = notificationText(n);
+    expect(el).toEqual(server.notificationText(n, 'el'));
+    return { en: en.body, el: el.body };
+  };
+  const reminder = (data: Record<string, unknown>): Stored => ({
+    type: 'match_reminder_2h',
+    title: 'x',
+    body: 'y',
+    data: { words: 'values', venue: 'Kato', time: '20:00', ...data },
+  });
+
+  it('a clause takes its plural from its own count', async () => {
+    expect(await both(reminder({ players_clause: 'in', players_count: 1, paid_clause: 'unpaid', paid_count: 1 }))).toEqual({
+      en: "Kato at 20:00. 1 in, 1 hasn't paid.",
+      el: 'Kato στις 20:00. Συμμετέχει 1, 1 δεν έχει πληρώσει.',
+    });
+    expect(await both(reminder({ players_clause: 'in', players_count: 0, paid_clause: 'unpaid', paid_count: 2 }))).toEqual({
+      en: "Kato at 20:00. 0 in, 2 haven't paid.",
+      el: 'Kato στις 20:00. Συμμετέχουν 0, 2 δεν έχουν πληρώσει.',
+    });
+  });
+
+  it('a null clause is nothing; a clause with no word is its code', async () => {
+    expect(await both(reminder({ players_clause: 'in', players_count: 6, paid_clause: null }))).toEqual({
+      en: 'Kato at 20:00. 6 in.',
+      el: 'Kato στις 20:00. Συμμετέχουν 6.',
+    });
+    expect((await both(reminder({ players_clause: 'in', players_count: 6, paid_clause: 'half' }))).en).toBe('Kato at 20:00. 6 inhalf.');
+  });
+
+  it("tenths have one decimal and the language's separator", async () => {
+    const n = (rating_tenths: unknown): Stored => ({
+      type: 'premium_offers',
+      title: 'x',
+      body: 'y',
+      data: { words: 'values', area: 'Kato', format_code: '5-a-side', rating_tenths },
+    });
+    const rating = (text: string) => text.slice(text.indexOf('(') + 1, text.indexOf(')'));
+    const cases: [unknown, string, string][] = [
+      [70, '7.0', '7,0'],
+      [75, '7.5', '7,5'],
+      [100, '10.0', '10,0'],
+      [5, '0.5', '0,5'],
+      [7.5, '7.5', '7.5'],
+      [null, '', ''],
+    ];
+    for (const [tenths, en, el] of cases) {
+      const out = await both(n(tenths));
+      expect([rating(out.en), rating(out.el)]).toEqual([en, el]);
+    }
+  });
+
+  it('a day word with no words (not today or tomorrow) shows the stored English', async () => {
+    await i18n.changeLanguage('el');
+    const n = { type: 'motm_vote_open', title: 'Man of the match', body: 'Stored English.', data: { words: 'values', variant: 'Saturday' } };
+    expect(notificationText(n)).toEqual({ title: 'Man of the match', body: 'Stored English.' });
+  });
+});

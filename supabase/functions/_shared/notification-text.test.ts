@@ -114,3 +114,73 @@ Deno.test('the moderator\'s reason and a message are shown as typed, braces and 
   const n = { type: 'message_new', title: 'x', body: 'y', data: { words: 'values', sender: 'Maria', message: 'Meet at {time}, {name}' } };
   deepStrictEqual(notificationText(n, 'el'), { title: 'Maria', body: 'Meet at {time}, {name}' });
 });
+
+// ---- N4c-1c: clauses, tenths and the day-word variants ----
+
+const reminder = (data: Record<string, unknown>) => ({
+  type: 'match_reminder_2h',
+  title: 'x',
+  body: 'y',
+  data: { words: 'values', venue: 'Kato', time: '20:00', ...data },
+});
+
+Deno.test('a clause takes its plural from its own count, in each language', () => {
+  const cases: [number, number, string, string][] = [
+    [0, 2, "Kato at 20:00. 0 in, 2 haven't paid.", 'Kato στις 20:00. Συμμετέχουν 0, 2 δεν έχουν πληρώσει.'],
+    [1, 1, "Kato at 20:00. 1 in, 1 hasn't paid.", 'Kato στις 20:00. Συμμετέχει 1, 1 δεν έχει πληρώσει.'],
+    [2, 2, "Kato at 20:00. 2 in, 2 haven't paid.", 'Kato στις 20:00. Συμμετέχουν 2, 2 δεν έχουν πληρώσει.'],
+  ];
+  for (const [players, unpaid, en, el] of cases) {
+    const n = reminder({ players_clause: 'in', players_count: players, paid_clause: 'unpaid', paid_count: unpaid });
+    strictEqual(notificationText(n, 'en').body, en);
+    strictEqual(notificationText(n, 'el').body, el);
+  }
+});
+
+Deno.test('a null clause is nothing; a clause with no word is its code', () => {
+  strictEqual(notificationText(reminder({ players_clause: 'in', players_count: 6, paid_clause: null }), 'el').body, 'Kato στις 20:00. Συμμετέχουν 6.');
+  strictEqual(notificationText(reminder({ players_clause: 'in', players_count: 6 }), 'en').body, 'Kato at 20:00. 6 in.');
+  strictEqual(notificationText(reminder({ players_clause: 'in', players_count: 6, paid_clause: 'half' }), 'en').body, 'Kato at 20:00. 6 inhalf.');
+});
+
+Deno.test('tenths have one decimal and the language\'s separator', () => {
+  const n = (rating_tenths: unknown) => ({
+    type: 'premium_offers',
+    title: 'x',
+    body: 'y',
+    data: { words: 'values', area: 'Kato', format_code: '5-a-side', rating_tenths },
+  });
+  const rating = (text: string) => /\(([^)]*)\)/.exec(text)![1];
+  deepStrictEqual([70, 75, 100, 5, 0].map((t) => rating(notificationText(n(t), 'en').body)), ['7.0', '7.5', '10.0', '0.5', '0.0']);
+  deepStrictEqual([70, 75, 100, 5, 0].map((t) => rating(notificationText(n(t), 'el').body)), ['7,0', '7,5', '10,0', '0,5', '0,0']);
+  strictEqual(rating(notificationText(n(7.5), 'el').body), '7.5');
+  strictEqual(rating(notificationText(n(null), 'el').body), '');
+});
+
+Deno.test('a day word with no words (any day but today or tomorrow) shows the stored English', () => {
+  const n = { type: 'motm_vote_open', title: 'Man of the match', body: 'Stored English.', data: { words: 'values', variant: 'Saturday', time: '20:00' } };
+  deepStrictEqual(notificationText(n, 'el'), { title: 'Man of the match', body: 'Stored English.' });
+  const r = { type: 'match_reminder_24h', title: 'Game Saturday', body: 'Stored.', data: { words: 'values', variant: 'Saturday_no_venue' } };
+  deepStrictEqual(notificationText(r, 'el'), { title: 'Game Saturday', body: 'Stored.' });
+});
+
+Deno.test('every weekday code has words, with its article in Greek', () => {
+  const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
+  const el = ['τη Δευτέρα', 'την Τρίτη', 'την Τετάρτη', 'την Πέμπτη', 'την Παρασκευή', 'το Σάββατο', 'την Κυριακή'];
+  days.forEach((day, i) => {
+    const n = { type: 'followed_team_opponent_wanted', title: 'x', body: 'y', data: { words: 'values', team: 'K', on_weekday_code: day } };
+    strictEqual(notificationText(n, 'en').body, `K want an opponent on ${day[0].toUpperCase()}${day.slice(1)}.`);
+    strictEqual(notificationText(n, 'el').body, `Η ομάδα K ψάχνει αντίπαλη ομάδα για ${el[i]}.`);
+  });
+});
+
+Deno.test('every streak badge has words, the English as streak_badge_levels.label', () => {
+  const badges = ['bronze', 'silver', 'gold', 'platinum', 'diamond', 'champion'];
+  const en = ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Champion'];
+  const el = ['Χάλκινο', 'Ασημένιο', 'Χρυσό', 'Πλατινένιο', 'Διαμαντένιο', 'Κορυφαίο'];
+  badges.forEach((badge, i) => {
+    const n = { type: 'streak_badge', title: 'x', body: 'y', data: { words: 'values', badge, streak_badge_code: badge } };
+    strictEqual(notificationText(n, 'en').body, `You've earned the ${en[i]} streak badge`);
+    strictEqual(notificationText(n, 'el').body, `Κέρδισες το ${el[i]} σήμα σερί`);
+  });
+});

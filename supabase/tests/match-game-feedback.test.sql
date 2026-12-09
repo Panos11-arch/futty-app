@@ -282,6 +282,10 @@ begin
                                (select v.name from public.venues v join public.matches m on m.venue_id = v.id where m.id = v_match)),
     format('title: %s', v_note.title);
   assert v_note.data ->> 'matchId' = v_match::text, 'opens the game';
+  -- N4c-1c: title only (no body, as before); the venue is the value.
+  assert v_note.body = '' and v_note.data = jsonb_build_object('matchId', v_match, 'words', 'values', 'venue',
+           (select v.name from public.venues v join public.matches m on m.venue_id = v.id where m.id = v_match)),
+    format('values: %s', v_note.data);
   perform tests.reminders_at(now() + interval '1 hour');
   assert tests.notified(v_booker, 'game_feedback', v_match) = 1, 'once only';
 end $$;

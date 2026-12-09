@@ -52,6 +52,9 @@ begin
   select * into v_n from public.notifications
   where profile_id = g.b[1] and type = 'match_result_confirmed' and title = 'Score corrected';
   assert v_n.body = 'Bibs 5–1 Non-bibs', format('the new score: %s', v_n.body);
+  -- N4c-1c: a correction is its own variant, with the score's values.
+  assert v_n.data = jsonb_build_object('matchId', g.match, 'words', 'values', 'variant', 'corrected', 'side_a', 'Bibs',
+                                       'score_a', 5, 'score_b', 1, 'side_b', 'Non-bibs'), format('corrected: %s', v_n.data);
   assert tests.notified(g.cap_a, 'match_result_confirmed', g.match) = 0, 'not the captain who corrected it';
 
   -- The same score again changes nothing and tells nobody.

@@ -65,6 +65,9 @@ begin
   assert v_n.title = 'Home FC' and v_n.body = format('Home FC play Away FC tonight at 20:00, %s.', v_venue_name),
     format('match text: %s / %s', v_n.title, v_n.body);
   assert v_n.data ->> 'teamId' = v_home::text, 'match data';
+  -- N4c-1c: tonight (from 18:00) is the variant; the values the words are built from.
+  assert v_n.data - 'matchId' - 'teamId' = jsonb_build_object('words', 'values', 'variant', 'tonight', 'team', 'Home FC',
+           'opponent', 'Away FC', 'time', '20:00', 'venue', v_venue_name), format('match values: %s', v_n.data);
   v_n := tests.last_notification(fan_away, 'followed_team_match');
   assert v_n.title = 'Away FC' and v_n.body = format('Away FC play Home FC tonight at 20:00, %s.', v_venue_name),
     format('away text: %s / %s', v_n.title, v_n.body);
@@ -74,6 +77,9 @@ begin
   assert (select body from public.notifications
           where profile_id = fan_home and type = 'followed_team_match' and data ->> 'matchId' = v_day_match::text)
          = format('Home FC play Away FC today at 14:30, %s.', v_venue_name), 'afternoon text';
+  assert (select data ->> 'variant' from public.notifications
+          where profile_id = fan_home and type = 'followed_team_match' and data ->> 'matchId' = v_day_match::text) = 'today',
+    'N4c-1c: today';
 
   -- "Result: X 5–3 Y" when the result is confirmed, once.
   perform tests.act_as_postgres();
@@ -89,6 +95,9 @@ begin
   assert tests.notified(fan_player, 'followed_team_result') = 0, 'people in the match';
   v_n := tests.last_notification(fan_home, 'followed_team_result');
   assert v_n.title = 'Home FC' and v_n.body = 'Result: Home FC 5–3 Away FC', format('result text: %s / %s', v_n.title, v_n.body);
+  -- N4c-1c: the score's values; the followed team (the title) is the team value.
+  assert v_n.data - 'matchId' - 'teamId' = jsonb_build_object('words', 'values', 'variant', 'score', 'team', 'Home FC',
+           'side_a', 'Home FC', 'score_a', 5, 'score_b', 3, 'side_b', 'Away FC'), format('result values: %s', v_n.data);
   v_n := tests.last_notification(fan_away, 'followed_team_result');
   assert v_n.title = 'Away FC' and v_n.body = 'Result: Home FC 5–3 Away FC', 'away result text';
 
@@ -124,6 +133,32 @@ begin
   assert (select body from public.notifications where profile_id = fan and type = 'followed_team_result'
           and data ->> 'matchId' = v_no_show::text) = 'Result: Home FC v Away FC · Forfeit, Home FC didn''t show',
     'no show';
+  -- N4c-1c: the forfeit's reason is the variant; who forfeited is a value.
+  assert (select data @> jsonb_build_object('words', 'values', 'variant', 'forfeit_pulled_out', 'team', 'Home FC',
+                                            'side_a', 'Home FC', 'side_b', 'Away FC', 'forfeit_team', 'Away FC')
+          from public.notifications where profile_id = fan and type = 'followed_team_result'
+            and data ->> 'matchId' = v_pulled::text), 'pulled out values';
+  assert (select data @> jsonb_build_object('variant', 'forfeit_no_show', 'forfeit_team', 'Home FC')
+          from public.notifications where profile_id = fan and type = 'followed_team_result'
+            and data ->> 'matchId' = v_no_show::text), 'no show values';
+end $$;
+
+-- N4c-1c: a named game with no venue: its own variant, the English unchanged.
+do $$
+declare
+  v_home uuid := tests.create_team('Home FC');
+  v_away uuid := tests.create_team('Away FC');
+  fan uuid := tests.create_user('ft1n-fan@futty.test');
+  k timestamptz := (timestamp '2026-11-26 17:00') at time zone 'Asia/Nicosia';
+  v_match uuid := tests.form_match(k, 'scheduled', null, null, v_home, v_away);
+  v_n public.notifications;
+begin
+  update public.matches set created_at = k - interval '3 days', venue_id = null where id = v_match;
+  perform tests.follow_team(fan, v_home);
+  perform tests.reminders_at(k - interval '2 hours');
+  v_n := tests.last_notification(fan, 'followed_team_match');
+  assert v_n.body = 'Home FC play Away FC today at 17:00.', format('no venue text: %s', v_n.body);
+  assert v_n.data ->> 'variant' = 'today_no_venue' and v_n.data -> 'venue' = 'null'::jsonb, format('no venue: %s', v_n.data);
 end $$;
 
 -- "X want an opponent on Thursday" when a team posts "Need opposition".
@@ -154,6 +189,9 @@ begin
   v_n := tests.last_notification(fan, 'followed_team_opponent_wanted');
   assert v_n.title = 'Lions' and v_n.body = 'Lions want an opponent on Thursday.', format('text: %s / %s', v_n.title, v_n.body);
   assert v_n.data ->> 'postId' = v_post::text and v_n.data ->> 'teamId' = v_lions::text, 'post data';
+  -- N4c-1c: the day (Cyprus time) as its weekday code; the team.
+  assert v_n.data - 'postId' - 'teamId' = jsonb_build_object('words', 'values', 'team', 'Lions', 'on_weekday_code', 'thursday'),
+    format('values: %s', v_n.data);
 
   -- 23:30 on Thursday is still Thursday in Cyprus (21:30Z).
   insert into public.squad_posts (type, team_id, venue_id, posted_by, format, scheduled_at)
@@ -165,6 +203,15 @@ begin
   insert into public.squad_posts (type, team_id, venue_id, posted_by, format, scheduled_at)
   values ('players', v_lions, v_venue, poster, '5-a-side', now() + interval '2 days');
   assert tests.notified(fan, 'followed_team_opponent_wanted') = 2, 'players post sends nothing';
+
+  -- N4c-1c: a post with no kickoff: its own variant, the English unchanged.
+  insert into public.squad_posts (type, team_id, venue_id, posted_by, format, scheduled_at)
+  values ('opposition', v_lions, v_venue, poster, '5-a-side', null)
+  returning id into v_post;
+  select * into v_n from public.notifications
+  where profile_id = fan and type = 'followed_team_opponent_wanted' and data ->> 'postId' = v_post::text;
+  assert v_n.body = 'Lions want an opponent.' and v_n.data ->> 'variant' = 'no_day' and not v_n.data ? 'on_weekday_code',
+    format('no day: %s / %s', v_n.body, v_n.data);
 end $$;
 
 rollback;

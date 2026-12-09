@@ -78,6 +78,13 @@ begin
   assert (select count(*) from public.notifications n
           where n.type = 'tournament_deadline_moved' and (n.data ->> 'tournamentId')::uuid = v_t2
             and n.profile_id = any (tests.s10a_members(v_team))) = 5, 'the team is told';
+  -- N4c-1c: the moved deadline keeps its English (the title, and the tournament's name as the body) and adds
+  -- the marker and the tournament's name as a value.
+  assert exists (select 1 from public.notifications where type = 'tournament_deadline_moved')
+     and not exists (select 1 from public.notifications n join public.tournaments t on t.id = (n.data ->> 'tournamentId')::uuid
+                     where n.type = 'tournament_deadline_moved' and (n.title <> 'New deadline' or n.body <> t.name
+                       or n.data ->> 'words' is distinct from 'values' or n.data ->> 'tournament' is distinct from t.name)),
+    'N4c-1c: tournament_deadline_moved values';
   -- The same deadline again is no move, and nobody is told twice.
   v_error := tests.error_as(v_admin, format('select public.admin_update_tournament(%L, %L)', v_t2,
     jsonb_build_object('registrationDeadline', v_deadline + interval '1 day')));

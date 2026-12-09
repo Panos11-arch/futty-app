@@ -22,6 +22,13 @@
 // _weekday is a Cyprus date shown as its short weekday ("Sat" / "Σάβ").
 // Words with a title and no body (futty_games) give an empty body, as the
 // writer stores it.
+// N4c-1c: a name ending in _clause is a code for a part of a sentence, shown
+// under the name without _clause as clauses.<name>.<code>, with its plural
+// chosen by <name>_count ({count}); a null clause is nothing, and a clause
+// with no word is the code itself (players_clause: 'in', players_count: 6 →
+// {players} "6 in"). A name ending in _tenths is an integer number of tenths,
+// shown under the name without _tenths with one decimal and the language's
+// separator (rating_tenths: 75 → {rating} "7.5" / "7,5").
 import { formatEurosFor } from './money-format.ts';
 import { NOTIFICATION_WORDS } from './notification-words.ts';
 
@@ -33,7 +40,10 @@ export type NotificationText = { title: string; body: string };
 export const VALUE_WORDS_MARKER = 'values';
 
 /** The value that chooses a plural word ({count}), per type. */
-export const PLURAL_COUNT: Record<string, string> = { competition_not_premium: 'players_needed' };
+export const PLURAL_COUNT: Record<string, string> = {
+  competition_not_premium: 'players_needed',
+  match_score_mismatch: 'tries_left',
+};
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -88,10 +98,40 @@ function codeWord(name: string, value: unknown, language: Language): string {
   return NOTIFICATION_WORDS[language][`codes.${name}.${String(value)}`] ?? String(value);
 }
 
+/** A word with plural forms chosen by count, or its single form. */
+function pluralWord(words: Record<string, string>, key: string, count: unknown, language: Language): string | undefined {
+  if (words[key] !== undefined) return words[key];
+  if (words[`${key}_other`] === undefined) return undefined;
+  const form = new Intl.PluralRules(language).select(Number(count));
+  return words[`${key}_${form}`] ?? words[`${key}_other`];
+}
+
+/** A clause's words, its plural chosen by <name>_count; the code itself when it has none. */
+function clauseWord(name: string, value: unknown, data: Record<string, unknown>, language: Language): string {
+  if (value === null || value === undefined) return '';
+  const count = data[`${name}_count`];
+  const template = pluralWord(NOTIFICATION_WORDS[language], `clauses.${name}.${String(value)}`, count, language);
+  if (template === undefined) return String(value);
+  return fill(template, { count: count === null || count === undefined ? '' : String(count) });
+}
+
+/** Tenths as a number with one decimal, in the language's style (75 → "7.5" / "7,5"). */
+function formatTenths(value: unknown, language: Language): string {
+  if (!Number.isInteger(value)) return String(value ?? '');
+  const tenths = value as number;
+  const whole = String(Math.trunc(Math.abs(tenths) / 10));
+  return `${tenths < 0 ? '-' : ''}${whole}${pushWords(language, 'numbers.decimal')}${Math.abs(tenths) % 10}`;
+}
+
 function params(data: Record<string, unknown>, language: Language): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
-    if (name.endsWith('_code')) {
+    if (name.endsWith('_clause')) {
+      const base = name.slice(0, -'_clause'.length);
+      out[base] = clauseWord(base, value, data, language);
+    } else if (name.endsWith('_tenths')) {
+      out[name.slice(0, -'_tenths'.length)] = formatTenths(value, language);
+    } else if (name.endsWith('_code')) {
       const base = name.slice(0, -'_code'.length);
       out[base] = codeWord(base, value, language);
     } else if (name.endsWith('_weekday') && typeof value === 'string') {
@@ -117,11 +157,7 @@ function built(n: StoredNotification, language: Language): NotificationText | nu
   if (countName !== undefined) values.count = values[countName] ?? '';
 
   const title = words[`${base}.title`];
-  let body = words[`${base}.body`];
-  if (body === undefined && words[`${base}.body_other`] !== undefined) {
-    const form = new Intl.PluralRules(language).select(Number(values.count));
-    body = words[`${base}.body_${form}`] ?? words[`${base}.body_other`];
-  }
+  const body = pluralWord(words, `${base}.body`, values.count, language);
   if (title === undefined) return null;
   return { title: fill(title, values), body: body === undefined ? '' : fill(body, values) };
 }

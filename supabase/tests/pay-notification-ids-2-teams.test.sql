@@ -78,18 +78,23 @@ begin
   values (v_league, home, away, 'proposed') returning id into v_fixture;
 
   update public.league_fixtures set status = 'agreed' where id = v_fixture;
-  n := tests.nid2_check(home_cap, 'fixture_agreed', away, 'fixtureId,teamId', 'home captain: the away team');
+  -- N4c-1c: plus the values the words are built from.
+  n := tests.nid2_check(home_cap, 'fixture_agreed', away, 'away,fixtureId,home,teamId,words', 'home captain: the away team');
   assert n.data ->> 'fixtureId' = v_fixture::text and n.title = 'Fixture confirmed'
      and n.body = 'Nid Home vs Nid Away is locked in.', 'words unchanged';
-  perform tests.nid2_check(away_cap, 'fixture_agreed', home, 'fixtureId,teamId', 'away captain: the home team');
+  assert n.data ->> 'words' = 'values' and n.data ->> 'home' = 'Nid Home' and n.data ->> 'away' = 'Nid Away',
+    format('N4c-1c values, got %s', n.data);
+  perform tests.nid2_check(away_cap, 'fixture_agreed', home, 'away,fixtureId,home,teamId,words', 'away captain: the home team');
   assert not exists (select 1 from public.notifications where profile_id = player and type = 'fixture_agreed'),
     'still captains only';
 
   insert into public.fixture_messages (fixture_id, sender_team_id, sender_profile_id, message)
   values (v_fixture, away, away_cap, 'Saturday works');
-  n := tests.nid2_check(home_cap, 'fixture_message', away, 'fixtureId,teamId', 'the sending team');
+  n := tests.nid2_check(home_cap, 'fixture_message', away, 'fixtureId,message,sender,teamId,words', 'the sending team');
   assert n.data ->> 'fixtureId' = v_fixture::text and n.title = 'Nid Away sent a message' and n.body = 'Saturday works',
     'words unchanged';
+  assert n.data ->> 'words' = 'values' and n.data ->> 'sender' = 'Nid Away' and n.data ->> 'message' = 'Saturday works',
+    format('N4c-1c values, the message as typed, got %s', n.data);
 
   -- Removed from a team: the team.
   perform tests.act_as(home_cap);

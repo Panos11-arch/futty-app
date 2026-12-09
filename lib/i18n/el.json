@@ -93,7 +93,7 @@
       "match_score_mismatch": "Τα σκορ των αρχηγών διαφέρουν",
       "match_score_check": "Έλεγξε το σκορ ενός αρχηγού",
       "match_score_rejected": "Το σκορ σου απορρίφθηκε",
-      "motm_vote_open": "Ψηφοφορία για τον παίκτη του αγώνα",
+      "motm_vote_open": "Ψηφοφορία για το αστέρι του αγώνα",
       "team_of_the_week": "Είσαι στην ομάδα της εβδομάδας",
       "premium_offers": "Premium και προσφορές",
       "streak_badge": "Σήματα σερί",
@@ -1744,6 +1744,196 @@
         "title": "{name} ξεπέρασε το σκορ σου στο «{game}»"
       }
     },
+    "numbers": {
+      "decimal": ","
+    },
+    "clauses": {
+      "players": {
+        "in_one": "Συμμετέχει {count}",
+        "in_other": "Συμμετέχουν {count}"
+      },
+      "paid": {
+        "all_paid": ", όλοι έχουν πληρώσει",
+        "unpaid_one": ", {count} δεν έχει πληρώσει",
+        "unpaid_other": ", {count} δεν έχουν πληρώσει"
+      }
+    },
+    "match_result_submitted": {
+      "check": {
+        "title": "Έλεγξε το σκορ",
+        "body": "{side_a} {score_a}–{score_b} {side_b}. Αποδέξου ή απόρριψέ το στον αγώνα."
+      },
+      "log": {
+        "title": "Καταχώρισε το σκορ",
+        "body": "Ο/Η αρχηγός της άλλης ομάδας καταχώρισε το σκορ. Πρόσθεσε το δικό σου."
+      }
+    },
+    "match_score_mismatch": {
+      "title": "Τα σκορ δεν ταιριάζουν",
+      "body_one": "Έλεγξε το σκορ με τον/την αρχηγό της άλλης ομάδας. Απομένει {tries_left} από {max_tries} προσπάθειες.",
+      "body_other": "Έλεγξε το σκορ με τον/την αρχηγό της άλλης ομάδας. Απομένουν {tries_left} από {max_tries} προσπάθειες."
+    },
+    "match_result_confirmed": {
+      "title": "Το αποτέλεσμα επιβεβαιώθηκε",
+      "body": "{side_a} {score_a}–{score_b} {side_b}",
+      "corrected": {
+        "title": "Το σκορ διορθώθηκε",
+        "body": "{side_a} {score_a}–{score_b} {side_b}"
+      }
+    },
+    "match_result_disputed": {
+      "rejected": {
+        "title": "Το αποτέλεσμα αμφισβητήθηκε",
+        "body": "Το σκορ {side_a} {score_a}–{score_b} {side_b} απορρίφθηκε. Ο αγώνας δεν θα μετρήσει."
+      },
+      "no_match": {
+        "title": "Το αποτέλεσμα αμφισβητήθηκε",
+        "body": "Τα σκορ των αρχηγών δεν ταίριαξαν. Ο αγώνας δεν θα μετρήσει."
+      }
+    },
+    "match_score_check": {
+      "title": "Έλεγξε το σκορ",
+      "body": "{side_a} {score_a}–{score_b} {side_b}. Αποδέξου ή απόρριψέ το."
+    },
+    "motm_vote_open": {
+      "today": {
+        "title": "Αστέρι του αγώνα",
+        "body": "{side_a} {score_a}–{score_b} {side_b}. Ποιο ήταν το αστέρι του αγώνα; Η ψηφοφορία κλείνει σήμερα στις {time}."
+      },
+      "tomorrow": {
+        "title": "Αστέρι του αγώνα",
+        "body": "{side_a} {score_a}–{score_b} {side_b}. Ποιο ήταν το αστέρι του αγώνα; Η ψηφοφορία κλείνει αύριο στις {time}."
+      }
+    },
+    "match_reminder_24h": {
+      "today": {
+        "title": "Αγώνας σήμερα",
+        "body": "{venue}, σήμερα στις {time}. {players}{paid}."
+      },
+      "tomorrow": {
+        "title": "Αγώνας αύριο",
+        "body": "{venue}, αύριο στις {time}. {players}{paid}."
+      },
+      "today_no_venue": {
+        "title": "Αγώνας σήμερα",
+        "body": "Σήμερα στις {time}. {players}{paid}."
+      },
+      "tomorrow_no_venue": {
+        "title": "Αγώνας αύριο",
+        "body": "Αύριο στις {time}. {players}{paid}."
+      }
+    },
+    "match_reminder_2h": {
+      "title": "Έναρξη σε 2 ώρες",
+      "body": "{venue} στις {time}. {players}{paid}.",
+      "no_venue": {
+        "title": "Έναρξη σε 2 ώρες",
+        "body": "Στις {time}. {players}{paid}."
+      }
+    },
+    "followed_team_match": {
+      "today": {
+        "title": "{team}",
+        "body": "Η ομάδα {team} παίζει με την ομάδα {opponent} σήμερα στις {time}, {venue}."
+      },
+      "tonight": {
+        "title": "{team}",
+        "body": "Η ομάδα {team} παίζει με την ομάδα {opponent} απόψε στις {time}, {venue}."
+      },
+      "today_no_venue": {
+        "title": "{team}",
+        "body": "Η ομάδα {team} παίζει με την ομάδα {opponent} σήμερα στις {time}."
+      },
+      "tonight_no_venue": {
+        "title": "{team}",
+        "body": "Η ομάδα {team} παίζει με την ομάδα {opponent} απόψε στις {time}."
+      }
+    },
+    "match_after_game": {
+      "title": "Πώς πήγε;",
+      "body": "Επιβεβαίωσε το σκορ, ψήφισε το αστέρι του αγώνα και βαθμολόγησε τους παίκτες."
+    },
+    "game_feedback": {
+      "title": "Πώς ήταν ο αγώνας στο {venue};"
+    },
+    "followed_team_result": {
+      "score": {
+        "title": "{team}",
+        "body": "Αποτέλεσμα: {side_a} {score_a}–{score_b} {side_b}"
+      },
+      "forfeit_pulled_out": {
+        "title": "{team}",
+        "body": "Αποτέλεσμα: {side_a} – {side_b} · Άνευ αγώνα, η ομάδα {forfeit_team} αποχώρησε"
+      },
+      "forfeit_no_show": {
+        "title": "{team}",
+        "body": "Αποτέλεσμα: {side_a} – {side_b} · Άνευ αγώνα, η ομάδα {forfeit_team} δεν εμφανίστηκε"
+      }
+    },
+    "followed_team_opponent_wanted": {
+      "title": "{team}",
+      "body": "Η ομάδα {team} ψάχνει αντίπαλη ομάδα για {on_weekday}.",
+      "no_day": {
+        "title": "{team}",
+        "body": "Η ομάδα {team} ψάχνει αντίπαλη ομάδα."
+      }
+    },
+    "team_of_the_week": {
+      "title": "Ομάδα της εβδομάδας",
+      "body": "Μπήκες στην Ομάδα της εβδομάδας: {area}, {format}.",
+      "all_cyprus": {
+        "title": "Ομάδα της εβδομάδας",
+        "body": "Μπήκες στην Ομάδα της εβδομάδας: Όλη η Κύπρος, {format}."
+      }
+    },
+    "premium_offers": {
+      "title": "Ομάδα της εβδομάδας",
+      "body": "Θα είχες μπει στην Ομάδα της εβδομάδας: {area}, {format} ({rating}). Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.",
+      "all_cyprus": {
+        "title": "Ομάδα της εβδομάδας",
+        "body": "Θα είχες μπει στην Ομάδα της εβδομάδας: Όλη η Κύπρος, {format} ({rating}). Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής."
+      }
+    },
+    "streak_badge": {
+      "title": "Σήμα σερί",
+      "body": "Κέρδισες το {streak_badge} σήμα σερί",
+      "not_premium": {
+        "title": "Σήμα σερί",
+        "body": "Κέρδισες το {streak_badge} σήμα σερί. Γίνε Premium για να το ξεκλειδώσεις."
+      }
+    },
+    "fixture_agreed": {
+      "title": "Ο αγώνας επιβεβαιώθηκε",
+      "body": "Ο αγώνας {home} – {away} κλείδωσε."
+    },
+    "fixture_message": {
+      "title": "{sender}: νέο μήνυμα",
+      "body": "{message}"
+    },
+    "tournament_moved_up": {
+      "title": "Είστε μέσα",
+      "body": "{tournament}"
+    },
+    "tournament_team_released": {
+      "title": "Εκτός τουρνουά",
+      "body": "{tournament}"
+    },
+    "tournament_sub_dropped": {
+      "title": "Αφαιρέθηκες από την ομάδα",
+      "body": "{tournament}"
+    },
+    "tournament_cancelled": {
+      "title": "Το τουρνουά ακυρώθηκε",
+      "body": "{tournament}"
+    },
+    "tournament_entry_refunded": {
+      "title": "Το ποσό συμμετοχής επιστράφηκε",
+      "body": "{tournament}"
+    },
+    "tournament_deadline_moved": {
+      "title": "Νέα προθεσμία",
+      "body": "{tournament}"
+    },
     "codes": {
       "position": {
         "Goalkeeper": "τέρμα",
@@ -1756,6 +1946,23 @@
         "career_path": "Καριέρα",
         "grid": "Πλέγμα",
         "quiz": "Κουίζ"
+      },
+      "on_weekday": {
+        "monday": "τη Δευτέρα",
+        "tuesday": "την Τρίτη",
+        "wednesday": "την Τετάρτη",
+        "thursday": "την Πέμπτη",
+        "friday": "την Παρασκευή",
+        "saturday": "το Σάββατο",
+        "sunday": "την Κυριακή"
+      },
+      "streak_badge": {
+        "bronze": "Χάλκινο",
+        "silver": "Ασημένιο",
+        "gold": "Χρυσό",
+        "platinum": "Πλατινένιο",
+        "diamond": "Διαμαντένιο",
+        "champion": "Κορυφαίο"
       }
     }
   },

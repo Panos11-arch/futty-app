@@ -17,6 +17,12 @@
 // has no word; a name ending in _weekday is a Cyprus date shown as its short
 // weekday ("Sat" / "Σάβ"). Words with a title and no body (futty_games)
 // give an empty body, as the writer stores it.
+// N4c-1c: a name ending in _clause is a code for a part of a sentence, shown
+// under the name without _clause as push.clauses.<name>.<code>, with its
+// plural chosen by <name>_count ({count}); a null clause is nothing, and a
+// clause with no word is the code itself. A name ending in _tenths is an
+// integer number of tenths, shown under the name without _tenths with one
+// decimal and the language's separator (75 → "7.5" / "7,5").
 import { i18n, t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 
@@ -24,7 +30,10 @@ type Stored = { type: string; title: string; body: string; data: Record<string, 
 export type NotificationText = { title: string; body: string };
 
 /** The value that chooses a plural word ({count}), per type. */
-export const PLURAL_COUNT: Record<string, string> = { competition_not_premium: 'players_needed' };
+export const PLURAL_COUNT: Record<string, string> = {
+  competition_not_premium: 'players_needed',
+  match_score_mismatch: 'tries_left',
+};
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -66,10 +75,32 @@ function codeWord(name: string, value: unknown): string {
   return i18n.exists(key) ? t(key) : String(value);
 }
 
+/** A clause's words, its plural chosen by <name>_count; the code itself when it has none. */
+function clauseWord(name: string, value: unknown, data: Record<string, unknown>): string {
+  if (value === null || value === undefined) return '';
+  const key = pushKey('clauses', name, String(value));
+  if (!i18n.exists(key) && !i18n.exists([key, 'other'].join('_'))) return String(value);
+  const count = data[`${name}_count`];
+  return count === null || count === undefined ? t(key) : t(key, { count: Number(count) });
+}
+
+/** Tenths as a number with one decimal, in the language's style (75 → "7.5" / "7,5"). */
+function formatTenths(value: unknown): string {
+  if (!Number.isInteger(value)) return String(value ?? '');
+  const tenths = value as number;
+  const whole = String(Math.trunc(Math.abs(tenths) / 10));
+  return `${tenths < 0 ? '-' : ''}${whole}${t(pushKey('numbers', 'decimal'))}${Math.abs(tenths) % 10}`;
+}
+
 function values(data: Record<string, unknown>): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
-    if (name.endsWith('_code')) {
+    if (name.endsWith('_clause')) {
+      const base = name.slice(0, -'_clause'.length);
+      out[base] = clauseWord(base, value, data);
+    } else if (name.endsWith('_tenths')) {
+      out[name.slice(0, -'_tenths'.length)] = formatTenths(value);
+    } else if (name.endsWith('_code')) {
       const base = name.slice(0, -'_code'.length);
       out[base] = codeWord(base, value);
     } else if (name.endsWith('_weekday') && typeof value === 'string') {
