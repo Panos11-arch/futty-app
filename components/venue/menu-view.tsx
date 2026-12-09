@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { EmptyState, ListRow, SectionHeader } from '@/components/ui';
 import { MenuItemSheet } from '@/components/venue/menu-item-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
+import { t, useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { useVenueMedia } from '@/lib/use-venue-media';
 import {
@@ -29,12 +30,12 @@ import { offerWhen } from '@/lib/venue-page';
 /** The server's prices, unchanged: "€4.00 · post-match offer €3.00 · Mon–Fri, 17:00–23:00". */
 function itemLine(item: MenuItem): string {
   const parts = [
-    item.active ? null : 'Switched off',
-    item.price_cents !== null ? formatEuros(item.price_cents) : 'No price',
+    item.active ? null : t('venueSetup.menu.switchedOff'),
+    item.price_cents !== null ? formatEuros(item.price_cents) : t('venueSetup.menu.noPrice'),
     item.is_post_match_offer
       ? item.offer_price_cents !== null
-        ? `post-match offer ${formatEuros(item.offer_price_cents)}`
-        : 'post-match offer'
+        ? t('venueSetup.menu.offerPrice', { price: formatEuros(item.offer_price_cents) })
+        : t('venueSetup.menu.offer')
       : null,
     offerWhen(item),
   ];
@@ -42,6 +43,7 @@ function itemLine(item: MenuItem): string {
 }
 
 export function MenuView({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
   const { state, write, retry } = useVenueMedia(venueId);
   /** The item open in the sheet: 'new' to add one. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -64,11 +66,11 @@ export function MenuView({ venueId }: { venueId: string }) {
         return (
           <>
             <SectionHeader
-              title="Food and drink"
-              action={{ label: 'Add item', onPress: () => setEditing('new') }}
+              title={t('venueToday.dashboard.setup.food')}
+              action={{ label: t('venueSetup.menu.addItem'), onPress: () => setEditing('new') }}
             />
             {media.items.length === 0 ? (
-              <EmptyState icon="cup.and.saucer.fill" message="No items yet." />
+              <EmptyState icon="cup.and.saucer.fill" message={t('venueSetup.menu.empty')} />
             ) : null}
 
             {groups.map((group) => (

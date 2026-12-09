@@ -6,6 +6,7 @@ import { useCallback } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { useLoad } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type OwnedVenue = { id: string; name: string };
@@ -20,7 +21,10 @@ export type OwnedVenueState =
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const VENUE_LOAD_ERROR = 'Your venue couldn’t be loaded. Try again.';
+/** N4b-6c: the words are a key, read when the load fails. */
+export function venueLoadError(): string {
+  return t('venuePage.ownedLoadFailed');
+}
 
 export function useOwnedVenue(venueId: string | undefined): { state: OwnedVenueState; reload: () => void } {
   const { user, initializing } = useAuth();
@@ -33,7 +37,7 @@ export function useOwnedVenue(venueId: string | undefined): { state: OwnedVenueS
       .select('id, name')
       .eq('id', validId as string)
       .eq('owner_profile_id', userId as string);
-    if (error) throw new Error(VENUE_LOAD_ERROR);
+    if (error) throw new Error(venueLoadError());
     return ((data ?? []) as OwnedVenue[])[0] ?? null;
   }, [validId, userId]);
   // Nothing is asked for until there's a user and a well-formed id.

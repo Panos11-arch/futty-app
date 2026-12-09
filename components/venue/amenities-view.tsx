@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { Banner, Button, Chip, SectionHeader, TextField } from '@/components/ui';
 import { ChipRow, SetupFrame } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { useVenueMedia, type LoadedMedia } from '@/lib/use-venue-media';
 import { AMENITY_KINDS, AMENITY_NOTE_MAX, amenityLabel, setVenueAmenities } from '@/lib/venue-media';
 import type { AmenityKind } from '@/lib/venue-page';
@@ -31,6 +32,7 @@ function AmenitiesForm({
     Object.fromEntries(media.amenities.map((a) => [a.kind, a.note ?? ''])),
   );
   const [busy, setBusy] = useState(false);
+  const { t } = useTranslation();
   const [result, setResult] = useState<{ tone: 'info' | 'danger'; message: string } | null>(null);
 
   function toggle(kind: AmenityKind) {
@@ -50,12 +52,12 @@ function AmenitiesForm({
     const picked = AMENITY_KINDS.filter((k) => k in notes).map((kind) => ({ kind, note: notes[kind] ?? '' }));
     const refusal = await onSave(picked);
     setBusy(false);
-    setResult(refusal ? { tone: 'danger', message: refusal } : { tone: 'info', message: 'Amenities saved.' });
+    setResult(refusal ? { tone: 'danger', message: refusal } : { tone: 'info', message: t('venueSetup.amenities.saved') });
   }
 
   return (
     <>
-      <SectionHeader title="Amenities" />
+      <SectionHeader title={t('venueToday.dashboard.setup.amenities')} />
       <ChipRow>
         {AMENITY_KINDS.map((kind) => (
           <Chip
@@ -70,15 +72,15 @@ function AmenitiesForm({
       {AMENITY_KINDS.filter((k) => k in notes).map((kind) => (
         <TextField
           key={kind}
-          label={`${amenityLabel(kind)} note`}
-          helper={kind === 'other' ? 'Say what it is.' : 'Optional.'}
+          label={t('venueSetup.amenities.note', { amenity: amenityLabel(kind) })}
+          helper={kind === 'other' ? t('venueSetup.amenities.sayWhat') : t('venueSetup.optional')}
           value={notes[kind] ?? ''}
           maxLength={AMENITY_NOTE_MAX}
           onChangeText={(text) => setNotes((current) => ({ ...current, [kind]: text }))}
         />
       ))}
       {result ? <Banner tone={result.tone} message={result.message} /> : null}
-      <Button label="Save amenities" loading={busy} onPress={save} />
+      <Button label={t('venueSetup.amenities.save')} loading={busy} onPress={save} />
     </>
   );
 }

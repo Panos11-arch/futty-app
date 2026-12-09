@@ -8,6 +8,7 @@ import { Banner, EmptyState, IconButton, ListRow, SectionHeader } from '@/compon
 import { CombinationSheet } from '@/components/venue/combination-sheet';
 import { PitchSheet } from '@/components/venue/pitch-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
+import { t, useTranslation } from '@/lib/i18n';
 import { useVenueSetup } from '@/lib/use-venue-setup';
 import {
   addPitchCombination,
@@ -18,20 +19,33 @@ import {
   type Combination,
   type SetupPitch,
 } from '@/lib/venue-setup';
+import { formatLabel } from '@/lib/venue-today';
 
+/** "Closed · 5-a-side · takes 5-a-side, 6-a-side · 3G · Indoor"; the surface
+ *  is what staff typed. */
 function pitchLine(p: SetupPitch): string {
-  const plays = p.formats.length === 1 && p.formats[0] === p.size ? null : `takes ${p.formats.join(', ')}`;
-  return [p.is_open ? null : 'Closed', p.size, plays, p.surface, p.indoor ? 'Indoor' : 'Outdoor']
+  const plays =
+    p.formats.length === 1 && p.formats[0] === p.size
+      ? null
+      : t('venueSetup.pitches.takes', { formats: p.formats.map(formatLabel).join(', ') });
+  return [
+    p.is_open ? null : t('venueSetup.closed'),
+    formatLabel(p.size),
+    plays,
+    p.surface,
+    p.indoor ? t('venueSetup.indoor') : t('venueSetup.outdoor'),
+  ]
     .filter(Boolean)
     .join(' · ');
 }
 
 function combinationTitle(c: Combination, pitches: SetupPitch[]): string {
-  const names = c.pitch_ids.map((id) => pitches.find((p) => p.id === id)?.name ?? 'a removed pitch');
-  return `${c.format}: ${names.join(' + ')}`;
+  const names = c.pitch_ids.map((id) => pitches.find((p) => p.id === id)?.name ?? t('venueSetup.pitches.removedPitch'));
+  return t('venueSetup.pitches.combinationTitle', { format: formatLabel(c.format), names: names.join(' + ') });
 }
 
 export function PitchesView({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
   const { state, write, retry } = useVenueSetup(venueId);
   /** The pitch open in the sheet: 'new' to add one. */
   const [editing, setEditing] = useState<string | null>(null);
@@ -53,9 +67,9 @@ export function PitchesView({ venueId }: { venueId: string }) {
         const pitch = editing && editing !== 'new' ? (setup.pitches.find((p) => p.id === editing) ?? null) : null;
         return (
           <>
-            <SectionHeader title="Pitches" action={{ label: 'Add pitch', onPress: () => setEditing('new') }} />
+            <SectionHeader title={t('venueToday.dashboard.setup.pitches')} action={{ label: t('venueSetup.pitches.add'), onPress: () => setEditing('new') }} />
             {setup.pitches.length === 0 ? (
-              <EmptyState icon="sportscourt.fill" message="No pitches yet." />
+              <EmptyState icon="sportscourt.fill" message={t('venueSetup.pitches.empty')} />
             ) : null}
             {setup.pitches.map((p) => (
               <ListRow
@@ -71,8 +85,8 @@ export function PitchesView({ venueId }: { venueId: string }) {
             ))}
 
             <SectionHeader
-              title="Combinations"
-              action={{ label: 'Add combination', onPress: () => setAddingCombination(true) }}
+              title={t('venueSetup.pitches.combinations')}
+              action={{ label: t('venueSetup.pitches.addCombination'), onPress: () => setAddingCombination(true) }}
             />
             {notice ? <Banner tone="danger" message={notice} /> : null}
             {setup.combinations.map((c) => {
@@ -86,7 +100,7 @@ export function PitchesView({ venueId }: { venueId: string }) {
                     <IconButton
                       icon="trash.fill"
                       tone="danger"
-                      accessibilityLabel={`Remove combination ${title}`}
+                      accessibilityLabel={t('venueSetup.pitches.removeCombination', { title })}
                       disabled={busy === c.id}
                       onPress={() => removeCombination(c.id)}
                     />

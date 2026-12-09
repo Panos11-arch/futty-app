@@ -7,12 +7,13 @@ import { ScrollView, useWindowDimensions } from 'react-native';
 
 import { Button, SegmentedControl, Sheet, Text } from '@/components/ui';
 import { ConfirmStep, setupStyles, TimeChips } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import {
   CLOSE_TIMES,
   hoursShortened,
-  NOTIFY_WARNING,
+  notifyWarning,
   OPEN_TIMES,
-  WEEKDAYS,
+  weekdayName,
   type DayHours,
 } from '@/lib/venue-setup';
 
@@ -31,6 +32,7 @@ export function DayHoursSheet({
   /** Null when saved, or the server's refusal in words. */
   onSave: (week: DayHours[]) => Promise<string | null>;
 }) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const saved = week.find((d) => d.weekday === weekday);
   const [open, setOpen] = useState(saved !== undefined);
@@ -40,7 +42,7 @@ export function DayHoursSheet({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const name = WEEKDAYS.find((d) => d.weekday === weekday)?.long ?? '';
+  const name = weekdayName(weekday, 'long');
   const next = [...week.filter((d) => d.weekday !== weekday), ...(open ? [{ weekday, opens, closes }] : [])];
 
   function changeOpens(time: string) {
@@ -67,10 +69,10 @@ export function DayHoursSheet({
     <Sheet visible onClose={onClose} title={name}>
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={setupStyles.sheet}>
         <SegmentedControl
-          accessibilityLabel={`${name} open or closed`}
+          accessibilityLabel={t('venueSetup.hours.openOrClosed', { day: name })}
           options={[
-            { value: 'open', label: 'Open' },
-            { value: 'closed', label: 'Closed' },
+            { value: 'open', label: t('venueSetup.hours.open') },
+            { value: 'closed', label: t('venueSetup.hours.closed') },
           ]}
           value={open ? 'open' : 'closed'}
           onChange={(value) => {
@@ -80,9 +82,9 @@ export function DayHoursSheet({
         />
         {open ? (
           <>
-            <TimeChips label="Opens" times={OPEN_TIMES} value={opens} onChange={changeOpens} testPrefix="opens" />
+            <TimeChips label={t('venueSetup.hours.opens')} times={OPEN_TIMES} value={opens} onChange={changeOpens} testPrefix="opens" />
             <TimeChips
-              label="Closes"
+              label={t('venueSetup.hours.closes')}
               times={CLOSE_TIMES}
               value={closes}
               onChange={setCloses}
@@ -98,14 +100,14 @@ export function DayHoursSheet({
         ) : null}
         {confirming ? (
           <ConfirmStep
-            message={NOTIFY_WARNING}
-            confirmLabel="Save hours"
+            message={notifyWarning()}
+            confirmLabel={t('venueSetup.hours.saveHours')}
             busy={busy}
             onConfirm={() => save(true)}
             onBack={() => setConfirming(false)}
           />
         ) : (
-          <Button label="Save" size="lg" fullWidth loading={busy} onPress={() => save(false)} />
+          <Button label={t('venueSetup.save')} size="lg" fullWidth loading={busy} onPress={() => save(false)} />
         )}
       </ScrollView>
     </Sheet>

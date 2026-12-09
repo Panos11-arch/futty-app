@@ -19,7 +19,10 @@ import { Button, Card, Chip, IconButton, SectionHeader, Sheet, SkeletonBlock, Te
 import { FactPill, FactRow } from '@/components/venue/venue-parts';
 import { space } from '@/constants/futty-theme';
 import { DURATIONS, durationLabel, type DurationHours } from '@/lib/booking';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { supabase } from '@/lib/supabase';
+import { weekdayName } from '@/lib/venue-page';
 import {
   appClashSummary,
   blockFeeLine,
@@ -69,31 +72,31 @@ type ListState =
   | { status: 'error' }
   | { status: 'ready'; series: TrainingSeries[]; pitches: TrainingPitch[] };
 
-const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** 0 = Monday ... 6 = Sunday, as the server counts them here. */
+const WEEKDAY_INDEXES = [0, 1, 2, 3, 4, 5, 6];
+
+/** "Mondays" in English, «Κάθε Δευτέρα» in Greek (N4b-6c). */
+const everyWeekday = (index: number) => t('venueSetup.training.every', { day: weekdayName(index + 1, 'long') });
 
 // One row of hourly start times covering a typical training-slot day.
 const START_TIMES = Array.from({ length: 15 }, (_, i) => `${String(8 + i).padStart(2, '0')}:00`);
 
 const WEEKS_AHEAD_OPTIONS = [4, 8, 12, 26];
 
-/** A refusal in words: one line, never the server's message. */
+export const TRAINING_ERRORS: Record<string, string> = {
+  no_pitches: 'noPitches',
+  invalid_pitches: 'invalidPitches',
+  invalid_weeks: 'invalidWeeks',
+  invalid_weekday: 'invalidWeekday',
+  invalid_training_time: 'invalidTime',
+  series_not_found: 'seriesNotFound',
+};
+
+/** A refusal in words: one line, never the server's message. N4b-6c: each
+ *  is a key under venueSetup.training.errors. */
 export function describeTrainingError(code: string): string {
-  switch (code) {
-    case 'no_pitches':
-      return 'Pick at least one pitch.';
-    case 'invalid_pitches':
-      return 'A pitch is closed now. Pick again.';
-    case 'invalid_weeks':
-      return 'Pick 4, 8, 12 or 26 weeks.';
-    case 'invalid_weekday':
-      return 'Pick a day of the week.';
-    case 'invalid_training_time':
-      return 'Pick a start and length ending by midnight.';
-    case 'series_not_found':
-      return 'This series is already cancelled.';
-    default:
-      return describeVenueError(code);
-  }
+  const key = TRAINING_ERRORS[code];
+  return key ? t(`venueSetup.training.errors.${key}`) : describeVenueError(code);
 }
 
 type Rpc = PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -141,6 +144,7 @@ export type TrainingSlotsSectionProps = {
 };
 
 export function TrainingSlotsSection({ venue, today, onChanged }: TrainingSlotsSectionProps) {
+  const { t } = useTranslation();
   const { state, reload } = useTrainingSeries(venue.id);
   const [cancelling, setCancelling] = useState<string | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -237,27 +241,27 @@ export function TrainingSlotsSection({ venue, today, onChanged }: TrainingSlotsS
   }
 
   const summary = [
-    `${WEEKDAYS[weekdayIndex]}s`,
+    everyWeekday(weekdayIndex),
     startTime,
     durationLabel(duration),
-    `${weeksAhead} weeks`,
+    tCount('venueSetup.training.weeks', weeksAhead),
     ...chosen.map((p) => p.name),
   ];
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="Recurring training slots" />
+      <SectionHeader title={t('venueSetup.training.title')} />
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 2} /> : null}
       {state.status === 'error' ? (
         <View style={styles.section}>
           <Text tone="danger" accessibilityRole="alert">
-            Couldn’t load training slots. Try again.
+            {t('venueSetup.training.loadFailed')}
           </Text>
-          <Button label="Try again" variant="secondary" onPress={reload} />
+          <Button label={t('venueToday.sheet.tryAgain')} variant="secondary" onPress={reload} />
         </View>
       ) : null}
       {state.status === 'ready' && state.series.length === 0 ? (
-        <Text tone="inkMuted">No recurring slots set up yet.</Text>
+        <Text tone="inkMuted">{t('venueSetup.training.empty')}</Text>
       ) : null}
       {listError ? (
         <Text tone="danger" accessibilityRole="alert">
@@ -272,15 +276,21 @@ export function TrainingSlotsSection({ venue, today, onChanged }: TrainingSlotsS
                 <View style={styles.seriesRow}>
                   <View style={styles.flex}>
                     <Text variant="headline" tabular>
-                      {`${WEEKDAYS[series.weekday]}s, ${hhmm(series.start_time)}–${hhmm(series.end_time)}`}
+                      {t('venueSetup.training.seriesTitle', {
+                        days: everyWeekday(series.weekday),
+                        from: hhmm(series.start_time),
+                        to: hhmm(series.end_time),
+                      })}
                     </Text>
                     {series.pitch_names.length > 0 ? <Text tone="inkMuted">{series.pitch_names.join(', ')}</Text> : null}
                     <Text variant="callout" tone="inkMuted">
-                      {`${series.dates_left} upcoming${series.note ? ` · ${series.note}` : ''}`}
+                      {series.note
+                        ? tCount('venueSetup.training.upcomingNote', series.dates_left, { note: series.note })
+                        : tCount('venueSetup.training.upcoming', series.dates_left)}
                     </Text>
                   </View>
                   <Button
-                    label="Cancel series"
+                    label={t('venueSetup.training.cancelSeries')}
                     variant="secondary"
                     testID={`training-series-cancel-${key}`}
                     onPress={() => cancelSeries(series)}
@@ -293,37 +303,42 @@ export function TrainingSlotsSection({ venue, today, onChanged }: TrainingSlotsS
           })
         : null}
 
-      <SectionHeader title="New training slot" />
+      <SectionHeader title={t('venueSetup.training.new')} />
 
-      <Text variant="callout">Day of week</Text>
+      <Text variant="callout">{t('venueSetup.training.dayOfWeek')}</Text>
       <View style={styles.wrapRow}>
-        {WEEKDAYS.map((label, index) => (
-          <Chip key={label} label={label.slice(0, 3)} selected={index === weekdayIndex} onPress={() => setWeekdayIndex(index)} />
+        {WEEKDAY_INDEXES.map((index) => (
+          <Chip
+            key={index}
+            label={weekdayName(index + 1, 'short')}
+            selected={index === weekdayIndex}
+            onPress={() => setWeekdayIndex(index)}
+          />
         ))}
       </View>
 
-      <Text variant="callout">Start time</Text>
+      <Text variant="callout">{t('venueSetup.training.startTime')}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {START_TIMES.map((time) => (
           <Chip key={time} label={time} tabular selected={time === startTime} onPress={() => setStartTime(time)} />
         ))}
       </ScrollView>
 
-      <Text variant="callout">Duration</Text>
+      <Text variant="callout">{t('venueSetup.training.duration')}</Text>
       <View style={styles.wrapRow}>
         {DURATIONS.map((hours) => (
           <Chip key={hours} label={durationLabel(hours)} selected={hours === duration} onPress={() => setDuration(hours)} />
         ))}
       </View>
 
-      <Text variant="callout">Weeks ahead</Text>
+      <Text variant="callout">{t('venueSetup.training.weeksAhead')}</Text>
       <View style={styles.wrapRow}>
         {WEEKS_AHEAD_OPTIONS.map((weeks) => (
-          <Chip key={weeks} label={`${weeks} weeks`} selected={weeks === weeksAhead} onPress={() => setWeeksAhead(weeks)} />
+          <Chip key={weeks} label={tCount('venueSetup.training.weeks', weeks)} selected={weeks === weeksAhead} onPress={() => setWeeksAhead(weeks)} />
         ))}
       </View>
 
-      <Text variant="callout">Pitches</Text>
+      <Text variant="callout">{t('venueToday.dashboard.setup.pitches')}</Text>
       <View style={styles.wrapRow}>
         {pitches.map((pitch) => (
           <Chip
@@ -336,7 +351,12 @@ export function TrainingSlotsSection({ venue, today, onChanged }: TrainingSlotsS
         ))}
       </View>
 
-      <TextField label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. U14 academy training" />
+      <TextField
+        label={t('venueSetup.training.note')}
+        value={note}
+        onChangeText={setNote}
+        placeholder={t('venueSetup.training.notePlaceholder')}
+      />
 
       <FactRow testID="training-summary">
         {summary.map((fact, i) => (
@@ -350,10 +370,10 @@ export function TrainingSlotsSection({ venue, today, onChanged }: TrainingSlotsS
         </Text>
       ) : null}
       {created !== null ? (
-        <Text tone="success">{`Created ${created} training slot${created === 1 ? '' : 's'}.`}</Text>
+        <Text tone="success">{tCount('venueSetup.training.created', created)}</Text>
       ) : null}
 
-      <Button label="Create recurring slots" size="lg" fullWidth onPress={submit} loading={busy} />
+      <Button label={t('venueSetup.training.create')} size="lg" fullWidth onPress={submit} loading={busy} />
 
       {clashes ? (
         <SeriesClashSheet
@@ -382,6 +402,7 @@ type SeriesClashSheetProps = {
  *  each with its date. Confirming saves the series and cancels what still
  *  clashes; then staff see who to phone. */
 function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }: SeriesClashSheetProps) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [list, setList] = useState(clashes);
   const [busy, setBusy] = useState(false);
@@ -393,7 +414,8 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
   const fee = blockFeeLine(list);
   const toCancel = list.clashes.filter((c) => !c.started).length;
   const legacy = apps.some((c) => c.legacy && !c.started);
-  const when = (c: SeriesClash) => `${dayTitle(c.day, today)} · ${clashTime(c)} · ${clashTitle(c)}`;
+  const when = (c: SeriesClash) =>
+    t('venueSetup.training.clashWhen', { day: dayTitle(c.day, today), time: clashTime(c), title: clashTitle(c) });
 
   async function confirm() {
     if (busy || legacy) return;
@@ -413,17 +435,17 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
 
   if (callThem) {
     return (
-      <Sheet visible onClose={onClose} title="Call them">
+      <Sheet visible onClose={onClose} title={t('venueToday.clash.callThem')}>
         <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.sheet} testID="training-clash-call">
           {callThem.map((contact) => {
             const refund = counterRefundLine(contact.refund_cents);
-            const name = contact.contact_name ?? (contact.source === 'phone' ? 'Phone' : 'Walk-in');
+            const name = contact.contact_name ?? (contact.source === 'phone' ? t('venueToday.kinds.phone') : t('venueToday.kinds.walkIn'));
             return (
               <View key={contact.booking_id} style={styles.item}>
                 <View style={styles.flex}>
                   <Text variant="headline">{name}</Text>
                   <Text tone="inkMuted" tabular>
-                    {`${dayTitle(contact.day, today)} · ${hhmm(contact.start_time)}`}
+                    {t('venueSetup.training.callWhen', { day: dayTitle(contact.day, today), time: hhmm(contact.start_time) })}
                   </Text>
                   {contact.phone ? (
                     <Text tone="inkMuted" tabular>
@@ -439,28 +461,28 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
                 {contact.phone ? (
                   <IconButton
                     icon="phone.fill"
-                    accessibilityLabel={`Call ${name}`}
+                    accessibilityLabel={t('venueToday.clash.callLabel', { name })}
                     onPress={() => Linking.openURL(`tel:${contact.phone}`)}
                   />
                 ) : null}
               </View>
             );
           })}
-          <Button label="Close" size="lg" fullWidth onPress={onClose} />
+          <Button label={t('venueToday.clash.close')} size="lg" fullWidth onPress={onClose} />
         </ScrollView>
       </Sheet>
     );
   }
 
   return (
-    <Sheet visible onClose={onClose} title="Clashing games">
+    <Sheet visible onClose={onClose} title={t('venueToday.clash.title')}>
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.sheet} testID="training-clash-sheet">
         <Text tone="inkMuted" tabular>
           {label}
         </Text>
         {apps.length > 0 ? (
           <View style={styles.section}>
-            <SectionHeader title="App bookings" />
+            <SectionHeader title={t('venueToday.clash.appBookings')} />
             {apps.map((clash) => (
               <View key={clash.id} style={styles.item} testID={`training-clash-${clash.id}`}>
                 <View style={styles.flex}>
@@ -470,8 +492,8 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
                   <Text tone="inkMuted" tabular>
                     {appClashSummary(clash)}
                   </Text>
-                  {clash.started ? <Text tone="inkMuted">Started · stays on</Text> : null}
-                  {!clash.started && clash.legacy ? <Text tone="danger">Move or cancel it first.</Text> : null}
+                  {clash.started ? <Text tone="inkMuted">{t('venueToday.clash.started')}</Text> : null}
+                  {!clash.started && clash.legacy ? <Text tone="danger">{t('venueToday.clash.legacy')}</Text> : null}
                 </View>
               </View>
             ))}
@@ -479,7 +501,7 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
         ) : null}
         {counters.length > 0 ? (
           <View style={styles.section}>
-            <SectionHeader title="Walk-ins and phone" />
+            <SectionHeader title={t('venueToday.clash.counterBookings')} />
             {counters.map((clash) => (
               <View key={clash.id} style={styles.item} testID={`training-clash-${clash.id}`}>
                 <View style={styles.flex}>
@@ -489,7 +511,7 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
                   <Text tone="inkMuted" tabular>
                     {counterClashSummary(clash)}
                   </Text>
-                  {clash.started ? <Text tone="inkMuted">Started · stays on</Text> : null}
+                  {clash.started ? <Text tone="inkMuted">{t('venueToday.clash.started')}</Text> : null}
                 </View>
               </View>
             ))}
@@ -506,7 +528,7 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
           </Text>
         ) : null}
         <Button
-          label={toCancel > 0 ? 'Block and cancel' : 'Block'}
+          label={toCancel > 0 ? t('venueToday.clash.blockAndCancel') : t('venueToday.clash.block')}
           variant={toCancel > 0 ? 'destructive' : 'primary'}
           testID="training-clash-confirm"
           size="lg"
@@ -515,7 +537,7 @@ function SeriesClashSheet({ label, clashes, today, onConfirm, onSaved, onClose }
           disabled={legacy}
           onPress={confirm}
         />
-        <Button label="Go back" variant="plain" disabled={busy} onPress={onClose} />
+        <Button label={t('venueToday.clash.goBack')} variant="plain" disabled={busy} onPress={onClose} />
       </ScrollView>
     </Sheet>
   );

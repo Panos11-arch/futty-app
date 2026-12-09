@@ -13,6 +13,7 @@ import { Button, Card, EmptyState, Sheet, Text } from '@/components/ui';
 import { FoodCards } from '@/components/venue/venue-extras';
 import { IconCircle, SectionCard } from '@/components/venue/venue-parts';
 import { hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { offerPrices } from '@/lib/post-match-offers';
 import { foodCard } from '@/lib/venue-extras';
@@ -25,11 +26,12 @@ const MENU_SHARE = 0.6;
 
 export function VenueFacilitiesTab({ data, photoUrls }: { data: VenuePageData; photoUrls: Record<string, string> }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [menuOpen, setMenuOpen] = useState(false);
   const menu = data.menu ?? [];
   if (data.pitches.length === 0 && menu.length === 0) {
-    return <EmptyState icon="checkmark.circle.fill" message="No facilities listed yet." />;
+    return <EmptyState icon="checkmark.circle.fill" message={t('venuePage.facilities.empty')} />;
   }
   const cards = menu
     .slice(0, FOOD_CARDS)
@@ -40,16 +42,16 @@ export function VenueFacilitiesTab({ data, photoUrls }: { data: VenuePageData; p
       {menu.length > 0 ? (
         <SectionCard
           testID="venue-menu"
-          title="Food & drink"
-          action={<Button testID="venue-menu-see-all" label="See all" variant="secondary" size="sm" onPress={() => setMenuOpen(true)} />}>
+          title={t('venueSetup.checklist.menu')}
+          action={<Button testID="venue-menu-see-all" label={t('venuePage.facilities.seeAll')} variant="secondary" size="sm" onPress={() => setMenuOpen(true)} />}>
           <FoodCards testID="venue-food" cards={cards} />
         </SectionCard>
       ) : null}
 
       {data.pitches.length > 0 ? (
-        <SectionCard title="Pitches">
+        <SectionCard title={t('venueToday.dashboard.setup.pitches')}>
           {data.pitches.map((p) => (
-            <View key={p.id} testID={`venue-pitch-${p.id}`} style={styles.pitch} accessible accessibilityLabel={`${p.name}, ${pitchLine(p)}`}>
+            <View key={p.id} testID={`venue-pitch-${p.id}`} style={styles.pitch} accessible accessibilityLabel={t('venuePage.facilities.pitchLabel', { name: p.name, line: pitchLine(p) })}>
               <IconCircle icon="sportscourt.fill" />
               <View style={styles.flex}>
                 <Text variant="body">{p.name}</Text>
@@ -62,7 +64,7 @@ export function VenueFacilitiesTab({ data, photoUrls }: { data: VenuePageData; p
         </SectionCard>
       ) : null}
 
-      <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title="Food & drink">
+      <Sheet visible={menuOpen} onClose={() => setMenuOpen(false)} title={t('venueSetup.checklist.menu')}>
         <ScrollView style={{ maxHeight: height * MENU_SHARE }} contentContainerStyle={styles.menu}>
           {groupMenu(menu).map((group) => (
             <View key={group.title ?? 'items'} style={styles.menuGroup}>
@@ -88,6 +90,7 @@ export function VenueFacilitiesTab({ data, photoUrls }: { data: VenuePageData; p
  *  through when both exist and differ (as A8 shows offers); both from the server. */
 function MenuRow({ item, photoUrl }: { item: VenuePageData['menu'][number]; photoUrl?: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const prices = offerPrices(item);
   const details = [item.description, item.dietary_tags?.length ? item.dietary_tags.join(' · ') : null].filter(Boolean);
   return (
@@ -107,7 +110,7 @@ function MenuRow({ item, photoUrl }: { item: VenuePageData['menu'][number]; phot
       {prices.now ? (
         <View style={styles.menuPrices}>
           {prices.was ? (
-            <Text variant="callout" tone="inkMuted" tabular style={styles.struck} accessibilityLabel={`was ${prices.was}`}>
+            <Text variant="callout" tone="inkMuted" tabular style={styles.struck} accessibilityLabel={t('venuePage.facilities.was', { price: prices.was })}>
               {prices.was}
             </Text>
           ) : null}

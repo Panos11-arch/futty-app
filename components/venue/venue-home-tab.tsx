@@ -13,6 +13,7 @@ import { Avatar, Banner, Button, EmptyState, SkeletonBlock, Text } from '@/compo
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { FactPill, IconCircle, SectionCard } from '@/components/venue/venue-parts';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import { VenueMiniMap } from '@/components/venue/venue-mini-map';
@@ -58,7 +59,9 @@ export function VenueHomeTab({
   onBookTab: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const hours = openingHours(data.hours);
+  const closed = t('venuePage.closed');
   const { highlights } = home;
   const h = highlights.status === 'ready' ? highlights.data : null;
   const at = home.coordinates ?? null;
@@ -77,25 +80,25 @@ export function VenueHomeTab({
     hours.length === 0 && data.offers.length === 0 && h !== null && h.topPlayers.length === 0 && h.results.length === 0;
 
   if (empty) {
-    return <EmptyState icon="building.2.fill" message="Nothing here yet." action={{ label: 'Book a time', onPress: onBookTab }} />;
+    return <EmptyState icon="building.2.fill" message={t('venuePage.home.empty')} action={{ label: t('venuePage.home.bookTime'), onPress: onBookTab }} />;
   }
 
   return (
     <View style={styles.tab}>
       {credit ? (
-        <SectionCard title="Your credit here" testID="venue-credit">
+        <SectionCard title={t('venuePage.home.credit')} testID="venue-credit">
           <View style={styles.creditRow}>
             <View
               style={styles.creditInfo}
               accessible
-              accessibilityLabel={`Your credit here, ${spokenEuros(credit.availableCents)}`}>
+              accessibilityLabel={t('venuePage.home.creditLabel', { amount: spokenEuros(credit.availableCents) })}>
               <IconCircle icon="creditcard.fill" />
               <Text variant="headline" tabular testID="venue-credit-amount">
                 {formatEuros(credit.availableCents)}
               </Text>
             </View>
             {credit.canAdd ? (
-              <Button testID="venue-credit-add" label="Add credit" variant="secondary" size="sm" onPress={credit.onAdd} />
+              <Button testID="venue-credit-add" label={t('venuePage.home.addCredit')} variant="secondary" size="sm" onPress={credit.onAdd} />
             ) : null}
           </View>
         </SectionCard>
@@ -105,19 +108,19 @@ export function VenueHomeTab({
           <VenueMiniMap name={data.venue.name} at={at} onPress={() => home.onMap?.()} />
         </View>
       ) : null}
-      {home.weather ? <WeatherStrip weather={home.weather.weather} loading={home.weather.loading} title="Weather" /> : null}
+      {home.weather ? <WeatherStrip weather={home.weather.weather} loading={home.weather.loading} title={t('venuePage.home.weather')} /> : null}
 
       {hours.length > 0 ? (
-        <SectionCard title="Opening hours" testID="venue-hours">
+        <SectionCard title={t('venueToday.dashboard.setup.hours')} testID="venue-hours">
           <View style={styles.hoursRow}>
             <IconCircle icon="clock.fill" />
             <View style={styles.flex}>
               {hours.map((row) => (
-                <View key={row.day} style={styles.hour} accessible accessibilityLabel={`${row.day}, ${row.hours}`}>
+                <View key={row.day} style={styles.hour} accessible accessibilityLabel={t('venuePage.home.hoursLabel', { day: row.day, hours: row.hours })}>
                   <Text variant="body" style={styles.flex}>
                     {row.day}
                   </Text>
-                  <Text variant="body" tabular tone={row.hours === 'Closed' ? 'inkMuted' : 'ink'}>
+                  <Text variant="body" tabular tone={row.hours === closed ? 'inkMuted' : 'ink'}>
                     {row.hours}
                   </Text>
                 </View>
@@ -128,7 +131,7 @@ export function VenueHomeTab({
       ) : null}
 
       {data.offers.length > 0 ? (
-        <SectionCard title="After the game">
+        <SectionCard title={t('venuePage.home.afterGame')}>
           {data.offers.map((o) => (
             <Offer key={o.id} offer={o} photoUrl={o.photo_path ? photoUrls[o.photo_path] : undefined} />
           ))}
@@ -142,18 +145,18 @@ export function VenueHomeTab({
       ) : null}
       {highlights.status === 'error' ? (
         <View testID="venue-highlights-error">
-          <Banner tone="danger" message={highlights.message} action={{ label: 'Try again', onPress: home.onRetry }} />
+          <Banner tone="danger" message={highlights.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: home.onRetry }} />
         </View>
       ) : null}
 
       {h && h.topPlayers.length > 0 ? (
-        <SectionCard title="Top players">
+        <SectionCard title={t('venuePage.home.topPlayers')}>
           {h.topPlayers.map((p) => (
             <Pressable
               key={p.profileId}
               testID={`venue-top-player-${p.profileId}`}
               accessibilityRole="button"
-              accessibilityLabel={`${p.name}, ${p.rating}`}
+              accessibilityLabel={t('venuePage.home.playerLabel', { name: p.name, rating: p.rating })}
               onPress={() => home.onPlayer(p.profileId)}
               style={({ pressed }) => [styles.pillRow, pressed && styles.pressed]}>
               <Avatar name={p.name} kit={p.kit} size={controlSize.circle.md} />
@@ -167,7 +170,7 @@ export function VenueHomeTab({
       ) : null}
 
       {h && h.results.length > 0 ? (
-        <SectionCard title="Recent results">
+        <SectionCard title={t('venuePage.home.recentResults')}>
           {h.results.map((r) => (
             <ResultRow key={r.matchId} result={r} onTeam={home.onTeam} />
           ))}

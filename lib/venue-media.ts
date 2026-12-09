@@ -15,6 +15,7 @@ import { File } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { launchImageLibraryAsync } from 'expo-image-picker';
 
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { AMENITIES, VENUE_PHOTOS_BUCKET, type AmenityKind } from '@/lib/venue-page';
 
@@ -80,12 +81,15 @@ export const AMENITY_KINDS: AmenityKind[] = [
 
 /** What staff call each amenity ("Other" is "More" on the venue page). */
 export function amenityLabel(kind: AmenityKind): string {
-  return kind === 'other' ? 'Other' : AMENITIES[kind].label;
+  return kind === 'other' ? t('venueSetup.amenities.other') : AMENITIES[kind].label;
 }
 
 export const AMENITY_NOTE_MAX = 60;
 
-export const PHOTO_PERMISSION_TEXT = 'These are our photos and Futty may show them in the app.';
+/** What staff confirm before adding a photo. */
+export function photoPermissionText(): string {
+  return t('venueSetup.photos.permission');
+}
 
 // ---- Photos: pick, shrink, upload ----------------------------------------
 
@@ -285,52 +289,35 @@ export function moveMenuItem(items: MenuItem[], id: string, move: 'up' | 'down')
 }
 
 // ---- Words ---------------------------------------------------------------
+// N4b-6c: each refusal is a key under venueSetup.media.errors.
+
+export const MEDIA_ERRORS: Record<string, string> = {
+  photo_permission_required: 'photoPermissionRequired',
+  invalid_photo_path: 'uploadFailed',
+  photo_path_in_use: 'uploadFailed',
+  photo_file_missing: 'uploadFailed',
+  upload_failed: 'uploadFailed',
+  picker_failed: 'pickerFailed',
+  too_many_photos: 'tooManyPhotos',
+  photo_not_found: 'photoNotFound',
+  photo_list_mismatch: 'listMismatch',
+  item_list_mismatch: 'listMismatch',
+  invalid_amenities: 'invalidAmenities',
+  item_not_found: 'itemNotFound',
+  invalid_name: 'invalidName',
+  invalid_category: 'invalidCategory',
+  invalid_description: 'invalidDescription',
+  invalid_price: 'invalidPrice',
+  invalid_offer_price: 'invalidOfferPrice',
+  invalid_offer_text: 'invalidOfferText',
+  invalid_window: 'invalidWindow',
+  invalid_weekdays: 'invalidWeekdays',
+  invalid_dietary_tags: 'invalidDietaryTags',
+  item_name_taken: 'itemNameTaken',
+  not_authenticated: 'notAuthenticated',
+};
 
 export function describeMediaError(code: string): string {
-  switch (code) {
-    case 'photo_permission_required':
-      return 'Confirm the photos are yours before adding one.';
-    case 'invalid_photo_path':
-    case 'photo_path_in_use':
-    case 'photo_file_missing':
-    case 'upload_failed':
-      return 'Photo not uploaded. Check your connection and try again.';
-    case 'picker_failed':
-      return 'That photo couldn’t be opened. Try another one.';
-    case 'too_many_photos':
-      return 'Photo limit reached. Remove one to add another.';
-    case 'photo_not_found':
-      return 'That photo is already gone.';
-    case 'photo_list_mismatch':
-    case 'item_list_mismatch':
-      return 'Something changed meanwhile. Check the order and try again.';
-    case 'invalid_amenities':
-      return 'Notes are up to 60 characters; Other needs one.';
-    case 'item_not_found':
-      return 'That item is already gone.';
-    case 'invalid_name':
-      return 'An item needs a name of up to 60 characters.';
-    case 'invalid_category':
-      return 'A category can be up to 40 characters.';
-    case 'invalid_description':
-      return 'A description can be up to 200 characters.';
-    case 'invalid_price':
-      return 'The price must be more than €0.';
-    case 'invalid_offer_price':
-      return 'Offer price must be above €0, below the normal price.';
-    case 'invalid_offer_text':
-      return 'The offer text can be up to 120 characters.';
-    case 'invalid_window':
-      return 'Pick both times, end after start, or neither.';
-    case 'invalid_weekdays':
-      return 'Pick the days again.';
-    case 'invalid_dietary_tags':
-      return 'Up to 6 dietary tags, each up to 20 characters.';
-    case 'item_name_taken':
-      return 'Another item already has that name.';
-    case 'not_authenticated':
-      return 'Sign in again to make changes.';
-    default:
-      return describeVenueError(code);
-  }
+  const key = MEDIA_ERRORS[code];
+  return key ? t(`venueSetup.media.errors.${key}`) : describeVenueError(code);
 }

@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Banner, Button, Chip, SkeletonBlock, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 
 export function TimeChips({
   label,
@@ -25,20 +26,21 @@ export function TimeChips({
   /** A chip before the times, such as "Until closing". */
   extra?: ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.group}>
       <Text variant="callout">{label}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
         {extra}
-        {times.map((t) => (
+        {times.map((time) => (
           <Chip
-            key={t}
-            testID={`${testPrefix}-${t}`}
-            label={t === '24:00' ? 'Midnight' : t}
+            key={time}
+            testID={`${testPrefix}-${time}`}
+            label={time === '24:00' ? t('venueSetup.midnightChip') : time}
             tabular
-            selected={t === value}
-            disabled={isDisabled?.(t) ?? false}
-            onPress={() => onChange(t)}
+            selected={time === value}
+            disabled={isDisabled?.(time) ?? false}
+            onPress={() => onChange(time)}
           />
         ))}
       </ScrollView>
@@ -64,11 +66,12 @@ export function ConfirmStep({
   onConfirm: () => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.group}>
       <Banner tone="warning" message={message} />
       <Button label={confirmLabel} loading={busy} onPress={onConfirm} />
-      <Button label="Back" variant="plain" disabled={busy} onPress={onBack} />
+      <Button label={t('venueSetup.back')} variant="plain" disabled={busy} onPress={onBack} />
     </View>
   );
 }
@@ -86,11 +89,12 @@ export function SetupFrame<T>({
   retry: () => void;
   children: (setup: T) => ReactNode;
 }) {
+  const { t } = useTranslation();
   return (
     <ScrollView contentContainerStyle={styles.content}>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: retry }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: retry }} />
       ) : null}
       {state.status === 'ready' ? children(state.setup) : null}
     </ScrollView>

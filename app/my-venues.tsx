@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { VenuesList } from '@/components/match/venues-list';
 import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
+import { useTranslation } from '@/lib/i18n';
 import { useMyVenues } from '@/lib/match/use-profile-summary';
 import { makeStyles } from '@/lib/theme';
 
@@ -16,6 +17,7 @@ const VENUES = 50;
 
 export default function MyVenuesScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const venues = useMyVenues(user?.id ?? null, VENUES);
   const { reload } = venues;
@@ -26,7 +28,7 @@ export default function MyVenuesScreen() {
   );
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']} testID="venues-screen">
-      <Stack.Screen options={{ title: 'Played venues' }} />
+      <Stack.Screen options={{ title: t('venuePage.playedVenues') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <VenuesList state={venues} onRetry={reload} />
       </ScrollView>

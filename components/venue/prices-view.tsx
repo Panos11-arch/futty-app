@@ -6,10 +6,13 @@ import { useState } from 'react';
 import { Banner, ListRow, SectionHeader } from '@/components/ui';
 import { PriceSheet } from '@/components/venue/price-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { useVenueSetup } from '@/lib/use-venue-setup';
-import { FORMATS, NEW_PRICES_NOTE, priceSummary, removePriceRule, setPriceRule } from '@/lib/venue-setup';
+import { FORMATS, newPricesNote, priceSummary, removePriceRule, setPriceRule } from '@/lib/venue-setup';
+import { formatLabel } from '@/lib/venue-today';
 
 export function PricesView({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
   const { state, write, retry } = useVenueSetup(venueId);
   const [format, setFormat] = useState<string | null>(null);
 
@@ -17,8 +20,8 @@ export function PricesView({ venueId }: { venueId: string }) {
     <SetupFrame state={state} retry={retry}>
       {(setup) => (
         <>
-          <SectionHeader title="Prices an hour" />
-          <Banner tone="info" message={NEW_PRICES_NOTE} />
+          <SectionHeader title={t('venueSetup.prices.title')} />
+          <Banner tone="info" message={newPricesNote()} />
           {FORMATS.map((f) => {
             const rule = setup.prices.find((r) => r.format === f);
             return (
@@ -26,8 +29,8 @@ export function PricesView({ venueId }: { venueId: string }) {
                 variant="pill"
                 key={f}
                 testID={`price-${f}`}
-                title={f}
-                subtitle={rule ? priceSummary(rule) : 'No price, so it can’t be booked'}
+                title={formatLabel(f)}
+                subtitle={rule ? priceSummary(rule) : t('venueSetup.prices.none')}
                 leading={{ icon: 'creditcard.fill' }}
                 chevron
                 onPress={() => setFormat(f)}

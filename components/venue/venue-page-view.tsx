@@ -28,7 +28,9 @@ import { makeStyles } from '@/lib/theme';
 import type { VenuePageState } from '@/lib/use-venue-page';
 import { continueLine } from '@/lib/venue-book';
 import { phoneUrl, websiteUrl, type VenuePageData, type VenueTab } from '@/lib/venue-page';
-import { formatDecimal } from '@/lib/i18n/format';
+import { formatDecimal, tCount } from '@/lib/i18n/format';
+import { useTranslation } from '@/lib/i18n';
+import { formatLabel } from '@/lib/venue-today';
 
 export type VenuePageViewProps = {
   state: VenuePageState;
@@ -46,41 +48,42 @@ export type VenuePageViewProps = {
   book: VenueBookProps;
 };
 
-const TABS: { value: VenueTab; label: string; testID: string }[] = [
-  { value: 'home', label: 'Home', testID: 'venue-tab-home' },
-  { value: 'book', label: 'Book', testID: 'venue-tab-book' },
-  { value: 'facilities', label: 'Facilities', testID: 'venue-tab-facilities' },
+const TABS: { value: VenueTab; labelKey: string; testID: string }[] = [
+  { value: 'home', labelKey: 'venuePage.tabs.home', testID: 'venue-tab-home' },
+  { value: 'book', labelKey: 'venuePage.tabs.book', testID: 'venue-tab-book' },
+  { value: 'facilities', labelKey: 'venuePage.tabs.facilities', testID: 'venue-tab-facilities' },
 ];
 
 /** The hero's facts: the city, then each format the venue's pitches offer, once. */
 export function venueFacts(data: Pick<VenuePageData, 'venue' | 'pitches'>): string[] {
   const formats = [...new Set(data.pitches.flatMap((p) => p.formats))];
-  return [data.venue.city, ...formats].filter((f): f is string => Boolean(f));
+  return [data.venue.city, ...formats.map(formatLabel)].filter((f): f is string => Boolean(f));
 }
 
 /** N3: the venue's rating as two facts, from the server once it has enough. */
 export function ratingFacts(rating: VenuePageData['rating']): { average: string; count: string } | null {
   if (!rating) return null;
   const average = formatDecimal(rating.average, 1);
-  return { average, count: rating.count === 1 ? '1 rating' : `${rating.count} ratings` };
+  return { average, count: tCount('venuePage.ratings', rating.count) };
 }
 
 export function VenuePageView(props: VenuePageViewProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const { state, tab, onTabChange, onOpenUrl, book } = props;
   if (state.status === 'loading') return <VenuePageSkeleton />;
   if (state.status === 'not_found') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="building.2.fill" message="This venue isn't on Futty" action={{ label: 'Go back', onPress: props.onBack }} />
+        <EmptyState icon="building.2.fill" message={t('venuePage.notOnFutty')} action={{ label: t('venueToday.sheet.goBack'), onPress: props.onBack }} />
       </View>
     );
   }
   if (state.status === 'error') {
     return (
       <View style={[styles.screen, styles.padded]}>
-        <Banner tone="danger" message="Could not load this venue." action={{ label: 'Try again', onPress: props.onRetry }} />
+        <Banner tone="danger" message={t('venuePage.loadFailed')} action={{ label: t('venueToday.sheet.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
@@ -118,9 +121,9 @@ export function VenuePageView(props: VenuePageViewProps) {
             </View>
             <View style={styles.heroActions}>
               {props.onHelp ? (
-                <IconButton testID="venue-ask-ai" icon="questionmark.circle.fill" accessibilityLabel="Ask Futty AI" onPress={props.onHelp} variant="surface" />
+                <IconButton testID="venue-ask-ai" icon="questionmark.circle.fill" accessibilityLabel={t('venuePage.askAi')} onPress={props.onHelp} variant="surface" />
               ) : null}
-              <IconButton testID="venue-share" icon="square.and.arrow.up" accessibilityLabel="Share" onPress={props.onShare} variant="surface" />
+              <IconButton testID="venue-share" icon="square.and.arrow.up" accessibilityLabel={t('venuePage.share')} onPress={props.onShare} variant="surface" />
             </View>
           </View>
           {facts.length > 0 || rating ? (
@@ -132,8 +135,8 @@ export function VenuePageView(props: VenuePageViewProps) {
                 <>
                   <FactPill
                     testID="venue-rating-average"
-                    label={`${rating.average} stars`}
-                    accessibilityLabel={`Rated ${rating.average} out of 5`}
+                    label={t('venuePage.ratingStars', { average: rating.average })}
+                    accessibilityLabel={t('venueReviews.starsLabel', { stars: rating.average })}
                     onNight
                   />
                   <FactPill testID="venue-rating-count" label={rating.count} onNight />
@@ -144,15 +147,17 @@ export function VenuePageView(props: VenuePageViewProps) {
         </NightHero>
 
         <View style={styles.actions}>
-          <CircleAction testID="venue-directions" icon="arrow.triangle.turn.up.right.diamond.fill" label="Directions" onPress={props.onDirections} />
-          {website ? <CircleAction testID="venue-website" icon="paperplane.fill" label="Website" onPress={() => onOpenUrl(website)} /> : null}
-          {call ? <CircleAction testID="venue-call" icon="phone.fill" label="Call" onPress={() => onOpenUrl(call)} /> : null}
+          <CircleAction testID="venue-directions" icon="arrow.triangle.turn.up.right.diamond.fill" label={t('venuePage.directions')} onPress={props.onDirections} />
+          {website ? <CircleAction testID="venue-website" icon="paperplane.fill" label={t('venuePage.website')} onPress={() => onOpenUrl(website)} /> : null}
+          {call ? <CircleAction testID="venue-call" icon="phone.fill" label={t('venuePage.call')} onPress={() => onOpenUrl(call)} /> : null}
         </View>
 
         {/* S5A: the amenities, on every tab; R5b: as pills that wrap. */}
         <AmenityIcons testID="venue-amenities" amenities={data.amenities} labels />
 
-        <SegmentedControl accessibilityLabel="Venue" options={TABS} value={tab} onChange={onTabChange} />
+        <SegmentedControl
+          accessibilityLabel={t('venuePage.tabsLabel')}
+          options={TABS.map(({ value, labelKey, testID }) => ({ value, label: t(labelKey), testID }))} value={tab} onChange={onTabChange} />
 
         <View>
           {tab === 'home' ? (
@@ -172,9 +177,10 @@ export function VenuePageView(props: VenuePageViewProps) {
 function ContinueBar({ bookable, book }: { bookable: boolean; book: VenueBookProps }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation();
   const pitch = chosenPitch(book);
   const { selection } = book;
-  const summary = selection.start && selection.format ? continueLine(selection.day, selection.start, pitch?.label ?? null, selection.format) : null;
+  const summary = selection.start && selection.format ? continueLine(selection.day, selection.start, pitch?.label ?? null, formatLabel(selection.format)) : null;
   const canContinue = bookable && pitch !== null && !book.debtMessage;
   return (
     <View testID="venue-continue-bar" style={[styles.bar, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
@@ -190,7 +196,7 @@ function ContinueBar({ bookable, book }: { bookable: boolean; book: VenueBookPro
       ) : null}
       <Button
         testID="venue-book"
-        label={bookable ? 'Continue' : 'Not taking bookings yet'}
+        label={bookable ? t('venuePage.continue') : t('venuePage.notTaking')}
         size="lg"
         disabled={!canContinue}
         onPress={() => {

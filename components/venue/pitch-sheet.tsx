@@ -9,7 +9,9 @@ import { ScrollView, useWindowDimensions } from 'react-native';
 
 import { Button, Chip, SegmentedControl, Sheet, Text, TextField } from '@/components/ui';
 import { ChipRow, ConfirmStep, setupStyles } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { describeSetupError, FORMATS, type PitchInput, type SetupPitch } from '@/lib/venue-setup';
+import { formatLabel } from '@/lib/venue-today';
 
 type Refusal = Promise<string | null>;
 
@@ -28,6 +30,7 @@ export function PitchSheet({
   onSetOpen: (open: boolean) => Refusal;
   onDelete: () => Refusal;
 }) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [name, setName] = useState(pitch?.name ?? '');
   const [size, setSize] = useState<string>(pitch?.size ?? FORMATS[0]);
@@ -77,25 +80,25 @@ export function PitchSheet({
   }
 
   return (
-    <Sheet visible onClose={onClose} title={pitch ? pitch.name : 'Add pitch'}>
+    <Sheet visible onClose={onClose} title={pitch ? pitch.name : t('venueSetup.pitches.add')}>
       <ScrollView
         style={{ maxHeight: height * 0.75 }}
         contentContainerStyle={setupStyles.sheet}
         keyboardShouldPersistTaps="handled">
-        <TextField label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
-        <Text variant="callout">Size</Text>
+        <TextField label={t('venueSetup.pitch.name')} value={name} onChangeText={setName} autoCapitalize="words" />
+        <Text variant="callout">{t('venueSetup.pitch.size')}</Text>
         <ChipRow>
           {FORMATS.map((f) => (
-            <Chip key={f} testID={`size-${f}`} label={f} selected={f === size} disabled={locked} onPress={() => setSize(f)} />
+            <Chip key={f} testID={`size-${f}`} label={formatLabel(f)} selected={f === size} disabled={locked} onPress={() => setSize(f)} />
           ))}
         </ChipRow>
-        <Text variant="callout">Games it takes</Text>
+        <Text variant="callout">{t('venueSetup.pitch.gamesItTakes')}</Text>
         <ChipRow>
           {FORMATS.map((f) => (
             <Chip
               key={f}
               testID={`format-${f}`}
-              label={f}
+              label={formatLabel(f)}
               selected={formats.includes(f)}
               disabled={locked}
               onPress={() => toggleFormat(f)}
@@ -107,17 +110,21 @@ export function PitchSheet({
             {describeSetupError('pitch_has_future_bookings')}
           </Text>
         ) : null}
-        <TextField label="Surface" helper="Optional, like 3G or grass." value={surface} onChangeText={setSurface} />
+        <TextField
+          label={t('venueSetup.pitch.surface')}
+          helper={t('venueSetup.pitch.surfaceHelper')} value={surface} onChangeText={setSurface} />
         <SegmentedControl
-          accessibilityLabel="Indoor or outdoor"
+          accessibilityLabel={t('venueSetup.pitch.indoorOrOutdoor')}
           options={[
-            { value: 'outdoor', label: 'Outdoor' },
-            { value: 'indoor', label: 'Indoor' },
+            { value: 'outdoor', label: t('venueSetup.outdoor') },
+            { value: 'indoor', label: t('venueSetup.indoor') },
           ]}
           value={indoor ? 'indoor' : 'outdoor'}
           onChange={(value) => setIndoor(value === 'indoor')}
         />
-        <TextField label="Description" helper="Optional." value={description} onChangeText={setDescription} multiline />
+        <TextField
+          label={t('venueSetup.pitch.description')}
+          helper={t('venueSetup.optional')} value={description} onChangeText={setDescription} multiline />
         {error ? (
           <Text tone="danger" accessibilityRole="alert">
             {error}
@@ -126,8 +133,8 @@ export function PitchSheet({
 
         {confirm === 'close' && pitch ? (
           <ConfirmStep
-            message={`${pitch.name} has games ahead. They stay; players are told.`}
-            confirmLabel="Confirm close"
+            message={t('venueSetup.pitch.closeWarning', { name: pitch.name })}
+            confirmLabel={t('venueSetup.pitch.confirmClose')}
             busy={busy === 'open'}
             onConfirm={close}
             onBack={() => setConfirm(null)}
@@ -135,8 +142,8 @@ export function PitchSheet({
         ) : null}
         {confirm === 'delete' && pitch ? (
           <ConfirmStep
-            message={`Delete ${pitch.name}? Its combinations are removed too.`}
-            confirmLabel="Confirm delete"
+            message={t('venueSetup.pitch.deleteWarning', { name: pitch.name })}
+            confirmLabel={t('venueSetup.pitch.confirmDelete')}
             busy={busy === 'delete'}
             onConfirm={() => run('delete', onDelete)}
             onBack={() => setConfirm(null)}
@@ -145,14 +152,14 @@ export function PitchSheet({
 
         {confirm === null ? (
           <>
-            <Button label="Save pitch" size="lg" fullWidth loading={busy === 'save'} disabled={busy !== null} onPress={save} />
+            <Button label={t('venueSetup.pitch.save')} size="lg" fullWidth loading={busy === 'save'} disabled={busy !== null} onPress={save} />
             {pitch ? (
               <>
                 {pitch.is_open ? (
-                  <Button label="Close pitch" variant="secondary" loading={busy === 'open'} disabled={busy !== null} onPress={close} />
+                  <Button label={t('venueSetup.pitch.close')} variant="secondary" loading={busy === 'open'} disabled={busy !== null} onPress={close} />
                 ) : (
                   <Button
-                    label="Open pitch"
+                    label={t('venueSetup.pitch.open')}
                     variant="secondary"
                     loading={busy === 'open'}
                     disabled={busy !== null}
@@ -161,12 +168,12 @@ export function PitchSheet({
                 )}
                 <Text variant="caption" tone="inkMuted">
                   {pitch.is_open
-                    ? 'Closing stops new bookings. Booked games stay on.'
-                    : 'This pitch is closed: it takes no new bookings.'}
+                    ? t('venueSetup.pitch.closingNote')
+                    : t('venueSetup.pitch.closedNote')}
                 </Text>
                 <Button
                   testID="pitch-delete"
-                  label="Delete pitch"
+                  label={t('venueSetup.pitch.delete')}
                   variant="destructive"
                   disabled={pitch.has_bookings || busy !== null}
                   onPress={() => setConfirm('delete')}

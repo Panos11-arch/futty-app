@@ -28,6 +28,7 @@ import { formatEuros } from '@/lib/money/format';
 import { spokenEuros } from '@/lib/payments-activity';
 import type { VenueFormatsState, VenueSlotsState } from '@/lib/use-venue-slots';
 import { bookTimes, dayCell, type BookSelection } from '@/lib/venue-book';
+import { formatLabel } from '@/lib/venue-today';
 
 export type VenueBookProps = {
   options: LoadState<SearchOptions>;
@@ -56,8 +57,8 @@ export type VenueBookProps = {
 };
 
 const PLAYERS_PER_SIDE = [
-  { value: '5', label: '5 v 5', testID: 'venue-sides-5' },
-  { value: '6', label: '6 v 6', testID: 'venue-sides-6' },
+  { value: '5', labelKey: 'venuePage.book.fiveVFive', testID: 'venue-sides-5' },
+  { value: '6', labelKey: 'venuePage.book.sixVSix', testID: 'venue-sides-6' },
 ] as const;
 
 /** The pitch the bar and Continue use: the one tapped, or the first free one. */
@@ -69,10 +70,11 @@ export function chosenPitch(book: Pick<VenueBookProps, 'pitches' | 'pitchKey'>):
 
 export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; allowsSixOnFive: boolean }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { options, formats, selection, onSelect } = book;
   const set = (patch: Partial<BookSelection>) => onSelect({ ...selection, ...patch });
   const chosen = chosenPitch(book);
-  const retry = <Banner tone="danger" message="Could not load the times. Try again." action={{ label: 'Try again', onPress: book.onRetry }} />;
+  const retry = <Banner tone="danger" message={t('venuePage.book.loadFailed')} action={{ label: t('venueToday.sheet.tryAgain'), onPress: book.onRetry }} />;
 
   if (options.status === 'loading' || formats.status === 'loading' || formats.status === 'idle') {
     return (
@@ -98,18 +100,18 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
         <Banner
           tone="danger"
           message={book.debtMessage}
-          action={book.onPayOwed ? { label: 'Pay what I owe', onPress: book.onPayOwed } : undefined}
+          action={book.onPayOwed ? { label: t('venuePage.book.payOwed'), onPress: book.onPayOwed } : undefined}
         />
       ) : null}
 
       <View style={styles.section}>
-        <SectionHeader title="Format" />
+        <SectionHeader title={t('venuePage.book.format')} />
         <View style={styles.wrap}>
           {formats.formats.map((f) => (
             <Chip
               key={f}
               testID={`venue-format-${f}`}
-              label={f}
+              label={formatLabel(f)}
               selected={selection.format === f}
               onPress={() => set({ format: f, start: null, playersPerSide: 5 })}
             />
@@ -117,8 +119,8 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
         </View>
         {sides ? (
           <SegmentedControl
-            accessibilityLabel="Players per side"
-            options={[...PLAYERS_PER_SIDE]}
+            accessibilityLabel={t('venuePage.book.playersPerSide')}
+            options={PLAYERS_PER_SIDE.map(({ value, labelKey, testID }) => ({ value, label: t(labelKey), testID }))}
             value={String(selection.playersPerSide) as '5' | '6'}
             onChange={(v) => set({ playersPerSide: v === '6' ? 6 : 5, start: null })}
           />
@@ -126,7 +128,7 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title="Day" />
+        <SectionHeader title={t('venuePage.book.day')} />
         <ScrollView testID="venue-days" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}>
           {days.map((day) => {
             const cell = dayCell(day);
@@ -155,14 +157,14 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
       </View>
 
       <View style={styles.section}>
-        <SectionHeader title={`Time · ${selection.minutes} min`} />
+        <SectionHeader title={t('venuePage.book.timeTitle', { minutes: selection.minutes })} />
         {lengths.length > 1 ? (
           <View style={styles.wrap}>
             {lengths.map((m) => (
               <Chip
                 key={m}
                 testID={`venue-length-${m}`}
-                label={`${m} min`}
+                label={t('venuePage.book.minutes', { minutes: m })}
                 selected={selection.minutes === m}
                 onPress={() => set({ minutes: m, start: null })}
               />
@@ -174,14 +176,14 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
 
       {selection.start ? (
         <View style={styles.section}>
-          <SectionHeader title="Pitch" />
+          <SectionHeader title={t('venuePage.book.pitch')} />
           {!book.pitches || book.pitches.status === 'loading' ? (
             <SkeletonBlock width="100%" height={MIN_TOUCH + space.lg} rounded="control" />
           ) : book.pitches.status === 'error' ? (
             retry
           ) : book.pitches.data.length === 0 ? (
             <Text variant="body" tone="inkMuted">
-              No pitch is free at this time. Pick another time.
+              {t('venuePage.book.noPitch')}
             </Text>
           ) : (
             book.pitches.data.map((p, i) => (
@@ -225,6 +227,7 @@ function LaRouletaRow({ onPress }: { onPress: () => void }) {
 
 function Times({ book, now, retry }: { book: VenueBookProps; now: Date; retry: ReactNode }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { slots, selection } = book;
   if (slots.status === 'loading' || slots.status === 'idle') {
     return <SkeletonBlock width="100%" height={MIN_TOUCH * 2} />;
@@ -233,7 +236,7 @@ function Times({ book, now, retry }: { book: VenueBookProps; now: Date; retry: R
   if (slots.status === 'closed') {
     return (
       <Text variant="body" tone="inkMuted">
-        Closed this day. Pick another day.
+        {t('venuePage.book.closedDay')}
       </Text>
     );
   }
@@ -241,7 +244,7 @@ function Times({ book, now, retry }: { book: VenueBookProps; now: Date; retry: R
   if (times.length === 0) {
     return (
       <Text variant="body" tone="inkMuted">
-        No times left this day. Pick another day.
+        {t('venuePage.book.noTimes')}
       </Text>
     );
   }
@@ -249,31 +252,37 @@ function Times({ book, now, retry }: { book: VenueBookProps; now: Date; retry: R
   const priceAt = new Map(slots.slots.map((s) => [s.start, s.priceCents]));
   return (
     <View style={styles.times}>
-      {times.map((t) => {
-        const selected = t.start === selection.start;
-        const price = t.taken ? null : (priceAt.get(t.start) ?? null);
+      {times.map((time) => {
+        const selected = time.start === selection.start;
+        const price = time.taken ? null : (priceAt.get(time.start) ?? null);
         return (
           <Pressable
-            key={t.start}
-            testID={`venue-time-${t.start.replace(':', '')}`}
+            key={time.start}
+            testID={`venue-time-${time.start.replace(':', '')}`}
             accessibilityRole="button"
-            accessibilityLabel={t.taken ? `${t.start}, taken` : price !== null ? `${t.start}, ${spokenEuros(price)}` : t.start}
-            accessibilityState={{ selected, disabled: t.taken }}
-            disabled={t.taken}
+            accessibilityLabel={
+              time.taken
+                ? t('venuePage.book.takenLabel', { time: time.start })
+                : price !== null
+                  ? t('venuePage.book.priceLabel', { time: time.start, price: spokenEuros(price) })
+                  : time.start
+            }
+            accessibilityState={{ selected, disabled: time.taken }}
+            disabled={time.taken}
             onPress={() => {
-              if (!t.taken) book.onSelect({ ...selection, start: t.start });
+              if (!time.taken) book.onSelect({ ...selection, start: time.start });
             }}
-            style={[styles.time, selected && styles.timeSelected, t.taken && styles.timeTaken]}>
+            style={[styles.time, selected && styles.timeSelected, time.taken && styles.timeTaken]}>
             <Text
               variant="callout"
-              tone={t.taken ? 'inkMuted' : 'ink'}
+              tone={time.taken ? 'inkMuted' : 'ink'}
               tabular
-              style={[t.taken && styles.struck, selected && styles.onSelected]}>
-              {t.start}
+              style={[time.taken && styles.struck, selected && styles.onSelected]}>
+              {time.start}
             </Text>
             {price !== null ? (
               <Text
-                testID={`venue-time-${t.start.replace(':', '')}-price`}
+                testID={`venue-time-${time.start.replace(':', '')}-price`}
                 variant="caption"
                 tone="inkMuted"
                 tabular

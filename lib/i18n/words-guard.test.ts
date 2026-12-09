@@ -24,6 +24,7 @@ import { ENTRY_ERROR_CODES } from '@/lib/tournament-entry';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { N4B_6A_FILES } from '@/tests/n4b6a/files';
 import { N4B_6B_FILES } from '@/tests/n4b6b/files';
+import { N4B_6C_FILES } from '@/tests/n4b6c/files';
 import { stringsIn } from '@/tests/words-source';
 
 import el from './el.json';
@@ -203,6 +204,8 @@ export const PILOT_FILES = [
   ...N4B_6A_FILES,
   // N4b-6b: the venue's money and customer screens (tests/n4b6b/files.ts).
   ...N4B_6B_FILES,
+  // N4b-6c: venue setup, the training slots and the venue page (tests/n4b6c/files.ts).
+  ...N4B_6C_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -365,6 +368,21 @@ const NOT_ON_SCREEN = new Set([
   'insights-card| x | x',
   'futty-revenue- x - x .csv',
   'futty-payouts- x - x .csv',
+  // N4b-6c: load keys, the reviews' route, and the country a maps search
+  // adds to the address (read by the maps app, never shown).
+  'venue-reviews: x',
+  'weekly-email| x',
+  'venue-coordinates: x',
+  '/venue-reviews/ x',
+  'Cyprus',
+  // N4b-6c: more load keys, a photo's storage path and the maps and website
+  // links (lib/venue-page.ts), not words.
+  'highlights: x',
+  'setup: x',
+  'x .jpg',
+  'https://maps.apple.com/?q= x &address= x',
+  'https://www.google.com/maps/search/?api=1&query= x',
+  'https:// x',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

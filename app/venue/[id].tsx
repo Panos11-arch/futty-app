@@ -20,6 +20,7 @@ import { Sheet } from '@/components/ui';
 import { VenuePageView } from '@/components/venue/venue-page-view';
 import { WeatherStrip } from '@/components/venue/weather-strip';
 import { useAuth } from '@/lib/auth';
+import { useTranslation } from '@/lib/i18n';
 import { timeToMin } from '@/lib/booking';
 import type { PaymentSheet } from '@/lib/booking-checkout';
 import { initialKindFor, peekBookingPreselect } from '@/lib/booking-preselect';
@@ -69,6 +70,7 @@ export default function VenueScreen() {
 }
 
 function VenuePage() {
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   // Spec 13's rules for the numbers in the payment sheet's text (P10).
   useRules();
@@ -155,7 +157,7 @@ function VenuePage() {
 
   return (
     <>
-      <Stack.Screen options={{ title: venue?.name ?? 'Venue', headerShown: false }} />
+      <Stack.Screen options={{ title: venue?.name ?? t('venuePage.venue'), headerShown: false }} />
       <VenuePageView
         state={state}
         tab={tab}
@@ -264,15 +266,15 @@ function VenuePage() {
       <Sheet
         visible={choosingMaps}
         onClose={() => setChoosingMaps(false)}
-        title="Directions"
+        title={t('venuePage.directions')}
         primaryAction={{
-          label: 'Open Apple Maps',
+          label: t('venuePage.openAppleMaps'),
           onPress: () => {
             setChoosingMaps(false);
             if (venue) Linking.openURL(appleMapsUrl(venue));
           },
         }}
-        secondaryAction={{ label: 'Open Google Maps', onPress: () => venue && Linking.openURL(googleMapsUrl(venue)) }}
+        secondaryAction={{ label: t('venuePage.openGoogleMaps'), onPress: () => venue && Linking.openURL(googleMapsUrl(venue)) }}
       />
     </>
   );

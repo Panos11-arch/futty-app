@@ -11,6 +11,7 @@ import { useState } from 'react';
 import { Banner, Button, SectionHeader, TextField } from '@/components/ui';
 import { SetupFrame, type FrameState } from '@/components/venue/setup-parts';
 import { useLoad } from '@/lib/booking-search';
+import { t, useTranslation } from '@/lib/i18n';
 import { fetchWeeklyEmailSettings, saveVenueContact, type VenueContact } from '@/lib/venue-contact';
 import { useVenuePage } from '@/lib/use-venue-page';
 
@@ -30,7 +31,7 @@ export function ContactView({ venueId }: { venueId: string }) {
         }
       : state.status === 'loading' || settings.state.status === 'loading'
         ? { status: 'loading' }
-        : { status: 'error', message: 'Could not load your venue. Try again.' };
+        : { status: 'error', message: t('venueSetup.checklist.loadFailed') };
   return (
     <SetupFrame
       state={frame}
@@ -60,6 +61,7 @@ export function ContactForm({
     email: string,
   ) => Promise<{ saved: VenueContact | null; error: string | null; field?: 'google_review_url' | 'email' }>;
 }) {
+  const { t } = useTranslation();
   const [phone, setPhone] = useState(initial.phone ?? '');
   const [website, setWebsite] = useState(initial.website ?? '');
   const [review, setReview] = useState(initial.google_review_url ?? '');
@@ -84,22 +86,22 @@ export function ContactForm({
       setWebsite(saved.website ?? '');
       setReview(saved.google_review_url ?? '');
       setEmail(saved.email ?? '');
-      setResult({ tone: 'info', message: 'Saved.' });
+      setResult({ tone: 'info', message: t('venueSetup.contact.saved') });
     } else if (field === 'google_review_url' && error) {
       setReviewError(error);
     } else if (field === 'email' && error) {
       setEmailError(error);
     } else {
-      setResult({ tone: 'danger', message: error ?? 'Something went wrong. Try again.' });
+      setResult({ tone: 'danger', message: error ?? t('venueToday.errors.generic') });
     }
   }
 
   return (
     <>
-      <SectionHeader title="Contact" />
+      <SectionHeader title={t('venueToday.dashboard.setup.contact')} />
       <TextField
         testID="venue-contact-phone"
-        label="Phone"
+        label={t('venueSetup.contact.phone')}
         value={phone}
         onChangeText={setPhone}
         keyboardType="phone-pad"
@@ -107,7 +109,7 @@ export function ContactForm({
       />
       <TextField
         testID="venue-contact-website"
-        label="Website"
+        label={t('venueSetup.contact.website')}
         value={website}
         onChangeText={setWebsite}
         keyboardType="url"
@@ -116,7 +118,7 @@ export function ContactForm({
       />
       <TextField
         testID="venue-contact-google-review"
-        label="Google review link"
+        label={t('venueSetup.contact.reviewLink')}
         value={review}
         onChangeText={(text) => {
           setReview(text);
@@ -129,7 +131,7 @@ export function ContactForm({
       />
       <TextField
         testID="contact-email"
-        label="Email"
+        label={t('venueSetup.contact.email')}
         value={email}
         onChangeText={(text) => {
           setEmail(text);
@@ -142,7 +144,7 @@ export function ContactForm({
         autoCorrect={false}
       />
       {result ? <Banner tone={result.tone} message={result.message} /> : null}
-      <Button testID="venue-contact-save" label="Save contact" loading={busy} onPress={save} />
+      <Button testID="venue-contact-save" label={t('venueSetup.contact.save')} loading={busy} onPress={save} />
     </>
   );
 }

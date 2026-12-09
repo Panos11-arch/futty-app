@@ -7,9 +7,11 @@
 // from parseEurosInput), and puts what comes back into words. It never works
 // out an amount, and the server decides what is allowed.
 
+import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { formatDay } from '@/lib/venue-money';
+import { weekdayName } from '@/lib/venue-page';
 import { describeVenueError } from '@/lib/venue-today';
 
 // ---- Types: as venue_setup returns them ----------------------------------
@@ -56,15 +58,20 @@ export type VenueSetup = {
 
 export const FORMATS = ['5-a-side', '6-a-side', '7-a-side', '9-a-side', '11-a-side'] as const;
 
-export const WEEKDAYS = [
-  { weekday: 1, short: 'Mon', long: 'Monday' },
-  { weekday: 2, short: 'Tue', long: 'Tuesday' },
-  { weekday: 3, short: 'Wed', long: 'Wednesday' },
-  { weekday: 4, short: 'Thu', long: 'Thursday' },
-  { weekday: 5, short: 'Fri', long: 'Friday' },
-  { weekday: 6, short: 'Sat', long: 'Saturday' },
-  { weekday: 7, short: 'Sun', long: 'Sunday' },
-] as const;
+export { weekdayName };
+
+export type Weekday = { readonly weekday: number; readonly short: string; readonly long: string };
+
+/** Monday to Sunday; each name is read when shown. */
+export const WEEKDAYS: readonly Weekday[] = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
+  weekday,
+  get short() {
+    return weekdayName(weekday, 'short');
+  },
+  get long() {
+    return weekdayName(weekday, 'long');
+  },
+}));
 
 /** Every half hour a day can open at or a band can start at: 00:00 to 23:30. */
 export const OPEN_TIMES: string[] = Array.from({ length: 48 }, (_, i) => {
@@ -173,61 +180,59 @@ export function hoursShortened(before: DayHours[], after: DayHours[]): boolean {
   });
 }
 
+
 // ---- Words ---------------------------------------------------------------
+// N4b-6c: every word is a key under venueSetup, read when shown.
 
-export const NOTIFY_WARNING =
-  "Games already booked then stay on; their players are told.";
-
-export const NEW_PRICES_NOTE = 'New prices apply to new bookings only.';
-
-export function describeSetupError(code: string): string {
-  switch (code) {
-    case 'invalid_hours':
-      return 'Each open day must close after it opens.';
-    case 'invalid_range':
-      return 'Pick a last day on or after the first day.';
-    case 'day_in_past':
-      return 'That closure has already ended.';
-    case 'closure_not_found':
-      return 'That closure is already gone.';
-    case 'invalid_format':
-      return 'Pick a format.';
-    case 'invalid_price':
-      return 'Every price must be more than €0.';
-    case 'price_rule_not_found':
-      return 'That price is already gone.';
-    case 'invalid_pitch':
-      return 'Add a name, a size and at least one format.';
-    case 'pitch_name_taken':
-      return 'Another pitch already has that name.';
-    case 'pitch_has_future_bookings':
-      return 'Games still to come, so size and formats can’t change.';
-    case 'pitch_has_bookings':
-      return 'This pitch has held games. It can only be closed.';
-    case 'pitch_not_found':
-      return 'That pitch is already gone.';
-    case 'invalid_combination':
-      return 'Pick two or more different pitches.';
-    case 'combination_not_found':
-      return 'That combination is already gone.';
-    default:
-      return describeVenueError(code);
-  }
+/** What happens to games already booked when hours shrink or a closure is added. */
+export function notifyWarning(): string {
+  return t('venueSetup.notifyWarning');
 }
 
-function time(t: string): string {
-  return t === '24:00' ? 'midnight' : t;
+/** New prices apply to new bookings only. */
+export function newPricesNote(): string {
+  return t('venueSetup.newPricesNote');
+}
+
+export const SETUP_ERRORS: Record<string, string> = {
+  invalid_hours: 'invalidHours',
+  invalid_range: 'invalidRange',
+  day_in_past: 'dayInPast',
+  closure_not_found: 'closureNotFound',
+  invalid_format: 'invalidFormat',
+  invalid_price: 'invalidPrice',
+  price_rule_not_found: 'priceRuleNotFound',
+  invalid_pitch: 'invalidPitch',
+  pitch_name_taken: 'pitchNameTaken',
+  pitch_has_future_bookings: 'pitchHasFutureBookings',
+  pitch_has_bookings: 'pitchHasBookings',
+  pitch_not_found: 'pitchNotFound',
+  invalid_combination: 'invalidCombination',
+  combination_not_found: 'combinationNotFound',
+};
+
+export function describeSetupError(code: string): string {
+  const key = SETUP_ERRORS[code];
+  return key ? t(`venueSetup.errors.${key}`) : describeVenueError(code);
+}
+
+/** A closing time: "24:00" reads as midnight. */
+function closingTime(time: string): string {
+  return time === '24:00' ? t('venueSetup.midnight') : time;
 }
 
 export function hoursLabel(day: DayHours | undefined): string {
-  return day ? `${day.opens}–${time(day.closes)}` : 'Closed';
+  return day ? t('venueSetup.hoursRange', { opens: day.opens, closes: closingTime(day.closes) }) : t('venueSetup.closed');
 }
 
 export function closureLabel(c: Closure): string {
-  return c.starts_on === c.ends_on ? formatDay(c.starts_on) : `${formatDay(c.starts_on)} – ${formatDay(c.ends_on)}`;
+  return c.starts_on === c.ends_on
+    ? formatDay(c.starts_on)
+    : t('venueSetup.closureRange', { from: formatDay(c.starts_on), to: formatDay(c.ends_on) });
 }
 
 /** The server's one price, shown unchanged. */
 export function priceSummary(rule: PriceRule): string {
-  return `${formatEuros(rule.price_cents)} an hour`;
+  return t('venueSetup.prices.anHour', { price: formatEuros(rule.price_cents) });
 }
+

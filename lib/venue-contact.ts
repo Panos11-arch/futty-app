@@ -4,7 +4,7 @@
 // supabase/migrations/20261206194053_pay_venue_weekly_report.sql). The email
 // and the weekly email switch are read from venue_weekly_email_settings,
 // never from the public venue page.
-import { SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type VenueContact = {
@@ -16,19 +16,20 @@ export type VenueContact = {
 
 export type WeeklyEmailSettings = { email: string | null; weekly_report_on: boolean };
 
-const ERRORS: Record<string, string> = {
-  invalid_phone: 'Check the phone number and try again.',
-  invalid_website: 'Check the website address and try again.',
+// N4b-6c: each refusal is a key under venueSetup.contact.errors.
+export const CONTACT_ERRORS: Record<string, string> = {
+  invalid_phone: 'invalidPhone',
+  invalid_website: 'invalidWebsite',
   // N3 (Panos, 5 December): only a Google review link (google.com, g.page, maps.app.goo.gl).
-  invalid_review_link: 'Only Google review links work. Copy yours from Google Maps.',
-  invalid_email: 'Check the email address and try again.',
-  not_venue_staff: 'Only this venue’s staff can change this.',
+  invalid_review_link: 'invalidReviewLink',
+  invalid_email: 'invalidEmail',
+  not_venue_staff: 'notVenueStaff',
 };
 
 /** A refusal in words: what happened and what to do. */
 export function contactError(message: string): string {
-  const code = Object.keys(ERRORS).find((c) => message.includes(c));
-  return code ? ERRORS[code] : SERVER_ERROR_FALLBACK;
+  const code = Object.keys(CONTACT_ERRORS).find((c) => message.includes(c));
+  return code ? t(`venueSetup.contact.errors.${CONTACT_ERRORS[code]}`) : t('venueToday.errors.generic');
 }
 
 export async function saveVenueContact(
