@@ -588,6 +588,16 @@
     },
     {
       "en": [
+        "Tier"
+      ],
+      "el": "Κατηγορία",
+      "appliesTo": "A team's tier on its profile («Κατηγορία: Χρυσό»).",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "N4b-5c review; kept apart from Level «Επίπεδο»"
+    },
+    {
+      "en": [
         "Post"
       ],
       "el": "ανάρτηση",

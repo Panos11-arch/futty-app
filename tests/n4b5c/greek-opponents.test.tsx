@@ -216,6 +216,17 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     expectGreek(ENGLISH, ['Ψάχνουμε ακόμα ομάδα στο επίπεδό σου.', 'Δημοσίευσέ το', 'Διεύρυνση σε ±2', 'Σταμάτα την αναζήτηση', 'Αλλαγή'], [/·/]);
   });
 
+  it('Find me an opponent: matched, «Βρέθηκε αντίπαλη ομάδα» whole at every size', async () => {
+    await show(
+      <FindOpponentView {...findProps({ status: { status: 'ready', data: { status: 'matched', booking_id: 'b1' } } })} />,
+      scheme,
+      slider,
+      phone,
+    );
+    expectGreek(ENGLISH, ['Βρέθηκε αντίπαλη ομάδα', 'Άνοιξε την κράτηση'], [/·/]);
+    expectNotCut('Βρέθηκε αντίπαλη ομάδα');
+  });
+
   it('Find me an opponent: searching, Play as and the empty list', async () => {
     await show(
       <FindOpponentView {...findProps({ status: { status: 'ready', data: { status: 'searching', booking_id: 'b1' } } })} />,
@@ -327,7 +338,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     await show(<LookingForGamesSection teamId="t1" />, scheme, slider, phone);
     expect(await screen.findByText('5x5 · Δευ, Τετ · 18:00–24:00')).toBeTruthy();
     await waitFor(() => expect(screen.getByText('Επίπεδο 5,0 προσωρινό')).toBeTruthy());
-    expectGreek(ENGLISH, ['Ψάχνουμε αγώνες', 'Επεξεργασία']);
+    expectGreek(ENGLISH, ['Αναζήτηση αγώνων', 'Επεξεργασία']);
     await fireEvent.press(screen.getByTestId('team-looking-for-games-edit'));
     expectGreek(ENGLISH, ['Μορφές', 'Πόλεις', 'Γήπεδα', 'Ημέρες', 'Ώρα', 'Αποθήκευση'], [/^(Any time|Morning|Afternoon|Evening|Specific)/]);
     expect(screen.getByTestId('team-looking-day-1').props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
@@ -356,7 +367,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     expectGreek(
       ENGLISH,
       [
-        'ΒΡΕΘΗΚΕ ΑΝΤΙΠΑΛΟΣ',
+        'ΒΡΕΘΗΚΕ ΑΝΤΙΠΑΛΗ ΟΜΑΔΑ',
         'Απάντησε μέσα σε 60 λεπτά',
         'Πληρωμή για όλους',
         'Πληρωμή μόνο για μένα',
@@ -371,6 +382,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     );
     expectNotCut(`Δέσμευση 9,60${NBSP}€`);
     expectNotCut('Απάντησε μέσα σε 60 λεπτά');
+    expectNotCut('ΒΡΕΘΗΚΕ ΑΝΤΙΠΑΛΗ ΟΜΑΔΑ');
     await fireEvent.press(screen.getByTestId('opponent-offer-way-pay-all'));
     expect(screen.getByText(`45,50${NBSP}€`)).toBeTruthy();
     jest.restoreAllMocks();

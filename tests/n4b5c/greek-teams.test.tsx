@@ -157,7 +157,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phone) => {
     mockCompetitions = [{ league_id: 'l1', name: 'Nicosia Sevens', format: '7-a-side', running: true }];
     await show(<TeamProfileScreen />, scheme, slider, phone);
     await waitFor(() => expect(screen.getByText('Πρωταθλήματα')).toBeTruthy());
-    expectGreek(ENGLISH, ['Λευκωσία', 'Χρυσό επίπεδο', 'Διαχείριση ομάδας', 'Παίκτες', 'Αρχηγός', 'Αναπληρωματικός/ή', 'Απολογισμός', 'Φόρμα', 'Πρόσφατοι αγώνες', 'Power Ranking', '5x5', '7x7', 'Φόρμα: νίκη, ήττα άνευ αγώνα, ισοπαλία, ήττα', '5x5: θέση 3, 1012 πόντοι', 'Bea Kyprianou, Αναπληρωματικός/ή'], [/^Ann Georgiou$/, /^Bea Kyprianou$/, 'Nicosia Sevens']);
+    expectGreek(ENGLISH, ['Λευκωσία', 'Κατηγορία: Χρυσό', 'Διαχείριση ομάδας', 'Παίκτες', 'Αρχηγός', 'Αναπληρωματικός/ή', 'Απολογισμός', 'Φόρμα', 'Πρόσφατοι αγώνες', 'Power Ranking', '5x5', '7x7', 'Φόρμα: νίκη, ήττα άνευ αγώνα, ισοπαλία, ήττα', '5x5: θέση 3, 1012 πόντοι', 'Bea Kyprianou, Αναπληρωματικός/ή'], [/^Ann Georgiou$/, /^Bea Kyprianou$/, 'Nicosia Sevens']);
     expectNotCut('Tigers');
     expectNotCut('Nicosia Sevens');
   });

@@ -44,8 +44,8 @@ describe('profile and stats words in Greek', () => {
   });
 
   it('follows: «Ακόλουθοι: {count}» in every form (no masculine singular)', () => {
-    expect(followFacts({ followers: 1, following: 0 })).toEqual(['Ακόλουθοι: 1', 'Ακολουθείς 0']);
-    expect(followFacts({ followers: 1234, following: 96 })).toEqual(['Ακόλουθοι: 1234', 'Ακολουθείς 96']);
+    expect(followFacts({ followers: 1, following: 0 })).toEqual(['Ακόλουθοι: 1', 'Ακολουθεί: 0']);
+    expect(followFacts({ followers: 1234, following: 96 })).toEqual(['Ακόλουθοι: 1234', 'Ακολουθεί: 96']);
   });
 
   it('the level line, shown and spoken, with the decimal comma', () => {
