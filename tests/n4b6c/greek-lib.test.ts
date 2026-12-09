@@ -113,11 +113,19 @@ describe('setup refusals and lines in Greek', () => {
     for (const code of Object.keys(SETUP_ERRORS)) expect(latin(describeSetupError(code))).toEqual([]);
     expect(describeSetupError('invalid_price')).toBe(`Κάθε τιμή πρέπει να είναι πάνω από ${eur('0')}.`);
     expect(describeSetupError('pitch_name_taken')).toBe('Άλλο γήπεδο έχει ήδη αυτό το όνομα.');
+    expect(describeSetupError('invalid_hours')).toBe(
+      'Σε κάθε ανοιχτή μέρα, η ώρα κλεισίματος πρέπει να είναι μετά την ώρα ανοίγματος.',
+    );
+    expect(describeSetupError('day_in_past')).toBe('Αυτές οι κλειστές ημέρες έχουν ήδη περάσει.');
+    expect(describeSetupError('closure_not_found')).toBe('Αυτές οι κλειστές ημέρες δεν υπάρχουν πια.');
+    expect(describeSetupError('pitch_has_future_bookings')).toBe(
+      'Υπάρχουν προγραμματισμένοι αγώνες, οπότε το μέγεθος και οι μορφές δεν μπορούν να αλλάξουν.',
+    );
     expect(describeSetupError('something_new')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
   });
 
   it('the rules lines keep their meaning', () => {
-    expect(notifyWarning()).toBe('Οι αγώνες που έχουν ήδη κλειστεί τότε γίνονται κανονικά· οι παίκτες τους ενημερώνονται.');
+    expect(notifyWarning()).toBe('Οι αγώνες με κράτηση εκείνη την ώρα γίνονται κανονικά· οι παίκτες τους ενημερώνονται.');
     expect(newPricesNote()).toBe('Οι νέες τιμές ισχύουν μόνο για νέες κρατήσεις.');
   });
 

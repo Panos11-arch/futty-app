@@ -198,10 +198,10 @@ describe('Pitches', () => {
     expectGreek([
       'Μέγεθος',
       'Αγώνες που δέχεται',
-      'Υπάρχουν αγώνες μπροστά, οπότε μέγεθος και μορφές δεν αλλάζουν.',
+      'Υπάρχουν προγραμματισμένοι αγώνες, οπότε το μέγεθος και οι μορφές δεν μπορούν να αλλάξουν.',
       'Αποθήκευση γηπέδου',
       'Κλείσιμο γηπέδου',
-      'Το κλείσιμο σταματά τις νέες κρατήσεις. Οι κλεισμένοι αγώνες γίνονται κανονικά.',
+      'Το κλείσιμο σταματά τις νέες κρατήσεις. Οι αγώνες με κράτηση γίνονται κανονικά.',
       'Διαγραφή γηπέδου',
       'Σε αυτό το γήπεδο έχουν γίνει αγώνες. Μπορεί μόνο να κλείσει.',
       'Εσωτερικό',
@@ -212,7 +212,7 @@ describe('Pitches', () => {
     expect(screen.getByLabelText('Επιφάνεια')).toBeTruthy();
     expect(screen.getByLabelText('Εσωτερικό ή εξωτερικό')).toBeTruthy();
     await fireEvent.press(screen.getByText('Κλείσιμο γηπέδου'));
-    expectGreek(['Pitch A: έχει αγώνες μπροστά. Γίνονται κανονικά· οι παίκτες ενημερώνονται.', 'Επιβεβαίωση κλεισίματος', 'Πίσω']);
+    expectGreek(['Pitch A: έχει προγραμματισμένους αγώνες. Γίνονται κανονικά· οι παίκτες ενημερώνονται.', 'Επιβεβαίωση κλεισίματος', 'Πίσω']);
   });
 
   it('a new combination’s sheet', async () => {
@@ -236,7 +236,7 @@ describe('Prices', () => {
       '6x6',
     ]);
     await fireEvent.press(screen.getByTestId('price-5-a-side'));
-    expectGreek(['Τιμή 5x5', 'Αποθήκευση τιμής', 'Αφαίρεση τιμής', 'Χωρίς τιμή, κανείς δεν μπορεί να κλείσει 5x5 εδώ.']);
+    expectGreek(['Τιμή 5x5', 'Αποθήκευση τιμής', 'Αφαίρεση τιμής', 'Χωρίς τιμή, δεν γίνονται κρατήσεις για 5x5 εδώ.']);
     expect(screen.getByLabelText('Τιμή ανά ώρα')).toBeTruthy();
     expect(screen.getByText('Σε ευρώ, όπως 50 ή 50,50.')).toBeTruthy();
   });
@@ -253,7 +253,7 @@ describe('Opening hours', () => {
     await fireEvent.press(screen.getByText('Κλειστά'));
     await fireEvent.press(screen.getByText('Αποθήκευση'));
     expectGreek([
-      'Οι αγώνες που έχουν ήδη κλειστεί τότε γίνονται κανονικά· οι παίκτες τους ενημερώνονται.',
+      'Οι αγώνες με κράτηση εκείνη την ώρα γίνονται κανονικά· οι παίκτες τους ενημερώνονται.',
       'Αποθήκευση ωραρίου',
       'Πίσω',
     ]);
@@ -264,20 +264,20 @@ describe('Closures', () => {
   it.each(CASES)('%s, %s: the closures and the add sheet', async (scheme, _l, slider, phone) => {
     await show(<ClosuresView venueId="v1" />, scheme, slider, phone);
     await settle();
-    expectGreek(['Κλειστές ημέρες', 'Προσθήκη κλεισίματος', 'Πέμ 24 Δεκ 2026 – Σάβ 26 Δεκ 2026']);
-    expect(screen.getByLabelText('Αφαίρεση κλεισίματος Πέμ 24 Δεκ 2026 – Σάβ 26 Δεκ 2026')).toBeTruthy();
-    await fireEvent.press(screen.getByText('Προσθήκη κλεισίματος'));
+    expectGreek(['Κλειστές ημέρες', 'Προσθήκη κλειστών ημερών', 'Πέμ 24 Δεκ 2026 – Σάβ 26 Δεκ 2026']);
+    expect(screen.getByLabelText('Αφαίρεση: Πέμ 24 Δεκ 2026 – Σάβ 26 Δεκ 2026')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Προσθήκη κλειστών ημερών'));
     expectGreek(['Πρώτη μέρα', 'Τελευταία μέρα', 'Προαιρετικό, για το προσωπικό σου.']);
     expect(screen.getByLabelText('Αιτία')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('closure-add'));
-    expectGreek(['Επιβεβαίωση κλεισίματος']);
+    expectGreek(['Επιβεβαίωση']);
   });
 
   it('none coming up', async () => {
     resetRpc(venueSetup({ closures: [] }));
     await show(<ClosuresView venueId="v1" />, 'dark', 2, 1);
     await settle();
-    expectGreek(['Δεν υπάρχουν κλειστές ημέρες μπροστά.']);
+    expectGreek(['Δεν υπάρχουν προγραμματισμένες κλειστές ημέρες.']);
   });
 });
 
@@ -329,7 +329,7 @@ describe('Photos, amenities, food and drink', () => {
       'Μέρες',
       'Δευ',
       'Κυρ',
-      'Όλη μέρα',
+      'Όλη την ημέρα',
       'Συγκεκριμένες ώρες',
       'Από',
       'Έως',
@@ -344,6 +344,7 @@ describe('Photos, amenities, food and drink', () => {
     expect(screen.getByLabelText('Κατηγορία')).toBeTruthy();
     expect(screen.getByLabelText('Τιμή προσφοράς')).toBeTruthy();
     expect(screen.getByLabelText('Διατροφικές ετικέτες')).toBeTruthy();
+    expect(screen.getByLabelText('Όλη την ημέρα ή συγκεκριμένες ώρες')).toBeTruthy();
     await fireEvent.press(screen.getByText('Διαγραφή είδους'));
     expectGreek(['Οι παίκτες δεν θα το βλέπουν. Οι κωδικοί που έχουν ήδη δοθεί διατηρούνται.', 'Επιβεβαίωση διαγραφής']);
   });
@@ -598,9 +599,9 @@ describe('The venue page', () => {
 
   it.each(CASES)('%s, %s: Facilities', async (scheme, _l, slider, phone) => {
     await show(<VenuePageView {...pageProps('facilities')} />, scheme, slider, phone);
-    expectGreek(['Φαγητό και ποτό', 'Όλα', 'Γήπεδα', 'Μετά τον αγώνα']);
+    expectGreek(['Φαγητό και ποτό', 'Προβολή όλων', 'Γήπεδα', 'Μετά τον αγώνα']);
     expectShown('5x5 · 6x6 · Artificial grass · Εξωτερικό');
-    expect(screen.getByLabelText('πριν ' + eur('4,00'))).toBeTruthy();
+    expect(screen.getByLabelText('κανονικά ' + eur('4,00'))).toBeTruthy();
   });
 
   it('not on Futty, and a load error', async () => {
