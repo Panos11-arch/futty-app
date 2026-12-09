@@ -12,7 +12,11 @@
 --      the €0.45 is left to give back, never the €6.00 twice;
 --   6. what the dashboard reads (venue_goodwill_refund_options);
 --   7. refused for non-staff, before the cutoff, after payout, the second
---      time, an unticked cash player, an old-policy booking.
+--      time, an unticked cash player, an old-policy booking, Losers pay and
+--      La Rouleta (whole and half pitches only: Panos, 9 December);
+--   8. a short game (9 of 10): the goodwill player pays no top-up, the
+--      others their normal one, the venue gets his €6.66 less (Panos, 9
+--      December).
 -- Each money case checks that the booking balances.
 begin;
 
@@ -294,6 +298,75 @@ begin
          = 'old_policy', 'an old-policy booking keeps today''s rules';
   assert tests.error_as(null, format('select public.refund_player_goodwill(%L)', v_share.id)) = 'not_authenticated',
     'signed in only';
+end $$;
+
+-- 7b. Whole and half pitches only for now (Panos, 9 December): Losers pay
+-- and La Rouleta are refused, and not offered on the dashboard.
+do $$
+declare
+  v_lp public.venue_bookings := tests.gw_booking('gw-no-lp');
+  v_lr public.venue_bookings := tests.gw_booking('gw-no-lr');
+  v_booking public.venue_bookings;
+begin
+  update public.venue_bookings set losers_pay = true where id = v_lp.id;
+  update public.venue_bookings set booking_kind = 'la_rouleta' where id = v_lr.id;
+  foreach v_booking in array array[v_lp, v_lr] loop
+    perform tests.set_kickoff(v_booking.id, now() + interval '2 hours');
+    assert tests.error_as(tests.gw_owner(v_booking.id), format('select public.refund_player_goodwill(%L)',
+                                                               (tests.player(v_booking.id, 1)).id))
+           = 'goodwill_not_available', format('refused on %s', v_booking.id);
+    perform tests.act_as(tests.gw_owner(v_booking.id));
+    assert public.venue_goodwill_refund_options(v_booking.id) = '[]'::jsonb, 'nobody offered';
+    perform tests.act_as_postgres();
+  end loop;
+  assert not exists (select 1 from public.late_share_refunds where booking_id in (v_lp.id, v_lr.id)), 'nothing given back';
+end $$;
+
+-- 8. A short game: 9 of 10, one of them given a goodwill refund and still
+-- in the booking. He pays no top-up; the others pay their normal one (66,
+-- the booker 72); the venue gets 6000 less his 666; the books balance.
+do $$
+declare
+  v_owner uuid := tests.create_user('gw-short-owner@futty.test');
+  v_venue uuid := tests.create_venue(p_owner => v_owner, p_pitches => 1);
+  v_booking public.venue_bookings;
+  v_share public.booking_payment_shares;
+  v_start jsonb;
+  v_item public.booking_collection_items;
+  i integer;
+begin
+  update public.profiles set role = 'venue_owner' where id = v_owner;
+  perform tests.set_price(v_venue, '5-a-side', 6000);
+  v_booking := tests.booking_with_players(tests.create_user('gw-short-booker@futty.test'), v_venue,
+                                          'each_pays_own_spot', 8, tests.cyprus_today() + 3,
+                                          p_label => 'gw-short', p_policy => 'new');
+  for i in 0 .. 8 loop
+    perform tests.pay_ago((tests.player(v_booking.id, i)).id, 'pi_gw_short_' || i, interval '2 hours');
+  end loop;
+  v_share := tests.player(v_booking.id, 4);
+  perform tests.set_kickoff(v_booking.id, now() + interval '2 hours');
+  assert tests.gw_refund(v_share.id) @> jsonb_build_object('card_back_cents', 600), '600 back';
+  perform tests.gw_card_refunds(v_booking.id);
+
+  perform tests.end_match(v_booking.id);
+  v_start := public.start_collection(v_booking.id);
+  assert (select due_pitch_cents from public.collection_amounts(v_booking.id) where share_id = v_share.id) = 600,
+    'his part is what he paid: no top-up';
+  v_item := tests.item(v_booking.id, v_share.id);
+  assert coalesce(v_item.amount_cents, 0) = 0, format('no top-up for him, got %s', row_to_json(v_item));
+  assert (tests.item(v_booking.id, (tests.player(v_booking.id, 0)).id)).amount_cents = 72, 'the booker: 72, as normal';
+  for i in 1 .. 8 loop
+    if (tests.player(v_booking.id, i)).id <> v_share.id then
+      assert (tests.item(v_booking.id, (tests.player(v_booking.id, i)).id)).amount_cents = 66,
+        format('player %s: 66, as normal', i);
+    end if;
+  end loop;
+  perform tests.charge_top_ups((v_start ->> 'collection_id')::uuid);
+  assert public.settle_collection((v_start ->> 'collection_id')::uuid) ->> 'result' = 'done', 'collected';
+  assert tests.venue_earned(v_booking.id) = 6000 - 666,
+    format('the venue gets 6000 less his 666, got %s', tests.venue_earned(v_booking.id));
+  assert (select balanced from public.money_balance(v_booking.id)), 'the books balance';
+  assert not exists (select 1 from public.venue_debts d where d.booking_id = v_booking.id), 'nobody owes it';
 end $$;
 
 -- Staff call it; nobody else reaches the internals.

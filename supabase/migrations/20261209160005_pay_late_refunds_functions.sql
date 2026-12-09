@@ -12,6 +12,9 @@
 --   booking_quote_v2         (20261208120005_pay_cancel_policy_functions.sql)
 --                            "If you pay now" for a half-pitch share and a
 --                            share paid with credit
+--   collection_amounts, collection_amounts_side
+--                            (20261123014011_pay_b1b_half_pitch.sql) a player
+--                            given a goodwill refund pays no top-up
 
 -- ---- What comes back ---------------------------------------------------------------
 
@@ -363,6 +366,11 @@ begin
   end if;
   if not v_booking.no_credit_refunds then
     return 'old_policy';
+  end if;
+  -- Panos, 9 December: whole and half pitches only for now, like the
+  -- filled-spot refund.
+  if coalesce(v_booking.booking_kind, 'whole') not in ('whole', 'half') or v_booking.losers_pay then
+    return 'goodwill_not_available';
   end if;
   if v_booking.status <> 'confirmed' then
     return 'booking_cancelled';
@@ -1191,3 +1199,245 @@ begin
 end;
 $function$
 ;
+
+-- ---- Collection: no top-up after a goodwill refund ----------------------------------
+
+-- As in 20261123014011_pay_b1b_half_pitch.sql, with P1d's change marked.
+create or replace function public.collection_amounts_side(p_booking_id uuid, p_side text)
+returns table (
+  share_id uuid,
+  profile_id uuid,
+  is_booker boolean,
+  payment_method text,
+  share_status text,
+  due_pitch_cents integer,
+  normal_pitch_cents integer,
+  paid_pitch_cents integer,
+  fee_cents integer,
+  fee_paid boolean,
+  cash_received boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_booking public.venue_bookings;
+  v_joined integer;
+  v_booker_joined boolean;
+  v_kept integer;
+  v_per integer;
+  v_normal integer;
+  v_due integer;
+  v_leftover_share uuid;
+  v_side public.booking_sides;
+begin
+  select * into v_booking from public.venue_bookings b where b.id = p_booking_id;
+  select * into v_side from public.booking_sides sd where sd.booking_id = p_booking_id and sd.side = p_side;
+  if v_booking.id is null or v_side.booking_id is null or v_side.payment_mode <> 'each_pays_responsible' then
+    return;
+  end if;
+
+  select count(*), coalesce(bool_or(s.profile_id = v_side.captain_id), false) into v_joined, v_booker_joined
+  from public.booking_payment_shares s
+  where s.booking_id = p_booking_id and s.side = p_side and s.status in ('pending', 'authorized', 'paid');
+  if v_joined = 0 then
+    return;
+  end if;
+
+  -- The pitch part a late cancellation kept: an unticked cash player's
+  -- pitch part was never paid, so it keeps none; ticked cash the venue
+  -- keeps counts like a card payment (decided 10 November, "A late
+  -- cancellation's kept money"): what was ticked, less any of it handed
+  -- back. P12: less the switch credit the share was given before it was
+  -- cancelled.
+  select coalesce(sum(coalesce(s.pitch_cents, 0) - s.cash_cents
+                      + case when s.payment_method = 'cash' and s.cash_received_at is not null
+                             then coalesce((select sum(m.venue_cents) from public.money_ledger m
+                                            where m.share_id = s.id and m.kind = 'cash_received'), 0)
+                             else 0 end
+                      - case when s.switch_credit_issued_at is not null
+                                  and (s.payment_method = 'card' or s.cash_received_at is not null)
+                             then s.switch_credit_cents else 0 end), 0)::integer into v_kept
+  from public.booking_payment_shares s
+  where s.booking_id = p_booking_id and s.side = p_side and s.status = 'forfeited';
+
+  v_per := v_side.pitch_cents / v_side.players;
+  v_normal := v_joined * v_per + case when v_booker_joined then v_side.pitch_cents % v_side.players else 0 end;
+  v_due := greatest(v_side.pitch_cents - v_kept, v_normal);
+  if not v_booker_joined then
+    select s.id into v_leftover_share from public.booking_payment_shares s
+    where s.booking_id = p_booking_id and s.side = p_side and s.status in ('pending', 'authorized', 'paid')
+    order by s.created_at, s.id limit 1;
+  end if;
+
+  -- P1d (Panos, 9 December): a player given a goodwill refund who stays in
+  -- the booking pays no top-up; his part is collected from nobody, so the
+  -- venue gets that much less and nobody else pays more.
+  return query
+  select x.share_id, x.profile_id, x.is_booker, x.payment_method, x.share_status,
+         (case when x.goodwill then x.paid_pitch_cents else x.due_pitch_cents end)::integer,
+         x.normal_pitch_cents, x.paid_pitch_cents, x.fee_cents, x.fee_paid, x.cash_received
+  from (
+  select s.id, s.profile_id, s.is_booker, s.payment_method, s.status,
+         (case when v_due = v_normal
+               then v_per + case when s.profile_id = v_side.captain_id then v_side.pitch_cents % v_side.players else 0 end
+               else v_due / v_joined
+                    + case when s.profile_id = v_side.captain_id or s.id = v_leftover_share then v_due % v_joined else 0 end
+          end)::integer,
+         (v_per + case when s.profile_id = v_side.captain_id then v_side.pitch_cents % v_side.players else 0 end)::integer,
+         -- P12: less the credit a switch to more players gives it.
+         (case when s.payment_method = 'cash' and s.cash_received_at is not null
+               -- Decided 16 November: ticked cash counts as paid, so a
+               -- ticked cash player is topped up like everyone else. Staff
+               -- ticked the share's cash part; a player who paid it by card
+               -- after the match paid what was due then.
+               then (case when s.cash_received_by is null and s.cash_intent_id is not null
+                          then coalesce((select m.amount_cents from public.money_ledger m
+                                         where m.kind = 'capture' and m.stripe_id = s.cash_intent_id
+                                           and m.share_id = s.id),
+                                        s.cash_cents)
+                          else s.cash_cents end)
+                    - s.switch_credit_cents
+               when s.status in ('authorized', 'paid')
+               then coalesce(s.pitch_cents, 0) - s.cash_cents
+                    - case when s.payment_method = 'card' then s.switch_credit_cents else 0 end
+               else 0 end)::integer,
+         coalesce(s.fee_cents, 0),
+         s.status in ('authorized', 'paid'),
+         s.cash_received_at is not null,
+         exists (select 1 from public.late_share_refunds g where g.share_id = s.id and g.kind = 'goodwill'),
+         row_number() over (order by (s.profile_id = v_side.captain_id) desc, s.created_at, s.id)
+  from public.booking_payment_shares s
+  where s.booking_id = p_booking_id and s.side = p_side and s.status in ('pending', 'authorized', 'paid')
+  ) x (share_id, profile_id, is_booker, payment_method, share_status, due_pitch_cents, normal_pitch_cents,
+         paid_pitch_cents, fee_cents, fee_paid, cash_received, goodwill, ord)
+  order by x.ord;
+end;
+$$;
+
+
+-- As in 20261123014011_pay_b1b_half_pitch.sql, with P1d's change marked.
+create or replace function public.collection_amounts(p_booking_id uuid)
+returns table (
+  share_id uuid,
+  profile_id uuid,
+  is_booker boolean,
+  payment_method text,
+  share_status text,
+  due_pitch_cents integer,
+  normal_pitch_cents integer,
+  paid_pitch_cents integer,
+  fee_cents integer,
+  fee_paid boolean,
+  cash_received boolean
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_booking public.venue_bookings;
+  v_joined integer;
+  v_booker_joined boolean;
+  v_kept integer;
+  v_per integer;
+  v_normal integer;
+  v_due integer;
+  v_leftover_share uuid;
+begin
+  select * into v_booking from public.venue_bookings b where b.id = p_booking_id;
+  -- B1b: a half pitch is two sides, each counted on its own half, players
+  -- and captain (collection_amounts_side).
+  if v_booking.booking_kind = 'half' then
+    return query select * from public.collection_amounts_side(p_booking_id, 'a')
+                 union all
+                 select * from public.collection_amounts_side(p_booking_id, 'b');
+    return;
+  end if;
+  if v_booking.id is null or v_booking.payment_mode is null
+     or v_booking.payment_mode not in ('each_pays_responsible', 'each_pays_own_spot') then
+    return;
+  end if;
+
+  select count(*), coalesce(bool_or(s.is_booker), false) into v_joined, v_booker_joined
+  from public.booking_payment_shares s
+  where s.booking_id = p_booking_id and s.status in ('pending', 'authorized', 'paid');
+  if v_joined = 0 then
+    return;
+  end if;
+
+  -- The pitch part a late cancellation kept: an unticked cash player's
+  -- pitch part was never paid, so it keeps none; ticked cash the venue
+  -- keeps counts like a card payment (decided 10 November, "A late
+  -- cancellation's kept money"): what was ticked, less any of it handed
+  -- back. P12: less the switch credit the share was given before it was
+  -- cancelled.
+  select coalesce(sum(coalesce(s.pitch_cents, 0) - s.cash_cents
+                      + case when s.payment_method = 'cash' and s.cash_received_at is not null
+                             then coalesce((select sum(m.venue_cents) from public.money_ledger m
+                                            where m.share_id = s.id and m.kind = 'cash_received'), 0)
+                             else 0 end
+                      - case when s.switch_credit_issued_at is not null
+                                  and (s.payment_method = 'card' or s.cash_received_at is not null)
+                             then s.switch_credit_cents else 0 end), 0)::integer into v_kept
+  from public.booking_payment_shares s
+  where s.booking_id = p_booking_id and s.status = 'forfeited';
+
+  v_per := v_booking.amount_cents / v_booking.capacity;
+  v_normal := v_joined * v_per + case when v_booker_joined then v_booking.amount_cents % v_booking.capacity else 0 end;
+  v_due := greatest(v_booking.amount_cents - v_kept, v_normal);
+  if not v_booker_joined then
+    select s.id into v_leftover_share from public.booking_payment_shares s
+    where s.booking_id = p_booking_id and s.status in ('pending', 'authorized', 'paid')
+    order by s.created_at, s.id limit 1;
+  end if;
+
+  -- P1d (Panos, 9 December): a player given a goodwill refund who stays in
+  -- the booking pays no top-up; his part is collected from nobody, so the
+  -- venue gets that much less and nobody else pays more.
+  return query
+  select x.share_id, x.profile_id, x.is_booker, x.payment_method, x.share_status,
+         (case when x.goodwill then x.paid_pitch_cents else x.due_pitch_cents end)::integer,
+         x.normal_pitch_cents, x.paid_pitch_cents, x.fee_cents, x.fee_paid, x.cash_received
+  from (
+  select s.id, s.profile_id, s.is_booker, s.payment_method, s.status,
+         (case when v_due = v_normal
+               then v_per + case when s.is_booker then v_booking.amount_cents % v_booking.capacity else 0 end
+               else v_due / v_joined
+                    + case when s.is_booker or s.id = v_leftover_share then v_due % v_joined else 0 end
+          end)::integer,
+         (v_per + case when s.is_booker then v_booking.amount_cents % v_booking.capacity else 0 end)::integer,
+         -- P12: less the credit a switch to more players gives it.
+         (case when s.payment_method = 'cash' and s.cash_received_at is not null
+               -- Decided 16 November: ticked cash counts as paid, so a
+               -- ticked cash player is topped up like everyone else. Staff
+               -- ticked the share's cash part; a player who paid it by card
+               -- after the match paid what was due then.
+               then (case when s.cash_received_by is null and s.cash_intent_id is not null
+                          then coalesce((select m.amount_cents from public.money_ledger m
+                                         where m.kind = 'capture' and m.stripe_id = s.cash_intent_id
+                                           and m.share_id = s.id),
+                                        s.cash_cents)
+                          else s.cash_cents end)
+                    - s.switch_credit_cents
+               when s.status in ('authorized', 'paid')
+               then coalesce(s.pitch_cents, 0) - s.cash_cents
+                    - case when s.payment_method = 'card' then s.switch_credit_cents else 0 end
+               else 0 end)::integer,
+         coalesce(s.fee_cents, 0),
+         s.status in ('authorized', 'paid'),
+         s.cash_received_at is not null,
+         exists (select 1 from public.late_share_refunds g where g.share_id = s.id and g.kind = 'goodwill'),
+         row_number() over (order by s.is_booker desc, s.created_at, s.id)
+  from public.booking_payment_shares s
+  where s.booking_id = p_booking_id and s.status in ('pending', 'authorized', 'paid')
+  ) x (share_id, profile_id, is_booker, payment_method, share_status, due_pitch_cents, normal_pitch_cents,
+         paid_pitch_cents, fee_cents, fee_paid, cash_received, goodwill, ord)
+  order by x.ord;
+end;
+$$;
