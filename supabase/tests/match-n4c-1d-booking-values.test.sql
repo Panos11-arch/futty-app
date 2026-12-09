@@ -1,4 +1,4 @@
--- N4c-1d (20261209105546_match_n4c_1d_notification_values.sql): the booking,
+-- N4c-1d (20261209120100_match_n4c_1d_notification_values.sql): the booking,
 -- opponent and Gipedo Pano notifications store their values and the
 -- "words": "values" marker, and keep today's English in title and body.
 --   1. The two helpers (booking_label_values, rule_duration_minutes) are

@@ -56,7 +56,7 @@ grant execute on function public.rule_duration_minutes(interval) to service_role
 
 -- ---- The writers ----------------------------------------------------------
 
--- cancel_booking_internal_modes: latest definition in 20261208120005_pay_cancel_policy_functions.sql
+-- cancel_booking_internal_modes: latest definition in 20261209120000_pay_la_rouleta.sql
 CREATE OR REPLACE FUNCTION public.cancel_booking_internal_modes(p_booking_id uuid, p_scope text, p_profile_id uuid, p_expected_quote text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -162,6 +162,11 @@ begin
       when 'none' then 'cancelled' when 'release' then 'cancelled' when 'keep' then 'forfeited'
       when 'keep_and_credit' then 'credited' when 'refund_choice' then 'refund_due'
       when 'keep_and_refund' then 'credited' when 'refund' then 'refund_due' end;
+    -- La Rouleta (P4a): €0.50 taken from a hold in window 2 is a middle-window
+    -- cancel (the rest released), not a forfeited share.
+    if v_booking.booking_kind = 'la_rouleta' and v_row.action = 'keep' and v_row."window" = 'middle' then
+      v_status := 'credited';
+    end if;
     update public.booking_payment_shares set status = v_status where id = v_row.share_id;
     if not v_row.needs_capture then
       -- P1a: under the new policy nothing becomes credit.
@@ -191,6 +196,9 @@ begin
   -- only with its last side.
   if (v_plan ->> 'cancels_booking')::boolean then
     update public.venue_bookings set status = 'cancelled' where id = p_booking_id;
+  elsif p_scope = 'whole_team' and v_booking.booking_kind = 'la_rouleta' then
+    -- La Rouleta (P4a): the captain's team leaves; the other teams play on.
+    perform public.la_rouleta_team_left(p_booking_id, p_profile_id, coalesce((v_plan ->> 'team_free')::boolean, false));
   elsif p_scope = 'whole_team' then
     perform public.booking_side_left(p_booking_id, p_profile_id);
   end if;
@@ -216,6 +224,10 @@ begin
       select distinct profile_id from public.booking_payment_shares
       where booking_id = p_booking_id and profile_id <> p_profile_id
         and status in ('pending', 'authorized', 'paid', 'covered')
+        -- La Rouleta (P4a): his own team, whose captain can fill the spot.
+        and (v_booking.booking_kind is distinct from 'la_rouleta'
+             or rouleta_team_id = (select s.rouleta_team_id from public.booking_payment_shares s
+                                   where s.booking_id = p_booking_id and s.profile_id = p_profile_id))
     loop
       perform public.send_notification(v_profile, 'booking_spot_released', jsonb_build_object(
         'title', 'A spot opened up',
@@ -227,7 +239,7 @@ begin
     end loop;
   else
     v_who := case when p_scope = 'venue' then v_venue_name
-                  when v_booking.booking_kind = 'half' then 'Your captain' else 'The booker' end;
+                  when v_booking.booking_kind in ('half', 'la_rouleta') then 'Your captain' else 'The booker' end;  -- La Rouleta (P4a)
     for v_row in
       select * from public.booking_cancellation_lines
       where cancellation_id = v_cancellation_id and share_id is not null and profile_id <> p_profile_id
@@ -261,9 +273,7 @@ begin
 
   return v_plan || jsonb_build_object('cancellation_id', v_cancellation_id, 'fee_id', v_fee_id);
 end;
-$function$
-
-;
+$function$;
 
 -- booking_player_lapse_due: latest definition in 20261128200000_pay_s20a_booking_invites.sql
 create or replace function public.booking_player_lapse_due()
