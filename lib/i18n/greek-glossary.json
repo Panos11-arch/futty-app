@@ -558,6 +558,46 @@
     },
     {
       "en": [
+        "Losers pay"
+      ],
+      "el": "Πληρώνουν οι χαμένοι",
+      "appliesTo": "The Losers pay payment mode: offer cards, buttons and sentences.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "the payment mode’s name; N4b-4 (booking) reuses it. «Accept Losers pay» is «Αποδέξου: Πληρώνουν οι χαμένοι»."
+    },
+    {
+      "en": [
+        "Pay for everyone"
+      ],
+      "el": "Πληρωμή για όλους",
+      "appliesTo": "The opponent offer’s pay-all option.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "the two payment options; N4b-4 (booking) reuses them"
+    },
+    {
+      "en": [
+        "Pay for myself"
+      ],
+      "el": "Πληρωμή μόνο για μένα",
+      "appliesTo": "The opponent offer’s own-share option.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "the two payment options; N4b-4 (booking) reuses them"
+    },
+    {
+      "en": [
+        "Tier"
+      ],
+      "el": "Κατηγορία",
+      "appliesTo": "A team's tier on its profile («Κατηγορία: Χρυσό»).",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "N4b-5c review; kept apart from Level «Επίπεδο»"
+    },
+    {
+      "en": [
         "Post"
       ],
       "el": "ανάρτηση",

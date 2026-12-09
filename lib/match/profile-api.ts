@@ -12,6 +12,7 @@ import type {
   Side,
   TeammateRow,
 } from '@/lib/match/types';
+import { t } from '@/lib/i18n';
 import { avatarLook, type AvatarFields, type AvatarLook } from '@/lib/avatar';
 import { supabase } from '@/lib/supabase';
 
@@ -85,7 +86,7 @@ export async function getMyTeammates(limit = 5) {
     teammate_profile_id: r.id,
     matches_together: Number(r.matches_together),
     last_played_at: r.last_played_at,
-    name: r.display_name || 'Player',
+    name: r.display_name || t('profile.player'),
     kit: avatarLook(r),
   }));
   return { rows: error ? [] : rows, error };
@@ -107,7 +108,7 @@ export function publicNamesFrom(rows: PublicProfileRow[]) {
   const names: Record<string, string> = {};
   const kits: Record<string, AvatarLook | null> = {};
   for (const p of rows) {
-    names[p.id] = p.full_name || p.username || 'Player';
+    names[p.id] = p.full_name || p.username || t('profile.player');
     kits[p.id] = avatarLook(p);
   }
   return { names, kits };

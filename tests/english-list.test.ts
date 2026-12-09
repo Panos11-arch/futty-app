@@ -12,6 +12,7 @@ import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_ADMIN_ONLY, N4B_5B_FILES } from '@/tests/n4b5b/files';
+import { N4B_5C_FILES } from '@/tests/n4b5c/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { N4B_6A_FILES } from '@/tests/n4b6a/files';
 import { N4B_6B_FILES } from '@/tests/n4b6b/files';
@@ -93,6 +94,13 @@ const NOT_WORDS = new Set([
   'venue-coordinates: x',
   '/venue-reviews/ x',
   'Cyprus',
+  // N4b-5c: a form result code (lib/match/form) and the profile summary's
+  // cache keys (lib/match/use-profile-summary), as in the words guard.
+  'L_forfeit',
+  'summary| x',
+  'season| x | x',
+  'recent| x | x',
+  'venues| x | x',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -231,12 +239,22 @@ describe('the English list', () => {
   });
 
   // N4b-5a: match pages, scores and game feedback. app/match/leaderboards.tsx
-  // stays listed for N4b-5c (with leaderboard-list and stats-api), and
-  // lib/match/log-score-mock.ts is test sample data (tests/n4b5a/files.ts).
+  // moved with N4b-5c (below), and lib/match/log-score-mock.ts is test
+  // sample data (tests/n4b5a/files.ts).
   it('N4b-5a is done: match pages, scores and game feedback show no English', () => {
     expect(rows.filter((r) => N4B_5A_FILES.includes(r.file))).toEqual([]);
     expect(N4B_5A_FILES).not.toContain('app/match/leaderboards.tsx');
-    expect(rows.map((r) => r.file)).toContain('app/match/leaderboards.tsx');
+  });
+
+  // N4b-5c: teams, opponents, levels, rankings and stats, leaderboards.tsx
+  // included. The area keeps only the two test sample data files.
+  it('N4b-5c is done: teams, opponents, levels, rankings and stats show no English', () => {
+    expect(rows.filter((r) => N4B_5C_FILES.includes(r.file))).toEqual([]);
+    expect(N4B_5C_FILES).toContain('app/match/leaderboards.tsx');
+    expect(rows.filter((r) => r.area === 'N4b-5 Games, leagues and matches').map((r) => r.file).sort()).toEqual([
+      'lib/match/log-score-mock.ts',
+      'lib/match/mock.ts',
+    ]);
   });
 
   it('N4b-6a (the venue day board and Bookings list) is done: no English left', () => {

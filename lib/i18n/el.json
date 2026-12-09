@@ -4780,5 +4780,581 @@
       "schedule": "Στέλνεται κάθε Δευτέρα στις 08:00, ώρα Κύπρου.",
       "stop": "Για να μη λαμβάνεις αυτά τα email, απενεργοποίησε το «Εβδομαδιαίο email» στη «Διαχείριση γηπέδου» › «Στατιστικά»."
     }
+  },
+  "stats": {
+    "teams": {
+      "team": {
+        "stats": {
+          "played": "Αγώνες",
+          "won": "Νίκες",
+          "drawn": "Ισοπαλίες",
+          "lost": "Ήττες",
+          "xp": "XP"
+        },
+        "statSpoken": "{label} {value}",
+        "percent": "{value}%",
+        "cancelInvite": "Ακύρωση πρόσκλησης: {name}",
+        "open": "Άνοιγμα: {name}",
+        "noCity": "Χωρίς πόλη",
+        "roster": "Σύνθεση ({size})",
+        "rosterSubs_one": "Σύνθεση ({size} + {count} αναπληρωματικός/ή)",
+        "rosterSubs_other": "Σύνθεση ({size} + {count} αναπληρωματικοί)",
+        "rosterError": "Δεν ήταν δυνατή η φόρτωση της σύνθεσης.",
+        "hideTeam": "Κρύψε την ομάδα",
+        "viewTeam": "Δες την ομάδα",
+        "options": "Επιλογές για {name}",
+        "leave": "Αποχώρηση από ομάδα",
+        "delete": "Διαγραφή ομάδας",
+        "makeCaptain": "Κάνε αρχηγό",
+        "remove": "Αφαίρεση",
+        "teamsError": "Δεν ήταν δυνατή η φόρτωση των ομάδων σου.",
+        "noTeam": "Δεν είσαι ακόμα σε ομάδα.",
+        "browseLeagues": "Δες τα πρωταθλήματα"
+      },
+      "profile": {
+        "missing": "Λείπει η ομάδα.",
+        "loadError": "Δεν ήταν δυνατή η φόρτωση αυτής της ομάδας.",
+        "notFound": "Η ομάδα δεν βρέθηκε.",
+        "deleted": "Διαγραμμένη ομάδα",
+        "unknownCity": "Άγνωστη πόλη",
+        "tier": "Κατηγορία: {tier}",
+        "manage": "Διαχείριση ομάδας",
+        "record": "Απολογισμός",
+        "recentMatches": "Πρόσφατοι αγώνες",
+        "players": "Παίκτες",
+        "noPlayers": "Δεν υπάρχουν ακόμα παίκτες.",
+        "memberSpoken": "{name}, {role}",
+        "headToHead": "Μεταξύ τους"
+      },
+      "power": {
+        "title": "Power Ranking",
+        "error": "Δεν ήταν δυνατή η φόρτωση της κατάταξης.",
+        "spoken": "{format}: θέση {rank}, {points} πόντοι"
+      },
+      "tiers": {
+        "bronze": "Χάλκινο",
+        "silver": "Ασημένιο",
+        "gold": "Χρυσό",
+        "platinum": "Πλατινένιο",
+        "diamond": "Διαμαντένιο",
+        "champion": "Κορυφαίο"
+      },
+      "balance": {
+        "noPlayers": "Χωρίς παίκτες",
+        "average": "Μέσο επίπεδο {level}",
+        "players_one": "1 άτομο",
+        "players_other": "{count} άτομα",
+        "again": "Ισορρόπησε ξανά",
+        "button": "Ισορρόπησε τις ομάδες",
+        "sideSpoken": "{label}, {players}, {average}"
+      },
+      "form": {
+        "W": "Ν",
+        "D": "Ι",
+        "L": "Η",
+        "L_forfeit": "Η (άνευ αγώνα)",
+        "spoken": {
+          "W": "νίκη",
+          "D": "ισοπαλία",
+          "L": "ήττα",
+          "L_forfeit": "ήττα άνευ αγώνα"
+        },
+        "loadError": "Δεν ήταν δυνατή η φόρτωση της φόρμας",
+        "none": "Δεν υπάρχουν ακόμα επιβεβαιωμένοι αγώνες",
+        "spokenAll": "Φόρμα: {results}"
+      },
+      "pitch": {
+        "needPlayers": "Χρειάζονται παίκτες",
+        "spoken": "{position}: {name}",
+        "spokenOpen": "{position}: {name}, άνοιγμα προφίλ"
+      },
+      "level": {
+        "loadError": "Δεν ήταν δυνατή η φόρτωση του επιπέδου.",
+        "set": "Όρισε αρχικό επίπεδο",
+        "none": "Δεν υπάρχει ακόμα επίπεδο",
+        "label": "Επίπεδο",
+        "provisional": "Προσωρινό",
+        "reliability": "Αξιοπιστία {pct}%",
+        "spoken": "Επίπεδο {level}, αξιοπιστία {pct}%",
+        "spokenProvisional": "Επίπεδο {level}, προσωρινό, αξιοπιστία {pct}%"
+      },
+      "starting": {
+        "title": "Το επίπεδό σου",
+        "done": "Το αρχικό σου επίπεδο",
+        "provisionalNote": "Προσωρινό μέχρι να παίξεις 5 ανταγωνιστικούς αγώνες.",
+        "pickedSpoken": "{label}, επιλέχθηκε",
+        "seeLevel": "Δες το επίπεδό μου",
+        "skip": "Παράλειψη για τώρα"
+      },
+      "questions": {
+        "years": "Πόσο καιρό παίζεις ποδόσφαιρο;",
+        "highest": "Ποιο είναι το υψηλότερο επίπεδο που έχεις παίξει;",
+        "frequency": "Πόσο συχνά παίζεις τώρα;",
+        "position": "Πού παίζεις συνήθως;",
+        "selfRating": "Πώς θα βαθμολογούσες τον εαυτό σου, από 1 έως {max};"
+      },
+      "answers": {
+        "under_1": "Λιγότερο από έναν χρόνο",
+        "1_3": "1 με 3 χρόνια",
+        "3_10": "3 με 10 χρόνια",
+        "over_10": "Πάνω από 10 χρόνια",
+        "kickabout": "Χαλαρά παιχνίδια με φίλους",
+        "amateur": "Σχολικό ή ερασιτεχνικό πρωτάθλημα",
+        "semi_pro": "Ημιεπαγγελματικό",
+        "professional": "Επαγγελματικό",
+        "rarely": "Σπάνια",
+        "monthly": "Περίπου μία φορά τον μήνα",
+        "weekly": "Κάθε εβδομάδα",
+        "several_weekly": "Πολλές φορές την εβδομάδα",
+        "gk": "Τέρμα",
+        "def": "Άμυνα",
+        "mid": "Κέντρο",
+        "fwd": "Επίθεση"
+      },
+      "levelErrors": {
+        "not_authenticated": "Συνδέσου ξανά για να συνεχίσεις.",
+        "level_already_set": "Το αρχικό σου επίπεδο έχει ήδη οριστεί.",
+        "invalid_answer": "Απάντησε σε όλες τις ερωτήσεις για να δεις το επίπεδό σου.",
+        "match_not_found": "Δεν βρήκαμε αυτόν τον αγώνα.",
+        "not_captain": "Μόνο αρχηγός μπορεί να το αλλάξει αυτό.",
+        "competitive_locked": "Αυτό αλλάζει μόνο πριν από την έναρξη.",
+        "invalid_score": "Διάλεξε βαθμολογία από 1 έως 10.",
+        "self_rating_out_of_range": "Διάλεξε βαθμολογία πιο κοντά στις απαντήσεις σου.",
+        "not_pickup": "Οι ομάδες ισορροπούν μόνο σε ανοιχτό αγώνα.",
+        "not_booker": "Μόνο το άτομο που έκανε την κράτηση μπορεί να ισορροπήσει τις ομάδες.",
+        "sides_locked": "Οι πλευρές κλειδώνουν μόλις μπει το σκορ.",
+        "range": "Με βάση τις απαντήσεις σου, διάλεξε από {low} έως {high}."
+      },
+      "errors": {
+        "team_name_taken": "Αυτό το όνομα ομάδας υπάρχει ήδη.",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση. Δοκίμασε ξανά.",
+        "cantAdd": "Δεν μπορείς να προσθέσεις αυτό το άτομο.",
+        "not_friends": "Μπαίνουν μόνο φίλοι. Πρόσθεσέ τους πρώτα στους φίλους.",
+        "player_not_found": "Το άτομο δεν βρέθηκε.",
+        "name_required": "Δώσε όνομα στην ομάδα.",
+        "invalid_kit_colour": "Διάλεξε χρώμα φανέλας.",
+        "team_full": "Δεν υπάρχουν άλλες θέσεις. Διάλεξε λιγότερα άτομα.",
+        "not_captain": "Μόνο ο/η αρχηγός μπορεί να το κάνει αυτό.",
+        "not_member": "Δεν είναι σε αυτή την ομάδα.",
+        "already_captain": "Είσαι ήδη αρχηγός.",
+        "use_leave": "Πάτησε καλύτερα «Αποχώρηση από ομάδα».",
+        "captain_must_pass": "Κάνε πρώτα άλλο μέλος αρχηγό.",
+        "use_delete": "Είσαι το τελευταίο μέλος. Πάτησε καλύτερα «Διαγραφή ομάδας».",
+        "not_last_member": "Αφαίρεσε πρώτα τα άλλα μέλη.",
+        "team_in_competition": "Η ομάδα παίζει σε πρωτάθλημα. Δοκίμασε όταν τελειώσει.",
+        "team_has_booking": "Η ομάδα έχει αγώνα σύντομα. Δοκίμασε μετά τον αγώνα.",
+        "team_deleted": "Αυτή η ομάδα διαγράφηκε.",
+        "invite_not_pending": "Αυτή η πρόσκληση έχει ήδη απαντηθεί.",
+        "generic": "Κάτι πήγε στραβά. Δοκίμασε ξανά."
+      }
+    },
+    "opponent": {
+      "errors": {
+        "no_side_a_team": "Διάλεξε πρώτα με ποια ομάδα παίζεις.",
+        "no_search": "Δεν τρέχει αναζήτηση. Ξεκίνα νέα.",
+        "offer_agreed": "Πολύ αργά: η άλλη ομάδα πληρώνει.",
+        "opponent_search_open": "Υπάρχει ανοιχτή πρόταση. Περίμενε πρώτα την απάντηση.",
+        "offer_not_found": "Αυτή η πρόταση έκλεισε.",
+        "offer_closed": "Αυτή η πρόταση έκλεισε.",
+        "offer_expired": "Ο χρόνος για αυτή την πρόταση τελείωσε.",
+        "invalid_city": "Διάλεξε μέρος από τη λίστα.",
+        "invalid_venue": "Διάλεξε μέρος από τη λίστα.",
+        "invalid_time_window": "Η ώρα έναρξης πρέπει να είναι πριν από τη λήξη.",
+        "looking_for_games_incomplete": "Διάλεξε τουλάχιστον μία μορφή και μία ημέρα.",
+        "too_young": "Ο λογαριασμός σου δεν μπορεί να το κάνει ακόμα.",
+        "needs_dob": "Πρόσθεσε την ημερομηνία γέννησής σου για να συνεχίσεις."
+      },
+      "share": {
+        "perPlayer": "{amount} ανά παίκτη",
+        "hold": "Δέσμευση {amount}"
+      },
+      "levelProvisional": "{level} προσωρινό",
+      "levelRange": "Επίπεδο {from}–{to}",
+      "anyTeam": "Όλες οι ομάδες",
+      "answerWithin_one": "Απάντησε μέσα σε {count} λεπτό",
+      "answerWithin_other": "Απάντησε μέσα σε {count} λεπτά",
+      "days": {
+        "1": "Δευ",
+        "2": "Τρί",
+        "3": "Τετ",
+        "4": "Πέμ",
+        "5": "Παρ",
+        "6": "Σάβ",
+        "7": "Κυρ"
+      },
+      "tryAgain": "Δοκίμασε ξανά",
+      "playAs": "Παίζεις ως",
+      "noBooking": "Κανένα μισό γήπεδο δεν χρειάζεται αντίπαλο.",
+      "offer": {
+        "kicker": "ΒΡΕΘΗΚΕ ΑΝΤΙΠΑΛΗ ΟΜΑΔΑ",
+        "level": "Επίπεδο",
+        "powerRanking": "Power Ranking ({format})",
+        "form": "Φόρμα: {team}",
+        "when": "Πότε",
+        "where": "Πού",
+        "yourShare": "Το μερίδιό σου",
+        "versus": "{a} - {b}",
+        "v": "-",
+        "payAll": "Πληρωμή για όλους",
+        "payMine": "Πληρωμή μόνο για μένα",
+        "decline": "Απόρριψη",
+        "accept": "Αποδοχή",
+        "acceptLosersPay": "Αποδέξου: Πληρώνουν οι χαμένοι",
+        "payNow": "Πληρωμή τώρα",
+        "closed": "Αυτή η πρόταση έκλεισε.",
+        "youAccepted": "Αποδέχτηκες",
+        "bothCaptains": "Πρέπει να αποδεχτούν και οι δύο αρχηγοί",
+        "openTeamLabel": "Άνοιξε {name}"
+      },
+      "find": {
+        "pickBooking": "Διάλεξε κράτηση",
+        "searching": "Αναζήτηση",
+        "captainFirst": "Γίνε πρώτα αρχηγός ομάδας για να βρεις αντίπαλο.",
+        "findOpponent": "Βρες αντίπαλο",
+        "change": "Αλλαγή",
+        "changePlayAs": "Άλλαξε ομάδα",
+        "stopLooking": "Σταμάτα την αναζήτηση",
+        "offerOut": "Η πρόταση στάλθηκε",
+        "noneLeft": "Ψάχνουμε ακόμα ομάδα στο επίπεδό σου.",
+        "posted": "Δημοσιεύτηκε",
+        "post": "Δημοσίευσέ το",
+        "widen": "Διεύρυνση σε ±2",
+        "opponentFound": "Βρέθηκε αντίπαλη ομάδα",
+        "openBooking": "Άνοιξε την κράτηση"
+      },
+      "browse": {
+        "title": "Ομάδες για αγώνα",
+        "search": "Αναζήτηση ομάδων",
+        "empty": "Καμία ομάδα δεν ψάχνει αγώνα.",
+        "refresh": "Ανανέωση",
+        "challenged": "Στάλθηκε πρόκληση",
+        "rowLabel": "{name}. {facts}"
+      },
+      "filter": {
+        "title": "Φίλτρα",
+        "seeResults": "Δες αποτελέσματα",
+        "reset": "Επαναφορά",
+        "format": "Μορφή",
+        "area": "Περιοχή",
+        "day": "Ημέρα",
+        "levelFrom": "Επίπεδο από",
+        "levelTo": "Επίπεδο έως"
+      },
+      "challenge": {
+        "challenge": "Προκάλεσε",
+        "viewTeam": "Δες την ομάδα",
+        "yourBooking": "Η κράτησή σου"
+      },
+      "looking": {
+        "title": "Αναζήτηση αγώνων",
+        "edit": "Επεξεργασία",
+        "save": "Αποθήκευση",
+        "formats": "Μορφές",
+        "cities": "Πόλεις",
+        "venues": "Γήπεδα",
+        "days": "Ημέρες",
+        "time": "Ώρα"
+      },
+      "schedule": {
+        "pickDate": "Διάλεξε ημερομηνία",
+        "date": "Ημερομηνία",
+        "within_one": "Μέσα στην επόμενη {count} ημέρα.",
+        "within_other": "Μέσα στις επόμενες {count} ημέρες.",
+        "kickoffTime": "Ώρα έναρξης",
+        "time": "Ώρα",
+        "whichPitch": "Ποιο γήπεδο;",
+        "venue": "Γήπεδο",
+        "title": "Αγώνας με {name}",
+        "propose": "Στείλε πρόταση",
+        "theyProposed": "Πρότειναν {day} στις {time}, {venue}.",
+        "aPitch": "ένα γήπεδο",
+        "agree": "Συμφώνησε",
+        "loadPitches": "Δεν ήταν δυνατή η φόρτωση των γηπέδων.",
+        "theyProposedShort": "Πρότειναν {day} στις {time}",
+        "notScheduled": "Δεν έχει προγραμματιστεί ακόμα",
+        "rowLabel": "{title}. Προγραμμάτισε",
+        "schedule": "Προγραμμάτισε",
+        "loadFixtures": "Δεν ήταν δυνατή η φόρτωση των αγώνων.",
+        "captainFirst": "Γίνε αρχηγός ομάδας για να προγραμματίσεις αγώνες.",
+        "nothing": "Δεν υπάρχει κάτι για προγραμματισμό τώρα."
+      }
+    },
+    "profile": {
+      "tryAgain": "Δοκίμασε ξανά",
+      "top": {
+        "setStartingLevel": "Όρισε αρχικό επίπεδο",
+        "noLevel": "Δεν υπάρχει επίπεδο ακόμα",
+        "provisional": "Προσωρινό",
+        "levelLabel": "Επίπεδο {level}, {right}",
+        "levelProvisionalLabel": "Επίπεδο {level}, προσωρινό, {right}",
+        "ofMax": "από {max}",
+        "change": "από {max} · {arrow}{change} αυτόν τον μήνα",
+        "changeUpLabel": "από {max} · άνοδος {change} αυτόν τον μήνα",
+        "changeDownLabel": "από {max} · πτώση {change} αυτόν τον μήνα",
+        "addArea": "Πρόσθεσε την περιοχή μου",
+        "followers_one": "Ακόλουθοι: {count}",
+        "followers_other": "Ακόλουθοι: {count}",
+        "following": "Ακολουθεί: {n}"
+      },
+      "season": {
+        "allFormats": "Όλες οι μορφές",
+        "changeFormatLabel": "{format}, άλλαξε μορφή",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση αυτής της σεζόν.",
+        "avgRating": "Μέση βαθμολογία",
+        "wins": "Νίκες",
+        "motm": "Αστέρι του αγώνα",
+        "totw": "Ομάδα της εβδομάδας",
+        "showedUp": "Παρουσία"
+      },
+      "teams": {
+        "title": "Οι ομάδες μου",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των ομάδων σου.",
+        "roleCity": "{role} · {city}",
+        "rowLabel": "{name}, {details}"
+      },
+      "recent": {
+        "title": "Πρόσφατοι αγώνες",
+        "allGames": "Όλοι οι αγώνες",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των πρόσφατων αγώνων.",
+        "ratingLabel": "Βαθμολογία {rating}",
+        "rowLabel": "{team} {score} {opponent}, {where}",
+        "rowWithGoalsLabel": "{team} {score} {opponent}, {where}, {goals}",
+        "goals": "{n} Γκ",
+        "assists": "{n} Ασ",
+        "pickup": "Ανοιχτός αγώνας",
+        "teamGame": "Αγώνας ομάδων"
+      },
+      "people": {
+        "teammates": "Κορυφαίοι συμπαίκτες",
+        "venues": "Γήπεδα που έπαιξες",
+        "games_one": "{count} αγώνας",
+        "games_other": "{count} αγώνες",
+        "together_one": "{count} αγώνας μαζί",
+        "together_other": "{count} αγώνες μαζί",
+        "teammatesLoadFailed": "Δεν ήταν δυνατή η φόρτωση των συμπαικτών σου.",
+        "teammatesEmpty": "Παίξε έναν επιβεβαιωμένο αγώνα για να δεις συμπαίκτες"
+      },
+      "follow": {
+        "stopHint": "Σταματούν οι ειδοποιήσεις για {name}",
+        "startHint": "Λάβε ειδοποιήσεις για {name}"
+      },
+      "matches": {
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των πρόσφατων αγώνων.",
+        "empty": "Δεν υπάρχουν επιβεβαιωμένοι αγώνες ακόμα"
+      },
+      "streaks": {
+        "title": "Σερί",
+        "weeksInARow": "Εβδομάδες στη σειρά",
+        "best": "Καλύτερο",
+        "figureLabel": "{label} {weeks}",
+        "weeks_one": "{count} εβδομάδα",
+        "weeks_other": "{count} εβδομάδες",
+        "earnedLabel": "{badge} σήμα σερί, κερδισμένο",
+        "greyedLabel": "{badge} σήμα σερί, κερδισμένο, έγχρωμο με Premium",
+        "lockedLabel": "{badge} σήμα σερί, {weeks} στη σειρά",
+        "goPremium": "Γίνε Premium για να ξεκλειδώσεις τα σήματα σερί",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση του σερί σου."
+      },
+      "day": {
+        "filter": "Φίλτρο",
+        "filterCount": "Φίλτρο ({n})",
+        "filterOnLabel_one": "Φίλτρο, {count} ενεργό",
+        "filterOnLabel_other": "Φίλτρο, {count} ενεργά",
+        "previousDayLabel": "Προηγούμενη μέρα",
+        "nextDayLabel": "Επόμενη μέρα",
+        "pickDayLabel": "{day}, διάλεξε μέρα",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των αγώνων.",
+        "empty": "Δεν υπάρχουν αγώνες",
+        "showNextDay": "Δείξε την επόμενη μέρα",
+        "pickDay": "Διάλεξε μέρα",
+        "showMatches": "Δείξε αγώνες",
+        "clear": "Καθαρισμός",
+        "all": "Όλες"
+      },
+      "venues": {
+        "recent": "Πρόσφατα",
+        "most": "Πιο συχνά",
+        "least": "Πιο σπάνια",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των γηπέδων σου.",
+        "empty": "Παίξε έναν επιβεβαιωμένο αγώνα για να δεις τα γήπεδά σου",
+        "sortLabel": "Ταξινόμηση γηπέδων"
+      },
+      "sections": {
+        "recentMatches": "Πρόσφατοι αγώνες",
+        "viewLeaderboards": "Δες τις κατατάξεις"
+      },
+      "hero": {
+        "backLabel": "Πίσω: {label}"
+      }
+    },
+    "rankings": {
+      "leaderboards": {
+        "title": "Κατατάξεις",
+        "boards": {
+          "goals": "Σκόρερ",
+          "motm": "Αστέρι του αγώνα",
+          "winRate": "Ποσοστό νικών"
+        },
+        "boardsLabel": "Κατάταξη",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των κατατάξεων.",
+        "startsAt_one": "Ξεκινά με {count} επιβεβαιωμένο αγώνα σε γήπεδο φέτος",
+        "startsAt_other": "Ξεκινά με {count} επιβεβαιωμένους αγώνες σε γήπεδο φέτος",
+        "none": "Δεν υπάρχουν κατατάξεις ακόμα",
+        "city": "Πόλη",
+        "venue": "Γήπεδο",
+        "captionMin": "{year} · άτομα με {min} ή περισσότερους επιβεβαιωμένους αγώνες εδώ",
+        "captionAll": "{year} · όλα τα άτομα με επιβεβαιωμένο αγώνα εδώ"
+      },
+      "list": {
+        "games_one": "{count} αγώνας",
+        "games_other": "{count} αγώνες",
+        "goals_one": "{count} γκολ",
+        "goals_other": "{count} γκολ",
+        "awards_one": "{count} βραβείο",
+        "awards_other": "{count} βραβεία",
+        "winRate": "{pct}%",
+        "rowLabel": "{rank}. {name}, {value}",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση της κατάταξης.",
+        "emptyMin_one": "Δεν υπάρχουν ακόμα άτομα με {count} επιβεβαιωμένο αγώνα εδώ φέτος",
+        "emptyMin_other": "Δεν υπάρχουν ακόμα άτομα με {count} επιβεβαιωμένους αγώνες εδώ φέτος",
+        "empty": "Δεν υπάρχουν ακόμα επιβεβαιωμένοι αγώνες εδώ φέτος"
+      },
+      "season": {
+        "tiles": {
+          "games": "Αγώνες",
+          "winRate": "Ποσοστό νικών",
+          "wdl": "Ν-Ι-Η",
+          "goals": "Γκολ",
+          "assists": "Ασίστ",
+          "motm": "Αστέρι του αγώνα",
+          "avgRating": "Μέση βαθμολογία",
+          "played": "Αγώνες",
+          "goalsFor": "Γκολ υπέρ",
+          "goalsAgainst": "Γκολ κατά",
+          "cleanSheets": "Ανέπαφη εστία",
+          "bestRun": "Καλύτερο σερί"
+        },
+        "record": {
+          "played": "Α",
+          "won": "Ν",
+          "drawn": "Ι",
+          "lost": "Η"
+        },
+        "spoken": {
+          "played": "Αγώνες",
+          "won": "Νίκες",
+          "drawn": "Ισοπαλίες",
+          "lost": "Ήττες"
+        },
+        "wins_one": "{count} νίκη",
+        "wins_other": "{count} νίκες",
+        "ringLabel": "{label} {value}",
+        "levelYear": "Επίπεδο από {from} σε {to} φέτος",
+        "levelSoFar": "Επίπεδο από {from} σε {to} μέχρι τώρα",
+        "thisYear": "Φέτος",
+        "allTime": "Συνολικά",
+        "picker": "Σεζόν",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των στατιστικών της σεζόν.",
+        "empty": "Δεν υπάρχουν ακόμα επιβεβαιωμένοι αγώνες αυτή τη σεζόν"
+      },
+      "headToHead": {
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση των μεταξύ τους αγώνων.",
+        "never": "{team} και {opponent} δεν έχουν παίξει ακόμα μεταξύ τους",
+        "played": "Αγώνες",
+        "won": "Νίκες",
+        "drawn": "Ισοπαλίες",
+        "lost": "Ήττες",
+        "goals": "Γκολ",
+        "statLabel": "{label} {value}",
+        "last_one": "Τελευταία αναμέτρηση",
+        "last_other": "Τελευταίες {count} αναμετρήσεις",
+        "meetingLabel": "{date}, {result}, {score}"
+      },
+      "power": {
+        "rowLabel": "{rank}, {team}, {move}, {results}, {points}",
+        "rowLabelNoResults": "{rank}, {team}, {move}, {points}",
+        "points_one": "{count} πόντος",
+        "points_other": "{count} πόντοι",
+        "hideGames": "Κρύβει τους αγώνες",
+        "showGames": "Δείχνει τους αγώνες",
+        "openTeam": "Άνοιξε: {team}",
+        "gameLabel": "{line}. Ανοίγει: {opponent}",
+        "gamesFailed": "Δεν ήταν δυνατή η φόρτωση των αγώνων.",
+        "loadFailed": "Δεν ήταν δυνατή η φόρτωση της κατάταξης.",
+        "empty": "Δεν υπάρχουν ακόμα ομάδες στην κατάταξη",
+        "seeTotw": "Δες την Ομάδα της εβδομάδας",
+        "moveNew": "νέα",
+        "moveNone": "χωρίς αλλαγή",
+        "moveUp": "άνοδος {n}",
+        "moveDown": "πτώση {n}",
+        "categories": {
+          "nonLeague": "Εκτός πρωταθλήματος",
+          "league": "Πρωτάθλημα",
+          "tournament": "Τουρνουά",
+          "knockout": "Νοκ άουτ",
+          "match": "Αγώνας"
+        },
+        "beat": "Νίκη επί {opponent} {score} · {category}",
+        "lostTo": "Ήττα από {opponent} {score} · {category}",
+        "drewWith": "Ισοπαλία με {opponent} {score} · {category}",
+        "expected": "Αναμενόμενο ποσοστό νίκης {pct}%",
+        "spoken": {
+          "won": "νίκη",
+          "drew": "ισοπαλία",
+          "lost": "ήττα"
+        }
+      },
+      "header": {
+        "label": "Κατατάξεις",
+        "totw": "Ομάδα της εβδομάδας",
+        "power": "Power Ranking",
+        "howPicked": "Πώς επιλέγεται",
+        "howWorks": "Πώς λειτουργεί"
+      },
+      "sheets": {
+        "picked": {
+          "premium": "Επιλέγονται μόνο μέλη του Futty Premium",
+          "rating": "Η καλύτερη μέση βαθμολογία της εβδομάδας",
+          "places": "Η θέση στην ομάδα βγαίνει από τα γκολ, όχι από τη θέση παιχνιδιού",
+          "friendly": "Τα φιλικά δεν μετράνε"
+        },
+        "works": {
+          "start": "Όλες οι ομάδες ξεκινούν από 1000",
+          "stronger": "Μια νίκη επί πιο δυνατής ομάδας δίνει περισσότερους πόντους",
+          "leagues": "Πρωταθλήματα και τουρνουά μετράνε περισσότερο από αγώνες εκτός πρωταθλήματος",
+          "appears": "Μια ομάδα εμφανίζεται μετά από 3 αγώνες",
+          "friendly": "Τα φιλικά δεν μετράνε"
+        }
+      },
+      "rating": "Βαθμολογία {rating}",
+      "totw": {
+        "general": "Γενική",
+        "league": "Πρωτάθλημα",
+        "nonLeagueGames": "{format} · αγώνες εκτός πρωταθλήματος",
+        "leagueGames": "{format} · αγώνες πρωταθλήματος",
+        "weekSameMonth": "{startDay}–{end}",
+        "weekAcross": "{start} – {end}",
+        "slots": {
+          "gk": "Τέρμα",
+          "def": "Άμυνα",
+          "mid": "Κέντρο",
+          "fwd": "Επίθεση"
+        },
+        "goalsShort": "{n} Γκ",
+        "assistsShort": "{n} Ασ",
+        "goalsAndAssists": "{goals} · {assists}",
+        "cleanSheets_one": "{count} ανέπαφη εστία",
+        "cleanSheets_other": "{count} ανέπαφες εστίες",
+        "games_one": "{count} αγώνας",
+        "games_other": "{count} αγώνες",
+        "goals_one": "{count} γκολ",
+        "goals_other": "{count} γκολ",
+        "assists_one": "{count} ασίστ",
+        "assists_other": "{count} ασίστ",
+        "lineBoth": "{games} · {goals}, {assists}",
+        "lineOne": "{games} · {tally}"
+      },
+      "tryAgain": "Δοκίμασε ξανά"
+    }
   }
 }

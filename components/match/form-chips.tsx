@@ -8,6 +8,7 @@ import { FormBadge } from '@/components/ui/form-badge';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { FormResult } from '@/lib/match/types';
 
@@ -16,24 +17,19 @@ const FORM_LENGTH = 5;
 const PILL_HEIGHT = space.lg + space.sm;
 const PILL_WIDTH = space.lg + space.sm;
 
-const looks: Record<FormResult, { label: string; spoken: string }> = {
-  W: { label: 'W', spoken: 'won' },
-  D: { label: 'D', spoken: 'drew' },
-  L: { label: 'L', spoken: 'lost' },
-  L_forfeit: { label: 'L (forfeit)', spoken: 'lost by forfeit' },
-};
-
+/** "W", or "L (forfeit)"; in Greek «Ν», «Η (άνευ αγώνα)». N4b-5c: read when shown. */
 export function formLabel(result: FormResult): string {
-  return looks[result].label;
+  return t(`stats.teams.form.${result}`);
 }
 
+/** What VoiceOver says: "won", "lost by forfeit". */
 export function spokenForm(result: FormResult): string {
-  return looks[result].spoken;
+  return t(`stats.teams.form.spoken.${result}`);
 }
 
 export function FormChip({ result }: { result: FormResult }) {
-  const { label, spoken } = looks[result];
-  return <FormBadge testID="form-chip" result={result} label={label} accessibilityLabel={spoken} />;
+  useTranslation();
+  return <FormBadge testID="form-chip" result={result} label={formLabel(result)} accessibilityLabel={spokenForm(result)} />;
 }
 
 export type FormChipsProps = {
@@ -46,6 +42,7 @@ export type FormChipsProps = {
 
 export function FormChips({ form, loading = false, error = false, onRetry }: FormChipsProps) {
   const styles = useStyles();
+  useTranslation();
   if (loading) {
     return (
       <View style={styles.row}>
@@ -59,16 +56,16 @@ export function FormChips({ form, loading = false, error = false, onRetry }: For
     return (
       <View style={styles.row}>
         <Text variant="callout" tone="danger">
-          Couldn&apos;t load form
+          {t('stats.teams.form.loadError')}
         </Text>
-        {onRetry ? <Button label="Try again" variant="plain" onPress={onRetry} /> : null}
+        {onRetry ? <Button label={t('match.tryAgain')} variant="plain" onPress={onRetry} /> : null}
       </View>
     );
   }
   if (form.length === 0) {
     return (
       <Text variant="callout" tone="inkMuted">
-        No confirmed matches yet
+        {t('stats.teams.form.none')}
       </Text>
     );
   }
@@ -76,7 +73,7 @@ export function FormChips({ form, loading = false, error = false, onRetry }: For
   return (
     <View
       accessible
-      accessibilityLabel={`Form: ${shown.map(spokenForm).join(', ')}`}
+      accessibilityLabel={t('stats.teams.form.spokenAll', { results: shown.map(spokenForm).join(', ') })}
       style={styles.row}>
       {shown.map((result, i) => (
         <FormChip key={i} result={result} />

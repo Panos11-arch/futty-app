@@ -6,6 +6,8 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { Chip, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { PITCH_FORMATS } from '@/lib/booking';
+import { useTranslation } from '@/lib/i18n';
+import { areaLabel, formatLabel } from '@/lib/match/league-directory';
 import { ISO_DAYS, LEVEL_MAX, LEVEL_MIN, type BrowseFilters } from '@/lib/match/opponent';
 import { makeStyles } from '@/lib/theme';
 
@@ -22,6 +24,7 @@ const LEVELS = Array.from({ length: LEVEL_MAX - LEVEL_MIN + 1 }, (_, i) => LEVEL
 
 export function BrowseFilterSheet({ visible, onClose, value, cities, onApply }: BrowseFilterSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [draft, setDraft] = useState<BrowseFilters>(value);
   useEffect(() => {
@@ -37,30 +40,30 @@ export function BrowseFilterSheet({ visible, onClose, value, cities, onApply }: 
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Filter"
+      title={t('stats.opponent.filter.title')}
       // R5a fix 5: a drag over the filters scrolls them and never closes the sheet.
       closeOnSwipe="handle"
-      primaryAction={{ label: 'See results', onPress: () => onApply(draft), testID: 'browse-teams-see-results' }}
-      secondaryAction={{ label: 'Reset', onPress: () => onApply({}), testID: 'browse-teams-reset' }}>
+      primaryAction={{ label: t('stats.opponent.filter.seeResults'), onPress: () => onApply(draft), testID: 'browse-teams-see-results' }}
+      secondaryAction={{ label: t('stats.opponent.filter.reset'), onPress: () => onApply({}), testID: 'browse-teams-reset' }}>
       <ScrollView style={{ maxHeight: height * SHEET_SHARE }} contentContainerStyle={styles.sections}>
-        <Section title="Format">
+        <Section title={t('stats.opponent.filter.format')}>
           {PITCH_FORMATS.map((f) => (
-            <Chip key={f} label={f} selected={draft.format === f} onPress={() => toggle('format', f)} testID={`browse-teams-format-${f}`} />
+            <Chip key={f} label={formatLabel(f)} selected={draft.format === f} onPress={() => toggle('format', f)} testID={`browse-teams-format-${f}`} />
           ))}
         </Section>
         {cities.length > 0 ? (
-          <Section title="Area">
+          <Section title={t('stats.opponent.filter.area')}>
             {cities.map((c) => (
-              <Chip key={c} label={c} selected={draft.city === c} onPress={() => toggle('city', c)} testID={`browse-teams-city-${c}`} />
+              <Chip key={c} label={areaLabel(c)} selected={draft.city === c} onPress={() => toggle('city', c)} testID={`browse-teams-city-${c}`} />
             ))}
           </Section>
         ) : null}
-        <Section title="Day">
+        <Section title={t('stats.opponent.filter.day')}>
           {ISO_DAYS.map((d) => (
             <Chip key={d.day} label={d.label} selected={draft.day === d.day} onPress={() => toggle('day', d.day)} testID={`browse-teams-day-${d.day}`} />
           ))}
         </Section>
-        <Section title="Level from">
+        <Section title={t('stats.opponent.filter.levelFrom')}>
           {LEVELS.map((l) => (
             <Chip
               key={l}
@@ -73,7 +76,7 @@ export function BrowseFilterSheet({ visible, onClose, value, cities, onApply }: 
             />
           ))}
         </Section>
-        <Section title="Level to">
+        <Section title={t('stats.opponent.filter.levelTo')}>
           {LEVELS.map((l) => (
             <Chip
               key={l}

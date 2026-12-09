@@ -11,6 +11,7 @@ import { ChallengeSheet } from '@/components/match/opponent/challenge-sheet';
 import { fetchPlayAsTeams, inviteOpposition, type PlayAsTeam } from '@/lib/booking-opposition';
 import { useLoad, type LoadState } from '@/lib/booking-search';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import {
   browseLookingTeams,
   fetchCityCentres,
@@ -20,6 +21,7 @@ import {
 } from '@/lib/match/opponent';
 
 export default function BrowseTeamsScreen() {
+  const { t } = useTranslation();
   const { bookingId: param = '' } = useLocalSearchParams<{ bookingId: string }>();
   const [filters, setFilters] = useState<BrowseFilters>({});
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -49,7 +51,8 @@ export default function BrowseTeamsScreen() {
     setTeam(t);
     setOpen(true);
     const choices = all.filter((b) => t.formats.includes(b.format));
-    const preset = choices.find((b) => b.booking_id === param) ?? (choices.length === 1 ? choices[0] : null);
+    const single = choices.length === 1;
+    const preset = choices.find((b) => b.booking_id === param) ?? (single ? choices[0] : null);
     setBookingId(preset?.booking_id ?? null);
   }
 
@@ -86,7 +89,7 @@ export default function BrowseTeamsScreen() {
       return;
     }
     haptic.success();
-    setChallenged((s) => new Set(s).add(team.team_id));
+    setChallenged((done) => new Set(done).add(team.team_id));
     setOpen(false);
   }
 
@@ -97,7 +100,7 @@ export default function BrowseTeamsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Browse teams' }} />
+      <Stack.Screen options={{ title: t('stats.opponent.browse.title') }} />
       <BrowseTeamsView
         teams={teams.state}
         filters={filters}

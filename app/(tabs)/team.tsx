@@ -44,11 +44,15 @@ import { useMyTeams } from '@/lib/use-my-teams';
 import { useProfile } from '@/lib/use-profile';
 import { avatarLook } from '@/lib/avatar';
 import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
+import { i18n, t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
+import { cityLabel } from '@/lib/player-card';
 
+/** "Captain", "Substitute" or "Player", in the player's language. */
 function roleLabel(role: string) {
-  if (role === 'captain') return 'Captain';
-  if (role === 'substitute') return 'Substitute';
-  return 'Player';
+  if (role === 'captain') return t('profile.roles.captain');
+  if (role === 'substitute') return t('profile.roles.substitute');
+  return t('profile.roles.player');
 }
 
 /** R4c (Futty Redesign 2): a stat as a ring, not a tile; the wrapper speaks it as before. */
@@ -68,28 +72,31 @@ function ringSizeFor(numberWidth: number) {
 }
 
 function StatTile({
-  label,
+  word,
   value,
   tone = 'neutral',
   size,
 }: {
-  label: string;
+  /** The stat's key in the words files. Its testIDs keep the English word ("team-stat-Played"). */
+  word: string;
   value: string | number;
   tone?: StatRingTone;
   size: number;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const label = t(word);
+  const id = i18n.t(word, { lng: 'en' });
   return (
     <View
       style={[styles.statTile, { width: size }]}
       accessible
-      accessibilityLabel={`${label} ${value}`}
-      testID={`team-stat-${label}`}>
+      accessibilityLabel={t('stats.teams.team.statSpoken', { label, value })}
+      testID={`team-stat-${id}`}>
       <View
         testID="stat-ring-circle"
         style={[styles.ring, { width: size, height: size, borderRadius: size / 2, borderColor: colors[RING_TONES[tone]] }]}>
-        <Text variant="number" tabular testID={`team-stat-number-${label}`} style={styles.centred}>
+        <Text variant="number" tabular testID={`team-stat-number-${id}`} style={styles.centred}>
           {String(value)}
         </Text>
       </View>
@@ -103,6 +110,7 @@ function StatTile({
 /** The card's rings, sized by a hidden "99999" measured at the current text size. */
 function TeamStatRings({ team, winRate }: { team: Team; winRate: number | null }) {
   const styles = useStyles();
+  useTranslation();
   const [numberWidth, setNumberWidth] = useState(0);
   const size = ringSizeFor(numberWidth);
   return (
@@ -117,23 +125,25 @@ function TeamStatRings({ team, winRate }: { team: Team; winRate: number | null }
         style={styles.probe}>
         {WIDEST_NUMBER}
       </Text>
-      <StatTile label="Played" value={team.played} tone="info" size={size} />
-      <StatTile label="Won" value={team.won} tone="green" size={size} />
-      <StatTile label="Drawn" value={team.drawn} size={size} />
-      <StatTile label="Lost" value={team.lost} size={size} />
-      <StatTile label="Goals" value={team.goals} tone="info" size={size} />
-      <StatTile label="XP" value={team.xp} tone="warning" size={size} />
-      {winRate !== null ? <StatTile label="Win rate" value={`${winRate}%`} tone="green" size={size} /> : null}
+      <StatTile word="stats.teams.team.stats.played" value={team.played} tone="info" size={size} />
+      <StatTile word="stats.teams.team.stats.won" value={team.won} tone="green" size={size} />
+      <StatTile word="stats.teams.team.stats.drawn" value={team.drawn} size={size} />
+      <StatTile word="stats.teams.team.stats.lost" value={team.lost} size={size} />
+      <StatTile word="profile.stats.goals" value={team.goals} tone="info" size={size} />
+      <StatTile word="stats.teams.team.stats.xp" value={team.xp} tone="warning" size={size} />
+      {winRate !== null ? (
+        <StatTile word="profile.stats.winRate" value={t('stats.teams.team.percent', { value: winRate })} tone="green" size={size} />
+      ) : null}
     </View>
   );
 }
 
-const memberName = (member: RosterMember) => member.full_name || member.username || 'Player';
+const memberName = (member: RosterMember) => member.full_name || member.username || t('match.player');
 
-/** S20A: the confirm sheet's button for leaving or deleting the team. */
+/** S20A: the confirm sheet's button for leaving or deleting the team (words read when shown). */
 const CONFIRM = {
-  leave: { label: 'Leave team', testID: 'team-leave-confirm' },
-  delete: { label: 'Delete team', testID: 'team-delete-confirm' },
+  leave: { labelKey: 'stats.teams.team.leave', testID: 'team-leave-confirm' },
+  delete: { labelKey: 'stats.teams.team.delete', testID: 'team-delete-confirm' },
 } as const;
 
 type PendingState = { status: 'loading' } | { status: 'error'; message: string } | { status: 'ready'; invites: PendingTeamInvite[] };
@@ -146,16 +156,17 @@ function PendingInvites({ state, onRetry, onCancel }: {
 }) {
   const styles = useStyles();
   const openPlayer = useOpenPlayer();
+  useTranslation();
   if (state.status === 'loading' || (state.status === 'ready' && state.invites.length === 0)) return null;
   return (
     <View style={styles.section}>
-      <SectionHeader title="Pending" />
+      <SectionHeader title={t('ui.status.pending')} />
       {state.status === 'error' ? (
         <View style={styles.inline}>
           <Text variant="callout" tone="danger">
             {state.message}
           </Text>
-          <Button label="Try again" variant="plain" onPress={onRetry} testID="team-pending-retry" />
+          <Button label={t('match.tryAgain')} variant="plain" onPress={onRetry} testID="team-pending-retry" />
         </View>
       ) : (
         <View style={styles.rows}>
@@ -172,7 +183,7 @@ function PendingInvites({ state, onRetry, onCancel }: {
                     icon="xmark"
                     tone="inkMuted"
                     onPress={() => onCancel(invite)}
-                    accessibilityLabel={`Cancel invite to ${invite.name}`}
+                    accessibilityLabel={t('stats.teams.team.cancelInvite', { name: invite.name })}
                     testID={`team-invite-cancel-${invite.invite_id}`}
                   />
                 }
@@ -207,6 +218,7 @@ function TeamDetail({
   boxes?: AddBoxes;
 }) {
   const styles = useStyles();
+  useTranslation();
   const openPlayer = useOpenPlayer();
   const myProfile = useProfile();
   const { user } = useAuth();
@@ -314,13 +326,13 @@ function TeamDetail({
         <Pressable
           testID="team-header-open"
           accessibilityRole="link"
-          accessibilityLabel={`Open ${team.name}`}
+          accessibilityLabel={t('stats.teams.team.open', { name: team.name })}
           onPress={() => router.push(teamHref(team.id))}
           style={({ pressed }) => [styles.teamHeader, pressed && styles.pressed]}>
           <TeamBadge name={team.name} kitColour={team.kit_colour} size={space.xxl + space.lg} />
           <View style={styles.flex}>
             <Text variant="headline">{team.name}</Text>
-            <StatusPill label={team.city ?? 'No city set'} size="sm" testID="team-city" />
+            <StatusPill label={team.city ? cityLabel(team.city) : t('stats.teams.team.noCity')} size="sm" testID="team-city" />
           </View>
         </Pressable>
 
@@ -332,14 +344,18 @@ function TeamDetail({
 
       <View style={styles.section}>
         <SectionHeader
-          title={`Roster (${team.roster_size} ${team.substitute_slots > 0 ? `+ ${team.substitute_slots} subs` : ''})`}
+          title={
+            team.substitute_slots > 0
+              ? tCount('stats.teams.team.rosterSubs', team.substitute_slots, { size: team.roster_size })
+              : t('stats.teams.team.roster', { size: team.roster_size })
+          }
         />
 
         {error ? (
           <Banner
             tone="danger"
-            message="Could not load roster."
-            action={{ label: 'Try again', onPress: loadRoster }}
+            message={t('stats.teams.team.rosterError')}
+            action={{ label: t('match.tryAgain'), onPress: loadRoster }}
           />
         ) : null}
         {!roster && !error ? (
@@ -381,7 +397,7 @@ function TeamDetail({
 
         {roster ? (
           <Button
-            label={showRoster ? 'Hide team' : 'View team'}
+            label={showRoster ? t('stats.teams.team.hideTeam') : t('stats.teams.team.viewTeam')}
             variant="secondary"
             size="sm"
             onPress={() => setShowRoster((v) => !v)}
@@ -408,7 +424,7 @@ function TeamDetail({
                         {canAct ? (
                           <IconButton
                             icon="ellipsis"
-                            accessibilityLabel={`Options for ${name}`}
+                            accessibilityLabel={t('stats.teams.team.options', { name })}
                             onPress={() => setActing(member)}
                             testID={`team-member-actions-${member.profile_id}`}
                           />
@@ -427,16 +443,16 @@ function TeamDetail({
 
       {roster ? (
         isLastMember ? (
-          <Button label="Delete team" variant="destructive" onPress={() => setConfirm('delete')} testID="team-delete" />
+          <Button label={t('stats.teams.team.delete')} variant="destructive" onPress={() => setConfirm('delete')} testID="team-delete" />
         ) : (
-          <Button label="Leave team" variant="secondary" onPress={() => setConfirm('leave')} testID="team-leave" />
+          <Button label={t('stats.teams.team.leave')} variant="secondary" onPress={() => setConfirm('leave')} testID="team-leave" />
         )
       ) : null}
 
       <Sheet visible={acting !== null} onClose={closeSheets} title={acting ? memberName(acting) : ''}>
         <View style={styles.sheetActions}>
           <Button
-            label="Make captain"
+            label={t('stats.teams.team.makeCaptain')}
             variant="secondary"
             loading={busy}
             disabled={busy}
@@ -444,7 +460,7 @@ function TeamDetail({
             testID="team-member-make-captain"
           />
           <Button
-            label="Remove"
+            label={t('stats.teams.team.remove')}
             variant="destructive"
             loading={busy}
             disabled={busy}
@@ -462,9 +478,10 @@ function TeamDetail({
       <Sheet
         visible={confirm !== null}
         onClose={closeSheets}
-        title={CONFIRM[confirm ?? 'leave'].label}
+        title={t(CONFIRM[confirm ?? 'leave'].labelKey)}
         primaryAction={{
-          ...CONFIRM[confirm ?? 'leave'],
+          label: t(CONFIRM[confirm ?? 'leave'].labelKey),
+          testID: CONFIRM[confirm ?? 'leave'].testID,
           loading: busy,
           onPress: () =>
             run(
@@ -475,7 +492,7 @@ function TeamDetail({
               },
             ),
         }}
-        secondaryAction={{ label: 'Cancel' }}>
+        secondaryAction={{ label: t('match.cancel') }}>
         <Text variant="callout" tone={actionError ? 'danger' : 'inkMuted'} accessibilityLiveRegion="polite">
           {actionError ?? team.name}
         </Text>
@@ -499,6 +516,7 @@ export function TeamContent({ teamId }: { teamId?: string }) {
 function TeamContentInner({ teamId }: { teamId?: string }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
+  useTranslation();
   const myTeams = useMyTeams();
   const [selectedId, setSelectedId] = useState<string | null>(teamId ?? null);
 
@@ -542,16 +560,16 @@ function TeamContentInner({ teamId }: { teamId?: string }) {
       {myTeams.status === 'error' ? (
         <Banner
           tone="danger"
-          message="Could not load your teams."
-          action={{ label: 'Try again', onPress: myTeams.reload }}
+          message={t('stats.teams.team.teamsError')}
+          action={{ label: t('match.tryAgain'), onPress: myTeams.reload }}
         />
       ) : null}
 
       {myTeams.status === 'ready' && teams.length === 0 ? (
         <EmptyState
           icon="person.2.fill"
-          message="You’re not on a team yet."
-          action={{ label: 'Browse leagues', onPress: () => router.push('/leagues') }}
+          message={t('stats.teams.team.noTeam')}
+          action={{ label: t('stats.teams.team.browseLeagues'), onPress: () => router.push('/leagues') }}
         />
       ) : null}
 

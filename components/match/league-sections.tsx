@@ -40,7 +40,7 @@ import {
   createTeam,
   getTeamRoster,
   ROSTER_SIZE_PRESETS,
-  TEAM_NAME_TAKEN,
+  teamNameTaken,
   useTeamNameCheck,
   type RosterMember,
   type Team,
@@ -462,7 +462,7 @@ function JoinLeagueControl({
             placeholder={t('leagues.join.teamName')}
             editable={!busy}
             maxLength={40}
-            error={nameTaken ? TEAM_NAME_TAKEN : undefined}
+            error={nameTaken ? teamNameTaken() : undefined}
           />
 
           {suggestions.length > 0 ? (

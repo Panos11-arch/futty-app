@@ -15,15 +15,20 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
+import { i18n, useTranslation } from '@/lib/i18n';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { weeksLabel, type MyStreak } from '@/lib/stats/streaks';
 import { useMyStreak } from '@/lib/stats/use-streak';
 
-export const GO_PREMIUM_BADGES = 'Go Premium to unlock streak badges';
+/** N4b-5c: read when shown, in the language shown then. */
+export function goPremiumBadges(): string {
+  return i18n.t('stats.profile.streaks.goPremium');
+}
 
 function Figure({ label, weeks, testID }: { label: string; weeks: number; testID: string }) {
+  const { t } = useTranslation();
   return (
-    <View style={styles.figure} testID={testID} accessible accessibilityLabel={`${label} ${weeksLabel(weeks)}`}>
+    <View style={styles.figure} testID={testID} accessible accessibilityLabel={t('stats.profile.streaks.figureLabel', { label, weeks: weeksLabel(weeks) })}>
       <Text variant="title" tabular>
         {String(weeks)}
       </Text>
@@ -43,14 +48,15 @@ export function StreakCardView({
   onRetry: () => void;
   onGoPremium: () => void;
 }) {
+  const { t } = useTranslation();
   if (state.status === 'error') {
     return (
-      <Banner tone="danger" message="Couldn’t load your streak." action={{ label: 'Try again', onPress: onRetry }} />
+      <Banner tone="danger" message={t('stats.profile.streaks.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
     );
   }
   return (
     <View style={styles.section} testID="streak-card">
-      <SectionHeader title="Streak" />
+      <SectionHeader title={t('stats.profile.streaks.title')} />
       <Card>
         {state.status === 'loading' || !state.streak ? (
           <View testID="streak-card-loading">
@@ -59,8 +65,8 @@ export function StreakCardView({
         ) : (
           <View style={styles.body}>
             <View style={styles.figures}>
-              <Figure label="Weeks in a row" weeks={state.streak.current} testID="streak-current" />
-              <Figure label="Best" weeks={state.streak.best} testID="streak-best" />
+              <Figure label={t('stats.profile.streaks.weeksInARow')} weeks={state.streak.current} testID="streak-current" />
+              <Figure label={t('stats.profile.streaks.best')} weeks={state.streak.best} testID="streak-best" />
             </View>
             <View style={styles.badges}>
               {state.streak.badges.map((b) => (
@@ -76,7 +82,7 @@ export function StreakCardView({
             </View>
             {state.streak.isPremium ? null : (
               <Text variant="callout" tone="brand" accessibilityRole="link" onPress={onGoPremium}>
-                {GO_PREMIUM_BADGES}
+                {goPremiumBadges()}
               </Text>
             )}
           </View>

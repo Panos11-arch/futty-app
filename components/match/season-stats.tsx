@@ -15,17 +15,33 @@ import { StatRing, type StatRingTone } from '@/components/ui/stat-ring';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { formatRating, type PlayerSeasonStats, type TeamSeasonStats } from '@/lib/match/stats-api';
-import { formatDecimal } from '@/lib/i18n/format';
+import { i18n, t, useTranslation } from '@/lib/i18n';
+import { formatDecimal, tCount } from '@/lib/i18n/format';
 
 export type SeasonPick = 'year' | 'all';
 
 export type SeasonStatsState<T> = { status: 'loading' } | { status: 'error'; message?: string } | { status: 'ready'; stats: T | null };
 
-/** spoken: what a screen reader says instead of a one-letter label (S22's P W D L). */
-type Tile = { label: string; value: string; spoken?: string };
+/** spoken: what a screen reader says instead of a one-letter label (S22's P W D L).
+ *  id (N4b-5c): the stat's English name, for its ring colour and testID, so
+ *  both stay the same in every language; not enumerable, so a tile still
+ *  compares as { label, value }. key: its words' key. */
+type Tile = { label: string; value: string; spoken?: string; readonly id?: string; readonly key?: string };
+
+const english = i18n.getFixedT('en');
+
+/** A tile in the language shown now; its id is the English of the same key. */
+function tile(key: string, value: string, spokenKey?: string): Tile {
+  const label = t(key);
+  const made: Tile = spokenKey === undefined ? { label, value } : { label, spoken: t(spokenKey), value };
+  Object.defineProperty(made, 'key', { value: key, enumerable: false });
+  return Object.defineProperty(made, 'id', { value: english(key), enumerable: false });
+}
+
+const idOf = (tl: Tile) => tl.id ?? tl.label;
 
 /** Each stat's ring colour: wins green, man of the match and ratings gold,
- *  games and goals blue, the rest grey (as 06 Profile's rings). */
+ *  games and goals blue, the rest grey (as 06 Profile's rings). Keyed by id. */
 const RING_TONES: Record<string, StatRingTone> = {
   'Win rate': 'green',
   W: 'green',
@@ -43,13 +59,18 @@ const RING_TONES: Record<string, StatRingTone> = {
 
 /** The stats as rings, a row that wraps, in one white card. */
 function Tiles({ tiles, testID }: { tiles: Tile[]; testID: string }) {
+  const { t } = useTranslation();
   return (
     <Card testID={`${testID}-card`}>
       <View style={styles.grid} testID={testID}>
-        {tiles.map((t) => (
+        {tiles.map((tl) => (
           // The wrapper speaks for the ring, so P W D L read as words.
-          <View key={t.label} style={styles.ring} accessible accessibilityLabel={`${t.spoken ?? t.label} ${t.value}`}>
-            <StatRing value={t.value} label={t.label} tone={RING_TONES[t.label] ?? 'neutral'} testID={`${testID}-${t.label}`} />
+          <View
+            key={idOf(tl)}
+            style={styles.ring}
+            accessible
+            accessibilityLabel={t('stats.rankings.season.ringLabel', { label: tl.spoken ?? tl.label, value: tl.value })}>
+            <StatRing value={tl.value} label={tl.label} tone={RING_TONES[idOf(tl)] ?? 'neutral'} testID={`${testID}-${idOf(tl)}`} />
           </View>
         ))}
       </View>
@@ -60,60 +81,62 @@ function Tiles({ tiles, testID }: { tiles: Tile[]; testID: string }) {
 const pct = (n: number) => `${n}%`;
 const record = (won: number, drawn: number, lost: number) => `${won}-${drawn}-${lost}`;
 
-export function playerTiles(s: PlayerSeasonStats): Tile[] {
+export function playerTiles(stats: PlayerSeasonStats): Tile[] {
   return [
-    { label: 'Games', value: String(s.appearances) },
-    { label: 'Win rate', value: pct(s.win_pct) },
-    { label: 'W-D-L', value: record(s.won, s.drawn, s.lost) },
-    { label: 'Goals', value: String(s.goals) },
-    { label: 'Assists', value: String(s.assists) },
-    { label: 'Man of the match', value: String(s.motm) },
-    { label: 'Avg rating', value: formatRating(s.average_rating) },
+    tile('stats.rankings.season.tiles.games', String(stats.appearances)),
+    tile('stats.rankings.season.tiles.winRate', pct(stats.win_pct)),
+    tile('stats.rankings.season.tiles.wdl', record(stats.won, stats.drawn, stats.lost)),
+    tile('stats.rankings.season.tiles.goals', String(stats.goals)),
+    tile('stats.rankings.season.tiles.assists', String(stats.assists)),
+    tile('stats.rankings.season.tiles.motm', String(stats.motm)),
+    tile('stats.rankings.season.tiles.avgRating', formatRating(stats.average_rating)),
   ];
 }
 
-export function teamTiles(s: TeamSeasonStats): Tile[] {
+export function teamTiles(stats: TeamSeasonStats): Tile[] {
   return [
-    { label: 'Played', value: String(s.played) },
-    { label: 'Win rate', value: pct(s.win_pct) },
-    { label: 'W-D-L', value: record(s.won, s.drawn, s.lost) },
-    { label: 'Goals for', value: String(s.goals_for) },
-    { label: 'Goals against', value: String(s.goals_against) },
-    { label: 'Clean sheets', value: String(s.clean_sheets) },
-    { label: 'Best run', value: s.longest_win_run === 1 ? '1 win' : `${s.longest_win_run} wins` },
-    { label: 'Avg rating', value: formatRating(s.average_rating) },
+    tile('stats.rankings.season.tiles.played', String(stats.played)),
+    tile('stats.rankings.season.tiles.winRate', pct(stats.win_pct)),
+    tile('stats.rankings.season.tiles.wdl', record(stats.won, stats.drawn, stats.lost)),
+    tile('stats.rankings.season.tiles.goalsFor', String(stats.goals_for)),
+    tile('stats.rankings.season.tiles.goalsAgainst', String(stats.goals_against)),
+    tile('stats.rankings.season.tiles.cleanSheets', String(stats.clean_sheets)),
+    tile('stats.rankings.season.tiles.bestRun', tCount('stats.rankings.season.wins', stats.longest_win_run)),
+    tile('stats.rankings.season.tiles.avgRating', formatRating(stats.average_rating)),
   ];
 }
 
-/** S22: the team page's record, P W D L. */
-export function teamRecordTiles(s: TeamSeasonStats): Tile[] {
+/** S22: the team page's record, P W D L (Greek Α Ν Ι Η, read in full). */
+export function teamRecordTiles(stats: TeamSeasonStats): Tile[] {
   return [
-    { label: 'P', spoken: 'Played', value: String(s.played) },
-    { label: 'W', spoken: 'Won', value: String(s.won) },
-    { label: 'D', spoken: 'Drawn', value: String(s.drawn) },
-    { label: 'L', spoken: 'Lost', value: String(s.lost) },
+    tile('stats.rankings.season.record.played', String(stats.played), 'stats.rankings.season.spoken.played'),
+    tile('stats.rankings.season.record.won', String(stats.won), 'stats.rankings.season.spoken.won'),
+    tile('stats.rankings.season.record.drawn', String(stats.drawn), 'stats.rankings.season.spoken.drawn'),
+    tile('stats.rankings.season.record.lost', String(stats.lost), 'stats.rankings.season.spoken.lost'),
   ];
 }
 
-const RECORD_LABELS = new Set(['Played', 'W-D-L']);
+/** The tiles the team page shows once, in its Record. */
+const RECORD_KEYS = new Set(['stats.rankings.season.tiles.played', 'stats.rankings.season.tiles.wdl']);
 
 /** "Level 3.0 to 3.4 this season"; nothing when the level didn't move. */
-export function levelLine(s: PlayerSeasonStats, pick: SeasonPick): string | null {
-  if (s.level_start == null || s.level_end == null) return null;
-  const when = pick === 'year' ? 'this year' : 'so far';
-  return `Level ${formatDecimal(Number(s.level_start), 1)} to ${formatDecimal(Number(s.level_end), 1)} ${when}`;
+export function levelLine(stats: PlayerSeasonStats, pick: SeasonPick): string | null {
+  if (stats.level_start == null || stats.level_end == null) return null;
+  const values = { from: formatDecimal(Number(stats.level_start), 1), to: formatDecimal(Number(stats.level_end), 1) };
+  return pick === 'year' ? t('stats.rankings.season.levelYear', values) : t('stats.rankings.season.levelSoFar', values);
 }
 
 export function SeasonPicker({ value, onChange }: { value: SeasonPick; onChange: (v: SeasonPick) => void }) {
+  const { t } = useTranslation();
   return (
     <SegmentedControl
       options={[
-        { value: 'year', label: 'This year' },
-        { value: 'all', label: 'All time' },
+        { value: 'year', label: t('stats.rankings.season.thisYear') },
+        { value: 'all', label: t('stats.rankings.season.allTime') },
       ]}
       value={value}
       onChange={onChange}
-      accessibilityLabel="Season"
+      accessibilityLabel={t('stats.rankings.season.picker')}
     />
   );
 }
@@ -129,6 +152,7 @@ function Shell<T>({
   empty: string;
   children: (stats: T) => ReactNode;
 }) {
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return (
       <Card>
@@ -139,7 +163,9 @@ function Shell<T>({
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load the season stats." action={{ label: 'Try again', onPress: onRetry }} />;
+    return (
+      <Banner tone="danger" message={t('stats.rankings.season.loadFailed')} action={{ label: t('stats.rankings.tryAgain'), onPress: onRetry }} />
+    );
   }
   if (!state.stats) return <EmptyState icon="trophy.fill" message={empty} />;
   return <>{children(state.stats)}</>;
@@ -154,13 +180,14 @@ export function PlayerSeasonStatsView({
   pick: SeasonPick;
   onRetry: () => void;
 }) {
+  useTranslation();
   return (
-    <Shell state={state} onRetry={onRetry} empty="No confirmed matches this season yet">
-      {(s) => {
-        const level = levelLine(s, pick);
+    <Shell state={state} onRetry={onRetry} empty={t('stats.rankings.season.empty')}>
+      {(stats) => {
+        const level = levelLine(stats, pick);
         return (
           <View style={styles.stack}>
-            <Tiles tiles={playerTiles(s)} testID="player-season-tiles" />
+            <Tiles tiles={playerTiles(stats)} testID="player-season-tiles" />
             {level ? (
               <Text variant="callout" tone="inkMuted">
                 {level}
@@ -183,11 +210,12 @@ export function TeamSeasonStatsView({
   /** S22: the team page shows Played and W-D-L once, in its Record. */
   omitRecord?: boolean;
 }) {
+  useTranslation();
   return (
-    <Shell state={state} onRetry={onRetry} empty="No confirmed matches this season yet">
-      {(s) => (
+    <Shell state={state} onRetry={onRetry} empty={t('stats.rankings.season.empty')}>
+      {(stats) => (
         <Tiles
-          tiles={omitRecord ? teamTiles(s).filter((t) => !RECORD_LABELS.has(t.label)) : teamTiles(s)}
+          tiles={omitRecord ? teamTiles(stats).filter((tl) => !RECORD_KEYS.has(tl.key ?? '')) : teamTiles(stats)}
           testID="team-season-tiles"
         />
       )}
@@ -197,9 +225,10 @@ export function TeamSeasonStatsView({
 
 /** S22: P W D L in one row, for the team page. */
 export function TeamRecordView({ state, onRetry }: { state: SeasonStatsState<TeamSeasonStats>; onRetry: () => void }) {
+  useTranslation();
   return (
-    <Shell state={state} onRetry={onRetry} empty="No confirmed matches this season yet">
-      {(s) => <Tiles tiles={teamRecordTiles(s)} testID="team-record-tiles" />}
+    <Shell state={state} onRetry={onRetry} empty={t('stats.rankings.season.empty')}>
+      {(stats) => <Tiles tiles={teamRecordTiles(stats)} testID="team-record-tiles" />}
     </Shell>
   );
 }

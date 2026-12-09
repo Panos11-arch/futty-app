@@ -14,6 +14,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { goalsAssistsLabel, recentGameWhere, type ProfileRecentGame } from '@/lib/match/profile-summary-api';
 import { formatScore } from '@/lib/match/score-format';
 import type { Loadable } from '@/lib/match/use-match-result';
@@ -29,12 +30,13 @@ const openTeam = (teamId: string) => router.push({ pathname: '/team-profile', pa
 
 function TeamName({ name, teamId }: { name: string; teamId: string | null }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (!teamId) return <Text variant="body">{name}</Text>;
   return (
     <Pressable
       testID="profile-recent-team"
       accessibilityRole="link"
-      accessibilityLabel={`Open ${name}`}
+      accessibilityLabel={t('match.fixtures.openTeam', { name })}
       onPress={() => openTeam(teamId)}
       hitSlop={space.sm}
       style={({ pressed }) => pressed && styles.pressed}>
@@ -47,13 +49,14 @@ function TeamName({ name, teamId }: { name: string; teamId: string | null }) {
 function RatingPill({ rating }: { rating: number }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const look = RATING_BAND_COLOURS[ratingBand(rating)];
   const shown = formatMatchRating(rating);
   return (
     <View
       testID="profile-recent-rating"
       accessible
-      accessibilityLabel={`Rating ${shown}`}
+      accessibilityLabel={t('stats.profile.recent.ratingLabel', { rating: shown })}
       style={[styles.rating, { backgroundColor: colors[look.fill] }]}>
       <IconSymbol name="star" size={STAR} color={colors[look.ink]} />
       <Text variant="callout" tabular style={{ color: colors[look.ink] }}>
@@ -67,6 +70,7 @@ const STAR = 16;
 
 function GameRow({ game }: { game: ProfileRecentGame }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const ga = goalsAssistsLabel(game.goals, game.assists);
   const score = formatScore(game.goals_for, game.goals_against);
   const where = recentGameWhere(game);
@@ -74,7 +78,13 @@ function GameRow({ game }: { game: ProfileRecentGame }) {
     <Pressable
       testID="profile-recent-row"
       accessibilityRole="button"
-      accessibilityLabel={`${game.label} ${score} ${game.opponent_label}, ${where}${ga ? `, ${ga}` : ''}`}
+      accessibilityLabel={t(ga ? 'stats.profile.recent.rowWithGoalsLabel' : 'stats.profile.recent.rowLabel', {
+        team: game.label,
+        score,
+        opponent: game.opponent_label,
+        where,
+        goals: ga,
+      })}
       onPress={() => router.push({ pathname: '/match/[id]', params: { id: game.match_id } })}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
       <ResultCircle result={game.result} />
@@ -106,14 +116,15 @@ function GameRow({ game }: { game: ProfileRecentGame }) {
 
 export function ProfileRecentGames({ state, onRetry }: ProfileRecentGamesProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (state.status === 'ready' && state.games.length === 0) return null;
   return (
     <View style={styles.section} testID="profile-recent">
       <SectionHeader
-        title="Recent games"
+        title={t('stats.profile.recent.title')}
         action={
           state.status === 'ready'
-            ? { label: 'All games', onPress: () => router.push('/previous-games'), testID: 'profile-all-games' }
+            ? { label: t('stats.profile.recent.allGames'), onPress: () => router.push('/previous-games'), testID: 'profile-all-games' }
             : undefined
         }
       />
@@ -122,7 +133,7 @@ export function ProfileRecentGames({ state, onRetry }: ProfileRecentGamesProps) 
           <SkeletonText lines={3} />
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message="Recent games couldn’t load." action={{ label: 'Try again', onPress: onRetry }} />
+        <Banner tone="danger" message={t('stats.profile.recent.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
       ) : (
         state.games.map((g) => <GameRow key={g.match_id} game={g} />)
       )}

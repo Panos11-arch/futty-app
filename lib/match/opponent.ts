@@ -9,7 +9,9 @@ import { fetchPublishableBookings, type PublishableBooking } from '@/lib/booking
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import type { FormResult } from '@/lib/match/types';
-import { formatDecimal } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
+import { formatDecimal, tCount } from '@/lib/i18n/format';
+import { areaLabel, formatLabel } from '@/lib/match/league-directory';
 
 // ---- Types (the server's shapes) -------------------------------------------
 
@@ -135,29 +137,34 @@ export type Refusal = { error: string; code: string };
 
 // Codes #281 raises that had no app line yet. Everything else uses the
 // booking lines (opposition_found, opposition_closed, accept_losers_pay…).
-const WORDS: Record<string, string> = {
-  no_side_a_team: 'Choose the team you play as first.',
-  no_search: 'No search running. Start a new one.',
-  // #290 stop_looking: side B already agreed and is paying.
-  offer_agreed: 'Too late: the other team is paying.',
-  // PR 287: Play as can't change while an offer names side A's team.
-  opponent_search_open: 'An offer is out. Wait for its answer first.',
-  offer_not_found: 'This offer has closed.',
-  offer_closed: 'This offer has closed.',
-  offer_expired: 'This offer ran out of time.',
-  invalid_city: 'Pick a place from the list.',
-  invalid_venue: 'Pick a place from the list.',
-  invalid_time_window: 'Start time must be before end time.',
-  looking_for_games_incomplete: 'Pick at least one format and one day.',
-  too_young: "Your account can't do this yet.",
-  needs_dob: 'Add your date of birth to carry on.',
-};
+// N4b-5c: their words are in the words files (stats.opponent.errors.<code>),
+// read when shown.
+//   offer_agreed: #290 stop_looking: side B already agreed and is paying.
+//   opponent_search_open: PR 287: Play as can't change while an offer names
+//   side A's team.
+const CODES = [
+  'no_side_a_team',
+  'no_search',
+  'offer_agreed',
+  'opponent_search_open',
+  'offer_not_found',
+  'offer_closed',
+  'offer_expired',
+  'invalid_city',
+  'invalid_venue',
+  'invalid_time_window',
+  'looking_for_games_incomplete',
+  'too_young',
+  'needs_dob',
+];
 
-export const OPPONENT_ERROR_CODES = Object.keys(WORDS);
+export const OPPONENT_ERROR_CODES = CODES;
 
+/** A refusal's one line. A code that isn't ours goes to the booking lines
+ *  (lib/booking-errors, N4b-4's), which stay English until N4b-4. */
 export function opponentErrorLine(code: string | undefined | null): string {
-  if (code && WORDS[code]) return WORDS[code];
-  return describeBookingErrorMessage(code ?? 'Something went wrong.');
+  if (code && CODES.includes(code)) return t(`stats.opponent.errors.${code}`);
+  return describeBookingErrorMessage(code ?? 'unknown');
 }
 
 function refusal(message: string): Refusal {
@@ -167,22 +174,22 @@ function refusal(message: string): Refusal {
 /** "Your share" as the server sent it: never computed here. */
 export function shareText(share: OfferShare): string {
   const euros = formatEuros(share.amount_cents);
-  if (share.kind === 'per_player') return `${euros} per player`;
-  if (share.kind === 'losers_pay_hold') return `${euros} hold`;
+  if (share.kind === 'per_player') return t('stats.opponent.share.perPlayer', { amount: euros });
+  if (share.kind === 'losers_pay_hold') return t('stats.opponent.share.hold', { amount: euros });
   return euros;
 }
 
 export function levelText(level: number | null, provisional: boolean): string {
   if (level == null) return '–';
   const shown = formatDecimal(level, 1);
-  return provisional ? `${shown} provisional` : shown;
+  return provisional ? t('stats.opponent.levelProvisional', { level: shown }) : shown;
 }
 
 /** "Answer within N min" from the server's expires_at; null once it's past. */
 export function answerWithinText(expiresAt: string, now: number): string | null {
   const ms = Date.parse(expiresAt) - now;
   if (!(ms > 0)) return null;
-  return `Answer within ${Math.ceil(ms / 60000)} min`;
+  return tCount('stats.opponent.answerWithin', Math.ceil(ms / 60000));
 }
 
 export type SideBWay = { mode: PayMode; title: string; amount: string; testID: string };
@@ -193,11 +200,11 @@ export type SideBWay = { mode: PayMode; title: string; amount: string; testID: s
 export function sideBWays(offer: OpponentOffer): SideBWay[] {
   const ways: SideBWay[] = [];
   if (offer.your_share_all) {
-    ways.push({ mode: 'pay_all', title: 'Pay for everyone', amount: shareText(offer.your_share_all), testID: 'opponent-offer-way-pay-all' });
+    ways.push({ mode: 'pay_all', title: t('stats.opponent.offer.payAll'), amount: shareText(offer.your_share_all), testID: 'opponent-offer-way-pay-all' });
   }
   ways.push({
     mode: 'each_pays_responsible',
-    title: 'Pay for myself',
+    title: t('stats.opponent.offer.payMine'),
     amount: shareText(offer.your_share),
     testID: 'opponent-offer-way-each-pays',
   });
@@ -205,7 +212,7 @@ export function sideBWays(offer: OpponentOffer): SideBWay[] {
 }
 
 export function sideBAcceptLabel(offer: Pick<OpponentOffer, 'losers_pay'>): string {
-  return offer.losers_pay ? 'Accept Losers pay' : 'Accept';
+  return offer.losers_pay ? t('stats.opponent.offer.acceptLosersPay') : t('stats.opponent.offer.accept');
 }
 
 // ---- Server calls ----------------------------------------------------------
@@ -355,19 +362,23 @@ export const LEVEL_MAX = 10;
 
 // ---- Days and times (ISO weekdays; times are Cyprus local, as stored) ----
 
-export const ISO_DAYS: { day: number; label: string }[] = [
-  { day: 1, label: 'Mon' },
-  { day: 2, label: 'Tue' },
-  { day: 3, label: 'Wed' },
-  { day: 4, label: 'Thu' },
-  { day: 5, label: 'Fri' },
-  { day: 6, label: 'Sat' },
-  { day: 7, label: 'Sun' },
-];
+/** The ISO weekdays, Monday first. N4b-5c: each label is read when shown
+ *  (a getter), in the language shown then. */
+export const ISO_DAYS: { day: number; readonly label: string }[] = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+  day,
+  get label() {
+    return isoDayLabel(day);
+  },
+}));
+
+/** "Mon" for 1 … "Sun" for 7, in the app's language. */
+export function isoDayLabel(day: number): string {
+  return t(`stats.opponent.days.${day}`);
+}
 
 /** "Mon, Wed" in week order; every day is "Any day". */
 export function daysText(days: number[]): string {
-  if (days.length === 0 || days.length === 7) return 'Any day';
+  if (days.length === 0 || days.length === 7) return t('leagues.events.anyDay');
   return ISO_DAYS.filter((d) => days.includes(d.day))
     .map((d) => d.label)
     .join(', ');
@@ -379,8 +390,12 @@ export function hhmm(time: string): string {
 }
 
 /** A Browse teams row's second line: city, level, formats. */
-export function lookingTeamLine(t: LookingTeam): string {
-  return [t.city, t.level == null ? null : `Level ${levelText(t.level, t.provisional)}`, t.formats.join(', ')]
+export function lookingTeamLine(team: LookingTeam): string {
+  return [
+    team.city ? areaLabel(team.city) : null,
+    team.level == null ? null : t('profile.level', { level: levelText(team.level, team.provisional) }),
+    team.formats.map(formatLabel).join(', '),
+  ]
     .filter(Boolean)
     .join(' · ');
 }
@@ -388,16 +403,18 @@ export function lookingTeamLine(t: LookingTeam): string {
 /** The filter chip: "5-a-side | Limassol | Mon | Level 4–6", or "Any team". */
 export function browseFiltersLabel(f: BrowseFilters): string {
   const parts: string[] = [];
-  if (f.format) parts.push(f.format);
-  if (f.city) parts.push(f.city);
-  if (f.day) parts.push(ISO_DAYS.find((d) => d.day === f.day)?.label ?? '');
-  if (f.levelMin != null || f.levelMax != null) parts.push(`Level ${f.levelMin ?? LEVEL_MIN}–${f.levelMax ?? LEVEL_MAX}`);
-  return parts.length > 0 ? parts.join(' | ') : 'Any team';
+  if (f.format) parts.push(formatLabel(f.format));
+  if (f.city) parts.push(areaLabel(f.city));
+  if (f.day) parts.push(isoDayLabel(f.day));
+  if (f.levelMin != null || f.levelMax != null) {
+    parts.push(t('stats.opponent.levelRange', { from: f.levelMin ?? LEVEL_MIN, to: f.levelMax ?? LEVEL_MAX }));
+  }
+  return parts.length > 0 ? parts.join(' | ') : t('stats.opponent.anyTeam');
 }
 
 /** The saved settings in one line: "5-a-side · Mon, Wed · 18:00–24:00". */
 export function lookingSummary(row: Pick<LookingForGames, 'formats' | 'days' | 'time_from' | 'time_to'>): string {
-  return [row.formats.join(', '), daysText(row.days), `${hhmm(row.time_from)}–${hhmm(row.time_to)}`].filter(Boolean).join(' · ');
+  return [row.formats.map(formatLabel).join(', '), daysText(row.days), `${hhmm(row.time_from)}–${hhmm(row.time_to)}`].filter(Boolean).join(' · ');
 }
 
 /** Saved settings that the server would accept switched on. */

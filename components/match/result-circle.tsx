@@ -7,6 +7,7 @@ import { FormChip, formLabel, spokenForm } from '@/components/match/form-chips';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, type ColorName } from '@/constants/futty-theme';
 import type { FormResult } from '@/lib/match/types';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 const LOOKS: Record<'W' | 'D' | 'L', { fill: ColorName; ink: ColorName }> = {
@@ -18,6 +19,7 @@ const LOOKS: Record<'W' | 'D' | 'L', { fill: ColorName; ink: ColorName }> = {
 export function ResultCircle({ result }: { result: FormResult }) {
   const styles = useStyles();
   const { colors, colourBlind } = useTheme();
+  useTranslation();
   if (colourBlind || result === 'L_forfeit') {
     return (
       <View style={styles.slot}>

@@ -11,7 +11,8 @@ import { LocalSvg } from 'react-native-svg/css';
 import { DISABLED_OPACITY } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { weeksLabel, type StreakBadgeKey } from '@/lib/stats/streaks';
+import { useTranslation } from '@/lib/i18n';
+import { streakBadgeName, weeksLabel, type StreakBadgeKey } from '@/lib/stats/streaks';
 
 export type StreakBadgeLook = 'colour' | 'greyed' | 'locked';
 export type StreakBadgeArtFile = 'colour' | 'greyed';
@@ -60,16 +61,19 @@ export function StreakBadgeArt({
   earned: boolean;
   inColour: boolean;
 }) {
+  const { t } = useTranslation();
   const look = streakBadgeLook(earned, inColour);
+  // N4b-5c: the glossary's tier name in the language shown now.
+  const name = streakBadgeName(badge, label);
   const file = streakBadgeArtFile(look);
   // An unknown badge from a newer server has no artwork: only its name shows.
   const asset = artwork[badge]?.[file];
   const a11y =
     look === 'colour'
-      ? `${label} streak badge, earned`
+      ? t('stats.profile.streaks.earnedLabel', { badge: name })
       : look === 'greyed'
-        ? `${label} streak badge, earned, shown in colour with Premium`
-        : `${label} streak badge, ${weeksLabel(weeks)} in a row`;
+        ? t('stats.profile.streaks.greyedLabel', { badge: name })
+        : t('stats.profile.streaks.lockedLabel', { badge: name, weeks: weeksLabel(weeks) });
   return (
     <View
       testID={`streak-badge-${badge}-${look}`}
@@ -83,7 +87,7 @@ export function StreakBadgeArt({
         <View style={styles.missing} />
       )}
       <Text variant="caption" tone={look === 'colour' ? 'ink' : 'inkMuted'}>
-        {label}
+        {name}
       </Text>
     </View>
   );

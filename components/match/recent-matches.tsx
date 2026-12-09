@@ -8,6 +8,7 @@ import { MatchRow } from '@/components/match/match-row';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { recentRowToListItem } from '@/lib/match/profile-api';
 import type { PlayerRecentMatchRow } from '@/lib/match/types';
 
@@ -17,6 +18,7 @@ export type RecentMatchesState =
   | { status: 'ready'; rows: PlayerRecentMatchRow[] };
 
 export function RecentMatches({ state, onRetry }: { state: RecentMatchesState; onRetry: () => void }) {
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return (
       <View style={styles.list}>
@@ -26,10 +28,10 @@ export function RecentMatches({ state, onRetry }: { state: RecentMatchesState; o
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load recent matches." action={{ label: 'Try again', onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.profile.matches.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />;
   }
   if (state.rows.length === 0) {
-    return <EmptyState icon="sportscourt.fill" message="No confirmed matches yet" />;
+    return <EmptyState icon="sportscourt.fill" message={t('stats.profile.matches.empty')} />;
   }
   return (
     <View style={styles.list}>

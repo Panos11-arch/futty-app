@@ -13,20 +13,23 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { formatPoints } from '@/lib/match/power-ranking-api';
 import { useTeamPowerRanking } from '@/lib/match/use-stats';
+import { useTranslation } from '@/lib/i18n';
+import { formatLabel } from '@/lib/match/league-directory';
 import { makeStyles } from '@/lib/theme';
 
 export function TeamPowerRanking({ teamId }: { teamId: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const ranking = useTeamPowerRanking(teamId);
   if (ranking.status === 'loading') return null;
   if (ranking.status === 'ready' && ranking.rows.length === 0) return null;
   return (
     <View style={styles.section} testID="team-power-ranking">
       <Text variant="caption" tone="onNightMuted">
-        Power ranking
+        {t('stats.teams.power.title')}
       </Text>
       {ranking.status === 'error' ? (
-        <Banner tone="danger" message="Couldn’t load the ranking." action={{ label: 'Try again', onPress: ranking.reload }} />
+        <Banner tone="danger" message={t('stats.teams.power.error')} action={{ label: t('match.tryAgain'), onPress: ranking.reload }} />
       ) : (
         <View style={styles.pills}>
           {ranking.rows.map((r) => (
@@ -34,12 +37,12 @@ export function TeamPowerRanking({ teamId }: { teamId: string }) {
               key={r.format}
               testID={`team-power-ranking-${r.format.split('-')[0]}`}
               accessibilityRole="button"
-              accessibilityLabel={`${r.format}: number ${r.rank}, ${formatPoints(r.points)} points`}
+              accessibilityLabel={t('stats.teams.power.spoken', { format: formatLabel(r.format), rank: r.rank, points: formatPoints(r.points) })}
               hitSlop={(MIN_TOUCH - controlSize.chip) / 2}
               onPress={() => router.push({ pathname: '/rankings', params: { view: 'power', format: r.format } })}
               style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
               <Text variant="callout" tone="onNightMuted">
-                {r.format}
+                {formatLabel(r.format)}
               </Text>
               <Text variant="callout" tone="onNight" tabular>
                 {`#${r.rank} · ${formatPoints(r.points)}`}

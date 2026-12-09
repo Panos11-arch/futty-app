@@ -16,6 +16,8 @@ import { Text } from '@/components/ui/text';
 import { WizardModal } from '@/components/wizard-modal';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { t, useTranslation } from '@/lib/i18n';
+import { greekDayLabel, tCount } from '@/lib/i18n/format';
 import { dayLabel, toDateKey, useDays } from '@/lib/days';
 import {
   FIXTURE_SCHEDULING_WINDOW_DAYS,
@@ -35,11 +37,24 @@ const KICKOFF_TIMES = Array.from({ length: 14 }, (_, i) => `${String(9 + i).padS
 
 type WizardStep = 'date' | 'time' | 'venue';
 const WIZARD_STEPS: WizardStep[] = ['date', 'time', 'venue'];
-const STEP_META: Record<WizardStep, { title: string; name: string; subtitle?: string }> = {
-  date: { title: 'Pick a date', name: 'Date', subtitle: `Within the next ${FIXTURE_SCHEDULING_WINDOW_DAYS} days.` },
-  time: { title: 'Kickoff time', name: 'Time' },
-  venue: { title: 'Which pitch?', name: 'Venue' },
-};
+/** N4b-5c: each step's words, read when shown, in the language shown then. */
+function stepMeta(step: WizardStep): { title: string; name: string; subtitle?: string } {
+  if (step === 'date') {
+    return {
+      title: t('stats.opponent.schedule.pickDate'),
+      name: t('stats.opponent.schedule.date'),
+      subtitle: tCount('stats.opponent.schedule.within', FIXTURE_SCHEDULING_WINDOW_DAYS),
+    };
+  }
+  if (step === 'time') return { title: t('stats.opponent.schedule.kickoffTime'), name: t('stats.opponent.schedule.time') };
+  return { title: t('stats.opponent.schedule.whichPitch'), name: t('stats.opponent.schedule.venue') };
+}
+
+/** A proposal's day ("2026-12-05") as the server wrote it in English, and
+ *  as a Greek short date ("Σάβ 5 Δεκ") on a Greek phone. */
+function proposedDay(day: string): string {
+  return greekDayLabel(day, { weekday: 'short', day: 'numeric', month: 'short' }) ?? day;
+}
 
 function needsScheduling(fixture: Fixture) {
   return fixture.status === 'unscheduled' || fixture.status === 'proposed';
@@ -64,6 +79,8 @@ function ScheduleWizard({
 }) {
   // A venue that isn't live never appears in the booking flow (spec 13).
   const styles = useStyles();
+  // Read the words again when the language changes.
+  const { t } = useTranslation();
   const venuesState = useVenues({ liveOnly: true });
   const schedulingDays = useDays(FIXTURE_SCHEDULING_WINDOW_DAYS + 1);
 
@@ -112,17 +129,17 @@ function ScheduleWizard({
     setStep(WIZARD_STEPS[stepIndex - 1]);
   }
 
-  const meta = STEP_META[step];
+  const meta = stepMeta(step);
 
   return (
     <WizardModal
       visible
-      title={`vs ${opponentName}`}
+      title={t('stats.opponent.schedule.title', { name: opponentName })}
       stepIndex={stepIndex}
       stepCount={WIZARD_STEPS.length}
       stepName={meta.name}
       onBack={goBack}
-      continueLabel={step === 'venue' ? 'Propose to opponent' : 'Continue'}
+      continueLabel={step === 'venue' ? t('stats.opponent.schedule.propose') : t('modal.continue')}
       onContinue={goNext}
       continueDisabled={!canAdvance()}
       continueBusy={busy}>
@@ -140,11 +157,14 @@ function ScheduleWizard({
       {theirLatest && step === 'date' ? (
         <View style={styles.theirProposal}>
           <Text variant="callout" tabular>
-            They proposed {theirLatest.proposed_day} at {theirLatest.proposed_time.slice(0, 5)},{' '}
-            {theirLatest.venue?.name ?? 'a pitch'}.
+            {t('stats.opponent.schedule.theyProposed', {
+              day: proposedDay(theirLatest.proposed_day),
+              time: theirLatest.proposed_time.slice(0, 5),
+              venue: theirLatest.venue?.name ?? t('stats.opponent.schedule.aPitch'),
+            })}
           </Text>
           <Button
-            label="Agree to this"
+            label={t('stats.opponent.schedule.agree')}
             onPress={() =>
               propose(theirLatest.proposed_day, theirLatest.proposed_time.slice(0, 5), theirLatest.venue_id)
             }
@@ -165,8 +185,8 @@ function ScheduleWizard({
 
       {step === 'time' ? (
         <View style={styles.wrapRow}>
-          {KICKOFF_TIMES.map((t) => (
-            <Chip key={t} label={t} selected={time === t} onPress={() => setTime(t)} />
+          {KICKOFF_TIMES.map((kickoff) => (
+            <Chip key={kickoff} label={kickoff} selected={time === kickoff} onPress={() => setTime(kickoff)} />
           ))}
         </View>
       ) : null}
@@ -177,8 +197,8 @@ function ScheduleWizard({
           {venuesState.status === 'error' ? (
             <Banner
               tone="danger"
-              message="Could not load pitches."
-              action={{ label: 'Try again', onPress: venuesState.reload }}
+              message={t('stats.opponent.schedule.loadPitches')}
+              action={{ label: t('stats.opponent.tryAgain'), onPress: venuesState.reload }}
             />
           ) : null}
           {venuesState.status === 'ready'
@@ -247,6 +267,7 @@ function FixtureRow({
   myCaptainTeamIds: Set<string>;
   onChanged: () => void;
 }) {
+  const { t } = useTranslation();
   const [proposals, setProposals] = useState<FixtureProposal[] | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
 
@@ -262,7 +283,7 @@ function FixtureRow({
   const opponent = myCaptainTeamIds.has(fixture.home_team_id) ? fixture.away_team : fixture.home_team;
   const theirTeamId = myCaptainTeamIds.has(fixture.home_team_id) ? fixture.away_team_id : fixture.home_team_id;
   const theirLatest = proposals?.find((p) => p.proposed_by_team_id === theirTeamId) ?? null;
-  const title = `vs ${opponent?.name ?? 'Unknown team'}`;
+  const title = t('stats.opponent.schedule.title', { name: opponent?.name ?? t('leagues.unknownTeam') });
 
   return (
     <>
@@ -273,11 +294,14 @@ function FixtureRow({
           title={title}
           subtitle={
             theirLatest
-              ? `They proposed ${theirLatest.proposed_day} at ${theirLatest.proposed_time.slice(0, 5)}`
-              : 'Not scheduled yet'
+              ? t('stats.opponent.schedule.theyProposedShort', {
+                  day: proposedDay(theirLatest.proposed_day),
+                  time: theirLatest.proposed_time.slice(0, 5),
+                })
+              : t('stats.opponent.schedule.notScheduled')
           }
-          accessibilityLabel={`${title}. Schedule`}
-          trailing={<StatusPill label="Schedule" tone="positive" size="sm" />}
+          accessibilityLabel={t('stats.opponent.schedule.rowLabel', { title })}
+          trailing={<StatusPill label={t('stats.opponent.schedule.schedule')} tone="positive" size="sm" />}
           chevron
           onPress={() => setWizardOpen(true)}
           testID={`matchmaking-fixture-${fixture.id}`}
@@ -286,7 +310,7 @@ function FixtureRow({
       {wizardOpen ? (
         <ScheduleWizard
           fixture={fixture}
-          opponentName={opponent?.name ?? 'Unknown team'}
+          opponentName={opponent?.name ?? t('leagues.unknownTeam')}
           theirLatest={theirLatest}
           onClose={() => setWizardOpen(false)}
           onScheduled={onChanged}
@@ -298,6 +322,7 @@ function FixtureRow({
 
 export default function MatchmakingScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const fixtures = useMyFixtures();
   const myCaptainTeamIds = useMyCaptainTeamIds();
 
@@ -321,17 +346,17 @@ export default function MatchmakingScreen() {
         {fixtures.status === 'error' ? (
           <Banner
             tone="danger"
-            message="Could not load fixtures."
-            action={{ label: 'Try again', onPress: fixtures.reload }}
+            message={t('stats.opponent.schedule.loadFixtures')}
+            action={{ label: t('stats.opponent.tryAgain'), onPress: fixtures.reload }}
           />
         ) : null}
 
         {fixtures.status === 'ready' && myCaptainTeamIds.size === 0 ? (
-          <EmptyState icon="info.circle.fill" message="Captain a team to schedule fixtures." />
+          <EmptyState icon="info.circle.fill" message={t('stats.opponent.schedule.captainFirst')} />
         ) : null}
 
         {fixtures.status === 'ready' && myCaptainTeamIds.size > 0 && actionable.length === 0 ? (
-          <EmptyState icon="calendar" message="Nothing to schedule right now." />
+          <EmptyState icon="calendar" message={t('stats.opponent.schedule.nothing')} />
         ) : null}
 
         {actionable.map((fixture) => (

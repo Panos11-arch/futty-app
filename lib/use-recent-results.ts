@@ -4,6 +4,7 @@ import { useAuth } from '@/lib/auth';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { listFixturesForTeams } from '@/lib/fixtures';
 import { listFriendlyMatchesForTeams } from '@/lib/friendly-matches';
+import { t } from '@/lib/i18n';
 import { findMatchLinks } from '@/lib/match/results-api';
 import { scoreLine } from '@/lib/match/score-format';
 import type { FormResult, MatchKind, PlayerRecentMatchRow } from '@/lib/match/types';
@@ -49,9 +50,9 @@ type MatchRow = Pick<
 
 /** "Pickup game", "Team game", "Friendly" or "League", under a result. */
 export function resultKindLabel(result: Pick<RecentResult, 'kind' | 'matchKind'>): string {
-  if (result.kind === 'league') return 'League';
-  if (result.kind === 'friendly') return 'Friendly';
-  return result.matchKind === 'pickup' ? 'Pickup game' : 'Team game';
+  if (result.kind === 'league') return t('leagues.page.league');
+  if (result.kind === 'friendly') return t('match.type.friendly');
+  return t(result.matchKind === 'pickup' ? 'stats.profile.recent.pickup' : 'stats.profile.recent.teamGame');
 }
 
 /** "Bibs 2 : 1 Non-bibs". */
@@ -151,8 +152,8 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
         key: `friendly:${m.id}`,
         kind: 'friendly' as const,
         friendlyMatchId: m.id,
-        homeTeamName: m.home_team?.name ?? 'Unknown team',
-        awayTeamName: m.away_team?.name ?? 'Unknown team',
+        homeTeamName: m.home_team?.name ?? t('match.fixtures.unknownTeam'),
+        awayTeamName: m.away_team?.name ?? t('match.fixtures.unknownTeam'),
         homeTeamId: m.home_team?.id,
         awayTeamId: m.away_team?.id,
         homeScore: m.home_score as number,
@@ -166,8 +167,8 @@ export function useRecentResults(limit: number = DEFAULT_MAX_RESULTS) {
         key: `league:${f.id}`,
         kind: 'league' as const,
         leagueFixtureId: f.id,
-        homeTeamName: f.home_team?.name ?? 'Unknown team',
-        awayTeamName: f.away_team?.name ?? 'Unknown team',
+        homeTeamName: f.home_team?.name ?? t('match.fixtures.unknownTeam'),
+        awayTeamName: f.away_team?.name ?? t('match.fixtures.unknownTeam'),
         homeTeamId: f.home_team?.id,
         awayTeamId: f.away_team?.id,
         homeScore: f.home_score as number,

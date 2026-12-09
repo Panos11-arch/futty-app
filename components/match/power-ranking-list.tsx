@@ -29,10 +29,13 @@ import {
   formatChange,
   formatPoints,
   rankMove,
+  resultLetter,
   spokenResult,
   type PowerRankingGame,
   type PowerRankingRow,
 } from '@/lib/match/power-ranking-api';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { usePowerRanking, usePowerRankingHistory } from '@/lib/match/use-stats';
 import { makeStyles } from '@/lib/theme';
 
@@ -42,26 +45,31 @@ const CHANGE_TONE = (change: number): StatusTone => (change > 0 ? 'positive' : c
 
 /** "1, Kato United, up 2, won, won, drew, 1046 points". */
 export function rankingRowLabel(row: PowerRankingRow): string {
-  return [
-    String(row.rank),
-    row.team_name,
-    rankMove(row.rank_change).spoken,
-    ...(row.last_results ?? []).map(spokenResult),
-    `${formatPoints(row.points)} points`,
-  ].join(', ');
+  const values = {
+    rank: row.rank,
+    team: row.team_name,
+    move: rankMove(row.rank_change).spoken,
+    points: tCount('stats.rankings.power.points', Number(formatPoints(row.points))),
+  };
+  const results = row.last_results ?? [];
+  // The results are a list, read one after another.
+  return results.length > 0
+    ? t('stats.rankings.power.rowLabel', { ...values, results: results.map(spokenResult).join(', ') })
+    : t('stats.rankings.power.rowLabelNoResults', values);
 }
 
 const openTeam = (teamId: string) => router.push({ pathname: '/team-profile', params: { teamId } });
 
 function Game({ game }: { game: PowerRankingGame }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View testID={`power-ranking-game-${game.game_id}`} style={styles.game}>
       <View style={styles.gameText}>
         <Pressable
           testID={`power-ranking-game-open-${game.game_id}`}
           accessibilityRole="link"
-          accessibilityLabel={`${breakdownLine(game)}. Opens ${game.opponent_name}`}
+          accessibilityLabel={t('stats.rankings.power.gameLabel', { line: breakdownLine(game), opponent: game.opponent_name })}
           onPress={() => openTeam(game.opponent_team_id)}>
           <Text variant="callout">{breakdownLine(game)}</Text>
         </Pressable>
@@ -77,11 +85,16 @@ function Game({ game }: { game: PowerRankingGame }) {
 function Breakdown({ teamId, format }: { teamId: string; format: string }) {
   const styles = useStyles();
   const history = usePowerRankingHistory(teamId, format);
+  const { t } = useTranslation();
   return (
     <View testID={`power-ranking-breakdown-${teamId}`} style={styles.breakdown}>
       {history.status === 'loading' ? <SkeletonText lines={2} /> : null}
       {history.status === 'error' ? (
-        <Banner tone="danger" message="Couldn’t load the games." action={{ label: 'Try again', onPress: history.reload }} />
+        <Banner
+          tone="danger"
+          message={t('stats.rankings.power.gamesFailed')}
+          action={{ label: t('stats.rankings.tryAgain'), onPress: history.reload }}
+        />
       ) : null}
       {history.status === 'ready' ? history.games.map((g) => <Game key={g.game_id} game={g} />) : null}
     </View>
@@ -91,6 +104,7 @@ function Breakdown({ teamId, format }: { teamId: string; format: string }) {
 function Row({ row, format, open, onToggle }: { row: PowerRankingRow; format: string; open: boolean; onToggle: () => void }) {
   const styles = useStyles();
   const { large } = useTextScale();
+  const { t } = useTranslation();
   const move = rankMove(row.rank_change);
   const points = (
     <View testID={`power-ranking-points-${row.team_id}`} style={styles.points}>
@@ -106,7 +120,7 @@ function Row({ row, format, open, onToggle }: { row: PowerRankingRow; format: st
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         accessibilityLabel={rankingRowLabel(row)}
-        accessibilityHint={open ? 'Hides the games' : 'Shows the games'}
+        accessibilityHint={open ? t('stats.rankings.power.hideGames') : t('stats.rankings.power.showGames')}
         onPress={onToggle}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
         <View testID={`power-ranking-rank-${row.team_id}`} style={styles.rank}>
@@ -118,7 +132,7 @@ function Row({ row, format, open, onToggle }: { row: PowerRankingRow; format: st
           <Pressable
             testID={`power-ranking-team-${row.team_id}`}
             accessibilityRole="link"
-            accessibilityLabel={`Open ${row.team_name}`}
+            accessibilityLabel={t('stats.rankings.power.openTeam', { team: row.team_name })}
             onPress={() => openTeam(row.team_id)}
             style={styles.team}>
             <Avatar name={row.team_name} size={TEAM} />
@@ -129,7 +143,7 @@ function Row({ row, format, open, onToggle }: { row: PowerRankingRow; format: st
           <View testID={`power-ranking-below-${row.team_id}`} style={styles.below}>
             <StatusPill label={move.label} tone={MOVE_TONE[move.direction]} size="sm" testID={`power-ranking-move-${row.team_id}`} />
             {(row.last_results ?? []).map((r, i) => (
-              <FormBadge key={i} result={r} label={r} accessibilityLabel={spokenResult(r)} />
+              <FormBadge key={i} result={r} label={resultLetter(r)} accessibilityLabel={spokenResult(r)} />
             ))}
             {large ? <View style={styles.pushRight}>{points}</View> : null}
           </View>
@@ -157,6 +171,7 @@ export type PowerRankingRowsProps = {
  *  competition page (which lists that competition's teams in app-wide order). */
 export function PowerRankingRows({ state, reload, format, empty, footer }: PowerRankingRowsProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [openId, setOpenId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -178,7 +193,11 @@ export function PowerRankingRows({ state, reload, format, empty, footer }: Power
   if (state.status === 'error') {
     return (
       <View style={styles.content}>
-        <Banner tone="danger" message="Couldn’t load the ranking." action={{ label: 'Try again', onPress: () => void reload() }} />
+        <Banner
+          tone="danger"
+          message={t('stats.rankings.power.loadFailed')}
+          action={{ label: t('stats.rankings.tryAgain'), onPress: () => void reload() }}
+        />
       </View>
     );
   }
@@ -206,12 +225,13 @@ export function PowerRankingRows({ state, reload, format, empty, footer }: Power
 
 export function PowerRankingList({ format, onSeeTeamOfTheWeek }: { format: string; onSeeTeamOfTheWeek: () => void }) {
   const ranking = usePowerRanking(format);
+  const { t } = useTranslation();
   return (
     <PowerRankingRows
       state={ranking}
       reload={ranking.reload}
       format={format}
-      empty={{ message: 'No ranked teams yet', action: { label: 'See Team of the Week', onPress: onSeeTeamOfTheWeek } }}
+      empty={{ message: t('stats.rankings.power.empty'), action: { label: t('stats.rankings.power.seeTotw'), onPress: onSeeTeamOfTheWeek } }}
       footer={<AdBanner testID="rankings-power-ad" />}
     />
   );

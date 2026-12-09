@@ -13,12 +13,14 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { TEAM_FORMATS, type TeamFormat } from '@/lib/match/stats-api';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
+import { formatLabel } from '@/lib/match/league-directory';
 
 export type RankingsView = 'totw' | 'power';
 
-/** "5-a-side" for the first chip, the number alone for the rest (image 14). */
+/** "5-a-side" for the first chip ("5x5" in Greek), the number alone for the rest (image 14). */
 export function formatChipLabel(format: TeamFormat): string {
-  return format === TEAM_FORMATS[0] ? format : format.split('-')[0];
+  return format === TEAM_FORMATS[0] ? formatLabel(format) : format.split('-')[0];
 }
 
 export type RankingsHeaderProps = {
@@ -32,18 +34,19 @@ export type RankingsHeaderProps = {
 export function RankingsHeader({ view, onChangeView, format, onChangeFormat, onPressHow }: RankingsHeaderProps) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
-  const how = view === 'totw' ? 'How it’s picked' : 'How it works';
+  const { t } = useTranslation();
+  const how = view === 'totw' ? t('stats.rankings.header.howPicked') : t('stats.rankings.header.howWorks');
   return (
     <View style={[styles.outer, { paddingTop: insets.top + space.sm }]}>
       <View testID="rankings-hero" style={styles.bar}>
         <SegmentedControl<RankingsView>
           onDark
-          accessibilityLabel="Rankings"
+          accessibilityLabel={t('stats.rankings.header.label')}
           value={view}
           onChange={onChangeView}
           options={[
-            { value: 'totw', label: 'Team of the Week', testID: 'rankings-totw' },
-            { value: 'power', label: 'Power ranking', testID: 'rankings-power' },
+            { value: 'totw', label: t('stats.rankings.header.totw'), testID: 'rankings-totw' },
+            { value: 'power', label: t('stats.rankings.header.power'), testID: 'rankings-power' },
           ]}
         />
         <View style={styles.row}>

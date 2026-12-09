@@ -7,15 +7,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { StartingLevelForm } from '@/components/match/starting-level-form';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export default function StartingLevelScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Your level' }} />
+      <Stack.Screen options={{ title: t('stats.teams.starting.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         <StartingLevelForm onClose={close} />
       </ScrollView>

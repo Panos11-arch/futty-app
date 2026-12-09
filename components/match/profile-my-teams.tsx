@@ -20,7 +20,8 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
-import { teamSubtitle } from '@/lib/match/profile-summary-api';
+import { useTranslation } from '@/lib/i18n';
+import { cityName, teamSubtitle } from '@/lib/match/profile-summary-api';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { MyTeam } from '@/lib/use-my-teams';
 
@@ -32,6 +33,7 @@ export type MyTeamsState =
 export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetry: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const empty = state.status === 'ready' && state.teams.length === 0;
   const [newTeamOpen, setNewTeamOpen] = useState(false);
   const newTeam = () => setNewTeamOpen(true);
@@ -40,16 +42,16 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
     <View style={styles.section} testID="profile-teams">
       <View style={styles.header}>
         <Text variant="headline" accessibilityRole="header">
-          My teams
+          {t('stats.profile.teams.title')}
         </Text>
         {!empty ? (
           <Pressable
             testID="profile-new-team"
             accessibilityRole="button"
-            accessibilityLabel="New team"
+            accessibilityLabel={t('community.newTeam.title')}
             onPress={newTeam}
             style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}>
-            <StatusPill testID="profile-new-team-pill" label="New team" tone="positive" icon="plus" />
+            <StatusPill testID="profile-new-team-pill" label={t('community.newTeam.title')} tone="positive" icon="plus" />
           </Pressable>
         ) : null}
       </View>
@@ -59,13 +61,13 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
           <SkeletonText lines={2} />
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message="Your teams couldn’t load." action={{ label: 'Try again', onPress: onRetry }} />
+        <Banner tone="danger" message={t('stats.profile.teams.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
       ) : empty ? (
         <View style={styles.empty}>
           <Text variant="callout" tone="inkMuted">
-            No team yet
+            {t('leagues.overview.noTeam')}
           </Text>
-          <Button label="New team" variant="secondary" onPress={newTeam} testID="profile-new-team" />
+          <Button label={t('community.newTeam.title')} variant="secondary" onPress={newTeam} testID="profile-new-team" />
         </View>
       ) : (
         state.teams.map(({ team, role }) => {
@@ -75,7 +77,7 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
               key={team.id}
               testID="profile-team-row"
               accessibilityRole="button"
-              accessibilityLabel={subtitle ? `${team.name}, ${subtitle}` : team.name}
+              accessibilityLabel={subtitle ? t('stats.profile.teams.rowLabel', { name: team.name, details: subtitle }) : team.name}
               onPress={() => router.push({ pathname: '/team-profile', params: { teamId: team.id } })}
               style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
               {team.kit_colour ? (
@@ -97,7 +99,7 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
                   ) : role ? (
                     <FactPill label={teamSubtitle(role, null)} />
                   ) : null}
-                  {team.city ? <FactPill label={team.city} /> : null}
+                  {team.city ? <FactPill label={cityName(team.city)} /> : null}
                 </FactRow>
               </View>
               <View style={styles.chevron}>

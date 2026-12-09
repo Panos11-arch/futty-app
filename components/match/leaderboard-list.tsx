@@ -17,19 +17,21 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { LeaderboardBoard, LeaderboardRow } from '@/lib/match/stats-api';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 
 export type LeaderboardState =
   | { status: 'loading' }
   | { status: 'error'; message?: string }
   | { status: 'ready'; rows: LeaderboardRow[] };
 
-const games = (n: number) => (n === 1 ? '1 game' : `${n} games`);
+const games = (n: number) => tCount('stats.rankings.list.games', n);
 
-/** What a row shows for its board. */
+/** What a row shows for its board (N4b-5c: in the language shown now). */
 export function boardValue(row: LeaderboardRow, board: LeaderboardBoard): string {
-  if (board === 'goals') return row.goals === 1 ? '1 goal' : `${row.goals} goals`;
-  if (board === 'motm') return row.motm === 1 ? '1 award' : `${row.motm} awards`;
-  return `${row.win_pct}%`;
+  if (board === 'goals') return tCount('stats.rankings.list.goals', row.goals);
+  if (board === 'motm') return tCount('stats.rankings.list.awards', row.motm);
+  return t('stats.rankings.list.winRate', { pct: row.win_pct });
 }
 
 export function LeaderboardList({
@@ -48,6 +50,7 @@ export function LeaderboardList({
 }) {
   const openPlayer = useOpenPlayer();
   const styles = useStyles();
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return (
       <Card>
@@ -58,7 +61,9 @@ export function LeaderboardList({
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load the leaderboard." action={{ label: 'Try again', onPress: onRetry }} />;
+    return (
+      <Banner tone="danger" message={t('stats.rankings.list.loadFailed')} action={{ label: t('stats.rankings.tryAgain'), onPress: onRetry }} />
+    );
   }
   if (state.rows.length === 0) {
     return (
@@ -66,8 +71,8 @@ export function LeaderboardList({
         icon="trophy.fill"
         message={
           minAppearances && minAppearances > 1
-            ? `Nobody has played ${minAppearances} confirmed games here this year yet`
-            : 'No confirmed games here this year yet'
+            ? tCount('stats.rankings.list.emptyMin', minAppearances)
+            : t('stats.rankings.list.empty')
         }
       />
     );
@@ -91,12 +96,13 @@ export function LeaderboardList({
 function LeaderRow({ row, board, me, onPress }: { row: LeaderboardRow; board: LeaderboardBoard; me: boolean; onPress: () => void }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  useTranslation();
   const ink = me ? styles.onSelected : undefined;
   return (
     <Pressable
       testID="leaderboard-row"
       accessibilityRole="button"
-      accessibilityLabel={`${row.rank}. ${row.name}, ${boardValue(row, board)}`}
+      accessibilityLabel={t('stats.rankings.list.rowLabel', { rank: row.rank, name: row.name, value: boardValue(row, board) })}
       onPress={onPress}
       style={({ pressed }) => [styles.row, me && styles.me, pressed && styles.pressed]}>
       <View testID={me ? 'leaderboard-row-me' : undefined} style={styles.inner}>

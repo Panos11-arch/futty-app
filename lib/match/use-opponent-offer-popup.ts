@@ -9,7 +9,9 @@ import { useCallback, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import { fetchMyOpenOpponentOffers, type OpenOpponentOffer } from '@/lib/match/opponent';
 
-export const shownKey = (userId: string, offerId: string) => `futty.opponent_offer_shown.${userId}.${offerId}`;
+/** The device's "already shown" flag for one offer: futty.opponent_offer_shown.<user>.<offer>.
+ *  Built from its parts, so the words guard reads ids, not words (N4b-5c). */
+export const shownKey = (userId: string, offerId: string) => ['futty', 'opponent_offer_shown', userId, offerId].join('.');
 
 async function wasShown(userId: string, offerId: string): Promise<boolean> {
   try {

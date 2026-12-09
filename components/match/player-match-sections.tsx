@@ -13,6 +13,7 @@ import { PlayerSeasonStatsView, SeasonPicker, type SeasonPick } from '@/componen
 import { TeammatesList } from '@/components/match/teammates-list';
 import { SectionHeader } from '@/components/ui/section-header';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { cyprusYear } from '@/lib/match/stats-api';
 import { useMyTeammates, usePlayerForm, usePlayerRecentMatches } from '@/lib/match/use-profile-matches';
 import { usePlayerSeasonStats } from '@/lib/match/use-stats';
@@ -27,6 +28,7 @@ export function PlayerMatchSections({
   /** S22: the player page puts their teams and dream teams between the season and the form. */
   afterSeason?: ReactNode;
 }) {
+  const { t } = useTranslation();
   const form = usePlayerForm(profileId);
   const recent = usePlayerRecentMatches(profileId);
   return (
@@ -34,7 +36,7 @@ export function PlayerMatchSections({
       <PlayerSeason profileId={profileId} />
       {afterSeason}
       <View style={styles.section}>
-        <SectionHeader title="Form" />
+        <SectionHeader title={t('leagues.standings.form')} />
         <FormChips
           form={form.status === 'ready' ? form.form : []}
           loading={form.status === 'loading'}
@@ -43,7 +45,7 @@ export function PlayerMatchSections({
         />
       </View>
       <View style={styles.section}>
-        <SectionHeader title="Recent matches" />
+        <SectionHeader title={t('stats.profile.sections.recentMatches')} />
         <RecentMatches state={recent} onRetry={recent.reload} />
       </View>
       {own ? <MyTeammates /> : null}
@@ -52,11 +54,12 @@ export function PlayerMatchSections({
 }
 
 function PlayerSeason({ profileId }: { profileId: string }) {
+  const { t } = useTranslation();
   const [pick, setPick] = useState<SeasonPick>('year');
   const stats = usePlayerSeasonStats(profileId, pick === 'year' ? { kind: 'year', year: cyprusYear() } : { kind: 'all' });
   return (
     <View style={styles.section} testID="player-season">
-      <SectionHeader title="Season" action={{ label: 'View leaderboards', onPress: () => router.push('/match/leaderboards') }} />
+      <SectionHeader title={t('leagues.page.season')} action={{ label: t('stats.profile.sections.viewLeaderboards'), onPress: () => router.push('/match/leaderboards') }} />
       <SeasonPicker value={pick} onChange={setPick} />
       <PlayerSeasonStatsView
         state={stats.status === 'ready' ? { status: 'ready', stats: stats.stats } : stats}
@@ -68,10 +71,11 @@ function PlayerSeason({ profileId }: { profileId: string }) {
 }
 
 function MyTeammates() {
+  const { t } = useTranslation();
   const teammates = useMyTeammates();
   return (
     <View style={styles.section}>
-      <SectionHeader title="Top teammates" />
+      <SectionHeader title={t('stats.profile.people.teammates')} />
       <TeammatesList state={teammates} onRetry={teammates.reload} />
     </View>
   );

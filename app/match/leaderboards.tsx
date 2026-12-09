@@ -23,14 +23,19 @@ import { cyprusYear, defaultScope, type LeaderboardBoard, type LeaderboardScope 
 import { useAuth } from '@/lib/auth';
 import { useLeaderboard, useLeaderboardScopes } from '@/lib/match/use-stats';
 import { useProfile } from '@/lib/use-profile';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 
-const BOARDS: { value: LeaderboardBoard; label: string }[] = [
-  { value: 'goals', label: 'Top scorers' },
-  { value: 'motm', label: 'Man of the match' },
-  { value: 'win_rate', label: 'Win rate' },
+/** The boards, built when the screen renders, in the language shown then. The
+ *  segment is a tab, not a narrow column, so Man of the match reads in full
+ *  («Αστέρι του αγώνα»), as long as the English (my call). */
+const boards = (t: (key: string) => string): { value: LeaderboardBoard; label: string }[] => [
+  { value: 'goals', label: t('stats.rankings.leaderboards.boards.goals') },
+  { value: 'motm', label: t('stats.rankings.leaderboards.boards.motm') },
+  { value: 'win_rate', label: t('stats.rankings.leaderboards.boards.winRate') },
 ];
 
-const scopeId = (s: LeaderboardScope) => `${s.scope}|${s.scope_key}`;
+const scopeId = (option: LeaderboardScope) => `${option.scope}|${option.scope_key}`;
 
 export default function LeaderboardsScreen() {
   return (
@@ -43,6 +48,7 @@ export default function LeaderboardsScreen() {
 /** S22: the screen inside its profile sheet host. */
 function LeaderboardsScreenContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const year = cyprusYear();
   const profile = useProfile();
   const viewerId = useAuth().user?.id ?? null;
@@ -52,13 +58,13 @@ function LeaderboardsScreenContent() {
 
   const list = scopes.status === 'ready' ? scopes.scopes : [];
   const city = profile.status === 'ready' ? profile.profile.city : null;
-  const scope = list.find((s) => scopeId(s) === picked) ?? defaultScope(list, city);
+  const scope = list.find((option) => scopeId(option) === picked) ?? defaultScope(list, city);
   const rows = useLeaderboard(scope, year, board);
   const min = scopes.status === 'ready' ? scopes.min : null;
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Leaderboards' }} />
+      <Stack.Screen options={{ title: t('stats.rankings.leaderboards.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
         {scopes.status === 'loading' ? (
           <View testID="leaderboards-skeleton">
@@ -66,32 +72,41 @@ function LeaderboardsScreenContent() {
           </View>
         ) : null}
         {scopes.status === 'error' ? (
-          <Banner tone="danger" message="Couldn’t load the leaderboards." action={{ label: 'Try again', onPress: scopes.reload }} />
+          <Banner
+            tone="danger"
+            message={t('stats.rankings.leaderboards.loadFailed')}
+            action={{ label: t('stats.rankings.tryAgain'), onPress: scopes.reload }}
+          />
         ) : null}
         {scopes.status === 'ready' && list.length === 0 ? (
           <EmptyState
             icon="trophy.fill"
-            message={min ? `Starts at ${min} confirmed games at a venue this year` : 'No leaderboards yet'}
+            message={min ? tCount('stats.rankings.leaderboards.startsAt', min) : t('stats.rankings.leaderboards.none')}
           />
         ) : null}
         {scope ? (
           <>
             <View style={styles.chips}>
-              {list.map((s) => (
+              {list.map((option) => (
                 <Chip
-                  key={scopeId(s)}
-                  label={s.scope_name ?? (s.scope === 'city' ? 'City' : 'Venue')}
-                  selected={scopeId(s) === scopeId(scope)}
-                  onPress={() => setPicked(scopeId(s))}
-                  testID={`leaderboard-scope-${scopeId(s)}`}
+                  key={scopeId(option)}
+                  label={option.scope_name ?? (option.scope === 'city' ? t('stats.rankings.leaderboards.city') : t('stats.rankings.leaderboards.venue'))}
+                  selected={scopeId(option) === scopeId(scope)}
+                  onPress={() => setPicked(scopeId(option))}
+                  testID={`leaderboard-scope-${scopeId(option)}`}
                 />
               ))}
             </View>
-            <SegmentedControl options={BOARDS} value={board} onChange={setBoard} accessibilityLabel="Leaderboard" />
+            <SegmentedControl
+              options={boards(t)}
+              value={board}
+              onChange={setBoard}
+              accessibilityLabel={t('stats.rankings.leaderboards.boardsLabel')}
+            />
             <Text variant="caption" tone="inkMuted">
               {min && min > 1
-                ? `${year} · players with ${min} or more confirmed games here`
-                : `${year} · everyone with a confirmed game here`}
+                ? t('stats.rankings.leaderboards.captionMin', { year, min })
+                : t('stats.rankings.leaderboards.captionAll', { year })}
             </Text>
             <LeaderboardList
               state={rows.status === 'ready' ? { status: 'ready', rows: rows.rows } : rows}

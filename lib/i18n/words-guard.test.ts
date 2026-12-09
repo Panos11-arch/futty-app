@@ -16,6 +16,7 @@ import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_FILES } from '@/tests/n4b5b/files';
+import { N4B_5C_FILES } from '@/tests/n4b5c/files';
 import { LEAGUE_ERROR_CODES } from '@/lib/league-errors';
 import { LEAGUE_FORMATS } from '@/lib/match/league-directory';
 import { MONTH_KEYS } from '@/lib/match/tournament-api';
@@ -191,6 +192,8 @@ export const PILOT_FILES = [
   ...N4B_5A_FILES,
   // N4b-5b: leagues, tournaments and events (tests/n4b5b/files.ts).
   ...N4B_5B_FILES,
+  // N4b-5c: teams, opponents, levels, rankings and stats (tests/n4b5c/files.ts).
+  ...N4B_5C_FILES,
   // N4c-1a: a notification's words, built from its values.
   'lib/notification-words.ts',
   // N4b-1b: the rest of Account (tests/n4b1b/files.ts).
@@ -303,6 +306,13 @@ const NOT_ON_SCREEN = new Set([
   'SF1',
   'SF2',
   'is_app_admin failed',
+  // N4b-5c: a form result code (lib/match/form) and the profile summary's
+  // cache keys (lib/match/use-profile-summary), never on screen.
+  'L_forfeit',
+  'summary| x',
+  'season| x | x',
+  'recent| x | x',
+  'venues| x | x',
   // N4b-5a: lib/match/result's Cyprus wall-clock ISO string, not words.
   'x - x - x T x : x : x',
   // N4b-1b: the child safety email's subject stays English, like Futty

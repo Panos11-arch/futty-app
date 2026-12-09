@@ -7,6 +7,7 @@
 import type { Loadable } from '@/lib/match/use-match-result';
 import type { ResultMatch } from '@/lib/match/result';
 import type { Side } from '@/lib/match/types';
+import { t } from '@/lib/i18n';
 import { formatDecimal } from '@/lib/i18n/format';
 
 /** `public.player_levels` as the app shows it. */
@@ -90,54 +91,38 @@ export type StartingQuestion = {
   options: { value: string; label: string }[];
 };
 
+/** One answer: the server's value, and its words read when shown. */
+const answer = (value: string) => ({
+  value,
+  get label() {
+    return t(`stats.teams.answers.${value}`);
+  },
+});
+
+/** One question, its words read when shown (N4b-5c: so it follows a language change). */
+const question = (key: keyof StartingAnswers, values: string[]): StartingQuestion => ({
+  key,
+  get question() {
+    return t(`stats.teams.questions.${key}`);
+  },
+  options: values.map(answer),
+});
+
 /** Decision 1f.2's five questions, one per step, with the server's values. */
 export const STARTING_QUESTIONS: StartingQuestion[] = [
-  {
-    key: 'years',
-    question: 'How long have you played football?',
-    options: [
-      { value: 'under_1', label: 'Less than a year' },
-      { value: '1_3', label: '1 to 3 years' },
-      { value: '3_10', label: '3 to 10 years' },
-      { value: 'over_10', label: 'More than 10 years' },
-    ],
-  },
-  {
-    key: 'highest',
-    question: 'What is the highest level you have played at?',
-    options: [
-      { value: 'kickabout', label: 'Kickabouts with friends' },
-      { value: 'amateur', label: 'School or amateur league' },
-      { value: 'semi_pro', label: 'Semi-pro' },
-      { value: 'professional', label: 'Professional' },
-    ],
-  },
-  {
-    key: 'frequency',
-    question: 'How often do you play now?',
-    options: [
-      { value: 'rarely', label: 'Rarely' },
-      { value: 'monthly', label: 'About once a month' },
-      { value: 'weekly', label: 'Every week' },
-      { value: 'several_weekly', label: 'Several times a week' },
-    ],
-  },
-  {
-    key: 'position',
-    question: 'Where do you usually play?',
-    options: [
-      { value: 'gk', label: 'Goalkeeper' },
-      { value: 'def', label: 'Defence' },
-      { value: 'mid', label: 'Midfield' },
-      { value: 'fwd', label: 'Attack' },
-    ],
-  },
+  question('years', ['under_1', '1_3', '3_10', 'over_10']),
+  question('highest', ['kickabout', 'amateur', 'semi_pro', 'professional']),
+  question('frequency', ['rarely', 'monthly', 'weekly', 'several_weekly']),
+  question('position', ['gk', 'def', 'mid', 'fwd']),
   {
     key: 'selfRating',
-    question: `How would you rate yourself, from 1 to ${STARTING_LEVEL_MAX}?`,
+    get question() {
+      return t('stats.teams.questions.selfRating', { max: STARTING_LEVEL_MAX });
+    },
     options: Array.from({ length: STARTING_LEVEL_MAX }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
   },
 ];
+
 
 
 /**

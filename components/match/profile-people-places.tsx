@@ -10,6 +10,7 @@ import { TintCircle } from '@/components/home/tint-circle';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { venueGamesLabel, type MyVenue } from '@/lib/match/profile-summary-api';
 import type { NamedTeammate } from '@/lib/match/use-profile-matches';
 import { makeStyles } from '@/lib/theme';
@@ -25,6 +26,7 @@ type Row = { key: string; icon: IconSymbolName; title: string; subtitle?: string
 
 export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const rows: Row[] = [];
 
   if (teammates.status === 'error' || (teammates.status === 'ready' && teammates.teammates.length > 0)) {
@@ -32,7 +34,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     rows.push({
       key: 'teammates',
       icon: 'person.2.fill',
-      title: 'Top teammates',
+      title: t('stats.profile.people.teammates'),
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.matches_together)}` : undefined,
       route: '/my-teammates',
       testID: 'profile-teammates',
@@ -43,7 +45,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     rows.push({
       key: 'venues',
       icon: 'mappin.and.ellipse',
-      title: 'Played venues',
+      title: t('stats.profile.people.venues'),
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.games)}` : undefined,
       route: '/my-venues',
       testID: 'profile-venues',
