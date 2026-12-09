@@ -11,6 +11,7 @@ import { View } from 'react-native';
 import { Banner, Button, Card, EmptyState, SectionHeader, Text } from '@/components/ui';
 import { ConfirmStep, SetupFrame } from '@/components/venue/setup-parts';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useVenueMedia } from '@/lib/use-venue-media';
 import {
@@ -18,7 +19,7 @@ import {
   confirmPhotoPermission,
   describeMediaError,
   movePhoto,
-  PHOTO_PERMISSION_TEXT,
+  photoPermissionText,
   pickAndCompressPhoto,
   removeVenuePhoto,
   reorderVenuePhotos,
@@ -27,6 +28,7 @@ import {
 
 export function PhotosView({ venueId }: { venueId: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state, write, retry } = useVenueMedia(venueId);
   /** 'add', 'permission', or the id of the photo being changed. */
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,15 +76,15 @@ export function PhotosView({ venueId }: { venueId: string }) {
         const full = count >= media.max_photos;
         return (
           <>
-            <SectionHeader title="Photos" />
+            <SectionHeader title={t('venueToday.dashboard.setup.photos')} />
 
             {media.photo_permission === null ? (
               <Card testID="photo-permission">
                 <View style={styles.stack}>
-                  <Text variant="headline">Before you add photos</Text>
-                  <Text variant="body">{PHOTO_PERMISSION_TEXT}</Text>
+                  <Text variant="headline">{t('venueSetup.photos.beforeYouAdd')}</Text>
+                  <Text variant="body">{photoPermissionText()}</Text>
                   <Button
-                    label="Confirm"
+                    label={t('venueSetup.photos.confirm')}
                     loading={busy === 'permission'}
                     onPress={() => run('permission', () => write(confirmPhotoPermission(venueId)))}
                   />
@@ -90,21 +92,23 @@ export function PhotosView({ venueId }: { venueId: string }) {
               </Card>
             ) : (
               <>
-                <Text variant="callout" tabular>{`${count} of ${media.max_photos} photos`}</Text>
+                <Text variant="callout" tabular>
+                  {t('venueSetup.photos.count', { n: count, max: media.max_photos })}
+                </Text>
                 {full ? (
-                  <Banner tone="info" message="Photo limit reached. Remove one to add another." />
+                  <Banner tone="info" message={describeMediaError('too_many_photos')} />
                 ) : (
-                  <Button label="Add photo" loading={busy === 'add'} disabled={busy !== null} onPress={add} />
+                  <Button label={t('venueSetup.photos.add')} loading={busy === 'add'} disabled={busy !== null} onPress={add} />
                 )}
               </>
             )}
 
             {notice ? <Banner tone="danger" message={notice} /> : null}
-            {count === 0 ? <EmptyState icon="photo" message="No photos yet." /> : null}
+            {count === 0 ? <EmptyState icon="photo" message={t('venueSetup.photos.empty')} /> : null}
 
             {media.photos.map((photo, i) => {
               const url = media.photoUrls[photo.storage_path];
-              const label = i === 0 ? 'Cover' : `Photo ${i + 1}`;
+              const label = i === 0 ? t('venueSetup.photos.cover') : t('venueSetup.photos.photoNumber', { number: i + 1 });
               return (
                 <Card key={photo.id} padded={false} testID={`photo-${photo.id}`}>
                   {url ? (
@@ -118,7 +122,7 @@ export function PhotosView({ venueId }: { venueId: string }) {
                   ) : (
                     <View style={[styles.photo, styles.missing]}>
                       <Text variant="caption" tone="inkMuted">
-                        This photo can’t be shown.
+                        {t('venueSetup.photos.cantShow')}
                       </Text>
                     </View>
                   )}
@@ -126,8 +130,8 @@ export function PhotosView({ venueId }: { venueId: string }) {
                     <Text variant="headline">{label}</Text>
                     {confirming === photo.id ? (
                       <ConfirmStep
-                        message="Players won’t see this photo any more."
-                        confirmLabel="Remove photo"
+                        message={t('venueSetup.photos.removeWarning')}
+                        confirmLabel={t('venueSetup.photos.remove')}
                         busy={busy === photo.id}
                         onConfirm={() => remove(photo.id)}
                         onBack={() => setConfirming(null)}
@@ -137,7 +141,7 @@ export function PhotosView({ venueId }: { venueId: string }) {
                         {i > 0 ? (
                           <Button
                             testID={`photo-cover-${photo.id}`}
-                            label="Make cover"
+                            label={t('venueSetup.photos.makeCover')}
                             variant="secondary"
                             disabled={busy !== null}
                             onPress={() => reorder(media.photos, photo.id, 'cover')}
@@ -146,7 +150,7 @@ export function PhotosView({ venueId }: { venueId: string }) {
                         {i > 1 ? (
                           <Button
                             testID={`photo-earlier-${photo.id}`}
-                            label="Move earlier"
+                            label={t('venueSetup.photos.moveEarlier')}
                             variant="plain"
                             disabled={busy !== null}
                             onPress={() => reorder(media.photos, photo.id, 'earlier')}
@@ -155,7 +159,7 @@ export function PhotosView({ venueId }: { venueId: string }) {
                         {i < count - 1 ? (
                           <Button
                             testID={`photo-later-${photo.id}`}
-                            label="Move later"
+                            label={t('venueSetup.photos.moveLater')}
                             variant="plain"
                             disabled={busy !== null}
                             onPress={() => reorder(media.photos, photo.id, 'later')}
@@ -163,7 +167,7 @@ export function PhotosView({ venueId }: { venueId: string }) {
                         ) : null}
                         <Button
                           testID={`photo-remove-${photo.id}`}
-                          label="Remove"
+                          label={t('venueSetup.remove')}
                           variant="plain"
                           disabled={busy !== null}
                           onPress={() => setConfirming(photo.id)}

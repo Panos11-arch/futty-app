@@ -5,6 +5,7 @@
 import type { AvatarLook } from '@/lib/avatar';
 import { getPublicNames } from '@/lib/match/profile-api';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
 import { formatDate, formatDecimal } from '@/lib/i18n/format';
 
 type ServerHighlights = {
@@ -33,13 +34,13 @@ export function resultDay(kickoffAt: string): string {
 
 export async function fetchVenueHighlights(venueId: string): Promise<VenueHighlights> {
   const { data, error } = await supabase.rpc('venue_highlights', { p_venue_id: venueId });
-  if (error || !data) throw new Error('Could not load this venue. Try again.');
+  if (error || !data) throw new Error(t('venuePage.loadFailedRetry'));
   const h = data as ServerHighlights;
   const { names, kits } = await getPublicNames(h.top_players.map((p) => p.profile_id));
   return {
     topPlayers: h.top_players.map((p) => ({
       profileId: p.profile_id,
-      name: names[p.profile_id] ?? 'Player',
+      name: names[p.profile_id] ?? t('venuePage.player'),
       kit: kits[p.profile_id] ?? null,
       rating: ratingText(p.rating),
       matches: p.matches,

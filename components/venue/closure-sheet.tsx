@@ -7,8 +7,9 @@ import { Platform, ScrollView, useWindowDimensions } from 'react-native';
 
 import { Button, ListRow, Sheet, Text, TextField } from '@/components/ui';
 import { ConfirmStep, setupStyles } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { formatDay } from '@/lib/venue-money';
-import { NOTIFY_WARNING } from '@/lib/venue-setup';
+import { notifyWarning } from '@/lib/venue-setup';
 
 /** The calendar day a picker shows for "YYYY-MM-DD" (noon, so no clock change moves it). */
 function pickerDate(day: string): Date {
@@ -84,6 +85,7 @@ export function ClosureSheet({
   /** Null when added, or the server's refusal in words. */
   onAdd: (input: { startsOn: string; endsOn: string; reason: string }) => Promise<string | null>;
 }) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [startsOn, setStartsOn] = useState(today);
   const [endsOn, setEndsOn] = useState(today);
@@ -109,14 +111,16 @@ export function ClosureSheet({
   }
 
   return (
-    <Sheet visible onClose={onClose} title="Add closure">
+    <Sheet visible onClose={onClose} title={t('venueSetup.closures.add')}>
       <ScrollView
         style={{ maxHeight: height * 0.75 }}
         contentContainerStyle={setupStyles.sheet}
         keyboardShouldPersistTaps="handled">
-        <DayField label="First day" value={startsOn} min={today} testID="closure-from" onChange={changeStart} />
-        <DayField label="Last day" value={endsOn} min={startsOn} testID="closure-to" onChange={setEndsOn} />
-        <TextField label="Reason" helper="Optional, for your staff." value={reason} onChangeText={setReason} />
+        <DayField label={t('venueSetup.closure.firstDay')} value={startsOn} min={today} testID="closure-from" onChange={changeStart} />
+        <DayField label={t('venueSetup.closure.lastDay')} value={endsOn} min={startsOn} testID="closure-to" onChange={setEndsOn} />
+        <TextField
+          label={t('venueSetup.closure.reason')}
+          helper={t('venueSetup.closure.reasonHelper')} value={reason} onChangeText={setReason} />
         {error ? (
           <Text tone="danger" accessibilityRole="alert">
             {error}
@@ -124,14 +128,14 @@ export function ClosureSheet({
         ) : null}
         {confirming ? (
           <ConfirmStep
-            message={NOTIFY_WARNING}
-            confirmLabel="Confirm closure"
+            message={notifyWarning()}
+            confirmLabel={t('venueSetup.closure.confirm')}
             busy={busy}
             onConfirm={add}
             onBack={() => setConfirming(false)}
           />
         ) : (
-          <Button testID="closure-add" label="Add closure" size="lg" fullWidth onPress={() => setConfirming(true)} />
+          <Button testID="closure-add" label={t('venueSetup.closures.add')} size="lg" fullWidth onPress={() => setConfirming(true)} />
         )}
       </ScrollView>
     </Sheet>

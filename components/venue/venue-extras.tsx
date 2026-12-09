@@ -7,6 +7,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { IconSymbol, Text } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { FoodCard } from '@/lib/venue-extras';
 import { AMENITIES, amenitiesByPriority, type AmenityKind } from '@/lib/venue-page';
@@ -32,6 +33,7 @@ export function AmenityIcons({
   testID?: string;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const order = amenitiesByPriority(
     amenities.map((a) => a.kind),
@@ -55,7 +57,7 @@ export function AmenityIcons({
         const name = amenityName(a);
         const note = a.kind === 'other' ? null : (a.note ?? null);
         return (
-          <View key={a.kind} style={styles.amenity} accessible accessibilityLabel={note ? `${name}, ${note}` : name}>
+          <View key={a.kind} style={styles.amenity} accessible accessibilityLabel={note ? t('venuePage.amenityLabel', { name, note }) : name}>
             <View style={styles.amenityCircle}>
               <IconSymbol name={AMENITIES[a.kind].icon} size={ICON.small} color={colors.ink} />
             </View>
@@ -76,6 +78,7 @@ export function AmenityIcons({
 
 export function FoodCards({ cards, onPress, testID }: { cards: FoodCard[]; onPress?: (id: string) => void; testID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (cards.length === 0) return null;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testID} contentContainerStyle={styles.cards}>
@@ -100,7 +103,7 @@ export function FoodCards({ cards, onPress, testID }: { cards: FoodCard[]; onPre
                   {c.price}
                 </Text>
                 {c.was ? (
-                  <Text variant="caption" tone="inkMuted" tabular style={styles.struck} accessibilityLabel={`was ${c.was}`}>
+                  <Text variant="caption" tone="inkMuted" tabular style={styles.struck} accessibilityLabel={t('venuePage.facilities.was', { price: c.was })}>
                     {c.was}
                   </Text>
                 ) : null}
@@ -108,7 +111,7 @@ export function FoodCards({ cards, onPress, testID }: { cards: FoodCard[]; onPre
             ) : null}
             {c.afterGame ? (
               <View style={styles.tag}>
-                <Text variant="caption">After game</Text>
+                <Text variant="caption">{t('venuePage.afterGameBadge')}</Text>
               </View>
             ) : null}
           </View>

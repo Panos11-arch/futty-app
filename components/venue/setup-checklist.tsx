@@ -11,6 +11,7 @@ import { Banner, IconSymbol, ListRow, SectionHeader } from '@/components/ui';
 import { ICON } from '@/components/ui/foundation';
 import { NoticeCard } from '@/components/venue/venue-parts';
 import { useLoad, type LoadState } from '@/lib/booking-search';
+import { useTranslation } from '@/lib/i18n';
 import { useReloadOnReturn } from '@/lib/use-owed';
 import { fetchSetupStatus, setupSteps, type SetupPathname, type SetupStatus } from '@/lib/venue-checklist';
 import { useTheme } from '@/lib/theme';
@@ -33,14 +34,15 @@ export function SetupChecklistView({
   onRetry: () => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   if (state.status === 'loading') return null;
   if (state.status === 'error') {
-    return <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: onRetry }} />;
+    return <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }} />;
   }
   if (state.data.complete) return null;
   return (
     <View testID="venue-setup-checklist">
-      <SectionHeader title="Venue setup" />
+      <SectionHeader title={t('venueToday.dashboard.setup.title')} />
       <NoticeCard tone="warning" icon="list.clipboard.fill">
         {setupSteps(state.data).map((step) => (
           <ListRow

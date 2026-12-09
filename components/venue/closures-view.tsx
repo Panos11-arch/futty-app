@@ -6,11 +6,13 @@ import { useState } from 'react';
 import { Banner, Button, EmptyState, IconButton, ListRow, SectionHeader } from '@/components/ui';
 import { ClosureSheet } from '@/components/venue/closure-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { useVenueSetup } from '@/lib/use-venue-setup';
 import { addVenueClosure, closureLabel, removeVenueClosure } from '@/lib/venue-setup';
 import { cyprusToday } from '@/lib/venue-today';
 
 export function ClosuresView({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
   const { state, write, retry } = useVenueSetup(venueId);
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -28,11 +30,11 @@ export function ClosuresView({ venueId }: { venueId: string }) {
     <SetupFrame state={state} retry={retry}>
       {(setup) => (
         <>
-          <SectionHeader title="Closures" />
-          <Button label="Add closure" onPress={() => setAdding(true)} />
+          <SectionHeader title={t('venueToday.dashboard.setup.closures')} />
+          <Button label={t('venueSetup.closures.add')} onPress={() => setAdding(true)} />
           {notice ? <Banner tone="danger" message={notice} /> : null}
           {setup.closures.length === 0 ? (
-            <EmptyState icon="calendar" message="No closures coming up." />
+            <EmptyState icon="calendar" message={t('venueSetup.closures.empty')} />
           ) : null}
           {setup.closures.map((c) => {
             const label = closureLabel(c);
@@ -47,7 +49,7 @@ export function ClosuresView({ venueId }: { venueId: string }) {
                   <IconButton
                     icon="trash.fill"
                     tone="danger"
-                    accessibilityLabel={`Remove closure ${label}`}
+                    accessibilityLabel={t('venueSetup.closures.remove', { label })}
                     disabled={busy === c.id}
                     onPress={() => remove(c.id)}
                   />

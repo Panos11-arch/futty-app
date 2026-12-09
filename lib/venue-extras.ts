@@ -4,6 +4,7 @@
 // and what it has entered; prices are its own, in integer cents, and the
 // app only formats them. Nothing the venue hasn't entered is ever shown.
 import { offerPrices } from '@/lib/post-match-offers';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { amenitiesByPriority, VENUE_PHOTOS_BUCKET, type AmenityKind, type VenuePageData } from '@/lib/venue-page';
 
@@ -38,7 +39,7 @@ export function foodCard(item: VenuePageData['menu'][number], photoUrl: string |
 
 export async function fetchVenueExtras(venueId: string): Promise<VenueExtras> {
   const { data, error } = await supabase.rpc('venue_page', { p_venue_id: venueId });
-  if (error || !data) throw new Error('Could not load this venue. Try again.');
+  if (error || !data) throw new Error(t('venuePage.loadFailedRetry'));
   const page = data as Pick<VenuePageData, 'amenities' | 'offers' | 'menu'>;
   const items = (page.menu ?? []).slice(0, AT_VENUE_FOOD);
   const paths = items.flatMap((i) => (i.photo_path ? [i.photo_path] : []));

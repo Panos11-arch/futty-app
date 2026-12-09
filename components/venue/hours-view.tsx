@@ -5,10 +5,12 @@ import { useState } from 'react';
 import { ListRow, SectionHeader } from '@/components/ui';
 import { DayHoursSheet } from '@/components/venue/day-hours-sheet';
 import { SetupFrame } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { useVenueSetup } from '@/lib/use-venue-setup';
 import { hoursLabel, setVenueHours, WEEKDAYS } from '@/lib/venue-setup';
 
 export function HoursView({ venueId }: { venueId: string }) {
+  const { t } = useTranslation();
   const { state, write, retry } = useVenueSetup(venueId);
   const [day, setDay] = useState<number | null>(null);
 
@@ -16,7 +18,7 @@ export function HoursView({ venueId }: { venueId: string }) {
     <SetupFrame state={state} retry={retry}>
       {(setup) => (
         <>
-          <SectionHeader title="Opening hours" />
+          <SectionHeader title={t('venueToday.dashboard.setup.hours')} />
           {WEEKDAYS.map((d) => (
             <ListRow
               variant="pill"

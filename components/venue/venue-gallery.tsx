@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconButton, Text } from '@/components/ui';
 import { initials } from '@/components/ui/avatar';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 /** The photos' height as a share of the screen's width. */
@@ -24,6 +25,7 @@ export type VenueGalleryProps = {
 
 export function VenueGallery({ name, urls, onBack }: VenueGalleryProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { width: screen } = useWindowDimensions();
   const [open, setOpen] = useState<number | null>(null);
   // Inside the page's side margins.
@@ -45,7 +47,7 @@ export function VenueGallery({ name, urls, onBack }: VenueGalleryProps) {
               key={url}
               testID="venue-gallery-open"
               accessibilityRole="imagebutton"
-              accessibilityLabel={`Photo ${i + 1} of ${urls.length} of ${name}`}
+              accessibilityLabel={t('venuePage.photoLabel', { number: i + 1, total: urls.length, name })}
               onPress={() => setOpen(i)}>
               <Image testID="venue-gallery-photo" source={{ uri: url }} contentFit="cover" style={size} />
             </Pressable>
@@ -53,7 +55,7 @@ export function VenueGallery({ name, urls, onBack }: VenueGalleryProps) {
         </ScrollView>
       )}
       <View style={styles.overlay} pointerEvents="box-none">
-        <IconButton testID="venue-back" icon="chevron.left" accessibilityLabel="Back" onPress={onBack} variant="surface" />
+        <IconButton testID="venue-back" icon="chevron.left" accessibilityLabel={t('venueSetup.back')} onPress={onBack} variant="surface" />
       </View>
       {open !== null ? <PhotoViewer urls={urls} name={name} first={open} onClose={() => setOpen(null)} /> : null}
     </View>
@@ -62,6 +64,7 @@ export function VenueGallery({ name, urls, onBack }: VenueGalleryProps) {
 
 function PhotoViewer({ urls, name, first, onClose }: { urls: string[]; name: string; first: number; onClose: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   return (
@@ -73,14 +76,14 @@ function PhotoViewer({ urls, name, first, onClose }: { urls: string[]; name: str
               key={url}
               source={{ uri: url }}
               contentFit="contain"
-              accessibilityLabel={`Photo ${i + 1} of ${urls.length} of ${name}`}
+              accessibilityLabel={t('venuePage.photoLabel', { number: i + 1, total: urls.length, name })}
               style={{ width, height }}
             />
           ))}
         </ScrollView>
         <View style={[styles.close, { top: insets.top + space.sm }]}>
           <View style={styles.round}>
-            <IconButton icon="xmark" accessibilityLabel="Close" onPress={onClose} variant="surface" />
+            <IconButton icon="xmark" accessibilityLabel={t('venuePage.close')} onPress={onClose} variant="surface" />
           </View>
         </View>
       </View>

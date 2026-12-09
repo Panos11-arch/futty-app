@@ -12,11 +12,11 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { Button, Chip, SegmentedControl, Sheet, Text, TextField } from '@/components/ui';
 import { ChipRow, ConfirmStep, setupStyles, TimeChips } from '@/components/venue/setup-parts';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { formatEurosPlain, parseEurosInput } from '@/lib/money/format';
 import type { MenuItem, MenuItemInput } from '@/lib/venue-media';
 import { OPEN_TIMES, WEEKDAYS } from '@/lib/venue-setup';
 
-const NOT_AN_AMOUNT = 'Enter a price like 3 or 3.50.';
 const DEFAULT_FROM = '17:00';
 const DEFAULT_TO = '23:00';
 
@@ -56,6 +56,7 @@ export function MenuItemSheet({
   onRemovePhoto: () => Refusal;
   onDelete: () => Refusal;
 }) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [name, setName] = useState(item?.name ?? '');
   const [category, setCategory] = useState(item?.category ?? '');
@@ -87,7 +88,7 @@ export function MenuItemSheet({
     const priceCents = parseEurosInput(priceText);
     const offerPriceCents = offer && offerPriceText.trim() ? parseEurosInput(offerPriceText) : null;
     if (priceCents === null || (offer && offerPriceText.trim() !== '' && offerPriceCents === null)) {
-      setError(NOT_AN_AMOUNT);
+      setError(t('venueSetup.menuItem.notAnAmount'));
       return;
     }
     return run(
@@ -106,7 +107,7 @@ export function MenuItemSheet({
           availableWeekdays: days.length > 0 ? days : null,
           dietaryTags: tags
             .split(',')
-            .map((t) => t.trim())
+            .map((tag) => tag.trim())
             .filter(Boolean),
           active: item?.active ?? true,
         }),
@@ -116,44 +117,44 @@ export function MenuItemSheet({
 
   function changeFrom(time: string) {
     setFrom(time);
-    if (to <= time) setTo(OPEN_TIMES.find((t) => t > time) ?? to);
+    if (to <= time) setTo(OPEN_TIMES.find((later) => later > time) ?? to);
   }
 
   return (
-    <Sheet visible onClose={onClose} title={item ? item.name : 'New item'}>
+    <Sheet visible onClose={onClose} title={item ? item.name : t('venueSetup.menuItem.new')}>
       <ScrollView
         style={{ maxHeight: height * 0.75 }}
         contentContainerStyle={setupStyles.sheet}
         keyboardShouldPersistTaps="handled">
-        <TextField label="Name" value={name} onChangeText={setName} maxLength={60} />
+        <TextField label={t('venueSetup.pitch.name')} value={name} onChangeText={setName} maxLength={60} />
         <TextField
-          label="Category"
-          helper="Optional, like Drinks or Food."
+          label={t('venueSetup.menuItem.category')}
+          helper={t('venueSetup.menuItem.categoryHelper')}
           value={category}
           onChangeText={setCategory}
           maxLength={40}
         />
         <TextField
-          label="Description"
-          helper="Optional."
+          label={t('venueSetup.pitch.description')}
+          helper={t('venueSetup.optional')}
           value={description}
           onChangeText={setDescription}
           maxLength={200}
           multiline
         />
         <TextField
-          label="Price"
-          helper="In euros, like 3 or 3.50."
+          label={t('venueSetup.menuItem.price')}
+          helper={t('venueSetup.menuItem.priceHelper')}
           value={priceText}
           onChangeText={setPriceText}
           keyboardType="decimal-pad"
         />
 
         <SegmentedControl
-          accessibilityLabel="Post-match offer or not"
+          accessibilityLabel={t('venueSetup.menuItem.offerOrNot')}
           options={[
-            { value: 'off', label: 'Menu item' },
-            { value: 'on', label: 'Post-match offer' },
+            { value: 'off', label: t('venueSetup.menuItem.menuItem') },
+            { value: 'on', label: t('venueSetup.menuItem.offer') },
           ]}
           value={offer ? 'on' : 'off'}
           onChange={(value) => setOffer(value === 'on')}
@@ -161,15 +162,15 @@ export function MenuItemSheet({
         {offer ? (
           <View style={setupStyles.sheet}>
             <TextField
-              label="Offer price"
-              helper="Optional. Less than the price, like 2.50."
+              label={t('venueSetup.menuItem.offerPrice')}
+              helper={t('venueSetup.menuItem.offerPriceHelper')}
               value={offerPriceText}
               onChangeText={setOfferPriceText}
               keyboardType="decimal-pad"
             />
             <TextField
-              label="Offer text"
-              helper="Optional, like 2 for 1 after your game."
+              label={t('venueSetup.menuItem.offerText')}
+              helper={t('venueSetup.menuItem.offerTextHelper')}
               value={offerText}
               onChangeText={setOfferText}
               maxLength={120}
@@ -177,7 +178,7 @@ export function MenuItemSheet({
           </View>
         ) : null}
 
-        <Text variant="callout">Days</Text>
+        <Text variant="callout">{t('venueSetup.menuItem.days')}</Text>
         <ChipRow>
           {WEEKDAYS.map((d) => (
             <Chip
@@ -196,31 +197,31 @@ export function MenuItemSheet({
           ))}
         </ChipRow>
         <SegmentedControl
-          accessibilityLabel="All day or set times"
+          accessibilityLabel={t('venueSetup.menuItem.allDayOrSet')}
           options={[
-            { value: 'all', label: 'All day' },
-            { value: 'set', label: 'Set times' },
+            { value: 'all', label: t('venueSetup.menuItem.allDay') },
+            { value: 'set', label: t('venueSetup.menuItem.setTimes') },
           ]}
           value={timed ? 'set' : 'all'}
           onChange={(value) => setTimed(value === 'set')}
         />
         {timed ? (
           <>
-            <TimeChips label="From" times={OPEN_TIMES} value={from} onChange={changeFrom} testPrefix="item-from" />
+            <TimeChips label={t('venueSetup.menuItem.from')} times={OPEN_TIMES} value={from} onChange={changeFrom} testPrefix="item-from" />
             <TimeChips
-              label="Until"
+              label={t('venueSetup.menuItem.until')}
               times={OPEN_TIMES}
               value={to}
               onChange={setTo}
-              isDisabled={(t) => t <= from}
+              isDisabled={(time) => time <= from}
               testPrefix="item-to"
             />
           </>
         ) : null}
 
         <TextField
-          label="Dietary tags"
-          helper="Optional, separated by commas, like vegan, gluten free."
+          label={t('venueSetup.menuItem.tags')}
+          helper={t('venueSetup.menuItem.tagsHelper')}
           value={tags}
           onChangeText={setTags}
         />
@@ -230,17 +231,17 @@ export function MenuItemSheet({
             {error}
           </Text>
         ) : null}
-        <Button label="Save item" loading={busy === 'save'} disabled={busy !== null && busy !== 'save'} onPress={save} />
+        <Button label={t('venueSetup.menuItem.save')} loading={busy === 'save'} disabled={busy !== null && busy !== 'save'} onPress={save} />
 
         {item ? (
           <View style={setupStyles.sheet}>
-            <Text variant="headline">Photo</Text>
+            <Text variant="headline">{t('venueSetup.menuItem.photo')}</Text>
             {photoUrl ? (
               <Image source={{ uri: photoUrl }} contentFit="cover" accessibilityLabel={item.name} style={styles.photo} />
             ) : null}
             {canAddPhoto ? (
               <Button
-                label={item.photo_path ? 'Change photo' : 'Add photo'}
+                label={item.photo_path ? t('venueSetup.menuItem.changePhoto') : t('venueSetup.photos.add')}
                 variant="secondary"
                 loading={busy === 'photo'}
                 disabled={busy !== null && busy !== 'photo'}
@@ -248,12 +249,12 @@ export function MenuItemSheet({
               />
             ) : (
               <Text variant="callout" tone="inkMuted">
-                Confirm photos are yours on the Photos screen first.
+                {t('venueSetup.menuItem.confirmPhotosFirst')}
               </Text>
             )}
             {item.photo_path ? (
               <Button
-                label="Remove photo"
+                label={t('venueSetup.photos.remove')}
                 variant="plain"
                 loading={busy === 'unphoto'}
                 disabled={busy !== null && busy !== 'unphoto'}
@@ -261,11 +262,11 @@ export function MenuItemSheet({
               />
             ) : null}
 
-            <Text variant="headline">Order and visibility</Text>
+            <Text variant="headline">{t('venueSetup.menuItem.orderAndVisibility')}</Text>
             <View style={styles.row}>
               {canMoveUp ? (
                 <Button
-                  label="Move up"
+                  label={t('venueSetup.menuItem.moveUp')}
                   variant="secondary"
                   disabled={busy !== null}
                   onPress={() => run('up', () => onMove('up'), false)}
@@ -273,14 +274,14 @@ export function MenuItemSheet({
               ) : null}
               {canMoveDown ? (
                 <Button
-                  label="Move down"
+                  label={t('venueSetup.menuItem.moveDown')}
                   variant="secondary"
                   disabled={busy !== null}
                   onPress={() => run('down', () => onMove('down'), false)}
                 />
               ) : null}
               <Button
-                label={item.active ? 'Switch off' : 'Switch on'}
+                label={item.active ? t('venueSetup.menuItem.switchOff') : t('venueSetup.menuItem.switchOn')}
                 variant="secondary"
                 loading={busy === 'active'}
                 disabled={busy !== null && busy !== 'active'}
@@ -288,20 +289,20 @@ export function MenuItemSheet({
               />
             </View>
             <Text variant="caption" tone="inkMuted">
-              {item.active ? 'Players see this item.' : 'Switched off: players don’t see this item.'}
+              {item.active ? t('venueSetup.menuItem.visible') : t('venueSetup.menuItem.hidden')}
             </Text>
 
             {confirmDelete ? (
               <ConfirmStep
-                message="Players won’t see it. Codes already given out are kept."
-                confirmLabel="Confirm delete"
+                message={t('venueSetup.menuItem.deleteWarning')}
+                confirmLabel={t('venueSetup.pitch.confirmDelete')}
                 busy={busy === 'delete'}
                 onConfirm={() => run('delete', onDelete, true)}
                 onBack={() => setConfirmDelete(false)}
               />
             ) : (
               <Button
-                label="Delete item"
+                label={t('venueSetup.menuItem.delete')}
                 variant="destructive"
                 disabled={busy !== null}
                 onPress={() => setConfirmDelete(true)}

@@ -12,6 +12,7 @@ import * as Location from 'expo-location';
 import { useCallback } from 'react';
 
 import { useLoad } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type Coordinates = { latitude: number; longitude: number };
@@ -44,9 +45,10 @@ export function distanceKm(a: Coordinates, b: Coordinates): number {
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
-/** "3 km": whole kilometres, as precise as the rounded location allows. */
+/** "3 km" («3 χλμ» in Greek): whole kilometres, as precise as the rounded
+ *  location allows. */
 export function distanceLabel(km: number): string {
-  return `${Math.max(1, Math.round(km))} km`;
+  return t('venuePage.km', { km: Math.max(1, Math.round(km)) });
 }
 
 /** Nearest first. Venues without coordinates go last, in the order given. */

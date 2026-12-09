@@ -8,10 +8,10 @@ import { ScrollView, useWindowDimensions } from 'react-native';
 
 import { Button, Sheet, Text, TextField } from '@/components/ui';
 import { setupStyles } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { formatEurosPlain, parseEurosInput } from '@/lib/money/format';
-import { NEW_PRICES_NOTE, type PriceInput, type PriceRule } from '@/lib/venue-setup';
-
-const NOT_AN_AMOUNT = 'Enter a price like 50 or 50.50.';
+import { newPricesNote, type PriceInput, type PriceRule } from '@/lib/venue-setup';
+import { formatLabel } from '@/lib/venue-today';
 
 export function PriceSheet({
   format,
@@ -28,6 +28,7 @@ export function PriceSheet({
   onSave: (input: PriceInput) => Promise<string | null>;
   onRemove: () => Promise<string | null>;
 }) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [priceText, setPriceText] = useState(rule ? formatEurosPlain(rule.price_cents) : '');
   const [busy, setBusy] = useState<'save' | 'remove' | null>(null);
@@ -37,7 +38,7 @@ export function PriceSheet({
     if (busy) return;
     const priceCents = parseEurosInput(priceText);
     if (priceCents === null) {
-      setError(NOT_AN_AMOUNT);
+      setError(t('venueSetup.price.notAnAmount'));
       return;
     }
     setBusy('save');
@@ -59,17 +60,17 @@ export function PriceSheet({
   }
 
   return (
-    <Sheet visible onClose={onClose} title={`${format} price`}>
+    <Sheet visible onClose={onClose} title={t('venueSetup.price.title', { format: formatLabel(format) })}>
       <ScrollView
         style={{ maxHeight: height * 0.75 }}
         contentContainerStyle={setupStyles.sheet}
         keyboardShouldPersistTaps="handled">
         <Text variant="callout" tone="inkMuted">
-          {NEW_PRICES_NOTE}
+          {newPricesNote()}
         </Text>
         <TextField
-          label="Price an hour"
-          helper="In euros, like 50 or 50.50."
+          label={t('venueSetup.price.label')}
+          helper={t('venueSetup.price.helper')}
           value={priceText}
           onChangeText={setPriceText}
           keyboardType="decimal-pad"
@@ -80,18 +81,18 @@ export function PriceSheet({
             {error}
           </Text>
         ) : null}
-        <Button label="Save price" size="lg" fullWidth loading={busy === 'save'} disabled={busy === 'remove'} onPress={save} />
+        <Button label={t('venueSetup.price.save')} size="lg" fullWidth loading={busy === 'save'} disabled={busy === 'remove'} onPress={save} />
         {rule ? (
           <>
             <Button
-              label="Remove price"
+              label={t('venueSetup.price.remove')}
               variant="destructive"
               loading={busy === 'remove'}
               disabled={busy === 'save'}
               onPress={remove}
             />
             <Text variant="caption" tone="inkMuted">
-              Without a price, nobody can book {format} here.
+              {t('venueSetup.price.withoutPrice', { format: formatLabel(format) })}
             </Text>
           </>
         ) : null}

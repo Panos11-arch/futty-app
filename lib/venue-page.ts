@@ -4,7 +4,7 @@
 // integer cents from price_rules and venue_menu_items, never computed here.
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { t } from '@/lib/i18n';
-import { tCount } from '@/lib/i18n/format';
+import { formatDate, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 
 export type AmenityKind =
@@ -93,23 +93,37 @@ export type VenuePageData = {
 /** Photo files are in this private bucket; the app shows them through signed URLs. */
 export const VENUE_PHOTOS_BUCKET = 'venue-photos';
 
-export const AMENITIES: Record<AmenityKind, { label: string; icon: IconSymbolName }> = {
-  parking: { label: 'Parking', icon: 'car.fill' },
-  changing_rooms: { label: 'Changing rooms', icon: 'door.left.hand.closed' },
-  showers: { label: 'Showers', icon: 'shower.fill' },
-  lockers: { label: 'Lockers', icon: 'lock.rectangle.stack.fill' },
-  cafe_or_bar: { label: 'Café or bar', icon: 'cup.and.saucer.fill' },
-  floodlights: { label: 'Floodlights', icon: 'lightbulb.fill' },
-  bibs: { label: 'Bibs', icon: 'tshirt.fill' },
-  ball_hire: { label: 'Ball hire', icon: 'soccerball' },
-  first_aid: { label: 'First aid', icon: 'cross.case.fill' },
-  wifi: { label: 'Wi-Fi', icon: 'wifi' },
+const AMENITY_ICONS: Record<AmenityKind, IconSymbolName> = {
+  parking: 'car.fill',
+  changing_rooms: 'door.left.hand.closed',
+  showers: 'shower.fill',
+  lockers: 'lock.rectangle.stack.fill',
+  cafe_or_bar: 'cup.and.saucer.fill',
+  floodlights: 'lightbulb.fill',
+  bibs: 'tshirt.fill',
+  ball_hire: 'soccerball',
+  first_aid: 'cross.case.fill',
+  wifi: 'wifi',
   // S5A.
-  restaurant: { label: 'Restaurant', icon: 'fork.knife' },
-  vending_machines: { label: 'Vending machines', icon: 'takeoutbag.and.cup.and.straw.fill' },
-  shop: { label: 'Shop', icon: 'bag.fill' },
-  other: { label: 'More', icon: 'ellipsis' },
+  restaurant: 'fork.knife',
+  vending_machines: 'takeoutbag.and.cup.and.straw.fill',
+  shop: 'bag.fill',
+  other: 'ellipsis',
 };
+
+/** Each amenity's icon and name. N4b-6c: the name is a key under
+ *  venuePage.amenities, read when shown ("Other" is "More" on the page). */
+export const AMENITIES: Record<AmenityKind, { readonly label: string; icon: IconSymbolName }> = Object.fromEntries(
+  (Object.keys(AMENITY_ICONS) as AmenityKind[]).map((kind) => [
+    kind,
+    {
+      icon: AMENITY_ICONS[kind],
+      get label() {
+        return t(`venuePage.amenities.${kind}`);
+      },
+    },
+  ]),
+) as Record<AmenityKind, { readonly label: string; icon: IconSymbolName }>;
 
 /** Food and drink first, then parking (S5A), then the rest in list order. */
 const AMENITY_PRIORITY: AmenityKind[] = ['cafe_or_bar', 'restaurant', 'vending_machines', 'parking'];
@@ -163,16 +177,20 @@ export function cancellationLines(terms: CancellationTerms): [string, string, st
   ];
 }
 
+/** The country in a maps search: part of the address the maps app reads,
+ *  never shown, so it stays English. */
+const MAPS_COUNTRY = 'Cyprus';
+
 /** Apple Maps for the venue: its address, labelled with its name. */
 export function appleMapsUrl(venue: Pick<VenuePageData['venue'], 'name' | 'address' | 'city'>): string {
-  const address = [venue.address, venue.city, 'Cyprus'].filter(Boolean).join(', ');
+  const address = [venue.address, venue.city, MAPS_COUNTRY].filter(Boolean).join(', ');
   return `https://maps.apple.com/?q=${encodeURIComponent(venue.name)}&address=${encodeURIComponent(address)}`;
 }
 
 /** Google Maps: the venue's own link from the sheet when there is one, otherwise a search for its name and address. */
 export function googleMapsUrl(venue: Pick<VenuePageData['venue'], 'name' | 'address' | 'city' | 'google_maps_link'>): string {
   if (venue.google_maps_link) return venue.google_maps_link;
-  const query = [venue.name, venue.address, venue.city, 'Cyprus'].filter(Boolean).join(', ');
+  const query = [venue.name, venue.address, venue.city, MAPS_COUNTRY].filter(Boolean).join(', ');
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
@@ -181,12 +199,20 @@ export function shortTime(time: string): string {
   return time.startsWith('23:59') ? '00:00' : time.slice(0, 5);
 }
 
-const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+/** A weekday's name (1 = Monday ... 7 = Sunday) in the app's language, read
+ *  each time (N4b-6c): Intl's names, as lib/saved-searches does, so English
+ *  stays "Mon" / "Monday" and Greek is "Δευ" / "Δευτέρα". 5 January 2026 was
+ *  a Monday. */
+export function weekdayName(weekday: number, width: 'short' | 'long'): string {
+  return formatDate(new Date(Date.UTC(2026, 0, 4 + weekday, 12)), { weekday: width, timeZone: 'UTC' });
+}
+
+const dayName = (weekday: number) => weekdayName(weekday, 'short');
 
 /** [1..7] -> "Every day"; [1,2,3,4,5] -> "Mon–Fri"; [6,7] -> "Sat, Sun". */
 export function weekdaysLabel(days: number[] | null): string | null {
   if (!days || days.length === 0) return null;
-  if (days.length === 7) return 'Every day';
+  if (days.length === 7) return t('venuePage.everyDay');
   const sorted = [...days].sort((a, b) => a - b);
   const runs: number[][] = [];
   for (const d of sorted) {
@@ -195,7 +221,11 @@ export function weekdaysLabel(days: number[] | null): string | null {
     else runs.push([d]);
   }
   return runs
-    .map((r) => (r.length >= 3 ? `${DAY_NAMES[r[0] - 1]}–${DAY_NAMES[r[r.length - 1] - 1]}` : r.map((d) => DAY_NAMES[d - 1]).join(', ')))
+    .map((r) =>
+      r.length >= 3
+        ? t('venuePage.dayRange', { from: dayName(r[0]), to: dayName(r[r.length - 1]) })
+        : r.map(dayName).join(', '),
+    )
     .join(', ');
 }
 
@@ -203,13 +233,27 @@ export function weekdaysLabel(days: number[] | null): string | null {
 export function offerWhen(offer: Pick<VenuePageData['offers'][number], 'available_from' | 'available_to' | 'available_weekdays'>) {
   const days = weekdaysLabel(offer.available_weekdays);
   const times =
-    offer.available_from && offer.available_to ? `${shortTime(offer.available_from)}–${shortTime(offer.available_to)}` : null;
+    offer.available_from && offer.available_to
+      ? t('venuePage.timeRange', { from: shortTime(offer.available_from), to: shortTime(offer.available_to) })
+      : null;
   return [days, times].filter(Boolean).join(', ') || null;
 }
 
-/** A pitch in one line: "5-a-side · Artificial grass · Indoor". */
+/** A pitch format ('5-a-side') in the app's language: "5x5" in Greek, from
+ *  6a's venueToday.formats keys; one the words files don't know shows as sent. */
+function formatWords(format: string): string {
+  const size = /^(\d+)-a-side$/.exec(format)?.[1];
+  return size ? t(`venueToday.formats.${size}`, { defaultValue: format }) : format;
+}
+
+function indoorWords(indoor: boolean): string {
+  return indoor ? t('venuePage.indoor') : t('venuePage.outdoor');
+}
+
+/** A pitch in one line: "5-a-side · Artificial grass · Indoor" (the surface
+ *  as the venue typed it). */
 export function pitchSummary(pitch: VenuePageData['pitches'][number]): string {
-  return [pitch.size, pitch.surface, pitch.indoor ? 'Indoor' : 'Outdoor'].filter(Boolean).join(' · ');
+  return [formatWords(pitch.size), pitch.surface, indoorWords(pitch.indoor)].filter(Boolean).join(' · ');
 }
 
 export type MenuGroup<T> = { title: string | null; items: T[] };
@@ -228,7 +272,7 @@ export function groupMenu<T extends { category: string | null }>(items: T[]): Me
     if (last && last.title === item.category) last.items.push(item);
     else groups.push({ title: item.category, items: [item] });
   }
-  if (loose.length > 0) groups.push({ title: groups.length > 0 ? 'Other' : null, items: loose });
+  if (loose.length > 0) groups.push({ title: groups.length > 0 ? t('venuePage.menuOther') : null, items: loose });
   return groups;
 }
 
@@ -246,11 +290,11 @@ export function venueStartTab(params: { tab?: string; day?: string; start?: stri
  *  size twice), surface, indoor or outdoor, and Closed. */
 export function pitchLine(pitch: VenuePageData['pitches'][number]): string {
   return [
-    pitch.size,
-    ...pitch.formats.filter((f) => f !== pitch.size),
+    formatWords(pitch.size),
+    ...pitch.formats.filter((f) => f !== pitch.size).map(formatWords),
     pitch.surface,
-    pitch.indoor ? 'Indoor' : 'Outdoor',
-    pitch.is_open ? null : 'Closed',
+    indoorWords(pitch.indoor),
+    pitch.is_open ? null : t('venuePage.closed'),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -284,8 +328,11 @@ export function venueShareMessage(venue: Pick<VenuePageData['venue'], 'name' | '
  *  hours; nothing when the venue has no hours at all. */
 export function openingHours(hours: VenuePageData['hours']): { day: string; hours: string }[] {
   if (hours.length === 0) return [];
-  return DAY_NAMES.map((day, i) => {
-    const h = hours.find((x) => x.weekday === i + 1);
-    return { day, hours: h ? `${shortTime(h.opens)}–${shortTime(h.closes)}` : 'Closed' };
+  return [1, 2, 3, 4, 5, 6, 7].map((weekday) => {
+    const h = hours.find((x) => x.weekday === weekday);
+    return {
+      day: dayName(weekday),
+      hours: h ? t('venuePage.timeRange', { from: shortTime(h.opens), to: shortTime(h.closes) }) : t('venuePage.closed'),
+    };
   });
 }

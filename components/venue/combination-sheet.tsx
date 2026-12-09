@@ -6,7 +6,9 @@ import { ScrollView, useWindowDimensions } from 'react-native';
 
 import { Button, Chip, Sheet, Text } from '@/components/ui';
 import { ChipRow, setupStyles } from '@/components/venue/setup-parts';
+import { useTranslation } from '@/lib/i18n';
 import { FORMATS, type SetupPitch } from '@/lib/venue-setup';
+import { formatLabel } from '@/lib/venue-today';
 
 export function CombinationSheet({
   pitches,
@@ -18,6 +20,7 @@ export function CombinationSheet({
   /** Null when added, or the server's refusal in words. */
   onAdd: (format: string, pitchIds: string[]) => Promise<string | null>;
 }) {
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [format, setFormat] = useState<string | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
@@ -39,15 +42,15 @@ export function CombinationSheet({
   }
 
   return (
-    <Sheet visible onClose={onClose} title="Add combination">
+    <Sheet visible onClose={onClose} title={t('venueSetup.pitches.addCombination')}>
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={setupStyles.sheet}>
-        <Text variant="callout">Format</Text>
+        <Text variant="callout">{t('venueSetup.combination.format')}</Text>
         <ChipRow>
           {FORMATS.map((f) => (
-            <Chip key={f} testID={`combo-format-${f}`} label={f} selected={f === format} onPress={() => setFormat(f)} />
+            <Chip key={f} testID={`combo-format-${f}`} label={formatLabel(f)} selected={f === format} onPress={() => setFormat(f)} />
           ))}
         </ChipRow>
-        <Text variant="callout">Pitches that combine (two or more)</Text>
+        <Text variant="callout">{t('venueSetup.combination.pitches')}</Text>
         <ChipRow>
           {pitches.map((p) => (
             <Chip
@@ -68,7 +71,7 @@ export function CombinationSheet({
           testID="combo-add"
           size="lg"
           fullWidth
-          label="Add combination"
+          label={t('venueSetup.pitches.addCombination')}
           loading={busy}
           disabled={!format || picked.length < 2}
           onPress={add}

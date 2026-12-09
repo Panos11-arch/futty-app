@@ -5,14 +5,16 @@ import { StyleSheet, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
 
 import { radius } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { mapRegion, type Coordinates } from '@/lib/venue-location';
 
 /** A wide, short map: enough to see where the venue is. */
 const ASPECT = 2;
 
 export function VenueMiniMap({ name, at, onPress }: { name: string; at: Coordinates; onPress: () => void }) {
+  const { t } = useTranslation();
   return (
-    <View style={styles.frame} accessible accessibilityRole="button" accessibilityLabel={`Directions to ${name}`} onAccessibilityTap={onPress}>
+    <View style={styles.frame} accessible accessibilityRole="button" accessibilityLabel={t('venuePage.directionsTo', { name })} onAccessibilityTap={onPress}>
       <MapView
         testID="venue-map"
         style={StyleSheet.absoluteFill}

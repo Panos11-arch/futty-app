@@ -15,6 +15,7 @@ import { N4B_5B_ADMIN_ONLY, N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { N4B_6A_FILES } from '@/tests/n4b6a/files';
 import { N4B_6B_FILES } from '@/tests/n4b6b/files';
+import { N4B_6C_FILES } from '@/tests/n4b6c/files';
 import { expand, ROOT, spokenStringsIn, type Found } from '@/tests/words-source';
 
 /** N4b-1a: never words on screen, as in lib/i18n/words-guard.test.ts's
@@ -85,6 +86,13 @@ const NOT_WORDS = new Set([
   'insights| x | x',
   'insights-email| x',
   'insights-card| x | x',
+  // N4b-6c: load keys, the reviews' route, and the country a maps search
+  // adds to the address (read by the maps app, never shown).
+  'venue-reviews: x',
+  'weekly-email| x',
+  'venue-coordinates: x',
+  '/venue-reviews/ x',
+  'Cyprus',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -251,6 +259,14 @@ describe('the English list', () => {
   it('N4b-6b (venue money and customers) is done: no English left', () => {
     expect(rows.filter((r) => N4B_6B_FILES.includes(r.file))).toEqual([]);
     expect(N4B_6B_FILES.filter((file) => areaOf(file) !== 'N4b-6 Venues')).toEqual([]);
+  });
+
+  // N4b-6c: venue setup, the training slots and the venue page. With 6a and
+  // 6b, the whole venues area shows no English.
+  it('N4b-6c (venue setup and the venue page) is done: no English left', () => {
+    expect(rows.filter((r) => N4B_6C_FILES.includes(r.file))).toEqual([]);
+    expect(N4B_6C_FILES.filter((file) => areaOf(file) !== 'N4b-6 Venues')).toEqual([]);
+    expect(rows.filter((r) => r.area === 'N4b-6 Venues')).toEqual([]);
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {
