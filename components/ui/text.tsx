@@ -1,7 +1,8 @@
-import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
+import type { ReactNode } from 'react';
+import { Text as RNText, StyleSheet, type StyleProp, type TextProps as RNTextProps, type TextStyle } from 'react-native';
 
 import { tabular as tabularStyle, type ColorName, type TypeVariant } from '@/constants/futty-theme';
-import { useTheme } from '@/lib/theme';
+import { greekFamily, hasGreek, useTheme } from '@/lib/theme';
 
 export type TextVariant = TypeVariant;
 export type TextTone =
@@ -51,17 +52,26 @@ export type TextProps = RNTextProps & {
   tabular?: boolean;
 };
 
+/** The text a Text draws itself; nested elements are Texts that pick their own font. */
+function ownText(children: ReactNode): string {
+  if (typeof children === 'string' || typeof children === 'number') return String(children);
+  return Array.isArray(children) ? children.map(ownText).join('') : '';
+}
+
 /**
  * Text on the type scale. Font scaling stays on so Dynamic Type works, capped
  * so the phone's text size times ours never goes above 200%.
+ *
+ * Greek in Inter (decision D): Cairo and Lexend have no Greek letters, so text
+ * with Greek letters in it is drawn in Inter at the same weight. Text without
+ * them keeps exactly the style it had.
  */
 export function Text({ variant = 'body', tone = 'ink', tabular = false, style, ...rest }: TextProps) {
   const { type, colors, maxFontSizeMultiplier } = useTheme();
-  return (
-    <RNText
-      maxFontSizeMultiplier={maxFontSizeMultiplier}
-      style={[type[variant], { color: colors[toneColour[tone]] }, tabular && tabularStyle, style]}
-      {...rest}
-    />
-  );
+  const styles: StyleProp<TextStyle>[] = [type[variant], { color: colors[toneColour[tone]] }, tabular && tabularStyle, style];
+  if (hasGreek(ownText(rest.children))) {
+    const family = StyleSheet.flatten(styles).fontFamily;
+    if (family && greekFamily(family) !== family) styles.push({ fontFamily: greekFamily(family) });
+  }
+  return <RNText maxFontSizeMultiplier={maxFontSizeMultiplier} style={styles} {...rest} />;
 }
