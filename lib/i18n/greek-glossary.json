@@ -1,0 +1,779 @@
+{
+  "note": "The Greek glossary: read it before writing or checking any Greek. terms = an English word and its one Greek form; patterns = sentence rules; banned = Greek forms never used. tests/greek-glossary.test.ts checks el.json against it. A PR's Greek table marks every term not in here as NEW. Change an entry only with the decision's owner and date.",
+  "terms": [
+    {
+      "en": [
+        "Venue",
+        "venue"
+      ],
+      "el": "γήπεδο",
+      "appliesTo": "Everywhere a venue is meant, including inside sentences.",
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026",
+      "note": "Never «χώρος» (see banned). «Γήπεδο» capitalised at the start of a label."
+    },
+    {
+      "en": [
+        "League"
+      ],
+      "el": "Πρωτάθλημα",
+      "appliesTo": "Leagues: titles, labels and sentences.",
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026",
+      "note": "Never «λίγκα» (see banned). Help's old λίγκα lines were changed in #397."
+    },
+    {
+      "en": [
+        "Tournament"
+      ],
+      "el": "Τουρνουά",
+      "appliesTo": "Tournaments, EFEK included.",
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026",
+      "note": "Does not change with case or number."
+    },
+    {
+      "en": [
+        "Book a pitch"
+      ],
+      "el": "Κλείσε γήπεδο",
+      "appliesTo": "The booking button, its screen title and Help's mention of it.",
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026",
+      "note": "Help names it in «»; the real button must match."
+    },
+    {
+      "en": [
+        "Continue"
+      ],
+      "el": "Συνέχεια",
+      "appliesTo": "The Continue button everywhere.",
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026",
+      "note": "Help names it in «»; the real button must match."
+    },
+    {
+      "en": [
+        "Pay"
+      ],
+      "el": "Πληρωμή",
+      "appliesTo": "The Pay button.",
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026",
+      "note": "Help names it in «»; the real button must match."
+    },
+    {
+      "en": [
+        "Gipedo Pano"
+      ],
+      "el": "Γήπεδο πάνω",
+      "appliesTo": "The Gipedo Pano game and its notifications.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Notification titles start «Γήπεδο πάνω: …»."
+    },
+    {
+      "en": [
+        "Captain"
+      ],
+      "el": "Αρχηγός",
+      "appliesTo": "The team role.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Never «ο αρχηγός» about the reader (see banned); about another person «ο/η αρχηγός»."
+    },
+    {
+      "en": [
+        "Player"
+      ],
+      "el": "Μέλος",
+      "appliesTo": "The team role (Player as opposed to Captain or Substitute).",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Only the role. Other uses of the English word Player are listed in otherMeanings.",
+      "otherMeanings": {
+        "efek.player": "Fallback name for an EFEK player with no name (app/(tabs)/leagues/efek/[teamId].tsx nameOf), not the role; the role pill uses efek.captain.",
+        "nav.titles.player": "Header title of the player profile screen (app/_layout.tsx), not the role.",
+        "nav.card.player": "Fallback name on a player card with no name (components/navigation/player-card-view.tsx), not the role.",
+        "home.invite.player": "Fallback name of the person in the invite popup (components/home/invite-popup.tsx), not the role.",
+        "profile.player": "Fallback name on a profile with no name («Μέλος Futty»), not the role."
+      }
+    },
+    {
+      "en": [
+        "Substitute"
+      ],
+      "el": "Αναπληρωματικός/ή",
+      "appliesTo": "The team role.",
+      "decidedBy": "Dimitris («/ή»: Anghelo)",
+      "date": "8 December 2026",
+      "note": "Always with «/ή». «Στον πάγκο» is P2's bench, a different thing."
+    },
+    {
+      "en": [
+        "Goalkeeper"
+      ],
+      "el": "Τέρμα",
+      "appliesTo": "Position labels.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Lowercase «τέρμα» inside a sentence. The code GK stays English."
+    },
+    {
+      "en": [
+        "Defender"
+      ],
+      "el": "Άμυνα",
+      "appliesTo": "Position labels.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Lowercase «άμυνα» inside a sentence. The code DEF stays English."
+    },
+    {
+      "en": [
+        "Midfielder"
+      ],
+      "el": "Κέντρο",
+      "appliesTo": "Position labels.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Lowercase «κέντρο» inside a sentence. The code MID stays English."
+    },
+    {
+      "en": [
+        "Forward"
+      ],
+      "el": "Επίθεση",
+      "appliesTo": "Position labels.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Lowercase «επίθεση» inside a sentence. The code FWD stays English."
+    },
+    {
+      "en": [
+        "GK"
+      ],
+      "el": "GK",
+      "appliesTo": "Position codes.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Codes stay in English."
+    },
+    {
+      "en": [
+        "DEF"
+      ],
+      "el": "DEF",
+      "appliesTo": "Position codes.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Codes stay in English."
+    },
+    {
+      "en": [
+        "MID"
+      ],
+      "el": "MID",
+      "appliesTo": "Position codes.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Codes stay in English."
+    },
+    {
+      "en": [
+        "FWD"
+      ],
+      "el": "FWD",
+      "appliesTo": "Position codes.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Codes stay in English."
+    },
+    {
+      "en": [
+        "SUB"
+      ],
+      "el": "SUB",
+      "appliesTo": "Position codes.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Codes stay in English."
+    },
+    {
+      "en": [
+        "Left"
+      ],
+      "el": "Αριστερό",
+      "appliesTo": "Preferred foot.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "The foot, neuter (πόδι)."
+    },
+    {
+      "en": [
+        "Right"
+      ],
+      "el": "Δεξί",
+      "appliesTo": "Preferred foot.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "The foot, neuter (πόδι).",
+      "otherMeanings": {
+        "ui.right": "Right as in correct («Σωστό»), not the foot."
+      }
+    },
+    {
+      "en": [
+        "Both"
+      ],
+      "el": "Και τα δύο",
+      "appliesTo": "Preferred foot.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "The foot.",
+      "otherMeanings": {
+        "whatsapp.both": "Both channels (WhatsApp and push), not the foot."
+      }
+    },
+    {
+      "en": [
+        "Favourite player"
+      ],
+      "el": "Αγαπημένο ίνδαλμα",
+      "appliesTo": "The profile and card field.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Never «Αγαπημένος παίκτης» (see banned)."
+    },
+    {
+      "en": [
+        "Man of the match"
+      ],
+      "el": "αστέρι του αγώνα",
+      "appliesTo": "Match votes and awards.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Capitalised at the start of a label. Never «παίκτης του αγώνα» (see banned)."
+    },
+    {
+      "en": [
+        "Player of the week"
+      ],
+      "el": "Αστέρι της εβδομάδας",
+      "appliesTo": "Team of the week screens and notifications.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Never «Παίκτης της εβδομάδας» (see banned)."
+    },
+    {
+      "en": [
+        "Team of the week",
+        "Team of the Week"
+      ],
+      "el": "Ομάδα της εβδομάδας",
+      "appliesTo": "Team of the week screens, banners and notifications.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Same Greek for both English capitalisations."
+    },
+    {
+      "en": [
+        "Power Ranking"
+      ],
+      "el": "Power Ranking",
+      "appliesTo": "The ranking's name.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Stays English inside Greek: «Δες το Power Ranking»."
+    },
+    {
+      "en": [
+        "Home team"
+      ],
+      "el": "Γηπεδούχοι",
+      "appliesTo": "Score entry and fixtures.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "The Home tab is «Αρχική»: not this term."
+    },
+    {
+      "en": [
+        "Away team"
+      ],
+      "el": "Φιλοξενούμενοι",
+      "appliesTo": "Score entry and fixtures.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Plural, like «Γηπεδούχοι»."
+    },
+    {
+      "en": [
+        "{played}P {won}W {drawn}D {lost}L"
+      ],
+      "el": "{played}Α {won}Ν {drawn}Ι {lost}Η",
+      "appliesTo": "A team's record.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Αγώνες, Νίκες, Ισοπαλίες, Ήττες, with a plain Α (no accent)."
+    },
+    {
+      "en": [
+        "Bibs"
+      ],
+      "el": "Σαλιάρες",
+      "appliesTo": "Team sides in a game.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "Stored server words (Bibs) stay data; the app's own labels and fallbacks translate."
+    },
+    {
+      "en": [
+        "Non-bibs"
+      ],
+      "el": "Χωρίς σαλιάρες",
+      "appliesTo": "Team sides in a game.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "Pairs with «Σαλιάρες»."
+    },
+    {
+      "en": [
+        "5-a-side"
+      ],
+      "el": "5x5",
+      "appliesTo": "Game and pitch formats.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Written «5x5»."
+    },
+    {
+      "en": [
+        "6-a-side"
+      ],
+      "el": "6x6",
+      "appliesTo": "Game and pitch formats.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Written «6x6»."
+    },
+    {
+      "en": [
+        "7-a-side"
+      ],
+      "el": "7x7",
+      "appliesTo": "Game and pitch formats.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Written «7x7»."
+    },
+    {
+      "en": [
+        "9-a-side"
+      ],
+      "el": "9x9",
+      "appliesTo": "Game and pitch formats.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Written «9x9»."
+    },
+    {
+      "en": [
+        "11-a-side"
+      ],
+      "el": "11x11",
+      "appliesTo": "Game and pitch formats.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Written «11x11»."
+    },
+    {
+      "en": [
+        "Bot"
+      ],
+      "el": "Υπολογιστής",
+      "appliesTo": "The computer player in Futty Games.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "«Η/Υ» only in a one-line slot. Never «Μποτ» (see banned).",
+      "slotForms": {
+        "games.duo.bot": "Η/Υ"
+      }
+    },
+    {
+      "en": [
+        "Player 1"
+      ],
+      "el": "Άτομο 1",
+      "appliesTo": "Two-player games.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "«Άτομο», not «Παίκτης», so it fits women and men."
+    },
+    {
+      "en": [
+        "Player 2"
+      ],
+      "el": "Άτομο 2",
+      "appliesTo": "Two-player games.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "«Άτομο», not «Παίκτης», so it fits women and men."
+    },
+    {
+      "en": [
+        "Your {format}-a-side"
+      ],
+      "el": "Η ομάδα σου {format}",
+      "appliesTo": "Dream Team: your own team's title.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "{format} is shown as «5x5». Until the FMT step, «Η ομάδα σου {format} παικτών» stays (known list)."
+    },
+    {
+      "en": [
+        "{owner}’s {format}-a-side"
+      ],
+      "el": "{owner}: ομάδα {format}",
+      "appliesTo": "Dream Team: someone else's team title.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "{format} is shown as «5x5». Fixed by the FMT step (known list)."
+    },
+    {
+      "en": [
+        "{format}-a-side dream team"
+      ],
+      "el": "Ομάδα των ονείρων {format}",
+      "appliesTo": "Dream Team: the format's team label.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "{format} is shown as «5x5». Fixed by the FMT step (known list)."
+    },
+    {
+      "en": [
+        "Streak"
+      ],
+      "el": "σερί",
+      "appliesTo": "Streaks.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "Capitalised at the start of a label."
+    },
+    {
+      "en": [
+        "Post"
+      ],
+      "el": "ανάρτηση",
+      "appliesTo": "A Community post (the noun).",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "Capitalised at the start of a label.",
+      "otherMeanings": {
+        "community.composer.post": "The verb on the composer's button («Δημοσίευσε»), not the noun."
+      }
+    },
+    {
+      "en": [
+        "Like"
+      ],
+      "el": "μου αρέσει",
+      "appliesTo": "Liking a post.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "note": "In a sentence: «πάτησε «μου αρέσει»»."
+    },
+    {
+      "en": [
+        "Friend request"
+      ],
+      "el": "Αίτημα φιλίας",
+      "appliesTo": "Friends.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "Plural «Αιτήματα φιλίας»."
+    },
+    {
+      "en": [
+        "Community guidelines"
+      ],
+      "el": "Κανόνες κοινότητας",
+      "appliesTo": "The guidelines link and page.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "The page's header title is the short «Κανόνες»."
+    },
+    {
+      "en": [
+        "Appeal"
+      ],
+      "el": "ένσταση",
+      "appliesTo": "Moderation appeals.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Capitalised at the start of a label."
+    },
+    {
+      "en": [
+        "14+"
+      ],
+      "el": "14 ετών και άνω",
+      "appliesTo": "Age rules.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "Written out in Greek."
+    },
+    {
+      "en": [
+        "Premium"
+      ],
+      "el": "Premium",
+      "appliesTo": "Plan names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "A name: stays as it is."
+    },
+    {
+      "en": [
+        "Premium Plus"
+      ],
+      "el": "Premium Plus",
+      "appliesTo": "Plan names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "A name: stays as it is."
+    },
+    {
+      "en": [
+        "Futty Premium"
+      ],
+      "el": "Futty Premium",
+      "appliesTo": "Plan names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "A name: stays as it is."
+    },
+    {
+      "en": [
+        "Basic"
+      ],
+      "el": "Βασικό",
+      "appliesTo": "Plan names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "Neuter (πακέτο)."
+    },
+    {
+      "en": [
+        "Free"
+      ],
+      "el": "Δωρεάν",
+      "appliesTo": "Plan names.",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "note": "Does not change."
+    },
+    {
+      "en": [
+        "Go Premium"
+      ],
+      "el": "Γίνε Premium",
+      "appliesTo": "The upgrade button and title.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "Premium stays a name."
+    },
+    {
+      "en": [
+        "Venue dashboard"
+      ],
+      "el": "Διαχείριση γηπέδου",
+      "appliesTo": "The venue staff area.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "note": "«γηπέδου», never «χώρου»."
+    },
+    {
+      "en": [
+        "Card hold released"
+      ],
+      "el": "αποδεσμεύεται",
+      "appliesTo": "A card hold that is released.",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "note": "The verb for a released card hold, in money sentences (Panos's review). No en.json string equals this yet: it guides sentences."
+    }
+  ],
+  "patterns": [
+    {
+      "name": "Load errors",
+      "enTrigger": "Couldn't load …",
+      "el": "Δεν ήταν δυνατή η φόρτωση + genitive (… των κριτικών, … της ομάδας σου)",
+      "note": "Checked by the test (rule c).",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "guarded": true
+    },
+    {
+      "name": "Other failures",
+      "enTrigger": "Couldn't … (not load)",
+      "el": "Δεν ήταν δυνατή η …",
+      "note": "Never «δεν φόρτωσε/φόρτωσαν» (banned).",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "guarded": false
+    },
+    {
+      "name": "Button names in a sentence",
+      "enTrigger": "Tap Continue",
+      "el": "Πάτησε «Συνέχεια»",
+      "note": "The name in «» and exactly as on the button.",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
+      "guarded": false
+    },
+    {
+      "name": "Voice",
+      "enTrigger": "you",
+      "el": "εσύ (Πάτησε, Δοκίμασε)",
+      "note": "Informal everywhere except the legal texts (Terms, Privacy), which keep «εσείς».",
+      "decidedBy": "Anghelo and Claude",
+      "date": "9 December 2026 (glossary review)",
+      "guarded": false
+    },
+    {
+      "name": "No masculine singular for a person",
+      "enTrigger": "a player, anyone, a teammate",
+      "el": "the person's name, a plural, «άτομο» or «/ή»",
+      "note": "Players can be women. «οποιοσδήποτε» and a bare «Αναπληρωματικός» are banned.",
+      "decidedBy": "Panos",
+      "date": "8 December 2026",
+      "guarded": false
+    },
+    {
+      "name": "Member since",
+      "enTrigger": "Member since {month}",
+      "el": "the month in the accusative after «από»",
+      "note": "«Μέλος από τον Δεκέμβριο».",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
+      "guarded": false
+    },
+    {
+      "name": "Money",
+      "enTrigger": "€6.45",
+      "el": "6,45 € and 1.234,50 € (non-breaking space before €)",
+      "note": "Only the formatting changes; every amount comes from the server. Pushes and emails keep €6.45 until N4c.",
+      "decidedBy": "Panos",
+      "date": "7 December 2026",
+      "guarded": false
+    },
+    {
+      "name": "Dates and times",
+      "enTrigger": "Sat 5 Dec, Today, Tomorrow",
+      "el": "Σάβ 5 Δεκ, Σήμερα, Αύριο; 24-hour times",
+      "note": "Always Cyprus time.",
+      "decidedBy": "Panos",
+      "date": "7 December 2026",
+      "guarded": false
+    },
+    {
+      "name": "DSA end dates",
+      "enTrigger": "moderation and legal notices",
+      "el": "DD/MM/YYYY HH:MM with the year, never day words",
+      "note": "In Greek too.",
+      "decidedBy": "Anghelo",
+      "date": "9 December 2026",
+      "guarded": false
+    }
+  ],
+  "banned": [
+    {
+      "form": "χώρος",
+      "match": "χώρος|χώρου|χώρο|χώροι|χώρων|χώρους",
+      "why": "Venue is «γήπεδο».",
+      "exceptions": [
+        "κωδικός χώρας",
+        "Αποχώρηση"
+      ],
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026"
+    },
+    {
+      "form": "λίγκα",
+      "match": "λ[ιί]γκ",
+      "stem": true,
+      "why": "League is «Πρωτάθλημα». Every form (λίγκα, λίγκες, λιγκών).",
+      "exceptions": [],
+      "decidedBy": "Dimitris",
+      "date": "7 December 2026"
+    },
+    {
+      "form": "οποιοσδήποτε",
+      "match": "οποιοσδήποτε",
+      "why": "Masculine singular for a person: say «όλοι».",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026"
+    },
+    {
+      "form": "Αναπληρωματικός (without /ή)",
+      "match": "αναπληρωματικός(?!/)",
+      "why": "Masculine singular for a person: «Αναπληρωματικός/ή».",
+      "exceptions": [
+        "Αναπληρωματικός/ή"
+      ],
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026"
+    },
+    {
+      "form": "Παίκτης της εβδομάδας",
+      "match": "παίκτη[ς]? της εβδομάδας",
+      "why": "Player of the week is «Αστέρι της εβδομάδας».",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026"
+    },
+    {
+      "form": "παίκτη/παίκτης του αγώνα",
+      "match": "παίκτη[ς]? του αγώνα",
+      "why": "Man of the match is «αστέρι του αγώνα».",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026"
+    },
+    {
+      "form": "Αγαπημένος παίκτης",
+      "match": "αγαπημένο[ςυ]? παίκτη[ς]?",
+      "why": "Favourite player is «Αγαπημένο ίνδαλμα».",
+      "exceptions": [],
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026"
+    },
+    {
+      "form": "Μποτ",
+      "match": "μποτ",
+      "why": "Bot is «Υπολογιστής» («Η/Υ» in a one-line slot).",
+      "exceptions": [],
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026"
+    },
+    {
+      "form": "δεν φόρτωσε / δεν φόρτωσαν",
+      "match": "δεν φόρτωσε|δεν φόρτωσαν",
+      "why": "Load errors say «Δεν ήταν δυνατή η φόρτωση …».",
+      "exceptions": [],
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026"
+    },
+    {
+      "form": "ο αρχηγός about the reader",
+      "match": "εσύ, ο αρχηγός|είσαι ο αρχηγός",
+      "why": "Assumes the reader is a man. Say «Είσαι αρχηγός» or name the role without «ο».",
+      "exceptions": [
+        "«ο αρχηγός» about someone else, like «Μόνο ο αρχηγός μπορεί…», is not matched"
+      ],
+      "decidedBy": "Panos",
+      "date": "8 December 2026"
+    }
+  ]
+}
