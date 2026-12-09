@@ -68,8 +68,8 @@
       ],
       "el": "Γήπεδο πάνω",
       "appliesTo": "The Gipedo Pano game and its notifications.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Notification titles start «Γήπεδο πάνω: …»."
     },
     {
@@ -78,8 +78,8 @@
       ],
       "el": "Αρχηγός",
       "appliesTo": "The team role.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "Never «ο αρχηγός» about the reader (see banned); about another person «ο/η αρχηγός»."
     },
     {
@@ -88,8 +88,8 @@
       ],
       "el": "Μέλος",
       "appliesTo": "The team role (Player as opposed to Captain or Substitute).",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "Only the role. Other uses of the English word Player are listed in otherMeanings.",
       "otherMeanings": {
         "efek.player": "Fallback name for an EFEK player with no name (app/(tabs)/leagues/efek/[teamId].tsx nameOf), not the role; the role pill uses efek.captain.",
@@ -115,8 +115,8 @@
       ],
       "el": "Τέρμα",
       "appliesTo": "Position labels.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Lowercase «τέρμα» inside a sentence. The code GK stays English."
     },
     {
@@ -125,8 +125,8 @@
       ],
       "el": "Άμυνα",
       "appliesTo": "Position labels.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "Lowercase «άμυνα» inside a sentence. The code DEF stays English."
     },
     {
@@ -135,8 +135,8 @@
       ],
       "el": "Κέντρο",
       "appliesTo": "Position labels.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "Lowercase «κέντρο» inside a sentence. The code MID stays English."
     },
     {
@@ -145,8 +145,8 @@
       ],
       "el": "Επίθεση",
       "appliesTo": "Position labels.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "Lowercase «επίθεση» inside a sentence. The code FWD stays English."
     },
     {
@@ -155,8 +155,8 @@
       ],
       "el": "GK",
       "appliesTo": "Position codes.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Codes stay in English."
     },
     {
@@ -165,8 +165,8 @@
       ],
       "el": "DEF",
       "appliesTo": "Position codes.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Codes stay in English."
     },
     {
@@ -175,8 +175,8 @@
       ],
       "el": "MID",
       "appliesTo": "Position codes.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Codes stay in English."
     },
     {
@@ -185,8 +185,8 @@
       ],
       "el": "FWD",
       "appliesTo": "Position codes.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Codes stay in English."
     },
     {
@@ -195,8 +195,8 @@
       ],
       "el": "SUB",
       "appliesTo": "Position codes.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Codes stay in English."
     },
     {
@@ -261,8 +261,8 @@
       ],
       "el": "Αστέρι της εβδομάδας",
       "appliesTo": "Team of the week screens and notifications.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "Never «Παίκτης της εβδομάδας» (see banned)."
     },
     {
@@ -405,8 +405,8 @@
       ],
       "el": "Άτομο 1",
       "appliesTo": "Two-player games.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "«Άτομο», not «Παίκτης», so it fits women and men."
     },
     {
@@ -415,8 +415,8 @@
       ],
       "el": "Άτομο 2",
       "appliesTo": "Two-player games.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "«Άτομο», not «Παίκτης», so it fits women and men."
     },
     {
@@ -508,8 +508,8 @@
       ],
       "el": "ένσταση",
       "appliesTo": "Moderation appeals.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Dimitris",
+      "date": "8 December 2026",
       "note": "Capitalised at the start of a label."
     },
     {
@@ -578,8 +578,8 @@
       ],
       "el": "Γίνε Premium",
       "appliesTo": "The upgrade button and title.",
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)",
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026",
       "note": "Premium stays a name."
     },
     {
@@ -609,7 +609,7 @@
       "enTrigger": "Couldn't load …",
       "el": "Δεν ήταν δυνατή η φόρτωση + genitive (… των κριτικών, … της ομάδας σου)",
       "note": "Checked by the test (rule c).",
-      "decidedBy": "Anghelo",
+      "decidedBy": "Dimitris",
       "date": "8 December 2026",
       "guarded": true
     },
@@ -618,7 +618,7 @@
       "enTrigger": "Couldn't … (not load)",
       "el": "Δεν ήταν δυνατή η …",
       "note": "Never «δεν φόρτωσε/φόρτωσαν» (banned).",
-      "decidedBy": "Anghelo",
+      "decidedBy": "Dimitris",
       "date": "8 December 2026",
       "guarded": false
     },
@@ -627,7 +627,7 @@
       "enTrigger": "Tap Continue",
       "el": "Πάτησε «Συνέχεια»",
       "note": "The name in «» and exactly as on the button.",
-      "decidedBy": "Anghelo",
+      "decidedBy": "Dimitris",
       "date": "8 December 2026",
       "guarded": false
     },
@@ -710,7 +710,7 @@
     {
       "form": "οποιοσδήποτε",
       "match": "οποιοσδήποτε",
-      "why": "Masculine singular for a person.",
+      "why": "Masculine singular for a person: say «όλοι».",
       "exceptions": [],
       "decidedBy": "Anghelo",
       "date": "8 December 2026"
@@ -730,8 +730,8 @@
       "match": "παίκτη[ς]? της εβδομάδας",
       "why": "Player of the week is «Αστέρι της εβδομάδας».",
       "exceptions": [],
-      "decidedBy": "Anghelo and Claude",
-      "date": "9 December 2026 (glossary review)"
+      "decidedBy": "Anghelo",
+      "date": "8 December 2026"
     },
     {
       "form": "παίκτη/παίκτης του αγώνα",
@@ -762,7 +762,7 @@
       "match": "δεν φόρτωσε|δεν φόρτωσαν",
       "why": "Load errors say «Δεν ήταν δυνατή η φόρτωση …».",
       "exceptions": [],
-      "decidedBy": "Anghelo",
+      "decidedBy": "Dimitris",
       "date": "8 December 2026"
     },
     {
