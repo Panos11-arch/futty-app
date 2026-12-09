@@ -96,7 +96,7 @@ describe('lib/venue-money in Greek', () => {
     expect(bookingStatusLabel('confirmed')).toBe('Επιβεβαιωμένη');
     expect(bookingStatusLabel('cancelled')).toBe('Ακυρωμένη');
     expect(debtReasonLabel('cash_unpaid')).toBe('Δεν πληρώθηκαν τα μετρητά');
-    expect(debtReasonLabel('cancellation_fee')).toBe('Τέλος ακύρωσης');
+    expect(debtReasonLabel('cancellation_fee')).toBe('Χρέωση ακύρωσης');
     expect(debtReasonLabel('gipedo_hold_expired')).toBe('Έληξε η δέσμευση για Γήπεδο πάνω');
     expect(debtReasonLabel('something_new')).toBe('Απλήρωτο');
     expect(shareStatusLabel('covered')).toBe('το πλήρωσε το άτομο που έκανε την κράτηση');
@@ -128,11 +128,12 @@ describe('lib/payouts in Greek', () => {
     const account = (status: PayoutsOverview['account']['status'], requirements_due = 0, venue_live = true) =>
       accountWords({ status, venue_live, requirements_due }, '2026-11-01T00:00:00Z');
     expect(account('not_started')).toMatchObject({ title: 'Ρύθμιση εκκαθαρίσεων', action: { label: 'Ρύθμισε εκκαθαρίσεις' } });
+    expect(account('not_started').body).toContain('στέλνει τα χρήματα από τις κρατήσεις σου στην τράπεζά σου μέσω Stripe');
     expect(account('in_progress').action?.label).toBe('Ολοκλήρωσε τη ρύθμιση');
     expect(account('needs_information', 1).body).toBe('Το Stripe χρειάζεται ένα ακόμα στοιχείο για να σου στείλει χρήματα.');
     expect(account('needs_information', 3).body).toBe('Το Stripe χρειάζεται 3 ακόμα στοιχεία για να σου στείλει χρήματα.');
     expect(account('disconnected')).toMatchObject({ title: 'Οι εκκαθαρίσεις αποσυνδέθηκαν', action: null });
-    expect(account('ready')).toMatchObject({ title: 'Οι εκκαθαρίσεις είναι ενεργές', action: { label: 'Άνοιξε τον πίνακα Stripe' } });
+    expect(account('ready')).toMatchObject({ title: 'Οι εκκαθαρίσεις είναι ενεργές', action: { label: 'Άνοιξε τον πίνακα ελέγχου Stripe' } });
     expect(account('ready', 0, false).title).toBe('Οι εκκαθαρίσεις ξεκινούν όταν το γήπεδό σου είναι ενεργό');
   });
 
@@ -142,7 +143,7 @@ describe('lib/payouts in Greek', () => {
         overview({ sending_cents: 5895, waiting_for_balance_cents: 1000, ready_cents: 6000, owed_to_futty_cents: 105 }),
       ),
     ).toEqual([
-      `${eur('58,95')} έρχονται στον λογαριασμό σου στο Stripe.`,
+      `${eur('58,95')} στέλνονται στον λογαριασμό σου στο Stripe.`,
       `Από αυτά, ${eur('10,00')} περιμένουν να εκκαθαριστούν στο Stripe οι πληρωμές των παικτών με κάρτα. Στέλνονται μόλις γίνει αυτό.`,
       `${eur('60,00')} μπαίνουν στην επόμενη εκκαθάρισή σου, μόλις εκκαθαριστούν στο Stripe οι πληρωμές των παικτών με κάρτα.`,
       `Χρωστάς στο Futty ${eur('1,05')} (για παράδειγμα τη χρέωση Stripe για μια κράτηση που ακύρωσες). Αφαιρείται από την επόμενη εκκαθάρισή σου.`,
@@ -199,7 +200,7 @@ describe('lib/payouts in Greek', () => {
   });
 
   it('refusals', () => {
-    expect(describePayoutError('not_venue_staff')).toBe('Τις εκκαθαρίσεις του γηπέδου τις βλέπει μόνο το άτομο που το έχει.');
+    expect(describePayoutError('not_venue_staff')).toBe('Τις εκκαθαρίσεις τις βλέπει μόνο ο λογαριασμός ιδιοκτήτη του γηπέδου.');
     expect(describePayoutError('venue_not_found')).toBe('Δεν βρέθηκε αυτό το γήπεδο.');
     expect(describePayoutError('not_onboarded')).toBe('Ρύθμισε πρώτα τις εκκαθαρίσεις.');
     expect(describePayoutError('payout_not_found')).toBe('Δεν βρέθηκε αυτή η εκκαθάριση.');

@@ -198,6 +198,9 @@ describe('Money', () => {
     expect(screen.getByLabelText('Προηγούμενη περίοδος')).toBeTruthy();
     expect(screen.getByLabelText('Επόμενη περίοδος')).toBeTruthy();
     expect(screen.getByLabelText('Περίοδος')).toBeTruthy();
+    // VoiceOver: the venue's amount (the amount itself is spokenEuros', N4b-4).
+    expect(screen.getByLabelText(/^Σύνολο, για το γήπεδο \S/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Κάρτα μέσω εφαρμογής, για το γήπεδο \S/)).toBeTruthy();
   });
 
   it('no overrides, an export refused and a load error', async () => {
@@ -232,10 +235,10 @@ describe('Payouts', () => {
     await show(<PayoutsView {...props(data)} />, scheme, slider, phone);
     expectGreek([
       'Δεν έχουν σταλεί ακόμα',
-      `${eur('58,95')} έρχονται στον λογαριασμό σου στο Stripe.`,
+      `${eur('58,95')} στέλνονται στον λογαριασμό σου στο Stripe.`,
       `Χρωστάς στο Futty ${eur('1,05')} (για παράδειγμα τη χρέωση Stripe για μια κράτηση που ακύρωσες). Αφαιρείται από την επόμενη εκκαθάρισή σου.`,
       'Οι εκκαθαρίσεις είναι ενεργές',
-      'Άνοιξε τον πίνακα Stripe',
+      'Άνοιξε τον πίνακα ελέγχου Stripe',
       'Εκκαθαρίσεις',
     ]);
     expectShown('Στάλθηκε στο Stripe · Τρί 17 Νοε, 23:05 · και 1 προηγούμενη κράτηση');
@@ -267,7 +270,7 @@ describe('Payouts', () => {
       [{ status: 'in_progress', venue_live: true, requirements_due: 0 }, 'Ολοκλήρωσε τη ρύθμιση εκκαθαρίσεων', 'Ολοκλήρωσε τη ρύθμιση'],
       [{ status: 'needs_information', venue_live: true, requirements_due: 2 }, 'Το Stripe χρειάζεται περισσότερα στοιχεία', 'Ενημέρωσε στοιχεία'],
       [{ status: 'disconnected', venue_live: true, requirements_due: 0 }, 'Οι εκκαθαρίσεις αποσυνδέθηκαν', null],
-      [{ status: 'ready', venue_live: false, requirements_due: 0 }, 'Οι εκκαθαρίσεις ξεκινούν όταν το γήπεδό σου είναι ενεργό', 'Άνοιξε τον πίνακα Stripe'],
+      [{ status: 'ready', venue_live: false, requirements_due: 0 }, 'Οι εκκαθαρίσεις ξεκινούν όταν το γήπεδό σου είναι ενεργό', 'Άνοιξε τον πίνακα ελέγχου Stripe'],
     ];
     for (const [account, heading, button] of states) {
       const data = overview({
@@ -321,7 +324,7 @@ describe('Debts', () => {
     await settle();
     expectGreek([
       'Σημείωση εξόφλησης',
-      `Andreas: σου πλήρωσε ${eur('6,80')} από κοντά; Έτσι εξοφλείται η οφειλή.`,
+      `Andreas: πλήρωσε ${eur('6,80')} στο γήπεδο; Έτσι εξοφλείται η οφειλή.`,
       `Το μερίδιο του Futty, ${eur('0,80')}, αφαιρείται από την επόμενη εκκαθάρισή σου.`,
       'Σημείωσε εξόφληση',
       'Πίσω',
@@ -346,7 +349,7 @@ describe('Credits', () => {
       `${eur('3,00')} · λήγει Παρ 1 Ιαν 2027`,
       `${eur('1,88')} · αγορασμένη · λήγει Κυρ 5 Δεκ 2027`,
     ]);
-    expect(screen.getByLabelText(/^Andreas, .*, άνοιγμα πελάτη$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Andreas, .*, άνοιγμα καρτέλας πελάτη$/)).toBeTruthy();
   });
 
   it('no credit yet', async () => {
@@ -466,7 +469,7 @@ describe('Insights', () => {
       '4,6 από 5',
       '18 βαθμολογίες',
       'Ανά ημέρα',
-      '52% πληρότητα',
+      'Πληρότητα 52%',
       'Πιο γεμάτη',
       'Πιο ήσυχη',
       'Παρασκευή',
@@ -480,6 +483,8 @@ describe('Insights', () => {
     expect(screen.getByLabelText(/^Πληρότητα ανά ημέρα: Δευτέρα 41%/)).toBeTruthy();
     expect(screen.getByLabelText(/^Κρατήσεις που έγιναν: προηγούμενη εβδομάδα 57, η πριν από αυτή 57, καμία αλλαγή$/)).toBeTruthy();
     expect(screen.getByLabelText('Εβδομαδιαίο email')).toBeTruthy();
+    expect(screen.getByLabelText('Πιο γεμάτη: Παρασκευή, πληρότητα 68%')).toBeTruthy();
+    expect(screen.getByLabelText('Πιο ήσυχη: Κυριακή, πληρότητα 38%')).toBeTruthy();
   });
 
   it.each(CASES)('%s, %s: the last 4 weeks', async (scheme, _l, slider, phone) => {
@@ -487,7 +492,7 @@ describe('Insights', () => {
     await show(<VenueInsightsScreen />, scheme, slider, phone);
     await settle();
     await fireEvent.press(screen.getByText('4 εβδομάδες'));
-    expectGreek(['57 κρατήσεις', '52 παίχτηκαν', '52% πληρότητα', '5 απουσίες']);
+    expectGreek(['57 κρατήσεις', '52 παίχτηκαν', 'Πληρότητα 52%', '5 απουσίες']);
   });
 
   it('nothing booked yet, no contact email, and a refusal', async () => {
