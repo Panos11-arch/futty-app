@@ -38,7 +38,7 @@ import { useTranslation } from '@/lib/i18n';
 import { useSquadNotPremium } from '@/lib/leagues';
 import { registerTeam, setSquad, type Tournament } from '@/lib/match/tournament-api';
 import { describeTournamentError } from '@/lib/match/tournament-errors';
-import { rolesLine, squadRolesOk, startersShortLine } from '@/lib/tournament-entry';
+import { roleChipLabel, roleLabel, rolesLine, squadRolesOk, startersShortLine } from '@/lib/tournament-entry';
 import { getTeamRoster, KIT_COLOURS, teamKit, type RosterMember } from '@/lib/teams';
 import { isPremiumPlayer } from '@/lib/premium';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -84,7 +84,7 @@ export function RegistrationSheet({
   const { colors } = useTheme();
   const { t } = useTranslation();
   const profile = useProfile();
-  const editing = mode === 'edit' ? (tournament.myTeams ?? []).find((t) => t.isCaptain && t.canEditSquad) ?? null : null;
+  const editing = mode === 'edit' ? (tournament.myTeams ?? []).find((m) => m.isCaptain && m.canEditSquad) ?? null : null;
   const choices = useMemo(() => teamsToRegister(myTeams, tournament), [myTeams, tournament]);
   const [teamId, setTeamId] = useState<string | null>(null);
   const [kit, setKit] = useState<KitColourName>(KIT_COLOURS[0]);
@@ -223,12 +223,12 @@ export function RegistrationSheet({
 
   if (!editing && choices.length === 0) {
     return (
-      <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="Register team">
+      <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title={t('leagues.register.title')}>
         <View style={styles.empty} testID="tournament-register-empty">
           <Text variant="body" tone="inkMuted">
-            No team to register
+            {t('leagues.register.noTeam')}
           </Text>
-          <Button label="Make a team" onPress={onMakeTeam} testID="tournament-register-make-team" fullWidth />
+          <Button label={t('leagues.register.makeTeam')} onPress={onMakeTeam} testID="tournament-register-make-team" fullWidth />
         </View>
       </Sheet>
     );
@@ -239,20 +239,20 @@ export function RegistrationSheet({
       visible={visible}
       onClose={onClose}
       onDismissed={dismissed}
-      title={editing ? 'Edit squad' : 'Register team'}
+      title={t(editing ? 'leagues.register.editTitle' : 'leagues.register.title')}
       primaryAction={{
-        label: editing ? 'Save squad' : 'Register',
+        label: t(editing ? 'leagues.register.saveSquad' : 'leagues.register.register'),
         onPress: () => void save(),
         loading: busy,
         disabled: !sizeOk || !activeTeamId || needPremium.length > 0,
         testID: 'tournament-register-submit',
       }}>
       <View style={styles.preview}>
-        <TeamBadge name={activeName || 'Team'} kitColour={editing ? editing.kitColour : kit} size={space.xxl + space.lg} />
+        <TeamBadge name={activeName || t('leagues.register.team')} kitColour={editing ? editing.kitColour : kit} size={space.xxl + space.lg} />
         <Text variant="headline">{activeName}</Text>
       </View>
       {!editing && choices.length > 1 ? (
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Team">
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('leagues.register.team')}>
           {choices.map((c) => (
             <Chip
               key={c.team.id}
@@ -265,7 +265,7 @@ export function RegistrationSheet({
         </View>
       ) : null}
       {!editing ? (
-        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel="Kit">
+        <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('leagues.register.kit')}>
           {KIT_COLOURS.map((k) => (
             <Chip
               key={k}
@@ -277,7 +277,7 @@ export function RegistrationSheet({
           ))}
         </View>
       ) : null}
-      <SectionHeader title={`Squad ${squad.length}/${min}–${max}`} />
+      <SectionHeader title={t('leagues.register.squad', { size: squad.length, range: `${min}–${max}` })} />
       {short ? (
         <Text variant="callout" tone="inkMuted" testID="tournament-register-short">
           {short}
@@ -294,7 +294,7 @@ export function RegistrationSheet({
         </View>
       ) : roster.status === 'error' ? (
         <Text variant="callout" tone="danger">
-          Couldn’t load the players. Try again.
+          {t('leagues.register.playersFailed')}
         </Text>
       ) : (
         <ScrollView
@@ -303,7 +303,7 @@ export function RegistrationSheet({
           testID="tournament-register-roster"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
           {roster.players.map((p) => {
-            const name = p.full_name ?? p.username ?? 'Player';
+            const name = p.full_name ?? p.username ?? t('leagues.register.player');
             const checked = squad.includes(p.profile_id);
             return (
               <ListRow
@@ -314,14 +314,27 @@ export function RegistrationSheet({
                 trailing={
                   checked ? (
                     <View style={styles.role}>
-                      <Chip
-                        label={subs.includes(p.profile_id) ? 'Sub' : 'Starter'}
-                        selected={!subs.includes(p.profile_id)}
-                        // No sub while starters are missing (T1).
-                        disabled={squad.length <= min}
-                        onPress={() => toggleRole(p.profile_id)}
-                        testID={`tournament-register-role-${p.profile_id}`}
-                      />
+                      {/* The chip shows the short form («Αναπλ.», glossary); VoiceOver reads
+                          the role in full («Αναπληρωματικός/ή») and can still change it. */}
+                      <View
+                        testID={`tournament-register-role-${p.profile_id}-voice`}
+                        accessible
+                        accessibilityRole="button"
+                        accessibilityLabel={roleLabel(subs.includes(p.profile_id) ? 'sub' : 'starter')}
+                        accessibilityState={{ selected: !subs.includes(p.profile_id), disabled: squad.length <= min }}
+                        accessibilityActions={[{ name: 'activate' }]}
+                        onAccessibilityAction={() => {
+                          if (squad.length > min) toggleRole(p.profile_id);
+                        }}>
+                        <Chip
+                          label={roleChipLabel(subs.includes(p.profile_id) ? 'sub' : 'starter')}
+                          selected={!subs.includes(p.profile_id)}
+                          // No sub while starters are missing (T1).
+                          disabled={squad.length <= min}
+                          onPress={() => toggleRole(p.profile_id)}
+                          testID={`tournament-register-role-${p.profile_id}`}
+                        />
+                      </View>
                       <IconSymbol name="checkmark.circle.fill" size={space.xl} color={colors.ink} />
                     </View>
                   ) : null

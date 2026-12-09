@@ -79,7 +79,7 @@ function FixtureRow({
       <Pressable
         testID={`matches-fixture-${fixture.id}`}
         accessibilityRole="button"
-        accessibilityLabel={t('match.fixtures.rowLabel', { status: status === 'FT' ? t('match.fixtures.fullTime') : status, teams })}
+        accessibilityLabel={t('match.fixtures.rowLabel', { status: done ? t('match.fixtures.fullTime') : status, teams })}
         onPress={() => onOpenFixture(fixture.id)}
         style={({ pressed }) => [styles.middle, pressed && styles.pressed]}>
         <ScorePill text={pill} testID={`matches-score-${fixture.id}`} />

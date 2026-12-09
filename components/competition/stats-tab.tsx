@@ -25,35 +25,42 @@ import { space } from '@/constants/futty-theme';
 import { competitionPlayerLook, type StatRow, type StatsTab as Tab } from '@/lib/match/competition-api';
 import { useCompetitionStats } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
+import { t, useTranslation } from '@/lib/i18n';
 
-export const STAT_CARDS: Record<Tab, Record<string, { title: string; info: string }>> = {
-  players: {
-    rating: { title: 'Average rating', info: 'Average match rating this season.' },
-    goals: { title: 'Goals', info: 'Goals scored this season.' },
-    assists: { title: 'Assists', info: 'Assists this season.' },
-    motm: { title: 'Man of the match', info: 'Man of the match awards this season.' },
-    clean_sheets: { title: 'Clean sheets', info: 'Matches without conceding this season.' },
+type StatCard = { readonly title: string; readonly info: string };
+
+/** The categories each tab shows; a card's words are read when shown
+ *  (leagues.stats.cards.<tab>.<category>, N4b-5b). */
+export const STAT_CATEGORIES: Record<Tab, string[]> = {
+  players: ['rating', 'goals', 'assists', 'motm', 'clean_sheets'],
+  teams: ['rating', 'goals_scored', 'goals_conceded', 'clean_sheets'],
+  performances: ['rating', 'goals', 'assists'],
+};
+
+const cardKey = (tab: Tab, category: string, part: 'title' | 'info') => [tab, category, part].join('.');
+
+const statCard = (tab: Tab, category: string): StatCard => ({
+  get title() {
+    return t(`leagues.stats.cards.${cardKey(tab, category, 'title')}`);
   },
-  teams: {
-    rating: { title: 'Average rating', info: 'Average player rating per match.' },
-    goals_scored: { title: 'Goals scored', info: 'Goals scored this season.' },
-    goals_conceded: { title: 'Goals conceded', info: 'Fewest goals conceded first.' },
-    clean_sheets: { title: 'Clean sheets', info: 'Matches without conceding this season.' },
+  get info() {
+    return t(`leagues.stats.cards.${cardKey(tab, category, 'info')}`);
   },
-  performances: {
-    rating: { title: 'Best rating', info: 'Highest rating in one match.' },
-    goals: { title: 'Most goals', info: 'Most goals in one match.' },
-    assists: { title: 'Most assists', info: 'Most assists in one match.' },
-  },
+});
+
+export const STAT_CARDS: Record<Tab, Record<string, StatCard>> = {
+  players: Object.fromEntries(STAT_CATEGORIES.players.map((c) => [c, statCard('players', c)])),
+  teams: Object.fromEntries(STAT_CATEGORIES.teams.map((c) => [c, statCard('teams', c)])),
+  performances: Object.fromEntries(STAT_CATEGORIES.performances.map((c) => [c, statCard('performances', c)])),
 };
 
 // Panos's phone check (4 December): normal case, and the league page's own
 // tab pills, each as wide as its words, so "Performances" never breaks
 // mid-word at 200%; the row scrolls sideways instead.
-const TABS: PillTab<Tab>[] = [
-  { value: 'players', label: 'Players', testID: 'competition-stats-players' },
-  { value: 'teams', label: 'Teams', testID: 'competition-stats-teams' },
-  { value: 'performances', label: 'Performances', testID: 'competition-stats-performances' },
+const tabsOf = (tr: (key: string) => string): PillTab<Tab>[] => [
+  { value: 'players', label: tr('leagues.stats.tabs.players'), testID: 'competition-stats-players' },
+  { value: 'teams', label: tr('leagues.stats.tabs.teams'), testID: 'competition-stats-teams' },
+  { value: 'performances', label: tr('leagues.stats.tabs.performances'), testID: 'competition-stats-performances' },
 ];
 
 function StatValue({ category, value }: { category: string; value: number }) {
@@ -97,7 +104,7 @@ function StatLine({
   return (
     <View style={styles.line} testID={id}>
       <View style={styles.flex}>
-        <Pressable accessibilityRole="link" accessibilityLabel={`Open ${name}`} onPress={open} style={styles.who}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t('leagues.open', { name })} onPress={open} style={styles.who}>
           <Avatar name={name} kit={isTeam ? null : competitionPlayerLook(row)} size={AVATAR} />
           <View style={styles.flex}>
             <Text variant="body">{name}</Text>
@@ -123,7 +130,7 @@ function StatLine({
       {tab === 'performances' && row.matchId ? (
         <Pressable
           accessibilityRole="link"
-          accessibilityLabel={`Open the match, ${sub}`}
+          accessibilityLabel={t('leagues.stats.openMatch', { detail: sub })}
           onPress={() => via(() => router.push({ pathname: '/match/[id]', params: { id: row.matchId! } }))}
           style={styles.value}>
           <StatValue category={category} value={row.value} />
@@ -160,7 +167,7 @@ function ScoreTeam({
     <Pressable
       testID={testID}
       accessibilityRole="link"
-      accessibilityLabel={`Open ${name}`}
+      accessibilityLabel={t('leagues.open', { name })}
       onPress={() => via(() => openTeam(teamId))}
       style={styles.scoreTeam}>
       {label}
@@ -192,7 +199,9 @@ function SeeAllSheet({ seasonId, tab, category, onClose }: { seasonId: string; t
       onDismissed={dismissed}
       title={STAT_CARDS[tab][category]?.title ?? ''}>
       {all.status === 'loading' ? <SkeletonText lines={4} /> : null}
-      {all.status === 'error' ? <Banner tone="danger" message="Couldn’t load the list." action={{ label: 'Try again', onPress: all.reload }} /> : null}
+      {all.status === 'error' ? (
+        <Banner tone="danger" message={t('leagues.stats.listFailed')} action={{ label: t('leagues.tryAgain'), onPress: all.reload }} />
+      ) : null}
       <ScrollView style={styles.sheetList} testID="competition-stats-all">
         {rows.map((r, i) => (
           <StatLine key={`${r.profileId ?? r.teamId}-${r.matchId ?? i}`} tab={tab} category={category} row={r} via={via} />
@@ -204,6 +213,7 @@ function SeeAllSheet({ seasonId, tab, category, onClose }: { seasonId: string; t
 
 export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMatches: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('players');
   const [seeAll, setSeeAll] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -220,7 +230,7 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
   // the screen edges and its track lines up with the cards.
   const header = (
     <View style={styles.tabs}>
-      <PillTabs tabs={TABS} value={tab} onChange={setTab} accessibilityLabel="Stats" />
+      <PillTabs tabs={tabsOf(t)} value={tab} onChange={setTab} accessibilityLabel={t('leagues.stats.label')} />
     </View>
   );
 
@@ -235,7 +245,7 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
       ) : stats.status === 'error' ? (
         <View style={styles.content}>
           {header}
-          <Banner tone="danger" message="Couldn’t load the stats." action={{ label: 'Try again', onPress: stats.reload }} />
+          <Banner tone="danger" message={t('leagues.stats.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: stats.reload }} />
         </View>
       ) : (
         <FlatList
@@ -245,7 +255,9 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListHeaderComponent={header}
-          ListEmptyComponent={<EmptyState icon="trophy.fill" message="No stats yet" action={{ label: 'See matches', onPress: onSeeMatches }} />}
+          ListEmptyComponent={
+            <EmptyState icon="trophy.fill" message={t('leagues.stats.empty')} action={{ label: t('leagues.standings.seeMatches'), onPress: onSeeMatches }} />
+          }
           // G4a: the banner ad under the cards (none on Premium Plus).
           ListFooterComponent={cards.length > 0 ? <AdBanner testID="competition-stats-ad" /> : null}
           renderItem={({ item }) => {
@@ -257,7 +269,7 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
                     {look.title}
                   </Text>
                   <Button
-                    label="See all"
+                    label={t('leagues.stats.seeAll')}
                     variant="secondary"
                     size="sm"
                     onPress={() => setSeeAll(item.category)}

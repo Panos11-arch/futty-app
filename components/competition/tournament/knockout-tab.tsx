@@ -27,16 +27,11 @@ import {
 } from '@/lib/match/tournament-api';
 import type { useTournamentKnockout } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { t, useTranslation } from '@/lib/i18n';
 
-const SLOT_NAME: Record<string, string> = {
-  QF1: 'QF1',
-  QF2: 'QF2',
-  QF3: 'QF3',
-  QF4: 'QF4',
-  SF1: 'SF1',
-  SF2: 'SF2',
-  F: 'Final',
-};
+/** QF1 to SF2 are codes and stay as they are in every language, like the
+ *  position codes (my call, N4b-5b); the final is a word. */
+const slotName = (slot: string) => (slot === 'F' ? t('leagues.tournament.final') : slot);
 
 function SlotCard({ slot }: { slot: KnockoutSlot }) {
   const styles = useStyles();
@@ -58,7 +53,7 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
   const score = (n: number | null | undefined) => (n == null ? '' : String(n));
   const open = slot.matchId ? () => router.push({ pathname: '/match/[id]', params: { id: slot.matchId! } }) : undefined;
   const spoken = [
-    SLOT_NAME[slot.slot] ?? slot.slot,
+    slotName(slot.slot),
     `${home.name} ${score(slot.homeScore)}`,
     `${away.name} ${score(slot.awayScore)}`,
     shootout ?? status,
@@ -70,12 +65,12 @@ function SlotCard({ slot }: { slot: KnockoutSlot }) {
       <Card testID={`tournament-knockout-${slot.slot}`} padded={false}>
         <Pressable
           accessibilityRole={open ? 'button' : undefined}
-          accessibilityLabel={open ? `${spoken}. Open the match` : spoken}
+          accessibilityLabel={open ? t('leagues.openTheMatch', { label: spoken }) : spoken}
           disabled={!open}
           onPress={open}
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}>
           <View style={styles.cardHead}>
-            <StatusPill label={SLOT_NAME[slot.slot] ?? slot.slot} size="sm" testID={`tournament-knockout-${slot.slot}-slot`} />
+            <StatusPill label={slotName(slot.slot)} size="sm" testID={`tournament-knockout-${slot.slot}-slot`} />
             {shootout ?? status ? (
               <StatusPill label={shootout ?? status} size="sm" testID={`tournament-knockout-${slot.slot}-status`} />
             ) : null}
@@ -131,6 +126,7 @@ export function KnockoutTab({
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
@@ -158,14 +154,14 @@ export function KnockoutTab({
         </View>
       ) : null}
       {knockout.status === 'error' ? (
-        <Banner tone="danger" message="Couldn’t load the knockout." action={{ label: 'Try again', onPress: knockout.reload }} />
+        <Banner tone="danger" message={t('leagues.tournament.knockoutFailed')} action={{ label: t('leagues.tryAgain'), onPress: knockout.reload }} />
       ) : null}
       {halves ? (
         <>
           <Round title={stageTitle('qf')} slots={[...halves.left.quarters, ...halves.right.quarters]} />
           <Round
             title={stageTitle('sf')}
-            slots={[halves.left.semi, halves.right.semi].filter((s): s is KnockoutSlot => !!s)}
+            slots={[halves.left.semi, halves.right.semi].filter((slot): slot is KnockoutSlot => !!slot)}
           />
           <Round title={stageTitle('final')} slots={final ? [final] : []} />
           {champion ? (
@@ -177,7 +173,7 @@ export function KnockoutTab({
                 </View>
                 <View style={styles.flex}>
                   <Text variant="caption" tone="inkMuted">
-                    Champion
+                    {t('leagues.tournament.champion')}
                   </Text>
                   <KitTeamLink teamId={champion.teamId} name={champion.name} kitColour={champion.kitColour} bold />
                 </View>

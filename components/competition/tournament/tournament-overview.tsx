@@ -35,30 +35,32 @@ import {
 } from '@/lib/match/tournament-api';
 import { useCompetitionAwards } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
-import { roleLabel, startersShortLine } from '@/lib/tournament-entry';
+import { t, useTranslation } from '@/lib/i18n';
+import { roleChipLabel, roleLabel, startersShortLine } from '@/lib/tournament-entry';
 
 /** The stage card's right-hand state. Before the groups the stage is still
  *  to come (image 13): "Upcoming", never "Coming soon", which is the sign-up
  *  status of a tournament not yet open (one sign-up status, 1 December). */
-export function stageState(t: Pick<Tournament, 'status' | 'startDate' | 'endDate'>): string {
-  if (t.status === 'finished') return 'Finished';
-  if (t.status === 'groups' || t.status === 'knockout') return 'In progress';
-  return 'Upcoming';
+export function stageState(tour: Pick<Tournament, 'status' | 'startDate' | 'endDate'>): string {
+  if (tour.status === 'finished') return t('leagues.tournament.stage.finished');
+  if (tour.status === 'groups' || tour.status === 'knockout') return t('leagues.tournament.stage.inProgress');
+  return t('leagues.tournament.stage.upcoming');
 }
 
 /** The stage card's title: before the groups, the stage to come (image 13);
  *  the sign-up status is the sign-up card's, said once. */
-function stageTitle(t: Pick<Tournament, 'status' | 'signUp'>): string {
-  return t.status === 'registration' ? 'Group stage' : tournamentStatusLabel(t);
+function stageTitle(tour: Pick<Tournament, 'status' | 'signUp'>): string {
+  return tour.status === 'registration' ? t('leagues.tournament.stages.group') : tournamentStatusLabel(tour);
 }
 
 /** The dates and the venue, each once known, one fact per pill (Futty Redesign 2). */
-export function datesFacts(t: Pick<Tournament, 'startDate' | 'endDate' | 'venueName'>): string[] {
-  return [t.startDate ? tournamentDates(t) : null, t.venueName].filter((f): f is string => !!f);
+export function datesFacts(tour: Pick<Tournament, 'startDate' | 'endDate' | 'venueName'>): string[] {
+  return [tour.startDate ? tournamentDates(tour) : null, tour.venueName].filter((f): f is string => !!f);
 }
 
 function StageCard({ tournament }: { tournament: Tournament }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const progress = tournament.progress;
   const share = progress && progress.total > 0 ? progress.played / progress.total : null;
   return (
@@ -74,7 +76,7 @@ function StageCard({ tournament }: { tournament: Tournament }) {
           testID="tournament-progress"
           accessible
           accessibilityRole="progressbar"
-          accessibilityLabel={`${progress!.played} of ${progress!.total} matches played`}
+          accessibilityLabel={t('leagues.tournament.matchesPlayed', { played: progress!.played, total: progress!.total })}
           accessibilityValue={{ min: 0, max: 100, now: Math.round(share * 100) }}>
           <View style={styles.track}>
             <View style={[styles.fill, { width: `${Math.max(share, 0.04) * 100}%` }]} />
@@ -98,6 +100,7 @@ function RegistrationCard({
   onChanged: () => Promise<void>;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   const mine = (tournament.myTeams ?? [])[0] ?? null;
   const dates = datesFacts(tournament);
@@ -133,7 +136,7 @@ function RegistrationCard({
           <Pressable
             testID="tournament-my-team"
             accessibilityRole="link"
-            accessibilityLabel={`Open ${mine.teamName}`}
+            accessibilityLabel={t('leagues.open', { name: mine.teamName })}
             onPress={() => openTeam(mine.teamId)}
             style={({ pressed }) => [styles.teamRow, styles.teamLink, pressed && styles.pressed]}>
             <TeamBadge name={mine.teamName} kitColour={mine.kitColour} size={CIRCLE} />
@@ -146,7 +149,7 @@ function RegistrationCard({
               key={p.profileId}
               testID={`tournament-squad-${p.profileId}`}
               accessibilityRole="link"
-              accessibilityLabel={`Open ${p.name}`}
+              accessibilityLabel={t('leagues.open', { name: p.name })}
               onPress={() => openPlayer(p.profileId)}
               style={({ pressed }) => [styles.player, pressed && styles.pressed]}>
               <Avatar name={p.name} kit={competitionPlayerLook(p)} size={CIRCLE} />
@@ -154,7 +157,12 @@ function RegistrationCard({
                 {p.name}
               </Text>
               {/* S10B: Starter or Sub, and Paid or Unpaid while there's a fee. */}
-              {p.role ? <StatusPill label={roleLabel(p.role)} size="sm" testID={`tournament-squad-${p.profileId}-role`} /> : null}
+              {/* The pill shows the short form («Αναπλ.»); VoiceOver reads the role in full. */}
+              {p.role ? (
+                <View accessible accessibilityLabel={roleLabel(p.role)} testID={`tournament-squad-${p.profileId}-role-voice`}>
+                  <StatusPill label={roleChipLabel(p.role)} size="sm" testID={`tournament-squad-${p.profileId}-role`} />
+                </View>
+              ) : null}
               {p.paid !== undefined && tournament.entryFeeCents > 0 ? (
                 <StatusPill status={p.paid ? 'paid' : 'unpaid'} testID={`tournament-squad-${p.profileId}-paid`} />
               ) : null}
@@ -171,7 +179,7 @@ function RegistrationCard({
       {action ? (
         <View style={styles.end}>
           <Button
-            label={action === 'edit' ? 'Edit squad' : 'Register team'}
+            label={t(action === 'edit' ? 'leagues.tournament.editSquad' : 'leagues.tournament.registerTeam')}
             size="md"
             onPress={onAction}
             testID={action === 'edit' ? 'tournament-edit-squad' : 'tournament-register'}
@@ -197,6 +205,7 @@ export function TournamentOverview({
   onGoTab: (tab: 'stats' | 'power') => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [matchday, setMatchday] = useState<number | null>(null);
   // A tournament is its own season for the awards (S10A reads).
   const awards = useCompetitionAwards(tournament.id, matchday);
@@ -223,7 +232,7 @@ export function TournamentOverview({
       <AdBanner testID="tournament-overview-ad" />
       {started ? <TeamOfTheSeason awards={awards} matchday={matchday} onMatchday={setMatchday} noun="tournament" /> : null}
       {started && awards.status === 'error' ? (
-        <Banner tone="danger" message="Couldn’t load the awards." action={{ label: 'Try again', onPress: awards.reload }} />
+        <Banner tone="danger" message={t('leagues.overview.awardsFailed')} action={{ label: t('leagues.tryAgain'), onPress: awards.reload }} />
       ) : null}
     </ScrollView>
   );

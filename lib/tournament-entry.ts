@@ -8,23 +8,25 @@
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
-import { dateFormat } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
+import { dateFormat, tCount } from '@/lib/i18n/format';
 
-const TRY_AGAIN = 'Couldn’t start the payment. Try again.';
+const tryAgain = () => t('leagues.entry.startFailed');
 
 // One line each: what happened, then what to do (15 Design, words rules).
-const MESSAGES: Record<string, string> = {
-  deadline_passed: 'The deadline has passed.',
-  already_paid: 'You’ve already paid.',
-  not_in_squad: 'You’re not in this squad.',
-  player_in_debt: 'You owe money. Pay it from Payments, then try again.',
-  no_fee: 'There’s nothing to pay.',
-  tournament_not_found: 'This tournament isn’t available.',
-  not_captain: 'Only the captain can do this.',
-};
+// N4b-5b: the words are in the words files (leagues.errors.entry.<code>).
+export const ENTRY_ERROR_CODES = [
+  'deadline_passed',
+  'already_paid',
+  'not_in_squad',
+  'player_in_debt',
+  'no_fee',
+  'tournament_not_found',
+  'not_captain',
+];
 
 export function entryErrorMessage(code: string): string {
-  return MESSAGES[code] ?? TRY_AGAIN;
+  return ENTRY_ERROR_CODES.includes(code) ? t(`leagues.errors.entry.${code}`) : tryAgain();
 }
 
 export type StartedPayment =
@@ -39,10 +41,10 @@ export async function startEntryPayment(tournamentId: string): Promise<StartedPa
       const body = await (error as { context?: { json?: () => Promise<{ error?: string }> } }).context?.json?.().catch(() => null);
       return { ok: false, message: entryErrorMessage(body?.error ?? '') };
     }
-    if (!data?.clientSecret) return { ok: false, message: TRY_AGAIN };
+    if (!data?.clientSecret) return { ok: false, message: tryAgain() };
     return { ok: true, clientSecret: data.clientSecret, customerId: data.customerId, amountCents: data.amountCents };
   } catch {
-    return { ok: false, message: TRY_AGAIN };
+    return { ok: false, message: tryAgain() };
   }
 }
 
@@ -55,11 +57,18 @@ export async function withdrawTeam(tournamentId: string, teamId: string): Promis
 
 /** "Pay €12.00", from the server's amount. */
 export function payLabel(amountCents: number): string {
-  return `Pay ${formatEuros(amountCents)}`;
+  return t('leagues.entry.pay', { amount: formatEuros(amountCents) });
 }
 
+/** "Starter" or "Sub" in full («Αναπληρωματικός/ή»): what VoiceOver reads. */
 export function roleLabel(role: 'starter' | 'sub'): string {
-  return role === 'sub' ? 'Sub' : 'Starter';
+  return t(role === 'sub' ? 'leagues.register.sub' : 'leagues.register.starter');
+}
+
+/** The same in a tight chip or pill: Greek «Αναπλ.» (glossary short form,
+ *  Anghelo, 9 December); English "Sub" as before. */
+export function roleChipLabel(role: 'starter' | 'sub'): string {
+  return t(role === 'sub' ? 'leagues.register.subShort' : 'leagues.register.starter');
 }
 
 const deadlineFormat = () => dateFormat({
@@ -81,7 +90,7 @@ export function deadlineText(iso: string): string {
 
 /** "By Sat 5 Dec, 18:00": the deadline in Cyprus time. */
 export function payDeadlineLine(iso: string): string {
-  return `By ${deadlineText(iso)}`;
+  return t('leagues.entry.by', { deadline: deadlineText(iso) });
 }
 
 // T1 (Panos, 6 December): a captain registers with 1 up to the maximum and
@@ -90,12 +99,12 @@ export function payDeadlineLine(iso: string): string {
 
 /** "1 starter", "2 starters", "1 sub", "0 subs". */
 export function countLabel(n: number, word: 'starter' | 'sub'): string {
-  return `${n} ${word}${n === 1 ? '' : 's'}`;
+  return tCount(word === 'sub' ? 'leagues.entry.subs' : 'leagues.entry.starters', n);
 }
 
 /** "4 starters, 2 subs". */
 export function rolesLine(starters: number, subs: number): string {
-  return `${countLabel(starters, 'starter')}, ${countLabel(subs, 'sub')}`;
+  return t('leagues.entry.roles', { starters: countLabel(starters, 'starter'), subs: countLabel(subs, 'sub') });
 }
 
 /** Starters are min(squad, format's starters); a sub only once they're full. */
@@ -108,5 +117,5 @@ export function squadRolesOk(size: number, subs: number, min: number): boolean {
  *  when the full starters are needed to register at all), nothing. */
 export function startersShortLine(starters: number, min: number, deadline: string | null | undefined): string | null {
   if (starters >= min || !deadline) return null;
-  return `${starters} of ${min} starters. Add players before ${deadlineText(deadline)}.`;
+  return t('leagues.entry.startersShort', { starters, min, deadline: deadlineText(deadline) });
 }

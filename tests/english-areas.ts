@@ -19,6 +19,8 @@ export type Area = (typeof AREAS)[number];
  *  the CSV files for spreadsheets (decision 2) and test data. */
 export const NOT_LISTED: RegExp[] = [
   /^app\/admin\//,
+  // N4b-5b: the tournament admin sheets and form only app/admin opens.
+  /^components\/competition\/tournament\/admin-/,
   /^app\/dev\//,
   /^lib\/money\/(payouts|revenue)-csv\.ts$/,
   /\.fixtures\.ts$/,

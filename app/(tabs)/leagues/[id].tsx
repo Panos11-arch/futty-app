@@ -27,7 +27,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import type { Competition } from '@/lib/match/competition-api';
-import { competitionBadge, ISLAND_WIDE, normaliseScope, scopeLabel } from '@/lib/match/league-directory';
+import { t, useTranslation } from '@/lib/i18n';
+import { areaLabel, competitionBadge, formatLabel, ISLAND_WIDE, normaliseScope } from '@/lib/match/league-directory';
 import { useCompetitionPins } from '@/lib/match/use-competition-pins';
 import { useCompetition, useCompetitionStandings } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
@@ -43,8 +44,8 @@ const isTab = (t: unknown): t is CompetitionTab => COMPETITION_TABS.some((x) => 
 
 /** The hero's facts, one per pill: ["Limassol", "5-a-side"]; "Cyprus" for the island-wide league. */
 export function competitionFacts(c: Pick<Competition, 'area' | 'format'>): string[] {
-  const area = normaliseScope(c.area) === ISLAND_WIDE ? 'Cyprus' : scopeLabel(c.area);
-  return [area, c.format];
+  const area = normaliseScope(c.area) === ISLAND_WIDE ? t('leagues.area.cyprus') : areaLabel(c.area);
+  return [area, formatLabel(c.format)];
 }
 
 function Body({
@@ -57,6 +58,7 @@ function Body({
   initialTab: CompetitionTab;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [tab, setTab] = useState<CompetitionTab>(initialTab);
   const [visited, setVisited] = useState<Set<CompetitionTab>>(new Set([initialTab]));
   const [pickingSeason, setPickingSeason] = useState(false);
@@ -143,7 +145,7 @@ function Body({
       <OptionSheet
         visible={pickingSeason}
         onClose={() => setPickingSeason(false)}
-        title="Season"
+        title={t('leagues.page.season')}
         options={seasons.map((s) => ({ key: s.id, label: s.name }))}
         selectedKey={seasonId}
         onSelect={(key) => router.setParams({ season: key })}
@@ -164,6 +166,7 @@ export default function CompetitionPage() {
 /** S22: the screen inside its profile sheet host. */
 function CompetitionPageContent() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ id: string; season?: string; tab?: string }>();
   const competition = useCompetition(params.id, params.season ?? null);
   const initialTab = isTab(params.tab) ? params.tab : 'overview';
@@ -183,17 +186,17 @@ function CompetitionPageContent() {
         />
       ) : (
         <>
-          <NightHeader title="League" back={{ label: 'Leagues', onPress: backToLeagues, testID: 'league-page-back' }} />
+          <NightHeader title={t('leagues.page.league')} back={{ label: t('leagues.back'), onPress: backToLeagues, testID: 'league-page-back' }} />
           {competition.status === 'loading' ? <OverviewSkeleton /> : null}
           {notFound ? (
-            <EmptyState icon="trophy.fill" message="League not found" action={{ label: 'Back to leagues', onPress: backToLeagues }} />
+            <EmptyState icon="trophy.fill" message={t('leagues.page.notFound')} action={{ label: t('leagues.backToLeagues'), onPress: backToLeagues }} />
           ) : null}
           {competition.status === 'error' && !notFound ? (
             <View style={styles.content}>
               <Banner
                 tone="danger"
-                message="Couldn’t load this league."
-                action={{ label: 'Try again', onPress: competition.reload }}
+                message={t('leagues.page.loadFailed')}
+                action={{ label: t('leagues.tryAgain'), onPress: competition.reload }}
               />
             </View>
           ) : null}

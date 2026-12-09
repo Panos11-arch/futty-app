@@ -8,7 +8,8 @@ import type { CompetitionPlayer } from '@/lib/match/competition-api';
 import { formatScore } from '@/lib/match/score-format';
 import { formatEurosShort } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
-import { greekDayLabel } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
+import { greekDayLabel, tCount } from '@/lib/i18n/format';
 
 type RpcError = { message: string } | null;
 
@@ -349,60 +350,52 @@ export async function adminSetSquad(tournamentId: string, teamId: string, squad:
 
 // ---- Helpers -------------------------------------------------------------
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** N4b-5b: the month codes whose short English names are in the words files
+ *  ("Sep", not Intl's "Sept"). */
+export const MONTH_KEYS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** "Dec" for a month number (1 to 12), from the words files. */
+export function shortMonth(month: number): string {
+  return t(`leagues.months.${MONTH_KEYS[month - 1]}`);
+}
 
 /** "6 Dec" for a date key. */
 function dayLabel(key: string): string {
-  return greekDayLabel(key, { day: 'numeric', month: 'short' }) ?? `${Number(key.slice(8, 10))} ${MONTHS[Number(key.slice(5, 7)) - 1]}`;
+  return greekDayLabel(key, { day: 'numeric', month: 'short' }) ?? `${Number(key.slice(8, 10))} ${shortMonth(Number(key.slice(5, 7)))}`;
 }
 
 /** "6–14 Dec", "6 Dec", or "Coming soon" when the dates aren't set yet. */
-export function tournamentDates(t: Pick<TournamentHeader, 'startDate' | 'endDate'>): string {
-  if (!t.startDate) return 'Coming soon';
-  if (!t.endDate || t.endDate === t.startDate) return dayLabel(t.startDate);
-  const sameMonth = t.startDate.slice(0, 7) === t.endDate.slice(0, 7);
+export function tournamentDates(tour: Pick<TournamentHeader, 'startDate' | 'endDate'>): string {
+  if (!tour.startDate) return t('leagues.stage.comingSoon');
+  if (!tour.endDate || tour.endDate === tour.startDate) return dayLabel(tour.startDate);
+  const sameMonth = tour.startDate.slice(0, 7) === tour.endDate.slice(0, 7);
   return sameMonth
-    ? `${Number(t.startDate.slice(8, 10))}–${dayLabel(t.endDate)}`
-    : `${dayLabel(t.startDate)} – ${dayLabel(t.endDate)}`;
+    ? `${Number(tour.startDate.slice(8, 10))}–${dayLabel(tour.endDate)}`
+    : `${dayLabel(tour.startDate)} – ${dayLabel(tour.endDate)}`;
 }
 
 /** "€12 per player" (Home's featured card, S10B): the server's cents, shown
  *  only. Whole euros drop the cents. */
 export function entryFeeAmount(entryFeeCents: number): string {
-  return `${formatEurosShort(entryFeeCents)} per player`;
+  return t('ui.perPlayer', { price: formatEurosShort(entryFeeCents) });
 }
 
 /** "€12 per player" (S10B: collected in the app, spec 13 "Tournament
  *  entry"); "Free" with no fee. */
 export function entryFeeLine(entryFeeCents: number): string {
-  if (entryFeeCents === 0) return 'Free';
+  if (entryFeeCents === 0) return t('leagues.tournament.free');
   return entryFeeAmount(entryFeeCents);
 }
 
-const STATUS_LABEL: Record<TournamentStatus, string> = {
-  coming_soon: 'Coming soon',
-  registration: 'Sign-up open',
-  groups: 'Group stage',
-  knockout: 'Knockout',
-  finished: 'Finished',
-  cancelled: 'Cancelled',
-};
-
-const SIGN_UP_LABEL: Record<SignUpStatus, string> = {
-  not_open: 'Coming soon',
-  open: 'Sign-up open',
-  closed: 'Sign-up closed',
-};
-
 /** The words for the server's sign-up status, everywhere it shows. */
 export function signUpLabel(signUp: SignUpStatus): string {
-  return SIGN_UP_LABEL[signUp];
+  return t(`leagues.tournament.signUp.${signUp}`);
 }
 
 /** The status in words: before the groups, the sign-up status (signUpLabel). */
-export function tournamentStatusLabel(t: Pick<TournamentHeader, 'status' | 'signUp'>): string {
-  if ((t.status === 'coming_soon' || t.status === 'registration') && t.signUp) return signUpLabel(t.signUp);
-  return STATUS_LABEL[t.status];
+export function tournamentStatusLabel(tour: Pick<TournamentHeader, 'status' | 'signUp'>): string {
+  if ((tour.status === 'coming_soon' || tour.status === 'registration') && tour.signUp) return signUpLabel(tour.signUp);
+  return t(`leagues.tournament.status.${tour.status}`);
 }
 
 /** "NC" for Nuevo Campo Cup. */
@@ -411,15 +404,8 @@ export function tournamentBadge(name: string): string {
   return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? '').slice(0, 2)).toUpperCase();
 }
 
-const STAGE_TITLE: Record<TournamentStage, string> = {
-  group: 'Group stage',
-  qf: 'Quarter-finals',
-  sf: 'Semi-finals',
-  final: 'Final',
-};
-
 export function stageTitle(stage: TournamentStage): string {
-  return STAGE_TITLE[stage];
+  return t(`leagues.tournament.stages.${stage}`);
 }
 
 /** A drawn knockout match decided on penalties. */
@@ -446,7 +432,7 @@ function parts(iso: string): Record<string, string> {
 
 /** "AP" (after penalties), "FT", the Cyprus kick-off time ("19:00"), or "". */
 export function fixtureStatusLabel(f: Pick<TournamentFixture, 'status' | 'kickoffAt' | 'homePens' | 'awayPens'>): string {
-  if (f.status === 'completed') return wentToPens(f) ? 'AP' : 'FT';
+  if (f.status === 'completed') return wentToPens(f) ? t('leagues.tournament.ap') : t('leagues.status.ft');
   if (!f.kickoffAt) return '';
   const p = parts(f.kickoffAt);
   return `${p.hour}:${p.minute}`;
@@ -461,12 +447,15 @@ export function fixtureDateLabel(f: Pick<TournamentFixture, 'kickoffAt'>): strin
 
 /** "AP 4 : 3": the shootout, home first (formatScore); null when there was none. */
 export function shootoutText(f: Pick<TournamentFixture, 'homePens' | 'awayPens'>): string | null {
-  return wentToPens(f) ? `AP ${formatScore(f.homePens, f.awayPens)}` : null;
+  return wentToPens(f) ? t('leagues.tournament.shootout', { score: formatScore(f.homePens, f.awayPens) }) : null;
 }
 
 export type FixtureSection = { key: string; title: string; data: TournamentFixture[] };
 
-export const NOT_SCHEDULED = 'Not scheduled';
+/** "Not scheduled": the section of matches without a kick-off. */
+export function notScheduled(): string {
+  return t('leagues.status.notScheduled');
+}
 
 /** By date: one section per Cyprus day, earliest first, then Not scheduled. */
 export function groupFixturesByDate(rows: TournamentFixture[]): FixtureSection[] {
@@ -480,12 +469,12 @@ export function groupFixturesByDate(rows: TournamentFixture[]): FixtureSection[]
     else {
       const title =
         greekDayLabel(key, { weekday: 'short', day: 'numeric', month: 'short' }) ??
-        `${p.weekday} ${Number(p.day)} ${MONTHS[Number(p.month) - 1]}`;
+        `${p.weekday} ${Number(p.day)} ${shortMonth(Number(p.month))}`;
       sections.push({ key, title, data: [f] });
     }
   }
   const undated = rows.filter((f) => !f.kickoffAt);
-  if (undated.length > 0) sections.push({ key: 'none', title: NOT_SCHEDULED, data: undated });
+  if (undated.length > 0) sections.push({ key: 'none', title: notScheduled(), data: undated });
   return sections;
 }
 
@@ -493,7 +482,7 @@ export function groupFixturesByDate(rows: TournamentFixture[]): FixtureSection[]
 export function groupFixturesByGroup(rows: TournamentFixture[]): FixtureSection[] {
   return GROUP_LETTERS.map((g) => ({
     key: g,
-    title: `Group ${g}`,
+    title: t('leagues.standings.group', { group: g }),
     data: rows.filter((f) => f.stage === 'group' && f.group === g),
   })).filter((s) => s.data.length > 0);
 }
@@ -514,7 +503,7 @@ export function groupFixturesByRound(rows: TournamentFixture[]): FixtureSection[
  *  so a group's two teams can only meet in the final. */
 export function bracketHalves(slots: KnockoutSlot[]) {
   const bySlot = new Map(slots.map((s) => [s.slot, s]));
-  const pick = (names: string[]) => names.map((n) => bySlot.get(n)).filter((s): s is KnockoutSlot => !!s);
+  const pick = (names: string[]) => names.map((n) => bySlot.get(n)).filter((slot): slot is KnockoutSlot => !!slot);
   return {
     left: { quarters: pick(['QF1', 'QF3']), semi: bySlot.get('SF1') ?? null },
     right: { quarters: pick(['QF2', 'QF4']), semi: bySlot.get('SF2') ?? null },
@@ -550,24 +539,24 @@ export function registrationAction(
 
 /** "3 of 16 teams"; with no team limit (the EFEK tournament, E1) just the
  *  count: "1 team", "5 teams" (Panos, 7 December: it read "1 of null teams"). */
-export function teamsCountLabel(t: Pick<Tournament, 'teamsCount' | 'maxTeams'>): string {
-  if (t.maxTeams === null || t.maxTeams === undefined) return `${t.teamsCount} ${t.teamsCount === 1 ? 'team' : 'teams'}`;
-  return `${t.teamsCount} of ${t.maxTeams} teams`;
+export function teamsCountLabel(tour: Pick<Tournament, 'teamsCount' | 'maxTeams'>): string {
+  if (tour.maxTeams === null || tour.maxTeams === undefined) return tCount('leagues.tournament.teams', tour.teamsCount);
+  return tCount('leagues.tournament.teamsOf', tour.teamsCount, { max: tour.maxTeams });
 }
 
 /** "6 of 5–7": the squad against the tournament's min and max. */
 export function squadCountLabel(count: number, min: number, max: number): string {
-  return `${count} of ${min === max ? min : `${min}–${max}`}`;
+  return t('leagues.tournament.squadCount', { size: count, range: min === max ? String(min) : `${min}–${max}` });
 }
 
 /** "Added Nikos" or "Removed Nikos". */
 export function squadChangeTitle(c: Pick<SquadChange, 'player' | 'change'>): string {
-  return `${c.change === 'added' ? 'Added' : 'Removed'} ${c.player.name}`;
+  return t(c.change === 'added' ? 'leagues.tournament.added' : 'leagues.tournament.removed', { name: c.player.name });
 }
 
 /** "Admin Panos · 06/12/26 19:05": who (and as what), then when in Cyprus time. */
 export function squadChangeMeta(c: Pick<SquadChange, 'byAdmin' | 'changedBy' | 'changedAt'>): string {
-  const who = [c.byAdmin ? 'Admin' : 'Captain', c.changedBy?.name].filter(Boolean).join(' ');
+  const who = [t(c.byAdmin ? 'leagues.tournament.byAdmin' : 'leagues.tournament.byCaptain'), c.changedBy?.name].filter(Boolean).join(' ');
   const p = parts(c.changedAt);
   return `${who} · ${p.day}/${p.month}/${p.year} ${p.hour}:${p.minute}`;
 }

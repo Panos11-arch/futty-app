@@ -19,22 +19,42 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { t, useTranslation } from '@/lib/i18n';
+import { signedNumber, type StandingsColumnKey } from '@/lib/match/competition-api';
 import type { GroupStandings as Group, GroupRow } from '@/lib/match/tournament-api';
 import type { useTournamentStandings } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-const COLUMNS: { label: string; spoken: string; value: (r: GroupRow) => string }[] = [
-  { label: 'P', spoken: 'played', value: (r) => String(r.played) },
-  { label: 'W', spoken: 'won', value: (r) => String(r.won) },
-  { label: 'D', spoken: 'drawn', value: (r) => String(r.drawn) },
-  { label: 'L', spoken: 'lost', value: (r) => String(r.lost) },
-  { label: 'Diff', spoken: 'goal difference', value: (r) => (r.goalDiff > 0 ? `+${r.goalDiff}` : String(r.goalDiff)) },
-  { label: 'Pts', spoken: 'points', value: (r) => String(r.points) },
+type GroupColumn = { key: StandingsColumnKey; readonly label: string; readonly spoken: string; value: (r: GroupRow) => string };
+
+/** One column; its words are the league table's, read when shown (N4b-5b). */
+const column = (key: StandingsColumnKey, value: GroupColumn['value']): GroupColumn => ({
+  key,
+  get label() {
+    return t(`leagues.standings.columns.${key}`);
+  },
+  get spoken() {
+    return t(`leagues.standings.spoken.${key}`);
+  },
+  value,
+});
+
+const COLUMNS: GroupColumn[] = [
+  column('played', (r) => String(r.played)),
+  column('won', (r) => String(r.won)),
+  column('drawn', (r) => String(r.drawn)),
+  column('lost', (r) => String(r.lost)),
+  column('diff', (r) => signedNumber(r.goalDiff)),
+  column('points', (r) => String(r.points)),
 ];
 
 function rowLabel(r: GroupRow): string {
-  return [`${r.pos}`, r.teamName, ...COLUMNS.map((c) => `${c.spoken} ${c.value(r)}`), ...(r.qualifies ? ['Quarter-finals'] : [])].join(', ');
+  const cells = COLUMNS.map((c) => t('leagues.standings.cell', { column: c.spoken, value: c.value(r) }));
+  return [`${r.pos}`, r.teamName, ...cells, ...(r.qualifies ? [t('leagues.standings.qualifies')] : [])].join(', ');
 }
+
+/** The ad sits under the second group. */
+const AD_AFTER_GROUP = 1;
 
 const STAT = space.xl + space.xs;
 const POS = space.lg + space.xs;
@@ -44,6 +64,7 @@ const TEAM_CIRCLE = space.xl + space.lg;
 function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string> }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { scale, large } = useTextScale();
   const w = (base: number) => ({ width: Math.ceil(base * Math.max(1, scale)) });
   const team = [styles.team, large && { minWidth: TEAM_MIN * scale }];
@@ -55,10 +76,10 @@ function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string>
           #
         </Text>
         <Text variant="caption" tone="inkMuted" style={team}>
-          Team
+          {t('leagues.standings.team')}
         </Text>
         {COLUMNS.map((c) => (
-          <Text key={c.label} variant="caption" tone="inkMuted" tabular style={[styles.stat, w(STAT)]}>
+          <Text key={c.key} variant="caption" tone="inkMuted" tabular style={[styles.stat, w(STAT)]}>
             {c.label}
           </Text>
         ))}
@@ -83,7 +104,7 @@ function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string>
               <KitTeamLink teamId={r.teamId} name={r.teamName} kitColour={r.kitColour} size={TEAM_CIRCLE} />
             </View>
             {COLUMNS.map((c) => (
-              <Text key={c.label} variant="callout" tabular style={[styles.stat, w(STAT), c.label === 'Pts' && styles.pts]}>
+              <Text key={c.key} variant="callout" tabular style={[styles.stat, w(STAT), c.key === 'points' && styles.pts]}>
                 {c.value(r)}
               </Text>
             ))}
@@ -95,7 +116,7 @@ function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string>
   return (
     <Card testID={`tournament-group-${group.group}`} padded={false}>
       <Text variant="headline" style={styles.tableName} accessibilityRole="header">
-        {`Group ${group.group}`}
+        {t('leagues.standings.group', { group: group.group })}
       </Text>
       {large ? (
         <ScrollView horizontal testID={`tournament-group-${group.group}-scroll`} contentContainerStyle={styles.scrollContent}>
@@ -107,7 +128,7 @@ function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string>
       <View style={styles.legend} testID={`tournament-group-${group.group}-legend`}>
         <View style={[styles.legendSwatch, { backgroundColor: colors.positive }]} />
         <Text variant="caption" tone="inkMuted">
-          Quarter-finals
+          {t('leagues.standings.qualifies')}
         </Text>
       </View>
     </Card>
@@ -117,6 +138,7 @@ function GroupTable({ group, myTeamIds }: { group: Group; myTeamIds: Set<string>
 function Rules({ text }: { text: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!text) return null;
   return (
@@ -124,12 +146,12 @@ function Rules({ text }: { text: string }) {
       <Pressable
         testID="tournament-standings-rules"
         accessibilityRole="button"
-        accessibilityLabel="Rules"
+        accessibilityLabel={t('leagues.standings.rules')}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
         style={styles.rulesHead}>
         <Text variant="headline" style={styles.flex}>
-          Rules
+          {t('leagues.standings.rules')}
         </Text>
         <View style={[styles.chevron, open && styles.flip]}>
           <IconSymbol name="chevron.down" size={ICON.small} color={colors.ink} />
@@ -154,6 +176,7 @@ export function GroupStandingsTab({
   onSeeMatches: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [refreshing, setRefreshing] = useState(false);
 
   const refresh = async () => {
@@ -175,15 +198,15 @@ export function GroupStandingsTab({
         </View>
       ) : null}
       {standings.status === 'error' ? (
-        <Banner tone="danger" message="Couldn’t load the standings." action={{ label: 'Try again', onPress: standings.reload }} />
+        <Banner tone="danger" message={t('leagues.standings.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: standings.reload }} />
       ) : null}
       {standings.status === 'ready' && groups.length === 0 ? (
-        <EmptyState icon="trophy.fill" message="No groups yet" action={{ label: 'See matches', onPress: onSeeMatches }} />
+        <EmptyState icon="trophy.fill" message={t('leagues.standings.noGroups')} action={{ label: t('leagues.standings.seeMatches'), onPress: onSeeMatches }} />
       ) : null}
       {groups.map((g, i) => (
         <View key={g.group} style={styles.group}>
           <GroupTable group={g} myTeamIds={myTeamIds} />
-          {i === 1 ? <AdBanner testID="tournament-standings-ad" /> : null}
+          {i === AD_AFTER_GROUP ? <AdBanner testID="tournament-standings-ad" /> : null}
         </View>
       ))}
       {standings.status === 'ready' && groups.length > 0 ? <Rules text={standings.standings.rules} /> : null}

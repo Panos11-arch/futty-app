@@ -26,37 +26,35 @@ import { radius, space } from '@/constants/futty-theme';
 import { competitionPlayerLook, sortPlayerStats, type PlayerStatKey, type PlayerStatRow } from '@/lib/match/competition-api';
 import { useCompetitionPlayerStats } from '@/lib/match/use-competition';
 import { makeStyles } from '@/lib/theme';
+import { t, useTranslation } from '@/lib/i18n';
 import { formatDecimal } from '@/lib/i18n/format';
 
 type Group = 'summary' | 'attack' | 'defence';
 
-export type StatColumn = { key: PlayerStatKey; label: string; spoken: string };
+export type StatColumn = { key: PlayerStatKey; readonly label: string; readonly spoken: string };
 
-export const PLAYER_STAT_GROUPS: Record<Group, { label: string; columns: StatColumn[] }> = {
-  summary: {
-    label: 'Summary',
-    columns: [
-      { key: 'rating', label: 'Rtg', spoken: 'Rating' },
-      { key: 'matches', label: 'MP', spoken: 'Matches' },
-      { key: 'goals', label: 'G', spoken: 'Goals' },
-      { key: 'assists', label: 'A', spoken: 'Assists' },
-    ],
+/** One column; its words are read when shown (N4b-5b). */
+const statColumn = (key: PlayerStatKey): StatColumn => ({
+  key,
+  get label() {
+    return t(`leagues.playerStats.columns.${key}`);
   },
-  attack: {
-    label: 'Attack',
-    columns: [
-      { key: 'goals', label: 'G', spoken: 'Goals' },
-      { key: 'assists', label: 'A', spoken: 'Assists' },
-      { key: 'motm', label: 'MOTM', spoken: 'Man of the match' },
-    ],
+  get spoken() {
+    return t(`leagues.playerStats.spoken.${key}`);
   },
-  defence: {
-    label: 'Defence',
-    columns: [
-      { key: 'cleanSheets', label: 'CS', spoken: 'Clean sheets' },
-      { key: 'goalsConcededPerMatch', label: 'GC', spoken: 'Goals conceded per match' },
-    ],
+});
+
+const statGroup = (group: Group, keys: PlayerStatKey[]) => ({
+  get label() {
+    return t(`leagues.playerStats.groups.${group}`);
   },
+  columns: keys.map(statColumn),
+});
+
+export const PLAYER_STAT_GROUPS: Record<Group, { readonly label: string; columns: StatColumn[] }> = {
+  summary: statGroup('summary', ['rating', 'matches', 'goals', 'assists']),
+  attack: statGroup('attack', ['goals', 'assists', 'motm']),
+  defence: statGroup('defence', ['cleanSheets', 'goalsConcededPerMatch']),
 };
 
 const GROUPS: Group[] = ['summary', 'attack', 'defence'];
@@ -70,6 +68,7 @@ function cell(row: PlayerStatRow, key: PlayerStatKey): string {
 /** The PRO card for anyone without Premium: no real rows are ever drawn. */
 export function PremiumCard() {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View testID="competition-player-stats-premium" style={styles.content}>
       <View style={styles.faded} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
@@ -82,8 +81,8 @@ export function PremiumCard() {
         ))}
       </View>
       <Card>
-        <Text variant="title">Premium player stats</Text>
-        <Button label="Get Premium" onPress={() => router.push('/account/premium')} fullWidth testID="competition-get-premium" />
+        <Text variant="title">{t('leagues.playerStats.premiumTitle')}</Text>
+        <Button label={t('leagues.playerStats.getPremium')} onPress={() => router.push('/account/premium')} fullWidth testID="competition-get-premium" />
       </Card>
     </View>
   );
@@ -91,6 +90,7 @@ export function PremiumCard() {
 
 export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: SeasonTeam[] }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const openPlayer = useOpenPlayer();
   const [group, setGroup] = useState<Group>('summary');
   const [sortKey, setSortKey] = useState<PlayerStatKey>('rating');
@@ -110,7 +110,7 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
     setRefreshing(false);
   };
 
-  const teamName = teams.find((t) => t.id === teamId)?.name ?? 'All teams';
+  const teamName = teams.find((team) => team.id === teamId)?.name ?? t('leagues.playerStats.allTeams');
 
   const header = (
     <View style={styles.header}>
@@ -119,10 +119,16 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
           <Chip key={g} label={PLAYER_STAT_GROUPS[g].label} selected={group === g} onPress={() => setGroup(g)} testID={`competition-player-stats-${g}`} />
         ))}
       </View>
-      <DropdownButton bordered label={teamName} accessibilityLabel={`${teamName}. Filter by team`} onPress={() => setPicking(true)} testID="competition-player-stats-team" />
+      <DropdownButton
+        bordered
+        label={teamName}
+        accessibilityLabel={t('leagues.playerStats.filterByTeam', { team: teamName })}
+        onPress={() => setPicking(true)}
+        testID="competition-player-stats-team"
+      />
       <View style={styles.headRow}>
         <Text variant="caption" tone="inkMuted" style={styles.player}>
-          Player
+          {t('leagues.playerStats.player')}
         </Text>
         {columns.map((c) => {
           const active = c.key === activeSort;
@@ -131,7 +137,7 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
               key={c.key}
               testID={`competition-player-stats-sort-${c.key}`}
               accessibilityRole="button"
-              accessibilityLabel={`Sort by ${c.spoken}`}
+              accessibilityLabel={t('leagues.playerStats.sortBy', { column: c.spoken })}
               accessibilityState={{ selected: active }}
               onPress={() => setSortKey(c.key)}
               style={styles.sortHead}>
@@ -155,7 +161,7 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
         </View>
       ) : stats.status === 'error' ? (
         <View style={styles.content}>
-          <Banner tone="danger" message="Couldn’t load the player stats." action={{ label: 'Try again', onPress: stats.reload }} />
+          <Banner tone="danger" message={t('leagues.playerStats.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: stats.reload }} />
         </View>
       ) : (
         <FlatList
@@ -168,8 +174,8 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
           ListEmptyComponent={
             <EmptyState
               icon="person.2.fill"
-              message="No player stats yet"
-              action={teamId ? { label: 'Show all teams', onPress: () => setTeamId(null) } : undefined}
+              message={t('leagues.playerStats.empty')}
+              action={teamId ? { label: t('leagues.playerStats.showAllTeams'), onPress: () => setTeamId(null) } : undefined}
             />
           }
           renderItem={({ item, index }) => (
@@ -179,7 +185,7 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
               </Text>
               <Pressable
                 accessibilityRole="link"
-                accessibilityLabel={`Open ${item.name}`}
+                accessibilityLabel={t('leagues.open', { name: item.name })}
                 onPress={() => openPlayer(item.profileId)}
                 style={styles.player}>
                 <Avatar name={item.name} kit={competitionPlayerLook(item)} size={PLAYER_CIRCLE} />
@@ -198,7 +204,12 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
                     <RatingBadge rating={item.rating} />
                   </View>
                 ) : (
-                  <Text key={c.key} variant="callout" tabular style={styles.stat} accessibilityLabel={`${c.spoken} ${cell(item, c.key)}`}>
+                  <Text
+                    key={c.key}
+                    variant="callout"
+                    tabular
+                    style={styles.stat}
+                    accessibilityLabel={t('leagues.standings.cell', { column: c.spoken, value: cell(item, c.key) })}>
                     {cell(item, c.key)}
                   </Text>
                 ),
@@ -210,8 +221,8 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
       <OptionSheet
         visible={picking}
         onClose={() => setPicking(false)}
-        title="Team"
-        options={[{ key: 'all', label: 'All teams' }, ...teams.map((t) => ({ key: t.id, label: t.name }))]}
+        title={t('leagues.playerStats.team')}
+        options={[{ key: 'all', label: t('leagues.playerStats.allTeams') }, ...teams.map((team) => ({ key: team.id, label: team.name }))]}
         selectedKey={teamId ?? 'all'}
         onSelect={(key) => setTeamId(key === 'all' ? null : key)}
         search

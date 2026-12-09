@@ -24,6 +24,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import {
   canMessageFrom,
   groupMatchesByDate,
@@ -41,10 +42,10 @@ import { makeStyles } from '@/lib/theme';
 
 type Mode = 'date' | 'round' | 'team';
 
-const MODES: { value: Mode; label: string }[] = [
-  { value: 'date', label: 'By date' },
-  { value: 'round', label: 'By round' },
-  { value: 'team', label: 'By team' },
+const MODES: { value: Mode; key: string }[] = [
+  { value: 'date', key: 'leagues.matches.byDate' },
+  { value: 'round', key: 'leagues.matches.byRound' },
+  { value: 'team', key: 'leagues.matches.byTeam' },
 ];
 
 export type SeasonTeam = { id: string; name: string };
@@ -58,6 +59,7 @@ function MatchRow({
   chat: { myTeamId: string; otherTeamId: string } | null;
   onMessage: (chat: { myTeamId: string; otherTeamId: string }) => void;
 }) {
+  const { t } = useTranslation();
   const homeWon = match.home_score != null && match.away_score != null && match.home_score > match.away_score;
   const awayWon = match.home_score != null && match.away_score != null && match.away_score > match.home_score;
   const open = match.match_id ? () => router.push({ pathname: '/match/[id]', params: { id: match.match_id! } }) : undefined;
@@ -87,7 +89,9 @@ function MatchRow({
           <IconButton
             icon="bubble.left.fill"
             variant="surface"
-            accessibilityLabel={`Message the captain of ${chat.otherTeamId === match.home_team_id ? match.home_team_name : match.away_team_name}`}
+            accessibilityLabel={t('leagues.matches.messageCaptain', {
+              team: chat.otherTeamId === match.home_team_id ? match.home_team_name : match.away_team_name,
+            })}
             onPress={() => onMessage(chat)}
             testID={`league-message-captain-${match.fixture_id}`}
           />
@@ -109,6 +113,7 @@ export function MatchesTab({
   teams: SeasonTeam[];
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>('date');
   const [round, setRound] = useState<number | null | undefined>(undefined);
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -148,20 +153,20 @@ export function MatchesTab({
     router.push(chatHref(conversationId));
   };
 
-  const teamName = teams.find((t) => t.id === teamId)?.name;
+  const teamName = teams.find((team) => team.id === teamId)?.name;
 
   const header = (
     <View style={styles.header}>
       <View style={styles.chips}>
         {MODES.map((m) => (
-          <Chip key={m.value} label={m.label} selected={mode === m.value} onPress={() => pickMode(m.value)} testID={`competition-matches-${m.value}`} />
+          <Chip key={m.value} label={t(m.key)} selected={mode === m.value} onPress={() => pickMode(m.value)} testID={`competition-matches-${m.value}`} />
         ))}
       </View>
       {mode === 'round' ? (
         <DropdownButton
           bordered
-          label={round === undefined ? 'Select round' : roundLabel(round)}
-          accessibilityLabel="Select round"
+          label={round === undefined ? t('leagues.matches.selectRound') : roundLabel(round)}
+          accessibilityLabel={t('leagues.matches.selectRound')}
           onPress={() => setPicker('round')}
           testID="competition-matches-round-picker"
         />
@@ -169,8 +174,8 @@ export function MatchesTab({
       {mode === 'team' ? (
         <DropdownButton
           bordered
-          label={teamName ?? 'Select team'}
-          accessibilityLabel="Select team"
+          label={teamName ?? t('leagues.matches.selectTeam')}
+          accessibilityLabel={t('leagues.matches.selectTeam')}
           onPress={() => setPicker('team')}
           testID="competition-matches-team-picker"
         />
@@ -200,7 +205,7 @@ export function MatchesTab({
       ) : matches.status === 'error' ? (
         <View style={styles.content}>
           {header}
-          <Banner tone="danger" message="Couldn’t load the matches." action={{ label: 'Try again', onPress: matches.reload }} />
+          <Banner tone="danger" message={t('leagues.matches.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: matches.reload }} />
         </View>
       ) : (
         <SectionList
@@ -213,7 +218,11 @@ export function MatchesTab({
           ListHeaderComponent={header}
           ListEmptyComponent={
             mode === 'team' && !teamId ? null : (
-              <EmptyState icon="soccerball" message="No matches yet" action={{ label: 'View my fixtures', onPress: () => router.push('/upcoming-fixtures') }} />
+              <EmptyState
+                icon="soccerball"
+                message={t('leagues.matches.empty')}
+                action={{ label: t('leagues.matches.myFixtures'), onPress: () => router.push('/upcoming-fixtures') }}
+              />
             )
           }
           renderSectionHeader={({ section }) => (
@@ -231,7 +240,7 @@ export function MatchesTab({
           }}
           ListFooterComponent={
             <View style={styles.footer}>
-              <Button label="View my fixtures" variant="plain" onPress={() => router.push('/upcoming-fixtures')} testID="league-page-fixtures" />
+              <Button label={t('leagues.matches.myFixtures')} variant="plain" onPress={() => router.push('/upcoming-fixtures')} testID="league-page-fixtures" />
               {/* G4a: the banner ad under the matches (none on Premium Plus). */}
               {sections.length > 0 ? <AdBanner testID="competition-matches-ad" /> : null}
             </View>
@@ -241,7 +250,7 @@ export function MatchesTab({
       <OptionSheet
         visible={picker === 'round'}
         onClose={() => setPicker(null)}
-        title="Round"
+        title={t('leagues.matches.round')}
         options={rounds.map((r) => ({ key: String(r), label: roundLabel(r) }))}
         selectedKey={round === undefined ? null : String(round)}
         onSelect={(key) => setRound(key === 'null' ? null : Number(key))}
@@ -250,8 +259,8 @@ export function MatchesTab({
       <OptionSheet
         visible={picker === 'team'}
         onClose={() => setPicker(null)}
-        title="Team"
-        options={teams.map((t) => ({ key: t.id, label: t.name }))}
+        title={t('leagues.matches.team')}
+        options={teams.map((team) => ({ key: team.id, label: team.name }))}
         selectedKey={teamId}
         onSelect={setTeamId}
         search

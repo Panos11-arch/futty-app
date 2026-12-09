@@ -10,9 +10,11 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export function InfoLine({ text, testID }: { text: string; testID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const [open, setOpen] = useState(true);
   if (!open) return null;
@@ -22,7 +24,7 @@ export function InfoLine({ text, testID }: { text: string; testID: string }) {
       <Text variant="caption" tone="inkMuted" style={styles.text}>
         {text}
       </Text>
-      <IconButton icon="xmark" size="small" tone="inkMuted" accessibilityLabel="Hide this line" onPress={() => setOpen(false)} testID={`${testID}-close`} />
+      <IconButton icon="xmark" size="small" tone="inkMuted" accessibilityLabel={t('leagues.hideLine')} onPress={() => setOpen(false)} testID={`${testID}-close`} />
     </View>
   );
 }

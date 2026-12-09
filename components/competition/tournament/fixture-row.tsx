@@ -18,15 +18,17 @@ import {
 } from '@/lib/match/tournament-api';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export function FixtureRow({ fixture }: { fixture: TournamentFixture; first?: boolean }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const done = fixture.status === 'completed';
   const homeWon = done && fixture.winnerTeamId != null && fixture.winnerTeamId === fixture.homeTeamId;
   const awayWon = done && fixture.winnerTeamId != null && fixture.winnerTeamId === fixture.awayTeamId;
   const shootout = shootoutText(fixture);
-  const home = fixture.homeTeamName ?? 'To be decided';
-  const away = fixture.awayTeamName ?? 'To be decided';
+  const home = fixture.homeTeamName ?? t('leagues.matches.tbd');
+  const away = fixture.awayTeamName ?? t('leagues.matches.tbd');
   const open = fixture.matchId ? () => router.push({ pathname: '/match/[id]', params: { id: fixture.matchId! } }) : undefined;
   const status = fixtureStatusLabel(fixture);
   const scored = fixture.homeScore != null && fixture.awayScore != null;

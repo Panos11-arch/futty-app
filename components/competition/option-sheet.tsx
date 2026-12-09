@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 
 export type SheetOption = { key: string; label: string };
@@ -35,6 +36,7 @@ export function OptionSheet({
   testID: string;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const [query, setQuery] = useState('');
   useEffect(() => {
@@ -47,19 +49,19 @@ export function OptionSheet({
     <Sheet visible={visible} onClose={onClose} title={title}>
       {search ? (
         <TextField
-          label="Search"
+          label={t('leagues.options.search')}
           value={query}
           onChangeText={setQuery}
           autoCorrect={false}
           testID={`${testID}-search`}
-          accessibilityLabel={`Search ${title.toLowerCase()}`}
+          accessibilityLabel={t('leagues.options.searchIn', { title: title.toLowerCase() })}
           {...searchInputProps}
         />
       ) : null}
       <ScrollView style={styles.list} {...keyboardListProps} testID={testID}>
         {shown.length === 0 ? (
           <Text variant="callout" tone="inkMuted" style={styles.empty}>
-            Nothing found.
+            {t('leagues.options.nothingFound')}
           </Text>
         ) : (
           shown.map((o) => {

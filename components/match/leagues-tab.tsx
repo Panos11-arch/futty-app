@@ -12,7 +12,9 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import {
   competitionBadge,
-  groupBadge,
+  formatLabel,
+  groupBadgeOf,
+  TOURNAMENTS_BADGE,
   type CompetitionEntry,
   type CompetitionGroup,
   type LeagueDirectory,
@@ -20,6 +22,7 @@ import {
 } from '@/lib/match/league-directory';
 import { leagueHref, tournamentHref } from '@/lib/match/league-routes';
 import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { tournamentBadge, tournamentStatusLabel } from '@/lib/match/tournament-api';
 import { useEfekTournament } from '@/lib/match/use-efek';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -84,7 +87,7 @@ export function LeaguesTab({
     if (efekId !== null || efekFailed) out.push({ type: 'efek', key: 'efek' });
     const pinnedCount = directory.pinned.length + directory.pinnedTournaments.length;
     if (pinnedCount > 0) {
-      out.push({ type: 'label', key: 'label-pinned', label: `Pinned (${pinnedCount})`, collapsible: true });
+      out.push({ type: 'label', key: 'label-pinned', label: tCount('leagues.directory.pinned', pinnedCount), collapsible: true });
       if (pinnedOpen) {
         for (const entry of directory.pinned) out.push({ type: 'entry', key: `pinned-${entry.key}`, entry, place: 'pinned' });
         for (const entry of directory.pinnedTournaments) {
@@ -92,7 +95,7 @@ export function LeaguesTab({
         }
       }
     }
-    out.push({ type: 'label', key: 'label-all', label: 'All' });
+    out.push({ type: 'label', key: 'label-all', label: t('leagues.directory.all') });
     for (const group of [directory.open, ...directory.cities]) {
       out.push({ type: 'group', key: `group-${group.scope}`, group });
       if (expanded.has(group.scope)) {
@@ -111,12 +114,12 @@ export function LeaguesTab({
     }
     out.push({ type: 'matchmaking', key: 'matchmaking' });
     return out;
-  }, [directory, expanded, pinnedOpen, efekId, efekFailed]);
+  }, [directory, expanded, pinnedOpen, efekId, efekFailed, t]);
 
   if (error) {
     return (
       <View style={styles.pad}>
-        <Banner tone="danger" message="Could not load leagues." action={{ label: 'Try again', onPress: onRetry }} />
+        <Banner tone="danger" message={t('leagues.directory.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: onRetry }} />
       </View>
     );
   }
@@ -158,15 +161,16 @@ export function LeaguesTab({
             testID={`leagues-group-${item.group.scope}`}
             title={item.group.label}
             facts={factsOf(item.group.subtitle)}
-            badge={groupBadge(item.group.label)}
+            badge={groupBadgeOf(item.group.scope)}
             expanded={expanded.has(item.group.scope)}
             onPress={() => toggleGroup(item.group.scope)}
           />
         );
       case 'entry': {
         const { entry } = item;
-        const title = item.place === 'pinned' ? entry.name : entry.format;
-        const facts = item.place === 'pinned' ? [entry.format, entry.stageLabel] : [entry.name, entry.stageLabel];
+        const format = formatLabel(entry.format);
+        const title = item.place === 'pinned' ? entry.name : format;
+        const facts = item.place === 'pinned' ? [format, entry.stageLabel] : [entry.name, entry.stageLabel];
         const id = `${item.place}-${entry.scope}-${entry.format}`;
         return (
           <CompetitionRow
@@ -185,7 +189,7 @@ export function LeaguesTab({
             testID="leagues-group-tournaments"
             title={item.label}
             facts={factsOf(item.subtitle)}
-            badge={groupBadge(item.label)}
+            badge={TOURNAMENTS_BADGE}
             expanded={expanded.has(TOURNAMENTS)}
             onPress={() => toggleGroup(TOURNAMENTS)}
           />
@@ -197,7 +201,7 @@ export function LeaguesTab({
           <CompetitionRow
             testID={`leagues-row-${id}`}
             title={entry.name}
-            facts={['Tournament', tournamentStatusLabel(entry.tournament)]}
+            facts={[t('leagues.directory.tournament'), tournamentStatusLabel(entry.tournament)]}
             badge={tournamentBadge(entry.name)}
             pin={{
               pinned: entry.pinned,
@@ -235,7 +239,7 @@ export function LeaguesTab({
             <ListRow
               variant="pill"
               testID="leagues-matchmaking"
-              title="Matchmaking"
+              title={t('nav.titles.matchmaking')}
               leading={{ icon: 'calendar' }}
               chevron
               onPress={() => router.push('/matchmaking')}

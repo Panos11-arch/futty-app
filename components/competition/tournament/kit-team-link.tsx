@@ -12,6 +12,7 @@ import { Text, type TextTone } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export function KitTeamLink({
   teamId,
@@ -34,6 +35,7 @@ export function KitTeamLink({
   testID?: string;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (!teamId) {
     return (
       <View style={[styles.team, stacked && styles.stacked]} testID={testID}>
@@ -48,7 +50,7 @@ export function KitTeamLink({
     <Pressable
       testID={testID}
       accessibilityRole="link"
-      accessibilityLabel={`Open ${name}`}
+      accessibilityLabel={t('leagues.open', { name })}
       onPress={() => openTeam(teamId)}
       style={({ pressed }) => [styles.team, stacked && styles.stacked, pressed && styles.pressed]}>
       <TeamBadge name={name} kitColour={kitColour} size={size} />

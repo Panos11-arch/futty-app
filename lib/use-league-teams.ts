@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { t } from '@/lib/i18n';
 import { useRealtimeChannelName } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
 
@@ -40,7 +41,7 @@ export function useLeagueTeams(leagueId: string) {
 
     const rows: LeagueTeam[] = (data ?? []).map((row) => {
       const team = row.teams as unknown as { name: string; city: string | null } | null;
-      return { team_id: row.team_id, team_name: team?.name ?? 'Unknown team', team_city: team?.city ?? null };
+      return { team_id: row.team_id, team_name: team?.name ?? t('leagues.unknownTeam'), team_city: team?.city ?? null };
     });
 
     setState({ status: 'ready', rows });

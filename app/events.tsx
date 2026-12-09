@@ -21,7 +21,9 @@ import { signUpLabel, tournamentStatusLabel, type TournamentHeader } from '@/lib
 import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
+import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
+import { formatLabel } from '@/lib/match/league-directory';
 
 type Open = 'format' | 'day' | 'type' | null;
 
@@ -43,6 +45,7 @@ const dayLabel = (day: string) =>
   formatDate(new Date(`${day}T12:00:00Z`), { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 
 export default function EventsScreen() {
+  const { t } = useTranslation();
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
   const { colors, maxFontSizeMultiplier } = useTheme();
@@ -80,12 +83,18 @@ export default function EventsScreen() {
     body = (
       <EmptyState
         icon="exclamationmark.circle.fill"
-        message="Couldn’t load events."
-        action={{ label: 'Try again', onPress: () => void list.reload() }}
+        message={t('leagues.events.loadFailed')}
+        action={{ label: t('leagues.tryAgain'), onPress: () => void list.reload() }}
       />
     );
   } else if (all.length === 0) {
-    body = <EmptyState icon="flag.fill" message="No events yet" action={{ label: 'View leagues', onPress: () => router.push('/leagues') }} />;
+    body = (
+      <EmptyState
+        icon="flag.fill"
+        message={t('leagues.events.empty')}
+        action={{ label: t('leagues.events.viewLeagues'), onPress: () => router.push('/leagues') }}
+      />
+    );
   } else {
     body = (
       <FlatList
@@ -100,8 +109,8 @@ export default function EventsScreen() {
         refreshing={refreshing}
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Text variant="headline">No events found</Text>
-            <Button testID="events-clear" label="Clear filters" variant="secondary" onPress={() => setFilters(NO_FILTERS)} />
+            <Text variant="headline">{t('leagues.events.noneFound')}</Text>
+            <Button testID="events-clear" label={t('leagues.events.clearFilters')} variant="secondary" onPress={() => setFilters(NO_FILTERS)} />
           </View>
         }
         renderItem={({ item }) => {
@@ -110,8 +119,8 @@ export default function EventsScreen() {
           const join = canJoin(item) ? (
             <Button
               testID={`events-join-${card.id}`}
-              label="Join"
-              accessibilityLabel={`Join ${card.name}`}
+              label={t('leagues.events.join')}
+              accessibilityLabel={t('leagues.events.joinName', { name: card.name })}
               size="sm"
               onPress={open}
             />
@@ -152,13 +161,13 @@ export default function EventsScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Events' }} />
+      <Stack.Screen options={{ title: t('leagues.events.title') }} />
       <View style={styles.screen} testID="events-screen">
         <View style={styles.top}>
           <TextInput
             testID="events-search"
-            accessibilityLabel="Search events"
-            placeholder="Search"
+            accessibilityLabel={t('leagues.events.search')}
+            placeholder={t('leagues.events.searchPlaceholder')}
             placeholderTextColor={colors.inkMuted}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             value={filters.query}
@@ -168,29 +177,44 @@ export default function EventsScreen() {
             style={styles.search}
           />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            <Chip testID="events-chip-format" label={filters.format ?? 'Format'} selected={filters.format !== null} onPress={() => setOpen('format')} />
-            <Chip testID="events-chip-day" label={filters.day ? dayLabel(filters.day) : 'Day'} selected={filters.day !== null} onPress={() => setOpen('day')} />
-            <Chip testID="events-chip-type" label={filters.type ? 'Tournament' : 'Type'} selected={filters.type !== null} onPress={() => setOpen('type')} />
+            <Chip
+              testID="events-chip-format"
+              label={filters.format ? formatLabel(filters.format) : t('leagues.events.format')}
+              selected={filters.format !== null}
+              onPress={() => setOpen('format')}
+            />
+            <Chip
+              testID="events-chip-day"
+              label={filters.day ? dayLabel(filters.day) : t('leagues.events.day')}
+              selected={filters.day !== null}
+              onPress={() => setOpen('day')}
+            />
+            <Chip
+              testID="events-chip-type"
+              label={t(filters.type ? 'leagues.events.tournament' : 'leagues.events.type')}
+              selected={filters.type !== null}
+              onPress={() => setOpen('type')}
+            />
           </ScrollView>
         </View>
         {body}
       </View>
 
-      <Sheet visible={open === 'format'} onClose={() => setOpen(null)} title="Format">
-        <ListRow testID="events-format-any" title="Any format" onPress={() => pick({ format: null })} />
+      <Sheet visible={open === 'format'} onClose={() => setOpen(null)} title={t('leagues.events.format')}>
+        <ListRow testID="events-format-any" title={t('leagues.events.anyFormat')} onPress={() => pick({ format: null })} />
         {formats.map((f) => (
-          <ListRow key={f} testID={`events-format-${f}`} title={f} onPress={() => pick({ format: f })} />
+          <ListRow key={f} testID={`events-format-${f}`} title={formatLabel(f)} onPress={() => pick({ format: f })} />
         ))}
       </Sheet>
-      <Sheet visible={open === 'day'} onClose={() => setOpen(null)} title="Day">
-        <ListRow testID="events-day-any" title="Any day" onPress={() => pick({ day: null })} />
+      <Sheet visible={open === 'day'} onClose={() => setOpen(null)} title={t('leagues.events.day')}>
+        <ListRow testID="events-day-any" title={t('leagues.events.anyDay')} onPress={() => pick({ day: null })} />
         {days.map((d) => (
           <ListRow key={d} testID={`events-day-${d}`} title={dayLabel(d)} onPress={() => pick({ day: d })} />
         ))}
       </Sheet>
-      <Sheet visible={open === 'type'} onClose={() => setOpen(null)} title="Type">
-        <ListRow testID="events-type-any" title="Any type" onPress={() => pick({ type: null })} />
-        <ListRow testID="events-type-tournament" title="Tournament" onPress={() => pick({ type: 'tournament' })} />
+      <Sheet visible={open === 'type'} onClose={() => setOpen(null)} title={t('leagues.events.type')}>
+        <ListRow testID="events-type-any" title={t('leagues.events.anyType')} onPress={() => pick({ type: null })} />
+        <ListRow testID="events-type-tournament" title={t('leagues.events.tournament')} onPress={() => pick({ type: 'tournament' })} />
       </Sheet>
     </>
   );

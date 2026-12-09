@@ -26,26 +26,42 @@ import { Text } from '@/components/ui/text';
 import { radius, space, type ColorName } from '@/constants/futty-theme';
 import { standingsColumns, type StandingRow, type StandingsView, type StandingZone } from '@/lib/match/competition-api';
 import { spokenResult } from '@/lib/match/power-ranking-api';
+import { t, useTranslation } from '@/lib/i18n';
 import type { useCompetitionStandings } from '@/lib/match/use-competition';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
-export const ZONE_LOOK: Record<Exclude<StandingZone, null>, { label: string; colour: ColorName }> = {
-  promotion: { label: 'Promotion', colour: 'positive' },
-  division_1: { label: 'Division 1', colour: 'positive' },
-  division_2: { label: 'Division 2', colour: 'info' },
-  relegation: { label: 'Relegation', colour: 'danger' },
+type Zone = Exclude<StandingZone, null>;
+
+/** A zone's colour; its label is read when shown (N4b-5b). */
+const zoneLook = (zone: Zone, colour: ColorName) => ({
+  colour,
+  get label() {
+    return t(`leagues.standings.zones.${zone}`);
+  },
+});
+
+export const ZONE_LOOK: Record<Zone, { readonly label: string; colour: ColorName }> = {
+  promotion: zoneLook('promotion', 'positive'),
+  division_1: zoneLook('division_1', 'positive'),
+  division_2: zoneLook('division_2', 'info'),
+  relegation: zoneLook('relegation', 'danger'),
 };
 
-const VIEWS: { value: StandingsView; label: string; testID: string }[] = [
-  { value: 'short', label: 'Short', testID: 'standings-view-short' },
-  { value: 'full', label: 'Full', testID: 'standings-view-full' },
-  { value: 'form', label: 'Form', testID: 'standings-view-form' },
+const viewsOf = (tr: (key: string) => string): { value: StandingsView; label: string; testID: string }[] => [
+  { value: 'short', label: tr('leagues.standings.views.short'), testID: 'standings-view-short' },
+  { value: 'full', label: tr('leagues.standings.views.full'), testID: 'standings-view-full' },
+  { value: 'form', label: tr('leagues.standings.views.form'), testID: 'standings-view-form' },
 ];
 
+/** "points 12" («βαθμοί 12»): one column as VoiceOver reads it. */
+export function spokenCell(column: { spoken: string }, value: string): string {
+  return t('leagues.standings.cell', { column: column.spoken, value });
+}
+
 function rowLabel(r: StandingRow, view: StandingsView): string {
-  const cols = standingsColumns(view).map((c) => `${c.spoken} ${c.value(r)}`);
-  const form = view === 'form' && r.form.length > 0 ? [`form ${r.form.map(spokenResult).join(', ')}`] : [];
+  const cols = standingsColumns(view).map((c) => spokenCell(c, c.value(r)));
+  const form = view === 'form' && r.form.length > 0 ? [t('leagues.standings.formSpoken', { results: r.form.map(spokenResult).join(', ') })] : [];
   const zone = r.zone ? [ZONE_LOOK[r.zone].label] : [];
   return [`${r.pos}`, r.teamName, ...cols, ...form, ...zone].join(', ');
 }
@@ -61,6 +77,7 @@ const TEAM_CIRCLE = space.xl + space.lg;
 function Table({ name, rows, view, myTeamIds, showName }: { name: string; rows: StandingRow[]; view: StandingsView; myTeamIds: Set<string>; showName: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { scale, large } = useTextScale();
   const columns = standingsColumns(view);
   const zones = [...new Set(rows.map((r) => r.zone).filter((z): z is Exclude<StandingZone, null> => !!z))];
@@ -74,22 +91,22 @@ function Table({ name, rows, view, myTeamIds, showName }: { name: string; rows: 
           #
         </Text>
         <Text variant="caption" tone="inkMuted" style={team}>
-          Team
+          {t('leagues.standings.team')}
         </Text>
         {view === 'form' ? (
           <Text variant="caption" tone="inkMuted" style={w(FORM)}>
-            Form
+            {t('leagues.standings.form')}
           </Text>
         ) : null}
         {columns.map((c) => (
-          <Text key={c.label} variant="caption" tone="inkMuted" tabular style={[styles.stat, w(STAT)]}>
+          <Text key={c.key} variant="caption" tone="inkMuted" tabular style={[styles.stat, w(STAT)]}>
             {c.label}
           </Text>
         ))}
       </View>
       {rows.length === 0 ? (
         <Text variant="callout" tone="inkMuted" style={styles.tableName}>
-          No teams yet
+          {t('leagues.standings.noTeams')}
         </Text>
       ) : null}
       {rows.map((r) => {
@@ -116,7 +133,7 @@ function Table({ name, rows, view, myTeamIds, showName }: { name: string; rows: 
               </View>
             ) : null}
             {columns.map((c) => (
-              <Text key={c.label} variant="callout" tabular style={[styles.stat, w(STAT), c.label === 'Pts' && styles.pts]}>
+              <Text key={c.key} variant="callout" tabular style={[styles.stat, w(STAT), c.key === 'points' && styles.pts]}>
                 {c.value(r)}
               </Text>
             ))}
@@ -158,6 +175,7 @@ function Table({ name, rows, view, myTeamIds, showName }: { name: string; rows: 
 function Rules({ text }: { text: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   if (!text) return null;
   return (
@@ -165,12 +183,12 @@ function Rules({ text }: { text: string }) {
       <Pressable
         testID="standings-rules"
         accessibilityRole="button"
-        accessibilityLabel="Rules"
+        accessibilityLabel={t('leagues.standings.rules')}
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((o) => !o)}
         style={styles.rulesHead}>
         <Text variant="headline" style={styles.flex}>
-          Rules
+          {t('leagues.standings.rules')}
         </Text>
         <View style={[styles.chevron, open && styles.flip]}>
           <IconSymbol name="chevron.down" size={ICON.small} color={colors.ink} />
@@ -200,6 +218,7 @@ export function StandingsTab({
 }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
+  const { t } = useTranslation();
   const [view, setView] = useState<StandingsView>('short');
   const [refreshing, setRefreshing] = useState(false);
 
@@ -217,21 +236,28 @@ export function StandingsTab({
       {...keyboardListProps}
       {...keyboardScrollProps}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
-      <SegmentedControl options={VIEWS} value={view} onChange={setView} accessibilityLabel="Standings appearance" />
+      <SegmentedControl options={viewsOf(t)} value={view} onChange={setView} accessibilityLabel={t('leagues.standings.appearance')} />
       {standings.status === 'loading' ? (
         <View testID="competition-standings-skeleton" style={styles.content}>
           <SkeletonBlock width="100%" height={240} />
         </View>
       ) : null}
       {standings.status === 'error' ? (
-        <Banner tone="danger" message="Couldn’t load the standings." action={{ label: 'Try again', onPress: standings.reload }} />
+        <Banner tone="danger" message={t('leagues.standings.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: standings.reload }} />
       ) : null}
       {standings.status === 'ready' && standings.standings.tables.length === 0 ? (
-        <EmptyState icon="trophy.fill" message="No standings yet" action={{ label: 'See matches', onPress: onSeeMatches }} />
+        <EmptyState icon="trophy.fill" message={t('leagues.standings.empty')} action={{ label: t('leagues.standings.seeMatches'), onPress: onSeeMatches }} />
       ) : null}
       {standings.status === 'ready'
-        ? standings.standings.tables.map((t) => (
-            <Table key={t.id} name={t.name} rows={t.rows} view={view} myTeamIds={myTeamIds} showName={standings.standings.tables.length > 1} />
+        ? standings.standings.tables.map((table) => (
+            <Table
+              key={table.id}
+              name={table.name}
+              rows={table.rows}
+              view={view}
+              myTeamIds={myTeamIds}
+              showName={standings.standings.tables.length > 1}
+            />
           ))
         : null}
       {standings.status === 'ready' && standings.standings.tables.length > 0 ? <Rules text={standings.standings.rules} /> : null}

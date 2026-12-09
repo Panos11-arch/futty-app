@@ -15,31 +15,53 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
+import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export type CompetitionTab = 'overview' | 'matches' | 'standings' | 'player-stats' | 'knockout' | 'stats' | 'power';
 
 export type CompetitionTabOption = { value: CompetitionTab; label: string; premium?: boolean };
 
+const TAB_KEY: Record<CompetitionTab, string> = {
+  overview: 'overview',
+  matches: 'matches',
+  standings: 'standings',
+  'player-stats': 'playerStats',
+  knockout: 'knockout',
+  stats: 'stats',
+  power: 'power',
+};
+
+/** One tab; its label is read when shown, in the app's language (N4b-5b). */
+function tabOption(value: CompetitionTab, premium?: boolean): CompetitionTabOption {
+  return {
+    value,
+    get label() {
+      return t(`leagues.pageTabs.${TAB_KEY[value]}`);
+    },
+    ...(premium ? { premium } : {}),
+  };
+}
+
 /** A league's tabs. */
 export const COMPETITION_TABS: CompetitionTabOption[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'matches', label: 'Matches' },
-  { value: 'standings', label: 'Standings' },
-  { value: 'player-stats', label: 'Player stats', premium: true },
-  { value: 'stats', label: 'Stats' },
-  { value: 'power', label: 'Power rankings' },
+  tabOption('overview'),
+  tabOption('matches'),
+  tabOption('standings'),
+  tabOption('player-stats', true),
+  tabOption('stats'),
+  tabOption('power'),
 ];
 
 /** S10A: a tournament's tabs (image 13): Knockout after Player stats. */
 export const TOURNAMENT_TABS: CompetitionTabOption[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'matches', label: 'Matches' },
-  { value: 'standings', label: 'Standings' },
-  { value: 'player-stats', label: 'Player stats', premium: true },
-  { value: 'knockout', label: 'Knockout' },
-  { value: 'stats', label: 'Stats' },
-  { value: 'power', label: 'Power rankings' },
+  tabOption('overview'),
+  tabOption('matches'),
+  tabOption('standings'),
+  tabOption('player-stats', true),
+  tabOption('knockout'),
+  tabOption('stats'),
+  tabOption('power'),
 ];
 
 export type CompetitionHeaderProps = {
@@ -60,17 +82,18 @@ export type CompetitionHeaderProps = {
 export function CompetitionHeader({ name, facts, badge, onBack, pin, season, tab, onTab, tabs = COMPETITION_TABS }: CompetitionHeaderProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.outer, { paddingTop: insets.top + space.sm }]}>
       <View testID="competition-hero" style={styles.hero}>
         <View style={styles.actions}>
-          <HeroBack label="Leagues" onPress={onBack} testID="league-page-back" />
+          <HeroBack label={t('leagues.back')} onPress={onBack} testID="league-page-back" />
           {pin ? (
             <Pressable
               testID="competition-pin"
               accessibilityRole="button"
-              accessibilityLabel={pin.pinned ? `Unpin ${name}` : `Pin ${name}`}
+              accessibilityLabel={t(pin.pinned ? 'leagues.pin.unpinName' : 'leagues.pin.pinName', { name })}
               accessibilityState={{ selected: pin.pinned }}
               onPress={pin.onToggle}
               style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
@@ -93,7 +116,7 @@ export function CompetitionHeader({ name, facts, badge, onBack, pin, season, tab
           <Pressable
             testID="competition-season"
             accessibilityRole="button"
-            accessibilityLabel={`${season.label}. Change season`}
+            accessibilityLabel={t('leagues.page.changeSeason', { season: season.label })}
             hitSlop={(MIN_TOUCH - controlSize.chip) / 2}
             onPress={season.onPress}
             style={({ pressed }) => [styles.season, pressed && styles.pressed]}>
@@ -110,12 +133,12 @@ export function CompetitionHeader({ name, facts, badge, onBack, pin, season, tab
         accessibilityLabel={name}
         value={tab}
         onChange={onTab}
-        tabs={tabs.map((t) => ({
-          value: t.value,
-          label: t.label,
-          testID: `competition-tab-${t.value}`,
-          accessibilityLabel: t.premium ? `${t.label}, Premium` : t.label,
-          icon: t.premium ? 'crown.fill' : undefined,
+        tabs={tabs.map((option) => ({
+          value: option.value,
+          label: option.label,
+          testID: `competition-tab-${option.value}`,
+          accessibilityLabel: option.premium ? t('leagues.pageTabs.premiumTab', { tab: option.label }) : option.label,
+          icon: option.premium ? 'crown.fill' : undefined,
         }))}
       />
     </View>
