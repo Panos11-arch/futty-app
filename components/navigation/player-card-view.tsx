@@ -18,7 +18,7 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { useTranslation } from '@/lib/i18n';
-import { cardLevelLabel, cardLink, memberSinceLabel, teamsLabel, type PlayerCard } from '@/lib/player-card';
+import { cardLevelLabel, cardLink, footLabel, memberSinceLabel, positionLabel, teamsLabel, type PlayerCard } from '@/lib/player-card';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** The avatar's rounded square. */
@@ -164,8 +164,8 @@ export const PlayerCardView = forwardRef<View, PlayerCardViewProps>(function Pla
 
       {hasDetails ? (
         <View {...(mine ? { testID: 'my-card-details' } : { testID: `${id}-details` })} style={styles.band}>
-          {card.position ? <Detail label={t('nav.card.position')} value={card.position} /> : null}
-          {card.preferred_foot ? <Detail label={t('nav.card.strongFoot')} value={card.preferred_foot} /> : null}
+          {card.position ? <Detail label={t('nav.card.position')} value={positionLabel(card.position)} /> : null}
+          {card.preferred_foot ? <Detail label={t('nav.card.strongFoot')} value={footLabel(card.preferred_foot)} /> : null}
           {card.favourite_player ? <Detail label={t('nav.card.favouritePlayer')} value={card.favourite_player} /> : null}
           {teams && onOpenTeam ? (
             <TeamsDetail teams={card.teams} count={card.team_count} onOpenTeam={onOpenTeam} id={id} />
