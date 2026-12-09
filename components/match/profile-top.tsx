@@ -16,11 +16,13 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
+import { useTranslation } from '@/lib/i18n';
 import { formatLevel, startingLevelOffered, type PlayerLevel } from '@/lib/match/levels';
 import {
   followFacts,
   levelProgress,
   levelRightLabel,
+  levelRightSpoken,
   profileFacts,
   type ProfileSummary,
 } from '@/lib/match/profile-summary-api';
@@ -44,6 +46,7 @@ export type ProfileTopProps = {
 
 function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | null }>; change: number | null }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (level.status === 'loading') {
     return (
       <View testID="player-level-skeleton" style={styles.levelBlock}>
@@ -56,7 +59,7 @@ function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | nu
   const value = level.level;
   const offer = startingLevelOffered(value) ? (
     <Button
-      label="Set starting level"
+      label={t('stats.profile.top.setStartingLevel')}
       variant="dark"
       onPress={() => router.push(STARTING_LEVEL_ROUTE)}
       fullWidth
@@ -68,7 +71,7 @@ function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | nu
     return (
       <View testID="player-level" style={styles.levelBlock}>
         <Text variant="callout" tone="onNightMuted">
-          No level yet
+          {t('stats.profile.top.noLevel')}
         </Text>
         {offer}
       </View>
@@ -82,15 +85,18 @@ function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | nu
       <View
         style={styles.levelRow}
         accessible
-        accessibilityLabel={`Level ${shown}${value.provisional ? ', provisional' : ''}, ${right.replace('▲', 'up ').replace('▼', 'down ')}`}>
+        accessibilityLabel={t(value.provisional ? 'stats.profile.top.levelProvisionalLabel' : 'stats.profile.top.levelLabel', {
+          level: shown,
+          right: levelRightSpoken(change),
+        })}>
         <View style={styles.levelLeft}>
           <Text variant="headline" tone="onNight" tabular testID="player-level-value">
-            {`Level ${shown}`}
+            {t('profile.level', { level: shown })}
           </Text>
           {value.provisional ? (
             <View style={styles.tag} testID="player-level-provisional">
               <Text variant="caption" tone="onNightMuted">
-                Provisional
+                {t('stats.profile.top.provisional')}
               </Text>
             </View>
           ) : null}
@@ -111,7 +117,8 @@ function LevelRow({ level, change }: { level: Loadable<{ level: PlayerLevel | nu
 export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCard }: ProfileTopProps) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const name = profile.full_name || profile.username || 'Player';
+  const { t } = useTranslation();
+  const name = profile.full_name || profile.username || t('profile.player');
   const facts = profileFacts(profile);
   const follows = summary.status === 'ready' ? followFacts(summary.summary) : [];
   const change = summary.status === 'ready' ? summary.summary.levelChangeMonth : null;
@@ -121,7 +128,7 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
       <Pressable
         testID="profile-edit-avatar"
         accessibilityRole="button"
-        accessibilityLabel="Edit avatar"
+        accessibilityLabel={t('profile.editAvatar')}
         onPress={() => router.push('/edit-avatar')}
         style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}>
         <Avatar name={name} kit={avatarLook(profile)} size={TOP_AVATAR} />
@@ -138,11 +145,11 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
             <Pressable
               testID="profile-add-area"
               accessibilityRole="button"
-              accessibilityLabel="Add my area"
+              accessibilityLabel={t('stats.profile.top.addArea')}
               onPress={() => router.push('/edit-profile')}
               hitSlop={space.sm}
               style={({ pressed }) => pressed && styles.pressed}>
-              <FactPill label="Add my area" onNight />
+              <FactPill label={t('stats.profile.top.addArea')} onNight />
             </Pressable>
           ) : null}
         </View>
@@ -163,16 +170,16 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
 
       <View style={styles.actions}>
         <View style={styles.action}>
-          <Button label="My card" onPress={onMyCard} fullWidth testID="profile-my-card" />
+          <Button label={t('nav.tabs.myCard')} onPress={onMyCard} fullWidth testID="profile-my-card" />
         </View>
         <Pressable
           testID="profile-edit"
           accessibilityRole="button"
-          accessibilityLabel="Edit profile"
+          accessibilityLabel={t('nav.titles.editProfile')}
           onPress={() => router.push('/edit-profile')}
           style={({ pressed }) => [styles.action, styles.outline, pressed && styles.pressed]}>
           <Text variant="headline" tone="onNight" style={styles.name}>
-            Edit profile
+            {t('nav.titles.editProfile')}
           </Text>
         </Pressable>
       </View>
@@ -180,7 +187,7 @@ export function ProfileTop({ profile, summary, level, canShare, onShare, onMyCar
         <Pressable
           testID="profile-share"
           accessibilityRole="button"
-          accessibilityLabel="Share"
+          accessibilityLabel={t('ui.icons.share')}
           onPress={onShare}
           style={({ pressed }) => [styles.share, pressed && styles.pressed]}>
           <IconSymbol name="square.and.arrow.up" size={ICON.small} color={colors.onNight} />

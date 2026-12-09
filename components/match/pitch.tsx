@@ -10,6 +10,7 @@ import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { pitchLayout, positionLabel } from '@/lib/match/page';
+import { t, useTranslation } from '@/lib/i18n';
 
 export type PitchSlot = { key: string; name: string | null };
 
@@ -28,7 +29,6 @@ export type PitchProps = {
   testID?: string;
 };
 
-const NEED_PLAYERS = 'Need players';
 const MARKER_WIDTH = 88;
 const MARKER_HEIGHT = 44;
 const LINE = 0.6;
@@ -37,6 +37,8 @@ export function Pitch({ formation, names, editable = false, placing = false, onP
   const styles = useStyles();
   const openPlayer = useOpenPlayer();
   const { colors } = useTheme();
+  useTranslation();
+  const needPlayers = t('stats.teams.pitch.needPlayers');
   const spots = pitchLayout(formation);
   return (
     <View style={styles.pitch} testID={testID}>
@@ -50,14 +52,14 @@ export function Pitch({ formation, names, editable = false, placing = false, onP
       </Svg>
       {spots.map(({ key, x, y }) => {
         const name = names[key] ?? null;
-        const label = `${positionLabel(key)}: ${name ?? NEED_PLAYERS}`;
+        const spoken = { position: positionLabel(key), name: name ?? needPlayers };
         const highlight = editable && placing && name === null;
         const profileId = editable || !name ? null : (profileIds?.[key] ?? null);
         return (
           <Pressable
             key={key}
             testID={`position-${key}`}
-            accessibilityLabel={profileId ? `${label}, open profile` : label}
+            accessibilityLabel={profileId ? t('stats.teams.pitch.spokenOpen', spoken) : t('stats.teams.pitch.spoken', spoken)}
             accessibilityRole={editable || profileId ? 'button' : undefined}
             disabled={!editable && !profileId}
             onPress={() => (editable ? onPressPosition?.(key) : openPlayer(profileId))}
@@ -68,7 +70,7 @@ export function Pitch({ formation, names, editable = false, placing = false, onP
             ]}
           >
             <Text variant="caption" tone={name ? 'ink' : 'inkMuted'} numberOfLines={2} style={styles.name}>
-              {name ?? NEED_PLAYERS}
+              {name ?? needPlayers}
             </Text>
           </Pressable>
         );

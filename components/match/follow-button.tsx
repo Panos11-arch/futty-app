@@ -3,6 +3,7 @@
 // player's own user_follows row through lib/use-follows.ts.
 import { Button } from '@/components/ui/button';
 import type { FollowTarget } from '@/lib/community';
+import { useTranslation } from '@/lib/i18n';
 import { useFollows } from '@/lib/use-follows';
 
 export type FollowButtonProps = {
@@ -29,14 +30,15 @@ function FollowButtonView({
   targetId,
   name,
 }: Omit<FollowButtonProps, 'follows'> & { follows: ReturnType<typeof useFollows> }) {
+  const { t } = useTranslation();
   const following = follows.isFollowing(targetType, targetId);
   return (
     <Button
       testID="follow-button"
-      label={following ? 'Following' : 'Follow'}
+      label={following ? t('community.follow.following') : t('community.follow.follow')}
       variant={following ? 'secondary' : 'primary'}
       disabled={follows.status !== 'ready'}
-      accessibilityHint={following ? `Stops notifications about ${name}` : `Get notifications about ${name}`}
+      accessibilityHint={t(following ? 'stats.profile.follow.stopHint' : 'stats.profile.follow.startHint', { name })}
       onPress={() => {
         follows.toggle(targetType, targetId);
       }}

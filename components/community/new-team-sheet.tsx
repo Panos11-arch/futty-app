@@ -32,7 +32,7 @@ import {
   KIT_COLOURS,
   ROSTER_SIZE_PRESETS,
   TEAM_CITIES,
-  TEAM_NAME_TAKEN,
+  teamNameTaken,
   useTeamNameCheck,
 } from '@/lib/teams';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -145,7 +145,7 @@ export function NewTeamSheet({
           value={name}
           onChangeText={setName}
           maxLength={40}
-          error={nameTaken ? TEAM_NAME_TAKEN : undefined}
+          error={nameTaken ? teamNameTaken() : undefined}
         />
         <View style={styles.chips} accessibilityRole="radiogroup" accessibilityLabel={t('community.newTeam.town')}>
           {TEAM_CITIES.map((c) => (

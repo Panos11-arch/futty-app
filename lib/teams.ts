@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { KitColourName } from '@/constants/futty-theme';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import type { AvatarFields } from '@/lib/avatar';
 
@@ -135,7 +136,7 @@ export type TeamCompetition = { league_id: string; name: string; format: string;
 /** The leagues the team plays in, by their competition page. */
 export async function fetchTeamCompetitions(teamId: string): Promise<TeamCompetition[]> {
   const { data, error } = await supabase.rpc('team_competitions', { p_team_id: teamId });
-  if (error) throw new Error(LOAD_FAILED);
+  if (error) throw new Error(loadFailed());
   return (data ?? []) as TeamCompetition[];
 }
 
@@ -150,7 +151,7 @@ export async function fetchPlayerTeams(profileId: string): Promise<PlayerTeam[]>
     .select('role, teams(id, name, kit_colour, deleted_at)')
     .eq('profile_id', profileId)
     .order('joined_at');
-  if (error) throw new Error(LOAD_FAILED);
+  if (error) throw new Error(loadFailed());
   type Row = { role: string; teams: { id: string; name: string; kit_colour: string | null; deleted_at: string | null } | null };
   return ((data ?? []) as unknown as Row[])
     .filter((row) => row.teams && !row.teams.deleted_at)
@@ -159,8 +160,11 @@ export async function fetchPlayerTeams(profileId: string): Promise<PlayerTeam[]>
 
 // ---- R4e: a team name exists once in all of Futty ----
 
-/** Under Team name, from the live check or from the server's team_name_taken. */
-export const TEAM_NAME_TAKEN = 'This team name already exists.';
+/** Under Team name, from the live check or from the server's team_name_taken.
+ *  N4b-5c: read when shown, in the language shown then. */
+export function teamNameTaken(): string {
+  return t('stats.teams.errors.team_name_taken');
+}
 
 /** The live check asks this long after typing stops. */
 export const TEAM_NAME_CHECK_DELAY_MS = 300;
@@ -199,32 +203,36 @@ export function useTeamNameCheck(name: string): TeamNameCheck | null {
   return trimmed && result?.name === trimmed ? result.check : null;
 }
 
-const LOAD_FAILED = "Couldn't load. Try again.";
-const CANT_ADD = "You can't add this player.";
+/** N4b-5c: a load error, read when it's thrown, in the language shown then. */
+const loadFailed = () => t('stats.teams.errors.loadFailed');
 
-const TEAM_ERRORS: Record<string, string> = {
-  not_friends: 'Only friends can join. Add them as a friend first.',
-  blocked: CANT_ADD,
-  age_pair_refused: CANT_ADD,
-  player_not_found: 'Player not found.',
-  name_required: 'Give the team a name.',
-  invalid_kit_colour: 'Pick a kit colour.',
-  team_full: 'No places left. Pick fewer players.',
-  not_captain: 'Only the captain can do that.',
-  not_member: 'They’re not in this team.',
-  already_captain: 'You’re already captain.',
-  use_leave: 'Use Leave team instead.',
-  captain_must_pass: 'Make someone else captain first.',
-  use_delete: 'You’re the last member. Delete the team instead.',
-  not_last_member: 'Remove the other members first.',
-  team_in_competition: 'This team is in a league. Try after it ends.',
-  team_has_booking: 'This team has a game coming up. Try after it.',
-  team_deleted: 'This team was deleted.',
-  invite_not_pending: 'This invite was already answered.',
-  team_name_taken: TEAM_NAME_TAKEN,
-};
+/** The server's codes with their own line (stats.teams.errors). */
+const TEAM_ERROR_CODES = new Set([
+  'not_friends',
+  'player_not_found',
+  'name_required',
+  'invalid_kit_colour',
+  'team_full',
+  'not_captain',
+  'not_member',
+  'already_captain',
+  'use_leave',
+  'captain_must_pass',
+  'use_delete',
+  'not_last_member',
+  'team_in_competition',
+  'team_has_booking',
+  'team_deleted',
+  'invite_not_pending',
+  'team_name_taken',
+]);
+/** These share "You can't add this player." */
+const CANT_ADD_CODES = new Set(['blocked', 'age_pair_refused']);
 
 /** One line for a refused team action: what happened and what to do. */
 export function describeTeamError(error: { message: string } | null) {
-  return (error && TEAM_ERRORS[error.message]) || 'Something went wrong. Try again.';
+  const code = error?.message ?? '';
+  if (TEAM_ERROR_CODES.has(code)) return t(`stats.teams.errors.${code}`);
+  if (CANT_ADD_CODES.has(code)) return t('stats.teams.errors.cantAdd');
+  return t('stats.teams.errors.generic');
 }

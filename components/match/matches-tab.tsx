@@ -15,6 +15,8 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
 import { dateKeyToDate, dayLabel, toDateKey } from '@/lib/days';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import {
   filterDayFixtures,
   groupFixturesByCompetition,
@@ -48,6 +50,7 @@ export type MatchesTabProps = {
 export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogglePin }: MatchesTabProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [day, setDay] = useState(today);
   const [filter, setFilter] = useState<MatchesFilter>({ format: null, scope: null });
   const [filterOpen, setFilterOpen] = useState(false);
@@ -84,18 +87,18 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
       <Pressable
         testID="matches-filter"
         accessibilityRole="button"
-        accessibilityLabel={filterCount ? `Filter, ${filterCount} on` : 'Filter'}
+        accessibilityLabel={filterCount ? tCount('stats.profile.day.filterOnLabel', filterCount) : t('stats.profile.day.filter')}
         accessibilityState={{ selected: filterCount > 0 }}
         onPress={() => setFilterOpen(true)}
         style={({ pressed }) => [styles.pill, filterCount > 0 && styles.pillOn, pressed && styles.pressed]}>
         <Text variant="callout" style={filterCount > 0 ? styles.onSelected : undefined}>
-          {filterCount ? `Filter (${filterCount})` : 'Filter'}
+          {filterCount ? t('stats.profile.day.filterCount', { n: filterCount }) : t('stats.profile.day.filter')}
         </Text>
       </Pressable>
       <Pressable
         testID="matches-day-prev"
         accessibilityRole="button"
-        accessibilityLabel="Previous day"
+        accessibilityLabel={t('stats.profile.day.previousDayLabel')}
         onPress={() => setDay((d) => shiftDayKey(d, -1))}
         style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
         <IconSymbol name="chevron.left" size={ICON.small} color={colors.ink} />
@@ -103,7 +106,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
       <Pressable
         testID="matches-day"
         accessibilityRole="button"
-        accessibilityLabel={`${label}, pick a day`}
+        accessibilityLabel={t('stats.profile.day.pickDayLabel', { day: label })}
         onPress={openPicker}
         style={({ pressed }) => [styles.pill, styles.dayLabel, pressed && styles.pressed]}>
         <Text variant="callout" tabular style={styles.center}>
@@ -113,7 +116,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
       <Pressable
         testID="matches-day-next"
         accessibilityRole="button"
-        accessibilityLabel="Next day"
+        accessibilityLabel={t('stats.profile.day.nextDayLabel')}
         onPress={() => setDay((d) => shiftDayKey(d, 1))}
         style={({ pressed }) => [styles.circle, pressed && styles.pressed]}>
         <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
@@ -133,7 +136,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
   } else if (fixtures.status === 'error') {
     body = (
       <View style={styles.pad}>
-        <Banner tone="danger" message="Could not load matches." action={{ label: 'Try again', onPress: fixtures.reload }} />
+        <Banner tone="danger" message={t('stats.profile.day.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: fixtures.reload }} />
       </View>
     );
   } else {
@@ -153,7 +156,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
         )}
         ItemSeparatorComponent={() => <View style={styles.gap} />}
         ListEmptyComponent={
-          <EmptyState icon="calendar" message="No matches" action={{ label: 'Show next day', onPress: () => setDay((d) => shiftDayKey(d, 1)) }} />
+          <EmptyState icon="calendar" message={t('stats.profile.day.empty')} action={{ label: t('stats.profile.day.showNextDay'), onPress: () => setDay((d) => shiftDayKey(d, 1)) }} />
         }
         refreshControl={<RefreshControl refreshing={fixtures.refreshing} onRefresh={fixtures.refresh} tintColor={colors.inkMuted} />}
         contentContainerStyle={styles.list}
@@ -176,7 +179,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
         onClose={() => setFilterOpen(false)}
       />
       {Platform.OS !== 'android' ? (
-        <Sheet visible={pickerOpen} onClose={() => setPickerOpen(false)} title="Pick a day">
+        <Sheet visible={pickerOpen} onClose={() => setPickerOpen(false)} title={t('stats.profile.day.pickDay')}>
           <DateTimePicker
             testID="matches-day-picker"
             value={pickerDate(day)}

@@ -14,18 +14,20 @@ import { ListRow } from '@/components/ui/list-row';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { hairline, space } from '@/constants/futty-theme';
+import { i18n, useTranslation } from '@/lib/i18n';
 import { formatMatchDate } from '@/lib/match/format';
-import { venueGamesLabel, type MyVenue } from '@/lib/match/profile-summary-api';
+import { cityName, venueGamesLabel, type MyVenue } from '@/lib/match/profile-summary-api';
 import { makeStyles } from '@/lib/theme';
 
 export type VenuesState = { status: 'loading' } | { status: 'error'; message?: string } | { status: 'ready'; venues: MyVenue[] };
 
 export type VenueSort = 'recent' | 'most' | 'least';
 
-const SORTS: { value: VenueSort; label: string; testID: string }[] = [
-  { value: 'recent', label: 'Recent', testID: 'venues-sort-recent' },
-  { value: 'most', label: 'Most played', testID: 'venues-sort-most' },
-  { value: 'least', label: 'Least played', testID: 'venues-sort-least' },
+/** The sort options, read when shown (N4b-5c). */
+const sorts = (): { value: VenueSort; label: string; testID: string }[] => [
+  { value: 'recent', label: i18n.t('stats.profile.venues.recent'), testID: 'venues-sort-recent' },
+  { value: 'most', label: i18n.t('stats.profile.venues.most'), testID: 'venues-sort-most' },
+  { value: 'least', label: i18n.t('stats.profile.venues.least'), testID: 'venues-sort-least' },
 ];
 
 const lastPlayed = (v: MyVenue) => (v.last_played_at ? Date.parse(v.last_played_at) : -Infinity);
@@ -49,13 +51,14 @@ export function sortVenues(venues: MyVenue[], sort: VenueSort): MyVenue[] {
 /** "Larnaca · 9 games · Sat 14 Nov": the city (when known), the games there
  *  and the last-played day (Cyprus). */
 export function venueLine(v: MyVenue): string {
-  return [v.city, venueGamesLabel(v.games), v.last_played_at ? formatMatchDate(v.last_played_at) : null]
+  return [v.city ? cityName(v.city) : null, venueGamesLabel(v.games), v.last_played_at ? formatMatchDate(v.last_played_at) : null]
     .filter(Boolean)
     .join(' · ');
 }
 
 export function VenuesList({ state, onRetry }: { state: VenuesState; onRetry: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [sort, setSort] = useState<VenueSort>('recent');
   const venues = state.status === 'ready' ? state.venues : null;
   const sorted = useMemo(() => (venues ? sortVenues(venues, sort) : []), [venues, sort]);
@@ -70,14 +73,14 @@ export function VenuesList({ state, onRetry }: { state: VenuesState; onRetry: ()
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load your venues." action={{ label: 'Try again', onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.profile.venues.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />;
   }
   if (sorted.length === 0) {
-    return <EmptyState icon="sportscourt.fill" message="Play a confirmed match to see your venues" />;
+    return <EmptyState icon="sportscourt.fill" message={t('stats.profile.venues.empty')} />;
   }
   return (
     <View style={styles.list}>
-      <SegmentedControl accessibilityLabel="Sort venues" options={SORTS} value={sort} onChange={setSort} />
+      <SegmentedControl accessibilityLabel={t('stats.profile.venues.sortLabel')} options={sorts()} value={sort} onChange={setSort} />
       <Card padded={false}>
         <FlatList
           scrollEnabled={false}

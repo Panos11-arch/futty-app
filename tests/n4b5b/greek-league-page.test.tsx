@@ -195,8 +195,9 @@ async function openTab(name: string) {
   await fireEvent.press(screen.getByTestId(`competition-tab-${name}`));
 }
 
-// The power rankings list and the rating badge are N4b-5c's; their few words are allowed here.
-const OTHER_STEPS = [/^\d/, /pts|points/i];
+// N4b-5c translated the power rankings list and the rating badge, so no
+// other step's English is allowed here any more.
+const OTHER_STEPS: RegExp[] = [];
 
 describe.each(CASES)('the Featured card in Greek, %s, %s', (scheme, _label, slider, phoneScale) => {
   it('the heading «Επιλογή» fits on one line, never cut; VoiceOver reads «Προτεινόμενος αγώνας»', async () => {

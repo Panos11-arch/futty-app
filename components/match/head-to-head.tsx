@@ -22,6 +22,8 @@ import { formatScore } from '@/lib/match/score-format';
 import { makeStyles } from '@/lib/theme';
 import type { HeadToHeadMeeting, HeadToHeadRow } from '@/lib/match/types';
 import { useHeadToHead } from '@/lib/match/use-profile-matches';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 
 export type HeadToHeadState =
   | { status: 'loading' }
@@ -37,8 +39,9 @@ export type HeadToHeadProps = {
 
 /** One stat as a ring; the wrapper speaks it as before ("Won 2"). */
 function Stat({ label, value, tone, testID }: { label: string; value: number | string; tone: StatRingTone; testID: string }) {
+  const { t } = useTranslation();
   return (
-    <View testID={testID} style={styles.stat} accessible accessibilityLabel={`${label} ${value}`}>
+    <View testID={testID} style={styles.stat} accessible accessibilityLabel={t('stats.rankings.headToHead.statLabel', { label, value })}>
       <StatRing value={String(value)} label={label} tone={tone} />
     </View>
   );
@@ -46,15 +49,16 @@ function Stat({ label, value, tone, testID }: { label: string; value: number | s
 
 function Meeting({ meeting }: { meeting: HeadToHeadMeeting }) {
   const rowStyles = useRowStyles();
+  const { t } = useTranslation();
   const forfeit = meeting.goalsFor === null || meeting.goalsAgainst === null;
-  const score = forfeit ? 'Forfeit' : formatScore(meeting.goalsFor, meeting.goalsAgainst);
+  const score = forfeit ? t('match.forfeit') : formatScore(meeting.goalsFor, meeting.goalsAgainst);
   const date = formatMatchDate(meeting.kickoffAt);
   return (
     <View
       testID="h2h-meeting"
       style={rowStyles.meeting}
       accessible
-      accessibilityLabel={`${date}, ${spokenForm(meeting.result)}, ${score}`}>
+      accessibilityLabel={t('stats.rankings.headToHead.meetingLabel', { date, result: spokenForm(meeting.result), score })}>
       <ResultCircle result={meeting.result} />
       <View style={styles.meetingScore}>
         <ScorePill text={score} />
@@ -65,6 +69,7 @@ function Meeting({ meeting }: { meeting: HeadToHeadMeeting }) {
 }
 
 export function HeadToHead({ state, teamName, opponentName, onRetry }: HeadToHeadProps) {
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return (
       <Card>
@@ -75,29 +80,36 @@ export function HeadToHead({ state, teamName, opponentName, onRetry }: HeadToHea
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load the head-to-head." action={{ label: 'Try again', onPress: onRetry }} />;
+    return (
+      <Banner tone="danger" message={t('stats.rankings.headToHead.loadFailed')} action={{ label: t('stats.rankings.tryAgain'), onPress: onRetry }} />
+    );
   }
   const r = state.record;
   if (!r || r.played === 0) {
-    return <EmptyState icon="sportscourt.fill" message={`${teamName} haven’t played ${opponentName} yet`} />;
+    return <EmptyState icon="sportscourt.fill" message={t('stats.rankings.headToHead.never', { team: teamName, opponent: opponentName })} />;
   }
   return (
     <Card>
       <View testID="head-to-head" style={styles.wrap}>
         <Text variant="callout" tone="inkMuted">
-          {`${teamName} v ${opponentName}`}
+          {t('match.versus', { a: teamName, b: opponentName })}
         </Text>
         <View style={styles.stats}>
-          <Stat label="Played" value={r.played} tone="info" testID="h2h-played" />
-          <Stat label="Won" value={r.won} tone="green" testID="h2h-won" />
-          <Stat label="Drawn" value={r.drawn} tone="neutral" testID="h2h-drawn" />
-          <Stat label="Lost" value={r.lost} tone="neutral" testID="h2h-lost" />
-          <Stat label="Goals" value={formatScore(r.goals_for, r.goals_against)} tone="warning" testID="h2h-goals" />
+          <Stat label={t('stats.rankings.headToHead.played')} value={r.played} tone="info" testID="h2h-played" />
+          <Stat label={t('stats.rankings.headToHead.won')} value={r.won} tone="green" testID="h2h-won" />
+          <Stat label={t('stats.rankings.headToHead.drawn')} value={r.drawn} tone="neutral" testID="h2h-drawn" />
+          <Stat label={t('stats.rankings.headToHead.lost')} value={r.lost} tone="neutral" testID="h2h-lost" />
+          <Stat
+            label={t('stats.rankings.headToHead.goals')}
+            value={formatScore(r.goals_for, r.goals_against)}
+            tone="warning"
+            testID="h2h-goals"
+          />
         </View>
         {r.last_3.length > 0 ? (
           <View style={styles.last}>
             <Text variant="caption" tone="inkMuted">
-              Last {r.last_3.length === 1 ? 'meeting' : `${r.last_3.length} meetings`}
+              {tCount('stats.rankings.headToHead.last', r.last_3.length)}
             </Text>
             {r.last_3.map((m) => (
               <Meeting key={m.matchId} meeting={m} />

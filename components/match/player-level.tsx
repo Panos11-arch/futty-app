@@ -17,6 +17,7 @@ import { makeStyles } from '@/lib/theme';
 import { formatLevel, startingLevelOffered, type PlayerLevel } from '@/lib/match/levels';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { STARTING_LEVEL_ROUTE, usePlayerLevel } from '@/lib/match/use-levels';
+import { useTranslation } from '@/lib/i18n';
 
 export type PlayerLevelViewProps = {
   state: Loadable<{ level: PlayerLevel | null }>;
@@ -29,6 +30,7 @@ const openQuestions = () => router.push(STARTING_LEVEL_ROUTE);
 
 export function PlayerLevelView({ state, onRetry, own = false }: PlayerLevelViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return (
       <View testID="player-level-skeleton">
@@ -37,13 +39,13 @@ export function PlayerLevelView({ state, onRetry, own = false }: PlayerLevelView
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message="Could not load the level." action={{ label: 'Try again', onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.teams.level.loadError')} action={{ label: t('match.tryAgain'), onPress: onRetry }} />;
   }
 
   const { level } = state;
   const offer = own && startingLevelOffered(level) ? (
     <Button
-      label="Set starting level"
+      label={t('stats.teams.level.set')}
       variant="secondary"
       onPress={openQuestions}
       fullWidth
@@ -55,7 +57,7 @@ export function PlayerLevelView({ state, onRetry, own = false }: PlayerLevelView
     return (
       <View style={styles.stack} testID="player-level">
         <Text variant="callout" tone="inkMuted">
-          No level yet
+          {t('stats.teams.level.none')}
         </Text>
         {offer}
       </View>
@@ -68,21 +70,24 @@ export function PlayerLevelView({ state, onRetry, own = false }: PlayerLevelView
       <View
         style={styles.row}
         accessible
-        accessibilityLabel={`Level ${shown}${level.provisional ? ', provisional' : ''}, reliability ${level.reliabilityPct}%`}>
+        accessibilityLabel={t(level.provisional ? 'stats.teams.level.spokenProvisional' : 'stats.teams.level.spoken', {
+          level: shown,
+          pct: level.reliabilityPct,
+        })}>
         <Text variant="caption" tone="inkMuted">
-          Level
+          {t('stats.teams.level.label')}
         </Text>
         <Text variant="title" tabular testID="player-level-value">
           {shown}
         </Text>
         {level.provisional ? (
           <View style={styles.tag} testID="player-level-provisional">
-            <Text variant="caption">Provisional</Text>
+            <Text variant="caption">{t('stats.teams.level.provisional')}</Text>
           </View>
         ) : null}
       </View>
       <Text variant="caption" tone="inkMuted" tabular>
-        {`Reliability ${level.reliabilityPct}%`}
+        {t('stats.teams.level.reliability', { pct: level.reliabilityPct })}
       </Text>
       {offer}
     </View>

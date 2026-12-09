@@ -10,6 +10,8 @@ import { space } from '@/constants/futty-theme';
 import type { PlayAsTeam } from '@/lib/booking-opposition';
 import type { PublishableBooking } from '@/lib/booking-posts';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
+import { useTranslation } from '@/lib/i18n';
+import { formatLabel } from '@/lib/match/league-directory';
 import type { LookingTeam } from '@/lib/match/opponent';
 import { makeStyles } from '@/lib/theme';
 
@@ -36,6 +38,7 @@ export type ChallengeSheetProps = {
 
 export function ChallengeSheet(props: ChallengeSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { team, bookings, playAs } = props;
   const none = bookings.length === 0;
   const playAsReady = playAs?.status === 'ready' ? playAs.data : [];
@@ -49,32 +52,32 @@ export function ChallengeSheet(props: ChallengeSheetProps) {
       title={team?.name ?? ''}
       primaryAction={
         none
-          ? { label: 'Book a pitch', onPress: props.onBook, testID: 'browse-teams-book' }
+          ? { label: t('nav.titles.book'), onPress: props.onBook, testID: 'browse-teams-book' }
           : {
-              label: 'Challenge',
+              label: t('stats.opponent.challenge.challenge'),
               onPress: props.onChallenge,
               loading: props.busy,
               disabled: props.busy || !ready,
               testID: 'browse-teams-challenge',
             }
       }
-      secondaryAction={{ label: 'View team', onPress: props.onViewTeam, testID: 'browse-teams-view-team' }}>
+      secondaryAction={{ label: t('stats.opponent.challenge.viewTeam'), onPress: props.onViewTeam, testID: 'browse-teams-view-team' }}>
       <View style={styles.body}>
         {none ? (
           <Text variant="body" testID="browse-teams-no-booking">
-            No half pitch needs an opponent.
+            {t('stats.opponent.noBooking')}
           </Text>
         ) : (
           <View>
             <Text variant="headline" accessibilityRole="header">
-              Your booking
+              {t('stats.opponent.challenge.yourBooking')}
             </Text>
             {bookings.map((b) => (
               <ChoiceRow
                 key={b.booking_id}
                 kind="radio"
                 title={slotLabel(b.booking_day, b.start_time, b.end_time)}
-                subtitle={[b.venue_name, b.format].filter(Boolean).join(' · ')}
+                subtitle={[b.venue_name, formatLabel(b.format)].filter(Boolean).join(' · ')}
                 checked={props.bookingId === b.booking_id}
                 onPress={() => props.onSelectBooking(b.booking_id)}
                 testID={`browse-teams-booking-${b.booking_id}`}
@@ -91,7 +94,7 @@ export function ChallengeSheet(props: ChallengeSheetProps) {
         {playAsReady.length > 1 ? (
           <View>
             <Text variant="headline" accessibilityRole="header">
-              Play as
+              {t('stats.opponent.playAs')}
             </Text>
             {playAsReady.map((t) => (
               <ChoiceRow

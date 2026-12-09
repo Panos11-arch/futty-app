@@ -8,6 +8,7 @@ import { Switch, View } from 'react-native';
 import { Button, Card, SkeletonText, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import {
   fetchCityCentres,
   fetchLookingForGames,
@@ -29,6 +30,7 @@ type Loaded = { status: 'loading' } | { status: 'error'; message: string } | { s
 export function LookingForGamesSection({ teamId }: { teamId: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [saved, setSaved] = useState<Loaded>({ status: 'loading' });
   const [cities, setCities] = useState<string[]>([]);
   const venues = useVenues({ liveOnly: true });
@@ -121,7 +123,7 @@ export function LookingForGamesSection({ teamId }: { teamId: string }) {
           <Text variant="callout" tone="danger">
             {saved.message}
           </Text>
-          <Button label="Try again" variant="secondary" onPress={load} fullWidth testID="team-looking-for-games-retry" />
+          <Button label={t('stats.opponent.tryAgain')} variant="secondary" onPress={load} fullWidth testID="team-looking-for-games-retry" />
         </View>
       </Card>
     );
@@ -133,7 +135,7 @@ export function LookingForGamesSection({ teamId }: { teamId: string }) {
       <View style={styles.group}>
         <View style={styles.row}>
           <View style={styles.flex}>
-            <Text variant="headline">Looking for games</Text>
+            <Text variant="headline">{t('stats.opponent.looking.title')}</Text>
             {row && lookingComplete(row) ? (
               <Text variant="callout" tone="inkMuted" testID="team-looking-for-games-summary">
                 {lookingSummary(row)}
@@ -142,7 +144,7 @@ export function LookingForGamesSection({ teamId }: { teamId: string }) {
           </View>
           <Switch
             testID="team-looking-for-games"
-            accessibilityLabel="Looking for games"
+            accessibilityLabel={t('stats.opponent.looking.title')}
             value={enabled}
             disabled={busy}
             onValueChange={toggle}
@@ -152,11 +154,11 @@ export function LookingForGamesSection({ teamId }: { teamId: string }) {
         </View>
         {level ? (
           <Text variant="callout" testID="team-level">
-            {`Level ${levelText(level.level, level.provisional)}`}
+            {t('profile.level', { level: levelText(level.level, level.provisional) })}
           </Text>
         ) : null}
         {row ? (
-          <Button label="Edit" variant="secondary" size="compact" onPress={openSheet} testID="team-looking-for-games-edit" />
+          <Button label={t('stats.opponent.looking.edit')} variant="secondary" size="compact" onPress={openSheet} testID="team-looking-for-games-edit" />
         ) : null}
         {error && !open ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite" testID="team-looking-for-games-line">

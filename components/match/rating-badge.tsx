@@ -7,6 +7,7 @@ import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { formatMatchRating, RATING_BAND_COLOURS, ratingBand } from '@/lib/match/rating';
 import { useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type RatingBadgeProps = {
   rating: number;
@@ -17,6 +18,7 @@ export type RatingBadgeProps = {
 
 export function RatingBadge({ rating, size = 'compact', testID }: RatingBadgeProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const band = ratingBand(rating);
   const look = RATING_BAND_COLOURS[band];
   const shown = formatMatchRating(rating);
@@ -24,7 +26,7 @@ export function RatingBadge({ rating, size = 'compact', testID }: RatingBadgePro
     <View
       testID={testID}
       accessible
-      accessibilityLabel={`Rating ${shown}`}
+      accessibilityLabel={t('stats.rankings.rating', { rating: shown })}
       style={{
         backgroundColor: colors[look.fill],
         borderRadius: radius.chip,

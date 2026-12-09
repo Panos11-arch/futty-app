@@ -29,15 +29,25 @@ import { useTeamRecentMatches, useTeamSeasonStats } from '@/lib/match/use-stats'
 import { supabase } from '@/lib/supabase';
 import { fetchTeamCompetitions, getTeamRoster, type RosterMember, type Team, type TeamCompetition } from '@/lib/teams';
 import { useMyTeams } from '@/lib/use-my-teams';
-import { xpTier } from '@/lib/xp-tier';
+import { tierLabel, xpTier } from '@/lib/xp-tier';
 import { avatarLook } from '@/lib/avatar';
+import { t, useTranslation } from '@/lib/i18n';
+import { formatLabel } from '@/lib/match/league-directory';
+import { cityLabel } from '@/lib/player-card';
 
 type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'ready'; team: Team; roster: RosterMember[] };
 
-const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const ROLE_KEYS: Record<string, string> = {
+  captain: 'profile.roles.captain',
+  player: 'profile.roles.player',
+  substitute: 'profile.roles.substitute',
+};
+
+/** "Captain", "Player" or "Substitute" in the player's language; any other role as the server wrote it, capitalised. */
+const roleLabel = (role: string) => (ROLE_KEYS[role] ? t(ROLE_KEYS[role]) : role.charAt(0).toUpperCase() + role.slice(1));
 
 /** S22: the captain first, then everyone else in the server's order. Display
  *  only; the role is the server's. */
@@ -64,6 +74,7 @@ export default function TeamProfileScreen() {
  *  first; every player row opens the profile sheet. */
 function TeamProfile() {
   const styles = useStyles();
+  useTranslation();
   const { teamId } = useLocalSearchParams<{ teamId: string }>();
   const [pick, setPick] = useState<SeasonPick>('year');
   const stats = useTeamSeasonStats(teamId, pick === 'year' ? { kind: 'year', year: cyprusYear() } : { kind: 'all' });
@@ -80,7 +91,7 @@ function TeamProfile() {
 
     async function load() {
       if (!teamId) {
-        setState({ status: 'error', message: 'Missing team.' });
+        setState({ status: 'error', message: t('stats.teams.profile.missing') });
         return;
       }
       setState({ status: 'loading' });
@@ -97,7 +108,7 @@ function TeamProfile() {
       if (!active) return;
 
       if (teamError || !team) {
-        setState({ status: 'error', message: teamError ? 'Couldn’t load this team.' : 'Team not found.' });
+        setState({ status: 'error', message: teamError ? t('stats.teams.profile.loadError') : t('stats.teams.profile.notFound') });
         return;
       }
 
@@ -123,7 +134,7 @@ function TeamProfile() {
           </View>
         ) : null}
         {state.status === 'error' ? (
-          <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: retry }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('match.tryAgain'), onPress: retry }} />
         ) : null}
 
         {state.status === 'ready' ? (
@@ -137,8 +148,11 @@ function TeamProfile() {
               <HeroFacts
                 facts={
                   state.team.deleted_at
-                    ? ['Deleted team']
-                    : [state.team.city ?? 'Unknown city', `${xpTier(state.team.xp)} tier`]
+                    ? [t('stats.teams.profile.deleted')]
+                    : [
+                        state.team.city ? cityLabel(state.team.city) : t('stats.teams.profile.unknownCity'),
+                        t('stats.teams.profile.tier', { tier: tierLabel(xpTier(state.team.xp)) }),
+                      ]
                 }
                 testID="team-profile-facts"
               />
@@ -151,7 +165,7 @@ function TeamProfile() {
             {/* Captains and members both; the management screen decides what each can do. */}
             {myTeams.status === 'ready' && isMember ? (
               <Button
-                label="Manage team"
+                label={t('stats.teams.profile.manage')}
                 testID="team-profile-manage"
                 onPress={() => router.push({ pathname: '/(tabs)/team', params: { teamId: state.team.id } })}
               />
@@ -160,13 +174,13 @@ function TeamProfile() {
             <Roster roster={state.roster} />
 
             <View style={styles.section} testID="team-profile-record">
-              <SectionHeader title="Record" />
+              <SectionHeader title={t('stats.teams.profile.record')} />
               <SeasonPicker value={pick} onChange={setPick} />
               <TeamRecordView state={statsState} onRetry={stats.reload} />
             </View>
 
             <View style={styles.section}>
-              <SectionHeader title="Form" />
+              <SectionHeader title={t('leagues.standings.form')} />
               <FormChips
                 form={form.status === 'ready' ? form.form : []}
                 loading={form.status === 'loading'}
@@ -180,13 +194,13 @@ function TeamProfile() {
             {/* A7: the rest of the season; its Played and W-D-L are in the Record above. */}
             {statsState.status === 'ready' && !statsState.stats ? null : (
               <View style={styles.section} testID="team-season">
-                <SectionHeader title="Season" />
+                <SectionHeader title={t('leagues.page.season')} />
                 <TeamSeasonStatsView state={statsState} onRetry={stats.reload} omitRecord />
               </View>
             )}
 
             <View style={styles.section}>
-              <SectionHeader title="Recent matches" />
+              <SectionHeader title={t('stats.teams.profile.recentMatches')} />
               <RecentMatches state={recent} onRetry={recent.reload} />
             </View>
 
@@ -208,6 +222,7 @@ type LeaguesState = { status: 'loading' } | { status: 'error'; message: string }
 /** S20A: the leagues the team plays in; each opens its competition page. Hidden when none. */
 function TeamLeagues({ teamId }: { teamId: string }) {
   const styles = useStyles();
+  useTranslation();
   const [state, setState] = useState<LeaguesState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -226,13 +241,13 @@ function TeamLeagues({ teamId }: { teamId: string }) {
   if (state.status === 'loading' || (state.status === 'ready' && state.rows.length === 0)) return null;
   return (
     <View style={styles.section} testID="team-leagues">
-      <SectionHeader title="Leagues" />
+      <SectionHeader title={t('leagues.title')} />
       {state.status === 'error' ? (
         <View style={styles.chips}>
           <Text variant="callout" tone="danger">
             {state.message}
           </Text>
-          <Button label="Try again" variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="team-leagues-retry" />
+          <Button label={t('match.tryAgain')} variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="team-leagues-retry" />
         </View>
       ) : (
         <View style={styles.rows}>
@@ -242,7 +257,7 @@ function TeamLeagues({ teamId }: { teamId: string }) {
               variant="pill"
               leading={{ icon: 'trophy.fill' }}
               title={league.name}
-              subtitle={league.format}
+              subtitle={formatLabel(league.format)}
               chevron
               onPress={() => router.push({ pathname: '/leagues/[id]', params: { id: league.league_id } })}
               testID={`team-league-${league.league_id}`}
@@ -258,17 +273,18 @@ function TeamLeagues({ teamId }: { teamId: string }) {
 function Roster({ roster }: { roster: RosterMember[] }) {
   const styles = useStyles();
   const openPlayer = useOpenPlayer();
+  useTranslation();
   return (
     <View style={styles.section}>
-      <SectionHeader title="Players" />
+      <SectionHeader title={t('stats.teams.profile.players')} />
       {roster.length === 0 ? (
         <Text variant="callout" tone="inkMuted">
-          No players listed yet.
+          {t('stats.teams.profile.noPlayers')}
         </Text>
       ) : (
         <View style={styles.rows}>
           {captainFirst(roster).map((member) => {
-            const name = member.full_name || member.username || 'Player';
+            const name = member.full_name || member.username || t('match.player');
             const captain = member.role === 'captain';
             return (
               <ListRow
@@ -277,17 +293,17 @@ function Roster({ roster }: { roster: RosterMember[] }) {
                 title={name}
                 leading={{ avatar: { name, kit: avatarLook(member) } }}
                 onPress={() => openPlayer(member.profile_id)}
-                accessibilityLabel={`${name}, ${capitalise(member.role)}`}
+                accessibilityLabel={t('stats.teams.profile.memberSpoken', { name, role: roleLabel(member.role) })}
                 testID={`team-member-${member.profile_id}`}
                 trailing={
                   captain ? (
                     <View testID="team-profile-captain-badge" style={styles.captainBadge}>
                       <Text variant="caption" tone="onNight">
-                        Captain
+                        {t('profile.roles.captain')}
                       </Text>
                     </View>
                   ) : (
-                    <StatusPill label={capitalise(member.role)} size="sm" />
+                    <StatusPill label={roleLabel(member.role)} size="sm" />
                   )
                 }
               />
@@ -303,10 +319,11 @@ function Roster({ roster }: { roster: RosterMember[] }) {
 function HeadToHeadSection({ captainOf, opponent }: { captainOf: Team[]; opponent: Team }) {
   const styles = useStyles();
   const [pickedId, setPickedId] = useState(captainOf[0].id);
+  useTranslation();
   const mine = captainOf.find((t) => t.id === pickedId) ?? captainOf[0];
   return (
     <View style={styles.section} testID="team-head-to-head">
-      <SectionHeader title="Head-to-head" />
+      <SectionHeader title={t('stats.teams.profile.headToHead')} />
       {captainOf.length > 1 ? (
         <View style={styles.chips}>
           {captainOf.map((t) => (

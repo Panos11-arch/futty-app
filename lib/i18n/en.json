@@ -4780,5 +4780,581 @@
       "schedule": "Sent every Monday at 08:00, Cyprus time.",
       "stop": "To stop these emails, turn off Weekly email in Venue dashboard, Insights."
     }
+  },
+  "stats": {
+    "teams": {
+      "team": {
+        "stats": {
+          "played": "Played",
+          "won": "Won",
+          "drawn": "Drawn",
+          "lost": "Lost",
+          "xp": "XP"
+        },
+        "statSpoken": "{label} {value}",
+        "percent": "{value}%",
+        "cancelInvite": "Cancel invite to {name}",
+        "open": "Open {name}",
+        "noCity": "No city set",
+        "roster": "Roster ({size} )",
+        "rosterSubs_one": "Roster ({size} + {count} subs)",
+        "rosterSubs_other": "Roster ({size} + {count} subs)",
+        "rosterError": "Could not load roster.",
+        "hideTeam": "Hide team",
+        "viewTeam": "View team",
+        "options": "Options for {name}",
+        "leave": "Leave team",
+        "delete": "Delete team",
+        "makeCaptain": "Make captain",
+        "remove": "Remove",
+        "teamsError": "Could not load your teams.",
+        "noTeam": "You’re not on a team yet.",
+        "browseLeagues": "Browse leagues"
+      },
+      "profile": {
+        "missing": "Missing team.",
+        "loadError": "Couldn’t load this team.",
+        "notFound": "Team not found.",
+        "deleted": "Deleted team",
+        "unknownCity": "Unknown city",
+        "tier": "{tier} tier",
+        "manage": "Manage team",
+        "record": "Record",
+        "recentMatches": "Recent matches",
+        "players": "Players",
+        "noPlayers": "No players listed yet.",
+        "memberSpoken": "{name}, {role}",
+        "headToHead": "Head-to-head"
+      },
+      "power": {
+        "title": "Power ranking",
+        "error": "Couldn’t load the ranking.",
+        "spoken": "{format}: number {rank}, {points} points"
+      },
+      "tiers": {
+        "bronze": "Bronze",
+        "silver": "Silver",
+        "gold": "Gold",
+        "platinum": "Platinum",
+        "diamond": "Diamond",
+        "champion": "Champion"
+      },
+      "balance": {
+        "noPlayers": "No players",
+        "average": "Average level {level}",
+        "players_one": "1 player",
+        "players_other": "{count} players",
+        "again": "Balance again",
+        "button": "Balance teams",
+        "sideSpoken": "{label}, {players}, {average}"
+      },
+      "form": {
+        "W": "W",
+        "D": "D",
+        "L": "L",
+        "L_forfeit": "L (forfeit)",
+        "spoken": {
+          "W": "won",
+          "D": "drew",
+          "L": "lost",
+          "L_forfeit": "lost by forfeit"
+        },
+        "loadError": "Couldn't load form",
+        "none": "No confirmed matches yet",
+        "spokenAll": "Form: {results}"
+      },
+      "pitch": {
+        "needPlayers": "Need players",
+        "spoken": "{position}: {name}",
+        "spokenOpen": "{position}: {name}, open profile"
+      },
+      "level": {
+        "loadError": "Could not load the level.",
+        "set": "Set starting level",
+        "none": "No level yet",
+        "label": "Level",
+        "provisional": "Provisional",
+        "reliability": "Reliability {pct}%",
+        "spoken": "Level {level}, reliability {pct}%",
+        "spokenProvisional": "Level {level}, provisional, reliability {pct}%"
+      },
+      "starting": {
+        "title": "Your level",
+        "done": "Your starting level",
+        "provisionalNote": "Provisional until you play 5 competitive matches.",
+        "pickedSpoken": "{label}, picked",
+        "seeLevel": "See my level",
+        "skip": "Skip for now"
+      },
+      "questions": {
+        "years": "How long have you played football?",
+        "highest": "What is the highest level you have played at?",
+        "frequency": "How often do you play now?",
+        "position": "Where do you usually play?",
+        "selfRating": "How would you rate yourself, from 1 to {max}?"
+      },
+      "answers": {
+        "under_1": "Less than a year",
+        "1_3": "1 to 3 years",
+        "3_10": "3 to 10 years",
+        "over_10": "More than 10 years",
+        "kickabout": "Kickabouts with friends",
+        "amateur": "School or amateur league",
+        "semi_pro": "Semi-pro",
+        "professional": "Professional",
+        "rarely": "Rarely",
+        "monthly": "About once a month",
+        "weekly": "Every week",
+        "several_weekly": "Several times a week",
+        "gk": "Goalkeeper",
+        "def": "Defence",
+        "mid": "Midfield",
+        "fwd": "Attack"
+      },
+      "levelErrors": {
+        "not_authenticated": "Sign in again to carry on.",
+        "level_already_set": "Your starting level is already set.",
+        "invalid_answer": "Answer every question to get your level.",
+        "match_not_found": "We couldn't find this match.",
+        "not_captain": "Only a captain can change this.",
+        "competitive_locked": "This can only be changed before kickoff.",
+        "invalid_score": "Pick a rating from 1 to 10.",
+        "self_rating_out_of_range": "Pick a rating closer to your answers.",
+        "not_pickup": "Teams can only be balanced in a pickup game.",
+        "not_booker": "Only the person who booked can balance the teams.",
+        "sides_locked": "Sides are locked once the score is entered.",
+        "range": "Based on your answers, pick between {low} and {high}."
+      },
+      "errors": {
+        "team_name_taken": "This team name already exists.",
+        "loadFailed": "Couldn't load. Try again.",
+        "cantAdd": "You can't add this player.",
+        "not_friends": "Only friends can join. Add them as a friend first.",
+        "player_not_found": "Player not found.",
+        "name_required": "Give the team a name.",
+        "invalid_kit_colour": "Pick a kit colour.",
+        "team_full": "No places left. Pick fewer players.",
+        "not_captain": "Only the captain can do that.",
+        "not_member": "They’re not in this team.",
+        "already_captain": "You’re already captain.",
+        "use_leave": "Use Leave team instead.",
+        "captain_must_pass": "Make someone else captain first.",
+        "use_delete": "You’re the last member. Delete the team instead.",
+        "not_last_member": "Remove the other members first.",
+        "team_in_competition": "This team is in a league. Try after it ends.",
+        "team_has_booking": "This team has a game coming up. Try after it.",
+        "team_deleted": "This team was deleted.",
+        "invite_not_pending": "This invite was already answered.",
+        "generic": "Something went wrong. Try again."
+      }
+    },
+    "opponent": {
+      "errors": {
+        "no_side_a_team": "Choose the team you play as first.",
+        "no_search": "No search running. Start a new one.",
+        "offer_agreed": "Too late: the other team is paying.",
+        "opponent_search_open": "An offer is out. Wait for its answer first.",
+        "offer_not_found": "This offer has closed.",
+        "offer_closed": "This offer has closed.",
+        "offer_expired": "This offer ran out of time.",
+        "invalid_city": "Pick a place from the list.",
+        "invalid_venue": "Pick a place from the list.",
+        "invalid_time_window": "Start time must be before end time.",
+        "looking_for_games_incomplete": "Pick at least one format and one day.",
+        "too_young": "Your account can't do this yet.",
+        "needs_dob": "Add your date of birth to carry on."
+      },
+      "share": {
+        "perPlayer": "{amount} per player",
+        "hold": "{amount} hold"
+      },
+      "levelProvisional": "{level} provisional",
+      "levelRange": "Level {from}–{to}",
+      "anyTeam": "Any team",
+      "answerWithin_one": "Answer within {count} min",
+      "answerWithin_other": "Answer within {count} min",
+      "days": {
+        "1": "Mon",
+        "2": "Tue",
+        "3": "Wed",
+        "4": "Thu",
+        "5": "Fri",
+        "6": "Sat",
+        "7": "Sun"
+      },
+      "tryAgain": "Try again",
+      "playAs": "Play as",
+      "noBooking": "No half pitch needs an opponent.",
+      "offer": {
+        "kicker": "YOU'VE BEEN MATCHED",
+        "level": "Level",
+        "powerRanking": "Power ranking ({format})",
+        "form": "{team} form",
+        "when": "When",
+        "where": "Where",
+        "yourShare": "Your share",
+        "versus": "{a} v {b}",
+        "v": "v",
+        "payAll": "Pay for everyone",
+        "payMine": "Pay for myself",
+        "decline": "Decline",
+        "accept": "Accept",
+        "acceptLosersPay": "Accept Losers pay",
+        "payNow": "Pay now",
+        "closed": "This offer has closed.",
+        "youAccepted": "You accepted",
+        "bothCaptains": "Both captains must accept",
+        "openTeamLabel": "Open {name}"
+      },
+      "find": {
+        "pickBooking": "Pick a booking",
+        "searching": "Searching",
+        "captainFirst": "Captain a team first to find an opponent.",
+        "findOpponent": "Find opponent",
+        "change": "Change",
+        "changePlayAs": "Change Play as",
+        "stopLooking": "Stop looking",
+        "offerOut": "Offer out",
+        "noneLeft": "Still looking for a team at your level.",
+        "posted": "Posted publicly",
+        "post": "Post it publicly",
+        "widen": "Widen to ±2",
+        "opponentFound": "Opponent found",
+        "openBooking": "Open booking"
+      },
+      "browse": {
+        "title": "Browse teams",
+        "search": "Search teams",
+        "empty": "No team is looking for games.",
+        "refresh": "Refresh",
+        "challenged": "Challenged",
+        "rowLabel": "{name}. {facts}"
+      },
+      "filter": {
+        "title": "Filter",
+        "seeResults": "See results",
+        "reset": "Reset",
+        "format": "Format",
+        "area": "Area",
+        "day": "Day",
+        "levelFrom": "Level from",
+        "levelTo": "Level to"
+      },
+      "challenge": {
+        "challenge": "Challenge",
+        "viewTeam": "View team",
+        "yourBooking": "Your booking"
+      },
+      "looking": {
+        "title": "Looking for games",
+        "edit": "Edit",
+        "save": "Save",
+        "formats": "Formats",
+        "cities": "Cities",
+        "venues": "Venues",
+        "days": "Days",
+        "time": "Time"
+      },
+      "schedule": {
+        "pickDate": "Pick a date",
+        "date": "Date",
+        "within_one": "Within the next {count} days.",
+        "within_other": "Within the next {count} days.",
+        "kickoffTime": "Kickoff time",
+        "time": "Time",
+        "whichPitch": "Which pitch?",
+        "venue": "Venue",
+        "title": "vs {name}",
+        "propose": "Propose to opponent",
+        "theyProposed": "They proposed {day} at {time}, {venue}.",
+        "aPitch": "a pitch",
+        "agree": "Agree to this",
+        "loadPitches": "Could not load pitches.",
+        "theyProposedShort": "They proposed {day} at {time}",
+        "notScheduled": "Not scheduled yet",
+        "rowLabel": "{title}. Schedule",
+        "schedule": "Schedule",
+        "loadFixtures": "Could not load fixtures.",
+        "captainFirst": "Captain a team to schedule fixtures.",
+        "nothing": "Nothing to schedule right now."
+      }
+    },
+    "profile": {
+      "tryAgain": "Try again",
+      "top": {
+        "setStartingLevel": "Set starting level",
+        "noLevel": "No level yet",
+        "provisional": "Provisional",
+        "levelLabel": "Level {level}, {right}",
+        "levelProvisionalLabel": "Level {level}, provisional, {right}",
+        "ofMax": "of {max}",
+        "change": "of {max} · {arrow}{change} this month",
+        "changeUpLabel": "of {max} · up {change} this month",
+        "changeDownLabel": "of {max} · down {change} this month",
+        "addArea": "Add my area",
+        "followers_one": "{count} follower",
+        "followers_other": "{count} followers",
+        "following": "{n} following"
+      },
+      "season": {
+        "allFormats": "All formats",
+        "changeFormatLabel": "{format}, change format",
+        "loadFailed": "This season couldn’t load.",
+        "avgRating": "Avg rating",
+        "wins": "Wins",
+        "motm": "MOTM",
+        "totw": "TOTW",
+        "showedUp": "Showed up"
+      },
+      "teams": {
+        "title": "My teams",
+        "loadFailed": "Your teams couldn’t load.",
+        "roleCity": "{role} · {city}",
+        "rowLabel": "{name}, {details}"
+      },
+      "recent": {
+        "title": "Recent games",
+        "allGames": "All games",
+        "loadFailed": "Recent games couldn’t load.",
+        "ratingLabel": "Rating {rating}",
+        "rowLabel": "{team} {score} {opponent}, {where}",
+        "rowWithGoalsLabel": "{team} {score} {opponent}, {where}, {goals}",
+        "goals": "{n} G",
+        "assists": "{n} A",
+        "pickup": "Pickup game",
+        "teamGame": "Team game"
+      },
+      "people": {
+        "teammates": "Top teammates",
+        "venues": "Played venues",
+        "games_one": "{count} game",
+        "games_other": "{count} games",
+        "together_one": "{count} game together",
+        "together_other": "{count} games together",
+        "teammatesLoadFailed": "Couldn’t load your teammates.",
+        "teammatesEmpty": "Play a confirmed match to see teammates"
+      },
+      "follow": {
+        "stopHint": "Stops notifications about {name}",
+        "startHint": "Get notifications about {name}"
+      },
+      "matches": {
+        "loadFailed": "Couldn’t load recent matches.",
+        "empty": "No confirmed matches yet"
+      },
+      "streaks": {
+        "title": "Streak",
+        "weeksInARow": "Weeks in a row",
+        "best": "Best",
+        "figureLabel": "{label} {weeks}",
+        "weeks_one": "{count} week",
+        "weeks_other": "{count} weeks",
+        "earnedLabel": "{badge} streak badge, earned",
+        "greyedLabel": "{badge} streak badge, earned, shown in colour with Premium",
+        "lockedLabel": "{badge} streak badge, {weeks} in a row",
+        "goPremium": "Go Premium to unlock streak badges",
+        "loadFailed": "Couldn’t load your streak."
+      },
+      "day": {
+        "filter": "Filter",
+        "filterCount": "Filter ({n})",
+        "filterOnLabel_one": "Filter, {count} on",
+        "filterOnLabel_other": "Filter, {count} on",
+        "previousDayLabel": "Previous day",
+        "nextDayLabel": "Next day",
+        "pickDayLabel": "{day}, pick a day",
+        "loadFailed": "Could not load matches.",
+        "empty": "No matches",
+        "showNextDay": "Show next day",
+        "pickDay": "Pick a day",
+        "showMatches": "Show matches",
+        "clear": "Clear",
+        "all": "All"
+      },
+      "venues": {
+        "recent": "Recent",
+        "most": "Most played",
+        "least": "Least played",
+        "loadFailed": "Couldn’t load your venues.",
+        "empty": "Play a confirmed match to see your venues",
+        "sortLabel": "Sort venues"
+      },
+      "sections": {
+        "recentMatches": "Recent matches",
+        "viewLeaderboards": "View leaderboards"
+      },
+      "hero": {
+        "backLabel": "Back to {label}"
+      }
+    },
+    "rankings": {
+      "leaderboards": {
+        "title": "Leaderboards",
+        "boards": {
+          "goals": "Top scorers",
+          "motm": "Man of the match",
+          "winRate": "Win rate"
+        },
+        "boardsLabel": "Leaderboard",
+        "loadFailed": "Couldn’t load the leaderboards.",
+        "startsAt_one": "Starts at {count} confirmed games at a venue this year",
+        "startsAt_other": "Starts at {count} confirmed games at a venue this year",
+        "none": "No leaderboards yet",
+        "city": "City",
+        "venue": "Venue",
+        "captionMin": "{year} · players with {min} or more confirmed games here",
+        "captionAll": "{year} · everyone with a confirmed game here"
+      },
+      "list": {
+        "games_one": "{count} game",
+        "games_other": "{count} games",
+        "goals_one": "{count} goal",
+        "goals_other": "{count} goals",
+        "awards_one": "{count} award",
+        "awards_other": "{count} awards",
+        "winRate": "{pct}%",
+        "rowLabel": "{rank}. {name}, {value}",
+        "loadFailed": "Couldn’t load the leaderboard.",
+        "emptyMin_one": "Nobody has played {count} confirmed games here this year yet",
+        "emptyMin_other": "Nobody has played {count} confirmed games here this year yet",
+        "empty": "No confirmed games here this year yet"
+      },
+      "season": {
+        "tiles": {
+          "games": "Games",
+          "winRate": "Win rate",
+          "wdl": "W-D-L",
+          "goals": "Goals",
+          "assists": "Assists",
+          "motm": "Man of the match",
+          "avgRating": "Avg rating",
+          "played": "Played",
+          "goalsFor": "Goals for",
+          "goalsAgainst": "Goals against",
+          "cleanSheets": "Clean sheets",
+          "bestRun": "Best run"
+        },
+        "record": {
+          "played": "P",
+          "won": "W",
+          "drawn": "D",
+          "lost": "L"
+        },
+        "spoken": {
+          "played": "Played",
+          "won": "Won",
+          "drawn": "Drawn",
+          "lost": "Lost"
+        },
+        "wins_one": "{count} win",
+        "wins_other": "{count} wins",
+        "ringLabel": "{label} {value}",
+        "levelYear": "Level {from} to {to} this year",
+        "levelSoFar": "Level {from} to {to} so far",
+        "thisYear": "This year",
+        "allTime": "All time",
+        "picker": "Season",
+        "loadFailed": "Couldn’t load the season stats.",
+        "empty": "No confirmed matches this season yet"
+      },
+      "headToHead": {
+        "loadFailed": "Couldn’t load the head-to-head.",
+        "never": "{team} haven’t played {opponent} yet",
+        "played": "Played",
+        "won": "Won",
+        "drawn": "Drawn",
+        "lost": "Lost",
+        "goals": "Goals",
+        "statLabel": "{label} {value}",
+        "last_one": "Last meeting",
+        "last_other": "Last {count} meetings",
+        "meetingLabel": "{date}, {result}, {score}"
+      },
+      "power": {
+        "rowLabel": "{rank}, {team}, {move}, {results}, {points}",
+        "rowLabelNoResults": "{rank}, {team}, {move}, {points}",
+        "points_one": "{count} points",
+        "points_other": "{count} points",
+        "hideGames": "Hides the games",
+        "showGames": "Shows the games",
+        "openTeam": "Open {team}",
+        "gameLabel": "{line}. Opens {opponent}",
+        "gamesFailed": "Couldn’t load the games.",
+        "loadFailed": "Couldn’t load the ranking.",
+        "empty": "No ranked teams yet",
+        "seeTotw": "See Team of the Week",
+        "moveNew": "new",
+        "moveNone": "no change",
+        "moveUp": "up {n}",
+        "moveDown": "down {n}",
+        "categories": {
+          "nonLeague": "Non-league",
+          "league": "League",
+          "tournament": "Tournament",
+          "knockout": "Knockout",
+          "match": "Match"
+        },
+        "beat": "Beat {opponent} {score} · {category}",
+        "lostTo": "Lost to {opponent} {score} · {category}",
+        "drewWith": "Drew with {opponent} {score} · {category}",
+        "expected": "Expected to win {pct}% of the time",
+        "spoken": {
+          "won": "won",
+          "drew": "drew",
+          "lost": "lost"
+        }
+      },
+      "header": {
+        "label": "Rankings",
+        "totw": "Team of the Week",
+        "power": "Power ranking",
+        "howPicked": "How it’s picked",
+        "howWorks": "How it works"
+      },
+      "sheets": {
+        "picked": {
+          "premium": "Only Futty Premium players can be picked",
+          "rating": "Best average rating that week",
+          "places": "Places come from goals, not positions",
+          "friendly": "Friendly games don’t count"
+        },
+        "works": {
+          "start": "Everyone starts at 1000",
+          "stronger": "Beating a stronger team earns more",
+          "leagues": "Leagues and tournaments count more than non-league games",
+          "appears": "A team appears after 3 matches",
+          "friendly": "Friendly games don’t count"
+        }
+      },
+      "rating": "Rating {rating}",
+      "totw": {
+        "general": "General",
+        "league": "League",
+        "nonLeagueGames": "{format} · non-league games",
+        "leagueGames": "{format} · league games",
+        "weekSameMonth": "{startDay}–{end}",
+        "weekAcross": "{start} – {end}",
+        "slots": {
+          "gk": "Goalkeeper",
+          "def": "Defence",
+          "mid": "Midfield",
+          "fwd": "Striker"
+        },
+        "goalsShort": "{n} G",
+        "assistsShort": "{n} A",
+        "goalsAndAssists": "{goals} · {assists}",
+        "cleanSheets_one": "{count} clean sheet",
+        "cleanSheets_other": "{count} clean sheets",
+        "games_one": "{count} game",
+        "games_other": "{count} games",
+        "goals_one": "{count} goal",
+        "goals_other": "{count} goals",
+        "assists_one": "{count} assist",
+        "assists_other": "{count} assists",
+        "lineBoth": "{games} · {goals}, {assists}",
+        "lineOne": "{games} · {tally}"
+      },
+      "tryAgain": "Try again"
+    }
   }
 }

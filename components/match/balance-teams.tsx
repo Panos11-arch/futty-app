@@ -16,6 +16,8 @@ import { controlSize, space } from '@/constants/futty-theme';
 import { describeLevelError, STALE_LEVEL_ERRORS } from '@/lib/match/level-errors';
 import { formatLevel, type BalancedTeams } from '@/lib/match/levels';
 import { balanceMatchTeams } from '@/lib/match/levels-api';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 
 export type BalanceTeamsProps = {
   matchId: string;
@@ -24,12 +26,16 @@ export type BalanceTeamsProps = {
   onBalanced: () => void;
 };
 
+/** N4b-5c: read when shown, in the language shown then. */
 const average = (side: BalancedTeams['sideA']) =>
-  side.players.length === 0 || side.average === null ? 'No players' : `Average level ${formatLevel(side.average)}`;
+  side.players.length === 0 || side.average === null
+    ? t('stats.teams.balance.noPlayers')
+    : t('stats.teams.balance.average', { level: formatLevel(side.average) });
 
-const count = (n: number) => (n === 1 ? '1 player' : `${n} players`);
+const count = (n: number) => tCount('stats.teams.balance.players', n);
 
 export function BalanceTeams({ matchId, labels, onBalanced }: BalanceTeamsProps) {
+  useTranslation();
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<BalancedTeams | null>(null);
@@ -58,7 +64,7 @@ export function BalanceTeams({ matchId, labels, onBalanced }: BalanceTeamsProps)
       ) : null}
       {error ? <Banner tone="danger" message={error} /> : null}
       <Button
-        label={result ? 'Balance again' : 'Balance teams'}
+        label={result ? t('stats.teams.balance.again') : t('stats.teams.balance.button')}
         variant={result ? 'secondary' : 'primary'}
         onPress={balance}
         loading={sending}
@@ -75,7 +81,7 @@ function SideRow({ label, side, testID }: { label: string; side: BalancedTeams['
       subtitle={count(side.players.length)}
       circle={<TeamBadge name={label} size={controlSize.circle.md} />}
       trailing={<StatusPill label={average(side)} size="sm" testID={`${testID}-average`} />}
-      accessibilityLabel={`${label}, ${count(side.players.length)}, ${average(side)}`}
+      accessibilityLabel={t('stats.teams.balance.sideSpoken', { label, players: count(side.players.length), average: average(side) })}
       testID={testID}
     />
   );

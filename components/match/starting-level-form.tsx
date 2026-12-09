@@ -19,6 +19,7 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import { describeLevelError, selfRatingRange, selfRatingRangeLine } from '@/lib/match/level-errors';
 import { formatLevel, STARTING_QUESTIONS, type StartingAnswers } from '@/lib/match/levels';
 import { setStartingLevel } from '@/lib/match/levels-api';
+import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export type StartingLevelFormProps = {
@@ -31,6 +32,7 @@ type Draft = Partial<StartingAnswers>;
 export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  useTranslation();
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState<Draft>({});
   const [sending, setSending] = useState(false);
@@ -40,14 +42,14 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
   if (result) {
     return (
       <View style={styles.stack} testID="starting-level-done">
-        <Text variant="title">Your starting level</Text>
+        <Text variant="title">{t('stats.teams.starting.done')}</Text>
         <Text variant="display" tabular testID="starting-level-value">
           {formatLevel(result.level)}
         </Text>
         <Text variant="body" tone="inkMuted">
-          Provisional until you play 5 competitive matches.
+          {t('stats.teams.starting.provisionalNote')}
         </Text>
-        <Button label="Close" onPress={onClose} fullWidth testID="starting-level-close" />
+        <Button label={t('ui.close')} onPress={onClose} fullWidth testID="starting-level-close" />
       </View>
     );
   }
@@ -81,7 +83,7 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
           with a five-step bar under it. */}
       <NightHero testID="starting-level-hero">
         <Text variant="callout" tone="onNight" tabular testID="starting-level-step">
-          {`Step ${step + 1} of ${STARTING_QUESTIONS.length}`}
+          {t('modal.step', { step: step + 1, total: STARTING_QUESTIONS.length })}
         </Text>
         <Text variant="title" tone="onNight" accessibilityRole="header">
           {question.question}
@@ -118,7 +120,7 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
               <Pressable
                 key={o.value}
                 accessibilityRole="button"
-                accessibilityLabel={picked ? `${o.label}, picked` : o.label}
+                accessibilityLabel={picked ? t('stats.teams.starting.pickedSpoken', { label: o.label }) : o.label}
                 onPress={() => choose(o.value)}
                 testID={`answer-${o.value}`}
                 style={[styles.answer, picked && styles.answerPicked]}>
@@ -128,7 +130,7 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
                 {picked ? (
                   <>
                     <Text variant="callout" style={styles.pickedText}>
-                      Picked
+                      {t('match.motm.picked')}
                     </Text>
                     <View testID={`answer-${o.value}-check`} style={styles.check}>
                       <IconSymbol name="checkmark" size={space.lg} color={colors.greenInk} />
@@ -148,7 +150,7 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
         {step > 0 ? (
           <View style={styles.grow}>
             <Button
-              label="Back"
+              label={t('match.log.back')}
               variant="secondary"
               size="lg"
               onPress={() => setStep(step - 1)}
@@ -159,7 +161,7 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
         ) : null}
         <View style={styles.grow}>
           <Button
-            label={last ? 'See my level' : 'Continue'}
+            label={last ? t('stats.teams.starting.seeLevel') : t('match.log.continue')}
             onPress={last ? finish : () => setStep(step + 1)}
             disabled={value === undefined}
             loading={sending}
@@ -170,7 +172,7 @@ export function StartingLevelForm({ onClose }: StartingLevelFormProps) {
         </View>
       </View>
       <View style={styles.skip}>
-        <Button label="Skip for now" variant="secondary" size="sm" onPress={onClose} testID="starting-level-skip" />
+        <Button label={t('stats.teams.starting.skip')} variant="secondary" size="sm" onPress={onClose} testID="starting-level-skip" />
       </View>
     </View>
   );

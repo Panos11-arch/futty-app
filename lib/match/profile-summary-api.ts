@@ -7,7 +7,34 @@ import type { FormBadgeResult } from '@/components/ui/form-badge';
 import { formatLevel } from '@/lib/match/levels';
 import { formatMatchRating } from '@/lib/match/rating';
 import { supabase } from '@/lib/supabase';
-import { formatDate } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
+import { formatDate, tCount } from '@/lib/i18n/format';
+
+/** N4b-5c: a saved profile value (position, foot, one of the four cities)
+ *  in the language shown now; anything else as it is. The values are
+ *  profiles' own (lib/player-card.ts POSITIONS, FEET and CITIES). */
+const SAVED_KEYS: Record<string, string> = {
+  Goalkeeper: 'profile.positions.goalkeeper',
+  Defender: 'profile.positions.defender',
+  Midfielder: 'profile.positions.midfielder',
+  Forward: 'profile.positions.forward',
+  Left: 'profile.feet.left',
+  Right: 'profile.feet.right',
+  Both: 'profile.feet.both',
+  Nicosia: 'profile.cities.nicosia',
+  Limassol: 'profile.cities.limassol',
+  Larnaca: 'profile.cities.larnaca',
+  Paphos: 'profile.cities.paphos',
+};
+
+function savedValue(value: string): string {
+  return Object.prototype.hasOwnProperty.call(SAVED_KEYS, value) ? t(SAVED_KEYS[value]) : value;
+}
+
+/** "Limassol" as «Λεμεσός» on a Greek phone; another town as it is. */
+export function cityName(city: string): string {
+  return savedValue(city);
+}
 
 export type ProfileSummary = {
   followers: number;
@@ -108,9 +135,9 @@ export async function getMyVenues(limit = 20): Promise<Read<MyVenue[]>> {
   };
 }
 
-/** "9 games" under a venue. */
+/** "9 games" under a venue (N4b-5c: in the language shown now). */
 export function venueGamesLabel(games: number): string {
-  return games === 1 ? '1 game' : `${games} games`;
+  return tCount('stats.profile.people.games', games);
 }
 
 export async function getMyProfileRecent(limit = 3): Promise<Read<ProfileRecentGame[]>> {
@@ -124,25 +151,27 @@ export async function getMyProfileRecent(limit = 3): Promise<Read<ProfileRecentG
 /** The level scale's top (match-record 1f, levels 1–10). */
 export const LEVEL_MAX = 10;
 
-/** "@handle", area, position and "Right foot", leaving out what's empty. */
+/** "@handle", area, position and "Right foot", leaving out what's empty;
+ *  N4b-5c: area, position and foot in the language shown now. */
 export function profileFacts(p: {
   username: string | null;
   city: string | null;
   position: string | null;
   preferred_foot: string | null;
 }): string[] {
+  const foot = p.preferred_foot;
   const parts = [
     p.username ? `@${p.username}` : null,
-    p.city,
-    p.position,
-    p.preferred_foot === 'Both' ? 'Both feet' : p.preferred_foot ? `${p.preferred_foot} foot` : null,
+    p.city ? cityName(p.city) : null,
+    p.position ? savedValue(p.position) : null,
+    foot === 'Both' ? t('profile.facts.bothFeet') : foot ? t('profile.facts.foot', { foot: savedValue(foot) }) : null,
   ];
   return parts.filter((x): x is string => Boolean(x));
 }
 
 /** "128 followers" and "96 following" (singular for one). */
 export function followFacts(s: Pick<ProfileSummary, 'followers' | 'following'>): string[] {
-  return [`${s.followers} ${s.followers === 1 ? 'follower' : 'followers'}`, `${s.following} following`];
+  return [tCount('stats.profile.top.followers', s.followers), t('stats.profile.top.following', { n: s.following })];
 }
 
 /** The level bar's fill, 0–1. */
@@ -151,17 +180,32 @@ export function levelProgress(level: number | null): number {
   return Math.min(1, Math.max(0, level / LEVEL_MAX));
 }
 
+const hasChange = (change: number | null): change is number => change !== null && Math.round(change * 10) !== 0;
+
 /** "of 10.0 · ▲0.2 this month"; the change is left out when there's none. */
 export function levelRightLabel(change: number | null): string {
-  const scale = `of ${formatLevel(LEVEL_MAX)}`;
-  if (change === null || Math.round(change * 10) === 0) return scale;
+  const max = formatLevel(LEVEL_MAX);
+  if (!hasChange(change)) return t('stats.profile.top.ofMax', { max });
   const arrow = change > 0 ? '▲' : '▼';
-  return `${scale} · ${arrow}${formatLevel(Math.abs(change))} this month`;
+  return t('stats.profile.top.change', { max, arrow, change: formatLevel(Math.abs(change)) });
+}
+
+/** N4b-5c: what VoiceOver reads for it, "of 10.0 · up 0.2 this month". */
+export function levelRightSpoken(change: number | null): string {
+  const max = formatLevel(LEVEL_MAX);
+  if (!hasChange(change)) return t('stats.profile.top.ofMax', { max });
+  const key = change > 0 ? 'stats.profile.top.changeUpLabel' : 'stats.profile.top.changeDownLabel';
+  return t(key, { max, change: formatLevel(Math.abs(change)) });
 }
 
 /** "2 G · 1 A", leaving out zeros; empty when both are zero. */
 export function goalsAssistsLabel(goals: number, assists: number): string {
-  return [goals > 0 ? `${goals} G` : null, assists > 0 ? `${assists} A` : null].filter(Boolean).join(' · ');
+  return [
+    goals > 0 ? t('stats.profile.recent.goals', { n: goals }) : null,
+    assists > 0 ? t('stats.profile.recent.assists', { n: assists }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 
 /** "Nuevo Campo · Sun": the venue and the weekday in Cyprus. */
@@ -170,22 +214,27 @@ export function recentGameWhere(g: Pick<ProfileRecentGame, 'venue_name' | 'kicko
   return [g.venue_name, day].filter(Boolean).join(' · ');
 }
 
-/** "Captain · Limassol" for a My teams row. */
+const ROLES = ['captain', 'player', 'substitute'];
+
+/** "Captain · Limassol" for a My teams row. N4b-5c: the role (glossary) and
+ *  the area in the language shown now; an unknown role as the server wrote it. */
 export function teamSubtitle(role: string, city: string | null): string {
-  const roleLabel = role ? role.charAt(0).toUpperCase() + role.slice(1) : null;
-  return [roleLabel, city].filter(Boolean).join(' · ');
+  const roleLabel = !role ? null : ROLES.includes(role) ? t(`profile.roles.${role}`) : role.charAt(0).toUpperCase() + role.slice(1);
+  const area = city ? cityName(city) : null;
+  if (roleLabel && area) return t('stats.profile.teams.roleCity', { role: roleLabel, city: area });
+  return roleLabel ?? area ?? '';
 }
 
 /** The season tiles in image 19's order. Showed up is "–" until 3 games count. */
 export function seasonTiles(s: ProfileSeason): { key: string; label: string; value: string }[] {
   return [
-    { key: 'games', label: 'Games', value: String(s.games) },
-    { key: 'goals', label: 'Goals', value: String(s.goals) },
-    { key: 'assists', label: 'Assists', value: String(s.assists) },
-    { key: 'rating', label: 'Avg rating', value: s.avgRating === null ? '–' : formatMatchRating(s.avgRating) },
-    { key: 'wins', label: 'Wins', value: String(s.wins) },
-    { key: 'motm', label: 'MOTM', value: String(s.motm) },
-    { key: 'totw', label: 'TOTW', value: String(s.totw) },
-    { key: 'showedUp', label: 'Showed up', value: s.showedUpPct === null ? '–' : `${s.showedUpPct}%` },
+    { key: 'games', label: t('profile.stats.games'), value: String(s.games) },
+    { key: 'goals', label: t('profile.stats.goals'), value: String(s.goals) },
+    { key: 'assists', label: t('match.assists'), value: String(s.assists) },
+    { key: 'rating', label: t('stats.profile.season.avgRating'), value: s.avgRating === null ? '–' : formatMatchRating(s.avgRating) },
+    { key: 'wins', label: t('stats.profile.season.wins'), value: String(s.wins) },
+    { key: 'motm', label: t('stats.profile.season.motm'), value: String(s.motm) },
+    { key: 'totw', label: t('stats.profile.season.totw'), value: String(s.totw) },
+    { key: 'showedUp', label: t('stats.profile.season.showedUp'), value: s.showedUpPct === null ? '–' : `${s.showedUpPct}%` },
   ];
 }

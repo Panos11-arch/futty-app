@@ -3,7 +3,7 @@ import type { PostgrestError } from '@supabase/supabase-js';
 import { tooYoungMessage } from '@/lib/age';
 import { FIXTURE_SCHEDULING_WINDOW_DAYS } from '@/lib/fixtures';
 import { t } from '@/lib/i18n';
-import { TEAM_NAME_TAKEN } from '@/lib/teams';
+import { teamNameTaken } from '@/lib/teams';
 
 /** N4b-5b: the codes supabase/teams.sql and supabase/leagues.sql raise whose
  *  words are in the words files (leagues.errors.league.<code>), read when
@@ -61,7 +61,7 @@ const PREMIUM_CODES = new Set(['squad_not_premium', 'premium_required_to_join_te
 export function describeLeagueError(error: PostgrestError) {
   const code = error.message;
   // R4e: a team name exists once in all of Futty.
-  if (code === 'team_name_taken') return TEAM_NAME_TAKEN;
+  if (code === 'team_name_taken') return teamNameTaken();
   if (code === 'too_young') return tooYoungMessage();
   if (PREMIUM_CODES.has(code)) return t(`premiumToPlay.errors.${code}`);
   if (!LEAGUE_ERROR_CODES.includes(code)) return error.message;

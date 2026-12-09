@@ -14,6 +14,7 @@ import { Button, Card, SkeletonBlock, SkeletonText, Text } from '@/components/ui
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import { cyprusDayTime } from '@/lib/booking-opposition';
+import { useTranslation } from '@/lib/i18n';
 import type { LoadState } from '@/lib/booking-search';
 import { wayLine } from '@/lib/booking-v2';
 import {
@@ -26,6 +27,7 @@ import {
   type OpponentOffer,
   type PayMode,
 } from '@/lib/match/opponent';
+import { formatLabel } from '@/lib/match/league-directory';
 import { makeStyles } from '@/lib/theme';
 
 export type OpponentOfferCardProps = {
@@ -50,6 +52,7 @@ export type OpponentOfferCardProps = {
 
 export function OpponentOfferCard(props: OpponentOfferCardProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state } = props;
   if (state.status === 'loading') {
     return (
@@ -70,10 +73,10 @@ export function OpponentOfferCard(props: OpponentOfferCardProps) {
           </Text>
           <View style={styles.actions}>
             <View style={styles.action}>
-              <Button label="Close" variant="secondary" onPress={props.onClose} fullWidth testID="opponent-offer-close" />
+              <Button label={t('ui.close')} variant="secondary" onPress={props.onClose} fullWidth testID="opponent-offer-close" />
             </View>
             <View style={styles.action}>
-              <Button label="Try again" onPress={props.onRetry} fullWidth testID="opponent-offer-retry" />
+              <Button label={t('stats.opponent.tryAgain')} onPress={props.onRetry} fullWidth testID="opponent-offer-retry" />
             </View>
           </View>
         </View>
@@ -85,8 +88,10 @@ export function OpponentOfferCard(props: OpponentOfferCardProps) {
 
 function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onPay, onOpenTeam, onClose }: OpponentOfferCardProps & { offer: OpponentOffer }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const ways = offer.my_side === 'b' ? sideBWays(offer) : [];
-  const [mode, setMode] = useState<PayMode | null>(ways.length === 1 ? ways[0].mode : null);
+  const oneWay = ways.length === 1;
+  const [mode, setMode] = useState<PayMode | null>(oneWay ? ways[0].mode : null);
   const other = offer.my_side === 'a' ? offer.team_b : offer.team_a;
   const within = offer.status === 'open' ? answerWithinText(offer.expires_at, now) : null;
   const share = offer.my_side === 'b' && mode === 'pay_all' && offer.your_share_all ? offer.your_share_all : offer.your_share;
@@ -98,17 +103,24 @@ function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onP
 
   const rows: { label: string; value: React.ReactNode; testID: string }[] = [
     {
-      label: 'Level',
-      value: `${levelText(offer.team_a.level, offer.team_a.provisional)} v ${levelText(offer.team_b.level, offer.team_b.provisional)}`,
+      label: t('stats.opponent.offer.level'),
+      value: t('stats.opponent.offer.versus', {
+        a: levelText(offer.team_a.level, offer.team_a.provisional),
+        b: levelText(offer.team_b.level, offer.team_b.provisional),
+      }),
       testID: 'opponent-offer-level',
     },
   ];
   if (offer.team_a.rank != null || offer.team_b.rank != null) {
-    rows.push({ label: `Power ranking (${offer.format})`, value: `${rank(offer.team_a)} v ${rank(offer.team_b)}`, testID: 'opponent-offer-rank' });
+    rows.push({
+      label: t('stats.opponent.offer.powerRanking', { format: formatLabel(offer.format) }),
+      value: t('stats.opponent.offer.versus', { a: rank(offer.team_a), b: rank(offer.team_b) }),
+      testID: 'opponent-offer-rank',
+    });
   }
   if (offer.other_form.length > 0) {
     rows.push({
-      label: `${other.name} form`,
+      label: t('stats.opponent.offer.form', { team: other.name }),
       value: (
         <View style={styles.form}>
           {offer.other_form.map((r, i) => (
@@ -119,19 +131,19 @@ function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onP
       testID: 'opponent-offer-form',
     });
   }
-  rows.push({ label: 'When', value: cyprusDayTime(offer.kickoff_at), testID: 'opponent-offer-when' });
+  rows.push({ label: t('stats.opponent.offer.when'), value: cyprusDayTime(offer.kickoff_at), testID: 'opponent-offer-when' });
   rows.push({
-    label: 'Where',
-    value: [offer.venue_name, ...offer.pitch_names, offer.format].filter(Boolean).join(' · '),
+    label: t('stats.opponent.offer.where'),
+    value: [offer.venue_name, ...offer.pitch_names, formatLabel(offer.format)].filter(Boolean).join(' · '),
     testID: 'opponent-offer-where',
   });
-  rows.push({ label: 'Your share', value: shareText(share), testID: 'opponent-offer-share' });
+  rows.push({ label: t('stats.opponent.offer.yourShare'), value: shareText(share), testID: 'opponent-offer-share' });
 
   return (
     <Card padded={false} style={styles.card} testID="opponent-offer-card">
       <View style={styles.header}>
         <Text variant="callout" style={styles.kicker} accessibilityRole="header">
-          {"YOU'VE BEEN MATCHED"}
+          {t('stats.opponent.offer.kicker')}
         </Text>
         {within ? (
           <Text variant="callout" tone="onNightMuted" testID="opponent-offer-within">
@@ -141,7 +153,7 @@ function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onP
         <View style={styles.teams}>
           <TeamButton team={offer.team_a} onPress={onOpenTeam} testID="opponent-offer-team-a" />
           <Text variant="title" tone="onNight">
-            v
+            {t('stats.opponent.offer.v')}
           </Text>
           <TeamButton team={offer.team_b} onPress={onOpenTeam} testID="opponent-offer-team-b" />
         </View>
@@ -170,7 +182,7 @@ function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onP
                 title={w.title}
                 line={wayLine('half', w.mode === 'pay_all' ? 'pay_all' : 'pay_for_myself', offer.losers_pay)}
                 selected={mode === w.mode}
-                locked={ways.length === 1}
+                locked={oneWay}
                 onPress={() => setMode(w.mode)}
                 testID={w.testID}
               />
@@ -187,11 +199,11 @@ function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onP
         {canAnswer ? (
           <View style={styles.actions}>
             <View style={styles.action}>
-              <Button label="Decline" variant="secondary" onPress={onDecline} disabled={busy} fullWidth testID="opponent-offer-decline" />
+              <Button label={t('stats.opponent.offer.decline')} variant="secondary" onPress={onDecline} disabled={busy} fullWidth testID="opponent-offer-decline" />
             </View>
             <View style={styles.action}>
               <Button
-                label={offer.my_side === 'b' ? sideBAcceptLabel(offer) : 'Accept'}
+                label={offer.my_side === 'b' ? sideBAcceptLabel(offer) : t('stats.opponent.offer.accept')}
                 onPress={() => onAccept(offer.my_side === 'b' ? (mode ?? undefined) : undefined)}
                 disabled={busy || (offer.my_side === 'b' && mode === null)}
                 loading={busy}
@@ -201,28 +213,28 @@ function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onP
             </View>
           </View>
         ) : payNow ? (
-          <Button label="Pay now" onPress={onPay} loading={busy} disabled={busy} fullWidth testID="opponent-offer-pay" />
+          <Button label={t('stats.opponent.offer.payNow')} onPress={onPay} loading={busy} disabled={busy} fullWidth testID="opponent-offer-pay" />
         ) : closed ? (
           <>
             <Text variant="callout" tone="danger" testID="opponent-offer-closed">
-              This offer has closed.
+              {t('stats.opponent.offer.closed')}
             </Text>
-            <Button label="Close" variant="secondary" onPress={onClose} fullWidth testID="opponent-offer-close" />
+            <Button label={t('ui.close')} variant="secondary" onPress={onClose} fullWidth testID="opponent-offer-close" />
           </>
         ) : (
           <>
             {waiting || accepted ? (
               <Text variant="headline" testID="opponent-offer-waiting">
-                You accepted
+                {t('stats.opponent.offer.youAccepted')}
               </Text>
             ) : null}
-            <Button label="Close" variant="secondary" onPress={onClose} fullWidth testID="opponent-offer-close" />
+            <Button label={t('ui.close')} variant="secondary" onPress={onClose} fullWidth testID="opponent-offer-close" />
           </>
         )}
 
         {!closed && !payNow ? (
           <Text variant="callout" tone="inkMuted" style={styles.centred}>
-            Both captains must accept
+            {t('stats.opponent.offer.bothCaptains')}
           </Text>
         ) : null}
       </View>
@@ -232,11 +244,12 @@ function OfferReady({ offer, now, busy, error, waiting, onDecline, onAccept, onP
 
 function TeamButton({ team, onPress, testID }: { team: OfferTeam; onPress: (id: string) => void; testID: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Open ${team.name}`}
+      accessibilityLabel={t('stats.opponent.offer.openTeamLabel', { name: team.name })}
       onPress={() => onPress(team.id)}
       style={styles.team}>
       <TeamBadge name={team.name} kitColour={team.kit_colour} size={64} />

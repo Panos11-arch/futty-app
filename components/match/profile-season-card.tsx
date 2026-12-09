@@ -15,11 +15,11 @@ import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { StatRing, type StatRingTone } from '@/components/ui/stat-ring';
 import { Text, useToneColour } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
+import { formatLabel } from '@/lib/match/league-directory';
 import { seasonTiles, type ProfileSeason } from '@/lib/match/profile-summary-api';
 import type { Loadable } from '@/lib/match/use-match-result';
 import { makeStyles } from '@/lib/theme';
-
-export const ALL_FORMATS = 'All formats';
 
 export type ProfileSeasonCardProps = {
   state: Loadable<{ season: ProfileSeason }>;
@@ -50,7 +50,9 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
   const styles = useStyles();
   const [picking, setPicking] = useState(false);
   const chevron = useToneColour('inkMuted');
-  const shown = format ?? ALL_FORMATS;
+  const { t } = useTranslation();
+  const allFormats = t('stats.profile.season.allFormats');
+  const shown = format ? formatLabel(format) : allFormats;
 
   const choose = (next: string | null) => {
     setPicking(false);
@@ -61,13 +63,13 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
     <View style={styles.card} testID="profile-season">
       <View style={styles.header}>
         <Text variant="headline" accessibilityRole="header">
-          This season
+          {t('friends.sheet.thisSeason')}
         </Text>
         {formats.length > 0 ? (
           <Pressable
             testID="profile-season-format"
             accessibilityRole="button"
-            accessibilityLabel={`${shown}, change format`}
+            accessibilityLabel={t('stats.profile.season.changeFormatLabel', { format: shown })}
             hitSlop={slopTo44(controlSize.chip)}
             onPress={() => setPicking(true)}
             style={({ pressed }) => [styles.picker, pressed && styles.pressed]}>
@@ -89,7 +91,7 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
           ))}
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message="This season couldn’t load." action={{ label: 'Try again', onPress: onRetry }} />
+        <Banner tone="danger" message={t('stats.profile.season.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
       ) : (
         <View style={styles.grid}>
           {seasonTiles(state.season).map((t) => (
@@ -105,12 +107,12 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
         </View>
       )}
 
-      <Sheet visible={picking} onClose={() => setPicking(false)} title="Format">
+      <Sheet visible={picking} onClose={() => setPicking(false)} title={t('leagues.events.format')}>
         {[null, ...formats].map((f) => (
           <ListRow
             key={f ?? 'all'}
             testID={`profile-season-format-${f ?? 'all'}`}
-            title={f ?? ALL_FORMATS}
+            title={f ? formatLabel(f) : allFormats}
             accessibilityRole="radio"
             accessibilityState={{ selected: f === format }}
             trailing={f === format ? <IconSymbol name="checkmark" size={ICON.small} color={chevron} /> : undefined}

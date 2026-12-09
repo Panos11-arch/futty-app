@@ -9,6 +9,8 @@ import { Chip, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { PITCH_FORMATS } from '@/lib/booking';
 import { TIME_PRESETS, type TimeWindow } from '@/lib/booking-search';
+import { useTranslation } from '@/lib/i18n';
+import { areaLabel, formatLabel } from '@/lib/match/league-directory';
 import { hhmm, ISO_DAYS, type LookingForGames, type LookingForGamesInput } from '@/lib/match/opponent';
 import { makeStyles } from '@/lib/theme';
 
@@ -34,6 +36,7 @@ const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x
 
 export function LookingForGamesSheet({ visible, onClose, saved, cities, venues, saving, error, onSave }: LookingForGamesSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const [formats, setFormats] = useState<string[]>([]);
   const [places, setPlaces] = useState<string[]>([]);
@@ -56,9 +59,9 @@ export function LookingForGamesSheet({ visible, onClose, saved, cities, venues, 
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Looking for games"
+      title={t('stats.opponent.looking.title')}
       primaryAction={{
-        label: 'Save',
+        label: t('stats.opponent.looking.save'),
         loading: saving,
         disabled: saving,
         testID: 'team-looking-for-games-save',
@@ -74,33 +77,33 @@ export function LookingForGamesSheet({ visible, onClose, saved, cities, venues, 
           }),
       }}>
       <ScrollView style={{ maxHeight: height * SHEET_SHARE }} contentContainerStyle={styles.sections}>
-        <Section title="Formats">
+        <Section title={t('stats.opponent.looking.formats')}>
           {PITCH_FORMATS.map((f) => (
-            <Chip key={f} label={f} selected={formats.includes(f)} onPress={() => setFormats((l) => toggle(l, f))} testID={`team-looking-format-${f}`} />
+            <Chip key={f} label={formatLabel(f)} selected={formats.includes(f)} onPress={() => setFormats((l) => toggle(l, f))} testID={`team-looking-format-${f}`} />
           ))}
         </Section>
         {cities.length > 0 ? (
-          <Section title="Cities">
+          <Section title={t('stats.opponent.looking.cities')}>
             {cities.map((c) => (
-              <Chip key={c} label={c} selected={places.includes(c)} onPress={() => setPlaces((l) => toggle(l, c))} testID={`team-looking-city-${c}`} />
+              <Chip key={c} label={areaLabel(c)} selected={places.includes(c)} onPress={() => setPlaces((l) => toggle(l, c))} testID={`team-looking-city-${c}`} />
             ))}
           </Section>
         ) : null}
         {venues.length > 0 ? (
-          <Section title="Venues">
+          <Section title={t('stats.opponent.looking.venues')}>
             {venues.map((v) => (
               <Chip key={v.id} label={v.name} selected={venueIds.includes(v.id)} onPress={() => setVenueIds((l) => toggle(l, v.id))} testID={`team-looking-venue-${v.id}`} />
             ))}
           </Section>
         ) : null}
-        <Section title="Days">
+        <Section title={t('stats.opponent.looking.days')}>
           {ISO_DAYS.map((d) => (
             <Chip key={d.day} label={d.label} selected={days.includes(d.day)} onPress={() => setDays((l) => toggle(l, d.day))} testID={`team-looking-day-${d.day}`} />
           ))}
         </Section>
         <View style={styles.section}>
           <Text variant="headline" accessibilityRole="header">
-            Time
+            {t('stats.opponent.looking.time')}
           </Text>
           <TimeWindowPicker value={time} onChange={setTime} />
         </View>

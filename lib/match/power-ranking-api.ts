@@ -5,6 +5,7 @@
 // rounds them. Nothing here computes a ranking.
 import { formatScore } from '@/lib/match/score-format';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
 import { formatDecimal } from '@/lib/i18n/format';
 
 export type PowerResult = 'W' | 'D' | 'L';
@@ -88,38 +89,46 @@ export type RankMove = { direction: 'up' | 'down' | 'none'; label: string; spoke
 /** ▲2, ▼1, or – for no change or new to the list. */
 export function rankMove(change: number | null): RankMove {
   if (change == null || change === 0) {
-    return { direction: 'none', label: '–', spoken: change == null ? 'new' : 'no change' };
+    return { direction: 'none', label: '–', spoken: change == null ? t('stats.rankings.power.moveNew') : t('stats.rankings.power.moveNone') };
   }
   const n = Math.abs(change);
   return change > 0
-    ? { direction: 'up', label: `▲${n}`, spoken: `up ${n}` }
-    : { direction: 'down', label: `▼${n}`, spoken: `down ${n}` };
+    ? { direction: 'up', label: `▲${n}`, spoken: t('stats.rankings.power.moveUp', { n }) }
+    : { direction: 'down', label: `▼${n}`, spoken: t('stats.rankings.power.moveDown', { n }) };
 }
 
-const CATEGORY_LABELS: Record<string, string> = {
-  non_league: 'Non-league',
-  league: 'League',
-  tournament_group: 'Tournament',
-  tournament_knockout: 'Knockout',
-};
-
-/** The match type as the breakdown names it. */
+/** The match type as the breakdown names it (N4b-5c: in the language shown now). */
 export function categoryLabel(category: string): string {
-  return CATEGORY_LABELS[category] ?? 'Match';
+  if (category === 'non_league') return t('stats.rankings.power.categories.nonLeague');
+  if (category === 'league') return t('stats.rankings.power.categories.league');
+  if (category === 'tournament_group') return t('stats.rankings.power.categories.tournament');
+  if (category === 'tournament_knockout') return t('stats.rankings.power.categories.knockout');
+  return t('stats.rankings.power.categories.match');
 }
 
 /** "Beat Limassol Lions 3 : 2 · League", "Lost to …", "Drew with …". */
 export function breakdownLine(g: Pick<PowerRankingGame, 'result' | 'opponent_name' | 'goals_for' | 'goals_against' | 'category'>): string {
-  const verb = g.result === 'W' ? 'Beat' : g.result === 'L' ? 'Lost to' : 'Drew with';
-  return `${verb} ${g.opponent_name} ${formatScore(g.goals_for, g.goals_against)} · ${categoryLabel(g.category)}`;
+  const values = { opponent: g.opponent_name, score: formatScore(g.goals_for, g.goals_against), category: categoryLabel(g.category) };
+  if (g.result === 'W') return t('stats.rankings.power.beat', values);
+  if (g.result === 'L') return t('stats.rankings.power.lostTo', values);
+  return t('stats.rankings.power.drewWith', values);
 }
 
 /** "Expected to win 48% of the time". */
 export function expectedLine(expected: number): string {
-  return `Expected to win ${Math.round(Number(expected) * 100)}% of the time`;
+  return t('stats.rankings.power.expected', { pct: Math.round(Number(expected) * 100) });
 }
 
 /** "won", "drew", "lost": a result as a screen reader says it. */
 export function spokenResult(result: PowerResult): string {
-  return result === 'W' ? 'won' : result === 'L' ? 'lost' : 'drew';
+  if (result === 'W') return t('stats.rankings.power.spoken.won');
+  if (result === 'L') return t('stats.rankings.power.spoken.lost');
+  return t('stats.rankings.power.spoken.drew');
+}
+
+/** The result's letter on a form badge: W, D, L; Greek Ν, Ι, Η (5b's standings letters). */
+export function resultLetter(result: PowerResult): string {
+  if (result === 'W') return t('leagues.standings.columns.won');
+  if (result === 'L') return t('leagues.standings.columns.lost');
+  return t('leagues.standings.columns.drawn');
 }

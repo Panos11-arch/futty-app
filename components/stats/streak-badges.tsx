@@ -6,14 +6,16 @@ import { StyleSheet, View } from 'react-native';
 import { StreakBadgeArt } from '@/components/stats/streak-badge-art';
 import { SectionHeader } from '@/components/ui/section-header';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { usePlayerStreakBadges } from '@/lib/stats/use-streak';
 import type { PlayerStreakBadges } from '@/lib/stats/streaks';
 
 export function StreakBadgesView({ badges }: { badges: PlayerStreakBadges | null }) {
+  const { t } = useTranslation();
   if (!badges || badges.badges.length === 0) return null;
   return (
     <View style={styles.section} testID="player-streak-badges">
-      <SectionHeader title="Streak badges" />
+      <SectionHeader title={t('notifications.types.streak_badge')} />
       <View style={styles.badges}>
         {badges.badges.map((b) => (
           <StreakBadgeArt

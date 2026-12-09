@@ -1,10 +1,10 @@
 // N4b-5d: Team of the Week, its share sheet, the Player of the week card
 // and the ad's label on a Greek phone, light and dark, at 100% and 200%.
-// Our own words are Greek. The captions, slot names, stat lines and week
-// range come from lib/match/stats-api.ts (N4b-5c) and the card artwork from
-// lib/match/share-card.ts (N4b-5a), so they stay English until those steps:
-// this test checks only the words this step moved. English is pinned by
-// components/match/*.test.tsx and components/ads/ad-banner.test.tsx.
+// Our own words are Greek. Since N4b-5c, so are the captions, slot names,
+// stat lines, week range and Player of the week line from
+// lib/match/stats-api.ts; the card artwork comes from lib/match/share-card.ts
+// (N4b-5a). English is pinned by components/match/*.test.tsx,
+// lib/match/stats-api.test.ts and components/ads/ad-banner.test.tsx.
 import { fireEvent, screen } from '@testing-library/react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
@@ -53,9 +53,9 @@ jest.mock('@/lib/match/share-card', () => ({
 }));
 
 const GREEK = /[Ͱ-Ͽ]/;
-/** The words this step moved (stats-api's captions aside). */
+/** The words this step moved, and stats-api's (N4b-5c). */
 const ENGLISH =
-  /\b(Try again|No team|Couldn’t|Previous week|Next week|Player of the week|rating|Share|Get Premium|See plans|See Power|No eligible|Team:|Area:|I made|Advertisement)\b/;
+  /\b(Try again|No team|Couldn’t|Previous week|Next week|Player of the week|rating|Share|Get Premium|See plans|See Power|No eligible|Team:|Area:|I made|Advertisement|General|League|non-league games|league games|Goalkeeper|Defence|Midfield|Striker|games?|goals?|assists?|clean sheets?|Nov|\d+-a-side|\d+ [GA])\b/;
 
 type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
 function words(): string[] {
@@ -129,6 +129,8 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
     expect(screen.getByLabelText('Επόμενη εβδομάδα')).toBeTruthy();
     expect(screen.getByLabelText('Περιοχή: Limassol')).toBeTruthy();
     expect(screen.getByText('Panos Alepis')).toBeTruthy();
+    // N4b-5c: stats-api's week range, caption, kind, slot names and stat line.
+    expectGreek(['16–22 Νοε', '7x7', 'αγώνες εκτός πρωταθλήματος', 'Γενική', 'Επίθεση', '4 Γκ · 1 Ασ', 'Τέρμα', 'Άμυνα', 'Κέντρο']);
   });
 
   it('errors and empty weeks', async () => {
@@ -157,7 +159,7 @@ describe.each(CASES)('Team of the Week in Greek, %s, %s', (scheme, _label, slide
 
   it('the Player of the week card', async () => {
     await show(<PlayerOfTheWeekCard player={potw} />, scheme, slider, phone);
-    expectGreek(['Αστέρι της εβδομάδας', 'Panos Alepis']);
+    expectGreek(['Αστέρι της εβδομάδας', 'Panos Alepis', '2 αγώνες · 4 γκολ, 1 ασίστ']);
     expect(words().some((w) => w.startsWith('Αστέρι της εβδομάδας: Panos Alepis, ') && w.endsWith(', βαθμολογία 8,9'))).toBe(true);
   });
 

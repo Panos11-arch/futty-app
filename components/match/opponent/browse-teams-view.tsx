@@ -15,6 +15,7 @@ import { MIN_TOUCH } from '@/components/ui/foundation';
 import { radius, space } from '@/constants/futty-theme';
 import type { TeamResult } from '@/lib/booking-opposition';
 import type { LoadState } from '@/lib/booking-search';
+import { useTranslation } from '@/lib/i18n';
 import { keyboardListProps, searchInputProps } from '@/lib/keyboard';
 import { useSearchSuggestions } from '@/lib/search-suggestions';
 import { browseFiltersLabel, lookingTeamLine, type BrowseFilters, type LookingTeam } from '@/lib/match/opponent';
@@ -39,6 +40,7 @@ const filtersSet = (f: BrowseFilters) => Object.values(f).some((v) => v != null)
 
 export function BrowseTeamsView(props: BrowseTeamsViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { teams, filters } = props;
   const [query, setQuery] = useState('');
   const list = useSuggestionsOpen();
@@ -58,8 +60,8 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
         <TextField
           testID="browse-teams-search"
           variant="search"
-          label="Search teams"
-          placeholder="Search teams"
+          label={t('stats.opponent.browse.search')}
+          placeholder={t('stats.opponent.browse.search')}
           value={query}
           onChangeText={(text) => {
             setQuery(text);
@@ -94,7 +96,7 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
         </View>
       ) : teams.status === 'error' ? (
         <View style={styles.fill} testID="browse-teams-error">
-          <EmptyState icon="exclamationmark.circle.fill" message={teams.message} action={{ label: 'Try again', onPress: props.onRetry }} />
+          <EmptyState icon="exclamationmark.circle.fill" message={teams.message} action={{ label: t('stats.opponent.tryAgain'), onPress: props.onRetry }} />
         </View>
       ) : (
         <FlatList
@@ -108,11 +110,11 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
             <View testID="browse-teams-empty" style={styles.fill}>
               <EmptyState
                 icon="person.2.fill"
-                message="No team is looking for games."
+                message={t('stats.opponent.browse.empty')}
                 action={
                   filtersSet(filters)
-                    ? { label: 'Clear filters', onPress: props.onClearFilters }
-                    : { label: 'Refresh', onPress: props.onRetry }
+                    ? { label: t('leagues.events.clearFilters'), onPress: props.onClearFilters }
+                    : { label: t('stats.opponent.browse.refresh'), onPress: props.onRetry }
                 }
               />
             </View>
@@ -121,7 +123,7 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
             <Pressable
               testID="browse-teams-row"
               accessibilityRole="button"
-              accessibilityLabel={`${item.name}. ${lookingTeamLine(item)}`}
+              accessibilityLabel={t('stats.opponent.browse.rowLabel', { name: item.name, facts: lookingTeamLine(item) })}
               onPress={() => props.onOpenTeam(item)}
               style={styles.row}>
               <TeamBadge name={item.name} kitColour={item.kit_colour} size={44} />
@@ -142,7 +144,7 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
               </View>
               {props.challenged.has(item.team_id) ? (
                 <Text variant="callout" tone="inkMuted" testID="browse-teams-challenged">
-                  Challenged
+                  {t('stats.opponent.browse.challenged')}
                 </Text>
               ) : item.rank != null ? (
                 <Text variant="headline" tabular>{`#${item.rank}`}</Text>

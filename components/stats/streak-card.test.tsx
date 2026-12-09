@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 
-import { GO_PREMIUM_BADGES, StreakCard, StreakCardView } from '@/components/stats/streak-card';
+import { StreakCard, StreakCardView } from '@/components/stats/streak-card';
 import { DISABLED_OPACITY } from '@/components/ui/foundation';
 import type { MyStreak, StreakBadgeLevel } from '@/lib/stats/streaks';
 
@@ -82,7 +82,7 @@ describe('StreakCardView', () => {
     }
     expect(screen.getByLabelText('Platinum streak badge, 12 weeks in a row')).toBeTruthy();
     expect(screen.getByLabelText('Champion streak badge, 30 weeks in a row')).toBeTruthy();
-    expect(screen.queryByText(GO_PREMIUM_BADGES)).toBeNull();
+    expect(screen.queryByText('Go Premium to unlock streak badges')).toBeNull();
   });
 
   it('basic: earned badges greyed, with "Go Premium to unlock streak badges"', async () => {
@@ -93,8 +93,8 @@ describe('StreakCardView', () => {
     expect(art('silver', 'greyed')).toBeTruthy();
     expect(opacity('streak-badge-bronze-greyed')).toBeUndefined();
     expect(screen.getByLabelText('Bronze streak badge, earned, shown in colour with Premium')).toBeTruthy();
-    expect(screen.getByText(GO_PREMIUM_BADGES)).toBeTruthy();
-    fireEvent.press(screen.getByText(GO_PREMIUM_BADGES));
+    expect(screen.getByText('Go Premium to unlock streak badges')).toBeTruthy();
+    fireEvent.press(screen.getByText('Go Premium to unlock streak badges'));
     expect(mockPush).toHaveBeenCalled();
   });
 
@@ -119,7 +119,7 @@ describe('StreakCardView', () => {
       expect(art(b, 'greyed')).toBeTruthy();
     }
     expect(screen.queryByTestId(/^streak-badge-art-.*-colour$/)).toBeNull();
-    expect(screen.getByText(GO_PREMIUM_BADGES)).toBeTruthy();
+    expect(screen.getByText('Go Premium to unlock streak badges')).toBeTruthy();
   });
 
   it('every player sees their streak, Premium or not', async () => {
@@ -146,7 +146,7 @@ describe('StreakCard', () => {
     await render(<StreakCard />);
     mockFocusEffects.forEach((effect) => effect());
     expect(mockReload).toHaveBeenCalled();
-    fireEvent.press(screen.getByText(GO_PREMIUM_BADGES));
+    fireEvent.press(screen.getByText('Go Premium to unlock streak badges'));
     expect(mockPush).toHaveBeenCalledWith('/account/premium');
   });
 });

@@ -10,6 +10,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ListRow } from '@/components/ui/list-row';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import type { NamedTeammate } from '@/lib/match/use-profile-matches';
 
 export type TeammatesState =
@@ -17,10 +19,12 @@ export type TeammatesState =
   | { status: 'error'; message?: string }
   | { status: 'ready'; teammates: NamedTeammate[] };
 
-const together = (n: number) => (n === 1 ? '1 game together' : `${n} games together`);
+/** "3 games together", in the language shown now (N4b-5c). */
+const together = (n: number) => tCount('stats.profile.people.together', n);
 
 export function TeammatesList({ state, onRetry }: { state: TeammatesState; onRetry: () => void }) {
   const openPlayer = useOpenPlayer();
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return (
       <Card>
@@ -31,23 +35,23 @@ export function TeammatesList({ state, onRetry }: { state: TeammatesState; onRet
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message="Couldn’t load your teammates." action={{ label: 'Try again', onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.profile.people.teammatesLoadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />;
   }
   if (state.teammates.length === 0) {
-    return <EmptyState icon="person.2.fill" message="Play a confirmed match to see teammates" />;
+    return <EmptyState icon="person.2.fill" message={t('stats.profile.people.teammatesEmpty')} />;
   }
   return (
     <View style={styles.list}>
-      {state.teammates.map((t) => (
+      {state.teammates.map((mate) => (
         <ListRow
-          key={t.teammate_profile_id}
+          key={mate.teammate_profile_id}
           variant="pill"
           testID="teammate-row"
-          title={t.name}
-          subtitle={together(t.matches_together)}
-          leading={{ avatar: { name: t.name, kit: t.kit } }}
+          title={mate.name}
+          subtitle={together(mate.matches_together)}
+          leading={{ avatar: { name: mate.name, kit: mate.kit } }}
           chevron
-          onPress={() => openPlayer(t.teammate_profile_id)}
+          onPress={() => openPlayer(mate.teammate_profile_id)}
         />
       ))}
     </View>

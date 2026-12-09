@@ -13,6 +13,7 @@ import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 /** A competition's badge circle: night with green letters in lists, green
@@ -43,12 +44,13 @@ export function CompetitionBadge({ label, tone = 'night', size = 'regular' }: { 
 /** The back pill on a night hero: "‹ Leagues". */
 export function HeroBack({ label, onPress, testID }: { label: string; onPress: () => void; testID?: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`Back to ${label}`}
+      accessibilityLabel={t('stats.profile.hero.backLabel', { label })}
       hitSlop={(MIN_TOUCH - controlSize.chip) / 2}
       onPress={onPress}
       style={({ pressed }) => [styles.back, pressed && styles.pressed]}>

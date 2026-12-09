@@ -15,10 +15,19 @@ import { ChoiceRow } from '@/components/booking/book-search/choice-row';
 import type { PlayAsTeam } from '@/lib/booking-opposition';
 import type { PublishableBooking } from '@/lib/booking-posts';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
+import { t as tNow, useTranslation } from '@/lib/i18n';
+import { formatLabel } from '@/lib/match/league-directory';
 import type { OpponentRequest } from '@/lib/match/opponent';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-export const NONE_LEFT_LINE = 'Still looking for a team at your level.';
+/** N4b-5c: the "none left" line, in the language shown now. */
+export function noneLeftLine(): string {
+  return tNow('stats.opponent.find.noneLeft');
+}
+
+/** The line as it was when the app started (tests/opponent pins its English);
+ *  the screen shows noneLeftLine(), read when shown. */
+export const NONE_LEFT_LINE = noneLeftLine();
 
 export type FindOpponentViewProps = {
   bookings: LoadState<PublishableBooking[]>;
@@ -61,15 +70,16 @@ export type FindOpponentViewProps = {
 };
 
 const bookingTitle = (b: PublishableBooking) => slotLabel(b.booking_day, b.start_time, b.end_time);
-const bookingSubtitle = (b: PublishableBooking) => [b.venue_name, b.pitch_label, b.format].filter(Boolean).join(' · ');
+const bookingSubtitle = (b: PublishableBooking) => [b.venue_name, b.pitch_label, formatLabel(b.format)].filter(Boolean).join(' · ');
 /** The selected booking's facts, one pill each: "Thu 3 Dec", "17:30–18:30",
  *  the venue, the pitch and the format. */
 const bookingFacts = (b: PublishableBooking) =>
-  [...bookingTitle(b).split(' · '), b.venue_name, b.pitch_label, b.format].filter((f): f is string => Boolean(f));
+  [...bookingTitle(b).split(' · '), b.venue_name, b.pitch_label, formatLabel(b.format)].filter((f): f is string => Boolean(f));
 
 export function FindOpponentView(props: FindOpponentViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const { bookings, selected, selectedId } = props;
 
   if (!selectedId && bookings.status === 'loading') {
@@ -86,14 +96,14 @@ export function FindOpponentView(props: FindOpponentViewProps) {
   if (!selectedId && bookings.status === 'error') {
     return (
       <View style={styles.screen} testID="find-opponent-error">
-        <EmptyState icon="exclamationmark.circle.fill" message={bookings.message} action={{ label: 'Try again', onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={bookings.message} action={{ label: t('stats.opponent.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
   if (!selectedId && bookings.status === 'ready' && bookings.data.length === 0) {
     return (
       <View style={styles.screen} testID="find-opponent-empty">
-        <EmptyState icon="calendar" message="No half pitch needs an opponent." action={{ label: 'Book a pitch', onPress: props.onBook }} />
+        <EmptyState icon="calendar" message={t('stats.opponent.noBooking')} action={{ label: t('nav.titles.book'), onPress: props.onBook }} />
       </View>
     );
   }
@@ -108,7 +118,7 @@ export function FindOpponentView(props: FindOpponentViewProps) {
           refreshControl={<RefreshControl refreshing={props.refreshing} onRefresh={props.onRefresh} />}
           ListHeaderComponent={
             <Text variant="title" accessibilityRole="header">
-              Pick a booking
+              {t('stats.opponent.find.pickBooking')}
             </Text>
           }
           renderItem={({ item }) => (
@@ -145,7 +155,7 @@ export function FindOpponentView(props: FindOpponentViewProps) {
             <View
               testID="find-opponent-booking-facts"
               accessible
-              accessibilityLabel={[bookingTitle(selected), selected.venue_name, selected.pitch_label, selected.format]
+              accessibilityLabel={[bookingTitle(selected), selected.venue_name, selected.pitch_label, formatLabel(selected.format)]
                 .filter(Boolean)
                 .join(', ')}
               style={[styles.grow, styles.row]}>
@@ -158,7 +168,7 @@ export function FindOpponentView(props: FindOpponentViewProps) {
               ))}
             </View>
             {props.canChange ? (
-              <Button label="Change" variant="secondary" size="sm" onPress={props.onChange} testID="find-opponent-change" />
+              <Button label={t('stats.opponent.find.change')} variant="secondary" size="sm" onPress={props.onChange} testID="find-opponent-change" />
             ) : null}
           </View>
         ) : null}
@@ -178,6 +188,7 @@ export function FindOpponentView(props: FindOpponentViewProps) {
 function SearchingHero({ format }: { format: string | null }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <View testID="find-opponent-searching" style={styles.hero}>
       <View style={styles.rings} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
@@ -188,11 +199,11 @@ function SearchingHero({ format }: { format: string | null }) {
         </View>
       </View>
       <Text variant="display" tone="onNight" accessibilityRole="header" accessibilityLiveRegion="polite">
-        Searching
+        {t('stats.opponent.find.searching')}
       </Text>
       {format ? (
         <FactRow>
-          <FactPill onNight label={format} />
+          <FactPill onNight label={formatLabel(format)} />
         </FactRow>
       ) : null}
     </View>
@@ -201,6 +212,7 @@ function SearchingHero({ format }: { format: string | null }) {
 
 function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStart, onMakeTeam }: FindOpponentViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (!playAs || playAs.status === 'loading') return <SkeletonBlock width="100%" height={96} />;
   if (playAs.status === 'error') {
     return (
@@ -215,11 +227,11 @@ function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStar
     return (
       <View style={styles.group}>
         <Text variant="callout" tone="danger" testID="find-opponent-play-as-none">
-          Captain a team first to find an opponent.
+          {t('stats.opponent.find.captainFirst')}
         </Text>
         {onMakeTeam ? (
           <View style={styles.row}>
-            <Button label="Make a team" icon="plus" onPress={onMakeTeam} testID="find-opponent-make-team" />
+            <Button label={t('leagues.register.makeTeam')} icon="plus" onPress={onMakeTeam} testID="find-opponent-make-team" />
           </View>
         ) : null}
       </View>
@@ -227,7 +239,7 @@ function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStar
   }
   return (
     <View style={styles.group} testID="find-opponent-play-as">
-      <SectionHeader title="Play as" />
+      <SectionHeader title={t('stats.opponent.playAs')} />
       <View style={styles.card}>
         {playAs.data.map((t) => (
           <ChoiceRow
@@ -241,7 +253,7 @@ function PlayAsPicker({ playAs, playAsTeamId, busy, onSelectPlayAs, onPlayAsStar
         ))}
       </View>
       <Button
-        label="Find opponent"
+        label={t('stats.opponent.find.findOpponent')}
         size="lg"
         onPress={onPlayAsStart}
         loading={busy}
@@ -267,6 +279,7 @@ function SearchState({
   onOpenBooking,
 }: FindOpponentViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (!status || status.status === 'loading') {
     return <SkeletonBlock width="100%" height={96} />;
   }
@@ -277,7 +290,7 @@ function SearchState({
           {status.message}
         </Text>
         <View style={styles.row}>
-          <Button label="Try again" variant="secondary" onPress={onRetry} testID="find-opponent-retry" />
+          <Button label={t('stats.opponent.tryAgain')} variant="secondary" onPress={onRetry} testID="find-opponent-retry" />
         </View>
       </View>
     );
@@ -286,7 +299,7 @@ function SearchState({
   // PR 290: an open search can be stopped, until side B agrees (and pays).
   const stop = (
     <View style={styles.center}>
-      <Button label="Stop looking" variant="plain" onPress={onStop} disabled={busy} testID="find-opponent-stop" />
+      <Button label={t('stats.opponent.find.stopLooking')} variant="plain" onPress={onStop} disabled={busy} testID="find-opponent-stop" />
     </View>
   );
   switch (request.status) {
@@ -298,7 +311,7 @@ function SearchState({
         <View style={styles.group}>
           <ListRow
             variant="pill"
-            title="Offer out"
+            title={t('stats.opponent.find.offerOut')}
             leading={{ icon: 'paperplane.fill' }}
             chevron
             onPress={() => (request.offer_id ? onOpenOffer(request.offer_id) : undefined)}
@@ -311,16 +324,16 @@ function SearchState({
       return (
         <View style={styles.group} testID="find-opponent-none-left">
           <View style={styles.row}>
-            <StatusPill label={NONE_LEFT_LINE} tone="warning" testID="find-opponent-none-left-line" />
+            <StatusPill label={noneLeftLine()} tone="warning" testID="find-opponent-none-left-line" />
           </View>
           <View style={styles.row}>
             {posted ? (
-              <StatusPill label="Posted publicly" tone="positive" testID="find-opponent-posted" />
+              <StatusPill label={t('stats.opponent.find.posted')} tone="positive" testID="find-opponent-posted" />
             ) : (
-              <Button label="Post it publicly" icon="paperplane.fill" onPress={onPost} disabled={busy} testID="find-opponent-post" />
+              <Button label={t('stats.opponent.find.post')} icon="paperplane.fill" onPress={onPost} disabled={busy} testID="find-opponent-post" />
             )}
             {(request.level_band ?? 1) < 2 ? (
-              <Button label="Widen to ±2" variant="secondary" onPress={onWiden} disabled={busy} testID="find-opponent-widen" />
+              <Button label={t('stats.opponent.find.widen')} variant="secondary" onPress={onWiden} disabled={busy} testID="find-opponent-widen" />
             ) : null}
           </View>
           {stop}
@@ -330,9 +343,9 @@ function SearchState({
       return (
         <View style={styles.group} testID="find-opponent-matched">
           <View style={styles.row}>
-            <StatusPill label="Opponent found" tone="positive" />
+            <StatusPill label={t('stats.opponent.find.opponentFound')} tone="positive" />
           </View>
-          <Button label="Open booking" size="lg" onPress={() => onOpenBooking(request.booking_id)} fullWidth testID="find-opponent-open-booking" />
+          <Button label={t('stats.opponent.find.openBooking')} size="lg" onPress={() => onOpenBooking(request.booking_id)} fullWidth testID="find-opponent-open-booking" />
         </View>
       );
     case 'closed':
@@ -340,15 +353,15 @@ function SearchState({
       // team, or change Play as first.
       return (
         <View style={styles.group}>
-          <Button label="Find opponent" size="lg" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />
+          <Button label={t('stats.opponent.find.findOpponent')} size="lg" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />
           <View style={styles.center}>
-            <Button label="Change Play as" variant="plain" onPress={onChangePlayAs} disabled={busy} testID="find-opponent-change-play-as" />
+            <Button label={t('stats.opponent.find.changePlayAs')} variant="plain" onPress={onChangePlayAs} disabled={busy} testID="find-opponent-change-play-as" />
           </View>
         </View>
       );
     default:
       // none: no search yet.
-      return <Button label="Find opponent" size="lg" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />;
+      return <Button label={t('stats.opponent.find.findOpponent')} size="lg" onPress={onStart} loading={busy} disabled={busy} fullWidth testID="find-opponent-start" />;
   }
 }
 

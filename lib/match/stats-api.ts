@@ -6,7 +6,9 @@ import { getPublicNames } from '@/lib/match/profile-api';
 import type { PlayerRecentMatchRow } from '@/lib/match/types';
 import { supabase } from '@/lib/supabase';
 import type { AvatarLook } from '@/lib/avatar';
-import { formatDate, formatDecimal } from '@/lib/i18n/format';
+import { t } from '@/lib/i18n';
+import { formatDate, formatDecimal, tCount } from '@/lib/i18n/format';
+import { formatLabel } from '@/lib/match/league-directory';
 
 /** 'year' = a calendar year in Cyprus time; 'all' = all time (decision 1g.2). */
 export type SeasonChoice = { kind: 'year'; year: number } | { kind: 'all' };
@@ -232,7 +234,7 @@ export async function getLeaderboard(scope: LeaderboardScope, year: number, boar
   const { names, kits, error: namesError } = await getPublicNames(raw.map((r) => r.profile_id));
   const rows: LeaderboardRow[] = raw.map((r) => ({
     profile_id: r.profile_id,
-    name: names[r.profile_id] ?? 'Player',
+    name: names[r.profile_id] ?? t('match.player'),
     appearances: r.appearances,
     goals: r.goals,
     motm: r.motm,
@@ -308,14 +310,17 @@ export function pickDefaultTeam(teams: TeamOfTheWeek[], myCityKey: string | null
   return mine ?? general.find((t) => t.area === 'all') ?? general[0] ?? areaOptions(teams, 'league')[0] ?? null;
 }
 
-/** "General" or "League". */
+/** "General" or "League" (N4b-5c: in the language shown now). */
 export function kindLabel(kind: TeamOfTheWeek['kind']): string {
-  return kind === 'league' ? 'League' : 'General';
+  return kind === 'league' ? t('stats.rankings.totw.league') : t('stats.rankings.totw.general');
 }
 
-/** "7-a-side · non-league games" or "7-a-side · league games". */
+/** "7-a-side · non-league games" or "7-a-side · league games"; Greek "7x7 · …". */
 export function scopeCaption(team: Pick<TeamOfTheWeek, 'kind' | 'format'>): string {
-  return `${team.format} · ${team.kind === 'league' ? 'league games' : 'non-league games'}`;
+  const format = formatLabel(team.format);
+  return team.kind === 'league'
+    ? t('stats.rankings.totw.leagueGames', { format })
+    : t('stats.rankings.totw.nonLeagueGames', { format });
 }
 
 const dayMonth = (d: Date) => formatDate(d, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -325,8 +330,10 @@ export function weekRangeLabel(weekStart: string): string {
   const [y, m, d] = weekStart.split('-').map(Number);
   const start = new Date(Date.UTC(y, m - 1, d, 12));
   const end = new Date(Date.UTC(y, m - 1, d + 6, 12));
-  if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()}–${dayMonth(end)}`;
-  return `${dayMonth(start)} – ${dayMonth(end)}`;
+  if (start.getUTCMonth() === end.getUTCMonth()) {
+    return t('stats.rankings.totw.weekSameMonth', { startDay: start.getUTCDate(), end: dayMonth(end) });
+  }
+  return t('stats.rankings.totw.weekAcross', { start: dayMonth(start), end: dayMonth(end) });
 }
 
 /** One team of the week by id (a notification names it); null once it no longer exists. */
@@ -346,7 +353,7 @@ export async function getTeamOfTheWeekPlayers(teamOfTheWeekId: string) {
   const raw = (data as Omit<TeamOfTheWeekPlayer, 'name' | 'kit'>[] | null) ?? [];
   const { names, kits, error: namesError } = await getPublicNames(raw.map((r) => r.profile_id));
   return {
-    players: raw.map((r) => ({ ...r, name: names[r.profile_id] ?? 'Player', kit: kits[r.profile_id] ?? null })),
+    players: raw.map((r) => ({ ...r, name: names[r.profile_id] ?? t('match.player'), kit: kits[r.profile_id] ?? null })),
     error: namesError,
   };
 }
@@ -378,31 +385,41 @@ export function lineup(players: TeamOfTheWeekPlayer[], shape: TeamShape): Lineup
   });
 }
 
-export const SLOT_LABELS: Record<TeamSlot, string> = {
-  gk: 'Goalkeeper',
-  def: 'Defence',
-  mid: 'Midfield',
-  fwd: 'Striker',
+/** A slot's name (N4b-5c: each read when shown, in the language shown then). */
+export const SLOT_LABELS: Readonly<Record<TeamSlot, string>> = {
+  get gk() {
+    return t('stats.rankings.totw.slots.gk');
+  },
+  get def() {
+    return t('stats.rankings.totw.slots.def');
+  },
+  get mid() {
+    return t('stats.rankings.totw.slots.mid');
+  },
+  get fwd() {
+    return t('stats.rankings.totw.slots.fwd');
+  },
 };
 
 /** "2 G · 3 A"; a player with neither shows clean sheets ("1 clean sheet"), else nothing. */
 export function statLine(p: Pick<TeamOfTheWeekPlayer, 'goals' | 'assists' | 'clean_sheets'>): string {
-  const parts = [p.goals > 0 ? `${p.goals} G` : null, p.assists > 0 ? `${p.assists} A` : null].filter(Boolean);
-  if (parts.length > 0) return parts.join(' · ');
-  if (p.clean_sheets > 0) return `${p.clean_sheets} ${p.clean_sheets === 1 ? 'clean sheet' : 'clean sheets'}`;
+  const goals = t('stats.rankings.totw.goalsShort', { n: p.goals });
+  const assists = t('stats.rankings.totw.assistsShort', { n: p.assists });
+  if (p.goals > 0 && p.assists > 0) return t('stats.rankings.totw.goalsAndAssists', { goals, assists });
+  if (p.goals > 0) return goals;
+  if (p.assists > 0) return assists;
+  if (p.clean_sheets > 0) return tCount('stats.rankings.totw.cleanSheets', p.clean_sheets);
   return '';
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-
 /** "2 games · 4 goals, 1 assist": the Player of the week card's line (goals and assists left out at 0). */
 export function playerOfTheWeekLine(p: Pick<TeamOfTheWeekPlayer, 'games' | 'goals' | 'assists'>): string {
-  const tallies = [
-    p.goals > 0 ? plural(p.goals, 'goal', 'goals') : null,
-    p.assists > 0 ? plural(p.assists, 'assist', 'assists') : null,
-  ].filter(Boolean);
-  const games = plural(p.games, 'game', 'games');
-  return tallies.length > 0 ? `${games} · ${tallies.join(', ')}` : games;
+  const games = tCount('stats.rankings.totw.games', p.games);
+  const goals = p.goals > 0 ? tCount('stats.rankings.totw.goals', p.goals) : null;
+  const assists = p.assists > 0 ? tCount('stats.rankings.totw.assists', p.assists) : null;
+  if (goals && assists) return t('stats.rankings.totw.lineBoth', { games, goals, assists });
+  const tally = goals ?? assists;
+  return tally ? t('stats.rankings.totw.lineOne', { games, tally }) : games;
 }
 
 /** "8.4": a rating with one decimal, as the match page shows it. */
