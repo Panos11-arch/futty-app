@@ -95,7 +95,7 @@ describe('the day board in Greek', () => {
   it('the roster’s states and attendance', () => {
     expect(rosterStateLabel('cash').label).toBe('Μετρητά, δεν πληρώθηκαν ακόμα');
     expect(venuePlayerStateLabel('accepted').label).toBe('Έγινε δεκτή');
-    expect(rosterStateLabel('covered').label).toBe('Πληρώθηκε από το άτομο που έκλεισε');
+    expect(rosterStateLabel('covered').label).toBe('Πληρώθηκε από το άτομο που έκανε την κράτηση');
     expect(venuePlayerStateLabel('lapsed').label).toBe('Χωρίς απάντηση πριν από την έναρξη');
     expect(attendanceLabel('checked_in', 'venue')?.label).toBe('Σημειώθηκε από το γήπεδο');
     expect(attendanceLabel('no_show', null)?.label).toBe('Απουσία');
