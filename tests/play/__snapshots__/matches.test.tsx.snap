@@ -1259,7 +1259,7 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
         >
           <Text
             maxFontSizeMultiplier={2}
-            numberOfLines={1}
+            numberOfLines={0}
             style={
               [
                 {
@@ -1271,7 +1271,9 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
                   "color": "#0B1215",
                 },
                 false,
-                undefined,
+                {
+                  "textAlign": "center",
+                },
               ]
             }
           >
@@ -1420,7 +1422,7 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
         >
           <Text
             maxFontSizeMultiplier={2}
-            numberOfLines={1}
+            numberOfLines={0}
             style={
               [
                 {
@@ -1432,7 +1434,9 @@ exports[`Upcoming fixtures populated for a captain: same actions and targets 1`]
                   "color": "#0B1215",
                 },
                 false,
-                undefined,
+                {
+                  "textAlign": "center",
+                },
               ]
             }
           >

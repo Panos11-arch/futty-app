@@ -11,6 +11,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 function TeamBadge({ name }: { name: string }) {
   const styles = useStyles();
@@ -49,6 +50,7 @@ export function FixtureConfirmedCard({
    *  a normal split-payment match, which gets no extra callout here. */
   paymentModeLabel?: string | null;
 }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const isFixture = !!teamAName && !!teamBName;
   const facts = [...factsOf(venueName ?? ''), ...factsOf(whenLabel ?? '')];
@@ -58,13 +60,13 @@ export function FixtureConfirmedCard({
       {isFixture ? (
         <View style={styles.matchupRow}>
           <TeamBadge name={teamAName!} />
-          <ScorePill text="vs" accessibilityLabel="versus" testID="fixture-confirmed-vs" />
+          <ScorePill text={t('match.fixtures.vs')} accessibilityLabel={t('match.fixtures.versus')} testID="fixture-confirmed-vs" />
           <TeamBadge name={teamBName!} />
         </View>
       ) : (
         <View style={styles.bookingBlock}>
           <Text variant="title" style={styles.center}>
-            Pitch booked
+            {t('match.found.pitchBooked')}
           </Text>
           {bookingFormat ? <StatusPill label={bookingFormat} size="sm" testID="fixture-confirmed-format" /> : null}
         </View>

@@ -37,8 +37,10 @@ import { useMatchLog } from '@/lib/match/use-match-log';
 import { useMatchPage, useMatchRoster } from '@/lib/match/use-match-page';
 import { useAuth } from '@/lib/auth';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export default function AfterGameScreen() {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { id, correct } = useLocalSearchParams<{ id: string; correct?: string }>();
   const matchId = Array.isArray(id) ? id[0] : id;
@@ -102,21 +104,21 @@ export default function AfterGameScreen() {
   } else if (log.status === 'error') {
     content = (
       <View style={styles.padded}>
-        <Banner tone="danger" message="Could not load this match." action={{ label: 'Try again', onPress: reloadAll }} />
+        <Banner tone="danger" message={t('match.page.loadError')} action={{ label: t('match.tryAgain'), onPress: reloadAll }} />
       </View>
     );
   } else if (!logData) {
     content = (
       <View style={styles.padded}>
         <Card>
-          <EmptyState icon="sportscourt.fill" message="Match not found" />
+          <EmptyState icon="sportscourt.fill" message={t('match.page.notFound')} />
         </Card>
       </View>
     );
   } else if (logging) {
     return (
       <SafeAreaView style={styles.flex} edges={[]}>
-        <Stack.Screen options={{ title: 'After the game' }} />
+        <Stack.Screen options={{ title: t('match.afterGame.title') }} />
         <LogScoreFlow
           key={`${logData.tries}|${logData.myEntry?.a}|${logData.myEntry?.b}|${logData.status}`}
           log={logData}
@@ -144,7 +146,7 @@ export default function AfterGameScreen() {
       content = (
         <View style={styles.padded} testID="post-match-step-motm">
           <Text variant="display" accessibilityRole="header">
-            Man of the Match
+            {t('match.afterGame.motmHeading')}
           </Text>
           <Card>
             <MatchMotm
@@ -165,11 +167,13 @@ export default function AfterGameScreen() {
               <EmptyState
                 icon="sportscourt.fill"
                 message={
-                  logData.logOpensLocal ? `Log the score from ${logData.logOpensLocal}` : 'Nothing to add for this match.'
+                  logData.logOpensLocal
+                    ? t('match.page.logFrom', { time: logData.logOpensLocal })
+                    : t('match.afterGame.nothingToAdd')
                 }
               />
               <View style={styles.centred}>
-                <Button label="Open match" onPress={openMatch} testID="post-match-open-match" />
+                <Button label={t('match.openMatch')} onPress={openMatch} testID="post-match-open-match" />
               </View>
             </View>
           </Card>
@@ -180,7 +184,7 @@ export default function AfterGameScreen() {
 
   return (
     <SafeAreaView style={styles.flex} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'After the game' }} />
+      <Stack.Screen options={{ title: t('match.afterGame.title') }} />
       <ScrollView contentContainerStyle={styles.scroll}>{content}</ScrollView>
       {feedbackSheet}
     </SafeAreaView>

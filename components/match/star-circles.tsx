@@ -8,10 +8,12 @@ import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 
 export const STAR_VALUES = [1, 2, 3, 4, 5] as const;
 
-export const starsLabel = (n: number) => (n === 1 ? '1 star' : `${n} stars`);
+export const starsLabel = (n: number) => tCount('match.feedback.stars', n);
 
 export function StarCircles({
   value,
@@ -24,10 +26,11 @@ export function StarCircles({
   disabled?: boolean;
   testID: string;
 }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   return (
-    <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel="Stars" style={styles.row}>
+    <View testID={testID} accessibilityRole="radiogroup" accessibilityLabel={t('match.feedback.starsLabel')} style={styles.row}>
       {STAR_VALUES.map((n) => {
         const filled = value !== null && n <= value;
         const selected = value === n;

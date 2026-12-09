@@ -9,9 +9,11 @@ import { router } from 'expo-router';
 import { FixtureScoreForm } from '@/components/fixture-score-form';
 import { Button } from '@/components/ui/button';
 import type { Fixture } from '@/lib/fixtures';
+import { useTranslation } from '@/lib/i18n';
 import { useMatchLinks } from '@/lib/match/use-match-result';
 
 export function FixtureScoreEntry({ fixture, onSubmitted }: { fixture: Fixture; onSubmitted: () => void }) {
+  const { t } = useTranslation();
   const matchLinks = useMatchLinks({ leagueFixtureIds: [fixture.id] });
   if (matchLinks.status !== 'ready') return null;
 
@@ -19,7 +21,7 @@ export function FixtureScoreEntry({ fixture, onSubmitted }: { fixture: Fixture; 
   if (matchId) {
     return (
       <Button
-        label="Log the score"
+        label={t('match.logTheScore')}
         variant="secondary"
         size="sm"
         testID={`fixture-log-score-${fixture.id}`}

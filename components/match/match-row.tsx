@@ -11,7 +11,6 @@ import { View } from 'react-native';
 
 import { ResultCircle } from '@/components/match/result-circle';
 import { ScoreLine, scoreLineContent } from '@/components/match/score-line';
-import { spokenForm } from '@/components/match/form-chips';
 import { Card } from '@/components/ui/card';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -22,6 +21,7 @@ import { formResult } from '@/lib/match/form';
 import { formatKickoff, formatMatchDate, formatMatchWhen } from '@/lib/match/format';
 import type { FormResult, MatchListItem } from '@/lib/match/types';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type MatchRowProps =
   | {
@@ -37,6 +37,7 @@ export type MatchRowProps =
 const CHEVRON = 36;
 
 export function MatchRow(props: MatchRowProps) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const { colors } = useTheme();
   if (props.loading) {
@@ -55,8 +56,8 @@ export function MatchRow(props: MatchRowProps) {
     viewerResult ?? (item.result && item.viewerSide ? formResult(item.result, item.viewerSide) : null);
   const spoken = [
     scoreLineContent(item).spoken,
-    `${when}, ${item.venueName}`,
-    result ? `You ${spokenForm(result)}` : null,
+    t('match.row.whenWhere', { when, venue: item.venueName }),
+    result ? t(`match.row.you.${result}`) : null,
   ]
     .filter(Boolean)
     .join('. ');

@@ -8,9 +8,13 @@ import path from 'node:path';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
+import { GAME_FEEDBACK_ERROR_CODES } from '@/lib/match/game-feedback-errors';
+import { MATCH_PAGE_ERROR_CODES } from '@/lib/match/page-errors';
+import { MATCH_RESULT_ERROR_CODES } from '@/lib/match/result-errors';
 import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
 import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
+import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { stringsIn } from '@/tests/words-source';
 
@@ -174,6 +178,8 @@ export const PILOT_FILES = [
   'lib/posts/photos.ts',
   // N4b-5d: Futty Games, Dream Team, Team of the Week and ads (tests/n4b5d/files.ts).
   ...N4B_5D_FILES,
+  // N4b-5a: match pages, scores and game feedback (tests/n4b5a/files.ts).
+  ...N4B_5A_FILES,
   // N4c-1a: a notification's words, built from its values.
   'lib/notification-words.ts',
   // N4b-1b: the rest of Account (tests/n4b1b/files.ts).
@@ -254,6 +260,17 @@ const NOT_ON_SCREEN = new Set([
   'X',
   'O',
   'team- x',
+  // N4b-5a: a realtime channel name, a fixture chat's realtime
+  // filter, a share card's file name, the QR's error level and the
+  // read-error log's labels (never shown).
+  'fixture-messages- x',
+  'fixture_id=eq. x',
+  'futty- x - x .png',
+  'M',
+  'open result matches',
+  'match links',
+  // N4b-5a: lib/match/result's Cyprus wall-clock ISO string, not words.
+  'x - x - x T x : x : x',
   // N4b-1b: the child safety email's subject stays English, like Futty
   // Support above, so support can sort it (my call); the Premium app icon's
   // id in app.json; and a development build's console warning.
@@ -379,6 +396,12 @@ describe('the pilot screens keep no words in their code', () => {
         `help.faq.${id}Q`,
         `help.faq.${id}A`,
       ]),
+      // N4b-5a: the codes each match error map has words for, and the
+      // viewer's result on a match row (FormResult).
+      ...MATCH_RESULT_ERROR_CODES.map((code) => `match.errors.result.${code}`),
+      ...MATCH_PAGE_ERROR_CODES.map((code) => `match.errors.page.${code}`),
+      ...GAME_FEEDBACK_ERROR_CODES.map((code) => `match.errors.feedback.${code}`),
+      ...['W', 'D', 'L', 'L_forfeit'].map((result) => `match.row.you.${result}`),
       // N4b-shared: the invite link lines (lib/invite-links.ts LINES).
       ...['requestSent', 'alreadyRequested', 'requestIncoming', 'alreadyFriends', 'gameInviteSent', 'alreadyInBooking', 'alreadyInvited', 'playerLeftGame', 'linkNotFound', 'ownLink', 'cantAdd'].map(
         (line) => `nav.invite.${line}`,

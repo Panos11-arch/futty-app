@@ -18,6 +18,8 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatMatchWhen } from '@/lib/match/format';
 import { motmView, playerName, type MatchPage } from '@/lib/match/page';
 import { castMotmVote } from '@/lib/match/page-api';
@@ -33,9 +35,10 @@ export type MatchMotmProps = {
   now?: number;
 };
 
-const votesText = (n: number) => (n === 1 ? '1 vote' : `${n} votes`);
+const votesText = (n: number) => tCount('match.motm.votes', n);
 
 export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now = Date.now() }: MatchMotmProps) {
+  useTranslation();
   const [picked, setPicked] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,7 +53,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
     );
   }
   if (roster && roster.status === 'error' && page.motmOpen && !page.myVote) {
-    return <SectionError message="Could not load the squad." onRetry={onRetryRoster} />;
+    return <SectionError message={t('match.squadError')} onRetry={onRetryRoster} />;
   }
 
   const view = motmView(page, roster?.status === 'ready' ? roster.roster : null, viewerId, now);
@@ -63,12 +66,12 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
       return null;
 
     case 'closed':
-      if (view.winners.length === 0) return <EmptyState icon="star.fill" message="No votes were cast." />;
+      if (view.winners.length === 0) return <EmptyState icon="star.fill" message={t('match.motm.noVotes')} />;
       return (
         <View style={styles.stack} testID="motm-result">
           {view.winners.length > 1 ? (
             <Text variant="callout" tone="inkMuted">
-              Shared between {view.winners.length} players
+              {tCount('match.motm.shared', view.winners.length)}
             </Text>
           ) : null}
           {view.winners.map((w) => (
@@ -80,11 +83,11 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
               {...(w.profileId
                 ? {
                     onPress: () => openPlayer(w.profileId),
-                    accessibilityLabel: `${playerName(w)}, ${votesText(w.votes)}`,
+                    accessibilityLabel: t('match.motm.winnerLabel', { name: playerName(w), votes: votesText(w.votes) }),
                     testID: `match-motm-winner-${w.profileId}`,
                   }
                 : {
-                    accessibilityLabel: `${playerName(w)}, ${votesText(w.votes)}`,
+                    accessibilityLabel: t('match.motm.winnerLabel', { name: playerName(w), votes: votesText(w.votes) }),
                     testID: `match-motm-winner-guest-${w.playerId}`,
                   })}
               trailing={<StatusPill label={votesText(w.votes)} size="sm" />}
@@ -96,9 +99,9 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
     case 'voted':
       return (
         <View style={styles.stack}>
-          <Text variant="headline">{view.name ? `You voted for ${view.name}` : 'You voted'}</Text>
+          <Text variant="headline">{view.name ? t('match.motm.votedFor', { name: view.name }) : t('match.motm.voted')}</Text>
           <Text variant="callout" tone="inkMuted" tabular>
-            {`Man of the match shown when voting closes, ${formatMatchWhen(view.closesAt)}.`}
+            {t('match.motm.shownWhenCloses', { when: formatMatchWhen(view.closesAt) })}
           </Text>
         </View>
       );
@@ -106,7 +109,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
     case 'open':
       return (
         <Text variant="callout" tone="inkMuted" tabular>
-          {`Players who played vote until ${formatMatchWhen(view.closesAt)}.`}
+          {t('match.motm.playersVoteUntil', { when: formatMatchWhen(view.closesAt) })}
         </Text>
       );
 
@@ -126,12 +129,12 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
         onVoted();
       };
       if (view.nominees.length === 0) {
-        return <EmptyState icon="star.fill" message="No other player to vote for." />;
+        return <EmptyState icon="star.fill" message={t('match.motm.noNominees')} />;
       }
       return (
         <View style={styles.stack} testID="motm-vote">
           <Text variant="callout" tone="inkMuted" tabular>
-            {`One vote, until ${formatMatchWhen(view.closesAt)}.`}
+            {t('match.motm.oneVoteUntil', { when: formatMatchWhen(view.closesAt) })}
           </Text>
           <View style={styles.list}>
             {view.nominees.map((p) => (
@@ -140,9 +143,9 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
                 name={p.name}
                 kit={p.kit}
                 selected={picked === p.id}
-                trailing={picked === p.id ? <StatusPill label="Picked" tone="positive" size="sm" testID={`nominee-picked-${p.id}`} /> : undefined}
+                trailing={picked === p.id ? <StatusPill label={t('match.motm.picked')} tone="positive" size="sm" testID={`nominee-picked-${p.id}`} /> : undefined}
                 onPress={() => setPicked(p.id)}
-                accessibilityLabel={picked === p.id ? `${p.name}, picked` : p.name}
+                accessibilityLabel={picked === p.id ? t('match.motm.pickedLabel', { name: p.name }) : p.name}
                 accessibilityState={{ selected: picked === p.id }}
                 testID={`nominee-${p.id}`}
               />
@@ -150,7 +153,7 @@ export function MatchMotm({ page, roster, onRetryRoster, viewerId, onVoted, now 
           </View>
           {error ? <Banner tone="danger" message={error} /> : null}
           <Button
-            label={nominee ? `Vote for ${nominee.name}` : 'Pick a player'}
+            label={nominee ? t('match.motm.voteFor', { name: nominee.name }) : t('match.motm.pickPlayer')}
             onPress={vote}
             disabled={!nominee}
             loading={sending}

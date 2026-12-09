@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
 import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
+import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5D_FILES } from '@/tests/n4b5d/files';
 import { expand, ROOT, spokenStringsIn, type Found } from '@/tests/words-source';
 
@@ -55,6 +56,11 @@ const NOT_WORDS = new Set([
   'INSERT',
   'Instagram',
   'Facebook',
+  // N4b-5a: a realtime event, lib/match/result's Cyprus ISO string and the
+  // read-error log's labels, as in the words guard's NOT_ON_SCREEN.
+  'x - x - x T x : x : x',
+  'open result matches',
+  'match links',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -190,6 +196,15 @@ describe('the English list', () => {
     ];
     expect(rows.filter((r) => done.includes(r.file))).toEqual([]);
     expect(rows.filter((r) => r.file.startsWith('components/community/'))).toEqual([]);
+  });
+
+  // N4b-5a: match pages, scores and game feedback. app/match/leaderboards.tsx
+  // stays listed for N4b-5c (with leaderboard-list and stats-api), and
+  // lib/match/log-score-mock.ts is test sample data (tests/n4b5a/files.ts).
+  it('N4b-5a is done: match pages, scores and game feedback show no English', () => {
+    expect(rows.filter((r) => N4B_5A_FILES.includes(r.file))).toEqual([]);
+    expect(N4B_5A_FILES).not.toContain('app/match/leaderboards.tsx');
+    expect(rows.map((r) => r.file)).toContain('app/match/leaderboards.tsx');
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {

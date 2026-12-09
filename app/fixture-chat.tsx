@@ -15,6 +15,7 @@ import {
 import { dateKeyToDate, dayLabel } from '@/lib/days';
 import { describeLeagueError } from '@/lib/league-errors';
 import { teamHref, type ChatMessage } from '@/lib/messages';
+import { useTranslation } from '@/lib/i18n';
 import { submitReport } from '@/lib/moderation';
 import { useRealtimeChannelName } from '@/lib/realtime';
 import { supabase } from '@/lib/supabase';
@@ -60,6 +61,7 @@ export function fixtureChatFacts(fixture: Fixture, now: Date = new Date()): stri
  * the team's. No Captain pill: only captains can send (Panos, 7 December).
  */
 export default function FixtureChatScreen() {
+  const { t } = useTranslation();
   const { fixtureId } = useLocalSearchParams<{ fixtureId: string }>();
   const myCaptainTeamIds = useMyCaptainTeamIds();
   const { user } = useAuth();
@@ -120,7 +122,7 @@ export default function FixtureChatScreen() {
   async function sendReport(reason: string): Promise<string | null> {
     if (!user || !fixtureId) return null;
     const { error } = await submitReport({ reporterId: user.id, context: 'fixture_chat', contextId: fixtureId, reason });
-    return error ? 'Could not send. Try again.' : null;
+    return error ? t('match.chat.reportFailed') : null;
   }
 
   const myTeamId = fixture
@@ -128,7 +130,12 @@ export default function FixtureChatScreen() {
       ? fixture.home_team_id
       : fixture.away_team_id
     : null;
-  const title = fixture ? `${fixture.home_team?.name ?? 'Unknown team'} v ${fixture.away_team?.name ?? 'Unknown team'}` : '';
+  const title = fixture
+    ? t('match.versus', {
+        a: fixture.home_team?.name ?? t('match.fixtures.unknownTeam'),
+        b: fixture.away_team?.name ?? t('match.fixtures.unknownTeam'),
+      })
+    : '';
   // S22: the title opens the other captain's team (the one you're talking to).
   const otherTeamId = fixture ? (myTeamId === fixture.home_team_id ? fixture.away_team?.id : fixture.home_team?.id) : null;
 
@@ -151,7 +158,7 @@ export default function FixtureChatScreen() {
         onRetryLoad={loadMessages}
         onSend={send}
         sendError={sendError}
-        emptyLine="No messages yet."
+        emptyLine={t('match.chat.empty')}
         keepOnFailure
         look="pills"
       />

@@ -8,18 +8,21 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { SIDES, sideLabel, type MatchLog, type Score } from '@/lib/match/log-score';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 
 export function ShootoutStep({ log, pens, onChange }: { log: MatchLog; pens: Score; onChange: (p: Score) => void }) {
+  const { t } = useTranslation();
   const styles = useStyles();
   return (
     <View style={styles.wrap} testID="post-match-step-shootout">
       <Text variant="display" accessibilityRole="header" style={styles.centre}>
-        Penalties
+        {t('match.log.steps.shootout')}
       </Text>
       <View style={styles.row}>
         {SIDES.map((side, i) => (
           <View key={side} style={styles.rowPart}>
-            {i === 1 ? (
+            {i > 0 ? (
               <Text variant="title" tone="inkMuted" accessible={false}>
                 :
               </Text>
@@ -28,7 +31,7 @@ export function ShootoutStep({ log, pens, onChange }: { log: MatchLog; pens: Sco
               <View style={styles.stepper}>
                 <StepButton
                   kind="minus"
-                  accessibilityLabel={`${sideLabel(log, side)} one penalty fewer`}
+                  accessibilityLabel={t('match.log.sidePenaltyFewer', { side: sideLabel(log, side) })}
                   disabled={pens[side] === 0}
                   onPress={() => onChange({ ...pens, [side]: Math.max(0, pens[side] - 1) })}
                   testID={`log-shootout-${side}-minus`}
@@ -39,13 +42,13 @@ export function ShootoutStep({ log, pens, onChange }: { log: MatchLog; pens: Sco
                     tabular
                     style={styles.number}
                     testID={`log-shootout-${side}-value`}
-                    accessibilityLabel={`${sideLabel(log, side)} ${pens[side]} penalties`}>
+                    accessibilityLabel={tCount('match.log.sidePenalties', pens[side], { side: sideLabel(log, side) })}>
                     {String(pens[side])}
                   </Text>
                 </View>
                 <StepButton
                   kind="plus"
-                  accessibilityLabel={`${sideLabel(log, side)} one penalty more`}
+                  accessibilityLabel={t('match.log.sidePenaltyMore', { side: sideLabel(log, side) })}
                   onPress={() => onChange({ ...pens, [side]: pens[side] + 1 })}
                   testID={`log-shootout-${side}-plus`}
                 />

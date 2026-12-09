@@ -14,6 +14,7 @@ import { formatKickoff } from '@/lib/match/format';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 import type { MatchListItem, MatchStatus, Side } from '@/lib/match/types';
 import { makeStyles } from '@/lib/theme';
+import { t, useTranslation } from '@/lib/i18n';
 
 export type ScoreLineContent = {
   /** The middle: a score, "Forfeit", a dash or the kickoff time. */
@@ -29,42 +30,49 @@ export type ScoreLineContent = {
 /** "No score yet": a dash, not a score. */
 const DASH = '–';
 
-/** Why a match has no score, by its status (also the match page's status pill). */
-export const STATUS_CAPTIONS: Partial<Record<MatchStatus, string>> = {
-  void: 'Cancelled',
-  played: 'Waiting for the result',
-  disputed: 'Disputed · not in stats',
-  no_result: 'No result entered',
+/** The statuses that say why a match has no score. */
+const CAPTIONED: Partial<Record<MatchStatus, string>> = {
+  void: 'match.status.cancelled',
+  played: 'match.status.played',
+  disputed: 'match.status.disputed',
+  no_result: 'match.status.noResult',
 };
+
+/** Why a match has no score, by its status (also the match page's status
+ *  pill). N4b-5a: read when shown, in the language shown then. */
+export function statusCaption(status: MatchStatus): string | null {
+  const key = CAPTIONED[status];
+  return key ? t(key) : null;
+}
 
 /** "Away FC pulled out", "Home FC didn't show". */
 export function forfeitCaption(team: string, reason: string | null | undefined): string {
-  return reason === 'no_show' ? `${team} didn't show` : `${team} pulled out`;
+  return reason === 'no_show' ? t('match.status.didntShow', { team }) : t('match.status.pulledOut', { team });
 }
 
 export function scoreLineContent(item: MatchListItem): ScoreLineContent {
   const { a, b } = item.sides;
-  const teams = `${a.label} v ${b.label}`;
+  const teams = t('match.versus', { a: a.label, b: b.label });
   const time = formatKickoff(item.match.kickoff_at);
   const r = item.result;
   const withCaption = (caption: string): ScoreLineContent => ({
     centre: DASH,
     caption,
     winner: null,
-    spoken: `${teams}. ${caption}`,
+    spoken: t('match.spoken.withCaption', { teams, caption }),
   });
 
   switch (item.match.status) {
     case 'scheduled':
-      return { centre: time, caption: null, winner: null, spoken: `${teams}, kicks off at ${time}` };
+      return { centre: time, caption: null, winner: null, spoken: t('match.spoken.kicksOff', { teams, time }) };
     case 'void': {
-      const cancelled = STATUS_CAPTIONS[item.match.status]!;
-      return { centre: time, caption: cancelled, winner: null, spoken: `${teams}, ${time}. ${cancelled}` };
+      const cancelled = statusCaption(item.match.status)!;
+      return { centre: time, caption: cancelled, winner: null, spoken: t('match.spoken.cancelled', { teams, time, caption: cancelled }) };
     }
     case 'played':
     case 'disputed':
     case 'no_result':
-      return withCaption(STATUS_CAPTIONS[item.match.status]!);
+      return withCaption(statusCaption(item.match.status)!);
     case 'confirmed':
       break;
   }
@@ -73,10 +81,10 @@ export function scoreLineContent(item: MatchListItem): ScoreLineContent {
     const team = r.forfeit_side === 'a' ? a.label : b.label;
     const caption = forfeitCaption(team, r.forfeit_reason);
     return {
-      centre: 'Forfeit',
+      centre: t('match.forfeit'),
       caption,
       winner: r.forfeit_side === 'a' ? 'b' : 'a',
-      spoken: `${teams}, forfeit. ${caption}`,
+      spoken: t('match.spoken.forfeit', { teams, caption }),
     };
   }
   if (r && r.side_a_score !== null && r.side_b_score !== null) {
@@ -87,7 +95,7 @@ export function scoreLineContent(item: MatchListItem): ScoreLineContent {
       spoken: scoreSpeech(a.label, r.side_a_score, r.side_b_score, b.label),
     };
   }
-  return withCaption(STATUS_CAPTIONS.played!);
+  return withCaption(statusCaption('played')!);
 }
 
 /** A break between two lines falls inside a word: a letter or digit on both
@@ -115,6 +123,7 @@ const WORD = /[\p{L}\p{N}]/u;
 type Layout = 'row' | 'stacked';
 
 export function ScoreLine({ item }: { item: MatchListItem }) {
+  useTranslation();
   const styles = useStyles();
   const content = scoreLineContent(item);
   const names = `${item.sides.a.label}\u0000${item.sides.b.label}`;

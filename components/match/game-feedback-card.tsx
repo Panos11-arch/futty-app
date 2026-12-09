@@ -127,19 +127,19 @@ export function GameFeedbackCard({
     phase.kind === 'thanks' ? (
       <View style={styles.stack} testID={`${testID}-thanks`}>
         <Text variant="headline" accessibilityRole="header">
-          Thanks for rating the game
+          {t('match.feedback.thanks')}
         </Text>
         <View style={[styles.actions, large && styles.actionsLarge]}>
           {phase.googleReviewUrl ? (
             <Button
               testID={`${testID}-google`}
-              label="Review on Google"
+              label={t('match.feedback.reviewOnGoogle')}
               variant="secondary"
               size="sm"
               onPress={() => void Linking.openURL(phase.googleReviewUrl as string).catch(() => {})}
             />
           ) : null}
-          <Button testID={`${testID}-close`} label="Close" variant="plain" size="sm" onPress={() => onDone('answered')} />
+          <Button testID={`${testID}-close`} label={t('ui.close')} variant="plain" size="sm" onPress={() => onDone('answered')} />
         </View>
       </View>
     ) : (
@@ -147,13 +147,13 @@ export function GameFeedbackCard({
         <View style={styles.titleRow}>
           {framed ? <TintCircle icon="star.fill" tone="night" /> : null}
           <Text variant="headline" accessibilityRole="header" style={styles.grow}>
-            {framed ? `How was the game at ${venueName}?` : venueName}
+            {framed ? t('match.feedback.question', { venue: venueName }) : venueName}
           </Text>
         </View>
         <StarCircles testID={`${testID}-stars`} value={stars} onChange={setStars} disabled={busy} />
         <TextField
           testID={`${testID}-comment`}
-          label="Comment (optional)"
+          label={t('match.feedback.comment')}
           variant="multiline"
           multiline
           value={comment}
@@ -167,17 +167,17 @@ export function GameFeedbackCard({
             message={phase.message}
             action={
               phase.retry === 'send'
-                ? { label: 'Try again', onPress: () => void send() }
+                ? { label: t('match.tryAgain'), onPress: () => void send() }
                 : phase.retry === 'dismiss'
-                  ? { label: 'Try again', onPress: () => void notNow() }
-                  : { label: 'Close', onPress: () => onDone('gone') }
+                  ? { label: t('match.tryAgain'), onPress: () => void notNow() }
+                  : { label: t('ui.close'), onPress: () => onDone('gone') }
             }
           />
         ) : null}
         <View testID={`${testID}-actions`} style={[styles.actions, large && styles.actionsLarge]}>
           <Button
             testID={`${testID}-send`}
-            label="Send"
+            label={t('match.feedback.send')}
             size="sm"
             onPress={() => void send()}
             disabled={stars === null || (phase.kind === 'sending' && phase.what === 'dismiss')}
@@ -185,7 +185,7 @@ export function GameFeedbackCard({
           />
           <Button
             testID={`${testID}-not-now`}
-            label="Not now"
+            label={t('match.feedback.notNow')}
             variant="plain"
             size="sm"
             onPress={() => void notNow()}

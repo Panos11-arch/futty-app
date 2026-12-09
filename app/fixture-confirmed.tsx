@@ -10,6 +10,7 @@ import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { space } from '@/constants/futty-theme';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { formatFixtureWhen, getFixture } from '@/lib/fixtures';
+import { t as translate, useTranslation } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import { describePaymentMode } from '@/lib/squads';
 import { supabase } from '@/lib/supabase';
@@ -45,6 +46,7 @@ function bookingWhenLabel(day: string, time: string): string | null {
  *  every other popup (items 1 & 2). Times are Cyprus time (Asia/Nicosia),
  *  whatever the phone's time zone. */
 export default function FixtureConfirmedScreen() {
+  const { t } = useTranslation();
   const { kind, id } = useLocalSearchParams<{ kind: string; id: string }>();
   const [state, setState] = useState<CardState>({ status: 'loading' });
   // Bumped by "Try again" to run the same load again.
@@ -57,7 +59,7 @@ export default function FixtureConfirmedScreen() {
     async function load() {
       if (!id) {
         // Nothing to load, so nothing to retry.
-        setState({ status: 'error', message: 'Missing booking.', canRetry: false });
+        setState({ status: 'error', message: translate('match.found.missingBooking'), canRetry: false });
         return;
       }
 
@@ -65,13 +67,13 @@ export default function FixtureConfirmedScreen() {
         const { data, error } = await getFixture(id);
         if (!active) return;
         if (error || !data) {
-          fail(error?.message ?? 'Fixture not found.');
+          fail(error?.message ?? translate('match.found.fixtureNotFound'));
           return;
         }
         setState({
           status: 'ready',
-          teamAName: data.home_team?.name ?? 'Home team',
-          teamBName: data.away_team?.name ?? 'Away team',
+          teamAName: data.home_team?.name ?? translate('match.found.homeTeam'),
+          teamBName: data.away_team?.name ?? translate('match.found.awayTeam'),
           bookingFormat: null,
           venueName: data.venue ? `${data.venue.name} · ${data.venue.city}` : null,
           whenLabel: formatFixtureWhen(data),
@@ -90,7 +92,7 @@ export default function FixtureConfirmedScreen() {
         if (!active) return;
 
         if (bookingError || !booking) {
-          fail(bookingError?.message ?? 'Booking not found.');
+          fail(bookingError?.message ?? translate('match.found.bookingNotFound'));
           return;
         }
 
@@ -124,7 +126,7 @@ export default function FixtureConfirmedScreen() {
       if (!active) return;
 
       if (postError || !post || !post.team_id || !post.matched_team_id) {
-        fail(postError?.message ?? 'Fixture not found.');
+        fail(postError?.message ?? translate('match.found.fixtureNotFound'));
         return;
       }
 
@@ -137,7 +139,7 @@ export default function FixtureConfirmedScreen() {
 
       if (!active) return;
 
-      const teamName = (teamId: string) => teams?.find((t) => t.id === teamId)?.name ?? 'Team';
+      const teamName = (teamId: string) => teams?.find((t) => t.id === teamId)?.name ?? translate('match.found.team');
 
       setState({
         status: 'ready',
@@ -166,9 +168,9 @@ export default function FixtureConfirmedScreen() {
     <PopupModal
       visible
       onClose={() => router.back()}
-      title="Match found"
+      title={t('match.found.title')}
       // R4c: the one main action at the bottom: a full-width 52 pt pill.
-      footer={<Button label="View booking" size="lg" fullWidth onPress={() => router.replace('/my-bookings')} />}>
+      footer={<Button label={t('match.found.viewBooking')} size="lg" fullWidth onPress={() => router.replace('/my-bookings')} />}>
       <View style={styles.center}>
         {state.status === 'loading' ? (
           <View testID="fixture-confirmed-skeleton" style={styles.skeleton}>
@@ -180,7 +182,7 @@ export default function FixtureConfirmedScreen() {
           <Banner
             tone="danger"
             message={state.message}
-            action={state.canRetry ? { label: 'Try again', onPress: retry } : undefined}
+            action={state.canRetry ? { label: t('match.tryAgain'), onPress: retry } : undefined}
           />
         ) : null}
         {state.status === 'ready' ? (

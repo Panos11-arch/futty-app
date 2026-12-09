@@ -31,6 +31,7 @@ import {
   type LineupDraft,
   type MatchPage,
 } from '@/lib/match/page';
+import { useTranslation } from '@/lib/i18n';
 import { setMatchLineup } from '@/lib/match/page-api';
 import { describeMatchPageError, STALE_PAGE_ERRORS } from '@/lib/match/page-errors';
 import type { Side } from '@/lib/match/types';
@@ -58,6 +59,7 @@ export function MatchLineup({
   onSaved,
   now = Date.now(),
 }: MatchLineupProps) {
+  const { t } = useTranslation();
   const [side, setSide] = useState<Side>(writable[0] ?? 'a');
   const [editing, setEditing] = useState(false);
   const [formation, setFormation] = useState<string | null>(null);
@@ -88,11 +90,11 @@ export function MatchLineup({
 
   const sideSwitch = (
     <SegmentedControl
-      accessibilityLabel="Which side's lineup"
-      options={(['a', 'b'] as const).map((s) => ({ value: s, label: sideOf(page, s).label }))}
+      accessibilityLabel={t('match.lineup.whichSide')}
+      options={(['a', 'b'] as const).map((value) => ({ value, label: sideOf(page, value).label }))}
       value={side}
-      onChange={(s) => {
-        setSide(s);
+      onChange={(picked) => {
+        setSide(picked);
         stopEditing();
       }}
     />
@@ -116,7 +118,7 @@ export function MatchLineup({
 
     let formations: React.ReactNode;
     if (presets.status === 'loading') formations = <SkeletonText lines={1} />;
-    else if (presets.status === 'error') formations = <SectionError message="Could not load the formations." onRetry={onRetryPresets} />;
+    else if (presets.status === 'error') formations = <SectionError message={t('match.lineup.formationsError')} onRetry={onRetryPresets} />;
     else
       formations = (
         <View style={styles.chips}>
@@ -145,7 +147,7 @@ export function MatchLineup({
         </View>
       );
     } else if (roster.status === 'error') {
-      squad = <SectionError message="Could not load the squad." onRetry={onRetryRoster} />;
+      squad = <SectionError message={t('match.squadError')} onRetry={onRetryRoster} />;
     } else {
       const players = sidePlayers(roster.roster, side);
       const byId = new Map(players.map((p) => [p.id, p.name]));
@@ -154,7 +156,7 @@ export function MatchLineup({
       squad = (
         <View style={styles.stack}>
           <Text variant="callout" tone="inkMuted">
-            {pickedName ? `Now tap a position for ${pickedName}.` : 'Tap a player, then tap a position.'}
+            {pickedName ? t('match.lineup.tapPositionFor', { name: pickedName }) : t('match.lineup.tapPlayer')}
           </Text>
           <View style={styles.chips} testID="lineup-squad">
             {players.map((p) => (
@@ -197,13 +199,13 @@ export function MatchLineup({
         {/* R4c: two pills that fit their labels, side by side. */}
         <View style={styles.actions}>
           <Button
-            label="Save lineup"
+            label={t('match.lineup.save')}
             onPress={save}
             loading={saving}
             disabled={!formation || roster?.status !== 'ready'}
             testID="save-lineup"
           />
-          <Button label="Cancel" variant="secondary" onPress={stopEditing} />
+          <Button label={t('match.cancel')} variant="secondary" onPress={stopEditing} />
         </View>
       </View>
     );
@@ -221,17 +223,17 @@ export function MatchLineup({
       {sideSwitch}
       {saved ? (
         <>
-          <StatusPill label={`Formation ${saved.formation}`} size="sm" testID="lineup-formation" />
+          <StatusPill label={t('match.lineup.formation', { formation: saved.formation })} size="sm" testID="lineup-formation" />
           <Pitch formation={saved.formation} names={savedNames} profileIds={savedIds} testID="lineup-pitch" />
         </>
       ) : (
-        <EmptyState icon="person.2.fill" message="No lineup set yet." />
+        <EmptyState icon="person.2.fill" message={t('match.lineup.empty')} />
       )}
       {canEdit ? (
         <>
-          <Button label={saved ? 'Edit lineup' : 'Set lineup'} variant="secondary" onPress={startEditing} testID="edit-lineup" />
+          <Button label={saved ? t('match.lineup.edit') : t('match.lineup.set')} variant="secondary" onPress={startEditing} testID="edit-lineup" />
           <Text variant="caption" tone="inkMuted">
-            Lineups lock at kickoff.
+            {t('match.lineup.locksAtKickoff')}
           </Text>
         </>
       ) : null}

@@ -26,8 +26,8 @@ type ResultRow = MatchRecord & {
 /** Shapes one embedded row; null when a side is missing (never for a real match). */
 export function toResultMatch(row: ResultRow, viewerId: string): ResultMatch | null {
   const { match_sides, match_result_submissions, match_players, venue, ...match } = row;
-  const a = match_sides?.find((s) => s.side === 'a');
-  const b = match_sides?.find((s) => s.side === 'b');
+  const a = match_sides?.find((one) => one.side === 'a');
+  const b = match_sides?.find((one) => one.side === 'b');
   if (!a || !b) return null;
   // match_id is unique on submissions, so PostgREST may embed it as one object.
   const submission = Array.isArray(match_result_submissions)

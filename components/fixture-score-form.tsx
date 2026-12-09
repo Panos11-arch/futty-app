@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space, tabular } from '@/constants/futty-theme';
 import { submitFixtureScore, type Fixture } from '@/lib/fixtures';
+import { useTranslation } from '@/lib/i18n';
 import { describeLeagueError } from '@/lib/league-errors';
 
 /** Shared by the home screen, the League tab's "Your fixtures" teaser, and
@@ -15,6 +16,7 @@ import { describeLeagueError } from '@/lib/league-errors';
  *  Redesign 2 (R4b): the scores are 48 pt pills that widen with the text
  *  size, and Log score is an in-card pill that wraps under them when needed. */
 export function FixtureScoreForm({ fixture, onSubmitted }: { fixture: Fixture; onSubmitted: () => void }) {
+  const { t } = useTranslation();
   const [homeScore, setHomeScore] = useState('');
   const [awayScore, setAwayScore] = useState('');
   const [busy, setBusy] = useState(false);
@@ -39,21 +41,19 @@ export function FixtureScoreForm({ fixture, onSubmitted }: { fixture: Fixture; o
     }
   }
 
-  const homeName = fixture.home_team?.name ?? 'Team';
-  const awayName = fixture.away_team?.name ?? 'Team';
+  const homeName = fixture.home_team?.name ?? t('match.found.team');
+  const awayName = fixture.away_team?.name ?? t('match.found.team');
 
   return (
     <View style={styles.form}>
-      <Text variant="callout">
-        {homeName} vs {awayName}
-      </Text>
+      <Text variant="callout">{t('match.fixtures.versusLine', { home: homeName, away: awayName })}</Text>
       <View style={styles.inputsRow}>
         <AuthField
           value={homeScore}
           onChangeText={setHomeScore}
           placeholder="0"
           keyboardType="number-pad"
-          accessibilityLabel={`${homeName} score`}
+          accessibilityLabel={t('match.fixtures.teamScore', { name: homeName })}
           style={[styles.scoreInput, inputWidth]}
         />
         <Text variant="body" tone="inkMuted">
@@ -64,11 +64,11 @@ export function FixtureScoreForm({ fixture, onSubmitted }: { fixture: Fixture; o
           onChangeText={setAwayScore}
           placeholder="0"
           keyboardType="number-pad"
-          accessibilityLabel={`${awayName} score`}
+          accessibilityLabel={t('match.fixtures.teamScore', { name: awayName })}
           style={[styles.scoreInput, inputWidth]}
         />
         <Button
-          label="Log score"
+          label={t('match.fixtures.logScore')}
           size="sm"
           onPress={submit}
           disabled={!homeScore.trim() || !awayScore.trim()}

@@ -27,11 +27,11 @@ export function bookQr(size: number): { path: string; cellSize: number } {
 /** A venue's Instagram as entered ("@name", "name" or a profile link) → "name"; null when it isn't a handle. */
 export function instagramHandle(raw: string | null | undefined): string | null {
   if (!raw) return null;
-  let s = raw.trim();
-  const link = s.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([^/?#]+)\/?(?:[?#].*)?$/i);
-  if (link) s = link[1];
-  s = s.replace(/^@/, '');
-  return /^[A-Za-z0-9._]{1,30}$/.test(s) ? s : null;
+  let handle = raw.trim();
+  const link = handle.match(/^(?:https?:\/\/)?(?:www\.)?instagram\.com\/([^/?#]+)\/?(?:[?#].*)?$/i);
+  if (link) handle = link[1];
+  handle = handle.replace(/^@/, '');
+  return /^[A-Za-z0-9._]{1,30}$/.test(handle) ? handle : null;
 }
 
 export type ShareCardSide = { label: string; score: number; scorers: string[] };

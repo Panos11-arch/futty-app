@@ -16,6 +16,7 @@ import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { space } from '@/constants/futty-theme';
+import { t, useTranslation } from '@/lib/i18n';
 import type { MatchPage } from '@/lib/match/page';
 import { canShareMotm, shareCardData } from '@/lib/match/share-card';
 import { useHatTrickCard, useVenueInstagram } from '@/lib/match/use-share-cards';
@@ -25,22 +26,48 @@ export const PREVIEW = space.xxl * 4;
 
 type CardKind = 'result' | 'motm' | 'hattrick';
 
-const CARDS: Record<CardKind, { button: string; title: string; testID: string }> = {
-  result: { button: 'Share result card', title: 'Result card', testID: 'share-result' },
-  motm: { button: 'Share man of the match card', title: 'Man of the match card', testID: 'share-motm' },
-  hattrick: { button: 'Share hat-trick', title: 'Hat-trick card', testID: 'share-hattrick' },
+/** N4b-5a: each card's words, read when shown, in the language shown then. */
+const CARDS: Record<CardKind, { readonly button: string; readonly title: string; testID: string }> = {
+  result: {
+    get button() {
+      return t('match.share.resultButton');
+    },
+    get title() {
+      return t('match.share.resultTitle');
+    },
+    testID: 'share-result',
+  },
+  motm: {
+    get button() {
+      return t('match.share.motmButton');
+    },
+    get title() {
+      return t('match.share.motmTitle');
+    },
+    testID: 'share-motm',
+  },
+  hattrick: {
+    get button() {
+      return t('match.share.hatTrickButton');
+    },
+    get title() {
+      return t('match.share.hatTrickTitle');
+    },
+    testID: 'share-hattrick',
+  },
 };
 
 export type MatchShareProps = { page: MatchPage };
 
 /** Share on the match page: the button and its sheet. */
 export function MatchShare({ page }: MatchShareProps) {
+  const { t } = useTranslation();
   const data = useMemo(() => shareCardData(page), [page]);
   const [open, setOpen] = useState(false);
   if (!data) return null;
   return (
     <>
-      <Button label="Share" variant="secondary" onPress={() => setOpen(true)} testID="match-share" />
+      <Button label={t('ui.icons.share')} variant="secondary" onPress={() => setOpen(true)} testID="match-share" />
       <MatchShareSheet page={page} visible={open} onClose={() => setOpen(false)} />
     </>
   );
@@ -48,6 +75,7 @@ export function MatchShare({ page }: MatchShareProps) {
 
 /** The sheet with the cards to share (S7: the feed's result card opens it too); a failed write or share shows in it. */
 export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { visible: boolean; onClose: () => void }) {
+  const { t } = useTranslation();
   const data = useMemo(() => shareCardData(page), [page]);
   const hatTrick = useHatTrickCard(page, visible);
   const instagram = useVenueInstagram(data?.venueId, visible);
@@ -72,7 +100,7 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
 
   return (
     <>
-      <Sheet visible={visible} onClose={close} title="Share the match">
+      <Sheet visible={visible} onClose={close} title={t('match.share.sheetTitle')}>
         <View style={styles.cards}>
           {kinds.map((kind) => (
             <View key={kind} style={styles.card} accessible={false}>
@@ -100,11 +128,11 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
           <Banner
             tone="danger"
             message={cards.writeError.message}
-            action={{ label: 'Try again', onPress: () => share(cards.writeError!.kind) }}
+            action={{ label: t('match.tryAgain'), onPress: () => share(cards.writeError!.kind) }}
           />
         ) : null}
         {cards.shareError ? (
-          <Banner tone="danger" message={cards.shareError.message} action={{ label: 'Try again', onPress: cards.shareError.retry }} />
+          <Banner tone="danger" message={cards.shareError.message} action={{ label: t('match.tryAgain'), onPress: cards.shareError.retry }} />
         ) : null}
       </Sheet>
     </>

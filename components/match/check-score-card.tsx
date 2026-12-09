@@ -13,6 +13,7 @@ import { Card } from '@/components/ui/card';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { describeMatchResultError } from '@/lib/match/result-errors';
 import { checkCountdown, scoreCheckLine, showScoreCheck, type ScoreToCheck } from '@/lib/match/score-check';
 import { respondToMatchScore } from '@/lib/match/score-check-api';
@@ -28,6 +29,7 @@ export type CheckScoreCardProps = {
 };
 
 export function CheckScoreCard({ score, canAnswer = true, onAnswered, now = Date.now() }: CheckScoreCardProps) {
+  const { t } = useTranslation();
   const styles = useStyles();
   const [sending, setSending] = useState<'accept' | 'reject' | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function CheckScoreCard({ score, canAnswer = true, onAnswered, now = Date
         <View style={styles.top}>
           <TintCircle icon="checkmark" tone="night" />
           <View style={styles.text}>
-            <Text variant="headline">Check the score</Text>
+            <Text variant="headline">{t('match.check.title')}</Text>
             <Text variant="callout">{line}</Text>
           </View>
         </View>
@@ -62,7 +64,7 @@ export function CheckScoreCard({ score, canAnswer = true, onAnswered, now = Date
         />
         <View style={styles.row}>
           <Button
-            label="Accept"
+            label={t('match.check.accept')}
             size="compact"
             onPress={() => answer(true)}
             loading={sending === 'accept'}
@@ -71,7 +73,7 @@ export function CheckScoreCard({ score, canAnswer = true, onAnswered, now = Date
             testID={`check-score-accept-${score.matchId}`}
           />
           <Button
-            label="Reject"
+            label={t('match.check.reject')}
             size="compact"
             variant="secondary"
             onPress={() => answer(false)}

@@ -18,6 +18,8 @@ import type { ReactNode, Ref } from 'react';
 import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
 import { colors, space, type } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatScore, scoreLine } from '@/lib/match/score-format';
 import {
   bookQr,
@@ -85,12 +87,13 @@ function Line({ y, font, fill = colors.ink, x = MID, anchor = 'middle', testID, 
 
 /** The band at the foot of the safe area: Book on Futty, futty.app, @handle, and the QR. */
 function BookOnFutty({ instagram }: { instagram: string | null }) {
+  const { t } = useTranslation();
   const qr = bookQr(QR_SIZE);
   const first = BAND_TOP + type.headline.lineHeight;
   return (
     <>
       <Line y={first} x={EDGE} anchor="start" font={type.headline} testID="card-book">
-        Book on Futty
+        {t('match.share.bookOnFutty')}
       </Line>
       <Line y={first + type.caption.lineHeight} x={EDGE} anchor="start" font={type.caption} fill={colors.inkMuted} testID="card-site">
         futty.app
@@ -174,6 +177,7 @@ const MOTM_LABEL_Y = MOTM_NAME_Y - type.headline.lineHeight;
 
 /** Each side's scorers in a column, in the server's order; lines tighten when there are many. */
 function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
+  const { t } = useTranslation();
   const most = Math.max(data.a.scorers.length, data.b.scorers.length);
   if (most === 0) return null;
   const step = Math.min(type.callout.lineHeight, (bottom - SCORERS_TOP) / most);
@@ -193,7 +197,7 @@ function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
   return (
     <>
       <Line y={SCORERS_TOP - space.xs} font={type.caption} fill={colors.inkMuted}>
-        Scorers
+        {t('match.page.scorers')}
       </Line>
       {column(data.a.scorers, EDGE, 'start', 'a')}
       {column(data.b.scorers, CARD.width - EDGE, 'end', 'b')}
@@ -203,6 +207,7 @@ function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
 
 /** Result card: score, both sides, scorers, man of the match once decided, venue and date. */
 export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardData>) {
+  const { t } = useTranslation();
   const motm = data.motm.join(', ');
   return (
     <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="result-card">
@@ -219,7 +224,7 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
       {motm ? (
         <>
           <Line y={MOTM_LABEL_Y} font={type.caption} fill={colors.inkMuted}>
-            Man of the match
+            {t('match.motm.title')}
           </Line>
           <Line y={MOTM_NAME_Y} font={fit(type.headline, motm)} testID="card-motm">
             {motm}
@@ -232,6 +237,7 @@ export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardD
 
 /** Man-of-the-match card: the winner or every tied winner, the match, venue and date. */
 export function MotmCard({ data, width, instagram, ref }: CardProps<ShareCardData>) {
+  const { t } = useTranslation();
   const heading = CONTENT_TOP + space.xxl + type.headline.lineHeight;
   const matchY = CONTENT_BOTTOM;
   const room = matchY - type.headline.lineHeight - space.xl - heading;
@@ -241,7 +247,7 @@ export function MotmCard({ data, width, instagram, ref }: CardProps<ShareCardDat
   return (
     <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="motm-card">
       <Line y={heading} font={type.headline} fill={colors.inkMuted}>
-        Man of the match
+        {t('match.motm.title')}
       </Line>
       {data.motm.map((name, i) => (
         <Line key={i} y={heading + space.md + step * (i + 1)} font={fit(font, name)} testID="card-motm">
@@ -257,6 +263,7 @@ export function MotmCard({ data, width, instagram, ref }: CardProps<ShareCardDat
 
 /** Hat-trick card: the scorer, his goals as the server counted them, the match, venue and date. */
 export function HatTrickCard({ data, width, instagram, ref }: CardProps<HatTrickCardData>) {
+  const { t } = useTranslation();
   const heading = CONTENT_TOP + space.xxl + type.headline.lineHeight;
   const nameY = heading + space.lg + type.display.lineHeight;
   const goalsY = nameY + space.lg + SCORE.fontSize;
@@ -264,13 +271,13 @@ export function HatTrickCard({ data, width, instagram, ref }: CardProps<HatTrick
   return (
     <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="hattrick-card">
       <Line y={heading} font={type.headline} fill={colors.inkMuted}>
-        Hat-trick
+        {t('match.share.hatTrick')}
       </Line>
       <Line y={nameY} font={fit(type.display, data.name)} testID="card-player">
         {data.name}
       </Line>
       <Line y={goalsY} font={SCORE} testID="card-goals">
-        {`${data.goals} goals`}
+        {tCount('match.share.goals', data.goals)}
       </Line>
       <Line y={CONTENT_BOTTOM} font={fit(type.headline, match)} testID="card-match">
         {match}
@@ -296,11 +303,12 @@ function NightTitle({ title, y }: { title: string; y: number }) {
 
 /** "I made Team of the Week": the picked player, the format, week and area. */
 export function TotwPlayerCard({ data, width, instagram, ref }: CardProps<TotwPlayerCardData>) {
+  const { t } = useTranslation();
   const panel = CONTENT_TOP + space.xxl;
   const nameY = panel + type.title.lineHeight + space.lg + space.xxl + type.display.lineHeight;
   return (
     <Canvas width={width} when={totwWhen(data)} instagram={instagram} ref={ref} testID="totw-player-card">
-      <NightTitle title="I made Team of the Week" y={panel} />
+      <NightTitle title={t('games.totw.iMadeIt')} y={panel} />
       <Line y={nameY} font={fit(type.display, data.name)} testID="card-player">
         {data.name}
       </Line>
@@ -322,6 +330,7 @@ function lines(rows: string[][]): string[] {
 
 /** Team of the Week: the format, week and area, and the players by line as the server placed them. */
 export function TotwTeamCard({ data, width, instagram, ref }: CardProps<TotwTeamCardData>) {
+  const { t } = useTranslation();
   const panel = CONTENT_TOP;
   const formatY = panel + type.title.lineHeight + space.lg + space.md + type.headline.lineHeight;
   const namesTop = formatY + space.lg;
@@ -330,7 +339,7 @@ export function TotwTeamCard({ data, width, instagram, ref }: CardProps<TotwTeam
   const step = Math.min(type.callout.lineHeight + gap, (CONTENT_BOTTOM - namesTop) / Math.max(1, all.length));
   return (
     <Canvas width={width} when={totwWhen(data)} instagram={instagram} ref={ref} testID="totw-team-card">
-      <NightTitle title="Team of the Week" y={panel} />
+      <NightTitle title={t('games.totw.title')} y={panel} />
       <Line y={formatY} font={type.headline} fill={colors.inkMuted} testID="card-format">
         {data.format}
       </Line>

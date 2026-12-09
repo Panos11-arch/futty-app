@@ -7,6 +7,7 @@
 // No positions: a player is a circle on his side's half, whoever he is.
 import type { AvatarKit } from '@/lib/avatar';
 import { avatarKit } from '@/lib/avatar';
+import { t } from '@/lib/i18n';
 import type { MatchKind, MatchStatus, Side } from '@/lib/match/types';
 
 /** 'shootout' (S10A): a drawn knockout tournament game's penalties, part of Score. */
@@ -18,15 +19,19 @@ export const LOG_STEPS: readonly LogStep[] = ['score', 'goals', 'assists', 'revi
 /** The progress bar's fill on each step (decided 22 November). */
 export const STEP_PROGRESS: Record<LogStep, number> = { score: 0, shootout: 0, goals: 33, assists: 66, review: 100 };
 
-export const STEP_TITLES: Record<LogStep, string> = {
-  score: 'Score',
-  shootout: 'Penalties',
-  goals: 'Goals',
-  assists: 'Assists',
-  review: 'Review',
+const STEP_TITLE_KEYS: Record<LogStep, string> = {
+  score: 'match.log.steps.score',
+  shootout: 'match.log.steps.shootout',
+  goals: 'match.log.steps.goals',
+  assists: 'match.log.steps.assists',
+  review: 'match.log.steps.review',
 };
 
-export const LOCKED_LINE = 'Logged by their captain';
+/** A step's title. N4b-5a: read when shown, in the language shown then. */
+export const stepTitle = (step: LogStep): string => t(STEP_TITLE_KEYS[step]);
+
+/** Under the other side's locked half. N4b-5a: read when shown. */
+export const lockedLine = (): string => t('match.log.lockedLine');
 
 export type Score = { a: number; b: number };
 
@@ -100,11 +105,11 @@ export const SIDES: readonly Side[] = ['a', 'b'];
 export const otherSide = (side: Side): Side => (side === 'a' ? 'b' : 'a');
 
 export function sideLabel(log: Pick<MatchLog, 'sides'>, side: Side): string {
-  return log.sides.find((s) => s.side === side)?.label ?? (side === 'a' ? 'Bibs' : 'Non-bibs');
+  return log.sides.find((one) => one.side === side)?.label ?? (side === 'a' ? t('match.sides.a') : t('match.sides.b'));
 }
 
 export function playerName(p: Pick<MatchLogPlayer, 'name' | 'guestName'>): string {
-  return p.name ?? p.guestName ?? 'Player';
+  return p.name ?? p.guestName ?? t('match.player');
 }
 
 export function playerKit(p: MatchLogPlayer): AvatarKit | null {
@@ -301,8 +306,6 @@ export type ReviewSide = {
   assistsTotal: number;
 };
 
-const OWN_GOAL = 'Own goal';
-
 function lines(log: MatchLog, tally: Tally): ReviewLine[] {
   return log.players
     .filter((p) => (tally[p.playerId] ?? 0) > 0)
@@ -315,7 +318,7 @@ export function reviewSides(log: MatchLog, draft: Draft): ReviewSide[] {
   return SIDES.map((side) => {
     const logged = log.writableSides.includes(side);
     const goals = logged ? lines(log, draft.goals[side]) : [];
-    if (logged && draft.ownGoals[side] > 0) goals.push({ name: OWN_GOAL, count: draft.ownGoals[side] });
+    if (logged && draft.ownGoals[side] > 0) goals.push({ name: t('match.ownGoal'), count: draft.ownGoals[side] });
     return {
       side,
       label: sideLabel(log, side),
@@ -360,8 +363,9 @@ export function pitchRows<T>(players: T[]): T[][] {
 }
 
 /** "3 of 4": the side's goals logged out of its score. */
-export const goalsCounter = (draft: Draft, side: Side) => `${goalsLogged(draft, side)} of ${draft.score[side]}`;
+export const goalsCounter = (draft: Draft, side: Side) =>
+  t('match.log.goalsCounter', { logged: goalsLogged(draft, side), score: draft.score[side] });
 
 /** "2 of up to 3 · optional". */
 export const assistsCounter = (draft: Draft, side: Side) =>
-  `${assistsLogged(draft, side)} of up to ${draft.score[side]} · optional`;
+  t('match.log.assistsCounter', { logged: assistsLogged(draft, side), score: draft.score[side] });

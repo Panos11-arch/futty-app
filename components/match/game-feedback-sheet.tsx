@@ -8,6 +8,7 @@
 // keyboard, Home's list doesn't.
 import { GameFeedbackCard } from '@/components/match/game-feedback-card';
 import { Sheet } from '@/components/ui/sheet';
+import { useTranslation } from '@/lib/i18n';
 
 export function GameFeedbackSheet({
   matchId,
@@ -25,8 +26,9 @@ export function GameFeedbackSheet({
   /** Once the sheet has left the screen: the after-game screen moves on from here. */
   onDismissed: () => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title="How was the game?">
+    <Sheet visible={visible} onClose={onClose} onDismissed={onDismissed} title={t('match.feedback.title')}>
       <GameFeedbackCard
         matchId={matchId}
         venueName={venueName}
