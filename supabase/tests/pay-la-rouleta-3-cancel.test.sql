@@ -11,7 +11,11 @@
 --      kept, €11.50 back to his card; nobody fills the spot, so the empty
 --      €12.00 is taken from his captain's guarantee after the match; the
 --      venue still gets €239.00;
---   6. his team stays in and a team-mate can take the spot.
+--   6. his team stays in and a team-mate can take the spot;
+--   7. (Panos, 9 December) after confirmation the captain can't cancel his
+--      whole team (team_cancel_closed), and a player in that team can still
+--      cancel his own spot. (The free whole-team cancel after the warning,
+--      before confirmation, is in pay-la-rouleta-2-deadline section 2.)
 -- Every case: the books balance.
 begin;
 
@@ -204,6 +208,41 @@ begin
   assert tests.error_as(tests.create_user('rlc6-x@futty.test'), format('select public.join_la_rouleta_player(%L, %L)',
                                                                        v_booking, v_team[1])) = 'premium_required',
     'Premium still checked';
+end $$;
+
+-- 7. Panos, 9 December: no whole-team cancel once confirmed; a single
+-- player in that team still cancels his own spot.
+do $$
+declare
+  v_booking uuid := tests.rl_full('rlc7');
+  v_team uuid[] := tests.rl_team_of(v_booking, 3);
+  v_share public.booking_payment_shares;
+  r jsonb;
+begin
+  update public.booking_payment_shares set card_saved_at = now() - interval '2 days' where booking_id = v_booking;
+  perform tests.rl_kickoff_in(v_booking, interval '23 hours 59 minutes');
+  perform public.la_rouleta_deadline_tick();
+  perform tests.rl_capture_all(v_booking);
+  assert (select confirmed_at is not null from public.la_rouleta_bookings where booking_id = v_booking), 'confirmed';
+
+  perform tests.rl_kickoff_in(v_booking, interval '18 hours');
+  assert tests.error_of(format('select tests.plan(%L, %L, %L)', v_booking, 'whole_team', v_team[2]))
+         = 'team_cancel_closed', 'the captain can''t see a whole-team plan';
+  assert tests.error_of(format('select tests.cancel(%L, %L, %L)', v_booking, 'whole_team', v_team[2]))
+         = 'team_cancel_closed', 'nor cancel his whole team';
+  assert (select left_at is null from public.la_rouleta_teams where booking_id = v_booking and slot = 3),
+    'the team is still in';
+  assert (select count(*) from public.booking_payment_shares s
+          where s.rouleta_team_id = (tests.share_of(v_booking, v_team[2])).rouleta_team_id and s.status = 'paid') = 5,
+    'nobody''s money moved';
+
+  v_share := tests.share_of(v_booking, v_team[4]);
+  r := tests.cancel(v_booking, 'my_spot', v_team[4]);
+  assert (tests.line(r, v_share.id)).action = 'keep_and_refund' and (tests.line(r, v_share.id)).kept_cents = 50,
+    'a player in that team still cancels his own spot: €0.50 kept, the rest back';
+  assert (select count(*) from public.la_rouleta_teams where booking_id = v_booking and left_at is null) = 4,
+    'the games go ahead with 4 teams';
+  assert (select balanced from public.money_balance(v_booking)), 'the books balance';
 end $$;
 
 rollback;

@@ -1388,6 +1388,12 @@ begin
     if v_team_row.id is null then
       raise exception 'not_your_booking';
     end if;
+    -- Panos, 9 December: once confirmed, a captain can't cancel his whole
+    -- team; each player can still cancel his own spot, and the captain's
+    -- guarantee covers a spot nobody fills. The games go ahead with 4 teams.
+    if v_rouleta.confirmed_at is not null then
+      raise exception 'team_cancel_closed';
+    end if;
     -- After the warning, before confirmation: free for the whole team.
     v_free_team := v_rouleta.warned_at is not null and v_rouleta.confirmed_at is null;
     v_taken := 0;

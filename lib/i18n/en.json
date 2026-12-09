@@ -3943,6 +3943,7 @@
       "outside_opening_hours": "The venue is closed then. Pick another time.",
       "price_not_set": "The venue hasn't set a price for this. Pick another.",
       "player_in_debt": "Settle what you owe first.",
+      "team_cancel_closed": "This La Rouleta is confirmed, so your team can't cancel.",
       "generic": "Something went wrong. Try again."
     }
   }

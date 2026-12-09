@@ -1,5 +1,6 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
+import { t } from '@/lib/i18n';
 import { daysText, hoursText, minutesText, ruleText } from '@/lib/rules';
 
 /** Maps the plain-text exceptions raised by book_slot/cancel_booking/
@@ -253,6 +254,10 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
       return "The game has started, so it can't be cancelled.";
     case 'not_in_booking':
       return "You don't have a spot in this booking.";
+    // P4a (Panos, 9 December): a confirmed La Rouleta's captain can't cancel
+    // his whole team; each player can still cancel his own spot.
+    case 'team_cancel_closed':
+      return t('laRouleta.errors.team_cancel_closed');
     case 'use_whole_team':
       return 'You paid for everyone. Cancel the whole booking instead.';
     case 'legacy_booking':
