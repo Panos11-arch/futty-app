@@ -561,7 +561,8 @@ export const FIXTURES: Fixture[] = [
     },
   },
   {
-    // Level and format show as stored until they get words (Anghelo, 9 December).
+    // Level shows as stored until it gets words (Anghelo, 9 December); since
+    // N4c-FMT the format is push.formats («5x5» in Greek).
     name: 'squad_post, players with a position',
     type: 'squad_post',
     title: 'Needs a Goalkeeper',
@@ -579,7 +580,7 @@ export const FIXTURES: Fixture[] = [
       time: '18:00',
     },
     en: { title: 'Needs a Goalkeeper', body: 'maria7 needs a Goalkeeper — 5-a-side at Kato Park, Sat 18:00' },
-    el: { title: 'Ζητείται άτομο για τέρμα', body: 'maria7 ψάχνει άτομο για τέρμα — 5-a-side στο Kato Park, Σάβ 18:00' },
+    el: { title: 'Ζητείται άτομο για τέρμα', body: 'maria7 ψάχνει άτομο για τέρμα — 5x5 στο Kato Park, Σάβ 18:00' },
   },
   {
     name: 'squad_post, players with a position, Striker',
@@ -597,7 +598,7 @@ export const FIXTURES: Fixture[] = [
       time: '09:30',
     },
     en: { title: 'Needs a Striker', body: 'Someone needs a Striker — 7-a-side at a venue, Sun 09:30' },
-    el: { title: 'Ζητείται άτομο για επίθεση', body: 'Someone ψάχνει άτομο για επίθεση — 7-a-side στο a venue, Κυρ 09:30' },
+    el: { title: 'Ζητείται άτομο για επίθεση', body: 'Someone ψάχνει άτομο για επίθεση — 7x7 στο a venue, Κυρ 09:30' },
   },
   {
     name: 'squad_post, players',
@@ -614,7 +615,7 @@ export const FIXTURES: Fixture[] = [
       time: '21:00',
     },
     en: { title: 'Looking for players', body: 'maria7 needs players — 5-a-side at Kato Park, Fri 21:00' },
-    el: { title: 'Ζητούνται παίκτες', body: 'maria7 ψάχνει παίκτες — 5-a-side στο Kato Park, Παρ 21:00' },
+    el: { title: 'Ζητούνται παίκτες', body: 'maria7 ψάχνει παίκτες — 5x5 στο Kato Park, Παρ 21:00' },
   },
   {
     name: 'squad_post, opposition with a level',
@@ -634,7 +635,7 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'Looking for a Gold-level opponent', body: 'Bibs FC is looking for a Gold-level opponent — 5-a-side at Kato Park, Mon 20:00' },
     el: {
       title: 'Ζητείται αντίπαλη ομάδα επιπέδου Gold',
-      body: 'Η ομάδα Bibs FC ψάχνει αντίπαλη ομάδα επιπέδου Gold — 5-a-side στο Kato Park, Δευ 20:00',
+      body: 'Η ομάδα Bibs FC ψάχνει αντίπαλη ομάδα επιπέδου Gold — 5x5 στο Kato Park, Δευ 20:00',
     },
   },
   {
@@ -652,7 +653,7 @@ export const FIXTURES: Fixture[] = [
       time: '19:00',
     },
     en: { title: 'Looking for opposition', body: 'Bibs FC wants a match — 5-a-side at Kato Park, Tue 19:00' },
-    el: { title: 'Ζητείται αντίπαλη ομάδα', body: 'Η ομάδα Bibs FC θέλει αγώνα — 5-a-side στο Kato Park, Τρί 19:00' },
+    el: { title: 'Ζητείται αντίπαλη ομάδα', body: 'Η ομάδα Bibs FC θέλει αγώνα — 5x5 στο Kato Park, Τρί 19:00' },
   },
   {
     name: 'squad_post, joined',
@@ -1031,7 +1032,7 @@ export const FIXTURES: Fixture[] = [
     body: "You're in the Nicosia 5-a-side Team of the Week.",
     data: { teamOfTheWeekId: 'tw1', weekStart: '2026-12-07', words: 'values', area: 'Nicosia', format_code: '5-a-side' },
     en: { title: 'Team of the Week', body: "You're in the Nicosia 5-a-side Team of the Week." },
-    el: { title: 'Ομάδα της εβδομάδας', body: 'Μπήκες στην Ομάδα της εβδομάδας: Nicosia, 5-a-side.' },
+    el: { title: 'Ομάδα της εβδομάδας', body: 'Μπήκες στην Ομάδα της εβδομάδας: Nicosia, 5x5.' },
   },
   {
     name: 'team_of_the_week, All Cyprus',
@@ -1040,7 +1041,7 @@ export const FIXTURES: Fixture[] = [
     body: "You're in the All Cyprus 7-a-side Team of the Week.",
     data: { teamOfTheWeekId: 'tw1', weekStart: '2026-12-07', words: 'values', variant: 'all_cyprus', area: 'All Cyprus', format_code: '7-a-side' },
     en: { title: 'Team of the Week', body: "You're in the All Cyprus 7-a-side Team of the Week." },
-    el: { title: 'Ομάδα της εβδομάδας', body: 'Μπήκες στην Ομάδα της εβδομάδας: Όλη η Κύπρος, 7-a-side.' },
+    el: { title: 'Ομάδα της εβδομάδας', body: 'Μπήκες στην Ομάδα της εβδομάδας: Όλη η Κύπρος, 7x7.' },
   },
   {
     name: 'premium_offers, a league, rating with a decimal',
@@ -1057,7 +1058,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Ομάδα της εβδομάδας',
-      body: 'Θα είχες μπει στην Ομάδα της εβδομάδας: Kato League, 5-a-side (7,5). Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.',
+      body: 'Θα είχες μπει στην Ομάδα της εβδομάδας: Kato League, 5x5 (7,5). Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.',
     },
   },
   {
@@ -1075,7 +1076,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Ομάδα της εβδομάδας',
-      body: 'Θα είχες μπει στην Ομάδα της εβδομάδας: Όλη η Κύπρος, 5-a-side (10,0). Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.',
+      body: 'Θα είχες μπει στην Ομάδα της εβδομάδας: Όλη η Κύπρος, 5x5 (10,0). Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.',
     },
   },
   {
@@ -1290,12 +1291,12 @@ function n4c1d(): Fixture[] {
       { kind: 'squad_post', postId: 'p1', venueId: 'v1', day: '2026-05-09', start: '20:00', format: '5-a-side', savedSearchId: 'q1',
         variant: 'squad_post', venue: 'Kato Arena', notice_longdate: '2026-05-09', time: '20:00' },
       { title: 'A game you were looking for needs players', body: 'Kato Arena, Saturday 9 May at 20:00: 5-a-side.' },
-      { title: 'Ένας αγώνας που έψαχνες χρειάζεται παίκτες', body: 'Kato Arena, Σάββατο 9 Μαΐου στις 20:00: 5-a-side.' }),
+      { title: 'Ένας αγώνας που έψαχνες χρειάζεται παίκτες', body: 'Kato Arena, Σάββατο 9 Μαΐου στις 20:00: 5x5.' }),
     fixture('saved_search_match, slot', 'saved_search_match',
       { kind: 'slot', venueId: 'v1', day: '2026-12-05', start: '20:00', minutes: 90, format: '5-a-side', savedSearchId: 'q1',
         variant: 'slot', venue: 'Kato Arena', notice_longdate: '2026-12-05', time: '20:00' },
       { title: 'A pitch you were looking for is free', body: 'Kato Arena, Saturday 5 December at 20:00: 5-a-side for 90 minutes.' },
-      { title: 'Ένα γήπεδο που έψαχνες είναι ελεύθερο', body: 'Kato Arena, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side για 90 λεπτά.' }),
+      { title: 'Ένα γήπεδο που έψαχνες είναι ελεύθερο', body: 'Kato Arena, Σάββατο 5 Δεκεμβρίου στις 20:00: 5x5 για 90 λεπτά.' }),
     fixture('gipedo_opponent_left, withdrawn_reopened', 'gipedo_opponent_left',
       { bookingId: 'b1', variant: 'withdrawn_reopened', team: 'Pano FC', ...label },
       { title: 'Your opponent withdrew', body: `Pano FC withdrew their offer for your Gipedo Pano game at ${EN}, so your post is open again.` },

@@ -1,8 +1,10 @@
 // N4c-1a: a push's words, built from a notification's type and values in
 // the receiver's language (profiles.language; none = English).
 import { deepStrictEqual, strictEqual } from 'node:assert/strict';
+import { FORMAT_CASES, FORMAT_WORDS, NOT_FORMATS } from './notification-formats.fixtures.ts';
 import { FIXTURES } from './notification-text.fixtures.ts';
 import { hasValueWords, notificationText, pushWords, wordsLanguage } from './notification-text.ts';
+import { NOTIFICATION_WORDS } from './notification-words.ts';
 
 for (const f of FIXTURES) {
   Deno.test(`${f.name}: English word for word as today, for an English or no-language player`, () => {
@@ -78,7 +80,7 @@ Deno.test('a code is shown as its word in each language, or as it is when it has
   strictEqual(notificationText(n(null), 'en').title, 'Maria beat your score in ');
 });
 
-Deno.test('level and format codes have no words yet, so they show as stored', () => {
+Deno.test('a level code has no words yet, so it shows as stored; the format has its words (N4c-FMT)', () => {
   const n = {
     type: 'squad_post',
     title: 'x',
@@ -87,7 +89,7 @@ Deno.test('level and format codes have no words yet, so they show as stored', ()
   };
   deepStrictEqual(notificationText(n, 'el'), {
     title: 'Ζητείται αντίπαλη ομάδα επιπέδου Platinum',
-    body: 'Η ομάδα Bibs ψάχνει αντίπαλη ομάδα επιπέδου Platinum — 6-a-side στο Kato, Τετ 20:00',
+    body: 'Η ομάδα Bibs ψάχνει αντίπαλη ομάδα επιπέδου Platinum — 6x6 στο Kato, Τετ 20:00',
   });
 });
 
@@ -263,8 +265,8 @@ Deno.test('a saved search slot takes its plural from its minutes', () => {
     data: { words: 'values', variant: 'slot', venue: 'K', notice_longdate: '2026-12-05', time: '20:00', format: '5-a-side', minutes },
   });
   strictEqual(notificationText(slot(1), 'en').body, 'K, Saturday 5 December at 20:00: 5-a-side for 1 minutes.');
-  strictEqual(notificationText(slot(1), 'el').body, 'K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side για 1 λεπτό.');
-  strictEqual(notificationText(slot(60), 'el').body, 'K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side για 60 λεπτά.');
+  strictEqual(notificationText(slot(1), 'el').body, 'K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5x5 για 1 λεπτό.');
+  strictEqual(notificationText(slot(60), 'el').body, 'K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5x5 για 60 λεπτά.');
 });
 
 Deno.test('no fixture carries the same date in two styles: at most one date value each', () => {
@@ -272,4 +274,65 @@ Deno.test('no fixture carries the same date in two styles: at most one date valu
     const dates = Object.keys(f.data).filter((k) => DATE_KINDS.test(k) && !(k === 'day' && f.type === 'saved_search_match'));
     strictEqual(dates.length <= 1, true, `${f.name}: ${dates.join(', ')}`);
   }
+});
+
+// N4c-FMT: a game format shows through push.formats, as the app's
+// gameFormatLabel does: «5x5» in Greek, English word for word as stored.
+Deno.test('every push word with {format} has a format case', () => {
+  const withFormat = Object.entries(NOTIFICATION_WORDS.en).filter(([, w]) => w.includes('{format}')).map(([k]) => `push.${k}`);
+  deepStrictEqual(withFormat.sort(), FORMAT_CASES.map((c) => c.key).sort());
+});
+
+for (const c of FORMAT_CASES) {
+  Deno.test(`${c.key}: the format in English (as stored), no language and Greek`, () => {
+    for (const [stored, en, el] of FORMAT_WORDS) {
+      const n = { type: c.type, title: 'x', body: 'y', data: { ...c.data, [c.name]: stored } };
+      strictEqual(notificationText(n, 'en').body, c.en(en));
+      strictEqual(notificationText(n, null).body, c.en(en));
+      strictEqual(notificationText(n, 'el').body, c.el(el));
+      strictEqual(c.en(en), c.en(stored), 'the English is the stored value');
+    }
+  });
+
+  Deno.test(`${c.key}: '5' and 5 read as the same words`, () => {
+    for (const value of ['5', 5]) {
+      const n = { type: c.type, title: 'x', body: 'y', data: { ...c.data, [c.name]: value } };
+      strictEqual(notificationText(n, 'en').body, c.en('5-a-side'));
+      strictEqual(notificationText(n, 'el').body, c.el('5x5'));
+    }
+  });
+
+  Deno.test(`${c.key}: a value that isn't a game format shows exactly as stored, a null as nothing`, () => {
+    for (const value of NOT_FORMATS) {
+      const n = { type: c.type, title: 'x', body: 'y', data: { ...c.data, [c.name]: value } };
+      strictEqual(notificationText(n, 'en').body, c.en(String(value)));
+      strictEqual(notificationText(n, 'el').body, c.el(String(value)));
+    }
+    const none = { type: c.type, title: 'x', body: 'y', data: { ...c.data, [c.name]: null } };
+    strictEqual(notificationText(none, 'el').body, c.el(''));
+  });
+}
+
+Deno.test('a "format" value on any other type changes nothing: its words, or its stored text, as before', () => {
+  const formatTypes = new Set(FORMAT_CASES.map((c) => c.type));
+  for (const f of FIXTURES.filter((x) => !formatTypes.has(x.type))) {
+    for (const value of ['5', 5, '5-a-side', 'csv']) {
+      const data = { ...f.data, format: value, format_code: value };
+      const n = { type: f.type, title: f.title, body: f.body, data };
+      deepStrictEqual(notificationText(n, 'en'), f.en, f.name);
+      deepStrictEqual(notificationText(n, 'el'), f.el, f.name);
+    }
+  }
+  // Old-style (no marker), even of a format type: the stored text.
+  const old = { type: 'squad_post', title: 'Looking for players', body: 'M needs players — 5-a-side at V, Sat 18:00', data: { format: '5' } };
+  deepStrictEqual(notificationText(old, 'el'), { title: old.title, body: old.body });
+});
+
+Deno.test('a format type reads only the value name its writer stores', () => {
+  // squad_post stores format_code: a stray plain "format" is not its format.
+  const n = { type: 'squad_post', title: 'x', body: 'y', data: { ...FORMAT_CASES[1].data, format: '5-a-side', format_code: 'f' } };
+  strictEqual(notificationText(n, 'el').body, FORMAT_CASES[1].el('f'));
+  // saved_search_match stores format: a stray format_code is not its format.
+  const s = { type: 'saved_search_match', title: 'x', body: 'y', data: { ...FORMAT_CASES[8].data, format: 'f', format_code: '5-a-side' } };
+  strictEqual(notificationText(s, 'el').body, FORMAT_CASES[8].el('f'));
 });

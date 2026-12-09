@@ -39,6 +39,11 @@
 // name ending in _minutes is a duration, shown under the name without
 // _minutes as rule_duration_words writes it: whole hours (over 0) in hours,
 // anything else in minutes (window_minutes: 120 → {window} "2 hours").
+// N4c-FMT: a game format is shown as {format} through push.formats, exactly
+// as the app's gameFormatLabel shows ui.formats: '5-a-side', '5' or 5 become
+// "5-a-side" / «5x5», and anything else is shown as stored. Only for the
+// types in FORMAT_VALUE, and only from the value name their writer stores, so
+// a "format" value anywhere else is read as before.
 import { formatEurosFor } from './money-format.ts';
 import { NOTIFICATION_WORDS } from './notification-words.ts';
 
@@ -56,6 +61,18 @@ export const PLURAL_COUNT: Record<string, string> = {
   la_rouleta_needs_teams: 'teams_needed',
   saved_search_match: 'minutes',
 };
+
+/** N4c-FMT: the value that holds a game format ({format}), per type, as its writer names it. */
+export const FORMAT_VALUE: Record<string, string> = {
+  squad_post: 'format_code',
+  team_of_the_week: 'format_code',
+  premium_offers: 'format_code',
+  saved_search_match: 'format',
+};
+
+/** The game formats with words, as gameFormatLabel has them. */
+const FORMAT_SIZES = new Set(['5', '6', '7', '9', '11']);
+const FORMAT = /^(\d+)(?:-a-side)?$/;
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -135,6 +152,13 @@ function codeWord(name: string, value: unknown, language: Language): string {
   return NOTIFICATION_WORDS[language][`codes.${name}.${String(value)}`] ?? String(value);
 }
 
+/** N4c-FMT: "5-a-side" / «5x5» from '5-a-side', '5' or 5; anything else as stored, a null as nothing. */
+function formatWord(value: unknown, language: Language): string {
+  if (value === null || value === undefined) return '';
+  const size = FORMAT.exec(String(value))?.[1];
+  return size && FORMAT_SIZES.has(size) ? pushWords(language, `formats.${size}`) : String(value);
+}
+
 /** A word with plural forms chosen by count, or its single form. */
 function pluralWord(words: Record<string, string>, key: string, count: unknown, language: Language): string | undefined {
   if (words[key] !== undefined) return words[key];
@@ -160,9 +184,10 @@ function formatTenths(value: unknown, language: Language): string {
   return `${tenths < 0 ? '-' : ''}${whole}${pushWords(language, 'numbers.decimal')}${Math.abs(tenths) % 10}`;
 }
 
-function params(data: Record<string, unknown>, language: Language): Record<string, string> {
+function params(data: Record<string, unknown>, language: Language, formatValue?: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
+    if (name === formatValue) continue;
     if (name.endsWith('_clause')) {
       const base = name.slice(0, -'_clause'.length);
       out[base] = clauseWord(base, value, data, language);
@@ -185,6 +210,8 @@ function params(data: Record<string, unknown>, language: Language): Record<strin
       out[name] = value === null || value === undefined ? '' : String(value);
     }
   }
+  // Last, so its writer's value is the format whatever else data holds.
+  if (formatValue !== undefined) out.format = formatWord(data[formatValue], language);
   return out;
 }
 
@@ -193,7 +220,7 @@ function built(n: StoredNotification, language: Language): NotificationText | nu
   const data = n.data ?? {};
   const words = NOTIFICATION_WORDS[language];
   const base = typeof data.variant === 'string' ? `${n.type}.${data.variant}` : n.type;
-  const values = params(data, language);
+  const values = params(data, language, FORMAT_VALUE[n.type]);
   const countName = PLURAL_COUNT[n.type];
   if (countName !== undefined) values.count = values[countName] ?? '';
 

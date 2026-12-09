@@ -31,6 +31,11 @@
 // first two has push.dates.day_digits digits (2 in English, 1 in Greek). A name ending in
 // _minutes is a duration, shown under the name without _minutes as
 // rule_duration_words writes it (120 → "2 hours", 90 → "90 minutes").
+// N4c-FMT: a game format is shown as {format} through push.formats, exactly
+// as gameFormatLabel shows ui.formats ('5-a-side', '5' or 5 → "5-a-side" /
+// «5x5», anything else as stored), only for the types in FORMAT_VALUE and only
+// from the value name their writer stores. push.formats, not ui.formats, so the
+// server (which has only the push group) builds the same words.
 import { i18n, t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 
@@ -44,6 +49,18 @@ export const PLURAL_COUNT: Record<string, string> = {
   la_rouleta_needs_teams: 'teams_needed',
   saved_search_match: 'minutes',
 };
+
+/** N4c-FMT: the value that holds a game format ({format}), per type, as its writer names it. */
+export const FORMAT_VALUE: Record<string, string> = {
+  squad_post: 'format_code',
+  team_of_the_week: 'format_code',
+  premium_offers: 'format_code',
+  saved_search_match: 'format',
+};
+
+/** The game formats with words, as gameFormatLabel has them. */
+const FORMAT_SIZES = new Set(['5', '6', '7', '9', '11']);
+const FORMAT = /^(\d+)(?:-a-side)?$/;
 
 const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
@@ -103,6 +120,13 @@ function formatWeekday(value: string): string {
   return t(pushKey('dates', 'weekdays', WEEKDAYS[weekday]));
 }
 
+/** N4c-FMT: "5-a-side" / «5x5» from '5-a-side', '5' or 5; anything else as stored, a null as nothing. */
+function formatWord(value: unknown): string {
+  if (value === null || value === undefined) return '';
+  const size = FORMAT.exec(String(value))?.[1];
+  return size && FORMAT_SIZES.has(size) ? t(pushKey('formats', size)) : String(value);
+}
+
 /** A code's word in the app's language, or the code itself when it has none. */
 function codeWord(name: string, value: unknown): string {
   if (value === null || value === undefined) return '';
@@ -127,9 +151,10 @@ function formatTenths(value: unknown): string {
   return `${tenths < 0 ? '-' : ''}${whole}${t(pushKey('numbers', 'decimal'))}${Math.abs(tenths) % 10}`;
 }
 
-function values(data: Record<string, unknown>): Record<string, string> {
+function values(data: Record<string, unknown>, formatValue?: string): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [name, value] of Object.entries(data)) {
+    if (name === formatValue) continue;
     if (name.endsWith('_clause')) {
       const base = name.slice(0, -'_clause'.length);
       out[base] = clauseWord(base, value, data);
@@ -152,6 +177,8 @@ function values(data: Record<string, unknown>): Record<string, string> {
       out[name] = value === null || value === undefined ? '' : String(value);
     }
   }
+  // Last, so its writer's value is the format whatever else data holds.
+  if (formatValue !== undefined) out.format = formatWord(data[formatValue]);
   return out;
 }
 
@@ -162,7 +189,7 @@ function built(n: Stored): NotificationText | null {
   const body = pushKey(...base, 'body');
   if (!i18n.exists(title)) return null;
   const hasBody = i18n.exists(body) || i18n.exists(pushKey(...base, 'body_other'));
-  const params: Record<string, unknown> = values(data);
+  const params: Record<string, unknown> = values(data, FORMAT_VALUE[n.type]);
   const countName = PLURAL_COUNT[n.type];
   if (countName !== undefined) params.count = Number(data[countName]);
   return { title: t(title, params), body: hasBody ? t(body, params) : '' };

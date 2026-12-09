@@ -249,8 +249,8 @@ describe('the inbox words', () => {
       type: 'saved_search_match', title: 'x', body: 'y',
       data: { words: 'values', venue: 'K', notice_longdate: '2026-12-05', time: '20:00', format: '5-a-side', ...data },
     });
-    expect((await both(search({ variant: 'slot', minutes: 1 }))).el).toBe('K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side για 1 λεπτό.');
+    expect((await both(search({ variant: 'slot', minutes: 1 }))).el).toBe('K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5x5 για 1 λεπτό.');
     expect((await both(search({ variant: 'slot', minutes: 90 }))).en).toBe('K, Saturday 5 December at 20:00: 5-a-side for 90 minutes.');
-    expect((await both(search({ variant: 'squad_post' }))).el).toBe('K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5-a-side.');
+    expect((await both(search({ variant: 'squad_post' }))).el).toBe('K, Σάββατο 5 Δεκεμβρίου στις 20:00: 5x5.');
   });
 });
