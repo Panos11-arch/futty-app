@@ -3468,7 +3468,8 @@
       "noTeam": "Δεν υπάρχει ομάδα ακόμα",
       "period": "Περίοδος",
       "openMatch": "Άνοιξε τον αγώνα {home} - {away}",
-      "featured": "Προτεινόμενος",
+      "featured": "Επιλογή",
+      "featuredSpoken": "Προτεινόμενος αγώνας",
       "titles": "Τίτλοι",
       "titleHolder": "Κάτοχος τίτλου",
       "awardsFailed": "Δεν ήταν δυνατή η φόρτωση των βραβείων."
@@ -3713,7 +3714,7 @@
       "starter": "Βασικός/ή"
     },
     "entry": {
-      "pay": "Πλήρωσε {amount}",
+      "pay": "Πληρωμή {amount}",
       "by": "Έως {deadline}",
       "starters_one": "{count} βασικός/ή",
       "starters_other": "{count} βασικοί/ές",

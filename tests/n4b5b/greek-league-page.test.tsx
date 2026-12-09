@@ -9,10 +9,12 @@ import { Modal } from 'react-native';
 
 import CompetitionPage from '@/app/(tabs)/leagues/[id]';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { space, type as typeScale } from '@/constants/futty-theme';
 import { i18n } from '@/lib/i18n';
 import type { Competition, CompetitionMatch, CompetitionStandings, PlayerStatRow, StatsCategory } from '@/lib/match/competition-api';
 
 import { CASES, expectNotCut, show } from '../r4c/scale';
+import { textWidth } from '../font-metrics';
 import { expectGreek, words } from './words';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
@@ -196,10 +198,31 @@ async function openTab(name: string) {
 // The power rankings list and the rating badge are N4b-5c's; their few words are allowed here.
 const OTHER_STEPS = [/^\d/, /pts|points/i];
 
+describe.each(CASES)('the Featured card in Greek, %s, %s', (scheme, _label, slider, phoneScale) => {
+  it('the heading «Επιλογή» fits on one line, never cut; VoiceOver reads «Προτεινόμενος αγώνας»', async () => {
+    // Not a link here, so VoiceOver reaches the heading itself.
+    mockState.competition = {
+      status: 'ready',
+      competition: { ...competition, featured: { ...(competition as unknown as { featured: object }).featured, matchId: null } },
+    };
+    await show(<CompetitionPage />, scheme, slider, phoneScale);
+    const title = screen.getByTestId('competition-featured-title');
+    expect(title).toHaveTextContent('Επιλογή');
+    expect(title.props.accessibilityLabel).toBe('Προτεινόμενος αγώνας');
+    expectNotCut('Επιλογή');
+    expect(words()).toContain('Προτεινόμενος αγώνας');
+    // Greek headings draw in Inter bold (decision D); the card is the screen less
+    // its side padding and the card's own (375 − 2 × 16 − 2 × 16 = 311 pt).
+    const scale = Math.min(2, slider * phoneScale);
+    const room = 375 - 2 * space.lg - 2 * space.lg;
+    expect(textWidth('Επιλογή', 'Inter_700Bold', typeScale.title.fontSize * scale)).toBeLessThanOrEqual(room);
+  });
+});
+
 describe.each(CASES)('a league’s page in Greek, %s, %s', (scheme, _label, slider, phoneScale) => {
   it('header and Overview', async () => {
     await show(<CompetitionPage />, scheme, slider, phoneScale);
-    expectGreek(['Πρωταθλήματα', 'Λεμεσός', '5x5', 'Επισκόπηση', 'Βαθμολογία', 'Στατιστικά παικτών', 'Αστέρι της σεζόν', 'Τίτλοι', 'Κάτοχος τίτλου', 'Προτεινόμενος'], OTHER_STEPS);
+    expectGreek(['Πρωταθλήματα', 'Λεμεσός', '5x5', 'Επισκόπηση', 'Βαθμολογία', 'Στατιστικά παικτών', 'Αστέρι της σεζόν', 'Τίτλοι', 'Κάτοχος τίτλου', 'Επιλογή'], OTHER_STEPS);
     expect(words()).toContain('Season 1. Άλλαξε σεζόν');
     expect(words()).toContain('Καρφίτσωσε: Limassol 5s');
     expectNotCut('Limassol 5s');

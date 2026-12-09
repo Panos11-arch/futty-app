@@ -246,7 +246,9 @@ describe('on a Greek phone', () => {
     expect(PLAYER_STAT_GROUPS.attack.columns.find((c) => c.key === 'motm')?.label).toBe('Αστ');
     expect(PLAYER_STAT_GROUPS.attack.columns.find((c) => c.key === 'motm')?.spoken).toBe('Αστέρι του αγώνα');
     expect(EL['leagues.join.none']).toBe('Χωρίς');
-    expect(EL['leagues.overview.featured']).toBe('Προτεινόμενος');
+    expect(EL['leagues.overview.featured']).toBe('Επιλογή');
+    expect(EL['leagues.overview.featuredSpoken']).toBe('Προτεινόμενος αγώνας');
+    expect(EL['leagues.entry.pay']).toBe('Πληρωμή {amount}');
     expect(seasonStatus({ finished: false, startDate: '2026-12-01' } as never, '2026-11-01')).toBe('Προσεχώς');
     expect(stageState({ status: 'knockout' } as never)).toBe('Σε εξέλιξη');
   });
@@ -262,7 +264,7 @@ describe('on a Greek phone', () => {
   });
 
   it('entry: Pay, deadline, roles and the waiting place (money: Panos’s check)', () => {
-    expect(payLabel(1200)).toBe(`Πλήρωσε 12,00${NBSP}€`);
+    expect(payLabel(1200)).toBe(`Πληρωμή 12,00${NBSP}€`);
     expect(payDeadlineLine('2026-12-05T16:00:00Z')).toMatch(/^Έως .+, 18:00$/);
     expect(roleLabel('sub')).toBe('Αναπληρωματικός/ή');
     expect(roleLabel('starter')).toBe('Βασικός/ή');

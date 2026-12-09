@@ -3469,6 +3469,7 @@
       "period": "Period",
       "openMatch": "Open {home} v {away}",
       "featured": "Featured",
+      "featuredSpoken": "Featured",
       "titles": "Titles",
       "titleHolder": "Title holder",
       "awardsFailed": "Couldn’t load the awards."

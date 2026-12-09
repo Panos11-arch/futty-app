@@ -295,7 +295,8 @@ function Featured({ featured }: { featured: FeaturedMatch }) {
       testID="competition-featured"
       onPress={open}
       accessibilityLabel={open ? t('leagues.overview.openMatch', { home: featured.home.name, away: featured.away.name }) : undefined}>
-      <Text variant="title" style={styles.center}>
+      {/* «Επιλογή» on screen; VoiceOver hears «Προτεινόμενος αγώνας» (Anghelo, 9 December). */}
+      <Text variant="title" style={styles.center} accessibilityLabel={t('leagues.overview.featuredSpoken')} testID="competition-featured-title">
         {t('leagues.overview.featured')}
       </Text>
       <View style={styles.featuredRow}>
