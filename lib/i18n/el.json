@@ -3617,7 +3617,7 @@
         "matches": "Αγ",
         "goals": "Γκ",
         "assists": "Ασ",
-        "motm": "ΑτΑ",
+        "motm": "Αστ",
         "cleanSheets": "ΑΕ",
         "goalsConcededPerMatch": "ΓΚ"
       },
@@ -3713,7 +3713,7 @@
       "starter": "Βασικός/ή"
     },
     "entry": {
-      "pay": "Πληρωμή {amount}",
+      "pay": "Πλήρωσε {amount}",
       "by": "Έως {deadline}",
       "starters_one": "{count} βασικός/ή",
       "starters_other": "{count} βασικοί/ές",
@@ -3764,7 +3764,7 @@
       "yourTeams": "Οι ομάδες σου",
       "squadSize": "Μέγεθος σύνθεσης (μαζί σου)",
       "subsOptional": "Αναπληρωματικοί/ές (προαιρετικά)",
-      "none": "Κανένας/μία",
+      "none": "Χωρίς",
       "city": "Πόλη",
       "join": "Συμμετοχή",
       "joinPool": "Μπες στη λίστα αναμονής",

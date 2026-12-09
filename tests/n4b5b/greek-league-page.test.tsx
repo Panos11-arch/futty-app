@@ -229,6 +229,9 @@ describe.each(CASES)('a league’s page in Greek, %s, %s', (scheme, _label, slid
     await openTab('player-stats');
     expectGreek(['Σύνοψη', 'Επίθεση', 'Άμυνα', 'Όλες οι ομάδες', 'Όνομα', 'Βαθ', 'Αγ'], OTHER_STEPS);
     expect(words()).toContain('Ταξινόμηση: Αγώνες');
+    await fireEvent.press(screen.getByTestId('competition-player-stats-attack'));
+    expectGreek(['Αστ'], OTHER_STEPS);
+    expect(words()).toContain('Ταξινόμηση: Αστέρι του αγώνα');
     await openTab('stats');
     expectGreek(['Παίκτες', 'Ομάδες', 'Εμφανίσεις', 'Μέση βαθμολογία', 'Ανέπαφη εστία', 'Δες όλα'], OTHER_STEPS);
   });
