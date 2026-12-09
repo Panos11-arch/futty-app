@@ -110,7 +110,9 @@ describe('S23a words', () => {
         'lib/booking-errors.ts',
       ]),
     );
-    expect(ALL.length).toBeGreaterThan(500);
+    // N4b-4a moved Book, Find a match and the posts' words into lib/i18n's
+    // words files (tests/words-app.test.ts checks their rules there).
+    expect(ALL.length).toBeGreaterThan(400);
   });
 
   it('counts words as spec 15 does', () => {

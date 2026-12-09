@@ -66,6 +66,8 @@ const SHARED = new Set([
   'Play with me on Futty — book pitches, join squads, and track your games.',
   'It\'s not on the app store yet — ask me how to get it.',
   'Once you\'ve signed up, send me your username (I\'m @ x ) so I can add you to the team.',
+  // N4b-4a: the same share message, now in the words file (bookSearch.inviteShare).
+  'Once you\'ve signed up, send me your username (I\'m @x) so I can add you to the team.',
 ]);
 
 /**

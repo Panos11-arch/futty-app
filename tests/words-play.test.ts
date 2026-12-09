@@ -113,7 +113,8 @@ describe('S23b words', () => {
     expect(SOURCES).not.toContain('app/(tabs)/_layout.tsx');
     // N4b-5c: most words now live in lib/i18n/en.json (tests/words-app.test.ts
     // checks their rules there), so fewer are left in these files' code.
-    expect(ALL.length).toBeGreaterThan(200);
+    // N4b-4a moved the posts and squad errors' words there too.
+    expect(ALL.length).toBeGreaterThan(150);
   });
 
   it('counts words as spec 15 does', () => {
