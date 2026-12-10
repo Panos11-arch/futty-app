@@ -10,6 +10,7 @@ import { PremiumIconSync, resetPremiumIconSyncForTests } from '@/components/prem
 import { i18n } from '@/lib/i18n';
 import { PERSONAL_PREMIUM_SKU } from '@/lib/premium';
 import { syncPremiumIcon, syncPremiumIconAfterPurchase } from '@/lib/premium-icon';
+import { resetPremiumStoreForTests } from '@/lib/premium-store';
 
 // The Premium app icon: switched only once the server confirms a purchase,
 // and checked once per launch against the server's is_premium.
@@ -26,6 +27,9 @@ jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-iap', () => ({
   ErrorCode: { UserCancelled: 'user-cancelled' },
   deepLinkToSubscriptions: jest.fn(),
+  initConnection: jest.fn(async () => true),
+  endConnection: jest.fn(async () => true),
+  fetchProducts: jest.fn(async () => []),
   useIAP: (options: typeof mockIapOptions) => {
     mockIapOptions = options;
     return {
@@ -59,6 +63,7 @@ const purchase = { productId: PERSONAL_PREMIUM_SKU, transactionId: 't1' };
 
 const originalOS = Platform.OS;
 beforeEach(() => {
+  resetPremiumStoreForTests();
   jest.clearAllMocks();
   Platform.OS = 'ios';
   g.mockSearchParams = { plan: 'personal' };

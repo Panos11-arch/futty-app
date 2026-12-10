@@ -17,6 +17,7 @@ import { controlSize, radius } from '@/constants/futty-theme';
 import { premiumPlans, type PremiumTier } from '@/lib/premium';
 import { resetPremiumPlayerForTests } from '@/lib/premium-player-store';
 import { SPEC_RULES } from '@/lib/rules.fixtures';
+import { resetPremiumStoreForTests } from '@/lib/premium-store';
 
 import { A11Y_CASES, expectFollows, showWith } from './a11y';
 import { CASES, expectNotCut, palette, show } from '../r4c/scale';
@@ -44,6 +45,9 @@ jest.mock('@/lib/use-rules', () => {
 jest.mock('expo-iap', () => ({
   ErrorCode: { UserCancelled: 'user-cancelled' },
   deepLinkToSubscriptions: jest.fn(),
+  initConnection: jest.fn(async () => true),
+  endConnection: jest.fn(async () => true),
+  fetchProducts: jest.fn(async () => []),
   useIAP: () => ({ connected: true, subscriptions: [], fetchProducts: jest.fn(), requestPurchase: jest.fn(), finishTransaction: jest.fn(), restorePurchases: jest.fn() }),
 }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
@@ -52,6 +56,7 @@ const hidden = { includeHiddenElements: true };
 const byId = (testID: string) => screen.getByTestId(testID, hidden);
 
 beforeEach(() => {
+  resetPremiumStoreForTests();
   resetPremiumPlayerForTests();
   mockPremium = false;
 });

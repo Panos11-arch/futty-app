@@ -16,6 +16,7 @@ import { PERSONAL_PREMIUM_SKU, PREMIUM_PLUS_SKU } from '@/lib/premium';
 import { resetPremiumPlayerForTests } from '@/lib/premium-player-store';
 import { englishLeft } from '@/tests/n4b2/english-left';
 import { CASES, expectNotCut, show } from '@/tests/r4c/scale';
+import { resetPremiumStoreForTests } from '@/lib/premium-store';
 
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () =>
   jest.requireActual('../r4c/scale').windowDimensionsMock(),
@@ -37,6 +38,9 @@ jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('expo-iap', () => ({
   ErrorCode: { UserCancelled: 'user-cancelled' },
   deepLinkToSubscriptions: jest.fn(),
+  initConnection: jest.fn(async () => true),
+  endConnection: jest.fn(async () => true),
+  fetchProducts: jest.fn(async () => mockSubscriptions),
   useIAP: (options: typeof mockIapOptions) => {
     mockIapOptions = options ?? {};
     return {
@@ -58,6 +62,7 @@ jest.mock('@/lib/use-rules', () => {
 
 const originalOS = Platform.OS;
 beforeEach(async () => {
+  resetPremiumStoreForTests();
   jest.clearAllMocks();
   resetPremiumPlayerForTests();
   Platform.OS = 'ios';
