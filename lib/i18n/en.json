@@ -3837,6 +3837,7 @@
       "cashToHandBack": "{amount} cash to hand back",
       "confirmTitle": "Refund {name}",
       "payoutLess": "Your payout is {amount} less.",
+      "creditBack": "{amount} goes back to their credit at your venue.",
       "handBackCash": "You hand back {amount} in cash.",
       "feeKept": "Futty keeps the service fee.",
       "refund": "Refund",

@@ -1048,13 +1048,20 @@ export function goodwillSplitWords(amounts: GoodwillAmounts): string[] {
   return parts;
 }
 
-/** The confirm's money lines. A payout carries only card and credit money
- *  (Dimitris, 10 December): ticked cash is already in the venue's till, so
- *  it is handed back instead. Futty keeps the service fee. */
+/** The confirm's money lines. Only the card part comes off the payout: credit
+ *  money reached the venue when the credit was bought (spending it and giving
+ *  it back move no payout money, spec 13 "Credit sits with the venue"), so the
+ *  credit part goes back to the player's credit at the venue; ticked cash is
+ *  already in the venue's till, so it is handed back. Futty keeps the service
+ *  fee. */
 export function goodwillConfirmWords(amounts: GoodwillAmounts): string[] {
   const lines: string[] = [];
-  const fromPayout = amounts.card_back_cents + amounts.credit_back_cents;
-  if (fromPayout > 0) lines.push(t('venueToday.goodwill.payoutLess', { amount: formatEuros(fromPayout) }));
+  if (amounts.card_back_cents > 0) {
+    lines.push(t('venueToday.goodwill.payoutLess', { amount: formatEuros(amounts.card_back_cents) }));
+  }
+  if (amounts.credit_back_cents > 0) {
+    lines.push(t('venueToday.goodwill.creditBack', { amount: formatEuros(amounts.credit_back_cents) }));
+  }
   if (amounts.cash_back_cents > 0) {
     lines.push(t('venueToday.goodwill.handBackCash', { amount: formatEuros(amounts.cash_back_cents) }));
   }

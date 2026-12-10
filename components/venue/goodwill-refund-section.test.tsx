@@ -146,7 +146,9 @@ describe("GoodwillRefundSection", () => {
     expect(screen.getByText("Refund Eleni")).toBeTruthy();
     expect(screen.getByText("€6.00 back")).toBeTruthy();
     expect(screen.getByText("€1.00 to card · €5.00 to credit")).toBeTruthy();
-    expect(screen.getByText("Your payout is €6.00 less.")).toBeTruthy();
+    // Only the card part comes off the payout; the credit part goes back to credit.
+    expect(screen.getByText("Your payout is €1.00 less.")).toBeTruthy();
+    expect(screen.getByText("€5.00 goes back to their credit at your venue.")).toBeTruthy();
     expect(screen.getByText("Futty keeps the service fee.")).toBeTruthy();
     await fireEvent.press(screen.getByText("Cancel"));
     expect(screen.queryByText("Refund Eleni")).toBeNull();
