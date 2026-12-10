@@ -326,7 +326,7 @@ describe('checkout lines in Greek (booking-v2)', () => {
 
   it('hours and minutes take Greek plurals', () => {
     expect([hoursWords(1), hoursWords(6), minutesWords(15), minutesWords(120)]).toEqual(['1 ώρα', '6 ώρες', '15 λεπτά', '2 ώρες']);
-    expect([durationLabel(1), durationLabel(1.5), durationLabel(2)]).toEqual(['1 ώρ.', '1 ώρ. 30', '2 ώρ.']);
+    expect([durationLabel(1), durationLabel(1.5), durationLabel(2)]).toEqual(['1 ώρα', "1 ώρα 30'", '2 ώρες']);
   });
 });
 

@@ -28,7 +28,7 @@ export type DurationHours = (typeof DURATIONS)[number];
 
 export const SLOT_STEP_MINUTES = 30;
 
-/** N4b-4b: each length's words ("1h 30"; Greek «1 ώρ. 30»). */
+/** N4b-4b: each length's words ("1h 30"; Greek «1 ώρα 30'»). */
 const DURATION_KEYS: Record<DurationHours, string> = {
   1: 'booking.duration.one',
   1.5: 'booking.duration.oneHalf',

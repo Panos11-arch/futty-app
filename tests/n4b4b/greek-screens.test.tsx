@@ -273,7 +273,7 @@ describe.each(CASES)('My bookings in Greek, %s, %s', (scheme, _label, slider, ph
     expect(englishLeft(NAMES)).toEqual([]);
 
     await show(<MyBookingsView {...myBookings({})} />, scheme, slider, phoneScale);
-    expectGreek('Δεν υπάρχουν επερχόμενες κρατήσεις.', 'Κλείσε γήπεδο');
+    expectGreek('Δεν έχεις επόμενες κρατήσεις.', 'Κλείσε γήπεδο');
     expect(englishLeft(NAMES)).toEqual([]);
 
     const booking = { id: 'b1', venue_id: 'v1', booking_day: '2026-11-17', start_time: '20:00:00', end_time: '21:00:00', format: '5-a-side' };
@@ -289,7 +289,7 @@ describe.each(CASES)('The next-game card in Greek, %s, %s', (scheme, _label, sli
   it('who is in and who has not paid', async () => {
     const booking = { id: 'b1', venue_id: 'v1', booking_day: '2026-11-17', start_time: '20:00:00', end_time: '21:00:00', format: '5-a-side' };
     await show(<NextBookingCard booking={booking} venue={{ name: 'Alpha Arena', city: 'Limassol' }} onPress={jest.fn()} />, scheme, slider, phoneScale);
-    expect(await screen.findByText('Μέσα: 2')).toBeTruthy();
+    expect(await screen.findByText('Συμμετέχουν: 2')).toBeTruthy();
     expectGreek('5x5', 'Δεν έχουν πληρώσει ακόμα: Maria');
     expect(screen.getByLabelText(/^Επόμενος αγώνας, Alpha Arena, /)).toBeTruthy();
     expectNotCut('Alpha Arena');
