@@ -344,12 +344,12 @@ describe.each(CASES)('Paying in Greek, %s, %s', (scheme, _label, slider, phoneSc
 
   it('the checkout: a held booking and a Pay error', async () => {
     await show(
-      <CheckoutView {...checkoutProps({ bookingHeld: true, error: 'Ο χρόνος για την κράτηση έληξε. Διάλεξε ξανά.' })} />,
+      <CheckoutView {...checkoutProps({ bookingHeld: true, error: 'Η προσωρινή κράτηση έληξε. Διάλεξε ξανά.' })} />,
       scheme,
       slider,
       phoneScale,
     );
-    expect(screen.getByText('Ο χρόνος για την κράτηση έληξε. Διάλεξε ξανά.')).toBeTruthy();
+    expect(screen.getByText('Η προσωρινή κράτηση έληξε. Διάλεξε ξανά.')).toBeTruthy();
     expect(englishLeft(NAMES)).toEqual([]);
   });
 
