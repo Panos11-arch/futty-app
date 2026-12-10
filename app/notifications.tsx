@@ -336,7 +336,7 @@ function NotificationsScreenContent() {
               <Banner
                 tone="danger"
                 message={t('inbox.loadError')}
-                action={{ label: t('inbox.tryAgain'), onPress: notifications.reload }}
+                action={{ label: t('ui.tryAgain'), onPress: notifications.reload }}
               />
             </View>
           ) : null

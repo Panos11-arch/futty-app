@@ -136,7 +136,7 @@ export function MatchesTab({ today, myTeamIds, pinnedKeys, names, cities, onTogg
   } else if (fixtures.status === 'error') {
     body = (
       <View style={styles.pad}>
-        <Banner tone="danger" message={t('stats.profile.day.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: fixtures.reload }} />
+        <Banner tone="danger" message={t('stats.profile.day.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: fixtures.reload }} />
       </View>
     );
   } else {

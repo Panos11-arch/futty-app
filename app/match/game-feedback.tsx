@@ -43,7 +43,7 @@ export default function GameFeedbackScreen() {
     );
   } else if (state.status === 'error') {
     content = (
-      <Banner tone="danger" message={t('match.feedback.loadError')} action={{ label: t('match.tryAgain'), onPress: state.reload }} />
+      <Banner tone="danger" message={t('match.feedback.loadError')} action={{ label: t('ui.tryAgain'), onPress: state.reload }} />
     );
   } else if (!state.feedback) {
     content = (

@@ -166,7 +166,7 @@ function PendingInvites({ state, onRetry, onCancel }: {
           <Text variant="callout" tone="danger">
             {state.message}
           </Text>
-          <Button label={t('match.tryAgain')} variant="plain" onPress={onRetry} testID="team-pending-retry" />
+          <Button label={t('ui.tryAgain')} variant="plain" onPress={onRetry} testID="team-pending-retry" />
         </View>
       ) : (
         <View style={styles.rows}>
@@ -355,7 +355,7 @@ function TeamDetail({
           <Banner
             tone="danger"
             message={t('stats.teams.team.rosterError')}
-            action={{ label: t('match.tryAgain'), onPress: loadRoster }}
+            action={{ label: t('ui.tryAgain'), onPress: loadRoster }}
           />
         ) : null}
         {!roster && !error ? (
@@ -561,7 +561,7 @@ function TeamContentInner({ teamId }: { teamId?: string }) {
         <Banner
           tone="danger"
           message={t('stats.teams.team.teamsError')}
-          action={{ label: t('match.tryAgain'), onPress: myTeams.reload }}
+          action={{ label: t('ui.tryAgain'), onPress: myTeams.reload }}
         />
       ) : null}
 

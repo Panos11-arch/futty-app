@@ -72,7 +72,7 @@ export default function EfekSignUpScreen() {
             <Banner
               tone="danger"
               message={t('efek.loadFailed')}
-              action={{ label: t('efek.tryAgain'), onPress: efek.reload }}
+              action={{ label: t('ui.tryAgain'), onPress: efek.reload }}
             />
           ) : tournament.myTeamId ? (
             <Card style={styles.card} testID="efek-sign-up-in-team">

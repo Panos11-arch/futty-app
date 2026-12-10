@@ -40,7 +40,7 @@ export function SavedSearchesList({ searches, deletingId, error, onDelete, onRet
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={searches.message}
-          action={{ label: t('bookSearch.tryAgain'), onPress: onRetry }}
+          action={{ label: t('ui.tryAgain'), onPress: onRetry }}
         />
       </View>
     );

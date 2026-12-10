@@ -226,7 +226,7 @@ function JoinLeagueControl({
       <Banner
         tone="danger"
         message={t('leagues.join.loadTeams')}
-        action={{ label: t('leagues.tryAgain'), onPress: myTeams.reload }}
+        action={{ label: t('ui.tryAgain'), onPress: myTeams.reload }}
       />
     );
   }

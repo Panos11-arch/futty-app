@@ -223,7 +223,7 @@ function ProfileScreenContent() {
       <Banner
         tone="danger"
         message={t('profile.tabLoadFailed')}
-        action={{ label: t('profile.tryAgain'), onPress: reloadAll }}
+        action={{ label: t('ui.tryAgain'), onPress: reloadAll }}
       />
     );
   } else {

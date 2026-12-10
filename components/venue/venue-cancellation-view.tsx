@@ -35,7 +35,7 @@ export function VenueCancellationView({ state, onRetry, onSave, now }: VenueCanc
     );
   }
   if ('error' in state) {
-    return <EmptyState icon="exclamationmark.circle.fill" message={state.error} action={{ label: t('cancel.venue.tryAgain'), onPress: onRetry }} />;
+    return <EmptyState icon="exclamationmark.circle.fill" message={state.error} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
   }
   return <Ready terms={state.data} onSave={onSave} now={now ?? new Date()} />;
 }

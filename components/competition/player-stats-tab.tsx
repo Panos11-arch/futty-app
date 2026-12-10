@@ -161,7 +161,7 @@ export function PlayerStatsTab({ seasonId, teams }: { seasonId: string; teams: S
         </View>
       ) : stats.status === 'error' ? (
         <View style={styles.content}>
-          <Banner tone="danger" message={t('leagues.playerStats.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: stats.reload }} />
+          <Banner tone="danger" message={t('leagues.playerStats.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: stats.reload }} />
         </View>
       ) : (
         <FlatList

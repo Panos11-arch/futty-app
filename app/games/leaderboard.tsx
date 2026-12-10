@@ -151,7 +151,7 @@ function GamesLeaderboardScreenContent() {
         </View>
       ) : board.status === 'error' ? (
         <View style={styles.content}>
-          <Banner tone="danger" message={board.message} action={{ label: t('games.tryAgain'), onPress: board.retry }} />
+          <Banner tone="danger" message={board.message} action={{ label: t('ui.tryAgain'), onPress: board.retry }} />
         </View>
       ) : (
         <FlatList

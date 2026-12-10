@@ -105,7 +105,7 @@ export function AfterPayView(props: AfterPayViewProps) {
   if (state.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('payments.tryAgain'), onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('ui.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }

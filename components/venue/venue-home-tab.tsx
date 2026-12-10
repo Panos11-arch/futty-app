@@ -145,7 +145,7 @@ export function VenueHomeTab({
       ) : null}
       {highlights.status === 'error' ? (
         <View testID="venue-highlights-error">
-          <Banner tone="danger" message={highlights.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: home.onRetry }} />
+          <Banner tone="danger" message={highlights.message} action={{ label: t('ui.tryAgain'), onPress: home.onRetry }} />
         </View>
       ) : null}
 

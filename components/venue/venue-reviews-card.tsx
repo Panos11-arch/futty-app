@@ -50,7 +50,7 @@ export function VenueReviewsCard({ venueId }: { venueId: string }) {
         </View>
       ) : state.status === 'error' ? (
         <View testID="venue-reviews-card-error">
-          <Banner tone="danger" message={state.message} action={{ label: t('venueReviews.tryAgain'), onPress: reload }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
         </View>
       ) : page && page.reviews.length === 0 ? (
         <Text variant="body" tone="inkMuted" testID="venue-reviews-card-empty">

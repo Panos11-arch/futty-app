@@ -93,7 +93,7 @@ function Breakdown({ teamId, format }: { teamId: string; format: string }) {
         <Banner
           tone="danger"
           message={t('stats.rankings.power.gamesFailed')}
-          action={{ label: t('stats.rankings.tryAgain'), onPress: history.reload }}
+          action={{ label: t('ui.tryAgain'), onPress: history.reload }}
         />
       ) : null}
       {history.status === 'ready' ? history.games.map((g) => <Game key={g.game_id} game={g} />) : null}
@@ -196,7 +196,7 @@ export function PowerRankingRows({ state, reload, format, empty, footer }: Power
         <Banner
           tone="danger"
           message={t('stats.rankings.power.loadFailed')}
-          action={{ label: t('stats.rankings.tryAgain'), onPress: () => void reload() }}
+          action={{ label: t('ui.tryAgain'), onPress: () => void reload() }}
         />
       </View>
     );

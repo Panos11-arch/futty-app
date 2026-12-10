@@ -39,7 +39,7 @@ export function PlayerLevelView({ state, onRetry, own = false }: PlayerLevelView
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message={t('stats.teams.level.loadError')} action={{ label: t('match.tryAgain'), onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.teams.level.loadError')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
   }
 
   const { level } = state;

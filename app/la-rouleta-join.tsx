@@ -55,7 +55,7 @@ export default function LaRouletaJoinScreen() {
   // teams again), never the "no team" line. A failed page read wins.
   const teamsFailed = state.status === 'ready' && myTeams.status === 'error';
   const viewState = !bookingId
-    ? { status: 'error' as const, message: t('laRouleta.errors.generic') }
+    ? { status: 'error' as const, message: t('ui.errors.tryAgain') }
     : teamsFailed
       ? { status: 'error' as const, message: t('leagues.join.loadTeams') }
       : state;

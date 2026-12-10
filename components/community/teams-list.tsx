@@ -63,7 +63,7 @@ export function TeamsList({
       <Banner
         tone="danger"
         message={t('community.teams.loadFailed')}
-        action={{ label: t('community.tryAgain'), onPress: () => setAttempt((n) => n + 1) }}
+        action={{ label: t('ui.tryAgain'), onPress: () => setAttempt((n) => n + 1) }}
       />
     );
   }

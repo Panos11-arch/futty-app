@@ -148,7 +148,7 @@ describe('the day board in Greek', () => {
     expect(describeVenueError('venue_closed')).toBe('Το γήπεδο είναι κλειστό εκείνη την ημέρα.');
     expect(describeAttendanceError('not_venue_check_in')).toBe('Η παρουσία δηλώθηκε από το ίδιο το άτομο ή από αρχηγό. Δεν μπορεί να αναιρεθεί εδώ.');
     expect(describeVenueError('something_new')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
-    expect(describeVenueError('venueToday.errors.generic')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
+    expect(describeVenueError('ui.errors.tryAgain')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
     expect(describeVenuePlayerError('counter_booking')).toBe('Μπορείς να προτείνεις άτομο μόνο σε κράτηση μέσω εφαρμογής.');
     expect(describeVenuePlayerError('slot_full')).toBe(describeVenueError('slot_full'));
     expect(describeAttendanceError('check_in_closed')).toBe('Η δήλωση παρουσίας για αυτόν τον αγώνα έκλεισε.');

@@ -164,7 +164,8 @@ describe('Greek glossary', () => {
 
 describe('Greek glossary guard on fixtures', () => {
   const breaksOf = (enWords: Words, elWords: Words) => findBreaks(enWords, elWords, GLOSSARY).map(id);
-  const greekOnly = (greek: string) => breaksOf({ k: 'x' }, { k: greek });
+  // One break per rule, even when two banned forms match the same line.
+  const greekOnly = (greek: string) => [...new Set(breaksOf({ k: 'x' }, { k: greek }))];
 
   it.each([
     ['«χώρος» for venue', 'Ο χώρος είναι κλειστός.'],
@@ -183,6 +184,22 @@ describe('Greek glossary guard on fixtures', () => {
     ['«δεν φόρτωσαν»', 'Οι κριτικές δεν φόρτωσαν.'],
     ['«εσύ, ο αρχηγός»', 'Μόνο εσύ, ο αρχηγός, προσκαλείς.'],
     ['«είσαι ο αρχηγός»', 'Τώρα είσαι ο αρχηγός.'],
+    // CLEAN (Anghelo, 10 December): person forms only.
+    ['«δεν φορτώθηκε»', 'Η ομάδα σου δεν φορτώθηκε.'],
+    ['«Δεν φόρτωσαν» at the start', 'Δεν φόρτωσαν οι κριτικές.'],
+    ['«ο αρχηγός» about someone else', 'Μόνο ο αρχηγός μπορεί να το κάνει αυτό.'],
+    ['«τον παίκτη»', 'Το γήπεδο αποσύρει τον παίκτη του'],
+    ['«Ένας παίκτης»', 'Ένας παίκτης μπορεί να είναι σε μία ομάδα.'],
+    ['«έναν παίκτη»', 'Απάντησε σε έναν παίκτη'],
+    ['«αυτόν τον παίκτη»', 'Δεν μπορείς να προσθέσεις αυτόν τον παίκτη.'],
+    ['«Αυτός ο παίκτης»', 'Αυτός ο παίκτης δεν είναι διαθέσιμος.'],
+    ['«αυτού του παίκτη»', 'Αναφορά αυτού του παίκτη'],
+    ['«άλλου παίκτη»', 'Πρόσκληση άλλου παίκτη'],
+    ['«συμπαίκτη»', 'Κάλεσε έναν συμπαίκτη.'],
+    ['«Προσθήκη φίλου»', 'Προσθήκη φίλου: {name};'],
+    ['«Παίκτης» as a whole line', 'Παίκτης'],
+    ['«{count} παίκτης»', '{count} παίκτης'],
+    ['«{count} παίκτη»', 'Δεν είχε {count} παίκτη με Premium.'],
   ])('fails %s', (_name, greek) => {
     expect(greekOnly(greek)).toEqual(['k banned']);
   });
@@ -191,7 +208,14 @@ describe('Greek glossary guard on fixtures', () => {
     ['«κωδικός χώρας»', 'Πρόσθεσε τον κωδικό χώρας.'],
     ['«Αποχώρηση»', 'Αποχώρηση'],
     ['«Αναπληρωματικός/ή»', 'Αναπληρωματικός/ή'],
-    ['a captain who is someone else', 'Μόνο ο αρχηγός μπορεί να το κάνει αυτό.'],
+    ['a captain who is someone else, as «ο/η αρχηγός»', 'Μόνο ο/η αρχηγός μπορεί να το κάνει αυτό.'],
+    ['«του/της αρχηγού»', 'Το σκορ του/της αρχηγού.'],
+    ['«Είσαι αρχηγός»', 'Είσαι αρχηγός.'],
+    ['«αυτόν τον αγώνα»', 'Ακύρωσε αυτόν τον αγώνα.'],
+    ['a plural «παίκτες»', 'Ψάχνει παίκτες.'],
+    ['«Παίκτης» inside a longer line', 'Παίκτης: Maria'],
+    ['«Προσθήκη στους φίλους»', 'Προσθήκη στους φίλους: Maria;'],
+    ['«{count} άτομο»', '{count} άτομο'],
     ['«Δεν ήταν δυνατή η φόρτωση»', 'Δεν ήταν δυνατή η φόρτωση των κριτικών.'],
   ])('passes %s', (_name, greek) => {
     expect(greekOnly(greek)).toEqual([]);
@@ -204,8 +228,8 @@ describe('Greek glossary guard on fixtures', () => {
   });
 
   it('skips a key with another meaning and allows a slot form', () => {
-    expect(breaksOf({ 'efek.player': 'Player' }, { 'efek.player': 'Παίκτης' })).toEqual([]);
-    expect(breaksOf({ 'other.player': 'Player' }, { 'other.player': 'Παίκτης' })).toEqual(['other.player term']);
+    expect(breaksOf({ 'nav.card.player': 'Player' }, { 'nav.card.player': 'Μέλος Futty' })).toEqual([]);
+    expect(breaksOf({ 'other.player': 'Player' }, { 'other.player': 'Μέλος Futty' })).toEqual(['other.player term']);
     expect(breaksOf({ 'games.duo.bot': 'Bot' }, { 'games.duo.bot': 'Η/Υ' })).toEqual([]);
     expect(breaksOf({ 'other.bot': 'Bot' }, { 'other.bot': 'Η/Υ' })).toEqual(['other.bot term']);
   });
@@ -232,7 +256,7 @@ describe('Greek glossary guard on fixtures', () => {
   });
 
   it('fails an old load error and passes the new one', () => {
-    expect(breaksOf({ k: 'Couldn’t load your team.' }, { k: 'Δεν φορτώθηκε η ομάδα σου.' })).toEqual(['k loadError']);
+    expect(breaksOf({ k: 'Couldn’t load your team.' }, { k: 'Δεν φορτώθηκε η ομάδα σου.' })).toEqual(['k banned', 'k loadError']);
     expect(breaksOf({ k: "Couldn't load reviews." }, { k: 'Δεν ήταν δυνατή η φόρτωση των κριτικών.' })).toEqual([]);
   });
 

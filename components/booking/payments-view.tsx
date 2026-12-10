@@ -167,7 +167,7 @@ function Hero({
     );
   }
   if (overview.status === 'error') {
-    return <Banner tone="danger" message={loadError()} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />;
+    return <Banner tone="danger" message={loadError()} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
   }
   const { total_credit_cents: total, venue_count: count } = overview.data;
   return (
@@ -439,7 +439,7 @@ function ActivityEmpty({ activity, filter, onRetryActivity, onBook }: PaymentsVi
       <EmptyState
         icon="exclamationmark.circle.fill"
         message={loadError()}
-        action={{ label: t('payments.tryAgain'), onPress: onRetryActivity }}
+        action={{ label: t('ui.tryAgain'), onPress: onRetryActivity }}
       />
     );
   }
@@ -473,7 +473,7 @@ function ActivityFooter({ activity, onLoadMore }: PaymentsViewProps) {
   if (activity.moreFailed) {
     return (
       <View style={styles.footer}>
-        <Banner tone="danger" message={loadError()} action={{ label: t('payments.tryAgain'), onPress: onLoadMore }} />
+        <Banner tone="danger" message={loadError()} action={{ label: t('ui.tryAgain'), onPress: onLoadMore }} />
       </View>
     );
   }

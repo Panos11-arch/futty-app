@@ -228,7 +228,7 @@ export function duoErrorMessage(message: string): string {
   if (message.includes('unknown_footballer')) return t('games.errors.unknownFootballer');
   if (message.includes('no_answer')) return t('games.duo.errors.noAnswer');
   if (message.includes('too_young')) return t('games.errors.tooYoung');
-  return t('games.errors.somethingWrong');
+  return t('ui.errors.tryAgain');
 }
 
 // ---- Server ------------------------------------------------------------------------

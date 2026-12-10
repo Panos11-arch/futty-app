@@ -257,7 +257,7 @@ export function TrainingSlotsSection({ venue, today, onChanged }: TrainingSlotsS
           <Text tone="danger" accessibilityRole="alert">
             {t('venueSetup.training.loadFailed')}
           </Text>
-          <Button label={t('venueToday.sheet.tryAgain')} variant="secondary" onPress={reload} />
+          <Button label={t('ui.tryAgain')} variant="secondary" onPress={reload} />
         </View>
       ) : null}
       {state.status === 'ready' && state.series.length === 0 ? (

@@ -202,7 +202,7 @@ export function ChatView({
         <View style={styles.flex}>
           {loadError ? (
             <View style={styles.centre}>
-              <Banner tone="danger" message={loadError} action={onRetryLoad ? { label: t('profile.tryAgain'), onPress: onRetryLoad } : undefined} />
+              <Banner tone="danger" message={loadError} action={onRetryLoad ? { label: t('ui.tryAgain'), onPress: onRetryLoad } : undefined} />
             </View>
           ) : !messages ? (
             <View testID="chat-skeleton" style={styles.skeleton}>

@@ -195,7 +195,7 @@ export function InviteCard({
               onPress={onGoPremium}
             />
           ) : (
-            <Button testID={`${testID}-retry`} label={t('home.tryAgain')} size="sm" variant="secondary" onPress={onRetry} />
+            <Button testID={`${testID}-retry`} label={t('ui.tryAgain')} size="sm" variant="secondary" onPress={onRetry} />
           )}
         </View>
       ) : null}

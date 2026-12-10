@@ -53,7 +53,7 @@ export function MatchPageSection({ title, status, onRetry, errorMessage, childre
 /** An inline error with a retry, for a part of a section (the squad). */
 export function SectionError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = useTranslation();
-  return <Banner tone="danger" message={message} action={{ label: t('match.tryAgain'), onPress: onRetry }} />;
+  return <Banner tone="danger" message={message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
 }
 
 export type PlayerPillRowProps = {

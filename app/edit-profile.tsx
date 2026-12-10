@@ -265,7 +265,7 @@ export default function EditProfileScreen() {
             <Banner
               tone="danger"
               message={t('profile.loadFailed')}
-              action={{ label: t('profile.tryAgain'), onPress: () => void profile.reload() }}
+              action={{ label: t('ui.tryAgain'), onPress: () => void profile.reload() }}
             />
           ) : (
             <Card testID="edit-profile-skeleton">

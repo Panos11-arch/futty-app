@@ -117,7 +117,7 @@ export function BookSearchView(props: BookSearchViewProps) {
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={options.message}
-          action={{ label: t('bookSearch.tryAgain'), onPress: props.onRetryOptions }}
+          action={{ label: t('ui.tryAgain'), onPress: props.onRetryOptions }}
         />
       </View>
     );
@@ -393,7 +393,7 @@ function BookSearchReady({
           <EmptyState
             icon="exclamationmark.circle.fill"
             message={results.message}
-            action={{ label: t('bookSearch.tryAgain'), onPress: onRetryResults }}
+            action={{ label: t('ui.tryAgain'), onPress: onRetryResults }}
           />
         </View>
       ) : results.status === 'loading' && !refreshing ? (

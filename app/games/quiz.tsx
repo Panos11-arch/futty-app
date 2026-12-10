@@ -75,7 +75,7 @@ export default function QuizScreen() {
     >
       {(current) => {
         const quiz = current.quiz;
-        if (!quiz) return <Banner tone="danger" message={t('games.errors.somethingWrong')} action={{ label: t('games.tryAgain'), onPress: game.reload }} />;
+        if (!quiz) return <Banner tone="danger" message={t('ui.errors.tryAgain')} action={{ label: t('ui.tryAgain'), onPress: game.reload }} />;
         const playing = current.status === 'playing';
         const question = playing ? quiz.questions[quiz.answered] : undefined;
         const revealed = playing && revealAt !== null && quiz.answered > revealAt ? quiz.questions[revealAt] : undefined;

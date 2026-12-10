@@ -40,7 +40,7 @@ export function VenueReviewsSection({
   if (state.status === 'error') {
     return (
       <View testID="venue-reviews-error">
-        <Banner tone="danger" message={state.message} action={{ label: t('venueReviews.tryAgain'), onPress: onRetry }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       </View>
     );
   }

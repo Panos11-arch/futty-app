@@ -134,7 +134,7 @@ function TeamProfile() {
           </View>
         ) : null}
         {state.status === 'error' ? (
-          <Banner tone="danger" message={state.message} action={{ label: t('match.tryAgain'), onPress: retry }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: retry }} />
         ) : null}
 
         {state.status === 'ready' ? (
@@ -247,7 +247,7 @@ function TeamLeagues({ teamId }: { teamId: string }) {
           <Text variant="callout" tone="danger">
             {state.message}
           </Text>
-          <Button label={t('match.tryAgain')} variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="team-leagues-retry" />
+          <Button label={t('ui.tryAgain')} variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="team-leagues-retry" />
         </View>
       ) : (
         <View style={styles.rows}>

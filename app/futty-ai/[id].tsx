@@ -120,7 +120,7 @@ export default function FuttyAiChatScreen() {
         onRetryLoad={() => void ai.reload()}
         onSend={send}
         sendError={attachError ?? ai.sendError}
-        sendErrorAction={!attachError && ai.sendError && ai.canRetry ? { label: t('profile.tryAgain'), onPress: ai.retry } : null}
+        sendErrorAction={!attachError && ai.sendError && ai.canRetry ? { label: t('ui.tryAgain'), onPress: ai.retry } : null}
         placeholder={t('ai.placeholder')}
         empty={
           <QuickReplies

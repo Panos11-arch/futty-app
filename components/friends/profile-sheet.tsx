@@ -116,7 +116,7 @@ export function ProfileSheet({ visible, who, onClose, onScanAgain, onChanged }: 
       {state.status === 'error' ? (
         <View testID="profile-sheet-error" style={styles.stack}>
           <Text accessibilityRole="alert">{state.message}</Text>
-          <Button testID="profile-sheet-retry" label={t('profile.tryAgain')} variant="secondary" onPress={reload} />
+          <Button testID="profile-sheet-retry" label={t('ui.tryAgain')} variant="secondary" onPress={reload} />
         </View>
       ) : null}
       {state.status === 'ready' ? (

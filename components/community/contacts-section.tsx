@@ -187,7 +187,7 @@ function UnmatchedContactRow({ contact }: { contact: UnmatchedContact }) {
       actions={
         <Button
           testID={`contact-invite-${contact.id}`}
-          label={sent ? t('community.contacts.sent') : error ? t('community.tryAgain') : t('community.contacts.invite')}
+          label={sent ? t('community.contacts.sent') : error ? t('ui.tryAgain') : t('community.contacts.invite')}
           variant="secondary"
           loading={busy}
           onPress={invite}
@@ -243,7 +243,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
           {t('community.contacts.allow')}
         </Text>
         {contacts.canAskAgain ? (
-          <Button testID="contacts-try-again" label={t('community.tryAgain')} variant="secondary" onPress={contacts.load} />
+          <Button testID="contacts-try-again" label={t('ui.tryAgain')} variant="secondary" onPress={contacts.load} />
         ) : (
           <Button
             testID="contacts-open-settings"
@@ -261,7 +261,7 @@ export function ContactsList({ follows }: { follows: ReturnType<typeof useFollow
       <Banner
         tone="danger"
         message={t('community.contacts.loadFailed')}
-        action={{ label: t('community.tryAgain'), onPress: contacts.load }}
+        action={{ label: t('ui.tryAgain'), onPress: contacts.load }}
       />
     );
   }

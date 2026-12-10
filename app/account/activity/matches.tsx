@@ -42,7 +42,7 @@ export default function MatchesScreen() {
           <Banner
             tone="danger"
             message={t('account.activity.matchesFailed')}
-            action={{ label: t('account.activity.tryAgain'), onPress: results.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: results.reload }}
           />
         ) : null}
         {results.status === 'ready' && results.results.length === 0 ? (

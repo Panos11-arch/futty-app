@@ -112,7 +112,7 @@ export function FeedList({
       <Banner
         tone="danger"
         message={t('community.feed.loadFailed')}
-        action={{ label: t('community.tryAgain'), onPress: feed.reload }}
+        action={{ label: t('ui.tryAgain'), onPress: feed.reload }}
       />
     );
   else emptyView = <EmptyState icon="person.2.fill" message={empty.message} action={empty.action} />;

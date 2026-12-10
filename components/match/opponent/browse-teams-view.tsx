@@ -96,7 +96,7 @@ export function BrowseTeamsView(props: BrowseTeamsViewProps) {
         </View>
       ) : teams.status === 'error' ? (
         <View style={styles.fill} testID="browse-teams-error">
-          <EmptyState icon="exclamationmark.circle.fill" message={teams.message} action={{ label: t('stats.opponent.tryAgain'), onPress: props.onRetry }} />
+          <EmptyState icon="exclamationmark.circle.fill" message={teams.message} action={{ label: t('ui.tryAgain'), onPress: props.onRetry }} />
         </View>
       ) : (
         <FlatList

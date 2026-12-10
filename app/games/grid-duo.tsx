@@ -115,7 +115,7 @@ export default function GridDuoScreen() {
             <SkeletonBlock width="100%" height={space.xxl * 6} />
           </View>
         ) : phase.status === 'error' ? (
-          <Banner tone="danger" message={phase.message} action={{ label: t('games.tryAgain'), onPress: duo.retry }} />
+          <Banner tone="danger" message={phase.message} action={{ label: t('ui.tryAgain'), onPress: duo.retry }} />
         ) : game ? (
           <>
             {over && state.outcome ? (

@@ -63,7 +63,7 @@ export function CashHandBackSection({ venueId, now }: CashHandBackSectionProps) 
   return (
     <View style={styles.section} testID="cash-hand-back">
       <SectionHeader title={t('cancel.cash.title')} />
-      {loadError ? <Banner tone="danger" message={loadError} action={{ label: t('cancel.venue.tryAgain'), onPress: () => void load() }} /> : null}
+      {loadError ? <Banner tone="danger" message={loadError} action={{ label: t('ui.tryAgain'), onPress: () => void load() }} /> : null}
       {rows.map((row) => {
         const words = cashHandBackWords(row, at);
         return (

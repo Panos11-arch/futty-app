@@ -61,7 +61,7 @@ export function ProfileMyTeams({ state, onRetry }: { state: MyTeamsState; onRetr
           <SkeletonText lines={2} />
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message={t('stats.profile.teams.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
+        <Banner tone="danger" message={t('stats.profile.teams.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       ) : empty ? (
         <View style={styles.empty}>
           <Text variant="callout" tone="inkMuted">

@@ -162,7 +162,7 @@ export function CheckoutView(props: CheckoutViewProps) {
   if (quote.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={quote.message} action={{ label: t('payments.tryAgain'), onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={quote.message} action={{ label: t('ui.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
@@ -326,7 +326,7 @@ function CheckoutReady({
             {pitches.status === 'loading' ? (
               <SkeletonBlock width="100%" height={56} rounded="control" />
             ) : pitches.status === 'error' ? (
-              <Banner tone="danger" message={pitches.message} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />
+              <Banner tone="danger" message={pitches.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
             ) : listed.length === 0 ? (
               <View testID="checkout-pitches-empty">
                 <Text variant="body" tone="inkMuted">

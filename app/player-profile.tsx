@@ -66,7 +66,7 @@ export default function PlayerProfileScreen() {
           </View>
         ) : null}
         {state.status === 'error' ? (
-          <Banner tone="danger" message={t('profile.page.loadFailed')} action={{ label: t('profile.tryAgain'), onPress: reload }} />
+          <Banner tone="danger" message={t('profile.page.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: reload }} />
         ) : null}
         {state.status === 'not_found' ? (
           <View style={styles.unavailable} testID="player-profile-unavailable">
@@ -218,7 +218,7 @@ function PlayerTeams({ profileId }: { profileId: string }) {
             {state.message}
           </Text>
           <Button
-            label={t('profile.tryAgain')}
+            label={t('ui.tryAgain')}
             variant="plain"
             onPress={() => setAttempt((n) => n + 1)}
             testID="player-profile-teams-retry"

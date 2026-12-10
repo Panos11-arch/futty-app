@@ -33,7 +33,7 @@ export default function ActivityScreen() {
             <Banner
               tone="danger"
               message={t('account.activity.resultsFailed')}
-              action={{ label: t('account.activity.tryAgain'), onPress: recentResults.reload }}
+              action={{ label: t('ui.tryAgain'), onPress: recentResults.reload }}
             />
           ) : null}
           {recentResults.status === 'ready' && recentResults.results.length === 0 ? (

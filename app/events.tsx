@@ -131,7 +131,7 @@ export default function EventsScreen() {
       <EmptyState
         icon="exclamationmark.circle.fill"
         message={t('leagues.events.loadFailed')}
-        action={{ label: t('leagues.tryAgain'), onPress: () => void reloadAll() }}
+        action={{ label: t('ui.tryAgain'), onPress: () => void reloadAll() }}
       />
     );
   } else if (all.length === 0) {

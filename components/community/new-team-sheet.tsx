@@ -205,7 +205,7 @@ function FriendPicker({
         <Text variant="callout" tone="danger">
           {state.message}
         </Text>
-        <Button label={t('community.tryAgain')} variant="plain" onPress={reload} />
+        <Button label={t('ui.tryAgain')} variant="plain" onPress={reload} />
       </View>
     );
   }

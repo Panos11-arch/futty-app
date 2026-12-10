@@ -52,7 +52,7 @@ export default function NextGameScreen() {
         {failed ? (
           <>
             <Text accessibilityLiveRegion="polite">{t('booking.screens.nextGameFailed')}</Text>
-            <Button testID="next-game-retry" label={t('bookSearch.tryAgain')} onPress={retry} />
+            <Button testID="next-game-retry" label={t('ui.tryAgain')} onPress={retry} />
           </>
         ) : (
           <View testID="next-game-loading">

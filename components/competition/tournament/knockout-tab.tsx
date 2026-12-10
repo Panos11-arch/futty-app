@@ -154,7 +154,7 @@ export function KnockoutTab({
         </View>
       ) : null}
       {knockout.status === 'error' ? (
-        <Banner tone="danger" message={t('leagues.tournament.knockoutFailed')} action={{ label: t('leagues.tryAgain'), onPress: knockout.reload }} />
+        <Banner tone="danger" message={t('leagues.tournament.knockoutFailed')} action={{ label: t('ui.tryAgain'), onPress: knockout.reload }} />
       ) : null}
       {halves ? (
         <>

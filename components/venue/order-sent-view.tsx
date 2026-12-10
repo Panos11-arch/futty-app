@@ -82,10 +82,10 @@ export function OrderSentView({
         </View>
       ) : null}
       {state.status === 'not_confirmed' ? (
-        <Banner tone="info" message={t('venueOrders.sent.notConfirmed')} action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }} />
+        <Banner tone="info" message={t('venueOrders.sent.notConfirmed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       ) : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={t('venueOrders.sent.loadFailed')} action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }} />
+        <Banner tone="danger" message={t('venueOrders.sent.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       ) : null}
       {state.status === 'ready' ? (
         <View style={styles.stack}>

@@ -103,7 +103,7 @@ export default function EfekInviteScreen() {
           <Banner
             tone="danger"
             message={t('efek.teamLoadFailed')}
-            action={{ label: t('efek.tryAgain'), onPress: team.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: team.reload }}
           />
         ) : !page.isCaptain ? (
           <Banner tone="info" message={t('efek.errors.not_captain')} />
@@ -192,7 +192,7 @@ export default function EfekInviteScreen() {
                 <Banner
                   tone="danger"
                   message={t('efek.teamLoadFailed')}
-                  action={{ label: t('efek.tryAgain'), onPress: friends.reload }}
+                  action={{ label: t('ui.tryAgain'), onPress: friends.reload }}
                 />
               ) : friends.state.data.length === 0 ? (
                 <Text variant="callout" tone="inkMuted" testID="efek-invite-no-friends">

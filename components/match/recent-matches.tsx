@@ -28,7 +28,7 @@ export function RecentMatches({ state, onRetry }: { state: RecentMatchesState; o
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message={t('stats.profile.matches.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.profile.matches.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
   }
   if (state.rows.length === 0) {
     return <EmptyState icon="sportscourt.fill" message={t('stats.profile.matches.empty')} />;

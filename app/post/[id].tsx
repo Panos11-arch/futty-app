@@ -188,7 +188,7 @@ function PostScreenBody() {
         <Banner
           tone="danger"
           message={t('community.detail.loadFailed')}
-          action={{ label: t('community.tryAgain'), onPress: post.reload }}
+          action={{ label: t('ui.tryAgain'), onPress: post.reload }}
         />
       </View>
     );
@@ -221,7 +221,7 @@ function PostScreenBody() {
                 <Banner
                   tone="danger"
                   message={t('community.detail.commentsFailed')}
-                  action={{ label: t('community.tryAgain'), onPress: post.reload }}
+                  action={{ label: t('ui.tryAgain'), onPress: post.reload }}
                 />
               ) : null}
             </View>

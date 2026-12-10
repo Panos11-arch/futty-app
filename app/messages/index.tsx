@@ -58,7 +58,7 @@ function InboxScreenContent() {
 
       {inbox.state.status === 'error' ? (
         <View style={styles.padded}>
-          <Banner tone="danger" message={inbox.state.message} action={{ label: t('profile.tryAgain'), onPress: inbox.retry }} />
+          <Banner tone="danger" message={inbox.state.message} action={{ label: t('ui.tryAgain'), onPress: inbox.retry }} />
         </View>
       ) : null}
 

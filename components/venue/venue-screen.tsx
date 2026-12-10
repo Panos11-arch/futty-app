@@ -36,7 +36,7 @@ export function VenueScreen({ title, children }: { title: string; children: (ven
       ) : null}
       {state.status === 'error' ? (
         <View style={styles.padded}>
-          <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
         </View>
       ) : null}
       {state.status === 'ready' ? children(state.venue.id) : null}

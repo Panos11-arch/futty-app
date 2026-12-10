@@ -122,9 +122,9 @@ function FuttyGamesScreenContent() {
             <SkeletonBlock width="100%" height={space.xxl * 3} />
           </View>
         ) : hub.status === 'error' ? (
-          <Banner tone="danger" message={hub.message} action={{ label: t('games.tryAgain'), onPress: reload }} />
+          <Banner tone="danger" message={hub.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
         ) : games.length === 0 ? (
-          <EmptyState icon="soccerball" message={t('games.hub.noGames')} action={{ label: t('games.tryAgain'), onPress: reload }} />
+          <EmptyState icon="soccerball" message={t('games.hub.noGames')} action={{ label: t('ui.tryAgain'), onPress: reload }} />
         ) : (
           <View style={styles.list}>
             {games.map((game) => (

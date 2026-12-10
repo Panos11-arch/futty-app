@@ -33,7 +33,8 @@ const FIXED: [key: string, greek: string, english: string][] = [
   ['stats.opponent.share.perPlayer', '{amount} ανά άτομο', '{amount} per player'],
   [
     'help.faq.reportA',
-    'Κάνε αποκλεισμό στο άτομο ή ανάφερε το περιεχόμενο μέσα στην εφαρμογή. Για κάτι επείγον, στείλε μας email.',
+    // Panos, 10 December (CLEAN).
+    'Πάτα «Αποκλεισμός» ή ανάφερε το περιεχόμενο μέσα στην εφαρμογή. Για κάτι επείγον, στείλε μας email.',
     'Block the user or report the content in the app. For anything urgent, email us.',
   ],
   ['notifications.types.venue_player_accepted', 'Αποδοχή του ατόμου που έστειλες', 'A booker accepts your player'],

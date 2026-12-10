@@ -268,7 +268,7 @@ export default function BookScreen() {
                 action: { label: t('bookSearch.location.openSettings'), onPress: () => void Linking.openSettings() },
               }
             : locationProblem === 'failed'
-            ? { message: t('bookSearch.location.notFound'), action: { label: t('bookSearch.tryAgain'), onPress: () => void aroundMe() } }
+            ? { message: t('bookSearch.location.notFound'), action: { label: t('ui.tryAgain'), onPress: () => void aroundMe() } }
             : null
         }
       />

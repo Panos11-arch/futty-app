@@ -57,7 +57,7 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
   if (state.status === 'error') {
     return (
       <View style={[styles.screen, styles.content]} testID="booking-payments-error">
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
         <View style={styles.center}>
           <Button testID="booking-payments-back" label={t('payments.bookingPayments.back')} variant="secondary" onPress={onBack} />
         </View>

@@ -136,7 +136,7 @@ export default function DreamTeamEditScreen() {
       </View>
     );
   } else if (team.status === 'error') {
-    body = <Banner tone="danger" message={team.message} action={{ label: t('games.tryAgain'), onPress: team.reload }} />;
+    body = <Banner tone="danger" message={team.message} action={{ label: t('ui.tryAgain'), onPress: team.reload }} />;
   } else {
     body = (
       <>

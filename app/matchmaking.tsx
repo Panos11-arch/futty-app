@@ -198,7 +198,7 @@ function ScheduleWizard({
             <Banner
               tone="danger"
               message={t('stats.opponent.schedule.loadPitches')}
-              action={{ label: t('stats.opponent.tryAgain'), onPress: venuesState.reload }}
+              action={{ label: t('ui.tryAgain'), onPress: venuesState.reload }}
             />
           ) : null}
           {venuesState.status === 'ready'
@@ -347,7 +347,7 @@ export default function MatchmakingScreen() {
           <Banner
             tone="danger"
             message={t('stats.opponent.schedule.loadFixtures')}
-            action={{ label: t('stats.opponent.tryAgain'), onPress: fixtures.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: fixtures.reload }}
           />
         ) : null}
 
