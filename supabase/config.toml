@@ -247,6 +247,15 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# N4c-2c: in the player's language (user_metadata.language), Greek then English when there is none.
+[auth.email.template.confirmation]
+subject = '{{ if .Data.language }}{{ if eq .Data.language "el" }}Επιβεβαίωσε το email σου στο Futty{{ else }}Confirm your Futty email{{ end }}{{ else }}Επιβεβαίωσε το email σου · Confirm your email{{ end }}'
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = '{{ if .Data.language }}{{ if eq .Data.language "el" }}Άλλαξε τον κωδικό σου στο Futty{{ else }}Reset your Futty password{{ end }}{{ else }}Νέος κωδικός · Reset your password{{ end }}'
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

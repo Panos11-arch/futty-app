@@ -7,9 +7,15 @@ import { LanguageSync } from '@/components/language-sync';
 import { i18n } from '@/lib/i18n';
 
 const mockRpc = jest.fn();
-jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
+const mockUpdateUser = jest.fn();
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    rpc: (...args: unknown[]) => mockRpc(...args),
+    auth: { updateUser: (...args: unknown[]) => mockUpdateUser(...args) },
+  },
+}));
 
-let mockUser: { id: string } | null = { id: 'me' };
+let mockUser: { id: string; user_metadata?: Record<string, unknown> } | null = { id: 'me' };
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: mockUser }) }));
 
 const appStateListeners: ((state: AppStateStatus) => void)[] = [];
@@ -26,7 +32,8 @@ const flush = () => act(async () => {});
 
 beforeEach(async () => {
   mockRpc.mockReset().mockResolvedValue({ error: null });
-  mockUser = { id: 'me' };
+  mockUpdateUser.mockReset().mockResolvedValue({ error: null });
+  mockUser = { id: 'me', user_metadata: { language: 'en' } };
   appStateListeners.length = 0;
   await i18n.changeLanguage('en');
 });
@@ -82,4 +89,82 @@ it('tries again after a network error too', async () => {
   await flush();
   expect(mockRpc).toHaveBeenCalledTimes(2);
   await screen.unmount();
+});
+
+// N4c-2c: the auth emails choose their language from user metadata.
+describe('the language in user metadata', () => {
+  it('is set when it differs from the language Futty uses', async () => {
+    mockUser = { id: 'me', user_metadata: { username: 'panos', language: 'en' } };
+    await i18n.changeLanguage('el');
+    await render(<LanguageSync />);
+    await flush();
+    expect(mockRpc).toHaveBeenCalledWith('set_my_language', { p_language: 'el' });
+    expect(mockUpdateUser).toHaveBeenCalledTimes(1);
+    expect(mockUpdateUser).toHaveBeenCalledWith({ data: { language: 'el' } });
+    await screen.unmount();
+  });
+
+  it('is filled in for an account that has none yet', async () => {
+    mockUser = { id: 'me', user_metadata: { username: 'panos' } };
+    await render(<LanguageSync />);
+    await flush();
+    expect(mockUpdateUser).toHaveBeenCalledWith({ data: { language: 'en' } });
+    await screen.unmount();
+  });
+
+  it('is left alone when it already matches', async () => {
+    await render(<LanguageSync />);
+    await flush();
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    await screen.unmount();
+  });
+
+  it('is not set when saving on the profile fails', async () => {
+    mockUser = { id: 'me', user_metadata: {} };
+    mockRpc.mockResolvedValueOnce({ error: { message: 'offline' } });
+    await render(<LanguageSync />);
+    await flush();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+    await screen.unmount();
+  });
+
+  it('is not set again for the same player and language, even when the user object changes', async () => {
+    mockUser = { id: 'me', user_metadata: {} };
+    await render(<LanguageSync />);
+    await flush();
+    expect(mockUpdateUser).toHaveBeenCalledTimes(1);
+    // USER_UPDATED hands back a new user object for the same player.
+    mockUser = { id: 'me', user_metadata: { language: 'en' } };
+    await screen.rerender(<LanguageSync />);
+    await comeBackToFront();
+    await flush();
+    expect(mockUpdateUser).toHaveBeenCalledTimes(1);
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    await screen.unmount();
+  });
+
+  it('is tried again when Futty comes back to the front after a failed update', async () => {
+    mockUser = { id: 'me', user_metadata: {} };
+    mockUpdateUser.mockResolvedValueOnce({ error: { message: 'offline' } });
+    await render(<LanguageSync />);
+    await flush();
+    expect(mockUpdateUser).toHaveBeenCalledTimes(1);
+    await comeBackToFront();
+    await flush();
+    expect(mockUpdateUser).toHaveBeenCalledTimes(2);
+    expect(mockUpdateUser).toHaveBeenLastCalledWith({ data: { language: 'en' } });
+    await screen.unmount();
+  });
+
+  it('is tried again after a network error too', async () => {
+    mockUser = { id: 'me', user_metadata: {} };
+    mockUpdateUser.mockRejectedValueOnce(new Error('network'));
+    await render(<LanguageSync />);
+    await flush();
+    await comeBackToFront();
+    await flush();
+    expect(mockUpdateUser).toHaveBeenCalledTimes(2);
+    await screen.unmount();
+  });
 });

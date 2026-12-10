@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff;">
+<div style="max-width: 480px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827;">
+{{ if .Data.language }}{{ if eq .Data.language "el" }}
+<div lang="el">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Καλώς ήρθες στο Futty</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Πάτα το κουμπί για να επιβεβαιώσεις το email σου και να ξεκινήσεις να παίζεις.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Επιβεβαίωση email</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">Αν δεν έκανες εγγραφή στο Futty, αγνόησε αυτό το email.</p>
+</div>
+{{ else }}
+<div lang="en">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Welcome to Futty</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Tap the button to confirm your email and start playing.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Confirm email</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">If you didn't sign up for Futty, ignore this email.</p>
+</div>
+{{ end }}{{ else }}
+<div lang="el">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Καλώς ήρθες στο Futty</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Πάτα το κουμπί για να επιβεβαιώσεις το email σου και να ξεκινήσεις να παίζεις.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Επιβεβαίωση email</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">Αν δεν έκανες εγγραφή στο Futty, αγνόησε αυτό το email.</p>
+</div>
+<hr style="border: 0; border-top: 1px solid #e5e7eb; height: 0; margin: 32px 0;">
+<div lang="en">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Welcome to Futty</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Tap the button to confirm your email and start playing.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Confirm email</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">If you didn't sign up for Futty, ignore this email.</p>
+</div>
+{{ end }}
+<p style="margin: 32px 0 0; font-size: 13px; line-height: 20px; color: #6b7280;">Futty · support@futty.app</p>
+</div>
+</body>
+</html>

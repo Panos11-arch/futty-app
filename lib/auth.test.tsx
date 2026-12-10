@@ -4,6 +4,7 @@ import { Platform, Text } from 'react-native';
 
 import { AuthProvider, isOAuthCallbackUrl, parseAuthLink, SIGN_OUT_RELEASE_MS, useAuth } from '@/lib/auth';
 import { EmailTakenError } from '@/lib/auth-errors';
+import { i18n } from '@/lib/i18n';
 
 let mockInitialUrl: string | null = null;
 let mockUrlListener: ((event: { url: string }) => void) | null = null;
@@ -265,7 +266,36 @@ describe('signUp', () => {
     expect(mockSignUp).toHaveBeenCalledWith(
       expect.objectContaining({
         options: expect.objectContaining({
-          data: { username: 'new_player', full_name: 'New Player', date_of_birth: '2000-05-05' },
+          data: expect.objectContaining({
+            username: 'new_player',
+            full_name: 'New Player',
+            date_of_birth: '2000-05-05',
+          }),
+        }),
+      })
+    );
+  });
+
+  it("sends the player's language with the other metadata, for the auth emails (N4c-2c)", async () => {
+    mockSignUp.mockResolvedValue({ data: { user: { id: 'u1', identities: [{}] }, session: null }, error: null });
+    await i18n.changeLanguage('el');
+    try {
+      await renderWithUrl(null);
+      await act(async () => {
+        await auth.signUp({ ...params, fullName: 'New Player', dateOfBirth: '2000-05-05' });
+      });
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+    expect(mockSignUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          data: {
+            username: 'new_player',
+            full_name: 'New Player',
+            date_of_birth: '2000-05-05',
+            language: 'el',
+          },
         }),
       })
     );
