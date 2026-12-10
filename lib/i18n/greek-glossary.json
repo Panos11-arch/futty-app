@@ -738,6 +738,90 @@
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
       "note": "The verb for a released card hold, in money sentences (Panos's review). No en.json string equals this yet: it guides sentences."
+    },
+    {
+      "en": [
+        "Block"
+      ],
+      "el": "Αποκλεισμός",
+      "appliesTo": "Blocking a person (Community, Messages) and blocking a pitch or time (venue day board).",
+      "decidedBy": "Dimitris",
+      "date": "9 December 2026",
+      "note": "As on master's community.* keys; never «Μπλόκαρε»."
+    },
+    {
+      "en": [
+        "Unblock",
+        "Remove block"
+      ],
+      "el": "Άρση αποκλεισμού",
+      "appliesTo": "Unblocking a person and removing a block on a pitch or time.",
+      "decidedBy": "Dimitris",
+      "date": "9 December 2026",
+      "note": "As on master's community.contacts.unblock."
+    },
+    {
+      "en": [
+        "Blocked"
+      ],
+      "el": "Αποκλεισμένο",
+      "appliesTo": "A blocked slot or pitch.",
+      "decidedBy": "Dimitris",
+      "date": "9 December 2026",
+      "note": "The label for a blocked slot or pitch on the venue day board."
+    },
+    {
+      "en": [
+        "Payouts"
+      ],
+      "el": "Εκκαθαρίσεις",
+      "appliesTo": "Stripe payouts to the venue (titles and sentences; «επόμενη εκκαθάριση» for \"next payout\").",
+      "decidedBy": "Dimitris",
+      "date": "9 December 2026",
+      "note": "Not Gipedo Pano's prize payout, which stays «πληρωμή»."
+    },
+    {
+      "en": [
+        "Walk-in"
+      ],
+      "el": "Επί τόπου",
+      "appliesTo": "A booking made at the counter.",
+      "decidedBy": "Dimitris",
+      "date": "9 December 2026",
+      "note": "«κράτηση επί τόπου» in sentences."
+    },
+    {
+      "en": [
+        "Check-in"
+      ],
+      "el": "δήλωση παρουσίας",
+      "appliesTo": "A player's check-in at a game.",
+      "decidedBy": "Dimitris",
+      "date": "9 December 2026",
+      "note": "Past forms «Δηλώθηκε παρουσία» / «Δεν δηλώθηκε παρουσία». No en.json string equals this yet: it guides sentences."
+    },
+    {
+      "en": [
+        "Booker"
+      ],
+      "el": "το άτομο που έκανε την κράτηση",
+      "appliesTo": "The person who booked, in sentences.",
+      "decidedBy": "Dimitris (slot form: Anghelo)",
+      "date": "9 December 2026",
+      "note": "As on master's bookingSwitch.errors.notBooker; never «διοργανωτής» or another masculine singular. Slot form «Έκανε την κράτηση» only for venueMoney.customer.booker: role pill on the venue's customer view; the full phrase is for sentences (Anghelo, 10 December 2026).",
+      "slotForms": {
+        "venueMoney.customer.booker": "Έκανε την κράτηση"
+      }
+    },
+    {
+      "en": [
+        "{price} per player"
+      ],
+      "el": "{price} ανά άτομο",
+      "appliesTo": "A price per person anywhere in the app.",
+      "decidedBy": "Dimitris",
+      "date": "9 December 2026",
+      "note": "As master's ui.perPlayer since #448; never «ανά παίκτη» (masculine singular; players can be women, Panos 8 December)."
     }
   ],
   "patterns": [
