@@ -438,6 +438,8 @@
       "settings": "Ρυθμίσεις"
     },
     "perPlayer": "{price} ανά άτομο",
+    "playersCount_one": "{count} άτομο",
+    "playersCount_other": "{count} άτομα",
     "photoOf": "Φωτογραφία: {name}",
     "rating": "βαθμολογία {rating}",
     "right": "Σωστό",
