@@ -5419,12 +5419,15 @@
       "callWhen": "{day} · {time}"
     },
     "menuRead": {
-      "upload": "Upload a photo of your menu",
-      "uploadAnother": "Upload another photo",
+      "upload": "Upload a photo or PDF of your menu",
+      "uploadAnother": "Upload another photo or PDF",
+      "photo": "Photo",
+      "pdf": "PDF",
       "reading": "Reading your menu…",
       "fileRead_one": "{file} · Read {count} item",
       "fileRead_other": "{file} · Read {count} items",
       "noneFound": "No items found. Try a clearer photo, or add them.",
+      "noneFoundPdf": "No items found. Try another PDF, or add them.",
       "check": "Check every name and price.",
       "priceEuros": "Price (€)",
       "remove": "Remove",
@@ -5436,7 +5439,11 @@
       "errors": {
         "limit": "Too many reads today. Try again tomorrow.",
         "failed": "Couldn't read the menu. Try a clearer photo.",
-        "upload": "Couldn't upload the photo. Try again."
+        "upload": "Couldn't upload the photo. Try again.",
+        "uploadPdf": "Couldn't upload the PDF. Try again.",
+        "tooBig": "That file is too big. Try a smaller one.",
+        "pickerPdf": "That PDF couldn't be opened. Try another one.",
+        "failedPdf": "Couldn't read the menu. Try another PDF."
       },
       "checkHidden": "Players see nothing until you publish."
     }

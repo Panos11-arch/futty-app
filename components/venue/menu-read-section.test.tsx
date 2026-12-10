@@ -2,12 +2,14 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 import { loadWithFile } from '@/components/ui/test-utils';
 import { MenuReadSection } from '@/components/venue/menu-read-section';
+import { i18n } from '@/lib/i18n';
 
 // P3b: reading the menu from a photo (spec 13: "staff upload a photo or PDF
 // of their menu; the app reads the items and prices and staff check every
 // one before it is published"). Nothing is saved until Publish menu, which
 // saves the drafts one by one; after a refusal the saved ones stay saved and
-// the screen says how many (Panos, 10 December).
+// the screen says how many (Panos, 10 December). Staff choose Photo or PDF;
+// a PDF shows its own name (Panos, 10 December).
 
 loadWithFile(MenuReadSection);
 
@@ -32,6 +34,7 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'eeeeeeee-0000-4000-8000-000
 jest.mock('expo-file-system', () => ({
   File: jest.fn().mockImplementation(() => ({ arrayBuffer: () => Promise.resolve('jpeg bytes') })),
 }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('expo-image-manipulator', () => ({ SaveFormat: { JPEG: 'jpeg' }, ImageManipulator: { manipulate: jest.fn() } }));
 
@@ -46,7 +49,8 @@ const READ = [
   { name: 'Espresso', category: 'Drinks', priceCents: 200 },
 ];
 
-beforeEach(() => {
+beforeEach(async () => {
+  await i18n.changeLanguage('en');
   mockRpc.mockReset();
   mockInvoke.mockReset();
   mockUpload.mockReset();
@@ -57,7 +61,7 @@ beforeEach(() => {
 
 async function upload(onPublished = jest.fn()) {
   await render(<MenuReadSection venueId={VENUE} onPublished={onPublished} pick={() => Promise.resolve('file:///cache/menu-photo.jpg')} />);
-  await fireEvent.press(screen.getByText('Upload a photo of your menu'));
+  await fireEvent.press(screen.getByText('Photo'));
   await screen.findByTestId('menu-read-file');
   return onPublished;
 }
@@ -65,16 +69,16 @@ async function upload(onPublished = jest.fn()) {
 describe('MenuReadSection', () => {
   it('before any upload: only the upload and Add an item, nothing to publish', async () => {
     await render(<MenuReadSection venueId={VENUE} onPublished={jest.fn()} pick={() => Promise.resolve(null)} />);
-    expect(screen.getByText('Upload a photo of your menu')).toBeTruthy();
+    expect(screen.getByText('Upload a photo or PDF of your menu')).toBeTruthy();
     expect(screen.queryByText('Publish menu')).toBeNull();
-    await fireEvent.press(screen.getByText('Upload a photo of your menu'));
+    await fireEvent.press(screen.getByText('Photo'));
     expect(mockUpload).not.toHaveBeenCalled();
   });
 
   it('shows the file and what was read as editable drafts, and saves nothing', async () => {
     await upload();
     expect(screen.getByTestId('menu-read-file')).toHaveTextContent('menu-photo.jpg · Read 8 items');
-    expect(screen.getByText('Upload another photo')).toBeTruthy();
+    expect(screen.getByText('Upload another photo or PDF')).toBeTruthy();
     expect(screen.getByTestId('menu-read-check')).toHaveTextContent(
       'Check every name and price. Players see nothing until you publish.',
     );
@@ -138,7 +142,7 @@ describe('MenuReadSection', () => {
   it('a menu read refused for the day says so', async () => {
     mockInvoke.mockResolvedValue({ data: null, error: new Error('menu_read_limit') });
     await render(<MenuReadSection venueId={VENUE} onPublished={jest.fn()} pick={() => Promise.resolve('file:///x.jpg')} />);
-    await fireEvent.press(screen.getByText('Upload a photo of your menu'));
+    await fireEvent.press(screen.getByText('Photo'));
     expect(await screen.findByText('Too many reads today. Try again tomorrow.')).toBeTruthy();
     expect(screen.queryByText('Publish menu')).toBeNull();
   });
@@ -147,5 +151,91 @@ describe('MenuReadSection', () => {
     mockInvoke.mockResolvedValue({ data: { drafts: [], readsToday: 1, limit: 10 }, error: null });
     await upload();
     expect(screen.getByTestId('menu-read-none')).toHaveTextContent('No items found. Try a clearer photo, or add them.');
+  });
+});
+
+describe('MenuReadSection: Photo or PDF', () => {
+  const PDF = { uri: 'file:///cache/DocumentPicker/5d1c.pdf', name: 'Bar menu 2026.pdf' };
+  const PDF_PATH = `${VENUE}/eeeeeeee-0000-4000-8000-000000000001.pdf`;
+
+  function renderBoth(pickPdf: () => Promise<{ uri: string; name: string } | null> = () => Promise.resolve(PDF)) {
+    const pick = jest.fn(() => Promise.resolve('file:///cache/menu-photo.jpg'));
+    return render(<MenuReadSection venueId={VENUE} onPublished={jest.fn()} pick={pick} pickPdf={pickPdf} />).then(() => pick);
+  }
+
+  it('offers both choices before any upload', async () => {
+    await renderBoth();
+    expect(screen.getByTestId('menu-read-photo')).toHaveTextContent('Photo');
+    expect(screen.getByTestId('menu-read-pdf')).toHaveTextContent('PDF');
+  });
+
+  it('a PDF is uploaded as a .pdf, read, and shown with its own name', async () => {
+    const pick = await renderBoth();
+    await fireEvent.press(screen.getByText('PDF'));
+    expect(await screen.findByTestId('menu-read-file')).toHaveTextContent('Bar menu 2026.pdf · Read 8 items');
+    expect(pick).not.toHaveBeenCalled();
+    expect(mockUpload).toHaveBeenCalledWith(PDF_PATH, 'jpeg bytes', { contentType: 'application/pdf', upsert: false });
+    expect(mockInvoke).toHaveBeenCalledWith('read-menu', { body: { venueId: VENUE, path: PDF_PATH } });
+    expect(screen.getByTestId('draft-7')).toBeTruthy();
+  });
+
+  it('a cancelled PDF pick does nothing', async () => {
+    await renderBoth(() => Promise.resolve(null));
+    await fireEvent.press(screen.getByText('PDF'));
+    expect(mockUpload).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('menu-read-error')).toBeNull();
+    expect(screen.getByText('Upload a photo or PDF of your menu')).toBeTruthy();
+  });
+
+  it('a PDF that can’t be opened says so', async () => {
+    await renderBoth(() => Promise.reject(new Error('no')));
+    await fireEvent.press(screen.getByText('PDF'));
+    expect(await screen.findByTestId('menu-read-error')).toHaveTextContent("That PDF couldn't be opened. Try another one.");
+  });
+
+  it('a PDF over the bucket’s limit: the refusal as an error line', async () => {
+    mockUpload.mockResolvedValue({ data: null, error: { message: 'The object exceeded the maximum allowed size', statusCode: '413' } });
+    await renderBoth();
+    await fireEvent.press(screen.getByText('PDF'));
+    expect(await screen.findByTestId('menu-read-error')).toHaveTextContent('That file is too big. Try a smaller one.');
+    expect(mockInvoke).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('menu-read-file')).toBeNull();
+  });
+
+  it('a PDF with nothing on it says to try another PDF', async () => {
+    mockInvoke.mockResolvedValue({ data: { drafts: [], readsToday: 1, limit: 10 }, error: null });
+    await renderBoth();
+    await fireEvent.press(screen.getByText('PDF'));
+    expect(await screen.findByTestId('menu-read-none')).toHaveTextContent('No items found. Try another PDF, or add them.');
+  });
+
+  it('after a read, the link brings the two choices back, and a second file adds its items', async () => {
+    await renderBoth();
+    await fireEvent.press(screen.getByText('Photo'));
+    await screen.findByTestId('menu-read-file');
+    expect(screen.queryByTestId('menu-read-pdf')).toBeNull();
+    await fireEvent.press(screen.getByText('Upload another photo or PDF'));
+    await fireEvent.press(screen.getByText('PDF'));
+    await waitFor(() => expect(screen.getByTestId('menu-read-file')).toHaveTextContent('Bar menu 2026.pdf · Read 8 items'));
+    expect(screen.getByTestId('draft-15')).toBeTruthy();
+    expect(screen.queryByTestId('menu-read-pdf')).toBeNull();
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    mockUpload.mockResolvedValue({ data: null, error: { message: 'too big', statusCode: '413' } });
+    await renderBoth();
+    expect(screen.getByText('Ανέβασε φωτογραφία ή PDF του μενού σου')).toBeTruthy();
+    expect(screen.getByText('Φωτογραφία')).toBeTruthy();
+    await fireEvent.press(screen.getByText('PDF'));
+    expect(await screen.findByTestId('menu-read-error')).toHaveTextContent('Το αρχείο είναι πολύ μεγάλο. Δοκίμασε μικρότερο.');
+  });
+
+  it('in Greek, after a read', async () => {
+    await i18n.changeLanguage('el');
+    await renderBoth();
+    await fireEvent.press(screen.getByText('PDF'));
+    expect(await screen.findByText('Ανέβασε άλλη φωτογραφία ή PDF')).toBeTruthy();
+    expect(screen.getByTestId('menu-read-file')).toHaveTextContent('Bar menu 2026.pdf · Βρέθηκαν 8 είδη');
   });
 });
