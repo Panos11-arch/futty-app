@@ -16,6 +16,7 @@ export type FormatCase = {
 const SQUAD = { words: 'values', name: 'M', team: 'Bibs', venue: 'V', kickoff_weekday: '2026-12-12', time: '18:00' };
 const SEARCH = { words: 'values', venue: 'K', notice_longdate: '2026-12-05', time: '20:00' };
 const MATCHED = { words: 'values', team: 'Bibs', opponent: 'Pano FC', venue: 'K', game_weekday: '2026-12-05', time: '20:00' };
+const STAFF = { words: 'values', notice_longdate: '2026-12-05', time: '20:00' };
 const PREMIUM_EL ='Απόκτησε Futty Premium για να έχεις δικαίωμα συμμετοχής.';
 
 export const FORMAT_CASES: FormatCase[] = [
@@ -123,6 +124,23 @@ export const FORMAT_CASES: FormatCase[] = [
     data: { ...MATCHED, variant: 'team_playing' },
     en: (f) => `Bibs vs Pano FC — ${f} at K, Sat 20:00. It's on!`,
     el: (f) => `Bibs – Pano FC: ${f} στο K, Σάβ 20:00. Ο αγώνας γίνεται!`,
+  },
+  // N4c-1f: venue_notifications_tick stores venue_bookings.format as format.
+  {
+    key: 'push.venue_new_booking.body',
+    type: 'venue_new_booking',
+    name: 'format',
+    data: { ...STAFF, pitch_list_clause: 'some', pitch_names: 'Pitch 1', booker: 'Maria K' },
+    en: (f) => `Saturday 5 December at 20:00, Pitch 1: ${f}, booked by Maria K.`,
+    el: (f) => `Σάββατο 5 Δεκεμβρίου στις 20:00, Pitch 1: ${f}, κράτηση από Maria K.`,
+  },
+  {
+    key: 'push.venue_booking_cancelled.body',
+    type: 'venue_booking_cancelled',
+    name: 'format',
+    data: { ...STAFF, name: 'Maria K' },
+    en: (f) => `Maria K cancelled Saturday 5 December at 20:00 (${f}). The slot is free again.`,
+    el: (f) => `Maria K ακύρωσε την κράτηση Σάββατο 5 Δεκεμβρίου στις 20:00 (${f}). Η ώρα είναι ξανά ελεύθερη.`,
   },
 ];
 

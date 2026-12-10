@@ -271,7 +271,10 @@ Deno.test('a saved search slot takes its plural from its minutes', () => {
 
 Deno.test('no fixture carries the same date in two styles: at most one date value each', () => {
   for (const f of FIXTURES) {
-    const dates = Object.keys(f.data).filter((k) => DATE_KINDS.test(k) && !(k === 'day' && f.type === 'saved_search_match'));
+    // saved_search_match and (N4c-1f) venue_daily_summary kept the day their
+    // data always had; the words use notice_longdate.
+    const kept = new Set(['saved_search_match', 'venue_daily_summary']);
+    const dates = Object.keys(f.data).filter((k) => DATE_KINDS.test(k) && !(k === 'day' && kept.has(f.type)));
     strictEqual(dates.length <= 1, true, `${f.name}: ${dates.join(', ')}`);
   }
 });

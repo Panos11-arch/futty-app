@@ -327,11 +327,329 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'Not enough Premium players', body: 'Some English the server stored.' },
     el: { title: 'Not enough Premium players', body: 'Some English the server stored.' },
   },
+  // N4c-1f: venue staff, each in their own profiles.language (D1). The
+  // writers' exact sentences and values are in
+  // supabase/tests/match-n4c-1f-venue-staff-values.test.sql.
+  {
+    name: 'venue_new_booking',
+    type: 'venue_new_booking',
+    title: 'New booking',
+    body: 'Saturday 12 December at 19:00, Pitch 1 + Pitch 2: 5-a-side, booked by Maria K.',
+    data: {
+      bookingId: 'b1', venueId: 'v1', words: 'values', notice_longdate: '2026-12-12', time: '19:00',
+      pitch_list_clause: 'some', pitch_names: 'Pitch 1 + Pitch 2', format: '5-a-side', booker: 'Maria K',
+    },
+    en: { title: 'New booking', body: 'Saturday 12 December at 19:00, Pitch 1 + Pitch 2: 5-a-side, booked by Maria K.' },
+    el: { title: 'Νέα κράτηση', body: 'Σάββατο 12 Δεκεμβρίου στις 19:00, Pitch 1 + Pitch 2: 5x5, κράτηση από Maria K.' },
+  },
+  {
+    name: 'venue_new_booking, no pitches',
+    type: 'venue_new_booking',
+    title: 'New booking',
+    body: 'Saturday 12 December at 19:00: 5-a-side, booked by Maria K.',
+    data: {
+      words: 'values', notice_longdate: '2026-12-12', time: '19:00', pitch_list_clause: null, pitch_names: null,
+      format: '5-a-side', booker: 'Maria K',
+    },
+    en: { title: 'New booking', body: 'Saturday 12 December at 19:00: 5-a-side, booked by Maria K.' },
+    el: { title: 'Νέα κράτηση', body: 'Σάββατο 12 Δεκεμβρίου στις 19:00: 5x5, κράτηση από Maria K.' },
+  },
+  {
+    name: 'venue_booking_cancelled',
+    type: 'venue_booking_cancelled',
+    title: 'Booking cancelled',
+    body: 'Maria K cancelled Saturday 12 December at 19:00 (7-a-side). The slot is free again.',
+    data: {
+      bookingId: 'b1', venueId: 'v1', words: 'values', name: 'Maria K', notice_longdate: '2026-12-12', time: '19:00',
+      format: '7-a-side',
+    },
+    en: { title: 'Booking cancelled', body: 'Maria K cancelled Saturday 12 December at 19:00 (7-a-side). The slot is free again.' },
+    el: {
+      title: 'Η κράτηση ακυρώθηκε',
+      body: 'Maria K ακύρωσε την κράτηση Σάββατο 12 Δεκεμβρίου στις 19:00 (7x7). Η ώρα είναι ξανά ελεύθερη.',
+    },
+  },
+  {
+    name: 'venue_short_game',
+    type: 'venue_short_game',
+    title: 'Short game: 8 of 10',
+    body: 'Saturday 12 December at 12:00, Pitch 1. You can offer a player.',
+    data: {
+      bookingId: 'b1', venueId: 'v1', joined: 8, venuePlayers: 0, players: 10, words: 'values',
+      venue_players_clause: null, venue_players_count: 0, notice_longdate: '2026-12-12', time: '12:00',
+      pitch_list_clause: 'some', pitch_names: 'Pitch 1',
+    },
+    en: { title: 'Short game: 8 of 10', body: 'Saturday 12 December at 12:00, Pitch 1. You can offer a player.' },
+    el: { title: 'Λείπουν άτομα: 8 από 10', body: 'Σάββατο 12 Δεκεμβρίου στις 12:00, Pitch 1. Μπορείς να προτείνεις άτομο.' },
+  },
+  {
+    name: 'venue_short_game, one venue player',
+    type: 'venue_short_game',
+    title: 'Short game: 9 of 10 (1 venue player)',
+    body: 'Saturday 12 December at 12:00. You can offer a player.',
+    data: {
+      joined: 9, players: 10, words: 'values', venue_players_clause: 'some', venue_players_count: 1,
+      notice_longdate: '2026-12-12', time: '12:00', pitch_list_clause: null, pitch_names: null,
+    },
+    en: { title: 'Short game: 9 of 10 (1 venue player)', body: 'Saturday 12 December at 12:00. You can offer a player.' },
+    el: {
+      title: 'Λείπουν άτομα: 9 από 10 (1 άτομο από το γήπεδο)',
+      body: 'Σάββατο 12 Δεκεμβρίου στις 12:00. Μπορείς να προτείνεις άτομο.',
+    },
+  },
+  {
+    name: 'venue_short_game, two venue players',
+    type: 'venue_short_game',
+    title: 'Short game: 7 of 10 (2 venue players)',
+    body: 'Saturday 12 December at 12:00. You can offer a player.',
+    data: {
+      joined: 7, players: 10, words: 'values', venue_players_clause: 'some', venue_players_count: 2, pitch_list_clause: null, pitch_names: null,
+      notice_longdate: '2026-12-12', time: '12:00',
+    },
+    en: { title: 'Short game: 7 of 10 (2 venue players)', body: 'Saturday 12 December at 12:00. You can offer a player.' },
+    el: {
+      title: 'Λείπουν άτομα: 7 από 10 (2 άτομα από το γήπεδο)',
+      body: 'Σάββατο 12 Δεκεμβρίου στις 12:00. Μπορείς να προτείνεις άτομο.',
+    },
+  },
+  {
+    name: 'venue_daily_summary, every clause',
+    type: 'venue_daily_summary',
+    title: 'Tomorrow at Kato Park',
+    body:
+      'Saturday 12 December: 4 games, 6 of 20 players in (2 venue players). Cash expected: €12.00 from app players, ' +
+      '€1234.50 at the counter. 2 blocks, 1 conditions flag.',
+    data: {
+      venueId: 'v1', day: '2026-12-12', gameCount: 4, appCashCents: 1200, counterUnpaidCents: 123450,
+      pitches: [], blocks: [{ start: '08:00' }, { start: '09:00' }], flags: [{ note: 'Wet' }],
+      words: 'values', venue: 'Kato Park', notice_longdate: '2026-12-12', game_clause: 'some', game_count: 4,
+      app_clause: 'in_venue', app_joined: 6, app_players: 20, app_count: 2, cash_clause: 'expected',
+      app_cash_cents: 1200, counter_unpaid_cents: 123450, block_clause: 'more', block_count: 2, flag_clause: 'end',
+      flag_count: 1,
+    },
+    en: {
+      title: 'Tomorrow at Kato Park',
+      body:
+        'Saturday 12 December: 4 games, 6 of 20 players in (2 venue players). Cash expected: €12.00 from app players, ' +
+        '€1234.50 at the counter. 2 blocks, 1 conditions flag.',
+    },
+    el: {
+      title: 'Αύριο στο Kato Park',
+      body:
+        'Σάββατο 12 Δεκεμβρίου: 4 αγώνες, έχουν μπει 6 από 20 άτομα (2 άτομα από το γήπεδο). Αναμενόμενα μετρητά: ' +
+        `12,00${NBSP}€ από άτομα της εφαρμογής, 1.234,50${NBSP}€ στο ταμείο. 2 αποκλεισμοί, 1 δήλωση συνθηκών.`,
+    },
+  },
+  {
+    name: 'venue_daily_summary, no games and a block',
+    type: 'venue_daily_summary',
+    title: 'Tomorrow at Kato Park',
+    body: 'Saturday 12 December: No games. 1 block.',
+    data: {
+      words: 'values', venue: 'Kato Park', notice_longdate: '2026-12-12', game_clause: 'none', game_count: 0,
+      app_clause: null, app_joined: 0, app_players: 0, app_count: 0, cash_clause: null, app_cash_cents: 0,
+      counter_unpaid_cents: 0, block_clause: 'end', block_count: 1, flag_clause: null, flag_count: 0,
+    },
+    en: { title: 'Tomorrow at Kato Park', body: 'Saturday 12 December: No games. 1 block.' },
+    el: { title: 'Αύριο στο Kato Park', body: 'Σάββατο 12 Δεκεμβρίου: Κανένας αγώνας. 1 αποκλεισμός.' },
+  },
+  {
+    name: 'venue_daily_summary, one game, one venue player, flags',
+    type: 'venue_daily_summary',
+    title: 'Tomorrow at Kato Park',
+    body: 'Saturday 12 December: 1 game, 10 of 10 players in (1 venue player). 2 conditions flags.',
+    data: {
+      words: 'values', venue: 'Kato Park', notice_longdate: '2026-12-12', game_clause: 'some', game_count: 1,
+      app_clause: 'in_venue', app_joined: 10, app_players: 10, app_count: 1, cash_clause: null, app_cash_cents: 0,
+      counter_unpaid_cents: 0, block_clause: null, block_count: 0, flag_clause: 'end', flag_count: 2,
+    },
+    en: { title: 'Tomorrow at Kato Park', body: 'Saturday 12 December: 1 game, 10 of 10 players in (1 venue player). 2 conditions flags.' },
+    el: {
+      title: 'Αύριο στο Kato Park',
+      body: 'Σάββατο 12 Δεκεμβρίου: 1 αγώνας, έχουν μπει 10 από 10 άτομα (1 άτομο από το γήπεδο). 2 δηλώσεις συνθηκών.',
+    },
+  },
+  {
+    name: 'venue_daily_summary, one block before a flag, no venue players',
+    type: 'venue_daily_summary',
+    title: 'Tomorrow at Kato Park',
+    body: 'Saturday 12 December: 2 games, 1 of 10 players in. 1 block, 2 conditions flags.',
+    data: {
+      words: 'values', venue: 'Kato Park', notice_longdate: '2026-12-12', game_clause: 'some', game_count: 2,
+      app_clause: 'in', app_joined: 1, app_players: 10, app_count: 0, cash_clause: null, app_cash_cents: 0,
+      counter_unpaid_cents: 0, block_clause: 'more', block_count: 1, flag_clause: 'end', flag_count: 2,
+    },
+    en: { title: 'Tomorrow at Kato Park', body: 'Saturday 12 December: 2 games, 1 of 10 players in. 1 block, 2 conditions flags.' },
+    el: {
+      title: 'Αύριο στο Kato Park',
+      body: 'Σάββατο 12 Δεκεμβρίου: 2 αγώνες, έχουν μπει 1 από 10 άτομα. 1 αποκλεισμός, 2 δηλώσεις συνθηκών.',
+    },
+  },
+  {
+    name: 'venue_player_requested, one',
+    type: 'venue_player_requested',
+    title: 'Player requested',
+    body: 'Kato Lions needs 1 player for Saturday 12 December at 19:00',
+    data: {
+      bookingId: 'b1', requestId: 'r1', players: 1, venueId: 'v1', words: 'values', who: 'Kato Lions',
+      notice_longdate: '2026-12-12', time: '19:00',
+    },
+    en: { title: 'Player requested', body: 'Kato Lions needs 1 player for Saturday 12 December at 19:00' },
+    el: { title: 'Ζητήθηκε άτομο', body: 'Kato Lions χρειάζεται 1 άτομο για Σάββατο 12 Δεκεμβρίου στις 19:00' },
+  },
+  {
+    name: 'venue_player_requested, two',
+    type: 'venue_player_requested',
+    title: 'Player requested',
+    body: 'Maria K needs 2 players for Saturday 12 December at 19:00',
+    data: { players: 2, words: 'values', who: 'Maria K', notice_longdate: '2026-12-12', time: '19:00' },
+    en: { title: 'Player requested', body: 'Maria K needs 2 players for Saturday 12 December at 19:00' },
+    el: { title: 'Ζητήθηκε άτομο', body: 'Maria K χρειάζεται 2 άτομα για Σάββατο 12 Δεκεμβρίου στις 19:00' },
+  },
+  {
+    name: 'venue_player_accepted',
+    type: 'venue_player_accepted',
+    title: 'Player accepted',
+    body: "Maria K accepted Andreas for Saturday 12 December at 19:00. Andreas plays free; the team's amounts don't change.",
+    data: {
+      bookingId: 'b1', offerId: 'o1', name: 'Andreas', venueId: 'v1', words: 'values', booker: 'Maria K',
+      notice_longdate: '2026-12-12', time: '19:00',
+    },
+    en: {
+      title: 'Player accepted',
+      body: "Maria K accepted Andreas for Saturday 12 December at 19:00. Andreas plays free; the team's amounts don't change.",
+    },
+    el: {
+      title: 'Το άτομο έγινε δεκτό',
+      body:
+        'Maria K αποδέχτηκε το άτομο που έστειλες, Andreas, για Σάββατο 12 Δεκεμβρίου στις 19:00. ' +
+        'Παίζει δωρεάν· τα ποσά της ομάδας δεν αλλάζουν.',
+    },
+  },
+  {
+    name: 'venue_player_declined',
+    type: 'venue_player_declined',
+    title: 'Player declined',
+    body: 'Maria K declined Andreas for Saturday 12 December at 19:00.',
+    data: { name: 'Andreas', words: 'values', booker: 'Maria K', notice_longdate: '2026-12-12', time: '19:00' },
+    en: { title: 'Player declined', body: 'Maria K declined Andreas for Saturday 12 December at 19:00.' },
+    el: {
+      title: 'Το άτομο απορρίφθηκε',
+      body: 'Maria K απέρριψε το άτομο που έστειλες, Andreas, για Σάββατο 12 Δεκεμβρίου στις 19:00.',
+    },
+  },
+  {
+    name: 'venue_player_removed',
+    type: 'venue_player_removed',
+    title: 'Venue player removed',
+    body: 'Maria K removed Andreas from Saturday 12 December at 19:00.',
+    data: { name: 'Andreas', words: 'values', booker: 'Maria K', notice_longdate: '2026-12-12', time: '19:00' },
+    en: { title: 'Venue player removed', body: 'Maria K removed Andreas from Saturday 12 December at 19:00.' },
+    el: {
+      title: 'Το άτομο αφαιρέθηκε',
+      body: 'Maria K αφαίρεσε το άτομο που έστειλες, Andreas, από τον αγώνα, Σάββατο 12 Δεκεμβρίου στις 19:00.',
+    },
+  },
+  {
+    name: 'venue_player_withdrawn',
+    type: 'venue_player_withdrawn',
+    title: 'Venue player withdrawn',
+    body: 'Kato Park withdrew Andreas from Saturday 12 December at 19:00.',
+    data: { name: 'Andreas', words: 'values', venue: 'Kato Park', notice_longdate: '2026-12-12', time: '19:00' },
+    en: { title: 'Venue player withdrawn', body: 'Kato Park withdrew Andreas from Saturday 12 December at 19:00.' },
+    el: {
+      title: 'Το γήπεδο απέσυρε το άτομο',
+      body: 'Το γήπεδο Kato Park απέσυρε το άτομο Andreas από τον αγώνα σου, Σάββατο 12 Δεκεμβρίου στις 19:00.',
+    },
+  },
+  {
+    name: 'venue_player_added',
+    type: 'venue_player_added',
+    title: 'Player added',
+    body: 'Kato Park added Andreas for Saturday 12 December at 19:00',
+    data: { name: 'Andreas', words: 'values', venue: 'Kato Park', notice_longdate: '2026-12-12', time: '19:00' },
+    en: { title: 'Player added', body: 'Kato Park added Andreas for Saturday 12 December at 19:00' },
+    el: {
+      title: 'Προστέθηκε άτομο',
+      body: 'Το γήπεδο Kato Park πρόσθεσε το άτομο Andreas για τον αγώνα, Σάββατο 12 Δεκεμβρίου στις 19:00',
+    },
+  },
+  {
+    name: 'venue_player_offered',
+    type: 'venue_player_offered',
+    title: 'Kato Park offered a player',
+    body: "Andreas for Saturday 12 December at 19:00. Andreas plays free; the team's amounts don't change.",
+    data: {
+      name: 'Andreas', actions: ['accept', 'decline'], words: 'values', venue: 'Kato Park',
+      notice_longdate: '2026-12-12', time: '19:00',
+    },
+    en: {
+      title: 'Kato Park offered a player',
+      body: "Andreas for Saturday 12 December at 19:00. Andreas plays free; the team's amounts don't change.",
+    },
+    el: {
+      title: 'Το γήπεδο Kato Park πρότεινε άτομο',
+      body: 'Andreas, για Σάββατο 12 Δεκεμβρίου στις 19:00. Παίζει δωρεάν· τα ποσά της ομάδας δεν αλλάζουν.',
+    },
+  },
+  {
+    name: 'venue_credit_refunded',
+    type: 'venue_credit_refunded',
+    title: 'Credit refunded',
+    body: 'A €30.00 credit purchase was refunded. It comes off your next payout.',
+    data: { venueId: 'v1', creditPurchaseId: 'c1', amountCents: 3000, words: 'values', amount_cents: 3000 },
+    en: { title: 'Credit refunded', body: 'A €30.00 credit purchase was refunded. It comes off your next payout.' },
+    el: {
+      title: 'Η αγορά πίστωσης επιστράφηκε',
+      body: `Μια αγορά πίστωσης 30,00${NBSP}€ επιστράφηκε. Το ποσό αφαιρείται από την επόμενη εκκαθάρισή σου.`,
+    },
+  },
+  {
+    name: 'venue_credit_dispute_lost',
+    type: 'venue_credit_dispute_lost',
+    title: 'Dispute lost',
+    body: "A €1234.50 credit purchase was lost in a card dispute. €1000.00 and Stripe's €20.00 fee come off your next payout.",
+    data: {
+      venueId: 'v1', creditPurchaseId: 'c1', amountCents: 100000, words: 'values', dispute_cents: 123450,
+      taken_cents: 100000, fee_cents: 2000,
+    },
+    en: {
+      title: 'Dispute lost',
+      body: "A €1234.50 credit purchase was lost in a card dispute. €1000.00 and Stripe's €20.00 fee come off your next payout.",
+    },
+    el: {
+      title: 'Χαμένη αμφισβήτηση',
+      body:
+        `Μια αγορά πίστωσης 1.234,50${NBSP}€ χάθηκε σε αμφισβήτηση κάρτας. 1.000,00${NBSP}€ και η χρέωση ` +
+        `20,00${NBSP}€ του Stripe αφαιρούνται από την επόμενη εκκαθάρισή σου.`,
+    },
+  },
+  {
+    name: 'venue_pitch_freed',
+    type: 'venue_pitch_freed',
+    title: 'Pitch 2 is free',
+    body: 'Maria K switched Saturday 12 December at 12:00 to 5 v 5 on Pitch 1, so Pitch 2 is free to book.',
+    data: {
+      bookingId: 'b1', pitchId: 'p2', venueId: 'v1', words: 'values', name: 'Maria K', notice_longdate: '2026-12-12',
+      time: '12:00', kept_pitch: 'Pitch 1', freed_pitch: 'Pitch 2',
+    },
+    en: {
+      title: 'Pitch 2 is free',
+      body: 'Maria K switched Saturday 12 December at 12:00 to 5 v 5 on Pitch 1, so Pitch 2 is free to book.',
+    },
+    el: {
+      title: 'Pitch 2: ελεύθερο',
+      body:
+        'Maria K άλλαξε την κράτηση Σάββατο 12 Δεκεμβρίου στις 12:00 σε 5x5 στο Pitch 1, ' +
+        'οπότε το Pitch 2 είναι ελεύθερο για κράτηση.',
+    },
+  },
   {
     // Decision 12, option (b): a type with no push words → the stored English.
     name: 'unknown type with the marker',
-    // N4c-1e: top_up_charged has words now; a venue staff type has none.
-    type: 'venue_daily_summary',
+    // N4c-1e: top_up_charged has words now; N4c-1f: so has every venue staff
+    // type. gipedo_result_needed has none.
+    type: 'gipedo_result_needed',
     title: 'Top-up charged',
     body: 'Some English the server stored.',
     data: { words: 'values', amount_cents: 645 },

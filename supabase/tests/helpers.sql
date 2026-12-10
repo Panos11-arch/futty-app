@@ -2819,6 +2819,8 @@ $$;
 -- (rule_duration_words), *_code, *_clause (built last, from the other
 -- values), the format (N4c-FMT) and the plural count. null when the type or
 -- variant has no words. N4c-1e2: *_padday ('Dy DD Mon', booking_switched).
+-- N4c-1f: a clause with plural words (_one, _other) chosen by <name>_count,
+-- which is also its {count}; the venue staff types' plural and formats.
 create or replace function tests.words_en(p_type text, p_data jsonb)
 returns jsonb
 language plpgsql
@@ -2829,8 +2831,11 @@ declare
   v_base text[] := case when p_data ? 'variant' then array[p_type, p_data ->> 'variant'] else array[p_type] end;
   v_plural text := case p_type when 'top_up_charged' then 'players_joined' when 'cancellation_fee_failed' then 'players'
                                when 'competition_not_premium' then 'players_needed' when 'saved_search_match' then 'minutes'
+                               when 'venue_player_requested' then 'players'
                                end;
-  v_format text := case p_type when 'match_payment_due' then 'format' when 'saved_search_match' then 'format' end;
+  v_format text := case p_type when 'match_payment_due' then 'format' when 'saved_search_match' then 'format'
+                               when 'venue_new_booking' then 'format' when 'venue_booking_cancelled' then 'format' end;
+  v_count text;
   v_params jsonb := '{}';
   v_key text;
   v_value jsonb;
@@ -2874,9 +2879,13 @@ begin
     v_params := v_params || jsonb_build_object('count', p_data ->> v_plural);
   end if;
   for v_key, v_value in select key, value from jsonb_each(p_data) where key like '%\_clause' loop
-    v_template := v_words #>> array['clauses', left(v_key, -7), p_data ->> v_key];
+    v_count := p_data ->> (left(v_key, -7) || '_count');
+    v_template := coalesce(v_words #>> array['clauses', left(v_key, -7), p_data ->> v_key],
+                           v_words #>> array['clauses', left(v_key, -7),
+                                             (p_data ->> v_key) || case when v_count = '1' then '_one' else '_other' end]);
     v_params := v_params || jsonb_build_object(left(v_key, -7), tests.words_fill(coalesce(v_template, p_data ->> v_key),
-      v_params - array(select key from jsonb_each(p_data) where key like '%\_clause')));
+      (v_params - array(select key from jsonb_each(p_data) where key like '%\_clause'))
+      || case when v_count is null then '{}'::jsonb else jsonb_build_object('count', v_count) end));
   end loop;
   v_body := coalesce(v_words #>> (v_base || array['body']),
                      v_words #>> (v_base || array[case when (p_data ->> v_plural) = '1' then 'body_one' else 'body_other' end]));
@@ -2928,7 +2937,12 @@ begin
                      'gipedo_settled', 'venue_condition_warning', 'no_opponent_reminder', 'cash_unpaid_prompt',
                      'short_game_warning', 'credit_refunded', 'credit_on_hold', 'credit_dispute_lost',
                      -- N4c-1e2
-                     'no_opponent', 'booking_switched'))
+                     'no_opponent', 'booking_switched',
+                     -- N4c-1f
+                     'venue_new_booking', 'venue_booking_cancelled', 'venue_short_game', 'venue_daily_summary',
+                     'venue_player_requested', 'venue_player_accepted', 'venue_player_declined',
+                     'venue_player_removed', 'venue_player_withdrawn', 'venue_player_added', 'venue_player_offered',
+                     'venue_credit_refunded', 'venue_credit_dispute_lost', 'venue_pitch_freed'))
   execute function tests.words_guard_check();
 end;
 $$;
