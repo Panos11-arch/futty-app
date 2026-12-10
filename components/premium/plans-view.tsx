@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, IconButton, IconSymbol, SkeletonBlock, Text } from '@/components/ui';
 import { DISABLED_OPACITY, ICON, MIN_TOUCH, slopTo44 } from '@/components/ui/foundation';
-import { controlSize, hairline, radius, space } from '@/constants/futty-theme';
+import { controlSize, hairline, radius, space, typeSpec } from '@/constants/futty-theme';
 import { t, useTranslation } from '@/lib/i18n';
 import { defaultPlan, planAction, type PremiumPlanCard, type PremiumTier } from '@/lib/premium';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -27,6 +27,9 @@ export type PlansViewProps = {
   purchasable: boolean;
   /** The store is connected. */
   connected: boolean;
+  /** The store's prices are still on their way: paid plans show a
+   *  placeholder for their price instead of a label. */
+  pricesLoading?: boolean;
   onUpgrade: (sku: string) => void;
   onManage: () => void;
   onRestore: () => void;
@@ -77,7 +80,13 @@ export function PlansView(props: PlansViewProps) {
         ) : (
           <View style={styles.cards}>
             {plans.map((p) => (
-              <PlanCard key={p.id} plan={p} selected={p.id === selected} onPress={() => setPicked(p.id)} />
+              <PlanCard
+                key={p.id}
+                plan={p}
+                selected={p.id === selected}
+                priceLoading={Boolean(props.pricesLoading && p.sku)}
+                onPress={() => setPicked(p.id)}
+              />
             ))}
           </View>
         )}
@@ -115,7 +124,17 @@ export function PlansView(props: PlansViewProps) {
 
 /** A plan: a white card, or the one night card when picked, with its radio
  *  at the top right (R5c part 2, image 25). */
-function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected: boolean; onPress: () => void }) {
+function PlanCard({
+  plan,
+  selected,
+  priceLoading,
+  onPress,
+}: {
+  plan: PremiumPlanCard;
+  selected: boolean;
+  priceLoading: boolean;
+  onPress: () => void;
+}) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { colors } = useTheme();
@@ -124,7 +143,7 @@ function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected
     <Pressable
       testID={`premium-plan-${plan.id}`}
       accessibilityRole="radio"
-      accessibilityLabel={planLabel(plan)}
+      accessibilityLabel={priceLoading ? planLabel({ ...plan, price: '' }) : planLabel(plan)}
       accessibilityState={{ selected, checked: selected }}
       onPress={onPress}
       style={[styles.card, selected && styles.cardSelected]}>
@@ -145,9 +164,15 @@ function PlanCard({ plan, selected, onPress }: { plan: PremiumPlanCard; selected
           {selected ? <View testID={`premium-plan-${plan.id}-radio-dot`} style={styles.radioDot} /> : null}
         </View>
       </View>
-      <Text variant="headline" tone={ink} tabular testID={plan.id === 'premium' ? 'premium-price' : undefined}>
-        {plan.price}
-      </Text>
+      {priceLoading ? (
+        <View testID={`premium-plan-${plan.id}-price-loading`} style={styles.priceLoading}>
+          <SkeletonBlock width="40%" height={typeSpec.headline.line} rounded="chip" />
+        </View>
+      ) : (
+        <Text variant="headline" tone={ink} tabular testID={plan.id === 'premium' ? 'premium-price' : undefined}>
+          {plan.price}
+        </Text>
+      )}
       {plan.perks.map((perk) => (
         <View key={perk} style={styles.perk}>
           <View testID={`perk-check-${perk}`} style={styles.check}>
@@ -218,5 +243,6 @@ const useStyles = makeStyles(({ colors }) => ({
     justifyContent: 'center',
   },
   flex: { flex: 1 },
+  priceLoading: { minHeight: typeSpec.headline.line, justifyContent: 'center' },
   footer: { paddingHorizontal: space.lg, paddingBottom: space.lg },
 }));

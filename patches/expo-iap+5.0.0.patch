@@ -18,26 +18,37 @@ index 16a4972..7f83ad6 100644
      }
  }
 diff --git a/node_modules/expo-iap/ios/ExpoIapModule.swift b/node_modules/expo-iap/ios/ExpoIapModule.swift
-index 48b3e57..b4b45cf 100644
+index 48b3e57..c3a8e4a 100644
 --- a/node_modules/expo-iap/ios/ExpoIapModule.swift
 +++ b/node_modules/expo-iap/ios/ExpoIapModule.swift
-@@ -10,6 +10,15 @@ import UIKit
+@@ -10,6 +10,26 @@ import UIKit
  @MainActor
  public final class ExpoIapModule: Module {
      private var isInitialized = false
-+    private var didSetUpStore = false
++    private var storeSetup: Task<Void, Never>?
 +
 +    /// Futty patch: the store and its listeners start on the first
-+    /// initConnection, which only the Premium screens call (useIAP).
-+    private func setUpStoreOnce() {
-+        guard !didSetUpStore else { return }
-+        didSetUpStore = true
-+        ExpoIapHelper.setupStore(module: self)
++    /// initConnection, which only the Premium screens call, and they are made
++    /// off the main thread. OpenIAP's shared module registers its
++    /// SKPaymentQueue observer with DispatchQueue.main.sync when it is made
++    /// on another thread. Making it on the main thread while useIAP's
++    /// getPromotedProductIOS was making it on a background thread left each
++    /// thread waiting for the other: the app froze (10 December). The main
++    /// thread now only awaits this task, never waits for the shared module.
++    private func storeSetupTask() -> Task<Void, Never> {
++        if let storeSetup { return storeSetup }
++        let task = Task.detached { [weak self] in
++            _ = OpenIapModule.shared
++            guard let self else { return }
++            ExpoIapHelper.setupStore(module: self)
++        }
++        storeSetup = task
++        return task
 +    }
  
      nonisolated public func definition() -> ModuleDefinition {
          Name("ExpoIap")
-@@ -25,14 +34,13 @@ public final class ExpoIapModule: Module {
+@@ -25,14 +45,16 @@ public final class ExpoIapModule: Module {
              IapEvent.subscriptionBillingIssue.rawValue
          )
  
@@ -52,15 +63,18 @@ index 48b3e57..b4b45cf 100644
  
          OnDestroy {
              Task { @MainActor in
-+                guard self.didSetUpStore else { return }
++                // Futty patch: only a store that was set up is cleaned up, and
++                // only once its setup has finished (see storeSetupTask).
++                guard let setup = self.storeSetup else { return }
++                await setup.value
                  await ExpoIapHelper.cleanupStore()
              }
          }
-@@ -40,6 +48,7 @@ public final class ExpoIapModule: Module {
+@@ -40,6 +62,7 @@ public final class ExpoIapModule: Module {
          AsyncFunction("initConnection") { (config: [String: Any]?) async throws -> Bool in
              // Note: iOS doesn't support alternative billing config parameter
              // Config is ignored on iOS platform
-+            await MainActor.run { self.setUpStoreOnce() }
++            await MainActor.run { self.storeSetupTask() }.value
              let isConnected = try await OpenIapModule.shared.initConnection()
              await MainActor.run { self.isInitialized = isConnected }
              return isConnected

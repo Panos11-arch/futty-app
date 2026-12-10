@@ -6,7 +6,16 @@ jest.mock('@/components/ui/icon-symbol', () =>
 );
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  // A screen's opening slide ends as soon as it listens (the Premium screen
+  // starts the store then); a test can set globalThis.mockNavigation instead.
+  const opened = {
+    addListener: (type: string, listener: (event: { data: { closing: boolean } }) => void) => {
+      if (type === 'transitionEnd') listener({ data: { closing: false } });
+      return () => undefined;
+    },
+  };
   return {
+    useNavigation: () => (globalThis as { mockNavigation?: unknown }).mockNavigation ?? opened,
     router: { push: jest.fn(), replace: jest.fn(), back: jest.fn() },
     // A screen's own options (<Stack.Screen options={...} />), kept for tests.
     Stack: {

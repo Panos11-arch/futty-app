@@ -8,6 +8,7 @@ import GoPremiumScreen from '@/app/account/premium';
 import PremiumPlanScreen from '@/app/premium-plan';
 import { PERSONAL_PREMIUM_SKU, PERSONAL_PREMIUM_SKUS, PREMIUM_PLUS_SKU } from '@/lib/premium';
 import { resetPremiumPlayerForTests } from '@/lib/premium-player-store';
+import { resetPremiumStoreForTests } from '@/lib/premium-store';
 
 const g = globalThis as { mockSearchParams?: Record<string, string> };
 let mockProfile: Record<string, unknown>;
@@ -37,6 +38,10 @@ jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('expo-iap', () => ({
   ErrorCode: { UserCancelled: 'user-cancelled' },
   deepLinkToSubscriptions: jest.fn(),
+  // The shared store (lib/premium-store.ts) and Account > Premium's price.
+  initConnection: jest.fn(async () => mockConnected),
+  endConnection: jest.fn(async () => true),
+  fetchProducts: jest.fn(async () => mockSubscriptions),
   useIAP: () => ({
     connected: mockConnected,
     subscriptions: mockSubscriptions,
@@ -58,6 +63,7 @@ jest.mock('@/lib/use-rules', () => {
 
 const originalOS = Platform.OS;
 beforeEach(() => {
+  resetPremiumStoreForTests();
   jest.clearAllMocks();
   resetPremiumPlayerForTests();
   Platform.OS = 'ios';
@@ -219,9 +225,13 @@ describe('Go Premium list', () => {
   it('shows the App Store\'s live price once it loads, the same string as the plan sheet (F6)', async () => {
     mockSubscriptions = [{ id: PERSONAL_PREMIUM_SKU, displayPrice: '5,99 €' }];
     await render(<GoPremiumScreen />);
-    expect(screen.getByText('5,99 €/mo')).toBeTruthy();
+    expect(await screen.findByText('5,99 €/mo')).toBeTruthy();
     expect(screen.queryByText('€3.99/mo')).toBeNull();
-    expect(mockFetchProducts).toHaveBeenCalledWith({ skus: [PERSONAL_PREMIUM_SKU], type: 'subs' });
+    // One fetch through the shared store, not a useIAP of its own (10 December).
+    expect(jest.requireMock<{ fetchProducts: jest.Mock }>('expo-iap').fetchProducts).toHaveBeenCalledWith({
+      skus: [PERSONAL_PREMIUM_SKU],
+      type: 'subs',
+    });
   });
 
   it('the plan sheet shows the very same string for that live price (F6)', async () => {
@@ -234,7 +244,7 @@ describe('Go Premium list', () => {
     mockConnected = false;
     await render(<GoPremiumScreen />);
     expect(screen.getByText('€3.99/mo')).toBeTruthy();
-    expect(mockFetchProducts).not.toHaveBeenCalled();
+    expect(jest.requireMock<{ fetchProducts: jest.Mock }>('expo-iap').fetchProducts).not.toHaveBeenCalled();
   });
 
   it('shows the basic logo to a basic player (U9)', async () => {

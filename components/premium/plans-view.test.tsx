@@ -126,3 +126,24 @@ describe('PlansView (P1, image 22)', () => {
     expect(screen.queryByTestId('premium-action')).toBeNull();
   });
 });
+
+// The plans screen opens before the store has answered (10 December, the
+// Premium screen froze while the store connected): paid plans show a
+// placeholder for their price until it does; Basic stays Free.
+describe('PlansView while the store\'s prices load', () => {
+  it('paid plans show a placeholder, not a price; Basic still says Free', async () => {
+    await render(<PlansView {...props('basic', { pricesLoading: true, connected: false })} />);
+    expect(screen.getByTestId('premium-plan-premium-price-loading')).toBeTruthy();
+    expect(screen.queryByTestId('premium-price')).toBeNull();
+    expect(screen.queryByTestId('premium-plan-basic-price-loading')).toBeNull();
+    expect(within(screen.getByTestId('premium-plan-basic')).getByText('Free')).toBeTruthy();
+    // VoiceOver hears the plan's name, not a price that isn't there yet.
+    expect(screen.getByTestId('premium-plan-premium').props.accessibilityLabel).toBe('Premium');
+  });
+
+  it('the price shows once loading ends', async () => {
+    await render(<PlansView {...props('basic', { pricesLoading: false })} />);
+    expect(screen.queryByTestId('premium-plan-premium-price-loading')).toBeNull();
+    expect(screen.getByTestId('premium-price').props.children).toBe('€4.99/mo');
+  });
+});

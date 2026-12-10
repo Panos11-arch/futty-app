@@ -56,16 +56,29 @@ describe('expo-iap: no StoreKit at launch', () => {
     expect(swift).not.toMatch(/\bOnCreate\s*\{/);
     const init = swift.slice(swift.indexOf('AsyncFunction("initConnection")'));
     const body = init.slice(0, init.indexOf('AsyncFunction("endConnection")'));
-    expect(body.indexOf('self.setUpStoreOnce()')).toBeGreaterThan(-1);
-    expect(body.indexOf('self.setUpStoreOnce()')).toBeLessThan(body.indexOf('OpenIapModule.shared.initConnection()'));
-    // Destroying a module that never connected doesn't make the store either.
+    expect(body.indexOf('self.storeSetupTask() }.value')).toBeGreaterThan(-1);
+    expect(body.indexOf('self.storeSetupTask() }.value')).toBeLessThan(body.indexOf('OpenIapModule.shared.initConnection()'));
+    // Destroying a module that never connected doesn't make the store either,
+    // and one still being set up is cleaned up only once that has finished.
     const destroy = swift.slice(swift.indexOf('OnDestroy'), swift.indexOf('AsyncFunction("initConnection")'));
-    expect(destroy).toMatch(/guard self\.didSetUpStore else \{ return \}[\s\S]*cleanupStore/);
+    expect(destroy).toMatch(/guard let setup = self\.storeSetup else \{ return \}\s*await setup\.value[\s\S]*cleanupStore/);
+  });
+
+  it('makes OpenIAP\'s shared module off the main thread (10 December: the app froze)', () => {
+    // OpenIAP's shared module registers its SKPaymentQueue observer with
+    // DispatchQueue.main.sync when it is made on another thread. Made on the
+    // main thread while useIAP's getPromotedProductIOS made it on a background
+    // thread, each thread waited for the other. The main thread must never be
+    // the one making it.
+    const swift = read('node_modules/expo-iap/ios/ExpoIapModule.swift');
+    const setup = swift.slice(swift.indexOf('private func storeSetupTask()'), swift.indexOf('nonisolated public func definition()'));
+    expect(setup).toMatch(/Task\.detached \{[\s\S]*_ = OpenIapModule\.shared[\s\S]*ExpoIapHelper\.setupStore\(module: self\)/);
+    expect(swift).not.toMatch(/MainActor\.run \{[^}]*setupStore/);
   });
 
   it('only the Premium screens import expo-iap', () => {
     const importers = sourceFiles().filter((f) => /from 'expo-iap'/.test(read(f)));
-    expect(importers.sort()).toEqual(['app/premium-plan.tsx', 'lib/use-premium-store-price.ts']);
+    expect(importers.sort()).toEqual(['app/premium-plan.tsx', 'lib/premium-store.ts', 'lib/use-premium-store-price.ts']);
   });
 });
 
