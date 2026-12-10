@@ -951,10 +951,11 @@ describe('goodwill refund', () => {
 
   it.each([
     [cardOnly, ['Your payout is €11.50 less.', 'Futty keeps the service fee.']],
-    [cardAndCredit, ['Your payout is €6.00 less.', 'Futty keeps the service fee.']],
+    [cardAndCredit, ['Your payout is €1.00 less.', '€5.00 goes back to their credit at your venue.', 'Futty keeps the service fee.']],
     [cashOnly, ['You hand back €5.95 in cash.', 'Futty keeps the service fee.']],
+    [option({ credit_back_cents: 600, total_cents: 600 }), ['€6.00 goes back to their credit at your venue.', 'Futty keeps the service fee.']],
     [cashAndCard, ['Your payout is €1.00 less.', 'You hand back €5.00 in cash.', 'Futty keeps the service fee.']],
-  ])('the confirm says what the venue gives (%#): payouts carry card and credit, cash is handed back', (o, lines) => {
+  ])('the confirm says what the venue gives (%#): the payout carries the card part, credit goes back to credit, cash is handed back', (o, lines) => {
     expect(goodwillConfirmWords(o)).toEqual(lines);
   });
 
@@ -965,6 +966,11 @@ describe('goodwill refund', () => {
     expect(goodwillConfirmWords(cashAndCard)).toEqual([
       'Η εκκαθάρισή σου μειώνεται κατά 1,00\u00A0€.',
       'Επιστρέφεις 5,00\u00A0€ σε μετρητά.',
+      'Το Futty κρατά τη χρέωση υπηρεσίας.',
+    ]);
+    expect(goodwillConfirmWords(cardAndCredit)).toEqual([
+      'Η εκκαθάρισή σου μειώνεται κατά 1,00\u00A0€.',
+      '5,00\u00A0€ επιστρέφονται στην πίστωση του ατόμου στο γήπεδό σου.',
       'Το Futty κρατά τη χρέωση υπηρεσίας.',
     ]);
   });
