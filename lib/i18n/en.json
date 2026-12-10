@@ -1915,6 +1915,36 @@
         "credit_when_taken": " You get {amount} credit at {venue} when your payment is taken.",
         "pay_more": " You'll pay {amount} more after the match.",
         "cash_now": " You now pay {amount} in cash at the venue."
+      },
+      "pitch_list": {
+        "some": ", {pitch_names}"
+      },
+      "venue_players": {
+        "some_one": " ({count} venue player)",
+        "some_other": " ({count} venue players)"
+      },
+      "game": {
+        "none": "No games",
+        "some_one": "{count} game",
+        "some_other": "{count} games"
+      },
+      "app": {
+        "in": ", {app_joined} of {app_players} players in",
+        "in_venue_one": ", {app_joined} of {app_players} players in ({count} venue player)",
+        "in_venue_other": ", {app_joined} of {app_players} players in ({count} venue players)"
+      },
+      "cash": {
+        "expected": " Cash expected: {app_cash} from app players, {counter_unpaid} at the counter."
+      },
+      "block": {
+        "more_one": " {count} block,",
+        "more_other": " {count} blocks,",
+        "end_one": " {count} block.",
+        "end_other": " {count} blocks."
+      },
+      "flag": {
+        "end_one": " {count} conditions flag.",
+        "end_other": " {count} conditions flags."
       }
     },
     "match_result_submitted": {
@@ -2532,6 +2562,63 @@
     "credit_dispute_lost": {
       "title": "Credit removed",
       "body": "{amount} of your credit at {venue} was removed after your bank's decision."
+    },
+    "venue_new_booking": {
+      "title": "New booking",
+      "body": "{notice_longdate} at {time}{pitch_list}: {format}, booked by {booker}."
+    },
+    "venue_booking_cancelled": {
+      "title": "Booking cancelled",
+      "body": "{name} cancelled {notice_longdate} at {time} ({format}). The slot is free again."
+    },
+    "venue_short_game": {
+      "title": "Short game: {joined} of {players}{venue_players}",
+      "body": "{notice_longdate} at {time}{pitch_list}. You can offer a player."
+    },
+    "venue_daily_summary": {
+      "title": "Tomorrow at {venue}",
+      "body": "{notice_longdate}: {game}{app}.{cash}{block}{flag}"
+    },
+    "venue_player_requested": {
+      "title": "Player requested",
+      "body_one": "{who} needs {players} player for {notice_longdate} at {time}",
+      "body_other": "{who} needs {players} players for {notice_longdate} at {time}"
+    },
+    "venue_player_accepted": {
+      "title": "Player accepted",
+      "body": "{booker} accepted {name} for {notice_longdate} at {time}. {name} plays free; the team's amounts don't change."
+    },
+    "venue_player_declined": {
+      "title": "Player declined",
+      "body": "{booker} declined {name} for {notice_longdate} at {time}."
+    },
+    "venue_player_removed": {
+      "title": "Venue player removed",
+      "body": "{booker} removed {name} from {notice_longdate} at {time}."
+    },
+    "venue_player_withdrawn": {
+      "title": "Venue player withdrawn",
+      "body": "{venue} withdrew {name} from {notice_longdate} at {time}."
+    },
+    "venue_player_added": {
+      "title": "Player added",
+      "body": "{venue} added {name} for {notice_longdate} at {time}"
+    },
+    "venue_player_offered": {
+      "title": "{venue} offered a player",
+      "body": "{name} for {notice_longdate} at {time}. {name} plays free; the team's amounts don't change."
+    },
+    "venue_credit_refunded": {
+      "title": "Credit refunded",
+      "body": "A {amount} credit purchase was refunded. It comes off your next payout."
+    },
+    "venue_credit_dispute_lost": {
+      "title": "Dispute lost",
+      "body": "A {dispute} credit purchase was lost in a card dispute. {taken} and Stripe's {fee} fee come off your next payout."
+    },
+    "venue_pitch_freed": {
+      "title": "{freed_pitch} is free",
+      "body": "{name} switched {notice_longdate} at {time} to 5 v 5 on {kept_pitch}, so {freed_pitch} is free to book."
     }
   },
   "account": {

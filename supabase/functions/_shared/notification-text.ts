@@ -65,6 +65,7 @@ export const PLURAL_COUNT: Record<string, string> = {
   saved_search_match: 'minutes',
   top_up_charged: 'players_joined',
   cancellation_fee_failed: 'players',
+  venue_player_requested: 'players', // N4c-1f
 };
 
 /** N4c-FMT: the value that holds a game format ({format}), per type, as its writer names it. */
@@ -74,6 +75,8 @@ export const FORMAT_VALUE: Record<string, string> = {
   premium_offers: 'format_code',
   saved_search_match: 'format',
   match_payment_due: 'format',
+  venue_new_booking: 'format', // N4c-1f
+  venue_booking_cancelled: 'format', // N4c-1f
 };
 
 /** The game formats with words, as gameFormatLabel has them. */

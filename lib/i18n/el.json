@@ -1915,6 +1915,36 @@
         "credit_when_taken": " Παίρνεις πίστωση {amount} στο {venue} όταν χρεωθεί η πληρωμή σου.",
         "pay_more": " Θα πληρώσεις {amount} επιπλέον μετά τον αγώνα.",
         "cash_now": " Τώρα πληρώνεις {amount} σε μετρητά στο γήπεδο."
+      },
+      "pitch_list": {
+        "some": ", {pitch_names}"
+      },
+      "venue_players": {
+        "some_one": " ({count} άτομο από το γήπεδο)",
+        "some_other": " ({count} άτομα από το γήπεδο)"
+      },
+      "game": {
+        "none": "Κανένας αγώνας",
+        "some_one": "{count} αγώνας",
+        "some_other": "{count} αγώνες"
+      },
+      "app": {
+        "in": ", έχουν μπει {app_joined} από {app_players} άτομα",
+        "in_venue_one": ", έχουν μπει {app_joined} από {app_players} άτομα ({count} άτομο από το γήπεδο)",
+        "in_venue_other": ", έχουν μπει {app_joined} από {app_players} άτομα ({count} άτομα από το γήπεδο)"
+      },
+      "cash": {
+        "expected": " Αναμενόμενα μετρητά: {app_cash} από άτομα της εφαρμογής, {counter_unpaid} στο ταμείο."
+      },
+      "block": {
+        "more_one": " {count} αποκλεισμός,",
+        "more_other": " {count} αποκλεισμοί,",
+        "end_one": " {count} αποκλεισμός.",
+        "end_other": " {count} αποκλεισμοί."
+      },
+      "flag": {
+        "end_one": " {count} δήλωση συνθηκών.",
+        "end_other": " {count} δηλώσεις συνθηκών."
       }
     },
     "match_result_submitted": {
@@ -2532,6 +2562,63 @@
     "credit_dispute_lost": {
       "title": "Η πίστωση αφαιρέθηκε",
       "body": "{amount} από την πίστωσή σου στο {venue} αφαιρέθηκαν μετά την απόφαση της τράπεζάς σου."
+    },
+    "venue_new_booking": {
+      "title": "Νέα κράτηση",
+      "body": "{notice_longdate} στις {time}{pitch_list}: {format}, κράτηση από {booker}."
+    },
+    "venue_booking_cancelled": {
+      "title": "Η κράτηση ακυρώθηκε",
+      "body": "{name} ακύρωσε την κράτηση {notice_longdate} στις {time} ({format}). Η ώρα είναι ξανά ελεύθερη."
+    },
+    "venue_short_game": {
+      "title": "Λείπουν άτομα: {joined} από {players}{venue_players}",
+      "body": "{notice_longdate} στις {time}{pitch_list}. Μπορείς να προτείνεις άτομο."
+    },
+    "venue_daily_summary": {
+      "title": "Αύριο στο {venue}",
+      "body": "{notice_longdate}: {game}{app}.{cash}{block}{flag}"
+    },
+    "venue_player_requested": {
+      "title": "Ζητήθηκε άτομο",
+      "body_one": "{who} χρειάζεται {players} άτομο για {notice_longdate} στις {time}",
+      "body_other": "{who} χρειάζεται {players} άτομα για {notice_longdate} στις {time}"
+    },
+    "venue_player_accepted": {
+      "title": "Το άτομο έγινε δεκτό",
+      "body": "{booker} αποδέχτηκε το άτομο που έστειλες, {name}, για {notice_longdate} στις {time}. Παίζει δωρεάν· τα ποσά της ομάδας δεν αλλάζουν."
+    },
+    "venue_player_declined": {
+      "title": "Το άτομο απορρίφθηκε",
+      "body": "{booker} απέρριψε το άτομο που έστειλες, {name}, για {notice_longdate} στις {time}."
+    },
+    "venue_player_removed": {
+      "title": "Το άτομο αφαιρέθηκε",
+      "body": "{booker} αφαίρεσε το άτομο που έστειλες, {name}, από τον αγώνα, {notice_longdate} στις {time}."
+    },
+    "venue_player_withdrawn": {
+      "title": "Το γήπεδο απέσυρε το άτομο",
+      "body": "Το γήπεδο {venue} απέσυρε το άτομο {name} από τον αγώνα σου, {notice_longdate} στις {time}."
+    },
+    "venue_player_added": {
+      "title": "Προστέθηκε άτομο",
+      "body": "Το γήπεδο {venue} πρόσθεσε το άτομο {name} για τον αγώνα, {notice_longdate} στις {time}"
+    },
+    "venue_player_offered": {
+      "title": "Το γήπεδο {venue} πρότεινε άτομο",
+      "body": "{name}, για {notice_longdate} στις {time}. Παίζει δωρεάν· τα ποσά της ομάδας δεν αλλάζουν."
+    },
+    "venue_credit_refunded": {
+      "title": "Η αγορά πίστωσης επιστράφηκε",
+      "body": "Μια αγορά πίστωσης {amount} επιστράφηκε. Το ποσό αφαιρείται από την επόμενη εκκαθάρισή σου."
+    },
+    "venue_credit_dispute_lost": {
+      "title": "Χαμένη αμφισβήτηση",
+      "body": "Μια αγορά πίστωσης {dispute} χάθηκε σε αμφισβήτηση κάρτας. {taken} και η χρέωση {fee} του Stripe αφαιρούνται από την επόμενη εκκαθάρισή σου."
+    },
+    "venue_pitch_freed": {
+      "title": "{freed_pitch}: ελεύθερο",
+      "body": "{name} άλλαξε την κράτηση {notice_longdate} στις {time} σε 5x5 στο {kept_pitch}, οπότε το {freed_pitch} είναι ελεύθερο για κράτηση."
     }
   },
   "account": {

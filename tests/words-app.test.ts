@@ -440,6 +440,20 @@ const KEPT: Record<string, string> = {
     "server's existing sentence, word for word (N4c-3); shortening is Panos's call",
   "Teams level on points: goal difference, then goals scored, then head-to-head, then the organiser's draw.":
     "server's existing sentence, word for word (N4c-3); shortening is Panos's call",
+  // N4c-1f: the venue staff notices' own sentences, kept word for word in the
+  // push words.
+  'x cancelled x at x (x). The slot is free again.':
+    "server's existing sentence, word for word (N4c-1f); shortening is Panos's call",
+  "x accepted x for x at x. x plays free; the team's amounts don't change.":
+    "server's existing sentence, word for word (N4c-1f); shortening is Panos's call",
+  "x for x at x. x plays free; the team's amounts don't change.":
+    "server's existing sentence, word for word (N4c-1f); shortening is Panos's call",
+  'A x credit purchase was refunded. It comes off your next payout.':
+    "server's existing sentence, word for word (N4c-1f); shortening is Panos's call",
+  "A x credit purchase was lost in a card dispute. x and Stripe's x fee come off your next payout.":
+    "server's existing sentence, word for word (N4c-1f); shortening is Panos's call",
+  'x switched x at x to 5 v 5 on x, so x is free to book.':
+    "server's existing sentence, word for word (N4c-1f); shortening is Panos's call",
 };
 
 /** Lines Panos's recording or this pass shortened: none may come back. */

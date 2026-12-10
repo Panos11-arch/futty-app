@@ -131,8 +131,8 @@ describe.each(['en', 'el'] as const)('%s', (language) => {
   });
 
   it('a converted notification with no words for its type shows its stored English', async () => {
-    // N4c-1e: top_up_charged has words now; a venue staff type has none.
-    ready(note('u1', '2026-11-30T09:52:00Z', { type: 'venue_daily_summary', title: 'Top-up charged', body: 'Stored English.', data: { words: 'values', amount_cents: 645 } }));
+    // N4c-1e: top_up_charged has words now; N4c-1f: so has every venue staff type. gipedo_result_needed has none.
+    ready(note('u1', '2026-11-30T09:52:00Z', { type: 'gipedo_result_needed', title: 'Top-up charged', body: 'Stored English.', data: { words: 'values', amount_cents: 645 } }));
     const view = await show(<NotificationsScreen />, 'light', 1, 1);
     expect(screen.getByText('Top-up charged')).toBeTruthy();
     expect(screen.getByText('Stored English.')).toBeTruthy();
