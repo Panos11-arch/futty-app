@@ -143,7 +143,7 @@ describe('lib lines in Greek', () => {
   });
 
   it('an Edge Function error with nothing to read', async () => {
-    expect(await readFunctionError({})).toEqual({ message: 'Κάτι πήγε στραβά.', body: null });
+    expect(await readFunctionError({})).toEqual({ message: 'Κάτι πήγε στραβά.', body: null, reason: null });
   });
 });
 

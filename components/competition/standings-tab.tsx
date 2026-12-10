@@ -30,6 +30,7 @@ import { t, useTranslation } from '@/lib/i18n';
 import type { useCompetitionStandings } from '@/lib/match/use-competition';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
+import { standingsRulesText } from '@/lib/match/standings-rules';
 
 type Zone = Exclude<StandingZone, null>;
 
@@ -260,7 +261,7 @@ export function StandingsTab({
             />
           ))
         : null}
-      {standings.status === 'ready' && standings.standings.tables.length > 0 ? <Rules text={standings.standings.rules} /> : null}
+      {standings.status === 'ready' && standings.standings.tables.length > 0 ? <Rules text={standingsRulesText(standings.standings)} /> : null}
       {/* G4a: the banner ad under the table (none on Premium Plus). */}
       {standings.status === 'ready' && standings.standings.tables.length > 0 ? <AdBanner testID="competition-standings-ad" /> : null}
       {waitingPoolHubId ? <WaitingPool hubId={waitingPoolHubId} /> : null}

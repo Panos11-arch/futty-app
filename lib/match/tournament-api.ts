@@ -133,7 +133,7 @@ export type GroupRow = {
 };
 
 export type GroupStandings = { group: GroupLetter; needsDraw: boolean; rows: GroupRow[] };
-export type TournamentStandings = { rules: string; groups: GroupStandings[] };
+export type TournamentStandings = { rules: string; rulesCode?: string | null; groups: GroupStandings[] };
 
 /** A knockout slot: the fixture once it exists, its sources always. */
 export type KnockoutSlot = Partial<TournamentFixture> & {

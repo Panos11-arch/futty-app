@@ -222,6 +222,14 @@ export const PILOT_FILES = [
   ...N4B_4A_FILES,
   // N4b-4b: the booking screen and what it opens (tests/n4b4b/files.ts).
   ...N4B_4B_FILES,
+  // N4c-3: the server's error and Rules codes and the words the app shows for them.
+  'lib/account.ts',
+  'lib/premium.ts',
+  'app/premium-plan.tsx',
+  'lib/futty-ai.ts',
+  'lib/match/standings-rules.ts',
+  'components/competition/standings-tab.tsx',
+  'components/competition/tournament/group-standings.tsx',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */

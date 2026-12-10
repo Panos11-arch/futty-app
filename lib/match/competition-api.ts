@@ -91,7 +91,7 @@ export type StandingRow = {
   zone: StandingZone;
 };
 
-export type CompetitionStandings = { rules: string; tables: { id: string; name: string; rows: StandingRow[] }[] };
+export type CompetitionStandings = { rules: string; rulesCode?: string | null; tables: { id: string; name: string; rows: StandingRow[] }[] };
 
 export type CompetitionMatch = {
   fixture_id: string;

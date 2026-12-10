@@ -14,6 +14,7 @@ import {
   supportMailto,
   type AiMessage,
 } from '@/lib/futty-ai';
+import { i18n } from '@/lib/i18n';
 
 const mockFrom = jest.fn();
 const mockInvoke = jest.fn();
@@ -90,6 +91,22 @@ describe('the server calls', () => {
       error: { context: { status: 429, json: () => Promise.resolve({ error: 'slow down' }) } },
     });
     await expect(sendAiMessage({ chatId: 'c1', text: 'Hi', photos: [] })).rejects.toThrow(aiErrorLine(429, null));
+  });
+
+  // N4c-3: the server's code in `reason` picks the words; its `error` text
+  // (today's sentence, kept for app builds on phones) is never shown.
+  it("send: the rate limit's reason code shows the app's words, in the app's language", async () => {
+    const body = { error: "You've sent a lot of messages — please try again a bit later.", reason: 'rate_limited' };
+    mockInvoke.mockResolvedValue({ data: null, error: { context: { status: 400, json: () => Promise.resolve(body) } } });
+    await expect(sendAiMessage({ chatId: 'c1', text: 'Hi', photos: [] })).rejects.toThrow('Too many messages. Try again later.');
+    await i18n.changeLanguage('el');
+    try {
+      await expect(sendAiMessage({ chatId: 'c1', text: 'Hi', photos: [] })).rejects.toThrow(
+        'Πάρα πολλά μηνύματα. Δοκίμασε ξανά αργότερα.'
+      );
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('photo links: signed, by path', async () => {

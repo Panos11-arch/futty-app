@@ -328,7 +328,7 @@ async function chatInSavedChat(deps: ChatDeps, store: ChatStore, body: SavedChat
   const language = languageOf(await deps.language());
   const clock = deps.now ?? (() => new Date());
   const askedAt = clock();
-  if (await overLimit(deps, askedAt)) return { status: 429, body: { error: REPLIES[language].rateLimited } };
+  if (await overLimit(deps, askedAt)) return { status: 429, body: { error: REPLIES[language].rateLimited, reason: 'rate_limited' } };
 
   const history = existing ? await store.history(existing, MAX_HISTORY_MESSAGES - 1) : [];
   const turns = history.map((m) => historyTurn(m, language));
@@ -363,6 +363,6 @@ export async function chat(deps: ChatDeps, body: SavedChatBody & { messages?: un
   const cleaned = cleanMessages(body.messages);
   if (!cleaned) return { status: 400, body: { error: 'Missing messages' } };
   const language = languageOf(await deps.language());
-  if (await overLimit(deps, (deps.now ?? (() => new Date()))())) return { status: 429, body: { error: REPLIES[language].rateLimited } };
+  if (await overLimit(deps, (deps.now ?? (() => new Date()))())) return { status: 429, body: { error: REPLIES[language].rateLimited, reason: 'rate_limited' } };
   return { status: 200, body: { reply: shownAnswer(await answer(deps, language, cleaned), language).text } };
 }

@@ -24,6 +24,7 @@ import { signedNumber, type StandingsColumnKey } from '@/lib/match/competition-a
 import type { GroupStandings as Group, GroupRow } from '@/lib/match/tournament-api';
 import type { useTournamentStandings } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { standingsRulesText } from '@/lib/match/standings-rules';
 
 type GroupColumn = { key: StandingsColumnKey; readonly label: string; readonly spoken: string; value: (r: GroupRow) => string };
 
@@ -209,7 +210,7 @@ export function GroupStandingsTab({
           {i === AD_AFTER_GROUP ? <AdBanner testID="tournament-standings-ad" /> : null}
         </View>
       ))}
-      {standings.status === 'ready' && groups.length > 0 ? <Rules text={standings.standings.rules} /> : null}
+      {standings.status === 'ready' && groups.length > 0 ? <Rules text={standingsRulesText(standings.standings)} /> : null}
     </ScrollView>
   );
 }

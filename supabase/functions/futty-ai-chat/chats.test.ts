@@ -167,7 +167,11 @@ Deno.test('bad messages are refused before the model', async () => {
 
 Deno.test('the rate limit still applies, and nothing is saved', async () => {
   const f = fake(undefined, 20);
-  strictEqual((await chat(f.deps, { text: 'Hi' })).status, 429);
+  // N4c-3: the code in `reason`; `error` stays word for word for app builds already on phones.
+  deepStrictEqual(await chat(f.deps, { text: 'Hi' }), {
+    status: 429,
+    body: { error: "You've sent a lot of messages — please try again a bit later.", reason: 'rate_limited' },
+  });
   strictEqual(f.requests.length, 0);
   strictEqual(f.store.chats.size, 1);
 });

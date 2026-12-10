@@ -29,6 +29,11 @@ export type Deps = {
   log(message: string, err?: unknown): void;
 };
 
+/**
+ * Every refusal carries a code in `reason` (N4c-3, Decision 6): new app
+ * builds show their own words for it (lib/account.ts deleteErrorWords).
+ * `error` stays word for word, for app builds already on phones.
+ */
 export type Result = { status: number; body: Record<string, unknown> };
 
 /**
@@ -53,7 +58,7 @@ export async function deleteAccount(deps: Deps, userId: string, body: Body): Pro
 
   // 1a. Money owed? (spec 13 "Deleting an account", decided 19 November)
   const owed = await deps.owedCents(userId);
-  if (owed === null) return { status: 500, body: { error: 'Could not check what you owe. Try again.' } };
+  if (owed === null) return { status: 500, body: { error: 'Could not check what you owe. Try again.', reason: 'owed_check_failed' } };
   if (owed > 0) {
     return {
       status: 409,
@@ -65,7 +70,7 @@ export async function deleteAccount(deps: Deps, userId: string, body: Body): Pro
   // deleted. Whether the account uses Apple comes from the server's own
   // record of the user, never from the request.
   const identities = await deps.loadIdentities(userId);
-  if (!identities) return { status: 500, body: { error: 'Could not load your account. Try again.' } };
+  if (!identities) return { status: 500, body: { error: 'Could not load your account. Try again.', reason: 'account_load_failed' } };
 
   const apple = identities.find((identity) => identity.provider === 'apple');
   if (apple) {
@@ -81,11 +86,12 @@ export async function deleteAccount(deps: Deps, userId: string, body: Body): Pro
             body: {
               error:
                 'That Apple ID is not the one linked to your Futty account. Confirm with the Apple ID you sign in with.',
+              reason: 'apple_id_mismatch',
             },
           };
         }
         deps.log(`delete-account: Apple token revoke failed for ${userId}`, err);
-        return { status: 502, body: { error: 'Apple could not confirm the deletion. Try again.' } };
+        return { status: 502, body: { error: 'Apple could not confirm the deletion. Try again.', reason: 'apple_revoke_failed' } };
       }
     } else if (body.platform && NO_APPLE_SHEET_PLATFORMS.has(body.platform)) {
       // Android and web can't show the Apple sheet, so there is no code to
@@ -97,7 +103,7 @@ export async function deleteAccount(deps: Deps, userId: string, body: Body): Pro
         `delete-account: Apple-linked account ${userId} deleted from ${body.platform} without revoking its Apple token`
       );
     } else {
-      return { status: 400, body: { error: 'Confirm with Apple to delete your account.' } };
+      return { status: 400, body: { error: 'Confirm with Apple to delete your account.', reason: 'apple_confirm_needed' } };
     }
   }
 
@@ -112,11 +118,15 @@ export async function deleteAccount(deps: Deps, userId: string, body: Body): Pro
 
   // 3. Personal data off the profile. Stats/XP columns are left alone.
   const scrubError = await deps.scrubProfile(userId);
-  if (scrubError) return { status: 500, body: { error: `Could not delete your profile details: ${scrubError}` } };
+  if (scrubError) {
+    return { status: 500, body: { error: `Could not delete your profile details: ${scrubError}`, reason: 'profile_delete_failed' } };
+  }
 
   // 4. The login itself.
   const deleteError = await deps.deleteLogin(userId);
-  if (deleteError) return { status: 500, body: { error: `Could not delete your login: ${deleteError}` } };
+  if (deleteError) {
+    return { status: 500, body: { error: `Could not delete your login: ${deleteError}`, reason: 'login_delete_failed' } };
+  }
 
   return { status: 200, body: { deleted: true } };
 }

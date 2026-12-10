@@ -11,6 +11,7 @@ import TournamentPage, { tournamentFacts } from '@/app/(tabs)/leagues/tournament
 import { stageState } from '@/components/competition/tournament/tournament-overview';
 import { teamsToRegister } from '@/components/competition/tournament/registration-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { i18n } from '@/lib/i18n';
 import { teamsCountLabel, type KnockoutSlot, type Tournament, type TournamentFixture } from '@/lib/match/tournament-api';
 
 jest.mock('@/components/ads/ad-banner', () => jest.requireActual('../ads/test-ids').adBannerMarker());
@@ -759,6 +760,32 @@ describe('Standings', () => {
     expect(screen.getByTestId('tournament-standings-row-mine').props.accessibilityLabel).toContain('Kato United');
     await fireEvent.press(screen.getByTestId('tournament-standings-rules'));
     expect(screen.getByTestId('tournament-standings-rules-text')).toHaveTextContent(RULES);
+  });
+
+  // N4c-3: the server's rulesCode picks the app's words; its English `rules`
+  // (kept for app builds on phones) is not shown once the code is there.
+  it('Rules shows the words for the server’s code: English word for word, Greek on a Greek phone, never cut', async () => {
+    mockState.standings = {
+      status: 'ready',
+      standings: {
+        rules: 'server text',
+        rulesCode: 'tournament_tiebreaks',
+        groups: [{ group: 'A', needsDraw: false, rows: [groupRow('c1', 'Kato United', 1, 9), groupRow('t2', 'Lions', 2, 6)] }],
+      },
+    };
+    await openPage();
+    await tab('standings');
+    await fireEvent.press(screen.getByTestId('tournament-standings-rules'));
+    expect(screen.getByTestId('tournament-standings-rules-text')).toHaveTextContent(RULES);
+    expect(screen.getByTestId('tournament-standings-rules-text').props.numberOfLines).toBeUndefined();
+    await act(() => i18n.changeLanguage('el'));
+    try {
+      expect(screen.getByTestId('tournament-standings-rules-text')).toHaveTextContent(
+        'Ομάδες ισόβαθμες: διαφορά τερμάτων, μετά γκολ υπέρ, μετά τα μεταξύ τους αποτελέσματα, μετά κλήρωση της διοργάνωσης.'
+      );
+    } finally {
+      await act(() => i18n.changeLanguage('en'));
+    }
   });
 
   it('before the groups: one line and See matches; loading and error', async () => {

@@ -4,13 +4,14 @@
 // chat would open (not to a minor's captain, not across a block).
 import './mocks';
 
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Modal } from 'react-native';
 
 import CompetitionPage, { competitionFacts } from '@/app/(tabs)/leagues/[id]';
 import { seasonStatus } from '@/components/competition/overview-tab';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { i18n } from '@/lib/i18n';
 import type {
   Competition,
   CompetitionAwards,
@@ -691,6 +692,25 @@ describe('Standings', () => {
     expect(screen.queryByTestId('standings-rules-text')).toBeNull();
     await fireEvent.press(screen.getByTestId('standings-rules'));
     expect(screen.getByTestId('standings-rules-text')).toHaveTextContent(standings.rules);
+  });
+
+  // N4c-3: the server's rulesCode picks the app's words; its English `rules`
+  // (kept for app builds on phones) is not shown once the code is there.
+  it('Rules shows the words for the server’s code: English word for word, Greek on a Greek phone, never cut', async () => {
+    mockState.standings = { status: 'ready', standings: { ...standings, rules: 'server text', rulesCode: 'league_tiebreaks' } };
+    await render(<CompetitionPage />);
+    await openTab('standings');
+    await fireEvent.press(screen.getByTestId('standings-rules'));
+    expect(screen.getByTestId('standings-rules-text')).toHaveTextContent(standings.rules);
+    expect(screen.getByTestId('standings-rules-text').props.numberOfLines).toBeUndefined();
+    await act(() => i18n.changeLanguage('el'));
+    try {
+      expect(screen.getByTestId('standings-rules-text')).toHaveTextContent(
+        'Ομάδες ισόβαθμες: διαφορά τερμάτων, μετά γκολ υπέρ, μετά βαθμοί στους μεταξύ τους αγώνες, μετά όνομα ομάδας.'
+      );
+    } finally {
+      await act(() => i18n.changeLanguage('en'));
+    }
   });
 
   it('a team name opens the team page', async () => {

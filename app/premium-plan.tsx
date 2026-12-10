@@ -5,10 +5,10 @@ import { Platform } from 'react-native';
 
 import { PlansView } from '@/components/premium/plans-view';
 import { useAdsLive } from '@/lib/ads';
-import { describeFunctionError } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
 import { syncPremiumIconAfterPurchase } from '@/lib/premium-icon';
 import {
+  describeVerifyError,
   PERSONAL_PREMIUM_SKU,
   PERSONAL_PREMIUM_SKUS,
   premiumPlans,
@@ -51,7 +51,7 @@ function PersonalPlans() {
         // transaction on the next launch, so a transient verify failure
         // gets a free retry instead of silently losing the purchase.
         setBusy(false);
-        setError(result.error ? await describeFunctionError(result.error) : t('premium.errors.appleVerify'));
+        setError(result.error ? await describeVerifyError(result.error) : t('premium.errors.appleVerify'));
         return;
       }
       await finishTransaction({ purchase, isConsumable: false });
