@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import { Banner, Button, SectionHeader, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { choiceWords, gipedoStatusLine, pullOutWords, settlementLine } from '@/lib/booking-gipedo';
+import { useTranslation } from '@/lib/i18n';
 import type { GipedoDetail } from '@/lib/booking-search';
 
 export type GipedoPanelProps = {
@@ -20,6 +21,7 @@ export type GipedoPanelProps = {
 };
 
 export function GipedoPanel({ gipedo, live, onPullOut, onChoose }: GipedoPanelProps) {
+  const { t } = useTranslation();
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,7 @@ export function GipedoPanel({ gipedo, live, onPullOut, onChoose }: GipedoPanelPr
 
   return (
     <View style={styles.section}>
-      <SectionHeader title="Gipedo Pano" />
+      <SectionHeader title={t('venueToday.paymentModes.gipedoPano')} />
       {settled ? <Text variant="body">{settled}</Text> : <Text variant="body">{gipedoStatusLine(gipedo)}</Text>}
 
       {choice ? (
@@ -53,7 +55,7 @@ export function GipedoPanel({ gipedo, live, onPullOut, onChoose }: GipedoPanelPr
 
       {canPullOut ? (
         <Button
-          label="Pull out"
+          label={t('booking.gipedo.pullOut')}
           variant="destructive"
           onPress={() => {
             setError(null);
@@ -70,9 +72,9 @@ export function GipedoPanel({ gipedo, live, onPullOut, onChoose }: GipedoPanelPr
         onClose={() => {
           if (!busy) setAsking(false);
         }}
-        title="Pull out?"
-        primaryAction={{ label: 'Confirm: pull out', onPress: () => run(onPullOut), loading: busy }}
-        secondaryAction={{ label: 'Stay in', disabled: busy }}>
+        title={t('booking.gipedo.pullOutQuestion')}
+        primaryAction={{ label: t('booking.losersPay.confirmPullOut'), onPress: () => run(onPullOut), loading: busy }}
+        secondaryAction={{ label: t('booking.gipedo.stayIn'), disabled: busy }}>
         {pullOutWords(gipedo).map((line) => (
           <Text key={line} variant="body">
             {line}

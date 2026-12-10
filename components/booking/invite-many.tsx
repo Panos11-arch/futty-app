@@ -9,6 +9,8 @@ import { QuickAction } from '@/components/booking/booking-pills';
 import { Button, Chip, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { makeStyles } from '@/lib/theme';
 
 export type InviteResult = { count: number; error: string | null };
@@ -36,9 +38,9 @@ export type InviteManyProps = {
 };
 
 export function sentLine(count: number, team: string | null): string {
-  if (count === 0) return 'Nobody new to invite.';
-  if (team) return `Invited ${count} from ${team}.`;
-  return `Invited ${count} ${count === 1 ? 'friend' : 'friends'}.`;
+  if (count === 0) return t('booking.invite.nobody');
+  if (team) return tCount('booking.invite.fromTeam', count, { team });
+  return tCount('booking.invite.friends', count);
 }
 
 export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTeam, circles = false, extra }: InviteManyProps) {
@@ -70,7 +72,7 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
           <QuickAction
             {...TEST_IDS[testIDPrefix].all}
             icon="person.crop.circle.badge.plus"
-            label="Invite friends"
+            label={t('booking.invite.inviteFriends')}
             variant="night"
             onPress={() => void run('friends', onInviteAllFriends, null)}
           />
@@ -78,7 +80,7 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
             <QuickAction
               {...TEST_IDS[testIDPrefix].team}
               icon="shield.fill"
-              label="Invite a team"
+              label={t('booking.invite.inviteTeam')}
               onPress={() => setPicking((p) => !p)}
             />
           ) : null}
@@ -88,7 +90,7 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
         <View style={styles.row}>
           <Button
             {...TEST_IDS[testIDPrefix].all}
-            label="Invite all friends"
+            label={t('booking.invite.inviteAll')}
             icon="person.crop.circle.badge.plus"
             variant="dark"
             onPress={() => void run('friends', onInviteAllFriends, null)}
@@ -97,7 +99,7 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
           {teams.length > 0 ? (
             <Button
               {...TEST_IDS[testIDPrefix].team}
-              label="Invite a team"
+              label={t('booking.invite.inviteTeam')}
               icon="shield.fill"
               variant="secondary"
               onPress={() => setPicking((p) => !p)}
@@ -106,14 +108,14 @@ export function InviteMany({ testIDPrefix, teams, onInviteAllFriends, onInviteTe
         </View>
       )}
       {picking ? (
-        <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Your teams">
-          {teams.map((t) => (
+        <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={t('booking.invite.yourTeams')}>
+          {teams.map((team) => (
             <Chip
-              key={t.id}
-              testID={`${testIDPrefix}-invite-team-${t.id}`}
-              label={t.name}
-              selected={busy === t.id}
-              onPress={() => void run(t.id, () => onInviteTeam(t.id), t.name)}
+              key={team.id}
+              testID={`${testIDPrefix}-invite-team-${team.id}`}
+              label={team.name}
+              selected={busy === team.id}
+              onPress={() => void run(team.id, () => onInviteTeam(team.id), team.name)}
             />
           ))}
         </View>

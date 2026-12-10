@@ -36,7 +36,8 @@ import { makeStyles, useTheme } from '@/lib/theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { CancelTimeline } from '@/components/booking/cancel-timeline';
 import { cancelTimeline } from '@/lib/cancel-moments';
-import { useTranslation } from '@/lib/i18n';
+import { t as translate, useTranslation } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import {
   acceptedVenuePlayers,
   cancelMySpotBack,
@@ -50,7 +51,7 @@ import {
   paymentDeadlineLabel,
   rosterRow,
   spotsTaken,
-  VENUE_NOT_TAKING_PLAYERS,
+  venueNotTakingPlayers,
   type BookingDetailData,
   type ConfirmResult,
   type DetailCancelScope,
@@ -66,8 +67,10 @@ import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 export type { ConfirmResult, DetailCancelScope, QuoteResult };
 
 /** Bookings made before P4a have no quote: the old rules apply. Panos to
- *  confirm this wording. */
-export const OLD_RULES_WORDS = 'Booked under the old rules, so those cancelling rules apply.';
+ *  confirm this wording. N4b-4b: in the app's language. */
+export function oldRulesWords(): string {
+  return translate('booking.detail.oldRules');
+}
 
 export type BookingDetailViewProps = {
   state: LoadState<BookingDetailData>;
@@ -145,6 +148,7 @@ const PILL_FOR_BOOKING: Record<string, 'confirmed' | 'pending'> = {
 
 export function BookingDetailView(props: BookingDetailViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state } = props;
   if (state.status === 'loading') {
     return (
@@ -160,7 +164,11 @@ export function BookingDetailView(props: BookingDetailViewProps) {
   if (state.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: 'Try again', onPress: props.onRetry }} />
+        <EmptyState
+          icon="exclamationmark.circle.fill"
+          message={state.message}
+          action={{ label: t('bookSearch.tryAgain'), onPress: props.onRetry }}
+        />
       </View>
     );
   }
@@ -344,9 +352,9 @@ function BookingDetailReady({
     if (error) setRequestError(error);
   }
 
-  const sheetTitle = asking?.scope === 'whole_team' ? 'Cancel the whole team?' : 'Cancel my spot?';
-  const confirmLabel = asking?.scope === 'whole_team' ? 'Cancel whole team' : 'Cancel my spot';
-  const keepLabel = asking?.scope === 'whole_team' ? 'Keep the booking' : 'Keep my spot';
+  const sheetTitle = asking?.scope === 'whole_team' ? t('booking.detail.cancelTeamQuestion') : t('booking.detail.cancelSpotQuestion');
+  const confirmLabel = asking?.scope === 'whole_team' ? t('booking.detail.cancelTeam') : t('cancel.mySpot.button');
+  const keepLabel = asking?.scope === 'whole_team' ? t('booking.detail.keepBooking') : t('booking.detail.keepSpot');
   const bookingPill = PILL_FOR_BOOKING[booking.status];
   const pending = meActive && me.status === 'pending';
   const gipedo = detail.gipedo ?? null;
@@ -379,7 +387,7 @@ function BookingDetailReady({
         />
       );
     });
-  const payLabel = gipedo?.my_side ? `Hold ${formatEuros(me?.amount_cents ?? 0)}` : `Pay ${formatEuros(me?.amount_cents ?? 0)}`;
+  const payLabel = t(gipedo?.my_side ? 'booking.detail.hold' : 'booking.detail.pay', { amount: formatEuros(me?.amount_cents ?? 0) });
 
   // R1: "Find me an opponent" sits next to "Invite opposition", under the one
   // condition Invite opposition always had (live, side A's captain, the
@@ -413,7 +421,10 @@ function BookingDetailReady({
           <FactRow>
             <FactPill onNight label={day} />
             {time ? <FactPill onNight label={time} /> : null}
-            <FactPill onNight label={`${booking.format} · ${booking.players_per_side} v ${booking.players_per_side}`} />
+            <FactPill
+              onNight
+              label={t('booking.detail.formatFact', { format: gameFormatLabel(booking.format), size: booking.players_per_side })}
+            />
             {v2?.pitch_label ? <FactPill onNight testID="booking-detail-pitch" label={v2.pitch_label} /> : null}
           </FactRow>
           {countdown ? (
@@ -437,13 +448,13 @@ function BookingDetailReady({
             {notice ? (
               <View testID="booking-detail-notice">
                 {underTitle ? (
-                  <Banner tone="info" title="Booking cancelled" message={underTitle} />
+                  <Banner tone="info" title={t('booking.detail.cancelledTitle')} message={underTitle} />
                 ) : (
-                  <Banner tone="info" message="Booking cancelled." />
+                  <Banner tone="info" message={t('booking.detail.cancelled')} />
                 )}
               </View>
             ) : (
-              <Banner tone="info" message="Booking cancelled." />
+              <Banner tone="info" message={t('booking.detail.cancelled')} />
             )}
             {cancelledMoney && cancelledMoney.length > 0 ? (
               <View testID="booking-detail-cancelled-money" style={styles.list}>
@@ -456,7 +467,7 @@ function BookingDetailReady({
             ) : null}
           </View>
         ) : null}
-        {!cancelled && !meActive && !isBooker ? <Banner tone="info" message="You're no longer in this game." /> : null}
+        {!cancelled && !meActive && !isBooker ? <Banner tone="info" message={t('booking.detail.noLongerIn')} /> : null}
         {!cancelled && notice ? (
           <View testID="booking-detail-notice">
             <Banner tone="info" message={notice} />
@@ -472,19 +483,19 @@ function BookingDetailReady({
         {/* Quick actions: only the ones this screen has (no Find opponent
             circle: it's the green pill in Fill the game). */}
         <View style={styles.quick}>
-          <QuickAction testID="booking-detail-share" icon="square.and.arrow.up" label="Share" onPress={onShare} />
+          <QuickAction testID="booking-detail-share" icon="square.and.arrow.up" label={t('ui.icons.share')} onPress={onShare} />
           {!cancelled ? (
             <QuickAction
               testID="booking-detail-calendar"
               icon="clock.fill"
-              label={inCalendar ? 'Update calendar' : 'Add to calendar'}
+              label={inCalendar ? t('booking.detail.updateCalendar') : t('booking.detail.addCalendar')}
               onPress={onAddToCalendar}
             />
           ) : null}
           <QuickAction
             testID="booking-detail-directions"
             icon="arrow.triangle.turn.up.right.diamond.fill"
-            label="Directions"
+            label={t('venuePage.directions')}
             onPress={onDirections}
           />
         </View>
@@ -511,18 +522,18 @@ function BookingDetailReady({
           <View key={offer.id} testID={`venue-offer-${offer.id}`} style={styles.section}>
             <Banner
               tone="info"
-              title="Player offered"
-              message={`${offer.name} plays free; the team's amounts don't change.`}
+              title={t('booking.detail.playerOffered')}
+              message={t('booking.detail.playsFree', { name: offer.name })}
             />
             <View style={styles.row}>
               <Button
-                label={`Accept ${offer.name}`}
+                label={t('booking.detail.accept', { name: offer.name })}
                 loading={venueBusy === `accept-${offer.id}`}
                 disabled={venueBusy !== null}
                 onPress={() => venueAction(offer.id!, `accept-${offer.id}`, onAnswerVenuePlayer && (() => onAnswerVenuePlayer(offer.id!, true)))}
               />
               <Button
-                label={`Decline ${offer.name}`}
+                label={t('booking.detail.decline', { name: offer.name })}
                 variant="secondary"
                 loading={venueBusy === `decline-${offer.id}`}
                 disabled={venueBusy !== null}
@@ -535,7 +546,7 @@ function BookingDetailReady({
 
         {v2?.kind === 'half' && v2.sides.length > 0 ? (
           <View style={styles.card} testID="booking-detail-sides">
-            <SectionHeader title="Sides" />
+            <SectionHeader title={t('booking.detail.sides')} />
             <View style={styles.list}>
               {v2.sides.map((side) => {
                 // S22 (b): the captain opens their profile; the team (if
@@ -573,8 +584,8 @@ function BookingDetailReady({
         {!cancelled ? (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
-              <SectionHeader title="Who's playing" />
-              <FactPill label={`${spotsTaken(detail)} of ${booking.capacity} spots taken`} />
+              <SectionHeader title={t('booking.detail.whosPlaying')} />
+              <FactPill label={t('booking.detail.spotsTaken', { taken: spotsTaken(detail), capacity: booking.capacity })} />
             </View>
             {/* N2: one slot, so asking and cancelling swap in place. */}
             {live && (canRequest || openRequest) ? (
@@ -582,14 +593,14 @@ function BookingDetailReady({
                 {openRequest ? (
                   <>
                     <View testID="player-requested">
-                      <FactPill label="Player requested" />
+                      <FactPill label={t('booking.detail.playerRequested')} />
                     </View>
                     <Button
                       testID="cancel-player-request"
-                      label="Cancel"
+                      label={t('bookSearch.posts.cancel')}
                       variant="secondary"
                       size="sm"
-                      accessibilityLabel="Cancel player request"
+                      accessibilityLabel={t('booking.detail.cancelRequest')}
                       loading={requestBusy}
                       disabled={requestBusy}
                       onPress={() => void cancelRequest(openRequest.id)}
@@ -598,7 +609,7 @@ function BookingDetailReady({
                 ) : (
                   <Button
                     testID="request-player"
-                    label="Ask the venue"
+                    label={t('booking.detail.askVenue')}
                     variant="secondary"
                     size="sm"
                     icon="person.fill"
@@ -615,12 +626,12 @@ function BookingDetailReady({
               {groups ? (
                 <>
                   <View testID="booking-detail-roster-a" style={styles.list}>
-                    <FactPill label="Side A" />
+                    <FactPill label={t('booking.detail.sideA')} />
                     {rosterRows(groups.a)}
                   </View>
                   {groups.b.length > 0 ? (
                     <View testID="booking-detail-roster-b" style={styles.list}>
-                      <FactPill label="Side B" />
+                      <FactPill label={t('booking.detail.sideB')} />
                       {rosterRows(groups.b)}
                     </View>
                   ) : null}
@@ -633,12 +644,12 @@ function BookingDetailReady({
                   <ListRow
                     variant="pill"
                     title={player.name}
-                    subtitle="Venue player · Plays free"
+                    subtitle={t('booking.detail.venuePlayer')}
                     leading={{ avatar: { name: player.name } }}
                     trailing={
                       isBooker && live && player.can_remove && player.id ? (
                         <Button
-                          label={`Remove ${player.name}`}
+                          label={t('booking.detail.remove', { name: player.name })}
                           variant="plain"
                           size="sm"
                           loading={venueBusy === `remove-${player.id}`}
@@ -652,7 +663,7 @@ function BookingDetailReady({
                   />
                   {/* N2: spec 13's line, once he is named (Anghelo, 6 December). */}
                   <Text variant="callout" tone="inkMuted" style={styles.venuePlayerLine}>
-                    {`${player.name} plays free; the team's amounts don't change.`}
+                    {t('booking.detail.playsFree', { name: player.name })}
                   </Text>
                   {player.id && venueError && venueError.id === player.id ? <Banner tone="danger" message={venueError.message} /> : null}
                 </View>
@@ -664,14 +675,14 @@ function BookingDetailReady({
         {isBooker && live && detail.venueTakingPlayers === false ? (
           <View style={styles.card}>
             <Text variant="body" tone="inkMuted">
-              {VENUE_NOT_TAKING_PLAYERS}
+              {venueNotTakingPlayers()}
             </Text>
           </View>
         ) : null}
 
         {isBooker && live && detail.venueTakingPlayers !== false ? (
           <View style={styles.card} testID="booking-detail-invite" onLayout={boxes.place('invite')}>
-            <SectionHeader title="Invite a player" />
+            <SectionHeader title={t('booking.detail.inviteTitle')} />
             <View testID="booking-detail-invite-wrap" onLayout={boxes.place('invite-box')}>
               <InviteUsername
                 onShowBox={() => boxes.showBox('invite', 'invite-box')}
@@ -685,7 +696,7 @@ function BookingDetailReady({
                 onInvite={(name) => void invite(name)}
                 inviting={inviting}
                 error={inviteError ?? undefined}
-                helper={invited ? `Invite sent to ${invited}.` : undefined}
+                helper={invited ? t('addPlayer.sent', { name: invited }) : undefined}
                 onInviteTeam={inviteMany && inviteMany.teams.length > 0 ? inviteMany.onInviteTeam : undefined}
               />
             </View>
@@ -695,7 +706,7 @@ function BookingDetailReady({
 
         {showSquadNeed || showOpponent ? (
           <View style={styles.card} testID="booking-detail-fill">
-            <SectionHeader title="Fill the game" />
+            <SectionHeader title={t('booking.detail.fillGame')} />
             {showSquadNeed ? squadNeed : null}
             {showOpponent ? (
               // S20C: side A's captain only, while the opposition is open.
@@ -703,7 +714,7 @@ function BookingDetailReady({
                 {onFindOpponent ? (
                   <Button
                     testID="booking-detail-find-opponent"
-                    label="Find me an opponent"
+                    label={t('bookSearch.findMatch.findOpponent')}
                     icon="magnifyingglass"
                     onPress={onFindOpponent}
                   />
@@ -711,7 +722,7 @@ function BookingDetailReady({
                 {onInviteOpposition ? (
                   <Button
                     testID="booking-detail-invite-opposition"
-                    label="Invite opposition"
+                    label={t('booking.detail.inviteOpposition')}
                     variant="secondary"
                     onPress={onInviteOpposition}
                   />
@@ -720,7 +731,7 @@ function BookingDetailReady({
             ) : null}
             {showOpponent && onBrowseTeams ? (
               <View style={styles.row}>
-                <Button testID="booking-detail-browse-teams" label="Browse teams" variant="secondary" size="sm" onPress={onBrowseTeams} />
+                <Button testID="booking-detail-browse-teams" label={t('stats.opponent.browse.title')} variant="secondary" size="sm" onPress={onBrowseTeams} />
               </View>
             ) : null}
           </View>
@@ -744,14 +755,14 @@ function BookingDetailReady({
             {v2?.captain_of ? (
               <Button
                 testID="booking-detail-losers-pull-out"
-                label="Pull team out"
+                label={t('booking.detail.pullTeamOut')}
                 variant="destructive"
                 onPress={() => onLosersPay('pull_out')}
               />
             ) : me && ['pending', 'authorized', 'covered'].includes(me.status) ? (
               <Button
                 testID="booking-detail-losers-leave"
-                label="Leave this game"
+                label={t('booking.detail.leaveGame')}
                 variant="destructive"
                 onPress={() => onLosersPay('leave')}
               />
@@ -782,7 +793,7 @@ function BookingDetailReady({
             {canCancel.wholeTeam ? (
               <Button
                 testID="booking-detail-cancel-whole-team"
-                label="Cancel whole team"
+                label={t('booking.detail.cancelTeam')}
                 variant="destructive"
                 onPress={() => startCancel('whole_team')}
               />
@@ -804,7 +815,7 @@ function BookingDetailReady({
         {asking?.step === 'loading' ? <SkeletonText lines={3} variant="body" /> : null}
         {asking?.step === 'error' ? <Banner tone="danger" message={asking.message} /> : null}
         {asking?.step === 'quote' && asking.changed ? (
-          <Banner tone="warning" message="The money changed. Check it again, then confirm." />
+          <Banner tone="warning" message={t('booking.detail.moneyChanged')} />
         ) : null}
         {asking?.step === 'quote' && asking.quote ? (
           <View testID="cancel-quote" style={styles.quoteLines}>
@@ -816,7 +827,7 @@ function BookingDetailReady({
           </View>
         ) : null}
         {asking?.step === 'quote' && !asking.quote ? (
-          <Text variant="body">{OLD_RULES_WORDS}</Text>
+          <Text variant="body">{oldRulesWords()}</Text>
         ) : null}
         {confirmError ? (
           <View testID="cancel-error">

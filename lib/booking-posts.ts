@@ -4,6 +4,8 @@
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import type { AcceptedOpposition, OppositionInvite } from '@/lib/booking-opposition';
 import { slotLabel } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 
@@ -66,13 +68,15 @@ export function isPostShown(quote: BookingPostQuote | null, joinedByMe: boolean)
 /** "€4.80 each", or "Paid by the captain" when his side paid for everyone. */
 export function joinPriceText(quote: BookingPostQuote): string | null {
   if (quote.join_cents === null) return null;
-  return quote.join_cents === 0 ? 'Paid by the captain' : `${formatEuros(quote.join_cents)} each`;
+  return quote.join_cents === 0
+    ? t('bookSearch.findMatch.paidByCaptain')
+    : t('bookSearch.posts.each', { price: formatEuros(quote.join_cents) });
 }
 
 /** Side B's price before accepting: "€22.75 for your side, or €4.80 each". */
 export function sideBPriceText(quote: BookingPostQuote): string | null {
   if (quote.pay_all_cents === null || quote.each_pays_cents === null) return null;
-  return `${formatEuros(quote.pay_all_cents)} for your side, or ${formatEuros(quote.each_pays_cents)} each`;
+  return t('booking.posts.sideBPrice', { all: formatEuros(quote.pay_all_cents), each: formatEuros(quote.each_pays_cents) });
 }
 
 export type PublishGameRow = { title: string; subtitle: string; action: 'publish' | 'unpublish'; postId: string | null };
@@ -83,7 +87,7 @@ export function publishGameRow(game: PublishableBooking, kind: 'players' | 'oppo
   const canPublish = kind === 'players' ? game.can_publish_players : game.can_publish_opposition;
   if (!postId && !canPublish) return null;
   const parts = [slotLabel(game.booking_day, game.start_time, game.end_time), game.pitch_label];
-  if (kind === 'players') parts.push(`${game.open_spots} open spot${game.open_spots === 1 ? '' : 's'}`);
+  if (kind === 'players') parts.push(tCount('bookSearch.join.openSpots', game.open_spots));
   return {
     title: game.venue_name,
     subtitle: parts.filter(Boolean).join(' · '),
@@ -98,7 +102,7 @@ export function publishGameRow(game: PublishableBooking, kind: 'players' | 'oppo
 export const BOOKING_POST_QUOTES_BATCH = 50;
 
 function words(message: string | undefined): string {
-  return describeBookingErrorMessage(message ?? 'Something went wrong.');
+  return describeBookingErrorMessage(message ?? t('ui.errors.generic'));
 }
 
 /** Each Booking v2 post's quote, by post id (older posts are missing). Null
@@ -131,7 +135,7 @@ export async function fetchOppositionPost(postId: string): Promise<OppositionInv
   const { data, error } = await supabase.rpc('opposition_post_detail', { p_post_id: postId });
   if (error) throw new Error(words(error.message));
   const row = ((data ?? []) as OppositionPostRow[])[0];
-  if (!row || (!row.open && !row.found)) throw new Error('This game is no longer open.');
+  if (!row || (!row.open && !row.found)) throw new Error(t('bookSearch.join.notOpen'));
   const { post_id, open: _open, ...rest } = row;
   return { ...rest, invite_id: post_id, team_id: null };
 }

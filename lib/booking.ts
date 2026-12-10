@@ -5,6 +5,7 @@
  * legacy pooled venue columns (base_pitches, open_time, close_time,
  * price_per_pitch_hour) are not read anywhere.
  */
+import { t } from '@/lib/i18n';
 
 export type CapacityOption = {
   capacity: number;
@@ -27,8 +28,15 @@ export type DurationHours = (typeof DURATIONS)[number];
 
 export const SLOT_STEP_MINUTES = 30;
 
+/** N4b-4b: each length's words ("1h 30"; Greek «1 ώρ. 30»). */
+const DURATION_KEYS: Record<DurationHours, string> = {
+  1: 'booking.duration.one',
+  1.5: 'booking.duration.oneHalf',
+  2: 'booking.duration.two',
+};
+
 export function durationLabel(hours: DurationHours) {
-  return hours === 1 ? '1h' : hours === 1.5 ? '1h 30' : '2h';
+  return t(DURATION_KEYS[hours]);
 }
 
 /** "5-a-side" -> 10 players. */

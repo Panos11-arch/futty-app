@@ -13,6 +13,7 @@ import { useRules } from '@/lib/use-rules';
 import { useSlotCheckout } from '@/lib/use-slot-checkout';
 import { useGameWeather } from '@/lib/use-weather';
 import { haptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 import { myPayBy, payByLine } from '@/lib/invites';
 
 const openPayOwed = () => router.push('/account/payments/owed');
@@ -77,7 +78,7 @@ function Checkout({ slot, venueName, sheet }: { slot: Slot; venueName: string; s
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Checkout' }} />
+      <Stack.Screen options={{ title: t('booking.screens.checkout') }} />
       <CheckoutView
         venueName={venueName}
         quote={checkout.quote}
@@ -133,9 +134,9 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Pay my share' }} />
+      <Stack.Screen options={{ title: t('booking.screens.payMyShare') }} />
       <PayShareView
-        data={bookingId ? data.state : { status: 'error', message: 'This booking could not be found.' }}
+        data={bookingId ? data.state : { status: 'error', message: t('booking.screens.notFound') }}
         onRetry={data.reload}
         onPay={pay}
         paying={paying}

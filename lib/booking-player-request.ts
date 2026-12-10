@@ -3,6 +3,7 @@
 // whether he can and how many (booking_venue_player_request); the app sends
 // only the booking id and the number he picked, and moves no money.
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
+import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type PlayerRequestStatus = 'open' | 'answered' | 'cancelled' | 'lapsed';
@@ -54,23 +55,17 @@ export async function cancelVenuePlayerRequest(requestId: string): Promise<strin
 export function describePlayerRequestError(code: string): string {
   switch (code) {
     case 'venue_not_offering_players':
-      return 'This venue doesn’t offer players.';
     case 'invalid_players':
-      return 'Pick fewer players. Spots have filled.';
     case 'no_empty_spot':
-      return 'Every spot is taken.';
     case 'request_already_open':
-      return 'You already asked. Cancel that request first.';
     case 'request_not_open':
-      return 'This request has already closed.';
     case 'request_not_found':
-      return 'This request is no longer there.';
-    case 'booking_started':
-      return 'This game has already started.';
-    case 'booking_cancelled':
-      return 'This booking was cancelled.';
     case 'half_pitch':
-      return 'Not available on a half pitch.';
+      return t(`booking.playerRequest.${code}`);
+    case 'booking_started':
+      return t('booking.errors.bookingStarted');
+    case 'booking_cancelled':
+      return t('booking.errors.bookingCancelled');
     default:
       return describeBookingErrorMessage(code);
   }

@@ -23,6 +23,7 @@ import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import type { CommunityPlayer } from '@/lib/community';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { searchInputProps } from '@/lib/keyboard';
 import { useSearchSuggestions } from '@/lib/search-suggestions';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -71,6 +72,7 @@ export function InviteUsername({
   onListOpenChange,
 }: InviteUsernameProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, maxFontSizeMultiplier } = useTheme();
   const [chosen, setChosen] = useState<string | null>(null);
   const [teamBusy, setTeamBusy] = useState<string | null>(null);
@@ -111,7 +113,7 @@ export function InviteUsername({
       testID: `booking-detail-invite-suggestion-${p.id}`,
       onPress: () => choose(p.username),
       action: {
-        label: 'Invite',
+        label: t('community.invite.invite'),
         testID: `booking-detail-invite-suggestion-${p.id}-invite`,
         onPress: () => {
           list.hide();
@@ -123,15 +125,15 @@ export function InviteUsername({
   // Only my teams: inviting a team here invites its members (decided for R1).
   const teams = onInviteTeam
     ? result.teams
-        .filter((t) => t.is_member)
-        .map((t) =>
-          teamSuggestion(t, {
-            testID: `booking-detail-invite-team-suggestion-${t.id}`,
+        .filter((team) => team.is_member)
+        .map((team) =>
+          teamSuggestion(team, {
+            testID: `booking-detail-invite-team-suggestion-${team.id}`,
             action: {
-              label: 'Invite',
+              label: t('community.invite.invite'),
               variant: 'secondary',
-              testID: `booking-detail-invite-team-suggestion-${t.id}-invite`,
-              onPress: () => void inviteTeam(t.id, t.name),
+              testID: `booking-detail-invite-team-suggestion-${team.id}-invite`,
+              onPress: () => void inviteTeam(team.id, team.name),
             },
           }),
         )
@@ -150,10 +152,10 @@ export function InviteUsername({
           </View>
           <TextInput
             testID="booking-detail-invite-username"
-            accessibilityLabel="Username"
+            accessibilityLabel={t('auth.common.username')}
             accessibilityHint={error}
             accessibilityState={{ disabled: inviting }}
-            placeholder="Type a username"
+            placeholder={t('booking.invite.typeUsername')}
             placeholderTextColor={colors.inkMuted}
             maxFontSizeMultiplier={maxFontSizeMultiplier}
             value={value}
@@ -177,7 +179,7 @@ export function InviteUsername({
         </View>
         <Button
           testID="booking-detail-invite-send"
-          label="Invite"
+          label={t('community.invite.invite')}
           variant={isChosen ? 'primary' : 'secondary'}
           onPress={() => onInvite()}
           loading={inviting}

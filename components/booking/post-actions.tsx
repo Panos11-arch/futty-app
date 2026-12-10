@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { cyprusDayTime } from '@/lib/booking-opposition';
+import { useTranslation } from '@/lib/i18n';
 import { joinPriceText, postAction, sideBPriceText, type BookingPostQuote } from '@/lib/booking-posts';
 
 export type PostActionsProps = {
@@ -21,6 +22,7 @@ export type PostActionsProps = {
 };
 
 export function PostActions({ kind, quote, joinedByMe, busy, error, onUnpublish, onJoin, onAccept, onView }: PostActionsProps) {
+  const { t } = useTranslation();
   const action = postAction(kind, quote, joinedByMe);
   const price = kind === 'players' ? joinPriceText(quote) : sideBPriceText(quote);
 
@@ -33,7 +35,7 @@ export function PostActions({ kind, quote, joinedByMe, busy, error, onUnpublish,
       ) : null}
       {kind === 'opposition' && action === 'accept' ? (
         <Text variant="caption" tone="inkMuted" tabular>
-          {`Accept by ${cyprusDayTime(quote.closes_at)}`}
+          {t('booking.posts.acceptBy', { when: cyprusDayTime(quote.closes_at) })}
         </Text>
       ) : null}
       {error ? (
@@ -41,19 +43,19 @@ export function PostActions({ kind, quote, joinedByMe, busy, error, onUnpublish,
           {error}
         </Text>
       ) : null}
-      {action === 'join' ? <Button label="Join" onPress={onJoin} loading={busy} testID="post-join" /> : null}
+      {action === 'join' ? <Button label={t('bookSearch.join.join')} onPress={onJoin} loading={busy} testID="post-join" /> : null}
       {action === 'accept' ? (
-        <Button label="Accept as opponent" onPress={onAccept} loading={busy} testID="post-accept-opponent" />
+        <Button label={t('booking.posts.acceptOpponent')} onPress={onAccept} loading={busy} testID="post-accept-opponent" />
       ) : null}
       {action === 'unpublish' ? (
-        <Button label="Unpublish" variant="secondary" onPress={onUnpublish} loading={busy} testID="post-unpublish" />
+        <Button label={t('booking.posts.unpublish')} variant="secondary" onPress={onUnpublish} loading={busy} testID="post-unpublish" />
       ) : null}
       {action === 'view' ? (
-        <Button label="View booking" variant="secondary" onPress={onView} testID="post-view-booking" />
+        <Button label={t('booking.posts.viewBooking')} variant="secondary" onPress={onView} testID="post-view-booking" />
       ) : null}
       {action === 'closed' ? (
         <Text variant="callout" tone="inkMuted">
-          Closed
+          {t('booking.posts.closed')}
         </Text>
       ) : null}
     </View>

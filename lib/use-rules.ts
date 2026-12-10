@@ -11,6 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 
+import { t } from '@/lib/i18n';
 import { type AppRules, getCachedRules, onRulesChange, parseRules, RULE_COLUMNS, setCachedRules } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 
@@ -47,7 +48,7 @@ export function fetchRules(): Promise<AppRules> {
       const { data, error } = await supabase.from('app_rules').select(RULE_COLUMNS).single();
       if (error) throw new Error(error.message);
       const rules = parseRules(data);
-      if (!rules) throw new Error('The rules from the server are incomplete.');
+      if (!rules) throw new Error(t('booking.rules.incomplete'));
       // Fresh first: setCachedRules tells the screens, and they read `fetched`.
       fetched = true;
       setCachedRules(rules);
@@ -104,7 +105,7 @@ export function useRules() {
         setState(
           rules
             ? { status: 'ready', rules, fresh: false }
-            : { status: 'error', message: err instanceof Error ? err.message : 'Could not load the rules.' },
+            : { status: 'error', message: err instanceof Error ? err.message : t('booking.rules.loadFailed') },
         );
       }
     })();
@@ -122,7 +123,7 @@ export function useRules() {
       setState(
         rules
           ? { status: 'ready', rules, fresh: false }
-          : { status: 'error', message: err instanceof Error ? err.message : 'Could not load the rules.' },
+          : { status: 'error', message: err instanceof Error ? err.message : t('booking.rules.loadFailed') },
       );
     }
   }, []);

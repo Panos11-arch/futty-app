@@ -20,6 +20,8 @@ import { ICON } from '@/components/ui/foundation';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { dateKeyToDate, dayLabel } from '@/lib/days';
+import { useTranslation } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import type { useMyBookings } from '@/lib/use-my-bookings';
 import type { Venue } from '@/lib/use-venues';
 
@@ -36,6 +38,7 @@ export type MyBookingsViewProps = {
 export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook }: MyBookingsViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const openRef = useRef(onOpen);
   openRef.current = onOpen;
   useEffect(() => {
@@ -54,16 +57,16 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook
     return (
       <EmptyState
         icon="exclamationmark.circle.fill"
-        message="Could not load your bookings."
-        action={{ label: 'Try again', onPress: bookings.reload }}
+        message={t('booking.myBookings.loadFailed')}
+        action={{ label: t('bookSearch.tryAgain'), onPress: bookings.reload }}
       />
     );
   }
   if (bookings.bookings.length === 0) {
     return (
       <View testID="my-bookings-empty" style={styles.empty}>
-        <EmptyState icon="sportscourt.fill" message="No upcoming bookings." />
-        {onBook ? <Button testID="my-bookings-book" label="Book a pitch" variant="secondary" onPress={onBook} /> : null}
+        <EmptyState icon="sportscourt.fill" message={t('booking.myBookings.empty')} />
+        {onBook ? <Button testID="my-bookings-book" label={t('nav.titles.book')} variant="secondary" onPress={onBook} /> : null}
       </View>
     );
   }
@@ -79,11 +82,11 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook
             key={booking.id}
             testID={`booking-${booking.id}`}
             onPress={() => onOpen(booking.id)}
-            accessibilityLabel={`Open booking at ${venue?.name ?? 'venue'}, ${day} · ${time}`}
+            accessibilityLabel={t('booking.myBookings.open', { venue: venue?.name ?? t('booking.myBookings.venue'), day, time })}
             style={styles.card}>
             <View style={styles.head}>
               <Text variant="headline" style={styles.grow}>
-                {venue?.name ?? 'Unknown venue'}
+                {venue?.name ?? t('bookSearch.unknownVenue')}
               </Text>
               <StatusPill status="confirmed" testID={`booking-${booking.id}-status`} />
               <View
@@ -99,7 +102,7 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook
                 {venue?.city ? <FactPill label={venue.city} /> : null}
                 <FactPill label={day} />
                 <FactPill label={time} />
-                <FactPill label={booking.format} />
+                <FactPill label={gameFormatLabel(booking.format)} />
               </FactRow>
             </View>
           </Card>

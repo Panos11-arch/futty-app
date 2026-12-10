@@ -20,6 +20,7 @@ import {
   type LosersPayWhole,
   type NoOpponentInfo,
 } from '@/lib/booking-opposition';
+import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
 
 export type NoOpponentPanelProps = {
@@ -33,6 +34,7 @@ export type NoOpponentPanelProps = {
 };
 
 export function NoOpponentPanel({ info, home, onPayWhole, onCancelFree, testID }: NoOpponentPanelProps) {
+  const { t } = useTranslation();
   const [busy, setBusy] = useState<'pay' | 'cancel' | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -86,17 +88,17 @@ export function NoOpponentPanel({ info, home, onPayWhole, onCancelFree, testID }
       ) : null}
       {confirming ? (
         <View style={styles.actions}>
-          <Text variant="body">The game is cancelled and everyone gets their money back.</Text>
+          <Text variant="body">{t('booking.noOpponent.cancelledBody')}</Text>
           <Button
             testID={`${testID}-cancel-free-confirm`}
-            label="Confirm: cancel free"
+            label={t('booking.losersPay.confirmCancelFree')}
             variant="destructive"
             loading={busy === 'cancel'}
             disabled={busy !== null}
             onPress={() => run('cancel', onCancelFree)}
             fullWidth
           />
-          <Button label="Keep it" variant="secondary" disabled={busy !== null} onPress={() => setConfirming(false)} fullWidth />
+          <Button label={t('booking.noOpponent.keepIt')} variant="secondary" disabled={busy !== null} onPress={() => setConfirming(false)} fullWidth />
         </View>
       ) : (
         <View style={[styles.actions, home && !stacked && styles.sideBySide]}>
@@ -114,7 +116,7 @@ export function NoOpponentPanel({ info, home, onPayWhole, onCancelFree, testID }
           <View style={home && !stacked && styles.cancelSlot}>
             <Button
               testID={`${testID}-cancel-free`}
-              label="Cancel free"
+              label={t('booking.cancelFree')}
               variant="secondary"
               size={home ? 'sm' : 'md'}
               disabled={busy !== null}

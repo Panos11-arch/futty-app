@@ -14,6 +14,7 @@ import { CYPRUS_TIME_ZONE, cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { cyprusDateKey } from '@/lib/days';
 import type { BookingDetail, RosterState } from '@/lib/booking-search';
 import { supabase } from '@/lib/supabase';
+import { t } from '@/lib/i18n';
 import { dateFormat, relativeDayLabel } from '@/lib/i18n/format';
 
 /** The activity's name: the server's pushes use the same (live-activity-pushes/payload.ts). */
@@ -60,7 +61,7 @@ export function gameInWindow(games: NextGameBooking[], now: Date): NextGameBooki
 }
 
 export function paidLine(paid: number, spots: number): string {
-  return `${paid}/${spots} paid`;
+  return t('booking.nextGame.paid', { paid, spots });
 }
 
 const timeFormat = () => dateFormat({ timeZone: CYPRUS_TIME_ZONE, hour: '2-digit', minute: '2-digit', hour12: false });
@@ -101,7 +102,7 @@ export function propsFromDetail(detail: BookingDetail, now: Date): NextGameProps
 export function androidNextGameContent(props: NextGameProps, now: Date): { title: string; body: string } {
   const parts = [props.venue, props.pitch, dayTimeLabel(props.kickoffAt, now), paidLine(props.paid, props.spots)];
   return {
-    title: props.status === 'playing' ? 'Playing now' : 'Next game',
+    title: props.status === 'playing' ? t('booking.nextGame.playingNow') : t('booking.nextGame.next'),
     body: parts.filter((p): p is string => !!p).join(' · '),
   };
 }

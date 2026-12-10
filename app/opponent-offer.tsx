@@ -12,6 +12,7 @@ import { space } from '@/constants/futty-theme';
 import type { PaymentSheet } from '@/lib/booking-checkout';
 import { useNow } from '@/lib/booking-search';
 import { useOpponentOffer } from '@/lib/match/use-opponent-offer';
+import { t } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import { useRules } from '@/lib/use-rules';
 
@@ -39,7 +40,7 @@ export default function OpponentOfferScreen() {
         <ScrollView
           contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xl, paddingBottom: insets.bottom + space.xl }]}>
           <OpponentOfferCard
-            state={offerId ? offer.state : { status: 'error', message: 'This offer has closed.' }}
+            state={offerId ? offer.state : { status: 'error', message: t('booking.screens.offerClosed') }}
             now={now}
             busy={offer.busy}
             error={offer.error}
