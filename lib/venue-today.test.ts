@@ -915,11 +915,11 @@ describe('goodwill refund', () => {
 
   it.each([
     ['before_cutoff', 'Before the refund cutoff, players cancel in the app themselves.'],
-    ['paid_out', 'This booking is already paid out, so it can’t be refunded.'],
+    ['paid_out', "Already paid out, so this booking can't be refunded."],
     ['already_refunded', 'This player has already been refunded.'],
     ['nothing_to_refund', 'There’s nothing to refund for this player.'],
     ['not_refundable', 'This player’s spot can’t be refunded.'],
-    ['old_policy', 'This booking was made under the old cancellation policy, so it can’t be refunded here.'],
+    ['old_policy', "Old-policy booking, so it can't be refunded here."],
     ['goodwill_not_available', 'Refunds aren’t available for this kind of booking yet.'],
     ['not_venue_staff', "Only the venue's staff can refund a player."],
     // Codes P1d shares with the dashboard read as the dashboard's do.

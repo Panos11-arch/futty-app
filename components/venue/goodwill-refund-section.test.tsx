@@ -231,14 +231,11 @@ describe("GoodwillRefundSection", () => {
       "before_cutoff",
       "Before the refund cutoff, players cancel in the app themselves.",
     ],
-    ["paid_out", "This booking is already paid out, so it can’t be refunded."],
+    ["paid_out", "Already paid out, so this booking can't be refunded."],
     ["already_refunded", "This player has already been refunded."],
     ["nothing_to_refund", "There’s nothing to refund for this player."],
     ["not_refundable", "This player’s spot can’t be refunded."],
-    [
-      "old_policy",
-      "This booking was made under the old cancellation policy, so it can’t be refunded here.",
-    ],
+    ["old_policy", "Old-policy booking, so it can't be refunded here."],
     [
       "goodwill_not_available",
       "Refunds aren’t available for this kind of booking yet.",
@@ -290,7 +287,7 @@ describe("GoodwillRefundSection", () => {
         expect(
           await screen.findByText("Επιστροφή χρημάτων σε άτομο"),
         ).toBeTruthy();
-        expect(screen.getByText("Andreas · Ακύρωσε")).toBeTruthy();
+        expect(screen.getByText("Andreas · Έχει ακυρώσει")).toBeTruthy();
         const row = screen.getByText(
           "Επιστροφή 6,00 € · 1,00 € στην κάρτα · 5,00 € στην πίστωση",
         );
