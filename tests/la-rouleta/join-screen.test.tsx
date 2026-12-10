@@ -13,6 +13,7 @@ import LaRouletaJoinScreen from '@/app/la-rouleta-join';
 import { i18n } from '@/lib/i18n';
 import { laRouletaErrorLine, type LaRouletaQuote } from '@/lib/la-rouleta';
 import type { JoinDetail, JoinPage } from '@/lib/la-rouleta-join';
+import { primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 
 import { CASES, expectNotCut, show } from '../r4c/scale';
 import { words } from '../n4b5a/words';
@@ -39,8 +40,11 @@ jest.mock('@stripe/stripe-react-native', () => ({
   usePaymentSheet: () => ({ initPaymentSheet: mockInit, presentPaymentSheet: mockPresent }),
 }));
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
-let mockTeams: { status: string; teams?: unknown[] } = { status: 'ready', teams: [] };
-jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockTeams, reload: jest.fn() }) }));
+let mockTeams: { status: string; teams?: unknown[]; message?: string } = { status: 'ready', teams: [] };
+const mockReloadTeams = jest.fn();
+jest.mock('@/lib/use-my-teams', () => ({ useMyTeams: () => ({ ...mockTeams, reload: mockReloadTeams }) }));
+// The rules are primed below (lib/rules.fixtures); the hook only loads them.
+jest.mock('@/lib/use-rules', () => ({ useRules: () => ({ state: { status: 'loading' }, reload: jest.fn() }) }));
 const mockPayShare = jest.fn();
 jest.mock('@/lib/booking-checkout', () => ({ payShare: (...args: unknown[]) => mockPayShare(...args) }));
 const mockFetch = jest.fn();
@@ -91,6 +95,12 @@ beforeEach(() => {
   mockJoinPlayer.mockReset().mockResolvedValue({ joined });
   mockPayShare.mockReset().mockResolvedValue({ status: 'paid' });
   mockTeams = { status: 'ready', teams: [team('t1', 'Strovolos United', 'captain')] };
+  mockReloadTeams.mockReset();
+  primeRules(SPEC_RULES);
+});
+
+afterAll(() => {
+  primeRules(null);
 });
 
 async function open() {
@@ -126,6 +136,30 @@ describe('the La Rouleta join page', () => {
         'Your team pays €60.00 for the La Rouleta, split between its players. With fewer than 5, each pays more after the match.',
       ),
     ).toBeTruthy();
+    // LR-FIX: from app_rules.rouleta_hold_lead_days (7 by default).
+    expect(screen.getByText('Your card is saved now, held 7 days before kickoff.')).toBeTruthy();
+  });
+
+  it('the hold line with no rules loaded has no number', async () => {
+    primeRules(null);
+    await open();
+    expect(screen.getByText('Your card is saved now, held before kickoff.')).toBeTruthy();
+  });
+
+  // LR-FIX: a failed teams read is an error with Try again, never "no team".
+  it('the teams read failed: the line and Try again, which reads the teams again; no join', async () => {
+    mockTeams = { status: 'error', message: 'network down' };
+    await render(<LaRouletaJoinScreen />);
+    expect(await screen.findByText('Could not load your teams.')).toBeTruthy();
+    expect(screen.queryByText('Captain a Futty team to book a La Rouleta.')).toBeNull();
+    expect(screen.queryByTestId('la-rouleta-join-team')).toBeNull();
+    expect(screen.queryByTestId('la-rouleta-join-player')).toBeNull();
+    const fetches = mockFetch.mock.calls.length;
+    await act(async () => {
+      await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(mockReloadTeams).toHaveBeenCalledTimes(1);
+    expect(mockFetch.mock.calls.length).toBe(fetches);
   });
 
   it('no per-player amount when the quote gave none or it disagrees with the booking’s', async () => {
@@ -295,16 +329,25 @@ describe('in Greek', () => {
         'Τιμή ανά άτομο',
         `12,00${NBSP}€ ανά άτομο`,
         'Αν είναι λιγότερα από 5 άτομα, κάθε άτομο πληρώνει περισσότερα μετά τον αγώνα.',
-        'πριν από την έναρξη',
+        'Η κάρτα σου αποθηκεύεται τώρα, δεσμεύεται 7 μέρες πριν από την έναρξη.',
+        'μοιρασμένα στα μέλη της',
+        'Με 5 άτομα. Η ομάδα σου πληρώνει',
         'Μπες με την ομάδα μου',
       ]) {
         expect({ w, found: all.some((x) => x.includes(w)) }).toEqual({ w, found: true });
       }
       expect(all.some((x) => x.startsWith('Οι εγγραφές κλείνουν'))).toBe(true);
-      expect(all.some((x) => /ανά παίκτη|ο καθένας/.test(x))).toBe(false);
+      expect(all.some((x) => /ανά παίκτη|ο καθένας|παίκτες/.test(x))).toBe(false);
       expectNotCut('Olympia Pitches');
       expectNotCut('Μπες με την ομάδα μου');
     });
+  });
+
+  it('the teams read failed: the line in Greek and Try again', async () => {
+    mockTeams = { status: 'error', message: 'network down' };
+    await show(<LaRouletaJoinScreen />, 'dark', 2, 1);
+    expect(await screen.findByText('Δεν ήταν δυνατή η φόρτωση των ομάδων σου.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Δοκίμασε ξανά' })).toBeTruthy();
   });
 
   it('a member, a Basic player and a refusal', async () => {

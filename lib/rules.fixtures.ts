@@ -40,6 +40,8 @@ export const SPEC_RULES: AppRules = {
   // Premium to play (Panos, 7 December): closed at deploy.
   league_9aside_open: false,
   league_11aside_open: false,
+  // P4a: cards held 7 days before kickoff (20261209120000_pay_la_rouleta.sql).
+  rouleta_hold_lead_days: 7,
 };
 
 /** Every rule changed, to check text follows the rules with no code change. */
@@ -67,6 +69,7 @@ export const CHANGED_RULES: AppRules = {
   premium_price_label: '€4.49',
   premium_plus_price_label: '€7.49',
   saved_searches_max: 3,
+  rouleta_hold_lead_days: 3,
 };
 
 /** Prime the rules for a test; returns the rules primed. */

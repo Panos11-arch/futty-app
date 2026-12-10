@@ -5,6 +5,7 @@ import {
   fetchLaRouletaDetail,
   fetchLaRouletaQuote,
   formatLabel,
+  holdLine,
   inviteLaRouletaTeams,
   laRouletaErrorLine,
   makeLaRouletaPublic,
@@ -13,6 +14,7 @@ import {
   pitchPairLabel,
   timeRangeLabel,
 } from '@/lib/la-rouleta';
+import { primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
@@ -31,6 +33,7 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
+  primeRules(null);
   await i18n.changeLanguage('en');
 });
 
@@ -44,7 +47,7 @@ describe('words from the server\'s amounts', () => {
   it('the same in Greek', async () => {
     await i18n.changeLanguage('el');
     expect(captainLine(quote)).toBe(
-      'Η ομάδα σου πληρώνει 60,00 € για το La Rouleta, μοιρασμένα στους παίκτες της. Αν είναι λιγότερα από 5 άτομα, κάθε άτομο πληρώνει περισσότερα μετά τον αγώνα.',
+      'Η ομάδα σου πληρώνει 60,00 € για το La Rouleta, μοιρασμένα στα μέλη της. Αν είναι λιγότερα από 5 άτομα, κάθε άτομο πληρώνει περισσότερα μετά τον αγώνα.',
     );
     expect(formatLabel('5-a-side')).toBe('5x5');
   });
@@ -52,6 +55,12 @@ describe('words from the server\'s amounts', () => {
   it('€12.00 each with 5 players', () => {
     expect(perPlayerLine(quote)).toBe('€12.00 each');
     expect(perPlayerHint(quote)).toBe('With 5 players. Your team pays €60.00.');
+  });
+
+  it('the same in Greek: «άτομα», never «παίκτες» (Panos, 10 December)', async () => {
+    await i18n.changeLanguage('el');
+    expect(perPlayerHint(quote)).toBe('Με 5 άτομα. Η ομάδα σου πληρώνει 60,00 €.');
+    expect(captainLine(quote)).not.toMatch(/παίκτ/);
   });
 
   it('the pitches, the format and the 2 hours', () => {
@@ -124,5 +133,41 @@ describe('the server calls send only ids and choices', () => {
     expect(mockRpc).toHaveBeenCalledWith('la_rouleta_detail', { p_booking_id: 'b1' });
     mockRpc.mockResolvedValue({ data: null, error: { message: 'not_found' } });
     await expect(fetchLaRouletaDetail('b1')).rejects.toThrow();
+  });
+});
+
+// LR-FIX: the hold line follows app_rules.rouleta_hold_lead_days, the number
+// the server holds the cards by; with no rules loaded it has no number.
+describe('the hold line', () => {
+  const withDays = (days: number) => primeRules({ ...SPEC_RULES, rouleta_hold_lead_days: days });
+
+  it('7 days, word for word as before', () => {
+    withDays(7);
+    expect(holdLine()).toBe('Your card is saved now, held 7 days before kickoff.');
+  });
+
+  it('1 day and 3 days', () => {
+    withDays(1);
+    expect(holdLine()).toBe('Your card is saved now, held 1 day before kickoff.');
+    withDays(3);
+    expect(holdLine()).toBe('Your card is saved now, held 3 days before kickoff.');
+  });
+
+  it('in Greek: 7, 1 and 3', async () => {
+    await i18n.changeLanguage('el');
+    withDays(7);
+    expect(holdLine()).toBe('Η κάρτα σου αποθηκεύεται τώρα, δεσμεύεται 7 μέρες πριν από την έναρξη.');
+    withDays(1);
+    expect(holdLine()).toBe('Η κάρτα σου αποθηκεύεται τώρα, δεσμεύεται 1 μέρα πριν από την έναρξη.');
+    withDays(3);
+    expect(holdLine()).toBe('Η κάρτα σου αποθηκεύεται τώρα, δεσμεύεται 3 μέρες πριν από την έναρξη.');
+  });
+
+  it('no rules loaded: the line without a number, never a guess', async () => {
+    primeRules(null);
+    expect(holdLine()).toBe('Your card is saved now, held before kickoff.');
+    await i18n.changeLanguage('el');
+    expect(holdLine()).toBe('Η κάρτα σου αποθηκεύεται τώρα, δεσμεύεται πριν από την έναρξη.');
+    expect(holdLine()).not.toMatch(/\d/);
   });
 });

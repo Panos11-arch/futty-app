@@ -33,7 +33,7 @@ import type { LoadState } from '@/lib/booking-search';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
-import { captainLine, laRouletaErrorLine, perPlayerHint, PREMIUM_REQUIRED, timeRangeLabel } from '@/lib/la-rouleta';
+import { captainLine, holdLine, laRouletaErrorLine, perPlayerHint, PREMIUM_REQUIRED, timeRangeLabel } from '@/lib/la-rouleta';
 import { perPlayerCents, quoteNeedsPremium, teamsIn, type JoinPage, type JoinRole } from '@/lib/la-rouleta-join';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { formatEuros } from '@/lib/money/format';
@@ -188,7 +188,7 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
           </Text>
           <Text variant="body">{captainLine(detail)}</Text>
           <Text variant="caption" tone="inkMuted">
-            {t('laRouleta.holdLine')}
+            {holdLine()}
           </Text>
         </Card>
 

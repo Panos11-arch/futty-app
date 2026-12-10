@@ -30,6 +30,7 @@ import { formatDate } from '@/lib/i18n/format';
 import {
   captainLine,
   formatLabel,
+  holdLine,
   laRouletaErrorLine,
   perPlayerHint,
   perPlayerLine,
@@ -239,7 +240,7 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
             {t('laRouleta.deadline', { hours: quote.signup_close_hours })}
           </Text>
           <Text variant="caption" tone="inkMuted">
-            {t('laRouleta.holdLine')}
+            {holdLine()}
           </Text>
         </Card>
 

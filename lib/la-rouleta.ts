@@ -9,7 +9,9 @@
 // Reads for P4b (the games, the table and the finals): la_rouleta_detail,
 // fetchLaRouletaDetail below.
 import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
+import { ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 
 /** Two pitches free together for the 2 hours (ids and names in the same order). */
@@ -92,6 +94,18 @@ export function perPlayerLine(quote: Pick<LaRouletaQuote, 'player_cents'>): stri
 /** "With 5 players. Your team pays €60.00." */
 export function perPlayerHint(quote: Pick<LaRouletaQuote, 'format_players' | 'team_cents'>): string {
   return t('laRouleta.perPlayerHint', { players: quote.format_players, team: formatEuros(quote.team_cents) });
+}
+
+/**
+ * LR-FIX: when the saved cards are held, from app_rules.rouleta_hold_lead_days
+ * (the number the server holds them by). With no rules loaded, the same
+ * sentence without the number (lib/rules.ts): never a guess.
+ */
+export function holdLine(): string {
+  return ruleText(
+    (r) => tCount('laRouleta.holdLine', r.rouleta_hold_lead_days, { days: r.rouleta_hold_lead_days }),
+    t('laRouleta.holdLineAny'),
+  );
 }
 
 /** "Pitch 1 and Pitch 2". */
