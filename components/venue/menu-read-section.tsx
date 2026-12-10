@@ -118,7 +118,7 @@ export function MenuReadSection({
 
         {drafts.length > 0 ? (
           <Text variant="callout" tone="warning" testID="menu-read-check">
-            {t('venueSetup.menuRead.check')}
+            {`${t('venueSetup.menuRead.check')} ${t('venueSetup.menuRead.checkHidden')}`}
           </Text>
         ) : null}
         {drafts.map((d, index) => (

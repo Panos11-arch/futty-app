@@ -324,7 +324,7 @@ export function cancelLine(moments: MomentsData | null, kickoffAt: string | null
   } else {
     rule = t('venueOrders.cancel.none');
   }
-  return t('venueOrders.cancel.line', { rule });
+  return `${t('venueOrders.cancel.line', { rule })} ${t('venueOrders.cancel.lineGame')}`;
 }
 
 /** What Cancel order's confirm says comes back, from the server's moments
@@ -336,10 +336,8 @@ export function cancelBackLine(order: MyOrder, kickoffAt: string | null, now: Da
   const current = rows.find((r) => r.current && r.key !== 'kickoff');
   if (current?.key === 'free') return t('venueOrders.cancel.backAll', { amount: formatEuros(order.total_cents) });
   if (current?.key === 'fee') {
-    return t('venueOrders.cancel.backLessFee', {
-      amount: formatEuros(moments.card_back_cents),
-      fee: formatEuros(moments.fee_cents),
-    });
+    const back = t('venueOrders.cancel.backLessFee', { amount: formatEuros(moments.card_back_cents) });
+    return `${back} ${t('venueOrders.cancel.feeKept', { fee: formatEuros(moments.fee_cents) })}`;
   }
   return t('venueOrders.cancel.backNothing');
 }

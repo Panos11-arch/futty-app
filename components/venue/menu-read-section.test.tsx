@@ -76,7 +76,7 @@ describe('MenuReadSection', () => {
     expect(screen.getByTestId('menu-read-file')).toHaveTextContent('menu-photo.jpg · Read 8 items');
     expect(screen.getByText('Upload another photo')).toBeTruthy();
     expect(screen.getByTestId('menu-read-check')).toHaveTextContent(
-      'Check every name and price. Nothing shows to players until you publish.',
+      'Check every name and price. Players see nothing until you publish.',
     );
     const first = screen.getByTestId('draft-0');
     expect(within(first).getByDisplayValue('Water 500 ml')).toBeTruthy();

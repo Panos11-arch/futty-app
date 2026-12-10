@@ -197,7 +197,7 @@ function OrderCard({
         {canRefund(order) ? (
           confirming ? (
             <ConfirmStep
-              message={t('venueOrders.staff.refundConfirm', { amount: formatEuros(order.total_cents) })}
+              message={`${t('venueOrders.staff.refundConfirm', { amount: formatEuros(order.total_cents) })} ${t('venueOrders.staff.refundStripeFee')}`}
               confirmLabel={t('venueOrders.staff.refundYes')}
               busy={busy === 'refund'}
               onConfirm={() => void refund()}

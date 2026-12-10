@@ -5052,7 +5052,7 @@
       "fileRead_one": "{file} · Read {count} item",
       "fileRead_other": "{file} · Read {count} items",
       "noneFound": "No items found. Try a clearer photo, or add them.",
-      "check": "Check every name and price. Nothing shows to players until you publish.",
+      "check": "Check every name and price.",
       "priceEuros": "Price (€)",
       "remove": "Remove",
       "addItem": "Add an item",
@@ -5064,7 +5064,8 @@
         "limit": "Too many reads today. Try again tomorrow.",
         "failed": "Couldn't read the menu. Try a clearer photo.",
         "upload": "Couldn't upload the photo. Try again."
-      }
+      },
+      "checkHidden": "Players see nothing until you publish."
     }
   },
   "venuePage": {
@@ -6372,17 +6373,19 @@
       "seeBooking": "See the booking"
     },
     "cancel": {
-      "line": "Cancelling follows the booking: {rule}. A cancelled game refunds the order.",
+      "line": "Cancelling follows the booking: {rule}.",
       "free": "free until {time}",
       "fee": "{fee} fee until {time}",
       "none": "no refund now",
       "backAll": "You get {amount} back to your card.",
-      "backLessFee": "You get {amount} back to your card. The {fee} fee is kept.",
+      "backLessFee": "You get {amount} back to your card.",
       "backNothing": "It's past the cutoff, so nothing comes back.",
       "button": "Cancel order",
       "yes": "Yes, cancel order",
       "cancelledBack": "Order cancelled. {amount} goes back to your card.",
-      "cancelledNothing": "Order cancelled. Nothing comes back."
+      "cancelledNothing": "Order cancelled. Nothing comes back.",
+      "lineGame": "A cancelled game refunds the order.",
+      "feeKept": "The {fee} fee is kept."
     },
     "status": {
       "done": "Done",
@@ -6415,9 +6418,10 @@
       "paidInApp": "{amount} paid in the app",
       "markDone": "Mark as done",
       "refund": "Refund order",
-      "refundConfirm": "The player gets {amount} back. Your venue pays Stripe's fee from its next payout.",
+      "refundConfirm": "The player gets {amount} back.",
       "refundYes": "Yes, refund order",
-      "loadFailed": "Couldn't load today's orders. Try again."
+      "loadFailed": "Couldn't load today's orders. Try again.",
+      "refundStripeFee": "Your venue pays Stripe's fee from its next payout."
     },
     "errors": {
       "noBookingToday": "You need a booking here today to order.",
