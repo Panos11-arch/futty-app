@@ -108,6 +108,9 @@ export type BookingDetailViewProps = {
   /** P4b: a confirmed La Rouleta's "Games and table" row (the screen gives
    *  it only then). Shown under the weather unless the booking is cancelled. */
   laRouleta?: ReactNode;
+  /** P3b: the player's food and drink orders on this booking (BookingOrders);
+   *  shown on a cancelled booking too, with what came back. */
+  orders?: ReactNode;
   /** P6e: the booker accepts or declines a venue's offered player, or
    *  removes an accepted one. Each resolves to an error message, or null. */
   onAnswerVenuePlayer?: (offerId: string, accept: boolean) => Promise<string | null>;
@@ -199,6 +202,7 @@ function BookingDetailReady({
   onSwitch,
   weather,
   laRouleta,
+  orders,
   onAnswerVenuePlayer,
   onRemoveVenuePlayer,
   playerRequest,
@@ -479,6 +483,8 @@ function BookingDetailReady({
         {live && weather ? <View testID="booking-weather">{weather}</View> : null}
 
         {!cancelled && laRouleta ? <View testID="booking-la-rouleta">{laRouleta}</View> : null}
+
+        {orders ?? null}
 
         {/* Quick actions: only the ones this screen has (no Find opponent
             circle: it's the green pill in Fill the game). */}

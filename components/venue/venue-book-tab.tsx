@@ -54,6 +54,9 @@ export type VenueBookProps = {
   /** P4a: book this format and time as a La Rouleta (two pitches, 2 hours,
    *  4 teams). Shown once a format and time are chosen. */
   onLaRouleta?: () => void;
+  /** P3b: "Food and drinks for your game", above the times; only for a
+   *  player with a booking here today. */
+  orderCard?: ReactNode;
 };
 
 const PLAYERS_PER_SIDE = [
@@ -103,6 +106,7 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
           action={book.onPayOwed ? { label: t('venuePage.book.payOwed'), onPress: book.onPayOwed } : undefined}
         />
       ) : null}
+      {book.orderCard ?? null}
 
       <View style={styles.section}>
         <SectionHeader title={t('venuePage.book.format')} />

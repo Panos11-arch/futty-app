@@ -5007,7 +5007,9 @@
       "visible": "Players see this item.",
       "hidden": "Switched off: players don’t see this item.",
       "deleteWarning": "Players won’t see it. Codes already given out are kept.",
-      "delete": "Delete item"
+      "delete": "Delete item",
+      "alcohol": "Alcohol",
+      "alcoholHelper": "Shown on the menu, not orderable in the app."
     },
     "training": {
       "every": "{day}s",
@@ -5042,6 +5044,27 @@
       "create": "Create recurring slots",
       "clashWhen": "{day} · {time} · {title}",
       "callWhen": "{day} · {time}"
+    },
+    "menuRead": {
+      "upload": "Upload a photo of your menu",
+      "uploadAnother": "Upload another photo",
+      "reading": "Reading your menu…",
+      "fileRead_one": "{file} · Read {count} item",
+      "fileRead_other": "{file} · Read {count} items",
+      "noneFound": "No items found. Try a clearer photo, or add them.",
+      "check": "Check every name and price. Nothing shows to players until you publish.",
+      "priceEuros": "Price (€)",
+      "remove": "Remove",
+      "addItem": "Add an item",
+      "publish": "Publish menu",
+      "publishedAll_one": "{count} item published.",
+      "publishedAll_other": "{count} items published.",
+      "publishedSome": "{done} of {total} published. Fix this one and publish again.",
+      "errors": {
+        "limit": "Too many reads today. Try again tomorrow.",
+        "failed": "Couldn't read the menu. Try a clearer photo.",
+        "upload": "Couldn't upload the photo. Try again."
+      }
     }
   },
   "venuePage": {
@@ -5134,7 +5157,8 @@
     "amenityLabel": "{name}, {note}",
     "afterGameBadge": "After game",
     "player": "Player",
-    "km": "{km} km"
+    "km": "{km} km",
+    "menu": "Menu"
   },
   "email": {
     "venueWeekly": {
@@ -6304,6 +6328,116 @@
       "one": "1h",
       "oneHalf": "1h 30",
       "two": "2h"
+    }
+  },
+  "venueOrders": {
+    "timing": {
+      "beforeKickoff": "Before kickoff",
+      "afterMatch": "After the match",
+      "beforeKickoffLower": "before kickoff",
+      "afterMatchLower": "after the match"
+    },
+    "line": "{quantity} × {name}",
+    "each": "{price} each",
+    "menu": {
+      "title": "Menu",
+      "when": "{day} {time}",
+      "subtitle": "{venue} · {pitch}, {when}",
+      "subtitleNoPitch": "{venue} · {when}",
+      "machine": "FUTTY BAR",
+      "tapToAdd": "Tap to add",
+      "tileLabel": "{code}, {name}, {price}",
+      "count": "×{n}",
+      "takeOne": "Take one off",
+      "takeOneLabel": "Take one {name} off",
+      "atTheBar": "Order at the bar",
+      "bringIt": "Bring it",
+      "basketLine_one": "{count} item {items} + service fee {fee}",
+      "basketLine_other": "{count} items {items} + service fee {fee}",
+      "pay": "Pay {total} · {timing}",
+      "nothingPicked": "Tap something to add it",
+      "empty": "This venue has no menu yet.",
+      "bookToOrder": "You can order here with a booking that day.",
+      "loadFailed": "Couldn't load the menu. Try again."
+    },
+    "sent": {
+      "title": "Order sent",
+      "intro": "{venue} has your order for {timing} on {pitch}, {day}.",
+      "introNoPitch": "{venue} has your order for {timing}, {day}.",
+      "serviceFee": "Service fee",
+      "paid": "Paid in the app",
+      "confirming": "Confirming your payment…",
+      "notConfirmed": "Payment not confirmed yet. Check again in a minute.",
+      "loadFailed": "Couldn't load your order. Try again.",
+      "seeBooking": "See the booking"
+    },
+    "cancel": {
+      "line": "Cancelling follows the booking: {rule}. A cancelled game refunds the order.",
+      "free": "free until {time}",
+      "fee": "{fee} fee until {time}",
+      "none": "no refund now",
+      "backAll": "You get {amount} back to your card.",
+      "backLessFee": "You get {amount} back to your card. The {fee} fee is kept.",
+      "backNothing": "It's past the cutoff, so nothing comes back.",
+      "button": "Cancel order",
+      "yes": "Yes, cancel order",
+      "cancelledBack": "Order cancelled. {amount} goes back to your card.",
+      "cancelledNothing": "Order cancelled. Nothing comes back."
+    },
+    "status": {
+      "done": "Done",
+      "cancelledNoRefund": "Cancelled, no refund",
+      "refunded": "Refunded {amount}",
+      "refunding": "{amount} on its way back to the card"
+    },
+    "card": {
+      "title": "Food and drinks for your game",
+      "body": "Order now for before or after your game",
+      "menu": "Menu",
+      "menuAt": "Menu · {time} game"
+    },
+    "booking": {
+      "title": "Food and drinks",
+      "order": "Order for {timing}"
+    },
+    "staff": {
+      "row": "Orders",
+      "rowSubtitle": "Today's food and drink orders",
+      "today": "Orders · today",
+      "newCount_one": "{count} new",
+      "newCount_other": "{count} new",
+      "empty": "No orders today.",
+      "where": "{pitch} · {timing}",
+      "about": "~{time}",
+      "aPlayer": "A player",
+      "who": "{name} · {format} at {time}",
+      "whoNoFormat": "{name} · {time}",
+      "paidInApp": "{amount} paid in the app",
+      "markDone": "Mark as done",
+      "refund": "Refund order",
+      "refundConfirm": "The player gets {amount} back. Your venue pays Stripe's fee from its next payout.",
+      "refundYes": "Yes, refund order",
+      "loadFailed": "Couldn't load today's orders. Try again."
+    },
+    "errors": {
+      "noBookingToday": "You need a booking here today to order.",
+      "demo": "Ordering isn't available at the demo venue.",
+      "inDebt": "Settle what you owe first, then order.",
+      "pickTiming": "Pick Before kickoff or After the match.",
+      "closed": "Ordering has closed for this game.",
+      "menuChanged": "The menu changed. Check your order and try again.",
+      "alcohol": "Alcohol is ordered at the bar.",
+      "tooSmall": "Add a little more to order.",
+      "tooLarge": "That order is too large. Take something off.",
+      "tryAgain": "Something went wrong. Try again.",
+      "done": "The venue marked this order done.",
+      "notFound": "Couldn't find this order.",
+      "notPaid": "This order isn't paid yet.",
+      "alreadyCancelled": "This order is already cancelled.",
+      "alreadyRefunded": "This order is already refunded.",
+      "paidOut": "Already in a payout, so it can't be refunded.",
+      "notStaff": "Only this venue's staff can do this.",
+      "signIn": "Sign in to order."
     }
   }
 }

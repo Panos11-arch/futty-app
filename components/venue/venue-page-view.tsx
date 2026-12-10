@@ -42,6 +42,8 @@ export type VenuePageViewProps = {
   /** The "?" beside Share (S13A): opens a new Futty AI chat. */
   onHelp?: () => void;
   onDirections: () => void;
+  /** P3b: the venue's menu, first of the round buttons; absent when it has no menu. */
+  onMenu?: () => void;
   /** Website and Call: a web address or a tel: link. */
   onOpenUrl: (url: string) => void;
   home: VenueHomeProps;
@@ -147,6 +149,7 @@ export function VenuePageView(props: VenuePageViewProps) {
         </NightHero>
 
         <View style={styles.actions}>
+          {props.onMenu ? <CircleAction testID="venue-menu" icon="cup.and.saucer.fill" label={t('venuePage.menu')} onPress={props.onMenu} /> : null}
           <CircleAction testID="venue-directions" icon="arrow.triangle.turn.up.right.diamond.fill" label={t('venuePage.directions')} onPress={props.onDirections} />
           {website ? <CircleAction testID="venue-website" icon="paperplane.fill" label={t('venuePage.website')} onPress={() => onOpenUrl(website)} /> : null}
           {call ? <CircleAction testID="venue-call" icon="phone.fill" label={t('venuePage.call')} onPress={() => onOpenUrl(call)} /> : null}

@@ -9,14 +9,20 @@
 // S17: Home shows the venue on a map (a tap: Directions) and the weather
 // there this hour; Book, the forecast for the chosen time. Both come from
 // venue-weather, at the venue's own coordinates.
+//
+// P3b: a Menu button first among the round buttons, and on Book, for a
+// player with a booking here today, "Food and drinks for your game". Both
+// open the menu to order from for that game; Menu opens it read-only for
+// everyone else.
 import { usePaymentSheet } from '@stripe/stripe-react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Linking, Platform, Share } from 'react-native';
 
 import { CheckoutView, dayTimeLabel } from '@/components/booking/checkout-view';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { Sheet } from '@/components/ui';
+import { OrderFoodCard } from '@/components/venue/order-food-card';
 import { VenuePageView } from '@/components/venue/venue-page-view';
 import { WeatherStrip } from '@/components/venue/weather-strip';
 import { useAuth } from '@/lib/auth';
@@ -35,6 +41,7 @@ import { useVenuePage } from '@/lib/use-venue-page';
 import { useVenueFormats, useVenueSlots } from '@/lib/use-venue-slots';
 import { useGameWeather } from '@/lib/use-weather';
 import { venueSlot, type BookSelection } from '@/lib/venue-book';
+import { fetchTodayGamesHere, type TodayGame } from '@/lib/venue-orders';
 import { fetchVenueHighlights } from '@/lib/venue-highlights';
 import { fetchVenueReviews, reportReview, REVIEWS_ON_HOME } from '@/lib/venue-reviews';
 import { useVenueCoordinates } from '@/lib/venue-location';
@@ -86,6 +93,22 @@ function VenuePage() {
   });
   const creditRow = venueCreditRow(creditOptions.state.status === 'ready' ? creditOptions.state.data : null);
   const venue = state.status === 'ready' ? state.data.venue : null;
+
+  // P3b: the player's games at this venue today, for the menu card.
+  const [todayGames, setTodayGames] = useState<TodayGame[]>([]);
+  useEffect(() => {
+    if (!user || !id) return;
+    let live = true;
+    void fetchTodayGamesHere(user.id, id, new Date()).then((games) => {
+      if (live) setTodayGames(games);
+    });
+    return () => {
+      live = false;
+    };
+  }, [user, id]);
+  const openMenu = (bookingId?: string) =>
+    router.push({ pathname: '/venue/menu', params: bookingId ? { venueId: id, bookingId } : { venueId: id } });
+  const hasMenu = state.status === 'ready' && (state.data.menu ?? []).length > 0;
   const [choosingMaps, setChoosingMaps] = useState(false);
 
   // Home: top players and recent results.
@@ -169,6 +192,7 @@ function VenuePage() {
         }}
         onHelp={() => router.push(futtyAiHref(NEW_CHAT))}
         onDirections={openDirections}
+        onMenu={hasMenu || todayGames.length > 0 ? () => openMenu(todayGames[0]?.bookingId) : undefined}
         onOpenUrl={(url) => void Linking.openURL(url).catch(() => {})}
         home={{
           highlights: highlights.state,
@@ -191,6 +215,7 @@ function VenuePage() {
             : null,
         }}
         book={{
+          orderCard: <OrderFoodCard games={todayGames} onMenu={openMenu} />,
           options: options.state,
           formats,
           slots: slots.state,

@@ -20,6 +20,7 @@ import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5C_FILES } from '@/tests/n4b5c/files';
 import { P4B_FILES } from '@/tests/la-rouleta/files';
+import { P3B_FILES } from '@/tests/menu-orders/files';
 import { LEAGUE_ERROR_CODES } from '@/lib/league-errors';
 import { LEAGUE_FORMATS } from '@/lib/match/league-directory';
 import { MONTH_KEYS } from '@/lib/match/tournament-api';
@@ -203,6 +204,8 @@ export const PILOT_FILES = [
   ...N4B_5C_FILES,
   // P4b: the La Rouleta games page and its parts.
   ...P4B_FILES,
+  // P3b: the menu and order screens (tests/menu-orders/files.ts).
+  ...P3B_FILES,
   // N4c-1a: a notification's words, built from its values.
   'lib/notification-words.ts',
   // N4b-1b: the rest of Account (tests/n4b1b/files.ts).

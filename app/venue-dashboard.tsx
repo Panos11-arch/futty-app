@@ -56,6 +56,7 @@ import { DayMarks } from '@/components/venue/day-marks';
 import { MarkSheet, type MarkMode } from '@/components/venue/mark-sheet';
 import { NeedPlayersSection } from '@/components/venue/need-players-section';
 import { OfferRedeemSection } from '@/components/venue/offer-redeem-section';
+import { OrdersRow } from '@/components/venue/orders-row';
 import { PlayerRequestsSection } from '@/components/venue/player-requests-section';
 import { SetupChecklist } from '@/components/venue/setup-checklist';
 import { TrainingSlotsSection } from '@/components/venue/training-slots-section';
@@ -609,6 +610,13 @@ export default function VenueDashboardScreen() {
                 ) : null}
               </>
             ) : null}
+
+            {/* P3b: today's food and drink orders, with how many are new. */}
+            <OrdersRow
+              key={`orders-${venue.id}`}
+              venueId={venue.id}
+              onOpen={() => router.push({ pathname: '/venue-orders', params: { venueId: venue.id } })}
+            />
 
             <ListRow
               variant="pill"

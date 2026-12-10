@@ -101,6 +101,7 @@ describe('MenuView', () => {
         available_weekdays: null,
         dietary_tags: ['vegan', 'gluten free'],
         active: true,
+        is_alcohol: false,
       },
     });
   });
@@ -156,6 +157,7 @@ describe('MenuView', () => {
         available_weekdays: [1, 2, 3, 4, 5],
         dietary_tags: [],
         active: true,
+        is_alcohol: false,
       },
     });
   });
@@ -222,5 +224,27 @@ describe('MenuView', () => {
     await openItem('i1');
     expect(screen.queryByText('Add photo')).toBeNull();
     expect(screen.getByText('Confirm photos are yours on the Photos screen first.')).toBeTruthy();
+  });
+  // P3b: the Alcohol switch (spec 13: "staff mark an item as alcohol; it
+  // shows on the menu but can't be ordered in the app").
+  it('marks an item as alcohol, and its line says so', async () => {
+    resetMedia(venueMedia({ items: venueMedia().items.map((i) => (i.id === 'i2' ? { ...i, is_alcohol: true } : i)) }));
+    await render(<MenuView venueId={MEDIA_VENUE} />);
+    expect(await screen.findByTestId('item-i2')).toHaveTextContent(/Alcohol · €4\.00/);
+    expect(screen.getByTestId('item-i1')).not.toHaveTextContent(/Alcohol/);
+    await fireEvent.press(screen.getByTestId('item-i1'));
+    expect(screen.getByText('Shown on the menu, not orderable in the app.')).toBeTruthy();
+    await fireEvent(screen.getByTestId('item-alcohol'), 'valueChange', true);
+    await fireEvent.press(screen.getByText('Save item'));
+    await waitFor(() => expect(callsTo('save_menu_item')).toHaveLength(1));
+    expect(callsTo('save_menu_item')[0]).toEqual(
+      expect.objectContaining({ p_item_id: 'i1', p_item: expect.objectContaining({ is_alcohol: true }) }),
+    );
+  });
+
+  it('starts with the photo upload above the list', async () => {
+    await render(<MenuView venueId={MEDIA_VENUE} />);
+    expect(await screen.findByText('Upload a photo of your menu')).toBeTruthy();
+    expect(screen.queryByText('Publish menu')).toBeNull();
   });
 });

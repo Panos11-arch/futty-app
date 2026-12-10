@@ -46,6 +46,8 @@ export type MenuItem = {
   photo_path: string | null;
   active: boolean;
   sort_order: number;
+  /** P3a: shown on the menu, never orderable in the app. Absent from a server before P3a. */
+  is_alcohol?: boolean;
 };
 
 export type VenueMedia = {
@@ -209,6 +211,8 @@ export type MenuItemInput = {
   availableWeekdays: number[] | null;
   dietaryTags: string[];
   active: boolean;
+  /** P3b: the Alcohol switch. Left out, the server keeps what the item has. */
+  isAlcohol?: boolean;
 };
 
 /** Adds an item (itemId null) or edits one; every field is sent. */
@@ -230,6 +234,7 @@ export function saveMenuItem(venueId: string, itemId: string | null, input: Menu
       available_weekdays: input.availableWeekdays,
       dietary_tags: input.dietaryTags,
       active: input.active,
+      ...(input.isAlcohol === undefined ? {} : { is_alcohol: input.isAlcohol }),
     },
   });
 }
