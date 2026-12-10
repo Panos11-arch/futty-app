@@ -138,6 +138,8 @@ const MASCULINE_FIXED: [key: string, greek: string][] = [
     'account.docs.howItWorks.bookBody',
     'Πάτησε «Κλείσε γήπεδο» στην Αρχική, διάλεξε ώρα και γήπεδο και μετά «Συνέχεια» και «Πληρωμή». Το Futty προσθέτει χρέωση υπηρεσίας για κάθε άτομο. Βλέπεις κάθε ποσό πριν πληρώσεις.',
   ],
+  // «μακριά», not «νωρίς» (which reads as too early), as in PR 470 (Anghelo, 10 December).
+  ['laRouleta.errors.beyond_booking_window', 'Είναι πολύ μακριά για κράτηση. Διάλεξε πιο κοντινή μέρα.'],
   // Panos, 10 December, word for word.
   [
     'help.faq.reportA',
