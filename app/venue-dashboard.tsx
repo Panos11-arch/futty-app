@@ -224,6 +224,8 @@ export default function VenueDashboardScreen() {
   const [opened, setOpened] = useState<BoardBooking | null>(null);
   // N2: the sheet was opened from Player requests, so its name field starts open.
   const [offeringFromRequest, setOfferingFromRequest] = useState(false);
+  /** P1d: a goodwill refund can add cash to hand back; read the list again. */
+  const [cashKey, setCashKey] = useState(0);
   // S22 (b): the booking the sheet shows, kept while it slides away so its
   // onDismissed can fire; a new key on each open starts the sheet afresh.
   const [sheet, setSheet] = useState<{ booking: BoardBooking; key: number } | null>(null);
@@ -568,7 +570,7 @@ export default function VenueDashboardScreen() {
             <PlayerRequestsSection requests={requests} today={today} onOffer={offerForRequest} />
 
             {/* P1b: ticked cash players the venue owes cash back, until handed back. */}
-            <CashHandBackSection key={`cash-${venue.id}`} venueId={venue.id} />
+            <CashHandBackSection key={`cash-${venue.id}-${cashKey}`} venueId={venue.id} />
 
             {board.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
             {board.status === 'error' ? (
@@ -704,6 +706,7 @@ export default function VenueDashboardScreen() {
         actions={actions}
         playerRequest={requests.find((r) => r.booking_id === (opened ?? sheet?.booking)?.id) ?? null}
         initialOffering={offeringFromRequest}
+        onGoodwillRefunded={() => setCashKey((k) => k + 1)}
       />
       {venue && walkIn ? (
         <WalkInSheet

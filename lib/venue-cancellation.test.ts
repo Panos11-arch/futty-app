@@ -101,6 +101,25 @@ describe('cash to hand back', () => {
     });
   });
 
+  // P1d (Panos, 8 and 9 December): a late-cancelled spot someone filled, and
+  // the venue's goodwill refund, also hand cash back.
+  it('names the two P1d reasons', () => {
+    expect(cashHandBackWords({ ...row, reason: 'late_filled' }, now).why).toBe(
+      'Spot filled after a late cancel · Tomorrow, 18:00',
+    );
+    expect(cashHandBackWords({ ...row, reason: 'goodwill' }, now).why).toBe('Goodwill refund · Tomorrow, 18:00');
+  });
+
+  it('names the two P1d reasons in Greek', async () => {
+    await i18n.changeLanguage('el');
+    expect(cashHandBackWords({ ...row, reason: 'late_filled' }, now).why).toBe(
+      'Η θέση καλύφθηκε μετά από αργή ακύρωση · Αύριο, 18:00',
+    );
+    expect(cashHandBackWords({ ...row, reason: 'goodwill' }, now).why).toBe(
+      'Επιστροφή χρημάτων από το γήπεδο · Αύριο, 18:00',
+    );
+  });
+
   it('in Greek', async () => {
     await i18n.changeLanguage('el');
     expect(cashHandBackWords(row, now)).toEqual({

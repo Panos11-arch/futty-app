@@ -9,6 +9,8 @@
 // - a walk-in or phone booking: its customer, the venue's price and what was
 //   charged, marking it paid by cash or card (second tap: it writes the
 //   ledger), and its cancel (second tap).
+// - P1d: "Refund a player" (goodwill), while the server lists anyone, on any
+//   app booking that isn't cancelled, after the game too.
 // Every amount is the server's, only formatted. Every action sends ids.
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
@@ -16,6 +18,7 @@ import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 're
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Banner, Button, Sheet, SkeletonText, Text, TextField } from '@/components/ui';
 import { MIN_TOUCH } from '@/components/ui/foundation';
+import { GoodwillRefundSection } from '@/components/venue/goodwill-refund-section';
 import { space } from '@/constants/futty-theme';
 import type { CancellationQuote } from '@/lib/booking-actions';
 import { useTranslation } from '@/lib/i18n';
@@ -79,6 +82,8 @@ export type BookingSheetProps = {
   playerRequest?: Pick<OpenPlayerRequest, 'players' | 'players_added'> | null;
   /** N2: opened from Player requests: the name field starts open. */
   initialOffering?: boolean;
+  /** P1d: a goodwill refund was given (the dashboard reads its cash list again). */
+  onGoodwillRefunded?: () => void;
 };
 
 export function BookingSheet({
@@ -91,6 +96,7 @@ export function BookingSheet({
   actions,
   playerRequest = null,
   initialOffering = false,
+  onGoodwillRefunded,
 }: BookingSheetProps) {
   const { t } = useTranslation();
   const { height } = useWindowDimensions();
@@ -122,6 +128,7 @@ export function BookingSheet({
             openCustomer={openCustomer}
             playerRequest={playerRequest}
             initialOffering={initialOffering}
+            onGoodwillRefunded={onGoodwillRefunded}
           />
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'counter' ? (
@@ -182,13 +189,16 @@ type RequestProps = {
   initialOffering: boolean;
 };
 
+type GoodwillProps = { onGoodwillRefunded?: () => void };
+
 function AppGame({
   roster,
   actions,
   openCustomer,
   playerRequest,
   initialOffering,
-}: { roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer } & RequestProps) {
+  onGoodwillRefunded,
+}: { roster: AppRoster; actions: BookingSheetActions; openCustomer: OpenCustomer } & RequestProps & GoodwillProps) {
   const { t } = useTranslation();
   const [confirming, setConfirming] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -261,6 +271,10 @@ function AppGame({
         <Text tone="danger" accessibilityRole="alert">
           {error}
         </Text>
+      ) : null}
+      {/* P1d: the server decides (cutoff passed, not paid out); after the game too. */}
+      {roster.status !== 'cancelled' ? (
+        <GoodwillRefundSection bookingId={roster.booking_id} onRefunded={onGoodwillRefunded} />
       ) : null}
       <VenuePlayers roster={roster} actions={actions} playerRequest={playerRequest} initialOffering={initialOffering} />
       {roster.collection_started ? <Text tone="inkMuted">{t('venueToday.sheet.collectionRan')}</Text> : null}

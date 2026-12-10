@@ -12,7 +12,7 @@ import {
   venueQuote,
   walkIn,
 } from '@/lib/venue-today.fixtures';
-import type { Roster } from '@/lib/venue-today';
+import type { GoodwillOption, Roster } from '@/lib/venue-today';
 
 // A booking's sheet on the venue dashboard (spec 13 "Cash at the venue",
 // "Venue dashboard"; spec 05 section 12 items 1, 5, 6, 7 and 11a): the
@@ -26,7 +26,9 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }),
 }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// P1d: the goodwill section reads its own options; [] unless a test says so.
+const mockRpc = jest.fn(async (..._args: unknown[]) => ({ data: [] as unknown, error: null as unknown }));
+jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
 );
@@ -547,5 +549,54 @@ describe('BookingSheet: open a customer (S22 b)', () => {
     await open(appRoster());
     expect(screen.queryByTestId('player-s2-open')).toBeNull();
     expect(within(screen.getByTestId('player-s2')).getByText('Eleni')).toBeTruthy();
+  });
+});
+
+// P1d screens: "Refund a player" (spec 13 "Venue cancellation policy", Panos,
+// 8 and 9 December). It runs from the cutoff until the booking is paid out,
+// after the game too (an injury), so the server's options decide, not the
+// booking's status; [] shows nothing.
+describe('BookingSheet: goodwill refund', () => {
+  const eleni: GoodwillOption = {
+    share_id: 's2',
+    profile_id: 'u2',
+    player_name: 'Eleni',
+    cancelled: false,
+    card_back_cents: 100,
+    credit_back_cents: 500,
+    cash_back_cents: 0,
+    total_cents: 600,
+  };
+
+  afterEach(() => {
+    mockRpc.mockReset().mockImplementation(async () => ({ data: [], error: null }));
+  });
+
+  it('shows nothing when the server sends []', async () => {
+    await open(appRoster());
+    expect(mockRpc).toHaveBeenCalledWith('venue_goodwill_refund_options', { p_booking_id: 'b-app' });
+    expect(screen.queryByText('Refund a player')).toBeNull();
+  });
+
+  it('shows the section on a confirmed app game the server lists players for', async () => {
+    mockRpc.mockImplementation(async () => ({ data: [eleni], error: null }));
+    await open(appRoster());
+    expect(await screen.findByText('Refund a player')).toBeTruthy();
+    expect(screen.getByText('€6.00 back · €1.00 to card · €5.00 to credit')).toBeTruthy();
+  });
+
+  it('shows it on a played booking not yet paid out', async () => {
+    mockRpc.mockImplementation(async () => ({ data: [eleni], error: null }));
+    await open(appRoster({ booking_day: '2026-11-15', collection_started: true, can_run_collection: false }));
+    expect(await screen.findByText('Refund a player')).toBeTruthy();
+    expect(screen.getByTestId('goodwill-refund-s2')).toBeTruthy();
+  });
+
+  it('never on a cancelled booking or a walk-in', async () => {
+    mockRpc.mockImplementation(async () => ({ data: [eleni], error: null }));
+    await open(appRoster({ status: 'cancelled' }));
+    await open(counterRoster(), actions(), walkIn());
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(screen.queryByText('Refund a player')).toBeNull();
   });
 });
