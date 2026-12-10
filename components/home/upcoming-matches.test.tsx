@@ -29,6 +29,11 @@ jest.mock('@/lib/use-my-bookings', () => ({ useMyBookings: () => ({ ...mockBooki
 jest.mock('@/lib/use-venues', () => ({ useVenues: () => ({ ...mockVenues, cities: [], reload: mockReloadVenues }) }));
 let mockProfile: HookState = { status: 'loading' };
 jest.mock('@/lib/use-profile', () => ({ useProfile: () => ({ ...mockProfile, reload: jest.fn() }) }));
+// P4b-HOME: which bookings are a confirmed La Rouleta (none unless a test says).
+let mockRouletaIds: string[] = [];
+jest.mock('@/lib/match/use-match-la-rouleta', () => ({
+  useBookingLaRouletaConfirmed: (id: string) => mockRouletaIds.includes(id),
+}));
 const mockCard = jest.fn();
 jest.mock('@/components/booking/next-game-card', () => {
   const actual = jest.requireActual<typeof import('@/components/booking/next-game-card')>('@/components/booking/next-game-card');
@@ -168,5 +173,29 @@ describe('Home "Upcoming matches": my own avatar (community polish)', () => {
     await render(<UpcomingMatches refreshSignal={0} />);
     expect(screen.getByTestId('home-upcoming-b1')).toBeTruthy();
     expect(mockCard.mock.calls.at(-1)?.[0].me).toBeNull();
+  });
+});
+
+describe('Home "Upcoming matches": a confirmed La Rouleta (P4b-HOME)', () => {
+  beforeEach(() => {
+    mockVenues = { status: 'ready', venues: [venue] };
+    mockBookings = { status: 'ready', bookings: [booking('b1'), booking('b2', '2026-11-15')] };
+    jest.mocked(router.push).mockClear();
+  });
+  afterEach(() => {
+    mockRouletaIds = [];
+  });
+
+  it('only its card shows "Games and table", which opens the La Rouleta page; the card still opens the booking', async () => {
+    mockRouletaIds = ['b2'];
+    await render(<UpcomingMatches refreshSignal={0} />);
+    const rows = screen.getAllByTestId('next-game-la-rouleta-row');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toHaveTextContent('Games and table');
+    await fireEvent.press(rows[0]);
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/la-rouleta-games', params: { bookingId: 'b2' } });
+    await fireEvent.press(screen.getByTestId('home-upcoming-b2'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/booking/[id]', params: { id: 'b2' } });
+    expect(router.push).toHaveBeenCalledTimes(2);
   });
 });
