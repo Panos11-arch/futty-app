@@ -3,11 +3,16 @@
 // then the staff's order, as the server sends them. Tap one to edit it, give
 // it a photo, move it, switch it off or delete it. Players see the items
 // that are on under "Food and drink" on the venue page.
+//
+// P3b: above the list, staff upload a photo of their menu and publish the
+// items read from it (MenuReadSection); each item has an Alcohol switch
+// (shown on the menu, never orderable in the app).
 import { useState } from 'react';
 import { View } from 'react-native';
 
 import { EmptyState, ListRow, SectionHeader } from '@/components/ui';
 import { MenuItemSheet } from '@/components/venue/menu-item-sheet';
+import { MenuReadSection } from '@/components/venue/menu-read-section';
 import { SetupFrame } from '@/components/venue/setup-parts';
 import { t, useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
@@ -31,6 +36,7 @@ import { offerWhen } from '@/lib/venue-page';
 function itemLine(item: MenuItem): string {
   const parts = [
     item.active ? null : t('venueSetup.menu.switchedOff'),
+    item.is_alcohol ? t('venueSetup.menuItem.alcohol') : null,
     item.price_cents !== null ? formatEuros(item.price_cents) : t('venueSetup.menu.noPrice'),
     item.is_post_match_offer
       ? item.offer_price_cents !== null
@@ -65,6 +71,7 @@ export function MenuView({ venueId }: { venueId: string }) {
         const groups = groupMenu(media.items);
         return (
           <>
+            <MenuReadSection venueId={venueId} onPublished={() => void write(Promise.resolve({ error: null }))} />
             <SectionHeader
               title={t('venueToday.dashboard.setup.food')}
               action={{ label: t('venueSetup.menu.addItem'), onPress: () => setEditing('new') }}

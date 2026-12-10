@@ -615,3 +615,32 @@ describe("VenuePageView: N3, the venue's rating (spec 05 section 17)", () => {
   });
 });
 
+// P3b: the Menu button, first of the round buttons, and the Book tab's
+// "Food and drinks for your game" card (the screen passes it only to a
+// player with a booking here today).
+describe('VenuePageView, the menu (P3b)', () => {
+  it('Menu comes first, before Directions, Website and Call', async () => {
+    const onMenu = jest.fn();
+    await render(<VenuePageView {...props(ready(full), { onMenu })} />);
+    const buttons = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel);
+    const round = buttons.filter((l) => ['Menu', 'Directions', 'Website', 'Call'].includes(l));
+    expect(round).toEqual(['Menu', 'Directions', 'Website', 'Call']);
+    await fireEvent.press(screen.getByRole('button', { name: 'Menu' }));
+    expect(onMenu).toHaveBeenCalledTimes(1);
+  });
+
+  it('no Menu when the screen gives none', async () => {
+    await render(<VenuePageView {...props(ready(full))} />);
+    expect(screen.queryByRole('button', { name: 'Menu' })).toBeNull();
+  });
+
+  it('the Book tab shows the card it is given, above the times', async () => {
+    const p = props(ready(full), { tab: 'book' });
+    const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
+    p.book = { ...p.book, orderCard: <Text testID="the-card">card</Text> };
+    await render(<VenuePageView {...p} />);
+    expect(screen.getByTestId('the-card')).toBeTruthy();
+    await render(<VenuePageView {...props(ready(full), { tab: 'book' })} />);
+    expect(screen.queryByTestId('the-card')).toBeNull();
+  });
+});

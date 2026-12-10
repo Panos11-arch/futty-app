@@ -5,9 +5,10 @@
 // floating-point number; the server decides whether they are allowed (above
 // €0, and an offer price below the price). A saved item can also get a
 // photo, move up or down in its category, be switched off, or be deleted.
+// P3b: the Alcohol switch: shown on the menu, never orderable in the app.
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 
 import { Button, Chip, SegmentedControl, Sheet, Text, TextField } from '@/components/ui';
 import { ChipRow, ConfirmStep, setupStyles, TimeChips } from '@/components/venue/setup-parts';
@@ -70,6 +71,7 @@ export function MenuItemSheet({
   const [from, setFrom] = useState(item?.available_from ?? DEFAULT_FROM);
   const [to, setTo] = useState(item?.available_to ?? DEFAULT_TO);
   const [tags, setTags] = useState((item?.dietary_tags ?? []).join(', '));
+  const [alcohol, setAlcohol] = useState(item?.is_alcohol ?? false);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -110,6 +112,7 @@ export function MenuItemSheet({
             .map((tag) => tag.trim())
             .filter(Boolean),
           active: item?.active ?? true,
+          isAlcohol: alcohol,
         }),
       true,
     );
@@ -149,6 +152,21 @@ export function MenuItemSheet({
           onChangeText={setPriceText}
           keyboardType="decimal-pad"
         />
+
+        <View style={styles.switchRow}>
+          <View style={styles.grow}>
+            <Text variant="callout">{t('venueSetup.menuItem.alcohol')}</Text>
+            <Text variant="caption" tone="inkMuted">
+              {t('venueSetup.menuItem.alcoholHelper')}
+            </Text>
+          </View>
+          <Switch
+            testID="item-alcohol"
+            accessibilityLabel={t('venueSetup.menuItem.alcohol')}
+            value={alcohol}
+            onValueChange={setAlcohol}
+          />
+        </View>
 
         <SegmentedControl
           accessibilityLabel={t('venueSetup.menuItem.offerOrNot')}
@@ -318,4 +336,6 @@ export function MenuItemSheet({
 const styles = StyleSheet.create({
   photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.card },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  grow: { flex: 1 },
 });
