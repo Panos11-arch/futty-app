@@ -53,7 +53,7 @@ describe('on a Greek phone', () => {
   });
 
   it('writes the server’s amounts the Greek way, never computing them', () => {
-    expect(shareText({ kind: 'per_player', amount_cents: 480 })).toBe(`4,80${NBSP}€ ανά παίκτη`);
+    expect(shareText({ kind: 'per_player', amount_cents: 480 })).toBe(`4,80${NBSP}€ ανά άτομο`);
     expect(shareText({ kind: 'losers_pay_hold', amount_cents: 960 })).toBe(`Δέσμευση 9,60${NBSP}€`);
     expect(shareText({ kind: 'captain_total', amount_cents: 123450 })).toBe(`1.234,50${NBSP}€`);
   });
