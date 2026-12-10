@@ -209,6 +209,8 @@ describe('booking errors in Greek', () => {
     expect(describeBookingErrorMessage('invalid_type')).toBe('Διάλεξε κλειστό ή ανοιχτό γήπεδο.');
     expect(describeBookingErrorMessage('invalid_choice')).toBe('Παίξε τον αγώνα ως κανονική κράτηση ή ακύρωσέ τον δωρεάν.');
     expect(EL['payments.afterPay.playerUsername']).toBe('Όνομα χρήστη');
+    // «Επί τόπου» is only the glossary's Walk-in (#461).
+    expect(EL['payments.share.cashAtVenue']).toBe('Πλήρωσε με μετρητά στο γήπεδο');
   });
 
   it('an unknown code is the general line', () => {

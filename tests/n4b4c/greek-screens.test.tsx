@@ -368,9 +368,9 @@ describe.each(CASES)('Paying in Greek, %s, %s', (scheme, _label, slider, phoneSc
     await show(<PayShareView {...payShareProps()} />, scheme, slider, phoneScale);
     expectGreek('Το μερίδιό σου στο γήπεδο', 'Χρέωση υπηρεσίας', 'Σύνολο');
     expect(englishLeft(NAMES)).toEqual([]);
-    const cash = screen.queryByText('Πλήρωσε το γήπεδο με μετρητά επί τόπου');
+    const cash = screen.queryByText('Πλήρωσε με μετρητά στο γήπεδο');
     if (cash) {
-      expectNotCut('Πλήρωσε το γήπεδο με μετρητά επί τόπου');
+      expectNotCut('Πλήρωσε με μετρητά στο γήπεδο');
       await fireEvent.press(cash);
       expectGreek('Με κάρτα τώρα');
       expect(englishLeft(NAMES)).toEqual([]);
