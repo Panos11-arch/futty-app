@@ -46,7 +46,7 @@ jobs:
       PGDATABASE: postgres
     steps:
       - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.0.0
       # Starts Supabase's Postgres and applies supabase/migrations + seed.sql.
