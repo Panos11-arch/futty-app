@@ -1264,7 +1264,99 @@ export const FIXTURES: Fixture[] = [
   ...n4c1d(),
   // ---- N4c-1e: money ----
   ...n4c1e(),
+  // ---- N4c-1e2: no_opponent and booking_switched ----
+  ...n4c1e2(),
 ];
+
+// N4c-1e2: no_opponent (yet, any_more; each play clause) and booking_switched
+// (removed, stays_refund, stays; each pitch, bench, money and outcome clause
+// they use). The switch head's day is 'Dy DD Mon' (_padday): "Sat 05 Dec" /
+// «Σάβ 5 Δεκ».
+function n4c1e2(): Fixture[] {
+  const label = { venue: 'Kato Arena', game_fullday: '2026-12-05', time: '20:00' };
+  const EN = 'Kato Arena on Saturday 05 Dec at 20:00';
+  const EL = 'στο Kato Arena, Σάββατο 5 Δεκ στις 20:00';
+  const eur = (s: string) => `${s}${NBSP}€`;
+  const fixture = (
+    name: string,
+    type: string,
+    data: Record<string, unknown>,
+    en: { title: string; body: string },
+    el: { title: string; body: string },
+  ): Fixture => ({ name, type, title: en.title, body: en.body, data: { words: 'values', ...data }, en, el });
+  const CHOOSE_EN = "or cancel free and everyone gets their money back. If you don't choose by 6 hours before kickoff, it's cancelled free.";
+  const CHOOSE_EL = 'ή ακύρωσέ τον δωρεάν και όλοι παίρνουν πίσω τα χρήματά τους. Αν δεν επιλέξεις έως 6 ώρες πριν από την έναρξη, ακυρώνεται δωρεάν.';
+  const head = { name: 'Maria', game_padday: '2026-12-05', time: '20:00', pitch_clause: null, bench_clause: null };
+  const five = { ...head, per_side: 5, pitch_clause: 'on_pitch', pitch_name: 'Pitch 1' };
+  const switched = (perSide: number, creditCents: number, removed: boolean | null) =>
+    ({ bookingId: 'b1', playersPerSide: perSide, creditCents, removed });
+  const HEAD_EN = 'Maria switched your game on Sat 05 Dec at 20:00 to 5 v 5 on Pitch 1';
+  const HEAD_EL = 'Maria άλλαξε τον αγώνα σου, Σάβ 5 Δεκ στις 20:00, σε 5x5 στο Pitch 1';
+  const NOW_EN = 'Now 5 v 5';
+  const NOW_EL = 'Τώρα 5x5';
+  return [
+    fixture('no_opponent, yet, pay_more', 'no_opponent',
+      { bookingId: 'b1', variant: 'yet', play_clause: 'pay_more', amount_cents: 2225, cutoff_minutes: 360, ...label },
+      { title: 'No opponent yet', body: `Nobody has taken on your game at ${EN}. Pay the whole pitch and play for €22.25 more, ${CHOOSE_EN}` },
+      { title: 'Δεν υπάρχει ακόμα αντίπαλη ομάδα', body: `Καμία ομάδα δεν έχει αναλάβει ακόμα τον αγώνα σου ${EL}. Πλήρωσε όλο το γήπεδο και παίξε με ${eur('22,25')} επιπλέον ${CHOOSE_EL}` }),
+    fixture('no_opponent, any_more, losers_pay_all', 'no_opponent',
+      { bookingId: 'b1', teamId: 't1', variant: 'any_more', name: 'Maria', play_clause: 'losers_pay_all', taken_cents: 4450, cutoff_minutes: 360, ...label },
+      { title: 'No opponent any more', body: `Maria cancelled their side of ${EN}. Play it as a whole pitch (your €44.50 hold is the payment), ${CHOOSE_EN}` },
+      { title: 'Δεν υπάρχει πια αντίπαλη ομάδα', body: `Maria απέσυρε την ομάδα από τον αγώνα ${EL}. Παίξε τον σε όλο το γήπεδο (η δέσμευση ${eur('44,50')} στην κάρτα σου είναι η πληρωμή) ${CHOOSE_EL}` }),
+    fixture('no_opponent, yet, losers_each', 'no_opponent',
+      { bookingId: 'b1', variant: 'yet', play_clause: 'losers_each', player_cents: 445, guarantee_cents: 4000, cutoff_minutes: 360, ...label },
+      { title: 'No opponent yet', body: `Nobody has taken on your game at ${EN}. Play it as a whole pitch (each player pays €4.45 from his hold, and your €40.00 guarantee covers unpaid spots), ${CHOOSE_EN}` },
+      { title: 'Δεν υπάρχει ακόμα αντίπαλη ομάδα', body: `Καμία ομάδα δεν έχει αναλάβει ακόμα τον αγώνα σου ${EL}. Παίξε τον σε όλο το γήπεδο (κάθε άτομο πληρώνει ${eur('4,45')} από τη δέσμευση στην κάρτα του/της και η εγγύηση ${eur('40,00')} στην κάρτα σου καλύπτει τις απλήρωτες θέσεις) ${CHOOSE_EL}` }),
+    fixture('booking_switched, removed, refund_card', 'booking_switched',
+      { ...switched(5, 0, true), variant: 'removed', outcome_clause: 'refund_card', back_cents: 759, card_cents: 759, credit_cents: 0, cash_cents: 0, venue: 'Kato Arena', ...five },
+      { title: NOW_EN, body: `${HEAD_EN} and took you off it. You get €7.59 back to your card.` },
+      { title: NOW_EL, body: `${HEAD_EL} και σε αφαίρεσε από αυτόν. Παίρνεις πίσω ${eur('7,59')} στην κάρτα σου.` }),
+    fixture('booking_switched, removed, released_cash', 'booking_switched',
+      { ...switched(5, 0, true), variant: 'removed', outcome_clause: 'released_cash', back_cents: 759, card_cents: 759, credit_cents: 0, cash_cents: 200, venue: 'Kato Arena', ...five },
+      { title: NOW_EN, body: `${HEAD_EN} and took you off it. Your payment hold was released, so you won't be charged. Kato Arena hands back €2.00 in cash.` },
+      { title: NOW_EL, body: `${HEAD_EL} και σε αφαίρεσε από αυτόν. Η δέσμευση στην κάρτα σου αποδεσμεύτηκε, οπότε δεν θα χρεωθείς. Το γήπεδο Kato Arena σου επιστρέφει ${eur('2,00')} σε μετρητά.` }),
+    fixture('booking_switched, removed, not_charged', 'booking_switched',
+      { ...switched(5, 0, true), variant: 'removed', outcome_clause: 'not_charged', back_cents: 0, card_cents: 0, credit_cents: 0, cash_cents: 0, venue: 'Kato Arena', ...five },
+      { title: NOW_EN, body: `${HEAD_EN} and took you off it. You weren't charged.` },
+      { title: NOW_EL, body: `${HEAD_EL} και σε αφαίρεσε από αυτόν. Δεν χρεώθηκες.` }),
+    fixture('booking_switched, stays_refund, bench, card credit cash', 'booking_switched',
+      { ...switched(5, 300, null), variant: 'stays_refund', outcome_clause: 'refund_card_credit_cash', back_cents: 150, card_cents: 100, credit_cents: 50, cash_cents: 150, venue: 'Kato Arena', ...five, bench_clause: 'bench' },
+      { title: NOW_EN, body: `${HEAD_EN}. You're on the bench and pay an equal share. You get €1.50 back: €1.00 to your card and €0.50 to your credit at Kato Arena. Kato Arena hands back €1.50 in cash.` },
+      { title: NOW_EL, body: `${HEAD_EL}. Είσαι στον πάγκο και πληρώνεις ίσο μερίδιο. Παίρνεις πίσω ${eur('1,50')}: ${eur('1,00')} στην κάρτα σου και ${eur('0,50')} στην πίστωσή σου στο Kato Arena. Το γήπεδο Kato Arena σου επιστρέφει ${eur('1,50')} σε μετρητά.` }),
+    fixture('booking_switched, stays_refund, card', 'booking_switched',
+      { ...switched(5, 114, null), variant: 'stays_refund', outcome_clause: 'refund_card', back_cents: 114, card_cents: 114, credit_cents: 0, cash_cents: 0, venue: 'Kato Arena', ...five },
+      { title: NOW_EN, body: `${HEAD_EN}. You get €1.14 back to your card.` },
+      { title: NOW_EL, body: `${HEAD_EL}. Παίρνεις πίσω ${eur('1,14')} στην κάρτα σου.` }),
+    fixture('booking_switched, stays, credit (6 v 6)', 'booking_switched',
+      { ...switched(6, 100, null), variant: 'stays', ...head, per_side: 6, money_clause: 'credit', amount_cents: 100, venue: 'Kato Arena' },
+      { title: 'Now 6 v 6', body: 'Maria switched your game on Sat 05 Dec at 20:00 to 6 v 6. You get €1.00 credit at Kato Arena.' },
+      { title: 'Τώρα 6x6', body: `Maria άλλαξε τον αγώνα σου, Σάβ 5 Δεκ στις 20:00, σε 6x6. Παίρνεις πίστωση ${eur('1,00')} στο Kato Arena.` }),
+    fixture('booking_switched, stays, credit_when_taken', 'booking_switched',
+      { ...switched(6, 100, null), variant: 'stays', ...head, per_side: 6, money_clause: 'credit_when_taken', amount_cents: 100, venue: 'Kato Arena' },
+      { title: 'Now 6 v 6', body: 'Maria switched your game on Sat 05 Dec at 20:00 to 6 v 6. You get €1.00 credit at Kato Arena when your payment is taken.' },
+      { title: 'Τώρα 6x6', body: `Maria άλλαξε τον αγώνα σου, Σάβ 5 Δεκ στις 20:00, σε 6x6. Παίρνεις πίστωση ${eur('1,00')} στο Kato Arena όταν χρεωθεί η πληρωμή σου.` }),
+    fixture('booking_switched, stays, back_when_taken', 'booking_switched',
+      { ...switched(5, 114, null), variant: 'stays', money_clause: 'back_when_taken', amount_cents: 114, ...five },
+      { title: NOW_EN, body: `${HEAD_EN}. You get €1.14 back to your card when your payment is taken.` },
+      { title: NOW_EL, body: `${HEAD_EL}. Παίρνεις πίσω ${eur('1,14')} στην κάρτα σου όταν χρεωθεί η πληρωμή σου.` }),
+    fixture('booking_switched, stays, pay_more (5 v 5)', 'booking_switched',
+      { ...switched(5, 0, null), variant: 'stays', ...head, per_side: 5, money_clause: 'pay_more', amount_cents: 100 },
+      { title: NOW_EN, body: "Maria switched your game on Sat 05 Dec at 20:00 to 5 v 5. You'll pay €1.00 more after the match." },
+      { title: NOW_EL, body: `Maria άλλαξε τον αγώνα σου, Σάβ 5 Δεκ στις 20:00, σε 5x5. Θα πληρώσεις ${eur('1,00')} επιπλέον μετά τον αγώνα.` }),
+    fixture('booking_switched, stays, bench_pay_all, paid_in_full', 'booking_switched',
+      { ...switched(5, 0, null), variant: 'stays', money_clause: 'paid_in_full', ...five, bench_clause: 'bench_pay_all' },
+      { title: NOW_EN, body: `${HEAD_EN}. You're on the bench. The booking is paid in full, so no money changes.` },
+      { title: NOW_EL, body: `${HEAD_EL}. Είσαι στον πάγκο. Η κράτηση έχει πληρωθεί ολόκληρη, οπότε δεν αλλάζει κανένα ποσό.` }),
+    fixture('booking_switched, stays, cash_now', 'booking_switched',
+      { ...switched(5, 0, null), variant: 'stays', ...head, per_side: 5, money_clause: 'cash_now', amount_cents: 500 },
+      { title: NOW_EN, body: 'Maria switched your game on Sat 05 Dec at 20:00 to 5 v 5. You now pay €5.00 in cash at the venue.' },
+      { title: NOW_EL, body: `Maria άλλαξε τον αγώνα σου, Σάβ 5 Δεκ στις 20:00, σε 5x5. Τώρα πληρώνεις ${eur('5,00')} σε μετρητά στο γήπεδο.` }),
+    fixture('booking_switched, stays, no money', 'booking_switched',
+      { ...switched(5, 0, null), variant: 'stays', money_clause: null, ...five },
+      { title: NOW_EN, body: `${HEAD_EN}.` },
+      { title: NOW_EL, body: `${HEAD_EL}.` }),
+  ];
+}
 
 // N4c-1e: the fixtures for its 17 money types, every variant and clause code.
 // Amounts are cents ("€6.45" / "6,45 €"); the label is N4c-1d's.

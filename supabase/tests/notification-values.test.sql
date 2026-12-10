@@ -16,9 +16,8 @@
 --   6. The converted types are not WhatsApp types, except N4c-1c's three
 --      match reminders (WhatsApp sends their stored English: decision 3);
 --      no function other than the converted writers (five here, 18 more in
---      N4c-1b, 21 in N4c-1c, 21 in N4c-1d, two in P3a, 20 more in N4c-1e) puts
---      the "words": "values" marker in data. no_opponent and booking_switched
---      are left for N4c-1e2: their writers have no marker.
+--      N4c-1b, 21 in N4c-1c, 21 in N4c-1d, two in P3a, 20 more in N4c-1e, three
+--      more in N4c-1e2) puts the "words": "values" marker in data.
 -- The other three converted writers (match_score_rejected,
 -- booking_invite_declined, credit_released) are checked beside the English
 -- their own tests already pin: match-s13b-8-playtomic-levels,
@@ -350,7 +349,9 @@ declare
                               'guarantee_charged', 'booking_cancelled', 'cancellation_fee_failed', 'match_payment_due',
                               'gipedo_no_opponent', 'gipedo_settled', 'venue_condition_warning', 'no_opponent_reminder',
                               'cash_unpaid_prompt', 'short_game_warning', 'credit_refunded', 'credit_on_hold',
-                              'credit_dispute_lost'];
+                              'credit_dispute_lost',
+                              -- N4c-1e2 (none is a WhatsApp type)
+                              'no_opponent', 'booking_switched'];
   -- N4c-1c: the converted WhatsApp types. Their template reads the stored
   -- title and body, which stay today's English (decision 3), so their
   -- WhatsApp messages are unchanged (match-whatsapp-2-sending checks them).
@@ -398,7 +399,10 @@ declare
                             'release_share_credit_reservation_modes', 'share_payment_held_modes', 'share_card_saved',
                             'gipedo_no_opponent_due', 'gipedo_settlement_done', 'flag_conditions',
                             'booking_no_opponent_reminder_due', 'send_cash_prompts', 'send_short_game_warnings',
-                            'credit_purchase_refunded', 'credit_purchase_dispute_opened'];
+                            'credit_purchase_refunded', 'credit_purchase_dispute_opened',
+                            -- N4c-1e2 (booking_side_left is above; no_opponent_play and
+                            -- switch_notice give the values, their writers add the marker)
+                            'booking_no_opponent_due', 'switch_players_per_side', 'switch_half_seven_to_five'];
   -- The marker key itself, as jsonb_build_object or as a jsonb literal writes it:
   -- not the word "words" (cancellation_refund_words, rule_duration_words…).
   v_marker text := '''words''\s*,\s*''values''|"words"\s*:';
@@ -414,16 +418,9 @@ begin
           where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname <> all(v_writers)) = '{}',
     'only the converted writers put the marker in data';
   assert (select count(distinct p.proname) from pg_proc p join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 92,
+          where s.nspname = 'public' and p.prosrc ~ v_marker and p.proname = any(v_writers)) = 95,
     'and each of them does';
   assert exists (select 1 from pg_proc where proname = 'rule_duration_words'), 'a *_words helper exists and isn''t matched';
-  -- N4c-1d: the amount types left for N4c-1e have no marker yet.
-  assert (select coalesce(array_agg(p.proname::text order by p.proname), '{}') from pg_proc p
-          join pg_namespace s on s.oid = p.pronamespace
-          where s.nspname = 'public' and p.prosrc ~ v_marker
-            and p.proname in ('booking_no_opponent_due', 'switch_players_per_side', 'switch_half_seven_to_five',
-                              'switch_notice_body', 'no_opponent_play_words')) = '{}',
-    'no_opponent and booking_switched (amounts, N4c-1e2) have no marker';
 end $$;
 
 rollback;

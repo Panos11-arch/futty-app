@@ -16,6 +16,8 @@
 --      cash player in cash; a held share once it is taken; cancelling
 --      afterwards works from what is left (€4.95 back).
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Credit purchases are off by default (as in pay-c1-credit-refunds).
 update public.app_rules set credit_purchase_enabled = true;

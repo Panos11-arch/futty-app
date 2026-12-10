@@ -21,6 +21,8 @@
 -- Every case: the booking balances, Pitch 2 can be booked at once, Pitch 1
 -- can't, and both teams are told.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 

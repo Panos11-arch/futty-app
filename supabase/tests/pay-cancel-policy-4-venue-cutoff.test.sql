@@ -13,6 +13,8 @@
 --   5. no function reads app_rules' refund cutoff or €1 for a booking any
 --      more, except the timings Panos kept on 6 hours (7 December).
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 

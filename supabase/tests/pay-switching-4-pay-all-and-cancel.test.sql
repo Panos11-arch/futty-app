@@ -9,6 +9,8 @@
 --   100 credit stays; the player cancels in the middle window, 445 credit; the
 --   player cancels late, 500 counts toward the pitch price.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Written before P1a: its bookings keep the old cancellation policy.
 select tests.use_old_cancel_policy();

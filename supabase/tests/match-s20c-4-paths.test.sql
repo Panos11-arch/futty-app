@@ -8,6 +8,8 @@
 --   * One open offer per team: two bookings wanting the same team at once.
 --   * Side A leaving ends the search.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 update public.booking_v2_settings set half_pitch_enabled = true;
 

@@ -6,6 +6,8 @@
 -- players who haven't left; a named game one on each side; guests and venue
 -- players don't count; a match without a booking always has an opponent.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- A booking's pickup with the booker and p_others players, that ended an
 -- hour ago and waits for its result.

@@ -175,6 +175,12 @@ begin
     'and on Home';
   assert (select body from public.notifications where profile_id = s.booker and type = 'no_opponent'
           order by created_at desc limit 1) like '%your €44.50 hold is the payment%', 'the notification says so';
+  -- N4c-1e2: and carries the values its words are built from.
+  assert (select data - array['bookingId', 'venue', 'game_fullday', 'time'] from public.notifications
+          where profile_id = s.booker and type = 'no_opponent' order by created_at desc limit 1)
+         = jsonb_build_object('words', 'values', 'variant', 'yet', 'play_clause', 'losers_pay_all', 'taken_cents', 4450,
+                              'cutoff_minutes', public.rule_duration_minutes(public.rule_refund_cutoff())),
+    'N4c-1e2: the Losers pay hold''s values';
 
   perform tests.act_as(s.booker);
   r := public.booking_no_opponent_choice(s.booking, 'play_whole');
@@ -229,6 +235,12 @@ begin
   perform tests.act_as_postgres();
   assert ((d ->> 'taken_cents')::integer, (d ->> 'player_cents')::integer, (d ->> 'guarantee_cents')::integer) = (445, 445, 4000),
     format('12b: €4.45 each, a €40.00 guarantee (%s)', d);
+  -- N4c-1e2: the notice's values are the same amounts.
+  assert (select data - array['bookingId', 'venue', 'game_fullday', 'time'] from public.notifications
+          where profile_id = s.booker and type = 'no_opponent' order by created_at desc limit 1)
+         = jsonb_build_object('words', 'values', 'variant', 'yet', 'play_clause', 'losers_each', 'player_cents', 445,
+                              'guarantee_cents', 4000, 'cutoff_minutes', public.rule_duration_minutes(public.rule_refund_cutoff())),
+    'N4c-1e2: each player''s €4.45 and the €40.00 guarantee';
   assert (select (losers_pay, booking_kind, payment_mode) from public.venue_bookings where id = s.booking)
          = (false, 'whole'::text, 'each_pays_responsible'::text), 'an ordinary whole-pitch booking, paid for myself';
   t := tests.lp_sum(s.booking, 'play_whole');

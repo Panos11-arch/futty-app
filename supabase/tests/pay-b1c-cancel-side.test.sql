@@ -12,6 +12,8 @@
 --     5 v 5) is kept and the rest becomes credit at the venue.
 -- €40.00 5-a-side pitch: a side paying for everyone pays €22.25.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- Written before P1a: its bookings keep the old cancellation policy.
 select tests.use_old_cancel_policy();

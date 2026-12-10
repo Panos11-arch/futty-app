@@ -7,6 +7,8 @@
 --   first; an unticked cash player owes less instead; a ticked one, and a
 --   Premium player, get the credit too; the booker carries leftover cents.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- €60, ten players at 680: 100 credit each, 12 spots, everyone told.
 do $$

@@ -16,6 +16,8 @@
 -- pay-slot-notice-date, match-s20c-3-offers, match-s20c-9-followups-2,
 -- pay-saved-searches-1-matching, pay-gipedo-2-opposition).
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- A user booking at the venue on p_day at p_start, booked by p_by (no shares:
 -- the booker is its only player).

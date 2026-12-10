@@ -6,6 +6,8 @@
 -- top-up takes the normal path: the booker's hold in responsible mode, the
 -- player's debt in just my spot.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- €60 6 v 6, ten players, one paying 500 in cash, ticked; switched to 5 v 5:
 -- the ticked cash player pays a 100 top-up, like the card players.

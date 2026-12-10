@@ -7,6 +7,8 @@
 --   players join becomes €6.45 each, through the normal top-up", so each
 --   player who got 100 credit owes 100 back.
 begin;
+-- N4c-1e2: each money notice written here rebuilds word for word from the app's words (helpers.sql).
+select tests.words_guard();
 
 -- €60 6 v 6, ten players at 545, switched to 5 v 5: a 100 top-up each.
 do $$

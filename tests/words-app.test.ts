@@ -273,6 +273,28 @@ const KEPT: Record<string, string> = {
     'N4c-1e, credit_purchase_dispute_opened (server sentence)',
   "x of your credit at x was removed after your bank's decision.":
     'N4c-1e, credit_purchase_dispute_closed (server sentence)',
+  // N4c-1e2: no_opponent's and booking_switched's own sentences, kept word for
+  // word in the push words (a clause that follows a sentence starts with its space).
+  "Nobody has taken on your game at x on x at x. x, or cancel free and everyone gets their money back. If you don't choose by x before kickoff, it's cancelled free.":
+    'N4c-1e2, booking_no_opponent_due (server sentence)',
+  "x cancelled their side of x on x at x. x, or cancel free and everyone gets their money back. If you don't choose by x before kickoff, it's cancelled free.":
+    'N4c-1e2, booking_side_left (server sentence)',
+  'Play it as a whole pitch (your x hold is the payment)':
+    'N4c-1e2, no_opponent_play_words (server sentence)',
+  'Play it as a whole pitch (each player pays x from his hold, and your x guarantee covers unpaid spots)':
+    'N4c-1e2, no_opponent_play_words (server sentence)',
+  'x switched your game on x at x to x v xx and took you off it. x':
+    'N4c-1e2, switch_notice_body (server sentence)',
+  'x switched your game on x at x to x v xx.x x':
+    'N4c-1e2, switch_notice_body (server sentence)',
+  'x switched your game on x at x to x v xx.xx':
+    'N4c-1e2, switch_notice_body (server sentence)',
+  ' You get x back to your card when your payment is taken.':
+    'N4c-1e2, switch_notice_body (server sentence)',
+  ' You get x credit at x when your payment is taken.':
+    'N4c-1e2, switch_notice_body (server sentence)',
+  "Your payment hold was released, so you won't be charged. x hands back x in cash.":
+    'N4c-1e2, switch_notice_body / cancellation_refund_words (server sentence)',
   // R6: Your payments' info card for a short game, spec 13's own sentence.
   'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.':
     'spec 13, short games',
