@@ -61,7 +61,7 @@
     "expo-updates": "~55.0.26",
     "expo-web-browser": "~55.0.18",
     "expo-widgets": "~55.0.20",
-    "i18next": "^27.2.2",
+    "i18next": "^27.2.11",
     "intl-pluralrules": "^2.0.1",
     "react": "19.2.0",
     "react-dom": "19.2.0",
