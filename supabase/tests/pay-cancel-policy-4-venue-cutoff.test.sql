@@ -209,7 +209,8 @@ begin
   where n.nspname = 'public' and p.prosrc like '%rule_refund_cutoff()%';
   assert v_cutoff = array[
     'booking_no_opponent_auto_cancel_due', 'booking_no_opponent_choice', 'booking_no_opponent_due',
-    'booking_no_opponent_quote', 'booking_no_opponent_reminder_due', 'booking_switch_info', 'gipedo_auto_cancel_due',
+    'booking_no_opponent_quote', 'booking_no_opponent_reminder_due', 'booking_side_left', 'booking_switch_info',
+    'booking_v2_detail', 'gipedo_auto_cancel_due',
     'gipedo_no_opponent_choice', 'gipedo_no_opponent_due', 'my_no_opponent_choices', 'plan_other_half_payment',
     'send_short_game_warnings', 'switch_refusal'],
     format('only the timings kept on 6 hours read the global cutoff, got %s', v_cutoff);
