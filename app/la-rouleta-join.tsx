@@ -25,6 +25,7 @@ import {
   type Joined,
 } from '@/lib/la-rouleta-join';
 import { useMyTeams } from '@/lib/use-my-teams';
+import { useRules } from '@/lib/use-rules';
 
 type Params = { bookingId: string };
 
@@ -37,6 +38,8 @@ export default function LaRouletaJoinScreen() {
   const load = useCallback(() => fetchJoinPage(bookingId), [bookingId]);
   const { state, reload } = useLoad(bookingId || null, load);
   const myTeams = useMyTeams();
+  // LR-FIX: loads the rules the hold line reads (rouleta_hold_lead_days).
+  useRules();
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
   // Joined once: a retry (the sheet closed, a card declined) saves the card
   // for the same share.
@@ -44,10 +47,18 @@ export default function LaRouletaJoinScreen() {
 
   const role = useMemo(() => {
     if (state.status !== 'ready') return null;
-    // A failed teams read shows the page as for someone with no team.
-    if (myTeams.status === 'loading') return null;
-    return joinRole(state.data.detail, user?.id ?? null, myTeams.status === 'ready' ? myTeams.teams : []);
+    if (myTeams.status !== 'ready') return null;
+    return joinRole(state.data.detail, user?.id ?? null, myTeams.teams);
   }, [state, myTeams, user]);
+
+  // LR-FIX: a failed teams read is an error with Try again (which reads the
+  // teams again), never the "no team" line. A failed page read wins.
+  const teamsFailed = state.status === 'ready' && myTeams.status === 'error';
+  const viewState = !bookingId
+    ? { status: 'error' as const, message: t('laRouleta.errors.generic') }
+    : teamsFailed
+      ? { status: 'error' as const, message: t('leagues.join.loadTeams') }
+      : state;
 
   async function onJoin(choice: JoinChoice): Promise<JoinRefusal> {
     if (!joined.current) {
@@ -78,10 +89,10 @@ export default function LaRouletaJoinScreen() {
     <>
       <Stack.Screen options={{ title: t('laRouleta.title') }} />
       <LaRouletaJoinView
-        state={bookingId ? state : { status: 'error', message: t('laRouleta.errors.generic') }}
+        state={viewState}
         role={role}
         onRetry={() => {
-          void reload();
+          if (!teamsFailed) void reload();
           void myTeams.reload();
         }}
         onJoin={onJoin}

@@ -22,6 +22,7 @@ import {
   makeLaRouletaPublic,
   type Booked,
 } from '@/lib/la-rouleta';
+import { useRules } from '@/lib/use-rules';
 
 type Params = { venueId: string; day: string; start: string; format: string };
 
@@ -34,6 +35,8 @@ export default function LaRouletaScreen() {
   const load = useCallback(() => fetchLaRouletaQuote(venueId, day, start, format), [venueId, day, start, format]);
   const { state, reload } = useLoad(key, load);
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
+  // LR-FIX: loads the rules the hold line reads (rouleta_hold_lead_days).
+  useRules();
   // Booked once: a retry (the sheet closed, a card declined) saves the card
   // for the same booking.
   const booked = useRef<Booked | null>(null);

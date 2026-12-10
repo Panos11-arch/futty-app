@@ -5,6 +5,7 @@ import { LaRouletaView, type LaRouletaViewProps } from '@/components/booking/la-
 import { loadWithFile } from '@/components/ui/test-utils';
 import { i18n } from '@/lib/i18n';
 import type { LaRouletaQuote } from '@/lib/la-rouleta';
+import { CHANGED_RULES, primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 
 // The invite sheet is a Modal: load it with the file, not in the first test.
 loadWithFile(Modal, LaRouletaView);
@@ -59,6 +60,7 @@ function props(overrides: Partial<LaRouletaViewProps> = {}): LaRouletaViewProps 
 }
 
 afterEach(async () => {
+  primeRules(null);
   await i18n.changeLanguage('en');
 });
 
@@ -139,6 +141,21 @@ describe('LaRouletaView', () => {
     expect(screen.getByText('12,00 € ανά άτομο')).toBeTruthy();
     expect(screen.getByText(/Η ομάδα σου πληρώνει 60,00\s€ για το La Rouleta/)).toBeTruthy();
     expect(screen.getByText('Συνέχεια')).toBeTruthy();
+  });
+
+  // LR-FIX: the hold line is app_rules.rouleta_hold_lead_days, not a fixed 7.
+  it('the hold line follows the rules: 7 days, then 3 days, and no number before they load', async () => {
+    primeRules(SPEC_RULES);
+    await render(<LaRouletaView {...props()} />);
+    expect(screen.getByText('Your card is saved now, held 7 days before kickoff.')).toBeTruthy();
+    await screen.unmount();
+    primeRules(CHANGED_RULES);
+    await render(<LaRouletaView {...props()} />);
+    expect(screen.getByText('Your card is saved now, held 3 days before kickoff.')).toBeTruthy();
+    await screen.unmount();
+    primeRules(null);
+    await render(<LaRouletaView {...props()} />);
+    expect(screen.getByText('Your card is saved now, held before kickoff.')).toBeTruthy();
   });
 
   it('loading and a load error with Try again', async () => {
