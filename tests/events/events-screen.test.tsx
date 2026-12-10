@@ -2,6 +2,8 @@
 // Format, Day and Type; cards with date | time, name, Tournament, format,
 // teams "9/16", venue and "€12 per player", all from the server. A card opens
 // the tournament page. Loading, empty, error and pull to refresh.
+// La Rouleta (10 December): the public La Rouletas from la_rouleta_open_list
+// are mixed in by date, found by the Type filter, and open the join page.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
@@ -25,6 +27,24 @@ jest.mock('@/lib/match/tournament-api', () => ({
   ...jest.requireActual('@/lib/match/tournament-api'),
   listTournaments: () => mockList(),
 }));
+const mockRouletas = jest.fn();
+jest.mock('@/lib/events', () => ({
+  ...jest.requireActual('@/lib/events'),
+  listOpenLaRouletas: () => mockRouletas(),
+}));
+
+const rouleta = (over: Record<string, unknown> = {}) => ({
+  booking_id: 'r1',
+  venue_id: 'v9',
+  venue_name: 'Olympia Pitches',
+  day: '2026-12-19',
+  start_time: '18:00:00',
+  format: '5-a-side',
+  team_cents: 6000,
+  teams: 2,
+  signups_close_at: '2026-12-18T16:00:00Z',
+  ...over,
+});
 
 const header = (over: Partial<TournamentHeader & { firstKickoffAt: string | null }> = {}) => ({
   id: 't1',
@@ -52,6 +72,8 @@ beforeEach(() => {
   jest.mocked(router.push).mockClear();
   mockList.mockReset();
   mockList.mockResolvedValue({ tournaments: [header(), paphos], error: null });
+  mockRouletas.mockReset();
+  mockRouletas.mockResolvedValue({ rows: [], error: null });
 });
 
 async function openScreen() {
@@ -224,5 +246,103 @@ describe('Events', () => {
       await list.props.onRefresh();
     });
     expect(mockList).toHaveBeenCalledTimes(2);
+  });
+  describe('La Rouleta', () => {
+    beforeEach(() => {
+      jest.useFakeTimers({ now: new Date('2026-12-10T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
+      mockRouletas.mockResolvedValue({ rows: [rouleta()], error: null });
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it('a public La Rouleta: its facts, one per pill, mixed in by date', async () => {
+      await openScreen();
+      const card = await screen.findByTestId('events-card-r1');
+      expect(within(card).getByText('La Rouleta')).toBeTruthy();
+      expect(screen.getAllByTestId('events-fact-r1').map((p) => p.props.accessibilityLabel)).toEqual([
+        'Sat 19 Dec',
+        '18:00',
+        '5-a-side',
+        '2/4 teams',
+        'Olympia Pitches',
+        '€60.00 per team',
+        'Sign-ups close Fri 18 Dec, 18:00',
+      ]);
+      // 6 Dec (t1), 19 Dec (the La Rouleta), 20 Dec (t2).
+      const list = screen.getByTestId('events-list');
+      expect(list.props.data.map((e: { id: string }) => e.id)).toEqual(['t1', 'r1', 't2']);
+    });
+
+    it('Type: La Rouleta finds it and hides the tournaments; Tournament hides it', async () => {
+      await openScreen();
+      await screen.findByTestId('events-card-r1');
+      await fireEvent.press(screen.getByTestId('events-chip-type'));
+      await fireEvent.press(screen.getByTestId('events-type-la-rouleta'));
+      expect(screen.getByTestId('events-card-r1')).toBeTruthy();
+      expect(screen.queryByTestId('events-card-t1')).toBeNull();
+      const chip = screen.getByTestId('events-chip-type');
+      expect(chip).toHaveTextContent('La Rouleta');
+      expect(chip.props.accessibilityState).toEqual(expect.objectContaining({ selected: true }));
+      await fireEvent.press(chip);
+      await fireEvent.press(screen.getByTestId('events-type-tournament'));
+      expect(screen.queryByTestId('events-card-r1')).toBeNull();
+      expect(screen.getByTestId('events-card-t1')).toBeTruthy();
+    });
+
+    it('the card and Join open the La Rouleta join page', async () => {
+      await openScreen();
+      await fireEvent.press(await screen.findByTestId('events-card-r1'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/la-rouleta-join', params: { bookingId: 'r1' } });
+      jest.mocked(router.push).mockClear();
+      await fireEvent.press(screen.getByTestId('events-join-r1'));
+      expect(router.push).toHaveBeenCalledWith({ pathname: '/la-rouleta-join', params: { bookingId: 'r1' } });
+    });
+
+    it('a full one, or one whose sign-ups have closed, is not listed', async () => {
+      mockRouletas.mockResolvedValue({
+        rows: [rouleta({ booking_id: 'full', teams: 4 }), rouleta({ booking_id: 'closed', signups_close_at: '2026-12-10T09:00:00Z' })],
+        error: null,
+      });
+      await openScreen();
+      await screen.findByTestId('events-card-t1');
+      expect(screen.queryByTestId('events-card-full')).toBeNull();
+      expect(screen.queryByTestId('events-card-closed')).toBeNull();
+    });
+
+    it('search finds it by venue; the Day chip by its day', async () => {
+      await openScreen();
+      await screen.findByTestId('events-card-r1');
+      await fireEvent.changeText(screen.getByTestId('events-search'), 'olympia');
+      expect(screen.getByTestId('events-card-r1')).toBeTruthy();
+      expect(screen.queryByTestId('events-card-t1')).toBeNull();
+      await fireEvent.changeText(screen.getByTestId('events-search'), '');
+      await fireEvent.press(screen.getByTestId('events-chip-day'));
+      await fireEvent.press(screen.getByTestId('events-day-2026-12-19'));
+      expect(screen.getByTestId('events-card-r1')).toBeTruthy();
+      expect(screen.queryByTestId('events-card-t1')).toBeNull();
+    });
+
+    it('the La Rouleta list failing: the error line, and Try again loads both', async () => {
+      mockRouletas.mockResolvedValueOnce({ rows: [], error: 'offline' });
+      await openScreen();
+      expect(await screen.findByText('Couldn’t load events.')).toBeTruthy();
+      await act(async () => {
+        await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+      });
+      expect(await screen.findByTestId('events-card-r1')).toBeTruthy();
+    });
+
+    it('at 200% text: Join under the facts; no fact cut', async () => {
+      const { TestThemeProvider } = jest.requireActual<typeof import('@/lib/theme/theme-provider')>('@/lib/theme/theme-provider');
+      await render(
+        <TestThemeProvider settings={{ textScale: 2 }}>
+          <EventsScreen />
+        </TestThemeProvider>,
+      );
+      const below = await screen.findByTestId('events-below-r1');
+      expect(within(below).getByTestId('events-join-r1')).toBeTruthy();
+      for (const pill of screen.getAllByTestId('events-fact-r1')) expect(pill.props.accessibilityLabel).not.toMatch(/…/);
+    });
   });
 });

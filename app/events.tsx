@@ -5,8 +5,13 @@
 // Register team is while sign-up is open. Futty Redesign 2 (R4b): a card per
 // event with a trophy circle, its facts as grey pills (one fact each), and a
 // small "Join" pill while sign-up is open that opens the same page.
+//
+// La Rouleta (moved to Anghelo, 10 December): the public La Rouletas
+// (la_rouleta_open_list) are mixed in by date, with their own card facts
+// (lib/events laRouletaCard) and the Type filter's "La Rouleta". A La Rouleta
+// card and its Join open the La Rouleta join page.
 import { router, Stack } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 
 import { useTextScale } from '@/components/games/use-text-scale';
@@ -16,7 +21,19 @@ import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
-import { eventCard, eventRoute, type EventFilters, filterEvents, upcomingEvents } from '@/lib/events';
+import {
+  eventItemCard,
+  eventItemDay,
+  eventItemFormat,
+  eventItemRoute,
+  eventItems,
+  type EventCard,
+  type EventFilters,
+  type EventItem,
+  filterEventItems,
+  listOpenLaRouletas,
+} from '@/lib/events';
+import { useLoad } from '@/lib/booking-search';
 import { signUpLabel, tournamentStatusLabel, type TournamentHeader } from '@/lib/match/tournament-api';
 import { useTournaments } from '@/lib/match/use-tournament';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -30,10 +47,24 @@ type Open = 'format' | 'day' | 'type' | null;
 const NO_FILTERS: EventFilters = { query: '', format: null, day: null, type: null };
 
 /** The card's facts, one per pill: the day and the time are two ("Sun 6 Dec | 10:00"). */
-export function eventFacts(card: ReturnType<typeof eventCard>): string[] {
-  return [...card.when.split(' | '), card.type, card.format, card.teams, card.place, card.price].filter(
+export function eventFacts(card: EventCard): string[] {
+  // A La Rouleta's name is its type: the pill would only repeat the heading.
+  const type = card.type === card.name ? null : card.type;
+  return [...card.when.split(' | '), type, card.format, card.teams, card.place, card.price, card.deadline].filter(
     (f): f is string => !!f && !!f.trim(),
   );
+}
+
+/** Join shows on a tournament open for sign-up, and on every listed La Rouleta
+ *  (the server lists only those still taking teams). */
+function itemCanJoin(item: EventItem): boolean {
+  return item.kind === 'la_rouleta' || canJoin(item.tournament);
+}
+
+async function loadOpenLaRouletas() {
+  const { rows, error } = await listOpenLaRouletas();
+  if (error) throw new Error(error);
+  return rows;
 }
 
 /** Join shows only while the tournament says "Sign-up open" (its sign-up status, never a guess). */
@@ -51,18 +82,34 @@ export default function EventsScreen() {
   const { colors, maxFontSizeMultiplier } = useTheme();
   const { large } = useTextScale();
   const list = useTournaments();
+  const loadRouletas = useCallback(loadOpenLaRouletas, []);
+  const rouletas = useLoad('la-rouleta-open', loadRouletas, { keepOnReload: true });
   const [filters, setFilters] = useState<EventFilters>(NO_FILTERS);
   const [open, setOpen] = useState<Open>(null);
   const [refreshing, setRefreshing] = useState(false);
 
-  const all = useMemo(() => (list.status === 'ready' ? upcomingEvents(list.tournaments) : []), [list]);
-  const shown = useMemo(() => filterEvents(all, filters), [all, filters]);
-  const formats = useMemo(() => [...new Set(all.map((t) => t.format))].sort(), [all]);
-  const days = useMemo(() => [...new Set(all.flatMap((t) => (t.startDate ? [t.startDate] : [])))].sort(), [all]);
+  const status =
+    list.status === 'error' || rouletas.state.status === 'error'
+      ? 'error'
+      : list.status === 'loading' || rouletas.state.status === 'loading'
+        ? 'loading'
+        : 'ready';
+  const all = useMemo(
+    () =>
+      list.status === 'ready' && rouletas.state.status === 'ready' ? eventItems(list.tournaments, rouletas.state.data) : [],
+    [list, rouletas.state],
+  );
+  const shown = useMemo(() => filterEventItems(all, filters), [all, filters]);
+  const formats = useMemo(() => [...new Set(all.map(eventItemFormat))].sort(), [all]);
+  const days = useMemo(() => [...new Set(all.flatMap((e) => eventItemDay(e) ?? []))].sort(), [all]);
+
+  async function reloadAll() {
+    await Promise.all([list.reload(), rouletas.reload()]);
+  }
 
   async function refresh() {
     setRefreshing(true);
-    await list.reload();
+    await reloadAll();
     setRefreshing(false);
   }
 
@@ -72,19 +119,19 @@ export default function EventsScreen() {
   };
 
   let body;
-  if (list.status === 'loading') {
+  if (status === 'loading') {
     body = (
       <View testID="events-loading" style={styles.list}>
         <SkeletonBlock width="100%" height={space.xxl * 4} />
         <SkeletonBlock width="100%" height={space.xxl * 4} />
       </View>
     );
-  } else if (list.status === 'error') {
+  } else if (status === 'error') {
     body = (
       <EmptyState
         icon="exclamationmark.circle.fill"
         message={t('leagues.events.loadFailed')}
-        action={{ label: t('leagues.tryAgain'), onPress: () => void list.reload() }}
+        action={{ label: t('leagues.tryAgain'), onPress: () => void reloadAll() }}
       />
     );
   } else if (all.length === 0) {
@@ -100,7 +147,7 @@ export default function EventsScreen() {
       <FlatList
         testID="events-list"
         data={shown}
-        keyExtractor={(t) => t.id}
+        keyExtractor={(e) => `${e.kind}-${e.id}`}
         contentContainerStyle={styles.list}
         {...keyboardListProps}
         {...keyboardScrollProps}
@@ -114,9 +161,9 @@ export default function EventsScreen() {
           </View>
         }
         renderItem={({ item }) => {
-          const card = eventCard(item);
-          const open = () => router.push(eventRoute(card.id));
-          const join = canJoin(item) ? (
+          const card = eventItemCard(item);
+          const open = () => router.push(eventItemRoute(item));
+          const join = itemCanJoin(item) ? (
             <Button
               testID={`events-join-${card.id}`}
               label={t('leagues.events.join')}
@@ -134,7 +181,11 @@ export default function EventsScreen() {
                 <View style={styles.head}>
                   <View style={styles.icon}>
                     {/* Green only ever on night. */}
-                    <IconSymbol name="trophy.fill" size={ICON.small} color={colors.green} />
+                    <IconSymbol
+                      name={item.kind === 'la_rouleta' ? 'soccerball' : 'trophy.fill'}
+                      size={ICON.small}
+                      color={colors.green}
+                    />
                   </View>
                   <Text variant="headline" style={styles.flex}>
                     {keepLastWords(card.name)}
@@ -191,7 +242,13 @@ export default function EventsScreen() {
             />
             <Chip
               testID="events-chip-type"
-              label={t(filters.type ? 'leagues.events.tournament' : 'leagues.events.type')}
+              label={t(
+                filters.type === 'la_rouleta'
+                  ? 'laRouleta.title'
+                  : filters.type
+                    ? 'leagues.events.tournament'
+                    : 'leagues.events.type',
+              )}
               selected={filters.type !== null}
               onPress={() => setOpen('type')}
             />
@@ -215,6 +272,7 @@ export default function EventsScreen() {
       <Sheet visible={open === 'type'} onClose={() => setOpen(null)} title={t('leagues.events.type')}>
         <ListRow testID="events-type-any" title={t('leagues.events.anyType')} onPress={() => pick({ type: null })} />
         <ListRow testID="events-type-tournament" title={t('leagues.events.tournament')} onPress={() => pick({ type: 'tournament' })} />
+        <ListRow testID="events-type-la-rouleta" title={t('laRouleta.title')} onPress={() => pick({ type: 'la_rouleta' })} />
       </Sheet>
     </>
   );

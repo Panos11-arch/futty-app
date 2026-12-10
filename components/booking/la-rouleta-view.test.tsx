@@ -136,7 +136,7 @@ describe('LaRouletaView', () => {
     await i18n.changeLanguage('el');
     await render(<LaRouletaView {...props()} />);
     expect(screen.getByText('5x5')).toBeTruthy();
-    expect(screen.getByText('12,00 € ο καθένας')).toBeTruthy();
+    expect(screen.getByText('12,00 € ανά άτομο')).toBeTruthy();
     expect(screen.getByText(/Η ομάδα σου πληρώνει 60,00\s€ για το La Rouleta/)).toBeTruthy();
     expect(screen.getByText('Συνέχεια')).toBeTruthy();
   });
