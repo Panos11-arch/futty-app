@@ -202,9 +202,14 @@ export function sevenPlayerLine(info: SevenSwitchInfo, player: SevenSwitchPlayer
  *  server's booker_money, which can differ from everyone else's money. */
 function ownSentence(bookerMoney: SevenSwitchRow['booker_money'], bookerCents: number, who: 'you' | 'captain'): string {
   const own = formatEuros(bookerCents);
-  if (bookerMoney === 'refund') return t(`bookingSwitch.own.${who}Back`, { own });
-  if (bookerMoney === 'extra') return t(`bookingSwitch.own.${who}More`, { own });
-  return t(`bookingSwitch.own.${who}None`);
+  if (who === 'you') {
+    if (bookerMoney === 'refund') return t('bookingSwitch.own.youBack', { own });
+    if (bookerMoney === 'extra') return t('bookingSwitch.own.youMore', { own });
+    return t('bookingSwitch.own.youNone');
+  }
+  if (bookerMoney === 'refund') return t('bookingSwitch.own.captainBack', { own });
+  if (bookerMoney === 'extra') return t('bookingSwitch.own.captainMore', { own });
+  return t('bookingSwitch.own.captainNone');
 }
 
 /** The line, then the own sentence when it says something the line doesn't. */
