@@ -243,7 +243,7 @@ export function spotsText(card: Pick<MatchRow, 'kind' | 'players_in' | 'capacity
 /** "€6.80 per player", or B4's "Paid by the captain" when a joiner pays nothing. */
 export function priceText(cents: number | null): string | null {
   if (cents === null) return null;
-  return cents === 0 ? t('bookSearch.findMatch.paidByCaptain') : t('bookSearch.perPlayer', { price: formatEuros(cents) });
+  return cents === 0 ? t('bookSearch.findMatch.paidByCaptain') : t('ui.perPlayer', { price: formatEuros(cents) });
 }
 
 /** Who organises it: the posting team on an older opposition post, else the poster. */

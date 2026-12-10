@@ -5737,7 +5737,6 @@
       "from": "From",
       "to": "To"
     },
-    "perPlayer": "{price} per player",
     "fromPerPlayer": "from {price} per player",
     "favourite": {
       "save": "Save {name}",

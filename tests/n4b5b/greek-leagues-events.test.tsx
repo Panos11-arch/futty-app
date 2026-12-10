@@ -132,7 +132,7 @@ describe.each(CASES)('in Greek, %s, %s', (scheme, _label, slider, phoneScale) =>
 
   it('Events: cards, filters and Join', async () => {
     await show(<EventsScreen />, scheme, slider, phoneScale);
-    expectGreek(['Αναζήτηση διοργανώσεων', 'Αναζήτηση', 'Μορφή', 'Ημέρα', 'Τύπος', 'Τουρνουά', '5x5', `12${NBSP}€ ανά παίκτη`, 'Συμμετοχή', 'Έρχεται σύντομα']);
+    expectGreek(['Αναζήτηση διοργανώσεων', 'Αναζήτηση', 'Μορφή', 'Ημέρα', 'Τύπος', 'Τουρνουά', '5x5', `12${NBSP}€ ανά άτομο`, 'Συμμετοχή', 'Έρχεται σύντομα']);
     expect(words()).toContain('Συμμετοχή: Nuevo Campo Cup');
     expectNotCut('Nuevo Campo Cup');
     await fireEvent.press(screen.getByTestId('events-chip-format'));

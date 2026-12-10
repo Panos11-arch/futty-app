@@ -133,7 +133,7 @@ describe('every key a library builds from a list exists in both languages', () =
     const keys = [
       ...SKILL_LEVELS.map((level) => `bookSearch.skillLevels.${level}`),
       ...POSITIONS_NEEDED.map((position) => `push.codes.position.${position}`),
-      ...['5', '6', '7', '9', '11'].map((size) => `venueToday.formats.${size}`),
+      ...['5', '6', '7', '9', '11'].map((size) => `ui.formats.${size}`),
       ...['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((day) => `bookSearch.days.weekdays.${day}`),
     ];
     expect(keys.filter((key) => !(key in EN) || !(key in EL))).toEqual([]);
@@ -171,8 +171,17 @@ describe('refusals in Greek', () => {
     expect(describeInviteError(refusal('blocked'))).toBe(describeInviteError(refusal('age_pair_refused')));
   });
 
+  it('too late to cancel, and the lines Dimitris set on 10 December', () => {
+    expect(describeSquadError(refusal('too_late_to_cancel'))).toBe('Είναι πολύ κοντά στην έναρξη του αγώνα για να ακυρώσεις τώρα.');
+    expect(i18n.t('bookSearch.posts.them')).toBe('Αντίπαλη ομάδα');
+    expect(i18n.t('bookSearch.findMatch.findOpponent')).toBe('Βρες μου αντίπαλη ομάδα');
+    expect(i18n.t('bookSearch.join.captainPaid')).toBe('Ο/Η αρχηγός σου πλήρωσε για όλη την ομάδα: δεν έχεις κάτι να πληρώσεις.');
+    // ui.perPlayer is shared (Home, Events, a tournament's entry fee): «ανά άτομο», not the masculine «ανά παίκτη».
+    expect(i18n.t('ui.perPlayer', { price: '12 €' })).toBe('12 € ανά άτομο');
+  });
+
   it('a pay-by time is Cyprus time, 24-hour', () => {
-    expect(payByLine('2026-12-12T17:15:00Z')).toBe('Πλήρωσε έως τις 19:15, αλλιώς η θέση σου αποδεσμεύεται.');
+    expect(payByLine('2026-12-12T17:15:00Z')).toBe('Πλήρωσε έως τις 19:15, αλλιώς η θέση σου ελευθερώνεται.');
     expect(payByLine(null)).toBeNull();
   });
 
@@ -234,10 +243,10 @@ describe('Book a pitch in Greek', () => {
 describe('posts in Greek', () => {
   it('what a post needs, with no masculine line about a person', () => {
     expect(describePlayerPostNeed({ position_needed: 'Goalkeeper', level_needed: 'Gold' })).toBe(
-      'Ζητείται άτομο για τέρμα, επίπεδο Χρυσό ή ψηλότερα',
+      'Ζητείται άτομο για τέρμα, επίπεδο Χρυσό ή ανώτερο',
     );
     expect(describePlayerPostNeed({ position_needed: null, level_needed: 'Silver' })).toBe(
-      'Ζητείται άτομο για οποιαδήποτε θέση, επίπεδο Ασημένιο ή ψηλότερα',
+      'Ζητείται άτομο για οποιαδήποτε θέση, επίπεδο Ασημένιο ή ανώτερο',
     );
     expect(describePlayerPostNeed({ position_needed: 'Striker', level_needed: null })).toBe('Ζητείται άτομο για επίθεση');
     expect(describePlayerPostNeed({ position_needed: null, level_needed: null })).toBeNull();
@@ -251,7 +260,7 @@ describe('posts in Greek', () => {
       title: 'Pitch One: δεν δέχεται νέες κρατήσεις',
       body: 'Αυτός ο αγώνας κλείστηκε πριν από αυτό, οπότε γίνεται κανονικά και μπορείς να μπεις.',
     });
-    expect(SKILL_LEVELS.map(skillLevelLabel)).toEqual(['Αρχάριο', 'Χαλαρό', 'Μέτριο', 'Προχωρημένο', 'Ελίτ']);
+    expect(SKILL_LEVELS.map(skillLevelLabel)).toEqual(['Αρχάριο', 'Χαλαρό', 'Μεσαίο', 'Προχωρημένο', 'Ελίτ']);
     expect(XP_TIERS.map(tierLabel)).toEqual(['Χάλκινο', 'Ασημένιο', 'Χρυσό', 'Πλατινένιο']);
     expect(tierLabel('Mythic')).toBe('Mythic');
   });

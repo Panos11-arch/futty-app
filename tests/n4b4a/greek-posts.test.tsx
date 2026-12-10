@@ -129,17 +129,17 @@ describe.each(CASES)('the posts list in Greek, %s, %s', (scheme, _label, slider,
     await show(<SquadsScreen />, scheme, slider, phoneScale);
     await screen.findByText('Τιμή');
     expect(g.mockTitle).toBe('Αναρτήσεις');
-    for (const word of ['Χρειάζονται παίκτες', 'Χρειάζεται αντίπαλη ομάδα', '5x5', 'Μέτριο', 'Πότε', 'Χρειάζονται', 'Ελεύθερες θέσεις']) {
+    for (const word of ['Χρειάζονται παίκτες', 'Χρειάζεται αντίπαλη ομάδα', '5x5', 'Μεσαίο', 'Πότε', 'Χρειάζονται', 'Ελεύθερες θέσεις']) {
       expect(screen.getAllByText(word).length).toBeGreaterThan(0);
     }
-    expect(screen.getByText('«Ζητείται άτομο για τέρμα, επίπεδο Χρυσό ή ψηλότερα»')).toBeTruthy();
-    expect(screen.getByText(`6,80${NBSP}€ το άτομο`)).toBeTruthy();
+    expect(screen.getByText('«Ζητείται άτομο για τέρμα, επίπεδο Χρυσό ή ανώτερο»')).toBeTruthy();
+    expect(screen.getByText(`6,80${NBSP}€ ανά άτομο`)).toBeTruthy();
     expect(screen.getByText('Προσωπικό γηπέδου')).toBeTruthy();
     expect(screen.getByText('Χρυσό')).toBeTruthy();
     expect(screen.getByText('Μπες και πλήρωσε')).toBeTruthy();
     // Each fact pill reads its label and value together.
     expect(screen.getAllByLabelText(/^Πότε: /).length).toBeGreaterThan(0);
-    expectNotCut(`6,80${NBSP}€ το άτομο`);
+    expectNotCut(`6,80${NBSP}€ ανά άτομο`);
     expect(englishLeft(NAMES)).toEqual([]);
   });
 
@@ -153,7 +153,7 @@ describe.each(CASES)('the posts list in Greek, %s, %s', (scheme, _label, slider,
     await fireEvent.press(screen.getByText('Πρότεινε αγώνα'));
     const lines = [
       'Γήπεδο πάνω: πληρώνει η ομάδα που χάνει. Ισοπαλία, διαφωνία ή χωρίς αποτέλεσμα: 50/50.',
-      'Δεσμεύει την τιμή του γηπέδου μαζί με τη χρέωση. Δεν χρεώνεται τίποτα τώρα.',
+      'Δεσμεύεται η τιμή του γηπέδου μαζί με τη χρέωση υπηρεσίας. Δεν χρεώνεται τίποτα τώρα.',
       'Κάνε τη δέσμευση αμέσως, αλλιώς η πρόταση λήγει.',
     ];
     for (const line of lines) {
@@ -170,7 +170,7 @@ describe.each(CASES)('the posts list in Greek, %s, %s', (scheme, _label, slider,
     mockPosts = { status: 'ready', posts: [{ ...gipedoPost, payment_mode: 'split' }] };
     await show(<SquadsScreen />, scheme, slider, phoneScale);
     await fireEvent.press(await screen.findByText('Πρότεινε αγώνα'));
-    expect(screen.getByText('Μοιρασιά: κάθε ομάδα πληρώνει το μισό γήπεδο, όποιο κι αν είναι το αποτέλεσμα.')).toBeTruthy();
+    expect(screen.getByText('Μοιρασμένη πληρωμή: κάθε ομάδα πληρώνει το μισό γήπεδο, όποιο κι αν είναι το αποτέλεσμα.')).toBeTruthy();
     mockPosts = { status: 'ready', posts: [] };
     await show(<SquadsScreen />, scheme, slider, phoneScale);
     expect(await screen.findByText('Δεν υπάρχουν ανοιχτοί αγώνες')).toBeTruthy();
@@ -188,7 +188,7 @@ describe.each(CASES)('joining a post in Greek, %s, %s', (scheme, _label, slider,
     mockPosts = { status: 'ready', posts: [playersPost] };
     await show(<JoinSquadPostScreen />, scheme, slider, phoneScale);
     await screen.findByText('Το μερίδιό σου');
-    for (const word of ['Μέτριο', '2 ελεύθερες θέσεις', 'Γήπεδο', 'Χρέωση υπηρεσίας', 'Μπες και πλήρωσε']) {
+    for (const word of ['Μεσαίο', '2 ελεύθερες θέσεις', 'Γήπεδο', 'Χρέωση υπηρεσίας', 'Μπες και πλήρωσε']) {
       expect(screen.getAllByText(word).length).toBeGreaterThan(0);
     }
     expect(screen.getByText('Η κάρτα δεσμεύεται και χρεώνεται μόνο όταν επιβεβαιωθεί ότι ο αγώνας γέμισε.')).toBeTruthy();
