@@ -197,6 +197,26 @@ export function sevenPlayerLine(info: SevenSwitchInfo, player: SevenSwitchPlayer
   return t('bookingSwitch.seven.lineRemoveNothing');
 }
 
+/** Panos, 10 December: the booker's (or the other team's captain's) own
+ *  amount, as its own sentence after the line. Its direction is the
+ *  server's booker_money, which can differ from everyone else's money. */
+function ownSentence(bookerMoney: SevenSwitchRow['booker_money'], bookerCents: number, who: 'you' | 'captain'): string {
+  const own = formatEuros(bookerCents);
+  if (who === 'you') {
+    if (bookerMoney === 'refund') return t('bookingSwitch.own.youBack', { own });
+    if (bookerMoney === 'extra') return t('bookingSwitch.own.youMore', { own });
+    return t('bookingSwitch.own.youNone');
+  }
+  if (bookerMoney === 'refund') return t('bookingSwitch.own.captainBack', { own });
+  if (bookerMoney === 'extra') return t('bookingSwitch.own.captainMore', { own });
+  return t('bookingSwitch.own.captainNone');
+}
+
+/** The line, then the own sentence when it says something the line doesn't. */
+function withOwn(line: string, showOwn: boolean, row: Pick<SevenSwitchRow, 'booker_money' | 'booker_cents'>, who: 'you' | 'captain'): string {
+  return showOwn ? `${line} ${ownSentence(row.booker_money, row.booker_cents, who)}` : line;
+}
+
 /** The one money line, from the server's row for the players benched. */
 export function sevenMoneyLine(info: SevenSwitchInfo, choices: SwitchChoices, callerInGame: boolean): string {
   const row = moneyRowFor(info, choices);
@@ -208,15 +228,10 @@ export function sevenMoneyLine(info: SevenSwitchInfo, choices: SwitchChoices, ca
     if (row.booker_money === 'extra') return t('bookingSwitch.seven.moneyPayAllMore', { price, own });
     return t('bookingSwitch.seven.moneyPayAllNone', { price });
   }
-  const values = { players: row.players, price, each: formatEuros(row.each_cents), own };
+  const values = { players: row.players, price, each: formatEuros(row.each_cents) };
   const showOwn = callerInGame && (row.booker_cents !== row.each_cents || row.booker_money !== row.money);
-  if (row.money === 'refund') {
-    return t(showOwn ? 'bookingSwitch.seven.moneyRefundOwn' : 'bookingSwitch.seven.moneyRefund', values);
-  }
-  if (row.money === 'extra') {
-    return t(showOwn ? 'bookingSwitch.seven.moneyExtraOwn' : 'bookingSwitch.seven.moneyExtra', values);
-  }
-  return t('bookingSwitch.seven.moneyNone', values);
+  const key = row.money === 'refund' ? 'moneyRefund' : row.money === 'extra' ? 'moneyExtra' : 'moneyNone';
+  return withOwn(t(`bookingSwitch.seven.${key}`, values), showOwn, row, 'you');
 }
 
 /** P2b: the switching captain's team line, from the server's row for the
@@ -231,11 +246,10 @@ export function halfTeamLine(info: SevenSwitchInfo, choices: SwitchChoices): str
     if (row.booker_money === 'extra') return t('bookingSwitch.half.teamPayAllMore', { price, own });
     return t('bookingSwitch.half.teamPayAllNone', { price });
   }
-  const values = { players: row.players, price, each: formatEuros(row.each_cents), own };
+  const values = { players: row.players, price, each: formatEuros(row.each_cents) };
   const showOwn = row.booker_cents !== row.each_cents || row.booker_money !== row.money;
-  if (row.money === 'refund') return t(showOwn ? 'bookingSwitch.half.teamRefundOwn' : 'bookingSwitch.half.teamRefund', values);
-  if (row.money === 'extra') return t(showOwn ? 'bookingSwitch.half.teamExtraOwn' : 'bookingSwitch.half.teamExtra', values);
-  return t('bookingSwitch.half.teamNone', values);
+  const key = row.money === 'refund' ? 'teamRefund' : row.money === 'extra' ? 'teamExtra' : 'teamNone';
+  return withOwn(t(`bookingSwitch.half.${key}`, values), showOwn, row, 'you');
 }
 
 /** P2b: the other team's line, with the server's amounts. */
@@ -249,15 +263,10 @@ export function halfOtherLine(info: SevenSwitchInfo): string | null {
     if (other.booker_money === 'extra') return t('bookingSwitch.half.otherPayAllMore', { price, own });
     return t('bookingSwitch.half.otherPayAllNone', { price });
   }
-  const values = { players: other.players, price, each: formatEuros(other.each_cents), own };
+  const values = { players: other.players, price, each: formatEuros(other.each_cents) };
   const showOwn = other.booker_cents !== other.each_cents || other.booker_money !== other.money;
-  if (other.money === 'refund') {
-    return t(showOwn ? 'bookingSwitch.half.otherRefundOwn' : 'bookingSwitch.half.otherRefund', values);
-  }
-  if (other.money === 'extra') {
-    return t(showOwn ? 'bookingSwitch.half.otherExtraOwn' : 'bookingSwitch.half.otherExtra', values);
-  }
-  return t('bookingSwitch.half.otherNone', values);
+  const key = other.money === 'refund' ? 'otherRefund' : other.money === 'extra' ? 'otherExtra' : 'otherNone';
+  return withOwn(t(`bookingSwitch.half.${key}`, values), showOwn, other, 'captain');
 }
 
 /** The line above the button: the pitch the game keeps and the one freed,

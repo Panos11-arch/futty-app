@@ -278,7 +278,7 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'The venue refunded you', body: 'Kato Park refunded your spot: €6.00 back to your card.' },
     el: {
       title: 'Επιστροφή από το γήπεδο',
-      body: `Το Kato Park σου επέστρεψε τη θέση σου: 6,00${NBSP}€ επιστρέφονται στην κάρτα σου.`,
+      body: `Το Kato Park σου επέστρεψε τα χρήματα της θέσης σου: 6,00${NBSP}€ στην κάρτα σου.`,
     },
   },
   {
@@ -290,7 +290,7 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'The venue refunded you', body: 'Kato Park refunded your spot: €6.00 back to your credit.' },
     el: {
       title: 'Επιστροφή από το γήπεδο',
-      body: `Το Kato Park σου επέστρεψε τη θέση σου: 6,00${NBSP}€ επιστρέφονται στην πίστωσή σου.`,
+      body: `Το Kato Park σου επέστρεψε τα χρήματα της θέσης σου: 6,00${NBSP}€ στην πίστωσή σου.`,
     },
   },
   {
@@ -314,7 +314,7 @@ export const FIXTURES: Fixture[] = [
     en: { title: 'The venue refunded you', body: 'Kato Park refunded your spot: collect €6.00 in cash there.' },
     el: {
       title: 'Επιστροφή από το γήπεδο',
-      body: `Το Kato Park σου επέστρεψε τη θέση σου: παράλαβε 6,00${NBSP}€ σε μετρητά εκεί.`,
+      body: `Το Kato Park σου επιστρέφει τα χρήματα της θέσης σου: παράλαβε 6,00${NBSP}€ σε μετρητά εκεί.`,
     },
   },
   {
