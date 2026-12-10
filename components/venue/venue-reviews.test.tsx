@@ -159,6 +159,34 @@ describe('ReviewItem', () => {
     expect(screen.queryByTestId('venue-review-report-r1')).toBeNull();
   });
 
+  // REVIEW-REPORT (Panos, 10 December, b): on the dashboard, a review between
+  // this staff member and a player who blocked each other comes as "A player"
+  // (no name, no avatar) with can_report true. Report shows, and neither the
+  // row nor the report sheet names anyone.
+  const blockedRow = () => review({ id: 'rb', name: null, avatar: null, can_report: true });
+
+  it('the dashboard’s "A player" row: Report shows, the sheet names no one, the review’s id is sent', async () => {
+    const onReport = jest.fn(() => Promise.resolve(null));
+    await show(<ReviewItem review={blockedRow()} testID="rv" onReport={onReport} />, 'light', 1, 1);
+    expect(screen.getByTestId('rv-name')).toHaveTextContent('A player');
+    expect(screen.getByTestId('rv-plain-circle').props.accessibilityLabel).toBe('A player');
+    const button = screen.getByTestId('venue-review-report-rb');
+    expect(button.props.accessibilityLabel).toBe('Report review');
+    await fireEvent.press(button);
+    expect(screen.getByTestId('report-sheet-submit')).toBeTruthy();
+    expect(screen.queryByText(/Ann/)).toBeNull();
+    await fireEvent.press(screen.getByTestId('report-reason-spam'));
+    await fireEvent.press(screen.getByTestId('report-sheet-submit'));
+    expect(onReport).toHaveBeenCalledWith('venue_review', 'rb', 'Spam');
+  });
+
+  it.each(CASES)('%s, %s: the "A player" row keeps Report and nothing is cut', async (scheme, _l, slider, phone) => {
+    await show(<ReviewItem review={blockedRow()} testID="rv" onReport={jest.fn()} />, scheme, slider, phone);
+    expect(screen.getByTestId('venue-review-report-rb')).toBeTruthy();
+    for (const text of ['A player', 'Sat 5 Dec', '4 stars', review().comment]) expectNotCut(text);
+    expect(screen.queryByText(/Ann/)).toBeNull();
+  });
+
   it.each(CASES)('%s, %s: nothing is cut, and Report moves under the name at large text', async (scheme, _l, slider, phone) => {
     await show(
       <ReviewItem review={review({ name: LONG_NAME, reply: reply() })} testID="rv" onReport={jest.fn()} />,

@@ -326,13 +326,14 @@ begin
     assert not (v_ann_review = any (tests.n3b_ids(tests.n3b('staff'), v_venue))),
       format('blocked by %s: not on the venue page', v_blocker);
 
-    -- The dashboard shows it, as "A player" with no avatar and no Report.
+    -- The dashboard shows it, as "A player" with no avatar. Report shows too
+    -- (Panos, 10 December, b: match-review-report-blocked.test.sql).
     v_review := tests.n3b_dashboard_review(tests.n3b('staff'), v_venue, v_ann_review);
     assert v_review is not null, format('blocked by %s: still on the dashboard', v_blocker);
     assert v_review -> 'name' = 'null'::jsonb and v_review -> 'avatar' = 'null'::jsonb,
       format('blocked by %s: "A player", no avatar: %s', v_blocker, v_review);
     assert v_review ->> 'comment' = 'Great pitch' and (v_review ->> 'stars')::integer = 5, 'the stars and comment still show';
-    assert not (v_review ->> 'can_report')::boolean, 'no Report from the dashboard for a blocked review';
+    assert (v_review ->> 'can_report')::boolean, 'Report from the dashboard for a blocked review';
     v_text := tests.n3b_dashboard(tests.n3b('staff'), v_venue)::text;
     assert position('Ann' in v_text) = 0 and position(tests.n3b('ann')::text in v_text) = 0,
       'no name or id anywhere';
