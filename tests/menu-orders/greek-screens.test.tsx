@@ -47,6 +47,7 @@ jest.mock('@/lib/language', () => ({ ...jest.requireActual('@/lib/language'), de
 /** Data, not words: the venue's items, names, pitches, the file, brand names. */
 const DATA = [
   'menu-photo.jpg',
+  'PDF', // the same word in Greek («Ανέβασε φωτογραφία ή PDF»)
   'Water 500 ml',
   'Frappé',
   'Keo beer',
@@ -135,12 +136,12 @@ describe('P3b in Greek', () => {
       .mockResolvedValueOnce({ data: 'a', error: null })
       .mockResolvedValueOnce({ data: null, error: { message: 'item_name_taken' } });
     await render(<MenuReadSection venueId="3f0c1a52-9a7e-4a55-8b1e-0d6c2f1e9a10" onPublished={jest.fn()} pick={() => Promise.resolve('file:///cache/menu-photo.jpg')} />);
-    expectGreek(['Ανέβασε φωτογραφία του μενού σου', 'Προσθήκη είδους']);
-    await fireEvent.press(screen.getByText('Ανέβασε φωτογραφία του μενού σου'));
+    expectGreek(['Ανέβασε φωτογραφία ή PDF του μενού σου', 'Φωτογραφία', 'Προσθήκη είδους']);
+    await fireEvent.press(screen.getByText('Φωτογραφία'));
     await screen.findByTestId('menu-read-file');
     expectGreek([
       'menu-photo.jpg · Βρέθηκαν 2 είδη',
-      'Ανέβασε άλλη φωτογραφία',
+      'Ανέβασε άλλη φωτογραφία ή PDF',
       'Έλεγξε κάθε όνομα και τιμή. Οι παίκτες δεν βλέπουν τίποτα πριν τη δημοσίευση.',
       'Αλκοόλ',
       'Δημοσίευση μενού',
