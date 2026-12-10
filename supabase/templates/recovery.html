@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body style="margin: 0; padding: 0; background-color: #ffffff;">
+<div style="max-width: 480px; margin: 0 auto; padding: 32px 24px; background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #111827;">
+{{ if .Data.language }}{{ if eq .Data.language "el" }}
+<div lang="el">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Νέος κωδικός πρόσβασης</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Πάτα το κουμπί για να διαλέξεις νέο κωδικό.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Διάλεξε νέο κωδικό</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email. Ο κωδικός σου δεν αλλάζει.</p>
+</div>
+{{ else }}
+<div lang="en">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Reset your password</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Tap the button to choose a new password.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Choose a new password</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">If you didn't ask for this, ignore this email. Your password stays the same.</p>
+</div>
+{{ end }}{{ else }}
+<div lang="el">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Νέος κωδικός πρόσβασης</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Πάτα το κουμπί για να διαλέξεις νέο κωδικό.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Διάλεξε νέο κωδικό</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">Αν δεν το ζήτησες εσύ, αγνόησε αυτό το email. Ο κωδικός σου δεν αλλάζει.</p>
+</div>
+<hr style="border: 0; border-top: 1px solid #e5e7eb; height: 0; margin: 32px 0;">
+<div lang="en">
+<h1 style="margin: 0 0 16px; font-size: 24px; line-height: 32px; font-weight: bold; color: #111827;">Reset your password</h1>
+<p style="margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #111827;">Tap the button to choose a new password.</p>
+<p style="margin: 0 0 24px;"><a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #00FF9C; color: #111827; font-weight: bold; font-size: 16px; text-decoration: none; border-radius: 12px; padding: 14px 24px;">Choose a new password</a></p>
+<p style="margin: 0; font-size: 13px; line-height: 20px; color: #6b7280;">If you didn't ask for this, ignore this email. Your password stays the same.</p>
+</div>
+{{ end }}
+<p style="margin: 32px 0 0; font-size: 13px; line-height: 20px; color: #6b7280;">Futty · support@futty.app</p>
+</div>
+</body>
+</html>

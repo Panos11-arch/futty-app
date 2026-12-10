@@ -12,6 +12,7 @@ import {
 import { Platform } from 'react-native';
 
 import { EmailTakenError, linkExpiredMessage, linkFailedMessage } from '@/lib/auth-errors';
+import { currentLanguage } from '@/lib/i18n';
 import { clearHasUsername } from '@/lib/profile-setup-flag';
 import { supabase } from '@/lib/supabase';
 
@@ -333,6 +334,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
               username: username ?? null,
               full_name: fullName ?? null,
               date_of_birth: params.dateOfBirth || null,
+              // N4c-2c: the confirm-email template picks its language from this.
+              language: currentLanguage(),
             },
             emailRedirectTo: authRedirectTo('/'),
           },
