@@ -692,7 +692,9 @@
       "handedBack": "Handed back",
       "failed": "Couldn’t mark it. Try again.",
       "already": "Already marked as handed back.",
-      "loadFailed": "Couldn’t load cash to hand back."
+      "loadFailed": "Couldn’t load cash to hand back.",
+      "whyLateFilled": "Spot filled after a late cancel · {when}",
+      "whyGoodwill": "Goodwill refund · {when}"
     }
   },
   "auth": {
@@ -3824,6 +3826,21 @@
     "screen": {
       "notLinked": "This venue isn’t linked to your account."
     },
+    "goodwill": {
+      "title": "Refund a player",
+      "cancelled": "Cancelled",
+      "back": "{amount} back",
+      "toCard": "{amount} to card",
+      "toCredit": "{amount} to credit",
+      "cashToHandBack": "{amount} cash to hand back",
+      "confirmTitle": "Refund {name}",
+      "payoutLess": "Your payout is {amount} less.",
+      "handBackCash": "You hand back {amount} in cash.",
+      "feeKept": "Futty keeps the service fee.",
+      "refund": "Refund",
+      "cancel": "Cancel",
+      "done": "{name} gets {amount} back: {split}"
+    },
     "errors": {
       "generic": "Something went wrong. Try again.",
       "venue": {
@@ -3871,6 +3888,16 @@
         "not_checked_in": "This player isn't checked in.",
         "not_venue_check_in": "Checked in by them or their captain. Can’t undo here.",
         "match_not_found": "This game is no longer there."
+      },
+      "goodwill": {
+        "before_cutoff": "Before the refund cutoff, players cancel in the app themselves.",
+        "paid_out": "Already paid out, so this booking can't be refunded.",
+        "already_refunded": "This player has already been refunded.",
+        "nothing_to_refund": "There’s nothing to refund for this player.",
+        "not_refundable": "This player’s spot can’t be refunded.",
+        "old_policy": "Old-policy booking, so it can't be refunded here.",
+        "goodwill_not_available": "Refunds aren’t available for this kind of booking yet.",
+        "not_venue_staff": "Only the venue's staff can refund a player."
       }
     }
   },

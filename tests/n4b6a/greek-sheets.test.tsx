@@ -137,7 +137,8 @@ function actions(): BookingSheetActions {
 beforeEach(async () => {
   mockLanguage = 'el';
   await i18n.changeLanguage('el');
-  mockRpc.mockReset();
+  // P1d: the booking sheet reads its goodwill options; none unless a test says so.
+  mockRpc.mockReset().mockResolvedValue({ data: [], error: null });
   for (const key of Object.keys(mockTables)) delete mockTables[key];
   mockOwned = { status: 'ready', venue: { id: 'v1', name: 'Nuevo Campo' } };
 });

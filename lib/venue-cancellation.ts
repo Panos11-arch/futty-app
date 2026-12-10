@@ -55,8 +55,10 @@ export type CashHandBack = {
   profile_id: string;
   player_name: string;
   amount_cents: number;
-  /** cancelled: they cancelled in window 2; format_switch: 5 v 5 → 6 v 6. */
-  reason: 'cancelled' | 'format_switch';
+  /** cancelled: they cancelled in window 2; format_switch: 5 v 5 → 6 v 6;
+   *  late_filled: their late-cancelled spot was filled; goodwill: the venue
+   *  refunded them (P1d, Panos, 8 and 9 December). */
+  reason: 'cancelled' | 'format_switch' | 'late_filled' | 'goodwill';
   created_at: string;
   booking_day: string;
   start_time: string;
@@ -75,6 +77,13 @@ export async function markCashHandedBack(id: string): Promise<string | null> {
   return error.message === 'already_handed_back' ? t('cancel.cash.already') : t('cancel.cash.failed');
 }
 
+const WHY_KEYS: Record<CashHandBack['reason'], string> = {
+  cancelled: 'cancel.cash.whyCancelled',
+  format_switch: 'cancel.cash.whySwitch',
+  late_filled: 'cancel.cash.whyLateFilled',
+  goodwill: 'cancel.cash.whyGoodwill',
+};
+
 /** A row's words: the player's name, "Hand back €5.95 in cash", and why,
  *  with the game's day and time in Cyprus. */
 export function cashHandBackWords(row: CashHandBack, now: Date): { title: string; amount: string; why: string } {
@@ -82,6 +91,6 @@ export function cashHandBackWords(row: CashHandBack, now: Date): { title: string
   return {
     title: row.player_name,
     amount: t('cancel.cash.handBack', { amount: formatEuros(row.amount_cents) }),
-    why: t(row.reason === 'format_switch' ? 'cancel.cash.whySwitch' : 'cancel.cash.whyCancelled', { when }),
+    why: t(WHY_KEYS[row.reason] ?? WHY_KEYS.cancelled, { when }),
   };
 }

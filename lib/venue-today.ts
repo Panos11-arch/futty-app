@@ -952,6 +952,7 @@ const REFUSAL_KEYS = {
   venue: (code: string) => `venueToday.errors.venue.${code}`,
   venuePlayer: (code: string) => `venueToday.errors.venuePlayer.${code}`,
   attendance: (code: string) => `venueToday.errors.attendance.${code}`,
+  goodwill: (code: string) => `venueToday.errors.goodwill.${code}`,
 };
 
 /** A server code's words in one group, or null when the group has none. */
@@ -976,4 +977,87 @@ export function describeAttendanceError(code: string): string {
 /** The server's refusal, in words staff can act on. */
 export function describeVenueError(code: string): string {
   return refusalWords('venue', VENUE_SAME_AS[code] ?? code) ?? t('venueToday.errors.generic');
+}
+
+// ---- P1d: the venue's goodwill refund --------------------------------------
+// Spec 13 "Venue cancellation policy" (Panos, 8 and 9 December): after the
+// cutoff and until the booking is paid out, staff can give one player their
+// part of the pitch back, once per share. The card part goes back to the
+// card, the credit part to its credit, ticked cash is handed back; the venue
+// gets that much less and Futty keeps the service fee. The server works out
+// every amount and decides who can get one; this only reads and words it.
+
+/** What one player would get back (venue_goodwill_refund_options). */
+export type GoodwillOption = {
+  share_id: string;
+  profile_id: string;
+  player_name: string;
+  /** They cancelled late and got nothing back. */
+  cancelled: boolean;
+  card_back_cents: number;
+  credit_back_cents: number;
+  cash_back_cents: number;
+  total_cents: number;
+};
+
+/** What refund_player_goodwill gave back. */
+export type GoodwillRefund = {
+  refund_id: string;
+  share_id: string;
+  card_back_cents: number;
+  credit_back_cents: number;
+  cash_back_cents: number;
+  total_cents: number;
+};
+
+type GoodwillAmounts = Pick<GoodwillOption, 'card_back_cents' | 'credit_back_cents' | 'cash_back_cents'>;
+
+/** refund_player_goodwill's refusals; codes the dashboard shares (a
+ *  cancelled booking, one no longer there) read as its other refusals do. */
+export function describeGoodwillError(code: string): string {
+  return refusalWords('goodwill', code) ?? describeVenueError(code);
+}
+
+/** The booking's players staff can refund now: [] before the cutoff and once
+ *  it is paid out. */
+export async function fetchGoodwillOptions(bookingId: string): Promise<{ data: GoodwillOption[] } | { error: string }> {
+  const { data, error } = await supabase.rpc('venue_goodwill_refund_options', { p_booking_id: bookingId });
+  if (error || !Array.isArray(data)) return { error: describeGoodwillError(error?.message ?? '') };
+  return { data: data as GoodwillOption[] };
+}
+
+/** Refunds one player: the share id only. The server's amounts, or its
+ *  refusal in words. */
+export async function refundPlayerGoodwill(shareId: string): Promise<{ refund: GoodwillRefund } | { error: string }> {
+  const { data, error } = await supabase.rpc('refund_player_goodwill', { p_share_id: shareId });
+  if (error || !data) return { error: describeGoodwillError(error?.message ?? '') };
+  return { refund: data as GoodwillRefund };
+}
+
+/** Where it goes, as the server split it: '€1.00 to card', '€5.00 to
+ *  credit', '€5.00 cash to hand back' (only the parts that aren't 0). */
+export function goodwillSplitWords(amounts: GoodwillAmounts): string[] {
+  const parts: string[] = [];
+  if (amounts.card_back_cents > 0) parts.push(t('venueToday.goodwill.toCard', { amount: formatEuros(amounts.card_back_cents) }));
+  if (amounts.credit_back_cents > 0) {
+    parts.push(t('venueToday.goodwill.toCredit', { amount: formatEuros(amounts.credit_back_cents) }));
+  }
+  if (amounts.cash_back_cents > 0) {
+    parts.push(t('venueToday.goodwill.cashToHandBack', { amount: formatEuros(amounts.cash_back_cents) }));
+  }
+  return parts;
+}
+
+/** The confirm's money lines. A payout carries only card and credit money
+ *  (Dimitris, 10 December): ticked cash is already in the venue's till, so
+ *  it is handed back instead. Futty keeps the service fee. */
+export function goodwillConfirmWords(amounts: GoodwillAmounts): string[] {
+  const lines: string[] = [];
+  const fromPayout = amounts.card_back_cents + amounts.credit_back_cents;
+  if (fromPayout > 0) lines.push(t('venueToday.goodwill.payoutLess', { amount: formatEuros(fromPayout) }));
+  if (amounts.cash_back_cents > 0) {
+    lines.push(t('venueToday.goodwill.handBackCash', { amount: formatEuros(amounts.cash_back_cents) }));
+  }
+  lines.push(t('venueToday.goodwill.feeKept'));
+  return lines;
 }

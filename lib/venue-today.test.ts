@@ -34,6 +34,12 @@ import {
   describeAttendanceError,
   describeVenueError,
   describeVenuePlayerError,
+  describeGoodwillError,
+  fetchGoodwillOptions,
+  goodwillConfirmWords,
+  goodwillSplitWords,
+  refundPlayerGoodwill,
+  type GoodwillOption,
   fetchDayBoard,
   fetchRoster,
   fetchSlotPrice,
@@ -67,6 +73,7 @@ import {
   weekdayIndex,
   withdrawVenuePlayer,
 } from './venue-today';
+import { i18n } from '@/lib/i18n';
 import {
   appBooking,
   appClash,
@@ -858,5 +865,107 @@ describe('no-shows', () => {
     ['something_new', 'Something went wrong. Try again.'],
   ])('%s', (code, words) => {
     expect(describeAttendanceError(code)).toBe(words);
+  });
+});
+
+// ---- P1d: the venue's goodwill refund (spec 13 "Venue cancellation policy",
+// Panos, 8 and 9 December). Every amount is the server's; the app only adds
+// the card and credit parts it was sent, in cents, for the payout line.
+
+describe('goodwill refund', () => {
+  const option = (o: Partial<GoodwillOption> = {}): GoodwillOption => ({
+    share_id: 's1',
+    profile_id: 'u1',
+    player_name: 'Eleni',
+    cancelled: false,
+    card_back_cents: 0,
+    credit_back_cents: 0,
+    cash_back_cents: 0,
+    total_cents: 0,
+    ...o,
+  });
+  // Spec 13 worked example: €5.00 credit + €1.45 card gives €1.00 to the
+  // card and €5.00 to the credit.
+  const cardAndCredit = option({ card_back_cents: 100, credit_back_cents: 500, total_cents: 600 });
+  const cardOnly = option({ card_back_cents: 1150, total_cents: 1150 });
+  const cashOnly = option({ cash_back_cents: 595, total_cents: 595 });
+  const cashAndCard = option({ card_back_cents: 100, cash_back_cents: 500, total_cents: 600 });
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it('reads the options for a booking id', async () => {
+    mockRpc.mockResolvedValue({ data: [cardOnly], error: null });
+    expect(await fetchGoodwillOptions('b-app')).toEqual({ data: [cardOnly] });
+    expect(mockRpc).toHaveBeenCalledWith('venue_goodwill_refund_options', { p_booking_id: 'b-app' });
+  });
+
+  it('a failed read is an error, not an empty list', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'not_venue_staff' } });
+    expect(await fetchGoodwillOptions('b-app')).toEqual({ error: "Only the venue's staff can refund a player." });
+  });
+
+  it('refunds with the share id only, and returns the server’s amounts', async () => {
+    const refund = { refund_id: 'r1', share_id: 's1', card_back_cents: 100, credit_back_cents: 500, cash_back_cents: 0, total_cents: 600 };
+    mockRpc.mockResolvedValue({ data: refund, error: null });
+    expect(await refundPlayerGoodwill('s1')).toEqual({ refund });
+    expect(mockRpc.mock.calls).toEqual([['refund_player_goodwill', { p_share_id: 's1' }]]);
+  });
+
+  it.each([
+    ['before_cutoff', 'Before the refund cutoff, players cancel in the app themselves.'],
+    ['paid_out', "Already paid out, so this booking can't be refunded."],
+    ['already_refunded', 'This player has already been refunded.'],
+    ['nothing_to_refund', 'There’s nothing to refund for this player.'],
+    ['not_refundable', 'This player’s spot can’t be refunded.'],
+    ['old_policy', "Old-policy booking, so it can't be refunded here."],
+    ['goodwill_not_available', 'Refunds aren’t available for this kind of booking yet.'],
+    ['not_venue_staff', "Only the venue's staff can refund a player."],
+    // Codes P1d shares with the dashboard read as the dashboard's do.
+    ['booking_cancelled', 'This booking is already cancelled.'],
+    ['not_found', 'This booking is no longer there.'],
+    ['something_new', 'Something went wrong. Try again.'],
+  ])('%s in words', async (code, words) => {
+    expect(describeGoodwillError(code)).toBe(words);
+    mockRpc.mockResolvedValue({ data: null, error: { message: code } });
+    expect(await refundPlayerGoodwill('s1')).toEqual({ error: words });
+  });
+
+  it('every refusal has its own Greek sentence', async () => {
+    await i18n.changeLanguage('el');
+    const codes = ['before_cutoff', 'paid_out', 'already_refunded', 'nothing_to_refund', 'not_refundable', 'old_policy', 'goodwill_not_available', 'not_venue_staff'];
+    const words = codes.map(describeGoodwillError);
+    expect(new Set(words).size).toBe(codes.length);
+    for (const w of words) expect(w).toMatch(/[α-ω]/);
+  });
+
+  it.each([
+    [cardOnly, ['€11.50 to card']],
+    [cardAndCredit, ['€1.00 to card', '€5.00 to credit']],
+    [cashOnly, ['€5.95 cash to hand back']],
+    [cashAndCard, ['€1.00 to card', '€5.00 cash to hand back']],
+  ])('splits what goes back as the server sent it (%#)', (o, parts) => {
+    expect(goodwillSplitWords(o)).toEqual(parts);
+  });
+
+  it.each([
+    [cardOnly, ['Your payout is €11.50 less.', 'Futty keeps the service fee.']],
+    [cardAndCredit, ['Your payout is €6.00 less.', 'Futty keeps the service fee.']],
+    [cashOnly, ['You hand back €5.95 in cash.', 'Futty keeps the service fee.']],
+    [cashAndCard, ['Your payout is €1.00 less.', 'You hand back €5.00 in cash.', 'Futty keeps the service fee.']],
+  ])('the confirm says what the venue gives (%#): payouts carry card and credit, cash is handed back', (o, lines) => {
+    expect(goodwillConfirmWords(o)).toEqual(lines);
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    expect(goodwillSplitWords(cashAndCard)).toEqual(['1,00\u00A0€ στην κάρτα', '5,00\u00A0€ μετρητά για επιστροφή']);
+    expect(goodwillSplitWords(cardAndCredit)).toEqual(['1,00\u00A0€ στην κάρτα', '5,00\u00A0€ στην πίστωση']);
+    expect(goodwillConfirmWords(cashAndCard)).toEqual([
+      'Η εκκαθάρισή σου μειώνεται κατά 1,00\u00A0€.',
+      'Επιστρέφεις 5,00\u00A0€ σε μετρητά.',
+      'Το Futty κρατά τη χρέωση υπηρεσίας.',
+    ]);
   });
 });
