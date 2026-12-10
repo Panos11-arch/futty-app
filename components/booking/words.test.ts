@@ -14,6 +14,8 @@ import path from 'node:path';
 
 import { ROOT, expand, type Found, stringsIn, wordCount } from '@/tests/words-source';
 
+import en from '@/lib/i18n/en.json';
+
 /** The files S23a owns (docs: the S23a prompt). Tests, mocks and test helpers
  *  never reach a screen. */
 const FILES = [
@@ -112,8 +114,9 @@ describe('S23a words', () => {
     );
     // N4b-4a moved Book, Find a match and the posts' words into lib/i18n's
     // words files (tests/words-app.test.ts checks their rules there), and
-    // N4b-4b the booking screen's (338 left, 10 December).
-    expect(ALL.length).toBeGreaterThan(300);
+    // N4b-4b the booking screen's (338 left, 10 December), and N4b-4c
+    // paying's (71 left, 10 December: the venue and Premium files).
+    expect(ALL.length).toBeGreaterThan(50);
   });
 
   it('counts words as spec 15 does', () => {
@@ -146,7 +149,14 @@ describe('S23a words', () => {
   });
 
   it('the rules sheet lines are still in the app, word for word', () => {
-    const texts = new Set(ALL.map((f) => f.text));
+    // N4b-4c: they moved into lib/i18n's words files (payments.checkout.rules*);
+    // a {value} there is an "x" here.
+    const rules = en.payments.checkout;
+    const texts = new Set(
+      [...ALL.map((f) => f.text), rules.rulesFree, rules.rulesCredit, rules.rulesCard].map((text) =>
+        text.replace(/\{\w+\}/g, 'x'),
+      ),
+    );
     for (const line of RULES_SHEET) expect(texts).toContain(line);
   });
 });

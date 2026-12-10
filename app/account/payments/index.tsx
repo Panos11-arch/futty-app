@@ -8,12 +8,14 @@ import { useState } from 'react';
 
 import { PaymentsView } from '@/components/booking/payments-view';
 import { useCreditOptions } from '@/lib/credit-purchase';
+import { useTranslation } from '@/lib/i18n';
 import { useActivity, usePaymentsOverview, type ActivityFilter } from '@/lib/payments-activity';
 import { useTheme } from '@/lib/theme';
 import { useOwed, useReloadOnReturn } from '@/lib/use-owed';
 
 export default function PaymentsScreen() {
   const { colors, type } = useTheme();
+  const { t } = useTranslation();
   const [filter, setFilter] = useState<ActivityFilter>('all');
   const overview = usePaymentsOverview();
   const owed = useOwed();
@@ -39,7 +41,7 @@ export default function PaymentsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Payments',
+          title: t('account.menu.payments'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },

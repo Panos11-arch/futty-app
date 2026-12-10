@@ -1,4 +1,4 @@
-import { HOLD_RAN_OUT_LINE, payErrorLine, payForSlot, payShare, type PaymentSheet } from './booking-checkout';
+import { holdRanOutLine, payErrorLine, payForSlot, payShare, type PaymentSheet } from './booking-checkout';
 import { primeRules } from './rules.fixtures';
 
 const mockBookSlot = jest.fn();
@@ -206,8 +206,8 @@ describe('payForSlot: Pay errors', () => {
       mockCreateSharePayment.mockResolvedValue({ data: null, error: new Error(code) });
       const s = sheet();
       const outcome = await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: 'b1' }, s);
-      expect(outcome).toEqual({ status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true });
-      expect(HOLD_RAN_OUT_LINE).toBe('Your hold ran out. Choose again.');
+      expect(outcome).toEqual({ status: 'error', message: holdRanOutLine(), bookingId: null, holdRanOut: true });
+      expect(holdRanOutLine()).toBe('Your hold ran out. Choose again.');
       expect(s.present).not.toHaveBeenCalled();
     },
   );
@@ -215,7 +215,7 @@ describe('payForSlot: Pay errors', () => {
   it("the held booking's share was cancelled (released): the hold ran out", async () => {
     mockListShares.mockResolvedValue({ data: [{ id: 's1', is_booker: true, status: 'cancelled' }], error: null });
     const outcome = await payForSlot({ slot, mode: 'pay_all', pay: card, bookingId: 'b1' }, sheet());
-    expect(outcome).toEqual({ status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true });
+    expect(outcome).toEqual({ status: 'error', message: holdRanOutLine(), bookingId: null, holdRanOut: true });
     expect(mockCreateSharePayment).not.toHaveBeenCalled();
   });
 

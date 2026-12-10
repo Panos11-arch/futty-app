@@ -12,6 +12,7 @@ import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_4A_FILES } from '@/tests/n4b4a/files';
 import { N4B_4B_FILES } from '@/tests/n4b4b/files';
+import { N4B_4C_FILES } from '@/tests/n4b4c/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_ADMIN_ONLY, N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5C_FILES } from '@/tests/n4b5c/files';
@@ -125,6 +126,17 @@ const NOT_WORDS = new Set([
   'extras: x',
   'play-as: x',
   'NextGame',
+  // N4b-4c: card brands (Stripe's names, the same in every language) and
+  // booking-checkout's stand-in codes when the server sent none: a code,
+  // never shown (payErrorLine turns it into booking.errors.fallback).
+  'Visa',
+  'Mastercard',
+  'American Express',
+  'Diners Club',
+  'Discover',
+  'UnionPay',
+  'Something went wrong.',
+  'Could not create the booking.',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -328,6 +340,17 @@ describe('the English list', () => {
   it('N4b-4b (the booking screen) is done: no English left', () => {
     expect(rows.filter((r) => N4B_4B_FILES.includes(r.file))).toEqual([]);
     expect(N4B_4B_FILES.filter((file) => areaOf(file) !== 'N4b-4 Booking and payments')).toEqual([]);
+  });
+
+  // N4b-4c: paying, credit and debts. With it the whole Booking and payments
+  // area is done but the lock-screen Live Activity, which waits for N4c
+  // (Dimitris, 10 December).
+  it('N4b-4c (paying, credit and debts) is done: no English left', () => {
+    expect(rows.filter((r) => N4B_4C_FILES.includes(r.file))).toEqual([]);
+    expect(N4B_4C_FILES.filter((file) => areaOf(file) !== 'N4b-4 Booking and payments')).toEqual([]);
+    expect(rows.filter((r) => r.area === 'N4b-4 Booking and payments').map((r) => r.file)).toEqual([
+      'lib/next-game-activity.ios.tsx',
+    ]);
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {

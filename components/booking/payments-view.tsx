@@ -44,11 +44,15 @@ import {
   type PaymentsOverview,
   type PillTone,
 } from '@/lib/payments-activity';
+import { t as translate, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { owedBannerMessage, type Owed } from '@/lib/use-owed';
 
-/** The words when payments can't be loaded (today's, from All transactions). */
-export const LOAD_ERROR = 'Couldn’t load your payments.';
+/** The words when payments can't be loaded (today's, from All transactions).
+ *  N4b-4c: a function (was the constant LOAD_ERROR). */
+export function loadError(): string {
+  return translate('payments.overview.loadError');
+}
 
 export type PaymentsViewProps = {
   overview: LoadState<PaymentsOverview>;
@@ -107,6 +111,7 @@ export function PaymentsView(props: PaymentsViewProps) {
 
 function Header(props: PaymentsViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { overview, filter, onFilter } = props;
   return (
     <View style={styles.header}>
@@ -121,7 +126,7 @@ function Header(props: PaymentsViewProps) {
         <CreditByVenue overview={overview.data} onAddCredit={props.addCredit ? props.onAddCredit : undefined} />
       ) : null}
       <View style={styles.section}>
-        <SectionHeader title="Activity" />
+        <SectionHeader title={t('payments.overview.activity')} />
         <View style={styles.chips} testID="payments-filters">
           {ACTIVITY_FILTERS.map((f) => (
             <Chip
@@ -152,6 +157,7 @@ function Hero({
   onAddCredit?: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (overview.status === 'loading') {
     return (
       <View testID="payments-hero-skeleton" style={styles.hero}>
@@ -161,20 +167,20 @@ function Hero({
     );
   }
   if (overview.status === 'error') {
-    return <Banner tone="danger" message={LOAD_ERROR} action={{ label: 'Try again', onPress: onRetry }} />;
+    return <Banner tone="danger" message={loadError()} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />;
   }
   const { total_credit_cents: total, venue_count: count } = overview.data;
   return (
     <View testID="payments-hero" style={styles.hero}>
       <Text variant="callout" tone="onNightMuted">
-        Your credit
+        {t('booking.v2.yourCredit')}
       </Text>
       <Text
         testID="payments-total"
         variant="display"
         tone="onNight"
         tabular
-        accessibilityLabel={`Your credit, ${spokenEuros(total)}`}>
+        accessibilityLabel={t('payments.overview.yourCreditLabel', { amount: spokenEuros(total) })}>
         {formatEuros(total)}
       </Text>
       <View style={styles.heroPills}>
@@ -182,22 +188,22 @@ function Hero({
         <Pressable
           testID="payments-cards"
           accessibilityRole="button"
-          accessibilityLabel="Cards"
+          accessibilityLabel={t('payments.overview.cards')}
           onPress={onCards}
           style={styles.heroPill}>
           <Text variant="headline" tone="onNight">
-            Cards
+            {t('payments.overview.cards')}
           </Text>
         </Pressable>
         {onAddCredit ? (
           <Pressable
             testID="payments-add-credit"
             accessibilityRole="button"
-            accessibilityLabel="Add credit"
+            accessibilityLabel={t('payments.overview.addCredit')}
             onPress={onAddCredit}
             style={styles.heroPill}>
             <Text variant="headline" tone="onNight">
-              Add credit
+              {t('payments.overview.addCredit')}
             </Text>
           </Pressable>
         ) : null}
@@ -210,6 +216,7 @@ function Hero({
 
 function OwedLine({ owed, onPay }: { owed: Owed; onPay: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const message = owedBannerMessage(owed);
   if (!message) return null;
@@ -229,7 +236,7 @@ function OwedLine({ owed, onPay }: { owed: Owed; onPay: () => void }) {
           </Text>
         </View>
       </View>
-      <Button testID="payments-owed-pay" label="Pay" variant="dark" size="sm" onPress={onPay} />
+      <Button testID="payments-owed-pay" label={t('payments.overview.pay')} variant="dark" size="sm" onPress={onPay} />
     </View>
   );
 }
@@ -244,9 +251,10 @@ function CreditByVenue({
   onAddCredit?: (venueId: string) => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.section} testID="payments-credit">
-      <SectionHeader title="Credit by venue" />
+      <SectionHeader title={t('payments.overview.creditByVenue')} />
       {overview.venues.map((venue) => {
         const line = creditExpiryLine(venue);
         // C1: credit frozen by a card dispute, not in the amount or the total.
@@ -256,9 +264,11 @@ function CreditByVenue({
             <View
               testID={`payments-credit-${venue.venue_id}-info`}
               accessible
-              accessibilityLabel={[venue.venue_name, spokenEuros(venue.available_cents), line, onHold]
-                .filter(Boolean)
-                .join(', ')}
+              accessibilityLabel={
+                onHold
+                  ? t('payments.overview.creditRowOnHoldLabel', { name: venue.venue_name, amount: spokenEuros(venue.available_cents), line, onHold })
+                  : t('payments.overview.creditRowLabel', { name: venue.venue_name, amount: spokenEuros(venue.available_cents), line })
+              }
               style={styles.creditInfo}>
               <Avatar name={venue.venue_name} size={controlSize.circle.md} />
               <View style={styles.grow}>
@@ -279,8 +289,8 @@ function CreditByVenue({
             {onAddCredit ? (
               <Button
                 testID={`payments-credit-${venue.venue_id}-add`}
-                label="Add credit"
-                accessibilityLabel={`Add credit at ${venue.venue_name}`}
+                label={t('payments.overview.addCredit')}
+                accessibilityLabel={t('payments.overview.addCreditAtLabel', { venue: venue.venue_name })}
                 variant="secondary"
                 size="sm"
                 onPress={() => onAddCredit(venue.venue_id)}
@@ -365,6 +375,7 @@ function ActivityRow({
   now?: Date;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const look = activityCircle(item);
   const pill = activityPill(item);
   const positive = item.counts && item.amount_cents > 0;
@@ -392,7 +403,7 @@ function ActivityRow({
         testID={`activity-${item.id}`}
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint="Opens what you paid for this booking"
+        accessibilityHint={t('payments.overview.openHint')}
         onPress={() => onOpenBooking(bookingId)}
         style={style}>
         {body}
@@ -408,13 +419,14 @@ function ActivityRow({
 
 /** What an empty list says under each filter but All. */
 const EMPTY_FOR: Record<Exclude<ActivityFilter, 'all'>, string> = {
-  credit: 'No credit yet.',
-  card: 'No card payments yet.',
-  owed: 'Nothing owed.',
+  credit: 'payments.overview.empty.credit',
+  card: 'payments.overview.empty.card',
+  owed: 'payments.overview.empty.owed',
 };
 
 function ActivityEmpty({ activity, filter, onRetryActivity, onBook }: PaymentsViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (activity.status === 'loading') {
     return (
       <View testID="payments-activity-skeleton" style={styles.skeleton}>
@@ -426,29 +438,30 @@ function ActivityEmpty({ activity, filter, onRetryActivity, onBook }: PaymentsVi
     return (
       <EmptyState
         icon="exclamationmark.circle.fill"
-        message={LOAD_ERROR}
-        action={{ label: 'Try again', onPress: onRetryActivity }}
+        message={loadError()}
+        action={{ label: t('payments.tryAgain'), onPress: onRetryActivity }}
       />
     );
   }
   if (filter !== 'all') {
     return (
       <View style={styles.empty} testID="payments-empty">
-        <EmptyState icon="doc.text.fill" message={EMPTY_FOR[filter]} />
+        <EmptyState icon="doc.text.fill" message={t(EMPTY_FOR[filter])} />
       </View>
     );
   }
   // All: today's empty state from All transactions, its words and Book a pitch.
   return (
     <View style={styles.empty} testID="payments-empty">
-      <EmptyState icon="doc.text.fill" message="No booking payments yet." />
-      <Button testID="payments-book" label="Book a pitch" variant="secondary" onPress={onBook} />
+      <EmptyState icon="doc.text.fill" message={t('payments.overview.empty.all')} />
+      <Button testID="payments-book" label={t('home.actions.book')} variant="secondary" onPress={onBook} />
     </View>
   );
 }
 
 function ActivityFooter({ activity, onLoadMore }: PaymentsViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (activity.status !== 'ready') return null;
   if (activity.loadingMore) {
     return (
@@ -460,7 +473,7 @@ function ActivityFooter({ activity, onLoadMore }: PaymentsViewProps) {
   if (activity.moreFailed) {
     return (
       <View style={styles.footer}>
-        <Banner tone="danger" message={LOAD_ERROR} action={{ label: 'Try again', onPress: onLoadMore }} />
+        <Banner tone="danger" message={loadError()} action={{ label: t('payments.tryAgain'), onPress: onLoadMore }} />
       </View>
     );
   }

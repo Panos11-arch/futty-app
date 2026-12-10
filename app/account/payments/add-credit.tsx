@@ -7,11 +7,13 @@ import { useMemo } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AddCredit, type CreditSheet } from '@/components/booking/add-credit';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
 export default function AddCreditScreen() {
   const styles = useStyles();
   const { colors, type } = useTheme();
+  const { t } = useTranslation();
   const { venueId } = useLocalSearchParams<{ venueId?: string }>();
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
   const sheet: CreditSheet = useMemo(
@@ -23,7 +25,7 @@ export default function AddCreditScreen() {
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <Stack.Screen
         options={{
-          title: 'Add credit',
+          title: t('payments.titles.addCredit'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },

@@ -5,10 +5,11 @@
 // non-refundable acceptance) and never an amount. The share changes state
 // only when Stripe's verified webhook says the money was held or taken.
 import { bookSlot, type PaymentMode } from '@/lib/booking-actions';
-import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
+import { describeBookingErrorMessage, serverErrorFallback } from '@/lib/booking-errors';
 import { createSharePayment, listBookingShares, payDemoShare, type SharePaymentOptions } from '@/lib/booking-shares';
 import type { Slot } from '@/lib/booking-search';
 import { describeFunctionError } from '@/lib/edge-functions';
+import { t } from '@/lib/i18n';
 import { walletPayOptions } from '@/lib/wallet-pay';
 
 /** Stripe's payment sheet (usePaymentSheet), passed in so tests need no Stripe. */
@@ -27,44 +28,48 @@ export type PayOutcome = { status: 'paid' } | { status: 'cancelled' } | { status
 
 /** Pay fails without a word (30 November): the held booking was released
  *  (its payment window passed, spec 13 "When money is held and taken" rule 5). */
-export const HOLD_RAN_OUT_LINE = 'Your hold ran out. Choose again.';
+export function holdRanOutLine(): string {
+  return t('booking.errors.pay.holdRanOut');
+}
 
 /** Pay's own short lines where the shared wording runs past 10 words
- *  (Words rule: an error says what happened and what to do, in at most 10). */
+ *  (Words rule: an error says what happened and what to do, in at most 10).
+ *  N4b-4c: each is a key in lib/i18n's words files; codes with the same
+ *  words as the shared line use the shared key. */
 const PAY_LINES: Record<string, string> = {
-  slot_in_past: 'That time has passed. Pick a later one.',
-  beyond_booking_window: 'Too far ahead for your account. Pick an earlier day.',
-  invalid_time_range: 'Games start on the hour or half hour. Pick another.',
-  slot_not_on_grid: 'Games start on the hour or half hour. Pick another.',
-  invalid_players_per_side: "6 v 6 isn't offered here. Book 5 v 5.",
-  six_a_side_not_allowed: "6 v 6 isn't offered here. Book 5 v 5.",
-  mode_required: 'Choose Pay for everyone or Pay for myself.',
-  invalid_payment_mode: 'Choose Pay for everyone or Pay for myself.',
-  gipedo_too_far_ahead: 'Too far ahead for Gipedo Pano. Pick an earlier day.',
-  gipedo_too_soon: 'Too close to kickoff for Gipedo Pano. Pick another time.',
-  losers_pay_too_soon: 'Too close to kickoff for Losers pay. Pick another time.',
-  credit_not_allowed: "Credit can't pay a Gipedo Pano hold. Pay by card.",
-  non_refundable_not_accepted: 'This game is non-refundable. Accept that to pay.',
-  saved_card_required: 'This way needs a saved card. Pay by card instead.',
-  share_changed: 'Your payment changed elsewhere. Check your booking, then retry.',
+  slot_in_past: 'booking.errors.pay.slot_in_past',
+  beyond_booking_window: 'booking.errors.pay.beyond_booking_window',
+  invalid_time_range: 'booking.errors.pay.onTheHour',
+  slot_not_on_grid: 'booking.errors.pay.onTheHour',
+  invalid_players_per_side: 'booking.errors.sixASide',
+  six_a_side_not_allowed: 'booking.errors.sixASide',
+  mode_required: 'booking.errors.chooseWay',
+  invalid_payment_mode: 'booking.errors.chooseWay',
+  gipedo_too_far_ahead: 'booking.errors.pay.gipedo_too_far_ahead',
+  gipedo_too_soon: 'booking.errors.pay.gipedo_too_soon',
+  losers_pay_too_soon: 'booking.errors.pay.losers_pay_too_soon',
+  credit_not_allowed: 'booking.errors.credit_not_allowed',
+  non_refundable_not_accepted: 'booking.errors.pay.non_refundable_not_accepted',
+  saved_card_required: 'booking.errors.pay.saved_card_required',
+  share_changed: 'booking.errors.pay.share_changed',
 };
 
 /** One line for a Pay refusal: Pay's own short wording, or the shared one. */
 export function payErrorLine(code: string, detail?: string | null): string {
-  return PAY_LINES[code] ?? describeBookingErrorMessage(code, detail);
-}
-
-/** "an 18:00", "a 19:00": the article as the hour is said (eight, eleven, eighteen). */
-function timeWithArticle(start: string): string {
-  const time = start.slice(0, 5);
-  const hour = Number(time.slice(0, 2));
-  return `${[8, 11, 18].includes(hour) ? 'an' : 'a'} ${time}`;
+  const key = PAY_LINES[code];
+  return key ? t(key) : describeBookingErrorMessage(code, detail);
 }
 
 /** duplicate_booking (spec 13: one booking per player per venue, day and
- *  start time): the slot's own start, since that is the booking's. */
+ *  start time): the slot's own start, since that is the booking's. English
+ *  says "an 18:00", "a 19:00", the article as the hour is said (eight,
+ *  eleven, eighteen); Greek has no article here, so both keys read the same. */
 export function alreadyBookedLine(start: string): string {
-  return `You already have ${timeWithArticle(start)} booking here. See My bookings.`;
+  const time = start.slice(0, 5);
+  const hour = Number(time.slice(0, 2));
+  return [8, 11, 18].includes(hour)
+    ? t('booking.errors.pay.alreadyBookedAn', { time })
+    : t('booking.errors.pay.alreadyBookedA', { time });
 }
 
 /** Errors after which the booking is gone: the next Pay books again. */
@@ -88,7 +93,7 @@ export async function payShare(
     const code = error ? await describeFunctionError(error) : 'Something went wrong.';
     // Cash refused for a player in debt (share_payment_plan): card still works.
     if (code === 'player_in_debt' && pay.method === 'cash') {
-      return { status: 'error', message: 'Settle what you owe first, or pay by card.', code };
+      return { status: 'error', message: t('booking.errors.pay.settleFirst'), code };
     }
     return { status: 'error', message: payErrorLine(code), code };
   }
@@ -115,7 +120,7 @@ async function payAtVenue(shareId: string): Promise<PayOutcome & { code?: string
     if (error) return { status: 'error', message: payErrorLine(error.message), code: error.message };
     return { status: 'paid' };
   } catch {
-    return { status: 'error', message: SERVER_ERROR_FALLBACK };
+    return { status: 'error', message: serverErrorFallback() };
   }
 }
 
@@ -179,19 +184,19 @@ export async function payForSlot(
   const { data: shares, error: sharesError } = await listBookingShares(id);
   if (sharesError) return { status: 'error', message: payErrorLine(sharesError.message), bookingId: id };
   const mine = ((shares ?? []) as { id: string; is_booker: boolean; status: string }[]).find((s) => s.is_booker);
-  if (!mine) return { status: 'error', message: 'Could not find your spot in this booking.', bookingId: id };
+  if (!mine) return { status: 'error', message: t('booking.errors.pay.spotNotFound'), bookingId: id };
   // Held or taken: already paid. Any other state (cancelled, refunded) can't
   // be paid, so the next tap books again.
   if (PAID_SHARE.has(mine.status)) return { status: 'paid', bookingId: id };
   // The held booking was released: its share went with it.
-  if (mine.status === 'cancelled') return { status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true };
+  if (mine.status === 'cancelled') return { status: 'error', message: holdRanOutLine(), bookingId: null, holdRanOut: true };
   if (mine.status !== 'pending') {
-    return { status: 'error', message: "This booking can't be paid now. Tap Pay to rebook.", bookingId: null };
+    return { status: 'error', message: t('booking.errors.pay.cantPayNow'), bookingId: null };
   }
 
   const outcome = await payShare(mine.id, pay, sheet, { demo });
   const gone = outcome.status === 'error' && outcome.code !== undefined && BOOKING_GONE.has(outcome.code);
-  if (gone && bookingId) return { status: 'error', message: HOLD_RAN_OUT_LINE, bookingId: null, holdRanOut: true };
+  if (gone && bookingId) return { status: 'error', message: holdRanOutLine(), bookingId: null, holdRanOut: true };
   const { code: _code, ...rest } = outcome as PayOutcome & { code?: string };
   return { ...rest, bookingId: gone ? null : id };
 }

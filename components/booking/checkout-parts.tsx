@@ -8,7 +8,8 @@ import { Banner, Chip, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { checkoutCancellationLine } from '@/lib/booking-v2';
 import { cancelTimeline, type BackLines, type MomentsData } from '@/lib/cancel-moments';
-import { useTranslation } from '@/lib/i18n';
+import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 import type { CancellationTerms } from '@/lib/venue-page';
 
@@ -33,32 +34,36 @@ export function IfYouPayNow({
   title?: string;
   testID?: string;
 }) {
-  const { t } = useTranslation();
+  const { t: tr } = useTranslation();
   return (
     <CancelTimeline
       testID={testID}
-      title={title ?? t('cancel.ifYouPayNow')}
+      title={title ?? tr('cancel.ifYouPayNow')}
       rows={cancelTimeline(moments, kickoffAt, now, { back, feePerPlayer })}
     />
   );
 }
 
-/** A player in debt can't book or pay into a booking (spec 13, "Debt"). */
-export const DEBT_LINE = 'You owe money to a venue. Pay it before booking.';
+/** A player in debt can't book or pay into a booking (spec 13, "Debt").
+ *  N4b-4c: a function (was the constant DEBT_LINE). */
+export function debtLine(): string {
+  return t('payments.checkout.debt');
+}
 
 /** The debt line's link to "Pay what I owe", when the screen gives one. */
 export function payOwedAction(onPayOwed: (() => void) | undefined) {
-  return onPayOwed ? { label: 'Pay what I owe', onPress: onPayOwed } : undefined;
+  return onPayOwed ? { label: t('home.owed.pay'), onPress: onPayOwed } : undefined;
 }
 
+/** 6 -> "6 hours", «6 ώρες» (cancel.hours). */
 function hoursWords(hours: number): string {
-  return hours === 1 ? '1 hour' : `${hours} hours`;
+  return tCount('cancel.hours', hours);
 }
 
 /** 60 -> "1 hour", 90 -> "90 minutes". */
 function minutesWords(minutes: number): string {
   if (minutes % 60 === 0) return hoursWords(minutes / 60);
-  return minutes === 1 ? '1 minute' : `${minutes} minutes`;
+  return tCount('cancel.minutes', minutes);
 }
 
 /** The cancellation rules on checkout and Pay my share, in three lines that
@@ -69,12 +74,11 @@ function minutesWords(minutes: number): string {
 export function checkoutCancellationLines(terms: CancellationTerms): [string, string, string] {
   const free = minutesWords(terms.free_minutes);
   const cutoff = hoursWords(terms.refund_cutoff_hours);
+  const fee = formatEuros(terms.fee_cents);
   return [
-    `Cancel for a full refund until ${free} after paying or ${cutoff} before kickoff, whichever comes first.`,
-    terms.no_credit_refunds
-      ? `After that, until ${cutoff} before kickoff, ${formatEuros(terms.fee_cents)} is kept for each player paid for and the rest goes back to your card (credit you paid with goes back to your credit). Paying the pitch in cash, at most ${formatEuros(terms.fee_cents)} is kept and the venue hands back the rest.`
-      : `After that, until ${cutoff} before kickoff, ${formatEuros(terms.fee_cents)} is kept for each player paid for and the rest becomes credit at this venue. Paying the pitch in cash, only the service fee is at stake.`,
-    `Less than ${cutoff} before kickoff, there are no refunds.`,
+    t('payments.checkout.rulesFree', { free, cutoff }),
+    terms.no_credit_refunds ? t('payments.checkout.rulesCard', { cutoff, fee }) : t('payments.checkout.rulesCredit', { cutoff, fee }),
+    t('cancel.rules.late', { cutoff }),
   ];
 }
 
@@ -82,6 +86,7 @@ export function checkoutCancellationLines(terms: CancellationTerms): [string, st
  *  the payment sheet: one line, and "Rules" opens all three. */
 export function CancellationRules({ terms, testID = 'cancellation' }: { terms: CancellationTerms; testID?: string }) {
   const [open, setOpen] = useState(false);
+  const { t: tr } = useTranslation();
   return (
     <View style={styles.row} testID={testID}>
       <Text variant="callout" tone="inkMuted" style={styles.line}>
@@ -90,14 +95,14 @@ export function CancellationRules({ terms, testID = 'cancellation' }: { terms: C
       <Pressable
         testID={`${testID}-rules`}
         accessibilityRole="link"
-        accessibilityLabel="Rules"
+        accessibilityLabel={tr('payments.checkout.rules')}
         hitSlop={space.md}
         onPress={() => setOpen(true)}>
         <Text variant="callout" tone="brand">
-          Rules
+          {tr('payments.checkout.rules')}
         </Text>
       </Pressable>
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Cancelling">
+      <Sheet visible={open} onClose={() => setOpen(false)} title={tr('cancel.title')}>
         {checkoutCancellationLines(terms).map((line) => (
           <Text key={line} variant="body">
             {line}
@@ -119,15 +124,16 @@ export function NonRefundableNotice({
   accepted: boolean;
   onToggle: () => void;
 }) {
-  const hours = terms.refund_cutoff_hours === 1 ? '1 hour' : `${terms.refund_cutoff_hours} hours`;
+  const { t: tr } = useTranslation();
+  const hours = hoursWords(terms.refund_cutoff_hours);
   return (
     <View style={styles.section}>
       <Banner
         tone="warning"
-        title="Non-refundable"
-        message={`Under ${hours} to kickoff: charged now, no refund if cancelled.`}
+        title={tr('payments.checkout.nonRefundable')}
+        message={tr('payments.checkout.nonRefundableLine', { hours })}
       />
-      <Chip label="Accept non-refundable" selected={accepted} onPress={onToggle} />
+      <Chip label={tr('payments.checkout.acceptNonRefundable')} selected={accepted} onPress={onToggle} />
     </View>
   );
 }
@@ -136,13 +142,13 @@ export function NonRefundableNotice({
  *  the line under that way to pay, at most 10 words. */
 export function cashSentence(cardCents: number, cashCents: number): string {
   return cardCents > 0
-    ? `${formatEuros(cardCents)} fee by card now, ${formatEuros(cashCents)} cash at the venue.`
-    : `You pay ${formatEuros(cashCents)} in cash at the venue.`;
+    ? t('payments.checkout.cashFee', { fee: formatEuros(cardCents), cash: formatEuros(cashCents) })
+    : t('payments.checkout.cashOnly', { cash: formatEuros(cashCents) });
 }
 
 /** "Pay €6.80"; with nothing to charge, the card is only saved. */
-export function payLabel(totalCents: number, nothingToCharge = 'Book, save card'): string {
-  return totalCents > 0 ? `Pay ${formatEuros(totalCents)}` : nothingToCharge;
+export function payLabel(totalCents: number, nothingToCharge?: string): string {
+  return totalCents > 0 ? t('booking.detail.pay', { amount: formatEuros(totalCents) }) : (nothingToCharge ?? t('payments.checkout.bookSaveCard'));
 }
 
 const styles = StyleSheet.create({

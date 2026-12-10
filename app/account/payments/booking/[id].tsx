@@ -6,12 +6,14 @@ import { Share } from 'react-native';
 
 import { BookingPaymentsView } from '@/components/booking/booking-payments-view';
 import { bookingDetailHref } from '@/lib/booking-navigation';
-import { NOT_FOUND, receiptText, useBookingPayments } from '@/lib/payments-activity';
+import { useTranslation } from '@/lib/i18n';
+import { notFoundMessage, receiptText, useBookingPayments } from '@/lib/payments-activity';
 import { useTheme } from '@/lib/theme';
 import { useReloadOnReturn } from '@/lib/use-owed';
 
 export default function YourPaymentsScreen() {
   const { colors, type } = useTheme();
+  const { t } = useTranslation();
   const { id = '' } = useLocalSearchParams<{ id: string }>();
   const payments = useBookingPayments(id || null);
   // Back from the booking or paying: a hold may have been taken since.
@@ -21,7 +23,7 @@ export default function YourPaymentsScreen() {
     <>
       <Stack.Screen
         options={{
-          title: 'Your payments',
+          title: t('payments.titles.booking'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
@@ -29,7 +31,7 @@ export default function YourPaymentsScreen() {
         }}
       />
       <BookingPaymentsView
-        state={id ? payments.state : { status: 'error', message: NOT_FOUND }}
+        state={id ? payments.state : { status: 'error', message: notFoundMessage() }}
         onRetry={() => void payments.reload()}
         onReceipt={(p) => void Share.share({ message: receiptText(p) }).catch(() => undefined)}
         onOpenBooking={(bookingId) => router.push(bookingDetailHref(bookingId))}

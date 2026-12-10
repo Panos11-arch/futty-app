@@ -20,6 +20,7 @@ import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import { useLoad } from '@/lib/booking-search';
 import { cyprusWallTime, CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { describeFunctionError } from '@/lib/edge-functions';
+import { t } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
@@ -141,21 +142,23 @@ export function useDebtBlock(): { message: string | null; blocked: boolean } {
 
 // ---- Words -----------------------------------------------------------------
 
+// N4b-4c: keys in lib/i18n's words files (payments.owed.*).
 const REASONS: Record<DebtReason, string> = {
-  unpaid_share: 'Your share was never paid',
-  cash_unpaid: 'Cash not paid at the venue',
-  top_up_failed: 'The short-game top-up was declined',
-  guarantee_not_held: 'Your guarantee card was declined',
-  cancellation_fee: 'Charge for cancelling the whole team',
+  unpaid_share: 'payments.owed.reasons.unpaid_share',
+  cash_unpaid: 'payments.owed.reasons.cash_unpaid',
+  top_up_failed: 'payments.owed.reasons.top_up_failed',
+  guarantee_not_held: 'payments.owed.reasons.guarantee_not_held',
+  cancellation_fee: 'payments.owed.reasons.cancellation_fee',
 };
 
 /** "Nuevo Campo" or "Futty". */
 export function owedToName(debt: Pick<OwedDebt, 'owed_to' | 'venue_name'>): string {
-  return debt.owed_to === 'futty' ? 'Futty' : (debt.venue_name ?? 'The venue');
+  return debt.owed_to === 'futty' ? 'Futty' : (debt.venue_name ?? t('payments.owed.theVenue'));
 }
 
 export function debtReasonLabel(reason: DebtReason): string {
-  return REASONS[reason] ?? 'Unpaid';
+  const key = REASONS[reason];
+  return key ? t(key) : t('ui.status.unpaid');
 }
 
 /** "Sat 14 Nov · 19:00", in Cyprus time. */
@@ -165,13 +168,13 @@ export function owedWhen(payment: Pick<OwedPayment, 'booking_day' | 'start_time'
 
 // True in every booking mode: Home's banner, and a row whose mode isn't known.
 const PAYMENT_WORDS: Record<OwedPayment['kind'], string> = {
-  card_failed: 'Your guarantee card was declined. Update it so the hold can be retried. Your booking stays on.',
-  payment_due: 'Your share isn’t paid yet.',
-  cash_unpaid: 'Cash for your spot wasn’t ticked as paid. You can pay it by card now.',
+  card_failed: 'payments.owed.sentences.card_failed',
+  payment_due: 'payments.owed.sentences.payment_due',
+  cash_unpaid: 'payments.owed.sentences.cash_unpaid',
 };
 
 export function paymentSentence(kind: OwedPayment['kind']): string {
-  return PAYMENT_WORDS[kind];
+  return t(PAYMENT_WORDS[kind]);
 }
 
 /** The sentence on a "Pay what I owe" row. Unticked cash uses spec 13's own
@@ -184,12 +187,12 @@ export function paymentRowSentence(
   payment: Pick<OwedPayment, 'kind' | 'amount_cents' | 'venue_name' | 'payment_mode' | 'booker_name' | 'is_booker'>,
 ): string {
   if (payment.kind === 'cash_unpaid' && payment.amount_cents !== null && payment.is_booker === false) {
-    const pay = `Pay ${formatEuros(payment.amount_cents)} by card now`;
+    const amount = formatEuros(payment.amount_cents);
     if (payment.payment_mode === 'each_pays_responsible' && payment.booker_name) {
-      return `${pay}, or ${payment.booker_name} will be charged for your spot.`;
+      return t('payments.owed.sentences.cashBooker', { amount, booker: payment.booker_name });
     }
     if (payment.payment_mode === 'each_pays_own_spot') {
-      return `${pay}, or remain in debt to ${payment.venue_name}.`;
+      return t('payments.owed.sentences.cashOwnSpot', { amount, venue: payment.venue_name });
     }
   }
   return paymentSentence(payment.kind);
@@ -204,14 +207,20 @@ export function paymentAmountCents(payment: Pick<OwedPayment, 'kind' | 'amount_c
 /** "Hold: €60.00" for a failed guarantee, the server's hold amount. */
 export function holdLabel(payment: Pick<OwedPayment, 'kind' | 'amount_cents'>): string | null {
   if (payment.kind !== 'card_failed' || payment.amount_cents === null) return null;
-  return `Hold: ${formatEuros(payment.amount_cents)}`;
+  return t('payments.owed.hold', { amount: formatEuros(payment.amount_cents) });
 }
 
 /** The button on a payment row: "Update card", "Pay €6.80". */
 export function paymentActionLabel(payment: Pick<OwedPayment, 'kind' | 'amount_cents'>): string {
-  if (payment.kind === 'card_failed') return 'Update card';
-  if (payment.kind === 'payment_due') return payment.amount_cents !== null ? `Pay ${formatEuros(payment.amount_cents)}` : 'Pay my share';
-  return payment.amount_cents !== null ? `Pay ${formatEuros(payment.amount_cents)} by card` : 'Pay by card';
+  if (payment.kind === 'card_failed') return t('payments.owed.updateCard');
+  if (payment.kind === 'payment_due') {
+    return payment.amount_cents !== null
+      ? t('booking.detail.pay', { amount: formatEuros(payment.amount_cents) })
+      : t('booking.screens.payMyShare');
+  }
+  return payment.amount_cents !== null
+    ? t('payments.owed.payByCardAmount', { amount: formatEuros(payment.amount_cents) })
+    : t('payments.owed.payByCard');
 }
 
 const expiryFormat = () => dateFormat({
@@ -223,7 +232,7 @@ const expiryFormat = () => dateFormat({
 
 /** "Expires 12 Nov 2027", the Cyprus date. */
 export function expiryLabel(expiresAt: string): string {
-  return `Expires ${expiryFormat().format(new Date(expiresAt))}`;
+  return t('payments.expires', { date: expiryFormat().format(new Date(expiresAt)) });
 }
 
 /** Book's banner: only when my_owed says the player is blocked by debt
@@ -231,8 +240,8 @@ export function expiryLabel(expiresAt: string): string {
 export function debtBlockMessage(owed: Owed): string | null {
   if (!owed.blocked) return null;
   return owed.debt_cents > 0
-    ? `You owe ${formatEuros(owed.debt_cents)}. Pay it before booking.`
-    : 'You owe money. Pay it before booking.';
+    ? t('payments.owed.blocked', { amount: formatEuros(owed.debt_cents) })
+    : t('payments.owed.blockedAny');
 }
 
 /** The banner for anything owed (Book uses it when blocked; Home can too).
@@ -261,45 +270,46 @@ export function owedItemKey(item: OwedItem): string {
 /** What to pay: one debt, or one unticked cash part (by its share). */
 export type OwedTarget = { debtId: string } | { shareId: string };
 
-const GENERIC_ERROR = 'Something went wrong. Try again.';
+const GENERIC_ERROR = 'booking.errors.fallback';
 
 // Every refusal pay-owed and update-guarantee-card can send (their own codes,
-// the SQL functions they call, and the plain-text 401/400 bodies).
+// the SQL functions they call, and the plain-text 401/400 bodies), as keys in
+// lib/i18n's words files (N4b-4c).
 const ERRORS: Record<string, string> = {
   // pay-owed
-  debt_or_share_required: 'This payment could not be found.',
-  already_paid: 'This is already being paid.',
-  debt_not_found: 'This debt could not be found.',
-  not_your_debt: 'This debt isn’t yours.',
-  debt_settled: 'This debt is already settled.',
-  debt_changed: 'This debt just changed. Try again.',
-  share_not_found: 'This payment could not be found.',
-  not_your_share: 'This payment isn’t yours.',
-  not_cash: 'This spot isn’t paid in cash, so there’s nothing to pay by card here.',
-  share_not_paid: 'This spot’s service fee isn’t paid yet. Pay your share first.',
-  cash_already_paid: 'The venue has already marked your cash as paid.',
-  collection_started: 'Collection for this game has already run, so this can no longer be paid here.',
-  match_not_over: 'This can be paid once the match has ended.',
-  share_changed: 'This payment just changed. Try again.',
+  debt_or_share_required: 'payments.owed.errors.paymentNotFound',
+  already_paid: 'payments.owed.errors.already_paid',
+  debt_not_found: 'payments.owed.errors.debt_not_found',
+  not_your_debt: 'payments.owed.errors.not_your_debt',
+  debt_settled: 'payments.owed.errors.debt_settled',
+  debt_changed: 'payments.owed.errors.debt_changed',
+  share_not_found: 'payments.owed.errors.paymentNotFound',
+  not_your_share: 'payments.owed.errors.not_your_share',
+  not_cash: 'payments.owed.errors.not_cash',
+  share_not_paid: 'payments.owed.errors.share_not_paid',
+  cash_already_paid: 'payments.owed.errors.cash_already_paid',
+  collection_started: 'payments.owed.errors.collection_started',
+  match_not_over: 'payments.owed.errors.match_not_over',
+  share_changed: 'payments.owed.errors.share_changed',
   // D1: spec 13 "Demo venue", in the words checkout uses (lib/booking-errors.ts).
-  demo_not_available: 'Not available at the demo venue.',
+  demo_not_available: 'booking.errors.demo_not_available',
   // update-guarantee-card
-  invalid_request: 'This booking could not be found.',
-  not_found: 'This booking could not be found.',
-  not_your_booking: 'Only the booker can update this guarantee card.',
-  booking_cancelled: 'This booking was cancelled.',
-  no_guarantee_to_update: 'This booking has no guarantee card to update.',
-  guarantee_closed: 'This guarantee can no longer be changed.',
-  no_saved_card: 'There’s no saved card on this booking to replace. Contact support.',
+  invalid_request: 'booking.errors.booking_not_found',
+  not_found: 'booking.errors.booking_not_found',
+  not_your_booking: 'payments.owed.errors.not_your_booking',
+  booking_cancelled: 'booking.errors.bookingCancelled',
+  no_guarantee_to_update: 'payments.owed.errors.no_guarantee_to_update',
+  guarantee_closed: 'payments.owed.errors.guarantee_closed',
+  no_saved_card: 'payments.owed.errors.no_saved_card',
   // Both functions, before they run
-  Unauthorized: 'Your session has ended. Sign in again.',
+  Unauthorized: 'payments.owed.errors.unauthorized',
   'Invalid JSON body': GENERIC_ERROR,
 };
 
 /** A refusal from pay-owed or update-guarantee-card as a plain sentence.
  *  Never the raw code: an unknown one becomes a generic sentence. */
 export function describeOwedError(code: string): string {
-  return ERRORS[code] ?? GENERIC_ERROR;
+  return t(ERRORS[code] ?? GENERIC_ERROR);
 }
 
 type OwedPaymentResponse = { clientSecret?: string | null; amountCents?: number };
@@ -354,9 +364,16 @@ export function owedAction(item: OwedItem): OwedAction {
   return payment.share_id ? { type: 'pay', target: { shareId: payment.share_id } } : { type: 'not_found' };
 }
 
-export const CARD_SAVED_MESSAGE = 'Card saved. Your guarantee is retried with it once Stripe confirms.';
-export const PAYMENT_SENT_MESSAGE = 'Payment sent. It clears once Stripe confirms it.';
-export const PAYMENT_NOT_FOUND_MESSAGE = 'This payment could not be found.';
+// N4b-4c: functions, so the words follow the app's language (were constants).
+export function cardSavedMessage(): string {
+  return t('payments.owed.cardSaved');
+}
+export function paymentSentMessage(): string {
+  return t('payments.owed.paymentSent');
+}
+export function paymentNotFoundMessage(): string {
+  return t('payments.owed.errors.paymentNotFound');
+}
 
 export type OwedMessage = { tone: 'info' | 'danger'; text: string };
 
@@ -375,11 +392,11 @@ export async function payOwedItem(
     openPayShare(action.bookingId);
     return { status: 'opened' };
   }
-  if (action.type === 'not_found') return { status: 'error', message: PAYMENT_NOT_FOUND_MESSAGE };
+  if (action.type === 'not_found') return { status: 'error', message: paymentNotFoundMessage() };
   const outcome =
     action.type === 'update_card' ? await updateGuaranteeCard(action.bookingId, sheet) : await payOwed(action.target, sheet);
   if (outcome.status === 'paid') {
-    return { status: 'paid', message: action.type === 'update_card' ? CARD_SAVED_MESSAGE : PAYMENT_SENT_MESSAGE };
+    return { status: 'paid', message: action.type === 'update_card' ? cardSavedMessage() : paymentSentMessage() };
   }
   return outcome;
 }

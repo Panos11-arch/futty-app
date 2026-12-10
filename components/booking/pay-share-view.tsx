@@ -7,7 +7,7 @@ import { ScrollView, View } from 'react-native';
 import {
   CancellationRules,
   cashSentence,
-  DEBT_LINE,
+  debtLine,
   IfYouPayNow,
   NonRefundableNotice,
   payLabel,
@@ -27,6 +27,7 @@ import {
 import { PayErrorLine } from '@/components/booking/pay-error-line';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { makeStyles } from '@/lib/theme';
 import type { PayOptions } from '@/lib/booking-checkout';
 import { showNonRefundable, slotLabel, useNow, type LoadState, type PayShareData } from '@/lib/booking-search';
@@ -45,14 +46,16 @@ export type PayShareViewProps = {
   now?: Date;
 };
 
+// N4b-4c: keys in lib/i18n's words files.
 const SETTLED: Record<string, string> = {
-  authorized: 'Your payment is held.',
-  paid: 'Paid.',
-  covered: 'The booker paid for your spot.',
+  authorized: 'payments.share.settled.authorized',
+  paid: 'payments.share.settled.paid',
+  covered: 'payments.share.settled.covered',
 };
 
 export function PayShareView(props: PayShareViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { data } = props;
   if (data.status === 'loading') {
     return (
@@ -67,7 +70,7 @@ export function PayShareView(props: PayShareViewProps) {
   if (data.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={data.message} action={{ label: 'Try again', onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={data.message} action={{ label: t('payments.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
@@ -122,16 +125,16 @@ function PayShareReady({
           {/* R5a: one fact per grey pill. */}
           <View testID="pay-share-facts">
             <FactRow>
-              <FactPill label={booking.format} />
-              <FactPill label={`${booking.players_per_side} v ${booking.players_per_side}`} />
+              <FactPill label={gameFormatLabel(booking.format)} />
+              <FactPill label={t('payments.share.perSide', { n: booking.players_per_side })} />
             </FactRow>
           </View>
         </View>
 
-        {!me ? <Text variant="body">You don’t have a spot in this booking.</Text> : null}
-        {me && !pending ? <Text variant="headline">{SETTLED[me.status] ?? 'Nothing to pay for this spot.'}</Text> : null}
+        {!me ? <Text variant="body">{t('payments.share.noSpot')}</Text> : null}
+        {me && !pending ? <Text variant="headline">{SETTLED[me.status] ? t(SETTLED[me.status]) : t('payments.share.nothingToPay')}</Text> : null}
 
-        {me && pending && blocked ? <Banner tone="danger" message={DEBT_LINE} action={payOwedAction(onPayOwed)} /> : null}
+        {me && pending && blocked ? <Banner tone="danger" message={debtLine()} action={payOwedAction(onPayOwed)} /> : null}
         {me && pending && payByLine ? <Banner tone="warning" message={payByLine} /> : null}
 
         {me && pending && demo ? (
@@ -141,27 +144,27 @@ function PayShareReady({
         ) : me && pending ? (
           <View style={styles.section}>
             {cashOption ? (
-              <Chip label="Pay the pitch in cash at the venue" selected={cashOn} onPress={() => setCash((c) => !c)} />
+              <Chip label={t('payments.share.cashAtVenue')} selected={cashOn} onPress={() => setCash((c) => !c)} />
             ) : null}
             {alreadyCash ? (
               <>
-                <PriceBreakdown lines={[{ label: 'Service fee', cents: me.fee_cents }]} totalCents={me.amount_cents} totalLabel="By card now" />
+                <PriceBreakdown lines={[{ label: t('bookSearch.join.serviceFee'), cents: me.fee_cents }]} totalCents={me.amount_cents} totalLabel={t('payments.checkout.byCardNow')} />
                 <Text variant="callout">{cashSentence(me.amount_cents, me.cash_cents)}</Text>
               </>
             ) : cashOn ? (
               <>
                 <PriceBreakdown
-                  lines={[{ label: 'Service fee', cents: cashOption.card_cents }]}
+                  lines={[{ label: t('bookSearch.join.serviceFee'), cents: cashOption.card_cents }]}
                   totalCents={cashOption.card_cents}
-                  totalLabel="By card now"
+                  totalLabel={t('payments.checkout.byCardNow')}
                 />
                 <Text variant="callout">{cashSentence(cashOption.card_cents, cashOption.cash_cents)}</Text>
               </>
             ) : (
               <PriceBreakdown
                 lines={[
-                  { label: 'Your part of the pitch', cents: me.pitch_cents },
-                  { label: 'Service fee', cents: me.fee_cents },
+                  { label: t('payments.share.pitchPart'), cents: me.pitch_cents },
+                  { label: t('bookSearch.join.serviceFee'), cents: me.fee_cents },
                 ]}
                 totalCents={me.amount_cents}
               />
@@ -197,8 +200,8 @@ function PayShareReady({
         {me && pending ? (
           <StickyActionBar
             totalCents={demo ? undefined : cardNow}
-            totalLabel={alreadyCash || cashOn ? 'By card now' : 'Total'}
-            actionLabel={demo ? 'Book' : payLabel(cardNow, 'Save my card')}
+            totalLabel={alreadyCash || cashOn ? t('payments.checkout.byCardNow') : t('ui.total')}
+            actionLabel={demo ? t('payments.checkout.book') : payLabel(cardNow, t('payments.share.saveCard'))}
             loading={paying}
             disabled={!canPay}
             onPress={() => {

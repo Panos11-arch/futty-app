@@ -4,7 +4,7 @@ import { FunctionsHttpError } from '@supabase/supabase-js';
 import type { PaymentSheet } from '@/lib/booking-checkout';
 
 import {
-  CARD_SAVED_MESSAGE,
+  cardSavedMessage,
   debtBlockMessage,
   debtReasonLabel,
   describeOwedError,
@@ -15,8 +15,8 @@ import {
   owedItemKey,
   owedToName,
   owedWhen,
-  PAYMENT_NOT_FOUND_MESSAGE,
-  PAYMENT_SENT_MESSAGE,
+  paymentNotFoundMessage,
+  paymentSentMessage,
   payOwed,
   payOwedItem,
   paymentActionLabel,
@@ -436,7 +436,7 @@ describe('what tapping an item does', () => {
     mockInvoke.mockResolvedValue({ data: { clientSecret: 'pi_secret' }, error: null });
     await expect(payOwedItem(debtItem, sheet(), jest.fn())).resolves.toEqual({
       status: 'paid',
-      message: PAYMENT_SENT_MESSAGE,
+      message: paymentSentMessage(),
     });
     expect(mockInvoke).toHaveBeenCalledWith('pay-owed', { body: { debtId: 'd1' } });
   });
@@ -451,7 +451,7 @@ describe('what tapping an item does', () => {
     mockInvoke.mockResolvedValue({ data: { setupIntentClientSecret: 'seti_secret' }, error: null });
     await expect(payOwedItem(cardItem, sheet(), jest.fn())).resolves.toEqual({
       status: 'paid',
-      message: CARD_SAVED_MESSAGE,
+      message: cardSavedMessage(),
     });
     expect(mockInvoke).toHaveBeenCalledWith('update-guarantee-card', { body: { bookingId: 'b5' } });
   });
@@ -459,7 +459,7 @@ describe('what tapping an item does', () => {
   it('a cash row without a share is an error, and calls nothing', async () => {
     await expect(payOwedItem(cashNoShare, sheet(), jest.fn())).resolves.toEqual({
       status: 'error',
-      message: PAYMENT_NOT_FOUND_MESSAGE,
+      message: paymentNotFoundMessage(),
     });
     expect(mockInvoke).not.toHaveBeenCalled();
   });
@@ -495,7 +495,7 @@ describe('what tapping an item does', () => {
         await done;
       });
       expect(result.current.payingKey).toBeNull();
-      expect(result.current.message).toEqual({ tone: 'info', text: PAYMENT_SENT_MESSAGE });
+      expect(result.current.message).toEqual({ tone: 'info', text: paymentSentMessage() });
       expect(reload).toHaveBeenCalledTimes(1);
     });
 

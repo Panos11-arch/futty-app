@@ -14,6 +14,7 @@ import { SectionHeader } from '@/components/ui/section-header';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import {
   describeOfferError,
   offerPrices,
@@ -24,6 +25,7 @@ import {
 } from '@/lib/post-match-offers';
 
 export function PostMatchOffers({ matchId }: { matchId: string }) {
+  const { t } = useTranslation();
   const { state, reload } = usePostMatchOffers(matchId);
   const [opening, setOpening] = useState<string | null>(null);
   const [code, setCode] = useState<OfferCode | null>(null);
@@ -45,13 +47,13 @@ export function PostMatchOffers({ matchId }: { matchId: string }) {
 
   if (state.status === 'loading') return null;
   if (state.status === 'error') {
-    return <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: reload }} />;
+    return <Banner tone="danger" message={state.message} action={{ label: t('payments.tryAgain'), onPress: reload }} />;
   }
   if (state.offers.length === 0) return null;
 
   return (
     <View style={styles.stack} testID="post-match-offers">
-      <SectionHeader title="Post-match offers" />
+      <SectionHeader title={t('payments.offers.title')} />
       {error ? <Banner tone="danger" message={error} /> : null}
       {state.offers.map((offer) => (
         <OfferCard
@@ -62,7 +64,7 @@ export function PostMatchOffers({ matchId }: { matchId: string }) {
           onPress={() => open(offer)}
         />
       ))}
-      <Sheet visible={code !== null} onClose={() => setCode(null)} title="Show at counter">
+      <Sheet visible={code !== null} onClose={() => setCode(null)} title={t('payments.offers.showAtCounter')}>
         {code ? <CodeView code={code} /> : null}
       </Sheet>
     </View>
@@ -70,12 +72,13 @@ export function PostMatchOffers({ matchId }: { matchId: string }) {
 }
 
 function Prices({ offer }: { offer: Pick<PostMatchOffer, 'price_cents' | 'offer_price_cents'> }) {
+  const { t } = useTranslation();
   const prices = offerPrices(offer);
   if (!prices.now) return null;
   return (
     <View style={styles.prices}>
       {prices.was ? (
-        <Text variant="callout" tone="inkMuted" tabular style={styles.struck} accessibilityLabel={`was ${prices.was}`}>
+        <Text variant="callout" tone="inkMuted" tabular style={styles.struck} accessibilityLabel={t('payments.offers.wasLabel', { price: prices.was })}>
           {prices.was}
         </Text>
       ) : null}
@@ -98,6 +101,7 @@ function OfferCard({
   opening: boolean;
   onPress: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Card padded={false} testID={`post-match-offer-${offer.id}`}>
       {photoUrl ? (
@@ -114,7 +118,7 @@ function OfferCard({
         <View style={styles.action}>
           <Button
             testID={`post-match-offer-${offer.id}-get-code`}
-            label="Get code"
+            label={t('payments.offers.getCode')}
             size="compact"
             loading={opening}
             onPress={onPress}
@@ -126,9 +130,10 @@ function OfferCard({
 }
 
 function CodeView({ code }: { code: OfferCode }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.stack} testID="offer-code">
-      <Text variant="display" tabular accessibilityLabel={`Code ${code.code.split('').join(' ')}`} style={styles.code}>
+      <Text variant="display" tabular accessibilityLabel={t('payments.offers.codeLabel', { digits: code.code.split('').join(' ') })} style={styles.code}>
         {code.code}
       </Text>
       <View style={styles.title}>
@@ -139,7 +144,7 @@ function CodeView({ code }: { code: OfferCode }) {
       </View>
       {code.offer.offer_text ? <Text variant="callout">{code.offer.offer_text}</Text> : null}
       <Text variant="callout" tone={code.redeemed_at ? 'success' : 'inkMuted'}>
-        {code.redeemed_at ? 'Redeemed.' : 'One use, valid until midnight on match day.'}
+        {code.redeemed_at ? t('payments.offers.redeemed') : t('payments.offers.oneUse')}
       </Text>
     </View>
   );

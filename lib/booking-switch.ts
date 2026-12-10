@@ -9,7 +9,7 @@
 // the booking id, the players per side the server offered and, for a 7 v 7,
 // which of the server's players the booker marked Bench or Remove.
 import type { SwitchInfo } from '@/lib/booking-search';
-import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
+import { describeBookingErrorMessage, serverErrorFallback } from '@/lib/booking-errors';
 import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
@@ -316,7 +316,7 @@ export function switchErrorMessage(code: string): string {
       return t('bookingSwitch.errors.notConfirmed');
     default: {
       const words = describeBookingErrorMessage(code);
-      return words === SERVER_ERROR_FALLBACK ? t('bookingSwitch.errors.failed') : words;
+      return words === serverErrorFallback() ? t('bookingSwitch.errors.failed') : words;
     }
   }
 }

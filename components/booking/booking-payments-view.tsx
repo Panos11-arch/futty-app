@@ -23,13 +23,15 @@ import {
   lineAmount,
   linePill,
   lineTitle,
-  SHORT_GAME_SENTENCE,
+  shortGameSentence,
   spokenEuros,
   spokenHeld,
   useBookingPayments,
   type BookingPayments,
   type BookingPaymentLine,
 } from '@/lib/payments-activity';
+import { useTranslation } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useReloadOnReturn } from '@/lib/use-owed';
 
@@ -43,6 +45,7 @@ export type BookingPaymentsViewProps = {
 
 export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, onBack }: BookingPaymentsViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (state.status === 'loading') {
     return (
       <View style={[styles.screen, styles.content]} testID="booking-payments-skeleton">
@@ -54,9 +57,9 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
   if (state.status === 'error') {
     return (
       <View style={[styles.screen, styles.content]} testID="booking-payments-error">
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: 'Try again', onPress: onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />
         <View style={styles.center}>
-          <Button testID="booking-payments-back" label="Back" variant="secondary" onPress={onBack} />
+          <Button testID="booking-payments-back" label={t('payments.bookingPayments.back')} variant="secondary" onPress={onBack} />
         </View>
       </View>
     );
@@ -73,10 +76,10 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
         <View
           style={styles.totalRow}
           accessible
-          accessibilityLabel={`Total paid, ${spokenEuros(p.total_paid_cents)}`}
+          accessibilityLabel={t('payments.bookingPayments.totalPaidLabel', { amount: spokenEuros(p.total_paid_cents) })}
           testID="booking-payments-total">
           <Text variant="headline" style={styles.grow}>
-            Total paid
+            {t('payments.bookingPayments.totalPaid')}
           </Text>
           <Text variant="title" tabular>
             {formatEuros(p.total_paid_cents)}
@@ -88,7 +91,7 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
             variant="callout"
             tone="inkMuted"
             tabular
-            accessibilityLabel={`${spokenEuros(p.held_cents)} held on your card`}>
+            accessibilityLabel={t('payments.receipt.heldOnCard', { amount: spokenEuros(p.held_cents) })}>
             {heldOnCardLabel(p.held_cents)}
           </Text>
         ) : null}
@@ -97,12 +100,12 @@ export function BookingPaymentsView({ state, onRetry, onReceipt, onOpenBooking, 
       <View style={styles.actions}>
         <Button
           testID="booking-payments-receipt"
-          label="Receipt"
+          label={t('payments.bookingPayments.receipt')}
           icon="square.and.arrow.up"
           variant="secondary"
           onPress={() => onReceipt(p)}
         />
-        <Button testID="booking-payments-open" label="Open booking" variant="dark" onPress={() => onOpenBooking(p.booking_id)} />
+        <Button testID="booking-payments-open" label={t('payments.bookingPayments.openBooking')} variant="dark" onPress={() => onOpenBooking(p.booking_id)} />
       </View>
     </ScrollView>
   );
@@ -123,7 +126,7 @@ function Hero({ payments }: { payments: BookingPayments }) {
         </Text>
         <View style={styles.pills}>
           <FactPill onNight testID="booking-payments-when" label={bookingWhen(payments)} />
-          <FactPill onNight testID="booking-payments-format" label={payments.format} />
+          <FactPill onNight testID="booking-payments-format" label={gameFormatLabel(payments.format)} />
         </View>
       </View>
     </View>
@@ -132,16 +135,22 @@ function Hero({ payments }: { payments: BookingPayments }) {
 
 function Line({ line, index }: { line: BookingPaymentLine; index: number }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const pill = linePill(line);
   const title = lineTitle(line);
   const amount = lineAmount(line);
-  const spoken = line.sign === -1 ? `minus ${spokenEuros(line.amount_cents)}` : spokenEuros(line.amount_cents);
+  const spoken =
+    line.sign === -1 ? t('payments.spoken.minus', { amount: spokenEuros(line.amount_cents) }) : spokenEuros(line.amount_cents);
   return (
     <View
       style={styles.line}
       testID={`booking-payments-line-${index}`}
       accessible
-      accessibilityLabel={[title, pill?.label, spoken].filter(Boolean).join(', ')}>
+      accessibilityLabel={
+        pill
+          ? t('payments.bookingPayments.linePillLabel', { title, pill: pill.label, amount: spoken })
+          : t('payments.bookingPayments.lineLabel', { title, amount: spoken })
+      }>
       <View style={styles.grow}>
         <Text variant="body">{title}</Text>
         {pill ? <TonePill testID={`booking-payments-line-${index}-pill`} label={pill.label} tone={pill.tone} /> : null}
@@ -162,7 +171,7 @@ function ShortGame() {
         <IconSymbol name="info.circle.fill" size={ICON.regular} color={colors.info} />
       </View>
       <Text variant="body" style={styles.grow}>
-        {SHORT_GAME_SENTENCE}
+        {shortGameSentence()}
       </Text>
     </View>
   );
@@ -174,6 +183,7 @@ function ShortGame() {
  *  the screen comes back into focus, after a hold is taken or a payment made. */
 export function YourPaymentsRow({ bookingId }: { bookingId: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { state, reload } = useBookingPayments(bookingId);
   useReloadOnReturn(() => void reload());
@@ -184,14 +194,14 @@ export function YourPaymentsRow({ bookingId }: { bookingId: string }) {
     <Pressable
       testID="booking-detail-your-payments"
       accessibilityRole="button"
-      accessibilityLabel={`Your payments, ${onlyHeld ? spokenHeld(held) : spokenEuros(total)}`}
+      accessibilityLabel={t('payments.bookingPayments.yourPaymentsLabel', { amount: onlyHeld ? spokenHeld(held) : spokenEuros(total) })}
       onPress={() => router.push({ pathname: '/account/payments/booking/[id]', params: { id: bookingId } })}
       style={styles.row}>
       <View style={styles.rowCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <IconSymbol name="creditcard.fill" size={ICON.regular} color={colors.ink} />
       </View>
       <Text variant="headline" style={styles.grow}>
-        Your payments
+        {t('payments.titles.booking')}
       </Text>
       <Text variant="headline" tabular>
         {onlyHeld ? heldLabel(held) : formatEuros(total)}
