@@ -176,7 +176,7 @@ describe('booking errors in Greek', () => {
     expect(describeBookingErrorMessage('losers_pay_too_soon')).toBe(
       'Κλείσε «Πληρώνουν οι χαμένοι» τουλάχιστον 24 ώρες πριν από την έναρξη.',
     );
-    expect(describeBookingErrorMessage('beyond_booking_window')).toBe('Πολύ νωρίς: έως 7 μέρες, με Premium 14.');
+    expect(describeBookingErrorMessage('beyond_booking_window')).toBe('Πολύ μακριά: έως 7 μέρες, με Premium 14.');
     expect(describeBookingErrorMessage('payment_window_closed')).toBe(
       'Δεν πληρώθηκε μέσα σε 15 λεπτά, οπότε η κράτηση ακυρώθηκε.',
     );
@@ -200,6 +200,16 @@ describe('booking errors in Greek', () => {
     );
   });
 
+  it('Dimitris\'s wording (10 Dec)', () => {
+    expect(describeBookingErrorMessage('slot_in_past')).toBe('Αυτή η ώρα έχει περάσει. Διάλεξε αργότερη ώρα.');
+    expect(describeBookingErrorMessage('gipedo_too_soon')).toMatch(/^Το Γήπεδο πάνω κλείνεται τουλάχιστον \d+ ώρες πριν\. Διάλεξε αργότερη ώρα\.$/);
+    expect(EL['booking.errors.gipedo_too_soon_any']).toBe('Το Γήπεδο πάνω θέλει να κλειστεί νωρίτερα. Διάλεξε αργότερη ώρα.');
+    expect(describeBookingErrorMessage('invalid_pitches')).toBe('Δεν υπάρχουν τόσα γήπεδα εδώ.');
+    expect(describeBookingErrorMessage('invalid_type')).toBe('Διάλεξε κλειστό ή ανοιχτό γήπεδο.');
+    expect(describeBookingErrorMessage('invalid_choice')).toBe('Παίξε τον αγώνα ως κανονική κράτηση ή ακύρωσέ τον δωρεάν.');
+    expect(EL['payments.afterPay.playerUsername']).toBe('Όνομα χρήστη');
+  });
+
   it('an unknown code is the general line', () => {
     expect(describeBookingErrorMessage('something_new')).toBe('Κάτι πήγε στραβά. Δοκίμασε ξανά.');
   });
@@ -214,11 +224,13 @@ describe('booking errors in Greek', () => {
 
 describe('Pay\'s own lines in Greek (booking-checkout)', () => {
   it('its short wording, or the shared one', () => {
-    expect(payErrorLine('slot_in_past')).toBe('Αυτή η ώρα έχει περάσει. Διάλεξε πιο αργά.');
+    expect(payErrorLine('slot_in_past')).toBe('Αυτή η ώρα έχει περάσει. Διάλεξε αργότερη ώρα.');
+    expect(payErrorLine('beyond_booking_window')).toBe('Πολύ μακριά για τον λογαριασμό σου. Διάλεξε πιο κοντινή μέρα.');
+    expect(payErrorLine('gipedo_too_far_ahead')).toBe('Πολύ μακριά για Γήπεδο πάνω. Διάλεξε πιο κοντινή μέρα.');
     expect(payErrorLine('invalid_players_per_side')).toBe('Το 6x6 δεν προσφέρεται εδώ. Κλείσε 5x5.');
     expect(payErrorLine('mode_required')).toBe(describeBookingErrorMessage('just_my_spot_removed'));
     expect(payErrorLine('venue_closed')).toBe(describeBookingErrorMessage('venue_closed'));
-    expect(holdRanOutLine()).toBe('Η δέσμευσή σου έληξε. Διάλεξε ξανά.');
+    expect(holdRanOutLine()).toBe('Ο χρόνος για την κράτηση έληξε. Διάλεξε ξανά.');
   });
 
   it('a booking already there: the same Greek at 08:00 and 19:00', () => {
@@ -383,7 +395,7 @@ describe('Payments in Greek (payments-activity)', () => {
     expect(heldLabel(680)).toBe(`${eur('6,80')} σε δέσμευση`);
     expect(heldOnCardLabel(680)).toBe(`${eur('6,80')} σε δέσμευση στην κάρτα σου`);
     expect(shortGameSentence()).toBe(
-      'Αν συμμετέχουν λιγότερα άτομα από όσα είναι η κράτηση, τα άτομα που συμμετείχαν μοιράζονται την πλήρη τιμή του γηπέδου, που χρεώνεται ως συμπλήρωση μετά τον αγώνα.',
+      'Αν συμμετέχουν λιγότερα άτομα από όσα προβλέπει η κράτηση, τα άτομα που συμμετείχαν μοιράζονται την πλήρη τιμή του γηπέδου, που χρεώνεται ως συμπλήρωση μετά τον αγώνα.',
     );
     expect(notFoundMessage()).toBe('Δεν βρέθηκε αυτή η κράτηση.');
     expect(paymentsLoadError()).toBe('Δεν ήταν δυνατή η φόρτωση των πληρωμών σου.');
