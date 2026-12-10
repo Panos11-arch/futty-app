@@ -187,7 +187,7 @@ describe('SwitchFormat: 7 v 7 -> 5 v 5', () => {
     expect(screen.getAllByText('Removed: gets €7.59 back.')).toHaveLength(3);
     // Player 13 is Premium: no fee on his own spot.
     expect(screen.getByText('Removed: gets €7.14 back.')).toBeTruthy();
-    expect(screen.getByText('10 players share €60.00: each gets €1.14 back, you €1.18.')).toBeTruthy();
+    expect(screen.getByText('10 players share €60.00: each gets €1.14 back. You get €1.18 back.')).toBeTruthy();
     expect(isDisabled()).toBe(false);
     await fireEvent.press(confirmButton());
     expect(p.onSwitch).toHaveBeenCalledWith(5, { s10: 'remove', s11: 'remove', s12: 'remove', s13: 'remove' });
@@ -201,7 +201,7 @@ describe('SwitchFormat: 7 v 7 -> 5 v 5', () => {
     expect(isDisabled()).toBe(true);
     await fireEvent.press(screen.getByTestId('switch-remove-s13'));
     expect(screen.getAllByText('Bench: stays and pays an equal share.')).toHaveLength(2);
-    expect(screen.getByText('12 players share €60.00: each gets €2.14 back, you €2.18.')).toBeTruthy();
+    expect(screen.getByText('12 players share €60.00: each gets €2.14 back. You get €2.18 back.')).toBeTruthy();
     // Tapping a mark again takes it off.
     await fireEvent.press(screen.getByTestId('switch-bench-s11'));
     expect(screen.getByText('3 of 4 marked')).toBeTruthy();
@@ -212,7 +212,7 @@ describe('SwitchFormat: 7 v 7 -> 5 v 5', () => {
     await openSeven();
     await fireEvent.press(screen.getByTestId('switch-bench-s10'));
     for (const n of [11, 12, 13]) await fireEvent.press(screen.getByTestId(`switch-remove-s${n}`));
-    expect(screen.getByText('11 players share €60.00: each gets €1.69 back, you €1.68.')).toBeTruthy();
+    expect(screen.getByText('11 players share €60.00: each gets €1.69 back. You get €1.68 back.')).toBeTruthy();
   });
 
   it('7 v 7 keeps it as is: no players, no Switch', async () => {
@@ -227,7 +227,7 @@ describe('SwitchFormat: 7 v 7 -> 5 v 5', () => {
   it('10 players or fewer: nothing to mark, the switch sends no marks', async () => {
     const p = await openSeven({ info: sevenInfo({ extras_needed: 0, extra_players: [], money_by_benched: [SEVEN_ROWS[0]] }) });
     expect(screen.queryByText('0 of 0 marked')).toBeNull();
-    expect(screen.getByText('10 players share €60.00: each gets €1.14 back, you €1.18.')).toBeTruthy();
+    expect(screen.getByText('10 players share €60.00: each gets €1.14 back. You get €1.18 back.')).toBeTruthy();
     await fireEvent.press(confirmButton());
     expect(p.onSwitch).toHaveBeenCalledWith(5);
   });
@@ -318,7 +318,7 @@ describe('SwitchFormat: a half-pitch 7 v 7 -> 5 v 5', () => {
     await openSeven({ info: halfInfo() });
     await fireEvent.press(screen.getByTestId('switch-bench-a5'));
     await fireEvent.press(screen.getByTestId('switch-bench-a6'));
-    expect(screen.getByText('Your team: 7 share €30.00, €0.72 back each, you €0.68.')).toBeTruthy();
+    expect(screen.getByText('Your team: 7 share €30.00, €0.72 back each. You get €0.68 back.')).toBeTruthy();
   });
 
   it('both teams have 5: the other captain switches too, with nothing to mark', async () => {
@@ -343,7 +343,7 @@ describe('SwitchFormat: a half-pitch 7 v 7 -> 5 v 5', () => {
       />,
     );
     expect(
-      screen.getByText('The other team has over 5, so their captain switches.'),
+      screen.getByText('Other team has over 5 players, so their captain switches.'),
     ).toBeTruthy();
     expect(button('Switch to 5 v 5')).toBeNull();
     expect(screen.queryByText(/You can switch once/)).toBeNull();
