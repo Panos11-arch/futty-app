@@ -140,6 +140,7 @@ const DATA = [
   'free',
   'Futty AI',
   'Futty',
+  'PDF', // the same word in Greek («Ανέβασε φωτογραφία ή PDF»)
   'Google',
   'Wi-Fi',
   'email',

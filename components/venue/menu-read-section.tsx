@@ -1,12 +1,14 @@
 // Reading the menu from a photo (P3b; spec 13 "In-app orders from the venue's
 // menu"; the "Futty new features" canvas, row 3, "Venue uploads its menu").
-// Staff upload a photo; the items read-menu found come back as drafts with
+// Staff upload a photo or a PDF (Photo and PDF, side by side; after a read,
+// "Upload another photo or PDF" brings them back); the items read-menu found
+// come back as drafts with
 // editable names, categories and prices and an Alcohol switch each, and "Add
 // an item" adds an empty one. "Check every name and price. Nothing shows to
 // players until you publish." Publish menu saves them one by one through
 // save_menu_item (lib/menu-upload.ts): the saved ones leave the list, and on
 // a refusal the rest stay, with how many were published, so nothing is saved
-// twice. Photos only for now (Panos, 10 December).
+// twice. A PDF is shown by its own name (Panos, 10 December).
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
@@ -14,7 +16,16 @@ import { Button, Card, Text, TextField } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
-import { emptyDraft, publishDrafts, readMenuPhoto, type MenuDraft } from '@/lib/menu-upload';
+import {
+  emptyDraft,
+  pickMenuPdf,
+  publishDrafts,
+  readMenuPdf,
+  readMenuPhoto,
+  type MenuDraft,
+  type MenuFileKind,
+  type PickedPdf,
+} from '@/lib/menu-upload';
 import { describeMediaError, pickAndCompressPhoto } from '@/lib/venue-media';
 
 type Busy = 'reading' | 'publishing' | null;
@@ -28,41 +39,58 @@ export function MenuReadSection({
   venueId,
   onPublished,
   pick = pickAndCompressPhoto,
+  pickPdf = pickMenuPdf,
 }: {
   venueId: string;
   /** After items were saved: the list below reloads. */
   onPublished: () => void;
   /** For tests; the screen uses the photo library. */
   pick?: () => Promise<string | null>;
+  /** For tests; the screen uses the system's file picker. */
+  pickPdf?: () => Promise<PickedPdf | null>;
 }) {
   const { t } = useTranslation();
   const [drafts, setDrafts] = useState<MenuDraft[]>([]);
-  const [read, setRead] = useState<{ file: string; count: number } | null>(null);
+  const [read, setRead] = useState<{ file: string; count: number; kind: MenuFileKind } | null>(null);
+  /** After a read: whether "Upload another photo or PDF" was tapped, showing Photo and PDF again. */
+  const [choosing, setChoosing] = useState(false);
+  /** Which choice is being read, for its spinner. */
+  const [reading, setReading] = useState<MenuFileKind | null>(null);
+  /** Once something was read or a draft added, the choice becomes "Upload another". */
+  const started = read !== null || drafts.length > 0;
   const [busy, setBusy] = useState<Busy>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
 
-  async function upload() {
+  async function upload(kind: MenuFileKind) {
     if (busy) return;
     setError(null);
     setDone(null);
-    let uri: string | null;
+    let file: { uri: string; name: string } | null;
     try {
-      uri = await pick();
+      if (kind === 'pdf') {
+        file = await pickPdf();
+      } else {
+        const uri = await pick();
+        file = uri ? { uri, name: fileName(uri) } : null;
+      }
     } catch {
-      setError(describeMediaError('picker_failed'));
+      setError(kind === 'pdf' ? t('venueSetup.menuRead.errors.pickerPdf') : describeMediaError('picker_failed'));
       return;
     }
-    if (!uri) return;
+    if (!file) return;
     setBusy('reading');
-    const outcome = await readMenuPhoto(venueId, uri);
+    setReading(kind);
+    const outcome = await (kind === 'pdf' ? readMenuPdf : readMenuPhoto)(venueId, file.uri);
     setBusy(null);
+    setReading(null);
     if (outcome.error !== null) {
       setError(outcome.error);
       return;
     }
-    setRead({ file: fileName(uri), count: outcome.drafts.length });
-    // A second photo adds its items under the first one's.
+    setChoosing(false);
+    setRead({ file: file.name, count: outcome.drafts.length, kind });
+    // A second file adds its items under the first one's.
     setDrafts((current) => [...current, ...outcome.drafts]);
   }
 
@@ -97,14 +125,43 @@ export function MenuReadSection({
             {tCount('venueSetup.menuRead.fileRead', read.count, { file: read.file })}
           </Text>
         ) : null}
-        <Button
-          testID="menu-read-upload"
-          label={read || drafts.length > 0 ? t('venueSetup.menuRead.uploadAnother') : t('venueSetup.menuRead.upload')}
-          variant={read || drafts.length > 0 ? 'plain' : 'secondary'}
-          loading={busy === 'reading'}
-          disabled={busy !== null && busy !== 'reading'}
-          onPress={() => void upload()}
-        />
+        {started && !choosing ? (
+          <Button
+            testID="menu-read-upload"
+            label={t('venueSetup.menuRead.uploadAnother')}
+            variant="plain"
+            disabled={busy !== null}
+            onPress={() => setChoosing(true)}
+          />
+        ) : (
+          <>
+            <Text variant="callout">{started ? t('venueSetup.menuRead.uploadAnother') : t('venueSetup.menuRead.upload')}</Text>
+            <View style={styles.choices}>
+              <View style={styles.grow}>
+                <Button
+                  testID="menu-read-photo"
+                  label={t('venueSetup.menuRead.photo')}
+                  variant="secondary"
+                  fullWidth
+                  loading={busy === 'reading' && reading === 'photo'}
+                  disabled={busy !== null}
+                  onPress={() => void upload('photo')}
+                />
+              </View>
+              <View style={styles.grow}>
+                <Button
+                  testID="menu-read-pdf"
+                  label={t('venueSetup.menuRead.pdf')}
+                  variant="secondary"
+                  fullWidth
+                  loading={busy === 'reading' && reading === 'pdf'}
+                  disabled={busy !== null}
+                  onPress={() => void upload('pdf')}
+                />
+              </View>
+            </View>
+          </>
+        )}
         {busy === 'reading' ? (
           <Text variant="caption" tone="inkMuted">
             {t('venueSetup.menuRead.reading')}
@@ -112,7 +169,7 @@ export function MenuReadSection({
         ) : null}
         {read && read.count === 0 && drafts.length === 0 ? (
           <Text variant="callout" tone="inkMuted" testID="menu-read-none">
-            {t('venueSetup.menuRead.noneFound')}
+            {t(read.kind === 'pdf' ? 'venueSetup.menuRead.noneFoundPdf' : 'venueSetup.menuRead.noneFound')}
           </Text>
         ) : null}
 
@@ -202,6 +259,7 @@ export function MenuReadSection({
 const styles = StyleSheet.create({
   stack: { gap: space.md },
   draft: { gap: space.sm, paddingTop: space.md },
+  choices: { flexDirection: 'row', gap: space.md },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   grow: { flex: 1 },
 });

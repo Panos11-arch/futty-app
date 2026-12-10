@@ -242,9 +242,9 @@ describe('MenuView', () => {
     );
   });
 
-  it('starts with the photo upload above the list', async () => {
+  it('starts with the photo or PDF upload above the list', async () => {
     await render(<MenuView venueId={MEDIA_VENUE} />);
-    expect(await screen.findByText('Upload a photo of your menu')).toBeTruthy();
+    expect(await screen.findByText('Upload a photo or PDF of your menu')).toBeTruthy();
     expect(screen.queryByText('Publish menu')).toBeNull();
   });
 });

@@ -4,7 +4,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { menuUploadPath, publishDrafts, readMenuPhoto, type MenuDraft } from '@/lib/menu-upload';
+import * as DocumentPicker from 'expo-document-picker';
+
+import { menuUploadPath, pickMenuPdf, publishDrafts, readMenuPdf, readMenuPhoto, type MenuDraft } from '@/lib/menu-upload';
 
 const mockRpc = jest.fn();
 const mockInvoke = jest.fn();
@@ -26,6 +28,7 @@ jest.mock('expo-crypto', () => ({ randomUUID: () => 'EEEEEEEE-0000-4000-8000-000
 jest.mock('expo-file-system', () => ({
   File: jest.fn().mockImplementation(() => ({ arrayBuffer: () => Promise.resolve('jpeg bytes') })),
 }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: jest.fn() }));
 jest.mock('expo-image-manipulator', () => ({ SaveFormat: { JPEG: 'jpeg' }, ImageManipulator: { manipulate: jest.fn() } }));
 
@@ -102,6 +105,80 @@ describe('reading a photo', () => {
       drafts: null,
       error: 'Too many reads today. Try again tomorrow.',
     });
+  });
+});
+
+describe('reading a PDF', () => {
+  const PDF_NAME = `${VENUE}/eeeeeeee-0000-4000-8000-000000000001.pdf`;
+
+  it('its name is <venue id>/<uuid>.pdf, as the bucket’s policy accepts', () => {
+    expect(menuUploadPath(VENUE, 'pdf')).toBe(PDF_NAME);
+    expect(policyPattern().test(PDF_NAME)).toBe(true);
+  });
+
+  it('uploads it as application/pdf and asks read-menu exactly as for a photo', async () => {
+    mockUpload.mockResolvedValue({ data: {}, error: null });
+    mockInvoke.mockResolvedValue({
+      data: { drafts: [{ name: 'Keo beer', category: 'Drinks', priceCents: 400 }], readsToday: 2, limit: 10 },
+      error: null,
+    });
+    const outcome = await readMenuPdf(VENUE, 'file:///cache/DocumentPicker/menu.pdf');
+    expect(mockBucket).toHaveBeenCalledWith('menu-uploads');
+    expect(mockUpload).toHaveBeenCalledWith(PDF_NAME, 'jpeg bytes', { contentType: 'application/pdf', upsert: false });
+    expect(mockInvoke).toHaveBeenCalledWith('read-menu', { body: { venueId: VENUE, path: PDF_NAME } });
+    expect(outcome.drafts?.map(({ key: _key, ...d }) => d)).toEqual([
+      { name: 'Keo beer', category: 'Drinks', priceText: '4.00', isAlcohol: false },
+    ]);
+  });
+
+  it('a file over the bucket’s limit: the server’s refusal in words, no size, and no read', async () => {
+    mockUpload.mockResolvedValue({
+      data: null,
+      error: { message: 'The object exceeded the maximum allowed size', statusCode: '413', status: 400 },
+    });
+    expect(await readMenuPdf(VENUE, 'file:///big.pdf')).toEqual({
+      drafts: null,
+      error: 'That file is too big. Try a smaller one.',
+    });
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it('a 413 status means the same', async () => {
+    mockUpload.mockResolvedValue({ data: null, error: { message: 'Payload too large', status: 413 } });
+    expect((await readMenuPdf(VENUE, 'file:///big.pdf')).error).toBe('That file is too big. Try a smaller one.');
+  });
+
+  it('any other refused upload says the PDF wasn’t uploaded', async () => {
+    mockUpload.mockResolvedValue({ data: null, error: { message: 'denied', statusCode: '403' } });
+    expect(await readMenuPdf(VENUE, 'file:///x.pdf')).toEqual({ drafts: null, error: "Couldn't upload the PDF. Try again." });
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
+  it('a read that fails says to try another PDF; the daily limit is the same as for photos', async () => {
+    mockUpload.mockResolvedValue({ data: {}, error: null });
+    mockInvoke.mockResolvedValueOnce({ data: null, error: new Error('menu_read_failed') });
+    expect((await readMenuPdf(VENUE, 'file:///x.pdf')).error).toBe("Couldn't read the menu. Try another PDF.");
+    mockInvoke.mockResolvedValueOnce({ data: null, error: new Error('menu_read_limit') });
+    expect((await readMenuPdf(VENUE, 'file:///x.pdf')).error).toBe('Too many reads today. Try again tomorrow.');
+  });
+});
+
+describe('picking a PDF', () => {
+  const getDocumentAsync = DocumentPicker.getDocumentAsync as jest.Mock;
+  beforeEach(() => getDocumentAsync.mockReset());
+
+  it('asks for a PDF copied to the cache and returns its address and own name', async () => {
+    getDocumentAsync.mockResolvedValue({
+      canceled: false,
+      assets: [{ uri: 'file:///cache/DocumentPicker/abc.pdf', name: 'Bar menu.pdf', mimeType: 'application/pdf', size: 1000 }],
+    });
+    expect(await pickMenuPdf()).toEqual({ uri: 'file:///cache/DocumentPicker/abc.pdf', name: 'Bar menu.pdf' });
+    expect(getDocumentAsync).toHaveBeenCalledWith({ type: 'application/pdf', copyToCacheDirectory: true });
+  });
+
+  it('a cancelled pick is null', async () => {
+    getDocumentAsync.mockResolvedValue({ canceled: true, assets: null });
+    expect(await pickMenuPdf()).toBeNull();
   });
 });
 
