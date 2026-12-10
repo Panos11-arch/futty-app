@@ -440,7 +440,11 @@ Deno.test('bad requests and the rate limit; no rules, no answer', async () => {
   strictEqual(f.requests.length, 0);
 
   const busy = fake(SPEC_RULES, undefined, 20);
-  strictEqual((await chat(busy.deps, { messages: [{ role: 'user', content: 'Hi' }] })).status, 429);
+  // N4c-3: the code in `reason`; `error` stays word for word.
+  deepStrictEqual(await chat(busy.deps, { messages: [{ role: 'user', content: 'Hi' }] }), {
+    status: 429,
+    body: { error: "You've sent a lot of messages — please try again a bit later.", reason: 'rate_limited' },
+  });
   strictEqual(busy.recorded, 0);
 
   const noRules = fake(SPEC_RULES);

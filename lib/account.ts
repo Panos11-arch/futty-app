@@ -1,8 +1,9 @@
 import { Platform } from 'react-native';
 
 import { getAppleDeletionCode } from '@/lib/auth-providers';
-import { readFunctionError } from '@/lib/edge-functions';
+import { readFunctionError, wordsForReason } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
+import { formatEuros } from '@/lib/money/format';
 import { clearHasUsername } from '@/lib/profile-setup-flag';
 import { supabase } from '@/lib/supabase';
 
@@ -16,6 +17,34 @@ export type DeleteFailure = { message: string; fix: 'bookings' | 'payments' | nu
 
 function failure(message: string, fix: DeleteFailure['fix'] = null): DeleteFailure {
   return { message, fix };
+}
+
+/** delete-account's `reason` codes and their words (N4c-3). The Apple line
+ *  is the one the app already shows before asking Apple (same words). */
+const DELETE_ERROR_KEYS: Record<string, string> = {
+  upcoming_games: 'settings.deleteErrors.upcomingGames',
+  owed_check_failed: 'settings.deleteErrors.owedCheckFailed',
+  account_load_failed: 'settings.deleteErrors.accountLoadFailed',
+  apple_id_mismatch: 'settings.deleteErrors.appleIdMismatch',
+  apple_revoke_failed: 'settings.deleteErrors.appleRevokeFailed',
+  apple_confirm_needed: 'settings.appleConfirm',
+  profile_delete_failed: 'settings.deleteErrors.profileDeleteFailed',
+  login_delete_failed: 'settings.deleteErrors.loginDeleteFailed',
+};
+
+/** The words for delete-account's refusal, in the app's language. Money owed
+ *  shows the server's own cents (`owed_cents`), formatted for the language;
+ *  the app never works the amount out. Without a code (a function not yet
+ *  redeployed) the server's English is shown, as before. */
+export function deleteErrorWords(reason: string | null, message: string, body: Record<string, unknown> | null): string {
+  if (reason === 'money_owed') {
+    const cents = body?.owed_cents;
+    if (typeof cents === 'number' && Number.isInteger(cents)) {
+      return t('settings.deleteErrors.moneyOwed', { amount: formatEuros(cents) });
+    }
+    return message;
+  }
+  return wordsForReason(reason, message, DELETE_ERROR_KEYS);
 }
 
 /** Permanently deletes the signed-in user's account
@@ -52,9 +81,11 @@ export async function deleteMyAccount(): Promise<DeleteFailure | null> {
 
   const { error } = await supabase.functions.invoke<{ deleted: boolean }>('delete-account', { body });
   if (error) {
-    const { message, body } = await readFunctionError(error);
-    const reason = body?.reason;
-    return failure(message, reason === 'upcoming_games' ? 'bookings' : reason === 'money_owed' ? 'payments' : null);
+    const { message, body, reason } = await readFunctionError(error);
+    return failure(
+      deleteErrorWords(reason, message, body),
+      reason === 'upcoming_games' ? 'bookings' : reason === 'money_owed' ? 'payments' : null
+    );
   }
   // The account is gone: this device must not remember it as having a username.
   await clearHasUsername(userId);

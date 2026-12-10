@@ -92,3 +92,50 @@ Deno.test("someone else's subscription can't be claimed; a database failure is a
   const broken = deps({ apply: async () => ({ tier: null, error: 'connection lost' }) });
   deepStrictEqual((await verifyPurchase(broken.d, 'me', { transactionId: 't1', productId: 'premium_plus_monthly' })).status, 502);
 });
+
+// N4c-3: every refusal carries a code in `reason`; `error` stays word for word
+// (app builds already on phones show it; new builds show their own words).
+Deno.test('N4c-3: each refusal has its reason code and today\'s English error, byte for byte', async () => {
+  const PLUS = { transactionId: 't1', productId: 'premium_plus_monthly' };
+  const cases: { name: string; run: () => Promise<{ status: number; body: Record<string, unknown> }>; expected: unknown }[] = [
+    {
+      name: 'missing ids',
+      run: () => verifyPurchase(deps().d, 'me', { transactionId: 't1' }),
+      expected: { status: 400, body: { error: 'Missing transactionId/productId', reason: 'missing_transaction' } },
+    },
+    {
+      name: 'not a Premium plan',
+      run: () => verifyPurchase(deps().d, 'me', { transactionId: 't1', productId: 'team_premium_9aside' }),
+      expected: { status: 400, body: { error: 'Not a Premium plan', reason: 'not_premium_plan' } },
+    },
+    {
+      name: 'Apple does not know the transaction',
+      run: () => verifyPurchase(deps({ transaction: null }).d, 'me', PLUS),
+      expected: { status: 402, body: { error: 'Apple could not verify this transaction', reason: 'apple_unverified' } },
+    },
+    {
+      name: 'another app',
+      run: () =>
+        verifyPurchase(
+          deps({ transaction: { transactionId: 't1', originalTransactionId: 'otx', bundleId: 'com.other', productId: 'premium_plus_monthly' } }).d,
+          'me',
+          PLUS,
+        ),
+      expected: { status: 400, body: { error: 'Transaction does not match this app/product', reason: 'transaction_mismatch' } },
+    },
+    {
+      name: 'someone else\'s subscription',
+      run: () => verifyPurchase(deps({ apply: async () => ({ tier: null, error: 'subscription_belongs_to_another_player' }) }).d, 'me', PLUS),
+      expected: {
+        status: 409,
+        body: { error: 'This subscription belongs to another Futty account', reason: 'subscription_belongs_to_another_player' },
+      },
+    },
+    {
+      name: 'save failed',
+      run: () => verifyPurchase(deps({ apply: async () => ({ tier: null, error: 'connection lost' }) }).d, 'me', PLUS),
+      expected: { status: 502, body: { error: 'Could not save the subscription', reason: 'save_failed' } },
+    },
+  ];
+  for (const c of cases) deepStrictEqual(await c.run(), c.expected, c.name);
+});

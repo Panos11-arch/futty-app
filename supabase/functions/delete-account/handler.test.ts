@@ -12,6 +12,7 @@ type Options = {
   owed?: number | null;
   revokeError?: Error;
   scrubError?: string;
+  loginError?: string;
 };
 
 /** Fake deps that record every step, in order. */
@@ -52,7 +53,7 @@ function fakeDeps(options: Options = {}) {
     },
     deleteLogin: () => {
       steps.push('login');
-      return Promise.resolve(null);
+      return Promise.resolve(options.loginError ?? null);
     },
     log: (message) => logs.push(message),
   };
@@ -232,4 +233,74 @@ Deno.test('neither upcoming games nor money owed: the account is deleted', async
   strictEqual(result.status, 200);
   deepStrictEqual(fake.steps.slice(0, 2), [`money:${USER}:2026-11-13`, `owed:${USER}`]);
   deepStrictEqual(fake.deleted(), DELETES);
+});
+
+// --- N4c-3: every refusal carries a code in `reason`; `error` stays word for word ---
+// App builds already on phones show `error`; new builds show their own words for `reason`.
+
+Deno.test('N4c-3: each refusal has its reason code and today\'s English error, byte for byte', async () => {
+  const cases: { name: string; options: Options; body?: Body; status: number; expected: Record<string, unknown> }[] = [
+    {
+      name: 'upcoming games',
+      options: { moneyInPlay: true },
+      status: 409,
+      expected: {
+        error: 'You still have upcoming games. Cancel your bookings (or wait until they have been played) and then try again.',
+        reason: 'upcoming_games',
+      },
+    },
+    {
+      name: 'owed check failed',
+      options: { owed: null },
+      status: 500,
+      expected: { error: 'Could not check what you owe. Try again.', reason: 'owed_check_failed' },
+    },
+    {
+      name: 'account load failed',
+      options: { identities: null },
+      status: 500,
+      expected: { error: 'Could not load your account. Try again.', reason: 'account_load_failed' },
+    },
+    {
+      name: 'Apple ID mismatch',
+      options: { identities: apple, revokeError: new AppleAccountMismatchError() },
+      body: { appleAuthorizationCode: 'other', platform: 'ios' },
+      status: 403,
+      expected: {
+        error: 'That Apple ID is not the one linked to your Futty account. Confirm with the Apple ID you sign in with.',
+        reason: 'apple_id_mismatch',
+      },
+    },
+    {
+      name: 'Apple revoke failed',
+      options: { identities: apple, revokeError: new Error('Apple said no') },
+      body: { appleAuthorizationCode: 'code', platform: 'ios' },
+      status: 502,
+      expected: { error: 'Apple could not confirm the deletion. Try again.', reason: 'apple_revoke_failed' },
+    },
+    {
+      name: 'Apple confirm needed',
+      options: { identities: apple },
+      body: { platform: 'ios' },
+      status: 400,
+      expected: { error: 'Confirm with Apple to delete your account.', reason: 'apple_confirm_needed' },
+    },
+    {
+      name: 'profile scrub failed',
+      options: { scrubError: 'permission denied' },
+      status: 500,
+      expected: { error: 'Could not delete your profile details: permission denied', reason: 'profile_delete_failed' },
+    },
+    {
+      name: 'login delete failed',
+      options: { loginError: 'user not found' },
+      status: 500,
+      expected: { error: 'Could not delete your login: user not found', reason: 'login_delete_failed' },
+    },
+  ];
+  for (const c of cases) {
+    const result = await run(fakeDeps(c.options), c.body ?? {});
+    strictEqual(result.status, c.status, c.name);
+    deepStrictEqual(result.body, c.expected, c.name);
+  }
 });

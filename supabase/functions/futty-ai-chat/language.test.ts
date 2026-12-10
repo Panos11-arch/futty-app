@@ -206,10 +206,10 @@ Deno.test('the "trouble" reply after too many tool calls: Greek for el, English 
 Deno.test('the rate-limit reply: Greek for el, English otherwise, on both bodies', async () => {
   for (const [language, expected] of [['el', REPLIES.el.rateLimited], ['en', REPLIES.en.rateLimited], [null, REPLIES.en.rateLimited]] as const) {
     const saved = fake(language, undefined, 20);
-    deepStrictEqual(await chat(saved.deps, { text: 'Hi' }), { status: 429, body: { error: expected } });
+    deepStrictEqual(await chat(saved.deps, { text: 'Hi' }), { status: 429, body: { error: expected, reason: 'rate_limited' } });
     strictEqual(saved.requests.length, 0);
     const old = fake(language, undefined, 60);
-    deepStrictEqual(await chat(old.deps, { messages: [{ role: 'user', content: 'Hi' }] }), { status: 429, body: { error: expected } });
+    deepStrictEqual(await chat(old.deps, { messages: [{ role: 'user', content: 'Hi' }] }), { status: 429, body: { error: expected, reason: 'rate_limited' } });
   }
   strictEqual(REPLIES.en.rateLimited, "You've sent a lot of messages — please try again a bit later.");
   for (const text of Object.values(REPLIES.el)) ok(/[α-ω]/i.test(text) && text !== '', 'Greek');

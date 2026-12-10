@@ -25,6 +25,9 @@ export type VerifyPurchaseDeps = {
   apply: (args: ApplyArgs) => Promise<{ tier: string | null; error: string | null }>;
 };
 
+// Every refusal carries a code in `reason` (N4c-3, Decision 6): new app builds
+// show their own words for it (lib/premium.ts verifyErrorWords). `error` stays
+// word for word, for app builds already on phones.
 export type HandlerResult = { status: number; body: Record<string, unknown> };
 
 export function toApplyArgs(profileId: string, originalTransactionId: string, productId: string, state: SubscriptionState): ApplyArgs {
@@ -44,13 +47,13 @@ export async function verifyPurchase(
 ): Promise<HandlerResult> {
   const transactionId = typeof body.transactionId === 'string' ? body.transactionId : null;
   const productId = typeof body.productId === 'string' ? body.productId : null;
-  if (!transactionId || !productId) return { status: 400, body: { error: 'Missing transactionId/productId' } };
-  if (!isPersonalPremiumProduct(productId)) return { status: 400, body: { error: 'Not a Premium plan' } };
+  if (!transactionId || !productId) return { status: 400, body: { error: 'Missing transactionId/productId', reason: 'missing_transaction' } };
+  if (!isPersonalPremiumProduct(productId)) return { status: 400, body: { error: 'Not a Premium plan', reason: 'not_premium_plan' } };
 
   const transaction = await deps.fetchTransaction(transactionId);
-  if (!transaction) return { status: 402, body: { error: 'Apple could not verify this transaction' } };
+  if (!transaction) return { status: 402, body: { error: 'Apple could not verify this transaction', reason: 'apple_unverified' } };
   if (transaction.bundleId !== deps.bundleId || transaction.productId !== productId) {
-    return { status: 400, body: { error: 'Transaction does not match this app/product' } };
+    return { status: 400, body: { error: 'Transaction does not match this app/product', reason: 'transaction_mismatch' } };
   }
 
   const state = await deps.fetchSubscription(transaction.originalTransactionId);
@@ -64,8 +67,8 @@ export async function verifyPurchase(
   const { tier, error } = await deps.apply(toApplyArgs(profileId, transaction.originalTransactionId, current, state));
   if (error) {
     return error.includes('subscription_belongs_to_another_player')
-      ? { status: 409, body: { error: 'This subscription belongs to another Futty account' } }
-      : { status: 502, body: { error: 'Could not save the subscription' } };
+      ? { status: 409, body: { error: 'This subscription belongs to another Futty account', reason: 'subscription_belongs_to_another_player' } }
+      : { status: 502, body: { error: 'Could not save the subscription', reason: 'save_failed' } };
   }
   return { status: 200, body: { active: state.active, tier } };
 }

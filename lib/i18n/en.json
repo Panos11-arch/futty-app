@@ -13,7 +13,17 @@
     "openPayments": "Open Payments",
     "openMyBookings": "Open My bookings",
     "appleConfirm": "Confirm with Apple to delete your account.",
-    "appleFailed": "Could not confirm with Apple. Try again."
+    "appleFailed": "Could not confirm with Apple. Try again.",
+    "deleteErrors": {
+      "upcomingGames": "You still have upcoming games. Cancel your bookings (or wait until they have been played) and then try again.",
+      "moneyOwed": "You owe {amount}. Pay it from Payments, then try again.",
+      "owedCheckFailed": "Could not check what you owe. Try again.",
+      "accountLoadFailed": "Could not load your account. Try again.",
+      "appleIdMismatch": "That Apple ID is not the one linked to your Futty account. Confirm with the Apple ID you sign in with.",
+      "appleRevokeFailed": "Apple could not confirm the deletion. Try again.",
+      "profileDeleteFailed": "Could not delete your profile details.",
+      "loginDeleteFailed": "Could not delete your login."
+    }
   },
   "privacySettings": {
     "title": "Privacy",
@@ -2638,7 +2648,15 @@
       "connection": "Connection error: {message}",
       "appleVerify": "Apple could not verify this purchase.",
       "start": "Could not start purchase.",
-      "subscriptions": "Could not open subscriptions. Use Settings > Apple ID > Subscriptions."
+      "subscriptions": "Could not open subscriptions. Use Settings > Apple ID > Subscriptions.",
+      "verify": {
+        "missingTransaction": "Missing transactionId/productId",
+        "notPremiumPlan": "Not a Premium plan",
+        "appleUnverified": "Apple could not verify this transaction",
+        "transactionMismatch": "Transaction does not match this app/product",
+        "subscriptionTaken": "This subscription belongs to another Futty account",
+        "saveFailed": "Could not save the subscription"
+      }
     }
   },
   "bookingSwitch": {
@@ -4107,7 +4125,11 @@
       "qualifies": "Quarter-finals",
       "group": "Group {group}",
       "noGroups": "No groups yet",
-      "waitingPool": "Waiting pool"
+      "waitingPool": "Waiting pool",
+      "rulesText": {
+        "league_tiebreaks": "Teams level on points: goal difference, then goals scored, then head-to-head points, then team name.",
+        "tournament_tiebreaks": "Teams level on points: goal difference, then goals scored, then head-to-head, then the organiser's draw."
+      }
     },
     "matches": {
       "byDate": "By date",

@@ -1,11 +1,13 @@
 import './mocks';
 
+import { FunctionsHttpError } from '@supabase/supabase-js';
 import { act, render } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import PremiumPlanScreen from '@/app/premium-plan';
 import { PremiumIconSync, resetPremiumIconSyncForTests } from '@/components/premium-icon-sync';
+import { i18n } from '@/lib/i18n';
 import { PERSONAL_PREMIUM_SKU } from '@/lib/premium';
 import { syncPremiumIcon, syncPremiumIconAfterPurchase } from '@/lib/premium-icon';
 
@@ -103,6 +105,39 @@ describe('Premium icon after a purchase', () => {
     await render(<PremiumPlanScreen />);
     await act(() => mockIapOptions.onPurchaseSuccess({ productId: 'something_else', transactionId: 't2' }));
     expect(afterPurchase).not.toHaveBeenCalled();
+  });
+});
+
+// N4c-3: a refused verify shows the app's words for the server's code, in
+// the app's language, not the server's English.
+describe('a refused verify shows the words for its code', () => {
+  afterEach(() => i18n.changeLanguage('en'));
+  const refusal = (reason: string) =>
+    new FunctionsHttpError(
+      new Response(JSON.stringify({ error: 'This subscription belongs to another Futty account', reason }), { status: 409 })
+    );
+
+  it('in English', async () => {
+    mockVerify = { data: null, error: refusal('subscription_belongs_to_another_player') };
+    const view = await render(<PremiumPlanScreen />);
+    await act(() => mockIapOptions.onPurchaseSuccess(purchase));
+    expect(view.getByText('This subscription belongs to another Futty account')).toBeTruthy();
+  });
+
+  it('in Greek', async () => {
+    await i18n.changeLanguage('el');
+    mockVerify = { data: null, error: refusal('subscription_belongs_to_another_player') };
+    const view = await render(<PremiumPlanScreen />);
+    await act(() => mockIapOptions.onPurchaseSuccess(purchase));
+    expect(view.getByText('Αυτή η συνδρομή ανήκει σε άλλο λογαριασμό Futty')).toBeTruthy();
+    expect(view.queryByText('This subscription belongs to another Futty account')).toBeNull();
+  });
+
+  it('an unknown code: the general line', async () => {
+    mockVerify = { data: null, error: refusal('something_new') };
+    const view = await render(<PremiumPlanScreen />);
+    await act(() => mockIapOptions.onPurchaseSuccess(purchase));
+    expect(view.getByText('Something went wrong.')).toBeTruthy();
   });
 });
 

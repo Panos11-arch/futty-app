@@ -108,8 +108,9 @@ export async function fetchAiChat(chatId: string): Promise<{ chat: AiChat; messa
 }
 
 /** One line for a failed send: what happened, and what to do. */
-export function aiErrorLine(status: number | null, code: string | null): string {
-  if (status === 429) return t('ai.errors.rateLimited');
+export function aiErrorLine(status: number | null, code: string | null, reason: string | null = null): string {
+  // The rate limit's code (N4c-3), or its 429 from a function not yet redeployed.
+  if (reason === 'rate_limited' || status === 429) return t('ai.errors.rateLimited');
   if (code === 'message_too_long') return t('ai.errors.tooLong');
   if (code === 'too_many_photos') return t('ai.errors.tooManyPhotos', { max: MAX_AI_PHOTOS });
   if (code === 'bad_photo') return t('ai.errors.badPhoto');
@@ -117,18 +118,20 @@ export function aiErrorLine(status: number | null, code: string | null): string 
   return t('ai.errors.unreachable');
 }
 
-type InvokeError = { context?: { status?: number; json?: () => Promise<{ error?: unknown }> } } | null;
+type InvokeError = { context?: { status?: number; json?: () => Promise<{ error?: unknown; reason?: unknown }> } } | null;
 
 async function errorLine(error: InvokeError): Promise<string> {
   const status = typeof error?.context?.status === 'number' ? error.context.status : null;
   let code: string | null = null;
+  let reason: string | null = null;
   try {
     const body = await error?.context?.json?.();
     code = typeof body?.error === 'string' ? body.error : null;
+    reason = typeof body?.reason === 'string' ? body.reason : null;
   } catch {
     // Not JSON: the generic line.
   }
-  return aiErrorLine(status, code);
+  return aiErrorLine(status, code, reason);
 }
 
 export type SendResult = { chat_id: string; messages: AiMessage[] };

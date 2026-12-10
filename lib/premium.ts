@@ -1,3 +1,4 @@
+import { readFunctionError, wordsForReason } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { type AppRules, eurosText } from '@/lib/rules';
@@ -196,6 +197,24 @@ export function personalPremiumPerks(rules: AppRules | null): string[] {
 // function. supabase.functions.invoke attaches the caller's session token
 // automatically, which is what verify-purchase uses to identify who to grant
 // Premium to (see supabase/functions/verify-purchase/index.ts).
+/** verify-purchase's `reason` codes and their words (N4c-3). */
+const VERIFY_ERROR_KEYS: Record<string, string> = {
+  missing_transaction: 'premium.errors.verify.missingTransaction',
+  not_premium_plan: 'premium.errors.verify.notPremiumPlan',
+  apple_unverified: 'premium.errors.verify.appleUnverified',
+  transaction_mismatch: 'premium.errors.verify.transactionMismatch',
+  subscription_belongs_to_another_player: 'premium.errors.verify.subscriptionTaken',
+  save_failed: 'premium.errors.verify.saveFailed',
+};
+
+/** The words for a failed verify-purchase call, in the app's language: the
+ *  words for its `reason`, the general line for an unknown code, or the
+ *  server's own text from a function not yet redeployed with codes. */
+export async function describeVerifyError(error: unknown): Promise<string> {
+  const { message, reason } = await readFunctionError(error);
+  return wordsForReason(reason, message, VERIFY_ERROR_KEYS);
+}
+
 export async function verifyPurchaseOnServer(transactionId: string, productId: string) {
   return supabase.functions.invoke<{ active: boolean }>('verify-purchase', {
     body: { transactionId, productId },
