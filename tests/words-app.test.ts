@@ -433,13 +433,13 @@ const KEPT: Record<string, string> = {
   // step: "today's English word for word"): delete-account's refusals and the
   // standings' tiebreak rules (get_competition_standings, get_tournament_standings).
   'You still have upcoming games. Cancel your bookings (or wait until they have been played) and then try again.':
-    'N4c-3, delete-account upcoming_games (server sentence, spec 13 "Deleting an account")',
+    "server's existing sentence, word for word (N4c-3); shortening is Panos's call",
   'That Apple ID is not the one linked to your Futty account. Confirm with the Apple ID you sign in with.':
-    'N4c-3, delete-account apple_id_mismatch (server sentence)',
+    "server's existing sentence, word for word (N4c-3); shortening is Panos's call",
   'Teams level on points: goal difference, then goals scored, then head-to-head points, then team name.':
-    'N4c-3, league tiebreak rules (server sentence)',
+    "server's existing sentence, word for word (N4c-3); shortening is Panos's call",
   "Teams level on points: goal difference, then goals scored, then head-to-head, then the organiser's draw.":
-    'N4c-3, tournament tiebreak rules (server sentence)',
+    "server's existing sentence, word for word (N4c-3); shortening is Panos's call",
 };
 
 /** Lines Panos's recording or this pass shortened: none may come back. */
