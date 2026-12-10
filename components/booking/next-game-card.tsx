@@ -10,10 +10,17 @@
 // Tapping opens the booking's detail (/booking/{id}) unless the caller passes
 // its own onPress. R2 (Futty Redesign 2, 04 Home): the same look as Games
 // needing players: a circle, the venue, a grey pill per fact.
+//
+// P4b-HOME: a confirmed La Rouleta adds a "Games and table" row at the
+// bottom that opens the La Rouleta page (as the booking and match pages do).
+// The row sits next to the card's pressable, never inside it, so each tap
+// goes to one of them on iPhone and Android, and VoiceOver reaches both
+// (my call). Any other booking, and while the check loads or if it fails:
+// the card as before.
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
 import { FactPill } from '@/components/booking/booking-pills';
 import { TintCircle } from '@/components/home/tint-circle';
@@ -21,6 +28,7 @@ import { WhenPill } from '@/components/home/when-pill';
 import { initials } from '@/components/ui/avatar';
 import { AvatarStack, type AvatarStackPerson } from '@/components/ui/avatar-stack';
 import { Card } from '@/components/ui/card';
+import { ListRow } from '@/components/ui/list-row';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { AmenityIcons } from '@/components/venue/venue-extras';
@@ -33,6 +41,7 @@ import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
 import { t as translate, useTranslation } from '@/lib/i18n';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { formatKickoff, formatMatchDate } from '@/lib/match/format';
+import { useBookingLaRouletaConfirmed } from '@/lib/match/use-match-la-rouleta';
 import { fetchVenueExtras } from '@/lib/venue-extras';
 import type { MyBooking } from '@/lib/use-my-bookings';
 
@@ -87,14 +96,12 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
   const loadExtras = useCallback(() => fetchVenueExtras(booking.venue_id), [booking.venue_id]);
   const extras = useLoad(`extras:${booking.venue_id}`, loadExtras);
   const atVenue = extras.state.status === 'ready' ? extras.state.data : null;
+  const rouleta = useBookingLaRouletaConfirmed(booking.id);
+  const open = onPress ?? (() => openBookingDetail(booking.id, router));
+  const label = t('booking.nextGame.label', { name, when });
 
-  return (
-    <Card
-      testID={testID}
-      padded={false}
-      onPress={onPress ?? (() => openBookingDetail(booking.id, router))}
-      accessibilityLabel={t('booking.nextGame.label', { name, when })}
-    >
+  const content = (
+    <>
       {!showPhoto ? null : venue?.photoUrl ? (
         <Image source={{ uri: venue.photoUrl }} contentFit="cover" accessibilityLabel={t('ui.photoOf', { name })} style={styles.photo} />
       ) : (
@@ -144,6 +151,37 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
           </View>
         ) : null}
       </View>
+    </>
+  );
+
+  if (!rouleta) {
+    return (
+      <Card testID={testID} padded={false} onPress={open} accessibilityLabel={label}>
+        {content}
+      </Card>
+    );
+  }
+  return (
+    <Card padded={false}>
+      <Pressable
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={open}
+        style={({ pressed }) => pressed && styles.pressed}
+      >
+        {content}
+      </Pressable>
+      <View style={styles.rouleta}>
+        <ListRow
+          variant="pill"
+          title={t('laRouleta.games.row')}
+          leading={{ icon: 'trophy.fill' }}
+          chevron
+          onPress={() => router.push({ pathname: '/la-rouleta-games', params: { bookingId: booking.id } })}
+          testID="next-game-la-rouleta-row"
+        />
+      </View>
     </Card>
   );
 }
@@ -163,4 +201,8 @@ const useStyles = makeStyles(({ colors }) => ({
   // The player circles, "4 in" under them.
   roster: { alignItems: 'flex-start', gap: space.sm },
   rosterRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  // P4b-HOME: the La Rouleta row under the body, inside the card's padding.
+  rouleta: { paddingHorizontal: space.sm, paddingBottom: space.sm },
+  // The same pressed look as Card's.
+  pressed: { opacity: 0.9 },
 }));
