@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { ChoiceRow } from '@/components/booking/book-search/choice-row';
 import { Button, Sheet } from '@/components/ui';
 import { AMENITY_FILTERS } from '@/lib/booking-search';
+import { useTranslation } from '@/lib/i18n';
 import { AMENITIES, type AmenityKind } from '@/lib/venue-page';
 
 export type AmenitiesSheetProps = {
@@ -17,6 +18,7 @@ export type AmenitiesSheetProps = {
 };
 
 export function AmenitiesSheet({ visible, onClose, value, onApply }: AmenitiesSheetProps) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
@@ -29,15 +31,15 @@ export function AmenitiesSheet({ visible, onClose, value, onApply }: AmenitiesSh
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Amenities"
+      title={t('bookSearch.amenities')}
       primaryAction={{
-        label: 'See results',
+        label: t('bookSearch.seeResults'),
         testID: 'book-amenities-see-results',
         // In the filter's own order, whatever order they were ticked in.
         onPress: () => onApply(AMENITY_FILTERS.filter((k) => draft.includes(k))),
       }}>
       <View>
-        <Button testID="book-amenities-clear" label="Clear" variant="plain" size="compact" onPress={() => setDraft([])} />
+        <Button testID="book-amenities-clear" label={t('bookSearch.clear')} variant="plain" size="compact" onPress={() => setDraft([])} />
       </View>
       {AMENITY_FILTERS.map((kind) => {
         const on = draft.includes(kind);

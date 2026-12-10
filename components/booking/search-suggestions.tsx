@@ -14,10 +14,11 @@ import type { TeamResult } from '@/lib/booking-opposition';
 import type { CommunityPlayer } from '@/lib/community';
 import type { SearchSuggestions as Result } from '@/lib/search-suggestions';
 import { makeStyles } from '@/lib/theme';
+import { t as word, useTranslation } from '@/lib/i18n';
 
 /** Nothing found: one line. */
 export function nothingFoundLine(text: string): string {
-  return `No player or team called "${text}"`;
+  return word('bookSearch.suggestions.nothingFound', { text });
 }
 
 /** Open while typing; closed once the keyboard closes or a row is picked. */
@@ -45,12 +46,12 @@ export function playerSuggestion(
 }
 
 /** A team's row: its badge, name and city. */
-export function teamSuggestion(t: TeamResult, opts: Pick<Suggestion, 'onPress' | 'action' | 'testID'>): Suggestion {
+export function teamSuggestion(team: TeamResult, opts: Pick<Suggestion, 'onPress' | 'action' | 'testID'>): Suggestion {
   return {
-    key: `t-${t.id}`,
-    name: t.name,
-    subtitle: t.city ?? undefined,
-    badge: <TeamBadge name={t.name} kitColour={t.kit_colour} size={controlSize.circle.md} />,
+    key: `t-${team.id}`,
+    name: team.name,
+    subtitle: team.city ?? undefined,
+    badge: <TeamBadge name={team.name} kitColour={team.kit_colour} size={controlSize.circle.md} />,
     ...opts,
   };
 }
@@ -66,6 +67,7 @@ export type SearchSuggestionsProps = {
 
 export function SearchSuggestions({ result, open, players = [], teams = [], testID }: SearchSuggestionsProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (!open || !result.active) return null;
   if (result.error) {
     return (
@@ -73,7 +75,7 @@ export function SearchSuggestions({ result, open, players = [], teams = [], test
         <Text variant="callout" tone="danger" style={styles.grow} accessibilityLiveRegion="polite">
           {result.error}
         </Text>
-        <Button label="Try again" variant="secondary" size="sm" onPress={result.retry} testID={`${testID}-retry`} />
+        <Button label={t('bookSearch.tryAgain')} variant="secondary" size="sm" onPress={result.retry} testID={`${testID}-retry`} />
       </View>
     );
   }
@@ -90,8 +92,8 @@ export function SearchSuggestions({ result, open, players = [], teams = [], test
       query={result.query}
       loading={result.loading}
       sections={[
-        { title: 'Players', items: players },
-        { title: 'Teams', items: teams },
+        { title: t('community.findPlayers.players'), items: players },
+        { title: t('community.findPlayers.teams'), items: teams },
       ]}
     />
   );

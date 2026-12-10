@@ -5725,5 +5725,250 @@
       },
       "tryAgain": "Try again"
     }
+  },
+  "bookSearch": {
+    "you": "You",
+    "allVenues": "All venues",
+    "errors": {
+      "favouriteFailed": "Couldn’t save this venue. Try again."
+    },
+    "missingVenue": {
+      "needBoth": "Add the venue name and town.",
+      "limit": "You’ve sent 5 today. Try again tomorrow.",
+      "sendFailed": "Couldn’t send this. Try again.",
+      "title": "Missing a venue?",
+      "send": "Send",
+      "name": "Venue name",
+      "town": "Town"
+    },
+    "findMatch": {
+      "chip": "{format} | {place} | {when}",
+      "places": "Places",
+      "datesAndTimes": "Dates and times",
+      "daysAndTime": "{days} {time}",
+      "levelRange": "Level {low}–{high}",
+      "paidByCaptain": "Paid by the captain",
+      "loadFailed": "Couldn’t load games. Try again.",
+      "search": "Search for a venue or town",
+      "filtersLabel": "Filters: {filters}",
+      "findOpponent": "Find me an opponent",
+      "noFilters": "No filters yet",
+      "setFilters": "Set filters",
+      "changeFilters": "Change filters",
+      "startMatch": "Start a match",
+      "organisedBy": "Organised by {name}",
+      "oppositionWanted": "Opposition wanted",
+      "playersOf": "{players} of {capacity} players",
+      "open": "Open {name}",
+      "whichFormat": "Which format?",
+      "allPlaces": "All places",
+      "next": "Next"
+    },
+    "days": {
+      "title": "Choose your days",
+      "weekdays": {
+        "Mo": "Mo",
+        "Tu": "Tu",
+        "We": "We",
+        "Th": "Th",
+        "Fr": "Fr",
+        "Sa": "Sa",
+        "Su": "Su"
+      }
+    },
+    "time": {
+      "title": "At what time?",
+      "specific": "Specific hours",
+      "from": "From",
+      "to": "To"
+    },
+    "fromPerPlayer": "from {price} per player",
+    "favourite": {
+      "save": "Save {name}",
+      "remove": "Remove {name}"
+    },
+    "map": {
+      "none": "No venues on the map",
+      "viewVenue": "View venue"
+    },
+    "amenities": "Amenities",
+    "clear": "Clear",
+    "comingSoon": "Coming soon",
+    "comingSoonLabel": "{name}, coming soon",
+    "where": {
+      "title": "Where do you want to play?",
+      "placeholder": "Venue or town",
+      "browseAll": "Browse all venues",
+      "recent": "Recent"
+    },
+    "noVenues": "No venues found",
+    "suggestVenue": "Suggest a venue",
+    "aroundMe": "Around me",
+    "venueSent": "Venue sent",
+    "tryOther": "Try other days, times or filters.",
+    "whereLabel": "Where: {place}",
+    "favouritesOnly": "Favourites only",
+    "filters": "Filters",
+    "savedSearch": {
+      "dayKind": "One day or every week",
+      "oneDay": "One day",
+      "everyWeek": "Every week",
+      "until": "Until",
+      "length": "Length",
+      "any": "Any",
+      "allOf": "All of {city}",
+      "doesntFit": "A {minutes}-minute game doesn’t fit between {from} and {to}.",
+      "none": "No saved searches yet.",
+      "add": "Add search",
+      "delete": "Delete",
+      "save": "Save this search"
+    },
+    "suggestions": {
+      "nothingFound": "No player or team called \"{text}\""
+    },
+    "quote": "“{text}”",
+    "skillLevels": {
+      "Beginner": "Beginner",
+      "Casual": "Casual",
+      "Intermediate": "Intermediate",
+      "Advanced": "Advanced",
+      "Elite": "Elite"
+    },
+    "squads": {
+      "anyPosition": "any position",
+      "need": "Looking for {position}",
+      "needWithLevel": "Looking for {position}, {level} level or above",
+      "blockTitle": "{venue} has closed new bookings",
+      "blockBody": "This game was booked before that, so it’s still on and you can join.",
+      "opponentLevel": "Looking for a {level}-level opponent",
+      "gipedoPanoTerms": "Gipedo Pano: loser pays the full pitch"
+    },
+    "squadErrors": {
+      "not_authenticated": "Sign in again to continue.",
+      "team_required": "Pick which of your teams is playing.",
+      "not_captain": "Only a team captain can do that.",
+      "players_needed_required": "Say how many more players you need.",
+      "invalid_post_type": "Not a valid post type.",
+      "post_not_found": "That post no longer exists.",
+      "not_a_players_post": "That post is not looking for players.",
+      "not_an_opposition_post": "That post is not looking for opposition.",
+      "post_closed": "This post is no longer open.",
+      "squad_full": "This squad is already full.",
+      "already_joined": "You've already joined this squad.",
+      "cannot_offer_own_post": "You can't offer to play your own post.",
+      "not_joined": "You haven't joined this squad.",
+      "not_your_post": "That's not your post to cancel.",
+      "not_matched": "This post isn't matched yet.",
+      "too_late_to_cancel": "Too close to kickoff to cancel now.",
+      "invalid_payment_mode": "Not a valid payment mode for that post type.",
+      "not_venue_owner": "Only a venue owner account can add a house player.",
+      "not_your_venue": "House players only at bookings at your venue.",
+      "not_linked_to_booking": "This post isn't linked to a real booking.",
+      "name_required": "Enter a name.",
+      "venue_not_live": "This venue isn't taking bookings on Futty right now.",
+      "not_your_booking": "You can only post from your own booking.",
+      "booking_mismatch": "That post doesn't match your booking's venue or format.",
+      "booking_cancelled": "That booking has been cancelled.",
+      "already_in_booking": "You're in this game, so your team can't oppose it.",
+      "cannot_rejoin": "Your team pulled out, so it can't rejoin this game.",
+      "use_gipedo_pull_out": "Card already held. Pull out from the booking to leave."
+    },
+    "invites": {
+      "payBy": "Pay by {time} or your spot is released.",
+      "answerFailed": "Couldn’t send your answer. Try again."
+    },
+    "inviteErrors": {
+      "not_captain": "Only the team captain can invite players.",
+      "already_on_team": "Already on this team.",
+      "already_invited": "They've already been invited.",
+      "team_full": "No places left on the team (pending invites count too).",
+      "player_not_found": "No player with that username.",
+      "not_your_invite": "That invite isn't for you.",
+      "invite_not_pending": "You already answered this invite.",
+      "booking_cancelled": "That game has been cancelled.",
+      "slot_in_past": "That game has already started.",
+      "blocked": "You can't join this team.",
+      "team_deleted": "This team was deleted.",
+      "booking_full": "This game is full.",
+      "invite_expired": "This invite expired. The game has started.",
+      "cash_whole_pitch_only": "Cash is for a whole pitch only. Pay by card."
+    },
+    "inviteShare": {
+      "comePlay": "Come play for \"{team}\" on Futty.",
+      "download": "Download it here: {url}",
+      "notOnStore": "It's not on the app store yet — ask me how to get it.",
+      "sendUsername": "Once you've signed up, send me your username (I'm @{username}) so I can add you to the team."
+    },
+    "unknownVenue": "Unknown venue",
+    "unknownTeam": "Unknown team",
+    "venueStaff": "Venue staff",
+    "unknownCity": "Unknown city",
+    "tryAgain": "Try again",
+    "noOpenGames": "No open games",
+    "posts": {
+      "title": "Posts",
+      "needOpposition": "Need opposition",
+      "fact": "{label}: {value}",
+      "when": "When",
+      "where": "Where",
+      "needed": "Needed",
+      "status": "Status",
+      "spotsLeft": "Spots left",
+      "full": "Full",
+      "price": "Price",
+      "each": "{price} each",
+      "cancel": "Cancel",
+      "joinAndPay": "Join and pay",
+      "playersASide": "Players a side",
+      "paymentStartFailed": "Couldn't start payment.",
+      "matchedVs": "Matched vs {team}",
+      "matched": "Matched",
+      "open": "Open",
+      "viewFixture": "View fixture",
+      "captainFirst": "You need to captain a team first.",
+      "yourTeam": "Your team",
+      "them": "Them",
+      "gipedoLoserPays": "Gipedo Pano: loser pays. Draw, dispute or no result: 50/50.",
+      "gipedoHolds": "Holds pitch price plus fee. Nothing taken now.",
+      "holdWithin": "Place the hold within {duration} or the offer lapses.",
+      "holdNow": "Place the hold straight away or the offer lapses.",
+      "split": "Split: each side pays half the pitch, whatever the result.",
+      "offerAndPay": "Offer and pay",
+      "offerToPlay": "Offer to play",
+      "loadFailed": "Could not load games. Try again."
+    },
+    "join": {
+      "notSignedIn": "Not signed in.",
+      "loadFailed": "Could not load this post.",
+      "openSpots_one": "{count} open spot",
+      "openSpots_other": "{count} open spots",
+      "captainPaid": "Your captain paid for everyone: nothing to pay.",
+      "serviceFee": "Service fee",
+      "yourShare": "Your share",
+      "cardHeld": "Card held, not charged until the match is confirmed full.",
+      "notOpen": "This game is no longer open.",
+      "join": "Join"
+    },
+    "viewList": "View list",
+    "viewMap": "View map",
+    "location": {
+      "off": "Location is off. Turn it on in Settings.",
+      "notFound": "Couldn’t find you. Try again.",
+      "openSettings": "Open Settings"
+    },
+    "findOpponent": {
+      "stopTitle": "Stop looking?",
+      "stop": "Stop"
+    },
+    "seeResults": "See results",
+    "seeCount_one": "See {count} result",
+    "seeCount_other": "See {count} results",
+    "filter": {
+      "reset": "Reset",
+      "unavailable": "Show venues without free times",
+      "area": "Area",
+      "type": "Type",
+      "gameLength": "Game length"
+    }
   }
 }

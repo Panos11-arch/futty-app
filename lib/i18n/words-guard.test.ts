@@ -14,6 +14,7 @@ import { MATCH_RESULT_ERROR_CODES } from '@/lib/match/result-errors';
 import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
 import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
+import { N4B_4A_FILES } from '@/tests/n4b4a/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5C_FILES } from '@/tests/n4b5c/files';
@@ -216,6 +217,8 @@ export const PILOT_FILES = [
   ...N4B_6B_FILES,
   // N4b-6c: venue setup, the training slots and the venue page (tests/n4b6c/files.ts).
   ...N4B_6C_FILES,
+  // N4b-4a: finding a game and booking (tests/n4b4a/files.ts).
+  ...N4B_4A_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -400,6 +403,31 @@ const NOT_ON_SCREEN = new Set([
   'https://maps.apple.com/?q= x &address= x',
   'https://www.google.com/maps/search/?api=1&query= x',
   'https:// x',
+  // N4b-4a: load keys, a realtime channel and filter, and the stored values
+  // of a post's skill level and position wanted (shown through
+  // bookSearch.skillLevels and push.codes.position), not words.
+  'count: x',
+  'coords: x',
+  'town: x',
+  'venue: x',
+  'soon: x',
+  'squad-posts- x',
+  'type=eq. x',
+  'Beginner',
+  'Casual',
+  'Intermediate',
+  'Advanced',
+  'Elite',
+  'Striker',
+  // N4b-4a: the day calendar's column ids (its testIDs); the letters shown
+  // are bookSearch.days.weekdays.
+  'Mo',
+  'Tu',
+  'We',
+  'Th',
+  'Fr',
+  'Sa',
+  'Su',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

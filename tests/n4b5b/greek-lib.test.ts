@@ -209,7 +209,7 @@ describe('on a Greek phone', () => {
     expect(tournamentDates({ startDate: null, endDate: null })).toBe('Έρχεται σύντομα');
     expect(tournamentDates({ startDate: '2026-12-06', endDate: '2026-12-14' })).toMatch(GREEK);
     expect(entryFeeLine(0)).toBe('Δωρεάν');
-    expect(entryFeeLine(1200)).toBe(`12${NBSP}€ ανά παίκτη`);
+    expect(entryFeeLine(1200)).toBe(`12${NBSP}€ ανά άτομο`);
     expect(teamsCountLabel({ teamsCount: 1, maxTeams: null })).toBe('1 ομάδα');
     expect(teamsCountLabel({ teamsCount: 9, maxTeams: 16 })).toBe('9 από 16 ομάδες');
     expect(squadCountLabel(6, 5, 7)).toBe('6 από 5–7');
@@ -282,7 +282,7 @@ describe('on a Greek phone', () => {
     const card = eventCard(header());
     expect(card.type).toBe('Τουρνουά');
     expect(card.format).toBe('5x5');
-    expect(card.price).toBe(`12${NBSP}€ ανά παίκτη`);
+    expect(card.price).toBe(`12${NBSP}€ ανά άτομο`);
     expect(eventCard(header({ startDate: null })).when).toBe('Έρχεται σύντομα');
   });
 

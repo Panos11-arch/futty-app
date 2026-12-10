@@ -14,8 +14,9 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { radius, space } from '@/constants/futty-theme';
 import type { BookPlace, LoadState, PlaceVenue } from '@/lib/booking-search';
-import { filtersChipLabel, type MatchCard as MatchCardData, type MatchFilters, type MatchSection } from '@/lib/find-match';
+import { capsTitle, filtersChipLabel, type MatchCard as MatchCardData, type MatchFilters, type MatchSection } from '@/lib/find-match';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type FindMatchViewProps = {
   /** The server's today (Cyprus) and booking window; null until loaded. */
@@ -93,6 +94,7 @@ export function FindMatchView({
 }: FindMatchViewProps) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const [open, setOpen] = useState<Open>(null);
   const [sent, setSent] = useState(false);
   const missingAfterPicker = useRef(false);
@@ -105,19 +107,19 @@ export function FindMatchView({
       <Pressable
         testID="find-match-search"
         accessibilityRole="search"
-        accessibilityLabel="Search for a venue or town"
+        accessibilityLabel={t('bookSearch.findMatch.search')}
         onPress={() => setOpen('where')}
         style={styles.field}>
         <IconSymbol name="magnifyingglass" size={ICON.small} color={colors.inkMuted} />
         <Text variant="body" tone="inkMuted" numberOfLines={1} style={styles.grow}>
-          Search for a venue or town
+          {t('bookSearch.findMatch.search')}
         </Text>
       </Pressable>
       <View style={styles.chipRow}>
         <Pressable
           testID="find-match-filters"
           accessibilityRole="button"
-          accessibilityLabel={`Filters: ${chip}`}
+          accessibilityLabel={t('bookSearch.findMatch.filtersLabel', { filters: chip })}
           disabled={!today}
           onPress={() => setOpen('filters')}
           style={styles.chip}>
@@ -130,13 +132,13 @@ export function FindMatchView({
       {/* S20C (image 05): automatic matching and Browse teams. */}
       <View style={styles.opponentRow}>
         <View style={styles.grow}>
-          <Button testID="find-match-find-opponent" label="Find me an opponent" onPress={onFindOpponent} fullWidth />
+          <Button testID="find-match-find-opponent" label={t('bookSearch.findMatch.findOpponent')} onPress={onFindOpponent} fullWidth />
         </View>
         <View style={styles.grow}>
-          <Button testID="find-match-browse-teams" label="Browse teams" variant="dark" onPress={onBrowseTeams} fullWidth />
+          <Button testID="find-match-browse-teams" label={t('stats.opponent.browse.title')} variant="dark" onPress={onBrowseTeams} fullWidth />
         </View>
       </View>
-      {sent ? <Banner tone="info" message="Venue sent" /> : null}
+      {sent ? <Banner tone="info" message={t('bookSearch.venueSent')} /> : null}
     </View>
   );
 
@@ -146,15 +148,15 @@ export function FindMatchView({
       <View testID="find-match-no-filters" style={styles.noFilters}>
         <Illustration />
         <Text variant="title" accessibilityRole="header" style={styles.centre}>
-          No filters yet
+          {t('bookSearch.findMatch.noFilters')}
         </Text>
-        <Button testID="find-match-set-filters" label="Set filters" onPress={() => setOpen('filters')} disabled={!today} />
+        <Button testID="find-match-set-filters" label={t('bookSearch.findMatch.setFilters')} onPress={() => setOpen('filters')} disabled={!today} />
       </View>
     );
   } else if (results?.status === 'error') {
     body = (
       <View testID="find-match-error">
-        <EmptyState icon="exclamationmark.circle.fill" message={results.message} action={{ label: 'Try again', onPress: onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={results.message} action={{ label: t('bookSearch.tryAgain'), onPress: onRetry }} />
       </View>
     );
   } else if (!results || (results.status === 'loading' && !refreshing)) {
@@ -179,7 +181,7 @@ export function FindMatchView({
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           renderSectionHeader={({ section }) => (
             <Text testID={`find-match-day-${section.day}`} variant="caption" tone="inkMuted" accessibilityRole="header" style={styles.day}>
-              {section.title.toUpperCase()}
+              {capsTitle(section.title)}
             </Text>
           )}
           renderItem={({ item }) => (
@@ -194,13 +196,13 @@ export function FindMatchView({
           )}
           ListEmptyComponent={
             <View testID="find-match-empty">
-              <EmptyState icon="sportscourt.fill" message="No open games" action={{ label: 'Change filters', onPress: () => setOpen('filters') }} />
+              <EmptyState icon="sportscourt.fill" message={t('bookSearch.noOpenGames')} action={{ label: t('bookSearch.findMatch.changeFilters'), onPress: () => setOpen('filters') }} />
             </View>
           }
         />
       )}
 
-      <StickyActionBar actionTestID="find-match-start" actionLabel="Start a match" onPress={onStartMatch} />
+      <StickyActionBar actionTestID="find-match-start" actionLabel={t('bookSearch.findMatch.startMatch')} onPress={onStartMatch} />
 
       {today ? (
         <MatchFilterSheet

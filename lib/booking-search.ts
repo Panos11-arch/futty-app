@@ -363,7 +363,7 @@ export async function fetchBookingQuote(slot: Slot): Promise<BookingQuote> {
 
 /** A roster player's name: "You" for the caller. */
 export function rosterName(entry: Pick<RosterEntry, 'is_me' | 'name' | 'username'>): string {
-  return entry.is_me ? 'You' : (entry.name ?? entry.username ?? 'Player');
+  return entry.is_me ? t('bookSearch.you') : (entry.name ?? entry.username ?? t('venuePage.player'));
 }
 
 /** Who hasn't paid (state 'unpaid' on booking_detail's roster), for the
@@ -460,7 +460,7 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>, options?:
     } catch (e) {
       if (requestRef.current === request) {
         shownKeyRef.current = null;
-        setState({ status: 'error', message: e instanceof Error ? e.message : 'Something went wrong.' });
+        setState({ status: 'error', message: e instanceof Error ? e.message : t('ui.errors.generic') });
       }
     }
   }, [key, keepOnReload]);
@@ -496,12 +496,33 @@ export const MAX_SEARCH_DAYS = 3;
 export type TimePresetId = 'all_day' | 'morning' | 'afternoon' | 'evening';
 export type TimeWindow = { preset: TimePresetId | 'specific'; from: string; to: string };
 
+/** N4b-4a: each preset's name in the app's language, read when shown
+ *  (the words are 6a's and Edit profile's). */
+const TIME_PRESET_WORDS: Record<TimePresetId, string> = {
+  all_day: 'venueToday.marks.allDay',
+  morning: 'profile.edit.times.morning',
+  afternoon: 'profile.edit.times.afternoon',
+  evening: 'profile.edit.times.evening',
+};
+
+function timePreset(id: TimePresetId, from: string, to: string, range: string) {
+  return {
+    id,
+    get label() {
+      return t(TIME_PRESET_WORDS[id]);
+    },
+    from,
+    to,
+    range,
+  };
+}
+
 /** "At what time?" (prompt S4). `to` is exclusive: a start before it. */
-export const TIME_PRESETS: { id: TimePresetId; label: string; from: string; to: string; range: string }[] = [
-  { id: 'all_day', label: 'All day', from: '00:00', to: '24:00', range: '00:00–23:59' },
-  { id: 'morning', label: 'Morning', from: '06:00', to: '12:00', range: '06:00–12:00' },
-  { id: 'afternoon', label: 'Afternoon', from: '12:00', to: '18:00', range: '12:00–18:00' },
-  { id: 'evening', label: 'Evening', from: '18:00', to: '24:00', range: '18:00–24:00' },
+export const TIME_PRESETS: { id: TimePresetId; readonly label: string; from: string; to: string; range: string }[] = [
+  timePreset('all_day', '00:00', '24:00', '00:00–23:59'),
+  timePreset('morning', '06:00', '12:00', '06:00–12:00'),
+  timePreset('afternoon', '12:00', '18:00', '12:00–18:00'),
+  timePreset('evening', '18:00', '24:00', '18:00–24:00'),
 ];
 
 /** Specific hours: every half hour of the day (the start-time grid). */
@@ -522,7 +543,7 @@ export type BookPlace =
 export function placeLabel(place: BookPlace): string {
   if (place.kind === 'town') return place.town;
   if (place.kind === 'venue') return place.name;
-  return 'All venues';
+  return t('bookSearch.allVenues');
 }
 
 export type PitchType = 'indoor' | 'outdoor';
@@ -764,7 +785,7 @@ export async function fetchBookSearch(q: BookSearchQuery, sixOnFiveAllowed: bool
 
 /** Saves or removes a favourite venue. The server makes the row the caller's. */
 export async function setFavourite(venueId: string, on: boolean): Promise<void> {
-  const failed = 'Couldn’t save this venue. Try again.';
+  const failed = t('bookSearch.errors.favouriteFailed');
   if (on) {
     const { error } = await supabase.from('favourite_venues').insert({ venue_id: venueId });
     // Already a favourite (another tap won the race): nothing to do.
@@ -779,11 +800,11 @@ export async function setFavourite(venueId: string, on: boolean): Promise<void> 
 export async function requestVenue(venueName: string, town: string): Promise<void> {
   const name = venueName.trim();
   const place = town.trim();
-  if (!name || !place) throw new Error('Add the venue name and town.');
+  if (!name || !place) throw new Error(t('bookSearch.missingVenue.needBoth'));
   const { error } = await supabase.from('venue_requests').insert({ venue_name: name, town: place });
   if (error) {
     throw new Error(
-      error.message === 'venue_request_limit' ? 'You’ve sent 5 today. Try again tomorrow.' : 'Couldn’t send this. Try again.',
+      error.message === 'venue_request_limit' ? t('bookSearch.missingVenue.limit') : t('bookSearch.missingVenue.sendFailed'),
     );
   }
 }

@@ -48,6 +48,8 @@ import {
   type SearchOptions,
 } from '@/lib/booking-search';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
+import { useTranslation } from '@/lib/i18n';
 import type { ComingSoonVenue } from '@/lib/use-venues';
 import type { Coordinates } from '@/lib/venue-location';
 
@@ -107,6 +109,7 @@ type Open = 'where' | 'format' | 'days' | 'time' | 'amenities' | 'filter' | 'mis
 
 export function BookSearchView(props: BookSearchViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { options, query } = props;
   if (options.status === 'error') {
     return (
@@ -114,7 +117,7 @@ export function BookSearchView(props: BookSearchViewProps) {
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={options.message}
-          action={{ label: 'Try again', onPress: props.onRetryOptions }}
+          action={{ label: t('bookSearch.tryAgain'), onPress: props.onRetryOptions }}
         />
       </View>
     );
@@ -211,6 +214,7 @@ function BookSearchReady({
   noneLive = false,
 }: Omit<BookSearchViewProps, 'options' | 'query'> & { options: SearchOptions; query: BookSearchQuery }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const [open, setOpen] = useState<Open>(null);
   const missingAfterPicker = useRef(false);
@@ -228,7 +232,7 @@ function BookSearchReady({
   const severalDays = query.days.length > 1;
 
   const close = () => setOpen(null);
-  const where = nearMe ? 'Around me' : placeLabel(query.place);
+  const where = nearMe ? t('bookSearch.aroundMe') : placeLabel(query.place);
   const placeLine = (r: BookResult) => [distances[r.venue_id], r.area, r.town].filter(Boolean).join(' · ');
 
   async function toggleFavourite(venueId: string, on: boolean) {
@@ -238,7 +242,7 @@ function BookSearchReady({
       await onFavourite(venueId, on);
     } catch (e) {
       setFavourites((f) => ({ ...f, [venueId]: !on }));
-      setFavouriteError(e instanceof Error ? e.message : 'Couldn’t save this venue. Try again.');
+      setFavouriteError(e instanceof Error ? e.message : t('bookSearch.errors.favouriteFailed'));
     }
   }
 
@@ -283,12 +287,12 @@ function BookSearchReady({
           <Banner
             tone="danger"
             message={debtMessage}
-            action={onPayOwed ? { label: 'Pay what I owe', onPress: onPayOwed } : undefined}
+            action={onPayOwed ? { label: t('venuePage.book.payOwed'), onPress: onPayOwed } : undefined}
           />
         </View>
       ) : null}
       {favouriteError ? <Banner tone="danger" message={favouriteError} /> : null}
-      {sent ? <Banner tone="info" message="Venue sent" /> : null}
+      {sent ? <Banner tone="info" message={t('bookSearch.venueSent')} /> : null}
       {locationProblem ? (
         <View testID="book-location-banner">
           <Banner tone="warning" message={locationProblem.message} action={locationProblem.action} />
@@ -300,13 +304,13 @@ function BookSearchReady({
   const noResults = (
     <View style={styles.empty}>
       <IconSymbol name="sportscourt.fill" size={ICON.regular * 2} color={colors.inkMuted} />
-      <Text variant="headline">No venues found</Text>
+      <Text variant="headline">{t('bookSearch.noVenues')}</Text>
       <Text variant="callout" tone="inkMuted">
-        Try other days, times or filters.
+        {t('bookSearch.tryOther')}
       </Text>
       <Button
         testID="book-missing-venue"
-        label="Suggest a venue"
+        label={t('bookSearch.suggestVenue')}
         variant="secondary"
         onPress={() => setOpen('missing')}
       />
@@ -320,7 +324,7 @@ function BookSearchReady({
           <Pressable
             testID="book-search-field"
             accessibilityRole="search"
-            accessibilityLabel={`Where: ${where}`}
+            accessibilityLabel={t('bookSearch.whereLabel', { place: where })}
             accessibilityState={{ disabled: noneLive }}
             disabled={noneLive}
             onPress={() => setOpen('where')}
@@ -333,7 +337,7 @@ function BookSearchReady({
           <Pressable
             testID="book-favourites"
             accessibilityRole="button"
-            accessibilityLabel="Favourites only"
+            accessibilityLabel={t('bookSearch.favouritesOnly')}
             accessibilityState={{ selected: query.favouritesOnly, disabled: noneLive }}
             disabled={noneLive}
             onPress={() => onQueryChange({ ...query, favouritesOnly: !query.favouritesOnly })}
@@ -344,7 +348,7 @@ function BookSearchReady({
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
           <Chip
             testID="book-chip-filters"
-            label="Filters"
+            label={t('bookSearch.filters')}
             selected={filtersOn}
             disabled={noneLive}
             onPress={() => {
@@ -354,7 +358,7 @@ function BookSearchReady({
           />
           <Chip
             testID="book-chip-format"
-            label={query.format}
+            label={gameFormatLabel(query.format)}
             selected
             disabled={noneLive}
             onPress={() => setOpen('format')}
@@ -375,7 +379,7 @@ function BookSearchReady({
           />
           <Chip
             testID="book-chip-amenities"
-            label="Amenities"
+            label={t('bookSearch.amenities')}
             selected={query.amenities.length > 0}
             disabled={noneLive}
             onPress={() => setOpen('amenities')}
@@ -389,7 +393,7 @@ function BookSearchReady({
           <EmptyState
             icon="exclamationmark.circle.fill"
             message={results.message}
-            action={{ label: 'Try again', onPress: onRetryResults }}
+            action={{ label: t('bookSearch.tryAgain'), onPress: onRetryResults }}
           />
         </View>
       ) : results.status === 'loading' && !refreshing ? (

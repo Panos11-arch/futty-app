@@ -87,8 +87,8 @@ describe('Greek only', () => {
 
   it('tournaments: dates and the entry fee', () => {
     expect(tournamentDates({ startDate: '2026-12-06', endDate: '2026-12-06' })).toContain('6 Δεκ');
-    expect(entryFeeAmount(1200)).toBe(`12${NBSP}€ ανά παίκτη`);
-    expect(entryFeeAmount(1250)).toBe(`12,50${NBSP}€ ανά παίκτη`);
+    expect(entryFeeAmount(1200)).toBe(`12${NBSP}€ ανά άτομο`);
+    expect(entryFeeAmount(1250)).toBe(`12,50${NBSP}€ ανά άτομο`);
   });
 
   it('decimals: a comma; scores and times are not decimals', () => {

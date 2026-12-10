@@ -9,16 +9,19 @@ import { DaysCalendar } from '@/components/booking/book-search/choose-days-sheet
 import { TimeWindowPicker } from '@/components/booking/book-search/time-sheet';
 import { Sheet } from '@/components/ui';
 import { toggleDay, type BookPlace, type PlaceVenue } from '@/lib/booking-search';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { emptyFilters, MATCH_FORMATS, type MatchFilters } from '@/lib/find-match';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type FilterStep = 'format' | 'places' | 'days' | 'time';
 const STEPS: FilterStep[] = ['format', 'places', 'days', 'time'];
+// Each step's title (the days and time steps share the Book sheets' words).
 const TITLES: Record<FilterStep, string> = {
-  format: 'Which format?',
-  places: 'Places',
-  days: 'Choose your days',
-  time: 'At what time?',
+  format: 'bookSearch.findMatch.whichFormat',
+  places: 'bookSearch.findMatch.places',
+  days: 'bookSearch.days.title',
+  time: 'bookSearch.time.title',
 };
 
 export type MatchFilterSheetProps = {
@@ -42,6 +45,7 @@ function placeKey(p: BookPlace): string {
 
 export function MatchFilterSheet({ visible, onClose, initial, today, windowDays, towns, venues, onApply }: MatchFilterSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [step, setStep] = useState<FilterStep>('format');
   const [draft, setDraft] = useState<MatchFilters>(initial ?? emptyFilters());
 
@@ -58,7 +62,7 @@ export function MatchFilterSheet({ visible, onClose, initial, today, windowDays,
   const next = () => setStep(STEPS[STEPS.indexOf(step) + 1]);
 
   const placeRows: PlaceRow[] = [
-    { key: 'all', title: 'All places', place: { kind: 'all' } },
+    { key: 'all', title: t('bookSearch.findMatch.allPlaces'), place: { kind: 'all' } },
     ...towns.map((town) => ({ key: `town:${town}`, title: town, place: { kind: 'town' as const, town } })),
     ...venues.map((v) => ({ key: `venue:${v.id}`, title: v.name, place: { kind: 'venue' as const, venueId: v.id, name: v.name } })),
   ];
@@ -67,12 +71,12 @@ export function MatchFilterSheet({ visible, onClose, initial, today, windowDays,
     <Sheet
       visible={visible}
       onClose={onClose}
-      title={TITLES[step]}
+      title={t(TITLES[step])}
       primaryAction={
         last
-          ? { label: 'See results', testID: 'find-match-filter-see-results', onPress: () => onApply(draft) }
+          ? { label: t('bookSearch.seeResults'), testID: 'find-match-filter-see-results', onPress: () => onApply(draft) }
           : {
-              label: 'Next',
+              label: t('bookSearch.findMatch.next'),
               testID: `find-match-filter-next-${step}`,
               disabled: step === 'format' && draft.format === null,
               onPress: next,
@@ -84,7 +88,7 @@ export function MatchFilterSheet({ visible, onClose, initial, today, windowDays,
               key={f}
               testID={`find-match-format-${f}`}
               kind="radio"
-              title={f}
+              title={gameFormatLabel(f)}
               checked={draft.format === f}
               onPress={() => setDraft((d) => ({ ...d, format: f }))}
             />

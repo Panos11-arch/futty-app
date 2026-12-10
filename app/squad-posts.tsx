@@ -21,6 +21,7 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text, type TextTone } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { walletPayOptions } from '@/lib/wallet-pay';
 import { useAuth } from '@/lib/auth';
 import { publishBooking, unpublishPost } from '@/lib/booking-opposition';
@@ -34,6 +35,8 @@ import {
 import { useLoad } from '@/lib/booking-search';
 import { createSharePayment } from '@/lib/booking-shares';
 import { describeFunctionError } from '@/lib/edge-functions';
+import { tCount } from '@/lib/i18n/format';
+import { useTranslation } from '@/lib/i18n';
 import { formatMatchWhen } from '@/lib/match/format';
 import { describeSquadError } from '@/lib/squad-errors';
 import {
@@ -43,13 +46,15 @@ import {
   getSquadPostPrices,
   leaveSquadPost,
   offerOpposition,
+  skillLevelLabel,
+  tierLabel,
   type SquadPostPrice,
 } from '@/lib/squads';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { useMyTeams } from '@/lib/use-my-teams';
 import { useSquadPosts, type SquadPostWithDetails } from '@/lib/use-squad-posts';
-import { minutesText, ruleText } from '@/lib/rules';
+import { ruleText } from '@/lib/rules';
 import { useRules } from '@/lib/use-rules';
 
 // Cancelling a matched opposition post is blocked from 30 minutes before
@@ -58,17 +63,20 @@ import { useRules } from '@/lib/use-rules';
 const CANCEL_WINDOW_MS = 30 * 60 * 1000;
 
 type View_ = 'players' | 'opposition';
-const VIEW_OPTIONS: { value: View_; label: string }[] = [
-  { value: 'players', label: 'Need players' },
-  { value: 'opposition', label: 'Need opposition' },
-];
+
+/** A rule's minutes in words ("15 minutes", "1 hour"), as lib/rules'
+ *  minutesText says them, in the app's language (P1b's cancel.* words). */
+function minutesWords(n: number): string {
+  return n > 0 && n % 60 === 0 ? tCount('cancel.hours', n / 60) : tCount('cancel.minutes', n);
+}
 
 /** One labelled fact on a post card — where, when, how many needed, how
  *  many spots are left. R5a: one grey pill per fact, its label and value. */
 function Fact({ label, value, tone = 'ink' }: { label: string; value: string; tone?: TextTone }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
-    <View style={styles.fact} accessible accessibilityLabel={`${label}: ${value}`}>
+    <View style={styles.fact} accessible accessibilityLabel={t('bookSearch.posts.fact', { label, value })}>
       <Text variant="caption" tone="inkMuted">
         {label}
       </Text>
@@ -125,17 +133,18 @@ function Tag({ label }: { label: string }) {
 }
 
 /** S22 (b): the posting team's page, or none for a team that is gone
- *  ("Unknown team", from useSquadPosts), which stays text. */
-function postTeamId(post: SquadPostWithDetails): string | null {
-  return post.team_name && post.team_name !== 'Unknown team' ? post.team_id : null;
+ *  ("Unknown team", from useSquadPosts, in the app's language), which stays text. */
+function postTeamId(post: SquadPostWithDetails, unknownTeam: string): string | null {
+  return post.team_name && post.team_name !== unknownTeam ? post.team_id : null;
 }
 
 function Quote({ text }: { text: string }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.quote}>
       <Text variant="callout" tone="inkMuted">
-        &ldquo;{text}&rdquo;
+        {t('bookSearch.quote', { text })}
       </Text>
     </View>
   );
@@ -164,6 +173,7 @@ function PlayersPostCard({
   onChanged: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -187,20 +197,22 @@ function PlayersPostCard({
         post={post}
         icon="person.crop.circle.badge.plus"
         title={<Text variant="headline">{post.venue_name}</Text>}
-        facts={[post.venue_city ?? 'Unknown city', post.format, post.level]}
+        facts={[post.venue_city ?? t('bookSearch.unknownCity'), gameFormatLabel(post.format), post.level ? skillLevelLabel(post.level) : null]}
       />
 
       {need ? <Quote text={need} /> : null}
 
       <View style={styles.facts}>
-        <Fact label="When" value={formatMatchWhen(post.scheduled_at)} />
-        <Fact label="Needed" value={String(post.players_needed ?? 0)} />
+        <Fact label={t('bookSearch.posts.when')} value={formatMatchWhen(post.scheduled_at)} />
+        <Fact label={t('bookSearch.posts.needed')} value={String(post.players_needed ?? 0)} />
         <Fact
-          label={full ? 'Status' : 'Spots left'}
-          value={full ? 'Full' : String(spotsLeft)}
+          label={full ? t('bookSearch.posts.status') : t('bookSearch.posts.spotsLeft')}
+          value={full ? t('bookSearch.posts.full') : String(spotsLeft)}
           tone={full ? 'inkMuted' : 'ink'}
         />
-        {price && !quote ? <Fact label="Price" value={`${formatEuros(price.share_cents)} each`} /> : null}
+        {price && !quote ? (
+          <Fact label={t('bookSearch.posts.price')} value={t('bookSearch.posts.each', { price: formatEuros(price.share_cents) })} />
+        ) : null}
       </View>
 
       {post.roster.length > 0 ? (
@@ -219,7 +231,7 @@ function PlayersPostCard({
               {/* No tier when the server held back xp (across a block). */}
               {player.isHousePlayer || player.tier ? (
                 <Text variant="caption" tone="inkMuted">
-                  {player.isHousePlayer ? 'Venue staff' : player.tier}
+                  {player.isHousePlayer ? t('bookSearch.venueStaff') : tierLabel(player.tier ?? '')}
                 </Text>
               ) : null}
             </View>
@@ -233,10 +245,10 @@ function PlayersPostCard({
         <>
           {error ? <ErrorText>{error}</ErrorText> : null}
           {post.joined_by_me ? (
-            <Button label="Cancel" variant="secondary" onPress={leave} loading={busy} />
+            <Button label={t('bookSearch.posts.cancel')} variant="secondary" onPress={leave} loading={busy} />
           ) : (
             <Button
-              label={full ? 'Full' : 'Join and pay'}
+              label={full ? t('bookSearch.posts.full') : t('bookSearch.posts.joinAndPay')}
               onPress={() => router.push({ pathname: '/join-squad-post', params: { postId: post.id } })}
               disabled={full}
             />
@@ -291,6 +303,7 @@ function V2OppositionPostCard({
   onChanged: () => void;
 }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <Card testID="opposition-post" style={styles.card}>
       <PostHead
@@ -298,16 +311,16 @@ function V2OppositionPostCard({
         icon="person.2.fill"
         title={
           post.team_name ? (
-            <TeamNameLink teamId={postTeamId(post)} name={post.team_name} variant="headline" testID={`squad-post-team-${post.id}`} />
+            <TeamNameLink teamId={postTeamId(post, t('bookSearch.unknownTeam'))} name={post.team_name} variant="headline" testID={`squad-post-team-${post.id}`} />
           ) : (
             <Text variant="headline">{post.venue_name}</Text>
           )
         }
-        facts={[post.venue_name, post.venue_city ?? 'Unknown city', post.format]}
+        facts={[post.venue_name, post.venue_city ?? t('bookSearch.unknownCity'), gameFormatLabel(post.format)]}
       />
       <View style={styles.facts}>
-        <Fact label="When" value={formatMatchWhen(post.scheduled_at)} />
-        <Fact label="Players a side" value={String(post.players_needed ?? 0)} />
+        <Fact label={t('bookSearch.posts.when')} value={formatMatchWhen(post.scheduled_at)} />
+        <Fact label={t('bookSearch.posts.playersASide')} value={String(post.players_needed ?? 0)} />
       </View>
       {quote ? <V2Actions post={post} quote={quote} onChanged={onChanged} /> : <SkeletonText lines={1} />}
     </Card>
@@ -316,6 +329,7 @@ function V2OppositionPostCard({
 
 function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; onChanged: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const myTeams = useMyTeams();
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
@@ -326,7 +340,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
 
   const captainTeams =
     myTeams.status === 'ready'
-      ? myTeams.teams.filter((t) => t.role === 'captain' && t.team.id !== post.team_id)
+      ? myTeams.teams.filter((m) => m.role === 'captain' && m.team.id !== post.team_id)
       : [];
 
   // Either side of a matched post — the original poster's team or the team
@@ -334,7 +348,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
   // "Offer" form above cares about.
   const myCaptainTeamIds =
     myTeams.status === 'ready'
-      ? new Set(myTeams.teams.filter((t) => t.role === 'captain').map((t) => t.team.id))
+      ? new Set(myTeams.teams.filter((m) => m.role === 'captain').map((m) => m.team.id))
       : new Set<string>();
   const isMyMatch =
     post.status === 'matched' &&
@@ -404,7 +418,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
     if (intentError || !intent?.clientSecret) {
       await rollbackOffer();
       setBusy(false);
-      setError(intentError ? await describeFunctionError(intentError) : "Couldn't start payment.");
+      setError(intentError ? await describeFunctionError(intentError) : t('bookSearch.posts.paymentStartFailed'));
       return;
     }
 
@@ -459,22 +473,33 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
         icon="person.2.fill"
         title={
           <View style={styles.teamNameRow}>
-            <TeamNameLink teamId={postTeamId(post)} name={post.team_name ?? ''} variant="headline" testID={`squad-post-team-${post.id}`} />
-            {post.team_level ? <Tag label={post.team_level} /> : null}
-            {post.payment_mode === 'gipedo_pano' ? <Tag label="Gipedo Pano" /> : null}
+            <TeamNameLink teamId={postTeamId(post, t('bookSearch.unknownTeam'))} name={post.team_name ?? ''} variant="headline" testID={`squad-post-team-${post.id}`} />
+            {post.team_level ? <Tag label={tierLabel(post.team_level)} /> : null}
+            {post.payment_mode === 'gipedo_pano' ? <Tag label={t('venueToday.paymentModes.gipedoPano')} /> : null}
           </View>
         }
-        facts={[post.venue_name, post.venue_city ?? 'Unknown city', post.format, post.level]}
+        facts={[
+          post.venue_name,
+          post.venue_city ?? t('bookSearch.unknownCity'),
+          gameFormatLabel(post.format),
+          post.level ? skillLevelLabel(post.level) : null,
+        ]}
       />
 
       {need ? <Quote text={need} /> : null}
 
       <View style={styles.facts}>
-        <Fact label="Where" value={post.venue_name} />
-        <Fact label="When" value={formatMatchWhen(post.scheduled_at)} />
+        <Fact label={t('bookSearch.posts.where')} value={post.venue_name} />
+        <Fact label={t('bookSearch.posts.when')} value={formatMatchWhen(post.scheduled_at)} />
         <Fact
-          label="Status"
-          value={post.status === 'matched' ? (post.matched_team_name ? `Matched vs ${post.matched_team_name}` : 'Matched') : 'Open'}
+          label={t('bookSearch.posts.status')}
+          value={
+            post.status === 'matched'
+              ? post.matched_team_name
+                ? t('bookSearch.posts.matchedVs', { team: post.matched_team_name })
+                : t('bookSearch.posts.matched')
+              : t('bookSearch.posts.open')
+          }
           tone={post.status === 'matched' ? 'success' : 'ink'}
         />
       </View>
@@ -482,17 +507,17 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
       {post.status === 'matched' ? (
         <>
           <Button
-            label="View fixture"
+            label={t('bookSearch.posts.viewFixture')}
             variant="plain"
             onPress={() => router.push({ pathname: '/fixture-confirmed', params: { kind: 'squad', id: post.id } })}
           />
           {error ? <ErrorText>{error}</ErrorText> : null}
           {isMyMatch ? (
             canCancel ? (
-              <Button label="Cancel" variant="secondary" onPress={cancelMatch} loading={busy} />
+              <Button label={t('bookSearch.posts.cancel')} variant="secondary" onPress={cancelMatch} loading={busy} />
             ) : (
               <Text variant="callout" tone="inkMuted">
-                Too close to kickoff to cancel now.
+                {t('bookSearch.squadErrors.too_late_to_cancel')}
               </Text>
             )
           ) : null}
@@ -501,7 +526,7 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
         <>
           {captainTeams.length === 0 ? (
             <Text variant="callout" tone="inkMuted">
-              You need to captain a team first.
+              {t('bookSearch.posts.captainFirst')}
             </Text>
           ) : (
             <View style={styles.wrapRow}>
@@ -517,38 +542,38 @@ function OppositionPostCard({ post, onChanged }: { post: SquadPostWithDetails; o
           )}
           {/* A3b-2b: head-to-head before accepting (05 section 3). */}
           {teamId && post.team_id ? (
-            <TeamHeadToHead teamId={teamId} opponentTeamId={post.team_id} teamName={captainTeams.find((t) => t.team.id === teamId)?.team.name ?? 'Your team'} opponentName={post.team_name ?? 'Them'} />
+            <TeamHeadToHead teamId={teamId} opponentTeamId={post.team_id} teamName={captainTeams.find((c) => c.team.id === teamId)?.team.name ?? t('bookSearch.posts.yourTeam')} opponentName={post.team_name ?? t('bookSearch.posts.them')} />
           ) : null}
           {post.payment_mode === 'gipedo_pano' ? (
             <View>
               <Text variant="callout" tone="inkMuted">
-                Gipedo Pano: loser pays. Draw, dispute or no result: 50/50.
+                {t('bookSearch.posts.gipedoLoserPays')}
               </Text>
               <Text variant="callout" tone="inkMuted">
-                Holds pitch price plus fee. Nothing taken now.
+                {t('bookSearch.posts.gipedoHolds')}
               </Text>
               <Text variant="callout" tone="inkMuted">
                 {ruleText(
-                  (r) => `Place the hold within ${minutesText(r.payment_window_minutes)} or the offer lapses.`,
-                  'Place the hold straight away or the offer lapses.',
+                  (r) => t('bookSearch.posts.holdWithin', { duration: minutesWords(r.payment_window_minutes) }),
+                  t('bookSearch.posts.holdNow'),
                 )}
               </Text>
             </View>
           ) : (
             <Text variant="callout" tone="inkMuted">
-              Split: each side pays half the pitch, whatever the result.
+              {t('bookSearch.posts.split')}
             </Text>
           )}
           {error ? <ErrorText>{error}</ErrorText> : null}
           <View style={styles.wrapRow}>
             {captainTeams.length > 0 ? (
-              <Button label="Offer and pay" onPress={submitOffer} disabled={!teamId} loading={busy} />
+              <Button label={t('bookSearch.posts.offerAndPay')} onPress={submitOffer} disabled={!teamId} loading={busy} />
             ) : null}
-            <Button label="Cancel" variant="secondary" onPress={() => setOffering(false)} disabled={busy} />
+            <Button label={t('bookSearch.posts.cancel')} variant="secondary" onPress={() => setOffering(false)} disabled={busy} />
           </View>
         </>
       ) : (
-        <Button label="Offer to play" onPress={() => setOffering(true)} />
+        <Button label={t('bookSearch.posts.offerToPlay')} onPress={() => setOffering(true)} />
       )}
     </Card>
   );
@@ -645,6 +670,7 @@ function SquadPosts() {
   // Spec 13's rules for the numbers in this screen's text (P10): loads them
   // and re-renders when they arrive.
   const styles = useStyles();
+  const { t } = useTranslation();
   useRules();
   const params = useLocalSearchParams<{ view?: string }>();
   const [view, setView] = useState<View_>(params.view === 'opposition' ? 'opposition' : 'players');
@@ -656,9 +682,17 @@ function SquadPosts() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Posts' }} />
+      <Stack.Screen options={{ title: t('bookSearch.posts.title') }} />
       <ScrollView contentContainerStyle={styles.content}>
-        <SegmentedControl options={VIEW_OPTIONS} value={view} onChange={setView} accessibilityLabel="Posts" />
+        <SegmentedControl
+          options={[
+            { value: 'players', label: t('venueToday.needPlayers.title') },
+            { value: 'opposition', label: t('bookSearch.posts.needOpposition') },
+          ]}
+          value={view}
+          onChange={setView}
+          accessibilityLabel={t('bookSearch.posts.title')}
+        />
 
         <YourGames kind={view} onChanged={posts.reload} />
 
@@ -670,15 +704,15 @@ function SquadPosts() {
         {posts.status === 'error' ? (
           <Banner
             tone="danger"
-            message="Could not load games. Try again."
-            action={{ label: 'Try again', onPress: posts.reload }}
+            message={t('bookSearch.posts.loadFailed')}
+            action={{ label: t('bookSearch.tryAgain'), onPress: posts.reload }}
           />
         ) : null}
         {posts.status === 'ready' && shown.length === 0 ? (
           <EmptyState
             icon="person.2.fill"
-            message="No open games"
-            action={{ label: 'Find a match', onPress: () => router.push({ pathname: '/squads', params: { view } }) }}
+            message={t('bookSearch.noOpenGames')}
+            action={{ label: t('home.actions.findMatch'), onPress: () => router.push({ pathname: '/squads', params: { view } }) }}
           />
         ) : null}
 

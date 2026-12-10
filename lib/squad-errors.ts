@@ -1,65 +1,67 @@
 import type { PostgrestError } from '@supabase/supabase-js';
 
+import { t } from '@/lib/i18n';
+
 /** Maps the plain-text exceptions raised by supabase/legacy/squads.sql. */
 export function describeSquadError(error: PostgrestError) {
   switch (error.message) {
     case 'not_authenticated':
-      return 'Sign in again to continue.';
+      return t('bookSearch.squadErrors.not_authenticated');
     case 'team_required':
-      return 'Pick which of your teams is playing.';
+      return t('bookSearch.squadErrors.team_required');
     case 'not_captain':
-      return 'Only a team captain can do that.';
+      return t('bookSearch.squadErrors.not_captain');
     case 'players_needed_required':
-      return 'Say how many more players you need.';
+      return t('bookSearch.squadErrors.players_needed_required');
     case 'invalid_post_type':
-      return 'Not a valid post type.';
+      return t('bookSearch.squadErrors.invalid_post_type');
     case 'post_not_found':
-      return 'That post no longer exists.';
+      return t('bookSearch.squadErrors.post_not_found');
     case 'not_a_players_post':
-      return 'That post is not looking for players.';
+      return t('bookSearch.squadErrors.not_a_players_post');
     case 'not_an_opposition_post':
-      return 'That post is not looking for opposition.';
+      return t('bookSearch.squadErrors.not_an_opposition_post');
     case 'post_closed':
-      return 'This post is no longer open.';
+      return t('bookSearch.squadErrors.post_closed');
     case 'squad_full':
-      return 'This squad is already full.';
+      return t('bookSearch.squadErrors.squad_full');
     case 'already_joined':
-      return "You've already joined this squad.";
+      return t('bookSearch.squadErrors.already_joined');
     case 'cannot_offer_own_post':
-      return "You can't offer to play your own post.";
+      return t('bookSearch.squadErrors.cannot_offer_own_post');
     case 'not_joined':
-      return "You haven't joined this squad.";
+      return t('bookSearch.squadErrors.not_joined');
     case 'not_your_post':
-      return "That's not your post to cancel.";
+      return t('bookSearch.squadErrors.not_your_post');
     case 'not_matched':
-      return "This post isn't matched yet.";
+      return t('bookSearch.squadErrors.not_matched');
     case 'too_late_to_cancel':
-      return "Too close to kickoff to cancel now.";
+      return t('bookSearch.squadErrors.too_late_to_cancel');
     case 'invalid_payment_mode':
-      return 'Not a valid payment mode for that post type.';
+      return t('bookSearch.squadErrors.invalid_payment_mode');
     case 'not_venue_owner':
-      return 'Only a venue owner account can add a house player.';
+      return t('bookSearch.squadErrors.not_venue_owner');
     case 'not_your_venue':
-      return 'House players only at bookings at your venue.';
+      return t('bookSearch.squadErrors.not_your_venue');
     case 'not_linked_to_booking':
-      return "This post isn't linked to a real booking.";
+      return t('bookSearch.squadErrors.not_linked_to_booking');
     case 'name_required':
-      return 'Enter a name.';
+      return t('bookSearch.squadErrors.name_required');
     case 'venue_not_live':
-      return "This venue isn't taking bookings on Futty right now.";
+      return t('bookSearch.squadErrors.venue_not_live');
     case 'not_your_booking':
-      return 'You can only post from your own booking.';
+      return t('bookSearch.squadErrors.not_your_booking');
     case 'booking_mismatch':
-      return "That post doesn't match your booking's venue or format.";
+      return t('bookSearch.squadErrors.booking_mismatch');
     case 'booking_cancelled':
-      return 'That booking has been cancelled.';
+      return t('bookSearch.squadErrors.booking_cancelled');
     // Gipedo Pano (P8).
     case 'already_in_booking':
-      return "You're in this game, so your team can't oppose it.";
+      return t('bookSearch.squadErrors.already_in_booking');
     case 'cannot_rejoin':
-      return "Your team pulled out, so it can't rejoin this game.";
+      return t('bookSearch.squadErrors.cannot_rejoin');
     case 'use_gipedo_pull_out':
-      return 'Card already held. Pull out from the booking to leave.';
+      return t('bookSearch.squadErrors.use_gipedo_pull_out');
     default:
       return error.message;
   }

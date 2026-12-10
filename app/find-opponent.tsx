@@ -9,6 +9,7 @@ import { FindOpponentView } from '@/components/match/opponent/find-opponent-view
 import { fetchPlayAsTeams, publishBooking, type PlayAsTeam } from '@/lib/booking-opposition';
 import { useLoad, type LoadState } from '@/lib/booking-search';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import {
   fetchEligibleOpponentBookings,
   fetchOpponentRequestStatus,
@@ -24,7 +25,8 @@ export default function FindOpponentScreen() {
   const [picked, setPicked] = useState<string | null>(param || null);
   const bookings = useLoad('bookings', fetchEligibleOpponentBookings);
   const list = bookings.state.status === 'ready' ? bookings.state.data : [];
-  const only = list.length === 1 ? list[0].booking_id : null;
+  // The one booking, when there is exactly one.
+  const only = list.length > 1 ? null : (list[0]?.booking_id ?? null);
   const selectedId = picked ?? only;
   // A booking from a notification may have left the list (matched): its search still shows.
   const selected = list.find((b) => b.booking_id === selectedId) ?? null;
@@ -32,6 +34,7 @@ export default function FindOpponentScreen() {
   const loadStatus = useCallback(() => fetchOpponentRequestStatus(selectedId ?? ''), [selectedId]);
   const status = useLoad(selectedId, loadStatus);
   const [override, setOverride] = useState<OpponentRequest | null>(null);
+  const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -104,7 +107,9 @@ export default function FindOpponentScreen() {
       (teams) => {
         setPlayAs({ status: 'ready', data: teams });
         const picked =
-          teams.find((t) => t.team_id === prefer) ?? teams.find((t) => t.is_default) ?? (teams.length === 1 ? teams[0] : null);
+          teams.find((team) => team.team_id === prefer) ??
+          teams.find((team) => team.is_default) ??
+          (teams.length > 1 ? null : (teams[0] ?? null));
         setPlayAsTeamId(picked?.team_id ?? null);
       },
       (e: Error) => setPlayAs({ status: 'error', message: e.message }),
@@ -112,9 +117,9 @@ export default function FindOpponentScreen() {
   }
 
   function confirmStop() {
-    Alert.alert('Stop looking?', undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Stop', style: 'destructive', onPress: () => run(stopLooking) },
+    Alert.alert(t('bookSearch.findOpponent.stopTitle'), undefined, [
+      { text: t('bookSearch.posts.cancel'), style: 'cancel' },
+      { text: t('bookSearch.findOpponent.stop'), style: 'destructive', onPress: () => run(stopLooking) },
     ]);
   }
 
@@ -153,7 +158,7 @@ export default function FindOpponentScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Find opponent' }} />
+      <Stack.Screen options={{ title: t('stats.opponent.find.findOpponent') }} />
       <FindOpponentView
         bookings={bookings.state}
         selectedId={selectedId}

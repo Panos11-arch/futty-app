@@ -11,8 +11,10 @@ import { controlSize, space } from '@/constants/futty-theme';
 import { calendarMonths, toggleDay } from '@/lib/booking-search';
 import { makeStyles } from '@/lib/theme';
 import { formatDate } from '@/lib/i18n/format';
+import { useTranslation } from '@/lib/i18n';
 
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
+// Each column's id (its testID) and its letters, Monday first.
+const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
 export type ChooseDaysSheetProps = {
   visible: boolean;
@@ -31,6 +33,7 @@ function dayLabel(day: string): string {
 }
 
 export function ChooseDaysSheet({ visible, onClose, today, windowDays, selected, onApply }: ChooseDaysSheetProps) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(selected);
 
   useEffect(() => {
@@ -43,9 +46,9 @@ export function ChooseDaysSheet({ visible, onClose, today, windowDays, selected,
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Choose your days"
+      title={t('bookSearch.days.title')}
       primaryAction={{
-        label: 'See results',
+        label: t('bookSearch.seeResults'),
         testID: 'book-days-see-results',
         disabled: draft.length === 0,
         onPress: () => {
@@ -75,6 +78,7 @@ export type DaysCalendarProps = {
 /** The month calendar, for any sheet. */
 export function DaysCalendar({ today, windowDays, selected, onToggle, testIDPrefix = 'book' }: DaysCalendarProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const months = useMemo(() => calendarMonths(today, windowDays), [today, windowDays]);
   return (
     <ScrollView style={styles.scroll}>
@@ -85,7 +89,7 @@ export function DaysCalendar({ today, windowDays, selected, onToggle, testIDPref
             {WEEKDAYS.map((w) => (
               <View key={w} style={styles.cell}>
                 <Text testID={`${testIDPrefix}-weekday-${w}`} variant="caption" tone="inkMuted">
-                  {w}
+                  {t(`bookSearch.days.weekdays.${w}`)}
                 </Text>
               </View>
             ))}

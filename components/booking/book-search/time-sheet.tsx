@@ -9,6 +9,7 @@ import { Chip, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { specificHours, TIME_PRESETS, type TimeWindow } from '@/lib/booking-search';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type TimeSheetProps = {
   visible: boolean;
@@ -20,6 +21,7 @@ export type TimeSheetProps = {
 const MIDNIGHT = '24:00';
 
 export function TimeSheet({ visible, onClose, value, onApply }: TimeSheetProps) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
@@ -32,8 +34,8 @@ export function TimeSheet({ visible, onClose, value, onApply }: TimeSheetProps) 
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="At what time?"
-      primaryAction={{ label: 'See results', testID: 'book-time-see-results', onPress: () => onApply(draft) }}>
+      title={t('bookSearch.time.title')}
+      primaryAction={{ label: t('bookSearch.seeResults'), testID: 'book-time-see-results', onPress: () => onApply(draft) }}>
       <TimeWindowPicker value={draft} onChange={setDraft} />
     </Sheet>
   );
@@ -49,6 +51,7 @@ export type TimeWindowPickerProps = {
 /** Specific hours, or a part of the day. */
 export function TimeWindowPicker({ value: draft, onChange, testIDPrefix = 'book' }: TimeWindowPickerProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const hours = specificHours();
   const ends = [...hours.filter((h) => h > draft.from), MIDNIGHT];
   const fm = testIDPrefix === 'find-match';
@@ -62,7 +65,7 @@ export function TimeWindowPicker({ value: draft, onChange, testIDPrefix = 'book'
       <View style={styles.wrap}>
         <Chip
           {...(fm ? { testID: 'find-match-time-preset-specific' } : { testID: 'book-time-preset-specific' })}
-          label="Specific hours"
+          label={t('bookSearch.time.specific')}
           selected={draft.preset === 'specific'}
           onPress={() => onChange({ ...draft, preset: 'specific' })}
         />
@@ -80,7 +83,7 @@ export function TimeWindowPicker({ value: draft, onChange, testIDPrefix = 'book'
       {draft.preset === 'specific' ? (
         <View style={styles.hours}>
           <Text variant="callout" tone="inkMuted">
-            From
+            {t('bookSearch.time.from')}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
             {hours.map((h) => (
@@ -95,7 +98,7 @@ export function TimeWindowPicker({ value: draft, onChange, testIDPrefix = 'book'
             ))}
           </ScrollView>
           <Text variant="callout" tone="inkMuted">
-            To
+            {t('bookSearch.time.to')}
           </Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
             {ends.map((h) => (

@@ -13,6 +13,7 @@ import { radius, space } from '@/constants/futty-theme';
 import { slotChipLabel, type BookResult, type BookSlot } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 import { AmenityIcons } from '@/components/venue/venue-extras';
 import { AMENITIES } from '@/lib/venue-page';
 
@@ -31,10 +32,11 @@ export type VenueResultCardProps = {
 
 export function VenueResultCard({ result, severalDays, timesDisabled, onOpen, onTime, onFavourite, distance }: VenueResultCardProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const id = result.venue_id;
   const place = [distance, result.area, result.town].filter(Boolean).join(' · ');
-  const price = result.from_player_cents === null ? null : `from ${formatEuros(result.from_player_cents)} per player`;
+  const price = result.from_player_cents === null ? null : t('bookSearch.fromPerPlayer', { price: formatEuros(result.from_player_cents) });
 
   return (
     <View testID={`free-venue-${id}`}>
@@ -48,7 +50,7 @@ export function VenueResultCard({ result, severalDays, timesDisabled, onOpen, on
             <Image
               source={{ uri: result.photoUrl }}
               contentFit="cover"
-              accessibilityLabel={`Photo of ${result.name}`}
+              accessibilityLabel={t('ui.photoOf', { name: result.name })}
               style={styles.fill}
             />
           ) : (
@@ -62,7 +64,9 @@ export function VenueResultCard({ result, severalDays, timesDisabled, onOpen, on
           <Pressable
             testID={`book-venue-${id}-heart`}
             accessibilityRole="button"
-            accessibilityLabel={`${result.is_favourite ? 'Remove' : 'Save'} ${result.name}`}
+            accessibilityLabel={
+              result.is_favourite ? t('bookSearch.favourite.remove', { name: result.name }) : t('bookSearch.favourite.save', { name: result.name })
+            }
             accessibilityState={{ selected: result.is_favourite }}
             onPress={() => onFavourite(!result.is_favourite)}
             style={styles.heart}>

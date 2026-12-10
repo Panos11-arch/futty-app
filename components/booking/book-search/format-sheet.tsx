@@ -5,6 +5,9 @@ import { View } from 'react-native';
 import { Chip, Sheet } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { PITCH_FORMATS } from '@/lib/booking';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
+
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export type FormatSheetProps = {
@@ -16,11 +19,12 @@ export type FormatSheetProps = {
 
 export function FormatSheet({ visible, onClose, value, onPick }: FormatSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
-    <Sheet visible={visible} onClose={onClose} title="Format">
+    <Sheet visible={visible} onClose={onClose} title={t('venuePage.book.format')}>
       <View style={styles.wrap}>
         {PITCH_FORMATS.map((f) => (
-          <Chip key={f} testID={`book-format-${f}`} label={f} selected={f === value} onPress={() => onPick(f)} />
+          <Chip key={f} testID={`book-format-${f}`} label={gameFormatLabel(f)} selected={f === value} onPress={() => onPick(f)} />
         ))}
       </View>
     </Sheet>

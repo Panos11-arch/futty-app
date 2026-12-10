@@ -6,6 +6,7 @@ import { View } from 'react-native';
 import { Sheet, Text, TextField } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export type MissingVenueSheetProps = {
@@ -17,6 +18,7 @@ export type MissingVenueSheetProps = {
 
 export function MissingVenueSheet({ visible, onClose, onSend }: MissingVenueSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [name, setName] = useState('');
   const [town, setTown] = useState('');
   const [sending, setSending] = useState(false);
@@ -41,7 +43,7 @@ export function MissingVenueSheet({ visible, onClose, onSend }: MissingVenueShee
       haptic.success();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Couldn’t send this. Try again.');
+      setError(e instanceof Error ? e.message : t('bookSearch.missingVenue.sendFailed'));
     } finally {
       setSending(false);
     }
@@ -51,11 +53,11 @@ export function MissingVenueSheet({ visible, onClose, onSend }: MissingVenueShee
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Missing a venue?"
-      primaryAction={{ label: 'Send', testID: 'missing-venue-send', disabled: !ready, loading: sending, onPress: send }}>
+      title={t('bookSearch.missingVenue.title')}
+      primaryAction={{ label: t('bookSearch.missingVenue.send'), testID: 'missing-venue-send', disabled: !ready, loading: sending, onPress: send }}>
       <View style={styles.form}>
-        <TextField testID="missing-venue-name" label="Venue name" value={name} onChangeText={setName} maxLength={100} />
-        <TextField testID="missing-venue-town" label="Town" value={town} onChangeText={setTown} maxLength={60} />
+        <TextField testID="missing-venue-name" label={t('bookSearch.missingVenue.name')} value={name} onChangeText={setName} maxLength={100} />
+        <TextField testID="missing-venue-town" label={t('bookSearch.missingVenue.town')} value={town} onChangeText={setTown} maxLength={60} />
         {error ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
             {error}

@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
 import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
+import { N4B_4A_FILES } from '@/tests/n4b4a/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_ADMIN_ONLY, N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5C_FILES } from '@/tests/n4b5c/files';
@@ -101,6 +102,23 @@ const NOT_WORDS = new Set([
   'season| x | x',
   'recent| x | x',
   'venues| x | x',
+  // N4b-4a: the stored values of a post's skill level and position wanted
+  // (shown through bookSearch.skillLevels and push.codes.position), and the
+  // day calendar's column ids (its testIDs; the letters shown are
+  // bookSearch.days.weekdays).
+  'Beginner',
+  'Casual',
+  'Intermediate',
+  'Advanced',
+  'Elite',
+  'Striker',
+  'Mo',
+  'Tu',
+  'We',
+  'Th',
+  'Fr',
+  'Sa',
+  'Su',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -285,6 +303,18 @@ describe('the English list', () => {
     expect(rows.filter((r) => N4B_6C_FILES.includes(r.file))).toEqual([]);
     expect(N4B_6C_FILES.filter((file) => areaOf(file) !== 'N4b-6 Venues')).toEqual([]);
     expect(rows.filter((r) => r.area === 'N4b-6 Venues')).toEqual([]);
+  });
+
+  // N4b-4a: finding a game and booking. The booking screen (4b) and paying
+  // (4c) are still to come in the same area.
+  it('N4b-4a (finding a game and booking) is done: no English left', () => {
+    expect(rows.filter((r) => N4B_4A_FILES.includes(r.file))).toEqual([]);
+    // lib/saved-searches.ts (the Account list's) and lib/use-venues.ts (a
+    // venue rule's) sit in other areas; both had no English already.
+    expect(N4B_4A_FILES.filter((file) => areaOf(file) !== 'N4b-4 Booking and payments')).toEqual([
+      'lib/saved-searches.ts',
+      'lib/use-venues.ts',
+    ]);
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {

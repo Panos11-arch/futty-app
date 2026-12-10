@@ -12,6 +12,7 @@ import type { BookResult } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
 import { mapRegion, type Coordinates } from '@/lib/venue-location';
 import { makeStyles } from '@/lib/theme';
+import { useTranslation } from '@/lib/i18n';
 
 export type VenuesMapProps = {
   results: BookResult[];
@@ -24,14 +25,15 @@ export type VenuesMapProps = {
 
 export function VenuesMap({ results, coordinates, placeLine, onOpenVenue, onList }: VenuesMapProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [chosen, setChosen] = useState<string | null>(null);
   const pinned = results.filter((r) => coordinates[r.venue_id]);
 
   if (pinned.length === 0) {
     return (
       <View style={styles.empty}>
-        <Text variant="headline">No venues on the map</Text>
-        <Button testID="book-map-empty-list" label="View list" variant="secondary" onPress={onList} />
+        <Text variant="headline">{t('bookSearch.map.none')}</Text>
+        <Button testID="book-map-empty-list" label={t('bookSearch.viewList')} variant="secondary" onPress={onList} />
       </View>
     );
   }
@@ -65,9 +67,9 @@ export function VenuesMap({ results, coordinates, placeLine, onOpenVenue, onList
                 {placeLine(card)}
               </Text>
               {card.from_player_cents !== null ? (
-                <Text variant="callout" tabular>{`from ${formatEuros(card.from_player_cents)} per player`}</Text>
+                <Text variant="callout" tabular>{t('bookSearch.fromPerPlayer', { price: formatEuros(card.from_player_cents) })}</Text>
               ) : null}
-              <Button testID="book-map-card-open" label="View venue" size="compact" onPress={() => onOpenVenue(card.venue_id)} />
+              <Button testID="book-map-card-open" label={t('bookSearch.map.viewVenue')} size="compact" onPress={() => onOpenVenue(card.venue_id)} />
             </View>
           </Card>
         </View>
