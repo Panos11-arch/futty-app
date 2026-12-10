@@ -204,6 +204,7 @@ describe('booking errors in Greek', () => {
     expect(describeBookingErrorMessage('slot_in_past')).toBe('Αυτή η ώρα έχει περάσει. Διάλεξε αργότερη ώρα.');
     expect(describeBookingErrorMessage('gipedo_too_soon')).toMatch(/^Το Γήπεδο πάνω κλείνεται τουλάχιστον \d+ ώρες πριν\. Διάλεξε αργότερη ώρα\.$/);
     expect(EL['booking.errors.gipedo_too_soon_any']).toBe('Το Γήπεδο πάνω θέλει να κλειστεί νωρίτερα. Διάλεξε αργότερη ώρα.');
+    expect(EL['booking.errors.gipedo_too_far_ahead_any']).toBe('Το Γήπεδο πάνω δεν κλείνεται τόσες μέρες νωρίτερα.');
     expect(describeBookingErrorMessage('invalid_pitches')).toBe('Δεν υπάρχουν τόσα γήπεδα εδώ.');
     expect(describeBookingErrorMessage('invalid_type')).toBe('Διάλεξε κλειστό ή ανοιχτό γήπεδο.');
     expect(describeBookingErrorMessage('invalid_choice')).toBe('Παίξε τον αγώνα ως κανονική κράτηση ή ακύρωσέ τον δωρεάν.');
