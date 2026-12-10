@@ -233,7 +233,7 @@ describe('Pay\'s own lines in Greek (booking-checkout)', () => {
     expect(payErrorLine('invalid_players_per_side')).toBe('Το 6x6 δεν προσφέρεται εδώ. Κλείσε 5x5.');
     expect(payErrorLine('mode_required')).toBe(describeBookingErrorMessage('just_my_spot_removed'));
     expect(payErrorLine('venue_closed')).toBe(describeBookingErrorMessage('venue_closed'));
-    expect(holdRanOutLine()).toBe('Ο χρόνος για την κράτηση έληξε. Διάλεξε ξανά.');
+    expect(holdRanOutLine()).toBe('Η προσωρινή κράτηση έληξε. Διάλεξε ξανά.');
   });
 
   it('a booking already there: the same Greek at 08:00 and 19:00', () => {
@@ -257,7 +257,7 @@ describe('the checkout in Greek', () => {
   });
 
   it('cash, Pay, the debt line and the held line', () => {
-    expect(cashSentence(45, 600)).toBe(`${eur('0,45')} χρέωση με κάρτα τώρα, ${eur('6,00')} μετρητά στο γήπεδο.`);
+    expect(cashSentence(45, 600)).toBe(`Χρέωση ${eur('0,45')} με κάρτα τώρα, ${eur('6,00')} μετρητά στο γήπεδο.`);
     expect(cashSentence(0, 600)).toBe(`Πληρώνεις ${eur('6,00')} με μετρητά στο γήπεδο.`);
     expect(payLabel(680)).toBe(`Πληρωμή ${eur('6,80')}`);
     expect(payLabel(0)).toBe('Κράτηση, αποθήκευση κάρτας');
