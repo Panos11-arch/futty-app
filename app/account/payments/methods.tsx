@@ -13,8 +13,9 @@ import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';
+import { t as translate, useTranslation } from '@/lib/i18n';
 import { createSetupIntent } from '@/lib/payments';
-import { cardExpiry, cardTitle, fetchSavedCards, type SavedCard } from '@/lib/saved-cards';
+import { cardExpiry, cardSpoken, cardTitle, fetchSavedCards, type SavedCard } from '@/lib/saved-cards';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useReloadOnReturn } from '@/lib/use-owed';
 
@@ -26,6 +27,7 @@ import { useReloadOnReturn } from '@/lib/use-owed';
  *  opens it, then lists the cards again. Nothing here sees raw card data. */
 export default function PaymentMethodsScreen() {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors, type } = useTheme();
   const [sheetReady, setSheetReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export default function PaymentMethodsScreen() {
     (async () => {
       const { data, error: fetchError } = await createSetupIntent();
       if (fetchError || !data) {
-        setSheetError('Couldn’t open payment methods. Try again.');
+        setSheetError(translate('payments.cards.openFailed'));
         return;
       }
       const { error: initError } = await CustomerSheet.initialize({
@@ -72,7 +74,7 @@ export default function PaymentMethodsScreen() {
     // A card may have been added or removed, whatever the sheet says.
     void reload();
     if (presentError && presentError.code !== 'Canceled') {
-      setSheetError(presentError.localizedMessage ?? 'Couldn’t open payment methods.');
+      setSheetError(presentError.localizedMessage ?? t('payments.cards.openFailedShort'));
     }
   }
 
@@ -80,7 +82,7 @@ export default function PaymentMethodsScreen() {
     <SafeAreaView style={styles.screen} edges={['bottom']}>
       <Stack.Screen
         options={{
-          title: 'Payment Methods',
+          title: t('nav.titles.paymentMethods'),
           headerStyle: { backgroundColor: colors.canvas },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontFamily: type.headline.fontFamily, color: colors.ink },
@@ -95,13 +97,13 @@ export default function PaymentMethodsScreen() {
         ) : null}
 
         {state.status === 'error' ? (
-          <Banner tone="danger" message={state.message} action={{ label: 'Try again', onPress: () => void reload() }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('payments.tryAgain'), onPress: () => void reload() }} />
         ) : null}
 
         {state.status === 'ready' ? (
           state.data.length === 0 ? (
             <Card testID="methods-empty" style={styles.card}>
-              <CardRow title="No saved card yet" />
+              <CardRow title={t('payments.cards.none')} />
             </Card>
           ) : (
             state.data.map((card) => (
@@ -112,7 +114,7 @@ export default function PaymentMethodsScreen() {
           )
         ) : null}
 
-        <Button label="Manage payment methods" onPress={openSheet} loading={busy} disabled={!sheetReady || busy} />
+        <Button label={t('payments.cards.manage')} onPress={openSheet} loading={busy} disabled={!sheetReady || busy} />
 
         {sheetError ? (
           <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
@@ -126,12 +128,14 @@ export default function PaymentMethodsScreen() {
 
 function CardRow({ title, subtitle, card }: { title: string; subtitle?: string | null; card?: SavedCard }) {
   const styles = useStyles();
+  const { t } = useTranslation();
+  const spoken = card ? cardSpoken(card) : title;
   const { colors } = useTheme();
   return (
     <View
       style={styles.row}
       accessible
-      accessibilityLabel={card ? [title.replace('••••', 'ending'), subtitle].filter(Boolean).join(', ') : title}>
+      accessibilityLabel={card && subtitle ? t('payments.cards.rowLabel', { card: spoken, expiry: subtitle }) : spoken}>
       <View style={styles.circle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <IconSymbol name="creditcard.fill" size={ICON.regular} color={colors.ink} />
       </View>

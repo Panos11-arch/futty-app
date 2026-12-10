@@ -12,6 +12,7 @@ import { useCallback } from 'react';
 
 import { useLoad } from '@/lib/booking-search';
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { dateFormat } from '@/lib/i18n/format';
@@ -51,28 +52,38 @@ export type StartedCreditPurchase = {
   venueName: string;
 };
 
-export const LOAD_ERROR = 'Couldn’t load Add credit. Try again.';
-export const START_ERROR = 'Couldn’t start the payment. Try again.';
-export const PAY_ERROR = 'The payment didn’t go through. Try again.';
+// N4b-4c: functions, so the words follow the app's language (were constants).
+export function loadError(): string {
+  return t('payments.credit.loadError');
+}
+export function startError(): string {
+  return t('payments.credit.startError');
+}
+export function payError(): string {
+  return t('payments.credit.payError');
+}
 /** The webhook hasn't issued the credit yet (the payment went through). */
-export const SLOW_CREDIT = 'Your payment went through. Your credit will show soon.';
+export function slowCredit(): string {
+  return t('payments.credit.slow');
+}
 
 /** The refusal for a player who owes anything: the words booking uses
  *  (lib/use-owed.ts debtBlockMessage), with the server's amount. */
 export function owedMessage(owedCents: number): string {
-  return owedCents > 0 ? `You owe ${formatEuros(owedCents)}. Pay it before booking.` : 'You owe money. Pay it before booking.';
+  return owedCents > 0 ? t('payments.owed.blocked', { amount: formatEuros(owedCents) }) : t('payments.owed.blockedAny');
 }
 
 const START_MESSAGES: Record<string, string> = {
-  credit_purchase_disabled: 'Adding credit isn’t available yet.',
-  credit_amount_invalid: 'Choose an amount within the limits.',
-  venue_not_found: 'This venue isn’t available.',
-  venue_not_selling_credit: 'This venue doesn’t sell credit yet.',
+  credit_purchase_disabled: 'payments.credit.errors.credit_purchase_disabled',
+  credit_amount_invalid: 'payments.credit.errors.credit_amount_invalid',
+  venue_not_found: 'payments.credit.errors.venue_not_found',
+  venue_not_selling_credit: 'payments.credit.errors.venue_not_selling_credit',
 };
 
 /** What a refusal from create-credit-purchase says; debt has its own line. */
 export function startErrorMessage(code: string): string {
-  return START_MESSAGES[code] ?? START_ERROR;
+  const key = START_MESSAGES[code];
+  return key ? t(key) : startError();
 }
 
 /** Whole euros as entered ("25", "25.5", "25,50") in cents, or null. */
@@ -90,7 +101,7 @@ export function amountAllowed(options: Pick<CreditOptions, 'min_cents' | 'max_ce
 
 /** "From €10.00 to €200.00", from the server's limits. */
 export function limitsLine(options: Pick<CreditOptions, 'min_cents' | 'max_cents'>): string {
-  return `From ${formatEuros(options.min_cents)} to ${formatEuros(options.max_cents)}`;
+  return t('payments.credit.limits', { min: formatEuros(options.min_cents), max: formatEuros(options.max_cents) });
 }
 
 const expiryDate = () => dateFormat({ timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
@@ -103,29 +114,29 @@ const expiryInstant = () => dateFormat({
 
 /** "Expires 5 Dec 2027": a Cyprus date from the server (YYYY-MM-DD). */
 export function expiresLine(day: string): string {
-  return `Expires ${expiryDate().format(new Date(`${day}T00:00:00Z`))}`;
+  return t('payments.expires', { date: expiryDate().format(new Date(`${day}T00:00:00Z`)) });
 }
 
 /** "Expires 5 Dec 2027": an instant from the server, as a Cyprus day. */
 export function expiresAtLine(at: string): string {
-  return `Expires ${expiryInstant().format(new Date(at))}`;
+  return t('payments.expires', { date: expiryInstant().format(new Date(at)) });
 }
 
 export function payLabel(cents: number): string {
-  return `Pay ${formatEuros(cents)}`;
+  return t('booking.detail.pay', { amount: formatEuros(cents) });
 }
 
 export function summaryTitle(cents: number, venueName: string): string {
-  return `${formatEuros(cents)} credit at ${venueName}`;
+  return t('payments.credit.summary', { amount: formatEuros(cents), venue: venueName });
 }
 
 export function addedTitle(cents: number): string {
-  return `${formatEuros(cents)} added`;
+  return t('payments.credit.added', { amount: formatEuros(cents) });
 }
 
 export async function fetchCreditOptions(venueId: string | null): Promise<CreditOptions> {
   const { data, error } = await supabase.rpc('credit_purchase_options', { p_venue_id: venueId });
-  if (error || !data) throw new Error(LOAD_ERROR);
+  if (error || !data) throw new Error(loadError());
   return data as CreditOptions;
 }
 
@@ -146,7 +157,7 @@ export function venueCreditRow(options: CreditOptions | null): { availableCents:
 
 export async function fetchCreditVenues(query: string): Promise<CreditVenue[]> {
   const { data, error } = await supabase.rpc('credit_purchase_venues', { p_query: query.trim() || null });
-  if (error || !Array.isArray(data)) throw new Error(LOAD_ERROR);
+  if (error || !Array.isArray(data)) throw new Error(loadError());
   return data as CreditVenue[];
 }
 
@@ -163,10 +174,10 @@ export async function startCreditPurchase(venueId: string, amountCents: number):
       const code = body?.error ?? '';
       return { ok: false, code, message: startErrorMessage(code) };
     }
-    if (!data?.clientSecret || !data.purchaseId) return { ok: false, code: '', message: START_ERROR };
+    if (!data?.clientSecret || !data.purchaseId) return { ok: false, code: '', message: startError() };
     return { ok: true, ...(data as StartedCreditPurchase) };
   } catch {
-    return { ok: false, code: '', message: START_ERROR };
+    return { ok: false, code: '', message: startError() };
   }
 }
 

@@ -39,6 +39,7 @@ import { playerSuggestion, SearchSuggestions, teamSuggestion, useSuggestionsOpen
 import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { AmenityIcons, FoodCards } from '@/components/venue/venue-extras';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 import type { BookingDetailData } from '@/lib/booking-detail';
 import type { PlayAsTeam, TeamResult } from '@/lib/booking-opposition';
@@ -89,6 +90,7 @@ export type AfterPayViewProps = {
 
 export function AfterPayView(props: AfterPayViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state } = props;
   if (state.status === 'loading') {
     return (
@@ -103,7 +105,7 @@ export function AfterPayView(props: AfterPayViewProps) {
   if (state.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: 'Try again', onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('payments.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
@@ -198,6 +200,7 @@ function AfterPayReady({
 }: Omit<AfterPayViewProps, 'state' | 'onRetry'> & { detail: BookingDetailData }) {
   const keyboardInset = useKeyboardInset();
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { booking, venue } = detail;
   const v2 = detail.v2 ?? null;
@@ -281,7 +284,7 @@ function AfterPayReady({
   useEffect(() => {
     if (!preselectTeam || teamPicked.current) return;
     teamPicked.current = true;
-    setTeams((list) => (list.some((t) => t.id === preselectTeam.id) ? list : [...list, preselectTeam]));
+    setTeams((list) => (list.some((team) => team.id === preselectTeam.id) ? list : [...list, preselectTeam]));
   }, [preselectTeam]);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -289,10 +292,10 @@ function AfterPayReady({
 
   // S20A, Play as (Panos, 28 November): the team he plays as when he invites
   // a team. Never one he's inviting; the server's default until he picks.
-  const playAsOptions = playAsTeams.filter((t) => !teams.some((invited) => invited.id === t.team_id));
+  const playAsOptions = playAsTeams.filter((team) => !teams.some((invited) => invited.id === team.team_id));
   const [playAsPick, setPlayAsPick] = useState<{ teamId: string | null } | null>(null);
-  const playAsChosen = playAsPick ? playAsPick.teamId : (playAsTeams.find((t) => t.is_default)?.team_id ?? null);
-  const playAs = playAsOptions.some((t) => t.team_id === playAsChosen) ? playAsChosen : null;
+  const playAsChosen = playAsPick ? playAsPick.teamId : (playAsTeams.find((team) => team.is_default)?.team_id ?? null);
+  const playAs = playAsOptions.some((team) => team.team_id === playAsChosen) ? playAsChosen : null;
   const showPlayAs = teams.length > 0 && playAsOptions.length > 0;
 
   function addPlayer(username?: string) {
@@ -310,7 +313,7 @@ function AfterPayReady({
   }
 
   function toggleTeam(team: TeamResult) {
-    setTeams((list) => (list.some((t) => t.id === team.id) ? list.filter((t) => t.id !== team.id) : [...list, team]));
+    setTeams((list) => (list.some((item) => item.id === team.id) ? list.filter((item) => item.id !== team.id) : [...list, team]));
   }
 
   async function send() {
@@ -318,7 +321,7 @@ function AfterPayReady({
     setSending(true);
     setSendError(null);
     setSent(false);
-    const error = await onInviteOpposition({ usernames: players, teamIds: teams.map((t) => t.id), sideATeamId: teams.length > 0 ? playAs : null });
+    const error = await onInviteOpposition({ usernames: players, teamIds: teams.map((team) => team.id), sideATeamId: teams.length > 0 ? playAs : null });
     setSending(false);
     if (error) setSendError(error);
     else {
@@ -339,7 +342,7 @@ function AfterPayReady({
         setInviteError(null);
       },
       action: {
-        label: 'Invite',
+        label: t('community.invite.invite'),
         testID: `after-pay-invite-suggestion-${p.id}-invite`,
         onPress: () => {
           friendList.hide();
@@ -358,21 +361,21 @@ function AfterPayReady({
         setPlayer(p.username);
       },
       action: {
-        label: 'Invite',
+        label: t('community.invite.invite'),
         testID: `after-pay-opposition-suggestion-${p.id}-invite`,
         onPress: () => addPlayer(p.username),
       },
     }),
   );
   const teamRows = teamResult.teams.map((team) => {
-    const picked = teams.some((t) => t.id === team.id);
+    const picked = teams.some((item) => item.id === team.id);
     return teamSuggestion(team, {
       testID: `after-pay-team-${team.id}`,
       onPress: () => toggleTeam(team),
       action: {
-        label: picked ? 'Added' : 'Add',
+        label: picked ? t('payments.afterPay.added') : t('payments.afterPay.add'),
         variant: picked ? 'dark' : 'secondary',
-        accessibilityLabel: picked ? `Remove ${team.name}` : `Add ${team.name}`,
+        accessibilityLabel: picked ? t('booking.detail.remove', { name: team.name }) : t('payments.afterPay.addName', { name: team.name }),
         onPress: () => toggleTeam(team),
       },
     });
@@ -416,12 +419,12 @@ function AfterPayReady({
               <InviteMany
                 testIDPrefix="after-pay"
                 circles
-                extra={<QuickAction testID="after-pay-share" icon="square.and.arrow.up" label="Share" onPress={onShare} />}
+                extra={<QuickAction testID="after-pay-share" icon="square.and.arrow.up" label={t('ui.icons.share')} onPress={onShare} />}
                 {...inviteMany}
               />
             ) : (
               <View style={styles.inline}>
-                <QuickAction testID="after-pay-share" icon="square.and.arrow.up" label="Share" onPress={onShare} />
+                <QuickAction testID="after-pay-share" icon="square.and.arrow.up" label={t('ui.icons.share')} onPress={onShare} />
               </View>
             )}
             {friend && onInviteFriendById ? (
@@ -432,15 +435,15 @@ function AfterPayReady({
                   selected
                   onPress={() => setFriend(null)}
                 />
-                <Button testID="after-pay-invite-friend" label="Invite" onPress={inviteFriend} loading={inviting} />
+                <Button testID="after-pay-invite-friend" label={t('community.invite.invite')} onPress={inviteFriend} loading={inviting} />
               </View>
             ) : null}
             <View style={styles.inline} testID="after-pay-invite-box" onLayout={boxes.place('friend-box')}>
               <View style={styles.grow}>
                 <TextField
                   variant="search"
-                  label="Username"
-                  placeholder="Invite by username"
+                  label={t('auth.common.username')}
+                  placeholder={t('payments.afterPay.inviteByUsername')}
                   value={username}
                   onChangeText={(text) => {
                     setUsername(text);
@@ -457,11 +460,11 @@ function AfterPayReady({
                   autoCorrect={false}
                   {...searchInputProps}
                   error={inviteError ?? undefined}
-                  helper={invited ? `Invite sent to ${invited}.` : undefined}
+                  helper={invited ? t('addPlayer.sent', { name: invited }) : undefined}
                   editable={!inviting}
                 />
               </View>
-              <Button testID="after-pay-invite" label="Invite" variant="secondary" onPress={() => void invite()} loading={inviting} disabled={!username.trim()} />
+              <Button testID="after-pay-invite" label={t('community.invite.invite')} variant="secondary" onPress={() => void invite()} loading={inviting} disabled={!username.trim()} />
             </View>
             <SearchSuggestions testID="after-pay-invite-suggestions" result={friendResult} open={friendList.open} players={friendRows} />
           </View>
@@ -471,8 +474,8 @@ function AfterPayReady({
           <View style={styles.card}>
             <PublishSwitch
               testID="after-pay-publish-game"
-              label="Publish game"
-              line="Anyone can join your open spots in Find a game."
+              label={t('payments.afterPay.publishGame')}
+              line={t('payments.afterPay.publishGameLine')}
               initial={v2?.posts.players != null}
               preselected={preselect === 'players'}
               onChange={onPublishGame}
@@ -481,7 +484,7 @@ function AfterPayReady({
         ) : null}
 
         {half && v2!.captain_of === 'a' && v2!.opposition?.found ? (
-          <Banner tone="info" message="Opposition found." />
+          <Banner tone="info" message={t('payments.afterPay.oppositionFound')} />
         ) : null}
 
         {opposition?.open ? (
@@ -489,16 +492,16 @@ function AfterPayReady({
             style={styles.card}
             testID="after-pay-opposition"
             onLayout={boxes.place('opposition')}>
-            <SectionHeader title="Invite opposition" />
+            <SectionHeader title={t('booking.detail.inviteOpposition')} />
             {showFindOpponent ? (
               <View style={styles.pair}>
-                <Button testID="after-pay-find-opponent" label="Find me an opponent" icon="magnifyingglass" onPress={onFindOpponent!} />
+                <Button testID="after-pay-find-opponent" label={t('bookSearch.findMatch.findOpponent')} icon="magnifyingglass" onPress={onFindOpponent!} />
               </View>
             ) : null}
             <View style={styles.inline} testID="after-pay-opposition-box" onLayout={boxes.place('player-box')}>
               <View style={styles.grow}>
                 <TextField
-                  label="Player's username"
+                  label={t('payments.afterPay.playerUsername')}
                   value={player}
                   onChangeText={(text) => {
                     setPlayer(text);
@@ -516,7 +519,7 @@ function AfterPayReady({
                   {...searchInputProps}
                 />
               </View>
-              <Button testID="after-pay-add-player" label="Add" variant="secondary" onPress={() => addPlayer()} disabled={!player.trim()} />
+              <Button testID="after-pay-add-player" label={t('payments.afterPay.add')} variant="secondary" onPress={() => addPlayer()} disabled={!player.trim()} />
             </View>
             <SearchSuggestions testID="after-pay-opposition-suggestions" result={playerResult} open={playerList.open} players={playerRows} />
             <View
@@ -525,8 +528,8 @@ function AfterPayReady({
               <TextField
                 testID="after-pay-team-search"
                 variant="search"
-                label="Search teams"
-                placeholder="Search teams"
+                label={t('payments.afterPay.searchTeams')}
+                placeholder={t('payments.afterPay.searchTeams')}
                 value={query}
                 onChangeText={search}
                 onFocus={() => {
@@ -564,7 +567,7 @@ function AfterPayReady({
             {showPlayAs ? (
               <View style={styles.group} testID="after-pay-play-as">
                 <Text variant="callout" tone="inkMuted">
-                  Play as
+                  {t('stats.opponent.playAs')}
                 </Text>
                 <View style={styles.chips}>
                   {playAsOptions.map((team) => (
@@ -578,7 +581,7 @@ function AfterPayReady({
                   ))}
                   <Chip
                     testID="after-pay-play-as-none"
-                    label="No team"
+                    label={t('payments.afterPay.noTeam')}
                     selected={playAs === null}
                     onPress={() => setPlayAsPick({ teamId: null })}
                   />
@@ -588,7 +591,7 @@ function AfterPayReady({
             <View style={styles.inline}>
               <Button
                 testID="after-pay-send-opposition"
-                label="Send invites"
+                label={t('payments.afterPay.sendInvites')}
                 onPress={send}
                 loading={sending}
                 disabled={players.length === 0 && teams.length === 0}
@@ -597,13 +600,13 @@ function AfterPayReady({
             {sendError ? <Banner tone="danger" message={sendError} /> : null}
             {sent ? (
               <Text variant="callout" tone="inkMuted">
-                Invites sent: the first captain to accept plays you.
+                {t('payments.afterPay.invitesSent')}
               </Text>
             ) : null}
             <PublishSwitch
               testID="after-pay-publish-opposition"
-              label="Publish"
-              line="Any team can take it on in Find a game."
+              label={t('booking.posts.publish')}
+              line={t('payments.afterPay.publishOppositionLine')}
               initial={v2!.posts.opposition !== null}
               preselected={preselect === 'opposition'}
               onChange={onPublishOpposition}
@@ -613,7 +616,7 @@ function AfterPayReady({
 
         {waitingForOpposition ? (
           // R5a: the opposition invite's place, until the booking is confirmed.
-          <View style={styles.card} testID="after-pay-opposition-waiting" accessibilityLabel="Loading the opposition invite">
+          <View style={styles.card} testID="after-pay-opposition-waiting" accessibilityLabel={t('payments.afterPay.loadingOppositionLabel')}>
             <SkeletonText lines={1} variant="headline" />
             <SkeletonBlock width="100%" height={controlSize.input} />
             <SkeletonBlock width="100%" height={controlSize.input * 2} />
@@ -626,13 +629,13 @@ function AfterPayReady({
         {/* S5A: only what the venue has entered. */}
         {atVenue && (atVenue.food.length > 0 || atVenue.amenities.length > 0) ? (
           <View style={styles.section} testID="after-pay-at-venue">
-            <SectionHeader title="At the venue" />
+            <SectionHeader title={t('payments.afterPay.atVenue')} />
             <FoodCards testID="after-pay-food" cards={atVenue.food} />
             <AmenityIcons testID="after-pay-amenities" amenities={atVenue.amenities.map((kind) => ({ kind }))} />
           </View>
         ) : null}
       </ScrollView>
-      <StickyActionBar actionTestID="after-pay-done" actionLabel="Go to booking" onPress={onDone} />
+      <StickyActionBar actionTestID="after-pay-done" actionLabel={t('payments.afterPay.goToBooking')} onPress={onDone} />
     </View>
   );
 }

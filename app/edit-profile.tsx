@@ -18,7 +18,7 @@ import { controlSize, radius, space } from '@/constants/futty-theme';
 import { avatarLook } from '@/lib/avatar';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useAuth } from '@/lib/auth';
-import { SERVER_ERROR_FALLBACK } from '@/lib/booking-errors';
+import { serverErrorFallback } from '@/lib/booking-errors';
 import { getPhoneNumberError, joinPhone, splitPhone, type Country } from '@/lib/countries';
 import { t as word, useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
@@ -330,7 +330,7 @@ export default function EditProfileScreen() {
 
     if (updateError) {
       // Never the server's own text.
-      setError(SERVER_ERROR_FALLBACK);
+      setError(serverErrorFallback());
     } else {
       saved.current = true;
       router.back();

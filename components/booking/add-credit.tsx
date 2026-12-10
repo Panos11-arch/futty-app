@@ -32,10 +32,11 @@ import {
   limitsLine,
   owedMessage,
   parseEuros,
-  PAY_ERROR,
+  payError,
   payLabel,
-  SLOW_CREDIT,
+  slowCredit,
   startCreditPurchase,
+  startError,
   summaryTitle,
   useCreditOptions,
   waitForCredit,
@@ -44,6 +45,7 @@ import {
   type MyCreditPurchase,
 } from '@/lib/credit-purchase';
 import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
 import { spokenEuros } from '@/lib/payments-activity';
 import { makeStyles, useTheme } from '@/lib/theme';
@@ -83,6 +85,7 @@ type Phase =
 
 export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCredit }: AddCreditProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [picked, setPicked] = useState<Picked | null>(null);
   const shownVenue = venueId ?? picked?.venue_id ?? null;
   const options = useCreditOptions(shownVenue);
@@ -105,7 +108,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
     return (
       <View style={styles.screen}>
         <View style={styles.content}>
-          <Banner tone="danger" message={options.state.message} action={{ label: 'Try again', onPress: () => void options.reload() }} />
+          <Banner tone="danger" message={options.state.message} action={{ label: t('payments.tryAgain'), onPress: () => void options.reload() }} />
         </View>
       </View>
     );
@@ -114,7 +117,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
   if (!rules.enabled) {
     return (
       <View style={styles.screen} testID="add-credit-off">
-        <EmptyState icon="creditcard.fill" message="Adding credit isn’t available yet." />
+        <EmptyState icon="creditcard.fill" message={t('payments.credit.errors.credit_purchase_disabled')} />
       </View>
     );
   }
@@ -124,7 +127,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
       <View style={[styles.screen, styles.center]} testID="add-credit-adding">
         <AddingIndicator />
         <Text variant="headline" accessibilityLiveRegion="polite">
-          Adding your credit…
+          {t('payments.credit.adding')}
         </Text>
       </View>
     );
@@ -140,8 +143,8 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
             <Text variant="headline" tone="onNight">
               {phase.purchase.venue_name}
             </Text>
-            <Text variant="callout" tone="onNightMuted" accessibilityLabel={`Your credit here, ${spokenEuros(phase.purchase.available_cents)}`}>
-              {`Your credit here: ${formatEuros(phase.purchase.available_cents)}`}
+            <Text variant="callout" tone="onNightMuted" accessibilityLabel={t('payments.credit.creditHereLabel', { amount: spokenEuros(phase.purchase.available_cents) })}>
+              {t('payments.credit.creditHere', { amount: formatEuros(phase.purchase.available_cents) })}
             </Text>
             {phase.purchase.credit_expires_at ? (
               <Text variant="callout" tone="onNightMuted">
@@ -150,9 +153,9 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
             ) : null}
           </View>
         ) : (
-          <Banner tone="info" message={SLOW_CREDIT} />
+          <Banner tone="info" message={slowCredit()} />
         )}
-        <Button testID="add-credit-done" label="Close" onPress={onDone} />
+        <Button testID="add-credit-done" label={t('ui.close')} onPress={onDone} />
       </ScrollView>
     );
   }
@@ -161,7 +164,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
   const amount = other !== null ? parseEuros(other) : preset;
   const allowed = amountAllowed(rules, amount);
   const sells = rules.venue?.sells_credit ?? false;
-  const otherError = other !== null && other.trim() !== '' && !allowed ? 'Choose an amount within the limits.' : undefined;
+  const otherError = other !== null && other.trim() !== '' && !allowed ? t('payments.credit.errors.credit_amount_invalid') : undefined;
 
   async function pay() {
     if (!venue || !allowed || amount === null || phase.step !== 'choose') return;
@@ -189,15 +192,15 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
     });
     if (initError) {
       setPhase({ step: 'choose' });
-      setError('Couldn’t start the payment. Try again.');
+      setError(startError());
       return;
     }
-    const { error: payError } = await sheet.present();
-    if (payError) {
+    const { error: presentError } = await sheet.present();
+    if (presentError) {
       setPhase({ step: 'choose' });
-      if (payError.code !== 'Canceled') {
+      if (presentError.code !== 'Canceled') {
         haptic.error();
-        setError(PAY_ERROR);
+        setError(payError());
       }
       return;
     }
@@ -232,13 +235,13 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
       ) : null}
 
       {venue && rules.venue && !sells ? (
-        <Banner tone="info" message="This venue doesn’t sell credit yet." />
+        <Banner tone="info" message={t('payments.credit.errors.venue_not_selling_credit')} />
       ) : null}
 
       {venue && sells && !rules.in_debt ? (
         <>
           <View style={styles.section}>
-            <SectionHeader title="Amount" />
+            <SectionHeader title={t('payments.credit.amount')} />
             <View style={styles.chips} testID="add-credit-presets">
               {rules.presets.map((cents) => (
                 <Chip
@@ -254,7 +257,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
               ))}
               <Chip
                 testID="add-credit-other"
-                label="Other amount"
+                label={t('payments.credit.otherAmount')}
                 selected={other !== null}
                 onPress={() => setOther((value) => value ?? '')}
               />
@@ -262,7 +265,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
             {other !== null ? (
               <TextField
                 testID="add-credit-other-input"
-                label="Other amount (€)"
+                label={t('payments.credit.otherAmountEuros')}
                 value={other}
                 onChangeText={setOther}
                 keyboardType="decimal-pad"
@@ -287,7 +290,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
 
           <Button
             testID="add-credit-pay"
-            label={allowed ? payLabel(amount) : 'Choose an amount'}
+            label={allowed ? payLabel(amount) : t('payments.credit.chooseAmount')}
             onPress={() => void pay()}
             loading={phase.step === 'paying'}
             disabled={!allowed || phase.step === 'paying'}
@@ -305,6 +308,7 @@ function AddingIndicator() {
 
 function VenueRow({ name, availableCents, onChange }: { name: string; availableCents: number | null; onChange?: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.section}>
       <View
@@ -312,20 +316,20 @@ function VenueRow({ name, availableCents, onChange }: { name: string; availableC
         style={styles.pillRow}
         accessible
         accessibilityLabel={
-          availableCents === null ? name : `${name}, your credit here ${spokenEuros(availableCents)}`
+          availableCents === null ? name : t('payments.credit.venueLabel', { name, amount: spokenEuros(availableCents) })
         }>
         <Avatar name={name} size={controlSize.circle.md} />
         <View style={styles.grow}>
           <Text variant="headline">{name}</Text>
           {availableCents !== null ? (
             <Text variant="callout" tone="inkMuted" testID="add-credit-venue-credit">
-              {`Your credit here: ${formatEuros(availableCents)}`}
+              {t('payments.credit.creditHere', { amount: formatEuros(availableCents) })}
             </Text>
           ) : null}
         </View>
       </View>
       {onChange ? (
-        <Button testID="add-credit-change-venue" label="Change venue" variant="secondary" size="sm" onPress={onChange} />
+        <Button testID="add-credit-change-venue" label={t('payments.credit.changeVenue')} variant="secondary" size="sm" onPress={onChange} />
       ) : null}
     </View>
   );
@@ -333,6 +337,7 @@ function VenueRow({ name, availableCents, onChange }: { name: string; availableC
 
 function VenuePicker({ onPick }: { onPick: (venue: Picked) => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [venues, setVenues] = useState<CreditVenue[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -352,22 +357,22 @@ function VenuePicker({ onPick }: { onPick: (venue: Picked) => void }) {
 
   return (
     <View style={styles.section} testID="add-credit-picker">
-      <SectionHeader title="Choose a venue" />
+      <SectionHeader title={t('payments.credit.chooseVenue')} />
       <TextField
         testID="add-credit-search"
-        label="Search venues"
+        label={t('payments.credit.searchVenues')}
         variant="search"
         value={query}
         onChangeText={setQuery}
         onClear={() => setQuery('')}
       />
       {failed ? (
-        <Banner tone="danger" message="Couldn’t load venues." action={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }} />
+        <Banner tone="danger" message={t('payments.credit.venuesLoadFailed')} action={{ label: t('payments.tryAgain'), onPress: () => setAttempt((n) => n + 1) }} />
       ) : venues === null ? (
         <SkeletonText lines={3} />
       ) : venues.length === 0 ? (
         <Text variant="callout" tone="inkMuted" testID="add-credit-no-venues">
-          No venues found.
+          {t('payments.credit.noVenues')}
         </Text>
       ) : (
         venues.map((v) => (
@@ -376,7 +381,7 @@ function VenuePicker({ onPick }: { onPick: (venue: Picked) => void }) {
             testID={`add-credit-venue-${v.venue_id}`}
             accessibilityRole="button"
             accessibilityLabel={
-              v.available_cents > 0 ? `${v.venue_name}, your credit ${spokenEuros(v.available_cents)}` : v.venue_name
+              v.available_cents > 0 ? t('payments.credit.pickLabel', { name: v.venue_name, amount: spokenEuros(v.available_cents) }) : v.venue_name
             }
             onPress={() => onPick({ venue_id: v.venue_id, venue_name: v.venue_name })}
             style={styles.pillRow}>
@@ -403,19 +408,20 @@ function VenuePicker({ onPick }: { onPick: (venue: Picked) => void }) {
 
 function Summary({ amount, venueName, rules }: { amount: number; venueName: string; rules: CreditOptions }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <Card testID="add-credit-summary" style={styles.summary}>
       <Text variant="headline" testID="add-credit-summary-title">
         {summaryTitle(amount, venueName)}
       </Text>
       <Text variant="callout" tone="inkMuted">
-        Spend it only at this venue
+        {t('payments.credit.onlyHere')}
       </Text>
       <Text variant="callout" tone="inkMuted" testID="add-credit-expiry">
         {expiresLine(rules.expires_on)}
       </Text>
       <Text variant="callout" tone="inkMuted">
-        No fee now. The fee is paid when you book.
+        {t('payments.credit.noFeeNow')}
       </Text>
     </Card>
   );

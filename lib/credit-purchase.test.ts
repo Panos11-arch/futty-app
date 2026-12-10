@@ -9,11 +9,11 @@ import {
   fetchCreditVenues,
   fetchMyCreditPurchase,
   limitsLine,
-  LOAD_ERROR,
+  loadError,
   owedMessage,
   parseEuros,
   payLabel,
-  START_ERROR,
+  startError,
   startCreditPurchase,
   startErrorMessage,
   summaryTitle,
@@ -81,7 +81,7 @@ describe('amounts', () => {
     expect(startErrorMessage('venue_not_selling_credit')).toBe('This venue doesn’t sell credit yet.');
     expect(startErrorMessage('credit_amount_invalid')).toBe('Choose an amount within the limits.');
     expect(startErrorMessage('venue_not_found')).toBe('This venue isn’t available.');
-    expect(startErrorMessage('something_else')).toBe(START_ERROR);
+    expect(startErrorMessage('something_else')).toBe(startError());
   });
 });
 
@@ -114,7 +114,7 @@ describe('the server', () => {
     await fetchCreditOptions(null);
     expect(mockRpc).toHaveBeenLastCalledWith('credit_purchase_options', { p_venue_id: null });
     mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-    await expect(fetchCreditOptions('v1')).rejects.toThrow(LOAD_ERROR);
+    await expect(fetchCreditOptions('v1')).rejects.toThrow(loadError());
   });
 
   it('venues: searched by name; an empty search is all of them', async () => {
@@ -124,7 +124,7 @@ describe('the server', () => {
     await fetchCreditVenues('  ');
     expect(mockRpc).toHaveBeenLastCalledWith('credit_purchase_venues', { p_query: null });
     mockRpc.mockResolvedValue({ data: null, error: { message: 'x' } });
-    await expect(fetchCreditVenues('')).rejects.toThrow(LOAD_ERROR);
+    await expect(fetchCreditVenues('')).rejects.toThrow(loadError());
   });
 
   it('starting: sends only the venue and the amount chosen', async () => {
@@ -136,15 +136,15 @@ describe('the server', () => {
 
   it('starting: a refusal keeps its code (debt) and its words', async () => {
     mockInvoke.mockResolvedValue({ data: null, error: { context: { json: async () => ({ error: 'player_in_debt' }) } } });
-    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: 'player_in_debt', message: START_ERROR });
+    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: 'player_in_debt', message: startError() });
     mockInvoke.mockResolvedValue({ data: null, error: { context: { json: async () => ({ error: 'venue_not_selling_credit' }) } } });
     await expect(startCreditPurchase('v1', 5000)).resolves.toMatchObject({ ok: false, message: 'This venue doesn’t sell credit yet.' });
     mockInvoke.mockResolvedValue({ data: null, error: {} });
-    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: '', message: START_ERROR });
+    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: '', message: startError() });
     mockInvoke.mockResolvedValue({ data: {}, error: null });
-    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: '', message: START_ERROR });
+    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: '', message: startError() });
     mockInvoke.mockRejectedValue(new Error('offline'));
-    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: '', message: START_ERROR });
+    await expect(startCreditPurchase('v1', 5000)).resolves.toEqual({ ok: false, code: '', message: startError() });
   });
 
   it('a purchase: the caller’s own, or null', async () => {

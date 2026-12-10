@@ -6,6 +6,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Banner, Button, Card, EmptyState, SectionHeader, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
@@ -51,6 +52,7 @@ export function OwedView(props: OwedViewProps) {
 
 function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   if (owed.status === 'loading') {
     return (
       <View testID="owed-skeleton" style={styles.section}>
@@ -61,7 +63,7 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
   }
   if (owed.status === 'error') {
     return (
-      <EmptyState icon="exclamationmark.circle.fill" message={owed.message} action={{ label: 'Try again', onPress: onRetryOwed }} />
+      <EmptyState icon="exclamationmark.circle.fill" message={owed.message} action={{ label: t('payments.tryAgain'), onPress: onRetryOwed }} />
     );
   }
   const { debts, payments, debt_cents } = owed.data;
@@ -69,18 +71,18 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
   return (
     <>
       <View style={styles.section}>
-        <SectionHeader title="What you owe" />
+        <SectionHeader title={t('payments.owed.whatYouOwe')} />
         {debts.length === 0 ? (
           <Text variant="body" tone="inkMuted">
-            You don’t owe anything.
+            {t('payments.owed.nothing')}
           </Text>
         ) : (
           <>
             <Text variant="headline" tabular>
-              {`You owe ${formatEuros(debt_cents)}`}
+              {t('payments.owed.total', { amount: formatEuros(debt_cents) })}
             </Text>
             <Text variant="callout" tone="inkMuted">
-              Pay it to book, join games or pay cash.
+              {t('payments.owed.payToBook')}
             </Text>
             {debts.map((debt) => {
               const item: OwedItem = { type: 'debt', debt };
@@ -99,7 +101,7 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
                     </Text>
                   </View>
                   <Button
-                    label={`Pay ${formatEuros(debt.amount_cents)}`}
+                    label={t('booking.detail.pay', { amount: formatEuros(debt.amount_cents) })}
                     loading={payingKey === key}
                     disabled={busy}
                     onPress={() => onPay(item)}
@@ -113,7 +115,7 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
 
       {payments.length > 0 ? (
         <View style={styles.section}>
-          <SectionHeader title="Payments to finish" />
+          <SectionHeader title={t('payments.owed.toFinish')} />
           {payments.map((payment) => {
             const item: OwedItem = { type: 'payment', payment };
             const key = owedItemKey(item);
@@ -158,16 +160,17 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
 
 function CreditSection({ credit, onRetry }: { credit: LoadState<VenueCredit[]>; onRetry: () => void }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.section}>
-      <SectionHeader title="Your credit" />
+      <SectionHeader title={t('booking.v2.yourCredit')} />
       {credit.status === 'loading' ? <SkeletonBlock width="100%" height={72} /> : null}
       {credit.status === 'error' ? (
-        <EmptyState icon="exclamationmark.circle.fill" message={credit.message} action={{ label: 'Try again', onPress: onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={credit.message} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />
       ) : null}
       {credit.status === 'ready' && credit.data.length === 0 ? (
         <Text variant="body" tone="inkMuted">
-          No credit right now.
+          {t('payments.owed.noCredit')}
         </Text>
       ) : null}
       {credit.status === 'ready' && credit.data.length > 0 ? (

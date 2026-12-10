@@ -24,10 +24,10 @@ import {
   linePill,
   lineTitle,
   onHoldLabel,
-  NOT_FOUND,
+  notFoundMessage,
   owedBannerVenue,
   receiptText,
-  SHORT_GAME_SENTENCE,
+  shortGameSentence,
   spokenEuros,
   spokenHeld,
   useActivity,
@@ -290,7 +290,7 @@ describe('a booking’s payments', () => {
   });
 
   it('spec 13’s short-game sentence, word for word', () => {
-    expect(SHORT_GAME_SENTENCE).toBe(
+    expect(shortGameSentence()).toBe(
       'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.',
     );
   });
@@ -379,7 +379,7 @@ describe('loading', () => {
 
   it('not_found: the not-found words', async () => {
     mockRpc.mockResolvedValue({ data: null, error: { message: 'not_found' } });
-    await expect(fetchBookingPayments('b1')).rejects.toThrow(NOT_FOUND);
+    await expect(fetchBookingPayments('b1')).rejects.toThrow(notFoundMessage());
   });
 });
 

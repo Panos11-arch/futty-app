@@ -1,7 +1,7 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { describeBookingErrorMessage, SERVER_ERROR_FALLBACK } from './booking-errors';
+import { describeBookingErrorMessage, serverErrorFallback } from './booking-errors';
 import { i18n } from '@/lib/i18n';
 import { primeRules } from '@/lib/rules.fixtures';
 
@@ -31,7 +31,7 @@ describe('Words: every error is one line of at most 10 words', () => {
 
   it.each(ALL_CODES)('%s, with the rules', (code) => {
     const line = describeBookingErrorMessage(code, 'Pitch 2');
-    expect(line).not.toBe(SERVER_ERROR_FALLBACK);
+    expect(line).not.toBe(serverErrorFallback());
     expect(line).not.toMatch(/\n/);
     expect(wordCount(line)).toBeLessThanOrEqual(SPEC_13_WORDS[code] ?? 10);
   });

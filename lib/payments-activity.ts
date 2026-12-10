@@ -14,10 +14,11 @@ import { cyprusWallTime, CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { t } from '@/lib/i18n';
 import { formatKickoff, formatMatchDate, formatMatchWhen } from '@/lib/match/format';
 import { formatEuros } from '@/lib/money/format';
-import { hoursText, ruleText } from '@/lib/rules';
+import { hoursWords, ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import { debtBlockMessage, debtReasonLabel, owedToName, type DebtReason, type Owed } from '@/lib/use-owed';
-import { dateFormat } from '@/lib/i18n/format';
+import { dateFormat, tCount } from '@/lib/i18n/format';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 
 // ---- What the server returns -----------------------------------------------
 
@@ -83,11 +84,32 @@ export type ActivityItem = {
 
 export type ActivityFilter = 'all' | 'credit' | 'card' | 'owed';
 
-export const ACTIVITY_FILTERS: { key: ActivityFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'credit', label: 'Credit' },
-  { key: 'card', label: 'Card' },
-  { key: 'owed', label: 'Owed' },
+/** N4b-4c: each label is read when shown, in the app's language. */
+export const ACTIVITY_FILTERS: { key: ActivityFilter; readonly label: string }[] = [
+  {
+    key: 'all',
+    get label() {
+      return t('payments.activity.filters.all');
+    },
+  },
+  {
+    key: 'credit',
+    get label() {
+      return t('payments.activity.filters.credit');
+    },
+  },
+  {
+    key: 'card',
+    get label() {
+      return t('payments.activity.filters.card');
+    },
+  },
+  {
+    key: 'owed',
+    get label() {
+      return t('payments.activity.filters.owed');
+    },
+  },
 ];
 
 export type BookingPaymentLine = {
@@ -158,12 +180,15 @@ export async function fetchActivity(
 
 export async function fetchBookingPayments(bookingId: string): Promise<BookingPayments> {
   const { data, error } = await supabase.rpc('my_booking_payments', { p_booking_id: bookingId });
-  if (error) throw new Error(error.message === 'not_found' ? NOT_FOUND : describeBookingErrorMessage(error.message));
+  if (error) throw new Error(error.message === 'not_found' ? notFoundMessage() : describeBookingErrorMessage(error.message));
   return data as BookingPayments;
 }
 
-/** The words for a booking the player has no payments on (or not theirs). */
-export const NOT_FOUND = 'This booking could not be found.';
+/** The words for a booking the player has no payments on (or not theirs).
+ *  N4b-4c: a function (was the constant NOT_FOUND), booking-errors' words. */
+export function notFoundMessage(): string {
+  return t('booking.errors.booking_not_found');
+}
 
 export function usePaymentsOverview() {
   return useLoad('my_payments_overview', fetchPaymentsOverview, { keepOnReload: true });
@@ -245,22 +270,24 @@ export function useActivity(filter: ActivityFilter) {
 // ---- Words -----------------------------------------------------------------
 
 /** "6 euros 80", "54 euros", "80 cents", for VoiceOver and TalkBack. A
- *  negative amount starts "minus". Integer cents only. */
+ *  negative amount starts "minus". Integer cents only. N4b-4c (my call,
+ *  approved by Dimitris on 10 December): Greek says «6 ευρώ και 80 λεπτά»,
+ *  «54 ευρώ», «1 λεπτό», «μείον …». */
 export function spokenEuros(cents: number): string {
   if (!Number.isInteger(cents)) throw new Error('spokenEuros takes integer cents');
   const abs = Math.abs(cents);
   const euros = Math.floor(abs / 100);
   const rest = abs % 100;
   const words =
-    euros === 0 ? `${rest} cent${rest === 1 ? '' : 's'}`
-    : rest === 0 ? `${euros} euro${euros === 1 ? '' : 's'}`
-    : `${euros} euro${euros === 1 ? '' : 's'} ${rest}`;
-  return cents < 0 ? `minus ${words}` : words;
+    euros === 0 ? tCount('payments.spoken.cents', rest)
+    : rest === 0 ? tCount('payments.spoken.euros', euros)
+    : tCount('payments.spoken.eurosAndCents', rest, { euros: tCount('payments.spoken.euros', euros) });
+  return cents < 0 ? t('payments.spoken.minus', { amount: words }) : words;
 }
 
 /** "2 venues", "1 venue". */
 export function venueCountLabel(count: number): string {
-  return `${count} venue${count === 1 ? '' : 's'}`;
+  return tCount('payments.venues', count);
 }
 
 const expiryDay = () => dateFormat({
@@ -279,8 +306,8 @@ export function creditExpiryLine(venue: Pick<PaymentsOverview['venues'][number],
   if (!venue.soonest_expires_at) return t('payments.allOnHold');
   const day = expiryDay().format(new Date(venue.soonest_expires_at));
   return venue.soonest_expiring_cents === venue.available_cents
-    ? `Expires ${day}`
-    : `${formatEuros(venue.soonest_expiring_cents)} expires ${day}`;
+    ? t('payments.expires', { date: day })
+    : t('payments.expiresAmount', { amount: formatEuros(venue.soonest_expiring_cents), date: day });
 }
 
 function cyprusDay(iso: string | Date): string {
@@ -297,57 +324,61 @@ export function activityWhen(at: string, now: Date = new Date()): string {
 export function activitySubtitle(item: ActivityItem, now: Date = new Date()): string {
   const where = item.venue_name ?? (item.kind === 'debt' && item.owed_to === 'futty' ? 'Futty' : null);
   const when = activityWhen(item.at, now);
-  return where ? `${where} · ${when}` : when;
+  return where ? t('payments.activity.where', { where, when }) : when;
 }
 
 /** A pending top-up waits for the collection: "Charged 2 hours after the
  *  match", the hours from app_rules (collection_delay_hours). */
 export function chargedAfterMatch(): string {
-  return ruleText((r) => `Charged ${hoursText(r.collection_delay_hours)} after the match`, 'Charged after the match');
+  return ruleText(
+    (r) => t('payments.activity.chargedAfter', { hours: hoursWords(r.collection_delay_hours) }),
+    t('payments.activity.chargedAfterAny'),
+  );
 }
 
+// N4b-4c: keys in lib/i18n's words files.
 const CREDIT_ISSUED: Record<CreditSource, string> = {
-  player_cancelled: 'Cancelled: became credit',
-  booking_cancelled: 'Cancelled: became credit',
-  venue_cancelled: 'Venue cancelled: became credit',
+  player_cancelled: 'payments.activity.issued.cancelled',
+  booking_cancelled: 'payments.activity.issued.cancelled',
+  venue_cancelled: 'payments.activity.issued.venueCancelled',
   // Decided by Panos, 3 December.
-  format_switch: 'Switched to 6 v 6: became credit',
+  format_switch: 'payments.activity.issued.formatSwitch',
   // R7b: listed as credit_added, never as credit_issued.
-  purchased: 'Credit added',
+  purchased: 'payments.activity.creditAdded',
 };
 
 export function activityTitle(item: ActivityItem): string {
   switch (item.kind) {
     case 'share_card':
-      return 'Your share';
+      return t('bookSearch.join.yourShare');
     case 'cash_card':
-      return 'Cash paid by card';
+      return t('payments.activity.cashByCard');
     case 'credit_spent':
-      return 'Paid with credit';
+      return t('payments.activity.paidWithCredit');
     case 'credit_returned':
-      return 'Credit returned';
+      return t('payments.activity.creditReturned');
     case 'credit_issued':
-      return CREDIT_ISSUED[item.source ?? 'player_cancelled'];
+      return t(CREDIT_ISSUED[item.source ?? 'player_cancelled']);
     case 'credit_added':
       // R7b: credit the player bought at the venue.
-      return 'Credit added';
+      return t('payments.activity.creditAdded');
     case 'credit_expired':
-      return 'Credit expired';
+      return t('payments.activity.creditExpired');
     case 'credit_refunded':
       // C1: bought credit taken back by a refund, or removed by a lost dispute.
       return item.status === 'removed' ? t('payments.creditRemoved') : t('payments.creditRefunded');
     case 'top_up':
-      return 'Top-up for a short game';
+      return t('payments.activity.topUp');
     case 'refund':
-      return 'Refund';
+      return t('payments.activity.refund');
     case 'unpaid_spots':
-      return 'Unpaid spots covered';
+      return t('payments.activity.unpaidSpots');
     case 'losers_pay':
-      return 'Losers pay';
+      return t('payments.activity.losersPay');
     case 'debt':
       return debtReasonLabel(item.reason ?? 'unpaid_share');
     case 'other_half':
-      return 'Paid the whole pitch';
+      return t('payments.activity.otherHalf');
     case 'cancellation_fee':
       return debtReasonLabel('cancellation_fee');
   }
@@ -355,19 +386,23 @@ export function activityTitle(item: ActivityItem): string {
 
 /** A debt staff marked settled: the player paid the venue in person (spec
  *  13, "A debt settled at the venue"). */
-export const PAID_AT_VENUE = 'Paid at the venue';
+function paidAtVenue(): string {
+  return t('payments.activity.paidAtVenue');
+}
 
 export type PillTone = 'neutral' | 'info' | 'warning' | 'positive';
 
 /** "{joined} of {capacity} played", from the server's numbers. */
 export function playedLabel(joined: number | null | undefined, capacity: number | null | undefined): string | null {
-  return joined != null && capacity != null ? `${joined} of ${capacity} played` : null;
+  return joined != null && capacity != null ? t('payments.activity.played', { joined, capacity }) : null;
 }
 
 export function activityPill(item: ActivityItem): { label: string; tone: PillTone } {
   switch (item.kind) {
     case 'share_card':
-      return item.status === 'held' ? { label: 'Held on card', tone: 'neutral' } : { label: 'Card', tone: 'neutral' };
+      return item.status === 'held'
+        ? { label: t('payments.activity.heldOnCard'), tone: 'neutral' }
+        : { label: t('payments.cards.card'), tone: 'neutral' };
     case 'credit_spent':
     case 'credit_returned':
     case 'credit_issued':
@@ -379,15 +414,15 @@ export function activityPill(item: ActivityItem): { label: string; tone: PillTon
     case 'top_up':
       return item.status === 'pending'
         ? { label: chargedAfterMatch(), tone: 'warning' }
-        : { label: playedLabel(item.joined_players, item.capacity) ?? 'Card', tone: 'warning' };
+        : { label: playedLabel(item.joined_players, item.capacity) ?? t('payments.cards.card'), tone: 'warning' };
     case 'debt':
       return item.status === 'owed'
-        ? { label: 'Owed', tone: 'warning' }
+        ? { label: t('payments.activity.owed'), tone: 'warning' }
         : item.status === 'paid_at_venue'
-          ? { label: PAID_AT_VENUE, tone: 'neutral' }
-          : { label: 'Paid', tone: 'neutral' };
+          ? { label: paidAtVenue(), tone: 'neutral' }
+          : { label: t('ui.status.paid'), tone: 'neutral' };
     default:
-      return { label: 'Card', tone: 'neutral' };
+      return { label: t('payments.cards.card'), tone: 'neutral' };
   }
 }
 
@@ -428,9 +463,14 @@ export function activityAmount(item: Pick<ActivityItem, 'amount_cents' | 'counts
 /** What a screen reader says for a row. */
 export function activityAccessibilityLabel(item: ActivityItem, now: Date = new Date()): string {
   const amount = item.counts
-    ? item.amount_cents > 0 ? `plus ${spokenEuros(item.amount_cents)}` : spokenEuros(item.amount_cents)
+    ? item.amount_cents > 0 ? t('payments.spoken.plus', { amount: spokenEuros(item.amount_cents) }) : spokenEuros(item.amount_cents)
     : spokenEuros(Math.abs(item.amount_cents));
-  return `${activityTitle(item)}, ${activitySubtitle(item, now)}, ${activityPill(item).label}, ${amount}`;
+  return t('payments.activity.rowLabel', {
+    title: activityTitle(item),
+    subtitle: activitySubtitle(item, now),
+    pill: activityPill(item).label,
+    amount,
+  });
 }
 
 /** Who Payments' owed banner names, picked from my_owed's own fields as
@@ -440,7 +480,8 @@ export function activityAccessibilityLabel(item: ActivityItem, now: Date = new D
 export function owedBannerVenue(owed: Owed): string | undefined {
   if (debtBlockMessage(owed)) {
     const names = new Set(owed.debts.map(owedToName));
-    return names.size === 1 ? [...names][0] : undefined;
+    if (names.size !== 1) return undefined;
+    return [...names][0];
   }
   return owed.payments[0]?.venue_name;
 }
@@ -453,51 +494,57 @@ export function bookingWhen(p: Pick<BookingPayments, 'booking_day' | 'start_time
 }
 
 const CAME_BACK: Partial<Record<BookingPaymentLine['kind'], string>> = {
-  refund: 'Refund',
-  credit_issued: 'Back as credit',
-  credit_returned: 'Credit returned',
+  refund: 'payments.activity.refund',
+  credit_issued: 'payments.receipt.backAsCredit',
+  credit_returned: 'payments.activity.creditReturned',
 };
 
 export function lineTitle(line: BookingPaymentLine): string {
   const back = CAME_BACK[line.kind];
-  if (back) return back;
+  if (back) return t(back);
   switch (line.kind) {
     case 'share':
-      return line.method === 'cash' ? 'Cash at the venue' : 'Your share';
+      return line.method === 'cash' ? t('payments.receipt.cashAtVenue') : t('bookSearch.join.yourShare');
     case 'cash_card':
-      return 'Cash paid by card';
+      return t('payments.activity.cashByCard');
     case 'unpaid_spots':
-      return 'Unpaid spots covered';
+      return t('payments.activity.unpaidSpots');
     case 'losers_pay':
-      return 'Losers pay';
+      return t('payments.activity.losersPay');
     case 'top_up': {
       const played = playedLabel(line.joined_players, line.capacity);
-      return played ? `Top-up: ${played}` : 'Top-up for a short game';
+      return played ? t('payments.receipt.topUpPlayed', { played }) : t('payments.activity.topUp');
     }
     case 'other_half':
-      return 'Paid the whole pitch';
+      return t('payments.activity.otherHalf');
     case 'cancellation_fee':
       return debtReasonLabel('cancellation_fee');
     case 'debt':
       return debtReasonLabel(line.reason ?? 'unpaid_share');
     default:
-      return 'Payment';
+      return t('payments.receipt.payment');
   }
 }
 
-const METHOD: Record<'card' | 'credit' | 'cash', string> = { card: 'Card', credit: 'Credit', cash: 'Cash at the venue' };
+const METHOD: Record<'card' | 'credit' | 'cash', string> = {
+  card: 'payments.cards.card',
+  credit: 'payments.creditPill',
+  cash: 'payments.receipt.cashAtVenue',
+};
 
 /** The grey pill under a line: the method and day ("Card · Mon 30 Nov"),
  *  "Held on card" while held, the warning pill for a pending top-up. */
 export function linePill(line: BookingPaymentLine): { label: string; tone: PillTone } | null {
   if (line.kind === 'top_up' && line.status === 'pending') return { label: chargedAfterMatch(), tone: 'warning' };
-  if (line.kind === 'share' && line.status === 'held') return { label: 'Held on card', tone: 'neutral' };
+  if (line.kind === 'share' && line.status === 'held') return { label: t('payments.activity.heldOnCard'), tone: 'neutral' };
   if (line.kind === 'debt') {
-    if (line.status === 'owed') return { label: 'Owed', tone: 'warning' };
-    if (line.status === 'paid_at_venue') return { label: PAID_AT_VENUE, tone: 'neutral' };
+    if (line.status === 'owed') return { label: t('payments.activity.owed'), tone: 'warning' };
+    if (line.status === 'paid_at_venue') return { label: paidAtVenue(), tone: 'neutral' };
   }
   if (line.kind === 'top_up') return null;
-  return line.method ? { label: `${METHOD[line.method]} · ${formatMatchDate(line.at)}`, tone: 'neutral' } : null;
+  return line.method
+    ? { label: t('payments.receipt.methodDay', { method: t(METHOD[line.method]), day: formatMatchDate(line.at) }), tone: 'neutral' }
+    : null;
 }
 
 /** "€6.80", or "-€3.80" for what came back. */
@@ -507,22 +554,24 @@ export function lineAmount(line: Pick<BookingPaymentLine, 'amount_cents' | 'sign
 
 /** "€6.80 held": the booking page's row when nothing is taken yet. */
 export function heldLabel(cents: number): string {
-  return `${formatEuros(cents)} held`;
+  return t('payments.receipt.held', { amount: formatEuros(cents) });
 }
 
 /** "6 euros 80 held", for VoiceOver and TalkBack. */
 export function spokenHeld(cents: number): string {
-  return `${spokenEuros(cents)} held`;
+  return t('payments.receipt.held', { amount: spokenEuros(cents) });
 }
 
 /** "€6.80 held on your card", under Total paid. */
 export function heldOnCardLabel(cents: number): string {
-  return `${formatEuros(cents)} held on your card`;
+  return t('payments.receipt.heldOnCard', { amount: formatEuros(cents) });
 }
 
-/** Spec 13's own sentence for a short game, word for word. */
-export const SHORT_GAME_SENTENCE =
-  'If fewer players join than the booking is for, the players who joined split the full pitch price, charged as a top-up after the match.';
+/** Spec 13's own sentence for a short game, word for word (N4b-4c: a
+ *  function, was the constant SHORT_GAME_SENTENCE). */
+export function shortGameSentence(): string {
+  return t('payments.receipt.shortGame');
+}
 
 /** The plain-text receipt shared from "Your payments": the server's values
  *  only, each line with its amount, then Total paid. */
@@ -531,19 +580,28 @@ export function receiptText(p: BookingPayments): string {
     const pill = linePill(line);
     const note =
       pill && line.kind !== 'share' && line.kind !== 'cash_card' && (line.kind === 'debt' || !line.counts_in_total)
-        ? ` (${pill.label})`
-        : '';
-    const how = line.kind === 'share' && line.method ? ` (${line.status === 'held' ? 'Held on card' : METHOD[line.method]})` : '';
-    return `${lineTitle(line)}${how}${note}: ${lineAmount(line)}`;
+        ? pill.label
+        : null;
+    const how =
+      line.kind === 'share' && line.method
+        ? line.status === 'held'
+          ? t('payments.activity.heldOnCard')
+          : t(METHOD[line.method])
+        : null;
+    const title = lineTitle(line);
+    const amount = lineAmount(line);
+    // A share has a how, other lines at most a note: never both.
+    const extra = how ?? note;
+    return extra ? t('payments.receipt.lineWith', { title, note: extra, amount }) : t('payments.receipt.line', { title, amount });
   });
   return [
-    'Futty receipt',
+    t('payments.receipt.title'),
     p.venue_name,
     bookingWhen(p),
-    p.format,
+    gameFormatLabel(p.format),
     '',
     ...lines,
-    `Total paid: ${formatEuros(p.total_paid_cents)}`,
+    t('payments.receipt.totalPaid', { amount: formatEuros(p.total_paid_cents) }),
     ...(p.held_cents > 0 ? [heldOnCardLabel(p.held_cents)] : []),
   ].join('\n');
 }

@@ -11,7 +11,7 @@ import { ChoiceCard, PitchRow, WayRow } from '@/components/booking/checkout-choi
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import {
   cashSentence,
-  DEBT_LINE,
+  debtLine,
   IfYouPayNow,
   NonRefundableNotice,
   payLabel,
@@ -57,8 +57,10 @@ import {
   type WayToPay,
 } from '@/lib/booking-v2';
 import { formatEuros } from '@/lib/money/format';
-import { minutesText, ruleText } from '@/lib/rules';
+import { t, useTranslation } from '@/lib/i18n';
+import { minutesWords, ruleText } from '@/lib/rules';
 import { formatDate } from '@/lib/i18n/format';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 
 export type CheckoutPayChoice = {
   mode: PaymentMode;
@@ -127,22 +129,24 @@ export function dayTimeLabel(day: string, start: string): string {
 // released when the payment window (app_rules.payment_window_minutes) ends.
 export function heldLine(): string {
   return ruleText(
-    (r) => `Choices fixed. Finish paying within ${minutesText(r.payment_window_minutes)} of booking.`,
-    'Choices fixed. Finish paying soon or the booking is released.',
+    (r) => t('payments.checkout.held', { minutes: minutesWords(r.payment_window_minutes) }),
+    t('payments.checkout.heldAny'),
   );
 }
 
 /** How much of the screen the sheet's choices may fill before they scroll. */
 const SHEET_SCROLL_SHARE = 0.6;
 
-const WAYS: { way: WayToPay; title: string; testID: string }[] = [
+// N4b-4c: titleKey is a key in lib/i18n's words files.
+const WAYS: { way: WayToPay; titleKey: string; testID: string }[] = [
   // These testIDs are the ones .maestro/flows have always used.
-  { way: 'pay_all', title: 'Pay for everyone', testID: 'checkout-who-pay-all' },
-  { way: 'pay_for_myself', title: 'Pay for myself', testID: 'checkout-who-each-pays' },
+  { way: 'pay_all', titleKey: 'payments.checkout.payAll', testID: 'checkout-who-pay-all' },
+  { way: 'pay_for_myself', titleKey: 'payments.checkout.payMine', testID: 'checkout-who-each-pays' },
 ];
 
 export function CheckoutView(props: CheckoutViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { quote } = props;
   if (quote.status === 'loading') {
     return (
@@ -158,7 +162,7 @@ export function CheckoutView(props: CheckoutViewProps) {
   if (quote.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={quote.message} action={{ label: 'Try again', onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={quote.message} action={{ label: t('payments.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
@@ -186,6 +190,7 @@ function CheckoutReady({
 }: Omit<CheckoutViewProps, 'quote'> & { data: CheckoutData }) {
   const inSheet = variant === 'sheet';
   const styles = useStyles();
+  const { t } = useTranslation();
   const { colors } = useTheme();
   const { quote } = data;
   const clock = useNow();
@@ -241,18 +246,18 @@ function CheckoutReady({
   // bar says what's held, not paid.
   const holding = losersPay && kind === 'half';
   const totalLabel = holding
-    ? 'Held until the result.'
+    ? t('payments.checkout.heldUntilResult')
     : amounts && (amounts.cashCents !== null || creditOn)
-      ? 'By card now'
-      : 'Total';
+      ? t('payments.checkout.byCardNow')
+      : t('ui.total');
 
   const canPay =
     way !== null && amounts !== null && pitch !== null && !quote.in_debt && (!nonRefundable || accepted) && !paying;
   const actionLabel = amounts
     ? holding
-      ? `Hold ${formatEuros(amounts.totalCents)}`
-      : payLabel(amounts.totalCents, demo ? 'Book' : undefined)
-    : 'Choose who pays';
+      ? t('booking.detail.hold', { amount: formatEuros(amounts.totalCents) })
+      : payLabel(amounts.totalCents, demo ? t('payments.checkout.book') : undefined)
+    : t('booking.opposition.chooseWhoPays');
 
   const submit = () => {
     if (!canPay || !way || !pitch) return;
@@ -272,7 +277,7 @@ function CheckoutReady({
   const sheetHeight = useWindowDimensions().height * SHEET_SCROLL_SHARE;
   const minutes = timeToMin(quote.end_time) - timeToMin(quote.start_time);
   // R5a: one fact per grey pill.
-  const facts = [venueName, pitch?.label || null, quote.format, `${minutes} min`].filter((f): f is string => Boolean(f));
+  const facts = [venueName, pitch?.label || null, gameFormatLabel(quote.format), t('cancel.duration.minutes', { m: minutes })].filter((f): f is string => Boolean(f));
 
   return (
     <View style={inSheet ? styles.sheet : styles.screen}>
@@ -297,7 +302,7 @@ function CheckoutReady({
               <IconButton
                 testID="checkout-ask-ai"
                 icon="questionmark.circle.fill"
-                accessibilityLabel="Ask Futty AI"
+                accessibilityLabel={t('ai.ask')}
                 tone="inkMuted"
                 onPress={onHelp}
               />
@@ -305,27 +310,27 @@ function CheckoutReady({
           </View>
         </View>
 
-        {quote.in_debt ? <Banner tone="danger" message={DEBT_LINE} action={payOwedAction(onPayOwed)} /> : null}
+        {quote.in_debt ? <Banner tone="danger" message={debtLine()} action={payOwedAction(onPayOwed)} /> : null}
 
         {weather ? <View testID="checkout-weather">{weather}</View> : null}
 
         {pitchGone ? (
           <View testID="checkout-pitch-gone">
-            <Banner tone="danger" message="This pitch was just taken. Pick another." />
+            <Banner tone="danger" message={t('payments.checkout.pitchGone')} />
           </View>
         ) : null}
 
         {inSheet ? null : (
           <View style={styles.section}>
-            <SectionHeader title="Pitch" />
+            <SectionHeader title={t('booking.v2.pitch')} />
             {pitches.status === 'loading' ? (
               <SkeletonBlock width="100%" height={56} rounded="control" />
             ) : pitches.status === 'error' ? (
-              <Banner tone="danger" message={pitches.message} action={{ label: 'Try again', onPress: onRetry }} />
+              <Banner tone="danger" message={pitches.message} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />
             ) : listed.length === 0 ? (
               <View testID="checkout-pitches-empty">
                 <Text variant="body" tone="inkMuted">
-                  No pitch is free at this time. Pick another time.
+                  {t('venuePage.book.noPitch')}
                 </Text>
               </View>
             ) : (
@@ -345,11 +350,11 @@ function CheckoutReady({
           </View>
         )}
 
-        {inSheet ? <SectionHeader title="Pitch" /> : null}
+        {inSheet ? <SectionHeader title={t('booking.v2.pitch')} /> : null}
         <View style={styles.row}>
           <ChoiceCard
             testID="checkout-kind-whole"
-            title="Whole pitch"
+            title={t('booking.v2.wholePitch')}
             line={KIND_LINES.whole}
             selected={kind === 'whole'}
             locked={bookingHeld}
@@ -358,7 +363,7 @@ function CheckoutReady({
           {quote.half.available ? (
             <ChoiceCard
               testID="checkout-kind-half"
-              title="Half pitch"
+              title={t('payments.checkout.halfPitch')}
               line={KIND_LINES.half}
               selected={kind === 'half'}
               locked={bookingHeld}
@@ -371,11 +376,11 @@ function CheckoutReady({
           <View style={styles.option}>
             <View style={styles.switchRow}>
               <Text variant="body" style={styles.switchLabel}>
-                Losers pay
+                {t('payments.activity.losersPay')}
               </Text>
               <Switch
                 testID="checkout-losers-pay"
-                accessibilityLabel="Losers pay"
+                accessibilityLabel={t('payments.activity.losersPay')}
                 value={losersPay}
                 disabled={bookingHeld}
                 onValueChange={(on) => choose(setLosers)(on)}
@@ -394,13 +399,13 @@ function CheckoutReady({
         ) : null}
 
         <View style={styles.section}>
-          <SectionHeader title="Who pays" />
+          <SectionHeader title={t('payments.checkout.whoPays')} />
           <View style={styles.ways}>
             {WAYS.filter((w) => !demo || w.way === 'pay_for_myself').map((w) => (
               <WayRow
                 key={w.way}
                 testID={w.testID}
-                title={w.title}
+                title={t(w.titleKey)}
                 price={demo ? undefined : wayPriceLabel(quote, kind, w.way, losersPay)}
                 line={wayLine(kind, w.way, losersPay)}
                 selected={way === w.way}
@@ -419,11 +424,11 @@ function CheckoutReady({
           {cashShown ? (
             <View style={styles.switchRow}>
               <Text variant="body" style={styles.switchLabel}>
-                Pay the pitch in cash
+                {t('payments.checkout.cash')}
               </Text>
               <Switch
                 testID="checkout-cash"
-                accessibilityLabel="Pay the pitch in cash"
+                accessibilityLabel={t('payments.checkout.cash')}
                 value={cashOn}
                 disabled={bookingHeld || demo}
                 onValueChange={(on) => choose(setCash)(on)}
@@ -436,13 +441,13 @@ function CheckoutReady({
             <View style={styles.option}>
               <Chip
                 testID="checkout-credit"
-                label={`Use my ${formatEuros(data.credit!.available_cents)} credit`}
+                label={t('payments.checkout.useCredit', { amount: formatEuros(data.credit!.available_cents) })}
                 selected={creditOn}
                 onPress={() => choose(setCredit)(!credit)}
               />
               {data.credit!.expires_at ? (
                 <Text variant="caption" tone="inkMuted">
-                  {`Some of it expires on ${cyprusDateLabel(data.credit!.expires_at)}.`}
+                  {t('payments.checkout.creditExpires', { date: cyprusDateLabel(data.credit!.expires_at) })}
                 </Text>
               ) : null}
             </View>

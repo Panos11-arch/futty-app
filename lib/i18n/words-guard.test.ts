@@ -16,6 +16,7 @@ import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_4A_FILES } from '@/tests/n4b4a/files';
 import { N4B_4B_FILES } from '@/tests/n4b4b/files';
+import { N4B_4C_FILES } from '@/tests/n4b4c/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5C_FILES } from '@/tests/n4b5c/files';
@@ -225,6 +226,8 @@ export const PILOT_FILES = [
   ...N4B_4A_FILES,
   // N4b-4b: the booking screen and what it opens (tests/n4b4b/files.ts).
   ...N4B_4B_FILES,
+  // N4b-4c: paying, credit and debts (tests/n4b4c/files.ts).
+  ...N4B_4C_FILES,
   // N4c-3: the server's error and Rules codes and the words the app shows for them.
   'lib/account.ts',
   'lib/premium.ts',
@@ -451,6 +454,25 @@ const NOT_ON_SCREEN = new Set([
   'decline- x',
   'remove- x',
   'NextGame',
+  // N4b-4c: card brands (Stripe's names, the same in every language) and
+  // booking-checkout's stand-in codes when the server sent none: a code,
+  // never shown (payErrorLine turns it into booking.errors.fallback).
+  'Visa',
+  'Mastercard',
+  'American Express',
+  'Diners Club',
+  'Discover',
+  'UnionPay',
+  'Something went wrong.',
+  'Could not create the booking.',
+  // N4b-4c: load keys and developers' errors (a caller passed cents that
+  // aren't whole), not words.
+  'my_booking_payments: x',
+  'credit_purchase_options: x',
+  'debt: x',
+  'spokenEuros takes integer cents',
+  'formatEuros takes integer cents',
+  'formatEurosPlain takes integer cents',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */
