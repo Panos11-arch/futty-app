@@ -1,0 +1,93 @@
+// Joining a public La Rouleta (moved from Dimitris to Anghelo, 10 December),
+// opened from a La Rouleta card in "Join an event". Wires LaRouletaJoinView
+// to the server: la_rouleta_detail and la_rouleta_quote (lib/la-rouleta-join),
+// the caller's teams (useMyTeams, to pick the button), then on the action
+// join_la_rouleta_team or join_la_rouleta_player (once: a retry reuses the
+// share) and the card saved the way P4a's booking screen does it (a
+// SetupIntent; nothing is charged now; spec 13 "Cards are saved, not held,
+// when players join"). Then on to the booking.
+import { usePaymentSheet } from '@stripe/stripe-react-native';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useCallback, useMemo, useRef } from 'react';
+
+import { LaRouletaJoinView, type JoinChoice, type JoinRefusal } from '@/components/booking/la-rouleta-join-view';
+import { useAuth } from '@/lib/auth';
+import { payShare } from '@/lib/booking-checkout';
+import { afterPayment, bookingDetailHref } from '@/lib/booking-navigation';
+import { useLoad } from '@/lib/booking-search';
+import { haptic } from '@/lib/haptics';
+import { useTranslation } from '@/lib/i18n';
+import {
+  fetchJoinPage,
+  joinLaRouletaPlayer,
+  joinLaRouletaTeam,
+  joinRole,
+  type Joined,
+} from '@/lib/la-rouleta-join';
+import { useMyTeams } from '@/lib/use-my-teams';
+
+type Params = { bookingId: string };
+
+const card = { method: 'card' as const, acceptNonRefundable: false, useCredit: false };
+
+export default function LaRouletaJoinScreen() {
+  const { t } = useTranslation();
+  const { bookingId = '' } = useLocalSearchParams<Params>();
+  const { user } = useAuth();
+  const load = useCallback(() => fetchJoinPage(bookingId), [bookingId]);
+  const { state, reload } = useLoad(bookingId || null, load);
+  const myTeams = useMyTeams();
+  const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
+  // Joined once: a retry (the sheet closed, a card declined) saves the card
+  // for the same share.
+  const joined = useRef<Joined | null>(null);
+
+  const role = useMemo(() => {
+    if (state.status !== 'ready') return null;
+    // A failed teams read shows the page as for someone with no team.
+    if (myTeams.status === 'loading') return null;
+    return joinRole(state.data.detail, user?.id ?? null, myTeams.status === 'ready' ? myTeams.teams : []);
+  }, [state, myTeams, user]);
+
+  async function onJoin(choice: JoinChoice): Promise<JoinRefusal> {
+    if (!joined.current) {
+      const result =
+        choice.kind === 'team' ? await joinLaRouletaTeam(bookingId, choice.teamId) : await joinLaRouletaPlayer(bookingId, choice.teamId);
+      if ('error' in result) {
+        haptic.error();
+        return { message: result.error, code: result.code };
+      }
+      joined.current = result.joined;
+    }
+    const mine = joined.current;
+    const outcome = await payShare(mine.share_id, card, {
+      init: (p) => initPaymentSheet(p),
+      present: () => presentPaymentSheet(),
+    });
+    if (outcome.status === 'error') {
+      haptic.error();
+      return { message: outcome.message, code: outcome.code };
+    }
+    if (outcome.status === 'cancelled') return null;
+    haptic.success();
+    afterPayment(mine.booking_id, router);
+    return null;
+  }
+
+  return (
+    <>
+      <Stack.Screen options={{ title: t('laRouleta.title') }} />
+      <LaRouletaJoinView
+        state={bookingId ? state : { status: 'error', message: t('laRouleta.errors.generic') }}
+        role={role}
+        onRetry={() => {
+          void reload();
+          void myTeams.reload();
+        }}
+        onJoin={onJoin}
+        onGoPremium={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
+        onViewBooking={() => router.push(bookingDetailHref(bookingId))}
+      />
+    </>
+  );
+}

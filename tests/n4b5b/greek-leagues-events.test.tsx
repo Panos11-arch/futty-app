@@ -57,6 +57,11 @@ jest.mock('@/lib/match/use-efek', () => ({ useEfekTournament: () => ({ state: { 
 jest.mock('@/lib/match/use-tournament', () => ({
   useTournaments: () => ({ ...mockTournaments, reload: jest.fn(() => Promise.resolve()) }),
 }));
+let mockRouletas: unknown[] = [];
+jest.mock('@/lib/events', () => ({
+  ...jest.requireActual('@/lib/events'),
+  listOpenLaRouletas: () => Promise.resolve({ rows: mockRouletas, error: null }),
+}));
 jest.mock('@/lib/match/day-fixtures', () => ({
   ...jest.requireActual('@/lib/match/day-fixtures'),
   listLeagueFixturesOnDay: () => Promise.resolve({ fixtures: mockDayFixtures, error: null }),
@@ -93,6 +98,7 @@ afterAll(async () => {
 beforeEach(() => {
   g.mockSearchParams = {};
   mockPins = [{ target_type: 'league', scope: 'limassol', format: '5-a-side' }];
+  mockRouletas = [];
   mockTournaments = {
     status: 'ready',
     tournaments: [header(), header({ id: 't2', name: 'Paphos Sevens', status: 'coming_soon', signUp: 'not_open', comingSoon: true, startDate: null })],
@@ -137,6 +143,33 @@ describe.each(CASES)('in Greek, %s, %s', (scheme, _label, slider, phoneScale) =>
     expectNotCut('Nuevo Campo Cup');
     await fireEvent.press(screen.getByTestId('events-chip-format'));
     expectGreek(['Όλες οι μορφές']);
+  });
+
+  it('Events: a public La Rouleta and the Type filter', async () => {
+    jest.useFakeTimers({ now: new Date('2026-12-10T10:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
+    mockRouletas = [
+      {
+        booking_id: 'r1',
+        venue_id: 'v9',
+        venue_name: 'Olympia Pitches',
+        day: '2026-12-19',
+        start_time: '18:00:00',
+        format: '5-a-side',
+        team_cents: 6000,
+        teams: 2,
+        signups_close_at: '2026-12-18T16:00:00Z',
+      },
+    ];
+    await show(<EventsScreen />, scheme, slider, phoneScale);
+    await screen.findByTestId('events-card-r1');
+    expectGreek(['5x5', '2/4 ομάδες', `60,00${NBSP}€ ανά ομάδα`, 'Οι εγγραφές κλείνουν'], ['La Rouleta', 'Olympia Pitches']);
+    expectNotCut('Olympia Pitches');
+    await fireEvent.press(screen.getByTestId('events-chip-type'));
+    expectGreek(['Όλοι οι τύποι', 'Τουρνουά'], ['La Rouleta']);
+    await fireEvent.press(screen.getByTestId('events-type-la-rouleta'));
+    expect(screen.queryByTestId('events-card-t1')).toBeNull();
+    expect(screen.getByTestId('events-card-r1')).toBeTruthy();
+    jest.useRealTimers();
   });
 
   it('Coming soon: a league and a tournament', async () => {

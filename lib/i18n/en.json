@@ -4334,7 +4334,9 @@
       "anyDay": "Any day",
       "anyType": "Any type",
       "tournament": "Tournament",
-      "comingSoon": "Coming soon"
+      "comingSoon": "Coming soon",
+      "laRouletaTeams": "{teams}/4 teams",
+      "perTeam": "{price} per team"
     },
     "join": {
       "loadTeams": "Could not load your teams.",
@@ -4484,6 +4486,12 @@
     "continue": "Continue",
     "goPremium": "Go Premium",
     "booked": "Booked. Invite teams to fill the other 3 places.",
+    "signupsClose": "Sign-ups close {when}",
+    "join": {
+      "withTeam": "Join with my team",
+      "mySpot": "Join my team’s spot",
+      "pickTeam": "Choose your team"
+    },
     "errors": {
       "premium_required": "Every La Rouleta player needs Premium.",
       "team_not_found": "That team isn't a Futty team.",

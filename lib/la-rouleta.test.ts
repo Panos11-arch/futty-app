@@ -44,7 +44,7 @@ describe('words from the server\'s amounts', () => {
   it('the same in Greek', async () => {
     await i18n.changeLanguage('el');
     expect(captainLine(quote)).toBe(
-      'Η ομάδα σου πληρώνει 60,00 € για το La Rouleta, μοιρασμένα στους παίκτες της. Με λιγότερους από 5, ο καθένας πληρώνει περισσότερα μετά τον αγώνα.',
+      'Η ομάδα σου πληρώνει 60,00 € για το La Rouleta, μοιρασμένα στους παίκτες της. Αν είναι λιγότερα από 5 άτομα, κάθε άτομο πληρώνει περισσότερα μετά τον αγώνα.',
     );
     expect(formatLabel('5-a-side')).toBe('5x5');
   });
