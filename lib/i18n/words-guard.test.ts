@@ -15,6 +15,7 @@ import { NOTIFICATION_GROUPS, NOTIFICATION_TYPES } from '@/lib/notifications';
 import { N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_4A_FILES } from '@/tests/n4b4a/files';
+import { N4B_4B_FILES } from '@/tests/n4b4b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5C_FILES } from '@/tests/n4b5c/files';
@@ -219,6 +220,8 @@ export const PILOT_FILES = [
   ...N4B_6C_FILES,
   // N4b-4a: finding a game and booking (tests/n4b4a/files.ts).
   ...N4B_4A_FILES,
+  // N4b-4b: the booking screen and what it opens (tests/n4b4b/files.ts).
+  ...N4B_4B_FILES,
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */
@@ -428,6 +431,15 @@ const NOT_ON_SCREEN = new Set([
   'Fr',
   'Sa',
   'Su',
+  // N4b-4b: load keys (a venue's extras, Play as's teams), the booking
+  // detail's busy keys for a venue player's buttons, and the Live
+  // Activity's name (the server's pushes use the same), not words.
+  'extras: x',
+  'play-as: x',
+  'accept- x',
+  'decline- x',
+  'remove- x',
+  'NextGame',
 ]);
 /** A code, as the English list reads it: CY, GB-ENG, UTC (N4b-1a: the phone
  *  field's countries are codes; their names are in the words files). */

@@ -15,6 +15,7 @@ import { acceptOppositionPost, fetchOppositionPost } from '@/lib/booking-posts';
 import { useLoad } from '@/lib/booking-search';
 import { useRules } from '@/lib/use-rules';
 import { haptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 
 const card = { method: 'card' as const, acceptNonRefundable: false, useCredit: false };
 
@@ -64,9 +65,9 @@ export default function OppositionInviteScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Play against us?' }} />
+      <Stack.Screen options={{ title: t('booking.screens.playAgainstUs') }} />
       <OppositionInviteView
-        state={id ? state : { status: 'error', message: 'This invite is no longer open.' }}
+        state={id ? state : { status: 'error', message: t('booking.errors.inviteClosed') }}
         onRetry={reload}
         onPay={pay}
         paying={paying}

@@ -111,8 +111,9 @@ describe('S23a words', () => {
       ]),
     );
     // N4b-4a moved Book, Find a match and the posts' words into lib/i18n's
-    // words files (tests/words-app.test.ts checks their rules there).
-    expect(ALL.length).toBeGreaterThan(400);
+    // words files (tests/words-app.test.ts checks their rules there), and
+    // N4b-4b the booking screen's (338 left, 10 December).
+    expect(ALL.length).toBeGreaterThan(300);
   });
 
   it('counts words as spec 15 does', () => {

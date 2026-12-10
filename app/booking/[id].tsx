@@ -138,7 +138,7 @@ function BookingDetail() {
 
   async function quote(scope: DetailCancelScope): Promise<QuoteResult> {
     const { data, error } = await getCancellationQuote(id, scope);
-    if (error || !data) return { error: describeBookingErrorMessage(error?.message ?? 'Something went wrong.') };
+    if (error || !data) return { error: describeBookingErrorMessage(error?.message ?? t('ui.errors.generic')) };
     return { quote: data as CancellationQuote };
   }
 
@@ -180,7 +180,7 @@ function BookingDetail() {
       return error;
     }
     haptic.success();
-    setNotice(`Switched to ${to} v ${to}; every player is told.`);
+    setNotice(t('booking.screens.switched', { size: to }));
     reload();
     return null;
   }
@@ -216,13 +216,13 @@ function BookingDetail() {
     // Losers pay (24 November): the holds pay for the whole pitch, no payment sheet.
     if (detail?.v2?.no_opponent?.losers_pay) {
       const error = await gipedoAction(() => playWholeFromHolds(id));
-      if (!error) setNotice('Your game goes ahead on the whole pitch.');
+      if (!error) setNotice(t('booking.screens.goesAhead'));
       return error;
     }
     const outcome = await payOtherHalf(id, { init: (p) => initPaymentSheet(p), present: () => presentPaymentSheet() });
     if (outcome.status === 'error') return gipedoAction(async () => outcome.message);
     if (outcome.status === 'paid') {
-      setNotice('Paid: your game goes ahead on the whole pitch.');
+      setNotice(t('booking.screens.paidGoesAhead'));
       return gipedoAction(async () => null);
     }
     return null;
@@ -258,9 +258,9 @@ function BookingDetail() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Booking' }} />
+      <Stack.Screen options={{ title: t('booking.screens.title') }} />
       <BookingDetailView
-        state={id ? state : { status: 'error', message: 'This booking could not be found.' }}
+        state={id ? state : { status: 'error', message: t('booking.screens.notFound') }}
         onRetry={reload}
         onRefresh={reload}
         onQuote={quote}
@@ -323,15 +323,15 @@ function BookingDetail() {
       <Sheet
         visible={choosingMaps}
         onClose={() => setChoosingMaps(false)}
-        title="Directions"
+        title={t('venuePage.directions')}
         primaryAction={{
-          label: 'Open Apple Maps',
+          label: t('venuePage.openAppleMaps'),
           onPress: () => {
             setChoosingMaps(false);
             if (detail) void Linking.openURL(appleMapsUrl(detail.venue));
           },
         }}
-        secondaryAction={{ label: 'Open Google Maps', onPress: () => detail && void Linking.openURL(googleMapsUrl(detail.venue)) }}
+        secondaryAction={{ label: t('venuePage.openGoogleMaps'), onPress: () => detail && void Linking.openURL(googleMapsUrl(detail.venue)) }}
       />
     </>
   );

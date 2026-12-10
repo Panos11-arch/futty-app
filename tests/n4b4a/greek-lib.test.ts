@@ -174,7 +174,12 @@ describe('refusals in Greek', () => {
   it('too late to cancel, and the lines Dimitris set on 10 December', () => {
     expect(describeSquadError(refusal('too_late_to_cancel'))).toBe('Είναι πολύ κοντά στην έναρξη του αγώνα για να ακυρώσεις τώρα.');
     expect(i18n.t('bookSearch.posts.them')).toBe('Αντίπαλη ομάδα');
-    expect(i18n.t('bookSearch.findMatch.findOpponent')).toBe('Βρες μου αντίπαλη ομάδα');
+    // N4b-4b: Anghelo's fixes of 10 December.
+    expect(i18n.t('bookSearch.findMatch.findOpponent')).toBe('Βρες αντίπαλη ομάδα');
+    expect(i18n.t('bookSearch.posts.full')).toBe('Γεμάτη');
+    expect(describeSquadError(refusal('squad_full'))).toBe('Αυτός ο αγώνας είναι ήδη γεμάτος.');
+    expect(describeSquadError(refusal('already_joined'))).toBe('Είσαι ήδη σε αυτόν τον αγώνα.');
+    expect(describeSquadError(refusal('not_joined'))).toBe('Δεν είσαι σε αυτόν τον αγώνα.');
     expect(i18n.t('bookSearch.join.captainPaid')).toBe('Ο/Η αρχηγός σου πλήρωσε για όλη την ομάδα: δεν έχεις κάτι να πληρώσεις.');
     // ui.perPlayer is shared (Home, Events, a tournament's entry fee): «ανά άτομο», not the masculine «ανά παίκτη».
     expect(i18n.t('ui.perPlayer', { price: '12 €' })).toBe('12 € ανά άτομο');

@@ -3,8 +3,10 @@
 // takes is the server's (losers_pay_leave_quote, losers_pay_pull_out_quote);
 // the app sends only the booking id and shows the amounts it gets back.
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
+import { t } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
-import { hoursText } from '@/lib/rules';
+import { hoursWords } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 
 export type LosersPayAction = 'leave' | 'pull_out';
@@ -47,7 +49,7 @@ export type PullOutQuote = {
 export type LosersPayQuote = LeaveQuote | PullOutQuote;
 
 function words(message: string | undefined): string {
-  return describeBookingErrorMessage(message ?? 'Something went wrong.');
+  return describeBookingErrorMessage(message ?? t('ui.errors.generic'));
 }
 
 export async function fetchLeaveQuote(bookingId: string): Promise<LeaveQuote> {
@@ -82,42 +84,46 @@ export function sameMoney(a: LosersPayQuote, b: LosersPayQuote): boolean {
 // ---- Words ----------------------------------------------------------------
 
 export function actionTitle(action: LosersPayAction): string {
-  return action === 'leave' ? 'Leave this game' : 'Pull your team out';
+  return action === 'leave' ? t('booking.detail.leaveGame') : t('booking.losersPay.pullTitle');
 }
 
 export function confirmLabel(action: LosersPayAction, quote: LosersPayQuote | null): string {
-  if (action === 'leave') return 'Confirm: leave';
-  return quote && 'kind' in quote && quote.kind === 'cancel_free' ? 'Confirm: cancel free' : 'Confirm: pull out';
+  if (action === 'leave') return t('booking.losersPay.confirmLeave');
+  return quote && 'kind' in quote && quote.kind === 'cancel_free'
+    ? t('booking.losersPay.confirmCancelFree')
+    : t('booking.losersPay.confirmPullOut');
 }
 
 export function keepLabel(action: LosersPayAction): string {
-  return action === 'leave' ? 'Keep my spot' : 'Keep my team in';
+  return action === 'leave' ? t('booking.detail.keepSpot') : t('booking.losersPay.keepTeam');
 }
 
 /** P1a: Losers pay follows the booking's own cutoff (6, 12 or 24 hours), so
  *  the hours come from the server's quote. Without them (the pull-out quote
  *  sends none) the words say no hours, never app_rules' 6. */
 const cutoffWords = (hours?: number) =>
-  hours !== undefined ? `less than ${hoursText(hours)} before kickoff` : 'this close to kickoff';
+  hours !== undefined ? t('booking.losersPay.lessThan', { hours: hoursWords(hours) }) : t('booking.losersPay.thisClose');
 
 /** What leaving does to his money, line by line. */
 export function leaveLines(q: LeaveQuote): string[] {
-  if (!q.held) return ['Nothing is held on your card for this game, so nothing is taken. Your spot opens for someone else.'];
+  if (!q.held) return [t('booking.losersPay.nothingHeld')];
   const held = formatEuros(q.held_cents);
-  const released = formatEuros(q.released_cents);
-  if (q.window === 'free' || q.capture_cents === 0) return [`Your ${held} hold is released in full.`];
-  const taken = `${formatEuros(q.capture_cents)} is taken from your ${held} hold`;
+  const other = t('booking.losersPay.otherReleased', { amount: formatEuros(q.released_cents) });
+  if (q.window === 'free' || q.capture_cents === 0) return [t('booking.losersPay.releasedFull', { held })];
+  const taken = formatEuros(q.capture_cents);
   if (q.credit_cents > 0) {
-    const kept = formatEuros(q.capture_cents - q.credit_cents);
+    const values = { taken, held, kept: formatEuros(q.capture_cents - q.credit_cents), credit: formatEuros(q.credit_cents) };
     return [
-      `${taken}: ${kept} is kept and ${formatEuros(q.credit_cents)} comes back as credit${q.venue_name ? ` at ${q.venue_name}` : ''}.`,
-      `The other ${released} is released.`,
+      q.venue_name
+        ? t('booking.losersPay.takenCreditAt', { ...values, venue: q.venue_name })
+        : t('booking.losersPay.takenCredit', values),
+      other,
     ];
   }
   if (q.window === 'middle' && q.no_credit_refunds) {
-    return [`${taken} to cancel your spot.`, `The other ${released} is released.`];
+    return [t('booking.losersPay.takenToCancel', { taken, held }), other];
   }
-  return [`${taken} and nothing comes back, as it's ${cutoffWords(q.refund_cutoff_hours)}.`, `The other ${released} is released.`];
+  return [t('booking.losersPay.takenNothing', { taken, held, when: cutoffWords(q.refund_cutoff_hours) }), other];
 }
 
 /** What pulling the side out does, line by line. */
@@ -125,22 +131,19 @@ export function pullOutLines(q: PullOutQuote): string[] {
   const taken = formatEuros(q.capture_cents);
   const released = formatEuros(q.released_cents);
   if (q.kind === 'cancel_free') {
-    return ["You have no opponent, so the game is cancelled free: everyone's money is given back."];
+    return [t('booking.losersPay.cancelFree')];
   }
   if (q.kind === 'lost') {
-    return [
-      `It's ${cutoffWords()}, so your team pays as the losing side: ${taken} is taken from your team's holds.`,
-      "The other team's holds are released and their game goes ahead.",
-    ];
+    return [t('booking.losersPay.lost', { when: cutoffWords(), taken }), t('booking.losersPay.lostOther')];
   }
   const fee = formatEuros(q.fee_per_player_cents);
   const lines = [
     q.payment_mode === 'pay_all'
-      ? `${taken} (${fee} × ${q.players} players) is taken from your hold.`
-      : `${fee} is taken from each player's hold that's placed: ${taken} in all.`,
-    `The rest (${released}) is released.`,
+      ? tCount('booking.losersPay.feeAll', q.players, { taken, fee })
+      : t('booking.losersPay.feeEach', { fee, taken }),
+    t('booking.losersPay.rest', { amount: released }),
   ];
-  lines.push(q.cancels_booking ? 'The game is cancelled.' : 'The other team keeps the slot and looks for a new opponent.');
+  lines.push(q.cancels_booking ? t('booking.losersPay.gameCancelled') : t('booking.losersPay.otherKeeps'));
   return lines;
 }
 
@@ -149,7 +152,7 @@ export function quoteLines(q: LosersPayQuote): string[] {
 }
 
 export function doneMessage(action: LosersPayAction, quote: LosersPayQuote | null): string {
-  if (action === 'leave') return "You've left the game.";
-  if (quote && 'kind' in quote && quote.cancels_booking) return 'Your game is cancelled.';
-  return 'Your team is out of the game.';
+  if (action === 'leave') return t('booking.losersPay.left');
+  if (quote && 'kind' in quote && quote.cancels_booking) return t('booking.losersPay.yourCancelled');
+  return t('booking.losersPay.teamOut');
 }

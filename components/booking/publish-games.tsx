@@ -8,6 +8,7 @@ import { FactPill, FactRow } from '@/components/booking/booking-pills';
 import { Button, Card, SectionHeader, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { publishGameRow, type PublishableBooking } from '@/lib/booking-posts';
+import { useTranslation } from '@/lib/i18n';
 
 export type PublishGamesProps = {
   kind: 'players' | 'opposition';
@@ -20,6 +21,7 @@ export type PublishGamesProps = {
 };
 
 export function PublishGames({ kind, games, busyId, error, onPublish, onUnpublish }: PublishGamesProps) {
+  const { t } = useTranslation();
   const rows = games
     .map((game) => ({ game, row: publishGameRow(game, kind) }))
     .filter((r): r is { game: PublishableBooking; row: NonNullable<ReturnType<typeof publishGameRow>> } => r.row !== null);
@@ -27,7 +29,7 @@ export function PublishGames({ kind, games, busyId, error, onPublish, onUnpublis
 
   return (
     <View style={styles.group}>
-      <SectionHeader title="Your games" />
+      <SectionHeader title={t('booking.posts.yourGames')} />
       {error ? (
         <Text variant="callout" tone="danger" accessibilityLiveRegion="polite">
           {error}
@@ -49,7 +51,7 @@ export function PublishGames({ kind, games, busyId, error, onPublish, onUnpublis
             </View>
           </View>
           <Button
-            label={row.action === 'publish' ? 'Publish' : 'Unpublish'}
+            label={row.action === 'publish' ? t('booking.posts.publish') : t('booking.posts.unpublish')}
             variant={row.action === 'publish' ? 'primary' : 'secondary'}
             loading={busyId === game.booking_id}
             disabled={busyId !== null && busyId !== game.booking_id}

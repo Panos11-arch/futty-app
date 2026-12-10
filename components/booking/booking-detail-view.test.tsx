@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { Keyboard } from 'react-native';
 import { Modal, Text } from 'react-native';
 
-import { BookingDetailView, OLD_RULES_WORDS, type BookingDetailViewProps } from '@/components/booking/booking-detail-view';
+import { BookingDetailView, oldRulesWords, type BookingDetailViewProps } from '@/components/booking/booking-detail-view';
 import { loadWithFile } from '@/components/ui/test-utils';
 import type { BookingDetailData } from '@/lib/booking-detail';
 import { bookerDetail, line as quoteLine, mySpotQuote, playerDetail, switchInfo, wholeTeamQuote } from '@/lib/booking-detail.fixtures';
@@ -140,8 +140,8 @@ describe('BookingDetailView: cancel', () => {
     expect(screen.queryByText(/You see exactly what happens to the money/)).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel whole team' }));
     expect(p.onQuote).not.toHaveBeenCalled();
-    expect(await screen.findByText(OLD_RULES_WORDS)).toBeTruthy();
-    expect(OLD_RULES_WORDS).toBe('Booked under the old rules, so those cancelling rules apply.');
+    expect(await screen.findByText(oldRulesWords())).toBeTruthy();
+    expect(oldRulesWords()).toBe('Booked under the old rules, so those cancelling rules apply.');
     expect(p.onConfirmCancel).not.toHaveBeenCalled();
     await fireEvent.press(screen.getByTestId('cancel-confirm'));
     expect(p.onConfirmCancel).toHaveBeenCalledWith({ scope: 'whole_team', quote: null });

@@ -10,6 +10,7 @@ import { describeFunctionError } from '@/lib/edge-functions';
 import { formatEuros } from '@/lib/money/format';
 import { supabase } from '@/lib/supabase';
 import { walletPayOptions } from '@/lib/wallet-pay';
+import { t } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 
 // ---- Server responses -------------------------------------------------
@@ -132,12 +133,20 @@ export function sideRow(
   side: V2Side,
   { withTeam = true }: { withTeam?: boolean } = {},
 ): { title: string; subtitle: string; pill: 'paid' | 'held' | 'unpaid' | null } {
-  const captain = side.captain.name ?? 'Captain';
+  const captain = side.captain.name ?? t('profile.roles.captain');
+  const letter = side.side.toUpperCase();
   // S22 (b): withTeam false leaves the team out, for a screen that shows it as its own link.
   return {
-    title: `Side ${side.side.toUpperCase()} · ${captain}${withTeam && side.team ? ` (${side.team.name})` : ''}`,
+    title:
+      withTeam && side.team
+        ? t('booking.opposition.sideTitleTeam', { side: letter, captain, team: side.team.name })
+        : t('booking.opposition.sideTitle', { side: letter, captain }),
     subtitle:
-      side.state === 'left' ? 'Left the game' : side.payment_mode === 'pay_all' ? 'Pays for everyone' : 'Pays for myself',
+      side.state === 'left'
+        ? t('booking.opposition.left')
+        : side.payment_mode === 'pay_all'
+          ? t('booking.opposition.paysAll')
+          : t('booking.opposition.paysMyself'),
     pill: side.state === 'left' ? null : side.state,
   };
 }
@@ -168,16 +177,16 @@ export function noOpponentCardLines(info: Pick<NoOpponentInfo, 'choose_by'>): {
   body: string;
 } {
   return {
-    title: 'No opponent yet',
-    deadline: `Choose by ${cyprusDayTime(info.choose_by)}`,
-    body: "Nobody has taken on your game. If you don't choose by then, it's cancelled free.",
+    title: t('booking.opposition.noOpponentTitle'),
+    deadline: t('booking.opposition.chooseBy', { when: cyprusDayTime(info.choose_by) }),
+    body: t('booking.opposition.noOpponentBody'),
   };
 }
 
 /** The button says what happens, with the server's amount. On Losers pay
  *  the holds pay for it, so there's no amount to pay. */
 export function payWholeLabel(amountCents: number, losersPay = false): string {
-  return losersPay ? 'Play the whole pitch' : `Pay ${formatEuros(amountCents)} and play`;
+  return losersPay ? t('booking.opposition.playWhole') : t('booking.opposition.payAndPlay', { amount: formatEuros(amountCents) });
 }
 
 /** On Losers pay, what playing the whole pitch takes from the holds (the
@@ -185,19 +194,21 @@ export function payWholeLabel(amountCents: number, losersPay = false): string {
 export function losersPayWholeLine(info: LosersPayWhole): string | null {
   if (!info.losers_pay) return null;
   if (info.player_cents != null) {
-    const guarantee =
-      info.guarantee_cents != null ? ` We hold ${formatEuros(info.guarantee_cents)} on your card for unpaid spots.` : '';
-    return `Each player pays ${formatEuros(info.player_cents)} from their hold and the rest is released.${guarantee}`;
+    // Whole sentences, one key each, side by side.
+    const each = t('booking.opposition.eachFromHold', { amount: formatEuros(info.player_cents) });
+    return info.guarantee_cents != null
+      ? [each, t('booking.opposition.guaranteeUnpaid', { amount: formatEuros(info.guarantee_cents) })].join(' ')
+      : each;
   }
   return info.taken_cents != null
-    ? `Your ${formatEuros(info.taken_cents)} hold is taken as the whole pitch's payment. Nothing more to pay.`
-    : 'Your hold pays for the whole pitch. Nothing more to pay.';
+    ? t('booking.opposition.holdTaken', { amount: formatEuros(info.taken_cents) })
+    : t('booking.opposition.holdPays');
 }
 
 // ---- Server calls -------------------------------------------------------
 
 function words(message: string | undefined): string {
-  return describeBookingErrorMessage(message ?? 'Something went wrong.');
+  return describeBookingErrorMessage(message ?? t('ui.errors.generic'));
 }
 
 /** One row of my_play_as_teams(): a team side A's captain can play as. */
@@ -223,7 +234,7 @@ export async function inviteOpposition(
     const { data, error } = await supabase.rpc('find_profile_by_username', { p_username: name });
     if (error) return { error: words(error.message) };
     const row = (Array.isArray(data) ? data[0] : data) as { id?: string } | null | undefined;
-    if (!row?.id) return { error: `No player called ${name}.` };
+    if (!row?.id) return { error: t('booking.opposition.noPlayer', { name }) };
     profileIds.push(row.id);
   }
   const { data, error } = await supabase.rpc('invite_opposition', {
@@ -258,7 +269,7 @@ export async function fetchOppositionInvite(inviteId: string): Promise<Oppositio
   const { data, error } = await supabase.rpc('my_opposition_invites');
   if (error) throw new Error(words(error.message));
   const invite = ((data ?? []) as OppositionInvite[]).find((i) => i.invite_id === inviteId);
-  if (!invite) throw new Error('This invite is no longer open.');
+  if (!invite) throw new Error(t('booking.errors.inviteClosed'));
   return invite;
 }
 
@@ -315,7 +326,7 @@ export type SheetOutcome = { status: 'paid' } | { status: 'cancelled' } | { stat
 export async function payOtherHalf(bookingId: string, sheet: PaymentSheet): Promise<SheetOutcome> {
   const { data, error } = await supabase.functions.invoke<{ clientSecret?: string }>('pay-other-half', { body: { bookingId } });
   if (error || !data?.clientSecret) {
-    const code = error ? await describeFunctionError(error) : 'Something went wrong.';
+    const code = error ? await describeFunctionError(error) : t('ui.errors.generic');
     return { status: 'error', message: words(code) };
   }
   const { error: initError } = await sheet.init({

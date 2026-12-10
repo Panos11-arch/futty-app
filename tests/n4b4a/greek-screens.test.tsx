@@ -306,7 +306,7 @@ describe.each(CASES)('Save a search and the suggestions in Greek, %s, %s', (sche
 describe.each(CASES)('Find a match in Greek, %s, %s', (scheme, _label, slider, phoneScale) => {
   it('the games by day, a players card and an opposition card', async () => {
     await show(<FindMatchView {...findProps()} />, scheme, slider, phoneScale);
-    expectGreek('ΣΗΜΕΡΑ', 'ΑΥΡΙΟ', 'Ξεκίνα αγώνα', 'Βρες μου αντίπαλη ομάδα', 'Ομάδες για αγώνα', 'Αναζήτησε γήπεδο ή πόλη');
+    expectGreek('ΣΗΜΕΡΑ', 'ΑΥΡΙΟ', 'Ξεκίνα αγώνα', 'Βρες αντίπαλη ομάδα', 'Ομάδες για αγώνα', 'Αναζήτησε γήπεδο ή πόλη');
     expectGreek('7x7 | Περιοχές | Ημέρες και ώρες', 'Επίπεδο 4,0–6,0', 'Διοργάνωση: Andreas', 'Ζητείται αντίπαλη ομάδα');
     expect(screen.getAllByText(`6,80${NBSP}€ ανά άτομο`).length).toBeGreaterThan(0);
     expect(screen.getByText(/^ΣΑΒΒΑΤΟ 12 ΔΕΚ/)).toBeTruthy();

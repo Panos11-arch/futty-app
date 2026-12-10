@@ -8,6 +8,7 @@ import { ScrollView, View } from 'react-native';
 
 import { Banner, Button, EmptyState, SkeletonText, Text } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import {
@@ -36,6 +37,7 @@ export type LosersPayLeaveViewProps = {
 
 export function LosersPayLeaveView(props: LosersPayLeaveViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state } = props;
   if (state.status === 'loading') {
     return (
@@ -52,7 +54,7 @@ export function LosersPayLeaveView(props: LosersPayLeaveViewProps) {
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={state.message}
-          action={{ label: 'Try again', onPress: props.onRetry }}
+          action={{ label: t('bookSearch.tryAgain'), onPress: props.onRetry }}
         />
       </View>
     );
@@ -62,6 +64,7 @@ export function LosersPayLeaveView(props: LosersPayLeaveViewProps) {
 
 function Ready({ action, initial, onConfirm, onKeep, onDone }: LosersPayLeaveViewProps & { initial: LosersPayQuote }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [quote, setQuote] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [changed, setChanged] = useState(false);
@@ -92,13 +95,13 @@ function Ready({ action, initial, onConfirm, onKeep, onDone }: LosersPayLeaveVie
             {actionTitle(action)}
           </Text>
           <Text variant="callout" tone="inkMuted">
-            This is a Losers pay game.
+            {t('booking.losersPay.isLosersPay')}
           </Text>
         </View>
 
         {changed && !done ? (
           <View testID="losers-pay-leave-changed">
-            <Banner tone="warning" message="The money changed. Check it again, then confirm." />
+            <Banner tone="warning" message={t('booking.detail.moneyChanged')} />
           </View>
         ) : null}
 
@@ -122,7 +125,7 @@ function Ready({ action, initial, onConfirm, onKeep, onDone }: LosersPayLeaveVie
             <View testID="losers-pay-leave-done">
               <Banner tone="info" message={doneMessage(action, quote)} />
             </View>
-            <Button testID="losers-pay-leave-back" label="Back to booking" onPress={onDone} fullWidth />
+            <Button testID="losers-pay-leave-back" label={t('booking.losersPay.backToBooking')} onPress={onDone} fullWidth />
           </View>
         ) : (
           <View style={styles.section}>

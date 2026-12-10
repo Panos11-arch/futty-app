@@ -34,6 +34,7 @@ import { useLoad } from '@/lib/booking-search';
 import { addBookingPlayer, inviteFriendToBooking } from '@/lib/booking-shares';
 import { startMatchPublishKind, takeStartMatch, waitUntilConfirmed, type PublishKind } from '@/lib/start-match';
 import { useInviteMany } from '@/lib/use-invite-many';
+import { t } from '@/lib/i18n';
 import { useRules } from '@/lib/use-rules';
 import { fetchVenueExtras } from '@/lib/venue-extras';
 
@@ -180,9 +181,11 @@ export default function BookingAfterPayScreen() {
 
   return (
     <>
-      <Stack.Screen options={afterPaying ? { title: 'Booked', headerBackTitle: 'Booking' } : { title: 'Booked' }} />
+      <Stack.Screen options={afterPaying
+            ? { title: t('booking.screens.booked'), headerBackTitle: t('booking.screens.title') }
+            : { title: t('booking.screens.booked') }} />
       <AfterPayView
-        state={bookingId ? state : { status: 'error', message: 'This booking could not be found.' }}
+        state={bookingId ? state : { status: 'error', message: t('booking.screens.notFound') }}
         onRetry={reload}
         onInviteFriend={async (username) => {
           const { error } = await addBookingPlayer(bookingId, username);

@@ -10,8 +10,9 @@ import type { PaymentMode } from '@/lib/booking-actions';
 import { describeBookingErrorMessage } from '@/lib/booking-errors';
 import type { BackLines, MomentsData } from '@/lib/cancel-moments';
 import { fetchBookingQuote, type CreditSplit, type Slot } from '@/lib/booking-search';
+import { t } from '@/lib/i18n';
 import { formatEuros } from '@/lib/money/format';
-import { hoursText, minutesText, ruleText } from '@/lib/rules';
+import { hoursWords, minutesWords, ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import type { CancellationTerms } from '@/lib/venue-page';
 
@@ -135,17 +136,23 @@ export function modeForWay(way: WayToPay): PaymentMode {
   return way === 'pay_all' ? 'pay_all' : 'each_pays_responsible';
 }
 
+/** N4b-4b: read in the app's language each time (getters), so checkout's
+ *  KIND_LINES.whole keeps working as it is. */
 export const KIND_LINES: Record<BookingKind, string> = {
-  whole: 'You bring both teams.',
-  half: 'Opponents pay half.',
+  get whole() {
+    return t('booking.v2.kindWhole');
+  },
+  get half() {
+    return t('booking.v2.kindHalf');
+  },
 };
 
 export function wayLine(kind: BookingKind, way: WayToPay, losersPay = false): string {
-  if (way === 'pay_for_myself') return 'You pay your share. You cover unpaid spots.';
+  if (way === 'pay_for_myself') return t('booking.v2.wayMyself');
   // QA 24 November, T1: Losers pay, paying for everyone, holds the whole
   // pitch with all 10 fees until the result (spec 13, example 7a).
-  if (losersPay && kind === 'half') return 'The whole pitch is held until the result.';
-  return kind === 'whole' ? 'You pay the whole pitch now.' : "You pay your team's half now.";
+  if (losersPay && kind === 'half') return t('booking.v2.wayLosersAll');
+  return kind === 'whole' ? t('booking.v2.wayWhole') : t('booking.v2.wayHalf');
 }
 
 /** Each way's price on its card: one payment for everyone, or what each
@@ -153,10 +160,14 @@ export function wayLine(kind: BookingKind, way: WayToPay, losersPay = false): st
 export function wayPriceLabel(quote: BookingQuoteV2, kind: BookingKind, way: WayToPay, losersPay = false): string {
   if (losersPay && kind === 'half') {
     const holds = quote.half.losers_pay;
-    return way === 'pay_all' ? formatEuros(holds.pay_all.card_cents) : `${formatEuros(holds.pay_for_myself.spot_cents)} each`;
+    return way === 'pay_all'
+      ? formatEuros(holds.pay_all.card_cents)
+      : t('bookSearch.posts.each', { price: formatEuros(holds.pay_for_myself.spot_cents) });
   }
   const prices = quote[kind];
-  return way === 'pay_all' ? formatEuros(prices.pay_all.card_cents) : `${formatEuros(prices.pay_for_myself.player_cents)} each`;
+  return way === 'pay_all'
+    ? formatEuros(prices.pay_all.card_cents)
+    : t('bookSearch.posts.each', { price: formatEuros(prices.pay_for_myself.player_cents) });
 }
 
 /** Cash is whole pitch only, paying for myself, where the server allows it. */
@@ -182,8 +193,8 @@ export function checkoutAmountsV2(data: CheckoutData, choice: CheckoutChoiceV2):
     const hold = choice.way === 'pay_all' ? quote.half.losers_pay.pay_all : quote.half.losers_pay.pay_for_myself;
     return {
       lines: [
-        { label: choice.way === 'pay_all' ? 'Whole pitch' : 'Twice your part of the pitch', cents: hold.pitch_cents },
-        { label: 'Service fee', cents: hold.fee_cents },
+        { label: choice.way === 'pay_all' ? t('booking.v2.wholePitch') : t('booking.v2.twicePart'), cents: hold.pitch_cents },
+        { label: t('bookSearch.join.serviceFee'), cents: hold.fee_cents },
       ],
       totalCents: hold.card_cents,
       cashCents: null,
@@ -195,9 +206,9 @@ export function checkoutAmountsV2(data: CheckoutData, choice: CheckoutChoiceV2):
       const split = data.credit!.with_credit.pay_all!;
       return {
         lines: [
-          { label: 'Pitch', cents: all.pitch_cents },
-          { label: 'Your credit', cents: -split.credit_cents },
-          { label: 'Service fee', cents: split.fee_cents },
+          { label: t('booking.v2.pitch'), cents: all.pitch_cents },
+          { label: t('booking.v2.yourCredit'), cents: -split.credit_cents },
+          { label: t('bookSearch.join.serviceFee'), cents: split.fee_cents },
         ],
         totalCents: split.card_cents,
         cashCents: null,
@@ -205,8 +216,8 @@ export function checkoutAmountsV2(data: CheckoutData, choice: CheckoutChoiceV2):
     }
     return {
       lines: [
-        { label: choice.kind === 'whole' ? 'Pitch' : "Your team's half", cents: all.pitch_cents },
-        { label: 'Service fee', cents: all.fee_cents },
+        { label: choice.kind === 'whole' ? t('booking.v2.pitch') : t('booking.v2.teamHalf'), cents: all.pitch_cents },
+        { label: t('bookSearch.join.serviceFee'), cents: all.fee_cents },
       ],
       totalCents: all.card_cents,
       cashCents: null,
@@ -217,9 +228,9 @@ export function checkoutAmountsV2(data: CheckoutData, choice: CheckoutChoiceV2):
     const split = data.credit!.with_credit.pay_for_myself!;
     return {
       lines: [
-        { label: 'Your part of the pitch', cents: mine.pitch_cents },
-        { label: 'Your credit', cents: -split.credit_cents },
-        { label: 'Service fee', cents: split.fee_cents },
+        { label: t('booking.v2.yourPart'), cents: mine.pitch_cents },
+        { label: t('booking.v2.yourCredit'), cents: -split.credit_cents },
+        { label: t('bookSearch.join.serviceFee'), cents: split.fee_cents },
       ],
       totalCents: split.card_cents,
       cashCents: null,
@@ -227,12 +238,16 @@ export function checkoutAmountsV2(data: CheckoutData, choice: CheckoutChoiceV2):
   }
   if (choice.cash && choice.kind === 'whole') {
     const cash = quote.whole.cash;
-    return { lines: [{ label: 'Service fee', cents: cash.card_cents }], totalCents: cash.card_cents, cashCents: cash.cash_cents };
+    return {
+      lines: [{ label: t('bookSearch.join.serviceFee'), cents: cash.card_cents }],
+      totalCents: cash.card_cents,
+      cashCents: cash.cash_cents,
+    };
   }
   return {
     lines: [
-      { label: 'Your part of the pitch', cents: mine.pitch_cents },
-      { label: 'Service fee', cents: mine.fee_cents },
+      { label: t('booking.v2.yourPart'), cents: mine.pitch_cents },
+      { label: t('bookSearch.join.serviceFee'), cents: mine.fee_cents },
     ],
     totalCents: mine.card_cents,
     cashCents: null,
@@ -258,8 +273,8 @@ export function guaranteeCents(
 export function guaranteeLine(cents: number): string {
   const amount = formatEuros(cents);
   return ruleText(
-    (r) => `We hold ${amount} on your card for unpaid spots, taken ${hoursText(r.collection_delay_hours)} after the game.`,
-    `We hold ${amount} on your card for unpaid spots, taken after the game.`,
+    (r) => t('booking.v2.guarantee', { amount, hours: hoursWords(r.collection_delay_hours) }),
+    t('booking.v2.guaranteeAny', { amount }),
   );
 }
 
@@ -267,16 +282,21 @@ export function guaranteeLine(cents: number): string {
  *  amounts. The 24 hours is the opposition lead (app_rules). */
 export function losersPayLine(quote: BookingQuoteV2, way: WayToPay | null): string {
   const holds = quote.half.losers_pay;
-  const settle = "If your team loses, it's taken; if you win, it's released; a draw or a dispute takes half.";
-  if (way === 'pay_all') return `We hold ${formatEuros(holds.pay_all.card_cents)} on your card until the result. ${settle}`;
+  // Whole sentences, one key each, side by side.
+  const settle = t('booking.v2.losersSettle');
+  if (way === 'pay_all') return [t('booking.v2.losersAll', { amount: formatEuros(holds.pay_all.card_cents) }), settle].join(' ');
   if (way === 'pay_for_myself') {
     const spot = formatEuros(holds.pay_for_myself.spot_cents);
-    return `Each player's card is held for ${spot} until the result. ${settle} ` + ruleText(
-      (r) => `${hoursText(r.gipedo_opponent_hours)} before kickoff, we hold ${spot} on your card for each of your team's spots still without a hold.`,
-      `Before kickoff, we hold ${spot} on your card for each of your team's spots still without a hold.`,
-    );
+    return [
+      t('booking.v2.losersEach', { amount: spot }),
+      settle,
+      ruleText(
+        (r) => t('booking.v2.losersSpots', { hours: hoursWords(r.gipedo_opponent_hours), amount: spot }),
+        t('booking.v2.losersSpotsAny', { amount: spot }),
+      ),
+    ].join(' ');
   }
-  return `The losing team pays the whole pitch. ${settle}`;
+  return [t('booking.v2.losersNone'), settle].join(' ');
 }
 
 /** P1b: which of the server's "If you pay now" amounts fit what the player
@@ -319,12 +339,12 @@ export function checkoutMoments(
  *  P1b only Pay my share shows it, for a booking made before 7 December;
  *  checkout shows the server's moments. */
 export function checkoutCancellationLine(terms: CancellationTerms): string {
-  return `Free to cancel for ${minutesText(terms.free_minutes)} after paying, if it's more than ${hoursText(terms.refund_cutoff_hours)} before kickoff.`;
+  return t('booking.v2.freeCancel', { minutes: minutesWords(terms.free_minutes), hours: hoursWords(terms.refund_cutoff_hours) });
 }
 
 /** "Outdoor · Artificial grass": what the server knows of the pitch. */
 export function pitchDetails(pitch: Pick<FreePitch, 'indoor' | 'surface'>): string {
-  const where = pitch.indoor === true ? 'Indoor' : pitch.indoor === false ? 'Outdoor' : null;
+  const where = pitch.indoor === true ? t('venuePage.indoor') : pitch.indoor === false ? t('venuePage.outdoor') : null;
   return [where, pitch.surface].filter(Boolean).join(' · ');
 }
 

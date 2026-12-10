@@ -17,6 +17,7 @@ import {
 import { useLoad } from '@/lib/booking-search';
 import { useRules } from '@/lib/use-rules';
 import { haptic } from '@/lib/haptics';
+import { t } from '@/lib/i18n';
 
 export default function LosersPayLeaveScreen() {
   useRules();
@@ -30,7 +31,7 @@ export default function LosersPayLeaveScreen() {
     try {
       now = await fetchQuote(action, bookingId);
     } catch (err) {
-      return fail(err instanceof Error ? err.message : 'Something went wrong.');
+      return fail(err instanceof Error ? err.message : t('ui.errors.generic'));
     }
     if (!sameMoney(shown, now)) return { status: 'changed', quote: now };
     const error = await confirmLosersPay(action, bookingId);
@@ -44,7 +45,7 @@ export default function LosersPayLeaveScreen() {
       <Stack.Screen options={{ title: actionTitle(action) }} />
       <LosersPayLeaveView
         action={action}
-        state={bookingId ? state : { status: 'error', message: 'This booking could not be found.' }}
+        state={bookingId ? state : { status: 'error', message: t('booking.screens.notFound') }}
         onRetry={reload}
         onConfirm={confirm}
         onKeep={() => router.back()}

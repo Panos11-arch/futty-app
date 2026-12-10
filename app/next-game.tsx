@@ -12,6 +12,7 @@ import { View } from 'react-native';
 import { Button, Card, SkeletonText, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
+import { t } from '@/lib/i18n';
 import { fetchMyNextGames, nextGameRoute } from '@/lib/next-game';
 import { makeStyles } from '@/lib/theme';
 
@@ -50,8 +51,8 @@ export default function NextGameScreen() {
       <Card style={styles.card}>
         {failed ? (
           <>
-            <Text accessibilityLiveRegion="polite">Couldn&apos;t open your next game. Try again.</Text>
-            <Button testID="next-game-retry" label="Try again" onPress={retry} />
+            <Text accessibilityLiveRegion="polite">{t('booking.screens.nextGameFailed')}</Text>
+            <Button testID="next-game-retry" label={t('bookSearch.tryAgain')} onPress={retry} />
           </>
         ) : (
           <View testID="next-game-loading">

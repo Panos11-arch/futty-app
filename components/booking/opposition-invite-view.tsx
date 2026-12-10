@@ -15,7 +15,9 @@ import { makeStyles } from '@/lib/theme';
 import type { OppositionInvite } from '@/lib/booking-opposition';
 import { slotLabel, type LoadState } from '@/lib/booking-search';
 import { guaranteeLine, wayLine, type WayToPay } from '@/lib/booking-v2';
-import { hoursText, ruleText } from '@/lib/rules';
+import { t as translate, useTranslation } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
+import { hoursWords, ruleText } from '@/lib/rules';
 import { formatEuros } from '@/lib/money/format';
 
 type Mode = 'pay_all' | 'each_pays_responsible';
@@ -30,13 +32,16 @@ export type OppositionInviteViewProps = {
   accepted: boolean;
 };
 
-const WAYS: { way: WayToPay; mode: Mode; title: string; testID: string }[] = [
-  { way: 'pay_all', mode: 'pay_all', title: 'Pay for everyone', testID: 'opposition-way-pay-all' },
-  { way: 'pay_for_myself', mode: 'each_pays_responsible', title: 'Pay for myself', testID: 'opposition-way-each-pays' },
+// N4b-4b: each way's title is a key (the glossary's «Πληρωμή για όλους» and
+// «Πληρωμή μόνο για μένα»).
+const WAYS: { way: WayToPay; mode: Mode; titleKey: string; testID: string }[] = [
+  { way: 'pay_all', mode: 'pay_all', titleKey: 'stats.opponent.offer.payAll', testID: 'opposition-way-pay-all' },
+  { way: 'pay_for_myself', mode: 'each_pays_responsible', titleKey: 'stats.opponent.offer.payMine', testID: 'opposition-way-each-pays' },
 ];
 
 export function OppositionInviteView(props: OppositionInviteViewProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const { state } = props;
   if (state.status === 'loading') {
     return (
@@ -51,7 +56,11 @@ export function OppositionInviteView(props: OppositionInviteViewProps) {
   if (state.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: 'Try again', onPress: props.onRetry }} />
+        <EmptyState
+          icon="exclamationmark.circle.fill"
+          message={state.message}
+          action={{ label: t('bookSearch.tryAgain'), onPress: props.onRetry }}
+        />
       </View>
     );
   }
@@ -60,6 +69,7 @@ export function OppositionInviteView(props: OppositionInviteViewProps) {
 
 function InviteReady({ invite, onPay, paying, error, accepted }: Omit<OppositionInviteViewProps, 'state' | 'onRetry'> & { invite: OppositionInvite }) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [accepting, setAccepting] = useState(accepted);
   const [mode, setMode] = useState<Mode | null>(null);
   // B1d: on a Losers pay game side B's prices are its holds.
@@ -84,7 +94,7 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
           {/* R5a: one fact per grey pill. */}
           <View testID="opposition-invite-facts">
             <FactRow>
-              {[invite.pitch_label, invite.format, `${invite.side_players} v ${invite.side_players}`]
+              {[invite.pitch_label, gameFormatLabel(invite.format), t('booking.opposition.sideSize', { size: invite.side_players })]
                 .filter((f): f is string => Boolean(f))
                 .map((fact) => (
                   <FactPill key={fact} label={fact} />
@@ -95,31 +105,31 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
           {invite.side_a_team_name && invite.side_a_team_id ? (
             <TeamNameLink
               teamId={invite.side_a_team_id}
-              name={`Against ${invite.side_a_team_name}`}
+              name={t('booking.opposition.against', { team: invite.side_a_team_name })}
               testID="opposition-side-a-team"
             />
           ) : invite.side_a_team_name ? (
             <Text variant="body" testID="opposition-side-a-team">
-              {`Against ${invite.side_a_team_name}`}
+              {t('booking.opposition.against', { team: invite.side_a_team_name })}
             </Text>
           ) : null}
           <Text variant="body" tabular>
-            {`Your team's half: ${formatEuros(invite.side_pitch_cents)}`}
+            {t('booking.opposition.teamHalf', { amount: formatEuros(invite.side_pitch_cents) })}
           </Text>
         </View>
 
         {losers ? (
           <View testID="opposition-losers-pay">
-            <Banner tone="info" title="Losers pay" message={LOSERS_PAY_SETTLE} />
+            <Banner tone="info" title={t('push.codes.mode.losers_pay')} message={losersPaySettle()} />
           </View>
         ) : null}
 
         {invite.found && !accepted ? (
-          <Banner tone="info" message="Opposition found. Another captain accepted first." />
+          <Banner tone="info" message={t('booking.opposition.found')} />
         ) : !accepting ? (
           <Button
             testID="opposition-accept"
-            label={losers ? 'Accept Losers pay' : 'Accept as captain'}
+            label={losers ? t('stats.opponent.offer.acceptLosersPay') : t('booking.opposition.acceptCaptain')}
             onPress={() => setAccepting(true)}
             fullWidth
           />
@@ -130,7 +140,7 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
                 <ChoiceCard
                   key={w.way}
                   testID={w.testID}
-                  title={w.title}
+                  title={t(w.titleKey)}
                   price={formatEuros(w.way === 'pay_all' ? allCents : eachCents)}
                   line={wayLine('half', w.way)}
                   selected={mode === w.mode}
@@ -162,7 +172,7 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
         <StickyActionBar
           actionTestID="opposition-pay"
           totalCents={amount ?? undefined}
-          actionLabel={amount !== null ? payLabel(amount) : 'Choose who pays'}
+          actionLabel={amount !== null ? payLabel(amount) : t('booking.opposition.chooseWhoPays')}
           loading={paying}
           disabled={mode === null || paying}
           onPress={() => {
@@ -177,16 +187,18 @@ function InviteReady({ invite, onPay, paying, error, accepted }: Omit<Opposition
 /** B1d (spec 13 "Losers pay", "Settlement as today"): the losing side's
  *  holds are taken, the winner's released, a draw or dispute takes half of
  *  every hold. S23a: one line of at most 10 words. */
-export const LOSERS_PAY_SETTLE = 'Losing side’s holds taken. A draw or dispute takes half.';
+export function losersPaySettle(): string {
+  return translate('booking.opposition.settle');
+}
 
 /** B1d: side B sees its hold before accepting, from the server's amounts
  *  (the way's price shows each player's hold). One line, under the ways. */
 export function losersPayHoldLine(invite: OppositionInvite, mode: Mode): string {
-  if (mode === 'pay_all') return `We hold ${formatEuros(invite.losers_pay_all_cents ?? 0)} on your card until the result.`;
+  if (mode === 'pay_all') return translate('booking.v2.losersAll', { amount: formatEuros(invite.losers_pay_all_cents ?? 0) });
   const spot = formatEuros(invite.losers_spot_cents ?? 0);
   return ruleText(
-    (r) => `${hoursText(r.gipedo_opponent_hours)} before kickoff, we hold ${spot} per unheld spot.`,
-    `Before kickoff, we hold ${spot} per unheld spot.`,
+    (r) => translate('booking.opposition.holdSpot', { hours: hoursWords(r.gipedo_opponent_hours), amount: spot }),
+    translate('booking.opposition.holdSpotAny', { amount: spot }),
   );
 }
 

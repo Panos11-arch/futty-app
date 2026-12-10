@@ -11,6 +11,7 @@ import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
 import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_4A_FILES } from '@/tests/n4b4a/files';
+import { N4B_4B_FILES } from '@/tests/n4b4b/files';
 import { N4B_5A_FILES } from '@/tests/n4b5a/files';
 import { N4B_5B_ADMIN_ONLY, N4B_5B_FILES } from '@/tests/n4b5b/files';
 import { N4B_5C_FILES } from '@/tests/n4b5c/files';
@@ -119,6 +120,11 @@ const NOT_WORDS = new Set([
   'Fr',
   'Sa',
   'Su',
+  // N4b-4b: load keys (a venue's extras, Play as's teams) and the Live
+  // Activity's name (the server's pushes use the same), not words.
+  'extras: x',
+  'play-as: x',
+  'NextGame',
 ]);
 
 /** Not words: a ${...} alone, a key, a share link, markup, a code like "FC". */
@@ -315,6 +321,13 @@ describe('the English list', () => {
       'lib/saved-searches.ts',
       'lib/use-venues.ts',
     ]);
+  });
+
+  // N4b-4b: the booking screen and what it opens. Paying (4c) is still to
+  // come in the same area; the lock-screen Live Activity waits for N4c.
+  it('N4b-4b (the booking screen) is done: no English left', () => {
+    expect(rows.filter((r) => N4B_4B_FILES.includes(r.file))).toEqual([]);
+    expect(N4B_4B_FILES.filter((file) => areaOf(file) !== 'N4b-4 Booking and payments')).toEqual([]);
   });
 
   it('N4b-1 (sign in and Account) is done: no English left', () => {

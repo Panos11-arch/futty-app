@@ -26,6 +26,7 @@ import {
   type NextGameInstance,
   type Subscription,
 } from '@/lib/next-game-activity';
+import { t } from '@/lib/i18n';
 import {
   androidNextGameContent,
   fetchMyNextGames,
@@ -71,7 +72,7 @@ export type SyncResult = 'started' | 'running' | 'none' | 'off' | 'unavailable';
 const androidNotifications: SyncDeps['notifications'] = {
   setChannel: () =>
     Notifications.setNotificationChannelAsync(NEXT_GAME_NOTIFICATION, {
-      name: 'Next game',
+      name: t('booking.nextGame.next'),
       importance: Notifications.AndroidImportance.LOW,
     }),
   schedule: (content, at) =>

@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { StepButton } from '@/components/match/log-score/step-button';
 import { Banner, Sheet, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 export type RequestPlayerSheetProps = {
@@ -23,6 +24,7 @@ export type RequestPlayerSheetProps = {
 
 export function RequestPlayerSheet({ visible, maxPlayers, onClose, onRequest }: RequestPlayerSheetProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const [players, setPlayers] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,9 +53,9 @@ export function RequestPlayerSheet({ visible, maxPlayers, onClose, onRequest }: 
     <Sheet
       visible={visible}
       onClose={onClose}
-      title="Ask the venue"
+      title={t('booking.detail.askVenue')}
       primaryAction={{
-        label: 'Send request',
+        label: t('booking.playerRequest.send'),
         onPress: () => void send(),
         loading: busy,
         disabled: busy,
@@ -61,12 +63,12 @@ export function RequestPlayerSheet({ visible, maxPlayers, onClose, onRequest }: 
       }}>
       <View style={styles.body} testID="request-player-sheet">
         <Text variant="headline" style={styles.centre}>
-          How many players?
+          {t('booking.playerRequest.howMany')}
         </Text>
         <View style={styles.stepper}>
           <StepButton
             kind="minus"
-            accessibilityLabel="One player fewer"
+            accessibilityLabel={t('booking.playerRequest.fewer')}
             disabled={players <= 1 || busy}
             onPress={() => setPlayers((n) => Math.max(1, n - 1))}
             testID="request-player-minus"
@@ -76,12 +78,12 @@ export function RequestPlayerSheet({ visible, maxPlayers, onClose, onRequest }: 
             tabular
             style={styles.number}
             testID="request-player-count"
-            accessibilityLabel={`${players} of ${most}`}>
+            accessibilityLabel={t('booking.playerRequest.ofMost', { players, most })}>
             {String(players)}
           </Text>
           <StepButton
             kind="plus"
-            accessibilityLabel="One player more"
+            accessibilityLabel={t('booking.playerRequest.more')}
             disabled={players >= most || busy}
             onPress={() => setPlayers((n) => Math.min(most, n + 1))}
             testID="request-player-plus"

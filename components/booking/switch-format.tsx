@@ -123,7 +123,7 @@ export function SwitchFormat({ info, isBooker, live, inGame, venueName, onSwitch
         <Sheet
           visible={open}
           onClose={close}
-          title={`${switchButtonLabel(target)}?`}
+          title={t('booking.detail.switchTitle', { label: switchButtonLabel(target) })}
           closeOnSwipe="handle"
           primaryAction={{
             label: switchButtonLabel(target),
@@ -147,7 +147,7 @@ export function SwitchFormat({ info, isBooker, live, inGame, venueName, onSwitch
         <Sheet
           visible={open}
           onClose={close}
-          title={`${switchButtonLabel(target)}?`}
+          title={t('booking.detail.switchTitle', { label: switchButtonLabel(target) })}
           primaryAction={{ label: t('bookingSwitch.confirm'), onPress: confirm, loading: switching }}
           secondaryAction={{ label: t('bookingSwitch.keep'), disabled: switching }}>
           {switchMoneyWords(info, venueName, inGame).map((line) => (

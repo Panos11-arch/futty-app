@@ -30,6 +30,8 @@ import { openBookingDetail } from '@/lib/booking-navigation';
 import type { AvatarLook } from '@/lib/avatar';
 import { fetchBookingRoster, useLoad, whoHasntPaid, type RosterEntry } from '@/lib/booking-search';
 import { cyprusWallTime } from '@/lib/calendar/cyprus-time';
+import { t as translate, useTranslation } from '@/lib/i18n';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { formatKickoff, formatMatchDate } from '@/lib/match/format';
 import { fetchVenueExtras } from '@/lib/venue-extras';
 import type { MyBooking } from '@/lib/use-my-bookings';
@@ -59,7 +61,7 @@ export function rosterPeople(
 ): AvatarStackPerson[] {
   return players.map((p) => ({
     id: p.share_id,
-    name: p.name ?? p.username ?? (p.is_me ? me?.name : null) ?? 'Player',
+    name: p.name ?? p.username ?? (p.is_me ? me?.name : null) ?? translate('venuePage.player'),
     kit: p.is_me ? (me?.kit ?? null) : null,
   }));
 }
@@ -73,7 +75,8 @@ export function bookingWhen(booking: Pick<MyBooking, 'booking_day' | 'start_time
 
 export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = true, testID, me }: NextBookingCardProps) {
   const styles = useStyles();
-  const name = venue?.name ?? 'Booked venue';
+  const { t } = useTranslation();
+  const name = venue?.name ?? t('home.logScore.bookedVenue');
   const when = bookingWhen(booking);
   const loadRoster = useCallback(() => fetchBookingRoster(booking.id), [booking.id]);
   const roster = useLoad(booking.id, loadRoster);
@@ -90,10 +93,10 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
       testID={testID}
       padded={false}
       onPress={onPress ?? (() => openBookingDetail(booking.id, router))}
-      accessibilityLabel={`Next game, ${name}, ${when}`}
+      accessibilityLabel={t('booking.nextGame.label', { name, when })}
     >
       {!showPhoto ? null : venue?.photoUrl ? (
-        <Image source={{ uri: venue.photoUrl }} contentFit="cover" accessibilityLabel={`Photo of ${name}`} style={styles.photo} />
+        <Image source={{ uri: venue.photoUrl }} contentFit="cover" accessibilityLabel={t('ui.photoOf', { name })} style={styles.photo} />
       ) : (
         <View testID="next-game-photo-placeholder" style={[styles.photo, styles.placeholder]}>
           <Text variant="display" tone="inkMuted">
@@ -111,7 +114,7 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
         </View>
         <View testID="next-game-facts" style={styles.facts}>
           <WhenPill label={when} />
-          <FactPill label={booking.format} />
+          <FactPill label={gameFormatLabel(booking.format)} />
           {venue?.city ? <FactPill label={venue.city} /> : null}
         </View>
         {atVenue && (atVenue.amenities.length > 0 || atVenue.hasAfterGameOffers) ? (
@@ -119,7 +122,7 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
             <AmenityIcons testID="next-game-amenities" amenities={atVenue.amenities.map((kind) => ({ kind }))} max={4} />
             {atVenue.hasAfterGameOffers ? (
               <Text variant="caption" tone="inkMuted">
-                After-game offers
+                {t('booking.nextGame.afterGame')}
               </Text>
             ) : null}
           </View>
@@ -128,7 +131,7 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
           <View testID="next-game-roster" style={styles.roster}>
             <AvatarStack people={rosterPeople(players, me)} />
             <Text variant="callout" tone="inkMuted" tabular>
-              {`${players.length} in`}
+              {t('booking.nextGame.playersIn', { players: players.length })}
             </Text>
           </View>
         ) : null}
@@ -136,7 +139,7 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
           <View testID="next-game-unpaid" style={styles.rosterRow}>
             <StatusPill status="unpaid" />
             <Text variant="callout" style={styles.titleText}>
-              {`Not paid yet: ${unpaid.join(', ')}`}
+              {t('booking.nextGame.notPaid', { names: unpaid.join(', ') })}
             </Text>
           </View>
         ) : null}

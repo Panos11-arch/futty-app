@@ -10,6 +10,7 @@
 // When no rules have ever been loaded on this phone, a screen that shows a
 // number shows a placeholder (spec 13, "Rules in one place"), and a sentence
 // built with ruleText() uses its wording without the number. Never a guess.
+import { tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
 
 /** One row of public.app_rules (supabase/migrations/*_pay_app_rules.sql). */
@@ -137,6 +138,18 @@ export function hoursText(n: number): string {
 /** 15 -> "15 minutes"; whole hours read as hours: 60 -> "1 hour". */
 export function minutesText(n: number): string {
   return n > 0 && n % 60 === 0 ? hoursText(n / 60) : unit(n, 'minute', 'minutes');
+}
+
+/** N4b-4b: hoursText in the app's language, for the booking screens'
+ *  sentences: "6 hours" in English, «6 ώρες» in Greek (cancel.hours). The
+ *  English Terms (lib/terms.ts) keep hoursText. */
+export function hoursWords(n: number): string {
+  return tCount('cancel.hours', n);
+}
+
+/** N4b-4b: minutesText in the app's language; whole hours read as hours. */
+export function minutesWords(n: number): string {
+  return n > 0 && n % 60 === 0 ? hoursWords(n / 60) : tCount('cancel.minutes', n);
 }
 
 /** 7 -> "7 days", 1 -> "1 day". */

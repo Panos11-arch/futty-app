@@ -10,6 +10,7 @@ import { StyleSheet, View } from 'react-native';
 import { Banner, Button, Chip, Text, TextField } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useAuth } from '@/lib/auth';
+import { t as translate, useTranslation } from '@/lib/i18n';
 import { describeSquadError } from '@/lib/squad-errors';
 import {
   cancelSquadPost,
@@ -17,11 +18,12 @@ import {
   listMyOpenPostsForBooking,
   POSITIONS_NEEDED,
   SKILL_LEVELS,
+  skillLevelLabel,
   type PositionNeeded,
   type SkillLevel,
 } from '@/lib/squads';
 import { useMyTeams } from '@/lib/use-my-teams';
-import { XP_TIERS, type XpTier } from '@/lib/xp-tier';
+import { tierLabel, XP_TIERS, type XpTier } from '@/lib/xp-tier';
 
 export type PostType = 'players' | 'opposition';
 
@@ -70,27 +72,38 @@ export type SquadNeedPanelProps = {
   halfPitch: boolean;
 };
 
-/** Toggle chips: tap again to clear. */
+/** N4b-4b: a position wanted as a chip, «Τέρμα» (the stored value 'Goalkeeper'
+ *  is push.codes.position's key; English shows it as stored). */
+function positionChipLabel(position: string): string {
+  const words = translate(`push.codes.position.${position}`, { defaultValue: position });
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
+/** Toggle chips: tap again to clear. The values are stored words; label
+ *  shows each in the app's language. */
 function Choices<T extends string>({
   title,
   values,
   value,
   onChange,
   any,
+  label,
 }: {
   title: string;
   values: readonly T[];
   value: T | undefined;
   onChange: (v: T | undefined) => void;
   any?: boolean;
+  label: (v: T) => string;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.group}>
       <Text variant="callout">{title}</Text>
       <View style={styles.wrap}>
-        {any ? <Chip label="Any" selected={value === undefined} onPress={() => onChange(undefined)} /> : null}
+        {any ? <Chip label={t('bookSearch.savedSearch.any')} selected={value === undefined} onPress={() => onChange(undefined)} /> : null}
         {values.map((v) => (
-          <Chip key={v} label={v} selected={value === v} onPress={() => onChange(value === v ? undefined : v)} />
+          <Chip key={v} label={label(v)} selected={value === v} onPress={() => onChange(value === v ? undefined : v)} />
         ))}
       </View>
     </View>
@@ -107,6 +120,7 @@ export function SquadNeedPanel({
   onCancelPost,
   halfPitch,
 }: SquadNeedPanelProps) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<PostType | null>(null);
   const [count, setCount] = useState(String(Math.max(openSpots, 1)));
   const [level, setLevel] = useState<SkillLevel | undefined>();
@@ -126,23 +140,43 @@ export function SquadNeedPanel({
     return (
       <View style={styles.group}>
         <TextField
-          label="How many more players?"
+          label={t('booking.squadNeed.howManyMore')}
           value={count}
           onChangeText={(text) => setCount(text.replace(/\D/g, ''))}
           keyboardType="number-pad"
           editable={busy === null}
         />
-        <Choices title="Skill level (optional)" values={SKILL_LEVELS} value={level} onChange={setLevel} />
-        <Choices title="Position (optional)" values={POSITIONS_NEEDED} value={position} onChange={setPosition} any />
-        <Choices title="Level (optional)" values={XP_TIERS} value={levelNeeded} onChange={setLevelNeeded} any />
+        <Choices
+          title={t('booking.squadNeed.skillOptional')}
+          values={SKILL_LEVELS}
+          value={level}
+          onChange={setLevel}
+          label={skillLevelLabel}
+        />
+        <Choices
+          title={t('booking.squadNeed.positionOptional')}
+          values={POSITIONS_NEEDED}
+          value={position}
+          onChange={setPosition}
+          any
+          label={positionChipLabel}
+        />
+        <Choices
+          title={t('booking.squadNeed.levelOptional')}
+          values={XP_TIERS}
+          value={levelNeeded}
+          onChange={setLevelNeeded}
+          any
+          label={tierLabel}
+        />
         {errorBanner}
         <Button
-          label="Post request"
+          label={t('booking.squadNeed.post')}
           onPress={() => onPost({ type: 'players', playersNeeded: n, level, positionNeeded: position, levelNeeded })}
           loading={busy === 'players'}
           disabled={!n}
         />
-        <Button label="Close" variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
+        <Button label={t('ui.close')} variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
       </View>
     );
   }
@@ -152,30 +186,43 @@ export function SquadNeedPanel({
       <View style={styles.group}>
         {captainTeams.length === 0 ? (
           <Text variant="body" tone="inkMuted">
-            Only a team captain can post for opposition.
+            {t('booking.squadNeed.onlyCaptain')}
           </Text>
         ) : (
           <>
             <View style={styles.group}>
-              <Text variant="callout">Which of your teams is playing?</Text>
+              <Text variant="callout">{t('booking.squadNeed.whichTeam')}</Text>
               <View style={styles.wrap}>
-                {captainTeams.map((t) => (
-                  <Chip key={t.id} label={t.name} selected={teamId === t.id} onPress={() => setTeamId(t.id)} />
+                {captainTeams.map((team) => (
+                  <Chip key={team.id} label={team.name} selected={teamId === team.id} onPress={() => setTeamId(team.id)} />
                 ))}
               </View>
             </View>
-            <Choices title="Skill level (optional)" values={SKILL_LEVELS} value={level} onChange={setLevel} />
-            <Choices title="Opponent level (optional)" values={XP_TIERS} value={levelNeeded} onChange={setLevelNeeded} any />
+            <Choices
+              title={t('booking.squadNeed.skillOptional')}
+              values={SKILL_LEVELS}
+              value={level}
+              onChange={setLevel}
+              label={skillLevelLabel}
+            />
+            <Choices
+              title={t('booking.squadNeed.opponentLevelOptional')}
+              values={XP_TIERS}
+              value={levelNeeded}
+              onChange={setLevelNeeded}
+              any
+              label={tierLabel}
+            />
             {errorBanner}
             <Button
-              label="Post request"
+              label={t('booking.squadNeed.post')}
               onPress={() => teamId && onPost({ type: 'opposition', teamId, level, levelNeeded })}
               loading={busy === 'opposition'}
               disabled={!teamId}
             />
           </>
         )}
-        <Button label="Close" variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
+        <Button label={t('ui.close')} variant="plain" onPress={() => setMode(null)} disabled={busy !== null} />
       </View>
     );
   }
@@ -184,19 +231,19 @@ export function SquadNeedPanel({
     <View style={styles.group}>
       <View style={styles.wrap}>
         {posted.players ? (
-          <Button label="Cancel players post" variant="secondary" onPress={() => onCancelPost('players')} loading={busy === 'players'} />
+          <Button label={t('booking.squadNeed.cancelPlayers')} variant="secondary" onPress={() => onCancelPost('players')} loading={busy === 'players'} />
         ) : (
-          <Button label="Find players" variant="secondary" onPress={() => setMode('players')} disabled={busy !== null} />
+          <Button label={t('booking.squadNeed.findPlayers')} variant="secondary" onPress={() => setMode('players')} disabled={busy !== null} />
         )}
         {posted.opposition ? (
           <Button
-            label="Cancel opposition post"
+            label={t('booking.squadNeed.cancelOpposition')}
             variant="secondary"
             onPress={() => onCancelPost('opposition')}
             loading={busy === 'opposition'}
           />
         ) : halfPitch ? (
-          <Button label="Find opposition" variant="secondary" onPress={() => setMode('opposition')} disabled={busy !== null} />
+          <Button label={t('booking.squadNeed.findOpposition')} variant="secondary" onPress={() => setMode('opposition')} disabled={busy !== null} />
         ) : null}
       </View>
       {errorBanner}

@@ -32,9 +32,9 @@ import {
 } from '@/lib/calendar';
 import { durationWords } from '@/lib/cancel-moments';
 import { t } from '@/lib/i18n';
-import { formatDate } from '@/lib/i18n/format';
+import { formatDate, tCount } from '@/lib/i18n/format';
 import { formatEuros } from '@/lib/money/format';
-import { hoursText, ruleText } from '@/lib/rules';
+import { hoursWords, ruleText } from '@/lib/rules';
 import { supabase } from '@/lib/supabase';
 import type { CancellationTerms } from '@/lib/venue-page';
 
@@ -56,7 +56,10 @@ export type BookingDetailData = BookingDetail & {
   cancelPreview?: CancellationQuote | null;
 };
 
-export const VENUE_NOT_TAKING_PLAYERS = "This venue isn't taking new players on Futty right now.";
+/** N4b-4b: the line for a venue that isn't live, in the app's language. */
+export function venueNotTakingPlayers(): string {
+  return t('booking.detail.notTakingPlayers');
+}
 
 export async function fetchBookingDetail(bookingId: string): Promise<BookingDetailData> {
   const [detail, terms] = await Promise.all([
@@ -113,13 +116,14 @@ export function bookingTerms(terms: CancellationTerms, booking: BookingDetail['b
 
 // ---- Roster -------------------------------------------------------------
 
-const STATES: Record<RosterState, { pill: Status; words: string }> = {
-  in_app: { pill: 'paid', words: 'Paid in the app' },
-  cash: { pill: 'cash', words: 'Pays cash at the venue' },
-  cash_paid: { pill: 'paid', words: 'Paid in cash at the venue' },
-  unpaid: { pill: 'unpaid', words: 'Not paid yet' },
-  covered: { pill: 'paid', words: 'The booker paid for this spot' },
-  held: { pill: 'held', words: 'Card held for Gipedo Pano' },
+// N4b-4b: each state's words are booking.roster.<state>.
+const STATES: Record<RosterState, { pill: Status }> = {
+  in_app: { pill: 'paid' },
+  cash: { pill: 'cash' },
+  cash_paid: { pill: 'paid' },
+  unpaid: { pill: 'unpaid' },
+  covered: { pill: 'paid' },
+  held: { pill: 'held' },
 };
 
 export type RosterRow = { title: string; subtitle: string; pill: Status; amount: string | null };
@@ -129,16 +133,16 @@ export type RosterRow = { title: string; subtitle: string; pill: Status; amount:
  *  again so a mistake there can't show them. */
 export function rosterRow(entry: RosterEntry, callerIsBooker: boolean, gipedo = false): RosterRow {
   const state = STATES[entry.state];
-  const words = (gipedo ? rosterWordsForGipedo(entry.state) : null) ?? state.words;
+  const words = (gipedo ? rosterWordsForGipedo(entry.state) : null) ?? t(`booking.roster.${entry.state}`);
   const mayShow = callerIsBooker || entry.is_me;
   let amount: string | null = null;
   if (mayShow && entry.state !== 'covered' && entry.amount_cents !== null) {
     amount = formatEuros(entry.amount_cents);
-    if (entry.cash_cents) amount += ` + ${formatEuros(entry.cash_cents)} cash`;
+    if (entry.cash_cents) amount = t('booking.roster.withCash', { amount, cash: formatEuros(entry.cash_cents) });
   }
   return {
     title: rosterName(entry),
-    subtitle: entry.is_booker ? `Booker · ${words}` : words,
+    subtitle: entry.is_booker ? t('booking.roster.booker', { words }) : words,
     pill: state.pill,
     amount,
   };
@@ -179,17 +183,14 @@ export async function removeVenuePlayer(offerId: string): Promise<string | null>
 export function describeVenuePlayerAnswerError(code: string): string {
   switch (code) {
     case 'no_empty_spot':
-      return 'Every spot is taken; no room for a venue player.';
     case 'offer_closed':
-      return 'Kickoff has passed, so this offer has closed.';
     case 'offer_not_open':
-      return 'This offer was already answered, or the venue withdrew it.';
     case 'offer_not_found':
-      return 'This offer is no longer there.';
+      return t(`booking.venuePlayers.${code}`);
     case 'booking_started':
-      return 'This game has already started.';
+      return t('booking.errors.bookingStarted');
     case 'booking_cancelled':
-      return 'This booking was cancelled.';
+      return t('booking.errors.bookingCancelled');
     default:
       return describeBookingErrorMessage(code);
   }
@@ -280,22 +281,22 @@ export function cyprusTimeLabel(iso: string): string {
 export function paymentDeadlineLabel(detail: BookingDetail): string | null {
   const ends = detail.booking.payment_window_ends_at;
   if (!detail.is_booker || detail.booking.status !== 'pending_payment' || !ends) return null;
-  return `Pay by ${cyprusTimeLabel(ends)} or the booking is released.`;
+  return t('booking.quote.payBy', { time: cyprusTimeLabel(ends) });
 }
 
 // ---- What cancelling does ----------------------------------------------
 
 /** Money that comes back from a release: what the server's line says it is. */
 function releaseWords(own: CancellationLine, venueName: string): string {
-  const back = `You get ${formatEuros(own.refund_cents)} back`;
+  const amount = formatEuros(own.refund_cents);
   const cardHold = own.paid_cents > 0 && own.stripe_intent_id !== null;
   const credit = own.credit_used_cents > 0;
   if (cardHold && credit) {
-    return `${back}: the hold on your card is released and ${formatEuros(own.credit_used_cents)} goes back to your credit at ${venueName}.`;
+    return t('booking.quote.releaseCardCredit', { amount, credit: formatEuros(own.credit_used_cents), venue: venueName });
   }
-  if (cardHold) return `${back}. The hold on your card is released.`;
-  if (credit) return `${back}. It goes back to your credit at ${venueName}.`;
-  return `${back}.`;
+  if (cardHold) return t('booking.quote.releaseCard', { amount });
+  if (credit) return t('booking.quote.releaseCredit', { amount, venue: venueName });
+  return t('booking.quote.release', { amount });
 }
 
 /** P1a: where money goes back under the 7 December policy: the card, the
@@ -319,20 +320,20 @@ function ownLineWords(own: CancellationLine, venueName: string): string {
         where: backWords(own.paid_cents, own.credit_used_cents, own.cash_back_cents ?? 0, venueName),
       });
     case 'release':
-      return own.value_cents > 0 ? releaseWords(own, venueName) : "You haven't paid for this spot, so nothing is charged.";
+      return own.value_cents > 0 ? releaseWords(own, venueName) : t('booking.quote.notPaid');
     case 'keep_and_credit':
-      return `${formatEuros(own.kept_cents)} is kept. ${formatEuros(own.credit_cents)} becomes credit at ${venueName}.`;
+      return t('booking.quote.keptCredit', {
+        kept: formatEuros(own.kept_cents),
+        credit: formatEuros(own.credit_cents),
+        venue: venueName,
+      });
     case 'keep':
-      return `Nothing comes back. ${formatEuros(own.kept_cents)} is kept.`;
+      return t('booking.quote.keep', { kept: formatEuros(own.kept_cents) });
     case 'refund_choice':
-      return `You get ${formatEuros(own.refund_cents)} back, by card refund or as credit at ${venueName}.`;
+      return t('booking.quote.refundChoice', { amount: formatEuros(own.refund_cents), venue: venueName });
     default:
-      return "You haven't paid for this spot, so nothing is charged.";
+      return t('booking.quote.notPaid');
   }
-}
-
-function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`;
 }
 
 /** The quote in plain words, line by line, with the server's amounts. */
@@ -343,37 +344,37 @@ export function describeQuote(quote: CancellationQuote, venueName: string): stri
   const others = quote.scope === 'my_spot' ? [] : shares.filter((l) => l !== own);
 
   const words = [
-    quote.cancels_booking
-      ? 'The booking is cancelled and the pitch is released.'
-      : 'Your spot opens up and the other players are told.',
+    quote.cancels_booking ? t('booking.quote.bookingReleased') : t('booking.quote.spotOpens'),
   ];
   if (own) words.push(ownLineWords(own, venueName));
 
   const back = others.filter((l) => (l.action === 'release' || l.action === 'refund_choice' || l.action === 'refund')
     && l.refund_cents > 0);
   if (back.length > 0) {
-    let sentence = `${plural(back.length, 'other player gets', 'other players get')} their money back in full.`;
+    // Two sentences on one line, each its own key.
+    const sentences = [tCount('booking.quote.othersBack', back.length)];
     if (back.some((l) => l.action === 'refund_choice')) {
-      sentence += ruleText(
-        (r) => ` A player whose payment was already taken chooses a card refund or credit within ${hoursText(r.refund_choice_hours)}.`,
-        ' A player whose payment was already taken chooses a card refund or credit.',
+      sentences.push(
+        ruleText(
+          (r) => t('booking.quote.refundChoiceWithin', { hours: hoursWords(r.refund_choice_hours) }),
+          t('booking.quote.refundChoiceAny'),
+        ),
       );
     }
-    words.push(sentence);
+    words.push(sentences.join(' '));
   }
   const kept = others.filter((l) => l.action === 'keep' || l.action === 'keep_and_credit');
-  if (kept.length > 0) words.push(`${plural(kept.length, 'other player gets', 'other players get')} nothing back.`);
+  if (kept.length > 0) words.push(tCount('booking.quote.othersNothing', kept.length));
 
   // Before the hold is placed the guarantee is only a saved card: nothing to say.
   if (quote.guarantee_hold_cents) words.push(guaranteeWords(quote.guarantee_hold_cents));
   else if (quote.guarantee_hold_placed && quote.lines.some((l) => l.guarantee_id !== null && l.action === 'release')) {
-    words.push('Your guarantee hold is released.');
+    words.push(t('booking.quote.guaranteeReleased'));
   }
   if (quote.booker_fee) {
     const { amount_cents: amount, players } = quote.booker_fee;
     words.push(
-      `Cancelling the whole team costs ${formatEuros(amount)} (${plural(players, 'player', 'players')} whose payment was taken). ` +
-        "It is charged to your card when you confirm. If the charge doesn't go through, the booking is still cancelled.",
+      [tCount('booking.quote.bookerFee', players, { amount: formatEuros(amount) }), t('booking.quote.bookerFeeCharge')].join(' '),
     );
   }
   return words;
@@ -381,7 +382,7 @@ export function describeQuote(quote: CancellationQuote, venueName: string): stri
 
 /** "Your €60.00 guarantee hold is released." (QA 24 November, T5). */
 function guaranteeWords(cents: number): string {
-  return `Your ${formatEuros(cents)} guarantee hold is released.`;
+  return t('booking.quote.guaranteeAmountReleased', { amount: formatEuros(cents) });
 }
 
 /** my_cancellation_outcome: the caller's own lines of the cancellation that
@@ -414,19 +415,15 @@ export function describeOutcome(outcome: CancellationOutcome | null, venueName: 
  *  original kickoff, then whatever is unpaid is a debt to Futty, which
  *  blocks booking everywhere until it's paid. */
 export function cancelledMessage(scope: CancelScope, result: CancelResult): string {
-  const done = scope === 'my_spot' ? 'Your spot is cancelled.' : 'The booking is cancelled.';
+  const done = scope === 'my_spot' ? t('booking.quote.spotCancelled') : t('booking.quote.bookingCancelled');
   const fee = result.fee;
   if (!fee) return done;
   const amount = formatEuros(fee.amountCents);
-  if (fee.status === 'paid') return `${done} ${amount} was charged to your card.`;
-  if (fee.status === 'processing') return `${done} The ${amount} charge is being processed.`;
-  return (
-    `${done} The ${amount} charge didn't go through. We'll try your card again until kickoff. ` +
-    "Anything still unpaid then becomes a debt to Futty, and you can't book or join a game until it's paid."
-  );
+  // Whole sentences, one key each, side by side.
+  if (fee.status === 'paid') return [done, t('booking.quote.feePaid', { amount })].join(' ');
+  if (fee.status === 'processing') return [done, t('booking.quote.feeProcessing', { amount })].join(' ');
+  return [done, t('booking.quote.feeFailed', { amount }), t('booking.quote.feeDebt')].join(' ');
 }
-
-const BOOKING_CANCELLED = 'The booking is cancelled.';
 
 /** QA 27 November (Panos): the notice as it reads under the cancelled
  *  booking's "This booking was cancelled." title, without saying it twice.
@@ -435,7 +432,9 @@ const BOOKING_CANCELLED = 'The booking is cancelled.';
  *  a repeat, so it stays. Null when nothing is left. */
 export function noticeUnderCancelledTitle(notice: string | null | undefined): string | null {
   if (!notice) return null;
-  const rest = notice.startsWith(BOOKING_CANCELLED) ? notice.slice(BOOKING_CANCELLED.length).trim() : notice;
+  // N4b-4b: in the app's language, as cancelledMessage wrote it.
+  const cancelled = t('booking.quote.bookingCancelled');
+  const rest = notice.startsWith(cancelled) ? notice.slice(cancelled.length).trim() : notice;
   return rest === '' ? null : rest;
 }
 
@@ -498,7 +497,7 @@ export async function confirmCancellation(
 ): Promise<ConfirmResult> {
   const { data, error } = await deps.cancel(bookingId, quote ? { scope, quote } : undefined);
   if (error || !data) {
-    const code = error ? await deps.errorCode(error) : 'Something went wrong.';
+    const code = error ? await deps.errorCode(error) : t('ui.errors.generic');
     if (code === 'quote_changed') {
       const again = await deps.quote(scope);
       return 'quote' in again ? { status: 'changed', quote: again.quote } : { status: 'error', message: again.error };
@@ -534,7 +533,7 @@ export function calendarBookingFrom(detail: BookingDetail): CalendarBooking {
     bookingDay: booking.booking_day,
     startTime: booking.start_time,
     endTime: booking.end_time,
-    players: detail.roster.map((r) => r.name ?? r.username ?? 'Player'),
+    players: detail.roster.map((r) => r.name ?? r.username ?? t('venuePage.player')),
   };
 }
 
@@ -548,17 +547,9 @@ export function syncDetailInCalendar(detail: BookingDetail) {
   return syncBookingInCalendar(calendarBookingFrom(detail));
 }
 
-const CALENDAR_MESSAGES: Record<AddToCalendarResult, string> = {
-  added: 'Added to your calendar.',
-  updated: 'Your calendar event is up to date.',
-  permission_denied: 'Allow calendar access in Settings to add this game.',
-  no_calendar: 'No calendar on this phone can take new events.',
-  booking_cancelled: 'This booking is cancelled.',
-  unavailable: "Add to calendar isn't available on this device.",
-};
-
+/** N4b-4b: each result's words are booking.calendar.<result>. */
 export function calendarMessage(result: AddToCalendarResult): string {
-  return CALENDAR_MESSAGES[result];
+  return t(`booking.calendar.${result}`);
 }
 
 /** Text-only share: the venue, day, time and address. No link. */
@@ -566,5 +557,5 @@ export function shareText(detail: BookingDetail): string {
   const { booking, venue } = detail;
   const where = [venue.address, venue.city].filter(Boolean).join(', ');
   const when = slotLabel(booking.booking_day, booking.start_time, booking.end_time);
-  return `Football at ${venue.name}, ${when}.${where ? ` ${where}` : ''}`;
+  return where ? t('booking.calendar.shareWhere', { venue: venue.name, when, where }) : t('booking.calendar.share', { venue: venue.name, when });
 }
