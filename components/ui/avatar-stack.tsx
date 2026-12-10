@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Avatar } from '@/components/ui/avatar';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
+import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { AvatarLook } from '@/lib/avatar';
 
@@ -17,9 +18,11 @@ export type AvatarStackProps = {
 
 export function AvatarStack({ people, max = 4, size = 32 }: AvatarStackProps) {
   const styles = useStyles();
+  const { t } = useTranslation();
   const shown = people.slice(0, max);
   const overflow = people.length - shown.length;
-  const label = `${people.length} ${people.length === 1 ? 'player' : 'players'}`;
+  // VoiceOver: "7 players" / «7 άτομα», in the app's language.
+  const label = t('ui.playersCount', { count: people.length });
   return (
     <View accessible accessibilityLabel={label} style={styles.row}>
       {shown.map((person, i) => (
