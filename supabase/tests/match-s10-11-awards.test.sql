@@ -1,8 +1,8 @@
 -- S10: Player and Team of the season (or of a matchday) and the Stats tab
 -- (match-record.md decisions 1k item 4 and 1n). Eligibility: Premium only
 -- (app_rules.competition_awards_premium_only, Panos, 11 December), checked
--- when the season ends; a running season keeps everyone eligible until
--- Panos decides. Both are tested; match-awards-premium tests the rest.
+-- when the season ends, or as of now while it runs, with the 7-day grace.
+-- match-awards-premium tests the rest.
 begin;
 
 do $$
@@ -52,7 +52,8 @@ begin
     perform tests.s10_play(v_match, h[4], 8.0);
   end loop;
 
-  -- A running season: everyone eligible (waiting on Panos).
+  -- A running season: Premium as of now. h4's ended today, inside the 7-day
+  -- grace, so he still counts here.
   v_a := tests.s10_json(viewer, format('select public.get_competition_awards(%L)', v_season));
   assert (v_a ->> 'premiumOnly')::boolean, 'Premium only is on (Panos, 11 December)';
   assert not (v_a ->> 'finished')::boolean, 'the season is running';

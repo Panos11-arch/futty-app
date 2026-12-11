@@ -16,20 +16,18 @@
 --     records the player stats use): own goals have no scorer and forfeits
 --     have no player rows (match-record 1g.3), so neither counts.
 --
--- Decisions (Panos, 11 December, on finished_at):
---   * tournaments.finished_at is set wherever a tournament becomes
---     'finished'. That is admin_close_tournament only: the final's result
---     doesn't finish a tournament, the admin closes it.
+-- Decisions (Panos, 11 December, on finished_at and the running check):
+--   * A tournament finishes only when the admin closes it
+--     (admin_close_tournament sets finished_at); the final's result alone
+--     doesn't finish it. No new rule.
 --   * A cancelled tournament keeps finished_at null and gets no awards.
 --   * Seasons use leagues.ended_at.
 --   * Tournaments already finished get the kickoff of their last confirmed
 --     match, or updated_at when there is none. Production has no
 --     tournaments yet, so this back-fill only changes staging.
---
--- Decisions (Anghelo, 11 December):
---   * Running competitions, a Team of one matchday, and standard leagues
---     that never finish keep today's behaviour (everyone eligible) until Panos
---     decides: competition_award_eligible returns true with no finish time.
+--   * A running competition, a Team of one matchday and a standard league
+--     (which never ends) have no finish time: Premium is checked as of now,
+--     with the same 7-day grace.
 --
 -- 1. tournaments.finished_at (new, nullable) and its back-fill.
 -- 2. admin_close_tournament, re-created from
@@ -132,10 +130,8 @@ $$;
 -- Whether p_profile can be nominated for an award of a competition that
 -- finished at p_finish: Premium at the finish, with the 7-day grace
 -- (premium_eligible), when app_rules.competition_awards_premium_only is on.
--- TODO(Panos): no finish time (a running competition, a Team of one
--- matchday, a standard league) keeps today's behaviour, everyone, until
--- Panos decides. Proposal: premium_eligible(now()) while running, the end
--- of the matchday's week for a Team of one matchday.
+-- No finish time (a running competition, a Team of one matchday, a standard
+-- league): Premium as of now, with the same grace (Panos, 11 December).
 create function public.competition_award_eligible(p_profile_id uuid, p_finish timestamptz)
 returns boolean
 language sql
@@ -143,9 +139,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select p_finish is null
-      or not (public.app_rules_now()).competition_awards_premium_only
-      or public.premium_eligible(p_profile_id, p_finish);
+  select not (public.app_rules_now()).competition_awards_premium_only
+      or public.premium_eligible(p_profile_id, coalesce(p_finish, now()));
 $$;
 
 revoke all on function public.competition_award_finish(uuid) from public, anon, authenticated;

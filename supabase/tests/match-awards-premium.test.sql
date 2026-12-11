@@ -2,8 +2,9 @@
 -- match-record.md 1n item 5 and 1o item 10). Premium is checked at the
 -- tournament's finished_at with the 7-day grace; a skipped player stays in
 -- the lists with eligible = false. Golden Boot ties: fewer matches, then
--- more assists, then shared. A running tournament keeps today's behaviour
--- (everyone eligible) until Panos decides.
+-- more assists, then shared. A running tournament checks Premium as of now,
+-- with the same grace (Panos, 11 December); its Golden Boot shows once it
+-- has finished.
 begin;
 
 do $$
@@ -27,8 +28,10 @@ begin
   update public.tournaments set entry_fee_cents = 0 where id = v_t;
   perform tests.s10b_deadline(v_t);
   assert tests.s10a_set_groups(v_admin, v_t, v_teams) is null, 'groups set';
-  -- Games played over the past days: kickoffs come after the deadline.
-  update public.tournaments set registration_deadline = now() - interval '30 days' where id = v_t;
+  -- Games played over the past days: kickoffs come after the deadline. A
+  -- start date gives the games their matchdays.
+  update public.tournaments set registration_deadline = now() - interval '30 days',
+                                start_date = (now() - interval '20 days')::date where id = v_t;
 
   -- Big's three group games, confirmed.
   select array_agg(id order by slot) into v_fixtures
@@ -54,11 +57,32 @@ begin
   -- The rule is on.
   assert (public.app_rules_now()).competition_awards_premium_only, 'competition_awards_premium_only is now true';
 
-  -- Running: today's behaviour (everyone), no Golden Boot yet.
+  -- Mid-tournament: Premium as of now (m1's ended 9 days ago). The Basic
+  -- player with the best rating shows eligible = false («Χωρίς Premium»)
+  -- and the next Premium player leads; no Golden Boot until it finishes.
   v := tests.s10_json(v_viewer, format('select public.get_competition_awards(%L)', v_t));
   assert not (v ->> 'finished')::boolean and v -> 'goldenBoot' = 'null'::jsonb, 'running: no Golden Boot: ' || v::text;
-  assert v -> 'player' ->> 'profileId' = m[1]::text, 'running: the best rating still wins (TODO Panos)';
-  assert jsonb_array_length(v -> 'teamSkipped') = 0, 'running: nobody skipped';
+  assert v -> 'player' ->> 'profileId' = m[2]::text, 'running: m1 skipped, m2 leads: ' || (v -> 'player')::text;
+  assert v -> 'playerList' -> 0 ->> 'profileId' = m[1]::text and not (v -> 'playerList' -> 0 ->> 'eligible')::boolean,
+    'running: m1 listed with eligible = false';
+  assert v -> 'playerWouldHaveWon' = jsonb_build_array(m[1]), 'running: m1 would have led';
+  assert exists (select 1 from jsonb_array_elements(v -> 'teamSkipped') x where x ->> 'profileId' = m[1]::text),
+    'running: m1 in teamSkipped';
+  -- The grace, as of now: ended 3 days ago still counts, 8 days ago doesn't.
+  update public.profiles set premium_ended_at = now() - interval '3 days' where id = m[1];
+  v := tests.s10_json(v_viewer, format('select public.get_competition_awards(%L)', v_t));
+  assert v -> 'player' ->> 'profileId' = m[1]::text and (v -> 'playerList' -> 0 ->> 'eligible')::boolean,
+    'running, ended 3 days ago: eligible';
+  update public.profiles set premium_ended_at = now() - interval '8 days' where id = m[1];
+  v := tests.s10_json(v_viewer, format('select public.get_competition_awards(%L)', v_t));
+  assert v -> 'player' ->> 'profileId' = m[2]::text, 'running, ended 8 days ago: skipped';
+  -- A Team of one matchday checks as of now too.
+  assert jsonb_array_length(v -> 'matchdays') > 0, 'the games have matchdays: ' || (v -> 'matchdays')::text;
+  v := tests.s10_json(v_viewer, format('select public.get_competition_awards(%L, %s)', v_t,
+                                       (select min(x::integer) from jsonb_array_elements_text(v -> 'matchdays') x)));
+  assert not exists (select 1 from jsonb_array_elements(v -> 'team' -> 'players') x where x ->> 'profileId' = m[1]::text),
+    'matchday team: m1 skipped';
+  update public.profiles set premium_ended_at = v_finish - interval '8 days' where id = m[1];
 
   -- Finished.
   update public.tournaments set status = 'finished', champion_team_id = v_big, finished_at = v_finish where id = v_t;
