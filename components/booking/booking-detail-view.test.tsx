@@ -1143,3 +1143,32 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
     expect(screen.getByTestId('booking-detail-cancel-my-spot-back')).toHaveTextContent('Επιστροφή 6,45 € στην κάρτα σου');
   });
 });
+
+// Phone test, 11 December: after Stripe's sheet said Done, the detail still
+// offered "Pay €12.00" until the webhook landed about a minute later.
+describe('BookingDetailView: a payment in flight', () => {
+  const unpaid = () => {
+    const detail = playerDetail();
+    return { ...detail, me: { ...detail.me!, status: 'pending' as const, payment_method: 'card' as const, amount_cents: 1200 } };
+  };
+
+  it('offers Pay while the share is unpaid and nothing is in flight', async () => {
+    await render(<BookingDetailView {...props(unpaid())} />);
+    expect(screen.getByRole('button', { name: 'Pay €12.00' })).toBeTruthy();
+  });
+
+  it('one processing line and no Pay button', async () => {
+    await render(<BookingDetailView {...props(unpaid(), { paymentConfirming: { phase: 'confirming', onRetry: jest.fn() } })} />);
+    expect(screen.getByText('Confirming your payment…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
+  });
+
+  it('not confirmed yet: Try again asks the server, Pay stays hidden', async () => {
+    const onRetry = jest.fn();
+    await render(<BookingDetailView {...props(unpaid(), { paymentConfirming: { phase: 'not_confirmed', onRetry } })} />);
+    expect(screen.getByText('Payment not confirmed yet. Check again in a minute.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+});

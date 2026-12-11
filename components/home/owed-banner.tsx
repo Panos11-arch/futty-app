@@ -3,9 +3,14 @@
 // nothing: Home is never blocked by it. Checks again on return, e.g. from
 // "Pay what I owe". Moved from app/(tabs)/index.tsx in S3; R2 restyled it
 // (Futty Redesign 2, 04 Home), the words and the amount are unchanged.
+// Phone test, 11 December: a share Stripe already has (its webhook on its
+// way; lib/payment-in-flight) is never offered as owed. With nothing else
+// owed, the card says the payment is being confirmed, with no Pay, and asks
+// the server again until the share leaves my_owed.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
+import { PaymentConfirming } from '@/components/booking/payment-confirming';
 import { useReloadOn } from '@/components/home/refresh';
 import { TintCircle } from '@/components/home/tint-circle';
 import { Button } from '@/components/ui/button';
@@ -13,8 +18,17 @@ import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
+import { usePaymentConfirmation, useSharesInFlight } from '@/lib/payment-in-flight';
 import { makeStyles } from '@/lib/theme';
-import { debtBlockMessage, type Owed, owedBannerMessage, owedToName, useOwed, useReloadOnReturn } from '@/lib/use-owed';
+import {
+  debtBlockMessage,
+  type Owed,
+  owedBannerMessage,
+  owedToName,
+  splitInFlight,
+  useOwed,
+  useReloadOnReturn,
+} from '@/lib/use-owed';
 
 const openPayOwed = () => router.push('/account/payments/owed');
 
@@ -35,11 +49,25 @@ export function OwedBanner({ refreshSignal }: { refreshSignal: number }) {
   const owed = useOwed();
   useReloadOnReturn(owed.reload);
   useReloadOn(refreshSignal, owed.reload);
+  const sharesInFlight = useSharesInFlight();
+  const split = owed.state.status === 'ready' ? splitInFlight(owed.state.data, sharesInFlight) : null;
+  const confirmation = usePaymentConfirmation((split?.inFlight.length ?? 0) > 0, owed.refresh);
 
-  if (owed.state.status !== 'ready') return null;
-  const message = owedBannerMessage(owed.state.data);
-  if (!message) return null;
-  const title = owedBannerTitle(owed.state.data);
+  if (!split) return null;
+  const message = owedBannerMessage(split.owed);
+  if (!message) {
+    const first = split.inFlight[0];
+    if (!first) return null;
+    return (
+      <Card testID="owed-banner-confirming" style={styles.card}>
+        <View style={styles.text}>
+          <Text variant="headline">{first.venue_name}</Text>
+          <PaymentConfirming phase={confirmation.phase} onRetry={confirmation.retry} />
+        </View>
+      </Card>
+    );
+  }
+  const title = owedBannerTitle(split.owed);
 
   return (
     <Card testID="owed-banner" style={styles.card}>

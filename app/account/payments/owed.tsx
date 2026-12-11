@@ -4,7 +4,8 @@ import { useCallback, useMemo } from 'react';
 
 import { OwedView } from '@/components/booking/owed-view';
 import type { PaymentSheet } from '@/lib/booking-checkout';
-import { useCredit, useOwed, usePayOwed, type OwedItem } from '@/lib/use-owed';
+import { usePaymentConfirmation, useSharesInFlight } from '@/lib/payment-in-flight';
+import { splitInFlight, useCredit, useOwed, usePayOwed, type OwedItem } from '@/lib/use-owed';
 import { haptic } from '@/lib/haptics';
 import { useTranslation } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
@@ -27,6 +28,12 @@ export default function OwedScreen() {
     [],
   );
   const { pay, payingKey, message } = usePayOwed({ sheet, openPayShare, reload: owed.reload });
+  // Phone test, 11 December: a share Stripe already has stays listed until
+  // its webhook lands. Its row shows it being confirmed, and my_owed is read
+  // again until the share leaves the list (lib/payment-in-flight).
+  const sharesInFlight = useSharesInFlight();
+  const waiting = owed.state.status === 'ready' && splitInFlight(owed.state.data, sharesInFlight).inFlight.length > 0;
+  const confirmation = usePaymentConfirmation(waiting, owed.refresh);
 
   async function onPay(item: OwedItem) {
     const result = await pay(item);
@@ -56,6 +63,7 @@ export default function OwedScreen() {
         onPay={onPay}
         payingKey={payingKey}
         message={message}
+        inFlight={waiting ? { shareIds: sharesInFlight, phase: confirmation.phase, onRetry: confirmation.retry } : null}
       />
     </>
   );

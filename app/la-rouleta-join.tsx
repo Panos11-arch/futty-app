@@ -24,6 +24,7 @@ import {
   joinRole,
   type Joined,
 } from '@/lib/la-rouleta-join';
+import { isAlreadyPaid } from '@/lib/payment-in-flight';
 import { useMyTeams } from '@/lib/use-my-teams';
 import { useRules } from '@/lib/use-rules';
 
@@ -75,12 +76,20 @@ export default function LaRouletaJoinScreen() {
       init: (p) => initPaymentSheet(p),
       present: () => presentPaymentSheet(),
     });
+    // Stripe already has it (its webhook hasn't landed): on to the booking,
+    // which shows the payment being confirmed (lib/payment-in-flight).
+    if (isAlreadyPaid(outcome)) {
+      afterPayment(mine.booking_id, router);
+      return null;
+    }
     if (outcome.status === 'error') {
       haptic.error();
       return { message: outcome.message, code: outcome.code };
     }
     if (outcome.status === 'cancelled') return null;
     haptic.success();
+    // payShare remembered the share as in flight: the booking shows
+    // "Confirming your payment…" until Stripe's webhook lands, not Pay.
     afterPayment(mine.booking_id, router);
     return null;
   }

@@ -25,11 +25,13 @@ import {
   Text,
 } from '@/components/ui';
 import { PayErrorLine } from '@/components/booking/pay-error-line';
+import { PaymentConfirming as ConfirmingLine } from '@/components/booking/payment-confirming';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { makeStyles } from '@/lib/theme';
 import type { PayOptions } from '@/lib/booking-checkout';
+import type { PaymentConfirming } from '@/lib/payment-in-flight';
 import { showNonRefundable, slotLabel, useNow, type LoadState, type PayShareData } from '@/lib/booking-search';
 
 export type PayShareViewProps = {
@@ -42,6 +44,9 @@ export type PayShareViewProps = {
   onPayOwed?: () => void;
   /** S20A (b): "Pay by HH:MM or your spot is released." while an invited card player's spot waits. */
   payByLine?: string | null;
+  /** Stripe's sheet succeeded but the server still says pending (its
+   *  webhook is on its way): one processing line in place of Pay. */
+  confirming?: PaymentConfirming | null;
   /** For tests; the screen uses the clock. */
   now?: Date;
 };
@@ -84,6 +89,7 @@ function PayShareReady({
   error,
   onPayOwed,
   payByLine = null,
+  confirming = null,
   now: nowOverride,
 }: Omit<PayShareViewProps, 'data' | 'onRetry'> & { data: PayShareData }) {
   const styles = useStyles();
@@ -97,6 +103,9 @@ function PayShareReady({
   const { detail, blocked, cancellation } = data;
   const { booking, venue, me } = detail;
   const pending = me?.status === 'pending';
+  // Paid at Stripe, not confirmed by the webhook yet: nothing to pay here.
+  const inFlight = pending && confirming !== null;
+  const payable = pending && !inFlight;
   // The demo venue (spec 13 "Demo venue"): Pay at venue only, nothing by card.
   const demo = data.demo === true;
   const demoCashCents = me?.cash?.cash_cents ?? me?.cash_cents ?? 0;
@@ -105,12 +114,12 @@ function PayShareReady({
   const alreadyCash = me?.payment_method === 'cash';
   // Cash only when booking_detail says so, with its amounts (spec 13, "Cash
   // at the venue"); never for a player who owes money.
-  const cashOption = pending && !alreadyCash && !blocked && detail.cash_allowed ? (me?.cash ?? null) : null;
+  const cashOption = payable && !alreadyCash && !blocked && detail.cash_allowed ? (me?.cash ?? null) : null;
   const cashOn = cash && cashOption !== null;
   const cardNow = cashOn ? cashOption.card_cents : (me?.amount_cents ?? 0);
-  const nonRefundable = pending && !demo && showNonRefundable(booking, now);
+  const nonRefundable = payable && !demo && showNonRefundable(booking, now);
   // my_owed says the player owes money: they can't pay into a booking (spec 13, "Debt").
-  const canPay = pending && !blocked && (!nonRefundable || accepted) && !paying;
+  const canPay = payable && !blocked && (!nonRefundable || accepted) && !paying;
 
   return (
     <View style={styles.screen}>
@@ -134,8 +143,8 @@ function PayShareReady({
         {!me ? <Text variant="body">{t('payments.share.noSpot')}</Text> : null}
         {me && !pending ? <Text variant="headline">{SETTLED[me.status] ? t(SETTLED[me.status]) : t('payments.share.nothingToPay')}</Text> : null}
 
-        {me && pending && blocked ? <Banner tone="danger" message={debtLine()} action={payOwedAction(onPayOwed)} /> : null}
-        {me && pending && payByLine ? <Banner tone="warning" message={payByLine} /> : null}
+        {me && payable && blocked ? <Banner tone="danger" message={debtLine()} action={payOwedAction(onPayOwed)} /> : null}
+        {me && payable && payByLine ? <Banner tone="warning" message={payByLine} /> : null}
 
         {me && pending && demo ? (
           <View style={styles.section}>
@@ -197,7 +206,12 @@ function PayShareReady({
             <PayErrorLine testID="pay-share-error" message={error} />
           </View>
         ) : null}
-        {me && pending ? (
+        {me && inFlight && confirming ? (
+          <View style={styles.confirming}>
+            <ConfirmingLine {...confirming} />
+          </View>
+        ) : null}
+        {me && payable ? (
           <StickyActionBar
             totalCents={demo ? undefined : cardNow}
             totalLabel={alreadyCash || cashOn ? t('payments.checkout.byCardNow') : t('ui.total')}
@@ -224,4 +238,5 @@ const useStyles = makeStyles(({ colors }) => ({
   content: { padding: space.lg, gap: space.xl, paddingBottom: space.xxl },
   section: { gap: space.md },
   errorLine: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  confirming: { padding: space.lg, paddingBottom: space.xxl },
 }));

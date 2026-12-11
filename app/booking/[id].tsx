@@ -54,6 +54,7 @@ import { haptic } from '@/lib/haptics';
 import { shareBookingWithLink } from '@/lib/invite-links';
 import { t } from '@/lib/i18n';
 import { useBookingLaRouletaConfirmed } from '@/lib/match/use-match-la-rouleta';
+import { settleShareInFlight, usePaymentConfirmation, useSharesInFlight } from '@/lib/payment-in-flight';
 
 // S22 (b): players in the booking open in one profile sheet.
 export default function BookingDetailScreen() {
@@ -72,7 +73,7 @@ function BookingDetail() {
   // N2: request=1 comes from the 6-hour warning's request_venue_player action.
   const { id = '', request: requestParam } = useLocalSearchParams<{ id: string; request?: string }>();
   const load = useCallback(() => fetchBookingDetail(id), [id]);
-  const { state, reload } = useLoad(id || null, load);
+  const { state, reload, refresh } = useLoad(id || null, load);
   const inviteMany = useInviteMany(id);
   // P4b: a confirmed La Rouleta opens its games and table.
   const rouletaConfirmed = useBookingLaRouletaConfirmed(id || null);
@@ -81,6 +82,15 @@ function BookingDetail() {
   const [inCalendar, setInCalendar] = useState(() => (id ? isBookingInCalendar(id) : false));
   const [choosingMaps, setChoosingMaps] = useState(false);
   const detail = state.status === 'ready' ? state.data : null;
+  // Phone test, 11 December: paid at Stripe, the webhook on its way. While
+  // the server still says pending, "Confirming your payment…" in place of
+  // Pay, asking again until it says held or paid (lib/payment-in-flight).
+  const myShareId = detail?.me?.share_id ?? null;
+  const myShareStatus = detail?.me?.status ?? null;
+  const inFlight = useSharesInFlight();
+  const waiting = myShareId !== null && myShareStatus === 'pending' && inFlight.has(myShareId);
+  const confirmation = usePaymentConfirmation(waiting, refresh);
+  useEffect(() => settleShareInFlight(myShareId, myShareStatus), [myShareId, myShareStatus]);
 
   // QA 24 November (T4): once cancelled, what happened to the caller's money,
   // from the server.
@@ -273,6 +283,7 @@ function BookingDetail() {
         inCalendar={inCalendar}
         onDirections={directions}
         onPayShare={() => router.push({ pathname: '/booking-payment', params: { bookingId: id } })}
+        paymentConfirming={waiting ? { phase: confirmation.phase, onRetry: confirmation.retry } : null}
         notice={notice}
         cancelledMoney={detail ? describeOutcome(outcome, detail.venue.name) : undefined}
         onGipedoPullOut={() => gipedoAction(() => pullOutOfGipedo(id))}

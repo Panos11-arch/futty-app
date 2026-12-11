@@ -28,6 +28,7 @@ import { InviteUsername } from '@/components/booking/invite-username';
 import { YourPaymentsRow } from '@/components/booking/booking-payments-view';
 import { suggestionScrollProps, useSuggestionScroll } from '@/components/booking/suggestion-scroll';
 import { NoOpponentPanel } from '@/components/booking/no-opponent-panel';
+import { PaymentConfirming } from '@/components/booking/payment-confirming';
 import { RequestPlayerSheet } from '@/components/booking/request-player-sheet';
 import { TeamNameLink } from '@/components/match/name-links';
 import { SwitchFormat } from '@/components/booking/switch-format';
@@ -62,6 +63,7 @@ import { playerRequestOpen, type PlayerRequestState } from '@/lib/booking-player
 import { slotLabel, useNow, type LoadState, type RosterEntry } from '@/lib/booking-search';
 import type { SwitchChoices } from '@/lib/booking-switch';
 import { formatEuros } from '@/lib/money/format';
+import type { PaymentConfirming as PaymentConfirmingState } from '@/lib/payment-in-flight';
 import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
 
 export type { ConfirmResult, DetailCancelScope, QuoteResult };
@@ -88,6 +90,10 @@ export type BookingDetailViewProps = {
   inCalendar: boolean;
   onDirections: () => void;
   onPayShare: () => void;
+  /** Stripe's sheet succeeded for the caller's share but the server still
+   *  says pending (the webhook is on its way): one processing line in
+   *  place of Pay (lib/payment-in-flight). */
+  paymentConfirming?: PaymentConfirmingState | null;
   /** A message from the screen (calendar, cancellation done). */
   notice: string | null;
   /** A cancelled booking: what happened to the caller's money, in words,
@@ -194,6 +200,7 @@ function BookingDetailReady({
   inCalendar,
   onDirections,
   onPayShare,
+  paymentConfirming = null,
   notice,
   cancelledMoney,
   squadNeed,
@@ -522,7 +529,11 @@ function BookingDetailReady({
           <NoOpponentPanel testID="booking-detail-no-opponent" info={v2.no_opponent} onPayWhole={onPayWhole} onCancelFree={onCancelFree} />
         ) : null}
 
-        {pending ? <Button label={payLabel} onPress={onPayShare} size="lg" fullWidth /> : null}
+        {pending && paymentConfirming ? (
+          <PaymentConfirming {...paymentConfirming} />
+        ) : pending ? (
+          <Button label={payLabel} onPress={onPayShare} size="lg" fullWidth />
+        ) : null}
 
         {offers.map((offer) => (
           <View key={offer.id} testID={`venue-offer-${offer.id}`} style={styles.section}>

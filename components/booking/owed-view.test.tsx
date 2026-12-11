@@ -195,3 +195,58 @@ describe('credit', () => {
     expect(screen.getByText('No credit right now.')).toBeTruthy();
   });
 });
+
+// Phone test, 11 December: the €12.00 share Stripe had just taken was still
+// listed with Pay under "Payments to finish" until the webhook landed.
+describe('Pay what I owe: a payment in flight', () => {
+  const due = {
+    kind: 'payment_due' as const,
+    booking_id: 'b9',
+    share_id: 's9',
+    venue_name: 'Ayia Napa Arena',
+    booking_day: '2026-12-13',
+    start_time: '19:00:00',
+    amount_cents: 1200,
+  };
+  const withDue: Owed = { blocked: false, debt_cents: 0, debts: [], payments: [due] };
+  const key = 'payment_due:b9:s9';
+
+  it('offers Pay while nothing is in flight', async () => {
+    await render(<OwedView {...props({ owed: { status: 'ready', data: withDue } })} />);
+    expect(within(screen.getByTestId(`payment-${key}`)).getByRole('button', { name: 'Pay €12.00' })).toBeTruthy();
+  });
+
+  it('the share’s row: one processing line and no Pay button', async () => {
+    await render(
+      <OwedView
+        {...props({
+          owed: { status: 'ready', data: withDue },
+          inFlight: { shareIds: new Set(['s9']), phase: 'confirming', onRetry: jest.fn() },
+        })}
+      />,
+    );
+    const row = within(screen.getByTestId(`payment-${key}`));
+    expect(row.getByText('Confirming your payment…')).toBeTruthy();
+    expect(row.queryByText('Your share isn’t paid yet.')).toBeNull();
+    expect(row.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
+  });
+
+  it('not confirmed yet: Try again on the row, still no Pay', async () => {
+    const onRetry = jest.fn();
+    await render(
+      <OwedView
+        {...props({ owed: { status: 'ready', data: withDue }, inFlight: { shareIds: new Set(['s9']), phase: 'not_confirmed', onRetry } })}
+      />,
+    );
+    const row = within(screen.getByTestId(`payment-${key}`));
+    expect(row.getByText('Payment not confirmed yet. Check again in a minute.')).toBeTruthy();
+    expect(row.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
+    await fireEvent.press(row.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it('other rows keep their own action', async () => {
+    await render(<OwedView {...props({ inFlight: { shareIds: new Set(['s9']), phase: 'confirming', onRetry: jest.fn() } })} />);
+    expect(screen.getByRole('button', { name: 'Update card' })).toBeTruthy();
+  });
+});

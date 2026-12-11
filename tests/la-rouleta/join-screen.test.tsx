@@ -297,6 +297,18 @@ describe('the La Rouleta join page', () => {
     expect(screen.getByText('Your card was declined.')).toBeTruthy();
   });
 
+  // Phone test, 11 December: Stripe already had the card, the webhook hadn't
+  // landed. Not an error: on to the booking, which shows it being confirmed.
+  it('already_paid: no red line, the booking opens', async () => {
+    mockPayShare.mockResolvedValue({ status: 'error', message: 'Your payment has already gone through.', code: 'already_paid' });
+    await open();
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('la-rouleta-join-team'));
+    });
+    expect(screen.queryByText('Your payment has already gone through.')).toBeNull();
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } });
+  });
+
   it('an error: the line and Try again', async () => {
     mockFetch.mockRejectedValueOnce(new Error('Something went wrong. Try again.'));
     await render(<LaRouletaJoinScreen />);

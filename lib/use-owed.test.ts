@@ -10,6 +10,7 @@ import {
   describeOwedError,
   expiryLabel,
   holdLabel,
+  isPaymentInFlight,
   owedAction,
   owedBannerMessage,
   owedItemKey,
@@ -23,6 +24,7 @@ import {
   paymentAmountCents,
   paymentRowSentence,
   paymentSentence,
+  splitInFlight,
   updateGuaranteeCard,
   useCredit,
   useDebtBlock,
@@ -585,5 +587,34 @@ describe('useReloadOnReturn', () => {
       mockFocus.current!();
     });
     expect(reload).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Phone test, 11 December: a share Stripe already has, its webhook on its way.
+describe('payments in flight', () => {
+  const due = (shareId: string | null, kind: OwedPayment['kind'] = 'payment_due'): OwedPayment => ({
+    kind,
+    booking_id: 'b1',
+    share_id: shareId,
+    venue_name: 'Ayia Napa Arena',
+    booking_day: '2026-12-13',
+    start_time: '19:00:00',
+    amount_cents: 1200,
+  });
+  const flying = new Set(['s1']);
+
+  it('only a share not paid yet that the app saw paid at Stripe', () => {
+    expect(isPaymentInFlight(due('s1'), flying)).toBe(true);
+    expect(isPaymentInFlight(due('s2'), flying)).toBe(false);
+    expect(isPaymentInFlight(due(null), flying)).toBe(false);
+    expect(isPaymentInFlight(due('s1', 'cash_unpaid'), flying)).toBe(false);
+  });
+
+  it('splits them from the rest, amounts untouched', () => {
+    const owed: Owed = { blocked: false, debt_cents: 0, debts: [], payments: [due('s1'), due('s2')] };
+    const split = splitInFlight(owed, flying);
+    expect(split.inFlight).toEqual([due('s1')]);
+    expect(split.owed.payments).toEqual([due('s2')]);
+    expect(splitInFlight(owed, new Set()).owed).toBe(owed);
   });
 });

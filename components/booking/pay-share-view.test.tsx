@@ -255,3 +255,34 @@ describe('PayShareView: "If you pay now" (7 December policy)', () => {
     expect(screen.queryByText('If you pay now')).toBeNull();
   });
 });
+
+// Phone test, 11 December: Stripe's sheet said Done but the webhook hadn't
+// landed, so the share was still pending and Pay showed again.
+describe('PayShareView: a payment in flight', () => {
+  const confirming = (phase: 'confirming' | 'not_confirmed', onRetry = jest.fn()) => ({ phase, onRetry });
+
+  it('one processing line and no Pay button', async () => {
+    await render(
+      <PayShareView {...props({}, { confirming: confirming('confirming'), payByLine: 'Pay by 19:15 or your spot is released.' })} />,
+    );
+    expect(screen.getByText('Confirming your payment…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Pay/ })).toBeNull();
+    expect(screen.queryByText(/or your spot is released/)).toBeNull();
+  });
+
+  it('not confirmed yet: the order screen’s line, Try again, still no Pay', async () => {
+    const onRetry = jest.fn();
+    await render(<PayShareView {...props({}, { confirming: confirming('not_confirmed', onRetry) })} />);
+    expect(screen.getByText('Payment not confirmed yet. Check again in a minute.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Pay/ })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it('a share the server already shows as held: its normal words, no processing line', async () => {
+    await render(
+      <PayShareView {...props({ detail: detailFixture({ me: { status: 'authorized' } }) }, { confirming: confirming('confirming') })} />,
+    );
+    expect(screen.queryByText('Confirming your payment…')).toBeNull();
+  });
+});
