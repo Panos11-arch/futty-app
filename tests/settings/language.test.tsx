@@ -168,7 +168,7 @@ describe.each(['el', 'en'] as const)('%s: at every size, light and dark', (langu
     expectNotCut(rowLabel);
     expectNotCut(value);
     expectNoSidewaysScroll();
-    // Under the label from 120% (components/games/use-text-scale.ts), before the chevron at 100%.
+    // Under the label from 120% (lib/use-text-scale.ts), before the chevron at 100%.
     const valueNode = byId('settings-language-value');
     expect(valueNode.parent === screen.getByText(rowLabel).parent).toBe(label !== '100%');
 

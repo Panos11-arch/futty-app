@@ -16,8 +16,7 @@ import { normalizeFlagCode } from '@/lib/flags';
 import { type Clue, clueText } from '@/lib/games';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
-
-import { useTextScale } from './use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 
 const CIRCLE = controlSize.circle.md;
 

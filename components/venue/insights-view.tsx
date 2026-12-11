@@ -13,7 +13,7 @@ import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, Switch, View } from 'react-native';
 
 import { Banner, Button, SegmentedControl, SkeletonBlock, StatusPill, Text } from '@/components/ui';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { FactPill, FactRow, SectionCard } from '@/components/venue/venue-parts';
 import { radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';

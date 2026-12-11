@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AuthField } from '@/components/auth-form';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space, tabular } from '@/constants/futty-theme';

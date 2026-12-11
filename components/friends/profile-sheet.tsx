@@ -29,7 +29,7 @@ import { Pressable, View } from 'react-native';
 
 import { FollowToggle } from '@/components/community/follow-toggle';
 import { FriendActions } from '@/components/friends/friend-actions';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { HERO_AVATAR, ProfileHero } from '@/components/friends/profile-hero';
 import { ReportSheet } from '@/components/messages/report-sheet';
 import { CardSheetFrame } from '@/components/navigation/card-sheet-frame';

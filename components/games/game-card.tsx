@@ -18,9 +18,9 @@ import { radius, space } from '@/constants/futty-theme';
 import { gameButton, gameSubtitle, gameTitle, type GameSummary } from '@/lib/games';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { markSize, useTextScale } from '@/lib/use-text-scale';
 
 import { LivesDots } from './lives-dots';
-import { markSize, useTextScale } from './use-text-scale';
 
 /** The mark on each game's tile. */
 const MARKS: Record<string, string> = { guess_player: '?', career_path: 'CP', grid: '#', quiz: 'Q' };

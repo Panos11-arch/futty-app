@@ -16,7 +16,8 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, View } from 'react-native';
 
-import { FEATURE_LOOK, TintCircle, type Feature } from '@/components/home/tint-circle';
+import { TintCircle } from '@/components/home/tint-circle';
+import { FEATURE_LOOK, type Feature } from '@/components/ui/feature-colours';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import type { IconSymbolName } from '@/components/ui/icon-mapping';
 import { IconSymbol } from '@/components/ui/icon-symbol';

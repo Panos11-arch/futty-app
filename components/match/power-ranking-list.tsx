@@ -16,7 +16,7 @@ import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormBadge } from '@/components/ui/form-badge';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { StatusPill, type StatusTone } from '@/components/ui/status-pill';

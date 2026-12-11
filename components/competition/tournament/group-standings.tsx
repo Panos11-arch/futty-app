@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { KitTeamLink } from '@/components/competition/tournament/kit-team-link';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';

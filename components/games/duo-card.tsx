@@ -12,8 +12,7 @@ import { GRID_DUO_ROUTE } from '@/lib/games';
 import type { DuoMode } from '@/lib/games-duo';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
-
-import { markSize, useTextScale } from './use-text-scale';
+import { markSize, useTextScale } from '@/lib/use-text-scale';
 
 const TILE = space.xxl + space.lg;
 

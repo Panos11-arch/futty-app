@@ -21,7 +21,7 @@ import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { Avatar, Button, Sheet, Text } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
 import { dateKeyToDate, dayLabel } from '@/lib/days';

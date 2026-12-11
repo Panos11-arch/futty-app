@@ -7,7 +7,7 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { TintCircle } from '@/components/home/tint-circle';
 import { WhenPill } from '@/components/home/when-pill';
 import { Button } from '@/components/ui/button';

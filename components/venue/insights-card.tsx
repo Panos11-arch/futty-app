@@ -6,7 +6,7 @@
 import { View } from 'react-native';
 
 import { Banner, Button, SkeletonText, StatusPill, Text } from '@/components/ui';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { SectionCard } from '@/components/venue/venue-parts';
 import { radius, space } from '@/constants/futty-theme';
 import { useLoad } from '@/lib/booking-search';

@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { TeamLink } from '@/components/competition/team-link';
 import { WaitingPool } from '@/components/match/league-sections';
 import { Banner } from '@/components/ui/banner';

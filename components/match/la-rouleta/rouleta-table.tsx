@@ -8,7 +8,7 @@
 // cutting names.
 import { ScrollView, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { Card } from '@/components/ui/card';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { Text } from '@/components/ui/text';

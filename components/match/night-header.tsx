@@ -5,7 +5,7 @@
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { markSize, useTextScale } from '@/components/games/use-text-scale';
+import { markSize, useTextScale } from '@/lib/use-text-scale';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SegmentedControl } from '@/components/ui/segmented-control';

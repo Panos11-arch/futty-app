@@ -9,7 +9,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { EfekHeader } from '@/components/match/efek-header';
 import { EfekRow, EndPill } from '@/components/match/efek-row';
 import { Avatar } from '@/components/ui/avatar';

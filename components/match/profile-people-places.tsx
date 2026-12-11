@@ -9,7 +9,8 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { TintCircle, type Feature } from '@/components/home/tint-circle';
+import { TintCircle } from '@/components/home/tint-circle';
+import type { Feature } from '@/components/ui/feature-colours';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { space } from '@/constants/futty-theme';

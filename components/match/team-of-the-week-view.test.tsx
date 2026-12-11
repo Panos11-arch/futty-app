@@ -130,6 +130,8 @@ describe('TeamOfTheWeekView', () => {
     mockWeeks = { status: 'ready', weeks: [], reload: jest.fn() };
     await view({ onSeePowerRanking: onSee });
     expect(screen.getByText('No team yet')).toBeTruthy();
+    // Team of the Week's colour: the icon on its Soft circle.
+    expect(flatStyle(screen.getByTestId('empty-state-icon')).backgroundColor).toBe(lightPalette.featureTeamOfWeekSoft);
     await fireEvent.press(screen.getByText('See Power ranking'));
     expect(onSee).toHaveBeenCalled();
   });

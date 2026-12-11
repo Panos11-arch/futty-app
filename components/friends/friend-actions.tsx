@@ -11,7 +11,7 @@ import type { Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { Button, Text } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
 import {

@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Children } from 'react';
 import { Pressable, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { UnreadBadge, unreadLabel } from '@/components/messages/unread-badge';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';

@@ -8,7 +8,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { FEATURE_LOOK } from '@/components/home/tint-circle';
+import { FEATURE_LOOK } from '@/components/ui/feature-colours';
 import { QUICK_ACTIONS, QUICK_TILE_PADDING, QuickActions, quickLayout, type QuickLayout } from '@/components/home/quick-actions';
 import { flatStyle } from '@/components/ui/test-utils';
 import { paletteFor, type as typeScale } from '@/constants/futty-theme';
