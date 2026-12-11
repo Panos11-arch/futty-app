@@ -42,6 +42,10 @@ export const SPEC_RULES: AppRules = {
   league_11aside_open: false,
   // P4a: cards held 7 days before kickoff (20261209120000_pay_la_rouleta.sql).
   rouleta_hold_lead_days: 7,
+  // Terms (Panos, 11 December): sign-ups close 24 hours before kickoff, the
+  // warning 30 minutes before that (20261209120000_pay_la_rouleta.sql).
+  rouleta_signup_close_hours: 24,
+  rouleta_warning_minutes: 30,
 };
 
 /** Every rule changed, to check text follows the rules with no code change. */
@@ -70,6 +74,9 @@ export const CHANGED_RULES: AppRules = {
   premium_plus_price_label: '€7.49',
   saved_searches_max: 3,
   rouleta_hold_lead_days: 3,
+  rouleta_signup_close_hours: 48,
+  rouleta_warning_minutes: 60,
+  guarantee_retry_hours: 4,
 };
 
 /** Prime the rules for a test; returns the rules primed. */

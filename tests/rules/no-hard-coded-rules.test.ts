@@ -95,6 +95,16 @@ const ALLOWED: { file: string; text: string; why: string }[] = [
     why: "The Premium grace for leagues and tournaments (Panos, 7 December; docs/specs/match-record.md 1q, public.premium_eligible), not a spec 13 app_rules rule. A change to the grace needs this line, lib/terms-el.ts and the site's terms changed too.",
   },
   {
+    file: 'lib/terms.ts',
+    text: 'Premium that ended less than 7 days before still counts',
+    why: "The same Premium grace, for the awards (Panos, 11 December; docs/specs/match-record.md 1n item 5, premium_eligible in 20261211150100_match_awards_premium.sql), not a spec 13 app_rules rule. A change to the grace needs this line, lib/terms-el.ts and the site's terms changed too.",
+  },
+  {
+    file: 'lib/terms.ts',
+    text: 'until 2 hours after the match ends and never past midnight',
+    why: "When an \"after the match\" menu order closes (Panos, 9 December; venue_order_window_open in 20261209140500_pay_menu_orders.sql, as post-match offers), written into that function, not an app_rules rule (Panos, 11 December: say it in the terms). A change to it needs this line, lib/terms-el.ts and the site's terms changed too.",
+  },
+  {
     file: 'supabase/functions/_shared/notification-words.ts',
     text: 'Renew within 7 days to keep playing in {competitions}',
     why: "N4c-1a: the premium_ended push, generated from lib/i18n/en.json, word for word what profiles_premium_ended_notify writes. The same Premium grace as lib/terms.ts (public.premium_eligible), not a spec 13 app_rules rule; a change to the grace needs push.premium_ended.body in en.json and el.json changed too.",

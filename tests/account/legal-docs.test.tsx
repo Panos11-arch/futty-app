@@ -92,11 +92,60 @@ describe('Privacy policy screen', () => {
   it('is in Greek on a phone set to Greek, with the same sections', async () => {
     mockLanguage = 'el';
     await render(<PrivacyPolicyScreen />);
-    expect(screen.getByText('Τελευταία ενημέρωση: Νοέμβριος 2026')).toBeTruthy();
+    expect(screen.getByText('Τελευταία ενημέρωση: Δεκέμβριος 2026')).toBeTruthy();
     expect(headings()).toHaveLength(20); // as many sections as the English
     expect(headings()).toEqual(expect.arrayContaining(['Κάμερα', 'Στοιχεία αγώνων', 'Επικοινωνία', 'Ηλικία και νεαροί παίκτες', 'Μηνύματα και φίλοι', 'Futty AI']));
     expect(screen.queryByText('Camera')).toBeNull();
     expect(screen.getByText(CONTACT_EMAIL)).toBeTruthy();
+  });
+});
+
+describe('Privacy policy brought up to date (Panos, 11 December)', () => {
+  it('Premium has no team plan, and bookings, La Rouleta and menu orders are paid by card through Stripe', async () => {
+    await render(<PrivacyPolicyScreen />);
+    expect(screen.getByText('Last updated: December 2026')).toBeTruthy();
+    expect(screen.queryByText(/personal and team/)).toBeNull();
+    expect(
+      screen.getByText(
+        /^Futty Premium is bought through Apple's App Store\. Pitch bookings, La Rouleta and food and drink orders from a venue's menu are paid by card through Stripe\. In both cases/,
+      ),
+    ).toBeTruthy();
+    mockLanguage = 'el';
+    await render(<PrivacyPolicyScreen />);
+    expect(screen.queryByText(/προσωπικό και ομάδας/)).toBeNull();
+    expect(
+      screen.getByText(
+        /^Το Futty Premium αγοράζεται μέσω του App Store της Apple\. Οι κρατήσεις γηπέδων, τα La Rouleta και οι παραγγελίες φαγητού και ποτού από το μενού ενός γηπέδου πληρώνονται με κάρτα μέσω της Stripe\. Και στις δύο/,
+      ),
+    ).toBeTruthy();
+  });
+
+  it('venues see your orders there, awards lists show Premium, and the language is on your profile', async () => {
+    await render(<PrivacyPolicyScreen />);
+    expect(screen.getByText('your food and drink orders at that venue;')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Awards lists (the Golden Boot, and Player and Team of the tournament or season) are seen by everyone signed in, and show whether each player has Premium: a player without it is marked "No Premium".',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Language: your choice in Settings is kept on your phone only. The language the app uses is saved on your profile, so emails and notifications come in that language.',
+      ),
+    ).toBeTruthy();
+    mockLanguage = 'el';
+    await render(<PrivacyPolicyScreen />);
+    expect(screen.getByText('τις παραγγελίες φαγητού και ποτού σας σε αυτό το γήπεδο·')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Τις λίστες των βραβείων (Χρυσό παπούτσι, Αστέρι και Ομάδα του τουρνουά ή της σεζόν) τις βλέπουν όλοι οι συνδεδεμένοι χρήστες, και δείχνουν αν κάθε παίκτης έχει Premium: όποιος δεν έχει σημειώνεται «Χωρίς Premium».',
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Γλώσσα: η επιλογή σας στις Ρυθμίσεις κρατιέται μόνο στο κινητό σας. Η γλώσσα που χρησιμοποιεί η εφαρμογή αποθηκεύεται στο προφίλ σας, ώστε τα email και οι ειδοποιήσεις να έρχονται σε αυτή τη γλώσσα.',
+      ),
+    ).toBeTruthy();
   });
 });
 

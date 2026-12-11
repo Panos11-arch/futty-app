@@ -125,6 +125,7 @@ beforeEach(() => {
 describe('futty.app says what the app says', () => {
   it('privacy policy', async () => {
     await render(<PrivacyPolicyScreen />);
+    expect(appBlocks()).toContain('Last updated: December 2026');
     expect(siteBlocks('privacy')).toEqual(appBlocks());
   });
 
@@ -132,6 +133,9 @@ describe('futty.app says what the app says', () => {
     await render(<TermsOfUseScreen />);
     const blocks = appBlocks();
     expect(blocks).toContain('Futty adds a €0.45 service fee for each player, however you pay.');
+    // Brought up to date (Panos, 11 December): La Rouleta, orders, awards.
+    expect(blocks).toEqual(expect.arrayContaining(['La Rouleta', 'Food and drink orders', 'Awards']));
+    expect(blocks.some((b) => b.includes('Sign-ups close 24 hours before kickoff.'))).toBe(true);
     expect(siteBlocks('terms')).toEqual(blocks);
   });
 });
@@ -153,7 +157,7 @@ describe('futty.app/el says what the app says on a phone set to Greek', () => {
   it('privacy policy', async () => {
     await render(<PrivacyPolicyScreen />);
     const blocks = appBlocks();
-    expect(blocks).toContain('Τελευταία ενημέρωση: Νοέμβριος 2026');
+    expect(blocks).toContain('Τελευταία ενημέρωση: Δεκέμβριος 2026');
     expect(siteBlocks('el/privacy')).toEqual(blocks);
   });
 
@@ -161,6 +165,7 @@ describe('futty.app/el says what the app says on a phone set to Greek', () => {
     await render(<TermsOfUseScreen />);
     const blocks = appBlocks();
     expect(blocks).toContain('Το Futty προσθέτει χρέωση υπηρεσίας 0,45 € για κάθε παίκτη, με όποιον τρόπο κι αν πληρώσετε.'); // blocks turn the non-breaking space into a plain one
+    expect(blocks).toEqual(expect.arrayContaining(['La Rouleta', 'Παραγγελίες φαγητού και ποτού', 'Βραβεία']));
     expect(siteBlocks('el/terms')).toEqual(blocks);
   });
 });

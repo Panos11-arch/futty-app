@@ -61,6 +61,11 @@ export type AppRules = {
   /** P4a: how many days before kickoff a La Rouleta's saved cards are held
    *  (1 to 7; 20261209120000_pay_la_rouleta.sql). */
   rouleta_hold_lead_days: number;
+  /** Terms (Panos, 11 December): when a La Rouleta's sign-ups close (24
+   *  hours before kickoff) and when the players are warned before that, if
+   *  teams are missing (30 minutes; 20261209120000_pay_la_rouleta.sql). */
+  rouleta_signup_close_hours: number;
+  rouleta_warning_minutes: number;
 };
 
 const INTEGER_RULES = [
@@ -70,7 +75,7 @@ const INTEGER_RULES = [
   'capture_delay_minutes', 'payment_window_minutes', 'guarantee_hold_lead_hours', 'guarantee_retry_hours',
   'collection_delay_hours', 'credit_expiry_months', 'gipedo_max_days', 'gipedo_opponent_hours',
   'weather_rain_chance_pct', 'weather_wind_kmh', 'weather_heat_c', 'saved_searches_max',
-  'rouleta_hold_lead_days',
+  'rouleta_hold_lead_days', 'rouleta_signup_close_hours', 'rouleta_warning_minutes',
 ] as const satisfies readonly (keyof AppRules)[];
 
 const BOOLEAN_RULES = ['weather_heavy_rain', 'weather_thunderstorms', 'league_9aside_open', 'league_11aside_open'] as const satisfies readonly (keyof AppRules)[];

@@ -45,6 +45,7 @@ export function termsSections(r: AppRules): TermsSection[] {
   const usual = hoursText(r.refund_cutoff_default_hours);
   const fee = eurosText(r.cancel_fee_cents);
   const collection = hoursText(r.collection_delay_hours);
+  const free = minutesText(r.free_cancel_minutes);
 
   return [
     {
@@ -118,6 +119,24 @@ export function termsSections(r: AppRules): TermsSection[] {
         `Gipedo Pano can only be booked up to ${daysText(r.gipedo_max_days)} ahead. A team that pulls out up to the venue’s cutoff pays ${fee} per player from its hold; after it, it counts as the losing team.`,
       ],
     },
+    // Spec 13 "La Rouleta quick tournaments" (Panos, 7 to 11 December):
+    // pay_la_rouleta, pay_rouleta_no_switch and pay_rouleta_team_posts.
+    {
+      heading: 'La Rouleta',
+      bullets: [
+        'In a La Rouleta, 4 teams play on two pitches of the same format, side by side, over two hours. Each team plays the other three, then the top two play the final and the other two the third-place game. It can be public or private.',
+        `Each team pays a quarter of the venue’s price for both pitches for the two hours: half a pitch for each of its 4 games. The team’s amount is split equally between its players, any cents left over on the captain’s share. Every player is Premium, so they ${premiumOwnSpot(r)}.`,
+        'Only Premium players can book a La Rouleta or join one. Each team is a Futty team with a captain, and a player can be in only one team in a La Rouleta.',
+        'A captain whose team is short can post its missing places. Only Premium players can join from that post, up to the format’s number of players; they play for that team in this La Rouleta only and pay the same share as a teammate. Players beyond that number come only from the team’s own members.',
+        `A team counts once its captain has joined and saved a card. Sign-ups close ${hoursText(r.rouleta_signup_close_hours)} before kickoff. With 4 teams then, the La Rouleta is confirmed; with fewer, it is cancelled and everyone gets everything back, except ${fee} already kept from a player who cancelled their own spot earlier.`,
+        `${minutesText(r.rouleta_warning_minutes)} before sign-ups close, if teams are still missing, everyone signed up is told. A captain who then cancels the team gets everything back for the whole team.`,
+        `Joining saves your card; nothing is held yet. Your share (the team’s amount divided by the format’s number of players) is held on your card ${daysText(r.rouleta_hold_lead_days)} before kickoff, or straight away if that has passed. A card that refuses is tried again every ${hoursText(r.guarantee_retry_hours)}. If your card still can’t be held when sign-ups close, your spot is released, nothing is taken and your team still counts.`,
+        `At confirmation, the team’s amount is split between the players it has then, any cents left over on the captain’s share; that much is taken from each hold and the rest released. If a team has fewer players than the format, each player’s part above their hold is charged ${collection} after the match, as in “Booking and paying”. The captain’s card is held for the team’s amount ${hoursOrDays(r.guarantee_hold_lead_hours)} before kickoff and covers any spot left unpaid.`,
+        `You can cancel your own spot under the venue’s cancellation policy, as in “Cancelling”; your free time to cancel starts when you save your card. If ${fee} is due before your card is held, it is charged to your saved card; once your card is held, it is taken from the hold and the rest released. Until confirmation, only the captain can cancel the whole team.`,
+        'After confirmation, the team can no longer be cancelled. A player can still cancel their own spot: the split stays as it was, and a spot nobody fills is covered by the captain’s hold after the match. A player who fills a spot after confirmation pays the share of the player they replace.',
+        'A La Rouleta never switches format. Its results count for levels, rankings and stats.',
+      ],
+    },
     {
       heading: 'Checking in',
       bullets: [
@@ -149,6 +168,29 @@ export function termsSections(r: AppRules): TermsSection[] {
         'Rate and vote honestly. Don’t trade or arrange ratings or votes.',
       ],
     },
+    // match-record.md 1n item 5 and 1o item 10 (Panos, 11 December):
+    // match_awards_premium. The names are the app's (lib/i18n/en.json).
+    {
+      heading: 'Awards',
+      bullets: [
+        'Each tournament and season has a Player and a Team of the tournament or season, worked out by Futty from confirmed matches.',
+        'A tournament also has the Golden Boot, for the player who scored the most goals in it, shown once it has finished. Own goals and forfeits give no player a goal. If players are level, it goes to the one who played fewer matches in the tournament, then to the one with more assists; if they are still level, they share it.',
+        'Only Premium players can win an award (see “Premium”). A player without Premium still appears in the results and lists, marked “No Premium”, but can’t win: the award goes to the best player with Premium.',
+      ],
+    },
+    // Spec 13 "In-app orders from the venue's menu" (Panos, 7 and 9
+    // December): pay_menu_orders. Post-match offers stay for the counter codes.
+    {
+      heading: 'Food and drink orders',
+      bullets: [
+        'On the day of a booking at a venue, players with a spot in it can order from that venue’s menu in the app: for before kickoff, until kickoff, or for after the match, until 2 hours after the match ends and never past midnight (Cyprus time).',
+        'You pay by card in the app, at the venue’s own prices, plus one service fee that covers Stripe’s cost of taking the payment. Futty keeps nothing from it.',
+        `An order follows its booking’s cancellation rules: within ${free} of paying, and before the venue’s cutoff, you can cancel it and get everything back; after that, until the venue’s cutoff, ${fee} is kept and the rest goes back to your card; after the venue’s cutoff, nothing is given back.`,
+        'If the game is cancelled, or your spot in it is, your orders are refunded in full. If an order never reaches you, the venue can refund it in full, service fee included, to your card.',
+        'Alcohol may show on the menu but can’t be ordered in the app.',
+        'The venue sells the food and drink, receives your order and decides how it reaches the pitch. The menu, its prices and what’s served are the venue’s.',
+      ],
+    },
     {
       heading: 'Post-match offers',
       bullets: [
@@ -163,6 +205,9 @@ export function termsSections(r: AppRules): TermsSection[] {
         `Personal Premium costs ${r.premium_price_label} a month, as an auto-renewing subscription through the App Store, under Apple’s terms as well as these. Premium players can book up to ${daysText(r.window_premium_days)} ahead instead of ${daysText(r.window_standard_days)}, and ${premiumOwnSpot(r)}. Cancel it in your Apple account’s subscription settings; Premium lasts until the end of the period you paid for.`,
         // Premium to play (Panos, 7 December); Team Premium is dropped.
         'Every player in a league or tournament squad needs Premium, except in EFEK tournaments. If your Premium ends, you have 7 days to renew it before you can no longer play league and tournament games.',
+        // Panos, 11 December: La Rouleta, and the awards (match_awards_premium).
+        'Only Premium players can book or join a La Rouleta.',
+        'Only Premium players can be nominated for or win the awards in “Awards”, EFEK tournaments included. Premium is checked when the tournament or season finishes, or as of now while it is still running; either way, Premium that ended less than 7 days before still counts.',
       ],
     },
     {
