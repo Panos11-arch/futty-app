@@ -2,14 +2,27 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 
-import { flatStyle } from '@/components/ui/test-utils';
-import { QuickActions } from '@/components/home/quick-actions';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { QUICK_ACTIONS, QuickActions } from '@/components/home/quick-actions';
+import { darkPalette, lightPalette, radius } from '@/constants/futty-theme';
 
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(() => Promise.resolve()), ImpactFeedbackStyle: { Light: 'light' } }));
-jest.mock('@/components/ui/icon-symbol', () =>
-  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
-);
+// The icon as a plain view that keeps its name and colour.
+jest.mock('@/components/ui/icon-symbol', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    IconSymbol: ({ name, color }: { name: string; color: string }) => <View testID={`icon-${name}`} {...({ color } as object)} />,
+  };
+});
+
+/** Each action's feature tokens (spec 15 section 0.2.1). */
+const TILES = [
+  ['tab-book', 'calendar', 'featurePitches'],
+  ['home-action-find-match', 'soccerball', 'featureMatches'],
+  ['home-action-leagues', 'trophy.fill', 'featureLeagues'],
+  ['home-action-event', 'flag.fill', 'featureEvents'],
+] as const;
 
 describe('Home quick actions (image 01)', () => {
   beforeEach(() => jest.mocked(router.push).mockClear());
@@ -24,12 +37,35 @@ describe('Home quick actions (image 01)', () => {
     ]);
   });
 
-  it('62-point circles, hidden behind the button’s own name', async () => {
-    await render(<QuickActions />);
-    for (const circle of screen.getAllByTestId('quick-action-circle', { includeHiddenElements: true })) {
-      expect(flatStyle(circle)).toMatchObject({ width: 62, height: 62 });
+  it('Book is pitches, Find a match matches, Leagues leagues and Event events', () => {
+    expect(QUICK_ACTIONS.map((a) => [a.testID, a.feature])).toEqual([
+      ['tab-book', 'pitches'],
+      ['home-action-find-match', 'matches'],
+      ['home-action-leagues', 'leagues'],
+      ['home-action-event', 'events'],
+    ]);
+  });
+
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: each tile is its feature’s Soft, a hairline in its Line, the icon in its colour, the label in ink', async (appearance, palette) => {
+    await render(withTheme(<QuickActions />, { appearance }));
+    for (const [testID, icon, token] of TILES) {
+      const tile = screen.getByTestId(testID);
+      const style = flatStyle(tile);
+      expect(style.backgroundColor).toBe(palette[`${token}Soft`]);
+      expect(style.borderColor).toBe(palette[`${token}Line`]);
+      expect(style.borderWidth).toBeGreaterThan(0);
+      expect(style.borderRadius).toBe(radius.card);
+      expect(screen.getByTestId(`icon-${icon}`, { includeHiddenElements: true }).props.color).toBe(palette[token]);
+      const label = QUICK_ACTIONS.find((a) => a.testID === testID)!.label;
+      expect(flatStyle(screen.getByText(label)).color).toBe(palette.ink);
     }
-    expect(screen.getAllByTestId('quick-action-circle', { includeHiddenElements: true })).toHaveLength(4);
+    // Bright green is for the main action only: none on the tiles.
+    for (const [testID] of TILES) {
+      expect(JSON.stringify(flatStyle(screen.getByTestId(testID)))).not.toContain(palette.green);
+    }
   });
 
   it.each([

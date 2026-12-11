@@ -10,15 +10,17 @@
 // (la_rouleta_open_list) are mixed in by date, with their own card facts
 // (lib/events laRouletaCard) and the Type filter's "La Rouleta". A La Rouleta
 // card and its Join open the La Rouleta join page.
+//
+// 9A Futty Night (spec 15 section 0.2.1): a La Rouleta's icon is in the
+// events colour; a tournament's icon and its "Tournament" label are in the
+// leagues colour. The other facts stay grey and the cards stay neutral.
 import { router, Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 
 import { useTextScale } from '@/components/games/use-text-scale';
-
+import { FeaturePill, TintCircle } from '@/components/home/tint-circle';
 import { Button, Card, Chip, EmptyState, ListRow, Sheet, SkeletonBlock, StatusPill, Text } from '@/components/ui';
-import { ICON } from '@/components/ui/foundation';
-import { IconSymbol } from '@/components/ui/icon-symbol';
 import { controlSize, radius, space } from '@/constants/futty-theme';
 import { keepLastWords } from '@/lib/community-feed';
 import {
@@ -46,11 +48,12 @@ type Open = 'format' | 'day' | 'type' | null;
 
 const NO_FILTERS: EventFilters = { query: '', format: null, day: null, type: null };
 
+/** A La Rouleta's name is its type: a type pill would only repeat the heading. */
+const typeFact = (card: EventCard) => (card.type === card.name ? null : card.type);
+
 /** The card's facts, one per pill: the day and the time are two ("Sun 6 Dec | 10:00"). */
 export function eventFacts(card: EventCard): string[] {
-  // A La Rouleta's name is its type: the pill would only repeat the heading.
-  const type = card.type === card.name ? null : card.type;
-  return [...card.when.split(' | '), type, card.format, card.teams, card.place, card.price, card.deadline].filter(
+  return [...card.when.split(' | '), typeFact(card), card.format, card.teams, card.place, card.price, card.deadline].filter(
     (f): f is string => !!f && !!f.trim(),
   );
 }
@@ -179,23 +182,25 @@ export default function EventsScreen() {
               accessibilityLabel={[card.name, card.when, card.place, card.price].filter(Boolean).join(', ')}>
               <View style={styles.card}>
                 <View style={styles.head}>
-                  <View style={styles.icon}>
-                    {/* Green only ever on night. */}
-                    <IconSymbol
-                      name={item.kind === 'la_rouleta' ? 'soccerball' : 'trophy.fill'}
-                      size={ICON.small}
-                      color={colors.green}
-                    />
-                  </View>
+                  {item.kind === 'la_rouleta' ? (
+                    <TintCircle icon="soccerball" tone="events" />
+                  ) : (
+                    <TintCircle icon="trophy.fill" tone="leagues" />
+                  )}
                   <Text variant="headline" style={styles.flex}>
                     {keepLastWords(card.name)}
                   </Text>
                   {large ? null : join}
                 </View>
                 <View style={styles.facts}>
-                  {eventFacts(card).map((fact, i) => (
-                    <StatusPill key={`${i}-${fact}`} label={fact} size="sm" testID={`events-fact-${card.id}`} />
-                  ))}
+                  {eventFacts(card).map((fact, i) =>
+                    // A tournament's type is a leagues label (a La Rouleta has none).
+                    item.kind === 'tournament' && fact === typeFact(card) ? (
+                      <FeaturePill key={`${i}-${fact}`} label={fact} feature="leagues" testID={`events-fact-${card.id}`} />
+                    ) : (
+                      <StatusPill key={`${i}-${fact}`} label={fact} size="sm" testID={`events-fact-${card.id}`} />
+                    ),
+                  )}
                 </View>
                 {large && join ? (
                   <View testID={`events-below-${card.id}`} style={styles.below}>
@@ -278,8 +283,6 @@ export default function EventsScreen() {
   );
 }
 
-const ICON_CIRCLE = controlSize.circle.md;
-
 const useStyles = makeStyles(({ colors, type, hairline }) => ({
   screen: { flex: 1, backgroundColor: colors.canvas },
   top: { paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.md },
@@ -297,14 +300,6 @@ const useStyles = makeStyles(({ colors, type, hairline }) => ({
   list: { padding: space.lg, paddingTop: 0, gap: space.md, paddingBottom: space.xxl * 3 },
   card: { gap: space.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  icon: {
-    width: ICON_CIRCLE,
-    height: ICON_CIRCLE,
-    borderRadius: radius.pill,
-    backgroundColor: colors.night,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   below: { flexDirection: 'row', justifyContent: 'flex-end' },
   flex: { flex: 1 },

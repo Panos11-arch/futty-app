@@ -8,11 +8,15 @@
 // or nobody was eligible, says "No team this week" (Panos, 1 December).
 // Futty Redesign 2 (R4b): the week arrows are circles, what it counts is one
 // grey pill per fact, the pickers are pills and the chosen option is filled.
+// 9A Futty Night (spec 15 section 0.2.1): the facts are Team of the Week's
+// small labels, in its colour on its Soft; the pickers and the pitch stay as
+// they were.
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, View } from 'react-native';
 
 import { AdBanner } from '@/components/ads/ad-banner';
+import { FeaturePill } from '@/components/home/tint-circle';
 import { factsOf } from '@/components/match/competition-row';
 import { PlayerOfTheWeekCard } from '@/components/match/player-of-the-week-card';
 import { TotwPitch } from '@/components/match/totw-pitch';
@@ -23,7 +27,6 @@ import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconButton } from '@/components/ui/icon-button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Sheet } from '@/components/ui/sheet';
-import { StatusPill } from '@/components/ui/status-pill';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
@@ -233,7 +236,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
               {shown ? (
                 <View testID="totw-caption" style={styles.facts}>
                   {factsOf(scopeCaption(shown)).map((fact) => (
-                    <StatusPill key={fact} label={fact} size="sm" testID="totw-fact" />
+                    <FeaturePill key={fact} label={fact} feature="teamOfWeek" testID="totw-fact" />
                   ))}
                 </View>
               ) : null}
