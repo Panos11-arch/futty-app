@@ -8,6 +8,8 @@
 // it returns and never sends a time, a result or a life count.
 import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import { type Footballer, type Position, positionCode, positionName, yearsActive } from '@/lib/dream-teams';
+import { flagName, normalizeFlagCode } from '@/lib/flags';
+import { colourNamesText } from '@/lib/games-colours';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { dateFormat, tCount } from '@/lib/i18n/format';
@@ -42,7 +44,8 @@ export type Clue =
   | { kind: 'active'; value: { from: number | null; to: number | null } }
   | { kind: 'born'; value: number }
   | { kind: 'shirt'; value: string[] }
-  | { kind: 'nationality'; value: string }
+  /** The server's name, and (11 December) its flag code when it has one. */
+  | { kind: 'nationality'; value: string; code?: string | null }
   | { kind: 'initial'; value: string }
   /** Career path: one club of the career, in order, with its years (and,
    *  Futty Games v2, its badge: id, short name, colours). */
@@ -146,7 +149,17 @@ export const GAME_ROUTES: Record<string, GameRoute> = {
 
 const POSITION_IDS = new Set<string>(['GK', 'DEF', 'MID', 'FWD']);
 
-/** A clue's label and value. Flag colours are drawn, so their value is empty. */
+/** The nationality in the language shown now: the words files, then the
+ *  phone's Intl; without either (Hermes on Android has no
+ *  Intl.DisplayNames), the server's English name, never the bare code. */
+function nationalityText(name: string, code: string | null | undefined): string {
+  const known = normalizeFlagCode(code);
+  if (!known) return name;
+  const shown = flagName(known);
+  return shown === known ? name : shown;
+}
+
+/** A clue's label and value. Flag colours are named in words (their disc is drawn beside them). */
 export function clueText(clue: Clue): { label: string; value: string } {
   switch (clue.kind) {
     case 'position':
@@ -156,9 +169,9 @@ export function clueText(clue: Clue): { label: string; value: string } {
     case 'born':
       return { label: t('games.clues.born'), value: String(clue.value) };
     case 'shirt':
-      return { label: t('games.clues.shirt'), value: '' };
+      return { label: t('games.clues.shirt'), value: colourNamesText(clue.value) };
     case 'nationality':
-      return { label: t('games.clues.nationality'), value: clue.value };
+      return { label: t('games.clues.nationality'), value: nationalityText(clue.value, clue.code) };
     case 'initial':
       return { label: t('games.clues.initial'), value: clue.value };
     case 'club':
