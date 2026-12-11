@@ -153,16 +153,56 @@ export type AwardPlayer = CompetitionPlayer & {
   assists: number;
 };
 
+/** A row of an award's list: skipped players (no Premium at the finish) have eligible false. */
+export type AwardListPlayer = CompetitionPlayer & {
+  rank: number;
+  teamId: string | null;
+  teamName: string | null;
+  matches: number;
+  eligible: boolean;
+};
+
+export type GoldenBootPlayer = CompetitionPlayer & {
+  teamId: string | null;
+  teamName: string | null;
+  goals: number;
+  matches: number;
+  assists: number;
+};
+
+/**
+ * The Golden Boot (Panos, 11 December): the most goals in a finished
+ * tournament; ties to fewer matches, then more assists, then shared.
+ */
+export type GoldenBoot = {
+  winners: GoldenBootPlayer[];
+  list: (GoldenBootPlayer & { rank: number; eligible: boolean })[];
+  /** Profile ids skipped for Premium who would have won (or shared) it. */
+  wouldHaveWon: string[];
+};
+
 export type CompetitionAwards = {
   premiumOnly: boolean;
+  /**
+   * Premium is checked once the competition has finished (Panos, 11
+   * December). The keys below are optional: older servers don't send them.
+   */
+  finished?: boolean;
+  finishedAt?: string | null;
   matchdays: number[];
   player: (CompetitionPlayer & { teamId: string | null; teamName: string | null; rating: number; matches: number }) | null;
+  playerList?: (AwardListPlayer & { rating: number })[];
+  playerWouldHaveWon?: string[];
   team: {
     format: string;
     matchday: number | null;
     shape: { keepers: number; defenders: number; midfielders: number; strikers: number };
     players: AwardPlayer[];
   } | null;
+  /** Players who would have been in the team but had no Premium at the finish. */
+  teamSkipped?: (Omit<AwardPlayer, 'slot' | 'sort' | 'best'> & { eligible: false })[];
+  /** Tournaments only, once finished; null otherwise. */
+  goldenBoot?: GoldenBoot | null;
 };
 
 export type CompetitionPowerRow = {

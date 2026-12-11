@@ -18,7 +18,7 @@ import { keepLastWords } from '@/lib/community-feed';
 import { t, useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-export type CompetitionTab = 'overview' | 'matches' | 'standings' | 'player-stats' | 'knockout' | 'stats' | 'power';
+export type CompetitionTab = 'overview' | 'matches' | 'standings' | 'awards' | 'player-stats' | 'knockout' | 'stats' | 'power';
 
 export type CompetitionTabOption = { value: CompetitionTab; label: string; premium?: boolean };
 
@@ -26,6 +26,7 @@ const TAB_KEY: Record<CompetitionTab, string> = {
   overview: 'overview',
   matches: 'matches',
   standings: 'standings',
+  awards: 'awards',
   'player-stats': 'playerStats',
   knockout: 'knockout',
   stats: 'stats',
@@ -64,6 +65,23 @@ export const TOURNAMENT_TABS: CompetitionTabOption[] = [
   tabOption('power'),
 ];
 
+/** A finished tournament's tabs: Awards after Matches and Standings (Panos, 11 December). */
+export const FINISHED_TOURNAMENT_TABS: CompetitionTabOption[] = [
+  tabOption('overview'),
+  tabOption('matches'),
+  tabOption('standings'),
+  tabOption('awards'),
+  tabOption('player-stats', true),
+  tabOption('knockout'),
+  tabOption('stats'),
+  tabOption('power'),
+];
+
+/** The tabs a tournament shows: Awards only once it has finished. */
+export function tournamentTabs(finished: boolean): CompetitionTabOption[] {
+  return finished ? FINISHED_TOURNAMENT_TABS : TOURNAMENT_TABS;
+}
+
 export type CompetitionHeaderProps = {
   name: string;
   /** One fact per pill: the area, the format. */
@@ -77,9 +95,26 @@ export type CompetitionHeaderProps = {
   onTab: (tab: CompetitionTab) => void;
   /** A league's tabs unless given (a tournament's, S10A). */
   tabs?: CompetitionTabOption[];
+  /**
+   * A finished tournament (Panos, 11 December): a trophy circle in the
+   * Leagues colours instead of the letter badge, and one status line under
+   * the name («Τουρνουά · Ολοκληρώθηκε», one key).
+   */
+  finished?: { status: string } | null;
 };
 
-export function CompetitionHeader({ name, facts, badge, onBack, pin, season, tab, onTab, tabs = COMPETITION_TABS }: CompetitionHeaderProps) {
+export function CompetitionHeader({
+  name,
+  facts,
+  badge,
+  onBack,
+  pin,
+  season,
+  tab,
+  onTab,
+  tabs = COMPETITION_TABS,
+  finished = null,
+}: CompetitionHeaderProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const { t } = useTranslation();
@@ -104,11 +139,22 @@ export function CompetitionHeader({ name, facts, badge, onBack, pin, season, tab
         </View>
 
         <View style={styles.titleRow}>
-          <CompetitionBadge label={badge} tone="green" size="large" />
+          {finished ? (
+            <View testID="competition-trophy" style={styles.trophy} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <IconSymbol name="trophy.fill" size={ICON.large} color={colors.featureLeagues} />
+            </View>
+          ) : (
+            <CompetitionBadge label={badge} tone="green" size="large" />
+          )}
           <View style={styles.titles}>
             <Text variant="title" tone="onNight" accessibilityRole="header">
               {keepLastWords(name)}
             </Text>
+            {finished ? (
+              <Text testID="competition-status" variant="callout" style={{ color: colors.featureLeagues }}>
+                {finished.status}
+              </Text>
+            ) : null}
             <HeroFacts facts={facts} testID="competition-facts" />
           </View>
         </View>
@@ -160,6 +206,17 @@ const useStyles = makeStyles(({ colors }) => ({
   pressed: { opacity: 0.7 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   titles: { flex: 1, gap: space.sm },
+  // The letter badge's size (night-header's BADGE_LARGE), so nothing moves.
+  trophy: {
+    width: space.xxl * 2,
+    height: space.xxl * 2,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    backgroundColor: colors.featureLeaguesSoft,
+    borderColor: colors.featureLeaguesLine,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   season: {
     flexDirection: 'row',
     alignItems: 'center',

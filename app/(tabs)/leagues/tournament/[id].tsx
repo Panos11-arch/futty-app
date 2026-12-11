@@ -9,11 +9,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { ProfileSheetHost } from '@/components/friends/profile-sheet';
-import { CompetitionHeader, TOURNAMENT_TABS, type CompetitionTab } from '@/components/competition/competition-header';
+import {
+  CompetitionHeader,
+  FINISHED_TOURNAMENT_TABS,
+  tournamentTabs,
+  type CompetitionTab,
+} from '@/components/competition/competition-header';
 import { OverviewSkeleton } from '@/components/competition/overview-tab';
 import { PlayerStatsTab } from '@/components/competition/player-stats-tab';
 import { PowerTab } from '@/components/competition/power-tab';
 import { StatsTab } from '@/components/competition/stats-tab';
+import { AwardsTab } from '@/components/competition/tournament/awards-tab';
 import { GroupStandingsTab } from '@/components/competition/tournament/group-standings';
 import { KnockoutTab } from '@/components/competition/tournament/knockout-tab';
 import { RegistrationSheet, type RegistrationMode } from '@/components/competition/tournament/registration-sheet';
@@ -35,6 +41,7 @@ import { registrationAction, tournamentBadge, type Tournament } from '@/lib/matc
 import { useCompetitionPins } from '@/lib/match/use-competition-pins';
 import { useEfekTournament } from '@/lib/match/use-efek';
 import { t, useTranslation } from '@/lib/i18n';
+import { tCount } from '@/lib/i18n/format';
 import { useTournament, useTournamentKnockout, useTournamentStandings } from '@/lib/match/use-tournament';
 import { makeStyles } from '@/lib/theme';
 import { useMyTeams } from '@/lib/use-my-teams';
@@ -44,7 +51,7 @@ function backToLeagues() {
   else router.replace('/leagues');
 }
 
-const isTab = (t: unknown): t is CompetitionTab => TOURNAMENT_TABS.some((x) => x.value === t);
+const isTab = (t: unknown): t is CompetitionTab => FINISHED_TOURNAMENT_TABS.some((x) => x.value === t);
 
 /** The hero's facts, one per pill: ["Limassol", "5-a-side tournament"]. An
  *  area typed in capitals keeps them: "UK" for EFEK, not "Uk" (Panos, 7 December). */
@@ -59,6 +66,20 @@ export function tournamentFacts(tour: Pick<Tournament, 'area' | 'format'>): stri
   return [area, t('leagues.tournament.facts', { format: formatLabel(tour.format) })];
 }
 
+/** A finished tournament's facts (Panos, 11 December), one per pill: the
+ *  teams, the format and the winners, all from the server's tournament. */
+export function finishedTournamentFacts(
+  tour: Pick<Tournament, 'format' | 'teamsCount' | 'championTeamId' | 'teams'>,
+): string[] {
+  const champion = (tour.teams ?? []).find((x) => x.teamId === tour.championTeamId)?.teamName ?? null;
+  return [
+    tCount('leagues.tournament.teams', tour.teamsCount),
+    // The status line already says «Τουρνουά»: the format alone («5x5»), as the design.
+    formatLabel(tour.format),
+    ...(champion ? [t('leagues.awards.champion', { team: champion })] : []),
+  ];
+}
+
 function Body({
   tournament,
   reload,
@@ -69,8 +90,13 @@ function Body({
   initialTab: CompetitionTab;
 }) {
   const styles = useStyles();
-  const [tab, setTab] = useState<CompetitionTab>(initialTab);
-  const [visited, setVisited] = useState<Set<CompetitionTab>>(new Set([initialTab]));
+  // Re-renders on a language switch: the finished header's words are read here.
+  const { t } = useTranslation();
+  const finished = tournament.status === 'finished';
+  const tabs = tournamentTabs(finished);
+  // ?tab=awards on a tournament that hasn't finished opens the Overview.
+  const [tab, setTab] = useState<CompetitionTab>(tabs.some((x) => x.value === initialTab) ? initialTab : 'overview');
+  const [visited, setVisited] = useState<Set<CompetitionTab>>(new Set([tab]));
   const [sheet, setSheet] = useState<RegistrationMode | null>(null);
   const [makingTeam, setMakingTeam] = useState(false);
   // Panos, 1 December: iOS can't show a sheet while another is leaving, so
@@ -117,14 +143,15 @@ function Body({
     <>
       <CompetitionHeader
         name={tournament.name}
-        facts={tournamentFacts(tournament)}
+        facts={finished ? finishedTournamentFacts(tournament) : tournamentFacts(tournament)}
         badge={tournamentBadge(tournament.name)}
+        finished={finished ? { status: t('leagues.awards.status') } : null}
         onBack={backToLeagues}
         pin={{ pinned: pins.isTournamentPinned(tournament.id), onToggle: () => void pins.toggleTournament(tournament.id) }}
         season={null}
         tab={tab}
         onTab={go}
-        tabs={TOURNAMENT_TABS}
+        tabs={tabs}
       />
       {pins.toggleError ? (
         <Text variant="callout" tone="danger" style={styles.pinError} accessibilityLiveRegion="polite">
@@ -143,6 +170,15 @@ function Body({
       )}
       {panel('matches', <TournamentMatchesTab tournamentId={tournament.id} teams={registered} onSeeStandings={() => go('standings')} />)}
       {panel('standings', <GroupStandingsTab standings={standings} myTeamIds={myTeamIds} onSeeMatches={() => go('matches')} />)}
+      {finished
+        ? panel(
+            'awards',
+            <AwardsTab
+              tournamentId={tournament.id}
+              onOpenScorers={() => router.push({ pathname: '/leagues/tournament/scorers/[id]', params: { id: tournament.id } })}
+            />,
+          )
+        : null}
       {panel(
         'player-stats',
         <PlayerStatsTab seasonId={tournament.id} teams={registered.map((t) => ({ id: t.teamId, name: t.teamName }))} />,
