@@ -60,19 +60,163 @@ describe('colour tokens (spec 15 section 0.2)', () => {
     });
   });
 
-  it('has the proposed dark values (S1 PR)', () => {
-    expect(darkPalette).toMatchObject({
-      canvas: '#05100B',
-      surface: '#0F1A16',
-      surfaceRaised: '#16231E',
-      border: '#1E2A26',
-      ink: '#F4F5F7',
-      muted: '#8FA39A',
+  // Light mode keeps its base values (Futty Night, Panos 11 December): a
+  // snapshot of lightPalette from master, before the feature colours.
+  it('keeps the light base values unchanged', () => {
+    const base = Object.fromEntries(Object.entries(lightPalette).filter(([k]) => !k.startsWith('feature')));
+    expect(base).toEqual({
+      ink: '#0B1215',
+      muted: '#5B6470',
+      canvas: '#F4F5F7',
+      surface: '#FFFFFF',
+      surfaceRaised: '#FFFFFF',
+      fill: '#F1F3F5',
+      border: '#E4E7EB',
       green: '#00FF9C',
       greenInk: '#03140C',
-      positive: '#00FF9C',
-      tabBar: '#16231E',
-      tabBarBorder: '#1E2A26',
+      greenSoft: 'rgba(0, 255, 156, 0.12)',
+      night: '#05100B',
+      onNight: '#FFFFFF',
+      onNightMuted: '#8FA39A',
+      onNightPill: 'rgba(255, 255, 255, 0.12)',
+      selectedFill: '#05100B',
+      onSelected: '#FFFFFF',
+      selectedIcon: '#00FF9C',
+      positive: '#12804A',
+      warning: '#8A5C00',
+      warningLight: '#FFF6DA',
+      danger: '#B42318',
+      dangerLight: '#FDE8E8',
+      dangerFill: '#B42318',
+      onDanger: '#FFFFFF',
+      info: '#2456D6',
+      infoLight: '#E6EEFE',
+      formWin: '#00FF9C',
+      onFormWin: '#03140C',
+      formDraw: '#9CA3AF',
+      onFormDraw: '#0B1215',
+      formLoss: '#B42318',
+      onFormLoss: '#FFFFFF',
+      ratingTop: '#F5B800',
+      onRatingTop: '#03140C',
+      pitch: '#0F3D27',
+      pitchLine: '#8FA79A',
+      scrim: 'rgba(5, 16, 11, 0.55)',
+      tabBar: '#FFFFFF',
+      tabBarBorder: '#E4E7EB',
+      tabSelectedBg: '#05100B',
+      tabSelectedInk: '#00FF9C',
+      cardBasicBg: '#00FF9C',
+      cardBasicLogo: '#03140C',
+      cardPremiumBg: '#000000',
+      cardButtonRing: 'transparent',
+      logoMint: '#00FF9C',
+      logoBlack: '#000000',
+      inkMuted: '#5B6470',
+      brand: '#00FF9C',
+      brandSoft: 'rgba(0, 255, 156, 0.12)',
+      onBrand: '#03140C',
+      success: '#12804A',
+    });
+    expect(highContrast.light).toEqual({ border: '#9AA3AD', tabBarBorder: '#9AA3AD', muted: '#3D4550' });
+  });
+
+  // Futty Night (Panos, 11 December): the Electric base. Night is #163B40,
+  // a little lighter than the proposed #14363A so it still stands apart
+  // from the cards (R2 review); Panos chose it on 11 December.
+  it('has the Futty Night dark values', () => {
+    expect(darkPalette).toMatchObject({
+      ink: '#E7EAF2',
+      muted: '#9AA3B8',
+      canvas: '#0C0F17',
+      surface: '#151A26',
+      surfaceRaised: '#1C2230',
+      fill: '#1C2230',
+      border: '#2A3142',
+      green: '#14F0A0',
+      greenInk: '#04140C',
+      greenSoft: 'rgba(20, 240, 160, 0.15)',
+      night: '#163B40',
+      onNight: '#E7EAF2',
+      onNightMuted: '#A3C3C3',
+      onNightPill: 'rgba(255, 255, 255, 0.12)',
+      selectedFill: '#E7EAF2',
+      onSelected: '#0C0F17',
+      selectedIcon: '#0E7446',
+      positive: '#4FF0B4',
+      warning: '#FFC857',
+      warningLight: '#2D2512',
+      danger: '#FF7A8A',
+      dangerLight: '#2E1520',
+      dangerFill: '#CC3349',
+      onDanger: '#FFFFFF',
+      info: '#5CC8FF',
+      infoLight: '#0E2438',
+      formWin: '#14F0A0',
+      onFormWin: '#04140C',
+      formDraw: '#6C7488',
+      onFormDraw: '#FFFFFF',
+      formLoss: '#CC3349',
+      onFormLoss: '#FFFFFF',
+      ratingTop: '#FFC857',
+      onRatingTop: '#04140C',
+      pitch: '#0F3D27',
+      pitchLine: '#8FA79A',
+      scrim: 'rgba(0, 0, 0, 0.65)',
+      tabBar: '#1C2230',
+      tabBarBorder: '#2A3142',
+      tabSelectedBg: '#E7EAF2',
+      tabSelectedInk: '#0E7446',
+    });
+    expect(highContrast.dark).toEqual({
+      border: '#46506A',
+      tabBarBorder: '#46506A',
+      muted: '#C3CAD8',
+      onNightMuted: '#C9DEDE',
+    });
+  });
+
+  it('keeps the logo and Card button colours in both modes', () => {
+    for (const p of [lightPalette, darkPalette]) {
+      expect(p).toMatchObject({ logoMint: '#00FF9C', logoBlack: '#000000', cardBasicBg: '#00FF9C', cardBasicLogo: '#03140C', cardPremiumBg: '#000000' });
+    }
+    expect(darkPalette.cardButtonRing).toBe('#00FF9C');
+  });
+
+  it('has the five feature colours (Futty Night) in both modes', () => {
+    expect(lightPalette).toMatchObject({
+      featurePitches: '#0B7A55',
+      featurePitchesSoft: '#E7F2EE',
+      featurePitchesLine: '#BBDACF',
+      featureMatches: '#2763D1',
+      featureMatchesSoft: '#E9EFFA',
+      featureMatchesLine: '#C3D3F2',
+      featureLeagues: '#8A5F00',
+      featureLeaguesSoft: '#F3EFE6',
+      featureLeaguesLine: '#DED2B8',
+      featureEvents: '#B8185A',
+      featureEventsSoft: '#F8E8EE',
+      featureEventsLine: '#EBBED1',
+      featureTeamOfWeek: '#6D4AE0',
+      featureTeamOfWeekSoft: '#F0EDFC',
+      featureTeamOfWeekLine: '#D6CCF6',
+    });
+    expect(darkPalette).toMatchObject({
+      featurePitches: '#6EE7B7',
+      featurePitchesSoft: '#192B2C',
+      featurePitchesLine: '#295047',
+      featureMatches: '#82B4FF',
+      featureMatchesSoft: '#1B2435',
+      featureMatchesLine: '#2F405D',
+      featureLeagues: '#FFD76E',
+      featureLeaguesSoft: '#2C2922',
+      featureLeaguesLine: '#554B31',
+      featureEvents: '#FF8FB1',
+      featureEventsSoft: '#2C202B',
+      featureEventsLine: '#553545',
+      featureTeamOfWeek: '#C4A8FF',
+      featureTeamOfWeekSoft: '#242335',
+      featureTeamOfWeekLine: '#433D5D',
     });
   });
 
@@ -191,6 +335,7 @@ describe('colour tokens (spec 15 section 0.2)', () => {
     ['ink', 'fill'],
     ['muted', 'canvas'],
     ['muted', 'surface'],
+    ['muted', 'surfaceRaised'],
     ['muted', 'fill'],
     ['positive', 'canvas'],
     ['positive', 'surface'],
@@ -203,6 +348,7 @@ describe('colour tokens (spec 15 section 0.2)', () => {
     ['info', 'surface'],
     ['info', 'infoLight'],
     ['greenInk', 'green'],
+    ['onSelected', 'selectedFill'],
     ['onNight', 'night'],
     ['onNightMuted', 'night'],
     ['onFormWin', 'formWin'],
@@ -214,6 +360,37 @@ describe('colour tokens (spec 15 section 0.2)', () => {
 
   describe.each(palettes)('%s', (_name, p) => {
     it.each(textOn)('%s on %s has a contrast ratio of at least 4.5', (fg, bg) => {
+      expect(contrast(p[fg], p[bg])).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  // Icons only: 3:1 (WCAG 1.4.11).
+  const iconOn: [keyof Palette, keyof Palette][] = [
+    ['selectedIcon', 'selectedFill'],
+    ['tabSelectedInk', 'tabSelectedBg'],
+  ];
+
+  describe.each(palettes)('%s', (_name, p) => {
+    it.each(iconOn)('the %s icon on %s has a contrast ratio of at least 3', (fg, bg) => {
+      expect(contrast(p[fg], p[bg])).toBeGreaterThanOrEqual(3);
+    });
+  });
+
+  // Futty Night: each feature's colour is text on its own tile and on a
+  // card, and ink is the tile's title.
+  const features = ['Pitches', 'Matches', 'Leagues', 'Events', 'TeamOfWeek'] as const;
+  const featurePairs: [keyof Palette, keyof Palette][] = features.flatMap((f) => {
+    const c = `feature${f}` as keyof Palette;
+    const soft = `feature${f}Soft` as keyof Palette;
+    return [
+      [c, soft],
+      [c, 'surface'],
+      ['ink', soft],
+    ] as [keyof Palette, keyof Palette][];
+  });
+
+  describe.each(palettes)('%s', (_name, p) => {
+    it.each(featurePairs)('%s on %s has a contrast ratio of at least 4.5', (fg, bg) => {
       expect(contrast(p[fg], p[bg])).toBeGreaterThanOrEqual(4.5);
     });
   });

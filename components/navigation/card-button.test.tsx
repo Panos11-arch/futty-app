@@ -71,7 +71,8 @@ describe('the four versions', () => {
   ] as const)('Basic, %s: mint circle, dark F, no ring', async (appearance, palette) => {
     const { circle, logo } = await draw(basic, appearance);
     expect(circle.backgroundColor).toBe(palette.cardBasicBg);
-    expect(circle.backgroundColor).toBe(palette.green);
+    // The logo's own mint, which stays when dark green changes (Futty Night).
+    expect(circle.backgroundColor).toBe(palette.logoMint);
     expect(logo.props.tintColor).toBe(processColor(palette.cardBasicLogo));
     expect(circle.borderWidth ?? 0).toBe(0);
     expect(screen.getByTestId('tab-card').props.accessibilityHint).toBeUndefined();
@@ -92,7 +93,7 @@ describe('the four versions', () => {
     expect(logo.props.tintColor).toBeUndefined();
     expect(circle.borderWidth).toBeGreaterThan(0);
     expect(circle.borderColor).toBe(darkPalette.cardButtonRing);
-    expect(circle.borderColor).toBe(darkPalette.green);
+    expect(circle.borderColor).toBe(darkPalette.logoMint);
   });
 
   it('uses the real logo file (the F with the football), never a drawing', async () => {

@@ -36,8 +36,59 @@ Every colour is a token in `constants/futty-theme.ts`, with a light and a dark v
 | grey | (a neutral grey token) | The "D" form circle |
 
 - **Never green as text or thin icons on white or canvas** (contrast). Green text only on `night`.
-- **Light and dark mode** (decided 22 November): every token has a dark value too (a `night` background; green is allowed as text only on dark). Settings → Appearance: System (default), Light, Dark, stored on the phone. The dark values are set in S1 and shown in images 26 and 27.
+- **Light and dark mode** (decided 22 November): every token has a dark value too (a `night` background; green is allowed as text only on dark). Settings → Appearance: System (default), Light, Dark, stored on the phone. The dark values are "Futty Night" (section 0.2.1), which replaced the S1 values (images 26 and 27) on 11 December.
 - Everything still passes WCAG AA (section 3).
+
+#### 0.2.1 Futty Night (decided by Panos, 11 December)
+
+Dark mode is "Futty Night": the Electric base plus five soft feature colours, one for each feature. **Light mode's base values don't change**, but light mode gets the feature colours too. The logo colours (`logoMint`, `logoBlack`) and the Card button colours (`cardBasicBg`, `cardBasicLogo`, `cardPremiumBg`, `cardButtonRing`) are the same as before in both modes.
+
+**Dark values**
+
+| Token | Dark | High contrast (dark) |
+| --- | --- | --- |
+| `ink` | #E7EAF2 | |
+| `muted` | #9AA3B8 | #C3CAD8 |
+| `canvas` | #0C0F17 | |
+| `surface` | #151A26 | |
+| `surfaceRaised` / `fill` | #1C2230 | |
+| `border` | #2A3142 | #46506A |
+| `green` / `greenInk` / `greenSoft` | #14F0A0 / #04140C / rgba(20, 240, 160, 0.15) | |
+| `night` | #163B40 (the proposed #14363A, lightened a little so it stands apart from cards) | |
+| `onNight` / `onNightMuted` / `onNightPill` | #E7EAF2 / #A3C3C3 / rgba(255, 255, 255, 0.12) | `onNightMuted` #C9DEDE |
+| `selectedFill` / `onSelected` / `selectedIcon` | #E7EAF2 / #0C0F17 / #0E7446 | |
+| `positive` | #4FF0B4 | |
+| `warning` / `warningLight` | #FFC857 / #2D2512 | |
+| `danger` / `dangerLight` | #FF7A8A / #2E1520 | |
+| `dangerFill` / `onDanger` | #CC3349 / #FFFFFF | |
+| `info` / `infoLight` | #5CC8FF / #0E2438 | |
+| `formWin` / `onFormWin` | #14F0A0 / #04140C | |
+| `formDraw` / `onFormDraw` | #6C7488 / #FFFFFF | |
+| `formLoss` / `onFormLoss` | #CC3349 / #FFFFFF | |
+| `ratingTop` / `onRatingTop` | #FFC857 / #04140C | |
+| `pitch` / `pitchLine` | #0F3D27 / #8FA79A (unchanged) | |
+| `scrim` | rgba(0, 0, 0, 0.65) (unchanged) | |
+| `tabBar` / `tabBarBorder` | #1C2230 / #2A3142 | `tabBarBorder` #46506A |
+| `tabSelectedBg` / `tabSelectedInk` | #E7EAF2 / #0E7446 | |
+
+**Feature colours.** Each feature has three tokens: `<name>` is the colour for icons and labels, `<name>Soft` is a tile or circle background, and `<name>Line` is a tile's thin border.
+
+| Token | Feature | Light (colour / Soft / Line) | Dark (colour / Soft / Line) |
+| --- | --- | --- | --- |
+| `featurePitches` | Γήπεδα, Κλείσε γήπεδο | #0B7A55 / #E7F2EE / #BBDACF | #6EE7B7 / #192B2C / #295047 |
+| `featureMatches` | Αγώνες, Βρες αγώνα | #2763D1 / #E9EFFA / #C3D3F2 | #82B4FF / #1B2435 / #2F405D |
+| `featureLeagues` | Πρωταθλήματα, tournaments | #8A5F00 / #F3EFE6 / #DED2B8 | #FFD76E / #2C2922 / #554B31 |
+| `featureEvents` | Διοργανώσεις, La Rouleta | #B8185A / #F8E8EE / #EBBED1 | #FF8FB1 / #2C202B / #553545 |
+| `featureTeamOfWeek` | Ομάδα της εβδομάδας | #6D4AE0 / #F0EDFC / #D6CCF6 | #C4A8FF / #242335 / #433D5D |
+
+**Rules**
+
+- Each feature keeps its colour everywhere it appears.
+- Feature colours go on small things only: tiles, icons and small labels. Content cards stay neutral.
+- Bright `green` is only for the main action.
+- `positive`, `warning` and `danger` are only for status.
+- Contrast (tested in `constants/futty-theme.test.ts`): each feature colour reaches 4.5:1 on its Soft and on `surface`, and `ink` reaches 4.5:1 on each Soft, in light and dark.
+- Next PR: the Home quick actions become a 2×2 grid of feature tiles.
 
 ### 0.3 Type (replaces "One family: Inter" in section 3)
 

@@ -85,6 +85,32 @@ type BaseTokens = {
   cardPremiumBg: string;
   /** The thin ring around the Premium circle: dark mode only */
   cardButtonRing: string;
+  /**
+   * Feature colours (Futty Night, Panos 11 December). Each feature keeps its
+   * colour everywhere it appears, on small things only: tiles, icons, small
+   * labels. Content cards stay neutral. <name> is the icon and label colour,
+   * <name>Soft a tile or circle background, <name>Line a tile's thin border.
+   */
+  /** Pitches: Γήπεδα, Κλείσε γήπεδο */
+  featurePitches: string;
+  featurePitchesSoft: string;
+  featurePitchesLine: string;
+  /** Matches: Αγώνες, Βρες αγώνα */
+  featureMatches: string;
+  featureMatchesSoft: string;
+  featureMatchesLine: string;
+  /** Leagues: Πρωταθλήματα, tournaments */
+  featureLeagues: string;
+  featureLeaguesSoft: string;
+  featureLeaguesLine: string;
+  /** Events: Διοργανώσεις, La Rouleta */
+  featureEvents: string;
+  featureEventsSoft: string;
+  featureEventsLine: string;
+  /** Team of the Week: Ομάδα της εβδομάδας */
+  featureTeamOfWeek: string;
+  featureTeamOfWeekSoft: string;
+  featureTeamOfWeekLine: string;
   /** Logo only (components/ui/futty-logo.tsx). Never UI. The F. */
   logoMint: string;
   /** Logo only. The Premium logo's background. */
@@ -166,65 +192,99 @@ export const lightPalette: Palette = withAliases({
   cardBasicLogo: '#03140C',
   cardPremiumBg: '#000000',
   cardButtonRing: 'transparent',
+  featurePitches: '#0B7A55',
+  featurePitchesSoft: '#E7F2EE',
+  featurePitchesLine: '#BBDACF',
+  featureMatches: '#2763D1',
+  featureMatchesSoft: '#E9EFFA',
+  featureMatchesLine: '#C3D3F2',
+  featureLeagues: '#8A5F00',
+  featureLeaguesSoft: '#F3EFE6',
+  featureLeaguesLine: '#DED2B8',
+  featureEvents: '#B8185A',
+  featureEventsSoft: '#F8E8EE',
+  featureEventsLine: '#EBBED1',
+  featureTeamOfWeek: '#6D4AE0',
+  featureTeamOfWeekSoft: '#F0EDFC',
+  featureTeamOfWeekLine: '#D6CCF6',
   ...identity,
 });
 
-/** Proposed in the S1 PR, from images 26 and 27 and the tab bar mockup. */
+/**
+ * Futty Night, Panos 11 December: the Electric base plus the five feature
+ * colours. The logo and Card button colours are the same as light mode's.
+ */
 export const darkPalette: Palette = withAliases({
-  ink: '#F4F5F7',
-  muted: '#8FA39A',
-  canvas: '#05100B',
-  surface: '#0F1A16',
-  surfaceRaised: '#16231E',
-  fill: '#16231E',
-  border: '#1E2A26',
-  green: '#00FF9C',
-  greenInk: '#03140C',
-  greenSoft: 'rgba(0, 255, 156, 0.16)',
+  ink: '#E7EAF2',
+  muted: '#9AA3B8',
+  canvas: '#0C0F17',
+  surface: '#151A26',
+  surfaceRaised: '#1C2230',
+  fill: '#1C2230',
+  border: '#2A3142',
+  green: '#14F0A0',
+  greenInk: '#04140C',
+  greenSoft: 'rgba(20, 240, 160, 0.15)',
   // Lighter than canvas and surface so night circles, pills and the hero
-  // stay visible on dark cards (R2 review, 4 December).
-  night: '#163A2B',
-  onNight: '#F4F5F7',
-  onNightMuted: '#8FA39A',
+  // stay visible on dark cards (R2 review, 4 December). #163B40 rather than
+  // the proposed #14363A, which was too close to surface (Panos, 11 December).
+  night: '#163B40',
+  onNight: '#E7EAF2',
+  onNightMuted: '#A3C3C3',
   onNightPill: 'rgba(255, 255, 255, 0.12)',
-  selectedFill: '#F4F5F7',
-  onSelected: '#05100B',
-  selectedIcon: '#12804A',
-  positive: '#00FF9C',
-  warning: '#F2C230',
-  warningLight: '#2A2108',
-  danger: '#FF6B6B',
-  dangerLight: '#2A1212',
-  dangerFill: '#C62828',
+  selectedFill: '#E7EAF2',
+  onSelected: '#0C0F17',
+  selectedIcon: '#0E7446',
+  positive: '#4FF0B4',
+  warning: '#FFC857',
+  warningLight: '#2D2512',
+  danger: '#FF7A8A',
+  dangerLight: '#2E1520',
+  dangerFill: '#CC3349',
   onDanger: '#FFFFFF',
-  info: '#7DB8F2',
-  infoLight: '#0E2238',
-  formWin: '#00FF9C',
-  onFormWin: '#03140C',
-  formDraw: '#6B7570',
+  info: '#5CC8FF',
+  infoLight: '#0E2438',
+  formWin: '#14F0A0',
+  onFormWin: '#04140C',
+  formDraw: '#6C7488',
   onFormDraw: '#FFFFFF',
-  formLoss: '#C62828',
+  formLoss: '#CC3349',
   onFormLoss: '#FFFFFF',
-  ratingTop: '#F5B800',
-  onRatingTop: '#03140C',
+  ratingTop: '#FFC857',
+  onRatingTop: '#04140C',
   pitch: '#0F3D27',
   pitchLine: '#8FA79A',
   scrim: 'rgba(0, 0, 0, 0.65)',
-  tabBar: '#16231E',
-  tabBarBorder: '#1E2A26',
-  tabSelectedBg: '#F4F5F7',
-  tabSelectedInk: '#12804A',
+  tabBar: '#1C2230',
+  tabBarBorder: '#2A3142',
+  tabSelectedBg: '#E7EAF2',
+  tabSelectedInk: '#0E7446',
   cardBasicBg: '#00FF9C',
   cardBasicLogo: '#03140C',
   cardPremiumBg: '#000000',
   cardButtonRing: '#00FF9C',
+  featurePitches: '#6EE7B7',
+  featurePitchesSoft: '#192B2C',
+  featurePitchesLine: '#295047',
+  featureMatches: '#82B4FF',
+  featureMatchesSoft: '#1B2435',
+  featureMatchesLine: '#2F405D',
+  featureLeagues: '#FFD76E',
+  featureLeaguesSoft: '#2C2922',
+  featureLeaguesLine: '#554B31',
+  featureEvents: '#FF8FB1',
+  featureEventsSoft: '#2C202B',
+  featureEventsLine: '#553545',
+  featureTeamOfWeek: '#C4A8FF',
+  featureTeamOfWeekSoft: '#242335',
+  featureTeamOfWeekLine: '#433D5D',
   ...identity,
 });
 
 /** Accessibility → High contrast: stronger borders and secondary text. */
 export const highContrast: Record<'light' | 'dark', Partial<BaseTokens>> = {
   light: { border: '#9AA3AD', tabBarBorder: '#9AA3AD', muted: '#3D4550' },
-  dark: { border: '#3A4A43', tabBarBorder: '#3A4A43', muted: '#C2D0C9', onNightMuted: '#C2D0C9' },
+  dark: { border: '#46506A', tabBarBorder: '#46506A', muted: '#C3CAD8', onNightMuted: '#C9DEDE' },
 };
 
 /** The palette for a mode, with high contrast applied when asked. */
