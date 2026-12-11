@@ -5,7 +5,9 @@
 // join_la_rouleta_team or join_la_rouleta_player (once: a retry reuses the
 // share) and the card saved the way P4a's booking screen does it (a
 // SetupIntent; nothing is charged now; spec 13 "Cards are saved, not held,
-// when players join"). Then on to the booking.
+// when players join"). Then on to the booking. Panos, 11 December: a team's
+// open post lets a Premium player who isn't a member join it here (from the
+// post, or the team's card), and the booker invites teams here.
 import { usePaymentSheet } from '@stripe/stripe-react-native';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef } from 'react';
@@ -14,9 +16,11 @@ import { LaRouletaJoinView, type JoinChoice, type JoinRefusal } from '@/componen
 import { useAuth } from '@/lib/auth';
 import { payShare } from '@/lib/booking-checkout';
 import { afterPayment, bookingDetailHref } from '@/lib/booking-navigation';
+import { searchTeams } from '@/lib/booking-opposition';
 import { useLoad } from '@/lib/booking-search';
 import { haptic } from '@/lib/haptics';
 import { useTranslation } from '@/lib/i18n';
+import { inviteLaRouletaTeams } from '@/lib/la-rouleta';
 import {
   fetchJoinPage,
   joinLaRouletaPlayer,
@@ -64,7 +68,9 @@ export default function LaRouletaJoinScreen() {
   async function onJoin(choice: JoinChoice): Promise<JoinRefusal> {
     if (!joined.current) {
       const result =
-        choice.kind === 'team' ? await joinLaRouletaTeam(bookingId, choice.teamId) : await joinLaRouletaPlayer(bookingId, choice.teamId);
+        choice.kind === 'team'
+          ? await joinLaRouletaTeam(bookingId, choice.teamId)
+          : await joinLaRouletaPlayer(bookingId, choice.teamId, choice.kind === 'post' ? choice.postId : undefined);
       if ('error' in result) {
         haptic.error();
         return { message: result.error, code: result.code };
@@ -100,6 +106,7 @@ export default function LaRouletaJoinScreen() {
       <LaRouletaJoinView
         state={viewState}
         role={role}
+        userId={user?.id ?? null}
         onRetry={() => {
           if (!teamsFailed) void reload();
           void myTeams.reload();
@@ -107,6 +114,9 @@ export default function LaRouletaJoinScreen() {
         onJoin={onJoin}
         onGoPremium={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
         onViewBooking={() => router.push(bookingDetailHref(bookingId))}
+        onOpenTeam={(teamId) => router.push({ pathname: '/team-profile', params: { teamId } })}
+        searchTeams={searchTeams}
+        onInviteTeams={(teamIds) => inviteLaRouletaTeams(bookingId, teamIds)}
       />
     </>
   );

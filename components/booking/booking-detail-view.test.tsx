@@ -476,6 +476,51 @@ describe('BookingDetailView: a La Rouleta (P4b)', () => {
       await i18n.changeLanguage('en');
     }
   });
+
+  // Panos, 11 December, decisions 4 to 6.
+  const rouletaOf = (teamCancelClosed: boolean, isCaptain = true) => ({
+    teams: <Text>Teams block</Text>,
+    teamCancelClosed,
+    isCaptain,
+  });
+
+  it('its teams in place of who’s playing and the places count; no ordinary invites or Need players', async () => {
+    await render(<BookingDetailView {...props(bookerDetail(), { rouleta: rouletaOf(false) })} />);
+    expect(within(screen.getByTestId('booking-detail-rouleta-teams')).getByText('Teams block')).toBeTruthy();
+    expect(screen.queryByText("Who's playing")).toBeNull();
+    expect(screen.queryByText(/spots taken/)).toBeNull();
+    expect(screen.queryByTestId('booking-detail-invite')).toBeNull();
+    expect(screen.queryByText('Squad need panel')).toBeNull();
+  });
+
+  it('before confirmation the whole-team cancel stays (the server says who); once confirmed it goes, with one line', async () => {
+    await render(<BookingDetailView {...props(bookerDetail(), { rouleta: rouletaOf(false) })} />);
+    expect(screen.getByTestId('booking-detail-cancel-whole-team')).toBeTruthy();
+    expect(screen.queryByTestId('booking-detail-team-cancel-closed')).toBeNull();
+    await screen.unmount();
+    await render(<BookingDetailView {...props(bookerDetail(), { rouleta: rouletaOf(true) })} />);
+    expect(screen.queryByTestId('booking-detail-cancel-whole-team')).toBeNull();
+    expect(screen.getByTestId('booking-detail-team-cancel-closed')).toHaveTextContent('Your team can no longer be cancelled.');
+  });
+
+  it('confirmed, a player who isn’t a captain: no line about the team', async () => {
+    await render(<BookingDetailView {...props(playerDetail(), { rouleta: rouletaOf(true, false) })} />);
+    expect(screen.queryByTestId('booking-detail-team-cancel-closed')).toBeNull();
+  });
+
+  it('in Greek: «Ακύρωση ομάδας» hidden once confirmed, and the line', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await render(<BookingDetailView {...props(bookerDetail(), { rouleta: rouletaOf(true) })} />);
+      expect(screen.queryByText('Ακύρωση ομάδας')).toBeNull();
+      expect(screen.getByText('Η ομάδα δεν μπορεί πια να ακυρωθεί.')).toBeTruthy();
+      expect(screen.queryByText('Κάλεσε άτομο')).toBeNull();
+      expect(screen.queryByText('Κάλεσε ομάδα')).toBeNull();
+      expect(screen.queryByText(/θέσεις πιασμένες/)).toBeNull();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
 });
 
 describe('BookingDetailView: weather (P11)', () => {

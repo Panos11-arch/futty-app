@@ -4813,8 +4813,6 @@
     "yourTeam": "Η ομάδα σου",
     "noTeams": "Γίνε αρχηγός μιας ομάδας στο Futty για να κλείσεις La Rouleta.",
     "teams": "Ομάδες",
-    "slot": "Ομάδα {number}",
-    "openSlot": "Ελεύθερη",
     "inviteTeams": "Κάλεσε ομάδες",
     "invite": "Πρόσκληση",
     "uninvite": "Αφαίρεση",
@@ -4836,9 +4834,9 @@
     "booked": "Η κράτηση έγινε. Κάλεσε ομάδες για τις άλλες 3 θέσεις.",
     "signupsClose": "Οι εγγραφές κλείνουν {when}",
     "join": {
-      "withTeam": "Μπες με την ομάδα μου",
-      "mySpot": "Πάρε θέση στην ομάδα μου",
-      "pickTeam": "Διάλεξε ομάδα"
+      "withTeam": "Μπες με την ομάδα σου",
+      "pickTeam": "Διάλεξε ομάδα",
+      "join": "Συμμετοχή"
     },
     "errors": {
       "premium_required": "Όλα τα άτομα στο La Rouleta χρειάζονται Premium.",
@@ -4861,7 +4859,15 @@
       "outside_opening_hours": "Το γήπεδο είναι κλειστό τότε. Διάλεξε άλλη ώρα.",
       "price_not_set": "Το γήπεδο δεν έχει τιμή για αυτό. Διάλεξε άλλο.",
       "player_in_debt": "Τακτοποίησε πρώτα ό,τι χρωστάς.",
-      "team_cancel_closed": "Το La Rouleta επιβεβαιώθηκε, οπότε η ομάδα σου δεν μπορεί να ακυρώσει."
+      "team_cancel_closed": "Το La Rouleta επιβεβαιώθηκε, οπότε η ομάδα σου δεν μπορεί να ακυρώσει.",
+      "team_full": "Αυτή η ομάδα είναι πλήρης.",
+      "not_team_member": "Μόνο τα μέλη της ομάδας μπορούν να μπουν.",
+      "post_closed": "Αυτή η ανάρτηση έκλεισε.",
+      "no_free_spot": "Δεν υπάρχει ελεύθερη θέση σε αυτή την ομάδα.",
+      "team_not_in_la_rouleta": "Αυτή η ομάδα δεν είναι σε αυτό το La Rouleta.",
+      "la_rouleta_team_post_only": "Στο La Rouleta, οι αρχηγοί κάνουν ανάρτηση για την ομάδα τους.",
+      "use_la_rouleta_join": "Μπες από τη σελίδα του La Rouleta.",
+      "use_cancel_spot": "Ακύρωσε τη θέση σου από την κράτηση."
     },
     "games": {
       "row": "Αγώνες και βαθμολογία",
@@ -4881,7 +4887,20 @@
       "loadError": "Δεν ήταν δυνατή η φόρτωση των αγώνων.",
       "noGames": "Δεν υπάρχουν ακόμα αγώνες",
       "cancelled": "Το La Rouleta ακυρώθηκε"
-    }
+    },
+    "teamsCount": "{teams} από {total} ομάδες",
+    "captainOf": "Αρχηγός: {name}",
+    "playersOf": "{players}/{size}",
+    "freeSlot": "Ελεύθερη θέση",
+    "howItWorks": "Πώς λειτουργεί",
+    "teamInvites": "Προσκλήσεις ομάδων",
+    "teamCancelClosed": "Η ομάδα δεν μπορεί πια να ακυρωθεί.",
+    "findPlayers": "Βρες άτομα",
+    "missing_one": "Λείπει {count} άτομο από την ομάδα σου.",
+    "missing_other": "Λείπουν {count} άτομα από την ομάδα σου.",
+    "postHint": "Άτομα με Premium μπαίνουν στην ομάδα σου μόνο εδώ.",
+    "postOpen": "Ανοιχτή ανάρτηση: μπήκαν {joined} από {needed}.",
+    "stopPost": "Σταμάτα την αναζήτηση"
   },
   "venueMoney": {
     "shared": {

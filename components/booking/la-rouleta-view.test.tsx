@@ -64,18 +64,27 @@ afterEach(async () => {
   await i18n.changeLanguage('en');
 });
 
+/** The price's details sit behind "How it works" (Panos, 11 December). */
+async function openHowItWorks() {
+  await fireEvent.press(screen.getByTestId('la-rouleta-per-player-how'));
+}
+
 describe('LaRouletaView', () => {
-  it('shows the date, time, format, two pitches, 4 slots and the server\'s price', async () => {
+  it('shows the facts as pills, two pitches, the 4 teams as cards and the server\'s price in one line', async () => {
     await render(<LaRouletaView {...props()} />);
-    expect(screen.getByText('Sat 19 Dec')).toBeTruthy();
-    expect(screen.getByText('18:00–20:00')).toBeTruthy();
-    expect(screen.getByText('5 v 5')).toBeTruthy();
+    expect(screen.getAllByTestId('la-rouleta-fact').map((pill) => pill.props.accessibilityLabel)).toEqual([
+      'Sat 19 Dec',
+      '18:00–20:00',
+      '5 v 5',
+    ]);
     expect(screen.getByText('Pitch 1 and Pitch 2')).toBeTruthy();
     expect(screen.getByText('Pitch 1 and Pitch 3')).toBeTruthy();
-    for (const slot of [1, 2, 3, 4]) expect(screen.getByText(`Team ${slot}`)).toBeTruthy();
-    expect(screen.getAllByText('Kato Lions').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Open')).toHaveLength(3);
-    expect(screen.getByText('€12.00 each')).toBeTruthy();
+    expect(screen.getByTestId('la-rouleta-team-t1')).toHaveTextContent(/Kato Lions/);
+    for (const slot of [2, 3, 4]) expect(screen.getByTestId(`la-rouleta-free-${slot}`)).toHaveTextContent('Free place');
+    expect(screen.getByTestId('la-rouleta-per-player')).toHaveTextContent('€12.00 each');
+    // The details only once "How it works" is open.
+    expect(screen.queryByText('With 5 players. Your team pays €60.00.')).toBeNull();
+    await openHowItWorks();
     expect(screen.getByText('With 5 players. Your team pays €60.00.')).toBeTruthy();
     expect(
       screen.getByText(
@@ -94,7 +103,7 @@ describe('LaRouletaView', () => {
     expect(p.onContinue).toHaveBeenCalledWith({ teamId: 't1', pitchIds: ['p1', 'p3'], isPublic: true, inviteTeamIds: [] });
   });
 
-  it('Invite teams: search, invite, and the team fills slot 2 (never the booker\'s own team)', async () => {
+  it('Invite teams: search, invite, and the team fills the second card (never the booker\'s own team)', async () => {
     const p = props();
     await render(<LaRouletaView {...p} />);
     await fireEvent.press(screen.getByTestId('la-rouleta-invite'));
@@ -104,6 +113,8 @@ describe('LaRouletaView', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Invite' }));
     expect(screen.getByText('Invited: Pafos Wolves')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(screen.getByTestId('la-rouleta-team-t2')).toHaveTextContent(/Pafos Wolves/);
+    expect(screen.queryByTestId('la-rouleta-free-2')).toBeNull();
     await fireEvent.press(screen.getByTestId('la-rouleta-continue'));
     expect(p.onContinue).toHaveBeenCalledWith(expect.objectContaining({ inviteTeamIds: ['t2'] }));
   });
@@ -134,11 +145,13 @@ describe('LaRouletaView', () => {
     expect(p.onContinue).not.toHaveBeenCalled();
   });
 
-  it('in Greek: 5x5, the price and the captain\'s line', async () => {
+  it('in Greek: 5x5, the price, the cards and the captain\'s line', async () => {
     await i18n.changeLanguage('el');
     await render(<LaRouletaView {...props()} />);
     expect(screen.getByText('5x5')).toBeTruthy();
     expect(screen.getByText('12,00 € ανά άτομο')).toBeTruthy();
+    expect(screen.getAllByText('Ελεύθερη θέση')).toHaveLength(3);
+    await fireEvent.press(screen.getByText('Πώς λειτουργεί'));
     expect(screen.getByText(/Η ομάδα σου πληρώνει 60,00\s€ για το La Rouleta/)).toBeTruthy();
     expect(screen.getByText('Συνέχεια')).toBeTruthy();
   });
@@ -147,14 +160,17 @@ describe('LaRouletaView', () => {
   it('the hold line follows the rules: 7 days, then 3 days, and no number before they load', async () => {
     primeRules(SPEC_RULES);
     await render(<LaRouletaView {...props()} />);
+    await openHowItWorks();
     expect(screen.getByText('Your card is saved now, held 7 days before kickoff.')).toBeTruthy();
     await screen.unmount();
     primeRules(CHANGED_RULES);
     await render(<LaRouletaView {...props()} />);
+    await openHowItWorks();
     expect(screen.getByText('Your card is saved now, held 3 days before kickoff.')).toBeTruthy();
     await screen.unmount();
     primeRules(null);
     await render(<LaRouletaView {...props()} />);
+    await openHowItWorks();
     expect(screen.getByText('Your card is saved now, held before kickoff.')).toBeTruthy();
   });
 

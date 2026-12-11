@@ -1,45 +1,59 @@
-// Joining a public La Rouleta (moved from Dimitris to Anghelo, 10 December;
-// spec 13 "La Rouleta quick tournaments"), opened from "Join an event". The
-// facts (day, time, format, venue, teams, when sign-ups close), the teams
-// already in, the money (the per-player amount and the team's price from the
-// server, and the captain's line P4a uses) and one action:
-// - a captain of a Futty team that isn't in: Join with my team (his team
-//   picked first when he captains several);
-// - a member of a team that's in: Join my team's spot;
-// - someone already in: View booking.
-// A Basic player gets the server's premium_required and Go Premium; every
-// other refusal shows with laRouletaErrorLine. Futty Redesign 2 (R5 rules):
-// one night hero, facts as grey pills (one fact each), the one main action
-// pinned at the bottom.
+// Joining a La Rouleta (moved from Dimitris to Anghelo, 10 December; spec 13
+// "La Rouleta quick tournaments"; redesigned by Panos, 11 December), opened
+// from "Join an event", a team's public post or the booking page's team
+// invites. One night hero, the facts as grey pills, the price as one line
+// with its details behind "How it works", and the 4 teams as cards (name,
+// captain, players x/5) with the action on its own card:
+// - a member of a team that's in: Join on his team's card;
+// - anyone not in, on a team with an open post: Join on that team's card
+//   (Premium players only: the server checks, a Basic player gets Go Premium);
+// - a captain of a Futty team that isn't in: Join with your team on the
+//   first free place (his team picked first when he captains several);
+// - someone already in: his team's card says so, and View booking.
+// The booker invites teams here while places are free. Every refusal shows
+// with laRouletaErrorLine.
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { LaRouletaPriceLine } from '@/components/booking/la-rouleta/price-line';
+import { LaRouletaTeamCards, type TeamCard, type TeamCardAction } from '@/components/booking/la-rouleta/team-cards';
+import { LaRouletaTeamInviteSheet } from '@/components/booking/la-rouleta/team-invite-sheet';
 import {
   Banner,
   Button,
   Card,
   Chip,
   EmptyState,
-  ListRow,
   SectionHeader,
   SkeletonBlock,
   StatusPill,
-  StickyActionBar,
   Text,
 } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
-import { LA_ROULETA_TEAMS } from '@/lib/events';
+import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import type { TeamResult } from '@/lib/booking-opposition';
 import type { LoadState } from '@/lib/booking-search';
+import { LA_ROULETA_TEAMS } from '@/lib/events';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { captainLine, holdLine, laRouletaErrorLine, perPlayerHint, PREMIUM_REQUIRED, timeRangeLabel } from '@/lib/la-rouleta';
-import { perPlayerCents, quoteNeedsPremium, teamsIn, type JoinPage, type JoinRole } from '@/lib/la-rouleta-join';
-import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
+import {
+  canInviteTeams,
+  myRouletaTeam,
+  perPlayerCents,
+  quoteNeedsPremium,
+  teamsIn,
+  type JoinPage,
+  type JoinRole,
+} from '@/lib/la-rouleta-join';
 import { formatEuros } from '@/lib/money/format';
 
-/** What the caller asked for: his team into a free slot, or himself into his team. */
-export type JoinChoice = { kind: 'team' | 'player'; teamId: string };
+/** What the caller asked for: his team into a free place, himself into his
+ *  team, or himself into a team through its open post. */
+export type JoinChoice =
+  | { kind: 'team' | 'player'; teamId: string }
+  | { kind: 'post'; teamId: string; postId: string };
 
 /** What a join led to: null when joined and the card is being saved, or the refusal. */
 export type JoinRefusal = { message: string; code?: string } | null;
@@ -48,10 +62,15 @@ export type LaRouletaJoinViewProps = {
   state: LoadState<JoinPage>;
   /** Null while the caller's teams load. */
   role: JoinRole | null;
+  userId: string | null;
   onRetry: () => void;
   onJoin: (choice: JoinChoice) => Promise<JoinRefusal>;
   onGoPremium: () => void;
   onViewBooking: () => void;
+  onOpenTeam?: (teamId: string) => void;
+  /** The booker's invites: null when sent, or the refusal in words. */
+  onInviteTeams?: (teamIds: string[]) => Promise<string | null>;
+  searchTeams?: (query: string) => Promise<TeamResult[]>;
 };
 
 /** "Sat 19 Dec" for a Cyprus day, in the app's language. */
@@ -72,11 +91,25 @@ function instantLabel(iso: string): string {
   });
 }
 
-export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, onViewBooking }: LaRouletaJoinViewProps) {
+export function LaRouletaJoinView({
+  state,
+  role,
+  userId,
+  onRetry,
+  onJoin,
+  onGoPremium,
+  onViewBooking,
+  onOpenTeam,
+  onInviteTeams,
+  searchTeams,
+}: LaRouletaJoinViewProps) {
   const { t } = useTranslation();
   const [teamId, setTeamId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<JoinRefusal>(null);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [invited, setInvited] = useState<TeamResult[]>([]);
+  const [inviteError, setInviteError] = useState<string | null>(null);
   // Guards a double tap before the first one has re-rendered.
   const sending = useRef(false);
 
@@ -98,6 +131,8 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
   const { detail } = page;
   const each = perPlayerCents(page);
   const premiumNeeded = quoteNeedsPremium(page) || refusal?.code === PREMIUM_REQUIRED;
+  const open = detail.status !== 'cancelled';
+  const mine = myRouletaTeam(detail, userId);
   const captainTeams = role?.kind === 'captain' ? role.teams : [];
   const pickedTeam = captainTeams.find((team) => team.id === teamId) ?? (captainTeams.length === 1 ? captainTeams[0] : null);
 
@@ -106,8 +141,14 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
     timeRangeLabel(detail),
     gameFormatLabel(detail.format),
     detail.venue_name,
-    t('leagues.events.laRouletaTeams', { teams: teamsIn(detail) }),
     t('laRouleta.signupsClose', { when: instantLabel(detail.signups_close_at) }),
+  ];
+
+  const details = [
+    perPlayerHint(detail),
+    captainLine(detail),
+    ...(page.quote?.signup_close_hours ? [t('laRouleta.deadline', { hours: page.quote.signup_close_hours })] : []),
+    holdLine(),
   ];
 
   async function join(choice: JoinChoice) {
@@ -121,16 +162,74 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
     setRefusal(result);
   }
 
-  let action: { label: string; testID: string; choice: JoinChoice | null } | null = null;
-  if (role?.kind === 'member') {
-    action = { label: t('laRouleta.join.mySpot'), testID: 'la-rouleta-join-player', choice: { kind: 'player', teamId: role.teamId } };
-  } else if (role?.kind === 'captain') {
-    action = {
-      label: t('laRouleta.join.withTeam'),
-      testID: 'la-rouleta-join-team',
-      choice: pickedTeam ? { kind: 'team', teamId: pickedTeam.id } : null,
-    };
+  async function invite(team: TeamResult) {
+    if (!onInviteTeams) return;
+    setInviteError(null);
+    const error = await onInviteTeams([team.id]);
+    if (error) setInviteError(error);
+    else setInvited((now) => (now.some((x) => x.id === team.id) ? now : [...now, team]));
   }
+
+  const joinLabel = t('laRouleta.join.join');
+  let anyAction = false;
+  let freeShown = false;
+  const cards: TeamCard[] = Array.from({ length: LA_ROULETA_TEAMS }, (_, i) => i + 1).map((slot): TeamCard => {
+    const team = detail.teams.find((x) => x.slot === slot);
+    if (!team) {
+      // A captain whose team isn't in: one pill, on the first free place.
+      const withTeam = detail.status === 'open' && role?.kind === 'captain' && !freeShown;
+      freeShown = freeShown || withTeam;
+      anyAction = anyAction || withTeam;
+      return {
+        kind: 'free',
+        slot,
+        action: withTeam
+          ? {
+              label: t('laRouleta.join.withTeam'),
+              testID: 'la-rouleta-join-team',
+              loading: busy,
+              disabled: !pickedTeam || premiumNeeded,
+              onPress: () => {
+                if (pickedTeam) void join({ kind: 'team', teamId: pickedTeam.id });
+              },
+            }
+          : undefined,
+      };
+    }
+    let action: TeamCardAction | undefined;
+    if (open && role?.kind === 'member' && role.teamId === team.team_id) {
+      action = {
+        label: joinLabel,
+        testID: 'la-rouleta-join-player',
+        loading: busy,
+        disabled: premiumNeeded,
+        onPress: () => void join({ kind: 'player', teamId: team.team_id }),
+      };
+    } else if (open && !mine && role?.kind !== 'member' && team.open_post && (team.missing ?? 0) > 0) {
+      const postId = team.open_post.id;
+      action = {
+        label: joinLabel,
+        testID: `la-rouleta-join-post-${team.team_id}`,
+        loading: busy,
+        disabled: premiumNeeded,
+        onPress: () => void join({ kind: 'post', teamId: team.team_id, postId }),
+      };
+    }
+    anyAction = anyAction || Boolean(action);
+    return {
+      kind: 'team',
+      slot,
+      teamId: team.team_id,
+      name: team.name,
+      captainName: team.captain_name ?? team.players.find((p) => p.profile_id === team.captain_id)?.name ?? null,
+      players: team.players.length,
+      size: detail.format_players,
+      mine: mine?.team_id === team.team_id,
+      action,
+    };
+  });
+
+  const inviting = canInviteTeams(detail) && Boolean(onInviteTeams && searchTeams);
 
   return (
     <View style={styles.screen} testID="la-rouleta-join-screen">
@@ -150,6 +249,12 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
           ))}
         </View>
 
+        <LaRouletaPriceLine
+          testID="la-rouleta-join-per-player"
+          line={each !== null ? t('ui.perPlayer', { price: formatEuros(each) }) : null}
+          details={details}
+        />
+
         {premiumNeeded ? (
           <View testID="la-rouleta-join-premium">
             <Banner
@@ -160,39 +265,7 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
           </View>
         ) : null}
 
-        <SectionHeader title={t('laRouleta.teams')} />
-        <Card>
-          {Array.from({ length: LA_ROULETA_TEAMS }, (_, i) => i + 1).map((slot) => {
-            const team = detail.teams.find((x) => x.slot === slot);
-            return (
-              <ListRow
-                key={slot}
-                testID={team ? `la-rouleta-join-team-${team.team_id}` : undefined}
-                title={t('laRouleta.slot', { number: slot })}
-                subtitle={team?.name ?? t('laRouleta.openSlot')}
-                leading={{ icon: team ? 'person.2.fill' : 'plus' }}
-              />
-            );
-          })}
-        </Card>
-
-        <SectionHeader title={t('laRouleta.price')} />
-        <Card>
-          {each !== null ? (
-            <Text variant="title" testID="la-rouleta-join-per-player">
-              {t('ui.perPlayer', { price: formatEuros(each) })}
-            </Text>
-          ) : null}
-          <Text variant="caption" tone="inkMuted">
-            {perPlayerHint(detail)}
-          </Text>
-          <Text variant="body">{captainLine(detail)}</Text>
-          <Text variant="caption" tone="inkMuted">
-            {holdLine()}
-          </Text>
-        </Card>
-
-        {role?.kind === 'captain' && captainTeams.length > 1 ? (
+        {role?.kind === 'captain' && captainTeams.length > 1 && open ? (
           <>
             <SectionHeader title={t('laRouleta.join.pickTeam')} />
             <View style={styles.chips}>
@@ -209,8 +282,19 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
           </>
         ) : null}
 
-        {role?.kind === 'none' ? <Banner tone="info" message={t('laRouleta.noTeams')} /> : null}
-        {role?.kind === 'in' ? (
+        <SectionHeader
+          title={t('laRouleta.teams')}
+          count={t('laRouleta.teamsCount', { teams: teamsIn(detail), total: LA_ROULETA_TEAMS })}
+          action={
+            inviting
+              ? { label: t('laRouleta.inviteTeams'), onPress: () => setInviteOpen(true), testID: 'la-rouleta-join-invite' }
+              : undefined
+          }
+        />
+        <LaRouletaTeamCards cards={cards} onOpenTeam={onOpenTeam} testIDPrefix="la-rouleta-join" />
+
+        {role?.kind === 'none' && !anyAction && !mine ? <Banner tone="info" message={t('laRouleta.noTeams')} /> : null}
+        {role?.kind === 'in' || mine ? (
           <>
             <Banner tone="info" message={laRouletaErrorLine('already_in_la_rouleta')} />
             <View style={styles.row}>
@@ -231,15 +315,18 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
         ) : null}
       </ScrollView>
 
-      {action ? (
-        <StickyActionBar
-          actionLabel={action.label}
-          onPress={() => {
-            if (action?.choice) void join(action.choice);
+      {inviting && searchTeams ? (
+        <LaRouletaTeamInviteSheet
+          visible={inviteOpen}
+          onClose={() => setInviteOpen(false)}
+          searchTeams={searchTeams}
+          excludeIds={detail.teams.map((team) => team.team_id)}
+          caption={invited.length > 0 ? t('laRouleta.invited', { names: invited.map((team) => team.name).join(', ') }) : null}
+          error={inviteError}
+          actionFor={(team) => {
+            const done = invited.some((x) => x.id === team.id);
+            return { label: t('laRouleta.invite'), disabled: done, onPress: () => void invite(team) };
           }}
-          loading={busy}
-          disabled={!action.choice || premiumNeeded}
-          actionTestID={action.testID}
         />
       ) : null}
     </View>

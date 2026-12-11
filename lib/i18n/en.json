@@ -4813,8 +4813,6 @@
     "yourTeam": "Your team",
     "noTeams": "Captain a Futty team to book a La Rouleta.",
     "teams": "Teams",
-    "slot": "Team {number}",
-    "openSlot": "Open",
     "inviteTeams": "Invite teams",
     "invite": "Invite",
     "uninvite": "Remove",
@@ -4836,9 +4834,9 @@
     "booked": "Booked. Invite teams to fill the other 3 places.",
     "signupsClose": "Sign-ups close {when}",
     "join": {
-      "withTeam": "Join with my team",
-      "mySpot": "Join my team’s spot",
-      "pickTeam": "Choose your team"
+      "withTeam": "Join with your team",
+      "pickTeam": "Choose your team",
+      "join": "Join"
     },
     "errors": {
       "premium_required": "Every La Rouleta player needs Premium.",
@@ -4861,7 +4859,15 @@
       "outside_opening_hours": "The venue is closed then. Pick another time.",
       "price_not_set": "The venue hasn't set a price for this. Pick another.",
       "player_in_debt": "Settle what you owe first.",
-      "team_cancel_closed": "This La Rouleta is confirmed, so your team can't cancel."
+      "team_cancel_closed": "This La Rouleta is confirmed, so your team can't cancel.",
+      "team_full": "This team is full.",
+      "not_team_member": "Only this team's members can join it.",
+      "post_closed": "This post has closed.",
+      "no_free_spot": "No free place in this team.",
+      "team_not_in_la_rouleta": "That team isn't in this La Rouleta.",
+      "la_rouleta_team_post_only": "On a La Rouleta, captains post for their own team.",
+      "use_la_rouleta_join": "Join from the La Rouleta page.",
+      "use_cancel_spot": "Cancel your place from the booking."
     },
     "games": {
       "row": "Games and table",
@@ -4881,7 +4887,20 @@
       "loadError": "Couldn’t load the games.",
       "noGames": "No games yet",
       "cancelled": "La Rouleta cancelled"
-    }
+    },
+    "teamsCount": "{teams} of {total} teams",
+    "captainOf": "Captain: {name}",
+    "playersOf": "{players}/{size}",
+    "freeSlot": "Free place",
+    "howItWorks": "How it works",
+    "teamInvites": "Team invites",
+    "teamCancelClosed": "Your team can no longer be cancelled.",
+    "findPlayers": "Find players",
+    "missing_one": "Your team is missing {count} player.",
+    "missing_other": "Your team is missing {count} players.",
+    "postHint": "Premium players join your team for this one only.",
+    "postOpen": "Post open: {joined} of {needed} joined.",
+    "stopPost": "Stop looking"
   },
   "venueMoney": {
     "shared": {

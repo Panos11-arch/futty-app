@@ -116,6 +116,11 @@ export type BookingDetailViewProps = {
   /** P4b: a confirmed La Rouleta's "Games and table" row (the screen gives
    *  it only then). Shown under the weather unless the booking is cancelled. */
   laRouleta?: ReactNode;
+  /** A La Rouleta's booking page (Panos, 11 December, decisions 4 to 6): its
+   *  teams with their players (and team invites, and each captain's Find
+   *  players) in place of "who's playing", no ordinary invites or Need
+   *  players, and once confirmed no whole-team cancel, with one line. */
+  rouleta?: { teams: ReactNode; teamCancelClosed: boolean; isCaptain: boolean };
   /** P3b: the player's food and drink orders on this booking (BookingOrders);
    *  shown on a cancelled booking too, with what came back. */
   orders?: ReactNode;
@@ -211,6 +216,7 @@ function BookingDetailReady({
   onSwitch,
   weather,
   laRouleta,
+  rouleta,
   orders,
   onAnswerVenuePlayer,
   onRemoveVenuePlayer,
@@ -410,7 +416,11 @@ function BookingDetailReady({
   // pill under them.
   const opponentOpen = live && v2?.kind === 'half' && v2.captain_of === 'a' && v2.opposition?.open === true;
   const showOpponent = opponentOpen && Boolean(onFindOpponent || onInviteOpposition);
-  const showSquadNeed = isBooker && live && detail.venueTakingPlayers !== false && Boolean(squadNeed);
+  const showSquadNeed = isBooker && live && !rouleta && detail.venueTakingPlayers !== false && Boolean(squadNeed);
+  // Once a La Rouleta is confirmed its captains can't cancel the whole team
+  // (the server refuses: team_cancel_closed).
+  const wholeTeamOpen = canCancel.wholeTeam && !rouleta?.teamCancelClosed;
+  const teamCancelLine = live && Boolean(rouleta?.teamCancelClosed && rouleta.isCaptain);
   const [day, time] = slotLabel(booking.booking_day, booking.start_time, booking.end_time).split(' · ');
 
   return (
@@ -618,8 +628,14 @@ function BookingDetailReady({
           </View>
         ) : null}
 
+        {!cancelled && rouleta ? (
+          <View style={styles.card} testID="booking-detail-rouleta-teams">
+            {rouleta.teams}
+          </View>
+        ) : null}
+
         {/* QA 24 November, T4: a cancelled game lists nobody as paying. */}
-        {!cancelled ? (
+        {!cancelled && !rouleta ? (
           <View style={styles.card}>
             <View style={styles.cardHeader}>
               <SectionHeader title={t('booking.detail.whosPlaying')} />
@@ -718,7 +734,7 @@ function BookingDetailReady({
           </View>
         ) : null}
 
-        {isBooker && live && detail.venueTakingPlayers !== false ? (
+        {isBooker && live && !rouleta && detail.venueTakingPlayers !== false ? (
           <View style={styles.card} testID="booking-detail-invite" onLayout={boxes.place('invite')}>
             <SectionHeader title={t('booking.detail.inviteTitle')} />
             <View testID="booking-detail-invite-wrap" onLayout={boxes.place('invite-box')}>
@@ -812,7 +828,7 @@ function BookingDetailReady({
 
         {timeline ? <CancelTimeline testID="booking-detail-cancelling" title={t('cancel.title')} rows={timeline} /> : null}
 
-        {live && !losersPay && (canCancel.mySpot || canCancel.wholeTeam) ? (
+        {live && !losersPay && (canCancel.mySpot || wholeTeamOpen || teamCancelLine) ? (
           <View testID="booking-detail-exits" style={styles.exits}>
             {canCancel.mySpot ? (
               <View style={styles.mySpot}>
@@ -831,7 +847,7 @@ function BookingDetailReady({
                 ) : null}
               </View>
             ) : null}
-            {canCancel.wholeTeam ? (
+            {wholeTeamOpen ? (
               <Button
                 testID="booking-detail-cancel-whole-team"
                 label={t('booking.detail.cancelTeam')}
@@ -839,6 +855,11 @@ function BookingDetailReady({
                 fullWidth
                 onPress={() => startCancel('whole_team')}
               />
+            ) : null}
+            {teamCancelLine ? (
+              <Text testID="booking-detail-team-cancel-closed" variant="callout" tone="muted">
+                {t('laRouleta.teamCancelClosed')}
+              </Text>
             ) : null}
           </View>
         ) : null}

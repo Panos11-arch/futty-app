@@ -8,6 +8,7 @@
 // join_la_rouleta_player check everything, and every refusal is shown with
 // laRouletaErrorLine. This file never adds, divides or works out an amount.
 import { fetchLaRouletaQuote, laRouletaErrorLine, PREMIUM_REQUIRED, type LaRouletaQuote, type LaRouletaTeam } from '@/lib/la-rouleta';
+import { LA_ROULETA_TEAMS } from '@/lib/events';
 import { supabase } from '@/lib/supabase';
 import type { MyTeam } from '@/lib/use-my-teams';
 
@@ -25,6 +26,8 @@ export type JoinDetail = {
   status: 'open' | 'confirmed' | 'cancelled';
   confirmed: boolean;
   is_public: boolean;
+  /** The caller booked it: he invites teams (Panos, 11 December). */
+  is_booker?: boolean;
   /** What each team pays (stored when it was booked). */
   team_cents: number;
   format_players: number;
@@ -62,6 +65,18 @@ export function teamsIn(detail: JoinDetail): number {
   return detail.teams.length;
 }
 
+/** The booker invites teams while places are free and sign-ups are open. */
+export function canInviteTeams(detail: JoinDetail): boolean {
+  return detail.is_booker === true && detail.status === 'open' && teamsIn(detail) < LA_ROULETA_TEAMS;
+}
+
+/** The team the caller plays for in this La Rouleta, if any (a member, a
+ *  sub or a post joiner: anyone with a place in it). */
+export function myRouletaTeam(detail: Pick<JoinDetail, 'teams'>, userId: string | null): LaRouletaTeam | null {
+  if (!userId) return null;
+  return detail.teams.find((team) => team.captain_id === userId || team.players.some((p) => p.profile_id === userId)) ?? null;
+}
+
 /** What the caller can do here, from his own teams (display only). */
 export type JoinRole =
   | { kind: 'in' }
@@ -95,9 +110,27 @@ export async function joinLaRouletaTeam(bookingId: string, teamId: string): Prom
   return { joined: data as Joined };
 }
 
-/** A member takes a spot in his team, which is already in. */
-export async function joinLaRouletaPlayer(bookingId: string, teamId: string): Promise<JoinResult> {
-  const { data, error } = await supabase.rpc('join_la_rouleta_player', { p_booking_id: bookingId, p_team_id: teamId });
+/** A member takes a spot in his team, which is already in; or, with the
+ *  team's open post, a Premium player who isn't a member (Panos, 11
+ *  December). The server checks both. */
+export async function joinLaRouletaPlayer(bookingId: string, teamId: string, postId?: string): Promise<JoinResult> {
+  const { data, error } = await supabase.rpc('join_la_rouleta_player', {
+    p_booking_id: bookingId,
+    p_team_id: teamId,
+    ...(postId ? { p_post_id: postId } : {}),
+  });
   if (error) return { error: laRouletaErrorLine(error.message), code: error.message };
   return { joined: data as Joined };
+}
+
+/** A team's captain posts its missing places (counted by the server). */
+export async function createLaRouletaTeamPost(bookingId: string, teamId: string): Promise<string | null> {
+  const { error } = await supabase.rpc('create_la_rouleta_team_post', { p_booking_id: bookingId, p_team_id: teamId });
+  return error ? laRouletaErrorLine(error.message) : null;
+}
+
+/** He takes his team's post down. */
+export async function cancelLaRouletaTeamPost(postId: string): Promise<string | null> {
+  const { error } = await supabase.rpc('cancel_squad_post', { p_post_id: postId });
+  return error ? laRouletaErrorLine(error.message) : null;
 }

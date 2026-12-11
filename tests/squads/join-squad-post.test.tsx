@@ -288,3 +288,22 @@ describe('Join a Booking v2 post', () => {
     expect(screen.queryByRole('button', { name: 'Join' })).toBeNull();
   });
 });
+
+// Panos, 11 December: a La Rouleta team's post is joined on the La Rouleta's
+// own page (Premium, the team's card, the card saved), never here.
+describe('a La Rouleta team’s post', () => {
+  it('opens the La Rouleta page in its place', async () => {
+    mockPosts = { status: 'ready', posts: [{ ...post, la_rouleta_team_id: 'lrt1' }] };
+    await render(<JoinSquadPostScreen />);
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith({ pathname: '/la-rouleta-join', params: { bookingId: 'b1' } }),
+    );
+    expect(mockJoin).not.toHaveBeenCalled();
+  });
+
+  it('any other post stays here', async () => {
+    await render(<JoinSquadPostScreen />);
+    await screen.findByText('€6.80');
+    expect(router.replace).not.toHaveBeenCalledWith(expect.objectContaining({ pathname: '/la-rouleta-join' }));
+  });
+});
