@@ -98,7 +98,7 @@ describe('game names and lines in the language shown (WORDS-GREEK-GAMES)', () =>
     expect(SERVER.map(gameSubtitle)).toEqual([
       'Πέντε στοιχεία, ένα όνομα',
       'Οι ομάδες με τη σειρά',
-      'Ομάδα × χώρα 3×3',
+      'Πλέγμα 3×3: ομάδα και χώρα',
       'Δέκα ερωτήσεις, τέσσερις επιλογές',
     ]);
   });
