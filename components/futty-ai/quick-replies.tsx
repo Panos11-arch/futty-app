@@ -1,20 +1,20 @@
 import { View } from 'react-native';
 
+import { TinaAvatar } from '@/components/futty-ai/tina-avatar';
 import { Chip } from '@/components/ui/chip';
-import { FuttyLogo } from '@/components/ui/futty-logo';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { quickReplies } from '@/lib/futty-ai';
 import { makeStyles } from '@/lib/theme';
 
-/** An empty chat: the logo, one line, and the quick replies; tapping one sends it. */
+/** An empty chat: Tina's avatar, one line, and the quick replies; tapping one sends it. */
 export function QuickReplies({ onPick, disabled = false }: { onPick: (text: string) => void; disabled?: boolean }) {
   const styles = useStyles();
   const { t } = useTranslation();
   return (
     <View style={styles.wrap} testID="ai-quick-replies">
-      <FuttyLogo size={space.xxl * 1.5} />
+      <TinaAvatar size={space.xxl * 1.5} />
       <Text variant="headline">{t('ai.ask')}</Text>
       <View style={styles.chips}>
         {quickReplies().map((q) => (

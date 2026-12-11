@@ -16,6 +16,7 @@ import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Banner, Button, EmptyState, IconButton, SegmentedControl, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
+import { AskTinaButton } from '@/components/futty-ai/tina-avatar';
 import { MIN_TOUCH } from '@/components/ui/foundation';
 import { VenueBookTab, chosenPitch, type VenueBookProps } from '@/components/venue/venue-book-tab';
 import { VenueFacilitiesTab } from '@/components/venue/venue-facilities-tab';
@@ -123,7 +124,7 @@ export function VenuePageView(props: VenuePageViewProps) {
             </View>
             <View style={styles.heroActions}>
               {props.onHelp ? (
-                <IconButton testID="venue-ask-ai" icon="questionmark.circle.fill" accessibilityLabel={t('venuePage.askAi')} onPress={props.onHelp} variant="surface" />
+                <AskTinaButton testID="venue-ask-ai" accessibilityLabel={t('venuePage.askAi')} onPress={props.onHelp} />
               ) : null}
               <IconButton testID="venue-share" icon="square.and.arrow.up" accessibilityLabel={t('venuePage.share')} onPress={props.onShare} variant="surface" />
             </View>

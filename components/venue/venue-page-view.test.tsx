@@ -217,8 +217,9 @@ describe('VenuePageView: the frame', () => {
   it('S13A: a "?" beside Share opens Futty AI, only when the page gives it', async () => {
     const onHelp = jest.fn();
     const { rerender } = await render(<VenuePageView {...props(ready(bare), { onHelp })} />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Ask Futty AI' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask Tina' }));
     expect(onHelp).toHaveBeenCalled();
+    expect(within(screen.getByTestId('venue-ask-ai')).getByTestId('tina-avatar', { includeHiddenElements: true })).toBeTruthy();
     await rerender(<VenuePageView {...props(ready(bare))} />);
     expect(screen.queryByTestId('venue-ask-ai')).toBeNull();
   });

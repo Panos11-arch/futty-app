@@ -53,8 +53,8 @@ function PrivacyPolicyEn() {
       </DocBullet>
       <DocBullet>Follows: which players or teams you choose to follow.</DocBullet>
       <DocBullet>
-        Futty AI chats: your questions, any photos you attach and the answers (see &quot;Futty
-        AI&quot; below).
+        Futty AI (Tina) chats: your questions, any photos you attach and the answers (see
+        &quot;Futty AI&quot; below).
       </DocBullet>
       <DocBullet>
         Posts and comments: what you write is checked by an automated service (Anthropic), and
@@ -352,7 +352,7 @@ function PrivacyPolicyEl() {
       </DocBullet>
       <DocBullet>Ακολουθήσεις: ποιους παίκτες ή ποιες ομάδες ακολουθείτε.</DocBullet>
       <DocBullet>
-        Futty AI: οι ερωτήσεις σας, οι φωτογραφίες που επισυνάπτετε και οι απαντήσεις (δείτε
+        Futty AI (Τίνα): οι ερωτήσεις σας, οι φωτογραφίες που επισυνάπτετε και οι απαντήσεις (δείτε
         «Futty AI» παρακάτω).
       </DocBullet>
       <DocBullet>

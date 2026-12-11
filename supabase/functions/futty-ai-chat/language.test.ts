@@ -78,7 +78,7 @@ Deno.test("'el': the Greek line comes after the date; the cached rules' prompt i
   deepStrictEqual(greek[0], systemBlocks(SPEC_RULES, '2026-12-09', 'en')[0], 'one cached prefix for both languages');
   ok(!GREEK_LINE.includes('\n'), 'one line');
   ok(/reply in Greek/.test(GREEK_LINE));
-  for (const word of ['«Γήπεδο πάνω»', '«5x5»', '«Χρέωση ακύρωσης»']) ok(GREEK_LINE.includes(word), `names ${word}`);
+  for (const word of ['«Γήπεδο πάνω»', '«5x5»', '«Χρέωση ακύρωσης»', '«Τίνα»']) ok(GREEK_LINE.includes(word), `names ${word}`);
   ok(GREEK_LINE.includes('[[action:TAG]]'), 'the action tags stay as written');
 });
 

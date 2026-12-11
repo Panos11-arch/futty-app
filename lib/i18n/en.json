@@ -218,7 +218,7 @@
   "help": {
     "title": "Help",
     "hero": "Book pitches, fill games and play leagues in Cyprus.",
-    "askAi": "Ask Futty AI",
+    "askAi": "Ask Tina",
     "howItWorks": "How Futty works",
     "terms": "Terms of use",
     "guidelines": "Community guidelines",
@@ -3646,7 +3646,7 @@
       "tooManyPhotos": "Up to {max} photos per message.",
       "badPhoto": "That photo didn't work. Try another.",
       "chatNotFound": "Chat not found. Start a new chat.",
-      "unreachable": "Couldn't reach Futty AI. Try again.",
+      "unreachable": "Couldn't reach Tina. Try again.",
       "loadChats": "Couldn't load your chats. Try again.",
       "loadChat": "Couldn't load this chat. Try again.",
       "gone": "This chat was deleted. Start a new chat."
@@ -3655,8 +3655,10 @@
     "sentJustNow": "Sent · Just now",
     "sentMinutesAgo": "Sent · {minutes} min ago",
     "sentAt": "Sent · {time}",
-    "ask": "Ask Futty AI",
-    "name": "Futty AI",
+    "ask": "Ask Tina",
+    "name": "Tina",
+    "brand": "Futty AI",
+    "headerLabel": "Tina, Futty AI",
     "cameraOff": "Camera access is off. Allow it in Settings.",
     "placeholder": "Type a message",
     "addPhotos": "Add photos",
@@ -3664,20 +3666,20 @@
     "choosePhotos": "Choose photos",
     "newChat": "New chat",
     "noChats": "No chats yet.",
-    "answerLabel": "Futty AI: {body}",
+    "answerLabel": "Tina: {body}",
     "photoOf": "Photo {n} of {total}",
     "attach": "Attach photos",
     "photo": "Photo {n}",
     "removePhoto": "Remove photo {n}",
     "photoZoom": "Photo. Pinch to zoom.",
     "closePhoto": "Close photo",
-    "typing": "Futty AI is typing",
+    "typing": "Tina is typing",
     "supportEmail": {
       "me": "Me",
       "photos_one": "[{count} photo]",
       "photos_other": "[{count} photos]",
       "line": "{who}: {body}",
-      "subject": "Futty AI: {title}"
+      "subject": "Tina: {title}"
     }
   },
   "scan": {
@@ -5762,7 +5764,7 @@
     "loadFailed": "Could not load this venue.",
     "loadFailedRetry": "Could not load this venue. Try again.",
     "ownedLoadFailed": "Your venue couldn’t be loaded. Try again.",
-    "askAi": "Ask Futty AI",
+    "askAi": "Ask Tina",
     "share": "Share",
     "ratingStars": "{average} stars",
     "directions": "Directions",

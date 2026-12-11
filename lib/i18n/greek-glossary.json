@@ -922,6 +922,16 @@
       "decidedBy": "Anghelo",
       "date": "11 December 2026",
       "note": "Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "Tina"
+      ],
+      "el": "Τίνα",
+      "appliesTo": "Futty AI's name: the chat header and title, Ask Tina, her answers, typing and errors.",
+      "decidedBy": "Panos",
+      "date": "11 December 2026",
+      "note": "Feminine: «την Τίνα» (Ρώτα την Τίνα, σύνδεση με την Τίνα), «Η Τίνα γράφει». «Futty AI» stays as is under her name."
     }
   ],
   "patterns": [

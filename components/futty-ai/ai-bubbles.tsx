@@ -2,8 +2,8 @@ import { Image } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
 import { AiMarkdown } from '@/components/futty-ai/ai-markdown';
+import { TinaAvatar } from '@/components/futty-ai/tina-avatar';
 import { Button } from '@/components/ui/button';
-import { FuttyLogo } from '@/components/ui/futty-logo';
 import { Text } from '@/components/ui/text';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import type { AiActionButton } from '@/lib/futty-ai';
@@ -15,7 +15,7 @@ const THUMB = space.xxl * 2 + space.lg;
 
 export type AiPhoto = { key: string; uri: string | null };
 
-/** Futty AI's answer, on the left with the Futty logo as its avatar, then up to two action buttons. */
+/** Tina's answer, on the left with her avatar, then up to two action buttons. */
 export function AiAnswer({
   body,
   actions,
@@ -35,7 +35,7 @@ export function AiAnswer({
   return (
     <View style={[styles.row, firstInGroup && styles.groupStart]} testID="ai-answer">
       <View style={styles.avatar} testID={showAvatar ? 'ai-avatar' : undefined}>
-        {showAvatar ? <FuttyLogo size={AVATAR} /> : null}
+        {showAvatar ? <TinaAvatar size={AVATAR} /> : null}
       </View>
       <View style={styles.answerColumn}>
         <View style={[styles.bubble, styles.theirs, showAvatar && styles.tailTheirs]} accessible accessibilityLabel={t('ai.answerLabel', { body })}>

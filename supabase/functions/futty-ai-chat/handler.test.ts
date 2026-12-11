@@ -326,9 +326,9 @@ Deno.test('the old, wrong facts are gone', () => {
   ok(!prompt.includes('Switching a booking between 5 v 5 and 6 v 6 after booking is coming soon'), 'switching has shipped');
 });
 
-Deno.test('P7: Team Premium is off for the release, so the Futty AI never sells it', () => {
+Deno.test('P7: Team Premium was dropped (7 December), so Tina never mentions or sells it', () => {
   const prompt = buildSystemPrompt(SPEC_RULES);
-  ok(prompt.includes('Team Premium is not on sale yet'), 'says it is not on sale');
+  ok(!prompt.includes('Team Premium'), 'never named');
   ok(prompt.includes('9-a-side and 11-a-side leagues are coming soon'), 'those leagues are coming soon');
   for (const price of ['€45', '€59']) ok(!prompt.includes(price), `no Team Premium price ${price}`);
 });

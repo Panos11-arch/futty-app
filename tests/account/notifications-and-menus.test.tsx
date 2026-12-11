@@ -1,6 +1,6 @@
 import './mocks';
 
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Alert, type AlertButton, Linking, Modal, Share } from 'react-native';
 
@@ -396,9 +396,10 @@ describe('Doc FAQ', () => {
 });
 
 describe('Futty AI (S13A: opened from Help, on its own screens)', () => {
-  it('Ask Futty AI opens my chats', async () => {
+  it('Ask Tina opens my chats, her avatar beside it and hidden from screen readers', async () => {
     await render(<HelpScreen />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Ask Futty AI' }));
+    expect(within(screen.getByTestId('help-hero')).getByTestId('tina-avatar', { includeHiddenElements: true }).props.accessible).toBe(false);
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask Tina' }));
     expect(router.push).toHaveBeenLastCalledWith('/futty-ai');
   });
 

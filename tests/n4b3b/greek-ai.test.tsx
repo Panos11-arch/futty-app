@@ -89,7 +89,7 @@ describe('my chats in Greek', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Δοκίμασε ξανά' }));
     expect(await screen.findByText('Δεν υπάρχουν συνομιλίες ακόμα.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Νέα συνομιλία' })).toBeTruthy();
-    expect(mockTitles).toContain('Futty AI');
+    expect(mockTitles).toContain('Τίνα');
     expect(englishLeft()).toEqual([]);
   });
 
@@ -107,7 +107,7 @@ describe('a new chat in Greek', () => {
   it('the quick replies: Greek words, English testIDs; a tap sends the Greek words', async () => {
     mockSend.mockResolvedValue({ chat_id: 'c9', messages: [msg({ id: 'q1', body: 'Ακύρωσε κράτηση', created_at: new Date().toISOString() }), ANSWER] });
     await show(<FuttyAiChatScreen />, 'light', 1, 1);
-    expect(screen.getByText('Ρώτα το Futty AI')).toBeTruthy();
+    expect(screen.getByText('Ρώτα την Τίνα')).toBeTruthy();
     expect(within(screen.getByTestId('ai-quick-book-a-pitch')).getByText('Κλείσε γήπεδο')).toBeTruthy();
     expect(within(screen.getByTestId('ai-quick-how-do-payments-work')).getByText('Πώς γίνονται οι πληρωμές;')).toBeTruthy();
     expect(screen.getByPlaceholderText('Γράψε ένα μήνυμα')).toBeTruthy();
@@ -124,10 +124,10 @@ describe('a new chat in Greek', () => {
   });
 
   it('a failed send: the Greek line, Not sent and Try again', async () => {
-    mockSend.mockRejectedValue(new Error('Δεν ήταν δυνατή η σύνδεση με το Futty AI. Δοκίμασε ξανά.'));
+    mockSend.mockRejectedValue(new Error('Δεν ήταν δυνατή η σύνδεση με την Τίνα. Δοκίμασε ξανά.'));
     await show(<FuttyAiChatScreen />, 'light', 1, 1);
     await fireEvent.press(screen.getByTestId('ai-quick-premium'));
-    expect(await screen.findByText('Δεν ήταν δυνατή η σύνδεση με το Futty AI. Δοκίμασε ξανά.')).toBeTruthy();
+    expect(await screen.findByText('Δεν ήταν δυνατή η σύνδεση με την Τίνα. Δοκίμασε ξανά.')).toBeTruthy();
     expect(screen.getByTestId('ai-not-sent').props.children).toBe('Δεν στάλθηκε');
     expect(englishLeft()).toEqual([]);
   });
@@ -163,7 +163,7 @@ describe('a saved chat in Greek', () => {
   it('when it started, in Greek and Cyprus time', async () => {
     await show(<FuttyAiChatScreen />, 'light', 1, 1);
     expect(await screen.findByText('Ξεκίνησε 20 Νοε στις 17:53')).toBeTruthy();
-    expect(screen.getByLabelText('Futty AI: Πάτα **Κλείσε γήπεδο**.')).toBeTruthy();
+    expect(screen.getByLabelText('Τίνα: Πάτα **Κλείσε γήπεδο**.')).toBeTruthy();
     expect(englishLeft()).toEqual([]);
   });
 

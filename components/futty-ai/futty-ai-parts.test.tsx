@@ -4,7 +4,7 @@
 // attachments and the "?" button.
 import 'react-native-gesture-handler/jestSetup';
 
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { Linking, Modal, StyleSheet } from 'react-native';
 
@@ -64,12 +64,20 @@ describe('AiMarkdown', () => {
 });
 
 describe('AiChatHeader', () => {
-  it('on night: back, the logo, "Futty AI" and when it started', async () => {
+  it('on night: back, Tina\'s avatar, "Tina" with a small "Futty AI" under it, and when it started', async () => {
     const onBack = jest.fn();
     await render(<AiChatHeader started="Started 20 Nov at 17:53" onBack={onBack} />);
     expect(StyleSheet.flatten(screen.getByTestId('ai-chat-header').props.style).backgroundColor).toBe(colors.night);
-    expect(screen.getByTestId('futty-logo-basic')).toBeTruthy();
+    expect(screen.queryByTestId('futty-logo-basic')).toBeNull();
+    // Decoration: screen readers skip it.
+    expect(screen.queryByTestId('tina-avatar')).toBeNull();
+    const avatar = screen.getByTestId('tina-avatar', { includeHiddenElements: true });
+    expect(avatar.props.accessible).toBe(false);
+    expect(StyleSheet.flatten(avatar.props.style).borderRadius).toBe(StyleSheet.flatten(avatar.props.style).width / 2);
+    expect(screen.getByText('Tina')).toBeTruthy();
     expect(screen.getByText('Futty AI')).toBeTruthy();
+    // Always clearly an AI: screen readers say "Tina, Futty AI".
+    expect(screen.getByRole('header', { name: 'Tina, Futty AI' })).toBeTruthy();
     expect(screen.getByText('Started 20 Nov at 17:53')).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(onBack).toHaveBeenCalled();
@@ -82,13 +90,14 @@ describe('AiChatHeader', () => {
 });
 
 describe('AiAnswer', () => {
-  it('on the left with the logo as avatar, then its action buttons', async () => {
+  it('on the left with Tina as avatar, then its action buttons', async () => {
     const onAction = jest.fn();
     await render(
       <AiAnswer body="Tap **Book a pitch**." actions={actionButtons(['book', 'contact_support'])} showAvatar firstInGroup onAction={onAction} />
     );
     expect(screen.getByTestId('ai-avatar')).toBeTruthy();
-    expect(screen.getByTestId('futty-logo-basic')).toBeTruthy();
+    expect(within(screen.getByTestId('ai-avatar')).getByTestId('tina-avatar', { includeHiddenElements: true }).props.accessible).toBe(false);
+    expect(screen.getByLabelText('Tina: Tap **Book a pitch**.')).toBeTruthy();
     expect(allText()).not.toContain('*');
     await fireEvent.press(screen.getByRole('button', { name: 'Book a pitch' }));
     expect(onAction).toHaveBeenCalledWith(expect.objectContaining({ tag: 'book', href: '/book' }));
@@ -152,12 +161,15 @@ describe('PhotoViewer', () => {
 describe('the rest', () => {
   it('typing: the logo and a label for VoiceOver', async () => {
     await render(<TypingIndicator />);
-    expect(screen.getByLabelText('Futty AI is typing')).toBeTruthy();
+    expect(screen.getByLabelText('Tina is typing')).toBeTruthy();
+    expect(screen.getByTestId('tina-avatar', { includeHiddenElements: true }).props.accessible).toBe(false);
   });
 
   it('quick replies: the four chips; tapping one sends it', async () => {
     const onPick = jest.fn();
     await render(<QuickReplies onPick={onPick} />);
+    expect(screen.getByText('Ask Tina')).toBeTruthy();
+    expect(screen.getByTestId('tina-avatar', { includeHiddenElements: true })).toBeTruthy();
     for (const q of ['Book a pitch', 'Cancel a booking', 'How do payments work?', 'Premium']) {
       expect(screen.getByRole('button', { name: q })).toBeTruthy();
     }
@@ -186,9 +198,12 @@ describe('the rest', () => {
     expect(screen.queryByTestId('ai-attachments')).toBeNull();
   });
 
-  it('the "?" opens a new chat', async () => {
+  it("Book's Ask Tina shows her avatar (hidden from screen readers) and opens a new chat", async () => {
     await render(<AskAiButton testID="book-ask-ai" />);
-    await fireEvent.press(screen.getByRole('button', { name: 'Ask Futty AI' }));
+    expect(screen.queryByTestId('icon-questionmark.circle.fill')).toBeNull();
+    expect(within(screen.getByTestId('book-ask-ai')).queryByTestId('tina-avatar')).toBeNull();
+    expect(within(screen.getByTestId('book-ask-ai')).getByTestId('tina-avatar', { includeHiddenElements: true })).toBeTruthy();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ask Tina' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/futty-ai/[id]', params: { id: 'new' } });
   });
 });

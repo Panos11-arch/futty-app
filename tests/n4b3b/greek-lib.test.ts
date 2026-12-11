@@ -128,7 +128,7 @@ describe('Futty AI in Greek', () => {
     expect(actionButtons(['book'])[0].href).toBe('/book');
     expect(aiErrorLine(429, null)).toBe('Πάρα πολλά μηνύματα. Δοκίμασε ξανά αργότερα.');
     expect(aiErrorLine(400, 'too_many_photos')).toBe('Έως 3 φωτογραφίες ανά μήνυμα.');
-    expect(aiErrorLine(null, null)).toBe('Δεν ήταν δυνατή η σύνδεση με το Futty AI. Δοκίμασε ξανά.');
+    expect(aiErrorLine(null, null)).toBe('Δεν ήταν δυνατή η σύνδεση με την Τίνα. Δοκίμασε ξανά.');
     // 17:53 in Cyprus (UTC+2 in November).
     expect(startedLabel('2026-11-20T15:53:00Z')).toBe('Ξεκίνησε 20 Νοε στις 17:53');
     const now = new Date('2026-11-20T16:00:00Z');
@@ -144,8 +144,8 @@ describe('Futty AI in Greek', () => {
       { id: '2', role: 'assistant', body: 'Γεια σου', actions: [], photo_paths: [], created_at: '2026-11-20T15:54:00Z' },
     ]);
     const params = new URLSearchParams(url.split('?')[1]);
-    expect(params.get('subject')).toBe('Futty AI: Κράτηση');
-    expect(params.get('body')).toBe('Me: Γεια\n[2 photos]\n\nFutty AI: Γεια σου');
+    expect(params.get('subject')).toBe('Tina: Κράτηση');
+    expect(params.get('body')).toBe('Me: Γεια\n[2 photos]\n\nTina: Γεια σου');
   });
 });
 

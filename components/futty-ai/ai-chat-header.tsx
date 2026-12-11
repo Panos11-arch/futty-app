@@ -2,7 +2,7 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
-import { FuttyLogo } from '@/components/ui/futty-logo';
+import { TinaAvatar } from '@/components/futty-ai/tina-avatar';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
@@ -15,7 +15,7 @@ export type AiChatHeaderProps = {
   onBack: () => void;
 };
 
-/** On night: back, the Futty logo, "Futty AI" and when the chat started (Cyprus time). */
+/** On night: back, Tina's avatar, "Tina" with a small "Futty AI" under it (always clearly an AI) and when the chat started (Cyprus time). */
 export function AiChatHeader({ started, onBack }: AiChatHeaderProps) {
   const styles = useStyles();
   const { t } = useTranslation();
@@ -31,10 +31,13 @@ export function AiChatHeader({ started, onBack }: AiChatHeaderProps) {
         style={({ pressed }) => [styles.back, pressed && styles.pressed]}>
         <IconSymbol name="chevron.left" size={ICON.regular} color={colors.onNight} />
       </Pressable>
-      <FuttyLogo size={space.xxl} />
-      <View style={styles.names} accessible accessibilityRole="header">
+      <TinaAvatar size={space.xxl} />
+      <View style={styles.names} accessible accessibilityRole="header" accessibilityLabel={t('ai.headerLabel')}>
         <Text variant="headline" tone="onNight">
           {t('ai.name')}
+        </Text>
+        <Text variant="caption" tone="onNightMuted" testID="ai-chat-brand">
+          {t('ai.brand')}
         </Text>
         {started ? (
           <Text variant="caption" tone="onNightMuted" testID="ai-chat-started">
