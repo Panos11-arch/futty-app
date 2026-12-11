@@ -8,7 +8,10 @@ import { bookerDetail } from '@/lib/booking-detail.fixtures';
 import { v2Fixture } from '@/lib/booking-opposition.fixtures';
 import { primeRules } from '@/lib/rules.fixtures';
 
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockRpc = jest.fn(async (..._a: unknown[]) => ({ data: null as unknown, error: { message: 'none' } as { message: string } | null }));
+jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) } }));
 const mockSearchPlayers = jest.fn(async () => ({ data: [] as unknown[], error: null }));
 jest.mock('@/lib/community', () => ({ searchPlayers: (...a: unknown[]) => mockSearchPlayers(...(a as [])) }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -629,5 +632,57 @@ describe('AfterPayView: R5a bugs B and C (Panos, 3 December)', () => {
     whole.booking = { ...whole.booking, status: 'pending_payment' } as BookingDetailData['booking'];
     await render(<AfterPayView {...props(whole, { now, awaitingConfirmation: true })} />);
     expect(screen.queryByTestId('after-pay-opposition-waiting')).toBeNull();
+  });
+});
+
+describe('AfterPayView: the venue’s items open its menu (spec 13, in-app orders)', () => {
+  const espresso = { id: 'i1', name: 'Espresso', category: 'Coffee', description: null, price_cents: 200, photo_path: null, dietary_tags: null, is_alcohol: false, orderable: true };
+  function serverMenu(reason: string | null, items: unknown[] = [espresso]) {
+    mockRpc.mockImplementation(async (fn: unknown) =>
+      fn === 'venue_order_menu'
+        ? { data: { booking_id: 'b1', venue_id: 'v1', venue_name: 'Demo Arena', can_order_before_kickoff: reason === null, can_order_after_match: reason === null, reason, items }, error: null }
+        : { data: null, error: { message: 'none' } },
+    );
+  }
+  const atVenue = {
+    amenities: [],
+    food: [{ id: 'i1', name: 'Espresso', photoUrl: null, price: '€2.00', was: null, afterGame: false }],
+    hasAfterGameOffers: false,
+  };
+  // The fixture's game is on 16 November (Cyprus).
+  const gameDay = new Date('2026-11-16T08:00:00Z');
+
+  beforeEach(() => {
+    mockRpc.mockClear();
+    mockPush.mockClear();
+  });
+
+  it('on the game day an item opens the menu to order from, with the booking', async () => {
+    serverMenu(null);
+    const detail = bookerDetail();
+    await render(<AfterPayView {...props(detail, { atVenue, now: gameDay })} />);
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('venue_order_menu', { p_booking_id: 'b1' }));
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('after-pay-food-i1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/venue/menu', params: { venueId: detail.venue.id, bookingId: 'b1' } });
+  });
+
+  it('another day an item opens it read-only, with one line on when ordering opens', async () => {
+    serverMenu('no_booking_today');
+    const detail = bookerDetail();
+    await render(<AfterPayView {...props(detail, { atVenue, now: new Date('2026-11-14T08:00:00Z') })} />);
+    expect(await screen.findByText('Ordering opens on the day of the game.')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('after-pay-food-i1'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/venue/menu', params: { venueId: detail.venue.id } });
+  });
+
+  it('a cancelled booking’s items open nothing', async () => {
+    serverMenu(null);
+    const detail = bookerDetail();
+    detail.booking.status = 'cancelled';
+    await render(<AfterPayView {...props(detail, { atVenue, now: gameDay })} />);
+    await act(async () => {});
+    await fireEvent.press(screen.getByTestId('after-pay-food-i1'));
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

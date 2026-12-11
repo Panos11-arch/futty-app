@@ -8,8 +8,10 @@ import {
   basketCount,
   basketItems,
   basketLine,
+  bookingMenuRoute,
   cancelBackLine,
   cancelLine,
+  fetchBookingMenu,
   fetchTodayGamesHere,
   gameLine,
   itemsText,
@@ -284,5 +286,63 @@ describe('who sees the menu card', () => {
   it('none without a booking there today', async () => {
     shares([]);
     expect(await fetchTodayGamesHere('me', 'v1', new Date())).toEqual([]);
+  });
+});
+
+describe('the booking’s Menu button', () => {
+  const today = new Date('2026-12-11T10:00:00Z');
+  const booking = (over: Partial<{ id: string; status: string; booking_day: string }> = {}) => ({
+    id: 'b1',
+    status: 'confirmed',
+    booking_day: '2026-12-11',
+    ...over,
+  });
+  const item = { id: 'i1', name: 'Espresso', category: 'Coffee', description: null, price_cents: 200, photo_path: null, dietary_tags: null, is_alcohol: false, orderable: true };
+  const menu = (reason: string | null, items = [item]) => ({
+    data: { booking_id: 'b1', venue_id: 'v1', venue_name: 'Demo Arena', can_order_before_kickoff: reason === null, can_order_after_match: reason === null, reason, items },
+    error: null,
+  });
+
+  beforeEach(() => mockRpc.mockReset());
+
+  it('the game day, as the server says: the order menu with the booking', async () => {
+    mockRpc.mockResolvedValue(menu(null));
+    const found = await fetchBookingMenu(booking(), 'v1', today);
+    expect(mockRpc).toHaveBeenCalledWith('venue_order_menu', { p_booking_id: 'b1' });
+    expect(found).toEqual({ mode: 'order', venueId: 'v1' });
+    expect(bookingMenuRoute(found!, 'b1')).toEqual({ pathname: '/venue/menu', params: { venueId: 'v1', bookingId: 'b1' } });
+  });
+
+  it('the game day but the server refuses for now (demo, debt): still the order menu, which says why', async () => {
+    mockRpc.mockResolvedValue(menu('player_in_debt'));
+    expect(await fetchBookingMenu(booking(), 'v1', today)).toEqual({ mode: 'order', venueId: 'v1' });
+  });
+
+  it('another day: the read-only menu, without the booking', async () => {
+    mockRpc.mockResolvedValue(menu('no_booking_today'));
+    const found = await fetchBookingMenu(booking({ booking_day: '2026-12-14' }), 'v1', today);
+    expect(found).toEqual({ mode: 'readOnly', venueId: 'v1' });
+    expect(bookingMenuRoute(found!, 'b1')).toEqual({ pathname: '/venue/menu', params: { venueId: 'v1' } });
+  });
+
+  it('none for a cancelled or unconfirmed booking, or a past day, without asking the server', async () => {
+    expect(await fetchBookingMenu(booking({ status: 'cancelled' }), 'v1', today)).toBeNull();
+    expect(await fetchBookingMenu(booking({ status: 'pending' }), 'v1', today)).toBeNull();
+    expect(await fetchBookingMenu(booking({ booking_day: '2026-12-10' }), 'v1', today)).toBeNull();
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('none once the game is over: the server has closed ordering for the day', async () => {
+    mockRpc.mockResolvedValue(menu('ordering_closed'));
+    expect(await fetchBookingMenu(booking(), 'v1', today)).toBeNull();
+  });
+
+  it('none for a venue with no published menu, or when the server can’t say', async () => {
+    mockRpc.mockResolvedValue(menu(null, []));
+    expect(await fetchBookingMenu(booking(), 'v1', today)).toBeNull();
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'not_in_booking' } });
+    expect(await fetchBookingMenu(booking(), 'v1', today)).toBeNull();
+    mockRpc.mockRejectedValue(new Error('offline'));
+    expect(await fetchBookingMenu(booking(), 'v1', today)).toBeNull();
   });
 });
