@@ -9,6 +9,8 @@
 // venue_orders_for_day, the functions' answers); this file never adds,
 // multiplies or works out an amount. An order turns paid only when Stripe's
 // verified webhook says so.
+import { useEffect, useState } from 'react';
+
 import { cancelTimeline, momentLabel, type MomentsData } from '@/lib/cancel-moments';
 import type { PaymentSheet, PayOutcome } from '@/lib/booking-checkout';
 import { cyprusDateKey } from '@/lib/days';
@@ -466,4 +468,55 @@ export async function fetchTodayGamesHere(profileId: string, venueId: string, no
     .sort((a, b) => a.start.localeCompare(b.start));
   // One card per booking, even if a row came twice.
   return games.filter((g, i) => games.findIndex((x) => x.bookingId === g.bookingId) === i);
+}
+
+// ---- The booking's Menu button -------------------------------------------------
+
+/** order: the game day, so the menu to order from with the booking (the
+ *  server still says what can be ordered and when); readOnly: another day,
+ *  the venue's menu to look at. */
+export type BookingMenu = { mode: 'order' | 'readOnly'; venueId: string };
+
+type BookingForMenu = { id: string; status: string; booking_day: string };
+
+/** The Menu button on the booking and after paying (spec 13, "In-app orders
+ *  from the venue's menu"): a confirmed booking at a venue with a menu, up
+ *  to the end of its game. Whether it is the game day is the server's own
+ *  check (venue_order_menu's no_booking_today, in Cyprus time); a day that
+ *  is past, or ordering_closed on the day, is a game that's over. Null: no
+ *  button. */
+export async function fetchBookingMenu(booking: BookingForMenu, venueId: string, now: Date): Promise<BookingMenu | null> {
+  if (booking.status !== 'confirmed' || booking.booking_day < cyprusDateKey(now)) return null;
+  try {
+    const { data, error } = await fetchOrderMenu(booking.id);
+    if (error || !data || data.items.length === 0 || data.reason === 'ordering_closed') return null;
+    return { mode: data.reason === 'no_booking_today' ? 'readOnly' : 'order', venueId };
+  } catch {
+    return null;
+  }
+}
+
+/** Where the Menu button goes: only the order menu carries the booking. */
+export function bookingMenuRoute(menu: BookingMenu, bookingId: string) {
+  return {
+    pathname: '/venue/menu' as const,
+    params: menu.mode === 'order' ? { venueId: menu.venueId, bookingId } : { venueId: menu.venueId },
+  };
+}
+
+/** fetchBookingMenu for a screen: null until the server answers. */
+export function useBookingMenu(booking: BookingForMenu, venueId: string, now: Date): BookingMenu | null {
+  const [menu, setMenu] = useState<BookingMenu | null>(null);
+  const day = cyprusDateKey(now);
+  useEffect(() => {
+    let current = true;
+    void fetchBookingMenu(booking, venueId, now).then((found) => {
+      if (current) setMenu(found);
+    });
+    return () => {
+      current = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- asked again when the booking or the Cyprus day changes
+  }, [booking.id, booking.status, booking.booking_day, venueId, day]);
+  return menu;
 }

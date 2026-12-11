@@ -6879,7 +6879,8 @@
     },
     "booking": {
       "title": "Food and drinks",
-      "order": "Order for {timing}"
+      "order": "Order for {timing}",
+      "opensOnDay": "Ordering opens on the day of the game."
     },
     "staff": {
       "row": "Orders",

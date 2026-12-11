@@ -4,6 +4,7 @@
 // amounts only for the booker (or your own), the server's next cutoff as a
 // countdown, and a cancel that shows exactly what happens to the money
 // before a second tap confirms it.
+import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -63,6 +64,7 @@ import { slotLabel, useNow, type LoadState, type RosterEntry } from '@/lib/booki
 import type { SwitchChoices } from '@/lib/booking-switch';
 import { formatEuros } from '@/lib/money/format';
 import { keyboardScrollProps, useKeyboardInset } from '@/lib/keyboard';
+import { bookingMenuRoute, useBookingMenu } from '@/lib/venue-orders';
 
 export type { ConfirmResult, DetailCancelScope, QuoteResult };
 
@@ -238,6 +240,8 @@ function BookingDetailReady({
   const live = !cancelled && !started;
   const legacy = booking.payment_mode === null;
   const canCancel = cancelOptions(detail);
+  // Spec 13, in-app orders: the venue's Menu, by the server's game-day check.
+  const bookingMenu = useBookingMenu(booking, venue.id, now);
 
   // The server picks the next cutoff; ask once each time one passes.
   const refreshedFor = useRef<string | null>(null);
@@ -483,6 +487,23 @@ function BookingDetailReady({
         {live && weather ? <View testID="booking-weather">{weather}</View> : null}
 
         {!cancelled && laRouleta ? <View testID="booking-la-rouleta">{laRouleta}</View> : null}
+
+        {bookingMenu ? (
+          <View style={styles.list}>
+            <Button
+              testID="booking-detail-menu"
+              label={t('venueOrders.card.menu')}
+              variant="secondary"
+              icon="cup.and.saucer.fill"
+              onPress={() => router.push(bookingMenuRoute(bookingMenu, booking.id))}
+            />
+            {bookingMenu.mode === 'readOnly' ? (
+              <Text variant="caption" tone="inkMuted">
+                {t('venueOrders.booking.opensOnDay')}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
 
         {orders ?? null}
 
