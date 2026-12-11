@@ -73,6 +73,8 @@ jest.mock('@/lib/booking-player-request', () => ({
 jest.mock('@/lib/calendar', () => ({ isBookingInCalendar: () => false, removeBookingFromCalendar: jest.fn() }));
 jest.mock('@/lib/use-invite-many', () => ({ useInviteMany: () => ({}) }));
 jest.mock('@/lib/use-rules', () => ({ useRules: () => undefined }));
+// The screen reads the signed-in player (a La Rouleta's captain, 11 December).
+jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 jest.mock('@/lib/use-weather', () => ({ useGameWeather: () => ({ weather: null, loading: false }) }));
 jest.mock('@/lib/haptics', () => ({ haptic: { success: jest.fn(), error: jest.fn() } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
