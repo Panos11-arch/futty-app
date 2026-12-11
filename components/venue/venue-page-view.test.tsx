@@ -589,6 +589,30 @@ describe('VenuePageView: R5b, Futty Redesign 2', () => {
   });
 });
 
+// UI-WRAP (phone test, 11 December): Greek "Εγκαταστάσεις" broke as
+// "Εγκαταστάσει / ς". Each tab's words fit its segment, at 100% and 200%.
+describe('VenuePageView: Greek tabs never split a word (UI-WRAP)', () => {
+  const { segmentProblems, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+
+  afterEach(async () => {
+    await i18n.changeLanguage('en');
+  });
+
+  it.each([
+    ['light', 1],
+    ['dark', 1],
+    ['light', 2],
+    ['dark', 2],
+  ] as const)('%s, %sx text: Αρχική | Κράτηση | Εγκαταστάσεις, no word split, nothing cut', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    await render(withTheme(<VenuePageView {...props(ready(full), { tab: 'facilities' })} />, { appearance, textScale }));
+    expect(await segmentProblems(i18n.t('venuePage.tabsLabel'))).toEqual([]);
+    expect(screen.getByTestId('venue-tab-facilities').props.accessibilityLabel).toBe('Εγκαταστάσεις');
+    expect(screen.getByTestId('venue-tab-facilities').props.accessibilityState).toMatchObject({ selected: true });
+  });
+});
+
 describe("VenuePageView: N3, the venue's rating (spec 05 section 17)", () => {
   it("shows the server's average and count as two facts, one per pill", async () => {
     await render(<VenuePageView {...props(ready({ ...full, rating: { average: 4.6, count: 12 } }))} />);

@@ -27,6 +27,7 @@ exports[`Squads empty 1`] = `
       <View
         accessibilityLabel="Posts"
         accessibilityRole="tablist"
+        onLayout={[Function]}
         style={
           [
             {
@@ -39,9 +40,116 @@ exports[`Squads empty 1`] = `
               "padding": 4,
             },
             false,
+            false,
+            {
+              "opacity": 0,
+            },
           ]
         }
       >
+        <View
+          accessibilityElementsHidden={true}
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={
+            {
+              "flexDirection": "row",
+              "flexWrap": "wrap",
+              "left": 0,
+              "opacity": 0,
+              "position": "absolute",
+              "top": 0,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              Need
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              players
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              opposition
+            </Text>
+          </View>
+        </View>
         <View
           accessibilityLabel="Need players"
           accessibilityRole="tab"
@@ -85,11 +193,14 @@ exports[`Squads empty 1`] = `
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               {
                 "backgroundColor": "#05100B",
               },
@@ -166,11 +277,14 @@ exports[`Squads empty 1`] = `
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               false,
             ]
           }
@@ -361,6 +475,7 @@ exports[`Squads loading 1`] = `
       <View
         accessibilityLabel="Posts"
         accessibilityRole="tablist"
+        onLayout={[Function]}
         style={
           [
             {
@@ -373,9 +488,116 @@ exports[`Squads loading 1`] = `
               "padding": 4,
             },
             false,
+            false,
+            {
+              "opacity": 0,
+            },
           ]
         }
       >
+        <View
+          accessibilityElementsHidden={true}
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={
+            {
+              "flexDirection": "row",
+              "flexWrap": "wrap",
+              "left": 0,
+              "opacity": 0,
+              "position": "absolute",
+              "top": 0,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              Need
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              players
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              opposition
+            </Text>
+          </View>
+        </View>
         <View
           accessibilityLabel="Need players"
           accessibilityRole="tab"
@@ -419,11 +641,14 @@ exports[`Squads loading 1`] = `
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               {
                 "backgroundColor": "#05100B",
               },
@@ -500,11 +725,14 @@ exports[`Squads loading 1`] = `
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               false,
             ]
           }
@@ -665,6 +893,7 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
       <View
         accessibilityLabel="Posts"
         accessibilityRole="tablist"
+        onLayout={[Function]}
         style={
           [
             {
@@ -677,9 +906,116 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               "padding": 4,
             },
             false,
+            false,
+            {
+              "opacity": 0,
+            },
           ]
         }
       >
+        <View
+          accessibilityElementsHidden={true}
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={
+            {
+              "flexDirection": "row",
+              "flexWrap": "wrap",
+              "left": 0,
+              "opacity": 0,
+              "position": "absolute",
+              "top": 0,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              Need
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              players
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              opposition
+            </Text>
+          </View>
+        </View>
         <View
           accessibilityLabel="Need players"
           accessibilityRole="tab"
@@ -723,11 +1059,14 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               false,
             ]
           }
@@ -800,11 +1139,14 @@ exports[`Squads need opposition: offer with a chosen team calls the same functio
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               {
                 "backgroundColor": "#05100B",
               },
@@ -1503,6 +1845,7 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
       <View
         accessibilityLabel="Posts"
         accessibilityRole="tablist"
+        onLayout={[Function]}
         style={
           [
             {
@@ -1515,9 +1858,116 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               "padding": 4,
             },
             false,
+            false,
+            {
+              "opacity": 0,
+            },
           ]
         }
       >
+        <View
+          accessibilityElementsHidden={true}
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={
+            {
+              "flexDirection": "row",
+              "flexWrap": "wrap",
+              "left": 0,
+              "opacity": 0,
+              "position": "absolute",
+              "top": 0,
+            }
+          }
+        >
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              Need
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              players
+            </Text>
+          </View>
+          <View
+            style={
+              {
+                "alignSelf": "flex-start",
+              }
+            }
+          >
+            <Text
+              maxFontSizeMultiplier={2}
+              onLayout={[Function]}
+              style={
+                [
+                  {
+                    "fontFamily": "Inter_500Medium",
+                    "fontSize": 14,
+                    "lineHeight": 20,
+                  },
+                  {
+                    "color": "#0B1215",
+                  },
+                  false,
+                  undefined,
+                ]
+              }
+              testID="segmented-word"
+            >
+              opposition
+            </Text>
+          </View>
+        </View>
         <View
           accessibilityLabel="Need players"
           accessibilityRole="tab"
@@ -1561,11 +2011,14 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               {
                 "backgroundColor": "#05100B",
               },
@@ -1642,11 +2095,14 @@ exports[`Squads need players: a Card with venue, time, format, level, spots left
               {
                 "alignItems": "center",
                 "borderRadius": 999,
-                "flex": 1,
                 "justifyContent": "center",
                 "minHeight": 38,
                 "paddingHorizontal": 8,
               },
+              {
+                "flex": 1,
+              },
+              false,
               false,
             ]
           }

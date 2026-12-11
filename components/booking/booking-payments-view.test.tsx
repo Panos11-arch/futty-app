@@ -264,6 +264,103 @@ describe('YourPaymentsRow (the booking page)', () => {
   });
 });
 
+// UI-WRAP (phone test, 11 December): the Greek row "Οι πληρωμές σου ·
+// 6,00 € σε δέσμευση" squeezed the label into a one-syllable column beside
+// the amount. Side by side only while both fit on one line; else the amount
+// goes under the label, and each wraps between words.
+describe('YourPaymentsRow: no word split mid-word (UI-WRAP)', () => {
+  const { estimatedWidth, layoutEvent, neverCut, PHONE_CONTENT, textOf, widestWord } =
+    jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { controlSize } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+  const { i18n } = jest.requireActual<typeof import('@/lib/i18n')>('@/lib/i18n');
+
+  /** €6.00 held, nothing taken yet: the phone test's row. */
+  const heldOnly = { ...payments, lines: [line({ status: 'held', counts_in_total: false })], total_paid_cents: 0, held_cents: 600 };
+
+  afterEach(async () => {
+    await act(async () => {
+      await i18n.changeLanguage('en');
+    });
+  });
+
+  /**
+   * Lays the row out as a phone would (its width, then the hidden copy at its
+   * estimated one-line widths) and lists every word of the label or amount
+   * that its slot can't hold, and anything cut, from the rendered styles.
+   */
+  async function rowProblems(label: string, amount: string, rowWidth = PHONE_CONTENT) {
+    await fireEvent(screen.getByTestId('booking-detail-your-payments'), 'layout', layoutEvent(rowWidth));
+    for (const copy of screen.queryAllByTestId('your-payments-measure', { includeHiddenElements: true })) {
+      await fireEvent(copy, 'layout', layoutEvent(estimatedWidth(copy)));
+    }
+    const row = flatStyle(screen.getByTestId('booking-detail-your-payments'));
+    const gap = Number(row.gap ?? 0);
+    const inner = rowWidth - Number(row.paddingLeft ?? row.padding ?? 0) - Number(row.paddingRight ?? row.padding ?? 0);
+    // The circle in front and the chevron at the end, a gap after and before them.
+    const middle = inner - 2 * controlSize.circle.md - 2 * gap;
+    const labelText = screen.getByText(label);
+    const amountText = screen.getByText(amount);
+    const group = screen.queryByTestId('booking-detail-your-payments-text');
+    const stacked = group != null && flatStyle(group).flexDirection === 'column';
+    const amountOneLine = estimatedWidth(amountText);
+    // Side by side the amount keeps its one-line width and the label gets the rest.
+    const slots = stacked
+      ? { label: middle, amount: middle }
+      : { label: middle - amountOneLine - Number(group ? flatStyle(group).gap ?? 0 : gap), amount: amountOneLine };
+    return [
+      [labelText, slots.label],
+      [amountText, slots.amount],
+    ].flatMap(([text, slot]) => {
+      const element = text as typeof labelText;
+      const widest = widestWord(element);
+      return [
+        ...((slot as number) >= widest ? [] : [`"${textOf(element)}" needs ${widest} pt, gets ${Math.floor(slot as number)}: split mid-word`]),
+        ...(neverCut(element) ? [] : [`"${textOf(element)}" is cut`]),
+      ];
+    });
+  }
+
+  it.each([
+    ['light', 1],
+    ['dark', 1],
+    ['light', 2],
+    ['dark', 2],
+  ] as const)('Greek, %s, %sx text: "Οι πληρωμές σου" and "6,00 € σε δέσμευση" each wrap between words', async (appearance, textScale) => {
+    await i18n.changeLanguage('el');
+    mockRpc.mockResolvedValue({ data: heldOnly, error: null });
+    await show(<YourPaymentsRow bookingId="b1" />, { appearance, textScale });
+    await screen.findByTestId('booking-detail-your-payments');
+    expect(await rowProblems('Οι πληρωμές σου', '6,00 € σε δέσμευση')).toEqual([]);
+    expect(screen.getByTestId('booking-detail-your-payments').props.accessibilityLabel).toBe('Οι πληρωμές σου, 6 ευρώ σε δέσμευση');
+  });
+
+  it('Greek: too wide for one line each, so the amount goes under the label', async () => {
+    await i18n.changeLanguage('el');
+    mockRpc.mockResolvedValue({ data: heldOnly, error: null });
+    await show(<YourPaymentsRow bookingId="b1" />);
+    await screen.findByTestId('booking-detail-your-payments');
+    await rowProblems('Οι πληρωμές σου', '6,00 € σε δέσμευση');
+    expect(flatStyle(screen.getByTestId('booking-detail-your-payments-text')).flexDirection).toBe('column');
+  });
+
+  it('English with room: side by side, as before', async () => {
+    mockRpc.mockResolvedValue({ data: payments, error: null });
+    await show(<YourPaymentsRow bookingId="b1" />);
+    await screen.findByTestId('booking-detail-your-payments');
+    expect(await rowProblems('Your payments', '€60.80')).toEqual([]);
+    expect(flatStyle(screen.getByTestId('booking-detail-your-payments-text')).flexDirection).toBe('row');
+  });
+
+  it('shows nothing until it has measured, so nothing moves once it shows', async () => {
+    mockRpc.mockResolvedValue({ data: payments, error: null });
+    await show(<YourPaymentsRow bookingId="b1" />);
+    const row = await screen.findByTestId('booking-detail-your-payments');
+    expect(flatStyle(row).opacity).toBe(0);
+    await rowProblems('Your payments', '€60.80');
+    expect(flatStyle(screen.getByTestId('booking-detail-your-payments')).opacity).toBeUndefined();
+  });
+});
+
 describe('the Payments screens', () => {
   it('All transactions opens Payments', async () => {
     await render(<TransactionsScreen />);

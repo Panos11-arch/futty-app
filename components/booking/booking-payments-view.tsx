@@ -7,7 +7,8 @@
 // YourPaymentsRow is the booking page's pill row: "Your payments" with the
 // total, shown only when the viewer has a line on the booking.
 import { router } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useState } from 'react';
+import { type LayoutChangeEvent, Pressable, ScrollView, View } from 'react-native';
 
 import { FactPill } from '@/components/booking/booking-pills';
 import { TonePill } from '@/components/booking/payments-view';
@@ -180,32 +181,76 @@ function ShortGame() {
 /** The booking page's row: "Your payments" and the total ("€6.80 held" when
  *  nothing is taken yet but a hold is); hidden until the server says the
  *  viewer has a line on this booking (and if it can't say). Reads again when
- *  the screen comes back into focus, after a hold is taken or a payment made. */
+ *  the screen comes back into focus, after a hold is taken or a payment made.
+ *
+ *  UI-WRAP (phone test, 11 December): Greek "6,00 € σε δέσμευση" beside
+ *  the label squeezed "Οι πληρωμές σου" into a one-syllable column. A hidden
+ *  copy measures both on one line before the row shows (layout lesson 9):
+ *  side by side while both fit, else the amount under the label (my call),
+ *  each wrapping between words. */
 export function YourPaymentsRow({ bookingId }: { bookingId: string }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { colors } = useTheme();
   const { state, reload } = useBookingPayments(bookingId);
+  const [rowWidth, setRowWidth] = useState(0);
+  const [measured, setMeasured] = useState<{ key: string; widths: Record<string, number> }>({ key: '', widths: {} });
   useReloadOnReturn(() => void reload());
   if (state.status !== 'ready' || state.data.lines.length === 0) return null;
   const { total_paid_cents: total, held_cents: held } = state.data;
   const onlyHeld = total === 0 && held > 0;
+  const label = t('payments.titles.booking');
+  const amount = onlyHeld ? heldLabel(held) : formatEuros(total);
+  // What the hidden copy measured, for these words (a new amount or language measures again).
+  const measureKey = `${label}|${amount}`;
+  const widths = measured.key === measureKey ? measured.widths : {};
+  const ready = rowWidth > 0 && label in widths && amount in widths;
+  // Between the circle and the chevron, a gap after and before them.
+  const middle = rowWidth - space.sm - space.md - 2 * controlSize.circle.md - 2 * space.md;
+  const sideBySide = !ready || widths[label] + space.md + widths[amount] <= middle;
+
+  const onCopy = (text: string) => (e: LayoutChangeEvent) => {
+    const width = e.nativeEvent.layout.width;
+    setMeasured((current) => {
+      const base = current.key === measureKey ? current.widths : {};
+      return base[text] === width ? current : { key: measureKey, widths: { ...base, [text]: width } };
+    });
+  };
+
   return (
     <Pressable
       testID="booking-detail-your-payments"
       accessibilityRole="button"
       accessibilityLabel={t('payments.bookingPayments.yourPaymentsLabel', { amount: onlyHeld ? spokenHeld(held) : spokenEuros(total) })}
       onPress={() => router.push({ pathname: '/account/payments/booking/[id]', params: { id: bookingId } })}
-      style={styles.row}>
+      onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}
+      style={[styles.row, !ready && styles.hidden]}>
+      {/* The hidden copy: the label and the amount each on one line, out of the flow, never seen or read. */}
+      <View
+        key={measureKey}
+        style={styles.measure}
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants">
+        {[label, amount].map((text) => (
+          <View key={text} style={styles.measureCopy}>
+            <Text testID="your-payments-measure" variant="headline" tabular={text === amount} onLayout={onCopy(text)}>
+              {text}
+            </Text>
+          </View>
+        ))}
+      </View>
       <View style={styles.rowCircle} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <IconSymbol name="creditcard.fill" size={ICON.regular} color={colors.ink} />
       </View>
-      <Text variant="headline" style={styles.grow}>
-        {t('payments.titles.booking')}
-      </Text>
-      <Text variant="headline" tabular>
-        {onlyHeld ? heldLabel(held) : formatEuros(total)}
-      </Text>
+      <View testID="booking-detail-your-payments-text" style={[styles.rowText, !sideBySide && styles.rowTextStacked]}>
+        <Text variant="headline" style={sideBySide && styles.grow}>
+          {label}
+        </Text>
+        <Text variant="headline" tabular>
+          {amount}
+        </Text>
+      </View>
       <View style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <IconSymbol name="chevron.right" size={ICON.small} color={colors.ink} />
       </View>
@@ -265,6 +310,12 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
   },
+  hidden: { opacity: 0 },
+  measure: { position: 'absolute', left: 0, top: 0, opacity: 0 },
+  measureCopy: { alignSelf: 'flex-start' },
+  // Side by side, the label takes what the amount leaves; stacked, the amount sits under it.
+  rowText: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  rowTextStacked: { flexDirection: 'column', alignItems: 'flex-start', gap: space.xs },
   rowCircle: {
     width: controlSize.circle.md,
     height: controlSize.circle.md,
