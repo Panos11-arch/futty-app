@@ -4,7 +4,7 @@ import { Modal } from 'react-native';
 import { LaRouletaView, type LaRouletaViewProps } from '@/components/booking/la-rouleta-view';
 import { loadWithFile } from '@/components/ui/test-utils';
 import { i18n } from '@/lib/i18n';
-import type { LaRouletaQuote } from '@/lib/la-rouleta';
+import type { LaRouletaOffer } from '@/lib/la-rouleta';
 import { CHANGED_RULES, primeRules, SPEC_RULES } from '@/lib/rules.fixtures';
 
 // The invite sheet is a Modal: load it with the file, not in the first test.
@@ -20,7 +20,7 @@ jest.mock('@/components/ui/icon-symbol', () =>
 );
 
 // The server's quote for a €60-an-hour 5-a-side on Saturday 19 December.
-function quote(overrides: Partial<LaRouletaQuote> = {}): LaRouletaQuote {
+function quote(overrides: Partial<LaRouletaOffer> = {}): LaRouletaOffer {
   return {
     available: true,
     error: null,
@@ -55,6 +55,7 @@ function props(overrides: Partial<LaRouletaViewProps> = {}): LaRouletaViewProps 
     ]),
     onContinue: jest.fn(async () => null),
     onGoPremium: jest.fn(),
+    onBack: jest.fn(),
     ...overrides,
   };
 }
@@ -143,6 +144,32 @@ describe('LaRouletaView', () => {
     expect(screen.getByText('Captain a Futty team to book a La Rouleta.')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('la-rouleta-continue'));
     expect(p.onContinue).not.toHaveBeenCalled();
+  });
+
+  // Bug, 11 December (E2E Arena, 7x7): the only 7-a-side is a combination,
+  // so the server refuses with no slot fields. The screen used to crash.
+  it('a refusal with only {available: false, error}: its words and Back, no crash', async () => {
+    const p = props({ state: { status: 'ready', data: { available: false, error: 'invalid_format' } } });
+    await render(<LaRouletaView {...p} />);
+    expect(screen.getByText('This venue has no two pitches for this format.')).toBeTruthy();
+    expect(screen.queryByTestId('la-rouleta-continue')).toBeNull();
+    expect(screen.queryByTestId('la-rouleta-per-player')).toBeNull();
+    await fireEvent.press(screen.getByText('Back'));
+    expect(p.onBack).toHaveBeenCalled();
+  });
+
+  it('a refusal the app has no words for: the generic line, still Back', async () => {
+    const p = props({ state: { status: 'ready', data: { available: false, error: 'something_new' } } });
+    await render(<LaRouletaView {...p} />);
+    expect(screen.getByText('Something went wrong. Try again.')).toBeTruthy();
+    expect(screen.getByText('Back')).toBeTruthy();
+  });
+
+  it('the refusal in Greek', async () => {
+    await i18n.changeLanguage('el');
+    await render(<LaRouletaView {...props({ state: { status: 'ready', data: { available: false, error: 'invalid_format' } } })} />);
+    expect(screen.getByText('Αυτό το γήπεδο δεν έχει δύο γήπεδα για αυτή τη μορφή.')).toBeTruthy();
+    expect(screen.getByText('Πίσω')).toBeTruthy();
   });
 
   it('in Greek: 5x5, the price, the cards and the captain\'s line', async () => {

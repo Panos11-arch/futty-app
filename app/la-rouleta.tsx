@@ -78,6 +78,7 @@ export default function LaRouletaScreen() {
         searchTeams={(query) => searchTeams(query)}
         onContinue={onContinue}
         onGoPremium={() => router.push({ pathname: '/premium-plan', params: { plan: 'personal' } })}
+        onBack={() => router.back()}
       />
     </>
   );

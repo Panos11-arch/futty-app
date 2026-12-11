@@ -4798,6 +4798,7 @@
     }
   },
   "laRouleta": {
+    "back": "Back",
     "title": "La Rouleta",
     "subtitle": "A quick tournament: 4 teams, 2 pitches, 2 hours.",
     "entry": "La Rouleta",
@@ -4846,6 +4847,7 @@
       "invalid_pitch_choice": "Those pitches can't host this together. Pick others.",
       "pitch_not_free": "A pitch was just taken. Pick another pair.",
       "slot_full": "No two pitches are free together then. Pick another time.",
+      "invalid_format": "This venue has no two pitches for this format.",
       "slot_blocked": "The venue isn't taking bookings then. Pick another time.",
       "duplicate_booking": "You already have a booking here then. See My bookings.",
       "signups_closed": "Sign-ups have closed for this La Rouleta.",

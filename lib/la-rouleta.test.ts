@@ -8,6 +8,8 @@ import {
   holdLine,
   inviteLaRouletaTeams,
   laRouletaErrorLine,
+  laRouletaOffer,
+  laRouletaPossible,
   makeLaRouletaPublic,
   perPlayerHint,
   perPlayerLine,
@@ -76,16 +78,56 @@ describe('words from the server\'s amounts', () => {
     expect(laRouletaErrorLine('something_new')).toBe('Something went wrong. Try again.');
     expect(laRouletaErrorLine(null)).toBe('Something went wrong. Try again.');
   });
+
+  it('no two pitches of the format here, in English and Greek', async () => {
+    expect(laRouletaErrorLine('invalid_format')).toBe('This venue has no two pitches for this format.');
+    await i18n.changeLanguage('el');
+    expect(laRouletaErrorLine('invalid_format')).toBe('Αυτό το γήπεδο δεν έχει δύο γήπεδα για αυτή τη μορφή.');
+  });
+});
+
+describe('where a La Rouleta is possible (the server\'s quote)', () => {
+  const offer = {
+    available: true, error: null, venue_id: 'v1', day: '2026-12-19', start_time: '18:00:00', end_time: '20:00:00',
+    format: '5-a-side', pairs: [{ pitch_ids: ['p1', 'p2'], names: ['Pitch 1', 'Pitch 2'] }], team_cents: 6000,
+    total_cents: 24000, format_players: 5, player_cents: 1200, teams: 4, signups_close_at: '2026-12-18T16:00:00Z',
+    signup_close_hours: 24, my_teams: [],
+  };
+
+  it('available: yes', () => {
+    expect(laRouletaPossible(offer)).toBe(true);
+  });
+
+  it('a Basic player at a slot with a free pair: yes (the screen offers Go Premium)', () => {
+    expect(laRouletaPossible({ ...offer, available: false, error: 'premium_required' })).toBe(true);
+  });
+
+  it('no free pair, no two pitches of the format, or any other refusal: no', () => {
+    expect(laRouletaPossible({ ...offer, available: false, error: 'slot_full', pairs: [] })).toBe(false);
+    expect(laRouletaPossible({ ...offer, available: false, error: 'premium_required', pairs: [] })).toBe(false);
+    expect(laRouletaPossible({ available: false, error: 'invalid_format' })).toBe(false);
+    expect(laRouletaPossible({ available: false, error: 'signups_closed' })).toBe(false);
+  });
 });
 
 describe('the server calls send only ids and choices', () => {
   it('the quote', async () => {
-    mockRpc.mockResolvedValue({ data: { available: true, ...quote }, error: null });
+    mockRpc.mockResolvedValue({ data: { available: true, ...quote, pairs: [], my_teams: [] }, error: null });
     const result = await fetchLaRouletaQuote('v1', '2026-12-19', '18:00', '5-a-side');
     expect(mockRpc).toHaveBeenCalledWith('la_rouleta_quote', {
       p_venue_id: 'v1', p_day: '2026-12-19', p_start: '18:00', p_format: '5-a-side',
     });
-    expect(result.team_cents).toBe(6000);
+    expect(laRouletaOffer(result)?.team_cents).toBe(6000);
+  });
+
+  // Bug, 11 December: a venue whose only 7-a-side is a combination. The
+  // server answers {available: false, error} and nothing else.
+  it('a refusal without the slot\'s fields comes back as a refusal, never an offer', async () => {
+    mockRpc.mockResolvedValue({ data: { available: false, error: 'invalid_format' }, error: null });
+    const result = await fetchLaRouletaQuote('v1', '2026-12-19', '18:00', '7-a-side');
+    expect(result).toEqual({ available: false, error: 'invalid_format' });
+    expect(laRouletaOffer(result)).toBeNull();
+    expect(laRouletaErrorLine(result.error)).toBe('This venue has no two pitches for this format.');
   });
 
   it('a quote refused is thrown in words', async () => {

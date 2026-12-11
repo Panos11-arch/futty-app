@@ -42,7 +42,7 @@ const detail = (over: Partial<JoinDetail> = {}): JoinDetail => ({
   ...over,
 });
 const quote = (over: Partial<LaRouletaQuote> = {}) =>
-  ({ available: false, error: 'slot_full', team_cents: 6000, format_players: 5, player_cents: 1200, my_teams: [], ...over }) as LaRouletaQuote;
+  ({ available: false, error: 'slot_full', pairs: [], team_cents: 6000, format_players: 5, player_cents: 1200, my_teams: [], ...over }) as LaRouletaQuote;
 const mine = (id: string, role: string, over: Record<string, unknown> = {}): MyTeam =>
   ({ team: { id, name: `Team ${id}`, ...over }, role }) as unknown as MyTeam;
 
@@ -59,7 +59,7 @@ describe('fetchJoinPage', () => {
       p_start: '18:00:00',
       p_format: '5-a-side',
     });
-    expect(page.quote?.player_cents).toBe(1200);
+    expect(page.quote).toMatchObject({ player_cents: 1200 });
   });
 
   it('a failed quote leaves it out; a failed detail is the error line', async () => {

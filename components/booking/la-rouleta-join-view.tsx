@@ -147,7 +147,10 @@ export function LaRouletaJoinView({
   const details = [
     perPlayerHint(detail),
     captainLine(detail),
-    ...(page.quote?.signup_close_hours ? [t('laRouleta.deadline', { hours: page.quote.signup_close_hours })] : []),
+    // A bare refusal has no sign-up hours: the line is left out.
+    ...(page.quote && 'signup_close_hours' in page.quote && page.quote.signup_close_hours
+      ? [t('laRouleta.deadline', { hours: page.quote.signup_close_hours })]
+      : []),
     holdLine(),
   ];
 

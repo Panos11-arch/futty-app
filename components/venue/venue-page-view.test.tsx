@@ -155,6 +155,27 @@ function props(state: VenuePageState, over: Partial<VenuePageViewProps> = {}): V
   };
 }
 
+// The server's La Rouleta quote for a 5-a-side at 20:00 with a free pair.
+const rouletaOffer = {
+  available: true,
+  error: null,
+  venue_id: 'v1',
+  day: '2026-11-26',
+  start_time: '20:00:00',
+  end_time: '22:00:00',
+  format: '5-a-side',
+  pairs: [{ pitch_ids: ['p2', 'p3'], names: ['Pitch 2', 'Pitch 3'] }],
+  team_cents: 6000,
+  total_cents: 24000,
+  format_players: 5,
+  player_cents: 1200,
+  teams: 4,
+  signups_close_at: '2026-11-25T18:00:00Z',
+  signup_close_hours: 24,
+  my_teams: [],
+};
+const rouletaOk = { status: 'ready' as const, data: rouletaOffer };
+
 const pitches = {
   status: 'ready' as const,
   data: [
@@ -388,15 +409,52 @@ describe('VenuePageView: Book', () => {
   it('P4a: a La Rouleta row once a format and time are chosen, only where the page offers it', async () => {
     const base = props(ready(full), { tab: 'book' });
     const onLaRouleta = jest.fn();
-    await render(<VenuePageView {...base} book={{ ...base.book, onLaRouleta }} />);
+    await render(<VenuePageView {...base} book={{ ...base.book, onLaRouleta, laRouleta: rouletaOk }} />);
     expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
 
-    await render(<VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches, onLaRouleta }} />);
+    await render(<VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches, onLaRouleta, laRouleta: rouletaOk }} />);
     expect(screen.getByText('4 teams, 2 pitches, 2 hours')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('venue-la-rouleta'));
     expect(onLaRouleta).toHaveBeenCalled();
 
     await render(<VenuePageView {...base} book={{ ...base.book, selection: { ...selection, start: '20:00' }, pitches }} />);
+    expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
+  });
+
+  // Bug, 11 December (E2E Arena: two 5-a-side pitches and a 7x7 that is a
+  // combination of both): the row only where the server's quote says a La
+  // Rouleta is possible for that day, time and format.
+  it('P4a: no La Rouleta row for 7x7 where the only 7-a-side is a combination', async () => {
+    const base = props(ready(full), { tab: 'book' });
+    const onLaRouleta = jest.fn();
+    const at7 = { ...selection, format: '7-a-side', start: '20:00' };
+    await render(
+      <VenuePageView
+        {...base}
+        book={{ ...base.book, selection: at7, pitches, onLaRouleta, laRouleta: { status: 'ready', data: { available: false, error: 'invalid_format' } } }}
+      />,
+    );
+    expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
+  });
+
+  it('P4a: the row for 5x5 once the quote is available; none while it loads, fails or finds no free pair', async () => {
+    const base = props(ready(full), { tab: 'book' });
+    const onLaRouleta = jest.fn();
+    const at5 = { ...selection, start: '20:00' };
+    const show = (laRouleta: NonNullable<VenuePageViewProps['book']['laRouleta']>) =>
+      render(<VenuePageView {...base} book={{ ...base.book, selection: at5, pitches, onLaRouleta, laRouleta }} />);
+
+    await show(rouletaOk);
+    expect(screen.getByTestId('venue-la-rouleta')).toBeTruthy();
+
+    await show({ status: 'ready', data: { ...rouletaOffer, available: false, error: 'premium_required' } });
+    expect(screen.getByTestId('venue-la-rouleta')).toBeTruthy();
+
+    await show({ status: 'ready', data: { ...rouletaOffer, available: false, error: 'slot_full', pairs: [] } });
+    expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
+    await show({ status: 'loading' });
+    expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
+    await show({ status: 'error', message: 'x' });
     expect(screen.queryByTestId('venue-la-rouleta')).toBeNull();
   });
 

@@ -24,6 +24,7 @@ import {
   type SearchOptions,
 } from '@/lib/booking-search';
 import { pitchDetails, type FreePitch } from '@/lib/booking-v2';
+import { laRouletaPossible, type LaRouletaQuote } from '@/lib/la-rouleta';
 import { formatEuros } from '@/lib/money/format';
 import { spokenEuros } from '@/lib/payments-activity';
 import type { VenueFormatsState, VenueSlotsState } from '@/lib/use-venue-slots';
@@ -52,8 +53,13 @@ export type VenueBookProps = {
   /** For tests; the screen uses the clock. */
   now?: Date;
   /** P4a: book this format and time as a La Rouleta (two pitches, 2 hours,
-   *  4 teams). Shown once a format and time are chosen. */
+   *  4 teams). Shown once a format and time are chosen, and only where
+   *  laRouleta says one is possible. */
   onLaRouleta?: () => void;
+  /** la_rouleta_quote for the chosen day, time and format; null until a
+   *  time is chosen (bug, 11 December: a combination never counts, so a 7x7
+   *  made of two 5-a-sides has no La Rouleta). */
+  laRouleta?: LoadState<LaRouletaQuote> | null;
   /** P3b: "Food and drinks for your game", above the times; only for a
    *  player with a booking here today. */
   orderCard?: ReactNode;
@@ -205,7 +211,13 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
         </View>
       ) : null}
 
-      {selection.start && selection.format && book.onLaRouleta ? <LaRouletaRow onPress={book.onLaRouleta} /> : null}
+      {selection.start &&
+      selection.format &&
+      book.onLaRouleta &&
+      book.laRouleta?.status === 'ready' &&
+      laRouletaPossible(book.laRouleta.data) ? (
+        <LaRouletaRow onPress={book.onLaRouleta} />
+      ) : null}
 
       {/* The forecast for the chosen time (P11; restyled in S17). */}
       <View testID="weather-strip-slot">{selection.start ? book.weather : null}</View>
