@@ -58,7 +58,7 @@ export function FormChips({ form, loading = false, error = false, onRetry }: For
         <Text variant="callout" tone="danger">
           {t('stats.teams.form.loadError')}
         </Text>
-        {onRetry ? <Button label={t('match.tryAgain')} variant="plain" onPress={onRetry} /> : null}
+        {onRetry ? <Button label={t('ui.tryAgain')} variant="plain" onPress={onRetry} /> : null}
       </View>
     );
   }

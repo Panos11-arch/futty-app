@@ -366,7 +366,6 @@ export const ORDER_ERRORS: Record<string, string> = {
   alcohol_not_sold_in_app: 'alcohol',
   order_too_small: 'tooSmall',
   order_too_large: 'tooLarge',
-  fee_mismatch: 'tryAgain',
   order_done: 'done',
   order_not_found: 'notFound',
   order_not_paid: 'notPaid',
@@ -379,7 +378,8 @@ export const ORDER_ERRORS: Record<string, string> = {
 
 export function orderErrorLine(code: string): string {
   const key = ORDER_ERRORS[code];
-  return t(`venueOrders.errors.${key ?? 'tryAgain'}`);
+  // fee_mismatch and any new code: the shared line (CLEAN).
+  return key ? t(`venueOrders.errors.${key}`) : t('ui.errors.tryAgain');
 }
 
 // ---- The player's game ---------------------------------------------------------

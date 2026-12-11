@@ -78,7 +78,7 @@ export function InsightsView({ venueId }: { venueId: string }) {
       </View>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' && isEmpty(state.data) ? (
         <SectionCard testID="insights-empty">
@@ -311,7 +311,7 @@ function WeeklyEmailRow({ venueId }: { venueId: string }) {
   return (
     <SectionCard testID="insights-email-row">
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : (
         <View style={styles.emailRow}>
           <Pressable

@@ -35,7 +35,7 @@ export function TeammatesList({ state, onRetry }: { state: TeammatesState; onRet
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message={t('stats.profile.people.teammatesLoadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.profile.people.teammatesLoadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
   }
   if (state.teammates.length === 0) {
     return <EmptyState icon="person.2.fill" message={t('stats.profile.people.teammatesEmpty')} />;

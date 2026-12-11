@@ -91,7 +91,7 @@ export function ProfileSeasonCard({ state, format, formats, onFormat, onRetry }:
           ))}
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message={t('stats.profile.season.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
+        <Banner tone="danger" message={t('stats.profile.season.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       ) : (
         <View style={styles.grid}>
           {seasonTiles(state.season).map((t) => (

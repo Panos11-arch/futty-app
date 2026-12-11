@@ -324,7 +324,7 @@ describe('the new helpers keep English as it was', () => {
   it('short and long day names', () => {
     expect([0, 1, 2, 3, 4, 5, 6].map(shortDay)).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
     expect(dayName('2026-11-27')).toBe('Friday');
-    expect(spokenChange(pointsChange(48, 49))).toBe('down 1 points');
+    expect(spokenChange(pointsChange(48, 49))).toBe('down 1 point');
   });
 
   it('a month and a week', () => {

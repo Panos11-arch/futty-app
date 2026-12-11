@@ -58,7 +58,7 @@ export function MyBookingsView({ bookings, venues, linkedBooking, onOpen, onBook
       <EmptyState
         icon="exclamationmark.circle.fill"
         message={t('booking.myBookings.loadFailed')}
-        action={{ label: t('bookSearch.tryAgain'), onPress: bookings.reload }}
+        action={{ label: t('ui.tryAgain'), onPress: bookings.reload }}
       />
     );
   }

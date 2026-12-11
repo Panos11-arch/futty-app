@@ -156,7 +156,7 @@ export function FindMatchView({
   } else if (results?.status === 'error') {
     body = (
       <View testID="find-match-error">
-        <EmptyState icon="exclamationmark.circle.fill" message={results.message} action={{ label: t('bookSearch.tryAgain'), onPress: onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={results.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       </View>
     );
   } else if (!results || (results.status === 'loading' && !refreshing)) {

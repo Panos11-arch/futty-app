@@ -133,7 +133,7 @@ export function ProfileRecentGames({ state, onRetry }: ProfileRecentGamesProps) 
           <SkeletonText lines={3} />
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message={t('stats.profile.recent.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
+        <Banner tone="danger" message={t('stats.profile.recent.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       ) : (
         state.games.map((g) => <GameRow key={g.match_id} game={g} />)
       )}

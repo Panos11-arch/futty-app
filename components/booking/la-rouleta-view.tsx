@@ -89,7 +89,7 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
       <EmptyState
         icon="exclamationmark.circle.fill"
         message={state.message}
-        action={{ label: t('laRouleta.retry'), onPress: onRetry }}
+        action={{ label: t('ui.tryAgain'), onPress: onRetry }}
       />
     );
   }

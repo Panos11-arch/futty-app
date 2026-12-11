@@ -206,7 +206,7 @@ export function CustomerView({ venueId, kind, id }: { venueId: string; kind: Cus
     <ScrollView contentContainerStyle={styles.content}>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' ? <Detail c={state.data} /> : null}
     </ScrollView>

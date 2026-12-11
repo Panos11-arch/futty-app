@@ -232,7 +232,7 @@ export function TournamentOverview({
       <AdBanner testID="tournament-overview-ad" />
       {started ? <TeamOfTheSeason awards={awards} matchday={matchday} onMatchday={setMatchday} noun="tournament" /> : null}
       {started && awards.status === 'error' ? (
-        <Banner tone="danger" message={t('leagues.overview.awardsFailed')} action={{ label: t('leagues.tryAgain'), onPress: awards.reload }} />
+        <Banner tone="danger" message={t('leagues.overview.awardsFailed')} action={{ label: t('ui.tryAgain'), onPress: awards.reload }} />
       ) : null}
     </ScrollView>
   );

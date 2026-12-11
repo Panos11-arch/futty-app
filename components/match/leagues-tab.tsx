@@ -119,7 +119,7 @@ export function LeaguesTab({
   if (error) {
     return (
       <View style={styles.pad}>
-        <Banner tone="danger" message={t('leagues.directory.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: onRetry }} />
+        <Banner tone="danger" message={t('leagues.directory.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       </View>
     );
   }
@@ -222,7 +222,7 @@ export function LeaguesTab({
               <Banner
                 tone="danger"
                 message={t('efek.loadFailed')}
-                action={{ label: t('efek.tryAgain'), onPress: efek.reload }}
+                action={{ label: t('ui.tryAgain'), onPress: efek.reload }}
               />
             ) : state.data ? (
               <>

@@ -92,7 +92,7 @@ export default function VenueReviewsScreen() {
   } else if (state.status === 'error') {
     empty = (
       <View testID="venue-reviews-screen-error">
-        <Banner tone="danger" message={state.message} action={{ label: t('venueReviews.tryAgain'), onPress: () => void load() }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: () => void load() }} />
       </View>
     );
   } else {

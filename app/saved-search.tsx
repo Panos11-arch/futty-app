@@ -52,7 +52,7 @@ export default function SaveSearchScreen() {
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={options.state.message}
-          action={{ label: t('bookSearch.tryAgain'), onPress: options.reload }}
+          action={{ label: t('ui.tryAgain'), onPress: options.reload }}
         />
       </View>
     );

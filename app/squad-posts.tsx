@@ -705,7 +705,7 @@ function SquadPosts() {
           <Banner
             tone="danger"
             message={t('bookSearch.posts.loadFailed')}
-            action={{ label: t('bookSearch.tryAgain'), onPress: posts.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: posts.reload }}
           />
         ) : null}
         {posts.status === 'ready' && shown.length === 0 ? (

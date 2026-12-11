@@ -182,7 +182,7 @@ export default function FixtureConfirmedScreen() {
           <Banner
             tone="danger"
             message={state.message}
-            action={state.canRetry ? { label: t('match.tryAgain'), onPress: retry } : undefined}
+            action={state.canRetry ? { label: t('ui.tryAgain'), onPress: retry } : undefined}
           />
         ) : null}
         {state.status === 'ready' ? (

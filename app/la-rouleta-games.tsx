@@ -134,7 +134,7 @@ export default function LaRouletaGamesScreen() {
       <Banner
         tone="danger"
         message={t('laRouleta.games.loadError')}
-        action={id ? { label: t('leagues.tryAgain'), onPress: reload } : undefined}
+        action={id ? { label: t('ui.tryAgain'), onPress: reload } : undefined}
       />
     );
   } else if (state.status === 'loading') {

@@ -270,7 +270,7 @@ export function owedItemKey(item: OwedItem): string {
 /** What to pay: one debt, or one unticked cash part (by its share). */
 export type OwedTarget = { debtId: string } | { shareId: string };
 
-const GENERIC_ERROR = 'booking.errors.fallback';
+const GENERIC_ERROR = 'ui.errors.tryAgain';
 
 // Every refusal pay-owed and update-guarantee-card can send (their own codes,
 // the SQL functions they call, and the plain-text 401/400 bodies), as keys in

@@ -274,7 +274,7 @@ describe('Teams segment', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'View team' })).toBeTruthy());
     expect(mockGetRoster).toHaveBeenCalledWith('t1');
     expect(screen.getByLabelText('Win rate 50%')).toBeTruthy();
-    expect(screen.getByText('Roster (3 + 1 subs)')).toBeTruthy();
+    expect(screen.getByText('Roster (3 + 1 sub)')).toBeTruthy();
     expect(screen.queryByText('Team Premium')).toBeNull();
     expect(view.toJSON()).toMatchSnapshot();
 

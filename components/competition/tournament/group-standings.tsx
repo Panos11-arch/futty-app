@@ -199,7 +199,7 @@ export function GroupStandingsTab({
         </View>
       ) : null}
       {standings.status === 'error' ? (
-        <Banner tone="danger" message={t('leagues.standings.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: standings.reload }} />
+        <Banner tone="danger" message={t('leagues.standings.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: standings.reload }} />
       ) : null}
       {standings.status === 'ready' && groups.length === 0 ? (
         <EmptyState icon="trophy.fill" message={t('leagues.standings.noGroups')} action={{ label: t('leagues.standings.seeMatches'), onPress: onSeeMatches }} />

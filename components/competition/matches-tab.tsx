@@ -205,7 +205,7 @@ export function MatchesTab({
       ) : matches.status === 'error' ? (
         <View style={styles.content}>
           {header}
-          <Banner tone="danger" message={t('leagues.matches.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: matches.reload }} />
+          <Banner tone="danger" message={t('leagues.matches.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: matches.reload }} />
         </View>
       ) : (
         <SectionList

@@ -119,7 +119,7 @@ export function BookingSheet({
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={styles.content}>
         {state.status === 'loading' ? <SkeletonText lines={4} /> : null}
         {state.status === 'error' ? (
-          <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
         ) : null}
         {state.status === 'ready' && state.roster.kind === 'app' ? (
           <AppGame

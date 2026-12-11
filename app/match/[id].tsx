@@ -237,7 +237,7 @@ function MatchPageScreen() {
     </View>
   );
   const loadError = (
-    <Banner tone="danger" message={t('match.page.loadError')} action={{ label: t('match.tryAgain'), onPress: reloadAll }} />
+    <Banner tone="danger" message={t('match.page.loadError')} action={{ label: t('ui.tryAgain'), onPress: reloadAll }} />
   );
 
   let content: React.ReactNode;

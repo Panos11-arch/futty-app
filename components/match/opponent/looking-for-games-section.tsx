@@ -123,7 +123,7 @@ export function LookingForGamesSection({ teamId }: { teamId: string }) {
           <Text variant="callout" tone="danger">
             {saved.message}
           </Text>
-          <Button label={t('stats.opponent.tryAgain')} variant="secondary" onPress={load} fullWidth testID="team-looking-for-games-retry" />
+          <Button label={t('ui.tryAgain')} variant="secondary" onPress={load} fullWidth testID="team-looking-for-games-retry" />
         </View>
       </Card>
     );

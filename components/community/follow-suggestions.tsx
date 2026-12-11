@@ -36,7 +36,7 @@ export function FollowSuggestions({ follows }: { follows: ReturnType<typeof useF
       <Banner
         tone="danger"
         message={t('community.suggestions.loadFailed')}
-        action={{ label: t('community.tryAgain'), onPress: suggestions.reload }}
+        action={{ label: t('ui.tryAgain'), onPress: suggestions.reload }}
       />
     );
   }

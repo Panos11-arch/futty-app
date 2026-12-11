@@ -62,7 +62,7 @@ export function LeaderboardList({
   }
   if (state.status === 'error') {
     return (
-      <Banner tone="danger" message={t('stats.rankings.list.loadFailed')} action={{ label: t('stats.rankings.tryAgain'), onPress: onRetry }} />
+      <Banner tone="danger" message={t('stats.rankings.list.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
     );
   }
   if (state.rows.length === 0) {

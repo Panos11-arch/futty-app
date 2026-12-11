@@ -146,7 +146,7 @@ export function describeFriendError(error: { message?: string } | null | undefin
     case 'too_young':
       return t('friends.errors.tooYoung');
     default:
-      return t('friends.errors.generic');
+      return t('ui.errors.tryAgain');
   }
 }
 

@@ -115,7 +115,7 @@ function TeamBody({ team, footer }: { team: TeamOfTheWeek; footer: ReactNode }) 
   if (players.status === 'error') {
     return (
       <>
-        <Banner tone="danger" message={t('games.totw.teamFailed')} action={{ label: t('games.tryAgain'), onPress: players.reload }} />
+        <Banner tone="danger" message={t('games.totw.teamFailed')} action={{ label: t('ui.tryAgain'), onPress: players.reload }} />
         {footer}
       </>
     );
@@ -209,7 +209,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
         </View>
       ) : null}
       {weeks.status === 'error' ? (
-        <Banner tone="danger" message={t('games.totw.loadFailed')} action={{ label: t('games.tryAgain'), onPress: weeks.reload }} />
+        <Banner tone="danger" message={t('games.totw.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: weeks.reload }} />
       ) : null}
       {weeks.status === 'ready' && weekList.length === 0 ? (
         <EmptyState icon="trophy.fill" message={t('games.totw.noTeamYet')} action={{ label: t('games.totw.seePowerRanking'), onPress: onSeePowerRanking }} />
@@ -254,7 +254,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
             </View>
           ) : null}
           {teams.status === 'error' ? (
-            <Banner tone="danger" message={t('games.totw.loadFailed')} action={{ label: t('games.tryAgain'), onPress: teams.reload }} />
+            <Banner tone="danger" message={t('games.totw.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: teams.reload }} />
           ) : null}
           {teams.status === 'ready' && shown ? (
             <View style={styles.pickers}>

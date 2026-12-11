@@ -43,7 +43,7 @@ export default function FuttyAiChatsScreen() {
         </View>
       ) : state.status === 'error' ? (
         <View style={styles.pad}>
-          <Banner tone="danger" message={state.message} action={{ label: t('profile.tryAgain'), onPress: retry }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: retry }} />
         </View>
       ) : (
         <FlatList

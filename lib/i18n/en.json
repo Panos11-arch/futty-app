@@ -74,7 +74,6 @@
     "cyprusTimeNextDay": "Cyprus time · ends the next day",
     "saveQuietHours": "Save quiet hours",
     "loadFailed": "Couldn’t load your notification settings.",
-    "tryAgain": "Try again",
     "changeFailed": "Couldn’t change “{label}”. Try again.",
     "alwaysSent": "Always sent"
   },
@@ -192,7 +191,6 @@
     "whatsapp": "WhatsApp",
     "both": "Both",
     "loadFailed": "Couldn’t load your WhatsApp settings.",
-    "tryAgain": "Try again",
     "yourNumber": "Your WhatsApp number",
     "stop": "Stop",
     "channelA11y": "{label} by",
@@ -201,8 +199,7 @@
     "invalidPhone": "Add your country code, like +357 99 123456.",
     "phoneInUse": "Another Futty account already uses that WhatsApp number.",
     "unavailable": "WhatsApp reminders aren’t available yet.",
-    "notSetUp": "Add your WhatsApp number first.",
-    "somethingWrong": "Something went wrong. Try again."
+    "notSetUp": "Add your WhatsApp number first."
   },
   "followFutty": {
     "title": "Follow Futty",
@@ -250,7 +247,6 @@
     "seeAllLabel": "See all reviews",
     "empty": "No reviews yet.",
     "loadError": "Couldn't load reviews. Try again.",
-    "tryAgain": "Try again",
     "showMore": "Show more",
     "aPlayer": "A player",
     "stars_one": "{count} star",
@@ -299,7 +295,6 @@
     "countOf": "{accepted} of {max}",
     "teamCompleted": "Team completed",
     "loadFailed": "Couldn’t load the EFEK tournament.",
-    "tryAgain": "Try again",
     "back": "Back",
     "signUpTitle": "Sign up your team",
     "teamName": "Team name",
@@ -484,7 +479,6 @@
       "onlyHere": "Spend it only at this venue",
       "noFeeNow": "No fee now. The fee is paid when you book."
     },
-    "tryAgain": "Try again",
     "cards": {
       "loadError": "Couldn't load your cards. Try again.",
       "card": "Card",
@@ -673,6 +667,7 @@
     "close": "Close",
     "clearSearch": "Clear search",
     "total": "Total",
+    "tryAgain": "Try again",
     "flagOf": "Flag of {country}",
     "unknownCountry": "Unknown country",
     "status": {
@@ -716,7 +711,8 @@
       "11": "11-a-side"
     },
     "errors": {
-      "generic": "Something went wrong."
+      "generic": "Something went wrong.",
+      "tryAgain": "Something went wrong. Try again."
     }
   },
   "countries": {
@@ -947,8 +943,7 @@
       "loadFailed": "Couldn’t load your cancellation policy.",
       "saveFailed": "Couldn’t save. Try again.",
       "notStaff": "Only the venue’s staff can change this.",
-      "invalid": "Pick one of the choices.",
-      "tryAgain": "Try again"
+      "invalid": "Pick one of the choices."
     },
     "cash": {
       "title": "Cash to hand back",
@@ -1073,7 +1068,6 @@
       "weakPassword": "Password too weak. Choose a stronger one.",
       "emailInvalid": "That email can't get mail. Use another one.",
       "samePassword": "That's your current password. Choose a new one.",
-      "generic": "Something went wrong. Try again.",
       "appleNoToken": "Apple did not return a sign-in token. Try again.",
       "appleNoCode": "Apple did not return a confirmation code. Try again.",
       "googleUnfinished": "Google sign-in did not finish. Try again."
@@ -1108,7 +1102,6 @@
       "profile": "Your profile",
       "leagues": "Leagues"
     },
-    "tryAgain": "Try again",
     "seeAll": "See all",
     "featured": {
       "title": "Featured event",
@@ -1213,7 +1206,6 @@
     "rowLabelUnread": "Unread. {title}. {body}",
     "markReadError": "Couldn’t mark as read. Try again.",
     "loadError": "Couldn’t load notifications.",
-    "tryAgain": "Try again",
     "empty": "No notifications yet",
     "openSettings": "Open settings",
     "showAll": "Show all",
@@ -1254,7 +1246,6 @@
     }
   },
   "community": {
-    "tryAgain": "Try again",
     "cancel": "Cancel",
     "loadingMore": "Loading more",
     "tab": {
@@ -1307,9 +1298,9 @@
       "open": "Open post: {body}",
       "like": "Like",
       "liked": "Liked",
-      "likeA11y_one": "Like, {count} likes",
+      "likeA11y_one": "Like, {count} like",
       "likeA11y_other": "Like, {count} likes",
-      "unlikeA11y_one": "Unlike, {count} likes",
+      "unlikeA11y_one": "Unlike, {count} like",
       "unlikeA11y_other": "Unlike, {count} likes",
       "showLikers_one": "{count} like. Show who liked",
       "showLikers_other": "{count} likes. Show who liked",
@@ -1563,7 +1554,6 @@
         "spam": "spam"
       },
       "unavailable": "This post isn't available.",
-      "generic": "Something went wrong. Try again.",
       "saveFailed": "Couldn't save. Try again.",
       "photoFlagged": "This photo can't be posted.",
       "checkUnavailable": "Couldn't post right now, try again.",
@@ -1589,7 +1579,6 @@
   },
   "games": {
     "title": "Futty Games",
-    "tryAgain": "Try again",
     "goToGames": "Go to games",
     "outOfLives": "Out of lives",
     "showAnswer": "Show answer",
@@ -1710,7 +1699,7 @@
       "draw": "Draw",
       "youWin": "You win",
       "wins": "{name} wins",
-      "secondsLeft_one": "{count} seconds left",
+      "secondsLeft_one": "{count} second left",
       "secondsLeft_other": "{count} seconds left",
       "seconds": "{seconds}s",
       "errors": {
@@ -1738,7 +1727,6 @@
       "scope": "Leaderboard: {scope}"
     },
     "errors": {
-      "somethingWrong": "Something went wrong. Try again.",
       "alreadyPlayed": "You played this today. Come back tomorrow.",
       "alreadyGuessed": "You guessed that player. Pick another.",
       "unknownFootballer": "Player not found. Pick another.",
@@ -2911,7 +2899,6 @@
     },
     "activity": {
       "resultsFailed": "Could not load your results.",
-      "tryAgain": "Try again",
       "noResults": "No results yet.",
       "matches": "Matches",
       "teams": "Teams",
@@ -3194,7 +3181,6 @@
     },
     "player": "Player",
     "cancel": "Cancel",
-    "tryAgain": "Try again",
     "notFound": "Profile not found. Try signing up again.",
     "loadFailed": "Couldn’t load your profile.",
     "editAvatar": "Edit avatar",
@@ -3308,8 +3294,7 @@
       "incoming": "They already asked you. Accept their request.",
       "requestGone": "This request is gone. Pull to refresh.",
       "notFriends": "You're no longer friends.",
-      "tooYoung": "Your account can't do this yet.",
-      "generic": "Something went wrong. Try again."
+      "tooYoung": "Your account can't do this yet."
     },
     "action": {
       "add": "Add friend",
@@ -3362,7 +3347,6 @@
       "required": "Write a message first.",
       "tooLong": "Keep it to {max} characters or fewer.",
       "rateLimited": "Too many messages. Try again in a minute.",
-      "generic": "Something went wrong. Try again.",
       "youBlocked": "You blocked this player. Unblock to message."
     },
     "ticks": {
@@ -3476,7 +3460,6 @@
     "inviteByMessage": "Invite by message"
   },
   "match": {
-    "tryAgain": "Try again",
     "forfeit": "Forfeit",
     "logTheScore": "Log the score",
     "versus": "{a} v {b}",
@@ -3485,7 +3468,7 @@
       "votes_one": "{count} vote",
       "votes_other": "{count} votes",
       "noVotes": "No votes were cast.",
-      "shared_one": "Shared between {count} players",
+      "shared_one": "Shared between {count} player",
       "shared_other": "Shared between {count} players",
       "winnerLabel": "{name}, {votes}",
       "votedFor": "You voted for {name}",
@@ -3638,7 +3621,7 @@
       "sheetTitle": "Share the match",
       "bookOnFutty": "Book on Futty",
       "hatTrick": "Hat-trick",
-      "goals_one": "{count} goals",
+      "goals_one": "{count} goal",
       "goals_other": "{count} goals",
       "failed": "The card couldn't be shared. Try again.",
       "unavailable": "Sharing isn't available on this phone."
@@ -3692,7 +3675,7 @@
       "sideScore": "{side} {score}",
       "sideGoalMore": "{side} one goal more",
       "sidePenaltyFewer": "{side} one penalty fewer",
-      "sidePenalties_one": "{side} {count} penalties",
+      "sidePenalties_one": "{side} {count} penalty",
       "sidePenalties_other": "{side} {count} penalties",
       "sidePenaltyMore": "{side} one penalty more",
       "back": "Back",
@@ -3967,7 +3950,6 @@
       "addUnpaid": "Add unpaid"
     },
     "sheet": {
-      "tryAgain": "Try again",
       "training": "Training. Manage it under Recurring training slots.",
       "trainingNote": "{note}. Manage it under Recurring training slots.",
       "openCustomerLabel": "{name}, open customer",
@@ -4206,7 +4188,6 @@
       "done": "{name} gets {amount} back: {split}"
     },
     "errors": {
-      "generic": "Something went wrong. Try again.",
       "venue": {
         "slot_blocked": "Pitch blocked then. Remove the block or pick another time.",
         "slot_full": "That pitch is taken then. Pick another time or pitch.",
@@ -4269,7 +4250,6 @@
     "title": "Leagues",
     "back": "Leagues",
     "backToLeagues": "Back to leagues",
-    "tryAgain": "Try again",
     "open": "Open {name}",
     "openTheMatch": "{label}. Open the match",
     "tabs": {
@@ -4352,7 +4332,7 @@
     },
     "comingSoon": {
       "title": "Coming soon",
-      "teams_one": "{count} teams",
+      "teams_one": "{count} team",
       "teams_other": "{count} teams",
       "formatTournament": "{format} tournament",
       "formatLeague": "{format} league",
@@ -4405,7 +4385,7 @@
         "tournament": "Whole tournament"
       },
       "seeMore": "See more",
-      "shownAfter_one": "Shown after {count} matches",
+      "shownAfter_one": "Shown after {count} match",
       "shownAfter_other": "Shown after {count} matches",
       "highestRating": "Highest average rating",
       "powerRankings": "Power rankings",
@@ -4834,7 +4814,6 @@
     "inviteTeams": "Invite teams",
     "invite": "Invite",
     "uninvite": "Remove",
-    "retry": "Try again",
     "done": "Done",
     "searchTeams": "Search teams",
     "invited": "Invited: {names}",
@@ -4878,8 +4857,7 @@
       "outside_opening_hours": "The venue is closed then. Pick another time.",
       "price_not_set": "The venue hasn't set a price for this. Pick another.",
       "player_in_debt": "Settle what you owe first.",
-      "team_cancel_closed": "This La Rouleta is confirmed, so your team can't cancel.",
-      "generic": "Something went wrong. Try again."
+      "team_cancel_closed": "This La Rouleta is confirmed, so your team can't cancel."
     },
     "games": {
       "row": "Games and table",
@@ -5123,7 +5101,7 @@
       "full": "How full",
       "rating": "Rating",
       "ratingOf": "{rating} of 5",
-      "ratings_one": "{count} ratings",
+      "ratings_one": "{count} rating",
       "ratings_other": "{count} ratings",
       "byDay": "By day",
       "fullPct": "{pct} full",
@@ -5140,11 +5118,11 @@
       "emailNoneSpoken": "Contact and weekly email: no contact email yet. Opens Contact.",
       "noEmail": "No contact email yet. Add one in Contact.",
       "weeklyEmail": "Weekly email",
-      "bookings_one": "{count} bookings",
+      "bookings_one": "{count} booking",
       "bookings_other": "{count} bookings",
       "playedCount_one": "{count} played",
       "playedCount_other": "{count} played",
-      "noShowsCount_one": "{count} no-shows",
+      "noShowsCount_one": "{count} no-show",
       "noShowsCount_other": "{count} no-shows",
       "weekSameMonth": "{fromDay} to {toDate}",
       "weekTwoMonths": "{fromDate} to {toDate}",
@@ -5166,7 +5144,7 @@
       "down": "down {value}",
       "noChange": "no change",
       "notShown": "no change shown",
-      "pointsSpoken_one": "{count} points",
+      "pointsSpoken_one": "{count} point",
       "pointsSpoken_other": "{count} points"
     }
   },
@@ -5543,9 +5521,9 @@
   },
   "email": {
     "venueWeekly": {
-      "subject_one": "Your week at {venue}: {count} bookings",
+      "subject_one": "Your week at {venue}: {count} booking",
       "subject_other": "Your week at {venue}: {count} bookings",
-      "subjectFull_one": "Your week at {venue}: {count} bookings, {pct}% full",
+      "subjectFull_one": "Your week at {venue}: {count} booking, {pct}% full",
       "subjectFull_other": "Your week at {venue}: {count} bookings, {pct}% full",
       "title": "Your week at {venue}",
       "dates": "Monday {startDate} {startMonth} to Sunday {endDate} {endMonth} {year}, Cyprus time.",
@@ -5576,9 +5554,9 @@
       "dayFull": "{weekday}, {pct}% full",
       "byDay": "How full, by day",
       "rating": "Rating",
-      "ratingLine_one": "Rating: {average} of 5 from {count} ratings",
+      "ratingLine_one": "Rating: {average} of 5 from {count} rating",
       "ratingLine_other": "Rating: {average} of 5 from {count} ratings",
-      "ratingValue_one": "{average} of 5 from {count} ratings",
+      "ratingValue_one": "{average} of 5 from {count} rating",
       "ratingValue_other": "{average} of 5 from {count} ratings",
       "points": "{value} pts",
       "feesNote": "Money: Futty and Stripe fees are not part of your revenue.",
@@ -5603,7 +5581,7 @@
         "open": "Open {name}",
         "noCity": "No city set",
         "roster": "Roster ({size} )",
-        "rosterSubs_one": "Roster ({size} + {count} subs)",
+        "rosterSubs_one": "Roster ({size} + {count} sub)",
         "rosterSubs_other": "Roster ({size} + {count} subs)",
         "rosterError": "Could not load roster.",
         "hideTeam": "Hide team",
@@ -5750,8 +5728,7 @@
         "team_in_competition": "This team is in a league. Try after it ends.",
         "team_has_booking": "This team has a game coming up. Try after it.",
         "team_deleted": "This team was deleted.",
-        "invite_not_pending": "This invite was already answered.",
-        "generic": "Something went wrong. Try again."
+        "invite_not_pending": "This invite was already answered."
       }
     },
     "opponent": {
@@ -5788,7 +5765,6 @@
         "6": "Sat",
         "7": "Sun"
       },
-      "tryAgain": "Try again",
       "playAs": "Play as",
       "noBooking": "No half pitch needs an opponent.",
       "offer": {
@@ -5864,7 +5840,7 @@
       "schedule": {
         "pickDate": "Pick a date",
         "date": "Date",
-        "within_one": "Within the next {count} days.",
+        "within_one": "Within the next {count} day.",
         "within_other": "Within the next {count} days.",
         "kickoffTime": "Kickoff time",
         "time": "Time",
@@ -5886,7 +5862,6 @@
       }
     },
     "profile": {
-      "tryAgain": "Try again",
       "top": {
         "setStartingLevel": "Set starting level",
         "noLevel": "No level yet",
@@ -6003,7 +5978,7 @@
         },
         "boardsLabel": "Leaderboard",
         "loadFailed": "Couldn’t load the leaderboards.",
-        "startsAt_one": "Starts at {count} confirmed games at a venue this year",
+        "startsAt_one": "Starts at {count} confirmed game at a venue this year",
         "startsAt_other": "Starts at {count} confirmed games at a venue this year",
         "none": "No leaderboards yet",
         "city": "City",
@@ -6021,7 +5996,7 @@
         "winRate": "{pct}%",
         "rowLabel": "{rank}. {name}, {value}",
         "loadFailed": "Couldn’t load the leaderboard.",
-        "emptyMin_one": "Nobody has played {count} confirmed games here this year yet",
+        "emptyMin_one": "Nobody has played {count} confirmed game here this year yet",
         "emptyMin_other": "Nobody has played {count} confirmed games here this year yet",
         "empty": "No confirmed games here this year yet"
       },
@@ -6079,7 +6054,7 @@
       "power": {
         "rowLabel": "{rank}, {team}, {move}, {results}, {points}",
         "rowLabelNoResults": "{rank}, {team}, {move}, {points}",
-        "points_one": "{count} points",
+        "points_one": "{count} point",
         "points_other": "{count} points",
         "hideGames": "Hides the games",
         "showGames": "Shows the games",
@@ -6159,8 +6134,7 @@
         "assists_other": "{count} assists",
         "lineBoth": "{games} · {goals}, {assists}",
         "lineOne": "{games} · {tally}"
-      },
-      "tryAgain": "Try again"
+      }
     }
   },
   "bookSearch": {
@@ -6340,7 +6314,6 @@
     "unknownTeam": "Unknown team",
     "venueStaff": "Venue staff",
     "unknownCity": "Unknown city",
-    "tryAgain": "Try again",
     "noOpenGames": "No open games",
     "posts": {
       "title": "Posts",
@@ -6534,7 +6507,6 @@
       "already_logged": "You've already logged a result for this booking.",
       "too_early": "That game hasn't finished yet.",
       "invalid_score": "Enter a valid score for both sides.",
-      "fallback": "Something went wrong. Try again.",
       "pay": {
         "slot_in_past": "That time has passed. Pick a later one.",
         "beyond_booking_window": "Too far ahead for your account. Pick an earlier day.",
@@ -6729,7 +6701,7 @@
       "cancelFree": "You have no opponent, so the game is cancelled free: everyone's money is given back.",
       "lost": "It's {when}, so your team pays as the losing side: {taken} is taken from your team's holds.",
       "lostOther": "The other team's holds are released and their game goes ahead.",
-      "feeAll_one": "{taken} ({fee} × {count} players) is taken from your hold.",
+      "feeAll_one": "{taken} ({fee} × {count} player) is taken from your hold.",
       "feeAll_other": "{taken} ({fee} × {count} players) is taken from your hold.",
       "feeEach": "{fee} is taken from each player's hold that's placed: {taken} in all.",
       "rest": "The rest ({amount}) is released.",
@@ -6939,7 +6911,6 @@
       "alcohol": "Alcohol is ordered at the bar.",
       "tooSmall": "Add a little more to order.",
       "tooLarge": "That order is too large. Take something off.",
-      "tryAgain": "Something went wrong. Try again.",
       "done": "The venue marked this order done.",
       "notFound": "Couldn't find this order.",
       "notPaid": "This order isn't paid yet.",

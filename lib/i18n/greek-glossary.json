@@ -80,7 +80,7 @@
       "appliesTo": "The team role.",
       "decidedBy": "Anghelo",
       "date": "8 December 2026",
-      "note": "Never «ο αρχηγός» about the reader (see banned); about another person «ο/η αρχηγός»."
+      "note": "Never «ο αρχηγός» (see banned): about the reader «Είσαι αρχηγός», about another person «ο/η αρχηγός»."
     },
     {
       "en": [
@@ -92,10 +92,10 @@
       "date": "8 December 2026",
       "note": "Only the role. Other uses of the English word Player are listed in otherMeanings.",
       "otherMeanings": {
-        "efek.player": "Fallback name for an EFEK player with no name (app/(tabs)/leagues/efek/[teamId].tsx nameOf), not the role; the role pill uses efek.captain.",
-        "nav.titles.player": "Header title of the player profile screen (app/_layout.tsx), not the role.",
-        "nav.card.player": "Fallback name on a player card with no name (components/navigation/player-card-view.tsx), not the role.",
-        "home.invite.player": "Fallback name of the person in the invite popup (components/home/invite-popup.tsx), not the role.",
+        "efek.player": "Fallback name for an EFEK player with no name (app/(tabs)/leagues/efek/[teamId].tsx nameOf), not the role; the role pill uses efek.captain («Μέλος», CLEAN).",
+        "nav.titles.player": "Header title of the player profile screen (app/_layout.tsx), not the role («Προφίλ», CLEAN).",
+        "nav.card.player": "Fallback name on a player card with no name (components/navigation/player-card-view.tsx), not the role («Μέλος Futty», as profile.player; CLEAN).",
+        "home.invite.player": "Fallback name of the person in the invite popup (components/home/invite-popup.tsx), not the role («Μέλος Futty», as profile.player; CLEAN).",
         "profile.player": "Fallback name on a profile with no name («Μέλος Futty»), not the role.",
         "leagues.playerStats.player": "Column header over the names in a league’s Player stats («Όνομα»), not the role (N4b-5b).",
         "venueMoney.customer.player": "A venue customer's part in a booking, as opposed to the booker («Συμμετοχή»; N4b-6b, my call for Dimitris to check), not the team role.",
@@ -838,7 +838,7 @@
       "name": "Other failures",
       "enTrigger": "Couldn't … (not load)",
       "el": "Δεν ήταν δυνατή η …",
-      "note": "Never «δεν φόρτωσε/φόρτωσαν» (banned).",
+      "note": "Never «δεν φόρτωσε/φόρτωσαν/φορτώθηκε» (banned).",
       "decidedBy": "Dimitris",
       "date": "8 December 2026",
       "guarded": false
@@ -979,12 +979,13 @@
       "date": "8 December 2026"
     },
     {
-      "form": "δεν φόρτωσε / δεν φόρτωσαν",
-      "match": "δεν φόρτωσε|δεν φόρτωσαν",
-      "why": "Load errors say «Δεν ήταν δυνατή η φόρτωση …».",
+      "form": "δεν φόρτωσ… / δεν φορτώθηκ…",
+      "match": "δεν φόρτωσ|δεν φορτώθηκ",
+      "why": "Load errors say «Δεν ήταν δυνατή η φόρτωση …». Every form (φόρτωσε, φόρτωσαν, φορτώθηκε; widened by Anghelo, 10 December 2026).",
       "exceptions": [],
       "decidedBy": "Dimitris",
-      "date": "8 December 2026"
+      "date": "8 December 2026",
+      "stem": true
     },
     {
       "form": "ο αρχηγός about the reader",
@@ -995,6 +996,56 @@
       ],
       "decidedBy": "Panos",
       "date": "8 December 2026"
+    },
+    {
+      "form": "τον παίκτη, ένας παίκτης, αυτός ο παίκτης, άλλου παίκτη",
+      "match": "τον παίκτη|ένα[ςν]? παίκτη[ςν]?|αυτός ο παίκτης|αυτού του παίκτη|άλλου παίκτη",
+      "why": "Masculine singular for a person (players can be women, Panos 8 December): say «άτομο», «μέλος», a plural or the name.",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "10 December 2026"
+    },
+    {
+      "form": "συμπαίκτης",
+      "match": "συμπαίκτη[ςν]?",
+      "why": "Masculine singular for a person (players can be women, Panos 8 December): say «άτομο», «μέλος», a plural or the name. «μέλος της ομάδας σου».",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "10 December 2026"
+    },
+    {
+      "form": "ο αρχηγός (without «/η»)",
+      "match": "ο αρχηγός",
+      "why": "Assumes the captain is a man: «ο/η αρχηγός». Matches «ο αρχηγός» only, never «ο/η αρχηγός», «του/της αρχηγού» or «Είσαι αρχηγός».",
+      "exceptions": [
+        "ο/η αρχηγός"
+      ],
+      "decidedBy": "Anghelo",
+      "date": "10 December 2026"
+    },
+    {
+      "form": "Προσθήκη φίλου, νέος φίλος",
+      "match": "προσθήκη φίλου|νέος φίλος",
+      "why": "Masculine singular for a person (players can be women, Panos 8 December): say «άτομο», «μέλος», a plural or the name. «Προσθήκη στους φίλους: {name}».",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "10 December 2026"
+    },
+    {
+      "form": "Παίκτης as a whole line",
+      "match": "^παίκτης$",
+      "why": "Masculine singular for a person (players can be women, Panos 8 December): say «άτομο», «μέλος», a plural or the name. A fallback name is «Μέλος» or «Μέλος Futty»; a title «Προφίλ».",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "10 December 2026"
+    },
+    {
+      "form": "{count} παίκτης",
+      "match": "\\{count\\} παίκτη[ς]?",
+      "why": "Masculine singular for a person (players can be women, Panos 8 December): say «άτομο», «μέλος», a plural or the name. «{count} άτομο».",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "10 December 2026"
     }
   ]
 }

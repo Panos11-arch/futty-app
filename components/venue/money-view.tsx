@@ -262,7 +262,7 @@ export function MoneyView({ venueId }: { venueId: string }) {
 
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : null}
 
       {ready ? (

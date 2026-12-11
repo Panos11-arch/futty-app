@@ -54,7 +54,7 @@ export function DreamTeamsRow({ state, own, profileId, onRetry }: DreamTeamsRowP
           <SkeletonBlock width="100%" height={MIN_TOUCH} />
         </View>
       ) : state.status === 'error' ? (
-        <Banner tone="danger" message={t('games.dream.teamsFailed')} action={{ label: t('games.tryAgain'), onPress: onRetry }} />
+        <Banner tone="danger" message={t('games.dream.teamsFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       ) : (
         <Card style={styles.labels}>
           {DREAM_FORMATS.map((format) => {

@@ -99,7 +99,7 @@ export function DreamTeamView({ owner, format }: { owner: DreamOwner; format: Dr
             <SkeletonBlock width="100%" height={space.xxl * 12} />
           </View>
         ) : team.status === 'error' ? (
-          <Banner tone="danger" message={team.message} action={{ label: t('games.tryAgain'), onPress: reload }} />
+          <Banner tone="danger" message={team.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
         ) : team.status === 'missing' || format === null ? (
           <EmptyState icon="person.fill" message={t('games.dream.notFound')} action={{ label: t('games.dream.goBack'), onPress: back }} />
         ) : !built ? (

@@ -196,7 +196,7 @@ function CompetitionPageContent() {
               <Banner
                 tone="danger"
                 message={t('leagues.page.loadFailed')}
-                action={{ label: t('leagues.tryAgain'), onPress: competition.reload }}
+                action={{ label: t('ui.tryAgain'), onPress: competition.reload }}
               />
             </View>
           ) : null}

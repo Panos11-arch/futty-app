@@ -33,7 +33,7 @@ export function CreditsView({ venueId, onOpen }: { venueId: string; onOpen?: (ki
     <ScrollView contentContainerStyle={styles.content}>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
         <EmptyState icon="creditcard.fill" message={t('venueMoney.credits.empty')} />

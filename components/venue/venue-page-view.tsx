@@ -85,7 +85,7 @@ export function VenuePageView(props: VenuePageViewProps) {
   if (state.status === 'error') {
     return (
       <View style={[styles.screen, styles.padded]}>
-        <Banner tone="danger" message={t('venuePage.loadFailed')} action={{ label: t('venueToday.sheet.tryAgain'), onPress: props.onRetry }} />
+        <Banner tone="danger" message={t('venuePage.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }

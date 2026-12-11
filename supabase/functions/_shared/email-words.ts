@@ -4,9 +4,9 @@
 
 export const EMAIL_WORDS: Record<'en' | 'el', Record<string, string>> = {
   en: {
-    "venueWeekly.subject_one": "Your week at {venue}: {count} bookings",
+    "venueWeekly.subject_one": "Your week at {venue}: {count} booking",
     "venueWeekly.subject_other": "Your week at {venue}: {count} bookings",
-    "venueWeekly.subjectFull_one": "Your week at {venue}: {count} bookings, {pct}% full",
+    "venueWeekly.subjectFull_one": "Your week at {venue}: {count} booking, {pct}% full",
     "venueWeekly.subjectFull_other": "Your week at {venue}: {count} bookings, {pct}% full",
     "venueWeekly.title": "Your week at {venue}",
     "venueWeekly.dates": "Monday {startDate} {startMonth} to Sunday {endDate} {endMonth} {year}, Cyprus time.",
@@ -33,9 +33,9 @@ export const EMAIL_WORDS: Record<'en' | 'el', Record<string, string>> = {
     "venueWeekly.dayFull": "{weekday}, {pct}% full",
     "venueWeekly.byDay": "How full, by day",
     "venueWeekly.rating": "Rating",
-    "venueWeekly.ratingLine_one": "Rating: {average} of 5 from {count} ratings",
+    "venueWeekly.ratingLine_one": "Rating: {average} of 5 from {count} rating",
     "venueWeekly.ratingLine_other": "Rating: {average} of 5 from {count} ratings",
-    "venueWeekly.ratingValue_one": "{average} of 5 from {count} ratings",
+    "venueWeekly.ratingValue_one": "{average} of 5 from {count} rating",
     "venueWeekly.ratingValue_other": "{average} of 5 from {count} ratings",
     "venueWeekly.points": "{value} pts",
     "venueWeekly.feesNote": "Money: Futty and Stripe fees are not part of your revenue.",

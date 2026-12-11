@@ -47,7 +47,8 @@ export const FIXTURES: Fixture[] = [
     },
   },
   {
-    // English keeps today's "1 players" (follow-up: fix it); the Greek is singular.
+    // English keeps today's "1 players" until CLEAN-NAMES fixes the stored English and
+    // the words together (Anghelo, 10 December); the Greek is singular.
     name: 'competition_not_premium, league, one player needed',
     type: 'competition_not_premium',
     title: 'Forfeit: not enough Premium players',
@@ -59,7 +60,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Άνευ αγώνα: δεν φτάνουν οι παίκτες με Premium',
-      body: 'Η ομάδα Bibs δεν είχε 1 παίκτη με Premium στην έναρξη του αγώνα, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
+      body: 'Η ομάδα Bibs δεν είχε 1 άτομο με Premium στην έναρξη του αγώνα, οπότε η ομάδα Non-bibs κερδίζει άνευ αγώνα.',
     },
   },
   {
@@ -691,7 +692,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Το La Rouleta χρειάζεται ομάδες',
-      body: 'Το La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, χρειάζεται ακόμα 1 ομάδα. Αν δεν μπει, ακυρώνεται 24 ώρες πριν την έναρξη και όλοι παίρνουν πίσω όλα τα χρήματα. Ένας αρχηγός μπορεί να ακυρώσει την ομάδα του τώρα και να πάρει πίσω όλα τα χρήματα.',
+      body: 'Το La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, χρειάζεται ακόμα 1 ομάδα. Αν δεν μπει, ακυρώνεται 24 ώρες πριν την έναρξη και όλοι παίρνουν πίσω όλα τα χρήματα. Οι αρχηγοί μπορούν να ακυρώσουν τώρα την ομάδα τους και να πάρουν πίσω όλα τα χρήματα.',
     },
   },
   {
@@ -706,7 +707,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Το La Rouleta χρειάζεται ομάδες',
-      body: 'Το La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, χρειάζεται ακόμα 2 ομάδες. Αν δεν μπουν, ακυρώνεται 24 ώρες πριν την έναρξη και όλοι παίρνουν πίσω όλα τα χρήματα. Ένας αρχηγός μπορεί να ακυρώσει την ομάδα του τώρα και να πάρει πίσω όλα τα χρήματα.',
+      body: 'Το La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, χρειάζεται ακόμα 2 ομάδες. Αν δεν μπουν, ακυρώνεται 24 ώρες πριν την έναρξη και όλοι παίρνουν πίσω όλα τα χρήματα. Οι αρχηγοί μπορούν να ακυρώσουν τώρα την ομάδα τους και να πάρουν πίσω όλα τα χρήματα.',
     },
   },
   {
@@ -733,7 +734,7 @@ export const FIXTURES: Fixture[] = [
     },
     el: {
       title: 'Ελεύθερη θέση στο La Rouleta',
-      body: 'Nikos: η κάρτα δεν δεσμεύτηκε, οπότε η θέση στο La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, είναι ελεύθερη. Κάλεσε έναν συμπαίκτη να την πάρει.',
+      body: 'Nikos: η κάρτα δεν δεσμεύτηκε, οπότε η θέση στο La Rouleta σου στο Kato Park, Σάβ 19 Δεκ στις 18:00, είναι ελεύθερη. Κάλεσε ένα μέλος της ομάδας σου να την πάρει.',
     },
   },
   {

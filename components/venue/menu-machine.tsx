@@ -192,7 +192,7 @@ export function OrderMenuView({
         <Banner
           tone="danger"
           message={t('venueOrders.menu.loadFailed')}
-          action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }}
+          action={{ label: t('ui.tryAgain'), onPress: onRetry }}
         />
       </View>
     );

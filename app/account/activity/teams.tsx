@@ -30,7 +30,7 @@ export default function TeamsScreen() {
           <Banner
             tone="danger"
             message={t('account.activity.teamsFailed')}
-            action={{ label: t('account.activity.tryAgain'), onPress: myTeams.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: myTeams.reload }}
           />
         ) : null}
         {myTeams.status === 'ready' && myTeams.teams.length === 0 ? (

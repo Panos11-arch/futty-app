@@ -54,7 +54,7 @@ function PlayerResults({ query, follows }: { query: string; follows: ReturnType<
       <Banner
         tone="danger"
         message={t('community.findPlayers.searchFailed')}
-        action={{ label: t('community.tryAgain'), onPress: () => setAttempt((n) => n + 1) }}
+        action={{ label: t('ui.tryAgain'), onPress: () => setAttempt((n) => n + 1) }}
       />
     );
   }

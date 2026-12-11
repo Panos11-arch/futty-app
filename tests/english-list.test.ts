@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { AREAS, areaOf, NOT_LISTED, type Area } from '@/tests/english-areas';
+import { AREAS, areaOf, ENGLISH_ON_PURPOSE, NOT_LISTED, type Area } from '@/tests/english-areas';
 import { LEGAL_DOCUMENTS, N4B_1B_FILES } from '@/tests/n4b1b/files';
 import { N4B_3B_FILES } from '@/tests/n4b3b/files';
 import { N4B_4A_FILES } from '@/tests/n4b4a/files';
@@ -169,6 +169,8 @@ function englishList(): Row[] {
     .filter((file) => !NOT_LISTED.some((p) => p.test(file)))
     // N4b-1b: bilingual legal document, checked against futty.app by tests/site/site-matches-app.test.tsx.
     .filter((file) => !LEGAL_DOCUMENTS.some((doc) => doc.file === file))
+    // CLEAN: English on purpose, each with its reason.
+    .filter((file) => !ENGLISH_ON_PURPOSE.some((e) => e.file === file))
     .map((file) => ({ file, area: areaOf(file), count: spokenStringsIn(file).filter(isWord).length }))
     .filter((row) => row.count > 0);
 }
@@ -381,14 +383,21 @@ describe('the English list', () => {
     expect(readingScreens.filter((file) => rows.some((r) => r.file === file))).toEqual([]);
   });
 
-  // N4b-3b: profiles, messages, Futty AI, friends and Scan. The N4b-3 area
-  // keeps only 3a's two files (the Terms' own words, founders' admin).
+  // N4b-3b: profiles, messages, Futty AI, friends and Scan. 3a's two files
+  // (the Terms' own words, founders' admin) are English on purpose (CLEAN).
   it('N4b-3b is done: profiles, messages, Futty AI, friends and Scan show no English', () => {
     expect(rows.filter((r) => N4B_3B_FILES.includes(r.file))).toEqual([]);
-    expect(rows.filter((r) => r.area === 'N4b-3 Community and profiles').map((r) => r.file).sort()).toEqual([
-      'lib/posts/guidelines.ts',
-      'lib/posts/moderation-admin.ts',
-    ]);
+    expect(rows.filter((r) => r.area === 'N4b-3 Community and profiles')).toEqual([]);
+  });
+
+  it('lists each file that is English on purpose with its reason, and only files that exist', () => {
+    expect(ENGLISH_ON_PURPOSE.map((e) => e.file).sort()).toEqual(['lib/posts/guidelines.ts', 'lib/posts/moderation-admin.ts']);
+    for (const { file, why } of ENGLISH_ON_PURPOSE) {
+      expect(expand(file)).toEqual([file]);
+      expect(why).toBeTruthy();
+      // Still English: otherwise it belongs back in the list.
+      expect(spokenStringsIn(file).filter(isWord).length).toBeGreaterThan(0);
+    }
   });
 
   it('N4b-shared is done: only the e2e guard (test-only, stays English) is Unassigned', () => {

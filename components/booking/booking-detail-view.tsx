@@ -170,7 +170,7 @@ export function BookingDetailView(props: BookingDetailViewProps) {
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={state.message}
-          action={{ label: t('bookSearch.tryAgain'), onPress: props.onRetry }}
+          action={{ label: t('ui.tryAgain'), onPress: props.onRetry }}
         />
       </View>
     );

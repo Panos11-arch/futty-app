@@ -73,7 +73,7 @@ export function VenuesList({ state, onRetry }: { state: VenuesState; onRetry: ()
     );
   }
   if (state.status === 'error') {
-    return <Banner tone="danger" message={t('stats.profile.venues.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />;
+    return <Banner tone="danger" message={t('stats.profile.venues.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
   }
   if (sorted.length === 0) {
     return <EmptyState icon="sportscourt.fill" message={t('stats.profile.venues.empty')} />;

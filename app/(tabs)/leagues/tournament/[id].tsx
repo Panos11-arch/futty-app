@@ -216,7 +216,7 @@ function EfekBody({ tournament, fallback }: { tournament: Tournament; fallback: 
             <SkeletonText lines={4} />
           </Card>
         ) : state.status === 'error' ? (
-          <Banner tone="danger" message={t('efek.loadFailed')} action={{ label: t('efek.tryAgain'), onPress: efek.reload }} />
+          <Banner tone="danger" message={t('efek.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: efek.reload }} />
         ) : state.data ? (
           <>
             <EfekCard tournament={state.data} />
@@ -280,7 +280,7 @@ function TournamentPageContent() {
               <Banner
                 tone="danger"
                 message={t('leagues.page.tournamentLoadFailed')}
-                action={{ label: t('leagues.tryAgain'), onPress: tournament.reload }}
+                action={{ label: t('ui.tryAgain'), onPress: tournament.reload }}
               />
             </View>
           ) : null}

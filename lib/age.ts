@@ -14,7 +14,7 @@ export type AgeStatus = 'needs_dob' | 'too_young' | 'ok';
 export const tooYoungMessage = () => t('auth.age.tooYoung');
 export const dobInvalidMessage = () => t('auth.age.dobInvalid');
 export const dobLockedMessage = () => t('auth.age.dobLocked');
-export const ageErrorFallback = () => t('auth.errors.generic');
+export const ageErrorFallback = () => t('ui.errors.tryAgain');
 
 export function describeAgeError(code: string | undefined): string {
   switch (code) {

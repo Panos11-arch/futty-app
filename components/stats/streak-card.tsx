@@ -51,7 +51,7 @@ export function StreakCardView({
   const { t } = useTranslation();
   if (state.status === 'error') {
     return (
-      <Banner tone="danger" message={t('stats.profile.streaks.loadFailed')} action={{ label: t('stats.profile.tryAgain'), onPress: onRetry }} />
+      <Banner tone="danger" message={t('stats.profile.streaks.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
     );
   }
   return (

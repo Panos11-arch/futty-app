@@ -146,7 +146,7 @@ export function FootballerSearchSheet({
             <SkeletonText lines={5} />
           </Pressable>
         ) : results.status === 'error' ? (
-          <Banner tone="danger" message={results.message} action={{ label: t('games.tryAgain'), onPress: () => setAttempt((n) => n + 1) }} />
+          <Banner tone="danger" message={results.message} action={{ label: t('ui.tryAgain'), onPress: () => setAttempt((n) => n + 1) }} />
         ) : results.items.length === 0 ? (
           <Pressable accessible={false} accessibilityLabel={t('games.dream.hideKeyboard')} onPress={Keyboard.dismiss} style={styles.fill}>
             <Text variant="callout" tone="inkMuted" testID={guess ? 'guess-search-empty' : 'dream-team-search-empty'}>

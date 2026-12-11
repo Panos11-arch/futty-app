@@ -27,6 +27,13 @@ export const NOT_LISTED: RegExp[] = [
   /^components\/ui\/test-utils\.tsx$/,
 ];
 
+/** English on purpose: listed with the reason, never in the English list
+ *  (Anghelo, 10 December, CLEAN), so the list shows only real work. */
+export const ENGLISH_ON_PURPOSE: readonly { file: string; why: string }[] = [
+  { file: 'lib/posts/moderation-admin.ts', why: "Founders' moderation tool: app/admin stays English (N4b decision E)." },
+  { file: 'lib/posts/guidelines.ts', why: "The Terms' English source; its Greek is lib/terms-el.ts." },
+];
+
 const RULES: [RegExp, Area][] = [
   [/^components\/ui\//, 'N4b-0 components/ui'],
 

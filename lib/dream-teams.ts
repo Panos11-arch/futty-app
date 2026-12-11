@@ -264,7 +264,7 @@ export function dreamErrorMessage(message: string): string {
   if (message.includes('duplicate_footballer')) return t('games.dream.errors.duplicate');
   if (message.includes('unknown_footballer')) return t('games.dream.errors.unknown');
   if (message.includes('too_young')) return t('games.errors.tooYoung');
-  return t('games.errors.somethingWrong');
+  return t('ui.errors.tryAgain');
 }
 
 // ---- Server --------------------------------------------------------------------

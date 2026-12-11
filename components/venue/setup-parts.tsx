@@ -94,7 +94,7 @@ export function SetupFrame<T>({
     <ScrollView contentContainerStyle={styles.content}>
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: retry }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: retry }} />
       ) : null}
       {state.status === 'ready' ? children(state.setup) : null}
     </ScrollView>

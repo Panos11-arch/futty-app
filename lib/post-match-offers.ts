@@ -84,7 +84,7 @@ const ERRORS = [
 export function describeOfferError(error: { message: string }): string {
   return ERRORS.includes(error.message)
     ? t(`venueToday.offers.errors.${error.message}`)
-    : t('venueToday.errors.generic');
+    : t('ui.errors.tryAgain');
 }
 
 const PHOTO_URL_SECONDS = 60 * 60;

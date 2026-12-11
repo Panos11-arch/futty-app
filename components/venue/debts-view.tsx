@@ -110,7 +110,7 @@ export function DebtsView({ venueId, onOpen }: { venueId: string; onOpen?: (kind
       {notice ? <Banner tone="danger" message={notice} /> : null}
       {state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : null}
       {state.status === 'ready' && state.data.length === 0 ? (
         <EmptyState icon="checkmark.circle.fill" message={t('venueMoney.debts.empty')} />

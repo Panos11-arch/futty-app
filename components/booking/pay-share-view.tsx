@@ -70,7 +70,7 @@ export function PayShareView(props: PayShareViewProps) {
   if (data.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={data.message} action={{ label: t('payments.tryAgain'), onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={data.message} action={{ label: t('ui.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }

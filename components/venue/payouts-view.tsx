@@ -77,7 +77,7 @@ export function PayoutsView({ state, venueName, onRetry, onStripe, onOpenPayout 
         <EmptyState
           icon="exclamationmark.circle.fill"
           message={state.message}
-          action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }}
+          action={{ label: t('ui.tryAgain'), onPress: onRetry }}
         />
       </View>
     );

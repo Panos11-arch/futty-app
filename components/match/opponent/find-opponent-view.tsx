@@ -96,7 +96,7 @@ export function FindOpponentView(props: FindOpponentViewProps) {
   if (!selectedId && bookings.status === 'error') {
     return (
       <View style={styles.screen} testID="find-opponent-error">
-        <EmptyState icon="exclamationmark.circle.fill" message={bookings.message} action={{ label: t('stats.opponent.tryAgain'), onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={bookings.message} action={{ label: t('ui.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
@@ -290,7 +290,7 @@ function SearchState({
           {status.message}
         </Text>
         <View style={styles.row}>
-          <Button label={t('stats.opponent.tryAgain')} variant="secondary" onPress={onRetry} testID="find-opponent-retry" />
+          <Button label={t('ui.tryAgain')} variant="secondary" onPress={onRetry} testID="find-opponent-retry" />
         </View>
       </View>
     );

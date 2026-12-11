@@ -96,7 +96,7 @@ export default function EfekTeamScreen() {
                 ? t('efek.errors.not_found')
                 : t('efek.teamLoadFailed')
             }
-            action={{ label: t('efek.tryAgain'), onPress: team.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: team.reload }}
           />
         ) : (
           <>

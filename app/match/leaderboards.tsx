@@ -75,7 +75,7 @@ function LeaderboardsScreenContent() {
           <Banner
             tone="danger"
             message={t('stats.rankings.leaderboards.loadFailed')}
-            action={{ label: t('stats.rankings.tryAgain'), onPress: scopes.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: scopes.reload }}
           />
         ) : null}
         {scopes.status === 'ready' && list.length === 0 ? (

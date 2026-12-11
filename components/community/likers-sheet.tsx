@@ -60,7 +60,7 @@ export function LikersSheet({ postId, visible, onClose }: { postId: string; visi
           <Text variant="callout" tone="danger" accessibilityRole="alert">
             {t('community.likers.loadFailed')}
           </Text>
-          <Button label={t('community.tryAgain')} variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="likers-retry" />
+          <Button label={t('ui.tryAgain')} variant="plain" onPress={() => setAttempt((n) => n + 1)} testID="likers-retry" />
         </View>
       ) : null}
       {state.status === 'ready' && state.rows.length === 0 ? (

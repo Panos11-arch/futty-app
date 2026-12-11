@@ -12,7 +12,7 @@ Deno.test('plural words follow the count, in each language', () => {
   strictEqual(emailWords('el', 'venueWeekly.subject', { venue: 'A', count: 0 }), 'A: η εβδομάδα σου, 0 κρατήσεις');
   strictEqual(emailWords('el', 'venueWeekly.subject', { venue: 'A', count: 57 }), 'A: η εβδομάδα σου, 57 κρατήσεις');
   // Today's English, word for word.
-  strictEqual(emailWords('en', 'venueWeekly.subject', { venue: 'A', count: 1 }), 'Your week at A: 1 bookings');
+  strictEqual(emailWords('en', 'venueWeekly.subject', { venue: 'A', count: 1 }), 'Your week at A: 1 booking');
 });
 
 Deno.test('a word that does not exist is an error, never an empty line', () => {

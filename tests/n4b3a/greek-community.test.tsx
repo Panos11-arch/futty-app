@@ -210,10 +210,10 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     expect(await screen.findByText('Στο Futty (1)')).toBeTruthy();
     expect(screen.getByText('Κάλεσε επαφές (1)')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Κάλεσε' })).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: 'Αποκλεισμός ή αναφορά αυτού του παίκτη' }));
+    await fireEvent.press(screen.getByRole('button', { name: 'Αποκλεισμός ή αναφορά αυτού του ατόμου' }));
     expect(screen.getByRole('button', { name: 'Αποκλεισμός' })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Αναφορά' }));
-    expect(screen.getByPlaceholderText('Γιατί αναφέρεις αυτόν τον παίκτη;')).toBeTruthy();
+    expect(screen.getByPlaceholderText('Γιατί αναφέρεις αυτό το άτομο;')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Στείλε αναφορά' })).toBeTruthy();
     expect(englishLeft()).toEqual([]);
     await view.unmount();

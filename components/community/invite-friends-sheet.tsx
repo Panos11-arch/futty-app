@@ -97,7 +97,7 @@ export function InviteFriendsSheet({
           <Banner
             tone="danger"
             message={t('community.invite.loadFailed')}
-            action={{ label: t('community.tryAgain'), onPress: () => void load() }}
+            action={{ label: t('ui.tryAgain'), onPress: () => void load() }}
           />
         ) : list.friends.length === 0 ? (
           <Text variant="body" tone="inkMuted" testID="post-invite-empty">

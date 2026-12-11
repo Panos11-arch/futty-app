@@ -226,7 +226,7 @@ export function describeMessageError(error: { message?: string } | null | undefi
     case 'too_young':
       return tooYoungMessage();
     default:
-      return t('messages.errors.generic');
+      return t('ui.errors.tryAgain');
   }
 }
 

@@ -244,7 +244,7 @@ export function StandingsTab({
         </View>
       ) : null}
       {standings.status === 'error' ? (
-        <Banner tone="danger" message={t('leagues.standings.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: standings.reload }} />
+        <Banner tone="danger" message={t('leagues.standings.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: standings.reload }} />
       ) : null}
       {standings.status === 'ready' && standings.standings.tables.length === 0 ? (
         <EmptyState icon="trophy.fill" message={t('leagues.standings.empty')} action={{ label: t('leagues.standings.seeMatches'), onPress: onSeeMatches }} />
