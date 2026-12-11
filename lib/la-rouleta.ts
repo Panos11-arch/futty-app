@@ -20,8 +20,10 @@ export type PitchPair = { pitch_ids: string[]; names: string[] };
 /** A Futty team the caller captains. */
 export type MyTeam = { team_id: string; name: string };
 
-/** la_rouleta_quote: what the booking screen shows. */
-export type LaRouletaQuote = {
+/** la_rouleta_quote with the slot's fields: what the booking screen shows.
+ *  available false here is premium_required (amounts and pairs still come)
+ *  or slot_full (no free pair: pairs is empty). */
+export type LaRouletaOffer = {
   available: boolean;
   /** Why it can't be booked (premium_required still returns the amounts). */
   error: string | null;
@@ -44,6 +46,31 @@ export type LaRouletaQuote = {
   signup_close_hours: number;
   my_teams: MyTeam[];
 };
+
+/** la_rouleta_quote's early refusal (no two pitches of the format here, the
+ *  slot in the past, sign-ups closed...): the code and nothing else. */
+export type LaRouletaQuoteRefused = { available: false; error: string };
+
+/** la_rouleta_quote: either the slot's fields or a bare refusal. */
+export type LaRouletaQuote = LaRouletaOffer | LaRouletaQuoteRefused;
+
+/** The quote's slot fields, or null for a bare refusal. */
+export function laRouletaOffer(quote: LaRouletaQuote): LaRouletaOffer | null {
+  return 'pairs' in quote && Array.isArray(quote.pairs) && Array.isArray(quote.my_teams) ? quote : null;
+}
+
+/**
+ * The Book tab's La Rouleta row (bug, 11 December): only where the server's
+ * quote has a free pair of pitches hosting the format for the 2 hours, and
+ * says it is available, or would be with Premium (the screen offers Go
+ * Premium). A combination is never one of the pitches (the server's rule);
+ * the app works out no pairs.
+ */
+export function laRouletaPossible(quote: LaRouletaQuote): boolean {
+  const offer = laRouletaOffer(quote);
+  if (!offer || offer.pairs.length === 0) return false;
+  return offer.available || offer.error === PREMIUM_REQUIRED;
+}
 
 /** A player in a La Rouleta team, as la_rouleta_detail gives it. */
 export type LaRouletaPlayer = { profile_id: string; name: string | null; status: string };
@@ -90,17 +117,17 @@ export function laRouletaErrorLine(code: string | null | undefined): string {
 
 /** "Your team pays €60.00 for the La Rouleta, split between its players. With
  *  fewer than 5, each pays more after the match.": the server's amounts. */
-export function captainLine(quote: Pick<LaRouletaQuote, 'team_cents' | 'format_players'>): string {
+export function captainLine(quote: Pick<LaRouletaOffer, 'team_cents' | 'format_players'>): string {
   return t('laRouleta.captainLine', { amount: formatEuros(quote.team_cents), players: quote.format_players });
 }
 
 /** "€12.00 each" with a full team. */
-export function perPlayerLine(quote: Pick<LaRouletaQuote, 'player_cents'>): string {
+export function perPlayerLine(quote: Pick<LaRouletaOffer, 'player_cents'>): string {
   return t('laRouleta.perPlayer', { amount: formatEuros(quote.player_cents) });
 }
 
 /** "With 5 players. Your team pays €60.00." */
-export function perPlayerHint(quote: Pick<LaRouletaQuote, 'format_players' | 'team_cents'>): string {
+export function perPlayerHint(quote: Pick<LaRouletaOffer, 'format_players' | 'team_cents'>): string {
   return t('laRouleta.perPlayerHint', { players: quote.format_players, team: formatEuros(quote.team_cents) });
 }
 
@@ -128,7 +155,7 @@ export function formatLabel(format: string): string {
 }
 
 /** "18:00–20:00". */
-export function timeRangeLabel(quote: Pick<LaRouletaQuote, 'start_time' | 'end_time'>): string {
+export function timeRangeLabel(quote: Pick<LaRouletaOffer, 'start_time' | 'end_time'>): string {
   return t('laRouleta.timeRange', { start: quote.start_time.slice(0, 5), end: quote.end_time.slice(0, 5) });
 }
 
@@ -140,7 +167,13 @@ export async function fetchLaRouletaQuote(venueId: string, day: string, start: s
     p_format: format,
   });
   if (error) throw new Error(laRouletaErrorLine(error.message));
-  return data as LaRouletaQuote;
+  // A refusal comes without the slot's fields: kept as a bare refusal so no
+  // screen reads what isn't there.
+  const quote = (data ?? {}) as Partial<LaRouletaOffer>;
+  if (!Array.isArray(quote.pairs) || !Array.isArray(quote.my_teams)) {
+    return { available: false, error: quote.error ?? 'generic' };
+  }
+  return quote as LaRouletaOffer;
 }
 
 /** Books the La Rouleta with the caller's team on the two chosen pitches. */

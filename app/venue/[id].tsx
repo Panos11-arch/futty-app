@@ -33,6 +33,7 @@ import { initialKindFor, peekBookingPreselect } from '@/lib/booking-preselect';
 import { fetchSearchOptions, useLoad } from '@/lib/booking-search';
 import { useCreditOptions, venueCreditRow } from '@/lib/credit-purchase';
 import { futtyAiHref, NEW_CHAT } from '@/lib/futty-ai';
+import { fetchLaRouletaQuote } from '@/lib/la-rouleta';
 import { teamHref } from '@/lib/messages';
 import { useDebtBlock, useReloadOnReturn } from '@/lib/use-owed';
 import { useRules } from '@/lib/use-rules';
@@ -152,6 +153,17 @@ function VenuePage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the selection's contents are the key
   const slot = useMemo(() => (id && selection.day ? venueSlot(id, selection) : null), [id, slotKey]);
   const weather = useGameWeather(id, slot ? { day: slot.day, start: slot.start, end: slot.end } : null);
+  // P4a: whether a La Rouleta is possible at the chosen day, time and format
+  // (the server's quote; bug, 11 December). Asked once per time chosen.
+  const rouletaKey =
+    id && selection.day && selection.start && selection.format
+      ? [id, selection.day, selection.start, selection.format].join('|')
+      : null;
+  const loadRouleta = useCallback(
+    () => fetchLaRouletaQuote(id ?? '', selection.day, selection.start ?? '', selection.format ?? ''),
+    [id, selection.day, selection.start, selection.format],
+  );
+  const rouleta = useLoad(rouletaKey, loadRouleta);
 
   // The payment sheet: Booking v2's checkout for the chosen slot.
   const { initPaymentSheet, presentPaymentSheet } = usePaymentSheet();
@@ -242,7 +254,8 @@ function VenuePage() {
           weather: <WeatherStrip weather={weather.weather} loading={weather.loading} />,
           debtMessage: debt.message,
           onPayOwed: openPayOwed,
-          // P4a: a La Rouleta at the chosen format and time.
+          // P4a: a La Rouleta at the chosen format and time, where possible.
+          laRouleta: rouletaKey ? rouleta.state : null,
           onLaRouleta: () => {
             if (!selection.start || !selection.format) return;
             router.push({

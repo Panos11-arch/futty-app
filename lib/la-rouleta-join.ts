@@ -51,7 +51,7 @@ export async function fetchJoinPage(bookingId: string): Promise<JoinPage> {
  *  never two amounts that disagree). */
 export function perPlayerCents(page: JoinPage): number | null {
   const { quote, detail } = page;
-  if (!quote || typeof quote.player_cents !== 'number' || quote.team_cents !== detail.team_cents) return null;
+  if (!quote || !('player_cents' in quote) || typeof quote.player_cents !== 'number' || quote.team_cents !== detail.team_cents) return null;
   return quote.player_cents;
 }
 

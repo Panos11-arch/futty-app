@@ -6,7 +6,9 @@
 // works". Every amount is the server's (la_rouleta_quote); the
 // screen sends only the captain's choices: his team, the pitch pair, public
 // or not, and the teams he invites. A Basic player gets the server's
-// premium_required and Go Premium.
+// premium_required and Go Premium. A bare refusal (bug, 11 December: no
+// two pitches of the format at the venue) shows its words and Back, and
+// reads none of the slot's fields.
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
@@ -35,11 +37,13 @@ import {
   formatLabel,
   holdLine,
   laRouletaErrorLine,
+  laRouletaOffer,
   perPlayerHint,
   perPlayerLine,
   pitchPairLabel,
   PREMIUM_REQUIRED,
   timeRangeLabel,
+  type LaRouletaOffer,
   type LaRouletaQuote,
 } from '@/lib/la-rouleta';
 
@@ -54,6 +58,8 @@ export type LaRouletaViewProps = {
   searchTeams: (query: string) => Promise<TeamResult[]>;
   onContinue: (choice: LaRouletaChoice) => Promise<LaRouletaRefusal>;
   onGoPremium: () => void;
+  /** Back to the venue page, from a refusal. */
+  onBack: () => void;
 };
 
 /** Other teams the booker can invite: 3 places besides his own. */
@@ -64,7 +70,7 @@ function dayLabel(day: string): string {
   return formatDate(new Date(`${day}T12:00:00Z`), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
-export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPremium }: LaRouletaViewProps) {
+export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPremium, onBack }: LaRouletaViewProps) {
   const { t } = useTranslation();
   const [pairIndex, setPairIndex] = useState(0);
   const [teamId, setTeamId] = useState<string | null>(null);
@@ -94,7 +100,18 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
     );
   }
 
-  const quote = state.data;
+  const offer = laRouletaOffer(state.data);
+  if (!offer) {
+    return (
+      <EmptyState
+        icon="exclamationmark.circle.fill"
+        message={laRouletaErrorLine(state.data.error)}
+        action={{ label: t('laRouleta.back'), onPress: onBack }}
+      />
+    );
+  }
+  // The slot's fields are all there from here on.
+  const quote: LaRouletaOffer = offer;
   const pair = quote.pairs[pairIndex] ?? quote.pairs[0] ?? null;
   const myTeam = quote.my_teams.find((team) => team.team_id === teamId) ?? quote.my_teams[0] ?? null;
   const premiumNeeded = quote.error === PREMIUM_REQUIRED || refusal?.code === PREMIUM_REQUIRED;
