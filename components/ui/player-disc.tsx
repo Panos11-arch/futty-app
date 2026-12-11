@@ -54,6 +54,11 @@ export type PlayerDiscProps = {
   teamBadge?: ReactNode;
   /** An empty spot: an outlined circle and the name as its short line. */
   empty?: boolean;
+  /** The most lines the name may take (it carries its own line breaks).
+   *  One by default. */
+  nameLines?: number;
+  /** How wide the name may be. By default the circle × pitchDisc.nameShare. */
+  nameWidth?: number;
   /** On a night pitch: the name in the on-night colour. */
   onNight?: boolean;
   /** What a screen reader says, when it should say more than the name. */
@@ -94,6 +99,8 @@ export function PlayerDisc({
   club,
   teamBadge,
   empty = false,
+  nameLines = 1,
+  nameWidth,
   onNight = false,
   accessibilityLabel,
   onPress,
@@ -146,11 +153,11 @@ export function PlayerDisc({
       )}
       <Text
         variant="caption"
-        numberOfLines={1}
+        numberOfLines={nameLines}
         adjustsFontSizeToFit
         minimumFontScale={NAME_MIN_SCALE}
         ellipsizeMode="clip"
-        style={[styles.name, { maxWidth: size * pitchDisc.nameShare, color: nameColour }, !empty && { fontFamily: fonts.body.bold }]}>
+        style={[styles.name, { maxWidth: nameWidth ?? size * pitchDisc.nameShare, color: nameColour }, !empty && { fontFamily: fonts.body.bold }]}>
         {name}
       </Text>
     </View>

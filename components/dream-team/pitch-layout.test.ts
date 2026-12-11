@@ -8,15 +8,16 @@ import { DREAM_FORMATS, type DreamFormat, FORMATIONS } from '@/lib/dream-teams';
 
 import { boardSpots } from './dream-board';
 import { slotWidth } from './dream-slot';
-import { CLEAR, PITCH_RATIO, pitchLayout, spotHeight } from './pitch-layout';
+import { CLEAR, PITCH_RATIO, pitchLayout } from './pitch-layout';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 type Box = { left: number; right: number; top: number; bottom: number };
 type Segment = { name: string; x1: number; y1: number; x2: number; y2: number };
 
-/** Board widths: the dream team view on an SE, the edit screen on an SE and on a 390 phone. */
-const WIDTHS = [319, 343, 358];
+/** Board widths: the dream team view and the edit screen on a 320 phone,
+ *  the same two on an SE, and the edit screen on a 390 phone. */
+const WIDTHS = [264, 288, 319, 343, 358];
 const SCALES = [1, 2];
 
 function markingSegments(format: DreamFormat, formation: string, width: number, scale: number): { segments: Segment[]; circle: Box } {
@@ -64,7 +65,8 @@ const CASES = DREAM_FORMATS.flatMap((format) =>
 describe.each(CASES)('%s-a-side %s, %spt wide, text %sx', (format, formation, width, scale) => {
   const layout = pitchLayout(format, formation, width, scale);
   const spots = boardSpots(format, formation, width, scale).filter((s) => s.position !== null);
-  const h = spotHeight(format, scale);
+  // Room for the spot's name lines (two where a line is crowded).
+  const h = layout.spotHeight;
   const w = slotWidth(format);
   const boxes = spots.map((s) => ({
     key: s.key,
@@ -160,8 +162,8 @@ describe('the board height', () => {
   ],
   [
     11,
-    394,
     408,
+    552,
   ],
 ]
 `);
