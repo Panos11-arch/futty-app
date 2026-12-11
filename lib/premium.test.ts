@@ -11,6 +11,7 @@ import {
   premiumPlans,
   premiumTier,
 } from '@/lib/premium';
+import { i18n } from '@/lib/i18n';
 import { SPEC_RULES } from '@/lib/rules.fixtures';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
@@ -21,12 +22,24 @@ describe('Premium to play: the plan cards', () => {
     expect(basic.perks).toEqual(['Book pitches and join squads', 'Play in EFEK']);
   });
 
-  it('Premium: playing in leagues and tournaments comes first, then the booking perks', () => {
+  it('Premium: leagues and tournaments first, then La Rouleta, then the booking perks', () => {
     expect(personalPremiumPerks(SPEC_RULES)).toEqual([
       'Play in leagues and tournaments',
+      'Play La Rouleta: book one or join a team',
       'Book up to 14 days ahead, not just 7',
       'No service fee on your own spot',
     ]);
+  });
+
+  it('Premium in Greek: La Rouleta right after leagues and tournaments', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      const perks = personalPremiumPerks(SPEC_RULES);
+      expect(perks.slice(0, 2)).toEqual(['Παίξε σε Πρωτάθλημα και Τουρνουά', 'Παίξε La Rouleta: κλείσε ένα ή μπες σε ομάδα']);
+      expect(perks).toHaveLength(4);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('Premium: no perks until the rules have loaded, as before', () => {

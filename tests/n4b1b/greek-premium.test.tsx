@@ -81,7 +81,7 @@ afterAll(() => {
 });
 
 // Names (Premium, Premium Plus, Futty, the EFEK tournament), the store's prices and iOS stay as they are.
-const NAMES = ['Premium Plus', 'Premium', 'Futty', 'EFEK', 'iOS', 'Apple ID'];
+const NAMES = ['Premium Plus', 'Premium', 'Futty', 'EFEK', 'iOS', 'Apple ID', 'La Rouleta'];
 
 describe('Premium (Go Premium)', () => {
   it.each(CASES)('%s, %s: the plan row in Greek, nothing cut', async (scheme, _label, slider, phoneScale) => {

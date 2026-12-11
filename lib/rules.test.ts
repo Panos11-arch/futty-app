@@ -213,14 +213,16 @@ describe('Premium', () => {
     expect(personalPremiumPriceLabel(null)).toBe('');
   });
 
-  it('the perks: leagues and tournaments (Panos, 7 December), then spec 13’s window and service fee, from the rules', () => {
+  it('the perks: leagues and tournaments (Panos, 7 December), La Rouleta, then spec 13’s window and service fee, from the rules', () => {
     expect(personalPremiumPerks(SPEC_RULES)).toEqual([
       'Play in leagues and tournaments',
+      'Play La Rouleta: book one or join a team',
       'Book up to 14 days ahead, not just 7',
       'No service fee on your own spot',
     ]);
     expect(personalPremiumPerks(CHANGED_RULES)).toEqual([
       'Play in leagues and tournaments',
+      'Play La Rouleta: book one or join a team',
       'Book up to 5 days ahead, not just 3',
       'A €0.10 service fee on your own spot, not €0.90',
     ]);

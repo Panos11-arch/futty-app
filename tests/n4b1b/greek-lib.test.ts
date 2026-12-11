@@ -33,15 +33,21 @@ describe('Premium', () => {
   it('the perks, from the rules: the days as a plural, the fee in Greek money style', async () => {
     const free = { ...SPEC_RULES, window_premium_days: 14, window_standard_days: 7, fee_premium_cents: 0 };
     expect(await bothLanguages(() => personalPremiumPerks(free))).toEqual({
-      en: ['Play in leagues and tournaments', 'Book up to 14 days ahead, not just 7', 'No service fee on your own spot'],
+      en: [
+        'Play in leagues and tournaments',
+        'Play La Rouleta: book one or join a team',
+        'Book up to 14 days ahead, not just 7',
+        'No service fee on your own spot',
+      ],
       el: [
         i18n.getFixedT('el')('premiumToPlay.playLeagues'),
+        'Παίξε La Rouleta: κλείσε ένα ή μπες σε ομάδα',
         'Κλείνεις έως 14 ημέρες νωρίτερα, όχι μόνο 7',
         'Χωρίς χρέωση υπηρεσίας για τη δική σου θέση',
       ],
     });
     const one = { ...SPEC_RULES, window_premium_days: 1, window_standard_days: 0, fee_premium_cents: 20, fee_each_pays_cents: 45 };
-    expect(await bothLanguages(() => personalPremiumPerks(one).slice(1))).toEqual({
+    expect(await bothLanguages(() => personalPremiumPerks(one).slice(2))).toEqual({
       en: ['Book up to 1 day ahead, not just 0', 'A €0.20 service fee on your own spot, not €0.45'],
       el: ['Κλείνεις έως 1 ημέρα νωρίτερα, όχι μόνο 0', 'Χρέωση υπηρεσίας 0,20 € για τη δική σου θέση, αντί για 0,45 €'],
     });

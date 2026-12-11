@@ -147,3 +147,21 @@ describe('PlansView while the store\'s prices load', () => {
     expect(screen.getByTestId('premium-price').props.children).toBe('€4.99/mo');
   });
 });
+
+// Premium perks (phone test, 11 December): La Rouleta is Premium only; Plus waits for ads.
+describe('PlansView: Premium perks and Premium Plus', () => {
+  it('Premium lists La Rouleta after leagues and tournaments', async () => {
+    await render(<PlansView {...props('basic')} />);
+    const card = within(screen.getByTestId('premium-plan-premium'));
+    const perks = card.getAllByText(/^(Play in leagues and tournaments|Play La Rouleta: book one or join a team)$/);
+    expect(perks.map((p) => p.props.children)).toEqual(['Play in leagues and tournaments', 'Play La Rouleta: book one or join a team']);
+  });
+
+  it.each(['basic', 'premium'] as const)('ads off, %s player: no Premium Plus card, even with the store price', async (tier) => {
+    await render(<PlansView {...props(tier, { plans: premiumPlans({ adsLive: false, rules: SPEC_RULES, prices, tier }) })} />);
+    expect(screen.getByTestId('premium-plan-basic')).toBeTruthy();
+    expect(screen.getByTestId('premium-plan-premium')).toBeTruthy();
+    expect(screen.queryByTestId('premium-plan-premium_plus')).toBeNull();
+    expect(screen.queryByText('Premium Plus')).toBeNull();
+  });
+});
