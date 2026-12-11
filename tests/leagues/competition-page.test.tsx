@@ -680,7 +680,10 @@ describe('Standings', () => {
       '1, Tigers, played 3, won 2, drawn 1, lost 0, goals for 9, goals against 4, goal difference +5, points 7, Promotion',
     );
     await fireEvent.press(screen.getByTestId('standings-view-form'));
-    expect(screen.getAllByText('Form', { includeHiddenElements: true }).length).toBe(2); // the selector and the column
+    // The selector and the column (not the selector's hidden measuring copy, UI-WRAP).
+    expect(
+      screen.getAllByText('Form', { includeHiddenElements: true }).filter((text) => text.props.testID !== 'segmented-word').length,
+    ).toBe(2);
     expect(screen.queryByText('GF', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByTestId('standings-row-mine').props.accessibilityLabel).toMatch(/form won, drew, won/);
   });
