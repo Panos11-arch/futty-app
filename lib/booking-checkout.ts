@@ -10,6 +10,7 @@ import { createSharePayment, listBookingShares, payDemoShare, type SharePaymentO
 import type { Slot } from '@/lib/booking-search';
 import { describeFunctionError } from '@/lib/edge-functions';
 import { t } from '@/lib/i18n';
+import { markShareInFlight } from '@/lib/payment-in-flight';
 import { walletPayOptions } from '@/lib/wallet-pay';
 
 /** Stripe's payment sheet (usePaymentSheet), passed in so tests need no Stripe. */
@@ -95,6 +96,8 @@ export async function payShare(
     if (code === 'player_in_debt' && pay.method === 'cash') {
       return { status: 'error', message: t('booking.errors.pay.settleFirst'), code };
     }
+    // Stripe already has this share's payment; its webhook hasn't landed yet.
+    if (code === 'already_paid') markShareInFlight(shareId);
     return { status: 'error', message: payErrorLine(code), code };
   }
   if (!data.clientSecret && !data.setupIntentClientSecret) return { status: 'paid' };
@@ -109,6 +112,9 @@ export async function payShare(
   if (presentError) {
     return presentError.code === 'Canceled' ? { status: 'cancelled' } : { status: 'error', message: presentError.message };
   }
+  // Paid at Stripe; the server says so once the webhook lands. Until then the
+  // screens show the payment as being confirmed (lib/payment-in-flight).
+  markShareInFlight(shareId);
   return { status: 'paid' };
 }
 

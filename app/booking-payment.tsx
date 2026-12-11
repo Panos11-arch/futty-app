@@ -8,6 +8,7 @@ import { WeatherStrip } from '@/components/venue/weather-strip';
 import { payShare, type PaymentSheet, type PayOptions } from '@/lib/booking-checkout';
 import { afterPayment } from '@/lib/booking-navigation';
 import { fetchPayShareData, useLoad, type Slot } from '@/lib/booking-search';
+import { isAlreadyPaid, settleShareInFlight, usePaymentConfirmation, useSharesInFlight } from '@/lib/payment-in-flight';
 import { useReloadOnReturn } from '@/lib/use-owed';
 import { useRules } from '@/lib/use-rules';
 import { useSlotCheckout } from '@/lib/use-slot-checkout';
@@ -105,6 +106,13 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
   const [error, setError] = useState<string | null>(null);
   // S20A (b): an invited card player's 15 minutes.
   const shareId = data.state.status === 'ready' ? (data.state.data.detail.me?.share_id ?? null) : null;
+  const shareStatus = data.state.status === 'ready' ? (data.state.data.detail.me?.status ?? null) : null;
+  // Paid at Stripe, the webhook on its way (lib/payment-in-flight): ask the
+  // server again until it says held or paid, then forget it.
+  const inFlight = useSharesInFlight();
+  const waiting = shareId !== null && shareStatus === 'pending' && inFlight.has(shareId);
+  const confirmation = usePaymentConfirmation(waiting, data.refresh);
+  useEffect(() => settleShareInFlight(shareId, shareStatus), [shareId, shareStatus]);
   const [payBy, setPayBy] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
@@ -125,6 +133,9 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
     const outcome = await payShare(data.state.data.detail.me.share_id, options, sheet, { demo: data.state.data.demo });
     setPaying(false);
     if (outcome.status === 'paid') paid(bookingId);
+    // Stripe already has it (another phone, or before a restart): not an
+    // error. Back to the booking, read again, which shows it being confirmed.
+    else if (isAlreadyPaid(outcome)) afterPayment(bookingId, router);
     else if (outcome.status === 'error') {
       failed();
       setError(outcome.message);
@@ -143,6 +154,7 @@ function PayMyShare({ bookingId, sheet }: { bookingId: string; sheet: PaymentShe
         error={error}
         onPayOwed={openPayOwed}
         payByLine={payByLine(payBy)}
+        confirming={waiting ? { phase: confirmation.phase, onRetry: confirmation.retry } : null}
       />
     </>
   );

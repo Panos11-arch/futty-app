@@ -1162,6 +1162,48 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
   });
 });
 
+// Phone test, 11 December: after Stripe's sheet said Done, the detail still
+// offered "Pay €12.00" until the webhook landed about a minute later.
+describe('BookingDetailView: a payment in flight', () => {
+  const unpaid = () => {
+    const detail = playerDetail();
+    return { ...detail, me: { ...detail.me!, status: 'pending' as const, payment_method: 'card' as const, amount_cents: 1200 } };
+  };
+
+  it('offers Pay while the share is unpaid and nothing is in flight', async () => {
+    await render(<BookingDetailView {...props(unpaid())} />);
+    expect(screen.getByRole('button', { name: 'Pay €12.00' })).toBeTruthy();
+  });
+
+  it('one processing line and no Pay button', async () => {
+    await render(<BookingDetailView {...props(unpaid(), { paymentConfirming: { phase: 'confirming', onRetry: jest.fn() } })} />);
+    expect(screen.getByText('Confirming your payment…')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
+  });
+
+  it('the player’s own row says the payment is being confirmed, not "Not paid yet"', async () => {
+    const detail = unpaid();
+    const withMine = { ...detail, roster: detail.roster.map((r) => (r.is_me ? { ...r, state: 'unpaid' as const } : r)) };
+    await render(<BookingDetailView {...props(withMine, { paymentConfirming: { phase: 'not_confirmed', onRetry: jest.fn() } })} />);
+    expect(within(rowFor('s2')).getByText('Confirming your payment…')).toBeTruthy();
+    expect(within(rowFor('s2')).queryByText('Not paid yet')).toBeNull();
+    // Nikos's unpaid row is his own state.
+    expect(within(rowFor('s4')).getByText('Not paid yet')).toBeTruthy();
+    await screen.unmount();
+    await render(<BookingDetailView {...props(withMine)} />);
+    expect(within(rowFor('s2')).getByText('Not paid yet')).toBeTruthy();
+  });
+
+  it('not confirmed yet: Try again asks the server, Pay stays hidden', async () => {
+    const onRetry = jest.fn();
+    await render(<BookingDetailView {...props(unpaid(), { paymentConfirming: { phase: 'not_confirmed', onRetry } })} />);
+    expect(screen.getByText('Payment not confirmed yet. Check again in a minute.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+});
+
 describe('BookingDetailView: Menu (spec 13, in-app orders)', () => {
   const espresso = { id: 'i1', name: 'Espresso', category: 'Coffee', description: null, price_cents: 200, photo_path: null, dietary_tags: null, is_alcohol: false, orderable: true };
   function serverMenu(reason: string | null, items: unknown[] = [espresso]) {

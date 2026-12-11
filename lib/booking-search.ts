@@ -444,10 +444,10 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>, options?:
   // The key whose data is on screen, so a refresh keeps only its own data.
   const shownKeyRef = useRef<string | null>(null);
 
-  const reload = useCallback(async () => {
+  const run = useCallback(async (keep: boolean, quiet = false) => {
     const request = ++requestRef.current;
     if (key === null) return;
-    if (!keepOnReload || shownKeyRef.current !== key) {
+    if (!keep || shownKeyRef.current !== key) {
       shownKeyRef.current = null;
       setState({ status: 'loading' });
     }
@@ -459,11 +459,18 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>, options?:
       }
     } catch (e) {
       if (requestRef.current === request) {
+        if (quiet && shownKeyRef.current === key) return;
         shownKeyRef.current = null;
         setState({ status: 'error', message: e instanceof Error ? e.message : t('ui.errors.generic') });
       }
     }
-  }, [key, keepOnReload]);
+  }, [key]);
+
+  const reload = useCallback(() => run(keepOnReload), [run, keepOnReload]);
+  // Asks again but keeps the last data on screen while it loads, and if
+  // that one read fails: for checking again and again, e.g. while a
+  // payment's webhook is on its way (lib/payment-in-flight).
+  const refresh = useCallback(() => run(true, true), [run]);
 
   useEffect(() => {
     reload();
@@ -472,7 +479,7 @@ export function useLoad<T>(key: string | null, load: () => Promise<T>, options?:
     };
   }, [reload]);
 
-  return { state, reload };
+  return { state, reload, refresh };
 }
 
 /** The current time, refreshed every `everyMs`. */

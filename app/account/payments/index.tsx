@@ -11,7 +11,8 @@ import { useCreditOptions } from '@/lib/credit-purchase';
 import { useTranslation } from '@/lib/i18n';
 import { useActivity, usePaymentsOverview, type ActivityFilter } from '@/lib/payments-activity';
 import { useTheme } from '@/lib/theme';
-import { useOwed, useReloadOnReturn } from '@/lib/use-owed';
+import { useSharesInFlight } from '@/lib/payment-in-flight';
+import { splitInFlight, useOwed, useReloadOnReturn } from '@/lib/use-owed';
 
 export default function PaymentsScreen() {
   const { colors, type } = useTheme();
@@ -19,6 +20,9 @@ export default function PaymentsScreen() {
   const [filter, setFilter] = useState<ActivityFilter>('all');
   const overview = usePaymentsOverview();
   const owed = useOwed();
+  // A share Stripe already has (its webhook on its way) is never offered as
+  // owed here; "Pay what I owe" shows it being confirmed (lib/payment-in-flight).
+  const sharesInFlight = useSharesInFlight();
   const activity = useActivity(filter);
   const creditOptions = useCreditOptions(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -50,7 +54,7 @@ export default function PaymentsScreen() {
       />
       <PaymentsView
         overview={overview.state}
-        owed={owed.state.status === 'ready' ? owed.state.data : null}
+        owed={owed.state.status === 'ready' ? splitInFlight(owed.state.data, sharesInFlight).owed : null}
         activity={activity.state}
         filter={filter}
         onFilter={setFilter}

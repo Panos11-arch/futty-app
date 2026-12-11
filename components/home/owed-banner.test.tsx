@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { OwedBanner } from '@/components/home/owed-banner';
+import { CHECK_EVERY_MS, CHECKS, markShareInFlight, resetSharesInFlight } from '@/lib/payment-in-flight';
 import { type Owed, type OwedDebt, type OwedPayment, paymentSentence } from '@/lib/use-owed';
 
 // The focus effect is captured so a test can come back to Home.
@@ -27,10 +28,11 @@ let mockState: { status: 'loading' } | { status: 'error'; message: string } | { 
   status: 'loading',
 };
 const mockReload = jest.fn();
+const mockRefresh = jest.fn();
 // Only the hook is faked: the banner's words come from the real helpers.
 jest.mock('@/lib/use-owed', () => ({
   ...jest.requireActual('@/lib/use-owed'),
-  useOwed: () => ({ state: mockState, reload: mockReload }),
+  useOwed: () => ({ state: mockState, reload: mockReload, refresh: mockRefresh }),
 }));
 
 const debt = (over: Partial<OwedDebt> = {}): OwedDebt => ({
@@ -133,5 +135,57 @@ describe('Home owed banner', () => {
     expect(mockReload).toHaveBeenCalledTimes(1);
     await screen.rerender(<OwedBanner refreshSignal={1} />);
     expect(mockReload).toHaveBeenCalledTimes(2);
+  });
+});
+
+// Phone test, 11 December: Home said the share wasn't paid, with "Pay what I
+// owe", while Stripe's webhook for it was still on its way.
+describe('Home owed banner: a payment in flight', () => {
+  beforeEach(() => {
+    resetSharesInFlight();
+    mockRefresh.mockClear();
+    jest.useFakeTimers();
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const dueShare = payment({ share_id: 's9', venue_name: 'Ayia Napa Arena', amount_cents: 1200 });
+
+  it('only that share owed: one processing line, its venue, no Pay button', async () => {
+    markShareInFlight('s9');
+    mockState = { status: 'ready', data: { ...nothingOwed, payments: [dueShare] } };
+    await render(<OwedBanner refreshSignal={0} />);
+    expect(screen.getByText('Confirming your payment…')).toBeTruthy();
+    expect(screen.getByText('Ayia Napa Arena')).toBeTruthy();
+    expect(screen.queryByText(paymentSentence('payment_due'))).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pay what I owe' })).toBeNull();
+  });
+
+  it('asks the server again without blanking the card, then says not confirmed yet', async () => {
+    markShareInFlight('s9');
+    mockState = { status: 'ready', data: { ...nothingOwed, payments: [dueShare] } };
+    await render(<OwedBanner refreshSignal={0} />);
+    await act(async () => jest.advanceTimersByTime(CHECK_EVERY_MS * (CHECKS + 1)));
+    expect(mockRefresh).toHaveBeenCalledTimes(CHECKS);
+    expect(screen.getByText('Payment not confirmed yet. Check again in a minute.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pay what I owe' })).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(mockRefresh).toHaveBeenCalledTimes(CHECKS + 1);
+  });
+
+  it('something else owed too: the usual banner for it, with Pay', async () => {
+    markShareInFlight('s9');
+    mockState = { status: 'ready', data: { ...nothingOwed, blocked: true, debt_cents: 600, debts: [debt()], payments: [dueShare] } };
+    await render(<OwedBanner refreshSignal={0} />);
+    expect(screen.getByText('You owe €6.00. Pay it before booking.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Pay what I owe' })).toBeTruthy();
+  });
+
+  it('once the server no longer lists it: nothing, and no more asking', async () => {
+    markShareInFlight('s9');
+    mockState = { status: 'ready', data: nothingOwed };
+    await render(<OwedBanner refreshSignal={0} />);
+    expect(screen.queryByTestId('owed-banner')).toBeNull();
+    await act(async () => jest.advanceTimersByTime(CHECK_EVERY_MS * 3));
+    expect(mockRefresh).not.toHaveBeenCalled();
   });
 });

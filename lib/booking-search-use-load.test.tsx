@@ -34,6 +34,25 @@ describe('useLoad (booking-search)', () => {
     expect(result.current.state).toEqual({ status: 'error', message: 'boom' });
   });
 
+  // lib/payment-in-flight asks again every 2 s while a webhook is on its
+  // way: the screen keeps its data, even if one of those reads fails.
+  it('refresh() keeps the last data while it loads, and if that read fails', async () => {
+    const { load, pending } = deferredLoads<string>();
+    const { result } = await renderHook(() => useLoad('k', load));
+    await act(async () => pending[0].resolve('one'));
+    await act(async () => {
+      void result.current.refresh();
+    });
+    expect(result.current.state).toEqual({ status: 'ready', data: 'one' });
+    await act(async () => pending[1].reject(new Error('boom')));
+    expect(result.current.state).toEqual({ status: 'ready', data: 'one' });
+    await act(async () => {
+      void result.current.refresh();
+    });
+    await act(async () => pending[2].resolve('two'));
+    expect(result.current.state).toEqual({ status: 'ready', data: 'two' });
+  });
+
   it('a null key loads nothing', async () => {
     const { load } = deferredLoads<string>();
     const { result } = await renderHook(() => useLoad(null, load));

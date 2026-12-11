@@ -646,6 +646,10 @@
       "lineLabel": "{title}, {amount}",
       "linePillLabel": "{title}, {pill}, {amount}",
       "yourPaymentsLabel": "Οι πληρωμές σου, {amount}"
+    },
+    "inFlight": {
+      "confirming": "Επιβεβαιώνουμε την πληρωμή σου…",
+      "notConfirmed": "Η πληρωμή δεν επιβεβαιώθηκε ακόμα. Έλεγξε ξανά σε ένα λεπτό."
     }
   },
   "payouts": {

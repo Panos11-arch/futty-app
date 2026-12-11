@@ -4,16 +4,19 @@
 // my_owed's or my_credit's, shown as it is: paying a debt adds no fee.
 import { ScrollView, View } from 'react-native';
 
+import { PaymentConfirming } from '@/components/booking/payment-confirming';
 import { Banner, Button, Card, EmptyState, SectionHeader, SkeletonBlock, SkeletonText, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 import type { LoadState } from '@/lib/booking-search';
 import { formatEuros } from '@/lib/money/format';
+import type { PaymentConfirming as PaymentConfirmingState } from '@/lib/payment-in-flight';
 import {
   debtReasonLabel,
   expiryLabel,
   holdLabel,
+  isPaymentInFlight,
   owedItemKey,
   owedToName,
   owedWhen,
@@ -36,6 +39,9 @@ export type OwedViewProps = {
   payingKey: string | null;
   /** After paying (info) or when it failed (danger). */
   message: OwedMessage | null;
+  /** Shares Stripe already has, their webhook on its way (lib/payment-in-
+   *  flight): their rows show the payment being confirmed, never Pay. */
+  inFlight?: ({ shareIds: ReadonlySet<string> } & PaymentConfirmingState) | null;
 };
 
 export function OwedView(props: OwedViewProps) {
@@ -50,7 +56,7 @@ export function OwedView(props: OwedViewProps) {
   );
 }
 
-function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
+function OwedSections({ owed, onRetryOwed, onPay, payingKey, inFlight = null }: OwedViewProps) {
   const styles = useStyles();
   const { t } = useTranslation();
   if (owed.status === 'loading') {
@@ -122,6 +128,7 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
             // A failed guarantee's amount is the hold, not money owed.
             const amount = paymentAmountCents(payment);
             const hold = holdLabel(payment);
+            const confirming = inFlight !== null && isPaymentInFlight(payment, inFlight.shareIds);
             return (
               <Card key={key} testID={`payment-${key}`} style={styles.card}>
                 <View style={styles.titleRow}>
@@ -137,18 +144,24 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey }: OwedViewProps) {
                     </Text>
                   ) : null}
                 </View>
-                <Text variant="body">{paymentRowSentence(payment)}</Text>
-                {hold ? (
-                  <Text variant="caption" tone="inkMuted" tabular>
-                    {hold}
-                  </Text>
-                ) : null}
-                <Button
-                  label={paymentActionLabel(payment)}
-                  loading={payingKey === key}
-                  disabled={busy}
-                  onPress={() => onPay(item)}
-                />
+                {confirming && inFlight ? (
+                  <PaymentConfirming phase={inFlight.phase} onRetry={inFlight.onRetry} />
+                ) : (
+                  <>
+                    <Text variant="body">{paymentRowSentence(payment)}</Text>
+                    {hold ? (
+                      <Text variant="caption" tone="inkMuted" tabular>
+                        {hold}
+                      </Text>
+                    ) : null}
+                    <Button
+                      label={paymentActionLabel(payment)}
+                      loading={payingKey === key}
+                      disabled={busy}
+                      onPress={() => onPay(item)}
+                    />
+                  </>
+                )}
               </Card>
             );
           })}

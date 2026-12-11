@@ -646,6 +646,10 @@
       "lineLabel": "{title}, {amount}",
       "linePillLabel": "{title}, {pill}, {amount}",
       "yourPaymentsLabel": "Your payments, {amount}"
+    },
+    "inFlight": {
+      "confirming": "Confirming your payment…",
+      "notConfirmed": "Payment not confirmed yet. Check again in a minute."
     }
   },
   "payouts": {

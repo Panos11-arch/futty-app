@@ -15,7 +15,9 @@ export function openBookingDetail(bookingId: string, nav: BookingNavigator) {
 }
 
 /** Paid: on to that booking's detail, in place of checkout. Without a
- *  booking id (shouldn't happen once paid), My Bookings. */
+ *  booking id (shouldn't happen once paid), My Bookings. It opens before
+ *  Stripe's webhook lands; the detail shows "Confirming your payment…" in
+ *  place of Pay until the server says held or paid (lib/payment-in-flight). */
 export function afterPayment(bookingId: string | null, nav: BookingNavigator) {
   nav.replace(bookingId ? bookingDetailHref(bookingId) : '/my-bookings');
 }

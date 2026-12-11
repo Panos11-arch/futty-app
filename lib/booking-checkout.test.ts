@@ -1,4 +1,5 @@
 import { holdRanOutLine, payErrorLine, payForSlot, payShare, type PaymentSheet } from './booking-checkout';
+import { isShareInFlight, resetSharesInFlight } from './payment-in-flight';
 import { primeRules } from './rules.fixtures';
 
 const mockBookSlot = jest.fn();
@@ -23,6 +24,7 @@ function sheet(present: Awaited<ReturnType<PaymentSheet['present']>> = {}): Paym
 
 beforeEach(() => {
   jest.resetAllMocks();
+  resetSharesInFlight();
   mockBookSlot.mockResolvedValue({ data: { id: 'b1', amount_cents: 6000 }, error: null });
   mockListShares.mockResolvedValue({
     data: [{ id: 's1', profile_id: 'u1', is_booker: true, status: 'pending', amount_cents: 6550 }],
@@ -124,6 +126,32 @@ describe('payShare', () => {
     const outcome = await payShare('s1', card, sheet());
     expect(outcome).toMatchObject({ status: 'error', code: 'player_in_debt' });
     expect((outcome as { message: string }).message).not.toMatch(/pay by card/);
+  });
+
+  // Phone test, 11 December: Stripe's sheet said Done, the webhook comes
+  // later. The app remembers the share so no screen offers Pay again.
+  it('remembers the share as in flight once Stripe’s sheet succeeds', async () => {
+    expect(await payShare('s1', card, sheet())).toEqual({ status: 'paid' });
+    expect(isShareInFlight('s1')).toBe(true);
+  });
+
+  it('remembers it too when the server says Stripe already has it', async () => {
+    mockCreateSharePayment.mockResolvedValue({ data: null, error: new Error('already_paid') });
+    const outcome = await payShare('s1', card, sheet());
+    expect(outcome).toMatchObject({ status: 'error', code: 'already_paid' });
+    expect(isShareInFlight('s1')).toBe(true);
+  });
+
+  it('remembers nothing when the sheet is closed or fails', async () => {
+    await payShare('s1', card, sheet({ error: { code: 'Canceled', message: 'closed' } }));
+    await payShare('s1', card, sheet({ error: { code: 'Failed', message: 'Card declined' } }));
+    expect(isShareInFlight('s1')).toBe(false);
+  });
+
+  it('remembers nothing when the server settled it itself (no Stripe sheet)', async () => {
+    mockCreateSharePayment.mockResolvedValue({ data: {}, error: null });
+    expect(await payShare('s1', card, sheet())).toEqual({ status: 'paid' });
+    expect(isShareInFlight('s1')).toBe(false);
   });
 
   it('shows Stripe’s message when the sheet fails', async () => {

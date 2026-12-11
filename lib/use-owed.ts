@@ -107,6 +107,21 @@ export function useCredit() {
   return useLoad('my_credit', fetchCredit);
 }
 
+/** A share not paid yet whose payment Stripe already has (its webhook is on
+ *  its way; lib/payment-in-flight). Only the app's memory says so: the row
+ *  shows the payment being confirmed in place of Pay. */
+export function isPaymentInFlight(payment: Pick<OwedPayment, 'kind' | 'share_id'>, inFlight: ReadonlySet<string>): boolean {
+  return payment.kind === 'payment_due' && payment.share_id !== null && inFlight.has(payment.share_id);
+}
+
+/** my_owed split in two: what is owed without the payments in flight, and
+ *  those payments. Nothing is added or taken from any amount. */
+export function splitInFlight(owed: Owed, inFlight: ReadonlySet<string>): { owed: Owed; inFlight: OwedPayment[] } {
+  const flying = owed.payments.filter((p) => isPaymentInFlight(p, inFlight));
+  if (flying.length === 0) return { owed, inFlight: [] };
+  return { owed: { ...owed, payments: owed.payments.filter((p) => !isPaymentInFlight(p, inFlight)) }, inFlight: flying };
+}
+
 /** True when there's anything to show: a debt or a payment to finish. */
 export function hasAnythingOwed(owed: Owed): boolean {
   return owed.debts.length > 0 || owed.payments.length > 0;

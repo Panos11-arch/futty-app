@@ -130,10 +130,17 @@ export type RosterRow = { title: string; subtitle: string; pill: Status; amount:
 
 /** A roster row. Amounts only for the booker, or on the caller's own row
  *  (spec 13): the server already leaves the others out, and this checks
- *  again so a mistake there can't show them. */
-export function rosterRow(entry: RosterEntry, callerIsBooker: boolean, gipedo = false): RosterRow {
+ *  again so a mistake there can't show them. `confirming`: the caller's
+ *  payment is in flight (display only). */
+export function rosterRow(entry: RosterEntry, callerIsBooker: boolean, gipedo = false, confirming = false): RosterRow {
   const state = STATES[entry.state];
-  const words = (gipedo ? rosterWordsForGipedo(entry.state) : null) ?? t(`booking.roster.${entry.state}`);
+  // The caller's own unpaid share whose payment Stripe already has, its
+  // webhook on its way (lib/payment-in-flight): being confirmed, not "Not
+  // paid yet". The pill stays the server's.
+  const words =
+    confirming && entry.is_me && entry.state === 'unpaid'
+      ? t('payments.inFlight.confirming')
+      : ((gipedo ? rosterWordsForGipedo(entry.state) : null) ?? t(`booking.roster.${entry.state}`));
   const mayShow = callerIsBooker || entry.is_me;
   let amount: string | null = null;
   if (mayShow && entry.state !== 'covered' && entry.amount_cents !== null) {
