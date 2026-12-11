@@ -127,7 +127,7 @@ function Line({ y, font, fill = C.ink, x = MID, anchor = 'middle', testID, child
   );
 }
 
-/** A five-pointed star centred on (cx, cy), `r` to its points. */
+/** A five-pointed star centred on (cx, cy), `r` to its points: an SVG path, its commands as separate codes. */
 function starPath(cx: number, cy: number, r: number): string {
   const inner = r * 0.42;
   const points = Array.from({ length: 10 }, (_, i) => {
@@ -135,7 +135,7 @@ function starPath(cx: number, cy: number, r: number): string {
     const d = i % 2 === 0 ? r : inner;
     return `${(cx + d * Math.cos(angle)).toFixed(2)} ${(cy + d * Math.sin(angle)).toFixed(2)}`;
   });
-  return `M${points.join(' L')} Z`;
+  return [...points.flatMap((point, i) => [i === 0 ? 'M' : 'L', point]), 'Z'].join(' ');
 }
 
 /** The man-of-the-match star: Leagues on its Soft disc. */
@@ -345,7 +345,7 @@ function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
   );
 }
 
-/** The surface strip under the result card's panel: the star, "Man of the match" and the name(s). */
+/** The surface strip under the result card's panel: the star, "Man of the match" and the names. */
 function MotmStrip({ names }: { names: string }) {
   const { t } = useTranslation();
   const r = STRIP_HEIGHT / 2 - space.md;
