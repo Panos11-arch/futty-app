@@ -3,10 +3,13 @@
 // opens the full list. A row with nothing in it is hidden, and so is the
 // card while both are loading or empty. A failed read still shows its row,
 // so the list (with Try again) stays reachable.
+// 9A Futty Night (spec 15 section 0.2.1): the circles take their feature's
+// colour, matches for teammates and pitches for venues ("positive" is for
+// status only). The rows stay neutral.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
-import { TintCircle } from '@/components/home/tint-circle';
+import { TintCircle, type Feature } from '@/components/home/tint-circle';
 import type { IconSymbolName } from '@/components/ui/icon-symbol';
 import { ListRow } from '@/components/ui/list-row';
 import { space } from '@/constants/futty-theme';
@@ -22,7 +25,7 @@ export type ProfilePeoplePlacesProps = {
   venues: ListState<'venues', MyVenue>;
 };
 
-type Row = { key: string; icon: IconSymbolName; title: string; subtitle?: string; route: '/my-teammates' | '/my-venues'; testID: string };
+type Row = { key: string; icon: IconSymbolName; feature: Feature; title: string; subtitle?: string; route: '/my-teammates' | '/my-venues'; testID: string };
 
 export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesProps) {
   const styles = useStyles();
@@ -34,6 +37,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     rows.push({
       key: 'teammates',
       icon: 'person.2.fill',
+      feature: 'matches',
       title: t('stats.profile.people.teammates'),
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.matches_together)}` : undefined,
       route: '/my-teammates',
@@ -45,6 +49,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
     rows.push({
       key: 'venues',
       icon: 'mappin.and.ellipse',
+      feature: 'pitches',
       title: t('stats.profile.people.venues'),
       subtitle: top ? `${top.name} · ${venueGamesLabel(top.games)}` : undefined,
       route: '/my-venues',
@@ -63,7 +68,7 @@ export function ProfilePeoplePlaces({ teammates, venues }: ProfilePeoplePlacesPr
           testID={row.testID}
           title={row.title}
           subtitle={row.subtitle}
-          leading={{ circle: <TintCircle icon={row.icon} tone="positive" /> }}
+          leading={{ circle: <TintCircle icon={row.icon} tone={row.feature} /> }}
           chevron
           onPress={() => router.push(row.route)}
         />

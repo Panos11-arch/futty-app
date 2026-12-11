@@ -5,6 +5,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { TeamOfTheWeekView } from '@/components/match/team-of-the-week-view';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { darkPalette, lightPalette } from '@/constants/futty-theme';
 import { testIdsInOrder } from '../../tests/ads/test-ids';
 import { TEAM_FORMATS, type TeamOfTheWeek, TeamOfTheWeekPlayer, TeamShape } from '@/lib/match/stats-api';
 
@@ -91,6 +93,23 @@ const view = (props: Partial<Parameters<typeof TeamOfTheWeekView>[0]> = {}) =>
   render(<TeamOfTheWeekView format="7-a-side" onSeePowerRanking={jest.fn()} {...props} />);
 
 describe('TeamOfTheWeekView', () => {
+  // 9A Futty Night (spec 15 section 0.2.1): the week's small labels are Team of
+  // the Week's colour on its Soft; the pickers stay neutral.
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: the caption pills use featureTeamOfWeek', async (appearance, palette) => {
+    ready();
+    await render(withTheme(<TeamOfTheWeekView format="7-a-side" onSeePowerRanking={jest.fn()} />, { appearance }));
+    const pills = screen.getAllByTestId('totw-fact');
+    expect(pills).toHaveLength(2);
+    for (const pill of pills) {
+      expect(flatStyle(pill).backgroundColor).toBe(palette.featureTeamOfWeekSoft);
+      expect(flatStyle(screen.getByText(pill.props.accessibilityLabel)).color).toBe(palette.featureTeamOfWeek);
+    }
+    expect(flatStyle(screen.getByTestId('totw-kind')).backgroundColor).toBe(palette.surface);
+  });
+
   it('loading: skeletons', async () => {
     mockWeeks = { status: 'loading', reload: jest.fn() };
     await view();
