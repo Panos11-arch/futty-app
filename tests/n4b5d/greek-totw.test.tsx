@@ -42,7 +42,12 @@ jest.mock('@/lib/match/use-stats', () => ({
 // The share sheet's cards are drawn by components/match/share-card (N4b-5a);
 // here only our own words around them.
 const mockCardShare = jest.fn();
-jest.mock('@/components/match/share-card', () => ({ TotwPlayerCard: () => null, TotwTeamCard: () => null }));
+jest.mock('@/components/match/share-card', () => ({
+  TotwPlayerCard: () => null,
+  TotwTeamCard: () => null,
+  FullSizeCopies: () => null,
+  fullSizeWidth: () => 360,
+}));
 jest.mock('@/components/match/use-card-share', () => ({
   useCardShare: () => ({ share: mockCardShare, busy: null, writeError: null, shareError: null, clearWriteError: jest.fn() }),
 }));

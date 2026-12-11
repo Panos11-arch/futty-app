@@ -4,6 +4,7 @@
 import './mocks';
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { PixelRatio, StyleSheet } from 'react-native';
 
 import { MatchResultCard } from '@/components/community/match-result-card';
 import { ResultShare, shareOpenFailed } from '@/components/community/result-share';
@@ -17,25 +18,24 @@ jest.mock('@/lib/match/page-api', () => ({ getMatchPage: (...a: unknown[]) => mo
 jest.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'viewer' } }) }));
 jest.mock('@/lib/match/log-score-api', () => ({ getMatchLog: () => Promise.resolve({ log: null, error: null }) }));
 
-// The card's <Svg> as a view whose ref can export, like the native one.
-const mockToDataURL = jest.fn((cb: (base64: string) => void, _options?: object) => cb('iVBORw0KGgo='));
+// The PNG is captured from the card's hidden full-size copy (view-shot gets the view's own props).
+type Captured = { props: { testID?: string; style?: unknown } };
+const mockCapture = jest.fn((_view: Captured, _options: object): Promise<string> => Promise.resolve('iVBORw0KGgo='));
+jest.mock('react-native-view-shot', () => ({ captureRef: (view: Captured, options: object) => mockCapture(view, options) }));
 jest.mock('react-native-svg', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
   const actual = jest.requireActual<typeof import('react-native-svg')>('react-native-svg');
-  class MockSvg extends React.Component<object> {
-    toDataURL(cb: (base64: string) => void, options?: object) {
-      return mockToDataURL(cb, options);
-    }
-    render() {
-      return React.createElement(View, this.props);
-    }
-  }
+  const view = (props: object) => React.createElement(View, props);
   return {
     ...actual,
     __esModule: true,
-    default: MockSvg,
+    default: view,
     Text: (props: object) => React.createElement(Text, props),
+    G: view,
+    Path: view,
+    Rect: view,
+    Circle: view,
   };
 });
 jest.mock('expo-file-system', () => ({
@@ -100,7 +100,10 @@ describe('Share on the feed result card', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Share' }));
     await fireEvent.press(await screen.findByRole('button', { name: 'Share result card' }));
     await waitFor(() => expect(mockShare).toHaveBeenCalled());
-    expect(mockToDataURL.mock.calls[0][1]).toEqual({ width: 1080, height: 1920 });
+    const card = mockCapture.mock.calls[0][0];
+    expect(card.props.testID).toBe('result-card');
+    // The full-size copy: 1080 x 1920 pixels on this phone.
+    expect(StyleSheet.flatten(card.props.style as object)).toMatchObject({ width: 1080 / PixelRatio.get(), height: 1920 / PixelRatio.get() });
     expect(mockShare).toHaveBeenCalledWith(
       'file:///cache/futty-result-m1.png',
       expect.objectContaining({ mimeType: 'image/png' }),

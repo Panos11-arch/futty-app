@@ -34,7 +34,10 @@ export function instagramHandle(raw: string | null | undefined): string | null {
   return /^[A-Za-z0-9._]{1,30}$/.test(handle) ? handle : null;
 }
 
-export type ShareCardSide = { label: string; score: number; scorers: string[] };
+/** A side's team, for its avatar on the result card; null for a side with no team (a pickup). */
+export type ShareCardTeam = { kitColour: string | null };
+
+export type ShareCardSide = { label: string; score: number; scorers: string[]; team: ShareCardTeam | null };
 
 export type ShareCardData = {
   matchId: string;
@@ -55,10 +58,11 @@ export function shareCardData(page: MatchPage): ShareCardData | null {
   const b = sideOf(page, 'b');
   if (a.score === null || b.score === null) return null;
   const scorers = (side: Side) => page.goals.filter((g) => g.side === side).map((g) => playerName(g.scorer));
+  const team = (s: { teamId: string | null; kitColour?: string | null }) => (s.teamId ? { kitColour: s.kitColour ?? null } : null);
   return {
     matchId: page.matchId,
-    a: { label: a.label, score: a.score, scorers: scorers('a') },
-    b: { label: b.label, score: b.score, scorers: scorers('b') },
+    a: { label: a.label, score: a.score, scorers: scorers('a'), team: team(a) },
+    b: { label: b.label, score: b.score, scorers: scorers('b'), team: team(b) },
     motm: page.motm.map((p) => playerName(p)),
     venue: page.venue?.name ?? null,
     venueId: page.venue?.id ?? null,

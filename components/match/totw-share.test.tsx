@@ -1,7 +1,8 @@
 // A6b: Share on Rankings → Team of the Week. Anyone shares the team card; a
 // player the server picked also gets "I made Team of the Week". Names are as
 // the server sent them. The phone's share sheet opens over ours; ours closes after.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { PixelRatio, StyleSheet } from 'react-native';
 
 import { TotwShare } from '@/components/match/totw-share';
 import { haptic } from '@/lib/haptics';
@@ -17,22 +18,26 @@ jest.mock('@/components/ui/icon-symbol', () =>
 );
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }) }));
 
-// The card's <Svg> as a view whose ref can export, like the native one.
-const mockToDataURL = jest.fn((cb: (base64: string) => void, _options?: object) => cb('iVBORw0KGgo='));
+// view-shot captures a view; it gets the view's own props, so the test sees which copy it was.
+type Captured = { props: { testID?: string; style?: unknown } };
+const mockCapture = jest.fn((_view: Captured, _options: object): Promise<string> => Promise.resolve('iVBORw0KGgo='));
+jest.mock('react-native-view-shot', () => ({ captureRef: (view: Captured, options: object) => mockCapture(view, options) }));
 jest.mock('react-native-svg', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
   const actual = jest.requireActual<typeof import('react-native-svg')>('react-native-svg');
-  class MockSvg extends React.Component<object> {
-    toDataURL(cb: (base64: string) => void, options?: object) {
-      return mockToDataURL(cb, options);
-    }
-    render() {
-      return React.createElement(View, this.props);
-    }
-  }
-  return { ...actual, __esModule: true, default: MockSvg, Text: (props: object) => React.createElement(Text, props) };
+  const view = (props: object) => React.createElement(View, props);
+  return { ...actual, __esModule: true, default: view, Text: (props: object) => React.createElement(Text, props), G: view, Path: view, Rect: view, Circle: view };
 });
+
+/** The full-size copy is 1080 x 1920 pixels on this phone. */
+const FULL = () => ({ width: 1080 / PixelRatio.get(), height: 1920 / PixelRatio.get() });
+const capturedCard = (i = 0) => {
+  const view = mockCapture.mock.calls[i][0];
+  return { testID: view.props.testID, size: StyleSheet.flatten(view.props.style as object) as { width: number; height: number } };
+};
+/** The preview in the sheet, not the hidden full-size copy. */
+const preview = () => within(screen.getByTestId('share-card-previews'));
 jest.mock('expo-file-system', () => ({
   Paths: { cache: { uri: 'file:///cache/' } },
   File: class {
@@ -108,7 +113,7 @@ describe('TotwShare', () => {
     expect(screen.getByTestId('share-totw-team')).toBeTruthy();
     expect(screen.getByText('Share team')).toBeTruthy();
     expect(screen.queryByTestId('share-totw-player')).toBeNull();
-    expect(screen.getAllByTestId('card-team-line').map((n) => n.props.children)).toEqual(['Kostas Ioannou', 'Chris Pappas', 'Nikos']);
+    expect(preview().getAllByTestId('card-team-line').map((n) => n.props.children)).toEqual(['Kostas Ioannou', 'Chris Pappas', 'Nikos']);
   });
 
   it('a picked player also gets "I made Team of the Week"', async () => {
@@ -116,15 +121,15 @@ describe('TotwShare', () => {
     await open();
     expect(screen.getByTestId('share-totw-player')).toBeTruthy();
     expect(screen.getByText('Share my pick')).toBeTruthy();
-    expect(screen.getByTestId('card-player').props.children).toBe('Nikos');
+    expect(preview().getByTestId('card-player').props.children).toBe('Nikos');
   });
 
   it("shares the team card over our sheet, then closes ours", async () => {
     await open();
     await fireEvent.press(screen.getByTestId('share-totw-team'));
     expect(haptic.tap).toHaveBeenCalled();
-    expect(mockToDataURL.mock.calls[0][1]).toEqual({ width: 1080, height: 1920 });
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
+    expect(capturedCard()).toEqual({ testID: 'totw-team-card', size: expect.objectContaining(FULL()) });
     expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-totw-team-t1.png');
     expect(sheetUpAtShare).toEqual([true]);
     await waitFor(() => expect(screen.queryByText(TITLE)).toBeNull());
@@ -136,6 +141,7 @@ describe('TotwShare', () => {
     await fireEvent.press(screen.getByTestId('share-totw-player'));
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
     expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-totw-player-t1.png');
+    expect(capturedCard()).toEqual({ testID: 'totw-player-card', size: expect.objectContaining(FULL()) });
     expect(sheetUpAtShare).toEqual([true]);
   });
 
@@ -151,12 +157,10 @@ describe('TotwShare', () => {
   });
 
   it('a failed export stays in the sheet, with Try again', async () => {
-    mockToDataURL.mockImplementationOnce(() => {
-      throw new Error('native');
-    });
+    mockCapture.mockRejectedValueOnce(new Error('native'));
     await open();
     await fireEvent.press(screen.getByTestId('share-totw-team'));
-    expect(screen.getByText("The card couldn't be shared. Try again.")).toBeTruthy();
+    expect(await screen.findByText("The card couldn't be shared. Try again.")).toBeTruthy();
     expect(screen.getByText(TITLE)).toBeTruthy();
     expect(mockShare).not.toHaveBeenCalled();
   });
@@ -167,6 +171,19 @@ describe('TotwShare', () => {
     mockRpc.mockResolvedValue({ data: { venue: { instagram: '@kamares5' } }, error: null });
     await open(team({ area: 'venue', area_key: 'v1', area_name: 'Kamares' }));
     expect(mockRpc).toHaveBeenCalledWith('venue_page', { p_venue_id: 'v1' });
-    await waitFor(() => expect(screen.getByTestId('card-instagram').props.children).toBe('@kamares5'));
+    await waitFor(() => expect(preview().getByTestId('card-instagram').props.children).toBe('@kamares5'));
+  });
+
+  it('keeps the full-size copies out of sight, away from screen readers and from touches', async () => {
+    mockUser.current = { id: 'p5' };
+    await open();
+    const hidden = screen.getByTestId('share-card-export', { includeHiddenElements: true });
+    expect(hidden.props).toMatchObject({
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no-hide-descendants',
+      pointerEvents: 'none',
+    });
+    expect(within(hidden).getByTestId('totw-player-card', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(hidden).getByTestId('totw-team-card', { includeHiddenElements: true })).toBeTruthy();
   });
 });

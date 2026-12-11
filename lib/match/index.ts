@@ -33,6 +33,6 @@ export {
   shareCardPng,
   writeCardPng,
   type CardFileResult,
-  type CardSvg,
+  type CardView,
   type ShareCardResult,
 } from './share-export';

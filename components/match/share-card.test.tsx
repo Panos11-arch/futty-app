@@ -2,15 +2,23 @@
 // A6b: hat-trick and Team of the Week cards; on every card, the Book on Futty
 // QR (exactly https://futty.app) and nothing in Instagram's top and bottom
 // 250 px.
-import { render, screen } from '@testing-library/react-native';
+// Share cards (Panos, 11 December): the Futty Night look, fixed whatever the
+// phone's mode: the canvas, the Futty logo left of the wordmark, a pill in the
+// card's feature colour, a night panel, both team avatars with a ring in the
+// kit colour, the man of the match on a surface strip, and the QR dark on a
+// white square so it scans. Every colour is a token.
+import { render, screen, within } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
 import genMatrix from 'react-native-qrcode-svg/src/genMatrix';
 import transformMatrixIntoPath from 'react-native-qrcode-svg/src/transformMatrixIntoPath';
 
 import {
   BAND_TOP,
+  CARD,
   CONTENT_BOTTOM,
   HatTrickCard,
   MotmCard,
+  QR_CODE_SIZE,
   QR_SIZE,
   ResultCard,
   SAFE_BOTTOM,
@@ -18,7 +26,7 @@ import {
   TotwPlayerCard,
   TotwTeamCard,
 } from '@/components/match/share-card';
-import { colors } from '@/constants/futty-theme';
+import { darkPalette, kitColours, lightPalette } from '@/constants/futty-theme';
 import { mockMatchPage, mockPagePlayer } from '@/lib/match/mock';
 import {
   shareCardData,
@@ -30,22 +38,27 @@ import {
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
-// The card's <Svg> and <Text> as plain views that keep the props they were
-// drawn with, so the test reads the words, fills and places as the card set them.
+// The card's <Svg> and its shapes as plain views that keep the props they
+// were drawn with, so the test reads the words, fills and places as the card set them.
 jest.mock('react-native-svg', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
   const actual = jest.requireActual<typeof import('react-native-svg')>('react-native-svg');
+  const view = (props: object) => React.createElement(View, props);
   return {
     ...actual,
     __esModule: true,
-    default: (props: object) => React.createElement(View, props),
+    default: view,
     Text: (props: object) => React.createElement(Text, props),
-    G: (props: object) => React.createElement(View, props),
-    Path: (props: object) => React.createElement(View, props),
-    Rect: (props: object) => React.createElement(View, props),
+    G: view,
+    Path: view,
+    Rect: view,
+    Circle: view,
   };
 });
+
+const C = darkPalette;
+const LOGO_MARK = require('@/assets/images/logo-mark.png');
 
 const booker = mockPagePlayer('p-booker').name!;
 const nikos = mockPagePlayer('p-nikos').name!;
@@ -54,8 +67,8 @@ function data(overrides: Parameters<typeof mockMatchPage>[0] = {}): ShareCardDat
   return shareCardData(
     mockMatchPage({
       sides: [
-        { side: 'a', label: 'Limassol Lions', teamId: 't1', score: 3 },
-        { side: 'b', label: 'Nicosia Nomads', teamId: 't2', score: 1 },
+        { side: 'a', label: 'Limassol Lions', teamId: 't1', score: 3, kitColour: 'kitRed' },
+        { side: 'b', label: 'Nicosia Nomads', teamId: 't2', score: 1, kitColour: 'kitSky' },
       ],
       goals: [
         { side: 'a', scorer: mockPagePlayer('p-booker'), assist: null },
@@ -68,6 +81,14 @@ function data(overrides: Parameters<typeof mockMatchPage>[0] = {}): ShareCardDat
     }),
   )!;
 }
+
+const PICKUP = (): ShareCardData =>
+  data({
+    sides: [
+      { side: 'a', label: 'Bibs', teamId: null, score: 2 },
+      { side: 'b', label: 'Non-bibs', teamId: null, score: 1 },
+    ],
+  });
 
 const HAT_TRICK: HatTrickCardData = {
   matchId: 'm1',
@@ -97,25 +118,44 @@ const TOTW_TEAM: TotwTeamCardData = {
   ],
 };
 
-/** The card's text elements with this testID, as drawn (their own props, not the native ones). */
+/** The card's elements with this testID, as drawn (their own props, not the native ones). */
 const lines = (id: string) => screen.queryAllByTestId(id);
 const texts = (id: string) => lines(id).map((n) => n.props.children as string);
 const text = (id: string) => texts(id)[0];
+const prop = (id: string, name: string) => lines(id)[0].props[name];
+const box = (id: string) => StyleSheet.flatten(lines(id)[0].props.style) as { left: number; top: number; width: number; height: number };
 
 type Node = { props: Record<string, unknown>; children: (Node | string)[] | null };
+
+function walk(visit: (n: Node) => void) {
+  const go = (n: Node | Node[] | string | null) => {
+    if (!n || typeof n === 'string') return;
+    if (Array.isArray(n)) return n.forEach(go);
+    visit(n);
+    n.children?.forEach(go);
+  };
+  go(screen.toJSON() as unknown as Node);
+}
 
 /** Every text line drawn on the card: baseline y and font size. */
 function drawnText(): { y: number; fontSize: number; fill: unknown; text: unknown }[] {
   const out: { y: number; fontSize: number; fill: unknown; text: unknown }[] = [];
-  const walk = (n: Node | Node[] | string | null) => {
-    if (!n || typeof n === 'string') return;
-    if (Array.isArray(n)) return n.forEach(walk);
+  walk((n) => {
     if (typeof n.props.y === 'number' && typeof n.props.fontSize === 'number') {
       out.push({ y: n.props.y, fontSize: n.props.fontSize, fill: n.props.fill, text: n.children?.[0] });
     }
-    n.children?.forEach(walk);
-  };
-  walk(screen.toJSON() as unknown as Node);
+  });
+  return out;
+}
+
+/** Every colour the card draws with: fills, strokes, borders and backgrounds. */
+function drawnColours(): string[] {
+  const out: string[] = [];
+  walk((n) => {
+    for (const key of ['fill', 'stroke']) if (typeof n.props[key] === 'string') out.push(n.props[key] as string);
+    const style = StyleSheet.flatten(n.props.style as object) as Record<string, unknown> | undefined;
+    for (const key of ['borderColor', 'backgroundColor', 'color']) if (typeof style?.[key] === 'string') out.push(style[key] as string);
+  });
   return out;
 }
 
@@ -130,14 +170,30 @@ const VARIANTS = [
 describe.each(VARIANTS)('the %s card', (_name, testID, card) => {
   it('is story-shaped at any width', async () => {
     await render(card());
-    expect(screen.getByTestId(testID).props).toMatchObject({ width: 360, height: 640, viewBox: '0 0 360 640' });
+    expect(StyleSheet.flatten(prop(testID, 'style'))).toMatchObject({ width: 360, height: 640 });
+    expect(within(screen.getByTestId(testID)).getByTestId('card-svg').props).toMatchObject({
+      width: 360,
+      height: 640,
+      viewBox: '0 0 360 640',
+    });
   });
 
-  it('has the Book on Futty QR, encoding exactly https://futty.app', async () => {
+  it('draws on the dark canvas, whatever the phone mode', async () => {
+    await render(card());
+    expect(prop('card-background', 'fill')).toBe(C.canvas);
+  });
+
+  it('has the Book on Futty QR, encoding exactly https://futty.app, dark on a white square', async () => {
     await render(card());
     expect(screen.getAllByTestId('share-card-qr')).toHaveLength(1);
-    const expected = transformMatrixIntoPath(genMatrix('https://futty.app', 'M'), QR_SIZE);
-    expect(screen.getByTestId('share-card-qr-path').props).toMatchObject({ d: expected.path, strokeWidth: expected.cellSize });
+    const expected = transformMatrixIntoPath(genMatrix('https://futty.app', 'M'), QR_CODE_SIZE);
+    expect(screen.getByTestId('share-card-qr-path').props).toMatchObject({
+      d: expected.path,
+      strokeWidth: expected.cellSize,
+      stroke: lightPalette.ink,
+    });
+    expect(prop('share-card-qr-square', 'fill')).toBe(lightPalette.surface);
+    expect(prop('share-card-qr-square', 'width')).toBe(QR_SIZE);
     expect(text('card-book')).toBe('Book on Futty');
     expect(text('card-site')).toBe('futty.app');
   });
@@ -154,6 +210,8 @@ describe.each(VARIANTS)('the %s card', (_name, testID, card) => {
       expect(line.y - line.fontSize).toBeGreaterThanOrEqual(SAFE_TOP);
       expect(line.y).toBeLessThanOrEqual(SAFE_BOTTOM);
     }
+    const logo = box('card-logo');
+    expect(logo.top).toBeGreaterThanOrEqual(SAFE_TOP);
   });
 
   it('never lets its content into the QR band', async () => {
@@ -170,13 +228,48 @@ describe.each(VARIANTS)('the %s card', (_name, testID, card) => {
     const withHandle = { ...card(), props: { ...card().props, instagram: 'nuevocampo' } };
     await render(withHandle);
     expect(text('card-instagram')).toBe('@nuevocampo');
+    expect(prop('card-instagram', 'fill')).toBe(C.muted);
     expect(lines('card-instagram')[0].props.y).toBeLessThanOrEqual(SAFE_BOTTOM);
   });
 
-  it('draws the wordmark in ink, not brand', async () => {
+  it('draws the Futty logo left of the wordmark, in ink, and the when line in muted', async () => {
     await render(card());
     expect(text('card-wordmark')).toBe('Futty');
-    expect(lines('card-wordmark')[0].props.fill).toBe(colors.ink);
+    expect(prop('card-wordmark', 'fill')).toBe(C.ink);
+    expect(prop('card-when', 'fill')).toBe(C.muted);
+    expect([prop('card-logo', 'source')].flat()).toEqual([LOGO_MARK]);
+    const logo = box('card-logo');
+    expect(logo.left + logo.width).toBeLessThanOrEqual(prop('card-wordmark', 'x') as number);
+    expect(prop('card-wordmark', 'textAnchor')).toBe('start');
+  });
+
+  it('draws only with tokens: the dark palette, kit colours, and the QR square', async () => {
+    await render(card());
+    const allowed = new Set<string>([
+      ...Object.values(C).filter((v): v is string => typeof v === 'string'),
+      ...Object.values(kitColours).flatMap((k) => [k.shirt, k.label]),
+      lightPalette.surface,
+      lightPalette.ink,
+    ]);
+    const drawn = drawnColours();
+    expect(drawn.length).toBeGreaterThan(5);
+    expect(drawn.filter((c) => !allowed.has(c))).toEqual([]);
+  });
+});
+
+describe.each([
+  ['result', () => <ResultCard data={data()} width={360} />, 'Full time', 'featureMatches'],
+  ['hat-trick', () => <HatTrickCard data={HAT_TRICK} width={360} />, 'Hat-trick', 'featureMatches'],
+  ['man of the match', () => <MotmCard data={data()} width={360} />, 'Man of the match', 'featureLeagues'],
+  ['Team of the Week player', () => <TotwPlayerCard data={TOTW_PLAYER} width={360} />, 'Team of the Week', 'featureTeamOfWeek'],
+  ['Team of the Week team', () => <TotwTeamCard data={TOTW_TEAM} width={360} />, 'Team of the Week', 'featureTeamOfWeek'],
+] as const)('the %s card’s pill', (_name, card, label, feature) => {
+  it(`is in ${feature}: its colour, Soft and Line`, async () => {
+    await render(card());
+    expect(text('card-pill-label')).toBe(label);
+    expect(prop('card-pill-label', 'fill')).toBe(C[feature]);
+    expect(prop('card-pill', 'fill')).toBe(C[`${feature}Soft`]);
+    expect(prop('card-pill', 'stroke')).toBe(C[`${feature}Line`]);
   });
 });
 
@@ -192,23 +285,101 @@ describe('ResultCard', () => {
     expect(text('card-motm')).toBe(booker);
   });
 
-  it('has no man of the match line before the vote is decided, and no scorers when none were entered', async () => {
+  it('draws the score in green on a rounded night panel', async () => {
+    await render(<ResultCard data={data()} width={360} />);
+    expect(prop('card-panel', 'fill')).toBe(C.night);
+    expect(prop('card-panel', 'rx')).toBeGreaterThan(0);
+    expect(prop('card-score', 'fill')).toBe(C.green);
+    expect(prop('card-side-a', 'fill')).toBe(C.onNight);
+  });
+
+  it('draws both team avatars side by side, each with a thin ring in its kit colour, the score between and each name under its avatar', async () => {
+    await render(<ResultCard data={data()} width={360} />);
+    const a = box('card-avatar-a');
+    const b = box('card-avatar-b');
+    expect(a.top).toBe(b.top);
+    expect(a.left + a.width).toBeLessThan(CARD.width / 2);
+    expect(b.left).toBeGreaterThan(CARD.width / 2);
+    expect(StyleSheet.flatten(prop('card-avatar-a', 'style'))).toMatchObject({ borderColor: kitColours.kitRed.shirt });
+    expect(StyleSheet.flatten(prop('card-avatar-b', 'style'))).toMatchObject({ borderColor: kitColours.kitSky.shirt });
+    const ring = (StyleSheet.flatten(prop('card-avatar-a', 'style')) as { borderWidth: number }).borderWidth;
+    expect(ring).toBeGreaterThan(0);
+    expect(ring).toBeLessThanOrEqual(3);
+    // The app's own team avatar, in the team's kit.
+    const badges = within(screen.getByTestId('card-avatar-a')).getAllByTestId('team-badge');
+    expect(badges).toHaveLength(1);
+    expect(StyleSheet.flatten(badges[0].props.style)).toMatchObject({ backgroundColor: kitColours.kitRed.shirt });
+    // The score sits between them, at the avatars' height; each name sits under its avatar.
+    const score = prop('card-score', 'y') as number;
+    expect(score).toBeGreaterThan(a.top);
+    expect(score).toBeLessThanOrEqual(a.top + a.height);
+    expect(prop('card-score', 'x')).toBe(CARD.width / 2);
+    expect(prop('card-side-a', 'y') as number).toBeGreaterThan(a.top + a.height);
+    expect(prop('card-side-a', 'x')).toBe(a.left + a.width / 2);
+    expect(prop('card-side-b', 'x')).toBe(b.left + b.width / 2);
+  });
+
+  it('scales the avatars with the card, so the preview and the full-size copy match', async () => {
+    await render(<ResultCard data={data()} width={720} />);
+    const big = box('card-avatar-a');
+    await render(<ResultCard data={data()} width={360} />);
+    const full = box('card-avatar-a');
+    expect(big.width).toBe(full.width * 2);
+    expect(big.left).toBe(full.left * 2);
+  });
+
+  it('a side with no team (a pickup) shows its name only', async () => {
+    await render(<ResultCard data={PICKUP()} width={360} />);
+    expect(lines('card-avatar-a')).toEqual([]);
+    expect(lines('card-avatar-b')).toEqual([]);
+    expect(screen.queryAllByTestId('team-badge')).toEqual([]);
+    expect(text('card-side-a')).toBe('Bibs');
+    expect(text('card-side-b')).toBe('Non-bibs');
+  });
+
+  it("a team with no kit colour shows the team avatar's neutral look, with no ring", async () => {
+    const old = data({
+      sides: [
+        { side: 'a', label: 'Old Team', teamId: 't1', score: 1 },
+        { side: 'b', label: 'Kit Team', teamId: 't2', score: 0, kitColour: 'kitBlue' },
+      ],
+    });
+    await render(<ResultCard data={old} width={360} />);
+    expect(lines('card-avatar-a')).toHaveLength(1);
+    expect(StyleSheet.flatten(prop('card-avatar-a', 'style'))).not.toHaveProperty('borderColor');
+    expect(StyleSheet.flatten(prop('card-avatar-b', 'style'))).toMatchObject({ borderColor: kitColours.kitBlue.shirt });
+  });
+
+  it('puts the man of the match on a surface strip under the panel: a star, the label and the name', async () => {
+    await render(<ResultCard data={data()} width={360} />);
+    expect(prop('card-motm-strip', 'fill')).toBe(C.surface);
+    expect((prop('card-motm-strip', 'y') as number) > (prop('card-panel', 'y') as number) + (prop('card-panel', 'height') as number)).toBe(true);
+    expect(prop('card-motm-star', 'fill')).toBe(C.featureLeagues);
+    expect(prop('card-motm-star-disc', 'fill')).toBe(C.featureLeaguesSoft);
+    expect(text('card-motm-label')).toBe('Man of the match');
+    expect(prop('card-motm-label', 'fill')).toBe(C.featureLeagues);
+    expect(prop('card-motm', 'fill')).toBe(C.ink);
+  });
+
+  it('has no man of the match strip before the vote is decided, and no scorers when none were entered', async () => {
     await render(<ResultCard data={data({ motm: [], goals: [] })} width={360} />);
     expect(lines('card-motm')).toEqual([]);
+    expect(lines('card-motm-strip')).toEqual([]);
     expect(lines('card-scorer-a')).toEqual([]);
     expect(screen.queryByText('Man of the match')).toBeNull();
   });
 
-  it('keeps many scorers above the man of the match', async () => {
+  it('keeps many scorers inside the panel, above the man of the match', async () => {
     const many = Array.from({ length: 12 }, () => ({ side: 'a' as const, scorer: mockPagePlayer('p-booker'), assist: null }));
     await render(<ResultCard data={data({ goals: many, sides: [{ side: 'a', label: 'A', teamId: null, score: 12 }, { side: 'b', label: 'B', teamId: null, score: 0 }] })} width={360} />);
     const last = lines('card-scorer-a').at(-1)!.props.y as number;
-    expect(last).toBeLessThan(screen.getByText('Man of the match').props.y as number);
+    expect(last).toBeLessThan((prop('card-panel', 'y') as number) + (prop('card-panel', 'height') as number));
+    expect(last).toBeLessThan(prop('card-motm-label', 'y') as number);
   });
 });
 
 describe('MotmCard', () => {
-  it('shows every tied winner, the match, venue and date', async () => {
+  it('shows every tied winner on the night panel, the match on a surface strip, venue and date', async () => {
     await render(
       <MotmCard
         data={data({ motm: [{ ...mockPagePlayer('p-booker'), votes: 3 }, { ...mockPagePlayer('p-nikos'), votes: 3 }] })}
@@ -216,7 +387,11 @@ describe('MotmCard', () => {
       />,
     );
     expect(texts('card-motm')).toEqual([booker, nikos]);
+    expect(prop('card-motm', 'fill')).toBe(C.onNight);
+    expect(prop('card-panel', 'fill')).toBe(C.night);
+    expect(prop('card-motm-star', 'fill')).toBe(C.featureLeagues);
     expect(text('card-match')).toBe('Limassol Lions 3 : 1 Nicosia Nomads');
+    expect(prop('card-strip', 'fill')).toBe(C.surface);
     expect(text('card-when')).toBe('Sat 14 Nov · 19:00 · Nuevo Campo');
   });
 });
@@ -227,6 +402,7 @@ describe('HatTrickCard', () => {
     expect(screen.getByText('Hat-trick')).toBeTruthy();
     expect(text('card-player')).toBe('Kostas');
     expect(text('card-goals')).toBe('3 goals');
+    expect(prop('card-goals', 'fill')).toBe(C.green);
     expect(text('card-match')).toBe('Limassol Lions 4 : 1 Nicosia Nomads');
     expect(text('card-when')).toBe('Sat 14 Nov · 19:00 · Nuevo Campo');
   });
@@ -243,16 +419,16 @@ describe('TotwPlayerCard', () => {
 
   it('draws green only on the night panel', async () => {
     await render(<TotwPlayerCard data={TOTW_PLAYER} width={360} />);
-    expect(lines('card-title')[0].props.fill).toBe(colors.green);
+    expect(prop('card-title', 'fill')).toBe(C.green);
     const others = drawnText().filter((l) => l.text !== 'I made Team of the Week');
-    expect(others.every((l) => l.fill !== colors.green)).toBe(true);
+    expect(others.every((l) => l.fill !== C.green)).toBe(true);
   });
 });
 
 describe('TotwTeamCard', () => {
   it("shows the title, format, week, area and every player's name, two to a line", async () => {
     await render(<TotwTeamCard data={TOTW_TEAM} width={360} />);
-    expect(text('card-title')).toBe('Team of the Week');
+    expect(text('card-pill-label')).toBe('Team of the Week');
     expect(text('card-format')).toBe('11-a-side');
     expect(text('card-when')).toBe('16–22 Nov · Limassol');
     expect(texts('card-team-line')).toEqual([
@@ -263,5 +439,6 @@ describe('TotwTeamCard', () => {
       'Anghelo George  ·  Giorgos Christou',
       'Nikos  ·  Savvas Antoniou',
     ]);
+    expect(prop('card-team-line', 'fill')).toBe(C.onNight);
   });
 });

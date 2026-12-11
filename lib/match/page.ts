@@ -42,8 +42,10 @@ export type MatchPage = {
   kickoffLocal: string;
   endsAt: string;
   venue: { id: string; name: string } | null;
-  /** score is null unless confirmed by a result (not a forfeit). */
-  sides: { side: Side; label: string; teamId: string | null; score: number | null }[];
+  /** score is null unless confirmed by a result (not a forfeit). kitColour:
+   *  the side's team kit token (share cards' team avatars), null without a
+   *  team or a kit; older servers leave it out. */
+  sides: { side: Side; label: string; teamId: string | null; score: number | null; kitColour?: string | null }[];
   forfeit: { side: Side; reason: 'pulled_out' | 'no_show' } | null;
   confirmedAt: string | null;
   scorersOpenUntil: string | null;

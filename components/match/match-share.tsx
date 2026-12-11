@@ -6,11 +6,12 @@
 // 1080 x 1920 PNG through the phone's share sheet, opened over ours; ours
 // closes after (components/match/use-card-share.ts). Every card carries the Book on
 // Futty QR and the venue's @handle when it has one.
-import { useMemo, useRef, useState } from 'react';
+// Share cards (Panos, 11 December): the PNG is captured from a hidden
+// full-size copy of each card (FullSizeCopies), never from the preview.
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
-import type Svg from 'react-native-svg';
 
-import { HatTrickCard, MotmCard, ResultCard } from '@/components/match/share-card';
+import { FullSizeCopies, fullSizeWidth, HatTrickCard, MotmCard, ResultCard } from '@/components/match/share-card';
 import { useCardShare } from '@/components/match/use-card-share';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -79,7 +80,7 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
   const data = useMemo(() => shareCardData(page), [page]);
   const hatTrick = useHatTrickCard(page, visible);
   const instagram = useVenueInstagram(data?.venueId, visible);
-  const refs = { result: useRef<Svg>(null), motm: useRef<Svg>(null), hattrick: useRef<Svg>(null) };
+  const refs = { result: useRef<View>(null), motm: useRef<View>(null), hattrick: useRef<View>(null) };
   const cards = useCardShare<CardKind>(onClose);
 
   if (!data) return null;
@@ -98,20 +99,29 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
     ...(hatTrick ? (['hattrick'] as const) : []),
   ];
 
+  /** A card at `width`; the full-size copy also takes the ref the PNG is captured from. */
+  const card = (kind: CardKind, width: number, ref?: RefObject<View | null>) =>
+    kind === 'result' ? (
+      <ResultCard data={data} width={width} instagram={instagram} ref={ref} />
+    ) : kind === 'motm' ? (
+      <MotmCard data={data} width={width} instagram={instagram} ref={ref} />
+    ) : hatTrick ? (
+      <HatTrickCard data={hatTrick} width={width} instagram={instagram} ref={ref} />
+    ) : null;
+
   return (
     <>
       <Sheet visible={visible} onClose={close} title={t('match.share.sheetTitle')}>
-        <View style={styles.cards}>
+        <FullSizeCopies>
+          {kinds.map((kind) => (
+            <View key={kind}>{card(kind, fullSizeWidth(), refs[kind])}</View>
+          ))}
+        </FullSizeCopies>
+        <View style={styles.cards} testID="share-card-previews">
           {kinds.map((kind) => (
             <View key={kind} style={styles.card} accessible={false}>
               <View accessible accessibilityRole="image" accessibilityLabel={CARDS[kind].title}>
-                {kind === 'result' ? (
-                  <ResultCard data={data} width={PREVIEW} instagram={instagram} ref={refs.result} />
-                ) : kind === 'motm' ? (
-                  <MotmCard data={data} width={PREVIEW} instagram={instagram} ref={refs.motm} />
-                ) : hatTrick ? (
-                  <HatTrickCard data={hatTrick} width={PREVIEW} instagram={instagram} ref={refs.hattrick} />
-                ) : null}
+                {card(kind, PREVIEW)}
               </View>
               <Button
                 label={CARDS[kind].button}
