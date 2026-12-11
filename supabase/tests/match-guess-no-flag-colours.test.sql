@@ -93,6 +93,30 @@ begin
 end;
 $$;
 
+-- 4. The pool no longer asks for flag colours: a footballer with none, every
+-- other clue known, is picked; one missing a clue (birth year) still isn't.
+do $$
+declare
+  v_id uuid;
+  v_puzzle public.daily_puzzles;
+begin
+  delete from public.daily_puzzles;
+  delete from public.footballers;
+  insert into public.footballers (id, name, position, search_text, nationality_id, nationality_name, birth_year,
+                                  active_from, active_to, fame, shirt_colours, country_code)
+  values
+    ('Q99201', 'Colourless Player', 'DEF', 'colourless player', 'Q29', 'Spain', 1990, 2008, null, 10, '{}', 'ES'),
+    ('Q99202', 'Mystery Man', 'FWD', 'mystery man', 'Q29', 'Spain', null, 2008, null, 999,
+     array['#AA151B'], 'ES');
+
+  v_id := public.games_ensure_puzzle('guess_player', '2031-03-01');
+  assert v_id is not null, 'a puzzle is made';
+  select * into v_puzzle from public.daily_puzzles where id = v_id;
+  assert v_puzzle.footballer_id = 'Q99201', format('no flag colours: picked (%s)', v_puzzle.footballer_id);
+  assert jsonb_array_length(v_puzzle.clues) = 5, 'with five clues';
+end;
+$$;
+
 -- Both functions are internal: refused to anon and signed-in players.
 do $$
 declare
