@@ -102,7 +102,7 @@ function ResultPicker({
         <Banner
           tone="danger"
           message={t('community.composer.matchesFailed')}
-          action={{ label: t('community.tryAgain'), onPress: load }}
+          action={{ label: t('ui.tryAgain'), onPress: load }}
         />
       ) : state.rows.length === 0 ? (
         <Text variant="body" tone="inkMuted" testID="post-result-none">
@@ -349,7 +349,7 @@ export default function NewPostScreen() {
               action={
                 state.code === 'posts_disabled'
                   ? { label: t('community.composer.goBack'), onPress: () => router.back() }
-                  : { label: t('community.tryAgain'), onPress: reload }
+                  : { label: t('ui.tryAgain'), onPress: reload }
               }
             />
           </View>

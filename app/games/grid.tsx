@@ -86,7 +86,7 @@ export default function GridScreen() {
     >
       {(current) => {
         const board = current.grid;
-        if (!board) return <Banner tone="danger" message={t('games.errors.somethingWrong')} action={{ label: t('games.tryAgain'), onPress: game.reload }} />;
+        if (!board) return <Banner tone="danger" message={t('ui.errors.tryAgain')} action={{ label: t('ui.tryAgain'), onPress: game.reload }} />;
         const placed = new Set(board.cells.filter((c) => c !== null).map((c) => c!.id));
         const wrong = current.guesses.filter((g) => !placed.has(g.id));
         const playing = current.status === 'playing';

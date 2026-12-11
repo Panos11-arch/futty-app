@@ -976,7 +976,7 @@ export function describeAttendanceError(code: string): string {
 
 /** The server's refusal, in words staff can act on. */
 export function describeVenueError(code: string): string {
-  return refusalWords('venue', VENUE_SAME_AS[code] ?? code) ?? t('venueToday.errors.generic');
+  return refusalWords('venue', VENUE_SAME_AS[code] ?? code) ?? t('ui.errors.tryAgain');
 }
 
 // ---- P1d: the venue's goodwill refund --------------------------------------

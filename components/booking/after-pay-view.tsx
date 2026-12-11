@@ -15,6 +15,7 @@
 // scrolling the names keeps the keyboard (useSuggestionScroll). While the
 // payment webhook hasn't confirmed the booking yet, the opposition's place
 // is kept by a skeleton of about its height.
+import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Switch, View } from 'react-native';
 
@@ -48,6 +49,7 @@ import { slotLabel, type LoadState } from '@/lib/booking-search';
 import type { VenueExtras } from '@/lib/venue-extras';
 import { keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
 import { useSearchSuggestions } from '@/lib/search-suggestions';
+import { bookingMenuRoute, useBookingMenu } from '@/lib/venue-orders';
 
 export type AfterPayViewProps = {
   state: LoadState<BookingDetailData>;
@@ -105,7 +107,7 @@ export function AfterPayView(props: AfterPayViewProps) {
   if (state.status === 'error') {
     return (
       <View style={styles.screen}>
-        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('payments.tryAgain'), onPress: props.onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('ui.tryAgain'), onPress: props.onRetry }} />
       </View>
     );
   }
@@ -211,6 +213,8 @@ function AfterPayReady({
   // R5a fix 1: the booking page's condition (booking-detail-view): live, a
   // half pitch, side A's captain, the opposition open (booking_v2_detail).
   const live = booking.status !== 'cancelled' && (now ?? new Date()).getTime() < Date.parse(booking.kickoff_at);
+  // Spec 13, in-app orders: the venue's items open its menu, by the server's game-day check.
+  const bookingMenu = useBookingMenu(booking, detail.venue.id, now ?? new Date());
   const showFindOpponent = live && opposition?.open === true && Boolean(onFindOpponent);
 
   // R5a fix 4 and 3 December: each box scrolls to the top of the screen,
@@ -630,7 +634,16 @@ function AfterPayReady({
         {atVenue && (atVenue.food.length > 0 || atVenue.amenities.length > 0) ? (
           <View style={styles.section} testID="after-pay-at-venue">
             <SectionHeader title={t('payments.afterPay.atVenue')} />
-            <FoodCards testID="after-pay-food" cards={atVenue.food} />
+            <FoodCards
+              testID="after-pay-food"
+              cards={atVenue.food}
+              onPress={bookingMenu ? () => router.push(bookingMenuRoute(bookingMenu, detail.booking.id)) : undefined}
+            />
+            {bookingMenu?.mode === 'readOnly' && atVenue.food.length > 0 ? (
+              <Text variant="caption" tone="inkMuted">
+                {t('venueOrders.booking.opensOnDay')}
+              </Text>
+            ) : null}
             <AmenityIcons testID="after-pay-amenities" amenities={atVenue.amenities.map((kind) => ({ kind }))} />
           </View>
         ) : null}

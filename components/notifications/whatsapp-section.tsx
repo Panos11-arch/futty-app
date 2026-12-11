@@ -56,7 +56,7 @@ export function WhatsAppSection() {
     );
   }
   if (load.status === 'error') {
-    return <Banner tone="danger" message={t('whatsapp.loadFailed')} action={{ label: t('whatsapp.tryAgain'), onPress: reload }} />;
+    return <Banner tone="danger" message={t('whatsapp.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: reload }} />;
   }
   const { state } = load;
   if (!state.enabled) return null;

@@ -128,11 +128,11 @@ export function MatchShareSheet({ page, visible, onClose }: MatchShareProps & { 
           <Banner
             tone="danger"
             message={cards.writeError.message}
-            action={{ label: t('match.tryAgain'), onPress: () => share(cards.writeError!.kind) }}
+            action={{ label: t('ui.tryAgain'), onPress: () => share(cards.writeError!.kind) }}
           />
         ) : null}
         {cards.shareError ? (
-          <Banner tone="danger" message={cards.shareError.message} action={{ label: t('match.tryAgain'), onPress: cards.shareError.retry }} />
+          <Banner tone="danger" message={cards.shareError.message} action={{ label: t('ui.tryAgain'), onPress: cards.shareError.retry }} />
         ) : null}
       </Sheet>
     </>

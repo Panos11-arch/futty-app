@@ -301,7 +301,7 @@ export function gamesErrorMessage(message: string): string {
   if (message.includes('not_out_of_lives')) return t('games.errors.notOutOfLives');
   if (message.includes('no_ads')) return t('games.errors.noAds');
   if (message.includes('too_young')) return t('games.errors.tooYoung');
-  return t('games.errors.somethingWrong');
+  return t('ui.errors.tryAgain');
 }
 
 // ---- Server --------------------------------------------------------------------

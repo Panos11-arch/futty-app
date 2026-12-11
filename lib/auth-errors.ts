@@ -75,5 +75,5 @@ export function describeAuthError(cause: unknown) {
   }
 
   if (cause instanceof Error) return cause.message;
-  return t('auth.errors.generic');
+  return t('ui.errors.tryAgain');
 }

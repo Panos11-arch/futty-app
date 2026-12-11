@@ -143,7 +143,7 @@ export function postErrorMessage(code: string, category?: string | null, kind: '
       : t(`community.errors.flaggedPlain.${kind}`);
   }
   const line = has(LINES, code) ? LINES[code] : null;
-  if (!line) return t('community.errors.generic');
+  if (!line) return t('ui.errors.tryAgain');
   return t(`community.errors.${line}`, { max: code === 'comment_length' ? COMMENT_MAX : POST_MAX });
 }
 
@@ -195,7 +195,7 @@ async function callCommunityPost(body: Record<string, unknown>, kind: 'post' | '
     const category = typeof errorBody?.category === 'string' ? errorBody.category : null;
     return { data: null, error: postErrorMessage(message, category, kind) };
   } catch {
-    return { data: null, error: t('community.errors.generic') };
+    return { data: null, error: t('ui.errors.tryAgain') };
   }
 }
 

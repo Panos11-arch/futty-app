@@ -34,7 +34,7 @@ export const CONTACT_ERRORS: Record<string, string> = {
 /** A refusal in words: what happened and what to do. */
 export function contactError(message: string): string {
   const code = Object.keys(CONTACT_ERRORS).find((c) => message.includes(c));
-  return code ? t(`venueSetup.contact.errors.${CONTACT_ERRORS[code]}`) : t('venueToday.errors.generic');
+  return code ? t(`venueSetup.contact.errors.${CONTACT_ERRORS[code]}`) : t('ui.errors.tryAgain');
 }
 
 export async function saveVenueContact(

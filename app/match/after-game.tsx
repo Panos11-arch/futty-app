@@ -104,7 +104,7 @@ export default function AfterGameScreen() {
   } else if (log.status === 'error') {
     content = (
       <View style={styles.padded}>
-        <Banner tone="danger" message={t('match.page.loadError')} action={{ label: t('match.tryAgain'), onPress: reloadAll }} />
+        <Banner tone="danger" message={t('match.page.loadError')} action={{ label: t('ui.tryAgain'), onPress: reloadAll }} />
       </View>
     );
   } else if (!logData) {

@@ -37,7 +37,7 @@ export function SetupChecklistView({
   const { t } = useTranslation();
   if (state.status === 'loading') return null;
   if (state.status === 'error') {
-    return <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: onRetry }} />;
+    return <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
   }
   if (state.data.complete) return null;
   return (

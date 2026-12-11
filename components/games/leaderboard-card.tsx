@@ -60,7 +60,7 @@ export function LeaderboardCard({ ref }: { ref?: Ref<LeaderboardCardHandle> }) {
             <SkeletonBlock width="100%" height={space.xl} />
           </View>
         ) : board.status === 'error' ? (
-          <Banner tone="danger" message={board.message} action={{ label: t('games.tryAgain'), onPress: board.retry }} />
+          <Banner tone="danger" message={board.message} action={{ label: t('ui.tryAgain'), onPress: board.retry }} />
         ) : rows.length === 0 ? (
           <Text variant="callout" tone="inkMuted" testID="games-leaderboard-empty">
             {t('games.leaderboard.noScores')}

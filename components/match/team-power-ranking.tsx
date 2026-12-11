@@ -29,7 +29,7 @@ export function TeamPowerRanking({ teamId }: { teamId: string }) {
         {t('stats.teams.power.title')}
       </Text>
       {ranking.status === 'error' ? (
-        <Banner tone="danger" message={t('stats.teams.power.error')} action={{ label: t('match.tryAgain'), onPress: ranking.reload }} />
+        <Banner tone="danger" message={t('stats.teams.power.error')} action={{ label: t('ui.tryAgain'), onPress: ranking.reload }} />
       ) : (
         <View style={styles.pills}>
           {ranking.rows.map((r) => (

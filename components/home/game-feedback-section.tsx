@@ -109,7 +109,7 @@ function GameFeedbackPrompt({
           <Banner
             tone="danger"
             message={error.message}
-            action={error.retry ? { label: t('home.tryAgain'), onPress: () => void notNow() } : { label: t('ui.close'), onPress: onGone }}
+            action={error.retry ? { label: t('ui.tryAgain'), onPress: () => void notNow() } : { label: t('ui.close'), onPress: onGone }}
           />
         ) : null}
         <View>

@@ -151,7 +151,7 @@ export function BookingsListView({ venueId }: { venueId: string }) {
       {refusal ? <Banner tone="warning" message={refusal} /> : null}
       {!refusal && state.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 8} /> : null}
       {!refusal && state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : null}
       {!refusal && state.status === 'ready' && state.data.length === 0 ? (
         <EmptyState icon="calendar" message={t('venueToday.list.empty')} />

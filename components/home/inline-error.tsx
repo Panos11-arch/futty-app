@@ -4,5 +4,5 @@ import { useTranslation } from '@/lib/i18n';
 
 export function InlineError({ message, onRetry }: { message: string; onRetry: () => void }) {
   const { t } = useTranslation();
-  return <Banner tone="danger" message={message} action={{ label: t('home.tryAgain'), onPress: onRetry }} />;
+  return <Banner tone="danger" message={message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />;
 }

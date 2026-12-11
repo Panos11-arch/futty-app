@@ -47,7 +47,7 @@ export function PostMatchOffers({ matchId }: { matchId: string }) {
 
   if (state.status === 'loading') return null;
   if (state.status === 'error') {
-    return <Banner tone="danger" message={state.message} action={{ label: t('payments.tryAgain'), onPress: reload }} />;
+    return <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />;
   }
   if (state.offers.length === 0) return null;
 

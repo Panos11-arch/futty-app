@@ -234,5 +234,5 @@ export function describeTeamError(error: { message: string } | null) {
   const code = error?.message ?? '';
   if (TEAM_ERROR_CODES.has(code)) return t(`stats.teams.errors.${code}`);
   if (CANT_ADD_CODES.has(code)) return t('stats.teams.errors.cantAdd');
-  return t('stats.teams.errors.generic');
+  return t('ui.errors.tryAgain');
 }

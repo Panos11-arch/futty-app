@@ -73,7 +73,7 @@ export function InsightsCard({ venueId, onOpen }: { venueId: string; onOpen: () 
         {t('venueMoney.insights.cardNote')}
       </Text>
       {state.status === 'error' ? (
-        <Banner tone="danger" message={state.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+        <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: reload }} />
       ) : ready && isEmpty([ready.now, ready.before]) ? (
         <Text variant="body" tone="inkMuted" testID="insights-card-empty">
           {t('venueMoney.insights.cardEmpty')}

@@ -67,7 +67,7 @@ const ERRORS: Record<string, string> = {
 /** Plain words for a server error. */
 export function describeWhatsAppError(message: string | undefined): string {
   const code = Object.keys(ERRORS).find((k) => message?.includes(k));
-  return t(code ? ERRORS[code] : 'whatsapp.somethingWrong');
+  return t(code ? ERRORS[code] : 'ui.errors.tryAgain');
 }
 
 export async function setWhatsAppNumber(phone: string) {

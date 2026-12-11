@@ -304,7 +304,7 @@ export default function NotificationSettingsScreen() {
           <Banner
             tone="danger"
             message={t('notificationSettings.loadFailed')}
-            action={{ label: t('notificationSettings.tryAgain'), onPress: s.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: s.reload }}
           />
         ) : null}
 

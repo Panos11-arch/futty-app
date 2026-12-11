@@ -115,7 +115,7 @@ export function ContactForm({
     } else if (field === 'email' && error) {
       setEmailError(error);
     } else {
-      setResult({ tone: 'danger', message: error ?? t('venueToday.errors.generic') });
+      setResult({ tone: 'danger', message: error ?? t('ui.errors.tryAgain') });
     }
   }
 

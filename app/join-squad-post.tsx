@@ -238,7 +238,7 @@ export default function JoinSquadPostScreen() {
           <Banner
             tone="danger"
             message={t('bookSearch.join.loadFailed')}
-            action={{ label: t('bookSearch.tryAgain'), onPress: posts.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: posts.reload }}
           />
         </View>
       </SafeAreaView>

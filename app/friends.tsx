@@ -119,7 +119,7 @@ export default function FriendsScreen() {
       ) : null}
       {state.status === 'error' ? (
         <View style={styles.padded}>
-          <Banner tone="danger" message={state.message} action={{ label: t('profile.tryAgain'), onPress: () => void friends.reload() }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: () => void friends.reload() }} />
         </View>
       ) : null}
       {state.status === 'ready' ? (

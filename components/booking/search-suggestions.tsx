@@ -75,7 +75,7 @@ export function SearchSuggestions({ result, open, players = [], teams = [], test
         <Text variant="callout" tone="danger" style={styles.grow} accessibilityLiveRegion="polite">
           {result.error}
         </Text>
-        <Button label={t('bookSearch.tryAgain')} variant="secondary" size="sm" onPress={result.retry} testID={`${testID}-retry`} />
+        <Button label={t('ui.tryAgain')} variant="secondary" size="sm" onPress={result.retry} testID={`${testID}-retry`} />
       </View>
     );
   }

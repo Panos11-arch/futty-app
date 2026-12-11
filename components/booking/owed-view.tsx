@@ -69,7 +69,7 @@ function OwedSections({ owed, onRetryOwed, onPay, payingKey, inFlight = null }: 
   }
   if (owed.status === 'error') {
     return (
-      <EmptyState icon="exclamationmark.circle.fill" message={owed.message} action={{ label: t('payments.tryAgain'), onPress: onRetryOwed }} />
+      <EmptyState icon="exclamationmark.circle.fill" message={owed.message} action={{ label: t('ui.tryAgain'), onPress: onRetryOwed }} />
     );
   }
   const { debts, payments, debt_cents } = owed.data;
@@ -179,7 +179,7 @@ function CreditSection({ credit, onRetry }: { credit: LoadState<VenueCredit[]>; 
       <SectionHeader title={t('booking.v2.yourCredit')} />
       {credit.status === 'loading' ? <SkeletonBlock width="100%" height={72} /> : null}
       {credit.status === 'error' ? (
-        <EmptyState icon="exclamationmark.circle.fill" message={credit.message} action={{ label: t('payments.tryAgain'), onPress: onRetry }} />
+        <EmptyState icon="exclamationmark.circle.fill" message={credit.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
       ) : null}
       {credit.status === 'ready' && credit.data.length === 0 ? (
         <Text variant="body" tone="inkMuted">

@@ -308,7 +308,7 @@ function Editor({ profile }: { profile: Profile }) {
         </View>
       </Card>
 
-      {error ? <Banner tone="danger" message={error} action={{ label: t('profile.tryAgain'), onPress: save }} /> : null}
+      {error ? <Banner tone="danger" message={error} action={{ label: t('ui.tryAgain'), onPress: save }} /> : null}
 
       <Button testID="edit-avatar-save" label={t('profile.avatar.save')} onPress={save} loading={saving} disabled={!canSave} fullWidth />
       {mode === 'player' ? (
@@ -359,7 +359,7 @@ export default function EditAvatarScreen() {
           <Banner
             tone="danger"
             message={t('profile.loadFailed')}
-            action={{ label: t('profile.tryAgain'), onPress: profile.reload }}
+            action={{ label: t('ui.tryAgain'), onPress: profile.reload }}
           />
         </View>
       );

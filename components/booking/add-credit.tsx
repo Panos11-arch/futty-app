@@ -108,7 +108,7 @@ export function AddCredit({ venueId, sheet, onPayOwed, onDone, wait = waitForCre
     return (
       <View style={styles.screen}>
         <View style={styles.content}>
-          <Banner tone="danger" message={options.state.message} action={{ label: t('payments.tryAgain'), onPress: () => void options.reload() }} />
+          <Banner tone="danger" message={options.state.message} action={{ label: t('ui.tryAgain'), onPress: () => void options.reload() }} />
         </View>
       </View>
     );
@@ -367,7 +367,7 @@ function VenuePicker({ onPick }: { onPick: (venue: Picked) => void }) {
         onClear={() => setQuery('')}
       />
       {failed ? (
-        <Banner tone="danger" message={t('payments.credit.venuesLoadFailed')} action={{ label: t('payments.tryAgain'), onPress: () => setAttempt((n) => n + 1) }} />
+        <Banner tone="danger" message={t('payments.credit.venuesLoadFailed')} action={{ label: t('ui.tryAgain'), onPress: () => setAttempt((n) => n + 1) }} />
       ) : venues === null ? (
         <SkeletonText lines={3} />
       ) : venues.length === 0 ? (

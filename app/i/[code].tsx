@@ -164,7 +164,7 @@ function InviteLinkScreenContent() {
         {user && state.status === 'error' ? (
           <>
             <Text accessibilityLiveRegion="polite">{describeRedeem('error')}</Text>
-            <Button testID="invite-link-retry" label={t('profile.tryAgain')} onPress={retry} />
+            <Button testID="invite-link-retry" label={t('ui.tryAgain')} onPress={retry} />
           </>
         ) : null}
 

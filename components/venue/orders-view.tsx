@@ -84,7 +84,7 @@ export function OrdersView({ venueId, now }: { venueId: string; now?: Date }) {
       <Banner
         tone="danger"
         message={t('venueOrders.staff.loadFailed')}
-        action={{ label: t('venueToday.sheet.tryAgain'), onPress: () => void load() }}
+        action={{ label: t('ui.tryAgain'), onPress: () => void load() }}
       />
     );
   }

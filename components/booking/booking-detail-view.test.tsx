@@ -12,7 +12,8 @@ import { v2Fixture } from '@/lib/booking-opposition.fixtures';
 // The cancel sheet is a Modal: load it with the file, not in the first test.
 loadWithFile(Modal, BookingDetailView);
 
-jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+const mockRpc = jest.fn(async (..._a: unknown[]) => ({ data: null as unknown, error: { message: 'none' } as { message: string } | null }));
+jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: (...a: unknown[]) => mockPush(...a) }, useFocusEffect: jest.fn() }));
 jest.mock('@/lib/calendar', () => ({ addBookingToCalendar: jest.fn(), syncBookingInCalendar: jest.fn() }));
@@ -1163,6 +1164,19 @@ describe('BookingDetailView: a payment in flight', () => {
     expect(screen.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
   });
 
+  it('the player’s own row says the payment is being confirmed, not "Not paid yet"', async () => {
+    const detail = unpaid();
+    const withMine = { ...detail, roster: detail.roster.map((r) => (r.is_me ? { ...r, state: 'unpaid' as const } : r)) };
+    await render(<BookingDetailView {...props(withMine, { paymentConfirming: { phase: 'not_confirmed', onRetry: jest.fn() } })} />);
+    expect(within(rowFor('s2')).getByText('Confirming your payment…')).toBeTruthy();
+    expect(within(rowFor('s2')).queryByText('Not paid yet')).toBeNull();
+    // Nikos's unpaid row is his own state.
+    expect(within(rowFor('s4')).getByText('Not paid yet')).toBeTruthy();
+    await screen.unmount();
+    await render(<BookingDetailView {...props(withMine)} />);
+    expect(within(rowFor('s2')).getByText('Not paid yet')).toBeTruthy();
+  });
+
   it('not confirmed yet: Try again asks the server, Pay stays hidden', async () => {
     const onRetry = jest.fn();
     await render(<BookingDetailView {...props(unpaid(), { paymentConfirming: { phase: 'not_confirmed', onRetry } })} />);
@@ -1170,5 +1184,68 @@ describe('BookingDetailView: a payment in flight', () => {
     expect(screen.queryByRole('button', { name: 'Pay €12.00' })).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(onRetry).toHaveBeenCalled();
+  });
+});
+
+describe('BookingDetailView: Menu (spec 13, in-app orders)', () => {
+  const espresso = { id: 'i1', name: 'Espresso', category: 'Coffee', description: null, price_cents: 200, photo_path: null, dietary_tags: null, is_alcohol: false, orderable: true };
+  function serverMenu(reason: string | null, items: unknown[] = [espresso]) {
+    mockRpc.mockImplementation(async (fn: unknown) =>
+      fn === 'venue_order_menu'
+        ? { data: { booking_id: 'b1', venue_id: 'v1', venue_name: 'Demo Arena', can_order_before_kickoff: reason === null, can_order_after_match: reason === null, reason, items }, error: null }
+        : { data: null, error: { message: 'none' } },
+    );
+  }
+  const venueId = (detail: BookingDetailData) => detail.venue.id;
+
+  beforeEach(() => {
+    mockRpc.mockClear();
+    mockPush.mockClear();
+  });
+
+  it('on the game day it opens the menu to order from, with the booking', async () => {
+    serverMenu(null);
+    const detail = playerDetail();
+    await render(<BookingDetailView {...props(detail)} />);
+    await fireEvent.press(await screen.findByTestId('booking-detail-menu'));
+    expect(mockRpc).toHaveBeenCalledWith('venue_order_menu', { p_booking_id: 'b1' });
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/venue/menu', params: { venueId: venueId(detail), bookingId: 'b1' } });
+    expect(screen.queryByText('Ordering opens on the day of the game.')).toBeNull();
+  });
+
+  it('another day it opens the menu read-only, with one line on when ordering opens', async () => {
+    serverMenu('no_booking_today');
+    const detail = playerDetail();
+    detail.booking.booking_day = '2026-11-18';
+    await render(<BookingDetailView {...props(detail)} />);
+    await fireEvent.press(await screen.findByTestId('booking-detail-menu'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/venue/menu', params: { venueId: venueId(detail) } });
+    expect(screen.getByText('Ordering opens on the day of the game.')).toBeTruthy();
+  });
+
+  it('no button for a cancelled booking', async () => {
+    serverMenu(null);
+    const detail = playerDetail();
+    detail.booking.status = 'cancelled';
+    await render(<BookingDetailView {...props(detail)} />);
+    await act(async () => {});
+    expect(screen.queryByTestId('booking-detail-menu')).toBeNull();
+    expect(mockRpc).not.toHaveBeenCalledWith('venue_order_menu', expect.anything());
+  });
+
+  it('no button at a venue with no menu', async () => {
+    serverMenu(null, []);
+    await render(<BookingDetailView {...props(playerDetail())} />);
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('venue_order_menu', { p_booking_id: 'b1' }));
+    await act(async () => {});
+    expect(screen.queryByTestId('booking-detail-menu')).toBeNull();
+  });
+
+  it('no button once the game is over (the server has closed ordering)', async () => {
+    serverMenu('ordering_closed');
+    await render(<BookingDetailView {...props(playerDetail())} />);
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('venue_order_menu', { p_booking_id: 'b1' }));
+    await act(async () => {});
+    expect(screen.queryByTestId('booking-detail-menu')).toBeNull();
   });
 });

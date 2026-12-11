@@ -575,7 +575,7 @@ export default function VenueDashboardScreen() {
 
             {board.status === 'loading' ? <SkeletonBlock width="100%" height={space.xxl * 10} /> : null}
             {board.status === 'error' ? (
-              <Banner tone="danger" message={board.message} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reloadBoard }} />
+              <Banner tone="danger" message={board.message} action={{ label: t('ui.tryAgain'), onPress: reloadBoard }} />
             ) : null}
             {ready ? (
               <>

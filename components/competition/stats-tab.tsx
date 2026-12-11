@@ -200,7 +200,7 @@ function SeeAllSheet({ seasonId, tab, category, onClose }: { seasonId: string; t
       title={STAT_CARDS[tab][category]?.title ?? ''}>
       {all.status === 'loading' ? <SkeletonText lines={4} /> : null}
       {all.status === 'error' ? (
-        <Banner tone="danger" message={t('leagues.stats.listFailed')} action={{ label: t('leagues.tryAgain'), onPress: all.reload }} />
+        <Banner tone="danger" message={t('leagues.stats.listFailed')} action={{ label: t('ui.tryAgain'), onPress: all.reload }} />
       ) : null}
       <ScrollView style={styles.sheetList} testID="competition-stats-all">
         {rows.map((r, i) => (
@@ -245,7 +245,7 @@ export function StatsTab({ seasonId, onSeeMatches }: { seasonId: string; onSeeMa
       ) : stats.status === 'error' ? (
         <View style={styles.content}>
           {header}
-          <Banner tone="danger" message={t('leagues.stats.loadFailed')} action={{ label: t('leagues.tryAgain'), onPress: stats.reload }} />
+          <Banner tone="danger" message={t('leagues.stats.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: stats.reload }} />
         </View>
       ) : (
         <FlatList

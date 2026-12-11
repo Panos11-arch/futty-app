@@ -136,7 +136,7 @@ describe('lib lines in Greek', () => {
 
   it('invite links', () => {
     expect(describeRedeem('request_sent')).toBe('Το αίτημα φιλίας στάλθηκε.');
-    expect(describeRedeem('player_not_found')).toBe('Δεν μπορείς να προσθέσεις αυτόν τον παίκτη.');
+    expect(describeRedeem('player_not_found')).toBe('Δεν μπορείς να προσθέσεις αυτό το άτομο.');
     expect(describeRedeem('something_new')).toBe('Ο σύνδεσμος δεν άνοιξε. Δοκίμασε ξανά.');
     expect(describeLinkError('own_link')).toBe('Αυτός είναι ο δικός σου σύνδεσμος πρόσκλησης.');
     expect(futtyInviteMessage('https://futty.app/i/abc')).toBe('Έλα στο Futty να κλείνουμε γήπεδα και να παίζουμε: https://futty.app/i/abc');

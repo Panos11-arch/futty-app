@@ -167,9 +167,9 @@ export function GameFeedbackCard({
             message={phase.message}
             action={
               phase.retry === 'send'
-                ? { label: t('match.tryAgain'), onPress: () => void send() }
+                ? { label: t('ui.tryAgain'), onPress: () => void send() }
                 : phase.retry === 'dismiss'
-                  ? { label: t('match.tryAgain'), onPress: () => void notNow() }
+                  ? { label: t('ui.tryAgain'), onPress: () => void notNow() }
                   : { label: t('ui.close'), onPress: () => onDone('gone') }
             }
           />

@@ -83,7 +83,7 @@ function FollowSuggestionsList() {
       <Banner
         tone="danger"
         message={t('friends.suggestionsLoadFailed')}
-        action={{ label: t('profile.tryAgain'), onPress: suggestions.reload }}
+        action={{ label: t('ui.tryAgain'), onPress: suggestions.reload }}
       />
     );
   else empty = <EmptyState icon="person.2.fill" message={t('friends.noSuggestions')} action={{ label: t('community.composer.goBack'), onPress: () => router.back() }} />;

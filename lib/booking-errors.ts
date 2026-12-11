@@ -283,7 +283,7 @@ export function describeBookingErrorMessage(message: string, detail?: string | n
 /** The one plain line for any server error that has no wording above, in
  *  the app's language (N4b-4c: was the constant SERVER_ERROR_FALLBACK). */
 export function serverErrorFallback(): string {
-  return t('booking.errors.fallback');
+  return t('ui.errors.tryAgain');
 }
 
 /** For the plain RPC paths (book_slot, log_booking_result) that still return

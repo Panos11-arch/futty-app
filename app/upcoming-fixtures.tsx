@@ -214,7 +214,7 @@ export function UpcomingFixturesList() {
         <Banner
           tone="danger"
           message={t('match.fixtures.loadError')}
-          action={{ label: t('match.tryAgain'), onPress: fixtures.reload }}
+          action={{ label: t('ui.tryAgain'), onPress: fixtures.reload }}
         />
       ) : null}
       {fixtures.status === 'ready' && upcoming.length === 0 ? (

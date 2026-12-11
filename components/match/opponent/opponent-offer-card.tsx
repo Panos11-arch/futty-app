@@ -76,7 +76,7 @@ export function OpponentOfferCard(props: OpponentOfferCardProps) {
               <Button label={t('ui.close')} variant="secondary" onPress={props.onClose} fullWidth testID="opponent-offer-close" />
             </View>
             <View style={styles.action}>
-              <Button label={t('stats.opponent.tryAgain')} onPress={props.onRetry} fullWidth testID="opponent-offer-retry" />
+              <Button label={t('ui.tryAgain')} onPress={props.onRetry} fullWidth testID="opponent-offer-retry" />
             </View>
           </View>
         </View>

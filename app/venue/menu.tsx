@@ -57,7 +57,7 @@ function ReadOnlyMenu({ venueId }: { venueId?: string }) {
   if (state.status === 'loading') return null;
   if (state.status !== 'ready') {
     return (
-      <Banner tone="danger" message={t('venueOrders.menu.loadFailed')} action={{ label: t('venueToday.sheet.tryAgain'), onPress: reload }} />
+      <Banner tone="danger" message={t('venueOrders.menu.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: reload }} />
     );
   }
   // The venue page's menu has no alcohol flag (it predates P3a), and nothing is orderable here.

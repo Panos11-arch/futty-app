@@ -90,7 +90,7 @@ export function LaRouletaJoinView({ state, role, onRetry, onJoin, onGoPremium, o
   }
   if (state.status === 'error') {
     return (
-      <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('laRouleta.retry'), onPress: onRetry }} />
+      <EmptyState icon="exclamationmark.circle.fill" message={state.message} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
     );
   }
 

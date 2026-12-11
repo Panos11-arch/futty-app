@@ -112,7 +112,7 @@ describe('on a Greek phone', () => {
     expect(inviteLine(game)).toBe('Το μερίδιό σου είναι 6,45 €.');
     expect(inviteHeading(team)).toBe('Μπαίνεις στην ομάδα Bibs;');
     expect(inviteLine(team)).toBe('Ο/Η Maria σε κάλεσε στην ομάδα του/της.');
-    expect(inviteHeading(friend)).toBe('Προσθήκη φίλου: Παίκτης;');
+    expect(inviteHeading(friend)).toBe('Προσθήκη στους φίλους: Μέλος Futty;');
     expect(spotsLeftText({ players_in: 9, capacity: 10 })).toBe('1 θέση');
     expect(spotsLeftText({ players_in: 6, capacity: 10 })).toBe('4 θέσεις');
     expect(featuredEventFacts({ kind: 'tournament', maxTeams: 1, format: '5-a-side', entryFeeCents: 0 } as never)).toEqual(['1 ομάδα', '5-a-side']);

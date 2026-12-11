@@ -73,7 +73,7 @@ export default function LaRouletaScreen() {
     <>
       <Stack.Screen options={{ title: t('laRouleta.title') }} />
       <LaRouletaView
-        state={key ? state : { status: 'error', message: t('laRouleta.errors.generic') }}
+        state={key ? state : { status: 'error', message: t('ui.errors.tryAgain') }}
         onRetry={reload}
         searchTeams={(query) => searchTeams(query)}
         onContinue={onContinue}

@@ -417,7 +417,7 @@ export function OverviewTab({
       <AdBanner testID="competition-overview-ad" />
       <TeamOfTheSeason awards={awards} matchday={matchday} onMatchday={setMatchday} />
       {awards.status === 'error' ? (
-        <Banner tone="danger" message={t('leagues.overview.awardsFailed')} action={{ label: t('leagues.tryAgain'), onPress: awards.reload }} />
+        <Banner tone="danger" message={t('leagues.overview.awardsFailed')} action={{ label: t('ui.tryAgain'), onPress: awards.reload }} />
       ) : null}
       {competition.featured ? <Featured featured={competition.featured} /> : null}
       <Titles titles={competition.titles} />

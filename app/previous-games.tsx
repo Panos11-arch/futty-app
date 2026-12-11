@@ -107,14 +107,14 @@ export function PreviousGamesList() {
         <Banner
           tone="danger"
           message={t('match.previous.loadError')}
-          action={{ label: t('match.tryAgain'), onPress: unscoredBookings.reload }}
+          action={{ label: t('ui.tryAgain'), onPress: unscoredBookings.reload }}
         />
       ) : null}
       {matchLinks.status === 'error' ? (
         <Banner
           tone="danger"
           message={t('match.previous.linksError')}
-          action={{ label: t('match.tryAgain'), onPress: matchLinks.reload }}
+          action={{ label: t('ui.tryAgain'), onPress: matchLinks.reload }}
         />
       ) : null}
       {unscoredBookings.status === 'ready' && matchLinks.status === 'ready' && sorted.length === 0 ? (

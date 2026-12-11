@@ -77,7 +77,7 @@ export function VenueBookTab({ book, allowsSixOnFive }: { book: VenueBookProps; 
   const { options, formats, selection, onSelect } = book;
   const set = (patch: Partial<BookSelection>) => onSelect({ ...selection, ...patch });
   const chosen = chosenPitch(book);
-  const retry = <Banner tone="danger" message={t('venuePage.book.loadFailed')} action={{ label: t('venueToday.sheet.tryAgain'), onPress: book.onRetry }} />;
+  const retry = <Banner tone="danger" message={t('venuePage.book.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: book.onRetry }} />;
 
   if (options.status === 'loading' || formats.status === 'loading' || formats.status === 'idle') {
     return (

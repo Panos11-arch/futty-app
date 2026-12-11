@@ -97,7 +97,7 @@ export default function PaymentMethodsScreen() {
         ) : null}
 
         {state.status === 'error' ? (
-          <Banner tone="danger" message={state.message} action={{ label: t('payments.tryAgain'), onPress: () => void reload() }} />
+          <Banner tone="danger" message={state.message} action={{ label: t('ui.tryAgain'), onPress: () => void reload() }} />
         ) : null}
 
         {state.status === 'ready' ? (

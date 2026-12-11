@@ -77,7 +77,7 @@ export const PREMIUM_REQUIRED = 'premium_required';
 export function laRouletaErrorLine(code: string | null | undefined): string {
   const key = `laRouleta.errors.${code ?? 'generic'}`;
   const line = t(key);
-  return line === key ? t('laRouleta.errors.generic') : line;
+  return line === key ? t('ui.errors.tryAgain') : line;
 }
 
 /** "Your team pays €60.00 for the La Rouleta, split between its players. With

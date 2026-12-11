@@ -81,7 +81,7 @@ export function HeadToHead({ state, teamName, opponentName, onRetry }: HeadToHea
   }
   if (state.status === 'error') {
     return (
-      <Banner tone="danger" message={t('stats.rankings.headToHead.loadFailed')} action={{ label: t('stats.rankings.tryAgain'), onPress: onRetry }} />
+      <Banner tone="danger" message={t('stats.rankings.headToHead.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: onRetry }} />
     );
   }
   const r = state.record;

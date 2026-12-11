@@ -99,9 +99,9 @@ export function GameFrame({
             <SkeletonBlock width="100%" height={space.xxl * 5} />
           </View>
         ) : game.status === 'error' ? (
-          <Banner tone="danger" message={game.message} action={{ label: t('games.tryAgain'), onPress: game.reload }} />
+          <Banner tone="danger" message={game.message} action={{ label: t('ui.tryAgain'), onPress: game.reload }} />
         ) : play === null ? (
-          <Banner tone="danger" message={actionError ?? ''} action={{ label: t('games.tryAgain'), onPress: start }} />
+          <Banner tone="danger" message={actionError ?? ''} action={{ label: t('ui.tryAgain'), onPress: start }} />
         ) : (
           <>
             {hero(play, streak)}
