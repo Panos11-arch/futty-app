@@ -34,11 +34,14 @@ jest.mock('@/components/booking/checkout-view', () => ({
   CheckoutView: (p: CheckoutViewProps) => ((mockCheckout = p), null),
   dayTimeLabel: () => 'Thu 26 Nov · 20:00',
 }));
+// Where a swipe down closes the payment sheet (the Sheet's own default is 'anywhere').
+let mockCloseOnSwipe: string | undefined;
 // Like the real Sheet, its content stays mounted while it slides away once
 // it has been open (the title stands for "on screen").
 jest.mock('@/components/ui', () => ({
   ...jest.requireActual('@/components/ui'),
-  Sheet: ({ visible, children, title }: { visible: boolean; children: unknown; title: string }) => {
+  Sheet: ({ visible, children, title, closeOnSwipe }: { visible: boolean; children: unknown; title: string; closeOnSwipe?: string }) => {
+    if (title === 'Thu 26 Nov · 20:00') mockCloseOnSwipe = closeOnSwipe;
     const { Text } = jest.requireActual<typeof import('react-native')>('react-native');
     const { useRef } = jest.requireActual<typeof import('react')>('react');
     const shown = useRef(false);
@@ -166,6 +169,15 @@ describe('the venue page screen', () => {
     await act(async () => view().book.onContinue('p2'));
     expect(screen.getByText('Thu 26 Nov · 20:00')).toBeTruthy();
     expect(mockCheckout).toMatchObject({ variant: 'sheet', pitchKey: 'p2', venueName: 'Nuevo Campo' });
+  });
+
+  // Panos, 11 December: scrolling the payment sheet's choices back up closed
+  // the sheet. Its content scrolls, so only the handle and title close it.
+  it('the payment sheet closes on a swipe at its handle only, so its choices scroll', async () => {
+    mockParams = { id: 'v1', day: '2026-11-26', start: '20:00', end: '21:00' };
+    await render(<VenueScreen />);
+    await act(async () => view().book.onContinue('p2'));
+    expect(mockCloseOnSwipe).toBe('handle');
   });
 
   // Panos, 6 December: closing the sheet cleared its pitch while it slid away,

@@ -253,7 +253,13 @@ function VenuePage() {
         }}
       />
       {slot ? (
-        <Sheet visible={sheetOpen} onClose={closeSheet} title={dayTimeLabel(slot.day, slot.start)}>
+        <Sheet
+          visible={sheetOpen}
+          onClose={closeSheet}
+          title={dayTimeLabel(slot.day, slot.start)}
+          // Its choices scroll, so only the handle and title close it on a
+          // swipe (Panos, 11 December: scrolling back up closed the sheet).
+          closeOnSwipe="handle">
           <CheckoutView
             variant="sheet"
             pitchKey={sheetPitch}
