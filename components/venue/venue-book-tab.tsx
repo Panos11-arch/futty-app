@@ -234,7 +234,7 @@ function LaRouletaRow({ onPress }: { onPress: () => void }) {
       variant="pill"
       title={t('laRouleta.entry')}
       subtitle={t('laRouleta.entryHint')}
-      leading={{ circle: <IconCircle icon="trophy" tone="events" testID="venue-la-rouleta-icon" /> }}
+      leading={{ circle: <IconCircle icon="soccerball" tone="events" testID="venue-la-rouleta-icon" /> }}
       chevron
       onPress={onPress}
       testID="venue-la-rouleta"

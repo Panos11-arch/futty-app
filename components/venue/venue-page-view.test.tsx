@@ -747,7 +747,7 @@ describe('VenuePageView: Futty Night feature colours (9D)', () => {
       expect(flatStyle(screen.getByTestId('venue-pitch-p1')).backgroundColor).toBeUndefined();
     });
 
-    it('Book: the La Rouleta row has its trophy on a featureEventsSoft circle', async () => {
+    it('Book: the La Rouleta row has its soccerball on a featureEventsSoft circle (Events, #492)', async () => {
       const base = props(ready(full), { tab: 'book' });
       await render(
         withTheme(
@@ -757,7 +757,7 @@ describe('VenuePageView: Futty Night feature colours (9D)', () => {
       );
       const circle = within(screen.getByTestId('venue-la-rouleta')).getByTestId('venue-la-rouleta-icon', hidden);
       expect(flatStyle(circle).backgroundColor).toBe(palette.featureEventsSoft);
-      expect(within(circle).getByTestId('icon-trophy', hidden)).toBeTruthy();
+      expect(within(circle).getByTestId('icon-soccerball', hidden)).toBeTruthy();
     });
   });
 });
