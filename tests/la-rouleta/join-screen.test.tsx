@@ -6,6 +6,10 @@
 // (View booking). A Basic player gets Go Premium; every refusal shows with
 // laRouletaErrorLine. Then the card is saved the way P4a does (payShare) and
 // the booking opens. English, and Greek light and dark at 100% and 200%.
+// Panos, 11 December: the 4 teams as cards (name, captain, players x/5, the
+// action on its card), the price as one line with "How it works", a team's
+// open post that a Premium player who isn't a member joins, and the
+// booker's team invites.
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -50,6 +54,13 @@ jest.mock('@/lib/booking-checkout', () => ({ payShare: (...args: unknown[]) => m
 const mockFetch = jest.fn();
 const mockJoinTeam = jest.fn();
 const mockJoinPlayer = jest.fn();
+const mockInvite = jest.fn();
+const mockSearch = jest.fn();
+jest.mock('@/lib/la-rouleta', () => ({
+  ...jest.requireActual('@/lib/la-rouleta'),
+  inviteLaRouletaTeams: (...args: unknown[]) => mockInvite(...args),
+}));
+jest.mock('@/lib/booking-opposition', () => ({ searchTeams: (...args: unknown[]) => mockSearch(...args) }));
 jest.mock('@/lib/la-rouleta-join', () => ({
   ...jest.requireActual('@/lib/la-rouleta-join'),
   fetchJoinPage: (...args: unknown[]) => mockFetch(...args),
@@ -75,11 +86,28 @@ const detail = (over: Partial<JoinDetail> = {}): JoinDetail => ({
   team_cents: 6000,
   format_players: 5,
   teams: [
-    { slot: 1, team_id: 'ta', name: 'Kato Lions', captain_id: 'cap-a', counted: true, players: [] },
+    {
+      slot: 1,
+      team_id: 'ta',
+      name: 'Kato Lions',
+      captain_id: 'cap-a',
+      captain_name: 'Andreas K',
+      missing: 2,
+      open_post: null,
+      counted: true,
+      players: [
+        { profile_id: 'cap-a', name: 'Andreas K', status: 'authorized' },
+        { profile_id: 'p2', name: 'Marios L', status: 'pending' },
+        { profile_id: 'p3', name: 'Nikos P', status: 'pending' },
+      ],
+    },
     { slot: 2, team_id: 'tb', name: 'Pafos Wolves', captain_id: 'cap-b', counted: true, players: [] },
   ],
   ...over,
 });
+/** Kato Lions with an open post for its 2 missing places. */
+const withPost = () =>
+  detail({ teams: [{ ...detail().teams[0], open_post: { id: 'post1', players_needed: 2, joined: 0 } }, detail().teams[1]] });
 const quote = (over: Partial<LaRouletaQuote> = {}) =>
   ({ available: false, error: 'slot_full', team_cents: 6000, format_players: 5, player_cents: 1200, ...over }) as LaRouletaQuote;
 const page = (over: Partial<JoinPage> = {}): JoinPage => ({ detail: detail(), quote: quote(), ...over });
@@ -94,6 +122,8 @@ beforeEach(() => {
   mockJoinTeam.mockReset().mockResolvedValue({ joined });
   mockJoinPlayer.mockReset().mockResolvedValue({ joined });
   mockPayShare.mockReset().mockResolvedValue({ status: 'paid' });
+  mockInvite.mockReset().mockResolvedValue(null);
+  mockSearch.mockReset().mockResolvedValue([{ id: 'tc', name: 'Larnaca Stars', city: 'Larnaca' }]);
   mockTeams = { status: 'ready', teams: [team('t1', 'Strovolos United', 'captain')] };
   mockReloadTeams.mockReset();
   primeRules(SPEC_RULES);
@@ -108,6 +138,11 @@ async function open() {
   await screen.findByTestId('la-rouleta-join-screen');
 }
 
+/** The price's details sit behind "How it works". */
+async function openHowItWorks() {
+  await fireEvent.press(screen.getByTestId('la-rouleta-join-per-player-how'));
+}
+
 describe('the La Rouleta join page', () => {
   it('skeletons while loading', async () => {
     mockFetch.mockReturnValue(new Promise(() => undefined));
@@ -115,7 +150,7 @@ describe('the La Rouleta join page', () => {
     expect(screen.getByTestId('la-rouleta-join-loading')).toBeTruthy();
   });
 
-  it('the facts, one per pill; the teams already in; the server’s amounts and the captain’s line', async () => {
+  it('the facts, one per pill; the teams as cards; the price in one line, the details behind How it works', async () => {
     await open();
     expect(mockFetch).toHaveBeenCalledWith('b1');
     expect(screen.getAllByTestId('la-rouleta-join-fact').map((p) => p.props.accessibilityLabel)).toEqual([
@@ -123,13 +158,22 @@ describe('the La Rouleta join page', () => {
       '18:00–20:00',
       '5-a-side',
       'Olympia Pitches',
-      '2/4 teams',
       'Sign-ups close Fri 18 Dec, 18:00',
     ]);
-    expect(screen.getByTestId('la-rouleta-join-team-ta')).toHaveTextContent(/Kato Lions/);
+    expect(screen.getByText('2 of 4 teams')).toBeTruthy();
+    const lions = screen.getByTestId('la-rouleta-join-team-ta');
+    expect(lions).toHaveTextContent(/Kato Lions/);
+    expect(lions).toHaveTextContent(/Captain: Andreas K/);
+    expect(screen.getByTestId('la-rouleta-join-count-ta').props.accessibilityLabel).toBe('3/5');
     expect(screen.getByTestId('la-rouleta-join-team-tb')).toHaveTextContent(/Pafos Wolves/);
-    expect(screen.getAllByText('Open')).toHaveLength(2);
+    expect(screen.getByTestId('la-rouleta-join-free-3')).toHaveTextContent(/Free place/);
+    expect(screen.getByTestId('la-rouleta-join-free-4')).toHaveTextContent(/Free place/);
+    // A captain's pill on the first free place only.
+    expect(within(screen.getByTestId('la-rouleta-join-free-3')).getByText('Join with your team')).toBeTruthy();
+    expect(within(screen.getByTestId('la-rouleta-join-free-4')).queryByText('Join with your team')).toBeNull();
     expect(screen.getByTestId('la-rouleta-join-per-player')).toHaveTextContent('€12.00 per player');
+    expect(screen.queryByText('With 5 players. Your team pays €60.00.')).toBeNull();
+    await openHowItWorks();
     expect(screen.getByText('With 5 players. Your team pays €60.00.')).toBeTruthy();
     expect(
       screen.getByText(
@@ -143,6 +187,7 @@ describe('the La Rouleta join page', () => {
   it('the hold line with no rules loaded has no number', async () => {
     primeRules(null);
     await open();
+    await openHowItWorks();
     expect(screen.getByText('Your card is saved now, held before kickoff.')).toBeTruthy();
   });
 
@@ -202,14 +247,15 @@ describe('the La Rouleta join page', () => {
     expect(mockJoinTeam).toHaveBeenCalledWith('b1', 't2');
   });
 
-  it('a member of a team that’s in: Join my team’s spot, and his card is saved too', async () => {
+  it('a member of a team that’s in: Join on his team’s card, and his card is saved too', async () => {
     mockTeams = { status: 'ready', teams: [team('tb', 'Pafos Wolves', 'player')] };
     await open();
     expect(screen.queryByTestId('la-rouleta-join-team')).toBeNull();
+    expect(within(screen.getByTestId('la-rouleta-join-team-tb')).getByText('Join')).toBeTruthy();
     await act(async () => {
       await fireEvent.press(screen.getByTestId('la-rouleta-join-player'));
     });
-    expect(mockJoinPlayer).toHaveBeenCalledWith('b1', 'tb');
+    expect(mockJoinPlayer).toHaveBeenCalledWith('b1', 'tb', undefined);
     expect(mockPayShare).toHaveBeenCalledWith('s9', expect.anything(), expect.anything());
   });
 
@@ -223,6 +269,7 @@ describe('the La Rouleta join page', () => {
     );
     await open();
     expect(screen.getByText('You’re already in this La Rouleta.')).toBeTruthy();
+    expect(within(screen.getByTestId('la-rouleta-join-team-ta')).getByText('Your team')).toBeTruthy();
     expect(screen.queryByTestId('la-rouleta-join-team')).toBeNull();
     await fireEvent.press(screen.getByTestId('la-rouleta-join-view-booking'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } });
@@ -332,26 +379,28 @@ describe('in Greek', () => {
     it('the facts, the amounts, the captain’s line and Join', async () => {
       await show(<LaRouletaJoinScreen />, scheme, slider, phoneScale);
       await screen.findByTestId('la-rouleta-join-screen');
+      await fireEvent.press(screen.getByText('Πώς λειτουργεί'));
       const all = words();
       for (const w of [
         '5x5',
-        '2/4 ομάδες',
+        '2 από 4 ομάδες',
         'Ομάδες',
-        'Ελεύθερη',
-        'Τιμή ανά άτομο',
+        'Ελεύθερη θέση',
+        'Αρχηγός: Andreas K',
+        '3/5',
         `12,00${NBSP}€ ανά άτομο`,
         'Αν είναι λιγότερα από 5 άτομα, κάθε άτομο πληρώνει περισσότερα μετά τον αγώνα.',
         'Η κάρτα σου αποθηκεύεται τώρα, δεσμεύεται 7 μέρες πριν από την έναρξη.',
         'μοιρασμένα στα μέλη της',
         'Με 5 άτομα. Η ομάδα σου πληρώνει',
-        'Μπες με την ομάδα μου',
+        'Μπες με την ομάδα σου',
       ]) {
         expect({ w, found: all.some((x) => x.includes(w)) }).toEqual({ w, found: true });
       }
       expect(all.some((x) => x.startsWith('Οι εγγραφές κλείνουν'))).toBe(true);
       expect(all.some((x) => /ανά παίκτη|ο καθένας|παίκτες/.test(x))).toBe(false);
       expectNotCut('Olympia Pitches');
-      expectNotCut('Μπες με την ομάδα μου');
+      expectNotCut('Μπες με την ομάδα σου');
     });
   });
 
@@ -367,7 +416,7 @@ describe('in Greek', () => {
     mockFetch.mockResolvedValue(page({ quote: quote({ error: 'premium_required' }) }));
     await show(<LaRouletaJoinScreen />, 'dark', 2, 1);
     await screen.findByTestId('la-rouleta-join-screen');
-    expect(words()).toEqual(expect.arrayContaining(['Πάρε θέση στην ομάδα μου', 'Όλα τα άτομα στο La Rouleta χρειάζονται Premium.']));
+    expect(words()).toEqual(expect.arrayContaining(['Συμμετοχή', 'Όλα τα άτομα στο La Rouleta χρειάζονται Premium.']));
     await screen.unmount();
     mockFetch.mockResolvedValue(page());
     mockJoinPlayer.mockResolvedValue({ error: laRouletaErrorLine('not_team_captain'), code: 'not_team_captain' });
@@ -376,5 +425,114 @@ describe('in Greek', () => {
       await fireEvent.press(await screen.findByTestId('la-rouleta-join-player'));
     });
     expect(screen.getByText('Μόνο ο/η αρχηγός της ομάδας μπορεί να το κάνει.')).toBeTruthy();
+  });
+});
+
+// Panos, 11 December: a team's public post; one team per player; the booker
+// invites teams here.
+describe('a team’s public post and the booker’s invites', () => {
+  it('a Premium player who isn’t a member: Join on the team with the post, then the card is saved', async () => {
+    mockTeams = { status: 'ready', teams: [] };
+    mockFetch.mockResolvedValue(page({ detail: withPost() }));
+    await open();
+    expect(screen.queryByTestId('la-rouleta-join-post-tb')).toBeNull();
+    expect(screen.queryByText('Captain a Futty team to book a La Rouleta.')).toBeNull();
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('la-rouleta-join-post-ta'));
+    });
+    expect(mockJoinPlayer).toHaveBeenCalledWith('b1', 'ta', 'post1');
+    expect(mockPayShare).toHaveBeenCalledWith('s9', expect.anything(), expect.anything());
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } });
+  });
+
+  it('a Basic player: Go Premium, and the post’s Join is off', async () => {
+    mockTeams = { status: 'ready', teams: [] };
+    mockFetch.mockResolvedValue(page({ detail: withPost(), quote: quote({ error: 'premium_required' }) }));
+    await open();
+    expect(screen.getByTestId('la-rouleta-join-premium')).toBeTruthy();
+    expect(screen.getByTestId('la-rouleta-join-post-ta').props.accessibilityState).toEqual(expect.objectContaining({ disabled: true }));
+  });
+
+  it('a team without missing places shows no Join from its post', async () => {
+    mockTeams = { status: 'ready', teams: [] };
+    const full = withPost();
+    full.teams[0] = { ...full.teams[0], missing: 0 };
+    mockFetch.mockResolvedValue(page({ detail: full }));
+    await open();
+    expect(screen.queryByTestId('la-rouleta-join-post-ta')).toBeNull();
+  });
+
+  it.each([
+    ['already_in_la_rouleta', 'You’re already in this La Rouleta.'],
+    ['team_full', 'This team is full.'],
+    ['post_closed', 'This post has closed.'],
+  ])('refused with %s: its line, and no card saved', async (code, line) => {
+    mockTeams = { status: 'ready', teams: [] };
+    mockFetch.mockResolvedValue(page({ detail: withPost() }));
+    mockJoinPlayer.mockResolvedValue({ error: line, code });
+    await open();
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('la-rouleta-join-post-ta'));
+    });
+    expect(within(screen.getByTestId('la-rouleta-join-refusal')).getByText(line)).toBeTruthy();
+    expect(mockPayShare).not.toHaveBeenCalled();
+  });
+
+  it('someone already in another team: no Join from the post', async () => {
+    mockFetch.mockResolvedValue(
+      page({
+        detail: detail({
+          teams: [
+            withPost().teams[0],
+            { slot: 2, team_id: 'tb', name: 'Pafos Wolves', captain_id: 'cap-b', counted: true, players: [{ profile_id: 'me', name: 'Me', status: 'pending' }] },
+          ],
+        }),
+      }),
+    );
+    await open();
+    expect(screen.queryByTestId('la-rouleta-join-post-ta')).toBeNull();
+  });
+
+  it('the booker invites teams while places are free: search, invite, and it is sent', async () => {
+    mockFetch.mockResolvedValue(page({ detail: detail({ is_booker: true }) }));
+    await open();
+    await fireEvent.press(screen.getByTestId('la-rouleta-join-invite'));
+    await act(async () => {
+      await fireEvent.changeText(screen.getAllByPlaceholderText('Search teams')[0], 'lar');
+    });
+    expect(mockSearch).toHaveBeenCalledWith('lar');
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('la-rouleta-invite-tc'));
+    });
+    expect(mockInvite).toHaveBeenCalledWith('b1', ['tc']);
+    expect(screen.getByText('Invited: Larnaca Stars')).toBeTruthy();
+  });
+
+  it('nobody else, and not once confirmed: no Invite teams', async () => {
+    await open();
+    expect(screen.queryByTestId('la-rouleta-join-invite')).toBeNull();
+    await screen.unmount();
+    mockFetch.mockResolvedValue(page({ detail: detail({ is_booker: true, status: 'confirmed', confirmed: true }) }));
+    await open();
+    expect(screen.queryByTestId('la-rouleta-join-invite')).toBeNull();
+  });
+
+  it('in Greek: Συμμετοχή on the team with the post, and the booker’s Κάλεσε ομάδες', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      mockTeams = { status: 'ready', teams: [] };
+      mockFetch.mockResolvedValue(page({ detail: { ...withPost(), is_booker: true } }));
+      await show(<LaRouletaJoinScreen />, 'light', 1, 1);
+      await screen.findByTestId('la-rouleta-join-screen');
+      expect(within(screen.getByTestId('la-rouleta-join-team-ta')).getByText('Συμμετοχή')).toBeTruthy();
+      expect(screen.getByText('Κάλεσε ομάδες')).toBeTruthy();
+      mockJoinPlayer.mockResolvedValue({ error: laRouletaErrorLine('team_full'), code: 'team_full' });
+      await act(async () => {
+        await fireEvent.press(screen.getByTestId('la-rouleta-join-post-ta'));
+      });
+      expect(screen.getByText('Αυτή η ομάδα είναι πλήρης.')).toBeTruthy();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

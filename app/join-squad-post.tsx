@@ -60,6 +60,13 @@ export default function JoinSquadPostScreen() {
 
   const post = posts.status === 'ready' ? posts.posts.find((p) => p.id === postId) : null;
 
+  // Panos, 11 December: a La Rouleta team's post is joined on the La
+  // Rouleta's own page (Premium, the team's card, the card saved).
+  const rouletaBookingId = post?.la_rouleta_team_id ? post.venue_booking_id : null;
+  useEffect(() => {
+    if (rouletaBookingId) router.replace({ pathname: '/la-rouleta-join', params: { bookingId: rouletaBookingId } });
+  }, [rouletaBookingId]);
+
   useEffect(() => {
     if (!post?.venue_booking_id) return;
     // The server works the share and its parts out (same maths as the share

@@ -48,6 +48,9 @@ export type SquadPost = {
   /** Booking v2 (B1e): the side a post is for. An opposition post with a
    *  side is always a Booking v2 one; a whole pitch's players post has none. */
   side?: 'a' | 'b' | null;
+  /** Panos, 11 December: a La Rouleta team's post; joined on the La
+   *  Rouleta's own page (join_la_rouleta_player), never here. */
+  la_rouleta_team_id?: string | null;
 };
 
 /** "Looking for goalkeeper, Gold level or above" — the quote-style callout

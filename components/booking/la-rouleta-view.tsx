@@ -1,26 +1,29 @@
 // Booking a La Rouleta quick tournament (P4a; spec 13 "La Rouleta quick
 // tournaments"; design canvas row 2, screen 5): date, time, format, the two
 // pitches, the 4 team slots (Invite teams, Make it public), the price per
-// player and Continue. Every amount is the server's (la_rouleta_quote); the
+// player and Continue. Panos, 11 December: the facts as grey pills, the 4
+// teams as cards, and the price as one line with its details behind "How it
+// works". Every amount is the server's (la_rouleta_quote); the
 // screen sends only the captain's choices: his team, the pitch pair, public
 // or not, and the teams he invites. A Basic player gets the server's
 // premium_required and Go Premium.
 import { useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { LaRouletaPriceLine } from '@/components/booking/la-rouleta/price-line';
+import { LaRouletaTeamCards, type TeamCard } from '@/components/booking/la-rouleta/team-cards';
+import { LaRouletaTeamInviteSheet } from '@/components/booking/la-rouleta/team-invite-sheet';
 import {
   Banner,
-  Button,
   Card,
   Chip,
   EmptyState,
   ListRow,
   SectionHeader,
-  Sheet,
   SkeletonBlock,
+  StatusPill,
   StickyActionBar,
   Text,
-  TextField,
 } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import type { TeamResult } from '@/lib/booking-opposition';
@@ -68,13 +71,10 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
   const [isPublic, setIsPublic] = useState(false);
   const [invited, setInvited] = useState<TeamResult[]>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<TeamResult[]>([]);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<LaRouletaRefusal>(null);
   // Guards a double tap on Continue before the first one has re-rendered.
   const sending = useRef(false);
-  const searchRequest = useRef(0);
 
   if (state.status === 'loading') {
     return (
@@ -100,15 +100,6 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
   const premiumNeeded = quote.error === PREMIUM_REQUIRED || refusal?.code === PREMIUM_REQUIRED;
   const slotProblem = !quote.available && quote.error !== PREMIUM_REQUIRED ? laRouletaErrorLine(quote.error) : null;
   const canContinue = quote.available && !!pair && !!myTeam && !premiumNeeded;
-
-  async function search(text: string) {
-    setQuery(text);
-    const request = ++searchRequest.current;
-    const found = text.trim() ? await searchTeams(text).catch(() => []) : [];
-    if (request !== searchRequest.current) return;
-    const mine = new Set(quote.my_teams.map((team) => team.team_id));
-    setResults(found.filter((team) => !mine.has(team.id)));
-  }
 
   function toggleInvite(team: TeamResult) {
     setInvited((now) =>
@@ -148,11 +139,22 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
           </Text>
         </Card>
 
-        <Card>
-          <ListRow title={dayLabel(quote.day)} subtitle={t('laRouleta.date')} leading={{ icon: 'calendar' }} />
-          <ListRow title={timeRangeLabel(quote)} subtitle={t('laRouleta.time')} leading={{ icon: 'clock.fill' }} />
-          <ListRow title={formatLabel(quote.format)} subtitle={t('laRouleta.format')} leading={{ icon: 'soccerball' }} />
-        </Card>
+        <View style={styles.facts}>
+          {[dayLabel(quote.day), timeRangeLabel(quote), formatLabel(quote.format)].map((fact, i) => (
+            <StatusPill key={`${i}-${fact}`} label={fact} size="sm" testID="la-rouleta-fact" />
+          ))}
+        </View>
+
+        <LaRouletaPriceLine
+          testID="la-rouleta-per-player"
+          line={perPlayerLine(quote)}
+          details={[
+            perPlayerHint(quote),
+            captainLine(quote),
+            t('laRouleta.deadline', { hours: quote.signup_close_hours }),
+            holdLine(),
+          ]}
+        />
 
         {premiumNeeded ? (
           <Banner
@@ -201,19 +203,7 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
           title={t('laRouleta.teams')}
           action={{ label: t('laRouleta.inviteTeams'), onPress: () => setInviteOpen(true), testID: 'la-rouleta-invite' }}
         />
-        <Card>
-          {[1, 2, 3, 4].map((slot) => {
-            const name = slot === 1 ? myTeam?.name : invited[slot - 2]?.name;
-            return (
-              <ListRow
-                key={slot}
-                title={t('laRouleta.slot', { number: slot })}
-                subtitle={name ?? t('laRouleta.openSlot')}
-                leading={{ icon: name ? 'person.2.fill' : 'plus' }}
-              />
-            );
-          })}
-        </Card>
+        <LaRouletaTeamCards cards={slotCards(myTeam, invited)} testIDPrefix="la-rouleta" />
         <ListRow
           title={t('laRouleta.makePublic')}
           subtitle={t('laRouleta.publicHint')}
@@ -229,21 +219,6 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
           }
         />
 
-        <SectionHeader title={t('laRouleta.price')} />
-        <Card>
-          <Text variant="title">{perPlayerLine(quote)}</Text>
-          <Text variant="caption" tone="inkMuted">
-            {perPlayerHint(quote)}
-          </Text>
-          <Text variant="body">{captainLine(quote)}</Text>
-          <Text variant="caption" tone="inkMuted">
-            {t('laRouleta.deadline', { hours: quote.signup_close_hours })}
-          </Text>
-          <Text variant="caption" tone="inkMuted">
-            {holdLine()}
-          </Text>
-        </Card>
-
         {refusal && refusal.code !== PREMIUM_REQUIRED ? <Banner tone="danger" message={refusal.message} /> : null}
       </ScrollView>
 
@@ -255,47 +230,36 @@ export function LaRouletaView({ state, onRetry, searchTeams, onContinue, onGoPre
         actionTestID="la-rouleta-continue"
       />
 
-      <Sheet
+      <LaRouletaTeamInviteSheet
         visible={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        title={t('laRouleta.inviteTeams')}
-        primaryAction={{ label: t('laRouleta.done'), onPress: () => setInviteOpen(false) }}>
-        <TextField
-          label={t('laRouleta.searchTeams')}
-          hideLabel
-          variant="search"
-          value={query}
-          onChangeText={search}
-          placeholder={t('laRouleta.searchTeams')}
-        />
-        {invited.length > 0 ? (
-          <Text variant="caption" tone="inkMuted">
-            {t('laRouleta.invited', { names: invited.map((team) => team.name).join(', ') })}
-          </Text>
-        ) : null}
-        {results.map((team) => (
-          <ListRow
-            key={team.id}
-            title={team.name}
-            subtitle={team.city ?? undefined}
-            leading={{ icon: 'person.2.fill' }}
-            trailing={
-              <Button
-                label={invited.some((t2) => t2.id === team.id) ? t('laRouleta.uninvite') : t('laRouleta.invite')}
-                size="sm"
-                variant="secondary"
-                onPress={() => toggleInvite(team)}
-              />
-            }
-          />
-        ))}
-      </Sheet>
+        searchTeams={searchTeams}
+        excludeIds={quote.my_teams.map((team) => team.team_id)}
+        caption={invited.length > 0 ? t('laRouleta.invited', { names: invited.map((team) => team.name).join(', ') }) : null}
+        actionFor={(team) => ({
+          label: invited.some((x) => x.id === team.id) ? t('laRouleta.uninvite') : t('laRouleta.invite'),
+          onPress: () => toggleInvite(team),
+        })}
+      />
     </View>
   );
+}
+
+/** The booker's team in place 1, the teams he invites next, then free places
+ *  (no player counts: nobody has joined yet). */
+function slotCards(myTeam: { team_id: string; name: string } | null, invited: TeamResult[]): TeamCard[] {
+  const teams = [...(myTeam ? [{ id: myTeam.team_id, name: myTeam.name }] : []), ...invited];
+  return [1, 2, 3, 4].map((slot): TeamCard => {
+    const team = teams[slot - 1];
+    return team
+      ? { kind: 'team', slot, teamId: team.id, name: team.name, players: null, size: 0 }
+      : { kind: 'free', slot };
+  });
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { padding: space.lg, gap: space.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
 });

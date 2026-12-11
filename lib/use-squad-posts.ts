@@ -59,7 +59,7 @@ export function useSquadPosts(postType: 'players' | 'opposition') {
     const { data: posts, error } = await supabase
       .from('squad_posts')
       .select(
-        'id, venue_id, scheduled_at, format, type, level, posted_by, team_id, players_needed, status, matched_team_id, venue_booking_id, created_at, position_needed, level_needed, payment_mode, side, venues(name, city)'
+        'id, venue_id, scheduled_at, format, type, level, posted_by, team_id, players_needed, status, matched_team_id, venue_booking_id, created_at, position_needed, level_needed, payment_mode, side, la_rouleta_team_id, venues(name, city)'
       )
       .eq('type', postType)
       // Open or matched: a cancelled or closed post (full, unpublished, or an

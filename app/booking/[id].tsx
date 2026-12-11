@@ -9,6 +9,7 @@ import { Linking, Platform } from 'react-native';
 
 import { BookingDetailView } from '@/components/booking/booking-detail-view';
 import { BookingOrders } from '@/components/booking/booking-orders';
+import { LaRouletaBookingBlock } from '@/components/booking/la-rouleta-booking-block';
 import { ProfileSheetHost, useOpenPlayer } from '@/components/friends/profile-sheet';
 import { SquadNeed } from '@/components/booking/squad-need';
 import { Sheet } from '@/components/ui';
@@ -54,6 +55,9 @@ import { haptic } from '@/lib/haptics';
 import { shareBookingWithLink } from '@/lib/invite-links';
 import { t } from '@/lib/i18n';
 import { useBookingLaRouletaConfirmed } from '@/lib/match/use-match-la-rouleta';
+import { useAuth } from '@/lib/auth';
+import { captainedTeam, teamCancelClosed, useBookingLaRouleta } from '@/lib/la-rouleta-booking';
+import { cancelLaRouletaTeamPost, createLaRouletaTeamPost } from '@/lib/la-rouleta-join';
 import { settleShareInFlight, usePaymentConfirmation, useSharesInFlight } from '@/lib/payment-in-flight';
 
 // S22 (b): players in the booking open in one profile sheet.
@@ -77,6 +81,11 @@ function BookingDetail() {
   const inviteMany = useInviteMany(id);
   // P4b: a confirmed La Rouleta opens its games and table.
   const rouletaConfirmed = useBookingLaRouletaConfirmed(id || null);
+  // Panos, 11 December: a La Rouleta's teams, team invites and posts.
+  const rouleta = useBookingLaRouleta(id || null);
+  const reloadRouleta = rouleta.reload;
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const { handleNextAction, initPaymentSheet, presentPaymentSheet } = useStripe();
   const [notice, setNotice] = useState<string | null>(null);
   const [inCalendar, setInCalendar] = useState(() => (id ? isBookingInCalendar(id) : false));
@@ -110,9 +119,12 @@ function BookingDetail() {
   const focusedOnce = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (focusedOnce.current) reload();
+      if (focusedOnce.current) {
+        reload();
+        void reloadRouleta();
+      }
       focusedOnce.current = true;
-    }, [reload]),
+    }, [reload, reloadRouleta]),
   );
   // N2: the booker's request for venue players, read again each time the
   // booking loads (so it follows what the server confirmed).
@@ -315,6 +327,32 @@ function BookingDetail() {
               testID="booking-la-rouleta-row"
             />
           ) : null
+        }
+        rouleta={
+          rouleta.detail
+            ? {
+                teamCancelClosed: teamCancelClosed(rouleta.detail),
+                isCaptain: captainedTeam(rouleta.detail, userId) !== null,
+                teams: (
+                  <LaRouletaBookingBlock
+                    detail={rouleta.detail}
+                    userId={userId}
+                    onOpenInvites={() => router.push({ pathname: '/la-rouleta-join', params: { bookingId: id } })}
+                    onOpenTeam={(teamId) => router.push({ pathname: '/team-profile', params: { teamId } })}
+                    onFindPlayers={async (teamId) => {
+                      const error = await createLaRouletaTeamPost(id, teamId);
+                      await rouleta.reload();
+                      return error;
+                    }}
+                    onStopPost={async (postId) => {
+                      const error = await cancelLaRouletaTeamPost(postId);
+                      await rouleta.reload();
+                      return error;
+                    }}
+                  />
+                ),
+              }
+            : undefined
         }
         squadNeed={
           // A Gipedo Pano booking's opposition post is made by the server.

@@ -5,7 +5,11 @@ const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...args: unknown[]) => mockRpc(...args) } }));
 
 import {
+  canInviteTeams,
+  cancelLaRouletaTeamPost,
+  createLaRouletaTeamPost,
   fetchJoinPage,
+  myRouletaTeam,
   joinLaRouletaPlayer,
   joinLaRouletaTeam,
   joinRole,
@@ -132,10 +136,57 @@ describe('the joins', () => {
     ['already_in_la_rouleta', 'You’re already in this La Rouleta.'],
     ['not_team_captain', 'Only the team’s captain can do this.'],
     ['premium_required', 'Every La Rouleta player needs Premium.'],
-    ['team_full', 'Something went wrong. Try again.'],
+    ['team_full', 'This team is full.'],
+    ['not_team_member', 'Only this team\'s members can join it.'],
+    ['post_closed', 'This post has closed.'],
+    ['no_free_spot', 'No free place in this team.'],
+    ['nonsense', 'Something went wrong. Try again.'],
   ])('%s: its line', async (code, line) => {
     mockRpc.mockResolvedValue({ data: null, error: { message: code } });
     expect(await joinLaRouletaTeam('b1', 't1')).toEqual({ error: line, code });
     expect(await joinLaRouletaPlayer('b1', 'ta')).toEqual({ error: line, code });
+  });
+});
+
+// Panos, 11 December: a team's public post, one team per player, and the
+// booker's invites on this page.
+describe('posts and team invites', () => {
+  it('a post joiner sends the post too; a member sends none', async () => {
+    const joined = { booking_id: 'b1', share_id: 's2', slot: 1 };
+    mockRpc.mockResolvedValue({ data: joined, error: null });
+    expect(await joinLaRouletaPlayer('b1', 'ta', 'post1')).toEqual({ joined });
+    expect(mockRpc).toHaveBeenLastCalledWith('join_la_rouleta_player', { p_booking_id: 'b1', p_team_id: 'ta', p_post_id: 'post1' });
+  });
+
+  it('a captain posts his team\'s missing places: only the booking and team are sent', async () => {
+    mockRpc.mockResolvedValue({ data: { id: 'post1' }, error: null });
+    expect(await createLaRouletaTeamPost('b1', 'ta')).toBeNull();
+    expect(mockRpc).toHaveBeenLastCalledWith('create_la_rouleta_team_post', { p_booking_id: 'b1', p_team_id: 'ta' });
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'team_full' } });
+    expect(await createLaRouletaTeamPost('b1', 'ta')).toBe('This team is full.');
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'not_team_captain' } });
+    expect(await createLaRouletaTeamPost('b1', 'ta')).toBe('Only the team’s captain can do this.');
+  });
+
+  it('stopping the post', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: null });
+    expect(await cancelLaRouletaTeamPost('post1')).toBeNull();
+    expect(mockRpc).toHaveBeenLastCalledWith('cancel_squad_post', { p_post_id: 'post1' });
+  });
+
+  it('the team the caller plays for: as captain, member, sub or post joiner', () => {
+    const d = detail();
+    expect(myRouletaTeam(d, 'cap-a')?.team_id).toBe('ta');
+    expect(myRouletaTeam(detail({ teams: [{ ...d.teams[0], players: [{ profile_id: 'joiner', name: 'J', status: 'pending' }] }] }), 'joiner')?.team_id).toBe('ta');
+    expect(myRouletaTeam(d, 'me')).toBeNull();
+    expect(myRouletaTeam(d, null)).toBeNull();
+  });
+
+  it('the booker invites teams only while places are free and sign-ups open', () => {
+    expect(canInviteTeams(detail({ is_booker: true }))).toBe(true);
+    expect(canInviteTeams(detail({ is_booker: false }))).toBe(false);
+    expect(canInviteTeams(detail({ is_booker: true, status: 'confirmed' }))).toBe(false);
+    const four = [1, 2, 3, 4].map((slot) => ({ ...detail().teams[0], slot, team_id: `t${slot}` }));
+    expect(canInviteTeams(detail({ is_booker: true, teams: four }))).toBe(false);
   });
 });

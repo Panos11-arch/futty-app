@@ -54,9 +54,17 @@ export type LaRouletaTeam = {
   team_id: string;
   name: string;
   captain_id: string;
+  /** Panos, 11 December: the captain's name, the places the team still
+   *  takes from a post (the server counts them) and its open post. */
+  captain_name?: string | null;
+  missing?: number;
+  open_post?: LaRouletaTeamPost | null;
   counted: boolean;
   players: LaRouletaPlayer[];
 };
+
+/** A team's open public post: how many it asked for and how many joined. */
+export type LaRouletaTeamPost = { id: string; players_needed: number; joined: number };
 
 /** la_rouleta_detail: the La Rouleta P4b reads (pitches, teams, confirmed). */
 export type LaRouletaDetail = {
