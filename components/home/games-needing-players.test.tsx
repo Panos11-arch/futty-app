@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 
 import { GamesNeedingPlayers, gamesNeedingPlayers, GAMES_SHOWN, spotsLeftText } from '@/components/home/games-needing-players';
 import type { MatchCard } from '@/lib/find-match';
+import { i18n } from '@/lib/i18n';
 
 const mockFetch = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useFocusEffect: jest.fn() }));
@@ -164,5 +165,21 @@ describe('Home "Games needing players" (image 01)', () => {
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(1));
     await screen.rerender(<GamesNeedingPlayers refreshSignal={1} />);
     await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
+  });
+});
+
+// WORDS-D (phone test, 11 December): the format in the app's language.
+describe('Home "Games needing players" in Greek', () => {
+  beforeEach(() => i18n.changeLanguage('el'));
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('the format pill and the spoken card say «7x7», never "7-a-side"', async () => {
+    mockFetch.mockResolvedValue([card()]);
+    await render(<GamesNeedingPlayers refreshSignal={0} />);
+    const game = await screen.findByTestId('home-game-p1');
+    expect(within(game).getByText('7x7')).toBeTruthy();
+    expect(screen.queryByText(/a-side/)).toBeNull();
+    expect(game.props.accessibilityLabel).toContain(', 7x7, ');
+    expect(game.props.accessibilityLabel).not.toMatch(/a-side/);
   });
 });
