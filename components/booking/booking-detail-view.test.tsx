@@ -457,6 +457,24 @@ describe('BookingDetailView: a La Rouleta (P4b)', () => {
     await render(<BookingDetailView {...props(playerDetail())} />);
     expect(screen.queryByTestId('booking-la-rouleta')).toBeNull();
   });
+
+  // A La Rouleta never switches format (spec 13, Panos 11 December): the
+  // server's booking_switch_info gives nothing for it, so no «Αλλαγή σε…».
+  it('never offers a format switch, in Greek', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      const detail = bookerDetail();
+      const rouleta = { ...detail, booking: { ...detail.booking, capacity: 20, players_per_side: 5 }, switch: null };
+      const onSwitch = jest.fn(async () => null);
+      await render(<BookingDetailView {...props(rouleta, { laRouleta: <Text>Games row</Text>, onSwitch })} />);
+      expect(screen.getByTestId('booking-la-rouleta')).toBeTruthy();
+      expect(screen.queryByText(/Αλλαγή σε/)).toBeNull();
+      expect(screen.queryByText(/Η αλλαγή γίνεται μία φορά/)).toBeNull();
+      expect(onSwitch).not.toHaveBeenCalled();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
 });
 
 describe('BookingDetailView: weather (P11)', () => {

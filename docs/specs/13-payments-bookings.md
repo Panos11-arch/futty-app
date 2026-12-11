@@ -538,6 +538,7 @@ If fewer players join than the booking is for, the players who joined split the 
   - **A booker who paid for everyone and cancels after a switch** keeps €1 per player counted on the number of players they paid for at booking, since switching never changes what they paid.
   - **One switch per booking,** either direction. A second switch is refused, so credit can't be issued and spent before the top-up is collected.
   - **6 v 6 only on 5-a-side pitches:** a 5 v 5 booked on a bigger pitch can't switch to 6 v 6. Gipedo Pano bookings can't switch.
+  - **La Rouleta never switches (Panos, 11 December):** a La Rouleta is 4 teams on two pitches of the same format (see "La Rouleta quick tournaments"), so neither 5 v 5 ↔ 6 v 6 nor 7 v 7 → 5 v 5 applies. The booking page shows no switch, and the server refuses one (`not_switchable`) even when asked directly.
   - **Exactly 6 hours before kickoff is still allowed,** as for cancellations.
   - **6 v 6 → 5 v 5 with a cash player already ticked as paid (decided 16 November):** they are topped up by card like a card player, €1.00 on a €60 pitch (€5.00 paid in cash, €6.00 due), with the normal failed top-up path (see Short games).
 
@@ -587,6 +588,7 @@ The name is "La Rouleta" (Panos, 7 December; first called Americano).
   - **Each player** pays an equal part of the team's amount, with no service fee as every player is Premium: 5 players, **€12.00 each**.
   - **Subs (Panos, 9 December):** a team can have more than 5 players; the team's amount is split between all of them (6 players: €10.00 each). Leftover cents go on the captain's share, as when paying.
 - **Public or private,** like any booking, and it follows the venue's cancellation policy.
+- **No format switch (Panos, 11 December):** a La Rouleta can never switch format (no 5 v 5 ↔ 6 v 6, no 7 v 7 → 5 v 5): every team plays on two pitches of the same format. See "Switching after booking".
 - **Premium only (Panos, 7 December):** only Futty Premium players (Premium or Premium Plus) can book La Rouleta or join one, as for leagues and tournaments. The server checks every player when they book or join; a Basic player is offered Go Premium. Android players can't buy Premium yet (N5), so they can't take part until then.
 - **Teams (Panos, 8 December):** each of the 4 teams is a Futty team with a captain, and every player in it has the app (a Futty account) and Premium.
 - **Sign-up deadline (Panos, 8 December):** sign-ups close **24 hours before kickoff**, so it is never after a venue's cutoff. With fewer than 4 teams then, the La Rouleta is cancelled and everyone gets everything back (held money released, taken money refunded to the card or credit it came from, as a free cancel). Who carries Stripe's fee on money already taken is not decided yet; P4a should hold payments until the La Rouleta is confirmed where it can.
