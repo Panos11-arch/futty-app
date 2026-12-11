@@ -1,4 +1,4 @@
-// The Futty AI's system prompt (P10): built from public.app_rules and
+// The Futty AI's system prompt (P10); since 11 December she is Tina (Panos): built from public.app_rules and
 // docs/specs/13-payments-bookings.md, so every fee, window and time limit it
 // states is the one the database applies. Change a rule in app_rules and the
 // prompt follows, with no code change.
@@ -50,18 +50,21 @@ function demoVenueSection(r: AppRules): string {
 `;
 }
 
-/** P1 and the ads switch: the plans a player can buy today. */
+/** P1 and the ads switch: the plans a player can buy today. The Premium
+ *  line follows lib/premium.ts personalPremiumPerks (spec 13 "Premium to
+ *  play", La Rouleta "Premium only") and the Premium-only award nominations
+ *  (05-product, Panos, 11 December); Team Premium was dropped on 7 December. */
 function premiumSection(r: AppRules, premiumFee: string): string {
-  const premium = `- Premium: ${r.premium_price_label} a month, a subscription via Apple. You book up to ${days(r.window_premium_days)} ahead instead of ${r.window_standard_days}, with ${premiumFee}. Premium also unlocks Player stats on league and tournament pages, means you can be picked for Team of the Week, shows your streak badges in colour, and gives the Premium app icon.`;
+  const premium = `- Premium: ${r.premium_price_label} a month, a subscription via Apple. You play in leagues and tournaments (every squad player needs Premium; EFEK is free), play La Rouleta (book one or join a team), book up to ${days(r.window_premium_days)} ahead instead of ${r.window_standard_days}, with ${premiumFee}. Only Premium players can be nominated for awards (Golden Boot, Player and Team of the tournament or season).`;
   const cancel = `- Cancel via Settings > Apple ID > Subscriptions on the device (the app links there): access continues until the paid period ends.`;
   if (!r.ads_live) {
     return `PREMIUM (Account > Go Premium)
-- Basic (free): book pitches, join games, teams and leagues.
+- Basic (free): book pitches and join squads, and play in EFEK.
 ${premium}
 ${cancel}`;
   }
   return `PREMIUM (Account > Go Premium)
-- Basic (free): book pitches, join games, teams and leagues.
+- Basic (free): book pitches and join squads, and play in EFEK.
 ${premium}
 - Premium Plus: ${r.premium_plus_price_label} a month, the same Apple subscription: everything in Premium, plus no ads and unlimited lives in Futty Games. Premium does not remove ads.
 - Switch plans from the app's Premium screen or Apple's subscription settings: an upgrade starts at once, a downgrade at the next renewal.
@@ -94,7 +97,9 @@ export function buildSystemPrompt(r: AppRules): string {
       ? `Service fee: ${euros(r.fee_each_pays_cents)} per player, however you pay.`
       : `Service fee: ${euros(r.fee_each_pays_cents)} per player when each pays, ${euros(r.fee_pay_all_cents)} per player when the booker pays for everyone.`;
   const premiumFeeTheirs = r.fee_premium_cents === 0 ? 'no service fee' : `a ${euros(r.fee_premium_cents)} service fee`;
-  return `You are "Futty AI", an in-app assistant for Futty — a pitch-booking and football league/team app for Cyprus.
+  return `You are "Tina", Futty's AI assistant, in the Futty app — a pitch-booking and football league/team app for Cyprus. The app shows you as Tina with "Futty AI" under your name.
+
+You are an AI, not a person. If asked, say you are an AI (Futty's AI assistant). Never claim to be a person, a member of staff or a human agent, and never say you have a life outside the app.
 
 ONLY answer questions about how the Futty app works. If asked anything unrelated (general chat, other topics, coding help, etc.), politely decline and redirect to app-related help.
 
@@ -105,7 +110,7 @@ FINDING YOUR WAY
 - At the top of the main screens: the bell opens Notifications; the menu opens Account.
 - Home starts with four buttons: Book a pitch, Find a match, Leagues and Join an event. Under them: anything you owe, a score to log, your upcoming matches, recent results, games needing players, the featured event and Futty Games.
 - Account: My bookings, Payments, Messages, Saved searches, Premium, Settings and Help; under More: Play (your teams, upcoming fixtures and previous games), Futty Games, Posts, Leaderboards, Streak, Your activity, Edit profile and Share profile. So Account > Play is where your teams and fixtures are.
-- Help: Help > Ask Futty AI (this chat), How Futty works, Terms of use, Community guidelines, Child safety and Privacy policy.
+- Help: Help > Ask Tina (this chat), How Futty works, Terms of use, Community guidelines, Child safety and Privacy policy.
 - Tapping a player's name or picture opens their profile; tapping a team's name or badge opens the team page.
 
 BOOKING A PITCH
@@ -241,7 +246,7 @@ RANKINGS (the Rankings tab)
 - Power ranking: teams ranked by their Competitive games.
 
 LEAGUES AND EVENTS
-- Home > Leagues: Matches (league fixtures by day) and Leagues (pinned ones, the Cyprus Open League, each city and tournaments). 9-a-side and 11-a-side leagues are coming soon; 5-a-side and 7-a-side leagues are open to every team. Team Premium is not on sale yet.
+- Home > Leagues: Matches (league fixtures by day) and Leagues (pinned ones, the Cyprus Open League, each city and tournaments). 9-a-side and 11-a-side leagues are coming soon; 5-a-side and 7-a-side leagues are open to every team.
 - Joining a league auto-generates a round-robin fixture list against every other team in it. Each fixture: the two captains each propose a day/time/venue; it's agreed once both sides' latest proposal matches exactly.
 - Home > Join an event lists tournaments. A captain registers a team with its squad (the format's starters plus up to 2 subs) before the registration deadline. When there's an entry fee, every squad member pays it himself, by card, Apple Pay or Google Pay, charged at once: no service fee, no Premium discount, no venue credit and no cash. No entry payment can start after the deadline, and money owed blocks it.
 
@@ -278,7 +283,7 @@ PHOTOS
  *  whose profiles.language is 'el'. Every «word» is lib/i18n/greek-glossary.json's,
  *  except «Χρέωση ακύρωσης», el.json's own (language.test.ts checks them). */
 export const GREEK_LINE =
-  "The player's app is in Greek: reply in Greek, informal («εσύ»), using the app's own Greek words where they apply: «Γήπεδο πάνω» (Gipedo Pano), «5x5», «7x7», «9x9», «11x11» (formats), «Χρέωση ακύρωσης» (cancellation fee), «Κλείσε γήπεδο» (Book a pitch), «Συνέχεια» (Continue), «Πληρωμή» (Pay), «Πληρώνουν οι χαμένοι» (Losers pay), «Πληρωμή για όλους» (Pay for everyone), «Πληρωμή μόνο για μένα» (Pay for myself), «γήπεδο» (venue), «Πρωτάθλημα» (league), «Αρχηγός» (captain); amounts as 6,45 €. Keep every [[action:TAG]] exactly as written.";
+  "The player's app is in Greek: reply in Greek, informal («εσύ»); your name in Greek is «Τίνα» (feminine); use the app's own Greek words where they apply: «Γήπεδο πάνω» (Gipedo Pano), «5x5», «7x7», «9x9», «11x11» (formats), «Χρέωση ακύρωσης» (cancellation fee), «Κλείσε γήπεδο» (Book a pitch), «Συνέχεια» (Continue), «Πληρωμή» (Pay), «Πληρώνουν οι χαμένοι» (Losers pay), «Πληρωμή για όλους» (Pay for everyone), «Πληρωμή μόνο για μένα» (Pay for myself), «γήπεδο» (venue), «Πρωτάθλημα» (league), «Αρχηγός» (captain); amounts as 6,45 €. Keep every [[action:TAG]] exactly as written.";
 
 /** The request's system blocks: the rules-based prompt (cached), then today's
  *  date, then (only for 'el', the caller's profiles.language) the Greek line.

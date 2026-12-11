@@ -29,7 +29,7 @@ Deno.test('navigation: the tabs, the header and Home as they are since S2', () =
     'the menu opens Account',
     'Book a pitch, Find a match, Leagues and Join an event',
     'Account > Play',
-    'Help > Ask Futty AI',
+    'Help > Ask Tina',
   ]);
   // There is no Book tab, Play tab or Team tab any more.
   includesNone(prompt, ['On the Book tab', 'the Book tab', 'the Play tab', 'the Team tab', 'from the Community tab']);
@@ -133,17 +133,35 @@ Deno.test('ads on: Premium Plus with its price, no ads and unlimited lives', () 
   ]);
 });
 
-Deno.test('Premium says only what Premium includes, from the rules and the specs', () => {
+Deno.test('Premium says only what Premium includes, from the rules and lib/premium.ts personalPremiumPerks', () => {
+  for (const rules of [SPEC_RULES, CHANGED_RULES]) {
+    const prompt = buildSystemPrompt(rules);
+    const line = prompt.split('\n').find((l) => l.startsWith('- Premium: '));
+    ok(line, 'a Premium line');
+    includesAll(line!, [
+      `Premium: ${rules.premium_price_label} a month`,
+      'play in leagues and tournaments',
+      'La Rouleta',
+      `book up to ${rules.window_premium_days} days ahead instead of ${rules.window_standard_days}`,
+      rules.fee_premium_cents === 0 ? 'no service fee on your own spot' : `a ${euros(rules.fee_premium_cents)} service fee on your own spot`,
+      'nominated for awards',
+    ]);
+    includesAll(prompt, ['EFEK is free', 'Basic (free): book pitches and join squads']);
+    // Team Premium was dropped on 7 December.
+    includesNone(prompt, ['Team Premium']);
+  }
+  // There is no verified badge anywhere in the app.
+  ok(!buildSystemPrompt(SPEC_RULES).includes('verified badge'), 'no verified badge');
+});
+
+Deno.test('Tina: Futty\'s AI assistant, says she is an AI if asked, never claims to be a person', () => {
   const prompt = buildSystemPrompt(SPEC_RULES);
   includesAll(prompt, [
-    'book up to 14 days ahead instead of 7',
-    'no service fee on your own spot',
-    'Player stats on league and tournament pages',
-    'can be picked for Team of the Week',
-    'streak badges in colour',
+    'You are "Tina", Futty\'s AI assistant',
+    'If asked, say you are an AI',
+    'Never claim to be a person',
   ]);
-  // There is no verified badge anywhere in the app.
-  ok(!prompt.includes('verified badge'), 'no verified badge');
+  includesNone(prompt, ['You are "Futty AI"']);
 });
 
 Deno.test('Losers pay (B1d) is in the app: described from the rules, not "not available yet"', () => {

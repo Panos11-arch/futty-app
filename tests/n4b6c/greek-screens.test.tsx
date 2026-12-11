@@ -560,7 +560,7 @@ describe('The venue page', () => {
     ]);
     // The circle actions' captions are hidden from VoiceOver; their buttons read the same words.
     for (const label of ['Οδηγίες', 'Ιστότοπος', 'Κλήση']) expect(screen.getByLabelText(label)).toBeTruthy();
-    expect(screen.getByLabelText('Ρώτα το Futty AI')).toBeTruthy();
+    expect(screen.getByLabelText('Ρώτα την Τίνα')).toBeTruthy();
     expect(screen.getByLabelText('Κοινοποίηση')).toBeTruthy();
     expect(screen.getByLabelText('Βαθμολογία 4,5 στα 5')).toBeTruthy();
     expect(screen.getByLabelText('Πίσω')).toBeTruthy();

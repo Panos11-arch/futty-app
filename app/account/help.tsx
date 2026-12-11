@@ -1,6 +1,7 @@
 import { router, Stack } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { TinaAvatar } from '@/components/futty-ai/tina-avatar';
 import { DocEmailLink, DocFAQ, DocHeading, DocParagraph, DocScreen } from '@/components/doc-screen';
 import { FollowFutty } from '@/components/follow-futty';
 import { MenuRow, MenuSection } from '@/components/menu-row';
@@ -28,20 +29,25 @@ export default function HelpScreen() {
     <DocScreen>
       <Stack.Screen options={{ title: t('help.title') }} />
       {/* R5c part 2 (image 23, look only): the one night hero holds the line
-          and Ask Futty AI; the reading screens are pill rows; Contact us is a
+          and Ask Tina, with her avatar; the reading screens are pill rows; Contact us is a
           card with the email as a small pill. */}
       <NightHero testID="help-hero">
         <Text variant="body" tone="onNight">
           {t('help.hero')}
         </Text>
-        <Button
-          testID="help-futty-ai"
-          label={t('help.askAi')}
-          icon="bubble.left.fill"
-          size="lg"
-          fullWidth
-          onPress={() => router.push(FUTTY_AI_HREF)}
-        />
+        <View style={styles.askRow}>
+          <TinaAvatar size={space.xxl} />
+          <View style={styles.askButton}>
+            <Button
+              testID="help-futty-ai"
+              label={t('help.askAi')}
+              icon="bubble.left.fill"
+              size="lg"
+              fullWidth
+              onPress={() => router.push(FUTTY_AI_HREF)}
+            />
+          </View>
+        </View>
       </NightHero>
 
       <MenuSection>
@@ -93,4 +99,6 @@ export default function HelpScreen() {
 
 const styles = StyleSheet.create({
   faqs: { gap: space.sm },
+  askRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  askButton: { flex: 1 },
 });

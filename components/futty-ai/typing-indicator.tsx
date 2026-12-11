@@ -1,15 +1,15 @@
 import { useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
 
+import { TinaAvatar } from '@/components/futty-ai/tina-avatar';
 import { MOTION, useReduceMotion } from '@/components/ui/foundation';
-import { FuttyLogo } from '@/components/ui/futty-logo';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
 const DOT = space.sm;
 
-/** While Futty AI answers: its avatar and three pulsing dots (still with Reduce Motion on). */
+/** While Tina answers: its avatar and three pulsing dots (still with Reduce Motion on). */
 export function TypingIndicator() {
   const styles = useStyles();
   const { t } = useTranslation();
@@ -35,7 +35,7 @@ export function TypingIndicator() {
       accessible
       accessibilityLabel={t('ai.typing')}
       accessibilityLiveRegion="polite">
-      <FuttyLogo size={space.xl} />
+      <TinaAvatar size={space.xl} />
       <View style={styles.bubble}>
         {dots.map((v, i) => (
           <Animated.View key={i} style={[styles.dot, { opacity: v }]} />

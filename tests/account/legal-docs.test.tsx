@@ -42,7 +42,7 @@ describe('Privacy policy screen', () => {
   it('keeps the AI chat, payment record and deleted-player disclosures', async () => {
     await render(<PrivacyPolicyScreen />);
     // S13A: chats and photos, who processes them, and the 7 days.
-    expect(screen.getByText(/Futty AI chats: your questions, any photos you attach and the answers/)).toBeTruthy();
+    expect(screen.getByText(/Futty AI \(Tina\) chats: your questions, any photos you attach and the answers/)).toBeTruthy();
     expect(screen.getByText(/sent only to Futty and to Anthropic, the AI provider that writes the answers/)).toBeTruthy();
     expect(screen.getByText(/deleted automatically 7 days after the last message, and straight away if you delete your account/)).toBeTruthy();
     expect(screen.getByText(/We keep a record of what you paid for, how much, and its status \(held, charged, refunded\)\./)).toBeTruthy();
@@ -96,6 +96,9 @@ describe('Privacy policy screen', () => {
     expect(headings()).toHaveLength(20); // as many sections as the English
     expect(headings()).toEqual(expect.arrayContaining(['Κάμερα', 'Στοιχεία αγώνων', 'Επικοινωνία', 'Ηλικία και νεαροί παίκτες', 'Μηνύματα και φίλοι', 'Futty AI']));
     expect(screen.queryByText('Camera')).toBeNull();
+    // Tina (Panos, 11 December): named once, at the first mention.
+    expect(screen.getByText(/Futty AI \(Τίνα\): οι ερωτήσεις σας/)).toBeTruthy();
+    expect(screen.queryAllByText(/Τίνα/)).toHaveLength(1);
     expect(screen.getByText(CONTACT_EMAIL)).toBeTruthy();
   });
 });

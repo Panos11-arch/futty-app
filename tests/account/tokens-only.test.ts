@@ -53,6 +53,7 @@ const files = [
   'components/futty-ai/photo-viewer.tsx',
   'components/futty-ai/quick-replies.tsx',
   'components/futty-ai/typing-indicator.tsx',
+  'components/futty-ai/tina-avatar.tsx',
 ];
 
 describe.each(files)('%s uses tokens only', (file) => {

@@ -123,8 +123,8 @@ describe('error lines: what happened, what to do, one line', () => {
     [400, 'too_many_photos', 'Up to 3 photos per message.'],
     [400, 'bad_photo', "That photo didn't work. Try another."],
     [404, 'chat_not_found', 'Chat not found. Start a new chat.'],
-    [502, null, "Couldn't reach Futty AI. Try again."],
-    [null, null, "Couldn't reach Futty AI. Try again."],
+    [502, null, "Couldn't reach Tina. Try again."],
+    [null, null, "Couldn't reach Tina. Try again."],
   ])('%s %s', (status, code, line) => {
     expect(aiErrorLine(status, code)).toBe(line);
     expect(line.split(' ').length).toBeLessThanOrEqual(10);
@@ -194,8 +194,8 @@ describe('Contact support', () => {
     ]);
     expect(url.startsWith('mailto:support@futty.app?subject=')).toBe(true);
     const params = new URLSearchParams(url.split('?')[1]);
-    expect(params.get('subject')).toBe('Futty AI: How do I book?');
-    expect(params.get('body')).toBe('Me: How do I book?\n[1 photo]\n\nFutty AI: Tap **Book a pitch**.');
+    expect(params.get('subject')).toBe('Tina: How do I book?');
+    expect(params.get('body')).toBe('Me: How do I book?\n[1 photo]\n\nTina: Tap **Book a pitch**.');
   });
 
   it('a long chat keeps its latest messages', () => {

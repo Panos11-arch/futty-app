@@ -569,7 +569,8 @@ describe('CheckoutView: the payment sheet (S5)', () => {
     const { rerender } = await render(<CheckoutView {...sheetProps({ onHelp })} />);
     await fireEvent.press(screen.getByTestId('checkout-ask-ai'));
     expect(onHelp).toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Ask Futty AI' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ask Tina' })).toBeTruthy();
+    expect(within(screen.getByTestId('checkout-ask-ai')).getByTestId('tina-avatar', { includeHiddenElements: true })).toBeTruthy();
     await rerender(<CheckoutView {...sheetProps()} />);
     expect(screen.queryByTestId('checkout-ask-ai')).toBeNull();
   });

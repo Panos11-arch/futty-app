@@ -2,7 +2,7 @@
 // rows are pills with a circle in front and a circle chevron, no grouped box
 // and no dividers; Settings' groups are stacks of pill rows; inside a setting
 // the switches sit in pill rows and Appearance's choices are filled pills;
-// Help has one night hero with its line and Ask Futty AI, Contact us is a
+// Help has one night hero with its line and Ask Tina, Contact us is a
 // card, and the questions are pills that open in place. Every word, row,
 // order and route is today's (tests/account keeps checking those).
 import '../account/mocks';
@@ -194,7 +194,7 @@ describe('Settings (image 23)', () => {
 });
 
 describe('Help (image 23)', () => {
-  it.each(['light', 'dark'] as const)('%s: one night hero holds the line and Ask Futty AI', async (scheme) => {
+  it.each(['light', 'dark'] as const)('%s: one night hero holds the line and Ask Tina', async (scheme) => {
     await show(<HelpScreen />, scheme, 1, 1);
     const p = palette(scheme);
     expect(corner('help-hero')).toBe(radius.hero);
@@ -231,13 +231,13 @@ describe('Help (image 23)', () => {
 
   it.each(CASES)('%s, %s: nothing is cut', async (scheme, _label, slider, phone) => {
     await show(<HelpScreen />, scheme, slider, phone);
-    for (const label of ['Ask Futty AI', 'Community guidelines', 'support@futty.app', 'How do I book a pitch?']) expectNotCut(label);
+    for (const label of ['Ask Tina', 'Community guidelines', 'support@futty.app', 'How do I book a pitch?']) expectNotCut(label);
     expectNoSidewaysScroll();
   });
 
   it.each(A11Y_CASES)('%s, %s: the words follow the setting', async (scheme, _name, key) => {
     await showWith(<HelpScreen />, scheme, key);
-    for (const label of ['Ask Futty AI', 'Privacy policy', 'Contact us']) expectFollows(label, key);
+    for (const label of ['Ask Tina', 'Privacy policy', 'Contact us']) expectFollows(label, key);
   });
 });
 

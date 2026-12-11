@@ -139,6 +139,7 @@ describe('A new chat', () => {
     const reply = deferred<unknown>();
     mockSend.mockReturnValue(reply.promise);
     await render(<FuttyAiChatScreen />);
+    expect(screen.getByText('Tina')).toBeTruthy();
     expect(screen.getByText('Futty AI')).toBeTruthy();
     expect(screen.queryByTestId('ai-chat-started')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Cancel a booking' }));
@@ -171,15 +172,15 @@ describe('A new chat', () => {
   });
 
   it('a failed send: one line with Try again, which sends the same message', async () => {
-    mockSend.mockRejectedValueOnce(new Error("Couldn't reach Futty AI. Try again."));
+    mockSend.mockRejectedValueOnce(new Error("Couldn't reach Tina. Try again."));
     mockSend.mockResolvedValueOnce({ chat_id: 'c9', messages: [msg({ id: 'q1', body: 'Hi' }), ANSWER] });
     await render(<FuttyAiChatScreen />);
     await fireEvent.changeText(screen.getByTestId('chat-input'), 'Hi');
     await fireEvent.press(screen.getByTestId('chat-send'));
-    expect(await screen.findByText("Couldn't reach Futty AI. Try again.")).toBeTruthy();
+    expect(await screen.findByText("Couldn't reach Tina. Try again.")).toBeTruthy();
     expect(screen.getByText('Not sent')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('chat-send-retry'));
-    await waitFor(() => expect(screen.queryByText("Couldn't reach Futty AI. Try again.")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Couldn't reach Tina. Try again.")).toBeNull());
     expect(mockSend).toHaveBeenCalledTimes(2);
     expect(mockSend.mock.calls[1][0]).toEqual({ chatId: null, text: 'Hi', photos: [] });
     expect(screen.getAllByText('Hi')).toHaveLength(1);
@@ -252,7 +253,7 @@ describe('A saved chat', () => {
     expect(router.push).toHaveBeenCalledWith('/book');
     await fireEvent.press(screen.getByTestId('ai-action-contact-support'));
     const url = open.mock.calls[0][0];
-    expect(url.startsWith('mailto:support@futty.app?subject=Futty%20AI%3A%20How%20do%20I%20book%3F')).toBe(true);
+    expect(url.startsWith('mailto:support@futty.app?subject=Tina%3A%20How%20do%20I%20book%3F')).toBe(true);
     expect(decodeURIComponent(url)).toContain('Me: How do I book?');
   });
 

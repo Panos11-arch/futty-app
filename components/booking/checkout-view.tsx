@@ -22,7 +22,6 @@ import {
   Button,
   Chip,
   EmptyState,
-  IconButton,
   PriceBreakdown,
   SectionHeader,
   SkeletonBlock,
@@ -31,6 +30,7 @@ import {
   Text,
 } from '@/components/ui';
 import { PayErrorLine } from '@/components/booking/pay-error-line';
+import { AskTinaButton } from '@/components/futty-ai/tina-avatar';
 import { space } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { timeToMin } from '@/lib/booking';
@@ -299,13 +299,7 @@ function CheckoutReady({
               </FactRow>
             </View>
             {onHelp ? (
-              <IconButton
-                testID="checkout-ask-ai"
-                icon="questionmark.circle.fill"
-                accessibilityLabel={t('ai.ask')}
-                tone="inkMuted"
-                onPress={onHelp}
-              />
+              <AskTinaButton testID="checkout-ask-ai" accessibilityLabel={t('ai.ask')} onPress={onHelp} />
             ) : null}
           </View>
         </View>
