@@ -198,8 +198,11 @@ describe('the rest', () => {
     expect(screen.queryByTestId('ai-attachments')).toBeNull();
   });
 
-  it('the "?" opens a new chat', async () => {
+  it("Book's Ask Tina shows her avatar (hidden from screen readers) and opens a new chat", async () => {
     await render(<AskAiButton testID="book-ask-ai" />);
+    expect(screen.queryByTestId('icon-questionmark.circle.fill')).toBeNull();
+    expect(within(screen.getByTestId('book-ask-ai')).queryByTestId('tina-avatar')).toBeNull();
+    expect(within(screen.getByTestId('book-ask-ai')).getByTestId('tina-avatar', { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(screen.getByRole('button', { name: 'Ask Tina' }));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/futty-ai/[id]', params: { id: 'new' } });
   });
