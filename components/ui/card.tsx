@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { FEATURE_LOOK, type Feature } from '@/components/ui/feature-colours';
 import { radius, space } from '@/constants/futty-theme';
-import { makeStyles } from '@/lib/theme';
+import { makeStyles, useTheme } from '@/lib/theme';
 
 export type CardProps = {
   children: ReactNode;
@@ -15,6 +16,9 @@ export type CardProps = {
   selected?: boolean;
   /** night: a dark panel (featured event, league header). */
   tone?: 'surface' | 'night';
+  /** A feature's card (spec 15 section 0.2.1): the hairline border in the
+   *  feature's Line colour; the background stays surface. */
+  feature?: Feature;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
@@ -27,12 +31,16 @@ export function Card({
   padded = true,
   selected = false,
   tone = 'surface',
+  feature,
   style,
   testID,
 }: CardProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const cardStyle = [
     styles.card,
+    // Only with a feature, so a card without one keeps exactly its old style list.
+    ...(feature ? [{ borderColor: colors[FEATURE_LOOK[feature].line] }] : []),
     tone === 'night' && styles.night,
     selected && styles.selected,
     padded ? styles.padded : styles.clipped,
