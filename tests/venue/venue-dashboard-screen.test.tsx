@@ -659,3 +659,26 @@ describe('Venue dashboard: Insights (N1)', () => {
     expect(order('offers-players-row')).toBeGreaterThan(order('dashboard-hero'));
   });
 });
+
+// 9D, Futty Night (spec 15 section 0.2.1): the Setup → Pitches row wears the
+// pitches feature colour; the other setup rows stay neutral.
+describe('Venue dashboard: Futty Night feature colours (9D)', () => {
+  const { flatStyle, withTheme } = jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils');
+  const { lightPalette, darkPalette } = jest.requireActual<typeof import('@/constants/futty-theme')>('@/constants/futty-theme');
+  const hidden = { includeHiddenElements: true };
+
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: Pitches has its icon on a featurePitchesSoft circle; Hours stays a plain icon', async (appearance, palette) => {
+    mockRpcData.venue_setup_status = { ...setupDone, complete: true };
+    await render(withTheme(<VenueDashboardScreen />, { appearance }));
+    await screen.findByTestId('booking-b-walk');
+    const setup = within(screen.getByTestId('venue-setup'));
+    const circle = setup.getByTestId('venue-setup-pitches-icon', hidden);
+    expect(flatStyle(circle).backgroundColor).toBe(palette.featurePitchesSoft);
+    expect(within(circle).getByTestId('icon-sportscourt.fill', hidden)).toBeTruthy();
+    expect(setup.queryAllByTestId(/^venue-setup-.*-icon$/, hidden)).toHaveLength(1);
+    expect(setup.getAllByTestId('list-row-leading-icon', hidden).length).toBeGreaterThan(0);
+  });
+});

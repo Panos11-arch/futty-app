@@ -10,7 +10,12 @@ import { IconSymbol } from '@/components/ui/icon-symbol';
 import { controlSize, radius, type ColorName } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
 
-export type CircleTone = 'neutral' | 'positive' | 'warning' | 'danger' | 'info' | 'night';
+/**
+ * pitches, matches and events: a Futty Night feature colour on its Soft
+ * circle (docs/specs/15-design.md section 0.2.1, Panos 11 December), for a
+ * feature's small icon only; the card around it stays neutral.
+ */
+export type CircleTone = 'neutral' | 'positive' | 'warning' | 'danger' | 'info' | 'night' | 'pitches' | 'matches' | 'events';
 
 const CIRCLE_FILL: Record<CircleTone, ColorName> = {
   neutral: 'fill',
@@ -19,6 +24,9 @@ const CIRCLE_FILL: Record<CircleTone, ColorName> = {
   danger: 'dangerLight',
   info: 'infoLight',
   night: 'night',
+  pitches: 'featurePitchesSoft',
+  matches: 'featureMatchesSoft',
+  events: 'featureEventsSoft',
 };
 const CIRCLE_INK: Record<CircleTone, ColorName> = {
   neutral: 'ink',
@@ -27,6 +35,9 @@ const CIRCLE_INK: Record<CircleTone, ColorName> = {
   danger: 'danger',
   info: 'info',
   night: 'green',
+  pitches: 'featurePitches',
+  matches: 'featureMatches',
+  events: 'featureEvents',
 };
 
 /** The 44pt circle in front of a row: an icon on a light tone. */

@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Modal } from 'react-native';
 
-import { loadWithFile } from '@/components/ui/test-utils';
+import { flatStyle, loadWithFile, withTheme } from '@/components/ui/test-utils';
 import { PitchesView } from '@/components/venue/pitches-view';
 import { callsTo, refuse, resetRpc, rpc as mockRpc, writes } from '@/components/venue/setup-test-helpers';
+import { darkPalette, lightPalette } from '@/constants/futty-theme';
 import { PITCH_A, PITCH_B, PITCH_C } from '@/lib/venue-setup.fixtures';
 
 // Pitches and combinations (P6e; spec 13 "Venue setup"): what the server
@@ -40,6 +41,20 @@ describe('PitchesView: list', () => {
     expect(screen.getByTestId(`pitch-${PITCH_B}`)).toHaveTextContent(/Pitch B.*5-a-side · Indoor/);
     expect(screen.getByTestId(`pitch-${PITCH_C}`)).toHaveTextContent(/Pitch C.*Closed/);
     expect(screen.getByText('7-a-side: Pitch A + Pitch B')).toBeTruthy();
+  });
+
+  // 9D, Futty Night (spec 15 section 0.2.1): the pitch icon wears featurePitches.
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: each pitch has its icon on a featurePitchesSoft circle', async (appearance, palette) => {
+    await render(withTheme(<PitchesView venueId="v1" />, { appearance }));
+    await screen.findByTestId(`pitch-${PITCH_A}`);
+    for (const id of [PITCH_A, PITCH_B, PITCH_C]) {
+      const circle = within(screen.getByTestId(`pitch-${id}`)).getByTestId(`pitch-${id}-icon`, { includeHiddenElements: true });
+      expect(flatStyle(circle).backgroundColor).toBe(palette.featurePitchesSoft);
+      expect(within(circle).getByTestId('icon-sportscourt.fill', { includeHiddenElements: true })).toBeTruthy();
+    }
   });
 });
 
