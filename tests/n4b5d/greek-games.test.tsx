@@ -81,7 +81,7 @@ jest.mock('@/lib/use-grid-duo', () => ({ useGridDuo: () => mockDuo }));
 const GREEK = /[Ͱ-Ͽ]/;
 /** The English these screens used to show (names and the server's text aside). */
 const ENGLISH =
-  /\b(Try again|Play|Continue|Done|Watch|Streak|Resets|lives|Clue|Club|Next|Guess|Wrong|Out of lives|Got it|Show answer|Go to games|Full grid|Quiz|Question|Answers|Right|Grid|Level|Your mark|Player|Start game|Leaderboard|All games|Today|This week|No scores|Friends|Yesterday|Premium Plus: unlimited|Missed|seconds|empty|Period|See all|Position|Years active|Nationality|Midfielder|Goalkeeper|Forward|Defender|Guess the player|Career path|Six clues|footballer|Clubs in order|nation|Ten questions|options|Spain|Germany|Argentina|Brazil)\b/;
+  /\b(Try again|Play|Continue|Done|Watch|Streak|Resets|lives|Clue|Club|Next|Guess|Wrong|Out of lives|Got it|Show answer|Go to games|Full grid|Quiz|Question|Answers|Right|Grid|Level|Your mark|Player|Start game|Leaderboard|All games|Today|This week|No scores|Friends|Yesterday|Premium Plus: unlimited|Missed|seconds|empty|Period|See all|Position|Years active|Nationality|Midfielder|Goalkeeper|Forward|Defender|Guess the player|Career path|Five clues|footballer|Clubs in order|nation|Ten questions|options|Spain|Germany|Argentina|Brazil)\b/;
 
 type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] | null };
 
@@ -126,7 +126,7 @@ const SERVER_TEXT = new Set([
   'Καριέρα',
   'Πλέγμα',
   'Κουίζ',
-  'Έξι στοιχεία, ένα όνομα',
+  'Πέντε στοιχεία, ένα όνομα',
   'Οι ομάδες με τη σειρά',
   'Ομάδα × χώρα 3×3',
   'Δέκα ερωτήσεις, τέσσερις επιλογές',
@@ -156,7 +156,7 @@ const footballer = (id: string, name: string, over: Partial<Footballer> = {}): F
 
 /** The server's English, as its games table holds it. */
 const SERVER: Record<string, [string, string]> = {
-  guess_player: ['Guess the player', 'Six clues, one footballer'],
+  guess_player: ['Guess the player', 'Five clues, one footballer'],
   career_path: ['Career path', 'Clubs in order'],
   grid: ['Grid', 'Club × nation 3×3'],
   quiz: ['Quiz', 'Ten questions, four options'],
@@ -253,7 +253,7 @@ describe.each(CASES)('Futty Games in Greek, %s, %s', (scheme, _label, slider, ph
     await at(<FuttyGamesScreen />, scheme, slider, phone);
     expectGreekOnly([
       'Μάντεψε το όνομα',
-      'Έξι στοιχεία, ένα όνομα',
+      'Πέντε στοιχεία, ένα όνομα',
       'Καριέρα',
       'Οι ομάδες με τη σειρά',
       'Πλέγμα',

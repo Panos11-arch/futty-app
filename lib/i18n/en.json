@@ -1868,7 +1868,7 @@
     },
     "guessPlayer": {
       "title": "Guess the player",
-      "subtitle": "Six clues, one footballer",
+      "subtitle": "Five clues, one footballer",
       "nextClue": "Next clue",
       "wrongGuesses": "Wrong guesses"
     },

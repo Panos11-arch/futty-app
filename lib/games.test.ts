@@ -80,7 +80,7 @@ describe('countries in Greek, without Intl.DisplayNames (WORDS-GREEK-GAMES)', ()
 
 describe('game names and lines in the language shown (WORDS-GREEK-GAMES)', () => {
   const SERVER = [
-    { id: 'guess_player', title: 'Guess the player', subtitle: 'Six clues, one footballer' },
+    { id: 'guess_player', title: 'Guess the player', subtitle: 'Five clues, one footballer' },
     { id: 'career_path', title: 'Career path', subtitle: 'Clubs in order' },
     { id: 'grid', title: 'Grid', subtitle: 'Club × nation 3×3' },
     { id: 'quiz', title: 'Quiz', subtitle: 'Ten questions, four options' },
@@ -96,7 +96,7 @@ describe('game names and lines in the language shown (WORDS-GREEK-GAMES)', () =>
     await i18n.changeLanguage('el');
     expect(SERVER.map(gameTitle)).toEqual(['Μάντεψε το όνομα', 'Καριέρα', 'Πλέγμα', 'Κουίζ']);
     expect(SERVER.map(gameSubtitle)).toEqual([
-      'Έξι στοιχεία, ένα όνομα',
+      'Πέντε στοιχεία, ένα όνομα',
       'Οι ομάδες με τη σειρά',
       'Ομάδα × χώρα 3×3',
       'Δέκα ερωτήσεις, τέσσερις επιλογές',

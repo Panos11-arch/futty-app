@@ -267,7 +267,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
       status: 'ready',
       today: {
         games: [
-          summary('guess_player', 'Guess the player', 'Six clues, one footballer'),
+          summary('guess_player', 'Guess the player', 'Five clues, one footballer'),
           summary('career_path', 'Career path', 'Clubs in order'),
           summary('grid', 'Grid', 'Club × nation 3×3'),
           summary('quiz', 'Quiz', 'Ten questions, four options'),
@@ -280,7 +280,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     const view = await show(<HomeScreen />, scheme, slider, phoneScale);
     for (const word of [
       'Μάντεψε το όνομα',
-      'Έξι στοιχεία, ένα όνομα',
+      'Πέντε στοιχεία, ένα όνομα',
       'Καριέρα',
       'Οι ομάδες με τη σειρά',
       'Πλέγμα',
@@ -290,7 +290,7 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     ]) {
       expect({ word, shown: screen.queryAllByText(word).length > 0 }).toEqual({ word, shown: true });
     }
-    const english = /Guess the player|Six clues|Career path|Clubs in order|Club × nation|Ten questions|^Grid$|^Quiz$/;
+    const english = /Guess the player|Five clues|Career path|Clubs in order|Club × nation|Ten questions|^Grid$|^Quiz$/;
     expect(shownStrings().filter((w) => english.test(w))).toEqual([]);
     await view.unmount();
   });

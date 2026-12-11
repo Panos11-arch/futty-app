@@ -150,7 +150,7 @@ export function gameTitle(game: { id: string; title: string }): string {
   return words ? t(words.title) : game.title;
 }
 
-/** The game's one line ("Six clues, one footballer"), as gameTitle. */
+/** The game's one line ("Five clues, one footballer"), as gameTitle. */
 export function gameSubtitle(game: { id: string; subtitle: string }): string {
   const words = GAME_WORDS[game.id];
   return words ? t(words.subtitle) : game.subtitle;
