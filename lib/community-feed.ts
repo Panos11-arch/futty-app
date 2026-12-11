@@ -6,6 +6,7 @@ import { cyprusDayTime, dayTitle, levelText } from '@/lib/find-match';
 import type { FeedCursor, FeedItem, MatchResultItem, SquadPostItem } from '@/lib/community';
 import { t } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { formatScore, scoreSpeech } from '@/lib/match/score-format';
 
 const MINUTE = 60_000;
@@ -70,7 +71,7 @@ export function postChips(
   if (item.venue_name) chips.push({ key: 'place', label: item.venue_name, icon: 'mappin.and.ellipse' });
   if (item.venue_city) chips.push({ key: 'city', label: item.venue_city, icon: 'building.2.fill' });
   chips.push({ key: 'when', label: whenText(item.scheduled_at, now), icon: 'calendar' });
-  if (item.format) chips.push({ key: 'format', label: item.format, icon: 'sportscourt.fill' });
+  if (item.format) chips.push({ key: 'format', label: gameFormatLabel(item.format), icon: 'sportscourt.fill' });
   return chips;
 }
 

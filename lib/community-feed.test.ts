@@ -1,3 +1,5 @@
+import { i18n } from '@/lib/i18n';
+
 import type { MatchResultItem, SquadPostItem } from './community';
 import {
   feedKey,
@@ -261,5 +263,19 @@ describe('keepLastWords ("1 FC" stays together on a result card)', () => {
   });
   it('two long words stay breakable: glued, they would split inside a word', () => {
     expect(keepLastWords('Limassol Lions')).toBe('Limassol Lions');
+  });
+});
+
+// WORDS-D (phone test, 11 December): the format chip in the app's language.
+describe('postChips in Greek', () => {
+  beforeEach(() => i18n.changeLanguage('el'));
+  afterEach(() => i18n.changeLanguage('en'));
+
+  it('the format chip says «5x5», with the level and tomorrow in Greek', () => {
+    const labels = postChips(post({ level_min: 8, level_max: 8 }), NOW).map((c) => c.label);
+    expect(labels).toContain('5x5');
+    expect(labels).toContain('Επίπεδο 8,0');
+    expect(labels).toContain('Αύριο 20:00');
+    expect(labels.join(' ')).not.toMatch(/a-side|Level|Tomorrow/);
   });
 });

@@ -18,6 +18,7 @@ import { useLoad } from '@/lib/booking-search';
 import { cardHref, emptyFilters, fetchMatches, type MatchCard, priceText } from '@/lib/find-match';
 import { formatMatchWhen } from '@/lib/match/format';
 import { tCount } from '@/lib/i18n/format';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles } from '@/lib/theme';
 
@@ -60,7 +61,7 @@ function SpotDots({ playersIn, capacity }: { playersIn: number; capacity: number
 function GameCard({ card }: { card: MatchCard }) {
   const styles = useStyles();
   const when = formatMatchWhen(card.scheduled_at);
-  const facts = [card.format, card.venue_city].filter((f): f is string => Boolean(f));
+  const facts = [gameFormatLabel(card.format), card.venue_city].filter((f): f is string => Boolean(f));
   const price = priceText(card.priceCents);
   const spots = spotsLeftText(card);
   return (

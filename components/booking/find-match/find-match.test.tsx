@@ -4,7 +4,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { FindMatchView, type FindMatchViewProps } from '@/components/booking/find-match/find-match-view';
 import { MatchCard } from '@/components/booking/find-match/match-card';
 import { MatchFilterSheet } from '@/components/booking/find-match/match-filter-sheet';
-import { buildCards, emptyFilters, groupByDay, type MatchFilters, type MatchRow } from '@/lib/find-match';
+import { buildCards, capsTitle, emptyFilters, groupByDay, type MatchFilters, type MatchRow } from '@/lib/find-match';
+import { i18n } from '@/lib/i18n';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('react-native-safe-area-context', () => ({
@@ -103,6 +104,33 @@ describe('MatchCard', () => {
   it('says the whole card to a screen reader', async () => {
     await renderCard();
     expect(screen.getByLabelText('19:00, 7-a-side, Organised by Andreas, Level 4.0–6.0, Nuevo Campo, 12 of 14 players, €6.80 per player')).toBeTruthy();
+  });
+});
+
+// WORDS-D (phone test, 11 December): the open game in Greek. The card
+// already used these keys (#448); this keeps it that way.
+describe('MatchCard in Greek', () => {
+  beforeEach(() => i18n.changeLanguage('el'));
+  afterEach(() => i18n.changeLanguage('en'));
+
+  const oneLevel = () =>
+    buildCards([row({ organiser_name: 'Panos', format: '5-a-side', level_min: '8.00', level_max: '8.00' })], new Map(), prices)[0];
+
+  it('says the organiser, the level, the format and the price in Greek', async () => {
+    await render(<MatchCard card={oneLevel()} onOpen={jest.fn()} onOpenPlayer={jest.fn()} onOpenTeam={jest.fn()} />);
+    expect(screen.getByText('Διοργάνωση: Panos')).toBeTruthy();
+    expect(screen.getByText('Επίπεδο 8,0')).toBeTruthy();
+    expect(within(screen.getByTestId('find-match-facts-p1')).getByText('5x5')).toBeTruthy();
+    expect(screen.getByText('6,80 € ανά άτομο')).toBeTruthy();
+    expect(screen.getByTestId('find-match-card-p1').props.accessibilityLabel).toBe(
+      '19:00, 5x5, Διοργάνωση: Panos, Επίπεδο 8,0, Nuevo Campo, 12 από 14 άτομα, 6,80 € ανά άτομο',
+    );
+    for (const english of [/Organised/, /Level/, /a-side/, /per player/]) expect(screen.queryByText(english)).toBeNull();
+  });
+
+  it('the day heading says «ΑΥΡΙΟ», without the accent', () => {
+    const [section] = groupByDay([oneLevel()], '2026-11-26');
+    expect(capsTitle(section.title)).toBe('ΑΥΡΙΟ');
   });
 });
 
