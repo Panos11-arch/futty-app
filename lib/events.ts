@@ -12,7 +12,7 @@ import { CYPRUS_TIME_ZONE } from '@/lib/calendar/cyprus-time';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
 import { entryFeeLine } from '@/lib/match/tournament-api';
 import { t } from '@/lib/i18n';
-import { dateFormat } from '@/lib/i18n/format';
+import { dateFormat, tCount } from '@/lib/i18n/format';
 import { formatLabel } from '@/lib/match/league-directory';
 import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { formatDate } from '@/lib/i18n/format';
@@ -59,7 +59,8 @@ export function eventCard(tour: TournamentHeader): EventCard {
     name: tour.name,
     type: t('leagues.events.tournament'),
     format: formatLabel(tour.format),
-    teams: `${tour.teamsCount}/${tour.maxTeams}`,
+    // No team limit (EFEK UK): only the teams signed up, never "1/null".
+    teams: tour.maxTeams === null ? tCount('leagues.tournament.teams', tour.teamsCount) : `${tour.teamsCount}/${tour.maxTeams}`,
     place: tour.venueName ?? tour.area,
     price: tour.entryFeeCents > 0 ? entryFeeLine(tour.entryFeeCents) : null,
   };

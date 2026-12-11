@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 
 import { FeaturedEvent, featuredEventFacts } from '@/components/home/featured-event';
 import type { FeaturedEvent as Event, FeaturedTournament } from '@/lib/featured-event';
+import { i18n } from '@/lib/i18n';
 import type { FeaturedEventState } from '@/lib/use-featured-event';
 
 let mockState: FeaturedEventState = { status: 'loading' };
@@ -121,6 +122,16 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
 
   it('no team limit (EFEK): no teams pill, never "null teams"', () => {
     expect(featuredEventFacts({ ...cup, maxTeams: null, entryFeeCents: 0 })).toEqual(['5-a-side']);
+  });
+
+  it('the format in the language shown: «5x5» in Greek, never "5-a-side" (WORDS-GREEK-GAMES)', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      expect(featuredEventFacts({ ...cup, maxTeams: null, entryFeeCents: 0 })).toEqual(['5x5']);
+      expect(featuredEventFacts(event)[0]).toBe('5x5');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('no fee: that part is left out', async () => {

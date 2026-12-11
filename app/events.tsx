@@ -42,6 +42,7 @@ import { makeStyles, useTheme } from '@/lib/theme';
 import { keyboardListProps, keyboardScrollProps, searchInputProps, useKeyboardInset } from '@/lib/keyboard';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/i18n/format';
+import { byFormatSize } from '@/lib/i18n/game-format';
 import { formatLabel } from '@/lib/match/league-directory';
 
 type Open = 'format' | 'day' | 'type' | null;
@@ -103,7 +104,8 @@ export default function EventsScreen() {
     [list, rouletas.state],
   );
   const shown = useMemo(() => filterEventItems(all, filters), [all, filters]);
-  const formats = useMemo(() => [...new Set(all.map(eventItemFormat))].sort(), [all]);
+  // By player count, never as text: 5×5 before 11×11 (WORDS-GREEK-GAMES).
+  const formats = useMemo(() => [...new Set(all.map(eventItemFormat))].sort(byFormatSize), [all]);
   const days = useMemo(() => [...new Set(all.flatMap((e) => eventItemDay(e) ?? []))].sort(), [all]);
 
   async function reloadAll() {

@@ -227,12 +227,14 @@ describe('the phone field’s countries', () => {
       expect(COUNTRIES.map((c) => flagName(c.iso2))).toEqual(Object.values(OLD_NAMES));
     });
 
-    it('a country outside the words files falls back to its code', () => {
+    it('names every country from the words files, and an unknown code as unknown', () => {
       // A fresh lib/flags: Intl's names are kept once made, so this one has
-      // never seen Intl.DisplayNames.
+      // never seen Intl.DisplayNames. Since WORDS-GREEK-GAMES the words files
+      // name every ISO code (JP included); QZ is no country at all.
       jest.isolateModules(() => {
         const fresh = jest.requireActual<typeof import('@/lib/flags')>('@/lib/flags');
-        expect(fresh.flagName('JP')).toBe('JP');
+        expect(fresh.flagName('JP')).toBe('Japan');
+        expect(fresh.flagName('QZ')).toBe('Unknown country');
         expect(fresh.flagName('CY')).toBe('Cyprus');
       });
     });

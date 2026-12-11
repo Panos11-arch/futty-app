@@ -22,6 +22,7 @@ import {
   swapSlots,
   yearsActive,
 } from './dream-teams';
+import { i18n } from '@/lib/i18n';
 
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: jest.fn() } }));
 
@@ -195,6 +196,18 @@ describe('words', () => {
   it('describes a footballer in one line', () => {
     expect(footballerLine(f('Q1', 'GK'))).toBe('Spain · GK · 2000–2015');
     expect(footballerLine({ ...f('Q1'), nationality: null, activeFrom: null, activeTo: null })).toBe('MID');
+  });
+
+  it('names the country from its code in the language shown (WORDS-GREEK-GAMES)', async () => {
+    const messi = { ...f('Q2', 'FWD'), nationality: 'Argentina', countryCode: 'AR' };
+    expect(footballerLine(messi)).toBe('Argentina · FWD · 2000–2015');
+    await i18n.changeLanguage('el');
+    try {
+      expect(footballerLine(messi).startsWith('Αργεντινή · ')).toBe(true);
+      expect(footballerLine({ ...messi, countryCode: null }).startsWith('Argentina · ')).toBe(true);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('builds the share link', () => {

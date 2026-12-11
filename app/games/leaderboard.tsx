@@ -18,7 +18,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { SegmentedControl } from '@/components/ui/segmented-control';
 import { SkeletonBlock } from '@/components/ui/skeleton';
 import { controlSize, space } from '@/constants/futty-theme';
-import { GAME_ROUTES } from '@/lib/games';
+import { GAME_ROUTES, gameTitle } from '@/lib/games';
 import {
   ALL_GAMES,
   type LeaderboardPeriod,
@@ -122,7 +122,7 @@ function GamesLeaderboardScreenContent() {
             {games.map((g) => (
               <Chip
                 key={g.id}
-                label={g.title}
+                label={gameTitle(g)}
                 selected={gameId === g.id}
                 onPress={() => pickGame(g.id)}
                 onDark

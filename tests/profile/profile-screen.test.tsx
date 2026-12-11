@@ -15,6 +15,8 @@ const mockProfileReload = jest.fn();
 const mockSetOptions = jest.fn();
 let mockCard: unknown;
 let mockSeasonFormats: (string | null)[] = [];
+/** The formats played, in the server's order (it sorts them as text). */
+let mockPlayedFormats: string[] = ['5-a-side', '7-a-side'];
 const mockReloads = {
   summary: jest.fn(),
   level: jest.fn(),
@@ -82,7 +84,7 @@ jest.mock('@/lib/match/use-profile-summary', () => ({
     mockSeasonFormats.push(format);
     return {
       status: 'ready',
-      season: { formats: ['5-a-side', '7-a-side'], games: 24, wins: 14, goals: 19, assists: 11, motm: 4, avgRating: 7.3, totw: 3, showedUpPct: 92 },
+      season: { formats: mockPlayedFormats, games: 24, wins: 14, goals: 19, assists: 11, motm: 4, avgRating: 7.3, totw: 3, showedUpPct: 92 },
       reload: mockReloads.season,
     };
   },
@@ -154,6 +156,7 @@ beforeEach(() => {
   mockProfile = { status: 'ready', profile };
   mockCard = { status: 'ready', card: { username: 'ann', show_qr: true } };
   mockSeasonFormats = [];
+  mockPlayedFormats = ['5-a-side', '7-a-side'];
   mockTeammates = {
     status: 'ready',
     teammates: [{ teammate_profile_id: 'p1', name: 'Nikos Mate', matches_together: 12, last_played_at: null, kit: null }],
@@ -284,6 +287,18 @@ describe('Profile tab', () => {
     await fireEvent.press(screen.getByTestId('profile-season-format'));
     await fireEvent.press(screen.getByTestId('profile-season-format-7-a-side'));
     expect(mockSeasonFormats.at(-1)).toBe('7-a-side');
+  });
+
+  it('the format picker lists formats by player count, All first, whatever the server’s order (WORDS-GREEK-GAMES)', async () => {
+    mockPlayedFormats = ['11-a-side', '5-a-side', '7-a-side'];
+    await render(<ProfileScreen />);
+    await fireEvent.press(screen.getByTestId('profile-season-format'));
+    expect(screen.getAllByTestId(/^profile-season-format-/).map((r) => r.props.testID)).toEqual([
+      'profile-season-format-all',
+      'profile-season-format-5-a-side',
+      'profile-season-format-7-a-side',
+      'profile-season-format-11-a-side',
+    ]);
   });
 
   it('step A: opening the tab loads each read once (no second load on the first focus)', async () => {

@@ -115,6 +115,6 @@ describe('on a Greek phone', () => {
     expect(inviteHeading(friend)).toBe('Προσθήκη στους φίλους: Μέλος Futty;');
     expect(spotsLeftText({ players_in: 9, capacity: 10 })).toBe('1 θέση');
     expect(spotsLeftText({ players_in: 6, capacity: 10 })).toBe('4 θέσεις');
-    expect(featuredEventFacts({ kind: 'tournament', maxTeams: 1, format: '5-a-side', entryFeeCents: 0 } as never)).toEqual(['1 ομάδα', '5-a-side']);
+    expect(featuredEventFacts({ kind: 'tournament', maxTeams: 1, format: '5-a-side', entryFeeCents: 0 } as never)).toEqual(['1 ομάδα', '5x5']);
   });
 });

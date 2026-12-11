@@ -7,7 +7,7 @@
 // and tests/leagues/coming-soon.test.tsx.
 import '../leagues/mocks';
 
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, within } from '@testing-library/react-native';
 
 import LeaguesScreen from '@/app/(tabs)/leagues';
 import ComingSoonScreen from '@/app/(tabs)/leagues/coming-soon';
@@ -143,6 +143,33 @@ describe.each(CASES)('in Greek, %s, %s', (scheme, _label, slider, phoneScale) =>
     expectNotCut('Nuevo Campo Cup');
     await fireEvent.press(screen.getByTestId('events-chip-format'));
     expectGreek(['Όλες οι μορφές']);
+  });
+
+  it('Events: the Μορφή filter by player count, «Όλες οι μορφές» first (WORDS-GREEK-GAMES)', async () => {
+    mockTournaments = {
+      status: 'ready',
+      tournaments: [
+        header({ id: 'a', format: '11-a-side' }),
+        header({ id: 'b', format: '5-a-side' }),
+        header({ id: 'c', format: '7-a-side' }),
+      ],
+    };
+    await show(<EventsScreen />, scheme, slider, phoneScale);
+    await fireEvent.press(screen.getByTestId('events-chip-format'));
+    const rows = screen.getAllByTestId(/^events-format-/).map((r) => r.props.testID);
+    expect(rows).toEqual(['events-format-any', 'events-format-5-a-side', 'events-format-7-a-side', 'events-format-11-a-side']);
+    expectGreek(['Όλες οι μορφές', '5x5', '7x7', '11x11']);
+  });
+
+  it('Events: no team limit (EFEK UK) shows the teams signed up, never «1/null»; a limit «1/8»', async () => {
+    mockTournaments = {
+      status: 'ready',
+      tournaments: [header({ id: 'uk', name: 'EFEK UK', maxTeams: null, teamsCount: 1 }), header({ id: 'eight', maxTeams: 8, teamsCount: 1 })],
+    };
+    await show(<EventsScreen />, scheme, slider, phoneScale);
+    expect(words().some((w) => w.includes('null'))).toBe(false);
+    expect(within(screen.getByTestId('events-card-uk')).getByText('1 ομάδα')).toBeTruthy();
+    expect(within(screen.getByTestId('events-card-eight')).getByText('1/8')).toBeTruthy();
   });
 
   it('Events: a public La Rouleta and the Type filter', async () => {

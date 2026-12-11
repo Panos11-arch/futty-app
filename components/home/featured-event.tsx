@@ -23,6 +23,7 @@ import { formatMatchDate } from '@/lib/match/format';
 import { entryFeeAmount, signUpLabel } from '@/lib/match/tournament-api';
 import { t, useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
+import { gameFormatLabel } from '@/lib/i18n/game-format';
 import { makeStyles, useTheme } from '@/lib/theme';
 import { useFeaturedEvent } from '@/lib/use-featured-event';
 
@@ -31,16 +32,16 @@ function kindLabel(event: Event): string {
   return t('home.featured.tournament', { status: signUpLabel(event.signUp) });
 }
 
-/** A league: the format and the Cyprus start day. A tournament: "16 teams",
+/** A league: the format (in the language shown) and the Cyprus start day. A tournament: "16 teams",
  *  the format and "€12 per player", without the fee when there is none. */
 export function featuredEventFacts(event: Event): string[] {
   if (event.kind === 'tournament') {
     // No team limit (the EFEK tournament): no teams pill, never "null teams".
-    const parts = [...(event.maxTeams === null ? [] : [tCount('home.featured.teams', event.maxTeams)]), event.format];
+    const parts = [...(event.maxTeams === null ? [] : [tCount('home.featured.teams', event.maxTeams)]), gameFormatLabel(event.format)];
     if (event.entryFeeCents > 0) parts.push(entryFeeAmount(event.entryFeeCents));
     return parts;
   }
-  return [event.format, formatMatchDate(cyprusWallTime(event.startDate, '12:00').toISOString())];
+  return [gameFormatLabel(event.format), formatMatchDate(cyprusWallTime(event.startDate, '12:00').toISOString())];
 }
 
 export function FeaturedEvent({ refreshSignal }: { refreshSignal: number }) {

@@ -3,7 +3,7 @@
 // three forms a format comes in (a '5-a-side' string, a "5" string and a
 // DREAM_FORMATS number) and returns anything else as it was sent.
 import { i18n } from '@/lib/i18n';
-import { gameFormatLabel } from '@/lib/i18n/game-format';
+import { byFormatSize, formatSize, gameFormatLabel } from '@/lib/i18n/game-format';
 
 afterEach(async () => {
   await i18n.changeLanguage('en');
@@ -41,5 +41,28 @@ describe('gameFormatLabel', () => {
     expect(gameFormatLabel('7-a-side')).toBe('7x7');
     await i18n.changeLanguage('en');
     expect(gameFormatLabel('7-a-side')).toBe('7-a-side');
+  });
+});
+
+describe('formatSize and byFormatSize (WORDS-GREEK-GAMES)', () => {
+  it('reads the players per side from every form a format comes in', () => {
+    expect(['5-a-side', '11-a-side', '7', 9, '5×5', '11x11', '6X6'].map(formatSize)).toEqual([5, 11, 7, 9, 5, 11, 6]);
+    expect(formatSize('futsal')).toBeNull();
+    expect(formatSize('')).toBeNull();
+  });
+
+  it('sorts by player count, never as text', () => {
+    expect(['11×11', '5×5', '7×7'].sort(byFormatSize)).toEqual(['5×5', '7×7', '11×11']);
+    expect(['11-a-side', '9-a-side', '5-a-side', '6-a-side', '7-a-side'].sort(byFormatSize)).toEqual([
+      '5-a-side',
+      '6-a-side',
+      '7-a-side',
+      '9-a-side',
+      '11-a-side',
+    ]);
+  });
+
+  it('puts a format without a size last, in text order', () => {
+    expect(['walking', '11-a-side', 'futsal', '5-a-side'].sort(byFormatSize)).toEqual(['5-a-side', '11-a-side', 'futsal', 'walking']);
   });
 });

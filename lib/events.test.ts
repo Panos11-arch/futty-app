@@ -56,6 +56,20 @@ describe('eventCard', () => {
     });
   });
 
+  it('no team limit (EFEK UK): only the teams signed up, never "1/null"; with a limit "1/8"', async () => {
+    expect(eventCard(t({ maxTeams: null, teamsCount: 1 })).teams).toBe('1 team');
+    expect(eventCard(t({ maxTeams: null, teamsCount: 3 })).teams).toBe('3 teams');
+    expect(eventCard(t({ maxTeams: 8, teamsCount: 1 })).teams).toBe('1/8');
+    await i18n.changeLanguage('el');
+    try {
+      expect(eventCard(t({ maxTeams: null, teamsCount: 1 })).teams).toBe('1 ομάδα');
+      expect(eventCard(t({ maxTeams: null, teamsCount: 3 })).teams).toBe('3 ομάδες');
+      expect(eventCard(t({ maxTeams: 8, teamsCount: 1 })).teams).toBe('1/8');
+    } finally {
+      await i18n.changeLanguage('en');
+    }
+  });
+
   it('no kick-off yet: the date only; no dates: Coming soon', () => {
     expect(eventCard(t({ firstKickoffAt: null })).when).toBe('Sun 6 Dec');
     expect(eventCard(t({ firstKickoffAt: null, startDate: null, endDate: null })).when).toBe('Coming soon');

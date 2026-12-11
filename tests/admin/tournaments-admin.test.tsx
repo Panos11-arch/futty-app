@@ -14,6 +14,7 @@ import AdminTournamentsScreen from '@/app/admin/tournaments';
 import NewTournamentScreen from '@/app/admin/tournaments/new';
 import { groupsComplete, placeTeam } from '@/components/competition/tournament/admin-groups-sheet';
 import { loadWithFile } from '@/components/ui/test-utils';
+import { i18n } from '@/lib/i18n';
 import type { AdminSquads, AdminSquadTeam, Tournament, TournamentFixture, TournamentHeader } from '@/lib/match/tournament-api';
 
 loadWithFile(Modal);
@@ -137,11 +138,33 @@ const pressAsync = (id: string) =>
 describe('Tournaments list', () => {
   it('lists each with its stage, "Coming soon" and teams in; a row opens it; Create', async () => {
     await render(<AdminTournamentsScreen />);
-    expect(screen.getByText('Coming soon · Coming soon · 0 of 16 teams')).toBeTruthy();
+    // No dates: the status once, never "Coming soon · Coming soon" (WORDS-GREEK-GAMES).
+    expect(screen.getByText('Coming soon · 0 of 16 teams')).toBeTruthy();
     await press('admin-tournament-T1');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/admin/tournaments/[id]', params: { id: 'T1' } });
     await press('admin-tournaments-create');
     expect(router.push).toHaveBeenCalledWith('/admin/tournaments/new');
+  });
+
+  it('with dates: the status, the dates and the teams', async () => {
+    mockState.list = {
+      status: 'ready',
+      tournaments: [header({ status: 'registration', signUp: 'open', startDate: '2026-12-06', endDate: '2026-12-14', teamsCount: 3 })],
+    };
+    await render(<AdminTournamentsScreen />);
+    expect(screen.getByTestId('admin-tournament-T1')).toHaveTextContent(/ · 6–14 Dec · 3 of 16 teams/);
+  });
+
+  it('in Greek, a coming-soon tournament without dates shows «Έρχεται σύντομα» once', async () => {
+    await i18n.changeLanguage('el');
+    try {
+      await render(<AdminTournamentsScreen />);
+      const row = screen.getByTestId('admin-tournament-T1');
+      expect(row).toHaveTextContent(/Έρχεται σύντομα/);
+      expect(row).not.toHaveTextContent(/Έρχεται σύντομα · Έρχεται σύντομα/);
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 
   it('loading, error with Try again, and empty with Create', async () => {

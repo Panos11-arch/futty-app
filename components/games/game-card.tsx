@@ -15,7 +15,7 @@ import { LineIconButton } from '@/components/ui/line-icon-button';
 import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
-import { gameButton, type GameSummary } from '@/lib/games';
+import { gameButton, gameSubtitle, gameTitle, type GameSummary } from '@/lib/games';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
@@ -45,7 +45,10 @@ export function GameCard({
   const lines = scale > 1 ? undefined : 1;
   const button = gameButton(game.status, game.held === true, adsLive);
   const held = adsLive && game.held === true && game.status === 'lost';
-  const mark = MARKS[game.id] ?? game.title.charAt(0);
+  // The server's games table is English only: the words files name the games we know (WORDS-GREEK-GAMES).
+  const title = gameTitle(game);
+  const subtitle = gameSubtitle(game);
+  const mark = MARKS[game.id] ?? title.charAt(0);
   const state = button.done ? t('games.buttons.done') : button.label;
   const lives = button.done ? null : <LivesDots livesLeft={game.livesLeft} livesPerDay={livesPerDay} testID={`games-lives-${game.id}`} />;
   const action = button.done ? (
@@ -62,7 +65,7 @@ export function GameCard({
       icon="play"
       variant="green"
       onPress={onOpen}
-      accessibilityLabel={`${button.label} ${game.title}`}
+      accessibilityLabel={`${button.label} ${title}`}
       testID={`games-play-${game.id}`}
     />
   );
@@ -70,7 +73,7 @@ export function GameCard({
     <Card
       testID={`games-card-${game.id}`}
       onPress={onOpen}
-      accessibilityLabel={`${game.title}, ${game.subtitle}, ${state}`}
+      accessibilityLabel={`${title}, ${subtitle}, ${state}`}
     >
       <View style={styles.row} testID={large ? `games-top-${game.id}` : undefined}>
         <View style={styles.tile}>
@@ -80,10 +83,10 @@ export function GameCard({
         </View>
         <View style={styles.middle}>
           <Text variant="headline" numberOfLines={lines}>
-            {game.title}
+            {title}
           </Text>
           <Text variant="callout" tone="inkMuted" numberOfLines={lines}>
-            {game.subtitle}
+            {subtitle}
           </Text>
           {large ? null : lives}
         </View>

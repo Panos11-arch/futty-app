@@ -14,3 +14,21 @@ export function gameFormatLabel(format: string | number): string {
   const size = /^(\d+)(?:-a-side)?$/.exec(sent)?.[1];
   return size && SIZES.has(size) ? t(`ui.formats.${size}`) : sent;
 }
+
+/** The players per side (5 for '5-a-side', '5', 5, «5×5» or «5x5»), or null
+ *  for a format without one. */
+export function formatSize(format: string | number): number | null {
+  const size = /^(\d+)(?:-a-side|\s*[x×]\s*\d+)?$/i.exec(String(format).trim())?.[1];
+  return size ? Number(size) : null;
+}
+
+/** A sort by player count (5×5, 6×6, 7×7, 9×9, 11×11), never as text: a
+ *  format without a size goes last, in text order (WORDS-GREEK-GAMES). */
+export function byFormatSize(a: string | number, b: string | number): number {
+  const sa = formatSize(a);
+  const sb = formatSize(b);
+  if (sa !== null && sb !== null && sa !== sb) return sa - sb;
+  if (sa === null && sb !== null) return 1;
+  if (sa !== null && sb === null) return -1;
+  return String(a).localeCompare(String(b));
+}

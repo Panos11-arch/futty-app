@@ -8,7 +8,7 @@
 // tests/home/home-screen.test.tsx and each part's own test.
 import '../navigation/mocks';
 
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import HomeScreen from '@/app/(tabs)/index';
@@ -160,8 +160,8 @@ const owedPayment: OwedPayment = {
   amount_cents: 680,
 };
 
-// Names, venues and formats are data, not words.
-const DATA = ['Nuevo Campo', 'English School', 'Nicosia', '5-a-side', 'Limassol League', 'Bibs', 'Non-bibs', 'Futty Games', 'Futty', 'Premium'];
+// Names and venues are data, not words. Formats are words: «5x5» (WORDS-GREEK-GAMES).
+const DATA = ['Nuevo Campo', 'English School', 'Nicosia', 'Limassol League', 'Bibs', 'Non-bibs', 'Futty Games', 'Futty', 'Premium'];
 
 /** Home's own words (N4b-2) on screen, whole: no "…", no line limit. */
 function expectHomeWordsWhole(words: string[]) {
@@ -188,6 +188,7 @@ beforeEach(async () => {
   mockFeedbackDue = [];
   mockRecent = { status: 'ready', results: [] };
   mockOwed = nothingOwed;
+  mockGamesHub = { status: 'ready', today: { games: [], streak: 0, livesPerDay: 3 }, yesterday: [] };
   jest.mocked(router.push).mockClear();
   await act(() => i18n.changeLanguage('el'));
 });
@@ -243,6 +244,9 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     ]);
     // A fact pill (components/booking/booking-pills, Dimitris's) keeps its own one line.
     expect(screen.getByText('16 ομάδες')).toBeTruthy();
+    // The featured tournament's format is a word: «5x5», never "5-a-side" (WORDS-GREEK-GAMES).
+    expect(within(screen.getByTestId('home-featured-event')).getByText('5x5')).toBeTruthy();
+    expect(screen.queryByText('5-a-side')).toBeNull();
     expect(screen.getAllByText('Δες όλα').length).toBe(2); // Upcoming (4 booked, 3 shown) and Games needing players
     // Other areas' words on Home, translated in their own steps: the booking
     // card (P5, N4b-4), the owed sentence (lib/use-owed, N4b-4), the
@@ -254,6 +258,40 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     expect(shown.filter((s) => OURS_ENGLISH.some((w) => s.includes(w)))).toEqual([]);
     // The owed sentence is lib/use-owed's (N4b-4), unchanged here.
     expect(screen.getByText(owedBannerMessage(mockOwed) as string)).toBeTruthy();
+    await view.unmount();
+  });
+
+  it('Futty Games: the server’s English game names and lines show in Greek (WORDS-GREEK-GAMES)', async () => {
+    const summary = (id: string, title: string, subtitle: string) => ({ id, title, subtitle, available: true, status: 'play', livesLeft: 3 });
+    mockGamesHub = {
+      status: 'ready',
+      today: {
+        games: [
+          summary('guess_player', 'Guess the player', 'Six clues, one footballer'),
+          summary('career_path', 'Career path', 'Clubs in order'),
+          summary('grid', 'Grid', 'Club × nation 3×3'),
+          summary('quiz', 'Quiz', 'Ten questions, four options'),
+        ],
+        streak: 0,
+        livesPerDay: 3,
+      },
+      yesterday: [],
+    };
+    const view = await show(<HomeScreen />, scheme, slider, phoneScale);
+    for (const word of [
+      'Μάντεψε το όνομα',
+      'Έξι στοιχεία, ένα όνομα',
+      'Καριέρα',
+      'Οι ομάδες με τη σειρά',
+      'Πλέγμα',
+      'Ομάδα × χώρα 3×3',
+      'Κουίζ',
+      'Δέκα ερωτήσεις, τέσσερις επιλογές',
+    ]) {
+      expect({ word, shown: screen.queryAllByText(word).length > 0 }).toEqual({ word, shown: true });
+    }
+    const english = /Guess the player|Six clues|Career path|Clubs in order|Club × nation|Ten questions|^Grid$|^Quiz$/;
+    expect(shownStrings().filter((w) => english.test(w))).toEqual([]);
     await view.unmount();
   });
 
