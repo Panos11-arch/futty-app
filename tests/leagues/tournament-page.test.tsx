@@ -139,6 +139,8 @@ jest.mock('react-native-safe-area-context', () => {
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
 });
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+// Awards (Panos, 11 December): the tab asks who is signed in.
+jest.mock('@/lib/auth', () => ({ ...jest.requireActual('@/lib/auth'), useAuth: () => ({ user: { id: 'me' } }) }));
 // Premium to play: the registration sheet asks whether I have Premium (a Premium captain here).
 jest.mock('@/lib/use-profile', () => ({
   useProfile: () => ({ status: 'ready', profile: { is_premium: true }, reload: jest.fn() }),
@@ -331,6 +333,67 @@ describe('Tournament page: header', () => {
     await openPage();
     await fireEvent.press(screen.getByTestId('competition-pin'));
     expect(mockToggleTournament).toHaveBeenCalledWith('T1');
+  });
+
+  it('finished (Panos, 11 December): the trophy, «Tournament · Finished», teams, format and winners pills, and Awards after Standings', async () => {
+    mockState.tournament = {
+      status: 'ready',
+      tournament: tournament({
+        status: 'finished',
+        championTeamId: 'k1',
+        teamsCount: 16,
+        teams: [{ teamId: 'k1', teamName: 'Kato United', kitColour: 'kitGreen', group: 'A' }] as Tournament['teams'],
+      }),
+    };
+    await openPage();
+    expect(screen.getByTestId('competition-trophy', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByText('NC', { includeHiddenElements: true })).toBeNull();
+    expect(screen.getByTestId('competition-status')).toHaveTextContent('Tournament · Finished');
+    expect(screen.getAllByTestId(/^competition-facts-\d$/).map((p) => p.props.accessibilityLabel)).toEqual([
+      '16 teams',
+      '5-a-side',
+      'Winners: Kato United',
+    ]);
+    expect(screen.getAllByRole('tab').map((t) => t.props.accessibilityLabel)).toEqual([
+      'Overview',
+      'Matches',
+      'Standings',
+      'Awards',
+      'Player stats, Premium',
+      'Knockout',
+      'Stats',
+      'Power rankings',
+    ]);
+    await tab('awards');
+    expect(screen.getByTestId('tournament-awards')).toBeTruthy();
+    expect(mockAwardsArgs).toContainEqual(['T1', null]);
+  });
+
+  it('the Golden Boot opens the scorers for this tournament', async () => {
+    mockState.tournament = { status: 'ready', tournament: tournament({ status: 'finished' }) };
+    g.mockSearchParams = { id: 'T1', tab: 'awards' };
+    await openPage();
+    await fireEvent.press(screen.getByTestId('awards-golden-boot'));
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/scorers/[id]', params: { id: 'T1' } });
+  });
+
+  it('a finished EFEK tournament (no longer the running one) gets the same Awards tab', async () => {
+    mockState.tournament = { status: 'ready', tournament: tournament({ status: 'finished', efek: true } as Partial<Tournament>) };
+    mockEfek = { status: 'ready', data: null };
+    g.mockSearchParams = { id: 'T1', tab: 'awards' };
+    await openPage();
+    expect(screen.queryByTestId('efek-tournament-page')).toBeNull();
+    expect(screen.getByTestId('tournament-awards')).toBeTruthy();
+  });
+
+  it('not finished: no Awards tab, and ?tab=awards opens the Overview', async () => {
+    mockState.tournament = { status: 'ready', tournament: tournament({ status: 'knockout' }) };
+    g.mockSearchParams = { id: 'T1', tab: 'awards' };
+    await openPage();
+    expect(screen.queryByTestId('competition-tab-awards')).toBeNull();
+    expect(screen.queryByTestId('tournament-awards')).toBeNull();
+    expect(screen.queryByTestId('competition-status')).toBeNull();
+    expect(screen.getByTestId('competition-tab-overview').props.accessibilityState).toEqual({ selected: true });
   });
 
   it('?tab=knockout opens the Knockout tab', async () => {

@@ -238,6 +238,10 @@ export const PILOT_FILES = [
   'lib/match/standings-rules.ts',
   'components/competition/standings-tab.tsx',
   'components/competition/tournament/group-standings.tsx',
+  'components/competition/tournament/awards-tab.tsx',
+  'components/competition/tournament/golden-boot-list.tsx',
+  'app/(tabs)/leagues/tournament/scorers/[id].tsx',
+  'lib/match/awards.ts',
 ];
 
 /** A key built from a list, like `whatsapp.${channel}`: not a word. */

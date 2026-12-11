@@ -107,6 +107,41 @@ describe('reads', () => {
     ]);
   });
 
+  it('awards: passes the Premium-only lists and the Golden Boot through (Panos, 11 December)', async () => {
+    const look = { avatarStyle: null, avatarKitColour: null, avatarNumber: null, avatarIllustration: null };
+    const scorer = { ...look, profileId: 'p2', name: 'Bo', teamId: 't', teamName: 'Tigers', goals: 4, matches: 2, assists: 2 };
+    const data: CompetitionAwards = {
+      premiumOnly: true,
+      finished: true,
+      finishedAt: '2026-12-10T20:00:00+00:00',
+      matchdays: [1],
+      player: null,
+      playerList: [
+        { ...look, profileId: 'p1', name: 'Ana', rank: 1, teamId: 't', teamName: 'Tigers', rating: 9, matches: 3, eligible: false },
+      ],
+      playerWouldHaveWon: ['p1'],
+      team: null,
+      teamSkipped: [],
+      goldenBoot: {
+        winners: [scorer],
+        list: [
+          { ...scorer, profileId: 'p1', name: 'Ana', goals: 6, matches: 3, assists: 0, rank: 1, eligible: false },
+          { ...scorer, rank: 2, eligible: true },
+        ],
+        wouldHaveWon: ['p1'],
+      },
+    };
+    mockAnswer = { data, error: null };
+    const { awards } = await getCompetitionAwards('T1');
+    expect(awards?.goldenBoot?.winners.map((w) => w.profileId)).toEqual(['p2']);
+    expect(awards?.goldenBoot?.list.map((r) => [r.profileId, r.rank, r.eligible])).toEqual([
+      ['p1', 1, false],
+      ['p2', 2, true],
+    ]);
+    expect(awards?.playerWouldHaveWon).toEqual(['p1']);
+    expect(awards?.finished).toBe(true);
+  });
+
   it('knows the Premium refusal', () => {
     expect(isPremiumRequired({ message: 'premium_required' })).toBe(true);
     expect(isPremiumRequired({ message: 'not_authenticated' })).toBe(false);

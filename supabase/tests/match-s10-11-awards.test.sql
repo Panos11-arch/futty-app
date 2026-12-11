@@ -1,7 +1,8 @@
 -- S10: Player and Team of the season (or of a matchday) and the Stats tab
--- (match-record.md decisions 1k item 4 and 1n). Eligibility follows
--- app_rules.competition_awards_premium_only (waiting on Panos): both
--- settings are tested.
+-- (match-record.md decisions 1k item 4 and 1n). Eligibility: Premium only
+-- (app_rules.competition_awards_premium_only, Panos, 11 December), checked
+-- when the season ends, or as of now while it runs, with the 7-day grace.
+-- match-awards-premium tests the rest.
 begin;
 
 do $$
@@ -51,9 +52,11 @@ begin
     perform tests.s10_play(v_match, h[4], 8.0);
   end loop;
 
-  -- Everyone eligible (the default).
+  -- A running season: Premium as of now. h4's ended today, inside the 7-day
+  -- grace, so he still counts here.
   v_a := tests.s10_json(viewer, format('select public.get_competition_awards(%L)', v_season));
-  assert not (v_a ->> 'premiumOnly')::boolean, 'everyone is eligible by default';
+  assert (v_a ->> 'premiumOnly')::boolean, 'Premium only is on (Panos, 11 December)';
+  assert not (v_a ->> 'finished')::boolean, 'the season is running';
   assert v_a -> 'matchdays' = '[1, 2, 3]'::jsonb, 'three matchdays, got ' || (v_a -> 'matchdays')::text;
   -- h1 has the best rating but only 2 matches; h2 and h4 tie on 8.0 over 3:
   -- the earlier sign-up wins.
@@ -74,15 +77,31 @@ begin
   assert not exists (select 1 from jsonb_array_elements(v_a -> 'team' -> 'players') x where x ->> 'profileId' = h[1]::text),
     'h1 didn''t play matchday 3';
 
-  -- Premium only.
-  update public.app_rules set competition_awards_premium_only = true;
+  -- Premium only, once the season has ended: h4's Premium ended 8 days
+  -- before, past the 7-day grace.
+  update public.leagues set ended_at = now(), stage = 'finished' where id = v_season;
+  update public.profiles set premium_ended_at = now() - interval '8 days' where id = h[4];
   v_a := tests.s10_json(viewer, format('select public.get_competition_awards(%L)', v_season));
-  assert (v_a ->> 'premiumOnly')::boolean, 'Premium only';
-  assert v_a -> 'player' ->> 'profileId' = h[2]::text, 'the non-Premium player is skipped';
+  assert (v_a ->> 'finished')::boolean and v_a -> 'goldenBoot' = 'null'::jsonb, 'ended; no Golden Boot for a season';
+  assert v_a -> 'player' ->> 'profileId' = h[2]::text, 'Player of the season: the non-Premium player is skipped';
+  assert v_a -> 'playerWouldHaveWon' = jsonb_build_array(h[4]), 'h4 would have won';
+  assert exists (select 1 from jsonb_array_elements(v_a -> 'playerList') x
+                 where x ->> 'profileId' = h[4]::text and not (x ->> 'eligible')::boolean), 'h4 listed, greyed';
+  assert exists (select 1 from jsonb_array_elements(v_a -> 'teamSkipped') x where x ->> 'profileId' = h[4]::text),
+    'h4 in teamSkipped';
   assert not exists (select 1 from jsonb_array_elements(v_a -> 'team' -> 'players') x where x ->> 'profileId' = h[4]::text),
     'and left out of the team';
   assert jsonb_array_length(v_a -> 'team' -> 'players') = 5, 'the next best fills his place';
+  -- Ended 3 days before: within the grace.
+  update public.profiles set premium_ended_at = now() - interval '3 days' where id = h[4];
+  v_a := tests.s10_json(viewer, format('select public.get_competition_awards(%L)', v_season));
+  assert v_a -> 'player' ->> 'profileId' = h[4]::text, 'within the grace, h4 wins';
+  -- The rule off: everyone.
+  update public.profiles set premium_ended_at = now() - interval '8 days' where id = h[4];
   update public.app_rules set competition_awards_premium_only = false;
+  v_a := tests.s10_json(viewer, format('select public.get_competition_awards(%L)', v_season));
+  assert v_a -> 'player' ->> 'profileId' = h[4]::text, 'rule off: everyone';
+  update public.app_rules set competition_awards_premium_only = true;
 
   -- Stats: Players, Teams and Performances.
   v_rows := tests.s10_json(viewer, format('select public.get_competition_stats(%L, %L)', v_season, 'players'));

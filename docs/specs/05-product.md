@@ -51,6 +51,7 @@ Attendance is worth doing well: it proves who played for stats, and it gives ven
 | Lineups on a pitch | See where you're playing before kickoff | Captain sets the formation and positions | See section 5 |
 | Shareable cards | "I scored 3", MOTM, season recap | Result card, team of the week | See section 6 |
 | Team of the week | Selected players get a notification and a card | Shown per venue and per league | See section 7 |
+| Competition awards | Golden Boot, Player of the tournament, Team of the tournament, Player of the season, Team of the season: Premium players only, checked when the competition finishes (Panos, 11 December) | Everyone sees the full lists; skipped players are greyed | See match-record.md 1n item 5 and 1o item 10 |
 | Season stats | Appearances, W/D/L, win %, goals, assists, MOTMs, average rating, level trend | Same plus goals for and against, clean sheets, longest winning run | See section 8 |
 
 ## 4\. Skill level

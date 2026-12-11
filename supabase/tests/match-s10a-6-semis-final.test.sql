@@ -55,11 +55,16 @@ begin
          = (v_teams[6], v_teams[5]), 'final = winner SF1 v winner SF2: B2 v B1';
   v_error := tests.s10a_result(v_admin, tests.s10a_slot(v_t, 'F'), 1, 1, 5, 6);
   assert v_error is null, 'final, got ' || coalesce(v_error, '');
+  -- The final's result alone doesn't finish it: the admin closes it.
+  assert (select status <> 'finished' and finished_at is null from public.tournaments where id = v_t),
+    'still open after the final, no finished_at';
 
   v_error := tests.error_as(v_admin, format('select public.admin_close_tournament(%L)', v_t));
   assert v_error is null, 'closed, got ' || coalesce(v_error, '');
   assert (select (status, champion_team_id) from public.tournaments where id = v_t) = ('finished'::text, v_teams[5]),
     'finished, B1 champion on penalties';
+  -- Awards (Panos, 11 December): finishing records when, for the Premium check.
+  assert (select finished_at from public.tournaments where id = v_t) = now(), 'closing sets finished_at';
 end $$;
 
 rollback;
