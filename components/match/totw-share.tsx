@@ -4,13 +4,14 @@
 // "I made Team of the Week". The team_of_the_week notification opens this
 // team, so that is where the picked player finds his card. Every name is as
 // the server sent it (A5: first name only for under-18s). Shared as a
-// 1080 x 1920 PNG through the phone's share sheet, over ours (components/match/use-card-share.ts).
-import { useMemo, useRef, useState } from 'react';
+// 1080 x 1920 PNG through the phone's share sheet, over ours (components/match/use-card-share.ts),
+// captured from a hidden full-size copy of the card, never the preview
+// (share cards, Panos, 11 December).
+import { useMemo, useRef, useState, type RefObject } from 'react';
 import { View } from 'react-native';
-import type Svg from 'react-native-svg';
 
 import { PREVIEW, shareSheetStyles as styles } from '@/components/match/match-share';
-import { TotwPlayerCard, TotwTeamCard } from '@/components/match/share-card';
+import { FullSizeCopies, fullSizeWidth, TotwPlayerCard, TotwTeamCard } from '@/components/match/share-card';
 import { useCardShare } from '@/components/match/use-card-share';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
@@ -55,7 +56,7 @@ export function TotwShare({ team, players }: TotwShareProps) {
   const playerCard = useMemo(() => totwPlayerCardData(team, players, viewerId), [team, players, viewerId]);
   const [open, setOpen] = useState(false);
   const instagram = useVenueInstagram(teamCard?.venueId, open);
-  const refs = { player: useRef<Svg>(null), team: useRef<Svg>(null) };
+  const refs = { player: useRef<View>(null), team: useRef<View>(null) };
   const cards = useCardShare<CardKind>(() => setOpen(false));
 
   if (!teamCard) return null;
@@ -70,19 +71,28 @@ export function TotwShare({ team, players }: TotwShareProps) {
 
   const kinds: CardKind[] = playerCard ? ['player', 'team'] : ['team'];
 
+  /** A card at `width`; the full-size copy also takes the ref the PNG is captured from. */
+  const card = (kind: CardKind, width: number, ref?: RefObject<View | null>) =>
+    kind === 'player' && playerCard ? (
+      <TotwPlayerCard data={playerCard} width={width} instagram={instagram} ref={ref} />
+    ) : (
+      <TotwTeamCard data={teamCard} width={width} instagram={instagram} ref={ref} />
+    );
+
   return (
     <>
       <Button label={t('ui.icons.share')} variant="secondary" onPress={() => setOpen(true)} testID="totw-share" />
       <Sheet visible={open} onClose={close} title={t('games.totw.shareCard')}>
-        <View style={styles.cards}>
+        <FullSizeCopies>
+          {kinds.map((kind) => (
+            <View key={kind}>{card(kind, fullSizeWidth(), refs[kind])}</View>
+          ))}
+        </FullSizeCopies>
+        <View style={styles.cards} testID="share-card-previews">
           {kinds.map((kind) => (
             <View key={kind} style={styles.card} accessible={false}>
               <View accessible accessibilityRole="image" accessibilityLabel={CARDS[kind].title}>
-                {kind === 'player' && playerCard ? (
-                  <TotwPlayerCard data={playerCard} width={PREVIEW} instagram={instagram} ref={refs.player} />
-                ) : (
-                  <TotwTeamCard data={teamCard} width={PREVIEW} instagram={instagram} ref={refs.team} />
-                )}
+                {card(kind, PREVIEW)}
               </View>
               <Button
                 label={CARDS[kind].button}

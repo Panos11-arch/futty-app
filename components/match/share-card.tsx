@@ -1,9 +1,11 @@
 // A6 and A6b share cards (docs/specs/05-product.md section 6): result, man
-// of the match, hat-trick and Team of the Week, each a react-native-svg
-// <Svg> at Instagram story proportions. The canvas is 360 x 640, a third of
-// 1080 x 1920, so the type tokens apply at their own sizes; the export
-// (lib/match/share-export.ts) renders it at 1080 x 1920. Every word comes
-// from the server through lib/match/share-card.ts, unchanged.
+// of the match, hat-trick and Team of the Week, at Instagram story
+// proportions. Each is a react-native-svg <Svg> (words and shapes) with the
+// Futty logo and the team avatars laid over it as views, all in one view
+// that the export captures. The canvas is 360 x 640 card units, a third of
+// 1080 x 1920, so the type tokens apply at their own sizes; a card drawn at
+// any width scales as one. Every word comes from the server through
+// lib/match/share-card.ts, unchanged.
 //
 // Instagram (Anghelo, 29 November): nothing is drawn in the top or bottom
 // 250 px (SAFE_TOP, SAFE_BOTTOM), where the story's own controls sit. At the
@@ -11,13 +13,24 @@
 // Futty" QR (https://futty.app, drawn as one <Path> so it is in the PNG),
 // futty.app, and the venue's "@handle" when it has one.
 //
-// The Futty wordmark is in ink, like the sign-in wordmark (spec 15: brand is
-// for buttons and selected states only); green appears only on the night
-// panel of the Team of the Week card.
-import type { ReactNode, Ref } from 'react';
-import Svg, { G, Path, Rect, Text as SvgText } from 'react-native-svg';
+// The look (Futty Night, Panos 11 December), fixed whatever the phone's mode
+// (the PNG is the same for everyone), from darkPalette only: the canvas, the
+// Futty logo (logo-mark.png) left of the "Futty" wordmark in ink, the date
+// and venue in muted, a small pill in the card's feature colour (result and
+// hat-trick: Matches; man of the match: Leagues; Team of the Week: Team of
+// the Week), then a rounded night panel. On the result card the panel holds
+// both team avatars (components/match/team-badge.tsx) with a thin ring in the
+// kit colour, the score in green between them, each name under its avatar and
+// the scorers in two columns; under it, a surface strip with the man of the
+// match. The QR is dark on a white square (lightPalette's surface and ink) so
+// phones can scan it. Green is used only on the night panel.
+import { Image } from 'expo-image';
+import { Fragment, type ReactNode, type Ref } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
+import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 
-import { colors, space, type } from '@/constants/futty-theme';
+import { TeamBadge } from '@/components/match/team-badge';
+import { darkPalette, kitColours, lightPalette, radius, space, type } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
 import { formatScore, scoreLine } from '@/lib/match/score-format';
@@ -25,37 +38,66 @@ import {
   bookQr,
   type HatTrickCardData,
   type ShareCardData,
+  type ShareCardTeam,
   type TotwPlayerCardData,
   type TotwTeamCardData,
 } from '@/lib/match/share-card';
+import { storyPoints } from '@/lib/match/share-export';
+import { teamKit } from '@/lib/team-kit';
+
+/** The card's colours: Futty Night, whatever the phone's mode. */
+const C = darkPalette;
+
+const LOGO_MARK = require('@/assets/images/logo-mark.png');
 
 /** The canvas, in card units: a third of the 1080 x 1920 PNG. */
 export const CARD = { width: 360, height: 640 } as const;
 /** Instagram's overlays: 250 px at the top and the bottom of the 1920 px story. */
 export const SAFE_TOP = 250 / 3;
 export const SAFE_BOTTOM = CARD.height - 250 / 3;
-/** The QR's side: 216 px in the PNG. */
+/** The QR's white square: 216 px in the PNG. */
 export const QR_SIZE = 72;
+/** The white margin around the code, so a phone finds its edges. */
+const QR_QUIET = space.xs;
+/** The code itself, inside the square. */
+export const QR_CODE_SIZE = QR_SIZE - QR_QUIET * 2;
 /** The footer band (QR, Book on Futty, futty.app, @handle); content stays above it. */
 export const BAND_TOP = SAFE_BOTTOM - QR_SIZE;
 
 const MID = CARD.width / 2;
 const EDGE = space.xl;
 const WIDTH = CARD.width - EDGE * 2;
-/** The score is drawn at twice the display size. */
+/** The score is drawn at twice the display size, smaller when it must fit. */
 const SCORE = { ...type.display, fontSize: type.display.fontSize * 2, lineHeight: type.display.lineHeight * 2 };
 
-const WORDMARK_Y = SAFE_TOP + type.display.lineHeight;
+/** The Futty logo beside the wordmark. */
+const LOGO = space.xxl;
+const WORDMARK = type.display;
+/** About how wide "Futty" is in the wordmark font. */
+const WORDMARK_WIDTH = WORDMARK.fontSize * 0.5 * 'Futty'.length;
+const BRAND_LEFT = MID - (LOGO + space.sm + WORDMARK_WIDTH) / 2;
+const WORDMARK_Y = SAFE_TOP + WORDMARK.lineHeight;
+/** The logo's top: centred on the wordmark's letters. */
+const LOGO_TOP = WORDMARK_Y - WORDMARK.fontSize * 0.35 - LOGO / 2;
 const WHEN_Y = WORDMARK_Y + type.callout.lineHeight + space.sm;
+
+const PILL_TOP = WHEN_Y + space.md;
+const PILL_HEIGHT = type.caption.lineHeight + space.sm;
 /** Where a card's own content starts and must end. */
-export const CONTENT_TOP = WHEN_Y + space.xl;
+export const CONTENT_TOP = PILL_TOP + PILL_HEIGHT + space.lg;
 export const CONTENT_BOTTOM = BAND_TOP - space.lg;
+
+/** The surface strip under a card's night panel. */
+const STRIP_HEIGHT = space.md * 2 + type.caption.lineHeight + type.headline.lineHeight;
+const STRIP_TOP = CONTENT_BOTTOM - STRIP_HEIGHT;
+/** A night panel's foot when a strip sits under it. */
+const PANEL_ABOVE_STRIP = STRIP_TOP - space.md;
 
 type Font = { fontSize: number; lineHeight: number; fontFamily: string };
 
-/** Shrinks a font so a line of `text` fits `width` (an average glyph is about 0.6 em). */
-function fit(font: Font, text: string, width = WIDTH): Font {
-  const size = Math.min(font.fontSize, width / Math.max(1, text.length * 0.6));
+/** Shrinks a font so a line of `text` fits `width` (an average glyph is about `em` of the size). */
+function fit(font: Font, text: string, width = WIDTH, em = 0.6): Font {
+  const size = Math.min(font.fontSize, width / Math.max(1, text.length * em));
   return { ...font, fontSize: size };
 }
 
@@ -70,7 +112,7 @@ type LineProps = {
 };
 
 /** One line of text; y is its baseline. */
-function Line({ y, font, fill = colors.ink, x = MID, anchor = 'middle', testID, children }: LineProps) {
+function Line({ y, font, fill = C.ink, x = MID, anchor = 'middle', testID, children }: LineProps) {
   return (
     <SvgText
       testID={testID}
@@ -85,17 +127,77 @@ function Line({ y, font, fill = colors.ink, x = MID, anchor = 'middle', testID, 
   );
 }
 
+/** A five-pointed star centred on (cx, cy), `r` to its points: an SVG path, its commands as separate codes. */
+function starPath(cx: number, cy: number, r: number): string {
+  const inner = r * 0.42;
+  const points = Array.from({ length: 10 }, (_, i) => {
+    const angle = (Math.PI / 5) * i - Math.PI / 2;
+    const d = i % 2 === 0 ? r : inner;
+    return `${(cx + d * Math.cos(angle)).toFixed(2)} ${(cy + d * Math.sin(angle)).toFixed(2)}`;
+  });
+  return [...points.flatMap((point, i) => [i === 0 ? 'M' : 'L', point]), 'Z'].join(' ');
+}
+
+/** The man-of-the-match star: Leagues on its Soft disc. */
+function Star({ cx, cy, r }: { cx: number; cy: number; r: number }) {
+  return (
+    <>
+      <Circle testID="card-motm-star-disc" cx={cx} cy={cy} r={r} fill={C.featureLeaguesSoft} />
+      <Path testID="card-motm-star" d={starPath(cx, cy, r * 0.55)} fill={C.featureLeagues} />
+    </>
+  );
+}
+
+/** Each feature's colour, Soft and Line (the card's pill). */
+const FEATURES = {
+  matches: { ink: C.featureMatches, soft: C.featureMatchesSoft, line: C.featureMatchesLine },
+  leagues: { ink: C.featureLeagues, soft: C.featureLeaguesSoft, line: C.featureLeaguesLine },
+  teamOfWeek: { ink: C.featureTeamOfWeek, soft: C.featureTeamOfWeekSoft, line: C.featureTeamOfWeekLine },
+} as const;
+
+type Feature = keyof typeof FEATURES;
+
+/** The small pill under the "when" line, in the card's feature colour. */
+function Pill({ label, feature }: { label: string; feature: Feature }) {
+  const colours = FEATURES[feature];
+  const font = fit(type.caption, label, WIDTH - space.md * 2);
+  const width = Math.min(WIDTH, label.length * font.fontSize * 0.6 + space.md * 2);
+  return (
+    <>
+      <Rect
+        testID="card-pill"
+        x={MID - width / 2}
+        y={PILL_TOP}
+        width={width}
+        height={PILL_HEIGHT}
+        rx={PILL_HEIGHT / 2}
+        fill={colours.soft}
+        stroke={colours.line}
+        strokeWidth={1}
+      />
+      <Line y={PILL_TOP + PILL_HEIGHT / 2 + font.fontSize * 0.35} font={font} fill={colours.ink} testID="card-pill-label">
+        {label}
+      </Line>
+    </>
+  );
+}
+
+/** A rounded night panel. */
+function Panel({ top, bottom }: { top: number; bottom: number }) {
+  return <Rect testID="card-panel" x={EDGE} y={top} width={WIDTH} height={bottom - top} rx={radius.card} fill={C.night} />;
+}
+
 /** The band at the foot of the safe area: Book on Futty, futty.app, @handle, and the QR. */
 function BookOnFutty({ instagram }: { instagram: string | null }) {
   const { t } = useTranslation();
-  const qr = bookQr(QR_SIZE);
+  const qr = bookQr(QR_CODE_SIZE);
   const first = BAND_TOP + type.headline.lineHeight;
   return (
     <>
       <Line y={first} x={EDGE} anchor="start" font={type.headline} testID="card-book">
         {t('match.share.bookOnFutty')}
       </Line>
-      <Line y={first + type.caption.lineHeight} x={EDGE} anchor="start" font={type.caption} fill={colors.inkMuted} testID="card-site">
+      <Line y={first + type.caption.lineHeight} x={EDGE} anchor="start" font={type.caption} fill={C.muted} testID="card-site">
         futty.app
       </Line>
       {instagram ? (
@@ -104,14 +206,16 @@ function BookOnFutty({ instagram }: { instagram: string | null }) {
           x={EDGE}
           anchor="start"
           font={fit(type.caption, `@${instagram}`, WIDTH - QR_SIZE - space.lg)}
-          fill={colors.inkMuted}
+          fill={C.muted}
           testID="card-instagram">
           {`@${instagram}`}
         </Line>
       ) : null}
       <G testID="share-card-qr" x={CARD.width - EDGE - QR_SIZE} y={BAND_TOP}>
-        <Rect width={QR_SIZE} height={QR_SIZE} fill={colors.surface} />
-        <Path testID="share-card-qr-path" d={qr.path} stroke={colors.ink} strokeWidth={qr.cellSize} strokeLinecap="butt" />
+        <Rect testID="share-card-qr-square" width={QR_SIZE} height={QR_SIZE} rx={space.xs} fill={lightPalette.surface} />
+        <G x={QR_QUIET} y={QR_QUIET}>
+          <Path testID="share-card-qr-path" d={qr.path} stroke={lightPalette.ink} strokeWidth={qr.cellSize} strokeLinecap="butt" />
+        </G>
       </G>
     </>
   );
@@ -123,196 +227,303 @@ export type CardProps<T> = {
   width: number;
   /** The venue's Instagram handle, without the @. */
   instagram?: string | null;
-  ref?: Ref<Svg>;
+  /** The view the PNG is captured from (the hidden full-size copy's). */
+  ref?: Ref<View>;
 };
 
 /** The result and man-of-the-match cards' props (A6). */
 export type ShareCardProps = CardProps<ShareCardData>;
 
-/** The white card: the wordmark and a "when" line at the top, the Book on Futty band at the foot. */
+/** A view laid over the card, placed in card units; render gets the card's scale and the view's place on screen. */
+type Overlay = { key: string; left: number; top: number; size: number; render: (scale: number, place: ViewStyle) => ReactNode };
+
+/** The card: canvas, logo and wordmark, "when" line and pill at the top, the Book on Futty band at the foot. */
 function Canvas({
   width,
   when,
+  pill,
   instagram = null,
+  overlays = [],
   ref,
   testID,
   children,
 }: {
   width: number;
   when: string;
+  pill: { label: string; feature: Feature };
   instagram?: string | null;
-  ref?: Ref<Svg>;
+  overlays?: Overlay[];
+  ref?: Ref<View>;
   testID: string;
   children: ReactNode;
 }) {
+  const scale = width / CARD.width;
+  const height = CARD.height * scale;
+  const at = (left: number, top: number, size: number) => ({
+    position: 'absolute' as const,
+    left: left * scale,
+    top: top * scale,
+    width: size * scale,
+    height: size * scale,
+  });
   return (
-    <Svg
-      ref={ref}
-      testID={testID}
-      width={width}
-      height={(width * CARD.height) / CARD.width}
-      viewBox={`0 0 ${CARD.width} ${CARD.height}`}>
-      <Rect x={0} y={0} width={CARD.width} height={CARD.height} fill={colors.surface} />
-      <Line y={WORDMARK_Y} font={type.display} testID="card-wordmark">
-        Futty
-      </Line>
-      <Line y={WHEN_Y} font={fit(type.callout, when)} fill={colors.inkMuted} testID="card-when">
-        {when}
-      </Line>
-      {children}
-      <BookOnFutty instagram={instagram} />
-    </Svg>
+    <View ref={ref} testID={testID} collapsable={false} style={{ width, height }}>
+      <Svg testID="card-svg" width={width} height={height} viewBox={`0 0 ${CARD.width} ${CARD.height}`}>
+        <Rect testID="card-background" x={0} y={0} width={CARD.width} height={CARD.height} fill={C.canvas} />
+        <Line y={WORDMARK_Y} x={BRAND_LEFT + LOGO + space.sm} anchor="start" font={WORDMARK} testID="card-wordmark">
+          Futty
+        </Line>
+        <Line y={WHEN_Y} font={fit(type.callout, when)} fill={C.muted} testID="card-when">
+          {when}
+        </Line>
+        <Pill label={pill.label} feature={pill.feature} />
+        {children}
+        <BookOnFutty instagram={instagram} />
+      </Svg>
+      <Image testID="card-logo" source={LOGO_MARK} contentFit="contain" style={at(BRAND_LEFT, LOGO_TOP, LOGO)} />
+      {overlays.map((o) => (
+        <Fragment key={o.key}>{o.render(scale, at(o.left, o.top, o.size))}</Fragment>
+      ))}
+    </View>
   );
 }
 
 const matchWhen = (d: { date: string; venue: string | null }) => [d.date, d.venue].filter(Boolean).join(' · ');
 
 // The result card's places, top to bottom.
-const LABEL_A = CONTENT_TOP + type.title.lineHeight;
-const SCORE_Y = LABEL_A + SCORE.fontSize + space.md;
-const LABEL_B = SCORE_Y + space.md + type.title.lineHeight;
-const SCORERS_TOP = LABEL_B + space.xl;
-const MOTM_NAME_Y = CONTENT_BOTTOM;
-const MOTM_LABEL_Y = MOTM_NAME_Y - type.headline.lineHeight;
+/** A team avatar, its thin kit ring and the gap between them. */
+const AVATAR = 56;
+const RING = 2;
+const RING_GAP = 2;
+const AVATAR_BOX = AVATAR + (RING + RING_GAP) * 2;
+const AVATAR_TOP = CONTENT_TOP + space.lg;
+const AVATAR_MID_Y = AVATAR_TOP + AVATAR_BOX / 2;
+/** Each side's column: avatar, name and scorers. */
+const COLUMN = { a: EDGE + WIDTH / 4, b: CARD.width - EDGE - WIDTH / 4 } as const;
+const NAME_Y = AVATAR_TOP + AVATAR_BOX + space.sm + type.headline.fontSize;
+const SCORERS_TITLE_Y = NAME_Y + space.md + type.caption.lineHeight;
 
-/** Each side's scorers in a column, in the server's order; lines tighten when there are many. */
+/** A team's avatar (the app's own), with a thin ring in its kit colour; a team with no kit has no ring. */
+function TeamAvatar({ name, team, scale, place, testID }: { name: string; team: ShareCardTeam; scale: number; place: ViewStyle; testID: string }) {
+  const kit = teamKit({ kit_colour: team.kitColour });
+  return (
+    <View
+      testID={testID}
+      style={[styles.ring, place, kit ? { borderWidth: RING * scale, borderColor: kitColours[kit].shirt } : null]}>
+      <TeamBadge name={name} kitColour={team.kitColour} size={AVATAR * scale} />
+    </View>
+  );
+}
+
+/** Each side's scorers in a column under its name, in the server's order; lines tighten when there are many. */
 function Scorers({ data, bottom }: { data: ShareCardData; bottom: number }) {
   const { t } = useTranslation();
   const most = Math.max(data.a.scorers.length, data.b.scorers.length);
   if (most === 0) return null;
-  const step = Math.min(type.callout.lineHeight, (bottom - SCORERS_TOP) / most);
+  const step = Math.min(type.callout.lineHeight, (bottom - SCORERS_TITLE_Y) / most);
   const font = { ...type.callout, fontSize: Math.min(type.callout.fontSize, step) };
-  const column = (names: string[], x: number, anchor: 'start' | 'end', side: string) =>
+  const column = (names: string[], side: 'a' | 'b') =>
     names.map((name, i) => (
       <Line
         key={`${side}${i}`}
-        y={SCORERS_TOP + step * (i + 1)}
-        x={x}
-        anchor={anchor}
-        font={fit(font, name, WIDTH / 2 - space.sm)}
+        y={SCORERS_TITLE_Y + step * (i + 1)}
+        x={COLUMN[side]}
+        font={fit(font, name, WIDTH / 2 - space.lg)}
+        fill={C.onNight}
         testID={`card-scorer-${side}`}>
         {name}
       </Line>
     ));
   return (
     <>
-      <Line y={SCORERS_TOP - space.xs} font={type.caption} fill={colors.inkMuted}>
+      <Line y={SCORERS_TITLE_Y} font={type.caption} fill={C.onNightMuted}>
         {t('match.page.scorers')}
       </Line>
-      {column(data.a.scorers, EDGE, 'start', 'a')}
-      {column(data.b.scorers, CARD.width - EDGE, 'end', 'b')}
+      {column(data.a.scorers, 'a')}
+      {column(data.b.scorers, 'b')}
     </>
   );
 }
 
-/** Result card: score, both sides, scorers, man of the match once decided, venue and date. */
+/** The surface strip under the result card's panel: the star, "Man of the match" and the names. */
+function MotmStrip({ names }: { names: string }) {
+  const { t } = useTranslation();
+  const r = STRIP_HEIGHT / 2 - space.md;
+  const cx = EDGE + space.md + r;
+  const textX = cx + r + space.md;
+  const labelY = STRIP_TOP + space.md + type.caption.fontSize;
+  return (
+    <>
+      <Rect testID="card-motm-strip" x={EDGE} y={STRIP_TOP} width={WIDTH} height={STRIP_HEIGHT} rx={radius.control} fill={C.surface} />
+      <Star cx={cx} cy={STRIP_TOP + STRIP_HEIGHT / 2} r={r} />
+      <Line y={labelY} x={textX} anchor="start" font={type.caption} fill={C.featureLeagues} testID="card-motm-label">
+        {t('match.motm.title')}
+      </Line>
+      <Line
+        y={labelY + type.headline.lineHeight}
+        x={textX}
+        anchor="start"
+        font={fit(type.headline, names, EDGE + WIDTH - space.md - textX)}
+        testID="card-motm">
+        {names}
+      </Line>
+    </>
+  );
+}
+
+/** Result card: both teams' avatars, the score, names and scorers on night; the man of the match once decided. */
 export function ResultCard({ data, width, instagram, ref }: CardProps<ShareCardData>) {
   const { t } = useTranslation();
   const motm = data.motm.join(', ');
+  const panelBottom = motm ? PANEL_ABOVE_STRIP : CONTENT_BOTTOM;
+  const score = formatScore(data.a.score, data.b.score);
+  const scoreFont = fit(SCORE, score, COLUMN.b - COLUMN.a - AVATAR_BOX - space.sm, 0.45);
+  const sides = (['a', 'b'] as const).map((side) => ({ side, ...data[side] }));
+  const overlays: Overlay[] = sides.flatMap(({ side, label, team }) =>
+    team
+      ? [
+          {
+            key: side,
+            left: COLUMN[side] - AVATAR_BOX / 2,
+            top: AVATAR_TOP,
+            size: AVATAR_BOX,
+            render: (scale: number, place: ViewStyle) => (
+              <TeamAvatar name={label} team={team} scale={scale} place={place} testID={`card-avatar-${side}`} />
+            ),
+          },
+        ]
+      : [],
+  );
   return (
-    <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="result-card">
-      <Line y={LABEL_A} font={fit(type.title, data.a.label)} testID="card-side-a">
-        {data.a.label}
+    <Canvas
+      width={width}
+      when={matchWhen(data)}
+      pill={{ label: t('match.fixtures.fullTime'), feature: 'matches' }}
+      instagram={instagram}
+      overlays={overlays}
+      ref={ref}
+      testID="result-card">
+      <Panel top={CONTENT_TOP} bottom={panelBottom} />
+      <Line y={AVATAR_MID_Y + scoreFont.fontSize * 0.35} font={scoreFont} fill={C.green} testID="card-score">
+        {score}
       </Line>
-      <Line y={SCORE_Y} font={SCORE} testID="card-score">
-        {formatScore(data.a.score, data.b.score)}
-      </Line>
-      <Line y={LABEL_B} font={fit(type.title, data.b.label)} testID="card-side-b">
-        {data.b.label}
-      </Line>
-      <Scorers data={data} bottom={motm ? MOTM_LABEL_Y - type.caption.lineHeight : CONTENT_BOTTOM} />
-      {motm ? (
-        <>
-          <Line y={MOTM_LABEL_Y} font={type.caption} fill={colors.inkMuted}>
-            {t('match.motm.title')}
+      {sides.map(({ side, label, team }) =>
+        team ? (
+          <Line key={side} y={NAME_Y} x={COLUMN[side]} font={fit(type.headline, label, WIDTH / 2 - space.lg)} fill={C.onNight} testID={`card-side-${side}`}>
+            {label}
           </Line>
-          <Line y={MOTM_NAME_Y} font={fit(type.headline, motm)} testID="card-motm">
-            {motm}
+        ) : (
+          // A side with no team (a pickup): its name alone, where the avatar would be.
+          <Line
+            key={side}
+            y={AVATAR_MID_Y + type.title.fontSize * 0.35}
+            x={COLUMN[side]}
+            font={fit(type.title, label, WIDTH / 2 - space.lg)}
+            fill={C.onNight}
+            testID={`card-side-${side}`}>
+            {label}
           </Line>
-        </>
-      ) : null}
+        ),
+      )}
+      <Scorers data={data} bottom={panelBottom - space.md} />
+      {motm ? <MotmStrip names={motm} /> : null}
     </Canvas>
   );
 }
 
-/** Man-of-the-match card: the winner or every tied winner, the match, venue and date. */
+/** A surface strip under the panel with one centred line (the match). */
+function Strip({ children, testID }: { children: string; testID: string }) {
+  return (
+    <>
+      <Rect testID="card-strip" x={EDGE} y={STRIP_TOP} width={WIDTH} height={STRIP_HEIGHT} rx={radius.control} fill={C.surface} />
+      <Line y={STRIP_TOP + STRIP_HEIGHT / 2 + type.headline.fontSize * 0.35} font={fit(type.headline, children, WIDTH - space.lg * 2)} testID={testID}>
+        {children}
+      </Line>
+    </>
+  );
+}
+
+/** Man-of-the-match card: the star and the winner or every tied winner on night, the match on a strip. */
 export function MotmCard({ data, width, instagram, ref }: CardProps<ShareCardData>) {
   const { t } = useTranslation();
-  const heading = CONTENT_TOP + space.xxl + type.headline.lineHeight;
-  const matchY = CONTENT_BOTTOM;
-  const room = matchY - type.headline.lineHeight - space.xl - heading;
+  const starR = space.xl;
+  const starY = CONTENT_TOP + space.lg + starR;
+  const namesTop = starY + starR + space.md;
+  const room = PANEL_ABOVE_STRIP - space.lg - namesTop;
   const step = Math.min(type.display.lineHeight, room / Math.max(1, data.motm.length));
   const font = { ...type.display, fontSize: Math.min(type.display.fontSize, step) };
   const match = scoreLine(data.a.label, data.a.score, data.b.score, data.b.label);
   return (
-    <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="motm-card">
-      <Line y={heading} font={type.headline} fill={colors.inkMuted}>
-        {t('match.motm.title')}
-      </Line>
+    <Canvas
+      width={width}
+      when={matchWhen(data)}
+      pill={{ label: t('match.motm.title'), feature: 'leagues' }}
+      instagram={instagram}
+      ref={ref}
+      testID="motm-card">
+      <Panel top={CONTENT_TOP} bottom={PANEL_ABOVE_STRIP} />
+      <Star cx={MID} cy={starY} r={starR} />
       {data.motm.map((name, i) => (
-        <Line key={i} y={heading + space.md + step * (i + 1)} font={fit(font, name)} testID="card-motm">
+        <Line key={i} y={namesTop + step * (i + 1)} font={fit(font, name, WIDTH - space.lg * 2)} fill={C.onNight} testID="card-motm">
           {name}
         </Line>
       ))}
-      <Line y={matchY} font={fit(type.headline, match)} testID="card-match">
-        {match}
-      </Line>
+      <Strip testID="card-match">{match}</Strip>
     </Canvas>
   );
 }
 
-/** Hat-trick card: the scorer, his goals as the server counted them, the match, venue and date. */
+/** Hat-trick card: the scorer and his goals as the server counted them on night, the match on a strip. */
 export function HatTrickCard({ data, width, instagram, ref }: CardProps<HatTrickCardData>) {
   const { t } = useTranslation();
-  const heading = CONTENT_TOP + space.xxl + type.headline.lineHeight;
-  const nameY = heading + space.lg + type.display.lineHeight;
+  const nameY = CONTENT_TOP + space.xxl + type.display.lineHeight;
   const goalsY = nameY + space.lg + SCORE.fontSize;
   const match = scoreLine(data.a.label, data.a.score, data.b.score, data.b.label);
   return (
-    <Canvas width={width} when={matchWhen(data)} instagram={instagram} ref={ref} testID="hattrick-card">
-      <Line y={heading} font={type.headline} fill={colors.inkMuted}>
-        {t('match.share.hatTrick')}
-      </Line>
-      <Line y={nameY} font={fit(type.display, data.name)} testID="card-player">
+    <Canvas
+      width={width}
+      when={matchWhen(data)}
+      pill={{ label: t('match.share.hatTrick'), feature: 'matches' }}
+      instagram={instagram}
+      ref={ref}
+      testID="hattrick-card">
+      <Panel top={CONTENT_TOP} bottom={PANEL_ABOVE_STRIP} />
+      <Line y={nameY} font={fit(type.display, data.name, WIDTH - space.lg * 2)} fill={C.onNight} testID="card-player">
         {data.name}
       </Line>
-      <Line y={goalsY} font={SCORE} testID="card-goals">
+      <Line y={goalsY} font={fit(SCORE, tCount('match.share.goals', data.goals), WIDTH - space.lg * 2)} fill={C.green} testID="card-goals">
         {tCount('match.share.goals', data.goals)}
       </Line>
-      <Line y={CONTENT_BOTTOM} font={fit(type.headline, match)} testID="card-match">
-        {match}
-      </Line>
+      <Strip testID="card-match">{match}</Strip>
     </Canvas>
   );
 }
 
 const totwWhen = (d: { week: string; area: string }) => `${d.week} · ${d.area}`;
 
-/** The night panel with the card's title: the only place green is used, on night. */
-function NightTitle({ title, y }: { title: string; y: number }) {
-  const height = type.title.lineHeight + space.lg;
-  return (
-    <>
-      <Rect x={EDGE} y={y} width={WIDTH} height={height} rx={space.md} fill={colors.night} />
-      <Line y={y + space.sm + type.title.fontSize} font={fit(type.title, title, WIDTH - space.lg)} fill={colors.green} testID="card-title">
-        {title}
-      </Line>
-    </>
-  );
-}
-
-/** "I made Team of the Week": the picked player, the format, week and area. */
+/** "I made Team of the Week" on night, in green: the picked player, the format, week and area. */
 export function TotwPlayerCard({ data, width, instagram, ref }: CardProps<TotwPlayerCardData>) {
   const { t } = useTranslation();
-  const panel = CONTENT_TOP + space.xxl;
-  const nameY = panel + type.title.lineHeight + space.lg + space.xxl + type.display.lineHeight;
+  const title = t('games.totw.iMadeIt');
+  const titleY = CONTENT_TOP + space.xl + type.title.fontSize;
+  const nameY = titleY + space.xxl + type.display.lineHeight;
+  const formatY = nameY + space.md + type.headline.lineHeight;
   return (
-    <Canvas width={width} when={totwWhen(data)} instagram={instagram} ref={ref} testID="totw-player-card">
-      <NightTitle title={t('games.totw.iMadeIt')} y={panel} />
-      <Line y={nameY} font={fit(type.display, data.name)} testID="card-player">
+    <Canvas
+      width={width}
+      when={totwWhen(data)}
+      pill={{ label: t('games.totw.title'), feature: 'teamOfWeek' }}
+      instagram={instagram}
+      ref={ref}
+      testID="totw-player-card">
+      <Panel top={CONTENT_TOP} bottom={formatY + space.xl} />
+      <Line y={titleY} font={fit(type.title, title, WIDTH - space.lg * 2)} fill={C.green} testID="card-title">
+        {title}
+      </Line>
+      <Line y={nameY} font={fit(type.display, data.name, WIDTH - space.lg * 2)} fill={C.onNight} testID="card-player">
         {data.name}
       </Line>
-      <Line y={nameY + space.md + type.headline.lineHeight} font={type.headline} fill={colors.inkMuted} testID="card-format">
+      <Line y={formatY} font={type.headline} fill={C.onNightMuted} testID="card-format">
         {data.format}
       </Line>
     </Canvas>
@@ -328,30 +539,65 @@ function lines(rows: string[][]): string[] {
   });
 }
 
-/** Team of the Week: the format, week and area, and the players by line as the server placed them. */
+/** Team of the Week: the format, week and area, and the players by line as the server placed them, on night. */
 export function TotwTeamCard({ data, width, instagram, ref }: CardProps<TotwTeamCardData>) {
   const { t } = useTranslation();
-  const panel = CONTENT_TOP;
-  const formatY = panel + type.title.lineHeight + space.lg + space.md + type.headline.lineHeight;
-  const namesTop = formatY + space.lg;
+  const formatY = CONTENT_TOP + space.lg + type.headline.lineHeight;
+  const namesTop = formatY + space.sm;
   const all = lines(data.rows);
   const gap = space.sm;
-  const step = Math.min(type.callout.lineHeight + gap, (CONTENT_BOTTOM - namesTop) / Math.max(1, all.length));
+  const bottom = CONTENT_BOTTOM - space.lg;
+  const step = Math.min(type.callout.lineHeight + gap, (bottom - namesTop) / Math.max(1, all.length));
   return (
-    <Canvas width={width} when={totwWhen(data)} instagram={instagram} ref={ref} testID="totw-team-card">
-      <NightTitle title={t('games.totw.title')} y={panel} />
-      <Line y={formatY} font={type.headline} fill={colors.inkMuted} testID="card-format">
+    <Canvas
+      width={width}
+      when={totwWhen(data)}
+      pill={{ label: t('games.totw.title'), feature: 'teamOfWeek' }}
+      instagram={instagram}
+      ref={ref}
+      testID="totw-team-card">
+      <Panel top={CONTENT_TOP} bottom={CONTENT_BOTTOM} />
+      <Line y={formatY} font={type.headline} fill={C.onNightMuted} testID="card-format">
         {data.format}
       </Line>
       {all.map((text, i) => (
         <Line
           key={i}
           y={namesTop + step * (i + 1)}
-          font={fit({ ...type.callout, fontSize: Math.min(type.callout.fontSize, step - gap) }, text)}
+          font={fit({ ...type.callout, fontSize: Math.min(type.callout.fontSize, step - gap) }, text, WIDTH - space.lg * 2)}
+          fill={C.onNight}
           testID="card-team-line">
           {text}
         </Line>
       ))}
     </Canvas>
+  );
+}
+
+const styles = StyleSheet.create({
+  ring: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  offscreen: { position: 'absolute', top: 0 },
+});
+
+/** The full-size copy's width: 1080 pixels on this phone (lib/match/share-export.ts). */
+export const fullSizeWidth = () => storyPoints().width;
+
+/**
+ * The hidden full-size copies of a sheet's cards, which the PNGs are
+ * captured from (never the previews): left of the screen, so nobody sees
+ * them, hidden from screen readers and not tappable.
+ */
+export function FullSizeCopies({ children }: { children: ReactNode }) {
+  const width = fullSizeWidth();
+  return (
+    <View
+      testID="share-card-export"
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      aria-hidden
+      style={[styles.offscreen, { left: -(width + space.xxl) }]}>
+      {children}
+    </View>
   );
 }

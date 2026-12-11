@@ -16,7 +16,7 @@ const FIXED = ['colors', 'type', 'lightPalette', 'darkPalette', 'paletteFor'];
  * share-card draws the PNG players post on Instagram: it must look the same
  * whatever the viewer's theme or text size.
  */
-const ALLOWED = new Map([['components/match/share-card.tsx', 'the exported share image is always light, at 100%']]);
+const ALLOWED = new Map([['components/match/share-card.tsx', 'the exported share image is always Futty Night (darkPalette), at 100%']]);
 
 function fixedImports(text: string): string[] {
   const out: string[] = [];

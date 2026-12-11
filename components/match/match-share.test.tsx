@@ -5,7 +5,10 @@
 // haptics; @handle. 5 December: the phone's share sheet opens over ours
 // (opening it once ours had closed never showed it on Panos's iPhone), and
 // ours closes after.
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+// Share cards (Panos, 11 December): the PNG is captured from a hidden
+// full-size copy of the card, never from the preview in the sheet.
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
+import { PixelRatio, StyleSheet } from 'react-native';
 
 import { MatchShare } from '@/components/match/match-share';
 import { haptic } from '@/lib/haptics';
@@ -27,22 +30,24 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 34, left: 0 }),
 }));
 
-// The card's <Svg> as a view whose ref can export, like the native one.
-const mockToDataURL = jest.fn((cb: (base64: string) => void, _options?: object) => cb('iVBORw0KGgo='));
+// view-shot captures a view; it gets the view's own props, so the test sees which copy it was.
+type Captured = { props: { testID?: string; style?: unknown } };
+const mockCapture = jest.fn((_view: Captured, _options: object): Promise<string> => Promise.resolve('iVBORw0KGgo='));
+jest.mock('react-native-view-shot', () => ({ captureRef: (view: Captured, options: object) => mockCapture(view, options) }));
 jest.mock('react-native-svg', () => {
   const React = jest.requireActual<typeof import('react')>('react');
   const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
   const actual = jest.requireActual<typeof import('react-native-svg')>('react-native-svg');
-  class MockSvg extends React.Component<object> {
-    toDataURL(cb: (base64: string) => void, options?: object) {
-      return mockToDataURL(cb, options);
-    }
-    render() {
-      return React.createElement(View, this.props);
-    }
-  }
-  return { ...actual, __esModule: true, default: MockSvg, Text: (props: object) => React.createElement(Text, props) };
+  const view = (props: object) => React.createElement(View, props);
+  return { ...actual, __esModule: true, default: view, Text: (props: object) => React.createElement(Text, props), G: view, Path: view, Rect: view, Circle: view };
 });
+
+/** The full-size copy is 1080 x 1920 pixels on this phone. */
+const FULL = () => ({ width: 1080 / PixelRatio.get(), height: 1920 / PixelRatio.get() });
+const capturedCard = (i = 0) => {
+  const view = mockCapture.mock.calls[i][0];
+  return { testID: view.props.testID, size: StyleSheet.flatten(view.props.style as object) as { width: number; height: number } };
+};
 
 const mockWrites: { uri: string; options: unknown }[] = [];
 jest.mock('expo-file-system', () => ({
@@ -115,12 +120,37 @@ describe('MatchShare', () => {
   it('shares the result card as a PNG file path', async () => {
     await openSheet();
     await fireEvent.press(screen.getByTestId('share-result'));
-    expect(mockToDataURL.mock.calls[0][1]).toEqual({ width: 1080, height: 1920 });
+    expect(mockCapture.mock.calls[0][1]).toMatchObject({ format: 'png', result: 'base64' });
     expect(mockWrites).toEqual([{ uri: 'file:///cache/futty-result-m1.png', options: { encoding: 'base64' } }]);
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(1));
     const [path, options] = mockShare.mock.calls[0] as [string, { mimeType: string }];
     expect(path).toMatch(/^file:\/\/.*\.png$/);
     expect(options.mimeType).toBe('image/png');
+  });
+
+  it('captures the hidden full-size copy of the card, not the preview', async () => {
+    await openSheet();
+    await fireEvent.press(screen.getByTestId('share-result'));
+    expect(mockCapture).toHaveBeenCalledTimes(1);
+    expect(capturedCard()).toEqual({ testID: 'result-card', size: expect.objectContaining(FULL()) });
+    // The preview in the sheet is the small one.
+    const previews = screen.getAllByTestId('result-card', { includeHiddenElements: true }).filter((n) => StyleSheet.flatten(n.props.style).width !== FULL().width);
+    expect(previews).toHaveLength(1);
+  });
+
+  it('keeps the full-size copies out of sight, away from screen readers and from touches', async () => {
+    await openSheet(decided());
+    const hidden = screen.getByTestId('share-card-export', { includeHiddenElements: true });
+    expect(hidden.props).toMatchObject({
+      accessibilityElementsHidden: true,
+      importantForAccessibility: 'no-hide-descendants',
+      pointerEvents: 'none',
+    });
+    const place = StyleSheet.flatten(hidden.props.style) as { position: string; left: number };
+    expect(place.position).toBe('absolute');
+    expect(place.left + FULL().width).toBeLessThanOrEqual(0);
+    expect(within(hidden).getByTestId('result-card', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(hidden).getByTestId('motm-card', { includeHiddenElements: true })).toBeTruthy();
   });
 
   it('offers the man-of-the-match card only once it is decided', async () => {
@@ -132,12 +162,11 @@ describe('MatchShare', () => {
     await openSheet(decided());
     await fireEvent.press(screen.getByTestId('share-motm'));
     await waitFor(() => expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-motm-m1.png'));
+    expect(capturedCard()).toEqual({ testID: 'motm-card', size: expect.objectContaining(FULL()) });
   });
 
   it('a failed export shows an inline error, and Try again shares', async () => {
-    mockToDataURL.mockImplementationOnce(() => {
-      throw new Error('native');
-    });
+    mockCapture.mockRejectedValueOnce(new Error('native'));
     await openSheet();
     await fireEvent.press(screen.getByTestId('share-result'));
     expect(screen.getByText("The card couldn't be shared. Try again.")).toBeTruthy();
@@ -176,14 +205,15 @@ describe('MatchShare', () => {
     await fireEvent.press(screen.getByText('Try again'));
     await waitFor(() => expect(mockShare).toHaveBeenCalledTimes(2));
     expect(mockShare.mock.calls[1][0]).toBe('file:///cache/futty-result-m1.png');
-    expect(mockToDataURL).toHaveBeenCalledTimes(1);
+    expect(mockCapture).toHaveBeenCalledTimes(1);
   });
 
   it("puts the venue's @handle on the cards", async () => {
     mockRpc.mockResolvedValue({ data: { venue: { instagram: 'https://instagram.com/nuevocampo' } }, error: null });
     await openSheet();
     expect(mockRpc).toHaveBeenCalledWith('venue_page', { p_venue_id: 'v1' });
-    await waitFor(() => expect(screen.getByTestId('card-instagram').props.children).toBe('@nuevocampo'));
+    // On the preview and on the full-size copy.
+    await waitFor(() => expect(screen.getAllByTestId('card-instagram', { includeHiddenElements: true }).map((n) => n.props.children)).toEqual(['@nuevocampo', '@nuevocampo']));
   });
 });
 
@@ -201,10 +231,11 @@ describe('MatchShare: hat-trick', () => {
     await openSheet(fourNil());
     expect(await screen.findByTestId('share-hattrick')).toBeTruthy();
     expect(screen.getByText('Share hat-trick')).toBeTruthy();
-    expect(screen.getByTestId('card-goals').props.children).toBe('3 goals');
+    expect(screen.getAllByTestId('card-goals')[0].props.children).toBe('3 goals');
     expect(mockGetMatchLog).toHaveBeenCalledWith('m1');
     await fireEvent.press(screen.getByTestId('share-hattrick'));
     await waitFor(() => expect(mockShare.mock.calls[0][0]).toBe('file:///cache/futty-hattrick-m1.png'));
+    expect(capturedCard()).toEqual({ testID: 'hattrick-card', size: expect.objectContaining(FULL()) });
     expect(sheetUpAtShare).toEqual([true]);
   });
 

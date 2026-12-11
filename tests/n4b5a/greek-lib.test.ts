@@ -4,6 +4,7 @@
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-file-system', () => ({ File: jest.fn(), Paths: { cache: 'cache' } }));
 jest.mock('expo-sharing', () => ({ isAvailableAsync: jest.fn(() => Promise.resolve(false)), shareAsync: jest.fn() }));
+jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn() }));
 
 import { forfeitCaption, scoreLineContent, statusCaption } from '@/components/match/score-line';
 import { mismatchLine, waitingLine } from '@/components/match/log-score/score-status';
@@ -193,7 +194,7 @@ describe('a match row’s words', () => {
 describe('sharing a card', () => {
   it('its two failures, read when shown', async () => {
     expect(shareCardFailed()).toBe('Δεν ήταν δυνατή η κοινοποίηση της κάρτας. Δοκίμασε ξανά.');
-    expect(await writeCardPng({ toDataURL: jest.fn() }, 'x.png')).toEqual({
+    expect(await writeCardPng(null, 'x.png')).toEqual({
       status: 'error',
       message: 'Η κοινοποίηση δεν είναι διαθέσιμη σε αυτό το κινητό.',
     });

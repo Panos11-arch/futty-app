@@ -39,8 +39,8 @@ describe('shareCardData', () => {
   it("passes the server's fields through unchanged", () => {
     const page = mockMatchPage({
       sides: [
-        { side: 'a', label: 'Limassol Lions', teamId: 't1', score: 3 },
-        { side: 'b', label: 'Nicosia Nomads', teamId: 't2', score: 1 },
+        { side: 'a', label: 'Limassol Lions', teamId: 't1', score: 3, kitColour: 'kitRed' },
+        { side: 'b', label: 'Nicosia Nomads', teamId: 't2', score: 1, kitColour: null },
       ],
       goals: [
         { side: 'b', scorer: mockPagePlayer('p-nikos'), assist: null },
@@ -57,8 +57,8 @@ describe('shareCardData', () => {
     const nikos = mockPagePlayer('p-nikos').name;
     expect(shareCardData(page)).toEqual({
       matchId: 'm1',
-      a: { label: 'Limassol Lions', score: 3, scorers: [booker, 'Own goal', booker] },
-      b: { label: 'Nicosia Nomads', score: 1, scorers: [nikos] },
+      a: { label: 'Limassol Lions', score: 3, scorers: [booker, 'Own goal', booker], team: { kitColour: 'kitRed' } },
+      b: { label: 'Nicosia Nomads', score: 1, scorers: [nikos], team: { kitColour: null } },
       motm: [booker, nikos],
       venue: 'Nuevo Campo',
       venueId: 'v1',
@@ -71,6 +71,23 @@ describe('shareCardData', () => {
     const data = shareCardData(mockMatchPage({ venue: null }))!;
     expect(data.venue).toBeNull();
     expect([data.a.label, data.b.label]).toEqual(['Bibs', 'Non-bibs']);
+  });
+
+  it('has no team avatar for a side with no team (a pickup)', () => {
+    const data = shareCardData(mockMatchPage())!;
+    expect([data.a.team, data.b.team]).toEqual([null, null]);
+  });
+
+  it("gives a team's avatar no kit colour when the server sent none", () => {
+    const data = shareCardData(
+      mockMatchPage({
+        sides: [
+          { side: 'a', label: 'Old Team', teamId: 't1', score: 1 },
+          { side: 'b', label: 'Kit Team', teamId: 't2', score: 0, kitColour: 'kitBlue' },
+        ],
+      }),
+    )!;
+    expect([data.a.team, data.b.team]).toEqual([{ kitColour: null }, { kitColour: 'kitBlue' }]);
   });
 });
 

@@ -1,5 +1,6 @@
-// A6b: sharing a card from one of our sheets. The PNG is written while the
-// card is on screen, then the phone's share sheet opens over ours.
+// A6b: sharing a card from one of our sheets. The PNG is written while our
+// sheet is up, from the card's hidden full-size copy (share cards, Panos,
+// 11 December: never the preview), then the phone's share sheet opens over ours.
 //
 // Panos, 5 December: it used to close our sheet first and open the share
 // sheet from Sheet's onDismissed, and on his iPhone the share sheet never
@@ -12,10 +13,9 @@
 // A failed write or share shows in our sheet; "Try again" on a failed share
 // shares the same file again.
 import { useState } from 'react';
-import type Svg from 'react-native-svg';
 
 import { haptic } from '@/lib/haptics';
-import { shareCardFailed, shareCardFile, writeCardPng, type CardSvg } from '@/lib/match/share-export';
+import { shareCardFailed, shareCardFile, writeCardPng, type CardView } from '@/lib/match/share-export';
 
 export function useCardShare<K extends string>(onClose: () => void) {
   const [busy, setBusy] = useState<K | null>(null);
@@ -35,18 +35,18 @@ export function useCardShare<K extends string>(onClose: () => void) {
     onClose();
   };
 
-  /** Writes the card, then opens the phone's share sheet over ours. */
-  const share = async (kind: K, svg: Svg | null, fileName: string, title: string) => {
+  /** Writes the card from its full-size copy, then opens the phone's share sheet over ours. */
+  const share = async (kind: K, card: CardView | null, fileName: string, title: string) => {
     haptic.tap();
     setWriteError(null);
     setShareError(null);
-    if (!svg) {
+    if (!card) {
       haptic.error();
       setWriteError({ kind, message: shareCardFailed() });
       return;
     }
     setBusy(kind);
-    const file = await writeCardPng(svg as unknown as CardSvg, fileName);
+    const file = await writeCardPng(card, fileName);
     setBusy(null);
     if (file.status === 'error') {
       haptic.error();
