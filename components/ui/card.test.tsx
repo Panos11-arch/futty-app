@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { Card } from '@/components/ui/card';
+import { FEATURE_LOOK, type Feature } from '@/components/ui/feature-colours';
 import { flatStyle, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, lightPalette, radius } from '@/constants/futty-theme';
 
@@ -79,5 +80,38 @@ describe('Card', () => {
     );
     await fireEvent.press(screen.getByRole('button', { name: 'Next game' }));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  // Home polish (Panos, 11 December; spec 15 section 0.2.1): a feature's card
+  // keeps the surface and draws its hairline in the feature's Line.
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: a feature draws the hairline in its Line on surface', async (appearance, palette) => {
+    for (const [feature, look] of Object.entries(FEATURE_LOOK)) {
+      const view = await render(
+        withTheme(
+          <Card testID="card" feature={feature as Feature}>
+            <Text>Inside</Text>
+          </Card>,
+          { appearance },
+        ),
+      );
+      const style = flatStyle(screen.getByTestId('card'));
+      expect(style).toMatchObject({ backgroundColor: palette.surface, borderColor: palette[look.line] });
+      expect(style.borderWidth).toBeGreaterThan(0);
+      await view.unmount();
+    }
+  });
+
+  it('a pressable feature card keeps the Line border', async () => {
+    await render(
+      withTheme(
+        <Card testID="card" feature="pitches" onPress={() => {}} accessibilityLabel="Next game">
+          <Text>Inside</Text>
+        </Card>,
+      ),
+    );
+    expect(flatStyle(screen.getByTestId('card')).borderColor).toBe(lightPalette.featurePitchesLine);
   });
 });
