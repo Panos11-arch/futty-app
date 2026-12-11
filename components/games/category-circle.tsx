@@ -10,13 +10,24 @@ import { radius, shadow, space } from '@/constants/futty-theme';
 import { badgeColours, categoryShortText, categoryText, type GridCategory } from '@/lib/games';
 import { makeStyles } from '@/lib/theme';
 
+import { clubBadgeCode } from './club-badge-code';
+
 const RING = space.xs - 1;
 
 export function CategoryCircle({ category, size, testID }: { category: GridCategory; size: number; testID: string }) {
   const styles = useStyles();
   const label = categoryText(category);
   if (category.kind === 'club') {
-    return <ClubBadge clubId={category.id} name={label} colours={badgeColours(category.colours)} size={size} testID={`${testID}-badge`} />;
+    return (
+      <ClubBadge
+        clubId={category.id}
+        code={clubBadgeCode(label, category.name)}
+        name={label}
+        colours={badgeColours(category.colours)}
+        size={size}
+        testID={`${testID}-badge`}
+      />
+    );
   }
   const round = { width: size, height: size };
   if (category.kind === 'nation') {

@@ -822,6 +822,106 @@
       "decidedBy": "Dimitris",
       "date": "9 December 2026",
       "note": "As master's ui.perPlayer since #448; never «ανά παίκτη» (masculine singular; players can be women, Panos 8 December)."
+    },
+    {
+      "en": [
+        "white"
+      ],
+      "el": "λευκό",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Flags use «λευκό», never «άσπρο» (see banned). Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "black"
+      ],
+      "el": "μαύρο",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "dark blue"
+      ],
+      "el": "σκούρο μπλε",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Navy flags (#002366), never named black. Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "red"
+      ],
+      "el": "κόκκινο",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "maroon"
+      ],
+      "el": "μπορντό",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "orange"
+      ],
+      "el": "πορτοκαλί",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "yellow"
+      ],
+      "el": "κίτρινο",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Gold (#FFD700) is named yellow too. Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "green"
+      ],
+      "el": "πράσινο",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "light blue"
+      ],
+      "el": "γαλάζιο",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Neuter, «χρώμα» understood; lower case inside the list."
+    },
+    {
+      "en": [
+        "blue"
+      ],
+      "el": "μπλε",
+      "appliesTo": "Guess the player, clue 4 (Flag colours): a flag colour named in a list.",
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026",
+      "note": "Neuter, «χρώμα» understood; lower case inside the list."
     }
   ],
   "patterns": [
@@ -1046,6 +1146,15 @@
       "exceptions": [],
       "decidedBy": "Anghelo",
       "date": "10 December 2026"
+    },
+    {
+      "form": "άσπρο",
+      "match": "[άα]σπρ",
+      "stem": true,
+      "why": "White is «λευκό» (flags and kit colours).",
+      "exceptions": [],
+      "decidedBy": "Anghelo",
+      "date": "11 December 2026"
     }
   ]
 }

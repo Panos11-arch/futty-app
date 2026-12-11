@@ -33,8 +33,11 @@ describe('clueText', () => {
     [{ kind: 'active', value: { from: 1994, to: 2014 } }, { label: 'Years active', value: '1994–2014' }],
     [{ kind: 'active', value: { from: 2016, to: null } }, { label: 'Years active', value: '2016–now' }],
     [{ kind: 'born', value: 1977 }, { label: 'Born', value: '1977' }],
-    [{ kind: 'shirt', value: ['#002395'] }, { label: 'Flag colours', value: '' }],
+    [{ kind: 'shirt', value: ['#002395', '#FFFFFF', '#ED2939'] }, { label: 'Flag colours', value: 'dark blue, white and red' }],
     [{ kind: 'nationality', value: 'France' }, { label: 'Nationality', value: 'France' }],
+    [{ kind: 'nationality', value: 'France', code: 'FR' }, { label: 'Nationality', value: 'France' }],
+    [{ kind: 'nationality', value: 'England', code: 'GB-ENG' }, { label: 'Nationality', value: 'England' }],
+    [{ kind: 'nationality', value: 'Atlantis', code: 'ZZ' }, { label: 'Nationality', value: 'Atlantis' }],
     [{ kind: 'initial', value: 'T' }, { label: 'First letter', value: 'T' }],
     // G2 Career path: the club, then its years.
     [{ kind: 'club', value: { name: 'Sample FC', from: 2004, to: 2009 } }, { label: 'Sample FC', value: '2004–2009' }],

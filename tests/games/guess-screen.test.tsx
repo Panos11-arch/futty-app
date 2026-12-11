@@ -134,11 +134,17 @@ describe('Guess the player', () => {
     expect(screen.queryByTestId('guess-result')).toBeNull();
   });
 
-  it('draws the flag colours clue', async () => {
-    mockState = { status: 'ready', play: play({ clues: [{ kind: 'shirt', value: ['#AA151B'] }], cluesShown: 1 }), busy: false, actionError: null };
+  it('draws the flag colours clue as a colours disc, named in words (phone test, 11 December)', async () => {
+    mockState = {
+      status: 'ready',
+      play: play({ clues: [{ kind: 'shirt', value: ['#FF0000', '#FFD700'] }], cluesShown: 1 }),
+      busy: false,
+      actionError: null,
+    };
     await render(<GuessThePlayerScreen />);
-    expect(screen.getByLabelText('Flag colours')).toBeTruthy();
-    expect(screen.getAllByTestId('shirt-stripe')).toHaveLength(1);
+    expect(screen.getByLabelText('Flag colours: red and yellow')).toBeTruthy();
+    expect(screen.getAllByTestId('colours-band', { includeHiddenElements: true })).toHaveLength(2);
+    expect(screen.queryByTestId('shirt-stripe')).toBeNull();
   });
 
   it('Next clue asks the server; off at the last clue', async () => {

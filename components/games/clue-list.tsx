@@ -1,17 +1,24 @@
 // G1: Guess the player's clues so far, one pill row each, a circle in front
 // (Futty Redesign 2, 12). While playing, the clues still to come are empty
-// numbered rows: their number is the count's own ("Clue 2 of 6"). The flag
-// colours are drawn on a shirt (data from the server, as in S21's dream teams).
+// numbered rows: their number is the count's own ("Clue 2 of 6"). Phone
+// test, 11 December: the flag colours are a round colours disc, named in
+// words beside it (never the flag: that would give away the nationality);
+// the nationality is its real round flag, as in the guess search list, and
+// the country's name. A row without a value shows its label alone.
 import { View } from 'react-native';
 
-import { Shirt } from '@/components/dream-team/shirt';
 import { ICON } from '@/components/ui/foundation';
+import { Flag } from '@/components/ui/flag';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space } from '@/constants/futty-theme';
+import { normalizeFlagCode } from '@/lib/flags';
 import { type Clue, clueText } from '@/lib/games';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
+
+import { ColoursDisc } from './colours-disc';
+import { useTextScale } from './use-text-scale';
 
 const CIRCLE = controlSize.circle.md;
 
@@ -27,33 +34,40 @@ export function ClueList({ clues, total = 0 }: { clues: Clue[]; /** While playin
   const styles = useStyles();
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { large } = useTextScale();
   return (
     <View style={styles.rows} testID="guess-clues">
       {clues.map((clue, i) => {
         const { label, value } = clueText(clue);
+        const flag = clue.kind === 'nationality' && normalizeFlagCode(clue.code) ? clue.code : null;
         return (
           <View
             key={clue.kind}
             style={styles.row}
             accessible
-            accessibilityLabel={clue.kind === 'shirt' ? label : `${label}: ${value}`}
+            accessibilityLabel={value ? `${label}: ${value}` : label}
             testID={`guess-clue-${i + 1}`}
           >
-            <View style={styles.circle}>
-              {clue.kind === 'shirt' ? (
-                <Shirt colours={clue.value} size={space.xl} />
-              ) : (
+            {clue.kind === 'shirt' ? (
+              <ColoursDisc colours={clue.value} size={CIRCLE} testID={`guess-clue-colours-${i + 1}`} />
+            ) : flag ? (
+              <Flag code={flag} size={CIRCLE} accessibilityLabel={value} testID={`guess-clue-flag-${i + 1}`} />
+            ) : (
+              <View style={styles.circle}>
                 <IconSymbol name={ICONS[clue.kind] ?? 'questionmark.circle.fill'} size={ICON.small} color={colors.ink} />
-              )}
-            </View>
-            <Text variant="callout" tone="inkMuted" style={styles.label}>
-              {label}
-            </Text>
-            {clue.kind === 'shirt' ? null : (
-              <Text variant="headline" tabular numberOfLines={2} style={styles.value}>
-                {value}
-              </Text>
+              </View>
             )}
+            {/* From 120% the value goes under its label; it wraps between words and is never cut. */}
+            <View style={large ? styles.stacked : styles.inline} testID={`guess-clue-text-${i + 1}`}>
+              <Text variant="callout" tone="inkMuted" style={large ? undefined : styles.label}>
+                {label}
+              </Text>
+              {value ? (
+                <Text variant="headline" tabular style={large ? undefined : styles.value} testID={`guess-clue-value-${i + 1}`}>
+                  {value}
+                </Text>
+              ) : null}
+            </View>
           </View>
         );
       })}
@@ -103,6 +117,8 @@ const useStyles = makeStyles(({ colors }) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  inline: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  stacked: { flex: 1, gap: space.xs },
   label: { flexShrink: 1 },
   value: { flex: 1, textAlign: 'right' },
   left: { backgroundColor: 'transparent', borderStyle: 'dashed', borderColor: colors.border },

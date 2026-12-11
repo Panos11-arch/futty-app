@@ -16,6 +16,7 @@ import { badgeColours, type Clue, clueText } from '@/lib/games';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
 
+import { clubBadgeCode } from './club-badge-code';
 import { useTextScale } from './use-text-scale';
 
 const BADGE = controlSize.circle.md;
@@ -66,6 +67,7 @@ export function CareerList({ clues }: { clues: Clue[] }) {
               {i > 0 ? <View style={styles.line} testID={`career-line-${i + 1}`} /> : null}
               <ClubBadge
                 clubId={badge?.clubId ?? club}
+                code={clubBadgeCode(club, badge?.name)}
                 name={club}
                 colours={badgeColours(badge?.colours)}
                 size={BADGE}

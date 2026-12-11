@@ -1622,7 +1622,24 @@
       "count": "Στοιχείο {shown} από {total}",
       "numbered": "Στοιχείο {n}",
       "sinceNow": "{from}–σήμερα",
-      "until": "Έως {to}"
+      "until": "Έως {to}",
+      "colours": {
+        "white": "λευκό",
+        "black": "μαύρο",
+        "darkBlue": "σκούρο μπλε",
+        "red": "κόκκινο",
+        "maroon": "μπορντό",
+        "orange": "πορτοκαλί",
+        "yellow": "κίτρινο",
+        "green": "πράσινο",
+        "lightBlue": "γαλάζιο",
+        "blue": "μπλε"
+      },
+      "colourList": {
+        "one": "{a}",
+        "two": "{a} και {b}",
+        "three": "{a}, {b} και {c}"
+      }
     },
     "positionNames": {
       "gk": "Τέρμα",

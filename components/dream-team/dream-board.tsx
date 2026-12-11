@@ -5,21 +5,22 @@
 // Editing: tap a spot, or drag a filled spot onto another spot (pitch or
 // bench) to swap them. Each spot redraws only when its own player, place or
 // position changes, so switching formation moves the filled spots and never
-// draws a flag again.
+// draws a flag again. Phone test, 11 December: each line of players in its
+// own band of grass and the markings drawn between the bands (pitch-layout),
+// so no circle sits on a line.
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, PanResponder, View } from 'react-native';
 
+import { useTextScale } from '@/components/games/use-text-scale';
 import { PitchLines } from '@/components/match/pitch-lines';
-import { MIN_TOUCH } from '@/components/ui/foundation';
 import { playerDiscSize } from '@/components/ui/player-disc';
 import { hairline, radius, space } from '@/constants/futty-theme';
 import { BENCH_SLOTS, type DreamFormat, type Footballer, type Lineup, type Position, slotRows } from '@/lib/dream-teams';
 import { makeStyles } from '@/lib/theme';
 
 import { DreamSlot, SLOT_WIDTH, slotWidth } from './dream-slot';
+import { pitchLayout, spotHeight } from './pitch-layout';
 
-/** The pitch is a little taller than wide. */
-const PITCH_RATIO = 1.15;
 /** A drag this far, in points, is a drag and not a tap. */
 const DRAG_START = 8;
 
@@ -30,14 +31,15 @@ function benchHeight(format: DreamFormat): number {
 
 export type Spot = { key: string; position: Position | null; x: number; y: number };
 
-/** Where each spot's centre sits on a board this wide. */
-export function boardSpots(format: DreamFormat, formation: string | null, width: number): Spot[] {
-  const pitchHeight = width * PITCH_RATIO;
+/** Where each spot's centre sits on a board this wide, at this text size. */
+export function boardSpots(format: DreamFormat, formation: string | null, width: number, textScale = 1): Spot[] {
+  const layout = pitchLayout(format, formation, width, textScale);
+  const pitchHeight = layout.height;
   const rows = slotRows(format, formation);
   const spots: Spot[] = [];
   rows.forEach((row, r) => {
-    const y = ((r + 0.5) / rows.length) * pitchHeight;
-    row.forEach((slot, i) => spots.push({ key: slot.key, position: slot.position, x: ((i + 0.5) / row.length) * width, y }));
+    const { y, xs } = layout.rows[r];
+    row.forEach((slot, i) => spots.push({ key: slot.key, position: slot.position, x: xs[i], y }));
   });
   BENCH_SLOTS.forEach((key, i) =>
     spots.push({ key, position: null, x: ((i + 0.5) / BENCH_SLOTS.length) * width, y: pitchHeight + benchHeight(format) / 2 }),
@@ -75,8 +77,10 @@ export type DreamBoardProps = {
 export const DreamBoard = memo(function DreamBoard({ format, formation, lineup, onPressSlot, onSwap, showBench = true }: DreamBoardProps) {
   const styles = useStyles();
   const [width, setWidth] = useState(0);
-  const spots = useMemo(() => boardSpots(format, formation, width), [format, formation, width]);
-  const pitchHeight = width * PITCH_RATIO;
+  const { scale } = useTextScale();
+  const layout = useMemo(() => pitchLayout(format, formation, width, scale), [format, formation, width, scale]);
+  const spots = useMemo(() => boardSpots(format, formation, width, scale), [format, formation, width, scale]);
+  const pitchHeight = layout.height;
   const visible = useMemo(() => (showBench ? spots : spots.filter((spot) => spot.position !== null)), [spots, showBench]);
 
   // The spots' callbacks stay the same function, so a spot redraws only when its own props change.
@@ -98,7 +102,7 @@ export const DreamBoard = memo(function DreamBoard({ format, formation, lineup, 
       {width > 0 ? (
         <>
           <View style={[styles.pitch, { width, height: pitchHeight }]}>
-            <PitchLines />
+            <PitchLines markings={layout.markings} />
           </View>
           {showBench ? <View style={[styles.bench, { top: pitchHeight, height: benchHeight(format) }]} /> : null}
           {visible.map((spot) => (
@@ -109,6 +113,7 @@ export const DreamBoard = memo(function DreamBoard({ format, formation, lineup, 
               x={spot.x}
               y={spot.y}
               format={format}
+              height={spotHeight(format, scale)}
               footballer={lineup[spot.key]}
               draggable={Boolean(onSwap && lineup[spot.key])}
               onPress={onPressSlot ? press : undefined}
@@ -127,6 +132,7 @@ const DraggableSpot = memo(function DraggableSpot({
   x,
   y,
   format,
+  height,
   footballer,
   draggable,
   onPress,
@@ -137,6 +143,8 @@ const DraggableSpot = memo(function DraggableSpot({
   x: number;
   y: number;
   format: DreamFormat;
+  /** The spot's height: its centre is at y. */
+  height: number;
   footballer: Footballer | undefined;
   draggable: boolean;
   onPress?: (slot: string, position: Position | null) => void;
@@ -171,7 +179,7 @@ const DraggableSpot = memo(function DraggableSpot({
     <Animated.View
       {...responder.panHandlers}
       style={[
-        spotStyle(x, y, format),
+        spotStyle(x, y, format, height),
         { transform: pan.getTranslateTransform(), zIndex: dragging ? 1 : 0 },
       ]}>
       <DreamSlot
@@ -186,11 +194,11 @@ const DraggableSpot = memo(function DraggableSpot({
   );
 });
 
-function spotStyle(x: number, y: number, format: DreamFormat) {
+function spotStyle(x: number, y: number, format: DreamFormat, height: number) {
   return {
     position: 'absolute' as const,
     left: x - slotWidth(format) / 2,
-    top: y - Math.max(playerDiscSize(format), MIN_TOUCH) / 2 - space.sm,
+    top: y - height / 2,
   };
 }
 
