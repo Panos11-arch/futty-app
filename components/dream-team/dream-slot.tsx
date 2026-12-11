@@ -2,7 +2,9 @@
 // the pitch or the bench, as the same PlayerDisc as the Team of the Week. A
 // footballer is his country's round flag alone (no silhouette, no rating),
 // with his short name in bold underneath ("F. Beckenbauer"), shrunk to fit,
-// never cut. Without a nationality the space is kept and nothing is drawn.
+// never cut. On the pitch the board says how wide the name may be and what
+// it shows (pitch-layout slotName: the surname, or whole words on two lines,
+// where the line is crowded). Without a nationality the space is kept and nothing is drawn.
 // Empty: an outlined circle with the position (SUB on the bench).
 // At least 44 points to tap, with a spoken label.
 import { memo } from 'react';
@@ -34,6 +36,10 @@ export type DreamSlotProps = {
   onPress?: (slot: string, position: Position | null) => void;
   /** Lifted while dragged. */
   dragging?: boolean;
+  /** On the pitch: the footballer's name as it fits its share of the line. */
+  label?: { text: string; lines: number };
+  /** On the pitch: how wide the name may be. */
+  nameWidth?: number;
 };
 
 export function slotA11yLabel(position: Position | null, footballer: Footballer | undefined): string {
@@ -49,17 +55,34 @@ const SlotDisc = memo(function SlotDisc({
   flag,
   empty,
   format,
+  lines,
+  nameWidth,
 }: {
   slot: string;
   name: string;
   flag: string | null;
   empty: boolean;
   format: DreamFormat;
+  lines: number;
+  nameWidth: number | undefined;
 }) {
-  return <PlayerDisc testID={`dream-team-disc-${slot}`} name={name} players={format} silhouette hideSilhouette flag={flag} empty={empty} onNight />;
+  return (
+    <PlayerDisc
+      testID={`dream-team-disc-${slot}`}
+      name={name}
+      players={format}
+      silhouette
+      hideSilhouette
+      flag={flag}
+      empty={empty}
+      nameLines={lines}
+      nameWidth={nameWidth}
+      onNight
+    />
+  );
 });
 
-export const DreamSlot = memo(function DreamSlot({ slot, position, footballer, format, onPress, dragging = false }: DreamSlotProps) {
+export const DreamSlot = memo(function DreamSlot({ slot, position, footballer, format, onPress, dragging = false, label, nameWidth }: DreamSlotProps) {
   const styles = useStyles();
   // A memo: subscribe so a language change draws the codes again.
   useTranslation();
@@ -73,10 +96,12 @@ export const DreamSlot = memo(function DreamSlot({ slot, position, footballer, f
       style={({ pressed }) => [styles.slot, { width: slotWidth(format) }, (pressed || dragging) && styles.lifted]}>
       <SlotDisc
         slot={slot}
-        name={footballer ? shortName(footballer.name) : position ? positionCode(position) : benchCode()}
+        name={footballer ? (label?.text ?? shortName(footballer.name)) : position ? positionCode(position) : benchCode()}
         flag={footballer?.countryCode ?? null}
         empty={!footballer}
         format={format}
+        lines={footballer ? (label?.lines ?? 1) : 1}
+        nameWidth={nameWidth}
       />
     </Pressable>
   );

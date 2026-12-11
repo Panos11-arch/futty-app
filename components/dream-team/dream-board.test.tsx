@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import * as ReactNative from 'react-native';
 import { StyleSheet } from 'react-native';
 
 import { fontFamilies, lightPalette, pitchDisc } from '@/constants/futty-theme';
@@ -7,6 +8,7 @@ import type { Footballer } from '@/lib/dream-teams';
 
 import { boardSpots, DreamBoard, dropTarget } from './dream-board';
 import { slotA11yLabel } from './dream-slot';
+import { pitchLayout } from './pitch-layout';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // The SVG drawings (flags, the silhouette) as plain views: parsing each
@@ -34,6 +36,9 @@ const valdes: Footballer = {
 };
 const xavi: Footballer = { ...valdes, id: 'Q9003', name: 'Xavi', position: 'MID', shirtColours: [] };
 const beckenbauer: Footballer = { ...valdes, id: 'Q9004', name: 'Franz Beckenbauer', position: 'DEF', countryCode: 'DE' };
+const modric: Footballer = { ...valdes, id: 'Q9005', name: 'Luka Modrić', position: 'MID', countryCode: 'HR' };
+const bronckhorst: Footballer = { ...valdes, id: 'Q9006', name: 'Giovanni van Bronckhorst', position: 'MID', countryCode: 'NL' };
+const pirlo: Footballer = { ...valdes, id: 'Q9007', name: 'Andrea Pirlo', position: 'MID', countryCode: 'IT' };
 
 async function layout(width = 300) {
   await fireEvent(screen.getByTestId('dream-team-board'), 'layout', { nativeEvent: { layout: { width, height: 0 } } });
@@ -92,6 +97,41 @@ describe('the board', () => {
     const name = screen.getByText('F. Beckenbauer');
     expect(name.props.adjustsFontSizeToFit).toBe(true);
     expect(name.props.ellipsizeMode).toBe('clip');
+  });
+
+  // Phone test, 11 December: 3-5-2's five midfielders on a 320pt phone
+  // (the edit screen's board is 288 wide). Each name keeps to its share of
+  // the line: the surname once the short name doesn't fit, then whole words
+  // on two lines, never one word cut in two.
+  describe.each([1, 2])('3-5-2 on a 320pt phone, text %sx', (scale) => {
+    beforeEach(() => {
+      jest.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 320, height: 568, scale: 2, fontScale: scale });
+    });
+    afterEach(() => jest.restoreAllMocks());
+
+    it('the midfielders\' names stay in their share of the line', async () => {
+      await render(<DreamBoard format={11} formation="3-5-2" lineup={{ S1: valdes, S5: modric, S6: bronckhorst, S7: pirlo }} />);
+      await layout(288);
+      const mids = pitchLayout(11, '3-5-2', 288, scale).rows[2];
+      const names = (slot: string) => within(screen.getByTestId(`dream-team-slot-${slot}`)).getByText(/./);
+      for (const slot of ['S5', 'S6', 'S7']) {
+        const name = names(slot);
+        expect(StyleSheet.flatten(name.props.style).maxWidth).toBeCloseTo(mids.nameWidth);
+        expect(name.props.ellipsizeMode).toBe('clip');
+        // Explicit breaks only, between whole words.
+        for (const line of String(name.props.children).split('\n')) expect(line).not.toBe('');
+        expect(name.props.numberOfLines).toBe(String(name.props.children).split('\n').length);
+      }
+      expect(names('S5').props.children).toBe('Modrić');
+      expect(names('S6').props.children).toBe('van\nBronckhorst');
+      expect(names('S6').props.numberOfLines).toBe(2);
+      // The goalkeeper's line has room: the short name, shrunk to fit as before.
+      expect(names('S1').props.children).toBe('V. Valdés');
+      expect(names('S1').props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(names('S1').props.style).maxWidth).toBeCloseTo(pitchDisc.size[11] * pitchDisc.nameShare);
+      // The spoken label keeps the whole name.
+      expect(screen.getByLabelText('MID: Giovanni van Bronckhorst')).toBeTruthy();
+    });
   });
 
   it('without a nationality: the space kept, no flag and no placeholder, still tappable', async () => {

@@ -7,7 +7,8 @@
 // position changes, so switching formation moves the filled spots and never
 // draws a flag again. Phone test, 11 December: each line of players in its
 // own band of grass and the markings drawn between the bands (pitch-layout),
-// so no circle sits on a line.
+// so no circle sits on a line. A long name keeps to its share of its line
+// (pitch-layout slotName): the surname, then whole words on two lines.
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, PanResponder, View } from 'react-native';
 
@@ -19,7 +20,7 @@ import { BENCH_SLOTS, type DreamFormat, type Footballer, type Lineup, type Posit
 import { makeStyles } from '@/lib/theme';
 
 import { DreamSlot, SLOT_WIDTH, slotWidth } from './dream-slot';
-import { pitchLayout, spotHeight } from './pitch-layout';
+import { pitchLayout, slotName } from './pitch-layout';
 
 /** A drag this far, in points, is a drag and not a tap. */
 const DRAG_START = 8;
@@ -29,7 +30,15 @@ function benchHeight(format: DreamFormat): number {
   return playerDiscSize(format) + space.xxl + space.md;
 }
 
-export type Spot = { key: string; position: Position | null; x: number; y: number };
+export type Spot = {
+  key: string;
+  position: Position | null;
+  x: number;
+  y: number;
+  /** In a crowded line only: how wide its name may be. Every other spot
+   *  (and the bench) keeps today's name, shrunk to fit its spot. */
+  nameWidth?: number;
+};
 
 /** Where each spot's centre sits on a board this wide, at this text size. */
 export function boardSpots(format: DreamFormat, formation: string | null, width: number, textScale = 1): Spot[] {
@@ -38,8 +47,11 @@ export function boardSpots(format: DreamFormat, formation: string | null, width:
   const rows = slotRows(format, formation);
   const spots: Spot[] = [];
   rows.forEach((row, r) => {
-    const { y, xs } = layout.rows[r];
-    row.forEach((slot, i) => spots.push({ key: slot.key, position: slot.position, x: xs[i], y }));
+    const { y, xs, nameWidth } = layout.rows[r];
+    const crowded = nameWidth < slotWidth(format);
+    row.forEach((slot, i) =>
+      spots.push({ key: slot.key, position: slot.position, x: xs[i], y, ...(crowded ? { nameWidth } : {}) }),
+    );
   });
   BENCH_SLOTS.forEach((key, i) =>
     spots.push({ key, position: null, x: ((i + 0.5) / BENCH_SLOTS.length) * width, y: pitchHeight + benchHeight(format) / 2 }),
@@ -113,8 +125,11 @@ export const DreamBoard = memo(function DreamBoard({ format, formation, lineup, 
               x={spot.x}
               y={spot.y}
               format={format}
-              height={spotHeight(format, scale)}
+              height={layout.spotHeight}
               footballer={lineup[spot.key]}
+              nameWidth={spot.nameWidth}
+              nameLines={layout.nameLines}
+              textScale={scale}
               draggable={Boolean(onSwap && lineup[spot.key])}
               onPress={onPressSlot ? press : undefined}
               onDrop={drop}
@@ -134,6 +149,9 @@ const DraggableSpot = memo(function DraggableSpot({
   format,
   height,
   footballer,
+  nameWidth,
+  nameLines,
+  textScale,
   draggable,
   onPress,
   onDrop,
@@ -146,12 +164,20 @@ const DraggableSpot = memo(function DraggableSpot({
   /** The spot's height: its centre is at y. */
   height: number;
   footballer: Footballer | undefined;
+  nameWidth: number | undefined;
+  nameLines: number;
+  textScale: number;
   draggable: boolean;
   onPress?: (slot: string, position: Position | null) => void;
   onDrop: (slot: string, dx: number, dy: number) => void;
 }) {
   const pan = useRef(new Animated.ValueXY()).current;
   const [dragging, setDragging] = useState(false);
+  const name = footballer?.name;
+  const label = useMemo(
+    () => (name !== undefined && nameWidth !== undefined ? slotName(name, nameWidth, nameLines, textScale) : undefined),
+    [name, nameWidth, nameLines, textScale],
+  );
   const latest = useRef({ slot, draggable, onDrop });
   latest.current = { slot, draggable, onDrop };
 
@@ -189,6 +215,8 @@ const DraggableSpot = memo(function DraggableSpot({
         format={format}
         onPress={onPress}
         dragging={dragging}
+        label={label}
+        nameWidth={nameWidth}
       />
     </Animated.View>
   );
