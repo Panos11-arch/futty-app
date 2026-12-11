@@ -9,12 +9,12 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
-import { FEATURE_LOOK, FeaturePill, TintCircle } from '@/components/home/tint-circle';
+import { FeaturePill, TintCircle } from '@/components/home/tint-circle';
 import { GOLDEN_BOOT_ICON, PremiumMark } from '@/components/competition/tournament/awards-tab';
-import { useTextScale } from '@/components/games/use-text-scale';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Card } from '@/components/ui/card';
+import { FEATURE_LOOK } from '@/components/ui/feature-colours';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
@@ -26,6 +26,7 @@ import { isBootWinner, skippedTopScorers } from '@/lib/match/awards';
 import { competitionPlayerLook, type GoldenBoot } from '@/lib/match/competition-api';
 import { useCompetitionAwards } from '@/lib/match/use-competition';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTextScale } from '@/lib/use-text-scale';
 
 type Row = GoldenBoot['list'][number];
 

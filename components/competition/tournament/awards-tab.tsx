@@ -10,17 +10,17 @@ import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
 import { useOpenPlayer } from '@/components/friends/profile-sheet';
-import { FEATURE_LOOK, FeaturePill, TintCircle, type Feature } from '@/components/home/tint-circle';
+import { FeaturePill, TintCircle } from '@/components/home/tint-circle';
 import { Avatar } from '@/components/ui/avatar';
 import { Banner } from '@/components/ui/banner';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { FEATURE_LOOK, type Feature } from '@/components/ui/feature-colours';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { space } from '@/constants/futty-theme';
-import { useTextScale } from '@/components/games/use-text-scale';
 import { useAuth } from '@/lib/auth';
 import { useTranslation } from '@/lib/i18n';
 import { tCount } from '@/lib/i18n/format';
@@ -29,6 +29,7 @@ import { competitionPlayerLook, type CompetitionPlayer } from '@/lib/match/compe
 import { formatMatchRating } from '@/lib/match/rating';
 import { useCompetitionAwards } from '@/lib/match/use-competition';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTextScale } from '@/lib/use-text-scale';
 
 /** The Golden Boot's icon: soccerball until the boot icon PR merges (Anghelo, 11 December). One line to swap. */
 export const GOLDEN_BOOT_ICON: IconSymbolName = 'soccerball';
