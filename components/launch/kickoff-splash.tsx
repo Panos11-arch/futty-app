@@ -31,7 +31,7 @@ export const KICKOFF = {
   letters: { start: 950, stagger: 60, duration: 240 },
   /** The logo fades out and Home shows through. */
   fade: 250,
-  /** Once ready, the splash is gone (fade included) within this. */
+  /** Once ready, the fade starts within this (the fade comes after). */
   maxAfterReady: 1500,
 } as const;
 
@@ -163,14 +163,14 @@ export function KickoffSplash({ ready, onDone }: KickoffSplashProps) {
   }, [reduceMotion]);
 
   // Leaves when the animation has finished and the app is ready; the
-  // finished logo stays until then. Once ready, never longer than
-  // KICKOFF.maxAfterReady, fade included.
+  // finished logo stays until then. Once ready, the fade starts within
+  // KICKOFF.maxAfterReady; the animation ends first, so it always plays whole.
   useEffect(() => {
     if (!ready || leaving.current) return;
     if (readyAt.current === null) readyAt.current = Date.now();
     const now = Date.now();
     const untilEnd = reduceMotion ? 0 : Math.max(0, mountedAt.current + KICKOFF_END - now);
-    const untilCap = Math.max(0, readyAt.current + KICKOFF.maxAfterReady - KICKOFF.fade - now);
+    const untilCap = Math.max(0, readyAt.current + KICKOFF.maxAfterReady - now);
     clearTimeout(timers.current.leave);
     timers.current.leave = setTimeout(() => {
       leaving.current = true;

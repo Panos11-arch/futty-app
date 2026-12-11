@@ -84,6 +84,10 @@ describe('the timeline', () => {
     expect(KICKOFF.maxAfterReady).toBe(1500);
   });
 
+  it('ends before the 1.5 s limit, so the fade never cuts the animation short', () => {
+    expect(KICKOFF_END).toBeLessThanOrEqual(KICKOFF.maxAfterReady);
+  });
+
   it('spells F U T T Y and ends when the Y has risen', () => {
     expect(KICKOFF_LETTERS.join('')).toBe('FUTTY');
     expect(KICKOFF_END).toBe(950 + 4 * 60 + 240);
@@ -105,10 +109,9 @@ describe('onDone', () => {
     expect(screen.getByTestId('kickoff-splash')).toBeTruthy();
   });
 
-  it('runs within 1.5 s of ready, fade included, when ready from the start', async () => {
+  it('plays the whole animation, then the fade, when ready from the start', async () => {
     const { onDone } = await renderSplash(true);
-    // Never longer than 1.5 s once ready, fade included.
-    await wait(KICKOFF.maxAfterReady - 1);
+    await wait(KICKOFF_END + KICKOFF.fade - 1);
     expect(onDone).not.toHaveBeenCalled();
     await wait(1);
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -136,7 +139,7 @@ describe('onDone', () => {
 
   it('runs only once', async () => {
     const { onDone, rerender } = await renderSplash(true);
-    await wait(KICKOFF.maxAfterReady);
+    await wait(KICKOFF_END + KICKOFF.fade);
     await act(async () => rerender(true));
     await wait(5000);
     expect(onDone).toHaveBeenCalledTimes(1);
