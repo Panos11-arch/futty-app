@@ -769,6 +769,7 @@
     "basicBook": "Book pitches and join squads",
     "basicEfek": "Play in EFEK",
     "playLeagues": "Play in leagues and tournaments",
+    "playRouleta": "Play La Rouleta: book one or join a team",
     "errors": {
       "squad_not_premium": "Every player in the squad needs Premium.",
       "premium_required_to_join_team": "This team plays in a league. You need Premium to join it.",

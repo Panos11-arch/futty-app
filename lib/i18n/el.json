@@ -769,6 +769,7 @@
     "basicBook": "Κλείσε γήπεδα και μπες σε ομάδες",
     "basicEfek": "Παίξε στο EFEK",
     "playLeagues": "Παίξε σε Πρωτάθλημα και Τουρνουά",
+    "playRouleta": "Παίξε La Rouleta: κλείσε ένα ή μπες σε ομάδα",
     "errors": {
       "squad_not_premium": "Όλοι οι παίκτες της ομάδας χρειάζονται Premium.",
       "premium_required_to_join_team": "Αυτή η ομάδα παίζει σε Πρωτάθλημα. Χρειάζεσαι Premium για να μπεις.",

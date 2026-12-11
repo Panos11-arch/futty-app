@@ -170,14 +170,17 @@ export function warnIfPremiumPriceDiffers(
 }
 
 /** What Personal Premium gives, from the rules: playing in leagues and
- *  tournaments (Panos, 7 December), the booking window and the service fee on
- *  the player's own spot (spec 13), and nothing else. Without rules yet,
+ *  tournaments (Panos, 7 December), La Rouleta (the captain books it,
+ *  pay_la_rouleta; joining a team's post needs Premium,
+ *  pay_rouleta_team_posts), the booking window and the service fee on the
+ *  player's own spot (spec 13), and nothing else. Without rules yet,
  *  none, as before: the booking perks carry a number from the rules. */
 export function personalPremiumPerks(rules: AppRules | null): string[] {
   // Only perks that exist: nothing "coming soon" is sold with the subscription (App Review 3.1.2, 2.3.1).
   return rules
     ? [
         t('premiumToPlay.playLeagues'),
+        t('premiumToPlay.playRouleta'),
         tCount('premium.perks.bookAhead', rules.window_premium_days, { standard: rules.window_standard_days }),
         rules.fee_premium_cents === 0
           ? t('premium.perks.noFee')
