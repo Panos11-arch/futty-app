@@ -6,6 +6,10 @@
 // the server's signUp field decides, the same field the tournament page
 // shows. With no tournament to show, the league rule from S3 stays: the
 // soonest league in sign-up that starts today or later in Cyprus.
+// EFEK first (Panos, 11 December): an EFEK tournament (efek: true) whose
+// sign-up is open or Coming soon is always featured, before any other
+// tournament or league; among several EFEK tournaments the order above
+// decides.
 // lib/use-featured-event.ts is the only source.
 import { leagueFormatOpen, type League } from '@/lib/leagues';
 import { tournamentHref } from '@/lib/match/league-routes';
@@ -42,9 +46,11 @@ export type FeaturedEvent = FeaturedLeague | FeaturedTournament;
 
 function pickTournament(tournaments: TournamentHeader[]) {
   const candidates = tournaments.filter((t) => t.signUp === 'open' || t.signUp === 'not_open');
+  const efek = (t: TournamentHeader) => (t.efek ? 0 : 1);
   const rank = (t: TournamentHeader) => (t.signUp === 'open' ? 0 : 1);
   return candidates.sort(
     (a, b) =>
+      efek(a) - efek(b) ||
       rank(a) - rank(b) ||
       (a.startDate ?? '￿').localeCompare(b.startDate ?? '￿') ||
       a.name.localeCompare(b.name),

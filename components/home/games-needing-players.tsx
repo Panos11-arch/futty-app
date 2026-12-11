@@ -67,6 +67,7 @@ function GameCard({ card }: { card: MatchCard }) {
   return (
     <Card
       testID={`home-game-${card.post_id}`}
+      feature="matches"
       style={styles.card}
       onPress={() => router.push(cardHref(card))}
       accessibilityLabel={[card.venue_name, when, ...facts, spots, price].filter(Boolean).join(', ')}
@@ -133,7 +134,12 @@ export function GamesNeedingPlayers({ refreshSignal }: { refreshSignal: number }
 
   return (
     <View style={styles.section}>
-      <SectionHeader title={t('home.needPlayers.title')} action={{ label: t('home.seeAll'), onPress: openFindMatch }} />
+      <SectionHeader
+        title={t('home.needPlayers.title')}
+        feature="matches"
+        icon="person.2.fill"
+        action={{ label: t('home.seeAll'), onPress: openFindMatch }}
+      />
       <FlatList
         testID="home-games-row"
         horizontal

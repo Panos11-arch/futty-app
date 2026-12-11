@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
 import { UpcomingMatches, UPCOMING_SHOWN } from '@/components/home/upcoming-matches';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { darkPalette, lightPalette } from '@/constants/futty-theme';
 
 let mockFocus: (() => void) | null = null;
 jest.mock('expo-router', () => {
@@ -186,16 +188,73 @@ describe('Home "Upcoming matches": a confirmed La Rouleta (P4b-HOME)', () => {
     mockRouletaIds = [];
   });
 
-  it('only its card shows "Games and table", which opens the La Rouleta page; the card still opens the booking', async () => {
-    mockRouletaIds = ['b2'];
+  // Home polish (Panos, 11 December): Home shows one booking, so each case
+  // is the first booking, a La Rouleta or not.
+  it('a La Rouleta card shows "Games and table", which opens the La Rouleta page; the card still opens the booking', async () => {
+    mockRouletaIds = ['b1'];
     await render(<UpcomingMatches refreshSignal={0} />);
     const rows = screen.getAllByTestId('next-game-la-rouleta-row');
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveTextContent('Games and table');
     await fireEvent.press(rows[0]);
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/la-rouleta-games', params: { bookingId: 'b2' } });
-    await fireEvent.press(screen.getByTestId('home-upcoming-b2'));
-    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/booking/[id]', params: { id: 'b2' } });
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/la-rouleta-games', params: { bookingId: 'b1' } });
+    await fireEvent.press(screen.getByTestId('home-upcoming-b1'));
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } });
     expect(router.push).toHaveBeenCalledTimes(2);
+  });
+
+  it('a booking that is not a La Rouleta has no "Games and table"', async () => {
+    mockRouletaIds = ['b2'];
+    await render(<UpcomingMatches refreshSignal={0} />);
+    expect(screen.queryByTestId('next-game-la-rouleta-row')).toBeNull();
+  });
+});
+
+// Home polish (Panos, 11 December): one booking on Home; «See all» (My
+// bookings) when there is more than one. The section in pitches (spec 15
+// section 0.2.1): a calendar circle on the header, a pitches hairline.
+describe('Home "Upcoming matches": one card (Home polish, 11 December)', () => {
+  beforeEach(() => {
+    mockVenues = { status: 'ready', venues: [venue] };
+    jest.mocked(router.push).mockClear();
+  });
+
+  it('shows one', () => expect(UPCOMING_SHOWN).toBe(1));
+
+  it('0 bookings: hidden, no See all', async () => {
+    mockBookings = { status: 'ready', bookings: [] };
+    await render(<UpcomingMatches refreshSignal={0} />);
+    expect(screen.queryByRole('button', { name: 'See all' })).toBeNull();
+  });
+
+  it('1 booking: its card, no See all', async () => {
+    mockBookings = { status: 'ready', bookings: [booking('b1')] };
+    await render(<UpcomingMatches refreshSignal={0} />);
+    expect(screen.getByTestId('home-upcoming-b1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'See all' })).toBeNull();
+  });
+
+  it('2 bookings: the first only, and See all opens My bookings', async () => {
+    mockBookings = { status: 'ready', bookings: [booking('b1'), booking('b2', '2026-11-15')] };
+    await render(<UpcomingMatches refreshSignal={0} />);
+    expect(screen.getByTestId('home-upcoming-b1')).toBeTruthy();
+    expect(screen.queryByTestId('home-upcoming-b2')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'See all' }));
+    expect(router.push).toHaveBeenCalledWith('/my-bookings');
+  });
+
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: a pitches calendar circle on the header and a pitches hairline on the card', async (appearance, palette) => {
+    mockBookings = { status: 'ready', bookings: [booking('b1')] };
+    await render(withTheme(<UpcomingMatches refreshSignal={0} />, { appearance }));
+    const hidden = { includeHiddenElements: true };
+    expect(flatStyle(screen.getByTestId('section-header-icon', hidden)).backgroundColor).toBe(palette.featurePitchesSoft);
+    expect(screen.getByTestId('icon-calendar', hidden)).toBeTruthy();
+    expect(flatStyle(screen.getByTestId('home-upcoming-b1'))).toMatchObject({
+      backgroundColor: palette.surface,
+      borderColor: palette.featurePitchesLine,
+    });
   });
 });

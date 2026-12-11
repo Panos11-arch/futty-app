@@ -1338,8 +1338,8 @@
     "seeAll": "Δες όλα",
     "featured": {
       "title": "Προτεινόμενη διοργάνωση",
-      "league": "Πρωτάθλημα · Ανοιχτές εγγραφές",
-      "tournament": "Τουρνουά · {status}",
+      "league": "Πρωτάθλημα",
+      "tournament": "Τουρνουά",
       "teams_one": "{count} ομάδα",
       "teams_other": "{count} ομάδες",
       "comingSoon": "Έρχεται σύντομα",

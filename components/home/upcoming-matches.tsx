@@ -1,7 +1,9 @@
 // Home's "Upcoming matches" (image 01): the player's next bookings, each a
 // NextBookingCard (P5; S5A adds its amenity icons and "After-game offers").
 // A card opens the booking. Hidden when nothing is booked: Book a pitch is
-// right above.
+// right above. Home polish (Panos, 11 December): one booking, with «See
+// all» (My bookings) when there are more; the section in pitches (spec 15
+// section 0.2.1): a calendar circle on the header and a pitches hairline.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -19,7 +21,7 @@ import { useProfile } from '@/lib/use-profile';
 import { useVenues } from '@/lib/use-venues';
 
 /** How many of the next bookings Home shows; the rest are in My bookings. */
-export const UPCOMING_SHOWN = 3;
+export const UPCOMING_SHOWN = 1;
 
 export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
@@ -68,6 +70,8 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
     <View testID="home-upcoming" style={styles.section}>
       <SectionHeader
         title={t('home.upcoming.title')}
+        feature="pitches"
+        icon="calendar"
         action={
           myBookings.bookings.length > shown.length
             ? { label: t('home.seeAll'), onPress: () => router.push('/my-bookings') }
@@ -83,6 +87,7 @@ export function UpcomingMatches({ refreshSignal }: { refreshSignal: number }) {
           venue={venueFor(booking.venue_id)}
           showPhoto={false}
           me={me}
+          feature="pitches"
         />
       ))}
     </View>

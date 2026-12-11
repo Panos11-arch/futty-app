@@ -8,22 +8,34 @@ import { IconButton, Text, type IconButtonVariant, type IconSymbolName } from '@
 import { radius, space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
 
+const LETTER = /\p{L}/u;
+
+/** Tabular figures give a hyphen a wide fixed width ("5 - a - side"), so a
+ *  pill keeps them only when its label has no letters: prices and times
+ *  (Home polish, Panos, 11 December). */
+export function hasLetters(label: string): boolean {
+  return LETTER.test(label);
+}
+
 export function FactPill({
   label,
   onNight = false,
+  wrap = false,
   accessibilityLabel,
   testID,
 }: {
   label: string;
   /** On the night hero: a translucent pill with light text. */
   onNight?: boolean;
+  /** Words that must never be cut (a status): wraps at large text instead of one line. */
+  wrap?: boolean;
   accessibilityLabel?: string;
   testID?: string;
 }) {
   const styles = useStyles();
   return (
     <View testID={testID} accessible accessibilityLabel={accessibilityLabel ?? label} style={[styles.pill, onNight && styles.night]}>
-      <Text variant="callout" tone={onNight ? 'onNight' : 'ink'} tabular numberOfLines={1}>
+      <Text variant="callout" tone={onNight ? 'onNight' : 'ink'} tabular={!hasLetters(label)} numberOfLines={wrap ? undefined : 1}>
         {label}
       </Text>
     </View>
@@ -72,6 +84,7 @@ const useStyles = makeStyles(({ colors }) => ({
     borderRadius: radius.pill,
     backgroundColor: colors.fill,
     alignSelf: 'flex-start',
+    maxWidth: '100%',
   },
   night: { backgroundColor: colors.onNightPill },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

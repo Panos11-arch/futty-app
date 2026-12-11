@@ -11,6 +11,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { Feature } from '@/components/ui/feature-colours';
 import { LineIconButton } from '@/components/ui/line-icon-button';
 import { ResultIcon } from '@/components/ui/result-icon';
 import { Text } from '@/components/ui/text';
@@ -31,12 +32,15 @@ export function GameCard({
   livesPerDay,
   adsLive = true,
   onOpen,
+  feature,
 }: {
   game: GameSummary;
   livesPerDay: number;
   /** app_rules.ads_live: off, a held game opens with Continue (no video). */
   adsLive?: boolean;
   onOpen: () => void;
+  /** Home: the card's hairline in its section's feature colour; the hub has none. */
+  feature?: Feature;
 }) {
   const styles = useStyles();
   const { t } = useTranslation();
@@ -72,6 +76,7 @@ export function GameCard({
   return (
     <Card
       testID={`games-card-${game.id}`}
+      feature={feature}
       onPress={onOpen}
       accessibilityLabel={`${title}, ${subtitle}, ${state}`}
     >
