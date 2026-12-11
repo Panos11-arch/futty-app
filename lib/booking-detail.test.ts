@@ -85,6 +85,18 @@ describe('rosterRow', () => {
     expect(rosterRow(player.roster[0], false).subtitle).toMatch(/^Booker · /);
   });
 
+  // Phone test, 11 December: the caller's own row said "Not paid yet" while
+  // the payment Stripe already had was being confirmed (lib/payment-in-flight).
+  it('the caller’s own unpaid row while their payment is in flight: being confirmed', () => {
+    const mine = { ...player.roster[1], state: 'unpaid' as const };
+    expect(rosterRow(mine, false, false, true).subtitle).toBe('Confirming your payment…');
+    expect(rosterRow(mine, false, false, false).subtitle).toBe('Not paid yet');
+    expect(rosterRow({ ...mine, is_booker: true }, true, false, true).subtitle).toBe('Booker · Confirming your payment…');
+    // Someone else's row, or a row that isn't unpaid, keeps its words.
+    expect(rosterRow({ ...player.roster[3], state: 'unpaid' }, false, false, true).subtitle).toBe('Not paid yet');
+    expect(rosterRow({ ...mine, state: 'in_app' }, false, false, true).subtitle).toBe('Paid in the app');
+  });
+
   it('a covered spot shows no amount', () => {
     expect(rosterRow({ ...booker.roster[3], state: 'covered', amount_cents: 0 }, true).amount).toBeNull();
   });

@@ -4,6 +4,7 @@ import {
   CHECK_EVERY_MS,
   CHECKS,
   clearShareInFlight,
+  FORGET_AFTER_MS,
   isAlreadyPaid,
   isShareInFlight,
   markShareInFlight,
@@ -44,6 +45,48 @@ describe('shares in flight (the app’s memory only)', () => {
     expect(result.current.has('s1')).toBe(true);
     await act(async () => clearShareInFlight('s1'));
     expect(result.current.has('s1')).toBe(false);
+  });
+});
+
+// A payment that silently failed must not hide Pay for ever: a share is
+// forgotten 3 minutes after it was marked. Pay is safe again: if Stripe has
+// it, create-share-payment answers already_paid and it is marked again.
+describe('forgotten after 3 minutes', () => {
+  beforeEach(() => jest.useFakeTimers({ now: new Date('2026-12-11T18:00:00Z') }));
+  afterEach(() => jest.useRealTimers());
+
+  it('marked: in flight; 3 minutes later: not; marked again (already_paid): in flight', async () => {
+    expect(FORGET_AFTER_MS).toBe(3 * 60_000);
+    const { result } = await renderHook(() => useSharesInFlight());
+    await act(async () => markShareInFlight('s1'));
+    expect(isShareInFlight('s1')).toBe(true);
+    expect(result.current.has('s1')).toBe(true);
+
+    await act(async () => jest.advanceTimersByTime(FORGET_AFTER_MS - 1));
+    expect(isShareInFlight('s1')).toBe(true);
+    await act(async () => jest.advanceTimersByTime(1));
+    expect(isShareInFlight('s1')).toBe(false);
+    expect(result.current.has('s1')).toBe(false);
+
+    await act(async () => markShareInFlight('s1'));
+    expect(isShareInFlight('s1')).toBe(true);
+    expect(result.current.has('s1')).toBe(true);
+  });
+
+  it('marking again starts the 3 minutes again', async () => {
+    markShareInFlight('s1');
+    jest.advanceTimersByTime(2 * 60_000);
+    markShareInFlight('s1');
+    jest.advanceTimersByTime(2 * 60_000);
+    expect(isShareInFlight('s1')).toBe(true);
+    jest.advanceTimersByTime(60_000);
+    expect(isShareInFlight('s1')).toBe(false);
+  });
+
+  it('older than 3 minutes is not in flight even if no timer ran (the app was asleep)', () => {
+    markShareInFlight('s1');
+    jest.setSystemTime(new Date('2026-12-11T18:03:00Z'));
+    expect(isShareInFlight('s1')).toBe(false);
   });
 });
 

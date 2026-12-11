@@ -9,31 +9,64 @@
 //
 // This memory only changes what the screens show. Nothing from it is ever
 // sent to the server, and it never says paid: only the server's read does.
-// It is forgotten when the app restarts.
+// It is forgotten when the app restarts, and each share 3 minutes after it
+// was marked (Panos, 11 December), so Pay comes back if a payment silently
+// failed. Pay is safe then: if Stripe has it after all, create-share-payment
+// answers already_paid and the share is marked again.
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 
-const shares = new Set<string>();
+/** How long a share stays in flight after it was marked. */
+export const FORGET_AFTER_MS = 3 * 60_000;
+
+/** Each share with when it was marked (Date.now()), and its forget timer. */
+const shares = new Map<string, { at: number; timer: ReturnType<typeof setTimeout> }>();
 let snapshot: ReadonlySet<string> = new Set();
 const listeners = new Set<() => void>();
 
+function fresh(at: number) {
+  return Date.now() - at < FORGET_AFTER_MS;
+}
+
+/** The shares marked less than 3 minutes ago. The same set object while
+ *  nothing changed, so screens re-render only when it does. */
+function current(): ReadonlySet<string> {
+  const ids = [...shares].filter(([, s]) => fresh(s.at)).map(([id]) => id);
+  if (ids.length !== snapshot.size || ids.some((id) => !snapshot.has(id))) snapshot = new Set(ids);
+  return snapshot;
+}
+
 function changed() {
-  snapshot = new Set(shares);
+  current();
   listeners.forEach((listener) => listener());
 }
 
-/** Stripe's sheet succeeded for this share (or the server said Stripe has it). */
+/** Stripe's sheet succeeded for this share (or the server said Stripe has
+ *  it). Marking again starts its 3 minutes again. */
 export function markShareInFlight(shareId: string | null | undefined) {
-  if (!shareId || shares.has(shareId)) return;
-  shares.add(shareId);
+  if (!shareId) return;
+  const before = shares.get(shareId);
+  if (before) clearTimeout(before.timer);
+  const at = Date.now();
+  // The timer tells the screens; the age check in current() covers an app
+  // that was asleep when it was due.
+  const timer = setTimeout(() => {
+    if (shares.get(shareId)?.at === at) clearShareInFlight(shareId);
+  }, FORGET_AFTER_MS);
+  shares.set(shareId, { at, timer });
   changed();
 }
 
 export function clearShareInFlight(shareId: string | null | undefined) {
-  if (shareId && shares.delete(shareId)) changed();
+  const share = shareId ? shares.get(shareId) : undefined;
+  if (!shareId || !share) return;
+  clearTimeout(share.timer);
+  shares.delete(shareId);
+  changed();
 }
 
 export function isShareInFlight(shareId: string | null | undefined): boolean {
-  return shareId ? shares.has(shareId) : false;
+  const share = shareId ? shares.get(shareId) : undefined;
+  return share ? fresh(share.at) : false;
 }
 
 /** Forgets the share once the server's read no longer says pending (held,
@@ -44,6 +77,7 @@ export function settleShareInFlight(shareId: string | null | undefined, status: 
 
 /** For tests. */
 export function resetSharesInFlight() {
+  shares.forEach((share) => clearTimeout(share.timer));
   shares.clear();
   changed();
 }
@@ -57,7 +91,7 @@ function subscribe(listener: () => void) {
 
 /** The shares in flight; re-renders when one is added or forgotten. */
 export function useSharesInFlight(): ReadonlySet<string> {
-  return useSyncExternalStore(subscribe, () => snapshot);
+  return useSyncExternalStore(subscribe, current);
 }
 
 /** create-share-payment's already_paid: Stripe already has this payment. */

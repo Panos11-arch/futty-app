@@ -13,7 +13,7 @@ export function PaymentConfirming({ phase, onRetry, testID = 'payment-confirming
       <Banner
         tone="info"
         message={t('payments.inFlight.notConfirmed')}
-        action={{ label: t('payments.tryAgain'), onPress: onRetry }}
+        action={{ label: t('ui.tryAgain'), onPress: onRetry }}
       />
     );
   }

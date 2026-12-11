@@ -7,7 +7,7 @@ import { router } from 'expo-router';
 import BookingPaymentScreen from '@/app/booking-payment';
 import { detailFixture } from '@/lib/booking-search.fixtures';
 import type { PayShareData } from '@/lib/booking-search';
-import { CHECK_EVERY_MS, isShareInFlight, markShareInFlight, resetSharesInFlight } from '@/lib/payment-in-flight';
+import { CHECK_EVERY_MS, FORGET_AFTER_MS, isShareInFlight, markShareInFlight, resetSharesInFlight } from '@/lib/payment-in-flight';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('expo-router', () => {
@@ -97,6 +97,28 @@ describe('Pay my share', () => {
       await act(async () => jest.advanceTimersByTime(CHECK_EVERY_MS));
       expect(screen.queryByText('Confirming your payment…')).toBeNull();
       expect(isShareInFlight('s1')).toBe(false);
+    });
+
+    // A payment that silently failed: Pay comes back 3 minutes after the
+    // share was marked. Tapping it is safe: if Stripe has it after all, the
+    // server answers already_paid and the share is marked again.
+    it('3 minutes later Pay comes back; already_paid marks it in flight again', async () => {
+      markShareInFlight('s1');
+      await render(<BookingPaymentScreen />);
+      expect(await screen.findByText('Confirming your payment…')).toBeTruthy();
+
+      await act(async () => jest.advanceTimersByTime(FORGET_AFTER_MS));
+      expect(isShareInFlight('s1')).toBe(false);
+      expect(screen.queryByText('Confirming your payment…')).toBeNull();
+      expect(screen.queryByText('Payment not confirmed yet. Check again in a minute.')).toBeNull();
+
+      mockPayShare.mockImplementation(async (shareId: string) => {
+        markShareInFlight(shareId); // as payShare does on already_paid
+        return { status: 'error', message: 'Your payment has already gone through.', code: 'already_paid' };
+      });
+      await fireEvent.press(screen.getByRole('button', { name: 'Pay €6.80' }));
+      expect(isShareInFlight('s1')).toBe(true);
+      expect(router.replace).toHaveBeenCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } });
     });
   });
 });

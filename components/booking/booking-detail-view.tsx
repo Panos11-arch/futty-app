@@ -379,7 +379,7 @@ function BookingDetailReady({
   const groups = v2?.kind === 'half' ? rosterBySide(roster, v2.roster_sides) : null;
   const rosterRows = (entries: RosterEntry[]) =>
     entries.map((entry) => {
-      const row = rosterRow(entry, isBooker, Boolean(gipedo));
+      const row = rosterRow(entry, isBooker, Boolean(gipedo), pending && paymentConfirming !== null);
       return (
         <ListRow
           variant="pill"
