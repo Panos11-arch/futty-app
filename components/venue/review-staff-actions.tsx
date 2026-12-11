@@ -4,7 +4,7 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { Button, Text } from '@/components/ui';
 import { space } from '@/constants/futty-theme';
 import { haptic } from '@/lib/haptics';

@@ -9,6 +9,8 @@ import { Keyboard } from 'react-native';
 import { router } from 'expo-router';
 
 import EventsScreen from '@/app/events';
+import { flatStyle } from '@/components/ui/test-utils';
+import { lightPalette } from '@/constants/futty-theme';
 import type { TournamentHeader } from '@/lib/match/tournament-api';
 
 jest.mock('expo-router', () => ({
@@ -226,6 +228,8 @@ describe('Events', () => {
     mockList.mockResolvedValue({ tournaments: [], error: null });
     await openScreen();
     expect(await screen.findByText('No events yet')).toBeTruthy();
+    // The events colour: the icon on its Soft circle.
+    expect(flatStyle(screen.getByTestId('empty-state-icon')).backgroundColor).toBe(lightPalette.featureEventsSoft);
   });
 
   it('an error: one line and Try again', async () => {

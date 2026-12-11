@@ -12,7 +12,7 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react';
 import { Animated, type LayoutChangeEvent, PanResponder, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { PitchLines } from '@/components/match/pitch-lines';
 import { playerDiscSize } from '@/components/ui/player-disc';
 import { hairline, radius, space } from '@/constants/futty-theme';

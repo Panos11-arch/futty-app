@@ -15,9 +15,9 @@ import { keepLastWords } from '@/lib/community-feed';
 import { badgeColours, type Clue, clueText } from '@/lib/games';
 import { useTranslation } from '@/lib/i18n';
 import { makeStyles, useTheme } from '@/lib/theme';
+import { useTextScale } from '@/lib/use-text-scale';
 
 import { clubBadgeCode } from './club-badge-code';
-import { useTextScale } from './use-text-scale';
 
 const BADGE = controlSize.circle.md;
 /** Beside the club's name: the screen's and the card's padding, the badge and its gap. */

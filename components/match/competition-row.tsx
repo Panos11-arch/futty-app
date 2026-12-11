@@ -4,7 +4,7 @@
 // text the Pin pill moves under the name instead of squeezing it.
 import { Pressable, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { CompetitionBadge } from '@/components/match/night-header';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';

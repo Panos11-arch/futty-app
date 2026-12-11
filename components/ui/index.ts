@@ -8,6 +8,7 @@ export { Chip } from './chip';
 export { CircleToggle, type CircleToggleProps } from './circle-toggle';
 export { ClubBadge, badgeInk, clubCode, clubFallbackKit, type ClubBadgeProps } from './club-badge';
 export { EmptyState } from './empty-state';
+export { FEATURE_LOOK, type Feature } from './feature-colours';
 export { Flag, FLAG_RECT_RATIO, type FlagProps } from './flag';
 export { FormBadge, type FormBadgeResult } from './form-badge';
 export { FuttyLogo } from './futty-logo';

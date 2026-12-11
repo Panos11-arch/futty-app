@@ -3,7 +3,8 @@
 // dark. The four older tones stay as they were.
 import { render, screen } from '@testing-library/react-native';
 
-import { FEATURE_LOOK, FeaturePill, TintCircle, type Feature, type TintTone } from '@/components/home/tint-circle';
+import { FeaturePill, TintCircle, type TintTone } from '@/components/home/tint-circle';
+import { FEATURE_LOOK, type Feature } from '@/components/ui/feature-colours';
 import { flatStyle, withTheme } from '@/components/ui/test-utils';
 import { darkPalette, lightPalette } from '@/constants/futty-theme';
 

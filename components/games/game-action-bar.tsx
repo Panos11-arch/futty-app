@@ -8,8 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, type ButtonProps } from '@/components/ui/button';
 import { space } from '@/constants/futty-theme';
 import { makeStyles } from '@/lib/theme';
-
-import { useTextScale } from './use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 
 type Action = Pick<ButtonProps, 'label' | 'onPress' | 'disabled' | 'loading' | 'icon' | 'testID'> & {
   /** At large text, when the label doesn't fit beside the other pill. */

@@ -127,7 +127,7 @@ function TeamBody({ team, footer }: { team: TeamOfTheWeek; footer: ReactNode }) 
   if (!players.shape || players.players.length === 0) {
     return (
       <>
-        <EmptyState icon="trophy.fill" message={noTeamThisWeek()} />
+        <EmptyState icon="trophy.fill" message={noTeamThisWeek()} feature="teamOfWeek" />
         {footer}
       </>
     );
@@ -216,7 +216,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
         <Banner tone="danger" message={t('games.totw.loadFailed')} action={{ label: t('ui.tryAgain'), onPress: weeks.reload }} />
       ) : null}
       {weeks.status === 'ready' && weekList.length === 0 ? (
-        <EmptyState icon="trophy.fill" message={t('games.totw.noTeamYet')} action={{ label: t('games.totw.seePowerRanking'), onPress: onSeePowerRanking }} />
+        <EmptyState icon="trophy.fill" message={t('games.totw.noTeamYet')} feature="teamOfWeek" action={{ label: t('games.totw.seePowerRanking'), onPress: onSeePowerRanking }} />
       ) : null}
 
       {week ? (
@@ -277,7 +277,7 @@ export function TeamOfTheWeekView({ format, initialTeam, onSeePowerRanking }: Te
             </View>
           ) : null}
           {showsTeam ? <TeamBody key={team.id} team={team} footer={premium} /> : null}
-          {teams.status === 'ready' && !team ? <EmptyState icon="trophy.fill" message={noTeamThisWeek()} /> : null}
+          {teams.status === 'ready' && !team ? <EmptyState icon="trophy.fill" message={noTeamThisWeek()} feature="teamOfWeek" /> : null}
         </>
       ) : null}
 

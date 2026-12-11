@@ -34,7 +34,7 @@ export const N4B_5D_FILES = [
   'components/games/quiz-review.tsx',
   'components/games/scope-sheet.tsx',
   'components/games/use-streak.ts',
-  'components/games/use-text-scale.ts',
+  'lib/use-text-scale.ts',
   'components/games/watch-card.tsx',
   'components/games/wrong-guesses.tsx',
   'components/games/club-badge-code.ts',

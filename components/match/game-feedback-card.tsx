@@ -22,7 +22,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { TintCircle } from '@/components/home/tint-circle';
 import { StarCircles } from '@/components/match/star-circles';
 import { Banner } from '@/components/ui/banner';

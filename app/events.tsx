@@ -18,7 +18,7 @@ import { router, Stack } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, ScrollView, TextInput, View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { FeaturePill, TintCircle } from '@/components/home/tint-circle';
 import { Button, Card, Chip, EmptyState, ListRow, Sheet, SkeletonBlock, StatusPill, Text } from '@/components/ui';
 import { controlSize, radius, space } from '@/constants/futty-theme';
@@ -144,6 +144,7 @@ export default function EventsScreen() {
       <EmptyState
         icon="flag.fill"
         message={t('leagues.events.empty')}
+        feature="events"
         action={{ label: t('leagues.events.viewLeagues'), onPress: () => router.push('/leagues') }}
       />
     );

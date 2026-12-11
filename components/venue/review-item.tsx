@@ -9,7 +9,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { PostReportSheet } from '@/components/community/post-report-sheet';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { Avatar, Text } from '@/components/ui';
 import { IconButton } from '@/components/ui/icon-button';
 import { FactPill, FactRow } from '@/components/venue/venue-parts';

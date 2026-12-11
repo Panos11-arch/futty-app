@@ -3,27 +3,17 @@
 // Decoration only: the card's words say what it is.
 //
 // 9A Futty Night (spec 15 section 0.2.1): one tone per feature, its <name>Soft
-// fill with the icon in <name>. FEATURE_LOOK is the one map from a feature to
-// its three tokens, for any small thing that shows the feature. FeaturePill
-// is a feature's small label: a fact pill in the feature's colour on its Soft.
+// fill with the icon in <name>, from components/ui/feature-colours.ts.
+// FeaturePill is a feature's small label: a fact pill in the feature's colour
+// on its Soft.
 import { View } from 'react-native';
 
+import { FEATURE_LOOK, type Feature } from '@/components/ui/feature-colours';
 import { ICON } from '@/components/ui/foundation';
 import { IconSymbol, type IconSymbolName } from '@/components/ui/icon-symbol';
 import { Text } from '@/components/ui/text';
 import { controlSize, radius, space, type ColorName } from '@/constants/futty-theme';
 import { makeStyles, useTheme } from '@/lib/theme';
-
-export type Feature = 'pitches' | 'matches' | 'leagues' | 'events' | 'teamOfWeek';
-
-/** A feature's colour (icons, small labels), its Soft (tile or circle) and its Line (a tile's border). */
-export const FEATURE_LOOK: Record<Feature, { ink: ColorName; soft: ColorName; line: ColorName }> = {
-  pitches: { ink: 'featurePitches', soft: 'featurePitchesSoft', line: 'featurePitchesLine' },
-  matches: { ink: 'featureMatches', soft: 'featureMatchesSoft', line: 'featureMatchesLine' },
-  leagues: { ink: 'featureLeagues', soft: 'featureLeaguesSoft', line: 'featureLeaguesLine' },
-  events: { ink: 'featureEvents', soft: 'featureEventsSoft', line: 'featureEventsLine' },
-  teamOfWeek: { ink: 'featureTeamOfWeek', soft: 'featureTeamOfWeekSoft', line: 'featureTeamOfWeekLine' },
-};
 
 export type TintTone = 'night' | 'positive' | 'warning' | 'danger' | Feature;
 

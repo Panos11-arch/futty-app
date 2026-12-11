@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { StatusPill, type StatusTone } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
 import { MIN_TOUCH } from '@/components/ui/foundation';

@@ -7,7 +7,7 @@
 import { View } from 'react-native';
 
 import { FactPill, FactRow } from '@/components/booking/booking-pills';
-import { useTextScale } from '@/components/games/use-text-scale';
+import { useTextScale } from '@/lib/use-text-scale';
 import { Button, ListRow, SectionHeader } from '@/components/ui';
 import { radius, space } from '@/constants/futty-theme';
 import { useTranslation } from '@/lib/i18n';
