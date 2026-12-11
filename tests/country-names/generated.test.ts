@@ -9,7 +9,7 @@ import { flagName } from '@/lib/flags';
 import { i18n } from '@/lib/i18n';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { render, isoCodes, withCountries, wordsFile, OVERRIDES, SPECIAL } = require('../../scripts/country-names/generate.cjs');
+const { render, isoCodes, tidyName, withCountries, wordsFile, OVERRIDES, SPECIAL } = require('../../scripts/country-names/generate.cjs');
 
 const read = (language: 'en' | 'el') => JSON.parse(fs.readFileSync(wordsFile(language), 'utf8')) as { countries: Record<string, string> };
 
@@ -43,6 +43,24 @@ describe('the countries table', () => {
     }
     expect(read('el').countries.NL).toBe('Ολλανδία');
     expect(read('en').countries.TR).toBe('Turkey');
+  });
+
+  it('writes CLDR’s short forms out: "and" and "Saint" in English, "-" in Greek (Anghelo, 11 December)', () => {
+    expect(tidyName('en', 'Bosnia & Herzegovina')).toBe('Bosnia and Herzegovina');
+    expect(tidyName('en', 'St. Kitts & Nevis')).toBe('Saint Kitts and Nevis');
+    expect(tidyName('en', 'Stanley St. Island')).toBe('Stanley Saint Island');
+    expect(tidyName('en', 'Estonia')).toBe('Estonia');
+    expect(tidyName('el', 'Βοσνία - Ερζεγοβίνη')).toBe('Βοσνία-Ερζεγοβίνη');
+    const { en, el } = { en: read('en').countries, el: read('el').countries };
+    expect(Object.values(en).filter((name) => / & |\bSt\. /.test(name))).toEqual([]);
+    expect(Object.values(el).filter((name) => / - /.test(name))).toEqual([]);
+    expect([en.BA, en.TT, en.LC, en.VC]).toEqual(['Bosnia and Herzegovina', 'Trinidad and Tobago', 'Saint Lucia', 'Saint Vincent and Grenadines']);
+    expect(el.BA).toBe('Βοσνία-Ερζεγοβίνη');
+  });
+
+  it('names the two Congos by hand', () => {
+    expect([read('en').countries.CD, read('el').countries.CD]).toEqual(['DR Congo', 'ΛΔ Κονγκό']);
+    expect([read('en').countries.CG, read('el').countries.CG]).toEqual(['Congo', 'Κονγκό']);
   });
 
   it('writes only the countries group, keeping the rest of the file', () => {

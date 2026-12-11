@@ -5,8 +5,9 @@
 //
 // The names are generated, never typed: Node's own Intl.DisplayNames (full
 // ICU, CLDR data) names every officially assigned ISO 3166-1 alpha-2 code in
-// English and Greek. OVERRIDES (the 40 entries the words files held before,
-// in their order, plus Kosovo) win over the generated names. After a Node
+// English and Greek, tidied by tidyName (Anghelo, 11 December). OVERRIDES (the
+// 40 entries the words files held before, in their order, then Kosovo and the
+// two Congos) win over the generated names. After a Node
 // upgrade, or to change an override, run:
 //
 //   node scripts/country-names/generate.cjs
@@ -65,6 +66,8 @@ const OVERRIDES = {
     ZA: 'South Africa',
     BR: 'Brazil',
     XK: 'Kosovo',
+    CD: 'DR Congo',
+    CG: 'Congo',
   },
   el: {
     'GB-ENG': 'Αγγλία',
@@ -108,6 +111,8 @@ const OVERRIDES = {
     ZA: 'Νότια Αφρική',
     BR: 'Βραζιλία',
     XK: 'Κοσσυφοπέδιο',
+    CD: 'ΛΔ Κονγκό',
+    CG: 'Κονγκό',
   },
 };
 
@@ -140,6 +145,14 @@ function isoCodes() {
   return codes;
 }
 
+/** CLDR's short forms, written out (Anghelo, 11 December): in English "&"
+ *  is "and" and "St." is "Saint"; in Greek " - " is "-". Only for the
+ *  generated names, never the overrides. */
+function tidyName(language, name) {
+  if (language === 'en') return name.replace(/ & /g, ' and ').replace(/\bSt\. /g, 'Saint ');
+  return name.replace(/ - /g, '-');
+}
+
 /** { en: { code: name }, el: { code: name } }: the overrides in their
  *  order, then every other ISO code A→Z with Intl's name. */
 function render() {
@@ -152,7 +165,7 @@ function render() {
         if (code in table) continue;
         const name = names.of(code);
         if (!name || name === code) throw new Error(`Intl has no ${language} name for ${code}: is Node built with full ICU?`);
-        table[code] = name;
+        table[code] = tidyName(language, name);
       }
       return [language, table];
     }),
@@ -181,4 +194,4 @@ if (require.main === module) {
   console.log(`Wrote ${Object.keys(tables.en).length} countries to en.json and el.json (CLDR ${process.versions.cldr})`);
 }
 
-module.exports = { render, isoCodes, withCountries, wordsFile, OVERRIDES, SPECIAL };
+module.exports = { render, isoCodes, tidyName, withCountries, wordsFile, OVERRIDES, SPECIAL };
