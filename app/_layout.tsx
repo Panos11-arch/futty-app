@@ -29,13 +29,14 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
 import { AuthLink, AuthScreen, AuthWordmark } from '@/components/auth-form';
 import { LanguageSync } from '@/components/language-sync';
+import { KickoffSplash } from '@/components/launch/kickoff-splash';
 import { LoadingTip } from '@/components/loading-tip';
 import { LockScreen } from '@/components/lock-screen';
 import { PremiumIconSync } from '@/components/premium-icon-sync';
@@ -54,7 +55,8 @@ export const unstable_settings = {
 
 // Held up until fonts finish loading (below), rather than the default
 // auto-hide — otherwise the splash could hide before Home's brand fonts are
-// ready, flashing the fallback system font for a frame.
+// ready, flashing the fallback system font for a frame. The native launch
+// screen is plain Futty Night (app.json); KickoffSplash takes over from it.
 SplashScreen.preventAutoHideAsync();
 
 // Applied to every pushed screen with a native header (Book, Squads, Premium)
@@ -97,7 +99,7 @@ function ProfileCheckScreen() {
   );
 }
 
-export function RootNavigator() {
+export function RootNavigator({ onFirstScreen }: { onFirstScreen?: () => void } = {}) {
   const { session, initializing, isRecovering } = useAuth();
   const { locked } = useAppLock();
   const brandedHeaderOptions = useBrandedHeaderOptions();
@@ -109,6 +111,13 @@ export function RootNavigator() {
   // S12: then the date of birth (A1) and the under-14 lock (A2), checked on
   // the server once the username is set.
   const ageStatus = useAgeStatus(session && !isRecovering && profileSetup === false ? session.user.id : null);
+
+  // The launch animation (KickoffSplash) waits for the first screen: the
+  // auth state is known and a screen is drawn under it. The profile check
+  // counts: it has its own Sign out, for when the read keeps failing.
+  useEffect(() => {
+    if (!initializing) onFirstScreen?.();
+  }, [initializing, onFirstScreen]);
 
   // Rendering the guards before the stored session is read would flash the
   // sign-in screen for users who are already signed in.
@@ -306,22 +315,47 @@ export function RootNavigator() {
   );
 }
 
-// Floor on how long the native splash screen (app.json's expo-splash-screen
-// plugin config — swap assets/images/splash-icon.png for the real green "F"
-// crest once that asset exists; see this session's summary for why it
-// wasn't swapped here) stays up. Fonts on a fast device/cache can finish in
-// well under this, and hiding the splash the instant they do reads as an
-// instantaneous, flickery jump cut rather than a deliberate loading state.
-// 1.5s sits in the middle of the "1-2 seconds" asked for.
-const MIN_SPLASH_MS = 1500;
+/**
+ * The launch animation plays once per app process (a cold start). Exported
+ * so tests can start a fresh process.
+ */
+export const kickoff = { played: false };
+
+/**
+ * Whether KickoffSplash shows: decided once fonts have loaded, in the same
+ * render that first draws the app, so nothing shows between the native
+ * launch screen and it. Never on a return from the background: not when the
+ * app was started in the background, and if the app leaves while it plays
+ * it's dropped.
+ */
+function useKickoff(fontsLoaded: boolean) {
+  const decided = useRef<boolean | null>(null);
+  if (fontsLoaded && decided.current === null) {
+    decided.current = !kickoff.played && AppState.currentState !== 'background';
+    kickoff.played = true;
+  }
+  const [done, setDone] = useState(false);
+  const showing = decided.current === true && !done;
+
+  useEffect(() => {
+    if (!showing) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') setDone(true);
+    });
+    return () => sub.remove();
+  }, [showing]);
+
+  const finish = useCallback(() => setDone(true), []);
+  return { showing, finish };
+}
 
 /** React Navigation's chrome and the status bar follow the live theme. */
-function ThemedNavigation() {
+function ThemedNavigation({ onFirstScreen }: { onFirstScreen: () => void }) {
   const theme = useTheme();
   const navTheme = useMemo(() => navigationTheme(theme), [theme]);
   return (
     <NavigationThemeProvider value={navTheme}>
-      <RootNavigator />
+      <RootNavigator onFirstScreen={onFirstScreen} />
       {/* Light text on the dark theme, dark text on the light one, whatever
           the phone's own setting is. */}
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
@@ -351,18 +385,17 @@ export default Sentry.wrap(function RootLayout() {
     IBMPlexMono_500Medium,
     IBMPlexMono_600SemiBold,
   });
-  const [minDelayElapsed, setMinDelayElapsed] = useState(false);
+  const launch = useKickoff(fontsLoaded);
+  const [firstScreen, setFirstScreen] = useState(false);
+  const onFirstScreen = useCallback(() => setFirstScreen(true), []);
 
+  // KickoffSplash is drawn in this same render, so the native launch screen
+  // can go as soon as the fonts are in.
   useEffect(() => {
-    const timer = setTimeout(() => setMinDelayElapsed(true), MIN_SPLASH_MS);
-    return () => clearTimeout(timer);
-  }, []);
+    if (fontsLoaded) SplashScreen.hideAsync();
+  }, [fontsLoaded]);
 
-  useEffect(() => {
-    if (fontsLoaded && minDelayElapsed) SplashScreen.hideAsync();
-  }, [fontsLoaded, minDelayElapsed]);
-
-  if (!fontsLoaded || !minDelayElapsed) return null;
+  if (!fontsLoaded) return null;
 
   return (
     // Root cause of the recurring "close button unreachable" reports (items
@@ -382,7 +415,14 @@ export default Sentry.wrap(function RootLayout() {
         <AuthProvider>
           <AppLockProvider>
             <ThemeProvider>
-              <ThemedNavigation />
+              <ThemedNavigation onFirstScreen={onFirstScreen} />
+              {launch.showing ? (
+                <>
+                  <KickoffSplash ready={firstScreen} onDone={launch.finish} />
+                  {/* Light status bar text on the night background, in light mode too. */}
+                  <StatusBar style="light" />
+                </>
+              ) : null}
             </ThemeProvider>
           </AppLockProvider>
         </AuthProvider>

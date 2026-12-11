@@ -44,6 +44,8 @@ jest.mock('@/components/ui/icon-symbol', () =>
 jest.mock('react-native-qrcode-svg', () => () => null);
 // app/_layout.tsx imports it only for its side effect; RootNavigator needs none.
 jest.mock('react-native-reanimated', () => ({}));
+// The launch animation (app/_layout.tsx) is tested in tests/launch.
+jest.mock('@/components/launch/kickoff-splash', () => ({ KickoffSplash: () => null }));
 
 // The root layout's Stack, recorded: each screen's options as the layout
 // builds them on this render.

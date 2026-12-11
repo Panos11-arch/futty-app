@@ -42,6 +42,8 @@ jest.mock('@expo-google-fonts/inter', () => ({}));
 jest.mock('@expo-google-fonts/ibm-plex-mono', () => ({}));
 
 jest.mock('@/lib/push-tap', () => ({ PushTapHandler: () => null }));
+// The launch animation (app/_layout.tsx) is tested in tests/launch.
+jest.mock('@/components/launch/kickoff-splash', () => ({ KickoffSplash: () => null }));
 jest.mock('@/components/lock-screen', () => ({ LockScreen: () => null }));
 jest.mock('@/components/ui/icon-symbol', () =>
   jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock()
