@@ -2,12 +2,17 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { router } from 'expo-router';
 
 import { GamesNeedingPlayers, gamesNeedingPlayers, GAMES_SHOWN, spotsLeftText } from '@/components/home/games-needing-players';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { darkPalette, lightPalette } from '@/constants/futty-theme';
 import type { MatchCard } from '@/lib/find-match';
 import { i18n } from '@/lib/i18n';
 
 const mockFetch = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: jest.fn() }, useFocusEffect: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/components/ui/icon-symbol', () =>
+  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
+);
 jest.mock('@/lib/find-match', () => ({
   ...jest.requireActual('@/lib/find-match'),
   fetchMatches: (...args: unknown[]) => mockFetch(...args),
@@ -181,5 +186,22 @@ describe('Home "Games needing players" in Greek', () => {
     expect(screen.queryByText(/a-side/)).toBeNull();
     expect(game.props.accessibilityLabel).toContain(', 7x7, ');
     expect(game.props.accessibilityLabel).not.toMatch(/a-side/);
+  });
+});
+
+// Home polish (Panos, 11 December; spec 15 section 0.2.1): the section in
+// matches: a people circle on the header and a matches hairline on each card.
+describe('Home "Games needing players": matches colour (Home polish, 11 December)', () => {
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: a matches circle on the header and a matches hairline on the card', async (appearance, palette) => {
+    mockFetch.mockResolvedValue([card()]);
+    await render(withTheme(<GamesNeedingPlayers refreshSignal={0} />, { appearance }));
+    const game = await screen.findByTestId('home-game-p1');
+    const hidden = { includeHiddenElements: true };
+    expect(flatStyle(screen.getByTestId('section-header-icon', hidden)).backgroundColor).toBe(palette.featureMatchesSoft);
+    expect(within(screen.getByTestId('section-header-icon', hidden)).getByTestId('icon-person.2.fill', hidden)).toBeTruthy();
+    expect(flatStyle(game)).toMatchObject({ backgroundColor: palette.surface, borderColor: palette.featureMatchesLine });
   });
 });

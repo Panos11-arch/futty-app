@@ -1338,8 +1338,8 @@
     "seeAll": "See all",
     "featured": {
       "title": "Featured event",
-      "league": "League · Sign-up open",
-      "tournament": "Tournament · {status}",
+      "league": "League",
+      "tournament": "Tournament",
       "teams_one": "{count} team",
       "teams_other": "{count} teams",
       "comingSoon": "Coming soon",

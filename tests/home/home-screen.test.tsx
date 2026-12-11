@@ -339,12 +339,13 @@ describe('Home (S3, image 01)', () => {
     expect(screen.getByTestId('next-game-skeleton')).toBeTruthy();
   });
 
-  it('shows the next games in Cyprus time; a card opens its booking', async () => {
+  // Home polish (Panos, 11 December): the next game only; the rest in My bookings.
+  it('shows the next game in Cyprus time; its card opens the booking', async () => {
     mockBookings = { status: 'ready', bookings: [booking, { ...booking, id: 'b2', booking_day: '2026-11-15' }] };
     await render(<HomeScreen />);
     expect(screen.getByText('Upcoming matches')).toBeTruthy();
     expect(screen.getByText('Sat 14 Nov · 19:00–20:00')).toBeTruthy();
-    expect(screen.getByText('Sun 15 Nov · 19:00–20:00')).toBeTruthy();
+    expect(screen.queryByText('Sun 15 Nov · 19:00–20:00')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-upcoming-b1'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/booking/[id]', params: { id: 'b1' } });
   });
@@ -353,7 +354,9 @@ describe('Home (S3, image 01)', () => {
     const many = ['b1', 'b2', 'b3', 'b4'].map((id, i) => ({ ...booking, id, booking_day: `2026-11-${14 + i}` }));
     mockBookings = { status: 'ready', bookings: many };
     await render(<HomeScreen />);
-    expect(screen.queryByTestId('home-upcoming-b4')).toBeNull();
+    expect(UPCOMING_SHOWN).toBe(1);
+    expect(screen.getByTestId('home-upcoming-b1')).toBeTruthy();
+    expect(screen.queryByTestId('home-upcoming-b2')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'See all' }));
     expect(router.push).toHaveBeenCalledWith('/my-bookings');
   });

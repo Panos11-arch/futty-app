@@ -1,7 +1,9 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { RecentResults, RECENT_RESULTS_SHOWN } from '@/components/home/recent-results';
+import { RecentResults, RECENT_RESULTS_ASKED, RECENT_RESULTS_SHOWN } from '@/components/home/recent-results';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { darkPalette, lightPalette } from '@/constants/futty-theme';
 import type { RecentResult } from '@/lib/use-recent-results';
 
 let mockFocus: (() => void) | null = null;
@@ -55,11 +57,14 @@ describe('Home "Recent results" (decided by Panos, 30 November)', () => {
     jest.mocked(router.push).mockClear();
   });
 
-  it('asks for the last 3', async () => {
+  // Home polish (Panos, 11 December): one result on Home; it asks for 2 so
+  // it knows whether «See all» has more to open.
+  it('asks for the last 2 and shows 1', async () => {
     mockResults = { status: 'ready', results: [] };
     await render(<RecentResults refreshSignal={0} />);
-    expect(RECENT_RESULTS_SHOWN).toBe(3);
-    expect(mockLimit).toBe(3);
+    expect(RECENT_RESULTS_SHOWN).toBe(1);
+    expect(RECENT_RESULTS_ASKED).toBe(2);
+    expect(mockLimit).toBe(2);
   });
 
   it('loading: a skeleton, no heading yet', async () => {
@@ -141,5 +146,51 @@ describe('Home "Recent results" (decided by Panos, 30 November)', () => {
     expect(mockReload).toHaveBeenCalledTimes(1);
     await act(async () => mockFocus?.());
     expect(mockReload).toHaveBeenCalledTimes(2);
+  });
+});
+
+// Home polish (Panos, 11 December): only the latest result, and «See all»
+// (Your activity → Matches) when there is more than one.
+describe('Home "Recent results": one card and See all (Home polish, 11 December)', () => {
+  const second: RecentResult = { ...pickup, key: 'match:x2', matchId: 'x2', playedAt: '2026-11-22T17:00:00.000Z' };
+
+  beforeEach(() => jest.mocked(router.push).mockClear());
+
+  it('0 results: hidden, no See all', async () => {
+    mockResults = { status: 'ready', results: [] };
+    await render(<RecentResults refreshSignal={0} />);
+    expect(screen.queryByRole('button', { name: 'See all' })).toBeNull();
+  });
+
+  it('1 result: one card, no See all', async () => {
+    mockResults = { status: 'ready', results: [pickup] };
+    await render(<RecentResults refreshSignal={0} />);
+    expect(screen.getByTestId('home-recent-result-match:x1')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'See all' })).toBeNull();
+  });
+
+  it('2 results: only the latest, and See all opens Your activity → Matches', async () => {
+    mockResults = { status: 'ready', results: [pickup, second] };
+    await render(<RecentResults refreshSignal={0} />);
+    expect(screen.getByTestId('home-recent-result-match:x1')).toBeTruthy();
+    expect(screen.queryByTestId('home-recent-result-match:x2')).toBeNull();
+    await fireEvent.press(screen.getByRole('button', { name: 'See all' }));
+    expect(router.push).toHaveBeenCalledWith('/account/activity/matches');
+  });
+
+  // Spec 15 section 0.2.1: the section in leagues, on small things only.
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: a leagues circle on the header and a leagues hairline on the card', async (appearance, palette) => {
+    mockResults = { status: 'ready', results: [pickup] };
+    await render(withTheme(<RecentResults refreshSignal={0} />, { appearance }));
+    const hidden = { includeHiddenElements: true };
+    expect(flatStyle(screen.getByTestId('section-header-icon', hidden)).backgroundColor).toBe(palette.featureLeaguesSoft);
+    expect(screen.getByTestId('icon-doc.text.fill', hidden)).toBeTruthy();
+    expect(flatStyle(screen.getByTestId('home-recent-results-card'))).toMatchObject({
+      backgroundColor: palette.surface,
+      borderColor: palette.featureLeaguesLine,
+    });
   });
 });

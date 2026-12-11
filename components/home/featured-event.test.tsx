@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 
 import { FeaturedEvent, featuredEventFacts } from '@/components/home/featured-event';
 import type { FeaturedEvent as Event, FeaturedTournament } from '@/lib/featured-event';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { darkPalette, lightPalette } from '@/constants/futty-theme';
 import { i18n } from '@/lib/i18n';
 import type { FeaturedEventState } from '@/lib/use-featured-event';
 
@@ -11,9 +13,12 @@ const mockReload = jest.fn();
 jest.mock('expo-router', () => ({ router: { push: jest.fn() } }));
 // lib/featured-event reads Team Premium's flag (lib/premium), which loads the Supabase client.
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
-jest.mock('@/components/ui/icon-symbol', () =>
-  jest.requireActual<typeof import('@/components/ui/test-utils')>('@/components/ui/test-utils').iconSymbolMock(),
-);
+jest.mock('@/components/ui/icon-symbol', () => {
+  const { View } = jest.requireActual<typeof import('react-native')>('react-native');
+  return {
+    IconSymbol: ({ name, color }: { name: string; color: string }) => <View testID={`icon-${name}`} {...({ color } as object)} />,
+  };
+});
 jest.mock('@/lib/use-featured-event', () => ({ useFeaturedEvent: () => ({ ...mockState, reload: mockReload }) }));
 
 const event: Event = { id: 'l1', kind: 'league', name: 'Limassol League', format: '5-a-side', startDate: '2026-12-05' };
@@ -43,7 +48,8 @@ describe('Home "Featured event": a league (image 01; when no tournament is featu
     mockState = { status: 'ready', event };
     await render(<FeaturedEvent refreshSignal={0} />);
     const card = screen.getByTestId('home-featured-event');
-    expect(card).toHaveTextContent(/League · Sign-up open/);
+    expect(screen.getByTestId('home-featured-kind')).toHaveTextContent('League');
+    expect(screen.getByTestId('home-featured-status')).toHaveTextContent('Sign-up open');
     expect(card).toHaveTextContent(/Limassol League/);
     expect(screen.getByText('5-a-side')).toBeTruthy();
     expect(screen.getByText('Sat 5 Dec')).toBeTruthy();
@@ -87,7 +93,8 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
     mockState = { status: 'ready', event: cup };
     await render(<FeaturedEvent refreshSignal={0} />);
     const card = screen.getByTestId('home-featured-event');
-    expect(card).toHaveTextContent(/Tournament · Coming soon/);
+    expect(screen.getByTestId('home-featured-kind')).toHaveTextContent('Tournament');
+    expect(screen.getByTestId('home-featured-status')).toHaveTextContent('Coming soon');
     expect(card).toHaveTextContent(/Nuevo Campo Cup/);
     for (const fact of ['16 teams', '5-a-side', '€12 per player']) expect(screen.getByText(fact)).toBeTruthy();
     expect(screen.queryByTestId('home-featured-join')).toBeNull();
@@ -107,7 +114,8 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
   it('sign-up open: the kind line and Join, which opens the tournament page', async () => {
     mockState = { status: 'ready', event: { ...cup, comingSoon: false, signUp: 'open' } };
     await render(<FeaturedEvent refreshSignal={0} />);
-    expect(screen.getByTestId('home-featured-event')).toHaveTextContent(/Tournament · Sign-up open/);
+    expect(screen.getByTestId('home-featured-kind')).toHaveTextContent('Tournament');
+    expect(screen.getByTestId('home-featured-status')).toHaveTextContent('Sign-up open');
     expect(screen.queryByTestId('home-featured-coming-soon')).toBeNull();
     await fireEvent.press(screen.getByTestId('home-featured-join'));
     expect(router.push).toHaveBeenCalledWith({ pathname: '/leagues/tournament/[id]', params: { id: 't1' } });
@@ -151,5 +159,46 @@ describe('Home "Featured event": a tournament (S10B, image 01)', () => {
       expect(screen.getByTestId('home-featured-event')).not.toHaveTextContent(/\.\s|!/);
       await view.unmount();
     }
+  });
+});
+
+// Home polish (Panos, 11 December; spec 15 section 0.2.1): «Tournament ·
+// Sign-up open» was two facts in one green pill. The type is a leagues pill
+// on its Soft, the status a plain grey fact pill; the trophy circle takes the
+// leagues tone and the section header the events circle. Green stays only on
+// the Join button.
+describe('Home "Featured event": feature colours (Home polish, 11 December)', () => {
+  const hidden = { includeHiddenElements: true };
+
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: type in leagues, status grey, trophy in leagues, header in events', async (appearance, palette) => {
+    for (const shown of [cup, { ...cup, comingSoon: false, signUp: 'open' as const }, event]) {
+      mockState = { status: 'ready', event: shown };
+      const view = await render(withTheme(<FeaturedEvent refreshSignal={0} />, { appearance }));
+      expect(flatStyle(screen.getByTestId('home-featured-kind')).backgroundColor).toBe(palette.featureLeaguesSoft);
+      expect(flatStyle(screen.getByText(shown.kind === 'league' ? 'League' : 'Tournament')).color).toBe(palette.featureLeagues);
+      // The status: the same translucent grey fact pill as the other facts on night.
+      expect(flatStyle(screen.getByTestId('home-featured-status')).backgroundColor).toBe(palette.onNightPill);
+      const status = shown.kind === 'tournament' && shown.signUp === 'not_open' ? 'Coming soon' : 'Sign-up open';
+      expect(flatStyle(screen.getByTestId('home-featured-status'))).not.toMatchObject({ backgroundColor: palette.green });
+      expect(screen.getByTestId('home-featured-status')).toHaveTextContent(status);
+      expect(flatStyle(screen.getByTestId('home-featured-mark', hidden)).backgroundColor).toBe(palette.featureLeaguesSoft);
+      expect(screen.getByTestId('icon-trophy.fill', hidden).props.color).toBe(palette.featureLeagues);
+      expect(flatStyle(screen.getByTestId('section-header-icon', hidden)).backgroundColor).toBe(palette.featureEventsSoft);
+      expect(screen.getByTestId('icon-flag.fill', hidden).props.color).toBe(palette.featureEvents);
+      // No green text left on the card but the Join button.
+      for (const text of screen.getAllByText(/./)) {
+        if (flatStyle(text).color === palette.green) expect(text).toHaveTextContent('Join');
+      }
+      await view.unmount();
+    }
+  });
+
+  it('one fact per pill: no «·» joins the type and the status', async () => {
+    mockState = { status: 'ready', event: cup };
+    await render(<FeaturedEvent refreshSignal={0} />);
+    expect(screen.queryByText(/Tournament ·/)).toBeNull();
   });
 });

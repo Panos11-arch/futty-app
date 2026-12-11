@@ -252,9 +252,11 @@ describe.each(CASES)('%s, %s', (scheme, _label, slider, phoneScale) => {
     // card (P5, N4b-4), the owed sentence (lib/use-owed, N4b-4), the
     // tournament's sign-up status (lib/match/tournament-api, N4b-5), dates and
     // the result card (N4b-5), the game card's price (lib/find-match, N4b-4).
-    // The tournament's status after "Τουρνουά · " is signUpLabel's (N4b-5).
-    expect(screen.getByText(`Τουρνουά · ${signUpLabel('not_open')}`)).toBeTruthy();
-    const shown = shownStrings().map((s) => s.replace(`Τουρνουά · ${signUpLabel('not_open')}`, 'Τουρνουά'));
+    // Home polish (Panos, 11 December): the type and the status are two
+    // pills; the status is signUpLabel's (N4b-5).
+    expect(screen.getByText('Τουρνουά')).toBeTruthy();
+    expect(screen.getByTestId('home-featured-status')).toHaveTextContent(signUpLabel('not_open'));
+    const shown = shownStrings();
     expect(shown.filter((s) => OURS_ENGLISH.some((w) => s.includes(w)))).toEqual([]);
     // The owed sentence is lib/use-owed's (N4b-4), unchanged here.
     expect(screen.getByText(owedBannerMessage(mockOwed) as string)).toBeTruthy();

@@ -208,3 +208,40 @@ describe('featuredEventRoute: tournaments (S10B, through tournamentHref)', () =>
     });
   });
 });
+
+// Panos, 11 December: an EFEK tournament whose sign-up is open or Coming soon
+// is always the featured event, before any other tournament or league. Among
+// several EFEK tournaments the order above decides.
+describe('getFeaturedEvent: EFEK first (Panos, 11 December)', () => {
+  const today = '2026-12-11';
+  const pick = (tournaments: TournamentHeader[], leagues: League[] = []) => getFeaturedEvent(leagues, today, { tournaments });
+  const efekUk = cup({ id: 'efek-uk', name: 'EFEK UK', efek: true, maxTeams: null, startDate: null, endDate: null });
+  const e2eCup = open({ id: 'e2e', name: 'E2E Cup', startDate: '2026-12-20' });
+
+  it('EFEK UK with no start date beats E2E Cup with sign-up open', () => {
+    expect(pick([e2eCup, efekUk])?.id).toBe('efek-uk');
+    expect(pick([efekUk, e2eCup], [league({ start_date: '2026-12-12' })])?.id).toBe('efek-uk');
+  });
+
+  it('an EFEK tournament with sign-up open is featured too', () => {
+    expect(pick([e2eCup, open({ id: 'efek-open', name: 'EFEK Open', efek: true, startDate: '2027-03-01' })])?.id).toBe('efek-open');
+  });
+
+  it('an EFEK tournament whose sign-up closed or that is under way is not featured', () => {
+    expect(pick([e2eCup, open({ id: 'efek-closed', efek: true, signUp: 'closed' })])?.id).toBe('e2e');
+    expect(pick([e2eCup, cup({ id: 'efek-groups', efek: true, status: 'groups', comingSoon: false, signUp: null })])?.id).toBe('e2e');
+  });
+
+  it('among several EFEK tournaments the existing order decides', () => {
+    const efekSoon = cup({ id: 'efek-soon', name: 'EFEK A', efek: true, startDate: '2026-12-15' });
+    const efekOpen = open({ id: 'efek-open', name: 'EFEK B', efek: true, startDate: '2027-02-01' });
+    expect(pick([e2eCup, efekSoon, efekOpen, efekUk])?.id).toBe('efek-open');
+    expect(pick([e2eCup, efekUk, efekSoon])?.id).toBe('efek-soon');
+  });
+
+  it('with no EFEK tournament the old order stays', () => {
+    const soon = cup({ id: 'soon', startDate: '2026-12-13', efek: false });
+    expect(pick([soon, e2eCup])?.id).toBe('e2e');
+    expect(pick([soon], [league({ start_date: '2026-12-12' })])?.id).toBe('soon');
+  });
+});

@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import type { Feature } from '@/components/ui/feature-colours';
 import { Text } from '@/components/ui/text';
 import { radius, space } from '@/constants/futty-theme';
 import { GRID_DUO_ROUTE } from '@/lib/games';
@@ -17,14 +18,14 @@ import { markSize, useTextScale } from '@/lib/use-text-scale';
 const TILE = space.xxl + space.lg;
 
 /** Each place it shows has its own testIDs: "games-duo" on the hub. */
-export function DuoCard({ testID }: { testID: string }) {
+export function DuoCard({ testID, feature }: { testID: string; /** Home: its section's hairline; the hub has none. */ feature?: Feature }) {
   const styles = useStyles();
   const { t } = useTranslation();
   const { type } = useTheme();
   const { scale } = useTextScale();
   const open = (mode: DuoMode) => router.push({ pathname: GRID_DUO_ROUTE, params: { mode } });
   return (
-    <Card testID={`${testID}-card`}>
+    <Card testID={`${testID}-card`} feature={feature}>
       <View style={styles.stack}>
         <View style={styles.row}>
           <View style={styles.tile}>

@@ -2,8 +2,8 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
-import { flatStyle } from '@/components/ui/test-utils';
-import { colors } from '@/constants/futty-theme';
+import { flatStyle, withTheme } from '@/components/ui/test-utils';
+import { colors, darkPalette, lightPalette } from '@/constants/futty-theme';
 import { DuoCard } from '@/components/games/duo-card';
 
 import { FuttyGamesSection } from './futty-games-section';
@@ -127,5 +127,31 @@ describe('Grid for two', () => {
     expect(screen.getByTestId('games-duo-card')).toBeTruthy();
     expect(screen.getByTestId('games-duo-friend')).toBeTruthy();
     expect(screen.getByTestId('games-duo-bot')).toBeTruthy();
+  });
+});
+
+// Home polish (Panos, 11 December; spec 15 section 0.2.1): the section in
+// teamOfWeek: a circle on the header and a teamOfWeek hairline on each card.
+// The hub keeps its plain cards.
+describe('Home Futty Games: teamOfWeek colour (Home polish, 11 December)', () => {
+  it.each([
+    ['light', lightPalette],
+    ['dark', darkPalette],
+  ] as const)('%s: a teamOfWeek circle on the header and teamOfWeek hairlines', async (appearance, palette) => {
+    await render(withTheme(<FuttyGamesSection refreshSignal={0} />, { appearance }));
+    const hidden = { includeHiddenElements: true };
+    expect(flatStyle(screen.getByTestId('section-header-icon', hidden)).backgroundColor).toBe(palette.featureTeamOfWeekSoft);
+    expect(screen.getByTestId('icon-lightbulb.fill', hidden)).toBeTruthy();
+    for (const id of ['games-card-guess_player', 'home-futty-games-duo-card']) {
+      expect(flatStyle(screen.getByTestId(id))).toMatchObject({
+        backgroundColor: palette.surface,
+        borderColor: palette.featureTeamOfWeekLine,
+      });
+    }
+  });
+
+  it('the hub’s Grid for two keeps the plain border', async () => {
+    await render(withTheme(<DuoCard testID="games-duo" />));
+    expect(flatStyle(screen.getByTestId('games-duo-card')).borderColor).toBe(lightPalette.border);
   });
 });

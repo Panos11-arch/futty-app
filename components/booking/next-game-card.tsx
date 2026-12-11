@@ -28,6 +28,7 @@ import { WhenPill } from '@/components/home/when-pill';
 import { initials } from '@/components/ui/avatar';
 import { AvatarStack, type AvatarStackPerson } from '@/components/ui/avatar-stack';
 import { Card } from '@/components/ui/card';
+import type { Feature } from '@/components/ui/feature-colours';
 import { ListRow } from '@/components/ui/list-row';
 import { StatusPill } from '@/components/ui/status-pill';
 import { Text } from '@/components/ui/text';
@@ -57,6 +58,8 @@ export type NextBookingCardProps = {
    *  asked by Dimitris, 26 November); every other screen keeps it. */
   showPhoto?: boolean;
   testID?: string;
+  /** A feature's hairline on the card (Home's Upcoming matches: pitches). */
+  feature?: Feature;
   /** The player's own name and avatar look, for their avatar in who's in
    *  (Home passes it from the profile). Without it: their name's initial. */
   me?: { name: string | null; kit: AvatarLook | null } | null;
@@ -82,7 +85,7 @@ export function bookingWhen(booking: Pick<MyBooking, 'booking_day' | 'start_time
   return `${formatMatchDate(start)} · ${formatKickoff(start)}–${formatKickoff(end)}`;
 }
 
-export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = true, testID, me }: NextBookingCardProps) {
+export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = true, testID, me, feature }: NextBookingCardProps) {
   const styles = useStyles();
   const { t } = useTranslation();
   const name = venue?.name ?? t('home.logScore.bookedVenue');
@@ -156,13 +159,13 @@ export function NextBookingCard({ booking, venue, onPress, weather, showPhoto = 
 
   if (!rouleta) {
     return (
-      <Card testID={testID} padded={false} onPress={open} accessibilityLabel={label}>
+      <Card testID={testID} padded={false} onPress={open} accessibilityLabel={label} feature={feature}>
         {content}
       </Card>
     );
   }
   return (
-    <Card padded={false}>
+    <Card padded={false} feature={feature}>
       <Pressable
         testID={testID}
         accessibilityRole="button"

@@ -1,7 +1,11 @@
 // Home's "Recent results" (decided by Panos, 30 November), under Upcoming
 // matches: the player's last 3 results (score, sides, day), each opening its
 // match page. Hidden when there are none; a skeleton while loading; one line
-// with Try again when it fails (spec 15 section 0.7).
+// with Try again when it fails (spec 15 section 0.7). Home polish (Panos,
+// 11 December): only the latest result; it asks for 2 so «See all» (Your
+// activity → Matches) shows when there is more than one. The section in
+// leagues (spec 15 section 0.2.1): a circle on the header, a leagues hairline.
+// No chart symbol in icon-mapping.ts: doc.text.fill, a score sheet.
 import { router } from 'expo-router';
 import { Fragment } from 'react';
 import { Pressable, View } from 'react-native';
@@ -13,6 +17,7 @@ import { spokenForm } from '@/components/match/form-chips';
 import { ResultCircle } from '@/components/match/result-circle';
 import { ResultScoreLine } from '@/components/match/result-score-line';
 import { Card } from '@/components/ui/card';
+import type { Feature } from '@/components/ui/feature-colours';
 import { ICON, MIN_TOUCH } from '@/components/ui/foundation';
 import { IconSymbol } from '@/components/ui/icon-symbol';
 import { SectionHeader } from '@/components/ui/section-header';
@@ -25,12 +30,16 @@ import { makeStyles, useTheme } from '@/lib/theme';
 import { resultKindLabel, resultLine, useRecentResults, type RecentResult } from '@/lib/use-recent-results';
 
 /** How many results Home shows; the rest are in Your activity → Matches. */
-export const RECENT_RESULTS_SHOWN = 3;
+export const RECENT_RESULTS_SHOWN = 1;
+/** One more than shown, so Home knows whether there are more. */
+export const RECENT_RESULTS_ASKED = RECENT_RESULTS_SHOWN + 1;
+
+const openMatches = () => router.push('/account/activity/matches');
 
 export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
   const styles = useStyles();
   const { t } = useTranslation();
-  const results = useRecentResults(RECENT_RESULTS_SHOWN);
+  const results = useRecentResults(RECENT_RESULTS_ASKED);
 
   // A score logged on the after-game screens shows on the way back.
   useReloadOnRefocus(results.reload);
@@ -56,8 +65,21 @@ export function RecentResults({ refreshSignal }: { refreshSignal: number }) {
 
   return (
     <View testID="home-recent-results" style={styles.section}>
-      <SectionHeader title={t('home.recent.title')} />
-      <RecentResultRows results={results.results} testIDPrefix="home-recent-result" pills />
+      <SectionHeader
+        title={t('home.recent.title')}
+        feature="leagues"
+        icon="doc.text.fill"
+        action={
+          results.results.length > RECENT_RESULTS_SHOWN ? { label: t('home.seeAll'), onPress: openMatches } : undefined
+        }
+      />
+      <RecentResultRows
+        results={results.results.slice(0, RECENT_RESULTS_SHOWN)}
+        testIDPrefix="home-recent-result"
+        pills
+        feature="leagues"
+        testID="home-recent-results-card"
+      />
     </View>
   );
 }
@@ -71,17 +93,22 @@ export function RecentResultRows({
   testIDPrefix,
   formatDay = formatMatchDate,
   pills = false,
+  feature,
+  testID,
 }: {
   results: RecentResult[];
   testIDPrefix: string;
   formatDay?: (iso: string) => string;
   /** Home (R2): the player's W/D/L circle, and the kind and day as grey pills. */
   pills?: boolean;
+  /** Home: the card's hairline in its section's feature colour. */
+  feature?: Feature;
+  testID?: string;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
-    <Card padded={false}>
+    <Card padded={false} feature={feature} testID={testID}>
       {results.map((result, i) => {
         const line = resultLine(result);
         const kind = resultKindLabel(result);

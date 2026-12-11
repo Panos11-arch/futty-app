@@ -1,7 +1,10 @@
 // Home's last section (spec 15 section 0.6): Futty Games (G1). Your streak
 // and today's games with Play or Done; Play opens the game, "See all" the hub
 // (image 21). Then the Grid for two, as on the hub (Panos, 1 December).
-// Hidden when there's no game today.
+// Hidden when there's no game today. Home polish (Panos, 11 December; spec
+// 15 section 0.2.1): the section in teamOfWeek, a circle on the header and a
+// teamOfWeek hairline on its cards. No games or puzzle symbol in
+// icon-mapping.ts: lightbulb.fill, the closest.
 import { router } from 'expo-router';
 import { View } from 'react-native';
 
@@ -49,7 +52,12 @@ export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) 
 
   return (
     <View style={styles.section} testID="home-futty-games">
-      <SectionHeader title={t('home.games.title')} action={{ label: t('home.seeAll'), onPress: openGames }} />
+      <SectionHeader
+        title={t('home.games.title')}
+        feature="teamOfWeek"
+        icon="lightbulb.fill"
+        action={{ label: t('home.seeAll'), onPress: openGames }}
+      />
       {hub.today.streak > 0 ? (
         <StatusPill
           testID="home-futty-games-streak"
@@ -63,10 +71,11 @@ export function FuttyGamesSection({ refreshSignal }: { refreshSignal: number }) 
           key={game.id}
           game={game}
           livesPerDay={hub.today.livesPerDay}
+          feature="teamOfWeek"
           onOpen={() => router.push(GAME_ROUTES[game.id])}
         />
       ))}
-      <DuoCard testID="home-futty-games-duo" />
+      <DuoCard testID="home-futty-games-duo" feature="teamOfWeek" />
     </View>
   );
 }
