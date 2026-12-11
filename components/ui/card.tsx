@@ -39,7 +39,8 @@ export function Card({
   const { colors } = useTheme();
   const cardStyle = [
     styles.card,
-    feature && { borderColor: colors[FEATURE_LOOK[feature].line] },
+    // Only with a feature, so a card without one keeps exactly its old style list.
+    ...(feature ? [{ borderColor: colors[FEATURE_LOOK[feature].line] }] : []),
     tone === 'night' && styles.night,
     selected && styles.selected,
     padded ? styles.padded : styles.clipped,
