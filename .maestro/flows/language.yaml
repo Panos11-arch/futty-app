@@ -1,0 +1,51 @@
+# LANGUAGE (Panos, 11 December): Settings → Language opens the sheet with
+# Same as the phone picked; English switches the whole app at once and is
+# announced as picked. Ends back on Same as the phone so the next run starts
+# from the phone's own language. clearState on sign-in wipes the choice anyway.
+appId: com.panosalepis.futtyapp
+name: language
+tags:
+  - e2e
+  - settings
+env:
+  PLATFORM: ${MAESTRO_E2E_PLATFORM}
+  EMAIL: ${'e2e-' + MAESTRO_E2E_PLATFORM + '-1@e2e.futty.app'}
+  PASSWORD: ${MAESTRO_E2E_PASSWORD}
+---
+- runFlow:
+    file: ../subflows/sign-in.yaml
+    env:
+      EMAIL: ${EMAIL}
+      PASSWORD: ${PASSWORD}
+# The header menu opens Account (S2).
+- tapOn:
+    id: header-menu
+- tapOn:
+    id: account-settings
+- tapOn:
+    id: settings-language
+- assertVisible:
+    id: language-sheet
+- assertVisible:
+    id: language-phone
+    checked: true
+- tapOn:
+    id: language-el
+- assertVisible:
+    id: language-el
+    checked: true
+- assertVisible: 'Αλλάζει μαζί με τη γλώσσα του τηλεφώνου'
+- takeScreenshot: language-greek-${PLATFORM}
+- tapOn:
+    id: language-en
+- assertVisible:
+    id: language-en
+    checked: true
+- assertVisible: 'Changes with the phone’s language'
+- takeScreenshot: language-english-${PLATFORM}
+- tapOn:
+    id: language-phone
+- assertVisible:
+    id: language-phone
+    checked: true
+- takeScreenshot: language-${PLATFORM}

@@ -58,6 +58,8 @@ export const PILOT_FILES = [
   'app/account/settings/security.tsx',
   'app/account/settings/appearance.tsx',
   'app/account/settings/accessibility.tsx',
+  // LANGUAGE (11 December): Settings › Language.
+  'components/language-sheet.tsx',
   'app/account/settings/notifications.tsx',
   'app/account/help.tsx',
   'components/notifications/whatsapp-section.tsx',

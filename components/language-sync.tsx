@@ -1,6 +1,7 @@
-// N4 decision 2: saves the language Futty uses on the signed-in player's
-// profile (public.set_my_language), so the server can later send pushes and
-// emails in it. Renders nothing. Mounted in app/_layout.tsx for signed-in
+// N4: saves the language Futty uses on the signed-in player's profile
+// (public.set_my_language), so the server sends pushes and emails in it.
+// LANGUAGE (Panos, 11 December): that is the language chosen in Settings ›
+// Language, or the phone's with «Όπως το τηλέφωνο» (Same as the phone). Renders nothing. Mounted in app/_layout.tsx for signed-in
 // players; importing it also starts lib/i18n before any screen renders.
 //
 // N4c-2c: the Supabase auth emails (confirm email, reset password) read the
@@ -9,7 +10,8 @@
 // into the metadata, so no other key changes.
 //
 // Sent when a player is signed in, and again whenever the language changes
-// (lib/i18n re-reads the phone each time Futty comes back to the front). The
+// (picked in Settings › Language, or the phone's, which lib/i18n re-reads
+// each time Futty comes back to the front). The
 // same player and language are sent once, so the USER_UPDATED event that
 // updateUser causes never sends it again; a failed save of either is tried
 // again the next time Futty comes to the front.
