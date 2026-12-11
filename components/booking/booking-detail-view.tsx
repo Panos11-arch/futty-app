@@ -763,6 +763,7 @@ function BookingDetailReady({
                 testID="booking-detail-losers-pull-out"
                 label={t('booking.detail.pullTeamOut')}
                 variant="destructive"
+                fullWidth
                 onPress={() => onLosersPay('pull_out')}
               />
             ) : me && ['pending', 'authorized', 'covered'].includes(me.status) ? (
@@ -770,6 +771,7 @@ function BookingDetailReady({
                 testID="booking-detail-losers-leave"
                 label={t('booking.detail.leaveGame')}
                 variant="destructive"
+                fullWidth
                 onPress={() => onLosersPay('leave')}
               />
             ) : null}
@@ -779,7 +781,7 @@ function BookingDetailReady({
         {timeline ? <CancelTimeline testID="booking-detail-cancelling" title={t('cancel.title')} rows={timeline} /> : null}
 
         {live && !losersPay && (canCancel.mySpot || canCancel.wholeTeam) ? (
-          <View style={styles.exits}>
+          <View testID="booking-detail-exits" style={styles.exits}>
             {canCancel.mySpot ? (
               <View style={styles.mySpot}>
                 <Button
@@ -787,6 +789,7 @@ function BookingDetailReady({
                   label={t('cancel.mySpot.button')}
                   accessibilityHint={mySpotBack ?? undefined}
                   variant="destructive"
+                  fullWidth
                   onPress={() => startCancel('my_spot')}
                 />
                 {mySpotBack ? (
@@ -801,6 +804,7 @@ function BookingDetailReady({
                 testID="booking-detail-cancel-whole-team"
                 label={t('booking.detail.cancelTeam')}
                 variant="destructive"
+                fullWidth
                 onPress={() => startCancel('whole_team')}
               />
             ) : null}
@@ -886,8 +890,10 @@ const useStyles = makeStyles(({ colors }) => ({
   trailing: { alignItems: 'flex-end', gap: space.xs },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   venuePlayerLine: { paddingHorizontal: space.lg, paddingTop: space.xs },
-  exits: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.sm },
-  mySpot: { alignItems: 'center', gap: space.xs, maxWidth: '100%' },
+  // The ways out: stacked, each button as wide as the page (11 December:
+  // side by side they wrapped into two centred rows of different widths).
+  exits: { flexDirection: 'column', gap: space.md },
+  mySpot: { gap: space.xs },
   mySpotBack: { textAlign: 'center' },
   // The quote's lines share one View (for its testID), spaced as the sheet
   // spaces its content (components/ui/sheet.tsx, content).

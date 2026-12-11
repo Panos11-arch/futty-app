@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
-import { Modal, Text } from 'react-native';
+import { Modal, StyleSheet, Text } from 'react-native';
 
 import { BookingDetailView, oldRulesWords, type BookingDetailViewProps } from '@/components/booking/booking-detail-view';
 import { loadWithFile } from '@/components/ui/test-utils';
@@ -1051,6 +1051,23 @@ describe('BookingDetailView: the Cancelling card (7 December policy)', () => {
 
   afterEach(async () => {
     await i18n.changeLanguage('en');
+  });
+
+  // Panos, 11 December: with the line under Cancel my spot, the two buttons
+  // wrapped into two centred rows of different widths. They're stacked, each
+  // as wide as the page, with the line under its own button.
+  it('Cancel my spot and Cancel whole team: stacked, both full width, the line under its button', async () => {
+    const detail = newPolicy({
+      can_cancel: { my_spot: true, whole_team: true },
+      cancelPreview: preview({ profile_id: 'p2', window: 'free', action: 'release', paid_cents: 645, value_cents: 645, refund_cents: 645 }),
+    });
+    await render(<BookingDetailView {...props(detail)} />);
+    const exits = screen.getByTestId('booking-detail-exits');
+    expect(StyleSheet.flatten(exits.props.style)).toMatchObject({ flexDirection: 'column' });
+    for (const id of ['booking-detail-cancel-my-spot', 'booking-detail-cancel-whole-team']) {
+      expect(StyleSheet.flatten(screen.getByTestId(id).props.style)).toMatchObject({ alignSelf: 'stretch' });
+    }
+    expect(screen.getByTestId('booking-detail-cancel-my-spot-back')).toHaveTextContent('€6.45 back to your card');
   });
 
   it('free hour now: "Now" and the time left; the button gives the whole share back', async () => {
