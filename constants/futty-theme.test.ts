@@ -323,7 +323,9 @@ describe('colour tokens (spec 15 section 0.2)', () => {
       }
     };
     ['app', 'components', 'lib', 'hooks'].filter((d) => fs.existsSync(path.join(root, d))).forEach(walk);
-    expect(hits).toEqual(['components/ui/futty-logo.tsx']);
+    // The launch animation draws the logo itself (it can't animate the PNG), so it
+    // uses the logo colours too (Panos, 11 December).
+    expect(hits).toEqual(['components/launch/kickoff-splash.tsx', 'components/ui/futty-logo.tsx']);
   });
 
   // Every pair a screen draws text in. Each must pass WCAG AA (4.5:1) in
